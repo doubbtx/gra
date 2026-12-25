@@ -74,9 +74,11 @@ export class Voices {
   say(player: number, moment: Moment, cast: readonly number[], now: number, at: Bubble['at'] = null): void {
     const general = GENERALS[cast[player]!]!;
     const own = OWN_LINES[general.name]![moment as OwnMoment];
-    const [first, second] = own && Math.random() < OWN_CHANCE ? [own, COMMON_LINES[moment]] : [COMMON_LINES[moment], own ?? []];
-    const isFresh = (line: string) => !this.recent.includes(line);
-    const fresh = first.some(isFresh) ? first.filter(isFresh) : second.some(isFresh) ? second.filter(isFresh) : first;
+    const lists = [own ?? [], COMMON_LINES[moment]].map((list) => list.filter((line) => !this.recent.includes(line)));
+    if (Math.random() >= OWN_CHANCE) lists.reverse();
+    const fresh = lists.find((list) => list.length);
+    // Lepiej zmilczeć niż powtórzyć żart sprzed chwili.
+    if (!fresh) return;
     const line = fresh[Math.floor(Math.random() * fresh.length)]!;
     this.recent.push(line);
     if (this.recent.length > REMEMBERED) this.recent.shift();

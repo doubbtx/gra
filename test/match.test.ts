@@ -247,12 +247,9 @@ test('odmiana czapek', () => {
 });
 
 test('każdy generał ma czym kląć, a kwestie mieszczą się w dymku', () => {
-  for (const general of GENERALS) {
-    const own = OWN_LINES[general.name];
-    assert.ok(own, general.name);
-    // Po dwie na każdą okazję, żeby ta sama nie padała dwa razy z rzędu.
-    for (const lines of Object.values(own)) assert.ok(lines.length >= 2, general.name);
-  }
+  // Własna lista może być pusta, wtedy generał mówi kwestie wspólne. Te muszą być na każdą okazję.
+  for (const general of GENERALS) assert.ok(Object.values(OWN_LINES[general.name]!).some((lines) => lines.length), general.name);
+  for (const [moment, lines] of Object.entries(COMMON_LINES)) assert.ok(lines.length >= 2, moment);
   const all = [...Object.values(COMMON_LINES), ...Object.values(OWN_LINES).flatMap((own) => Object.values(own))].flat();
   for (const line of all) assert.ok(line.length <= 44, `${line.length} znaków: ${line}`);
 });
@@ -261,7 +258,9 @@ test('kwestie nie powtarzają się pod rząd, a Trąba zawsze krzyczy', () => {
   const cast = GENERALS.map((_, i) => i);
   const said: { player: number; text: string }[] = [];
   const voices = new Voices((bubble) => said.push(bubble));
-  for (let i = 0; i < 600; i++) voices.say(i % 8, i % 2 ? 'kill' : 'miss', cast, i);
+  // Na śmierć jest mało kwestii. Gdy wszystkie padły przed chwilą, generał milczy.
+  for (let i = 0; i < 900; i++) voices.say(i % 8, (['kill', 'miss', 'die'] as const)[i % 3]!, cast, i);
+  assert.ok(said.length > 300);
   said.forEach(({ player, text }, i) => {
     const before = said.slice(Math.max(0, i - 8), i).map((b) => b.text.toUpperCase());
     assert.ok(!before.includes(text.toUpperCase()), text);

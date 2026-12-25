@@ -7,7 +7,7 @@ Styl jest wybrany: kanciaste bryły 3D (low poly), mocne światło i cień, prze
 - Ściany brył są gładkie i jednokolorowe, a każda ma trochę inny odcień. Obrazków na bryłach nie ma, poza napisami na szyldach.
 - Światło jest ciepłe z jednej strony i chłodne z drugiej, dzięki temu bryły są czytelne także w cieniu.
 - Jeden nabój dzieje się o zachodzie słońca w polskiej jednostce wojskowej: koszary z lamperią, trylinka, betonowy płot, budka wartownika, garaże, bloki na horyzoncie.
-- Żarty są też w scenografii: na szyldach, skrzyniach i pomniku, gdzie zamiast czołgu stoi kajak z przetargu.
+- Żarty są też w scenografii: na szyldach, skrzyniach i pomniku, gdzie zamiast czołgu stoi kajak.
 - Ozdoba, przez którą można przejść, nie stoi na placu. Wszystko, co wygląda na przeszkodę, nią jest.
 - Generała poznaje się po czapce, zanim widać jego twarz. Kształt czapki odróżnia graczy bez pomocy koloru.
 - Z daleka widać dwie rzeczy: jak wysoki jest stos czapek i czy ktoś ma nabój.
@@ -18,8 +18,11 @@ Styl jest wybrany: kanciaste bryły 3D (low poly), mocne światło i cień, prze
 - Żart wychodzi z zasad gry. Każdy ma jeden nabój, bo na tyle wystarczyło z przetargu.
 - Śmiejemy się z instytucji: przetargów, kwatermistrzów, defilad, emerytur, grochówki.
 - Każdy generał to jeden stereotyp (`generals.ts`) i klnie po swojemu (`voices.ts`).
-- Kwestie brzmią jak mowa, nie jak hasło: ktoś marudzi pod nosem, pyta retorycznie, urywa. Wzór: „Wygrałem i co? Jakaś, kurwa, premia może?”. Bluzg stoi tam, gdzie naprawdę wpada, i nie w każdym zdaniu.
-- Śmierć jest sprawą biurową: kondolencje, zwrot butów, rachunek za nabój.
+- Kwestie brzmią jak mowa, nie jak hasło. Wszystkie przechodzą ocenę: bez zgody autora gry nic nowego nie wchodzi.
+- Śmieszy rezygnacja i niedopowiedzenie: „A, no tak. Pusty.”, „Dobra, który to był?”, „Pierdolę, niech leży. Nie schylam się.”. Śmieszy też konkret, który pasuje tylko do tego generała: „Kurwa, a już miałem na niego kupca.”.
+- Nie śmieszy jęczenie („Czemu zawsze, kurwa, ja?”), wrzask z bólu („Ała! Pojebało cię?!”), „kurwa” wciśnięta w środek zwykłego zdania ani tłumaczenie żartu („Bo mi się rękaw, kurwa, podwinął!”).
+- Szyldy działają, gdy są krótkie i suche: „BUTY, same lewe”, „REMONT, od 1974”. Żarty o czołgach i kajakach z przetargu odpadły.
+- Śmierć jest sprawą biurową: zwolnienie lekarskie, zwrot butów, rachunek za nabój. Trumny i pogrzeby odpadły.
 - Nie używamy prawdziwych osób, prawdziwych katastrof ani wyzwisk za pochodzenie, wiarę czy orientację.
 - Kwestia w dymku ma najwyżej 44 znaki, bo czyta się ją w biegu.
 - Instrukcje są zawsze jasne. Żart może stać obok, ale ich nie zastępuje.
