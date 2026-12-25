@@ -2,15 +2,18 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a wyniki decydują, kto zajmuje prowincje na wspólnej mapie. Nazwa „gra" jest robocza.
 
-**Stan:** prototyp. Działa jedna minigra, Jeden nabój, dla jednego człowieka i siedmiu botów. Mapy, przedmiotów i gry przez internet jeszcze nie ma. Ustalenia i lista minigier są w `docs/IDEAS.md`.
+**Stan:** prototyp. Działa jedna minigra, Jeden nabój: strzelanka z pierwszej osoby dla jednego człowieka i siedmiu botów. Mapy, przedmiotów i gry przez internet jeszcze nie ma.
 
-`docs/PRODUCT.md` i `docs/DESIGN.md` opisują poprzedni pomysł, czyli zwykłą strategię. Nie traktuj ich jako zasad tej gry. `docs/SECURITY.md` obowiązuje, dopóki gra działa w całości w przeglądarce. Przed pierwszym kodem sieciowym trzeba go napisać od nowa.
+- `docs/PRODUCT.md`: co robimy i co jest ustalone.
+- `docs/DESIGN.md`: wygląd i humor. Obecna grafika jest do wymiany, styl nie jest jeszcze wybrany.
+- `docs/IDEAS.md`: lista minigier i odłożone pomysły.
+- `docs/SECURITY.md`: obowiązuje, dopóki gra działa w całości w przeglądarce. Przed pierwszym kodem sieciowym trzeba go napisać od nowa.
 
 ## Polecenia
 
 | Polecenie | Co robi |
 |---|---|
-| `npm run dev` | Gra pod `http://localhost:5173/`, podgląd stylu i szkic mapy pod `/preview/` |
+| `npm run dev` | Gra pod `http://localhost:5173/`, szkic mapy pod `/preview/`, próby stylu 3D pod `/preview/styl/?styl=1` (2, 3) |
 | `npm test` | Testy symulacji |
 | `npm run check` | Sprawdzenie typów |
 | `npm run sim -- --matches 100 --first hard` | Rozgrywa mecze botów w terminalu i wypisuje statystyki |
@@ -18,9 +21,9 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 
 ## Budowa
 
-- `src/data/`: liczby, arena, generałowie, boty i wszystkie teksty. Balans i treść zmieniaj tutaj.
+- `src/data/`: liczby, arena, generałowie, boty i wszystkie teksty, także przekleństwa (`voices.ts`). Balans i treść zmieniaj tutaj.
 - `src/sim/`: symulacja meczu i boty.
-- `src/ui/`: rysowanie, sterowanie, dźwięk i ekrany.
+- `src/ui/`: świat 3D (three.js), nakładka z bronią i dymkami, sterowanie, dźwięk i ekrany.
 
 Dwie reguły, których trzeba pilnować:
 

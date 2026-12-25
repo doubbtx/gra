@@ -1,60 +1,31 @@
-# Projekt interfejsu
+# Wygląd i humor
 
-Zasady wyglądu i obsługi. Główny problem gatunku to nie brak informacji, tylko jej nadmiar, więc większość zasad mówi o tym, co pokazać najpierw.
+## Grafika
 
-Status: szkic. Zasady obsługi można stosować od razu. Kierunek wizualny jest propozycją do sprawdzenia na jednym ekranie.
+Obecna grafika w grze, czyli płaskie postacie z grubym konturem w różowym ogrodzie, jest odrzucona i zostanie wymieniona.
 
-## Zasady obsługi
+Nowy kierunek leży między realizmem a kreskówką: prawdziwe bryły 3D ze światłem i cieniem, przesadzone proporcje, mało drobnych szczegółów. Ta sama scena w trzech stylach jest pod `/preview/styl/?styl=1`, `2` i `3`. Wybór jeszcze nie zapadł.
 
-1. **Mapa jest ekranem.** Panele leżą na mapie i jej nie zastępują. Naraz otwarty jest jeden duży panel, a front pozostaje widoczny.
-2. **Trzy poziomy szczegółu.**
-   - *Rzut oka:* kształt, kolor i grubość linii mówią, czy jest dobrze, czy źle.
-   - *Wskazanie:* jedna liczba i jedno zdanie.
-   - *Otwarcie:* pełne rozbicie.
+Niezależnie od stylu:
 
-   Nie przenosimy danych z niższego poziomu na wyższy tylko dlatego, że jest na nie miejsce.
-3. **Każda liczba się tłumaczy.** Po wskazaniu widać, z czego się składa: „Siła natarcia 42 = 60 bazowo, −12 brak paliwa, −6 teren". Liczba bez rozbicia jest niedokończona.
-4. **Rozkazy rysuje się na mapie.** Front to linia, natarcie to strzałka. Zanim gracz potwierdzi, widzi przewidywany skutek, na przykład gdzie skończy się zaopatrzenie.
-5. **Czas należy do gracza.** Spacja zatrzymuje grę. Podczas pauzy działa wszystko, co działa w ruchu. Gracz sam wybiera, przy jakich wydarzeniach gra ma się zatrzymać.
-6. **Gra woła tylko po decyzję.** Alert pojawia się wtedy, gdy gracz może coś zrobić, i prowadzi prosto do miejsca, gdzie to zrobi. Reszta trafia do dziennika. W trakcie gry nie wyskakują okna, które trzeba zamknąć.
-7. **Pomyłka nie kosztuje kampanii.** Rozkaz wydany podczas pauzy można cofnąć, dopóki czas nie ruszy. Decyzje nieodwracalne, takie jak wypowiedzenie wojny, najpierw pokazują skutki.
-8. **Najechanie myszą nigdy nie jest jedyną drogą.** Wszystko, co widać po najechaniu, da się też otworzyć kliknięciem lub dotknięciem i z klawiatury.
+- Jeden nabój dzieje się w polskiej jednostce wojskowej: koszary z lamperią, trylinka, betonowy płot, budka wartownika, kuchnia polowa.
+- Generała poznaje się po czapce, zanim widać jego twarz. Kształt czapki odróżnia graczy bez pomocy koloru.
+- Z daleka widać dwie rzeczy: jak wysoki jest stos czapek i czy ktoś ma nabój.
+- Każda minigra ma inne miejsce, porę dnia i kolory, ale te same postacie, czapki, kroje pisma i pasek z wynikami.
 
-## Kolor i czytelność
+## Humor
 
-- Kolory państw służą tylko do pokazywania przynależności. Przyciski i panele ich nie używają.
-- Kolor alarmowy oznacza wyłącznie „tu trzeba decyzji". Jeśli świeci się stale, przestaje znaczyć cokolwiek.
-- Sam kolor nigdy nie niesie informacji. Towarzyszy mu kształt, wzór albo tekst, żeby osoby z zaburzeniami widzenia barw mogły grać normalnie.
-- Kontrast tekstu wynosi co najmniej 4,5:1, także na mapie.
-- Cyfry w tabelach mają równą szerokość, a kolumny liczb są wyrównane do prawej.
-- Krój pisma ma pełny zestaw polskich znaków.
+- Żart wychodzi z zasad gry. Każdy ma jeden nabój, bo na tyle wystarczyło z przetargu.
+- Śmiejemy się z instytucji: przetargów, kwatermistrzów, defilad, emerytur, grochówki.
+- Każdy generał to jeden stereotyp (`generals.ts`) i klnie po swojemu (`voices.ts`).
+- Śmierć jest sprawą biurową: kondolencje, zwrot butów, rachunek za nabój.
+- Nie używamy prawdziwych osób, prawdziwych katastrof ani wyzwisk za pochodzenie, wiarę czy orientację.
+- Kwestia w dymku ma najwyżej 44 znaki, bo czyta się ją w biegu.
+- Instrukcje są zawsze jasne. Żart może stać obok, ale ich nie zastępuje.
 
-## Kierunek wizualny [założenie]
+## Obsługa
 
-**Mapa sztabowa w trakcie pracy.** Papierowa mapa topograficzna, a na niej plany gracza kreślone ołówkiem: linie frontów, strzałki, skreślenia. To, co należy do świata, wygląda na wydrukowane. To, co jest zamiarem gracza, wygląda na narysowane ręką. Dzięki temu styl od razu odróżnia stan od planu.
-
-Unikamy:
-
-- ciemnych paneli ze złotymi ramkami i metalowych tekstur, czyli wyglądu, z którym ten gatunek już się kojarzy,
-- wojskowych krojów szablonowych w tekście użytkowym,
-- ozdób, które zajmują miejsce mapie.
-
-Sprawdzian: jeden ekran z frontem, otwartym panelem produkcji i alertem. Jeśli po zmrużeniu oczu nadal widać, gdzie jest front i gdzie jest problem, kierunek działa.
-
-## Teksty
-
-Gra mówi jak dobry meldunek: krótko, konkretnie, z miejscem i skutkiem.
-
-| Zamiast | Piszemy |
-|---|---|
-| Uwaga: niski poziom paliwa | 3. Armia ma paliwo na 4 dni |
-| Operacja nie powiodła się | Natarcie na Brzeg zatrzymane. Zabrakło artylerii. |
-| Nie można wykonać akcji | Za mało fabryk: potrzeba 5, wolne są 3 |
-
-Ta sama rzecz ma wszędzie tę samą nazwę.
-
-## Płynność
-
-- Przesuwanie i przybliżanie mapy działa w 60 klatkach na sekundę na przeciętnym laptopie, także przy najwyższej prędkości gry.
-- Obliczenia symulacji nie blokują interfejsu.
-- Animacja pokazuje zmianę stanu. Przy włączonym w systemie ograniczeniu ruchu zmiana następuje od razu.
+- Od linku do gry mija mniej niż minuta. Bez konta i instalacji.
+- Sam kolor nigdy nie niesie informacji. Towarzyszy mu kształt albo tekst.
+- Gra ma być płynna na przeciętnym laptopie. Na słabszym sama zmniejsza rozdzielczość.
+- Przy włączonym w systemie ograniczeniu ruchu znikają kołysanie kamery i smugi.
