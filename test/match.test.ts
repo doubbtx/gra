@@ -1,0 +1,192 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { PALACE_GARDEN } from '../src/data/arena.ts';
+import { BOT_SKILLS } from '../src/data/bots.ts';
+import { RULES } from '../src/data/rules.ts';
+import { hatsAccusative } from '../src/data/texts.ts';
+import { botInput, createBot } from '../src/sim/bots.ts';
+import { isFree } from '../src/sim/geometry.ts';
+import { bulletOf, createMatch, IDLE_INPUT, isLethal, standings, step } from '../src/sim/match.ts';
+import { buildGrid, nextWaypoint } from '../src/sim/navigation.ts';
+import type { Arena, Input, MatchState } from '../src/sim/types.ts';
+
+const grid = buildGrid(PALACE_GARDEN);
+const EMPTY: Arena = { ...PALACE_GARDEN, solids: [] };
+
+function playBots(seed: number, players = 8, onTick?: (state: MatchState) => void): MatchState {
+  const state = createMatch(PALACE_GARDEN, players, seed);
+  const minds = state.players.map((p) => createBot(BOT_SKILLS.normal, seed + p.id));
+  while (state.phase !== 'over') {
+    step(state, minds.map((m, id) => botInput(m, state, id, grid)), PALACE_GARDEN);
+    onTick?.(state);
+  }
+  return state;
+}
+
+/** Mecz na pustej arenie, już po odliczaniu, z graczami w podanych miejscach. */
+function duel(...places: [number, number][]): MatchState {
+  const state = createMatch(EMPTY, places.length, 1);
+  while (state.phase === 'countdown') step(state, [], EMPTY);
+  places.forEach(([x, y], i) => Object.assign(state.players[i]!, { x, y }));
+  return state;
+}
+
+const input = (change: Partial<Input>): Input => ({ ...IDLE_INPUT, ...change });
+
+function run(state: MatchState, ticks: number, inputs: Input[] = []): string[] {
+  const seen: string[] = [];
+  for (let i = 0; i < ticks; i++) {
+    step(state, inputs, EMPTY);
+    seen.push(...state.events.map((e) => e.type));
+  }
+  return seen;
+}
+
+test('to samo ziarno daje dokładnie ten sam mecz', () => {
+  assert.deepEqual(playBots(42), playBots(42));
+  assert.notDeepEqual(standings(playBots(42)), standings(playBots(43)));
+});
+
+test('stan przeżywa zapis do JSON w środku meczu', () => {
+  const state = createMatch(PALACE_GARDEN, 8, 5);
+  const minds = state.players.map((p) => createBot(BOT_SKILLS.hard, p.id));
+  const play = (s: MatchState, m: typeof minds, ticks: number) => {
+    for (let i = 0; i < ticks; i++) step(s, m.map((mind, id) => botInput(mind, s, id, grid)), PALACE_GARDEN);
+  };
+  play(state, minds, 1500);
+  const copy = JSON.parse(JSON.stringify({ state, minds })) as { state: MatchState; minds: typeof minds };
+  play(state, minds, 1500);
+  play(copy.state, copy.minds, 1500);
+  // Porównujemy zapisy, bo JSON nie odróżnia 0 od -0.
+  assert.equal(JSON.stringify(copy.state), JSON.stringify(state));
+});
+
+for (const players of [2, 5, 8]) {
+  test(`przez cały mecz ${players} graczy naboje się nie gubią, a nikt nie wchodzi w mur`, () => {
+    playBots(7, players, (state) => {
+      assert.equal(state.bullets.length, players);
+      const holders = state.bullets.map((b) => b.holder).filter((h) => h >= 0);
+      assert.equal(new Set(holders).size, holders.length, 'ktoś trzyma dwa naboje');
+      for (const h of holders) assert.ok(state.players[h]!.alive, 'martwy trzyma nabój');
+      for (const p of state.players) {
+        assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
+        if (p.alive) assert.ok(isFree(PALACE_GARDEN, p.x, p.y, RULES.playerRadius - 6), `gracz w murze: ${p.x}, ${p.y}`);
+      }
+      for (const b of state.bullets) {
+        if (b.holder < 0) assert.ok(isFree(PALACE_GARDEN, b.x, b.y, 0), `nabój w murze: ${b.x}, ${b.y}`);
+      }
+    });
+  });
+}
+
+test('mecz trwa 90 sekund po odliczaniu', () => {
+  assert.equal(playBots(3).tick, RULES.countdownTicks + RULES.matchTicks);
+});
+
+test('trafienie daje czapkę strzelcowi, rozsypuje jedną trzecią stosu, a trafiony wraca bez naboju', () => {
+  const state = duel([400, 400], [700, 400]);
+  state.players[1]!.hats = [0, 0, 0, 0, 0, 0];
+  const events = run(state, 1, [input({ aimX: 900, aimY: 400, fire: true })]);
+  events.push(...run(state, 30));
+  assert.ok(events.includes('hit'));
+  assert.deepEqual(state.players[0]!.hats, [1]);
+  assert.equal(state.players[1]!.hats.length, 4);
+  assert.equal(state.hats.length, 2);
+  assert.equal(state.players[1]!.alive, false);
+  assert.equal(bulletOf(state, 0), undefined);
+  run(state, RULES.respawnTicks);
+  assert.equal(state.players[1]!.alive, true);
+  assert.equal(state.bullets.filter((b) => b.holder === 1).length, 0);
+});
+
+test('własny nabój jest groźny dopiero po odbiciu', () => {
+  const state = duel([300, 400], [1500, 800]);
+  const events = run(state, 1, [input({ aimX: 0, aimY: 400, fire: true })]);
+  assert.equal(state.players[0]!.alive, true);
+  events.push(...run(state, 40));
+  assert.ok(events.includes('bounce'));
+  assert.equal(state.players[0]!.alive, false);
+  assert.equal(state.players[0]!.kills, 0);
+});
+
+test('pudło kończy się nabojem na ziemi, który może zabrać każdy', () => {
+  const state = duel([300, 100], [1500, 800]);
+  run(state, 1, [input({ aimX: 1500, aimY: 160, fire: true })]);
+  run(state, 400);
+  const bullet = state.bullets[0]!;
+  assert.equal(bullet.holder, -1);
+  assert.equal(isLethal(bullet), false);
+  const thief = state.players[1]!;
+  state.bullets[1]!.holder = -1;
+  Object.assign(state.bullets[1]!, { x: 60, y: 800 });
+  Object.assign(thief, { x: bullet.x, y: bullet.y });
+  run(state, 1);
+  assert.equal(bullet.holder, 1);
+});
+
+test('szarża ogłusza i wytrąca nabój, a bez naboju wytrąca czapkę', () => {
+  const state = duel([400, 400], [480, 400]);
+  run(state, 12, [input({ moveX: 1, charge: true })]);
+  assert.equal(bulletOf(state, 1), undefined);
+  assert.ok(state.players[1]!.stunnedUntil > state.tick);
+
+  const other = duel([400, 400], [480, 400]);
+  other.players[1]!.hats = [0, 0];
+  other.bullets[1]!.holder = -1;
+  Object.assign(other.bullets[1]!, { x: 1500, y: 800 });
+  run(other, 12, [input({ moveX: 1, charge: true })]);
+  assert.equal(other.players[1]!.hats.length, 1);
+});
+
+test('szarża czołowa ogłusza obu, bez względu na numer gracza', () => {
+  const state = duel([400, 400], [520, 400]);
+  run(state, 8, [input({ moveX: 1, charge: true }), input({ moveX: -1, charge: true })]);
+  for (const p of state.players) assert.ok(p.stunnedUntil > state.tick);
+});
+
+test('świeżo odrodzonego nie da się trafić', () => {
+  const state = duel([400, 400], [700, 400]);
+  state.players[1]!.protectedUntil = state.tick + 60;
+  run(state, 1, [input({ aimX: 900, aimY: 400, fire: true })]);
+  run(state, 30);
+  assert.equal(state.players[1]!.alive, true);
+});
+
+test('kolejność: czapki, trafienia, zgony, a pełny remis daje wspólne miejsce', () => {
+  const state = duel([100, 100], [200, 100], [300, 100], [400, 100]);
+  Object.assign(state.players[0]!, { hats: [1], kills: 1, deaths: 2 });
+  Object.assign(state.players[1]!, { hats: [1, 2], kills: 0 });
+  Object.assign(state.players[2]!, { hats: [1], kills: 1, deaths: 2 });
+  Object.assign(state.players[3]!, { hats: [1], kills: 1, deaths: 5 });
+  assert.deepEqual(standings(state).map((r) => [r.player, r.place]), [[1, 1], [0, 2], [2, 2], [3, 4]]);
+});
+
+test('boty znajdują drogę dookoła przeszkód', () => {
+  const at = { x: 800, y: 560 };
+  const goal = { x: 800, y: 320 };
+  let steps = 0;
+  while (Math.hypot(at.x - goal.x, at.y - goal.y) > 10 && steps++ < 400) {
+    const next = nextWaypoint(grid, at, goal);
+    const d = Math.hypot(next.x - at.x, next.y - at.y);
+    at.x += ((next.x - at.x) / d) * Math.min(d, 4);
+    at.y += ((next.y - at.y) / d) * Math.min(d, 4);
+    assert.ok(isFree(PALACE_GARDEN, at.x, at.y, RULES.playerRadius - 2));
+  }
+  assert.ok(steps < 400, 'bot nie doszedł do celu');
+});
+
+test('symulacja nie używa niczego, co różni się między przeglądarkami', () => {
+  const banned = /Math\.(random|pow|exp|log\w*|sin|cos|tan|atan2?|asin|acos|hypot|cbrt)\b|\*\*|Date\b|performance\b/;
+  for (const file of readdirSync('src/sim')) {
+    const code = readFileSync(`src/sim/${file}`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
+    assert.doesNotMatch(code, banned, file);
+  }
+});
+
+test('odmiana czapek', () => {
+  assert.equal(hatsAccusative(1), '1 zdobytą czapkę');
+  assert.equal(hatsAccusative(3), '3 zdobyte czapki');
+  assert.equal(hatsAccusative(12), '12 zdobytych czapek');
+  assert.equal(hatsAccusative(22), '22 zdobyte czapki');
+});

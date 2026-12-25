@@ -1,38 +1,40 @@
 # Gra
 
-Wielka strategia wojenna w przeglądarce, z rdzeniem w duchu Hearts of Iron: gospodarka, produkcja, zaopatrzenie, fronty, czas rzeczywisty z pauzą.
+Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a wyniki decydują, kto zajmuje prowincje na wspólnej mapie. Nazwa „gra" jest robocza.
 
-**Stan:** kierunek jest znów otwarty. Zwykłą strategię, którą opisują ten plik i pozostałe pliki w `docs/`, odłożyliśmy. Kandydaci są w `docs/IDEAS.md`. Po wyborze przepisujemy resztę. Kodu jeszcze nie ma, a nazwa „gra" jest robocza.
+**Stan:** prototyp. Działa jedna minigra, Jeden nabój, dla jednego człowieka i siedmiu botów. Mapy, przedmiotów i gry przez internet jeszcze nie ma. Ustalenia i lista minigier są w `docs/IDEAS.md`.
 
-## Zanim zaczniesz
+`docs/PRODUCT.md` i `docs/DESIGN.md` opisują poprzedni pomysł, czyli zwykłą strategię. Nie traktuj ich jako zasad tej gry. `docs/SECURITY.md` obowiązuje, dopóki gra działa w całości w przeglądarce. Przed pierwszym kodem sieciowym trzeba go napisać od nowa.
 
-| Robisz | Przeczytaj |
+## Polecenia
+
+| Polecenie | Co robi |
 |---|---|
-| Mechanikę, balans, zakres, nową funkcję | `docs/PRODUCT.md` |
-| Ekran, interakcję, tekst w grze, grafikę | `docs/DESIGN.md` |
-| Wczytywanie plików, zapis, zależności, sieć, publikację | `docs/SECURITY.md` |
+| `npm run dev` | Gra pod `http://localhost:5173/`, podgląd stylu i szkic mapy pod `/preview/` |
+| `npm test` | Testy symulacji |
+| `npm run check` | Sprawdzenie typów |
+| `npm run sim -- --matches 100 --first hard` | Rozgrywa mecze botów w terminalu i wypisuje statystyki |
+| `npm run build` | Cała gra w jednym pliku `dist/index.html` |
 
-- Gdy zadanie kłóci się z zasadą, powiedz to i zaproponuj, co zmienić: zadanie czy zasadę.
-- W „Otwartych decyzjach" w `docs/PRODUCT.md` pracuj według założenia. Nie rozstrzygaj ich po cichu w kodzie.
-- Gdy zapada decyzja, popraw odpowiedni plik w tym samym commicie.
+## Budowa
 
-## Założenia techniczne
+- `src/data/`: liczby, arena, generałowie, boty i wszystkie teksty. Balans i treść zmieniaj tutaj.
+- `src/sim/`: symulacja meczu i boty.
+- `src/ui/`: rysowanie, sterowanie, dźwięk i ekrany.
 
-- TypeScript.
-- **Symulacja jest oddzielona od przeglądarki.** Nie zna DOM-u, rysowania ani zegara. Przyjmuje stan i rozkazy, zwraca nowy stan. Interfejs tylko czyta stan i wysyła rozkazy.
-- **Symulacja jest powtarzalna.** Ten sam stan początkowy, ziarno losowe i rozkazy dają zawsze ten sam wynik. W symulacji nie ma `Math.random` ani `Date.now`. Potęgowanie (`Math.pow`, `**`) oraz funkcje takie jak `Math.exp` i `Math.sin` mogą dawać różne wyniki w różnych przeglądarkach, więc też ich tam nie używamy.
-- Mapa, państwa, jednostki i teksty są w plikach danych, nie w kodzie.
-- Zapis gry ma numer wersji. Zmiana formatu wymaga migracji starych zapisów i testu, który ją sprawdza.
+Dwie reguły, których trzeba pilnować:
 
-Dzięki dwóm pogrubionym regułom całą kampanię można rozegrać bez przeglądarki, w terminalu. Tak sprawdzamy mechanikę i balans.
+- **Symulacja nie zna przeglądarki.** Dostaje stan i rozkazy graczy i przesuwa mecz o jeden tick. Interfejs tylko czyta stan. Pilnuje tego osobny `tsconfig.sim.json`, bez typów DOM.
+- **Symulacja jest powtarzalna.** To samo ziarno i te same rozkazy dają ten sam mecz. Dlatego nie ma w niej `Math.random`, `Date`, potęgowania ani funkcji typu `Math.sin`, które mogą dawać różne wyniki w różnych przeglądarkach. `Math.sqrt` jest w porządku. Pilnuje tego test.
+
+Dzięki temu balans sprawdzamy bez przeglądarki, a granie przez internet nie będzie wymagało przepisywania zasad.
 
 ## Sprawdzanie pracy
 
-- Zmiana w mechanice: test plus rozegrane kampanie komputer kontra komputer. Podaj, co się zmieniło w wynikach.
-- Zmiana w interfejsie: uruchom grę w przeglądarce, przejdź zmienioną ścieżkę i obejrzyj zrzut ekranu.
+- Zmiana zasad albo liczb: `npm test` oraz `npm run sim` przed zmianą i po niej. Podaj, co się zmieniło.
+- „Pół na pół" mierzymy przez `--first hard`: lepszy gracz powinien wygrywać mniej więcej 50–65% meczów.
+- Zmiana w interfejsie: użyj skilla `verify` i obejrzyj zrzuty.
 - Naprawa błędu: najpierw test, który go odtwarza.
-
-Gdy pojawi się pierwszy działający kod, dopisz tu polecenia do uruchamiania i testów oraz dodaj skill `verify` w `.claude/skills/verify/SKILL.md`: jak uruchomić grę, co przejść i czym próbować ją zepsuć.
 
 ## Język
 

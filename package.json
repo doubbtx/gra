@@ -1,0 +1,23 @@
+{
+  "name": "gra",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run check && vite build",
+    "check": "tsc -p tsconfig.json && tsc -p tsconfig.sim.json",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "sim": "node scripts/simulate.ts"
+  },
+  "devDependencies": {
+    "@fontsource-variable/rubik": "^6.0.0",
+    "@fontsource/corben": "^6.0.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

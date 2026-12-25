@@ -1,0 +1,189 @@
+import type { Arena, Solid, Vec } from './types.ts';
+
+export function clamp(value: number, min: number, max: number): number {
+  return value < min ? min : value > max ? max : value;
+}
+
+export function distance(a: Vec, b: Vec): number {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+/** Wypycha koło z jednej przeszkody. Zwraca kierunek wypchnięcia albo null, gdy się nie stykają. */
+function pushOutOfSolid(solid: Solid, body: Vec, radius: number): Vec | null {
+  if (solid.kind === 'disc') {
+    const dx = body.x - solid.x;
+    const dy = body.y - solid.y;
+    const reach = solid.r + radius;
+    const d2 = dx * dx + dy * dy;
+    if (d2 >= reach * reach) return null;
+    const d = Math.sqrt(d2);
+    const nx = d > 0 ? dx / d : 1;
+    const ny = d > 0 ? dy / d : 0;
+    body.x = solid.x + nx * reach;
+    body.y = solid.y + ny * reach;
+    return { x: nx, y: ny };
+  }
+
+  const nearX = clamp(body.x, solid.x, solid.x + solid.w);
+  const nearY = clamp(body.y, solid.y, solid.y + solid.h);
+  const dx = body.x - nearX;
+  const dy = body.y - nearY;
+  const d2 = dx * dx + dy * dy;
+  if (d2 >= radius * radius) return null;
+
+  if (d2 > 0) {
+    const d = Math.sqrt(d2);
+    body.x = nearX + (dx / d) * radius;
+    body.y = nearY + (dy / d) * radius;
+    return { x: dx / d, y: dy / d };
+  }
+
+  // Środek koła jest wewnątrz prostokąta: wychodzimy najbliższą ścianą.
+  const left = body.x - solid.x;
+  const right = solid.x + solid.w - body.x;
+  const top = body.y - solid.y;
+  const bottom = solid.y + solid.h - body.y;
+  const least = Math.min(left, right, top, bottom);
+  if (least === left) {
+    body.x = solid.x - radius;
+    return { x: -1, y: 0 };
+  }
+  if (least === right) {
+    body.x = solid.x + solid.w + radius;
+    return { x: 1, y: 0 };
+  }
+  if (least === top) {
+    body.y = solid.y - radius;
+    return { x: 0, y: -1 };
+  }
+  body.y = solid.y + solid.h + radius;
+  return { x: 0, y: 1 };
+}
+
+/** Wypycha koło ze wszystkich przeszkód i do środka areny. Woła `onContact` dla każdego zetknięcia. */
+export function resolveContacts(
+  arena: Arena,
+  body: Vec,
+  radius: number,
+  onContact?: (normal: Vec) => void,
+): void {
+  for (const solid of arena.solids) {
+    const normal = pushOutOfSolid(solid, body, radius);
+    if (normal) onContact?.(normal);
+  }
+  if (body.x < radius) {
+    body.x = radius;
+    onContact?.({ x: 1, y: 0 });
+  } else if (body.x > arena.width - radius) {
+    body.x = arena.width - radius;
+    onContact?.({ x: -1, y: 0 });
+  }
+  if (body.y < radius) {
+    body.y = radius;
+    onContact?.({ x: 0, y: 1 });
+  } else if (body.y > arena.height - radius) {
+    body.y = arena.height - radius;
+    onContact?.({ x: 0, y: -1 });
+  }
+}
+
+/** Czy koło w tym punkcie nie zachodzi na przeszkodę ani na mur. */
+export function isFree(arena: Arena, x: number, y: number, radius: number): boolean {
+  if (x < radius || y < radius || x > arena.width - radius || y > arena.height - radius) return false;
+  for (const solid of arena.solids) {
+    const nearX = solid.kind === 'disc' ? solid.x : clamp(x, solid.x, solid.x + solid.w);
+    const nearY = solid.kind === 'disc' ? solid.y : clamp(y, solid.y, solid.y + solid.h);
+    const reach = solid.kind === 'disc' ? solid.r + radius : radius;
+    const dx = x - nearX;
+    const dy = y - nearY;
+    if (dx * dx + dy * dy < reach * reach) return false;
+  }
+  return true;
+}
+
+export type RayHit = { distance: number; normal: Vec };
+
+/**
+ * Jak daleko koło o danym promieniu doleci w linii prostej, zanim czegoś dotknie.
+ * Narożniki prostokątów są liczone jako kwadratowe, co wystarcza do celowania i widoczności.
+ */
+export function castRay(arena: Arena, from: Vec, dirX: number, dirY: number, radius: number): RayHit {
+  let best = Infinity;
+  let normal: Vec = { x: 0, y: 0 };
+
+  if (dirX < 0) {
+    best = (radius - from.x) / dirX;
+    normal = { x: 1, y: 0 };
+  } else if (dirX > 0) {
+    best = (arena.width - radius - from.x) / dirX;
+    normal = { x: -1, y: 0 };
+  }
+  const toY = dirY < 0 ? (radius - from.y) / dirY : dirY > 0 ? (arena.height - radius - from.y) / dirY : Infinity;
+  if (toY < best) {
+    best = toY;
+    normal = { x: 0, y: dirY < 0 ? 1 : -1 };
+  }
+
+  for (const solid of arena.solids) {
+    if (solid.kind === 'disc') {
+      const ox = from.x - solid.x;
+      const oy = from.y - solid.y;
+      const reach = solid.r + radius;
+      const b = ox * dirX + oy * dirY;
+      const c = ox * ox + oy * oy - reach * reach;
+      const under = b * b - c;
+      if (b >= 0 || under < 0) continue;
+      const t = Math.max(0, -b - Math.sqrt(under));
+      if (t < best) {
+        best = t;
+        normal = { x: (ox + dirX * t) / reach, y: (oy + dirY * t) / reach };
+      }
+      continue;
+    }
+
+    const minX = solid.x - radius;
+    const maxX = solid.x + solid.w + radius;
+    const minY = solid.y - radius;
+    const maxY = solid.y + solid.h + radius;
+    let enter = -Infinity;
+    let exit = Infinity;
+    let hitNormal: Vec = { x: 0, y: 0 };
+    if (dirX === 0) {
+      if (from.x <= minX || from.x >= maxX) continue;
+    } else {
+      const t1 = (minX - from.x) / dirX;
+      const t2 = (maxX - from.x) / dirX;
+      enter = Math.min(t1, t2);
+      exit = Math.max(t1, t2);
+      hitNormal = { x: dirX > 0 ? -1 : 1, y: 0 };
+    }
+    if (dirY === 0) {
+      if (from.y <= minY || from.y >= maxY) continue;
+    } else {
+      const t1 = (minY - from.y) / dirY;
+      const t2 = (maxY - from.y) / dirY;
+      const near = Math.min(t1, t2);
+      if (near > enter) {
+        enter = near;
+        hitNormal = { x: 0, y: dirY > 0 ? -1 : 1 };
+      }
+      exit = Math.min(exit, Math.max(t1, t2));
+    }
+    if (enter > exit || exit <= 0) continue;
+    const t = Math.max(0, enter);
+    if (t < best) {
+      best = t;
+      normal = hitNormal;
+    }
+  }
+
+  return { distance: Math.max(0, best), normal };
+}
+
+export function hasClearPath(arena: Arena, from: Vec, to: Vec, radius: number): boolean {
+  const d = distance(from, to);
+  if (d < 1) return true;
+  return castRay(arena, from, (to.x - from.x) / d, (to.y - from.y) / d, radius).distance >= d;
+}
