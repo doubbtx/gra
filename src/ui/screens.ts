@@ -10,6 +10,8 @@ export type Choice = { general: number; difficulty: Difficulty };
 type Handlers = {
   onPlay: () => void;
   onMenu: () => void;
+  /** Wynik oddany reszcie gry albo poddanie się w trakcie. */
+  onLeave: () => void;
   onResume: () => void;
   onMute: () => boolean;
   onSensitivity: (value: number) => void;
@@ -42,6 +44,8 @@ export class Screens {
   private muted: boolean;
   private sensitivity: number;
   private choice: Choice;
+  /** Mecz jest częścią kampanii, więc zamiast menu i powtórki jest powrót na mapę. */
+  linked = false;
 
   constructor(root: HTMLElement, choice: Choice, options: { muted: boolean; sensitivity: number }, art: { generals: string[]; hats: string[] }, handlers: Handlers) {
     this.muted = options.muted;
@@ -84,6 +88,7 @@ export class Screens {
     const act = button.dataset.act;
     if (act === 'play') this.handlers.onPlay();
     if (act === 'menu') this.handlers.onMenu();
+    if (act === 'leave') this.handlers.onLeave();
     if (act === 'resume') this.handlers.onResume();
     if (act === 'mute') {
       this.muted = this.handlers.onMute();
@@ -161,7 +166,7 @@ export class Screens {
       `<h1>${TEXTS.paused}</h1><p class="lead">${TEXTS.pausedLead}</p>
       ${this.settings()}
       <button type="button" class="main" data-act="resume">${TEXTS.resume}</button>
-      <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`,
+      ${this.linked ? `<button type="button" class="second" data-act="leave">${TEXTS.giveUp}</button>` : `<button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}`,
       '.main',
     );
   }
@@ -187,8 +192,10 @@ export class Screens {
       `<h1>${title}</h1>
       <p class="lead">${TEXTS.yourPlace(mine.place, hatsAccusative(mine.hats))}</p>
       <div class="row">
-        <button type="button" class="main" data-act="play">${TEXTS.again}</button>
-        <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>
+        ${this.linked
+          ? `<button type="button" class="main" data-act="leave">${TEXTS.next}</button>`
+          : `<button type="button" class="main" data-act="play">${TEXTS.again}</button>
+        <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}
       </div>
       <table><thead><tr><th></th><th></th><th>${TEXTS.resultColumns.hats}</th><th>${TEXTS.resultColumns.kills}</th></tr></thead>
       <tbody>${table.map(row).join('')}</tbody></table>

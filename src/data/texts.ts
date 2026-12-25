@@ -14,6 +14,8 @@ export const TEXTS = {
   play: 'Graj',
   again: 'Jeszcze raz',
   menu: 'Zmień generała',
+  next: 'Dalej',
+  giveUp: 'Poddaję się',
   resume: 'Graj dalej',
   paused: 'Pauza',
   pausedLead: 'Przerwa na papierosa. Wojna poczeka.',

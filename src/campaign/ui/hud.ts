@@ -1,5 +1,7 @@
 import { GENERALS } from '../../data/generals.ts';
-import { ITEMS, MINIGAMES } from '../data/items.ts';
+import { TEXTS as COMMON } from '../../data/texts.ts';
+import { ITEMS } from '../data/items.ts';
+import { MINIGAMES } from '../data/minigames.ts';
 import { CAMPAIGN } from '../data/rules.ts';
 import { attacksText, landText, RULES_TEXT, TEXTS } from '../data/texts.ts';
 import { ranking } from '../sim/campaign.ts';
@@ -66,11 +68,12 @@ export class Hud {
       <p>gen. ${general.name}, ${general.country}. ${general.role}</p>
       <div class="pair">
         <div><h2>${TEXTS.howMany}</h2>${options('players', sizes.map((n) => [n, n] as const), String(setup.players))}</div>
-        <div><h2>${TEXTS.howGood}</h2>${options('level', TEXTS.levels.map((name, i) => [String(i), name] as const), String(setup.level))}</div>
+        <div><h2>${TEXTS.rivals}</h2>${options('level', Object.values(COMMON.difficulty).map((name, i) => [String(i), name] as const), String(setup.level))}</div>
       </div>
+      <h2 class="keyboard">${TEXTS.practice}</h2>
+      <div class="levels keyboard">${MINIGAMES.map(({ name }, i) => `<button type="button" data-act="practice" value="${i}">${name}</button>`).join('')}</div>
       <h2>${TEXTS.rules}</h2>
       <ul class="rules">${RULES_TEXT.map((line) => `<li>${line}</li>`).join('')}</ul>
-      <p class="quiet">${TEXTS.prototype}</p>
       <div class="go"><button type="button" class="main" data-act="start">${TEXTS.start}</button></div>`);
   }
 
@@ -110,14 +113,34 @@ export class Hud {
     this.panel.innerHTML = html;
   }
 
-  before(state: CampaignState): void {
-    this.say(`<div class="words"><h2>Minigra: ${MINIGAMES[state.minigame]}</h2><p>${TEXTS.prototype}</p></div>
-      <button type="button" class="main" data-act="draw">${TEXTS.draw}</button>`);
+  /** Losowanie na oczach gracza, a potem zasady wylosowanej minigry. `chooser` ma nazwisko, gdy ktoś wybrał ją rozkazem. */
+  async draw(state: CampaignState, chooser: string | null, calm: boolean): Promise<void> {
+    if (!chooser && !calm) {
+      this.say(`<div class="words"><h2>${TEXTS.drawing}</h2><p class="reel" aria-hidden="true"></p></div>`);
+      const reel = this.panel.querySelector<HTMLElement>('.reel')!;
+      const turns = 13;
+      for (let i = 0; i <= turns; i++) {
+        // Liczone od końca, żeby zatrzymało się na tej wylosowanej.
+        const shown = (((state.minigame - turns + i) % MINIGAMES.length) + MINIGAMES.length) % MINIGAMES.length;
+        reel.textContent = MINIGAMES[shown]!.name;
+        await new Promise((done) => setTimeout(done, i === turns ? 700 : 50 + i * i * 1.6));
+        if (!reel.isConnected) return;
+      }
+    }
+    const { name, how, controls } = MINIGAMES[state.minigame]!;
+    this.say(`<div class="words"><h2>${chooser ? `${TEXTS.ordered}, wybiera ${chooser}: ` : ''}${name}</h2><p>${how}</p></div>
+      <ul class="controls keyboard">${controls.map((c) => `<li><span>${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>${c.text}</li>`).join('')}</ul>
+      <p class="need">${TEXTS.needKeyboard}</p>
+      <div class="send">
+        <button type="button" class="second" data-act="draw">${TEXTS.draw}</button>
+        <button type="button" class="main keyboard" data-act="play">${TEXTS.play}</button>
+      </div>`);
+    this.panel.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true });
   }
 
   orders(o: { place: number; left: number; total: number; items: { item: Item; used: boolean; active: boolean }[]; hint: string; canUndo: boolean; choosing: boolean }): void {
     if (o.choosing) {
-      this.say(`<div class="words"><h2>${TEXTS.pickMinigame}</h2><div class="levels">${MINIGAMES.map((name, i) => `<button type="button" data-act="minigame" value="${i}">${name}</button>`).join('')}</div></div>
+      this.say(`<div class="words"><h2>${TEXTS.pickMinigame}</h2><div class="levels">${MINIGAMES.map(({ name }, i) => `<button type="button" data-act="minigame" value="${i}">${name}</button>`).join('')}</div></div>
         <button type="button" class="second" data-act="cancel">${TEXTS.cancel}</button>`);
       return;
     }

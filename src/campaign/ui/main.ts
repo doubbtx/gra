@@ -1,6 +1,6 @@
-import '../../ui/fonts.css';
-import './style.css';
+import type { Difficulty } from '../../data/bots.ts';
 import { GENERALS } from '../../data/generals.ts';
+import type { Party } from '../../game/minigame.ts';
 import { Art, portraits } from '../../ui/figure.ts';
 import { ITEMS } from '../data/items.ts';
 import { CAMPAIGN } from '../data/rules.ts';
@@ -14,17 +14,17 @@ import type { CampaignEvent, CampaignState, Item, ItemUse, Orders } from '../sim
 import { Board, type Arrow, type Glow } from './board.ts';
 import { Hud, type Setup } from './hud.ts';
 import { SHAPES } from './shape.ts';
+import css from './style.css?inline';
 
 const HUMAN = 0;
 const SAVED = 'mapa-prowincji:1';
-/** Siła człowieka w losowanych wynikach. Boty mają po 1. */
-const LEVELS = [0.4, 1, 6];
+const LEVELS: readonly Difficulty[] = ['easy', 'normal', 'hard'];
 
 /** Jeden ruch człowieka, żeby „Cofnij” cofało dokładnie to, co było kliknięte. */
 type Move = { attacks: number[] } | { slot: number; use: ItemUse };
 
-const canvas = document.querySelector<HTMLCanvasElement>('#board')!;
-const ui = document.querySelector<HTMLElement>('#ui')!;
+/** Rozgrywa minigrę o tym numerze. Null, gdy człowiek się poddał. `back` to napis na zasłonie przy powrocie. */
+type PlayMinigame = (minigame: number, party: Party, back: string) => Promise<number[] | null>;
 
 function load(): Setup {
   const fallback: Setup = { general: 1, players: 8, level: 1 };
@@ -42,7 +42,8 @@ function load(): Setup {
   }
 }
 
-function start(): void {
+/** Mapa prowincji, czyli dom całej gry: stąd wchodzi się do minigier i tu wracają ich wyniki. */
+function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMinigame): void {
   const art = new Art();
   const board = new Board(canvas, art);
   const hud = new Hud(ui, portraits(art));
@@ -64,6 +65,8 @@ function start(): void {
   let fast = false;
   let hover = -1;
   let quietUntil = 0;
+  /** Trwa minigra, więc mapy nie widać i nie rysujemy jej. */
+  let away = false;
   const said: string[] = [];
 
   const names = {
@@ -94,12 +97,54 @@ function start(): void {
   function beforeMinigame(): void {
     hud.close();
     hud.bar(state, cast, sizes(state), HUMAN);
-    hud.before(state);
+    const choice = state.events.find((e) => e.type === 'choice');
+    void hud.draw(state, choice ? names.player(choice.player) : null, board.calm).then(fit);
     fit();
   }
 
+  const party = (): Party => ({ cast, seed: Math.floor(Math.random() * 2 ** 31), difficulty: LEVELS[setup.level]! });
+
+  /** Oddaje ekran minigrze i czeka na wynik. */
+  async function visit(minigame: number, back: string): Promise<number[] | null> {
+    away = true;
+    try {
+      return await playMinigame(minigame, party(), back);
+    } finally {
+      away = false;
+      wake();
+    }
+  }
+
+  async function playRound(): Promise<void> {
+    const campaign = state;
+    let places: number[] | null;
+    try {
+      places = await visit(state.minigame, TEXTS.backToMap);
+    } catch (error) {
+      // Minigra się nie otworzyła, np. zabrakło pamięci karty graficznej. Kampania idzie dalej na losowaniu.
+      console.error(error);
+      return drawResult();
+    }
+    if (state !== campaign) return;
+    // Kto się poddał, jest ostatni. O resztę miejsc grają boty bez nas.
+    if (places) giveOrders(places);
+    else giveOrders(randomResult(luck, state.players.map((p) => (p.id === HUMAN ? 0 : 1))).places);
+  }
+
+  async function practice(minigame: number): Promise<void> {
+    try {
+      await visit(minigame, TEXTS.backToMenu);
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
   function drawResult(): void {
-    applyResult(state, randomResult(luck, state.players.map((p) => (p.id === HUMAN ? LEVELS[setup.level]! : 1))));
+    giveOrders(randomResult(luck, state.players.map(() => 1)).places);
+  }
+
+  function giveOrders(places: number[]): void {
+    applyResult(state, { places });
     moves = [];
     holding = -1;
     choosing = false;
@@ -308,7 +353,10 @@ function start(): void {
       beforeMinigame();
     }
     if (act === 'menu') menu();
+    if (away) return;
+    if (act === 'practice') void practice(Number(value));
     if (act === 'draw' && state.phase === 'minigame') drawResult();
+    if (act === 'play' && state.phase === 'minigame') void playRound();
     if (act === 'faster') {
       fast = !fast;
       board.speed = fast ? 3 : 1;
@@ -361,7 +409,7 @@ function start(): void {
     click(hover);
   });
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && ordering) hud.onAct(holding >= 0 ? 'cancel' : 'undo', '');
+    if (e.key === 'Escape' && ordering && !away) hud.onAct(holding >= 0 ? 'cancel' : 'undo', '');
   });
 
   function fit(): void {
@@ -370,10 +418,23 @@ function start(): void {
     const left = open && innerWidth > 1000 ? 600 : 0;
     board.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), top, bottom, left);
   }
-  addEventListener('resize', fit);
+  addEventListener('resize', () => !away && fit());
 
-  let last = performance.now();
+  let last = 0;
+  let awake = false;
+  function wake(): void {
+    fit();
+    if (awake) return;
+    awake = true;
+    last = performance.now();
+    requestAnimationFrame(frame);
+  }
+
   function frame(now: number): void {
+    if (away) {
+      awake = false;
+      return;
+    }
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (ordering) {
@@ -400,14 +461,16 @@ function start(): void {
   }
 
   menu();
-  requestAnimationFrame(frame);
+  wake();
 }
 
-void document.fonts.load('800 40px Rubik', 'Żółć').catch(() => []).then(() => {
+export function openCampaign(stage: HTMLElement, playMinigame: PlayMinigame): void {
+  stage.innerHTML = `<style>${css}</style><canvas id="board"></canvas><div id="ui"></div>`;
+  const ui = stage.querySelector<HTMLElement>('#ui')!;
   try {
-    start();
+    start(stage.querySelector('canvas')!, ui, playMinigame);
   } catch (error) {
     console.error(error);
     ui.innerHTML = `<p class="broken">${TEXTS.broken}</p>`;
   }
-});
+}

@@ -6,7 +6,7 @@ import { results } from '../sim/race.ts';
 import type { RunState, TrapKind } from '../sim/types.ts';
 
 export type Choice = { general: number; difficulty: Difficulty };
-type Handlers = { onPlay: () => void; onMenu: () => void; onResume: () => void; onChoice: () => void };
+type Handlers = { onPlay: () => void; onMenu: () => void; onLeave: () => void; onResume: () => void; onChoice: () => void };
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
 /** Pod koniec gry gracz wali w klawisze. Bez tej przerwy nie zobaczyłby wyników. */
@@ -29,6 +29,8 @@ export class Hud {
   private handKey = '';
   /** O ile środek wolnego miejsca między paskiem a kartą pułapki jest wyżej niż środek okna. */
   lift = 0;
+  /** Partia jest częścią kampanii, więc zamiast menu i powtórki jest powrót na mapę. */
+  linked = false;
 
   constructor(root: HTMLElement, choice: Choice, hats: readonly string[], handlers: Handlers) {
     this.choice = choice;
@@ -52,6 +54,7 @@ export class Hud {
       const act = button?.dataset.act;
       if (act === 'play') handlers.onPlay();
       if (act === 'menu') handlers.onMenu();
+      if (act === 'leave') handlers.onLeave();
       if (act === 'resume') handlers.onResume();
       if (!button || (act !== 'general' && act !== 'difficulty')) return;
       if (act === 'general') choice.general = Number(button.value);
@@ -103,7 +106,7 @@ export class Hud {
   showPause(): void {
     this.open(`<h1>${TEXTS.paused}</h1>
       <button type="button" class="main" data-act="resume">${TEXTS.resume}</button>
-      <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`);
+      ${this.linked ? `<button type="button" class="second" data-act="leave">${TEXTS.giveUp}</button>` : `<button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}`);
   }
 
   showResults(state: RunState, cast: readonly number[], human: number): void {
@@ -121,8 +124,10 @@ export class Hud {
     this.setPlaying(false);
     this.open(`<h1>${title}</h1>
       <p class="lead">${TEXTS.yourPlace(places[human]!, state.players[human]!.points)}</p>
-      <div class="row"><button type="button" class="main" data-act="play">${TEXTS.again}</button>
-      <button type="button" class="second" data-act="menu">${TEXTS.menu}</button></div>
+      <div class="row">${this.linked
+        ? `<button type="button" class="main" data-act="leave">${TEXTS.next}</button>`
+        : `<button type="button" class="main" data-act="play">${TEXTS.again}</button>
+      <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}</div>
       <table><thead><tr><th></th><th></th><th>${TEXTS.columns.races}</th><th>${TEXTS.columns.victims}</th><th>${TEXTS.columns.points}</th></tr></thead>
       <tbody>${order.map(row).join('')}</tbody></table>`);
     const again = this.panel.querySelector<HTMLButtonElement>('.main')!;

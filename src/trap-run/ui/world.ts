@@ -124,6 +124,9 @@ export class World {
     for (const view of this.traps.values()) this.scene.remove(view.root);
     this.traps.clear();
     this.flops.clear();
+    // Następna partia może mieć mniej graczy.
+    for (const { figure } of this.figures) this.scene.remove(figure.root);
+    this.figures = [];
     this.bits.length = 0;
     this.settled = false;
   }

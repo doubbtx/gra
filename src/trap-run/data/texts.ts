@@ -16,6 +16,8 @@ export const TEXTS = {
   play: 'Graj',
   again: 'Jeszcze raz',
   menu: 'Zmień generała',
+  next: 'Dalej',
+  giveUp: 'Poddaję się',
   paused: 'Pauza',
   resume: 'Graj dalej',
   needKeyboard: 'Ta gra potrzebuje klawiatury i myszy. Otwórz ją na komputerze.',

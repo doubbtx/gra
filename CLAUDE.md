@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a wyniki decydują, kto zajmuje prowincje na wspólnej mapie. Nazwa „gra" jest robocza.
 
-**Stan:** prototyp. Działają dwie minigry dla jednego człowieka i siedmiu botów. Jeden nabój to strzelanka z pierwszej osoby. Tor pułapek (`src/trap-run/`) to wyścig, na razie na prostych klockach. Mapa prowincji (`src/campaign/`) to osobna strona z całą kampanią, ale wyniki minigier losuje, bo nie są jeszcze podłączone. Gry przez internet nie ma.
+**Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Są dwie minigry. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to wyścig, na razie na prostych klockach. Gry przez internet nie ma.
 
 - `docs/PRODUCT.md`: co robimy i co jest ustalone.
 - `docs/DESIGN.md`: wygląd i humor.
@@ -13,23 +13,30 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 
 | Polecenie | Co robi |
 |---|---|
-| `npm run dev` | Jeden nabój pod `http://localhost:5173/`, Tor pułapek pod `/trap-run/`, mapa pod `/campaign/` |
+| `npm run dev` | Cała gra pod `http://localhost:5173/`, same minigry pod `/one-bullet/` i `/trap-run/` |
 | `npm test` | Testy symulacji |
 | `npm run check` | Sprawdzenie typów |
 | `npm run sim -- --matches 100 --first hard` | Rozgrywa mecze botów w terminalu i wypisuje statystyki |
 | `npm run sim:trap-run -- --games 200 --first hard` | To samo dla Toru pułapek |
 | `npm run sim:campaign -- --campaigns 1000 --players 8 --first 6` | To samo dla mapy. `--first` to siła pierwszego gracza, reszta ma 1 |
-| `npm run build` | Każda strona w jednym pliku: `dist/index.html`, `dist/trap-run/index.html`, `dist/campaign/index.html`. Listę stron ma `scripts/build.ts` |
+| `npm run build` | Każda strona w jednym pliku: `dist/index.html` to cała gra, `dist/one-bullet/index.html` i `dist/trap-run/index.html` to same minigry. Listę stron ma `scripts/build.ts` |
 
-Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https://doubbtx.github.io/gra/, a pod nim `trap-run/` i `campaign/`. Robi to `.github/workflows/pages.yml`, po testach. Strona i repo są publiczne.
+Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https://doubbtx.github.io/gra/, a pod nim `one-bullet/` i `trap-run/`. Robi to `.github/workflows/pages.yml`, po testach. Strona i repo są publiczne.
 
 ## Budowa
+
+- `src/game/`: to, co spina części w jedną grę. `main.ts` otwiera mapę i minigry, `minigame.ts` opisuje, co minigra dostaje i oddaje, `stages.ts` przełącza widoki, `alone.ts` pokazuje samą minigrę.
+- `src/campaign/`: mapa prowincji, czyli dom gry. Lista minigier do wylosowania jest w `data/minigames.ts`.
+- `src/trap-run/`: Tor pułapek.
+- `src/data/`, `src/sim/`, `src/ui/`: Jeden nabój i rzeczy wspólne dla całej gry.
+
+W szczegółach:
 
 - `src/data/`: liczby, arena, generałowie, boty i wszystkie teksty, także przekleństwa (`voices.ts`). Balans i treść zmieniaj tutaj.
 - `src/sim/`: symulacja meczu i boty.
 - `src/ui/`: świat 3D (three.js), nakładka z celownikiem i dymkami, sterowanie, dźwięk i ekrany. `kit.ts` to klocki do budowania brył, `model.ts` generałowie, czapki i broń, `figure.ts` ruszający się generał ze stosem czapek, `bubbles.ts` dymki, `synth.ts` dźwięki, `yard.ts` jednostka wojskowa, `world.ts` światło, ruch i kamera.
 
-Każda następna część gry ma własny katalog z takim samym podziałem i własną stronę, np. `src/trap-run/{data,sim,ui}` i `trap-run/index.html`. Z `src/ui/` i `src/data/` bierze generałów, klocki i kroje pisma, ale ich nie zmienia przy okazji.
+Każda następna minigra ma własny katalog z takim samym podziałem i własną stronę, np. `src/trap-run/{data,sim,ui}` i `trap-run/index.html`. Z `src/ui/` i `src/data/` bierze generałów, klocki i kroje pisma, ale ich nie zmienia przy okazji. Do gry wchodzi w trzech krokach: `ui/main.ts` eksportuje funkcję typu `OpenMinigame`, `src/campaign/data/minigames.ts` dostaje wpis, a `src/game/main.ts` ją otwiera.
 
 Dwie reguły, których trzeba pilnować:
 

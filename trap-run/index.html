@@ -6,8 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
   </head>
   <body>
-    <canvas id="track"></canvas>
-    <div id="ui"></div>
-    <script type="module" src="../src/trap-run/ui/main.ts"></script>
+    <script type="module">
+      import { openAlone } from '../src/game/alone.ts';
+      import { openTrapRun } from '../src/trap-run/ui/main.ts';
+      openAlone(openTrapRun);
+    </script>
   </body>
 </html>

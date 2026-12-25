@@ -1,6 +1,7 @@
 import { nextRandom } from '../../sim/rng.ts';
-import { ITEM_KINDS, MINIGAMES } from '../data/items.ts';
+import { ITEM_KINDS } from '../data/items.ts';
 import { SEATS } from '../data/map.ts';
+import { MINIGAMES } from '../data/minigames.ts';
 import { attacksFor, CAMPAIGN } from '../data/rules.ts';
 import { PROVINCES, provinceByKey } from './map.ts';
 import type { CampaignState, Item, ItemUse, MinigameResult, Orders } from './types.ts';
@@ -33,6 +34,7 @@ export function createCampaign(players: number, seed: number): CampaignState {
     fence: PROVINCES.map(() => false),
     crates: [],
     minigame: 0,
+    bag: [],
     places: [],
     attacks: [],
     history: [],
@@ -43,9 +45,15 @@ export function createCampaign(players: number, seed: number): CampaignState {
     state.players.push({ id, capital, items: [] });
     state.owner[capital] = id;
   });
-  state.minigame = Math.floor(nextRandom(state) * MINIGAMES.length);
+  state.minigame = drawMinigame(state);
   dropCrates(state);
   return state;
+}
+
+/** Losuje jak z worka: nic nie wróci, dopóki nie zagracie we wszystko. */
+function drawMinigame(state: CampaignState): number {
+  if (!state.bag.length) state.bag = shuffle(state, [...MINIGAMES.keys()]);
+  return state.bag.pop()!;
 }
 
 export const landOf = (state: CampaignState, player: number): number[] =>
@@ -205,13 +213,13 @@ export function resolve(state: CampaignState, all: readonly (Orders | undefined)
   }
   state.round++;
   state.phase = 'minigame';
-  state.minigame = Math.floor(nextRandom(state) * MINIGAMES.length);
-  // Gdy wybiera kilka osób naraz, los wskazuje jedną.
   if (choices.length) {
+    // Gdy wybiera kilka osób naraz, los wskazuje jedną.
     const choice = pick(state, choices);
     state.minigame = choice.minigame;
+    state.bag = state.bag.filter((id) => id !== choice.minigame);
     state.events.push({ type: 'choice', ...choice });
-  }
+  } else state.minigame = drawMinigame(state);
   // Skrzynia z ostatniej rundy nie miałaby już zastosowania.
   if (state.round < CAMPAIGN.rounds) dropCrates(state);
 }
