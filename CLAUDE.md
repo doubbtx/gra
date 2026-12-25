@@ -2,7 +2,7 @@
 
 Wielka strategia wojenna w przeglądarce, z rdzeniem w duchu Hearts of Iron: gospodarka, produkcja, zaopatrzenie, fronty, czas rzeczywisty z pauzą.
 
-**Stan:** są zasady, nie ma jeszcze kodu. Nazwa „gra" jest robocza.
+**Stan:** kierunek jest znów otwarty. Zwykłą strategię, którą opisują ten plik i pozostałe pliki w `docs/`, odłożyliśmy. Kandydaci są w `docs/IDEAS.md`. Po wyborze przepisujemy resztę. Kodu jeszcze nie ma, a nazwa „gra" jest robocza.
 
 ## Zanim zaczniesz
 
