@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 (async () => {
   const S = process.argv[2] || '.', url = process.argv[3] || 'http://localhost:5199/';
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 1440, height: 860 } });
+  const p = await b.newPage({ viewport: { width: 960, height: 600 } });
   const errors = [];
   p.on('console', m => m.type() === 'error' && errors.push(m.text()));
   p.on('pageerror', e => errors.push(e.message));
@@ -14,17 +14,19 @@ const { chromium } = require('playwright');
   await p.waitForTimeout(1200);
   await p.screenshot({ path: S + '/s2-count.png' });
   await p.waitForTimeout(2300);
-  const box = { x: 720, y: 460 };
-  await p.mouse.move(box.x, box.y);
-  const keys = ['KeyW', 'KeyD', 'KeyS', 'KeyA'];
-  for (let i = 0; i < 10; i++) {
+  // Biega, rozgląda się i strzela. W trybie przechwyconej myszy liczy się sam ruch, nie położenie.
+  const locked = await p.evaluate(() => document.pointerLockElement !== null);
+  const keys = ['KeyW', 'KeyD', 'KeyW', 'KeyA'];
+  let x = 520;
+  for (let i = 0; i < 12; i++) {
     const k = keys[i % 4];
     await p.keyboard.down(k);
-    await p.mouse.move(300 + (i * 211) % 900, 200 + (i * 137) % 500);
+    x += i % 3 ? 260 : -340;
+    await p.mouse.move(x, 320 + (i % 2) * 30, { steps: 6 });
     await p.mouse.down(); await p.mouse.up();
-    await p.keyboard.press('Space');
-    await p.waitForTimeout(500);
-    if (i === 0) await p.screenshot({ path: S + '/s3-shot.png' });
+    if (i % 4 === 3) await p.keyboard.press('Space');
+    await p.waitForTimeout(550);
+    if (i % 4 === 0) await p.screenshot({ path: S + `/s3-play${i}.png` });
     await p.keyboard.up(k);
   }
   await p.screenshot({ path: S + '/s4-play.png' });
@@ -35,8 +37,8 @@ const { chromium } = require('playwright');
   await p.waitForTimeout(1200);
   const c3 = await p.textContent('.clock');
   await p.screenshot({ path: S + '/s5-pause.png' });
-  await p.keyboard.press('Escape');
-  await p.waitForSelector('.curtain:not(.away) table', { timeout: 100000 });
+  await p.click('button[data-act=resume]');
+  await p.waitForSelector('.curtain:not(.away) table', { timeout: 240000 });
   await p.waitForTimeout(800);
   await p.screenshot({ path: S + '/s6-results.png' });
   await p.click('button[data-act=play]');
@@ -44,6 +46,6 @@ const { chromium } = require('playwright');
   const again = await p.textContent('.clock');
   await p.reload(); await p.waitForTimeout(400);
   const kept = await p.getAttribute('button[data-act=general][value="5"]', 'aria-pressed');
-  console.log(JSON.stringify({ clock1, pausedA: c2, pausedB: c3, again, kept, errors }));
+  console.log(JSON.stringify({ locked, clock1, pausedA: c2, pausedB: c3, again, kept, errors }));
   await b.close();
 })();

@@ -1,8 +1,8 @@
 export type Vec = { x: number; y: number };
 
 export type Solid =
-  | { kind: 'rect'; look: 'balustrade'; x: number; y: number; w: number; h: number }
-  | { kind: 'disc'; look: 'fountain' | 'topiary'; x: number; y: number; r: number };
+  | { kind: 'rect'; look: 'wall' | 'planter'; x: number; y: number; w: number; h: number; height: number }
+  | { kind: 'disc'; look: 'monument' | 'topiary'; x: number; y: number; r: number; height: number };
 
 export type Arena = {
   width: number;
@@ -15,9 +15,11 @@ export type Arena = {
 export type Input = {
   moveX: number;
   moveY: number;
-  /** Punkt na arenie, w który gracz celuje. */
-  aimX: number;
-  aimY: number;
+  /** Kierunek patrzenia na płaszczyźnie areny. Długość nie ma znaczenia, zero znaczy „bez zmian”. */
+  lookX: number;
+  lookY: number;
+  /** O ile wzrok wznosi się na jednostkę odległości. Dodatnie patrzy w górę. */
+  slope: number;
   fire: boolean;
   charge: boolean;
 };
@@ -31,6 +33,7 @@ export type Player = {
   /** Kierunek celowania, wektor długości 1. */
   aimX: number;
   aimY: number;
+  slope: number;
   alive: boolean;
   /** Zdobyte czapki: numery graczy, do których należały. Własnej tu nie ma. */
   hats: number[];
@@ -51,8 +54,10 @@ export type Bullet = {
   id: number;
   x: number;
   y: number;
+  z: number;
   vx: number;
   vy: number;
+  vz: number;
   /** Numer gracza, który niesie nabój, albo -1. */
   holder: number;
   /** Numer gracza, który strzelił ostatni, albo -1. */
@@ -68,8 +73,10 @@ export type GroundHat = {
   owner: number;
   x: number;
   y: number;
+  z: number;
   vx: number;
   vy: number;
+  vz: number;
   pickableAt: number;
 };
 
@@ -80,8 +87,10 @@ export type GameEvent =
   | { type: 'over' }
   | { type: 'shot'; player: number; x: number; y: number }
   | { type: 'click'; player: number }
-  | { type: 'bounce'; x: number; y: number }
+  | { type: 'bounce'; x: number; y: number; z: number }
   | { type: 'hit'; victim: number; shooter: number; bounces: number; x: number; y: number; dirX: number; dirY: number }
+  /** Strzał w stos: czapki lecą, generał żyje. */
+  | { type: 'knock'; victim: number; shooter: number; count: number; x: number; y: number; z: number }
   | { type: 'bullet'; player: number }
   | { type: 'hat'; player: number; owner: number }
   | { type: 'charge'; player: number }
@@ -89,7 +98,7 @@ export type GameEvent =
   | { type: 'spawn'; player: number };
 
 export type MatchState = {
-  version: 1;
+  version: 2;
   tick: number;
   phase: Phase;
   /** Tick, w którym kończy się bieżąca faza. */

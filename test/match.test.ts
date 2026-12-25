@@ -4,10 +4,12 @@ import { test } from 'node:test';
 import { PALACE_GARDEN } from '../src/data/arena.ts';
 import { BOT_SKILLS } from '../src/data/bots.ts';
 import { RULES } from '../src/data/rules.ts';
+import { GENERALS } from '../src/data/generals.ts';
 import { hatsAccusative } from '../src/data/texts.ts';
+import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
 import { botInput, createBot } from '../src/sim/bots.ts';
-import { isFree } from '../src/sim/geometry.ts';
-import { bulletOf, createMatch, IDLE_INPUT, isLethal, standings, step } from '../src/sim/match.ts';
+import { isFree, solidAt } from '../src/sim/geometry.ts';
+import { bulletOf, createMatch, IDLE_INPUT, isLethal, stackHeight, standings, step } from '../src/sim/match.ts';
 import { buildGrid, nextWaypoint } from '../src/sim/navigation.ts';
 import type { Arena, Input, MatchState } from '../src/sim/types.ts';
 
@@ -34,10 +36,10 @@ function duel(...places: [number, number][]): MatchState {
 
 const input = (change: Partial<Input>): Input => ({ ...IDLE_INPUT, ...change });
 
-function run(state: MatchState, ticks: number, inputs: Input[] = []): string[] {
+function run(state: MatchState, ticks: number, inputs: Input[] = [], arena = EMPTY): string[] {
   const seen: string[] = [];
   for (let i = 0; i < ticks; i++) {
-    step(state, inputs, EMPTY);
+    step(state, inputs, arena);
     seen.push(...state.events.map((e) => e.type));
   }
   return seen;
@@ -64,6 +66,7 @@ test('stan przeżywa zapis do JSON w środku meczu', () => {
 
 for (const players of [2, 5, 8]) {
   test(`przez cały mecz ${players} graczy naboje się nie gubią, a nikt nie wchodzi w mur`, () => {
+    const stuck: number[] = [];
     playBots(7, players, (state) => {
       assert.equal(state.bullets.length, players);
       const holders = state.bullets.map((b) => b.holder).filter((h) => h >= 0);
@@ -73,8 +76,13 @@ for (const players of [2, 5, 8]) {
         assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
         if (p.alive) assert.ok(isFree(PALACE_GARDEN, p.x, p.y, RULES.playerRadius - 6), `gracz w murze: ${p.x}, ${p.y}`);
       }
+      // Nabój może lecieć nad murem, ale nie może w nim utknąć ani zostać na jego wierzchu.
       for (const b of state.bullets) {
-        if (b.holder < 0) assert.ok(isFree(PALACE_GARDEN, b.x, b.y, 0), `nabój w murze: ${b.x}, ${b.y}`);
+        const under = b.holder < 0 ? solidAt(PALACE_GARDEN, b, 0.01) : null;
+        if (under) assert.ok(b.z >= under.height, `nabój w murze: ${b.x}, ${b.y}, ${b.z}`);
+        const resting = under !== null && !isLethal(b);
+        stuck[b.id] = resting ? (stuck[b.id] ?? 0) + 1 : 0;
+        assert.ok(stuck[b.id]! < 90, `nabój został na murze: ${b.x}, ${b.y}, ${b.z}`);
       }
     });
   });
@@ -87,7 +95,7 @@ test('mecz trwa 90 sekund po odliczaniu', () => {
 test('trafienie daje czapkę strzelcowi, rozsypuje jedną trzecią stosu, a trafiony wraca bez naboju', () => {
   const state = duel([400, 400], [700, 400]);
   state.players[1]!.hats = [0, 0, 0, 0, 0, 0];
-  const events = run(state, 1, [input({ aimX: 900, aimY: 400, fire: true })]);
+  const events = run(state, 1, [input({ lookX: 1, fire: true })]);
   events.push(...run(state, 30));
   assert.ok(events.includes('hit'));
   assert.deepEqual(state.players[0]!.hats, [1]);
@@ -102,7 +110,7 @@ test('trafienie daje czapkę strzelcowi, rozsypuje jedną trzecią stosu, a traf
 
 test('własny nabój jest groźny dopiero po odbiciu', () => {
   const state = duel([300, 400], [1500, 800]);
-  const events = run(state, 1, [input({ aimX: 0, aimY: 400, fire: true })]);
+  const events = run(state, 1, [input({ lookX: -1, fire: true })]);
   assert.equal(state.players[0]!.alive, true);
   events.push(...run(state, 40));
   assert.ok(events.includes('bounce'));
@@ -112,7 +120,7 @@ test('własny nabój jest groźny dopiero po odbiciu', () => {
 
 test('pudło kończy się nabojem na ziemi, który może zabrać każdy', () => {
   const state = duel([300, 100], [1500, 800]);
-  run(state, 1, [input({ aimX: 1500, aimY: 160, fire: true })]);
+  run(state, 1, [input({ lookX: 1200, lookY: 60, fire: true })]);
   run(state, 400);
   const bullet = state.bullets[0]!;
   assert.equal(bullet.holder, -1);
@@ -123,6 +131,51 @@ test('pudło kończy się nabojem na ziemi, który może zabrać każdy', () => 
   Object.assign(thief, { x: bullet.x, y: bullet.y });
   run(state, 1);
   assert.equal(bullet.holder, 1);
+});
+
+/** Dwóch generałów po dwóch stronach muru, który stoi między y = 226 a 254. */
+function acrossWall(hats: number): MatchState {
+  const state = duel([450, 150], [450, 330]);
+  state.players[1]!.hats = Array.from({ length: hats }, () => 0);
+  return state;
+}
+
+test('mur zasłania generała, a strzał prosto w mur się odbija', () => {
+  const state = acrossWall(0);
+  const events = run(state, 1, [input({ lookY: 1, fire: true })], PALACE_GARDEN);
+  events.push(...run(state, 10, [], PALACE_GARDEN));
+  assert.ok(events.includes('bounce'));
+  assert.equal(state.players[1]!.alive, true);
+});
+
+test('strzał nad murem strąca część stosu, ale generał przeżywa', () => {
+  const state = acrossWall(9);
+  const top = RULES.bodyHeight + stackHeight(9) - RULES.hatHeight;
+  const events = run(state, 1, [input({ lookY: 1, slope: (top - RULES.eyeHeight) / 180, fire: true })], PALACE_GARDEN);
+  events.push(...run(state, 30, [], PALACE_GARDEN));
+  assert.ok(events.includes('knock'));
+  assert.ok(!events.includes('hit'));
+  assert.equal(state.players[1]!.alive, true);
+  assert.equal(state.players[1]!.hats.length, 6);
+  assert.equal(state.hats.length, 3);
+});
+
+test('strzał w niebo spada na ziemię w obrębie areny i da się go podnieść', () => {
+  const state = duel([300, 100], [1500, 800]);
+  run(state, 1, [input({ lookX: 1, slope: 2, fire: true })], PALACE_GARDEN);
+  run(state, 600, [], PALACE_GARDEN);
+  const bullet = state.bullets[0]!;
+  assert.equal(bullet.z, 0);
+  assert.ok(isFree(PALACE_GARDEN, bullet.x, bullet.y, 0));
+});
+
+test('bot nie widzi tego, co ma za plecami', () => {
+  const behind = duel([700, 160], [300, 160]);
+  const bot = createBot(BOT_SKILLS.hard, 1);
+  behind.players[0]!.aimX = 1;
+  behind.players[0]!.aimY = 0;
+  assert.equal(botInput(bot, behind, 0, grid).fire, false);
+  assert.equal(bot.sightedAt, -1);
 });
 
 test('szarża ogłusza i wytrąca nabój, a bez naboju wytrąca czapkę', () => {
@@ -148,7 +201,7 @@ test('szarża czołowa ogłusza obu, bez względu na numer gracza', () => {
 test('świeżo odrodzonego nie da się trafić', () => {
   const state = duel([400, 400], [700, 400]);
   state.players[1]!.protectedUntil = state.tick + 60;
-  run(state, 1, [input({ aimX: 900, aimY: 400, fire: true })]);
+  run(state, 1, [input({ lookX: 1, fire: true })]);
   run(state, 30);
   assert.equal(state.players[1]!.alive, true);
 });
@@ -189,4 +242,15 @@ test('odmiana czapek', () => {
   assert.equal(hatsAccusative(3), '3 zdobyte czapki');
   assert.equal(hatsAccusative(12), '12 zdobytych czapek');
   assert.equal(hatsAccusative(22), '22 zdobyte czapki');
+});
+
+test('każdy generał ma czym kląć, a kwestie mieszczą się w dymku', () => {
+  for (const general of GENERALS) {
+    const own = OWN_LINES[general.name];
+    assert.ok(own, general.name);
+    // Po dwie na każdą okazję, żeby ta sama nie padała dwa razy z rzędu.
+    for (const lines of Object.values(own)) assert.ok(lines.length >= 2, general.name);
+  }
+  const all = [...Object.values(COMMON_LINES), ...Object.values(OWN_LINES).flatMap((own) => Object.values(own))].flat();
+  for (const line of all) assert.ok(line.length <= 44, `${line.length} znaków: ${line}`);
 });

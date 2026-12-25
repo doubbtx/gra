@@ -1,16 +1,40 @@
 import { RULES } from '../data/rules.ts';
-import { distance, resolveContacts } from './geometry.ts';
+import { castRay, clamp, distance, resolveContacts, solidAt, wayOff } from './geometry.ts';
 import { nextRandom, randomDirection } from './rng.ts';
 import type { Arena, Bullet, Input, MatchState, Player } from './types.ts';
 
-export const IDLE_INPUT: Input = { moveX: 0, moveY: 0, aimX: 0, aimY: 0, fire: false, charge: false };
+export const IDLE_INPUT: Input = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, slope: 0, fire: false, charge: false };
+
+const DIAGONAL = Math.sqrt(0.5);
+const COMPASS = [
+  { x: 1, y: 0 }, { x: DIAGONAL, y: DIAGONAL }, { x: 0, y: 1 }, { x: -DIAGONAL, y: DIAGONAL },
+  { x: -1, y: 0 }, { x: -DIAGONAL, y: -DIAGONAL }, { x: 0, y: -1 }, { x: DIAGONAL, y: -DIAGONAL },
+] as const;
+
+/** Nowy generał patrzy tam, gdzie ma otwarte pole, najchętniej w stronę środka, a nie nosem w mur. */
+function lookAround(arena: Arena, at: { x: number; y: number }): { x: number; y: number } {
+  const center = { x: arena.width / 2, y: arena.height / 2 };
+  const d = Math.max(1, distance(at, center));
+  let best = { x: 1, y: 0 };
+  let bestScore = -Infinity;
+  for (const dir of COMPASS) {
+    const open = Math.min(700, castRay(arena, at, dir.x, dir.y, RULES.playerRadius).distance);
+    const inward = ((center.x - at.x) * dir.x + (center.y - at.y) * dir.y) / d;
+    const score = open + inward * 350;
+    if (score > bestScore) {
+      best = dir;
+      bestScore = score;
+    }
+  }
+  return { x: best.x, y: best.y };
+}
 
 export function createMatch(arena: Arena, playerCount: number, seed: number): MatchState {
   if (playerCount < 2 || playerCount > RULES.maxPlayers || playerCount > arena.spawns.length) {
     throw new Error(`Nieobsługiwana liczba graczy: ${playerCount}`);
   }
   const state: MatchState = {
-    version: 1,
+    version: 2,
     tick: 0,
     phase: 'countdown',
     phaseEndsAt: RULES.countdownTicks,
@@ -32,15 +56,16 @@ export function createMatch(arena: Arena, playerCount: number, seed: number): Ma
 
   for (let id = 0; id < playerCount; id++) {
     const spawn = spawns[id]!;
-    const toCenter = distance(spawn, { x: arena.width / 2, y: arena.height / 2 });
+    const facing = lookAround(arena, spawn);
     state.players.push({
       id,
       x: spawn.x,
       y: spawn.y,
       vx: 0,
       vy: 0,
-      aimX: (arena.width / 2 - spawn.x) / toCenter,
-      aimY: (arena.height / 2 - spawn.y) / toCenter,
+      aimX: facing.x,
+      aimY: facing.y,
+      slope: 0,
       alive: true,
       hats: [],
       respawnAt: 0,
@@ -59,8 +84,10 @@ export function createMatch(arena: Arena, playerCount: number, seed: number): Ma
       id,
       x: spawn.x,
       y: spawn.y,
+      z: RULES.eyeHeight,
       vx: 0,
       vy: 0,
+      vz: 0,
       holder: id,
       shooter: -1,
       shotNumber: 0,
@@ -80,8 +107,12 @@ export function speedOf(body: { vx: number; vy: number }): number {
   return Math.sqrt(body.vx * body.vx + body.vy * body.vy);
 }
 
+export function bulletSpeed(bullet: Bullet): number {
+  return Math.sqrt(bullet.vx * bullet.vx + bullet.vy * bullet.vy + bullet.vz * bullet.vz);
+}
+
 export function isLethal(bullet: Bullet): boolean {
-  return bullet.holder < 0 && speedOf(bullet) >= RULES.bulletLethalSpeed;
+  return bullet.holder < 0 && bulletSpeed(bullet) >= RULES.bulletLethalSpeed;
 }
 
 /** Przesuwa mecz o jeden tick. Zmienia przekazany stan. `inputs[i]` to rozkaz gracza numer i. */
@@ -123,13 +154,11 @@ export function step(state: MatchState, inputs: readonly Input[], arena: Arena):
 }
 
 function aim(player: Player, input: Input): void {
-  const dx = input.aimX - player.x;
-  const dy = input.aimY - player.y;
-  const d = Math.sqrt(dx * dx + dy * dy);
-  if (d > 1) {
-    player.aimX = dx / d;
-    player.aimY = dy / d;
-  }
+  const d = Math.sqrt(input.lookX * input.lookX + input.lookY * input.lookY);
+  if (d < 0.001) return;
+  player.aimX = input.lookX / d;
+  player.aimY = input.lookY / d;
+  player.slope = clamp(input.slope, -2, 2);
 }
 
 function move(state: MatchState, player: Player, input: Input, arena: Arena): void {
@@ -222,7 +251,7 @@ function resolveTackles(state: MatchState): void {
     if (bullet) {
       dropBullet(state, bullet, victim, 14);
     } else if (victim.hats.length > 0) {
-      dropHat(state, victim, victim.hats.pop()!, 0.6);
+      dropHat(state, victim, victim.hats.pop()!, 0.6, RULES.bodyHeight);
     }
   }
 }
@@ -235,6 +264,8 @@ function handleTrigger(state: MatchState, player: Player, input: Input, arena: A
     state.events.push({ type: 'click', player: player.id });
     return;
   }
+  const length = Math.sqrt(1 + player.slope * player.slope);
+  const flat = RULES.bulletSpeed / length;
   const muzzle = RULES.playerRadius + RULES.bulletRadius + 2;
   bullet.holder = -1;
   bullet.shooter = player.id;
@@ -244,24 +275,43 @@ function handleTrigger(state: MatchState, player: Player, input: Input, arena: A
   bullet.pickableAt = 0;
   bullet.x = player.x + player.aimX * muzzle;
   bullet.y = player.y + player.aimY * muzzle;
-  bullet.vx = player.aimX * RULES.bulletSpeed;
-  bullet.vy = player.aimY * RULES.bulletSpeed;
-  bounceOffSolids(state, bullet, arena);
+  bullet.z = RULES.eyeHeight + player.slope * muzzle;
+  bullet.vx = player.aimX * flat;
+  bullet.vy = player.aimY * flat;
+  bullet.vz = player.slope * flat;
+  bounceOffSolids(state, bullet, arena, bullet.z);
   player.shots++;
   player.protectedUntil = 0;
   state.events.push({ type: 'shot', player: player.id, x: bullet.x, y: bullet.y });
 }
 
-function bounceOffSolids(state: MatchState, bullet: Bullet, arena: Arena): void {
-  resolveContacts(arena, bullet, RULES.bulletRadius, (normal) => {
+function countBounce(state: MatchState, bullet: Bullet): void {
+  if (!isLethal(bullet)) return;
+  bullet.bounces++;
+  state.events.push({ type: 'bounce', x: bullet.x, y: bullet.y, z: bullet.z });
+}
+
+function bounceOffSolids(state: MatchState, bullet: Bullet, arena: Arena, previousZ: number): void {
+  const keep = RULES.bulletBounceKeep;
+  if (bullet.z < RULES.bulletRadius) {
+    bullet.z = RULES.bulletRadius;
+    bullet.vz = Math.abs(bullet.vz) * keep;
+    countBounce(state, bullet);
+  }
+
+  const under = solidAt(arena, bullet, RULES.bulletRadius);
+  if (under && bullet.z < under.height && previousZ >= under.height) {
+    bullet.z = under.height;
+    bullet.vz = Math.abs(bullet.vz) * keep;
+    countBounce(state, bullet);
+  }
+
+  resolveContacts(arena, bullet, RULES.bulletRadius, bullet.z, (normal) => {
     const into = bullet.vx * normal.x + bullet.vy * normal.y;
     if (into >= 0) return;
-    bullet.vx = (bullet.vx - 2 * into * normal.x) * RULES.bulletBounceKeep;
-    bullet.vy = (bullet.vy - 2 * into * normal.y) * RULES.bulletBounceKeep;
-    if (isLethal(bullet)) {
-      bullet.bounces++;
-      state.events.push({ type: 'bounce', x: bullet.x, y: bullet.y });
-    }
+    bullet.vx = (bullet.vx - 2 * into * normal.x) * keep;
+    bullet.vy = (bullet.vy - 2 * into * normal.y) * keep;
+    countBounce(state, bullet);
   });
 }
 
@@ -270,75 +320,122 @@ function moveBullet(state: MatchState, bullet: Bullet, arena: Arena): void {
     const holder = state.players[bullet.holder]!;
     bullet.x = holder.x;
     bullet.y = holder.y;
+    bullet.z = RULES.eyeHeight;
     return;
   }
-  const speed = speedOf(bullet);
-  if (speed === 0) return;
-
-  // Nabój leci szybko, więc sprawdzamy go w krótszych krokach, żeby nie przeskoczył gracza.
-  const parts = Math.max(1, Math.ceil(speed / RULES.bulletRadius));
-  for (let i = 0; i < parts; i++) {
-    bullet.x += bullet.vx / parts;
-    bullet.y += bullet.vy / parts;
-    bullet.travelled += speed / parts;
-    bounceOffSolids(state, bullet, arena);
-    if (isLethal(bullet) && hitSomeone(state, bullet)) break;
+  const spent =
+    bullet.bounces >= RULES.bulletMaxBounces || bullet.travelled >= RULES.bulletRange || !isLethal(bullet);
+  if (spent) {
+    fall(arena, bullet, RULES.bulletRadius, RULES.bulletDrag);
+    return;
   }
 
-  if (bullet.bounces >= RULES.bulletMaxBounces || bullet.travelled >= RULES.bulletRange || !isLethal(bullet)) {
-    bullet.vx *= RULES.bulletDrag;
-    bullet.vy *= RULES.bulletDrag;
-    if (speedOf(bullet) < 0.3) {
-      bullet.vx = 0;
-      bullet.vy = 0;
+  // Nabój leci szybko, więc sprawdzamy go w krótszych krokach, żeby nie przeskoczył gracza.
+  const speed = bulletSpeed(bullet);
+  const parts = Math.ceil(speed / RULES.bulletRadius);
+  for (let i = 0; i < parts; i++) {
+    const previousZ = bullet.z;
+    bullet.x += bullet.vx / parts;
+    bullet.y += bullet.vy / parts;
+    bullet.z += bullet.vz / parts;
+    bullet.travelled += speed / parts;
+    bounceOffSolids(state, bullet, arena, previousZ);
+    if (hitSomeone(state, bullet)) break;
+  }
+}
+
+type Loose = { x: number; y: number; z: number; vx: number; vy: number; vz: number };
+
+/** Spadanie na ziemię. Z wierzchu muru rzecz sama się zsuwa, żeby zawsze dało się ją podnieść. */
+function fall(arena: Arena, thing: Loose, radius: number, drag: number): void {
+  const previousZ = thing.z;
+  thing.vx *= drag;
+  thing.vy *= drag;
+  thing.vz = (thing.vz - RULES.gravity) * 0.985;
+  thing.x += thing.vx;
+  thing.y += thing.vy;
+  thing.z += thing.vz;
+
+  const under = solidAt(arena, thing, 0.01);
+  if (under && thing.z <= under.height && previousZ >= under.height) {
+    const off = wayOff(under, thing);
+    thing.z = under.height;
+    thing.vz = 0;
+    thing.vx = off.x * 3.5;
+    thing.vy = off.y * 3.5;
+  }
+  resolveContacts(arena, thing, radius, thing.z);
+  if (thing.z <= 0) {
+    thing.z = 0;
+    thing.vz = thing.vz < -2 ? -thing.vz * 0.35 : 0;
+    if (Math.abs(thing.vx) + Math.abs(thing.vy) < 0.3) {
+      thing.vx = 0;
+      thing.vy = 0;
     }
   }
 }
 
+/** Wysokość samego stosu zdobytych czapek, bez własnej. */
+export function stackHeight(hats: number): number {
+  return Math.min(hats * RULES.hatHeight, RULES.maxStackHeight);
+}
+
 function hitSomeone(state: MatchState, bullet: Bullet): boolean {
+  if (!isLethal(bullet)) return false;
   let victim: Player | null = null;
-  let nearest = RULES.playerRadius + RULES.bulletRadius;
+  let nearest = Infinity;
   for (const player of state.players) {
     if (!player.alive || state.tick < player.protectedUntil) continue;
     // Własny nabój jest groźny dopiero po odbiciu.
     if (player.id === bullet.shooter && bullet.bounces === 0) continue;
+    const top = RULES.bodyHeight + stackHeight(player.hats.length);
+    if (bullet.z > top) continue;
+    const reach = (bullet.z <= RULES.bodyHeight ? RULES.playerRadius : RULES.stackRadius) + RULES.bulletRadius;
     const d = distance(player, bullet);
-    if (d < nearest) {
+    if (d < reach && d < nearest) {
       victim = player;
       nearest = d;
     }
   }
   if (!victim) return false;
 
-  const speed = speedOf(bullet);
+  const speed = bulletSpeed(bullet);
   const dirX = bullet.vx / speed;
   const dirY = bullet.vy / speed;
-  bullet.vx = dirX * RULES.bulletLethalSpeed * 0.5;
-  bullet.vy = dirY * RULES.bulletLethalSpeed * 0.5;
+  const { bounces, x, y, z } = bullet;
+  bullet.vx = dirX * 3;
+  bullet.vy = dirY * 3;
+  bullet.vz = 1.5;
   bullet.travelled = RULES.bulletRange;
 
   const shooter = state.players[bullet.shooter]!;
+  const lost = Math.ceil(victim.hats.length * RULES.hatLossShare);
+  const scattered = victim.hats.splice(victim.hats.length - lost, lost);
+  scattered.forEach((owner, i) => dropHat(state, victim, owner, 1, RULES.bodyHeight + i * RULES.hatHeight));
+  if (z > RULES.bodyHeight) {
+    state.events.push({ type: 'knock', victim: victim.id, shooter: shooter.id, count: lost, x, y, z });
+    return true;
+  }
+
   victim.deaths++;
   state.events.push({
     type: 'hit',
     victim: victim.id,
     shooter: shooter.id,
-    bounces: bullet.bounces,
+    bounces,
     x: victim.x,
     y: victim.y,
     dirX,
     dirY,
   });
 
-  // Czapkę z głowy dostaje od razu strzelec. Część stosu rozsypuje się dla każdego, kto dobiegnie.
+  // Czapkę z głowy dostaje od razu strzelec.
   if (shooter !== victim) shooter.kills++;
   if (shooter !== victim && shooter.alive) {
     shooter.hats.push(victim.id);
   } else {
-    dropHat(state, victim, victim.id, 1);
+    dropHat(state, victim, victim.id, 1, RULES.eyeHeight);
   }
-  const lost = Math.ceil(victim.hats.length * RULES.hatLossShare);
-  for (const owner of victim.hats.splice(victim.hats.length - lost, lost)) dropHat(state, victim, owner, 1);
 
   const carried = bulletOf(state, victim.id);
   if (carried) dropBullet(state, carried, victim, 8);
@@ -360,12 +457,14 @@ function dropBullet(state: MatchState, bullet: Bullet, from: Player, delay: numb
   bullet.travelled = RULES.bulletRange;
   bullet.x = from.x;
   bullet.y = from.y;
+  bullet.z = 50;
   bullet.vx = direction.x * RULES.bulletLethalSpeed * 0.7;
   bullet.vy = direction.y * RULES.bulletLethalSpeed * 0.7;
+  bullet.vz = 2;
   bullet.pickableAt = state.tick + delay;
 }
 
-function dropHat(state: MatchState, from: Player, owner: number, force: number): void {
+function dropHat(state: MatchState, from: Player, owner: number, force: number, z: number): void {
   const direction = randomDirection(state);
   const speed = RULES.hatScatterSpeed * force * (0.5 + nextRandom(state) * 0.5);
   state.hats.push({
@@ -373,8 +472,10 @@ function dropHat(state: MatchState, from: Player, owner: number, force: number):
     owner,
     x: from.x,
     y: from.y,
+    z,
     vx: direction.x * speed,
     vy: direction.y * speed,
+    vz: 3 + nextRandom(state) * 3,
     pickableAt: state.tick + RULES.hatDelayTicks,
   });
 }
@@ -400,7 +501,7 @@ function nearestTaker(
 
 function pickUpBullets(state: MatchState): void {
   for (const bullet of state.bullets) {
-    if (bullet.holder >= 0 || state.tick < bullet.pickableAt || isLethal(bullet)) continue;
+    if (bullet.holder >= 0 || state.tick < bullet.pickableAt || isLethal(bullet) || bullet.z > RULES.bodyHeight) continue;
     const taker = nearestTaker(state, bullet, RULES.bulletPickupReach, (p) => !bulletOf(state, p.id));
     if (!taker) continue;
     bullet.holder = taker.id;
@@ -409,6 +510,7 @@ function pickUpBullets(state: MatchState): void {
     bullet.y = taker.y;
     bullet.vx = 0;
     bullet.vy = 0;
+    bullet.vz = 0;
     state.events.push({ type: 'bullet', player: taker.id });
   }
 }
@@ -416,13 +518,9 @@ function pickUpBullets(state: MatchState): void {
 function moveAndPickUpHats(state: MatchState, arena: Arena): void {
   const left = [];
   for (const hat of state.hats) {
-    hat.x += hat.vx;
-    hat.y += hat.vy;
-    hat.vx *= RULES.hatDrag;
-    hat.vy *= RULES.hatDrag;
-    resolveContacts(arena, hat, 12);
+    fall(arena, hat, 12, RULES.hatDrag);
     const taker =
-      state.tick >= hat.pickableAt ? nearestTaker(state, hat, RULES.hatPickupReach, () => true) : null;
+      state.tick >= hat.pickableAt && hat.z < RULES.bodyHeight ? nearestTaker(state, hat, RULES.hatPickupReach, () => true) : null;
     if (taker) {
       taker.hats.push(hat.owner);
       state.events.push({ type: 'hat', player: taker.id, owner: hat.owner });
@@ -451,6 +549,10 @@ function respawn(state: MatchState, player: Player, arena: Arena): void {
   player.y = best.y;
   player.vx = 0;
   player.vy = 0;
+  const facing = lookAround(arena, best);
+  player.aimX = facing.x;
+  player.aimY = facing.y;
+  player.slope = 0;
   player.protectedUntil = state.tick + RULES.protectionTicks;
   state.events.push({ type: 'spawn', player: player.id });
 }

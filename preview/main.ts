@@ -1,14 +1,8 @@
-// Podgląd stylu: generałowie, minigra i szkic mapy. Otwórz /preview/ w trybie dev.
+// Podgląd stylu: generałowie i szkic mapy. Otwórz /preview/ w trybie dev.
 import '../src/ui/fonts.css';
-import { PALACE_GARDEN } from '../src/data/arena.ts';
-import { BOT_SKILLS } from '../src/data/bots.ts';
 import { GENERALS } from '../src/data/generals.ts';
-import { botInput, createBot } from '../src/sim/bots.ts';
-import { createMatch, step } from '../src/sim/match.ts';
-import { buildGrid } from '../src/sim/navigation.ts';
 import { drawGeneral } from '../src/ui/drawGeneral.ts';
 import { C } from '../src/ui/palette.ts';
-import { positionsOf, Renderer } from '../src/ui/render.ts';
 import { drawMap } from './drawMap.ts';
 
 const get = (id: string) => document.getElementById(id) as HTMLCanvasElement;
@@ -38,28 +32,6 @@ GENERALS.forEach((general, i) => {
   cast.font = '700 24px Corben';
   cast.textAlign = 'center';
   cast.fillText(general.name, 110 + i * 197, 490);
-});
-
-const state = createMatch(PALACE_GARDEN, 8, 11);
-const grid = buildGrid(PALACE_GARDEN);
-const minds = state.players.map((p) => createBot(BOT_SKILLS.normal, 90 + p.id));
-const renderer = new Renderer(get('arena'), PALACE_GARDEN);
-renderer.resize(1600, 940, 0, 2);
-const casting = GENERALS.map((_, i) => i);
-let previous = positionsOf(state);
-const until = Number(new URLSearchParams(location.search).get('tick') ?? 2600);
-while (state.tick < until) {
-  previous = positionsOf(state);
-  step(state, minds.map((mind, id) => botInput(mind, state, id, grid)), PALACE_GARDEN);
-  if (state.tick > until - 60) {
-    renderer.onEvents(state.events, state, casting);
-    renderer.draw({ state, previous, alpha: 1, time: state.tick * 16.7, dt: 1 / 60, cast: casting, human: 0, pointer: null });
-  }
-}
-const me = state.players[0]!;
-renderer.draw({
-  state, previous, alpha: 1, time: state.tick * 16.7, dt: 0.001, cast: casting, human: 0,
-  pointer: { x: me.x + me.aimX * 210, y: me.y + me.aimY * 210 },
 });
 
 const map = get('map').getContext('2d')!;

@@ -7,7 +7,14 @@ export const RULES = {
   matchTicks: 90 * TICKS_PER_SECOND,
 
   playerRadius: 22,
-  walkSpeed: 270 / TICKS_PER_SECOND,
+  /** Wysokość oczu i lufy. Nabój leci dokładnie tam, gdzie pokazuje celownik. */
+  eyeHeight: 76,
+  /** Do tej wysokości trafienie jest w generała, wyżej już tylko w stos czapek. */
+  bodyHeight: 100,
+  stackRadius: 17,
+  hatHeight: 16,
+  maxStackHeight: 224,
+  walkSpeed: 290 / TICKS_PER_SECOND,
   walkResponse: 0.28,
 
   chargeSpeed: 800 / TICKS_PER_SECOND,
@@ -18,20 +25,21 @@ export const RULES = {
   knockback: 620 / TICKS_PER_SECOND,
 
   bulletRadius: 6,
-  bulletSpeed: 1050 / TICKS_PER_SECOND,
+  bulletSpeed: 1700 / TICKS_PER_SECOND,
   bulletBounceKeep: 0.92,
   bulletMaxBounces: 3,
-  bulletRange: 1500,
+  bulletRange: 2200,
   bulletDrag: 0.9,
+  gravity: 0.32,
   bulletLethalSpeed: 420 / TICKS_PER_SECOND,
   bulletPickupReach: 10,
 
-  /** Jaka część zdobytego stosu wysypuje się po trafieniu. Reszta zostaje na głowie. */
+  /** Jaka część zdobytego stosu wysypuje się po trafieniu w generała albo w sam stos. Reszta zostaje na głowie. */
   hatLossShare: 1 / 3,
   hatPickupReach: 14,
   hatDelayTicks: 22,
-  hatScatterSpeed: 420 / TICKS_PER_SECOND,
-  hatDrag: 0.9,
+  hatScatterSpeed: 330 / TICKS_PER_SECOND,
+  hatDrag: 0.95,
 
   respawnTicks: 150,
   protectionTicks: 90,

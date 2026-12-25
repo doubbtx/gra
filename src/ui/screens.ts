@@ -2,7 +2,8 @@ import type { Difficulty } from '../data/bots.ts';
 import { GENERALS } from '../data/generals.ts';
 import { hatsAccusative, TEXTS } from '../data/texts.ts';
 import { standings, type Standing } from '../sim/match.ts';
-import type { GameEvent, MatchState } from '../sim/types.ts';
+import { TICKS_PER_SECOND } from '../data/rules.ts';
+import type { GameEvent, MatchState, Player } from '../sim/types.ts';
 import { HAT_ICONS, PORTRAITS } from './portrait.ts';
 
 export type Choice = { general: number; difficulty: Difficulty };
@@ -10,11 +11,16 @@ export type Choice = { general: number; difficulty: Difficulty };
 type Handlers = {
   onPlay: () => void;
   onMenu: () => void;
-  onPause: () => void;
   onResume: () => void;
   onMute: () => boolean;
+  onSensitivity: (value: number) => void;
   onChoice: (choice: Choice) => void;
 };
+
+/** Losuje tekst. To tylko ozdoba, więc nie musi być powtarzalne jak symulacja. */
+export function anyOf<T>(list: readonly T[]): T {
+  return list[Math.floor(Math.random() * list.length)]!;
+}
 
 const RESULTS_LOCK_MS = 1000;
 const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
@@ -30,10 +36,16 @@ export class Screens {
   private readonly big: HTMLElement;
   private readonly tip: HTMLElement;
   private readonly handlers: Handlers;
+  private readonly note: HTMLElement;
+  private noteTimer = 0;
   private chipsKey = '';
+  private muted: boolean;
+  private sensitivity: number;
   private choice: Choice;
 
-  constructor(root: HTMLElement, choice: Choice, muted: boolean, handlers: Handlers) {
+  constructor(root: HTMLElement, choice: Choice, options: { muted: boolean; sensitivity: number }, handlers: Handlers) {
+    this.muted = options.muted;
+    this.sensitivity = options.sensitivity;
     this.root = root;
     this.choice = choice;
     this.handlers = handlers;
@@ -41,12 +53,12 @@ export class Screens {
       <header class="hud" hidden>
         <div class="clock" role="timer"></div>
         <ol class="chips"></ol>
-        <button type="button" class="tool" data-act="mute" aria-pressed="${muted}">${muted ? TEXTS.soundOff : TEXTS.soundOn}</button>
-        <button type="button" class="tool" data-act="pause">${TEXTS.pause}</button>
+        <span class="keys">${TEXTS.keysHint}</span>
       </header>
       <ul class="log" aria-live="off"></ul>
       <p class="tip" hidden>${TEXTS.unarmed}</p>
       <div class="big" aria-live="assertive"></div>
+      <p class="note"><b></b><span></span></p>
       <section class="curtain"><div class="inside"></div></section>`;
     this.curtain = root.querySelector('.curtain')!;
     this.hud = root.querySelector('.hud')!;
@@ -55,7 +67,14 @@ export class Screens {
     this.log = root.querySelector('.log')!;
     this.big = root.querySelector('.big')!;
     this.tip = root.querySelector('.tip')!;
+    this.note = root.querySelector('.note')!;
     root.addEventListener('click', (e) => this.onClick(e));
+    root.addEventListener('input', (e) => {
+      const slider = e.target as HTMLInputElement;
+      if (slider.id !== 'sensitivity') return;
+      this.sensitivity = Number(slider.value);
+      this.handlers.onSensitivity(this.sensitivity);
+    });
   }
 
   private onClick(event: Event): void {
@@ -64,13 +83,10 @@ export class Screens {
     const act = button.dataset.act;
     if (act === 'play') this.handlers.onPlay();
     if (act === 'menu') this.handlers.onMenu();
-    if (act === 'pause') this.handlers.onPause();
     if (act === 'resume') this.handlers.onResume();
     if (act === 'mute') {
-      const muted = this.handlers.onMute();
-      button.textContent = muted ? TEXTS.soundOff : TEXTS.soundOn;
-      button.setAttribute('aria-pressed', String(muted));
-      button.blur();
+      this.muted = this.handlers.onMute();
+      button.textContent = this.muted ? TEXTS.soundOff : TEXTS.soundOn;
     }
     if (act === 'general' || act === 'difficulty') {
       if (act === 'general') this.choice.general = Number(button.value);
@@ -86,7 +102,15 @@ export class Screens {
   private nameGeneral(): void {
     const general = GENERALS[this.choice.general]!;
     const label = this.curtain.querySelector('.chosen');
-    if (label) label.textContent = `gen. ${general.name}, ${general.country}`;
+    if (label) label.textContent = `gen. ${general.name}. ${general.role}`;
+  }
+
+  private settings(): string {
+    return `<div class="settings">
+      <label for="sensitivity">${TEXTS.sensitivity}</label>
+      <input id="sensitivity" type="range" min="0.2" max="3" step="0.1" value="${this.sensitivity}">
+      <button type="button" class="second" data-act="mute">${this.muted ? TEXTS.soundOff : TEXTS.soundOn}</button>
+    </div>`;
   }
 
   private open(html: string, focus: string): void {
@@ -134,6 +158,7 @@ export class Screens {
   showPause(): void {
     this.open(
       `<h1>${TEXTS.paused}</h1><p class="lead">${TEXTS.pausedLead}</p>
+      ${this.settings()}
       <button type="button" class="main" data-act="resume">${TEXTS.resume}</button>
       <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`,
       '.main',
@@ -162,6 +187,7 @@ export class Screens {
       <p class="lead">${TEXTS.yourPlace(mine.place, hatsAccusative(mine.hats))}</p>
       <table><thead><tr><th></th><th></th><th>${TEXTS.resultColumns.hats}</th><th>${TEXTS.resultColumns.kills}</th></tr></thead>
       <tbody>${table.map(row).join('')}</tbody></table>
+      <ul class="medals">${this.medals(state, cast)}</ul>
       <button type="button" class="main" data-act="play">${TEXTS.again}</button>
       <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`,
       '.main',
@@ -175,12 +201,30 @@ export class Screens {
     }, RESULTS_LOCK_MS);
   }
 
+  /** Ordery za najgorsze wyniki. Kto nie zasłużył, ten nie dostaje. */
+  private medals(state: MatchState, cast: readonly number[]): string {
+    const worst = (rate: (p: Player) => number) =>
+      state.players.reduce((best, p) => (rate(p) > rate(best) ? p : best));
+    const dead = worst((p) => p.deaths);
+    const blind = worst((p) => (p.shots >= 3 ? 1 - p.kills / p.shots : -1));
+    const unarmed = worst((p) => p.unarmedTicks);
+    const list: [Player, { name: string; why: string }][] = [];
+    if (dead.deaths > 0) list.push([dead, TEXTS.medals.deaths(dead.deaths)]);
+    if (blind.shots >= 3) list.push([blind, TEXTS.medals.accuracy(Math.round((100 * blind.kills) / blind.shots))]);
+    const seconds = Math.round(unarmed.unarmedTicks / TICKS_PER_SECOND);
+    if (seconds > 0) list.push([unarmed, TEXTS.medals.unarmed(seconds)]);
+    return list
+      .map(([p, medal]) => `<li><b>${medal.name}</b> ${GENERALS[cast[p.id]!]!.name}, ${medal.why}</li>`)
+      .join('');
+  }
+
   setPlaying(on: boolean): void {
     this.hud.hidden = !on;
     this.root.classList.toggle('playing', on);
     this.log.replaceChildren();
     this.tip.hidden = true;
     this.big.textContent = '';
+    this.tell('');
     this.chipsKey = '';
   }
 
@@ -212,12 +256,24 @@ export class Screens {
       line.textContent =
         e.shooter === e.victim
           ? TEXTS.self(shooter.name)
-          : (e.bounces ? TEXTS.ricochet : TEXTS.hit)(shooter.name, victim.nameAcc);
+          : (e.bounces ? TEXTS.ricochet : anyOf(TEXTS.hits))(shooter.name, victim.nameAcc);
       if (e.shooter === human || e.victim === human) line.className = 'me';
       this.log.append(line);
       while (this.log.children.length > 4) this.log.firstChild!.remove();
       setTimeout(() => line.remove(), 4500);
     }
+  }
+
+  /** Krótka wiadomość tylko dla gracza, pod celownikiem. */
+  tell(text: string, more = ''): void {
+    this.note.firstElementChild!.textContent = text;
+    this.note.lastElementChild!.textContent = more;
+    clearTimeout(this.noteTimer);
+    if (text) this.noteTimer = window.setTimeout(() => this.tell(''), more ? 2600 : 1700);
+  }
+
+  setMuted(muted: boolean): void {
+    this.muted = muted;
   }
 
   announce(text: string): void {

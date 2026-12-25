@@ -62,14 +62,19 @@ function pushOutOfSolid(solid: Solid, body: Vec, radius: number): Vec | null {
   return { x: 0, y: 1 };
 }
 
-/** Wypycha koło ze wszystkich przeszkód i do środka areny. Woła `onContact` dla każdego zetknięcia. */
+/**
+ * Wypycha koło ze wszystkich przeszkód i do środka areny. Woła `onContact` dla każdego zetknięcia.
+ * Przeszkody niższe niż `z` pomija. Żywopłot wokół areny zatrzymuje wszystko, bez względu na wysokość.
+ */
 export function resolveContacts(
   arena: Arena,
   body: Vec,
   radius: number,
+  z = 0,
   onContact?: (normal: Vec) => void,
 ): void {
   for (const solid of arena.solids) {
+    if (z >= solid.height) continue;
     const normal = pushOutOfSolid(solid, body, radius);
     if (normal) onContact?.(normal);
   }
@@ -87,6 +92,19 @@ export function resolveContacts(
     body.y = arena.height - radius;
     onContact?.({ x: 0, y: -1 });
   }
+}
+
+/** Przeszkoda, nad którą albo w której jest dany punkt. */
+export function solidAt(arena: Arena, at: Vec, radius: number): Solid | null {
+  for (const solid of arena.solids) {
+    if (pushOutOfSolid(solid, { x: at.x, y: at.y }, radius)) return solid;
+  }
+  return null;
+}
+
+/** Którędy najbliżej zejść z wierzchu przeszkody. */
+export function wayOff(solid: Solid, at: Vec): Vec {
+  return pushOutOfSolid(solid, { x: at.x, y: at.y }, 0.01) ?? { x: 0, y: 0 };
 }
 
 /** Czy koło w tym punkcie nie zachodzi na przeszkodę ani na mur. */
@@ -108,8 +126,20 @@ export type RayHit = { distance: number; normal: Vec };
 /**
  * Jak daleko koło o danym promieniu doleci w linii prostej, zanim czegoś dotknie.
  * Narożniki prostokątów są liczone jako kwadratowe, co wystarcza do celowania i widoczności.
+ * Z podanym `flight` promień leci na wysokości `z`, wznosi się o `slope` i mija przeszkody górą.
  */
-export function castRay(arena: Arena, from: Vec, dirX: number, dirY: number, radius: number): RayHit {
+export function castRay(
+  arena: Arena,
+  from: Vec,
+  dirX: number,
+  dirY: number,
+  radius: number,
+  flight?: { z: number; slope: number },
+): RayHit {
+  const passesOver = (solid: Solid, enter: number, exit: number) =>
+    flight !== undefined &&
+    flight.z + flight.slope * Math.max(0, enter) >= solid.height &&
+    flight.z + flight.slope * exit >= solid.height;
   let best = Infinity;
   let normal: Vec = { x: 0, y: 0 };
 
@@ -135,8 +165,9 @@ export function castRay(arena: Arena, from: Vec, dirX: number, dirY: number, rad
       const c = ox * ox + oy * oy - reach * reach;
       const under = b * b - c;
       if (b >= 0 || under < 0) continue;
-      const t = Math.max(0, -b - Math.sqrt(under));
-      if (t < best) {
+      const half = Math.sqrt(under);
+      const t = Math.max(0, -b - half);
+      if (t < best && !passesOver(solid, t, -b + half)) {
         best = t;
         normal = { x: (ox + dirX * t) / reach, y: (oy + dirY * t) / reach };
       }
@@ -173,7 +204,7 @@ export function castRay(arena: Arena, from: Vec, dirX: number, dirY: number, rad
     }
     if (enter > exit || exit <= 0) continue;
     const t = Math.max(0, enter);
-    if (t < best) {
+    if (t < best && !passesOver(solid, t, exit)) {
       best = t;
       normal = hitNormal;
     }
@@ -186,4 +217,12 @@ export function hasClearPath(arena: Arena, from: Vec, to: Vec, radius: number): 
   const d = distance(from, to);
   if (d < 1) return true;
   return castRay(arena, from, (to.x - from.x) / d, (to.y - from.y) / d, radius).distance >= d;
+}
+
+/** Czy nabój wystrzelony z wysokości `fromZ` doleci do punktu na wysokości `toZ`. */
+export function hasClearShot(arena: Arena, from: Vec, fromZ: number, to: Vec, toZ: number, radius: number): boolean {
+  const d = distance(from, to);
+  if (d < 1) return true;
+  const flight = { z: fromZ, slope: (toZ - fromZ) / d };
+  return castRay(arena, from, (to.x - from.x) / d, (to.y - from.y) / d, radius, flight).distance >= d;
 }

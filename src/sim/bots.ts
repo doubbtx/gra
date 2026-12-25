@@ -1,6 +1,6 @@
 import { RULES } from '../data/rules.ts';
-import { distance, hasClearPath, isFree } from './geometry.ts';
-import { bulletOf, isLethal, speedOf } from './match.ts';
+import { distance, hasClearPath, hasClearShot, isFree } from './geometry.ts';
+import { bulletOf, bulletSpeed, isLethal, stackHeight } from './match.ts';
 import { nextWaypoint, type Grid } from './navigation.ts';
 import { nextRandom } from './rng.ts';
 import type { Input, MatchState, Player, Vec } from './types.ts';
@@ -12,6 +12,8 @@ export type BotSkill = {
   aimError: number;
   /** Szansa, że bot w ogóle zauważy lecący nabój i spróbuje uskoczyć. */
   dodgeChance: number;
+  /** Szansa na szarżę przy każdym namyśle, gdy ktoś jest w zasięgu. */
+  chargeChance: number;
   turnRate: number;
   range: number;
 };
@@ -25,6 +27,7 @@ export type BotMind = {
   targetId: number;
   sightedAt: number;
   aimOffset: number;
+  heightOffset: number;
   strafe: 1 | -1;
   strafeUntil: number;
   consideredShot: string;
@@ -43,6 +46,7 @@ export function createBot(skill: BotSkill, seed: number): BotMind {
     targetId: -1,
     sightedAt: -1,
     aimOffset: 0,
+    heightOffset: 0,
     strafe: 1,
     strafeUntil: 0,
     consideredShot: '',
@@ -60,8 +64,9 @@ export function botInput(mind: BotMind, state: MatchState, id: number, grid: Gri
   const input: Input = {
     moveX: 0,
     moveY: 0,
-    aimX: me.x + me.aimX * 100,
-    aimY: me.y + me.aimY * 100,
+    lookX: me.aimX,
+    lookY: me.aimY,
+    slope: me.slope,
     fire: false,
     charge: false,
   };
@@ -135,7 +140,7 @@ function chooseGoal(mind: BotMind, state: MatchState, me: Player, armed: boolean
       const worthIt = bulletOf(state, enemy.id) !== undefined || enemy.hats.length > 0;
       if (worthIt && state.tick >= me.chargeReadyAt && distance(me, enemy) < 150 && canWalk(grid, me, enemy)) {
         mind.waypoint = { x: enemy.x + enemy.vx * 6, y: enemy.y + enemy.vy * 6 };
-        mind.wantsCharge = distance(me, enemy) < 125;
+        mind.wantsCharge = distance(me, enemy) < 125 && nextRandom(mind) < mind.skill.chargeChance;
         return;
       }
     }
@@ -148,7 +153,7 @@ function chooseGoal(mind: BotMind, state: MatchState, me: Player, armed: boolean
   for (const enemy of enemies) {
     let score = distance(me, enemy) - Math.min(enemy.hats.length, 8) * 20 + nextRandom(mind) * 160;
     if (enemy.id === mind.targetId) score -= 120;
-    if (!hasClearPath(grid.arena, me, enemy, RULES.bulletRadius)) score += 260;
+    if (!sees(me, enemy) || targetHeight(grid, me, enemy) === null) score += 260;
     if (score < bestScore) {
       bestScore = score;
       target = enemy;
@@ -169,7 +174,7 @@ function chooseGoal(mind: BotMind, state: MatchState, me: Player, armed: boolean
   }
 
   const d = distance(me, target);
-  if (d < 420 && hasClearPath(grid.arena, me, target, RULES.bulletRadius)) {
+  if (d < 420 && targetHeight(grid, me, target) === CHEST) {
     // Blisko celu krążymy zamiast biec na wprost.
     if (state.tick >= mind.strafeUntil) {
       mind.strafe = nextRandom(mind) < 0.5 ? 1 : -1;
@@ -191,6 +196,24 @@ function chooseGoal(mind: BotMind, state: MatchState, me: Player, armed: boolean
   mind.waypoint = nextWaypoint(grid, me, target);
 }
 
+/** Bot widzi tylko to, na co patrzy, tak jak człowiek. Kogoś tuż obok słyszy. */
+function sees(me: Player, other: Vec): boolean {
+  const d = distance(me, other);
+  if (d < 130) return true;
+  return ((other.x - me.x) * me.aimX + (other.y - me.y) * me.aimY) / d > 0.45;
+}
+
+const CHEST = 60;
+
+/** Na jakiej wysokości da się trafić przeciwnika: w pierś, a gdy stoi za murem, w wystający stos. */
+function targetHeight(grid: Grid, me: Player, other: Player): number | null {
+  const canHit = (z: number) => hasClearShot(grid.arena, me, RULES.eyeHeight, other, z, RULES.bulletRadius);
+  if (canHit(CHEST)) return CHEST;
+  if (other.hats.length < 2) return null;
+  const stack = RULES.bodyHeight + stackHeight(other.hats.length) - RULES.hatHeight / 2;
+  return canHit(stack) ? stack : null;
+}
+
 function canWalk(grid: Grid, from: Vec, to: Vec): boolean {
   return hasClearPath(grid.arena, from, to, RULES.playerRadius * 0.9);
 }
@@ -199,17 +222,19 @@ function aimAndFire(mind: BotMind, state: MatchState, me: Player, armed: boolean
   let wantX = mind.waypoint.x - me.x;
   let wantY = mind.waypoint.y - me.y;
   const target = armed && mind.targetId >= 0 ? state.players[mind.targetId]! : null;
+  let wantSlope = 0;
   let ready = false;
 
   if (target?.alive) {
     const d = distance(me, target);
-    const visible = d < mind.skill.range && hasClearPath(grid.arena, me, target, RULES.bulletRadius);
-    if (!visible) {
+    const height = d < mind.skill.range && sees(me, target) ? targetHeight(grid, me, target) : null;
+    if (height === null) {
       mind.sightedAt = -1;
     } else {
       if (mind.sightedAt < 0) {
         mind.sightedAt = state.tick;
         mind.aimOffset = (nextRandom(mind) * 2 - 1) * mind.skill.aimError;
+        mind.heightOffset = (nextRandom(mind) * 2 - 1) * mind.skill.aimError * 0.6;
       }
       const flight = d / RULES.bulletSpeed;
       wantX = target.x + target.vx * flight - me.x;
@@ -217,6 +242,7 @@ function aimAndFire(mind: BotMind, state: MatchState, me: Player, armed: boolean
       const swap = wantX;
       wantX -= wantY * mind.aimOffset;
       wantY += swap * mind.aimOffset;
+      wantSlope = (height - RULES.eyeHeight) / Math.max(40, d) + mind.heightOffset;
       ready = state.tick - mind.sightedAt >= mind.skill.reactionTicks && state.tick >= target.protectedUntil;
     }
   }
@@ -225,10 +251,15 @@ function aimAndFire(mind: BotMind, state: MatchState, me: Player, armed: boolean
   if (length < 1) return;
   wantX /= length;
   wantY /= length;
-  const aimX = me.aimX + (wantX - me.aimX) * mind.skill.turnRate;
-  const aimY = me.aimY + (wantY - me.aimY) * mind.skill.turnRate;
-  input.aimX = me.x + aimX * 100;
-  input.aimY = me.y + aimY * 100;
+  if (me.aimX * wantX + me.aimY * wantY < -0.95) {
+    // Cel jest dokładnie za plecami: bez tego obrót utknąłby w miejscu.
+    const back = wantX;
+    wantX = -wantY;
+    wantY = back;
+  }
+  input.lookX = me.aimX + (wantX - me.aimX) * mind.skill.turnRate;
+  input.lookY = me.aimY + (wantY - me.aimY) * mind.skill.turnRate;
+  input.slope = me.slope + (wantSlope - me.slope) * mind.skill.turnRate;
   if (ready && me.aimX * wantX + me.aimY * wantY > 0.997) {
     input.fire = true;
     mind.sightedAt = -1;
@@ -238,7 +269,7 @@ function aimAndFire(mind: BotMind, state: MatchState, me: Player, armed: boolean
 function noticeBullets(mind: BotMind, state: MatchState, me: Player): void {
   for (const bullet of state.bullets) {
     if (!isLethal(bullet) || (bullet.shooter === me.id && bullet.bounces === 0)) continue;
-    const speed = speedOf(bullet);
+    const speed = bulletSpeed(bullet);
     const dirX = bullet.vx / speed;
     const dirY = bullet.vy / speed;
     const relX = me.x - bullet.x;

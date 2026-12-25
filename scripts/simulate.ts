@@ -28,7 +28,7 @@ for (const name of [values.skill, firstSkill]) {
 const skillOf = (id: number) => BOT_SKILLS[(id === 0 ? firstSkill : values.skill) as Difficulty];
 
 const grid = buildGrid(PALACE_GARDEN);
-const count = { hit: 0, ricochet: 0, self: 0, shot: 0, tackle: 0, unarmed: 0, winnerHats: 0, lastHats: 0, winnerKills: 0 };
+const count = { hit: 0, knock: 0, ricochet: 0, self: 0, shot: 0, tackle: 0, unarmed: 0, winnerHats: 0, lastHats: 0, winnerKills: 0 };
 const winsBySeat = new Array<number>(players).fill(0);
 let leadChanges = 0;
 let lateLeaderLost = 0;
@@ -46,6 +46,7 @@ for (let m = 0; m < matches; m++) {
     for (const e of state.events) {
       if (e.type === 'shot') count.shot++;
       if (e.type === 'tackle') count.tackle++;
+      if (e.type === 'knock') count.knock++;
       if (e.type === 'hit') {
         count.hit++;
         if (e.bounces > 0) count.ricochet++;
@@ -79,6 +80,7 @@ console.log(`${matches} meczów, ${players} graczy, poziom ${values.skill}, pier
 console.log(`trafienia na mecz:            ${per(count.hit)}`);
 console.log(`celność:                      ${share(count.hit, count.shot)}`);
 console.log(`trafienia po odbiciu:         ${share(count.ricochet, count.hit)} (w tym siebie: ${share(count.self, count.hit)})`);
+console.log(`strzały w stos na mecz:       ${per(count.knock)}`);
 console.log(`szarże trafione na mecz:      ${per(count.tackle)}`);
 console.log(`czas bez naboju:              ${share(count.unarmed, matches * players * RULES.matchTicks)}`);
 console.log(`czapki zwycięzcy / ostatniego: ${per(count.winnerHats)} / ${per(count.lastHats)}`);
