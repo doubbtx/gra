@@ -97,24 +97,48 @@ h2 {
   padding: 0;
   list-style: none;
 }
+/* Czapka, obok nazwisko nad liczbą i przedmiotami, na końcu ataki. Wszystko mieści się też przy ośmiu graczach. */
 .chips li {
-  display: flex;
+  flex: none;
+  display: grid;
+  grid-template: 'hat name name go' 17px 'hat land has go' 25px / auto auto 1fr auto;
   align-items: center;
-  gap: 6px;
+  column-gap: 4px;
   height: 46px;
-  padding: 0 11px 0 4px;
+  padding: 0 7px 0 3px;
   border-radius: 12px;
   background: #463e54;
-  font-size: 14px;
+}
+.chips img {
+  grid-area: hat;
+  width: 38px;
+  height: auto;
+}
+.chips span {
+  grid-area: name;
+  align-self: end;
+  font-size: 13px;
+  line-height: 1;
 }
 .chips b {
-  font-size: 21px;
+  grid-area: land;
+  font-size: 20px;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+.has {
+  grid-area: has;
+  display: flex;
+  gap: 3px;
+}
+.chips .item {
+  width: 13px;
+  height: 13px;
 }
 .chips li.top b {
   text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 .chips li.me {
   background: var(--gold);
@@ -212,6 +236,7 @@ h2 {
   background: #728278;
 }
 .chips .pips {
+  grid-area: go;
   flex-direction: column;
   gap: 0;
   margin: 0;
@@ -466,12 +491,40 @@ tr.me td:last-child {
   text-align: center;
 }
 
-@media (max-width: 1240px) {
-  .chips li span {
+@media (max-width: 1270px), (max-height: 560px) {
+  .chips li {
+    grid-template: 'hat land has go' 1fr / auto auto 1fr auto;
+  }
+  .chips span {
     display: none;
+  }
+  .has {
+    flex-direction: column;
   }
 }
 @media (max-width: 1000px) {
+  .bar {
+    gap: 8px;
+  }
+  /* W dwóch wierszach, bo osiem państw zajmuje prawie całą szerokość. */
+  .round {
+    width: 44px;
+    font-size: 14px;
+    text-align: center;
+  }
+  .chips {
+    gap: 4px;
+  }
+  .chips li {
+    column-gap: 2px;
+    padding: 0 4px 0 2px;
+  }
+  .chips img {
+    width: 28px;
+  }
+  .chips b {
+    font-size: 17px;
+  }
   .panel {
     flex-wrap: wrap;
   }
@@ -521,10 +574,6 @@ tr.me td:last-child {
   .chips li {
     height: 34px;
   }
-  .chips img {
-    width: 36px;
-    height: 27px;
-  }
   .card span {
     display: none;
   }
@@ -546,15 +595,6 @@ tr.me td:last-child {
   }
   .chips li {
     height: 34px;
-    gap: 2px;
-    padding: 0 7px 0 2px;
-  }
-  .chips img {
-    width: 36px;
-    height: 27px;
-  }
-  .chips b {
-    font-size: 17px;
   }
   .items {
     width: 100%;

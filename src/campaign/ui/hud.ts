@@ -101,7 +101,7 @@ export class Hud {
       const attacks = state.phase === 'orders' ? state.attacks[id]! : 0;
       const label = `${GENERALS[general]!.name}: ${landText(land[id]!)}${attacks ? `, ${attacksText(attacks)} w tej rundzie` : ''}`;
       return `<li class="${id === human ? 'me' : ''}${id === active ? ' active' : ''}${land[id] === top ? ' top' : ''}" title="${label}" aria-label="${label}">
-        <img src="${this.art.hats[general]}" alt="" width="52" height="39"><b>${land[id]}</b><span>${GENERALS[general]!.name}</span>${items}${attacks ? `<em class="pips">${'<i></i>'.repeat(attacks)}</em>` : ''}</li>`;
+        <img src="${this.art.hats[general]}" alt="" width="52" height="39"><span>${GENERALS[general]!.name}</span><b>${land[id]}</b><div class="has">${items}</div>${attacks ? `<em class="pips">${'<i></i>'.repeat(attacks)}</em>` : ''}</li>`;
     }).join('');
   }
 
@@ -155,6 +155,8 @@ export class Hud {
     const mine = table.find((row) => row.player === human)!;
     const winner = GENERALS[cast[table[0]!.player]!]!;
     this.panel.hidden = true;
+    // Tabela mówi to samo co pasek, a pasek wystawałby spod panelu.
+    this.root.querySelector<HTMLElement>('.bar')!.hidden = true;
     this.open(`
       <h1>${mine.place === 1 ? 'Wygrywasz wojnę' : `Wojnę wygrywa ${winner.name}`}</h1>
       <p class="lead">${mine.place === 1 ? 'Twoje jest' : 'Największe jest'} ${winner.country}: ${landText(table[0]!.land)}.</p>

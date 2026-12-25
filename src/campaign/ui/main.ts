@@ -279,7 +279,6 @@ function start(): void {
   }
 
   function finish(): void {
-    hud.bar(state, cast, sizes(state), HUMAN);
     hud.over(state, cast, HUMAN);
     fit();
     const table = ranking(state);
