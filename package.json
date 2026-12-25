@@ -8,10 +8,12 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "npm run check && vite build && vite build trap-run --config vite.config.ts --outDir ../dist/trap-run --emptyOutDir",
+    "build": "npm run check && node scripts/build.ts",
     "check": "tsc -p tsconfig.json && tsc -p tsconfig.sim.json",
     "test": "node --test \"test/**/*.test.ts\"",
-    "sim": "node scripts/simulate.ts"
+    "sim": "node scripts/simulate.ts",
+    "sim:trap-run": "node scripts/simulate-trap-run.ts",
+    "sim:campaign": "node scripts/simulate-campaign.ts"
   },
   "devDependencies": {
     "@fontsource-variable/rubik": "^6.0.0",

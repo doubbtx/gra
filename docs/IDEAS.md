@@ -12,7 +12,7 @@ Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md
 | Tor pułapek | Cztery biegi. Po każdym każdy stawia pułapkę, która zostaje do końca. Punkty za miejsce i za złapanych rywali. | Zimowy poligon | Grywalna z botami, na prostych klockach |
 | Pętla | Walczą obok Ciebie Twoje kopie z poprzednich rund | Magazyn sprzętu | Pomysł |
 
-Mapa prowincji nie ma jeszcze wyglądu. Pierwszy szkic był w starym, płaskim stylu i został usunięty.
+Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Da się na niej rozegrać całą kampanię z losowanymi wynikami minigier. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
 
 ## Survivors na dwóch arenach
 

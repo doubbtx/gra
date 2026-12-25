@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a wyniki decydują, kto zajmuje prowincje na wspólnej mapie. Nazwa „gra" jest robocza.
 
-**Stan:** prototyp. Działają dwie minigry dla jednego człowieka i siedmiu botów. Jeden nabój to strzelanka z pierwszej osoby. Tor pułapek (`src/trap-run/`) to wyścig, na razie na prostych klockach. Mapy, przedmiotów i gry przez internet jeszcze nie ma.
+**Stan:** prototyp. Działają dwie minigry dla jednego człowieka i siedmiu botów. Jeden nabój to strzelanka z pierwszej osoby. Tor pułapek (`src/trap-run/`) to wyścig, na razie na prostych klockach. Mapa prowincji (`src/campaign/`) to osobna strona z całą kampanią, ale wyniki minigier losuje, bo nie są jeszcze podłączone. Gry przez internet nie ma.
 
 - `docs/PRODUCT.md`: co robimy i co jest ustalone.
 - `docs/DESIGN.md`: wygląd i humor.
@@ -13,12 +13,13 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 
 | Polecenie | Co robi |
 |---|---|
-| `npm run dev` | Jeden nabój pod `http://localhost:5173/`, Tor pułapek pod `/trap-run/` |
+| `npm run dev` | Jeden nabój pod `http://localhost:5173/`, Tor pułapek pod `/trap-run/`, mapa pod `/campaign/` |
 | `npm test` | Testy symulacji |
 | `npm run check` | Sprawdzenie typów |
 | `npm run sim -- --matches 100 --first hard` | Rozgrywa mecze botów w terminalu i wypisuje statystyki |
-| `node scripts/simulate-trap-run.ts --games 200 --first hard` | To samo dla Toru pułapek |
-| `npm run build` | Każda minigra w jednym pliku: `dist/index.html` i `dist/trap-run/index.html` |
+| `npm run sim:trap-run -- --games 200 --first hard` | To samo dla Toru pułapek |
+| `npm run sim:campaign -- --campaigns 1000 --players 8 --first 6` | To samo dla mapy. `--first` to siła pierwszego gracza, reszta ma 1 |
+| `npm run build` | Każda strona w jednym pliku: `dist/index.html`, `dist/trap-run/index.html`, `dist/campaign/index.html`. Listę stron ma `scripts/build.ts` |
 
 ## Budowa
 
