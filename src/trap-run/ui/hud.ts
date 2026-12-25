@@ -1,0 +1,183 @@
+import { GENERALS } from '../../data/generals.ts';
+import type { Difficulty } from '../data/bots.ts';
+import { RULES } from '../data/rules.ts';
+import { TEXTS } from '../data/texts.ts';
+import { results } from '../sim/race.ts';
+import type { RunState, TrapKind } from '../sim/types.ts';
+
+export type Choice = { general: number; difficulty: Difficulty };
+type Handlers = { onPlay: () => void; onMenu: () => void; onResume: () => void; onChoice: () => void };
+
+const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
+/** Pod koniec gry gracz wali w klawisze. Bez tej przerwy nie zobaczyłby wyników. */
+const RESULTS_LOCK_MS = 1000;
+
+/** Panel menu, pasek z punktami i napisy w biegu. */
+export class Hud {
+  private readonly panel: HTMLElement;
+  private readonly bar: HTMLElement;
+  private readonly clock: HTMLElement;
+  private readonly round: HTMLElement;
+  private readonly chips: HTMLElement;
+  private readonly big: HTMLElement;
+  private readonly note: HTMLElement;
+  private readonly hand: HTMLElement;
+  private readonly choice: Choice;
+  private readonly hats: readonly string[];
+  private noteTimer = 0;
+  private chipsKey = '';
+  private handKey = '';
+
+  constructor(root: HTMLElement, choice: Choice, hats: readonly string[], handlers: Handlers) {
+    this.choice = choice;
+    this.hats = hats;
+    root.innerHTML = `
+      <header class="bar" hidden><span class="clock"></span><span class="round"></span><ol class="chips"></ol></header>
+      <div class="big" aria-live="assertive"></div>
+      <p class="note"></p>
+      <p class="hand" hidden></p>
+      <section class="panel"><div class="inside"></div></section>`;
+    this.panel = root.querySelector('.panel')!;
+    this.bar = root.querySelector('.bar')!;
+    this.clock = root.querySelector('.clock')!;
+    this.round = root.querySelector('.round')!;
+    this.chips = root.querySelector('.chips')!;
+    this.big = root.querySelector('.big')!;
+    this.note = root.querySelector('.note')!;
+    this.hand = root.querySelector('.hand')!;
+    root.addEventListener('click', (e) => {
+      const button = (e.target as Element).closest<HTMLButtonElement>('button[data-act]');
+      const act = button?.dataset.act;
+      if (act === 'play') handlers.onPlay();
+      if (act === 'menu') handlers.onMenu();
+      if (act === 'resume') handlers.onResume();
+      if (!button || (act !== 'general' && act !== 'difficulty')) return;
+      if (act === 'general') choice.general = Number(button.value);
+      else choice.difficulty = button.value as Difficulty;
+      for (const other of this.panel.querySelectorAll(`button[data-act="${act}"]`)) other.setAttribute('aria-pressed', String(other === button));
+      this.nameGeneral();
+      handlers.onChoice();
+    });
+  }
+
+  private open(html: string): void {
+    this.panel.querySelector('.inside')!.innerHTML = html;
+    this.panel.classList.remove('away');
+    this.panel.inert = false;
+    this.panel.scrollTop = 0;
+    this.panel.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true });
+  }
+
+  closePanel(): void {
+    this.panel.classList.add('away');
+    this.panel.inert = true;
+    (document.activeElement as HTMLElement | null)?.blur();
+  }
+
+  private nameGeneral(): void {
+    const general = GENERALS[this.choice.general]!;
+    const label = this.panel.querySelector('.chosen');
+    if (label) label.textContent = `gen. ${general.name}. ${general.role}`;
+  }
+
+  showMenu(): void {
+    this.setPlaying(false);
+    const generals = GENERALS.map((g, i) => `<button type="button" data-act="general" value="${i}" aria-pressed="${i === this.choice.general}" aria-label="${g.name}"><img src="${this.hats[i]}" alt="" width="72" height="54"></button>`).join('');
+    const levels = DIFFICULTIES.map((d) => `<button type="button" data-act="difficulty" value="${d}" aria-pressed="${d === this.choice.difficulty}">${TEXTS.difficulty[d]}</button>`).join('');
+    this.open(`<h1>${TEXTS.title}</h1>
+      <p class="lead">${TEXTS.lead}</p>
+      <p>${TEXTS.scoring}</p>
+      <p class="need">${TEXTS.needKeyboard}</p>
+      <ul class="controls">${TEXTS.controls.map((c) => `<li><span>${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>${c.text}</li>`).join('')}</ul>
+      <h2>${TEXTS.chooseGeneral}</h2>
+      <div class="generals">${generals}</div>
+      <p class="chosen"></p>
+      <h2>${TEXTS.chooseRivals}</h2>
+      <div class="levels">${levels}</div>
+      <button type="button" class="main" data-act="play">${TEXTS.play}</button>`);
+    this.nameGeneral();
+  }
+
+  showPause(): void {
+    this.open(`<h1>${TEXTS.paused}</h1>
+      <button type="button" class="main" data-act="resume">${TEXTS.resume}</button>
+      <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`);
+  }
+
+  showResults(state: RunState, cast: readonly number[], human: number): void {
+    const { places } = results(state);
+    const order = state.players.map((p) => p.id).sort((a, b) => places[a]! - places[b]! || a - b);
+    const winners = order.filter((id) => places[id] === 1);
+    const title = winners.length > 1 ? TEXTS.draw : winners[0] === human ? TEXTS.youWin : TEXTS.someoneWins(GENERALS[cast[winners[0]!]!]!.name);
+    const row = (id: number) => {
+      const p = state.players[id]!;
+      const general = cast[id]!;
+      return `<tr${id === human ? ' class="me"' : ''}><td>${places[id]}</td>
+        <td><img src="${this.hats[general]}" alt="" width="40" height="30">${GENERALS[general]!.name}${id === human ? ` (${TEXTS.you})` : ''}</td>
+        <td class="races">${p.places.join(' ')}</td><td>${p.victims}</td><td><b>${p.points}</b></td></tr>`;
+    };
+    this.setPlaying(false);
+    this.open(`<h1>${title}</h1>
+      <p class="lead">${TEXTS.yourPlace(places[human]!, state.players[human]!.points)}</p>
+      <div class="row"><button type="button" class="main" data-act="play">${TEXTS.again}</button>
+      <button type="button" class="second" data-act="menu">${TEXTS.menu}</button></div>
+      <table><thead><tr><th></th><th></th><th>${TEXTS.columns.races}</th><th>${TEXTS.columns.victims}</th><th>${TEXTS.columns.points}</th></tr></thead>
+      <tbody>${order.map(row).join('')}</tbody></table>`);
+    const again = this.panel.querySelector<HTMLButtonElement>('.main')!;
+    again.disabled = true;
+    setTimeout(() => {
+      again.disabled = false;
+      if (again.isConnected) again.focus({ preventScroll: true });
+    }, RESULTS_LOCK_MS);
+  }
+
+  setPlaying(on: boolean): void {
+    this.bar.hidden = !on;
+    this.announce('');
+    this.tell('');
+    this.showHand(null, false);
+    this.chipsKey = '';
+  }
+
+  update(state: RunState, cast: readonly number[], human: number, seconds: number): void {
+    const clock = String(Math.max(0, seconds));
+    if (this.clock.textContent !== clock) this.clock.textContent = clock;
+    this.clock.classList.toggle('late', state.phase === 'race' && seconds <= 5);
+    const round = state.phase === 'build' ? TEXTS.building : TEXTS.round(state.round + 1, RULES.rounds);
+    if (this.round.textContent !== round) this.round.textContent = round;
+
+    const { places } = results(state);
+    const order = state.players.map((p) => p.id).sort((a, b) => places[a]! - places[b]! || a - b);
+    const key = order.map((id) => `${id}:${state.players[id]!.points}`).join();
+    if (key === this.chipsKey) return;
+    this.chipsKey = key;
+    this.chips.innerHTML = order.map((id) => {
+      const { name } = GENERALS[cast[id]!]!;
+      return `<li${id === human ? ' class="me"' : ''} title="${name}"><img src="${this.hats[cast[id]!]}" alt="${name}" width="44" height="33"><b>${state.players[id]!.points}</b></li>`;
+    }).join('');
+  }
+
+  /** Karta z pułapką do postawienia albo informacja, że już stoi. */
+  showHand(kind: TrapKind | null, waiting: boolean): void {
+    const key = `${kind}${waiting}`;
+    if (key === this.handKey) return;
+    this.handKey = key;
+    this.hand.hidden = !kind && !waiting;
+    if (kind) this.hand.innerHTML = `<b>${TEXTS.traps[kind].name}</b><span>${TEXTS.traps[kind].how}</span><strong>${TEXTS.place}</strong>`;
+    else if (waiting) this.hand.innerHTML = `<span>${TEXTS.placed}</span>`;
+  }
+
+  tell(text: string): void {
+    this.note.textContent = text;
+    clearTimeout(this.noteTimer);
+    if (text) this.noteTimer = window.setTimeout(() => this.tell(''), 1700);
+  }
+
+  announce(text: string): void {
+    if (this.big.textContent === text) return;
+    this.big.textContent = text;
+    this.big.classList.remove('pop');
+    void this.big.offsetWidth;
+    if (text) this.big.classList.add('pop');
+  }
+}
