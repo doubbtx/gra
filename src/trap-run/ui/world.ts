@@ -28,6 +28,8 @@ export type Frame = {
   aim: { kind: TrapKind; col: number; row: number } | null;
   /** Jaka część ekranu z lewej jest zasłonięta panelem. */
   covered: number;
+  /** O ile pikseli podnieść widok z góry, żeby karta pułapki nie zasłaniała toru. */
+  lift: number;
 };
 
 type Bit = Point & { vx: number; vy: number; vz: number; life: number; total: number; size: number; color: THREE.Color };
@@ -59,6 +61,7 @@ export class World {
   private readonly eye = new THREE.Vector3(-10, 8, 9);
   private readonly look = new THREE.Vector3(5, 0, 9);
   private fov = 55;
+  private lift = 0;
   private settled = false;
   private size = { width: 1, height: 1 };
   private pixelRatio = 1;
@@ -248,13 +251,13 @@ export class World {
     this.eye.lerp(eye, pace);
     this.look.lerp(look, pace);
     this.fov += (fov - this.fov) * pace;
+    this.lift += ((view.kind === 'plan' ? frame.lift : 0) - this.lift) * pace;
     this.camera.position.copy(this.eye);
     this.camera.fov = this.fov;
     this.camera.lookAt(this.look);
     // Panel menu zasłania lewą stronę, więc przesuwamy środek obrazu w prawo.
     const { width: w, height: h } = this.size;
-    if (frame.covered > 0) this.camera.setViewOffset(w, h, (-frame.covered * w) / 2, 0, w, h);
-    else this.camera.clearViewOffset();
+    this.camera.setViewOffset(w, h, (-frame.covered * w) / 2, this.lift, w, h);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
 

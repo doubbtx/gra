@@ -218,6 +218,7 @@ function frame(now: number): void {
     view: currentView(),
     aim: aim(),
     covered: mode !== 'play' && innerWidth > 900 ? 540 / innerWidth : 0,
+    lift: hud.lift,
   });
   requestAnimationFrame(frame);
 }
@@ -226,7 +227,10 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const applyCalm = () => (world.calm = calm.matches);
 applyCalm();
 calm.addEventListener('change', applyCalm);
-const resize = () => world.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1));
+const resize = () => {
+  world.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1));
+  hud.measure();
+};
 addEventListener('resize', resize);
 addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => document.hidden && pause());

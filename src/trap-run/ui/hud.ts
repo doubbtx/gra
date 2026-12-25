@@ -27,6 +27,8 @@ export class Hud {
   private noteTimer = 0;
   private chipsKey = '';
   private handKey = '';
+  /** O ile środek wolnego miejsca między paskiem a kartą pułapki jest wyżej niż środek okna. */
+  lift = 0;
 
   constructor(root: HTMLElement, choice: Choice, hats: readonly string[], handlers: Handlers) {
     this.choice = choice;
@@ -165,6 +167,12 @@ export class Hud {
     this.hand.hidden = !kind && !waiting;
     if (kind) this.hand.innerHTML = `<b>${TEXTS.traps[kind].name}</b><span>${TEXTS.traps[kind].how}</span><strong>${TEXTS.place}</strong>`;
     else if (waiting) this.hand.innerHTML = `<span>${TEXTS.placed}</span>`;
+    this.measure();
+  }
+
+  /** Wołać po zmianie karty i rozmiaru okna. Mierzenie w każdej klatce spowalniałoby grę. */
+  measure(): void {
+    this.lift = this.hand.hidden ? 0 : Math.max(0, (innerHeight - this.hand.offsetTop - this.bar.offsetHeight) / 2);
   }
 
   tell(text: string): void {
