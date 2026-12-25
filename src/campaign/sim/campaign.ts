@@ -1,0 +1,235 @@
+import { nextRandom } from '../../sim/rng.ts';
+import { ITEM_KINDS, MINIGAMES } from '../data/items.ts';
+import { SEATS } from '../data/map.ts';
+import { attacksFor, CAMPAIGN } from '../data/rules.ts';
+import { PROVINCES, provinceByKey } from './map.ts';
+import type { CampaignState, Item, ItemUse, MinigameResult, Orders } from './types.ts';
+
+type Random = { rng: number };
+
+export const NO_ORDERS: Orders = { attacks: [], items: [] };
+
+const pick = <T>(random: Random, list: readonly T[]): T => list[Math.floor(nextRandom(random) * list.length)]!;
+
+export function shuffle<T>(random: Random, list: readonly T[]): T[] {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(nextRandom(random) * (i + 1));
+    [copy[i], copy[j]] = [copy[j]!, copy[i]!];
+  }
+  return copy;
+}
+
+export function createCampaign(players: number, seed: number): CampaignState {
+  const seats = SEATS[players];
+  if (!seats) throw new Error(`Kampania jest dla ${CAMPAIGN.minPlayers}–${CAMPAIGN.maxPlayers} graczy`);
+  const state: CampaignState = {
+    version: 1,
+    round: 1,
+    phase: 'minigame',
+    rng: seed | 0,
+    players: [],
+    owner: PROVINCES.map(() => -1),
+    fence: PROVINCES.map(() => false),
+    crates: [],
+    minigame: 0,
+    places: [],
+    attacks: [],
+    history: [],
+    events: [],
+  };
+  shuffle(state, [...seats]).forEach((key, id) => {
+    const capital = provinceByKey(key).id;
+    state.players.push({ id, capital, items: [] });
+    state.owner[capital] = id;
+  });
+  state.minigame = Math.floor(nextRandom(state) * MINIGAMES.length);
+  dropCrates(state);
+  return state;
+}
+
+export const landOf = (state: CampaignState, player: number): number[] =>
+  PROVINCES.filter((p) => state.owner[p.id] === player).map((p) => p.id);
+
+export const sizes = (state: CampaignState): number[] =>
+  state.players.map((p) => state.owner.reduce((sum, o) => sum + (o === p.id ? 1 : 0), 0));
+
+export const isCapital = (state: CampaignState, province: number): boolean =>
+  state.players.some((p) => p.capital === province);
+
+/** Tabela państw. Przy tej samej liczbie prowincji decyduje lepsze miejsce w ostatniej minigrze. */
+export function ranking(state: CampaignState): { player: number; land: number; place: number }[] {
+  const land = sizes(state);
+  const last = (id: number) => state.places[id] ?? 1;
+  const rows = state.players.map((p) => ({ player: p.id, land: land[p.id]!, place: 1 }));
+  rows.sort((a, b) => b.land - a.land || last(a.player) - last(b.player) || a.player - b.player);
+  rows.forEach((row, i) => {
+    const above = rows[i - 1];
+    const tied = above && above.land === row.land && last(above.player) === last(row.player);
+    row.place = tied ? above.place : i + 1;
+  });
+  return rows;
+}
+
+function dropCrates(state: CampaignState): void {
+  const land = sizes(state);
+  const smallest = Math.min(...land);
+  const free = (id: number) => !isCapital(state, id) && !state.crates.some((c) => c.province === id);
+  for (let i = 0; i < CAMPAIGN.cratesFor(state.players.length); i++) {
+    let places = PROVINCES.map((p) => p.id).filter(free);
+    if (i === 0) {
+      // Pierwsza skrzynia ląduje pod nosem kogoś, komu idzie najgorzej.
+      const poor = pick(state, state.players.filter((p) => land[p.id] === smallest));
+      const near = places.filter((id) => state.owner[id] !== poor.id && PROVINCES[id]!.next.some((n) => state.owner[n] === poor.id));
+      if (near.length) places = near;
+    }
+    if (!places.length) return;
+    const crate = { province: pick(state, places), item: pick(state, ITEM_KINDS) };
+    state.crates.push(crate);
+    state.events.push({ type: 'crate', ...crate });
+  }
+}
+
+/** Wpisuje wynik minigry i rozdaje ataki. */
+export function applyResult(state: CampaignState, result: MinigameResult): void {
+  if (state.phase !== 'minigame') throw new Error('Teraz nie pora na wynik minigry');
+  const n = state.players.length;
+  if (result.places.length !== n || result.places.some((p) => !Number.isInteger(p) || p < 1 || p > n)) {
+    throw new Error('Wynik minigry nie pasuje do graczy');
+  }
+  state.places = [...result.places];
+  state.attacks = state.places.map((place) => attacksFor(place, n));
+  state.events = [];
+  state.phase = 'orders';
+}
+
+/** Czy ten przedmiot można położyć w tym miejscu. */
+export function canUse(state: CampaignState, player: number, use: ItemUse): boolean {
+  if (!state.players[player]?.items.includes(use.item)) return false;
+  if (use.item === 'choice') return Number.isInteger(use.minigame) && use.minigame >= 0 && use.minigame < MINIGAMES.length;
+  const owner = state.owner[use.province];
+  if (owner === undefined || isCapital(state, use.province)) return false;
+  return use.item === 'drop' ? owner !== player : owner === player;
+}
+
+/** Prowincje, które można teraz wskazać jako następny cel ataku. */
+export function targets(state: CampaignState, player: number, orders: Orders): number[] {
+  if (orders.attacks.length >= (state.attacks[player] ?? 0)) return [];
+  const taken = plannedLand(state, orders);
+  const reach = (id: number) => state.owner[id] === player || taken.includes(id);
+  return PROVINCES.filter((p) => !reach(p.id) && !isCapital(state, p.id) && p.next.some(reach)).map((p) => p.id);
+}
+
+/** Prowincje, które te rozkazy zajmą, jeśli nikt nie przeszkodzi. */
+export function plannedLand(state: CampaignState, orders: Orders): number[] {
+  const hits = [...orders.items.flatMap((use) => (use.item === 'drop' ? [use.province] : [])), ...orders.attacks];
+  return [...new Set(hits)].filter((id) => hits.filter((h) => h === id).length > (state.fence[id] ? 1 : 0));
+}
+
+/** Zostawia tylko to, co wolno. Rozkazy przyjdą kiedyś z sieci, więc nie wierzymy im na słowo. */
+export function legalOrders(state: CampaignState, player: number, orders: Orders): Orders {
+  const legal: Orders = { attacks: [], items: [] };
+  const left = [...(state.players[player]?.items ?? [])];
+  for (const use of orders.items) {
+    const at = left.indexOf(use.item);
+    if (at < 0 || !canUse(state, player, use)) continue;
+    // Jedna prowincja to jedna niespodzianka.
+    if (use.item !== 'choice' && legal.items.some((u) => u.item !== 'choice' && u.province === use.province)) continue;
+    left.splice(at, 1);
+    legal.items.push(use);
+  }
+  for (const id of orders.attacks) if (targets(state, player, legal).includes(id)) legal.attacks.push(id);
+  return legal;
+}
+
+/** Kto rusza po kim: od ostatniego miejsca w minigrze do pierwszego. Remisy rozstrzyga los. */
+export function marchOrder(state: CampaignState): number[] {
+  return shuffle(state, state.players.map((p) => p.id)).sort((a, b) => state.places[b]! - state.places[a]!);
+}
+
+/** Wykonuje rozkazy wszystkich naraz i przechodzi do następnej rundy albo kończy kampanię. */
+export function resolve(state: CampaignState, all: readonly (Orders | undefined)[]): void {
+  if (state.phase !== 'orders') throw new Error('Teraz nie pora na rozkazy');
+  state.events = [];
+  const orders = state.players.map((p) => legalOrders(state, p.id, all[p.id] ?? NO_ORDERS));
+  const shields = new Set<number>();
+  const traps = new Set<number>();
+  const choices: { player: number; minigame: number }[] = [];
+  for (const { id, items } of state.players) {
+    for (const use of orders[id]!.items) {
+      items.splice(items.indexOf(use.item), 1);
+      if (use.item === 'shield') shields.add(use.province);
+      if (use.item === 'trap') traps.add(use.province);
+      if (use.item === 'choice') choices.push({ player: id, minigame: use.minigame });
+    }
+  }
+
+  const touched = new Set<number>();
+  for (const player of marchOrder(state)) {
+    const mine = orders[player]!;
+    const route = [
+      ...mine.items.flatMap((use) => (use.item === 'drop' ? [{ province: use.province, dropped: true }] : [])),
+      ...mine.attacks.map((province) => ({ province, dropped: false })),
+    ];
+    for (const [i, { province, dropped }] of route.entries()) {
+      const owner = state.owner[province]!;
+      if (owner === player) {
+        state.events.push({ type: 'spare', player, province });
+      } else if (!dropped && !PROVINCES[province]!.next.some((id) => state.owner[id] === player)) {
+        state.events.push({ type: 'cutoff', player, province });
+      } else if (shields.has(province)) {
+        state.events.push({ type: 'blocked', player, province, owner });
+      } else if (traps.delete(province)) {
+        state.events.push({ type: 'trapped', player, province, owner, lost: route.length - i - 1 });
+        break;
+      } else if (state.fence[province]) {
+        state.fence[province] = false;
+        touched.add(province);
+        state.events.push({ type: 'breach', player, province, owner });
+      } else {
+        touched.add(province);
+        state.owner[province] = player;
+        state.events.push({ type: 'take', player, province, from: owner, dropped });
+      }
+    }
+  }
+
+  // Płot staje tam, gdzie przez całą rundę nikt nie wszedł. Stolica go nie potrzebuje.
+  state.fence = PROVINCES.map(({ id }) => state.owner[id]! >= 0 && !touched.has(id) && !isCapital(state, id));
+  openCrates(state);
+  state.history.push(sizes(state));
+  if (state.round === CAMPAIGN.rounds) {
+    state.phase = 'over';
+    state.events.push({ type: 'over' });
+    return;
+  }
+  state.round++;
+  state.phase = 'minigame';
+  state.minigame = Math.floor(nextRandom(state) * MINIGAMES.length);
+  // Gdy wybiera kilka osób naraz, los wskazuje jedną.
+  if (choices.length) {
+    const choice = pick(state, choices);
+    state.minigame = choice.minigame;
+    state.events.push({ type: 'choice', ...choice });
+  }
+  // Skrzynia z ostatniej rundy nie miałaby już zastosowania.
+  if (state.round < CAMPAIGN.rounds) dropCrates(state);
+}
+
+/** Skrzynię bierze ten, kto po wszystkich atakach trzyma prowincję, na której stoi. */
+function openCrates(state: CampaignState): void {
+  const left: CampaignState['crates'] = [];
+  for (const crate of state.crates) {
+    const owner = state.players[state.owner[crate.province]!];
+    if (!owner) {
+      left.push(crate);
+    } else if (owner.items.length >= CAMPAIGN.maxItems) {
+      left.push(crate);
+      state.events.push({ type: 'full', player: owner.id, province: crate.province });
+    } else {
+      owner.items.push(crate.item);
+      state.events.push({ type: 'item', player: owner.id, province: crate.province, item: crate.item as Item });
+    }
+  }
+  state.crates = left;
+}
