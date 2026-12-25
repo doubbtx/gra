@@ -1,18 +1,4 @@
 @font-face {
-  font-family: 'Corben';
-  font-weight: 700;
-  font-display: swap;
-  src: url('@fontsource/corben/files/corben-latin-ext-700-normal.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0;
-}
-@font-face {
-  font-family: 'Corben';
-  font-weight: 700;
-  font-display: swap;
-  src: url('@fontsource/corben/files/corben-latin-700-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F;
-}
-@font-face {
   font-family: 'Rubik';
   font-weight: 300 900;
   font-display: swap;

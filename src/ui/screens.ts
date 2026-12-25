@@ -4,7 +4,6 @@ import { hatsAccusative, TEXTS } from '../data/texts.ts';
 import { standings, type Standing } from '../sim/match.ts';
 import { TICKS_PER_SECOND } from '../data/rules.ts';
 import type { GameEvent, MatchState, Player } from '../sim/types.ts';
-import { HAT_ICONS, PORTRAITS } from './portrait.ts';
 
 export type Choice = { general: number; difficulty: Difficulty };
 
@@ -36,6 +35,7 @@ export class Screens {
   private readonly big: HTMLElement;
   private readonly tip: HTMLElement;
   private readonly handlers: Handlers;
+  private readonly art: { generals: string[]; hats: string[] };
   private readonly note: HTMLElement;
   private noteTimer = 0;
   private chipsKey = '';
@@ -43,10 +43,11 @@ export class Screens {
   private sensitivity: number;
   private choice: Choice;
 
-  constructor(root: HTMLElement, choice: Choice, options: { muted: boolean; sensitivity: number }, handlers: Handlers) {
+  constructor(root: HTMLElement, choice: Choice, options: { muted: boolean; sensitivity: number }, art: { generals: string[]; hats: string[] }, handlers: Handlers) {
     this.muted = options.muted;
     this.sensitivity = options.sensitivity;
     this.root = root;
+    this.art = art;
     this.choice = choice;
     this.handlers = handlers;
     root.innerHTML = `
@@ -130,7 +131,7 @@ export class Screens {
   showMenu(): void {
     this.setPlaying(false);
     const generals = GENERALS.map(
-      (g, i) => `<button type="button" data-act="general" value="${i}" aria-pressed="${i === this.choice.general}" aria-label="${g.name}"><img src="${PORTRAITS[i]}" alt="" width="76" height="104"></button>`,
+      (g, i) => `<button type="button" data-act="general" value="${i}" aria-pressed="${i === this.choice.general}" aria-label="${g.name}"><img src="${this.art.generals[i]}" alt="" width="76" height="104"></button>`,
     ).join('');
     const levels = DIFFICULTIES.map(
       (d) => `<button type="button" data-act="difficulty" value="${d}" aria-pressed="${d === this.choice.difficulty}">${TEXTS.difficulty[d]}</button>`,
@@ -149,7 +150,7 @@ export class Screens {
       <p class="chosen"></p>
       <h2>${TEXTS.chooseRivals}</h2>
       <div class="levels">${levels}</div>
-      <button type="button" class="main" data-act="play">${TEXTS.play}</button>`,
+      <div class="go"><button type="button" class="main" data-act="play">${TEXTS.play}</button></div>`,
       '.main',
     );
     this.nameGeneral();
@@ -178,18 +179,20 @@ export class Screens {
       const who = cast[r.player]!;
       return `<tr${r.player === human ? ' class="me"' : ''}>
         <td>${r.place}</td>
-        <td><img src="${HAT_ICONS[who]}" alt="" width="48" height="36">${GENERALS[who]!.name}${r.player === human ? ` (${TEXTS.you})` : ''}</td>
+        <td><img src="${this.art.hats[who]}" alt="" width="48" height="36">${GENERALS[who]!.name}${r.player === human ? ` (${TEXTS.you})` : ''}</td>
         <td>${r.hats}</td><td>${r.kills}</td></tr>`;
     };
     this.setPlaying(false);
     this.open(
       `<h1>${title}</h1>
       <p class="lead">${TEXTS.yourPlace(mine.place, hatsAccusative(mine.hats))}</p>
+      <div class="row">
+        <button type="button" class="main" data-act="play">${TEXTS.again}</button>
+        <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>
+      </div>
       <table><thead><tr><th></th><th></th><th>${TEXTS.resultColumns.hats}</th><th>${TEXTS.resultColumns.kills}</th></tr></thead>
       <tbody>${table.map(row).join('')}</tbody></table>
-      <ul class="medals">${this.medals(state, cast)}</ul>
-      <button type="button" class="main" data-act="play">${TEXTS.again}</button>
-      <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`,
+      <ul class="medals">${this.medals(state, cast)}</ul>`,
       '.main',
     );
     // Pod koniec meczu gracz wali w spację. Bez tej przerwy od razu włączyłby następny i nie zobaczył wyników.
@@ -242,7 +245,7 @@ export class Screens {
       .map((r) => {
         const who = cast[r.player]!;
         const name = GENERALS[who]!.name;
-        return `<li${r.player === human ? ' class="me"' : ''} title="${name}"><img src="${HAT_ICONS[who]}" alt="${name}" width="44" height="33"><b>${r.hats}</b></li>`;
+        return `<li${r.player === human ? ' class="me"' : ''} title="${name}"><img src="${this.art.hats[who]}" alt="${name}" width="44" height="33"><b>${r.hats}</b></li>`;
       })
       .join('');
   }

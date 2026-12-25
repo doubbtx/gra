@@ -1,9 +1,9 @@
 :root {
-  --ink: #35193a;
-  --velvet: #b3123a;
-  --velvet-deep: #8c0b2d;
-  --gold: #ffc42e;
-  --paper: #fff4e4;
+  --ink: #241f2b;
+  --wall: #35493f;
+  --gold: #ffbf3a;
+  --paper: #f7eedf;
+  --red: #c32633;
   color-scheme: light;
 }
 * {
@@ -20,7 +20,7 @@ body {
 body {
   margin: 0;
   overflow: hidden;
-  background: #4fb0e0;
+  background: #2a2540;
   color: var(--paper);
   font: 500 16px/1.5 Rubik, system-ui, sans-serif;
 }
@@ -56,26 +56,33 @@ button:focus-visible {
 h1,
 h2 {
   margin: 0;
-  font-family: Corben, Georgia, serif;
-  font-weight: 700;
+  font-weight: 800;
   text-wrap: balance;
 }
 
-/* Kurtyna: aksamit w fałdach, dół i bok ze złotą frędzlą */
+/* Panel w kolorze lamperii, z brzegiem malowanym jak budka wartownika */
 .curtain {
   position: absolute;
   inset: 0 auto 0 0;
   width: min(540px, 100%);
   overflow-y: auto;
   pointer-events: auto;
-  background: repeating-linear-gradient(90deg, var(--velvet-deep) 0 6px, var(--velvet) 26px 44px, #c91c48 56px, var(--velvet) 66px 78px, var(--velvet-deep) 90px);
-  border-right: 10px solid var(--gold);
-  box-shadow: 4px 0 0 var(--ink);
+  background: var(--wall);
   transition: transform 0.55s cubic-bezier(0.6, 0, 0.3, 1);
   scrollbar-color: var(--gold) transparent;
 }
 .curtain.away {
   transform: translateX(-104%);
+}
+.curtain::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: min(526px, 100% - 14px);
+  width: 14px;
+  background: repeating-linear-gradient(-45deg, var(--red) 0 16px, var(--paper) 16px 32px);
+  box-shadow: 3px 0 0 var(--ink);
 }
 .inside {
   min-height: 100%;
@@ -84,15 +91,16 @@ h2 {
   justify-content: center;
   align-items: flex-start;
   gap: 12px;
-  padding: 28px 40px;
-  background: rgba(120, 6, 38, 0.5);
+  padding: 28px 54px 28px 40px;
 }
 .inside p {
   margin: 0;
 }
 .inside h1 {
-  font-size: clamp(38px, 6vw, 56px);
-  line-height: 1.2;
+  font-size: clamp(40px, 6vw, 60px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
   color: var(--gold);
 }
 .inside h2 {
@@ -165,13 +173,20 @@ kbd {
   background: var(--paper);
   color: var(--ink);
 }
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  margin-bottom: 8px;
+}
 .main,
 .second {
   min-height: 56px;
   padding: 0 34px;
   border: 3px solid var(--ink);
   border-radius: 14px;
-  font: 700 24px/1 Corben, Georgia, serif;
+  font: 800 24px/1 Rubik, system-ui, sans-serif;
 }
 .main {
   margin-top: 10px;
@@ -179,10 +194,14 @@ kbd {
   color: var(--ink);
   box-shadow: 0 5px 0 var(--ink);
 }
-/* W niskim oknie przycisk zostaje na wierzchu, choć reszta menu się przewija. */
-.inside .main {
+/* W niskim oknie przycisk zostaje na dole panelu, a reszta menu przewija się pod nim. */
+.go {
   position: sticky;
-  bottom: 20px;
+  bottom: 0;
+  align-self: stretch;
+  margin: 0 -8px -28px;
+  padding: 4px 8px 22px;
+  background: var(--wall);
 }
 .main:disabled {
   cursor: default;
@@ -257,7 +276,7 @@ tr.me td:last-child {
 .clock {
   flex: none;
   width: 84px;
-  font: 700 30px/1 Corben, Georgia, serif;
+  font: 800 30px/1 Rubik, system-ui, sans-serif;
   color: var(--gold);
 }
 .clock.late {
@@ -279,7 +298,7 @@ tr.me td:last-child {
   height: 46px;
   padding: 0 11px 0 5px;
   border-radius: 12px;
-  background: #59355f;
+  background: #463e54;
   font-size: 20px;
   font-variant-numeric: tabular-nums;
 }
@@ -307,7 +326,7 @@ tr.me td:last-child {
   inset: 60% 0 auto;
   margin: 0;
   text-align: center;
-  font: 700 30px/1.2 Corben, Georgia, serif;
+  font: 800 30px/1.2 Rubik, system-ui, sans-serif;
   color: #fff;
   -webkit-text-stroke: 7px var(--ink);
   paint-order: stroke fill;
@@ -355,7 +374,7 @@ tr.me td:last-child {
 .log li {
   padding: 3px 11px;
   border-radius: 8px;
-  background: rgba(53, 25, 58, 0.86);
+  background: rgba(36, 31, 43, 0.84);
   font-size: 15px;
 }
 .log li.me {
@@ -380,7 +399,7 @@ tr.me td:last-child {
   position: absolute;
   inset: 24% 0 auto;
   text-align: center;
-  font: 700 clamp(80px, 15vw, 180px) / 1 Corben, Georgia, serif;
+  font: 900 clamp(80px, 15vw, 180px) / 1 Rubik, system-ui, sans-serif;
   color: var(--gold);
   -webkit-text-stroke: 14px var(--ink);
   paint-order: stroke fill;
@@ -413,9 +432,36 @@ tr.me td:last-child {
     display: none;
   }
 }
+@media (max-height: 760px) {
+  .inside {
+    padding-top: 12px;
+    gap: 6px;
+  }
+  .inside h1 {
+    font-size: 42px;
+  }
+  .inside h2 {
+    margin-top: 2px;
+  }
+  .inside p,
+  .inside .lead {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .generals img {
+    width: 84%;
+  }
+  .go {
+    padding: 2px 8px 16px;
+  }
+  .main {
+    margin-top: 4px;
+    min-height: 50px;
+  }
+}
 @media (max-width: 560px) {
-  .curtain {
-    border-right: 0;
+  .curtain::after {
+    display: none;
   }
   .inside {
     padding: 24px 20px;
@@ -429,11 +475,23 @@ tr.me td:last-child {
 }
 /* Bez myszy nie da się grać, więc mówimy to od razu zamiast pokazywać przycisk. */
 @media not all and (any-pointer: fine) {
+  .go,
   .inside .main[data-act='play'] {
     display: none;
   }
   .need {
     display: block;
+  }
+}
+/* Na telefonie nad menu zostaje okno na plac, żeby było widać, o co chodzi. */
+@media (orientation: portrait) and (not (any-pointer: fine)) {
+  .curtain {
+    top: 36vh;
+    /* Przy pełnym kryciu Chrome uznaje, że panel zasłania całe płótno, i przestaje je pokazywać. */
+    background: rgb(53 73 63 / 0.99);
+  }
+  .curtain::after {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

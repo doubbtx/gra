@@ -1,6 +1,6 @@
 import './ui/fonts.css';
 import './ui/style.css';
-import { PALACE_GARDEN } from './data/arena.ts';
+import { BARRACKS_YARD } from './data/arena.ts';
 import { BOT_SKILLS, type Difficulty } from './data/bots.ts';
 import { GENERALS } from './data/generals.ts';
 import { RULES, TICKS_PER_SECOND } from './data/rules.ts';
@@ -14,19 +14,23 @@ import { Overlay } from './ui/overlay.ts';
 import { anyOf, Screens, type Choice } from './ui/screens.ts';
 import { Sound } from './ui/sound.ts';
 import { Voices } from './ui/voices.ts';
-import { positionsOf, World, type Eye } from './ui/world.ts';
+import { portraits, positionsOf, World, type Eye } from './ui/world.ts';
 
 const HUMAN = 0;
 const NOBODY = -1;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'jeden-naboj:1';
 const FOV = 64;
-const center = { x: PALACE_GARDEN.width / 2, y: PALACE_GARDEN.height / 2 };
+/** Ten sam warunek co w style.css: panel na dole, plac na górze. */
+const phone = matchMedia('(orientation: portrait) and (not (any-pointer: fine))');
+const center = { x: BARRACKS_YARD.width / 2, y: BARRACKS_YARD.height / 2 };
 
 const canvas = document.querySelector<HTMLCanvasElement>('#arena')!;
+// Napisy na tablicach rysujemy krojem z gry, więc musi być już wczytany.
+await document.fonts.load('800 60px Rubik', 'JEDNOSTKA ąęśćżźńół').catch(() => []);
 const world = openWorld();
 const overlay = new Overlay(document.querySelector<HTMLCanvasElement>('#overlay')!);
-const grid = buildGrid(PALACE_GARDEN);
+const grid = buildGrid(BARRACKS_YARD);
 const controls = new Controls(canvas);
 const sound = new Sound();
 const voices = new Voices((bubble) => {
@@ -63,7 +67,7 @@ let resultsSince = 0;
 /** Lot kamery po trafieniu: skąd wystartowała, kiedy i kto trafił. */
 let flight: { x: number; y: number; since: number; killer: number } | null = null;
 
-const screens = new Screens(document.querySelector('#ui')!, choice, saved, {
+const screens = new Screens(document.querySelector('#ui')!, choice, saved, portraits(world.art), {
   onPlay: startMatch,
   onMenu: openMenu,
   onResume: resume,
@@ -77,7 +81,7 @@ const screens = new Screens(document.querySelector('#ui')!, choice, saved, {
 
 function openWorld(): World {
   try {
-    return new World(canvas, PALACE_GARDEN);
+    return new World(canvas, BARRACKS_YARD);
   } catch (error) {
     const message = document.createElement('p');
     message.className = 'broken';
@@ -125,7 +129,7 @@ function toggleMute(): boolean {
 
 function newMatch(difficulty: Difficulty): void {
   const seed = Math.floor(Math.random() * 2 ** 31);
-  state = createMatch(PALACE_GARDEN, GENERALS.length, seed);
+  state = createMatch(BARRACKS_YARD, GENERALS.length, seed);
   previous = positionsOf(state);
   minds = state.players.map((p) => createBot(BOT_SKILLS[difficulty], seed + 31 * (p.id + 1)));
   cast = GENERALS.map((_, i) => i).filter((i) => i !== choice.general);
@@ -138,10 +142,10 @@ function newMatch(difficulty: Difficulty): void {
   lastSecond = -1;
 }
 
-/** Za kurtyną boty grają same, bez odliczania. */
+/** Za panelem menu boty grają same, bez odliczania. */
 function newDemo(): void {
   newMatch('normal');
-  while (state.phase === 'countdown') step(state, [], PALACE_GARDEN);
+  while (state.phase === 'countdown') step(state, [], BARRACKS_YARD);
   previous = positionsOf(state);
 }
 
@@ -203,7 +207,7 @@ function advance(now: number): void {
   const withHuman = mode === 'play';
   previous = positionsOf(state);
   const inputs = minds.map((mind, id) => (withHuman && id === HUMAN ? humanInput() : botInput(mind, state, id, grid)));
-  step(state, inputs, PALACE_GARDEN);
+  step(state, inputs, BARRACKS_YARD);
   world.onEvents(state.events, state, cast, withHuman ? HUMAN : NOBODY);
   voices.onEvents(state.events, state, cast, withHuman ? HUMAN : NOBODY, now);
 
@@ -228,7 +232,6 @@ function advance(now: number): void {
 function onHumanEvent(e: GameEvent, now: number): void {
   const general = (player: number) => GENERALS[cast[player]!]!;
   if (e.type === 'shot' && e.player === HUMAN) overlay.onShot();
-  if (e.type === 'hat' && e.player === HUMAN) overlay.onHat();
   if (e.type === 'spawn' && e.player === HUMAN) {
     flight = null;
     faceForward();
@@ -243,7 +246,6 @@ function onHumanEvent(e: GameEvent, now: number): void {
     screens.tell(e.shooter === HUMAN ? TEXTS.gotSelf : TEXTS.gotHit(general(e.shooter).name), anyOf(TEXTS.condolences));
   } else if (e.shooter === HUMAN) {
     overlay.onHit();
-    overlay.onHat();
     screens.tell(TEXTS.youHit(general(e.victim).nameAcc));
   }
 }
@@ -274,16 +276,21 @@ function lookFrom(x: number, y: number, z: number, at: { x: number; y: number; z
 function currentEye(now: number, alpha: number, dt: number): Eye {
   const calm = world.calm;
   if (mode === 'menu') {
-    // Przelot nad ogrodem. Patrzymy obok środka, żeby kurtyna nie zasłaniała gry.
+    // Przelot nad placem. Patrzymy obok środka, żeby panel nie zasłaniał gry.
     const a = calm ? 1.2 : now / 14000;
-    const eye = lookFrom(center.x + Math.cos(a) * 760, center.y + Math.sin(a) * 560, 420, { ...center, z: 20 });
+    const eye = lookFrom(center.x + Math.cos(a) * 640, center.y + Math.sin(a) * 330, 270, { ...center, z: 60 });
     const covered = innerWidth > 900 ? 0.26 : 0;
-    return { ...eye, yaw: eye.yaw - covered };
+    // W pionie, czyli na telefonie, panel zasłania dół ekranu zamiast boku.
+    const below = phone.matches ? 0.14 : 0;
+    return { ...eye, yaw: eye.yaw - covered, pitch: eye.pitch - below };
   }
   if (mode === 'results') {
     const winner = state.players[standings(state)[0]!.player]!;
     const a = calm ? 0.8 : (now - resultsSince) / 5200;
-    const eye = lookFrom(winner.x + Math.cos(a) * 230, winner.y + Math.sin(a) * 230, 215, { x: winner.x, y: winner.y, z: 110 });
+    // Kamera krąży wokół zwycięzcy, ale nie wjeżdża w koszary.
+    const x = Math.max(40, Math.min(BARRACKS_YARD.width - 40, winner.x + Math.cos(a) * 230));
+    const y = Math.max(60, Math.min(BARRACKS_YARD.height - 40, winner.y + Math.sin(a) * 230));
+    const eye = lookFrom(x, y, 190, { x: winner.x, y: winner.y, z: 120 });
     return { ...eye, yaw: eye.yaw - (innerWidth > 900 ? 0.3 : 0) };
   }
 
@@ -359,14 +366,11 @@ function drawBubbles(now: number): void {
 function drawOverlay(now: number, dt: number): void {
   const me = state.players[HUMAN]!;
   overlay.draw({
-    general: GENERALS[cast[HUMAN]!]!,
-    hats: me.hats.map((owner) => GENERALS[cast[owner]!]!),
     alive: me.alive,
     loaded: bulletOf(state, HUMAN) !== undefined,
     stunned: state.tick < me.stunnedUntil,
     charging: state.tick < me.chargeUntil,
     chargeReady: 1 - Math.max(0, me.chargeReadyAt - state.tick) / RULES.chargeCooldownTicks,
-    speed: speedOf(me),
     bulletAngle: nearestBulletAngle(),
     time: now,
     dt,
@@ -397,7 +401,8 @@ function frame(now: number): void {
     time: now,
     dt,
     cast,
-    hidden: mode === 'play' || mode === 'paused' ? HUMAN : NOBODY,
+    viewer: mode === 'play' || mode === 'paused' ? HUMAN : NOBODY,
+    winner: mode === 'results' ? standings(state)[0]!.player : NOBODY,
     eye: currentEye(now, alpha, dt),
   });
   overlay.clear();

@@ -12,7 +12,7 @@ Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md
 | Tor pułapek | Wyścig, po każdej rundzie każdy dokłada pułapkę | Zimowy poligon | Pomysł |
 | Pętla | Walczą obok Ciebie Twoje kopie z poprzednich rund | Magazyn sprzętu | Pomysł |
 
-Szkic mapy prowincji jest pod `/preview/`.
+Mapa prowincji nie ma jeszcze wyglądu. Pierwszy szkic był w starym, płaskim stylu i został usunięty.
 
 ## Survivors na dwóch arenach
 

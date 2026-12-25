@@ -2,16 +2,16 @@
 
 ## Grafika
 
-Obecna grafika w grze, czyli płaskie postacie z grubym konturem w różowym ogrodzie, jest odrzucona i zostanie wymieniona.
+Styl jest wybrany: kanciaste bryły 3D (low poly), mocne światło i cień, przesadzone proporcje. Leży między realizmem a kreskówką.
 
-Nowy kierunek leży między realizmem a kreskówką: prawdziwe bryły 3D ze światłem i cieniem, przesadzone proporcje, mało drobnych szczegółów. Ta sama scena w trzech stylach jest pod `/preview/styl/?styl=1`, `2` i `3`. Wybór jeszcze nie zapadł.
-
-Niezależnie od stylu:
-
-- Jeden nabój dzieje się w polskiej jednostce wojskowej: koszary z lamperią, trylinka, betonowy płot, budka wartownika, kuchnia polowa.
+- Ściany brył są gładkie i jednokolorowe, a każda ma trochę inny odcień. Obrazków na bryłach nie ma, poza napisami na szyldach.
+- Światło jest ciepłe z jednej strony i chłodne z drugiej, dzięki temu bryły są czytelne także w cieniu.
+- Jeden nabój dzieje się o zachodzie słońca w polskiej jednostce wojskowej: koszary z lamperią, trylinka, betonowy płot, budka wartownika, garaże, bloki na horyzoncie.
+- Żarty są też w scenografii: na szyldach, skrzyniach i pomniku, gdzie zamiast czołgu stoi kajak z przetargu.
+- Ozdoba, przez którą można przejść, nie stoi na placu. Wszystko, co wygląda na przeszkodę, nią jest.
 - Generała poznaje się po czapce, zanim widać jego twarz. Kształt czapki odróżnia graczy bez pomocy koloru.
 - Z daleka widać dwie rzeczy: jak wysoki jest stos czapek i czy ktoś ma nabój.
-- Każda minigra ma inne miejsce, porę dnia i kolory, ale te same postacie, czapki, kroje pisma i pasek z wynikami.
+- Każda minigra ma inne miejsce, porę dnia i kolory, ale ten sam styl brył, te same postacie, czapki, kroje pisma i pasek z wynikami.
 
 ## Humor
 

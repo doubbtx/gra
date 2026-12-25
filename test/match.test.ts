@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { PALACE_GARDEN } from '../src/data/arena.ts';
+import { BARRACKS_YARD } from '../src/data/arena.ts';
 import { BOT_SKILLS } from '../src/data/bots.ts';
 import { RULES } from '../src/data/rules.ts';
 import { GENERALS } from '../src/data/generals.ts';
@@ -13,14 +13,14 @@ import { bulletOf, createMatch, IDLE_INPUT, isLethal, stackHeight, standings, st
 import { buildGrid, nextWaypoint } from '../src/sim/navigation.ts';
 import type { Arena, Input, MatchState } from '../src/sim/types.ts';
 
-const grid = buildGrid(PALACE_GARDEN);
-const EMPTY: Arena = { ...PALACE_GARDEN, solids: [] };
+const grid = buildGrid(BARRACKS_YARD);
+const EMPTY: Arena = { ...BARRACKS_YARD, solids: [] };
 
 function playBots(seed: number, players = 8, onTick?: (state: MatchState) => void): MatchState {
-  const state = createMatch(PALACE_GARDEN, players, seed);
+  const state = createMatch(BARRACKS_YARD, players, seed);
   const minds = state.players.map((p) => createBot(BOT_SKILLS.normal, seed + p.id));
   while (state.phase !== 'over') {
-    step(state, minds.map((m, id) => botInput(m, state, id, grid)), PALACE_GARDEN);
+    step(state, minds.map((m, id) => botInput(m, state, id, grid)), BARRACKS_YARD);
     onTick?.(state);
   }
   return state;
@@ -51,10 +51,10 @@ test('to samo ziarno daje dokładnie ten sam mecz', () => {
 });
 
 test('stan przeżywa zapis do JSON w środku meczu', () => {
-  const state = createMatch(PALACE_GARDEN, 8, 5);
+  const state = createMatch(BARRACKS_YARD, 8, 5);
   const minds = state.players.map((p) => createBot(BOT_SKILLS.hard, p.id));
   const play = (s: MatchState, m: typeof minds, ticks: number) => {
-    for (let i = 0; i < ticks; i++) step(s, m.map((mind, id) => botInput(mind, s, id, grid)), PALACE_GARDEN);
+    for (let i = 0; i < ticks; i++) step(s, m.map((mind, id) => botInput(mind, s, id, grid)), BARRACKS_YARD);
   };
   play(state, minds, 1500);
   const copy = JSON.parse(JSON.stringify({ state, minds })) as { state: MatchState; minds: typeof minds };
@@ -74,11 +74,11 @@ for (const players of [2, 5, 8]) {
       for (const h of holders) assert.ok(state.players[h]!.alive, 'martwy trzyma nabój');
       for (const p of state.players) {
         assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
-        if (p.alive) assert.ok(isFree(PALACE_GARDEN, p.x, p.y, RULES.playerRadius - 6), `gracz w murze: ${p.x}, ${p.y}`);
+        if (p.alive) assert.ok(isFree(BARRACKS_YARD, p.x, p.y, RULES.playerRadius - 6), `gracz w murze: ${p.x}, ${p.y}`);
       }
       // Nabój może lecieć nad murem, ale nie może w nim utknąć ani zostać na jego wierzchu.
       for (const b of state.bullets) {
-        const under = b.holder < 0 ? solidAt(PALACE_GARDEN, b, 0.01) : null;
+        const under = b.holder < 0 ? solidAt(BARRACKS_YARD, b, 0.01) : null;
         if (under) assert.ok(b.z >= under.height, `nabój w murze: ${b.x}, ${b.y}, ${b.z}`);
         const resting = under !== null && !isLethal(b);
         stuck[b.id] = resting ? (stuck[b.id] ?? 0) + 1 : 0;
@@ -142,8 +142,8 @@ function acrossWall(hats: number): MatchState {
 
 test('mur zasłania generała, a strzał prosto w mur się odbija', () => {
   const state = acrossWall(0);
-  const events = run(state, 1, [input({ lookY: 1, fire: true })], PALACE_GARDEN);
-  events.push(...run(state, 10, [], PALACE_GARDEN));
+  const events = run(state, 1, [input({ lookY: 1, fire: true })], BARRACKS_YARD);
+  events.push(...run(state, 10, [], BARRACKS_YARD));
   assert.ok(events.includes('bounce'));
   assert.equal(state.players[1]!.alive, true);
 });
@@ -151,8 +151,8 @@ test('mur zasłania generała, a strzał prosto w mur się odbija', () => {
 test('strzał nad murem strąca część stosu, ale generał przeżywa', () => {
   const state = acrossWall(9);
   const top = RULES.bodyHeight + stackHeight(9) - RULES.hatHeight;
-  const events = run(state, 1, [input({ lookY: 1, slope: (top - RULES.eyeHeight) / 180, fire: true })], PALACE_GARDEN);
-  events.push(...run(state, 30, [], PALACE_GARDEN));
+  const events = run(state, 1, [input({ lookY: 1, slope: (top - RULES.eyeHeight) / 180, fire: true })], BARRACKS_YARD);
+  events.push(...run(state, 30, [], BARRACKS_YARD));
   assert.ok(events.includes('knock'));
   assert.ok(!events.includes('hit'));
   assert.equal(state.players[1]!.alive, true);
@@ -162,11 +162,11 @@ test('strzał nad murem strąca część stosu, ale generał przeżywa', () => {
 
 test('strzał w niebo spada na ziemię w obrębie areny i da się go podnieść', () => {
   const state = duel([300, 100], [1500, 800]);
-  run(state, 1, [input({ lookX: 1, slope: 2, fire: true })], PALACE_GARDEN);
-  run(state, 600, [], PALACE_GARDEN);
+  run(state, 1, [input({ lookX: 1, slope: 2, fire: true })], BARRACKS_YARD);
+  run(state, 600, [], BARRACKS_YARD);
   const bullet = state.bullets[0]!;
   assert.equal(bullet.z, 0);
-  assert.ok(isFree(PALACE_GARDEN, bullet.x, bullet.y, 0));
+  assert.ok(isFree(BARRACKS_YARD, bullet.x, bullet.y, 0));
 });
 
 test('bot nie widzi tego, co ma za plecami', () => {
@@ -224,7 +224,7 @@ test('boty znajdują drogę dookoła przeszkód', () => {
     const d = Math.hypot(next.x - at.x, next.y - at.y);
     at.x += ((next.x - at.x) / d) * Math.min(d, 4);
     at.y += ((next.y - at.y) / d) * Math.min(d, 4);
-    assert.ok(isFree(PALACE_GARDEN, at.x, at.y, RULES.playerRadius - 2));
+    assert.ok(isFree(BARRACKS_YARD, at.x, at.y, RULES.playerRadius - 2));
   }
   assert.ok(steps < 400, 'bot nie doszedł do celu');
 });

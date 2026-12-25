@@ -17,12 +17,14 @@ Status: prototyp. Gra się w jedną minigrę, z botami.
 - Komputer, klawiatura i mysz.
 - 5–8 osób. Wolne miejsca zajmują boty.
 - Pół na pół: minigrę zwykle wygrywa lepszy, a przedmioty, mapa i rozsypane łupy pozwalają wrócić do gry.
+- Przed meczem jest poczekalnia. Tam każdy wybiera i szeroko konfiguruje swojego generała. Robimy ją później, na razie generała wybiera się w menu minigry.
 - Każda minigra ma własne miejsce i sposób grania. Jeden nabój jest strzelanką z pierwszej osoby.
-- Humor jest czarny i wulgarny, zbudowany na stereotypach polskiego wojska. Zasady są w `DESIGN.md`.
+- Grafika to kanciaste bryły 3D o zachodzie słońca. Zasady są w `DESIGN.md`.
+- Humor jest czarny i wulgarny, zbudowany na stereotypach polskiego wojska.
 
 ## Otwarte
 
-- Styl grafiki. Trzy próby są w `preview/styl/`.
+- Co dokładnie da się ustawić w generale, np. czapkę, wąsy, mundur, tuszę, dodatki, kwestie. Kształt czapki musi dalej odróżniać graczy.
 - Przedmioty z prowincji i zasady zajmowania cudzych ziem.
 - Granie przez internet. Pokoje z linkiem wymagają serwera i nowego `SECURITY.md`.
 - Nazwa. „gra" jest robocza.

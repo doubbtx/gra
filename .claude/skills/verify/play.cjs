@@ -38,8 +38,11 @@ const { chromium } = require('playwright');
   const c3 = await p.textContent('.clock');
   await p.screenshot({ path: S + '/s5-pause.png' });
   await p.click('button[data-act=resume]');
+  // Bez karty graficznej duże okno spowalnia grę kilka razy, więc na końcówkę meczu czekamy w małym.
+  await p.setViewportSize({ width: 320, height: 200 });
   await p.waitForSelector('.curtain:not(.away) table', { timeout: 240000 });
-  await p.waitForTimeout(800);
+  await p.setViewportSize({ width: 960, height: 600 });
+  await p.waitForTimeout(1500);
   await p.screenshot({ path: S + '/s6-results.png' });
   await p.click('button[data-act=play]');
   await p.waitForTimeout(700);

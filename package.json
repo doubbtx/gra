@@ -15,7 +15,6 @@
   },
   "devDependencies": {
     "@fontsource-variable/rubik": "^6.0.0",
-    "@fontsource/corben": "^6.0.0",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
     "three": "^0.188.0",

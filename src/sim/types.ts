@@ -1,8 +1,8 @@
 export type Vec = { x: number; y: number };
 
 export type Solid =
-  | { kind: 'rect'; look: 'wall' | 'planter'; x: number; y: number; w: number; h: number; height: number }
-  | { kind: 'disc'; look: 'monument' | 'topiary'; x: number; y: number; r: number; height: number };
+  | { kind: 'rect'; look: 'sandbags' | 'fence' | 'crates'; x: number; y: number; w: number; h: number; height: number }
+  | { kind: 'disc'; look: 'monument' | 'booth'; x: number; y: number; r: number; height: number };
 
 export type Arena = {
   width: number;

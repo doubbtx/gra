@@ -6,8 +6,8 @@ description: Sprawdza grę w prawdziwej przeglądarce. Użyj po każdej zmianie 
 # Sprawdzenie gry
 
 1. Uruchom `npm run check` i `npm test`.
-2. Uruchom serwer w tle: `npx vite --port 5199 --strictPort`.
-3. Rozegraj cały mecz skryptem. Bez karty graficznej gra zwalnia, więc trwa to do pięciu minut. Uruchom go w tle:
+2. Zbuduj grę (`npm run build`) i uruchom w tle `npx vite preview --port 5199 --strictPort`. Serwer deweloperski przeładowałby stronę po każdej edycji i przerwał mecz.
+3. Rozegraj cały mecz skryptem. Bez karty graficznej gra zwalnia, więc trwa to kilka minut. Uruchom go w tle:
 
    ```
    node .claude/skills/verify/play.cjs <katalog-na-zrzuty> http://localhost:5199/
@@ -18,6 +18,7 @@ description: Sprawdza grę w prawdziwej przeglądarce. Użyj po każdej zmianie 
    - widać, kto ma nabój, a kto nie,
    - naboje i czapki na ziemi odcinają się od tła,
    - dymki nie zasłaniają celownika i da się je przeczytać,
+   - przez mury i płoty nic nie prześwituje,
    - polskie litery mają ten sam krój co reszta.
 5. Zatrzymaj serwer, który uruchomiłeś.
 

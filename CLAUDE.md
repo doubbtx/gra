@@ -5,7 +5,7 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 **Stan:** prototyp. Działa jedna minigra, Jeden nabój: strzelanka z pierwszej osoby dla jednego człowieka i siedmiu botów. Mapy, przedmiotów i gry przez internet jeszcze nie ma.
 
 - `docs/PRODUCT.md`: co robimy i co jest ustalone.
-- `docs/DESIGN.md`: wygląd i humor. Obecna grafika jest do wymiany, styl nie jest jeszcze wybrany.
+- `docs/DESIGN.md`: wygląd i humor.
 - `docs/IDEAS.md`: lista minigier i odłożone pomysły.
 - `docs/SECURITY.md`: obowiązuje, dopóki gra działa w całości w przeglądarce. Przed pierwszym kodem sieciowym trzeba go napisać od nowa.
 
@@ -13,7 +13,7 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 
 | Polecenie | Co robi |
 |---|---|
-| `npm run dev` | Gra pod `http://localhost:5173/`, szkic mapy pod `/preview/`, próby stylu 3D pod `/preview/styl/?styl=1` (2, 3) |
+| `npm run dev` | Gra pod `http://localhost:5173/` |
 | `npm test` | Testy symulacji |
 | `npm run check` | Sprawdzenie typów |
 | `npm run sim -- --matches 100 --first hard` | Rozgrywa mecze botów w terminalu i wypisuje statystyki |
@@ -23,7 +23,7 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 
 - `src/data/`: liczby, arena, generałowie, boty i wszystkie teksty, także przekleństwa (`voices.ts`). Balans i treść zmieniaj tutaj.
 - `src/sim/`: symulacja meczu i boty.
-- `src/ui/`: świat 3D (three.js), nakładka z bronią i dymkami, sterowanie, dźwięk i ekrany.
+- `src/ui/`: świat 3D (three.js), nakładka z celownikiem i dymkami, sterowanie, dźwięk i ekrany. `kit.ts` to klocki do budowania brył, `model.ts` generałowie, czapki i broń, `yard.ts` jednostka wojskowa, `world.ts` światło, ruch i kamera.
 
 Dwie reguły, których trzeba pilnować:
 

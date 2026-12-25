@@ -1,36 +1,27 @@
-import type { General } from '../data/generals.ts';
-import { drawGeneral } from './drawGeneral.ts';
 import { C } from './palette.ts';
 
 type Ctx = CanvasRenderingContext2D;
 
 export type OverlayView = {
-  general: General;
-  hats: readonly General[];
   alive: boolean;
   loaded: boolean;
   stunned: boolean;
   charging: boolean;
   /** 0 to szarża dopiero użyta, 1 gotowa. */
   chargeReady: number;
-  speed: number;
   /** Kąt do najbliższego naboju względem kierunku patrzenia albo null. */
   bulletAngle: number | null;
   time: number;
   dt: number;
 };
 
-/** To, co jest „na oczach” gracza: broń, celownik, kompas do naboju i własny generał w rogu. */
+/** To, co jest „na oczach” gracza: celownik, kompas do naboju, smugi, gwiazdki i dymki. */
 export class Overlay {
   private readonly ctx: Ctx;
   private width = 1;
   private height = 1;
   private recoil = 0;
-  private lowered = 0;
-  private walk = 0;
   private hit = 0;
-  private pop = 0;
-  private smoke: { x: number; y: number; vx: number; vy: number; r: number; life: number }[] = [];
   calm = false;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -50,8 +41,7 @@ export class Overlay {
   }
 
   reset(): void {
-    this.recoil = this.lowered = this.hit = this.pop = 0;
-    this.smoke = [];
+    this.recoil = this.hit = 0;
   }
 
   /** Skala rysunków: na małym oknie wszystko maleje. */
@@ -119,22 +109,15 @@ export class Overlay {
   /** Czubek głowy własnego generała w rogu, żeby dymek wiedział, skąd wychodzić. */
   portraitMouth(): { x: number; y: number } {
     const u = this.unit();
-    return { x: 104 * u, y: this.height - 92 * u };
+    return { x: 128 * u, y: this.height - 104 * u };
   }
 
   onShot(): void {
     this.recoil = 1;
-    for (let i = 0; i < 9; i++) {
-      this.smoke.push({ x: 0, y: 0, vx: (Math.random() - 0.5) * 130, vy: -40 - Math.random() * 150, r: 10 + Math.random() * 14, life: 0.35 + Math.random() * 0.3 });
-    }
   }
 
   onHit(): void {
     this.hit = 1;
-  }
-
-  onHat(): void {
-    this.pop = 1;
   }
 
   draw(view: OverlayView): void {
@@ -143,18 +126,13 @@ export class Overlay {
     const u = this.unit();
     this.recoil *= Math.exp(-dt * 9);
     this.hit = Math.max(0, this.hit - dt * 3.2);
-    this.pop = Math.max(0, this.pop - dt * 4);
-    this.lowered += ((view.loaded ? 0 : 1) - this.lowered) * (1 - Math.exp(-dt * 12));
-    this.walk = view.speed > 0.6 ? this.walk + dt * (4 + view.speed * 1.4) : this.walk * Math.exp(-dt * 6);
 
     if (view.alive) {
       if (view.charging && !this.calm) this.drawSpeedLines(w, h);
-      this.drawWeapon(view, w, h, u, dt);
       this.drawCrosshair(view, w / 2, h / 2, u);
       if (view.bulletAngle !== null) this.drawCompass(view.bulletAngle, w / 2, h / 2, u);
       if (view.stunned) this.drawStars(view.time, w, h, u);
     }
-    this.drawPortrait(view, u);
   }
 
   private stroke(width: number): void {
@@ -171,95 +149,6 @@ export class Overlay {
     this.ctx.fillStyle = fill;
     this.ctx.fill();
     this.stroke(width);
-  }
-
-  private drawWeapon(view: OverlayView, w: number, h: number, u: number, dt: number): void {
-    const { ctx } = this;
-    const bobX = Math.sin(this.walk) * 7;
-    const bobY = Math.abs(Math.cos(this.walk)) * 7;
-    const kick = this.recoil;
-    ctx.save();
-    ctx.translate(w / 2 + (205 + bobX + kick * 18 + this.lowered * 26) * u, h - (62 - bobY - kick * 46 - this.lowered * 62) * u);
-    ctx.scale(u, u);
-    ctx.rotate(-0.62 + kick * 0.24 + this.lowered * 0.34 + (view.charging ? -0.25 : 0));
-
-    // Rękaw i mankiet
-    this.shape(view.general.uniform, () => {
-      ctx.moveTo(-38, 40);
-      ctx.lineTo(-58, 330);
-      ctx.lineTo(92, 330);
-      ctx.lineTo(44, 34);
-      ctx.closePath();
-    });
-    this.shape(C.gold, () => ctx.roundRect(-46, 22, 96, 32, 12));
-    ctx.beginPath();
-    ctx.moveTo(-34, 78);
-    ctx.lineTo(50, 74);
-    ctx.strokeStyle = view.general.trim;
-    ctx.lineWidth = 9;
-    ctx.stroke();
-
-    // Garłacz: kolba, lufa i dzwon
-    this.shape('#8b4a24', () => {
-      ctx.moveTo(-19, 24);
-      ctx.lineTo(-17, -66);
-      ctx.lineTo(17, -66);
-      ctx.lineTo(21, 24);
-      ctx.closePath();
-    });
-    const metal = view.loaded ? '#7b7f99' : '#a9a5b2';
-    this.shape(metal, () => {
-      ctx.moveTo(-14, -52);
-      ctx.lineTo(-13, -158);
-      ctx.quadraticCurveTo(-14, -180, -33, -202);
-      ctx.lineTo(33, -202);
-      ctx.quadraticCurveTo(14, -180, 13, -158);
-      ctx.lineTo(14, -52);
-      ctx.closePath();
-    });
-    ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    ctx.beginPath();
-    ctx.roundRect(-8, -156, 6, 96, 3);
-    ctx.fill();
-    for (const y of [-70, -112]) this.shape(C.gold, () => ctx.roundRect(-19, y, 38, 11, 4), 4);
-    this.shape(C.ink, () => ctx.ellipse(0, -202, 33, 12, 0, 0, Math.PI * 2));
-    if (view.loaded) {
-      this.shape(C.gold, () => {
-        ctx.moveTo(-18, -201);
-        ctx.quadraticCurveTo(-17, -236, 0, -243);
-        ctx.quadraticCurveTo(17, -236, 18, -201);
-        ctx.quadraticCurveTo(0, -193, -18, -201);
-      }, 4);
-      ctx.fillStyle = '#fff0b8';
-      ctx.beginPath();
-      ctx.ellipse(-7, -220, 3, 10, 0.25, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.beginPath();
-    ctx.ellipse(0, -202, 33, 12, 0, 0, Math.PI);
-    ctx.strokeStyle = metal;
-    ctx.lineWidth = 9;
-    ctx.stroke();
-
-    // Rękawiczka
-    this.shape(C.stone, () => ctx.roundRect(-40, -34, 78, 66, 26));
-    for (const y of [-30, -12, 6]) this.shape(C.stone, () => ctx.roundRect(-48, y, 46, 21, 10), 4);
-    this.shape(C.stone, () => ctx.ellipse(24, -36, 13, 25, 0.35, 0, Math.PI * 2), 4);
-
-    for (const s of this.smoke) {
-      s.life -= dt;
-      s.x += s.vx * dt;
-      s.y += s.vy * dt;
-      s.r += 70 * dt;
-      ctx.globalAlpha = Math.max(0, Math.min(0.85, s.life * 2.4));
-      ctx.fillStyle = '#fff4e4';
-      ctx.beginPath();
-      ctx.arc(s.x, -214 + s.y, s.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    this.smoke = this.smoke.filter((s) => s.life > 0);
-    ctx.restore();
-    ctx.globalAlpha = 1;
   }
 
   private drawCrosshair(view: OverlayView, x: number, y: number, u: number): void {
@@ -360,23 +249,5 @@ export class Overlay {
       }, 4);
       ctx.restore();
     }
-  }
-
-  /** Własny stos widać tylko tutaj, a trzeba wiedzieć, jak bardzo wystaje. */
-  private drawPortrait(view: OverlayView, u: number): void {
-    const { ctx } = this;
-    ctx.save();
-    ctx.translate(74 * u, this.height - 14 * u);
-    const k = u * 1.3 * (1 + this.pop * 0.12);
-    ctx.scale(k, k);
-    ctx.fillStyle = C.shadow;
-    ctx.beginPath();
-    ctx.ellipse(3, 0, 32, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-    drawGeneral(ctx, view.general, {
-      aimX: 0.25, aimY: 1, loaded: view.loaded, hideGun: true, hats: view.hats,
-      walk: 0, sway: this.calm ? 0 : Math.sin(this.walk) * 0.16, stunned: view.stunned || !view.alive, time: view.time,
-    });
-    ctx.restore();
   }
 }

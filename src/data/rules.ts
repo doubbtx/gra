@@ -12,7 +12,7 @@ export const RULES = {
   /** Do tej wysokości trafienie jest w generała, wyżej już tylko w stos czapek. */
   bodyHeight: 100,
   stackRadius: 17,
-  hatHeight: 16,
+  hatHeight: 12,
   maxStackHeight: 224,
   walkSpeed: 290 / TICKS_PER_SECOND,
   walkResponse: 0.28,
