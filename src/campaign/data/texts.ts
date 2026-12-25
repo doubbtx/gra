@@ -1,0 +1,77 @@
+import { GENERALS } from '../../data/generals.ts';
+import type { CampaignEvent } from '../sim/types.ts';
+import { ITEMS, MINIGAMES } from './items.ts';
+import { PROVINCE_NAMES } from './map.ts';
+import { CAMPAIGN } from './rules.ts';
+
+/** Odmiana po liczebniku: 1 atak, 2 ataki, 5 ataków. */
+export function count(n: number, one: string, few: string, many: string): string {
+  const last = n % 10;
+  const teen = n % 100 > 10 && n % 100 < 20;
+  return `${n} ${n === 1 ? one : last > 1 && last < 5 && !teen ? few : many}`;
+}
+export const attacksText = (n: number): string => count(n, 'atak', 'ataki', 'ataków');
+export const landText = (n: number): string => count(n, 'prowincja', 'prowincje', 'prowincji');
+
+export const RULES_TEXT: readonly string[] = [
+  'Minigra rozdaje ataki: zwycięzca ma 3, górna połowa 2, reszta 1.',
+  'Pusta prowincja kosztuje 1 atak. Cudza też, chyba że stoi na niej płot. Wtedy kosztuje 2.',
+  'Płot wyrasta na Twojej prowincji, gdy przez całą rundę nikt na nią nie wszedł.',
+  'Wszyscy wydają rozkazy naraz. Potem rusza najpierw ostatni z minigry, a zwycięzca na końcu.',
+  'Kto na koniec rundy trzyma prowincję ze skrzynią, dostaje z niej przedmiot.',
+  `Po ${CAMPAIGN.rounds} rundach wygrywa największe państwo. Stolicy nie da się stracić.`,
+];
+
+export const TEXTS = {
+  title: 'Mapa prowincji',
+  lead: 'Osiem rund, jedna mapa i za dużo generałów.',
+  prototype: 'To prototyp. Minigry nie są jeszcze podłączone, więc ich wyniki losujemy.',
+  whoAreYou: 'Twój generał',
+  howMany: 'Ilu graczy',
+  howGood: 'Jak Ci idzie w minigrach',
+  levels: ['Słabo', 'Jak reszcie', 'Najlepiej'],
+  start: 'Zaczynamy',
+  rules: 'Zasady',
+  draw: 'Losuj wynik',
+  ready: 'Wydaj rozkazy',
+  undo: 'Cofnij',
+  faster: 'Przyspiesz',
+  next: 'Dalej',
+  again: 'Jeszcze raz',
+  menu: 'Menu',
+  noItems: 'Nie masz przedmiotów. Leżą w skrzyniach na mapie.',
+  cancel: 'Anuluj',
+  pickMinigame: 'W co gracie w następnej rundzie?',
+  sent: 'Rozkazy wysłane',
+  broken: 'Mapa potrzebuje grafiki 3D (WebGL), a ta przeglądarka jej nie włączyła. Spróbuj w innej przeglądarce.',
+} as const;
+
+type Names = { player: (id: number) => string; victim: (id: number) => string; place: (id: number) => string };
+
+/** Jedno zdanie o tym, co właśnie widać na mapie. */
+export function describe(event: CampaignEvent, { player, victim, place }: Names): string {
+  switch (event.type) {
+    case 'take':
+      if (event.from < 0) return `${player(event.player)} zajmuje: ${place(event.province)}`;
+      return `${player(event.player)} okrada ${victim(event.from)}: ${place(event.province)}`;
+    case 'breach':
+      return `${player(event.player)} rozwala płot: ${place(event.province)}`;
+    case 'blocked':
+      return `${player(event.player)} odbija się od tarczy: ${place(event.province)}`;
+    case 'trapped':
+      return `${player(event.player)} wpada w pułapkę: ${place(event.province)}${event.lost ? `. Przepada jeszcze ${attacksText(event.lost)}` : ''}`;
+    case 'cutoff':
+      return `${player(event.player)} nie ma już skąd zaatakować: ${place(event.province)}`;
+    case 'item':
+      return `${player(event.player)} otwiera skrzynię: ${ITEMS[event.item].name}`;
+    case 'full':
+      return `${player(event.player)} ma pełne ręce. Skrzynia czeka: ${place(event.province)}`;
+    case 'choice':
+      return `${player(event.player)} wybiera następną minigrę: ${MINIGAMES[event.minigame]}`;
+    default:
+      return '';
+  }
+}
+
+export const placeName = (key: string): string => PROVINCE_NAMES[key]!;
+export const generalName = (general: number): string => GENERALS[general]!.name;

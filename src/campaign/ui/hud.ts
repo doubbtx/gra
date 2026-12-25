@@ -1,0 +1,204 @@
+import { GENERALS } from '../../data/generals.ts';
+import { ITEMS, MINIGAMES } from '../data/items.ts';
+import { CAMPAIGN } from '../data/rules.ts';
+import { attacksText, landText, RULES_TEXT, TEXTS } from '../data/texts.ts';
+import { ranking } from '../sim/campaign.ts';
+import type { CampaignState, Item } from '../sim/types.ts';
+
+export type Setup = { general: number; players: number; level: number };
+export type Portraits = { generals: string[]; hats: string[] };
+
+/** Paski, przyciski i dymki nad makietą. Teksty pochodzą wyłącznie z danych gry, nie od graczy. */
+export class Hud {
+  private readonly root: HTMLElement;
+  private readonly chips: HTMLElement;
+  private readonly round: HTMLElement;
+  private readonly panel: HTMLElement;
+  private readonly badges: HTMLElement;
+  private readonly bubbles: HTMLElement;
+  private readonly label: HTMLElement;
+  private readonly curtain: HTMLElement;
+  private readonly art: Portraits;
+  onAct: (act: string, value: string) => void = () => {};
+
+  constructor(root: HTMLElement, art: Portraits) {
+    this.root = root;
+    this.art = art;
+    root.innerHTML = `
+      <header class="bar" hidden><strong class="round"></strong><ol class="chips"></ol></header>
+      <div class="badges" aria-hidden="true"></div>
+      <div class="bubbles"></div>
+      <p class="label" hidden></p>
+      <section class="panel" hidden aria-live="polite"></section>
+      <section class="curtain away"><div class="inside"></div></section>`;
+    const find = (name: string) => root.querySelector<HTMLElement>(name)!;
+    this.chips = find('.chips');
+    this.round = find('.round');
+    this.panel = find('.panel');
+    this.badges = find('.badges');
+    this.bubbles = find('.bubbles');
+    this.label = find('.label');
+    this.curtain = find('.curtain');
+    root.addEventListener('click', (e) => {
+      const button = (e.target as Element).closest<HTMLButtonElement>('button[data-act]');
+      if (button) this.onAct(button.dataset.act!, button.value);
+    });
+  }
+
+  /** Ile miejsca zajmują paski, żeby mapa się pod nimi nie chowała. */
+  margins(): { top: number; bottom: number } {
+    const bar = this.root.querySelector<HTMLElement>('.bar')!;
+    return { top: bar.offsetHeight, bottom: this.panel.offsetHeight };
+  }
+
+  menu(setup: Setup): void {
+    this.root.querySelector<HTMLElement>('.bar')!.hidden = true;
+    this.panel.hidden = true;
+    const general = GENERALS[setup.general]!;
+    const options = (act: string, list: readonly (readonly [string, string])[], now: string) =>
+      `<div class="levels">${list.map(([value, name]) => `<button type="button" data-act="${act}" value="${value}" aria-pressed="${value === now}">${name}</button>`).join('')}</div>`;
+    const sizes = Array.from({ length: CAMPAIGN.maxPlayers - CAMPAIGN.minPlayers + 1 }, (_, i) => String(CAMPAIGN.minPlayers + i));
+    this.open(`
+      <h1>${TEXTS.title}</h1>
+      <p class="lead">${TEXTS.lead}</p>
+      <h2>${TEXTS.whoAreYou}</h2>
+      <div class="generals">${GENERALS.map((g, i) => `<button type="button" data-act="general" value="${i}" aria-pressed="${i === setup.general}" aria-label="${g.name}"><img src="${this.art.generals[i]}" alt="" width="85" height="116"></button>`).join('')}</div>
+      <p>gen. ${general.name}, ${general.country}. ${general.role}</p>
+      <div class="pair">
+        <div><h2>${TEXTS.howMany}</h2>${options('players', sizes.map((n) => [n, n] as const), String(setup.players))}</div>
+        <div><h2>${TEXTS.howGood}</h2>${options('level', TEXTS.levels.map((name, i) => [String(i), name] as const), String(setup.level))}</div>
+      </div>
+      <h2>${TEXTS.rules}</h2>
+      <ul class="rules">${RULES_TEXT.map((line) => `<li>${line}</li>`).join('')}</ul>
+      <p class="quiet">${TEXTS.prototype}</p>
+      <div class="go"><button type="button" class="main" data-act="start">${TEXTS.start}</button></div>`);
+  }
+
+  private open(html: string): void {
+    const inside = this.curtain.querySelector<HTMLElement>('.inside')!;
+    const scroll = this.curtain.scrollTop;
+    inside.innerHTML = html;
+    this.curtain.scrollTop = scroll;
+    this.curtain.classList.remove('away');
+    this.curtain.inert = false;
+  }
+
+  close(): void {
+    this.curtain.classList.add('away');
+    this.curtain.inert = true;
+  }
+
+  /** Pasek z państwami. `land` to liczby widoczne teraz na mapie, które w czasie pokazu gonią stan. */
+  bar(state: CampaignState, cast: readonly number[], land: readonly number[], human: number, active = -1): void {
+    this.root.querySelector<HTMLElement>('.bar')!.hidden = false;
+    const round = state.phase === 'over' ? CAMPAIGN.rounds : state.round;
+    this.round.textContent = `Runda ${round} z ${CAMPAIGN.rounds}`;
+    const top = Math.max(...land);
+    const order = state.players.map((p) => p.id).sort((a, b) => land[b]! - land[a]! || a - b);
+    this.chips.innerHTML = order.map((id) => {
+      const general = cast[id]!;
+      const items = state.players[id]!.items.map((item) => `<i class="item ${item}" title="${ITEMS[item].name}"></i>`).join('');
+      const attacks = state.phase === 'orders' ? state.attacks[id]! : 0;
+      const label = `${GENERALS[general]!.name}: ${landText(land[id]!)}${attacks ? `, ${attacksText(attacks)} w tej rundzie` : ''}`;
+      return `<li class="${id === human ? 'me' : ''}${id === active ? ' active' : ''}${land[id] === top ? ' top' : ''}" title="${label}" aria-label="${label}">
+        <img src="${this.art.hats[general]}" alt="" width="52" height="39"><b>${land[id]}</b><span>${GENERALS[general]!.name}</span>${items}${attacks ? `<em class="pips">${'<i></i>'.repeat(attacks)}</em>` : ''}</li>`;
+    }).join('');
+  }
+
+  private say(html: string): void {
+    this.panel.hidden = false;
+    this.panel.innerHTML = html;
+  }
+
+  before(state: CampaignState): void {
+    this.say(`<div class="words"><h2>Minigra: ${MINIGAMES[state.minigame]}</h2><p>${TEXTS.prototype}</p></div>
+      <button type="button" class="main" data-act="draw">${TEXTS.draw}</button>`);
+  }
+
+  orders(o: { place: number; left: number; total: number; items: { item: Item; used: boolean; active: boolean }[]; hint: string; canUndo: boolean; choosing: boolean }): void {
+    if (o.choosing) {
+      this.say(`<div class="words"><h2>${TEXTS.pickMinigame}</h2><div class="levels">${MINIGAMES.map((name, i) => `<button type="button" data-act="minigame" value="${i}">${name}</button>`).join('')}</div></div>
+        <button type="button" class="second" data-act="cancel">${TEXTS.cancel}</button>`);
+      return;
+    }
+    const pips = Array.from({ length: o.total }, (_, i) => `<i class="${i < o.left ? '' : 'spent'}"></i>`).join('');
+    const items = o.items.length
+      ? o.items.map(({ item, used, active }, i) => `<button type="button" class="card" data-act="item" value="${i}" aria-pressed="${active}" ${used ? 'disabled' : ''}><b><i class="item ${item}"></i>${ITEMS[item].name}</b><span>${ITEMS[item].how}</span></button>`).join('')
+      : `<p class="quiet">${TEXTS.noItems}</p>`;
+    this.say(`
+      <div class="words">
+        <h2>Miejsce ${o.place}. Zostało: ${attacksText(o.left)} <span class="pips" aria-hidden="true">${pips}</span></h2>
+        <p>${o.hint}</p>
+      </div>
+      <div class="items">${items}</div>
+      <div class="send">
+        <button type="button" class="second" data-act="undo" ${o.canUndo ? '' : 'disabled'}>${TEXTS.undo}</button>
+        <button type="button" class="main" data-act="ready">${TEXTS.ready} <span class="clock" role="timer"></span></button>
+      </div>`);
+  }
+
+  clock(seconds: number): void {
+    const clock = this.panel.querySelector('.clock');
+    if (!clock) return;
+    const text = `${Math.max(0, Math.ceil(seconds))} s`;
+    if (clock.textContent !== text) clock.textContent = text;
+    clock.classList.toggle('late', seconds <= 5);
+  }
+
+  story(title: string, text: string, fast: boolean): void {
+    this.say(`<div class="words"><h2>${title}</h2><p>${text}</p></div>
+      <button type="button" class="second" data-act="faster" aria-pressed="${fast}">${TEXTS.faster}</button>`);
+  }
+
+  over(state: CampaignState, cast: readonly number[], human: number): void {
+    const table = ranking(state);
+    const mine = table.find((row) => row.player === human)!;
+    const winner = GENERALS[cast[table[0]!.player]!]!;
+    this.panel.hidden = true;
+    this.open(`
+      <h1>${mine.place === 1 ? 'Wygrywasz wojnę' : `Wojnę wygrywa ${winner.name}`}</h1>
+      <p class="lead">${mine.place === 1 ? 'Twoje jest' : 'Największe jest'} ${winner.country}: ${landText(table[0]!.land)}.</p>
+      <table><thead><tr><th></th><th></th><th>Prowincje</th></tr></thead><tbody>${table.map((row) => `
+        <tr class="${row.player === human ? 'me' : ''}"><td>${row.place}.</td><td><img src="${this.art.hats[cast[row.player]!]}" alt="" width="52" height="39">${GENERALS[cast[row.player]!]!.name}</td><td>${row.land}</td></tr>`).join('')}</tbody></table>
+      <p class="quiet">Przy remisie wyżej jest ten, komu lepiej poszła ostatnia minigra.</p>
+      <div class="go"><button type="button" class="main" data-act="start">${TEXTS.again}</button> <button type="button" class="second" data-act="menu">${TEXTS.menu}</button></div>`);
+  }
+
+  /** Numery ataków nad prowincjami. */
+  marks(list: readonly { x: number; y: number; text: string }[]): void {
+    while (this.badges.children.length > list.length) this.badges.lastChild!.remove();
+    while (this.badges.children.length < list.length) this.badges.append(document.createElement('span'));
+    list.forEach(({ x, y, text }, i) => {
+      const badge = this.badges.children[i] as HTMLElement;
+      if (badge.textContent !== text) badge.textContent = text;
+      badge.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+    });
+  }
+
+  hint(at: { x: number; y: number } | null, title = '', text = ''): void {
+    this.label.hidden = !at;
+    if (!at) return;
+    const html = `<b>${title}</b>${text}`;
+    if (this.label.innerHTML !== html) this.label.innerHTML = html;
+    const half = this.label.offsetWidth / 2 + 8;
+    const x = Math.min(innerWidth - half, Math.max(half, at.x));
+    const y = Math.max(this.margins().top + this.label.offsetHeight + 8, at.y);
+    this.label.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+  }
+
+  bubble(at: { x: number; y: number }, name: string, text: string, seconds: number): void {
+    const bubble = document.createElement('p');
+    bubble.innerHTML = `<b>${name}</b>${text}`;
+    this.bubbles.append(bubble);
+    while (this.bubbles.children.length > 2) this.bubbles.firstChild!.remove();
+    const half = bubble.offsetWidth / 2 + 8;
+    const x = Math.min(innerWidth - half, Math.max(half, at.x));
+    const y = Math.max(this.margins().top + bubble.offsetHeight + 8, at.y);
+    bubble.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+    setTimeout(() => bubble.remove(), seconds * 1000);
+  }
+
+  clearBubbles(): void {
+    this.bubbles.replaceChildren();
+  }
+}

@@ -9,6 +9,8 @@ export const CAMPAIGN = {
   cratesFor: (players: number): number => (players >= 7 ? 3 : 2),
   /** Sekundy na wydanie rozkazów. Kończą się wcześniej, gdy wszyscy są gotowi. */
   orderSeconds: 20,
+  /** W pierwszej rundzie wszyscy dopiero uczą się mapy. */
+  firstOrderSeconds: 45,
 } as const;
 
 /** Ataki za miejsce w minigrze: zwycięzca 3, górna połowa 2, reszta 1. Każdy zawsze coś dostaje. */

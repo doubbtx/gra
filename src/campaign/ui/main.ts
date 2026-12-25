@@ -1,0 +1,413 @@
+import '../../ui/fonts.css';
+import './style.css';
+import { GENERALS } from '../../data/generals.ts';
+import { Art, portraits } from '../../ui/figure.ts';
+import { ITEMS } from '../data/items.ts';
+import { CAMPAIGN } from '../data/rules.ts';
+import { attacksText, describe, generalName, placeName, TEXTS } from '../data/texts.ts';
+import { MAP_LINES, type MapMoment } from '../data/voices.ts';
+import { botOrders, createCampaignBot, remember, type CampaignBot } from '../sim/bots.ts';
+import { applyResult, canUse, createCampaign, isCapital, plannedLand, ranking, resolve, sizes, targets } from '../sim/campaign.ts';
+import { PROVINCES } from '../sim/map.ts';
+import { randomResult } from '../sim/minigame.ts';
+import type { CampaignEvent, CampaignState, Item, ItemUse, Orders } from '../sim/types.ts';
+import { Board, type Arrow, type Glow } from './board.ts';
+import { Hud, type Setup } from './hud.ts';
+import { SHAPES } from './shape.ts';
+
+const HUMAN = 0;
+const SAVED = 'mapa-prowincji:1';
+/** Siła człowieka w losowanych wynikach. Boty mają po 1. */
+const LEVELS = [0.4, 1, 6];
+
+/** Jeden ruch człowieka, żeby „Cofnij” cofało dokładnie to, co było kliknięte. */
+type Move = { attacks: number[] } | { slot: number; use: ItemUse };
+
+const canvas = document.querySelector<HTMLCanvasElement>('#board')!;
+const ui = document.querySelector<HTMLElement>('#ui')!;
+
+function load(): Setup {
+  const fallback: Setup = { general: 1, players: 8, level: 1 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED) ?? '{}') as Partial<Setup>;
+    const whole = (value: unknown, low: number, high: number, other: number) =>
+      typeof value === 'number' && Number.isInteger(value) && value >= low && value <= high ? value : other;
+    return {
+      general: whole(saved.general, 0, GENERALS.length - 1, fallback.general),
+      players: whole(saved.players, CAMPAIGN.minPlayers, CAMPAIGN.maxPlayers, fallback.players),
+      level: whole(saved.level, 0, LEVELS.length - 1, fallback.level),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function start(): void {
+  const art = new Art();
+  const board = new Board(canvas, art);
+  const hud = new Hud(ui, portraits(art));
+  const setup = load();
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  board.calm = calm.matches;
+  calm.addEventListener('change', () => (board.calm = calm.matches));
+
+  let state: CampaignState = createCampaign(setup.players, 1);
+  let cast: number[] = [];
+  let bots: CampaignBot[] = [];
+  let luck = { rng: 1 };
+  let moves: Move[] = [];
+  /** Przedmiot, który czeka na wskazanie miejsca. */
+  let holding = -1;
+  let choosing = false;
+  let secondsLeft = 0;
+  let ordering = false;
+  let fast = false;
+  let hover = -1;
+  let quietUntil = 0;
+  const said: string[] = [];
+
+  const names = {
+    player: (id: number) => generalName(cast[id]!),
+    victim: (id: number) => GENERALS[cast[id]!]!.nameAcc,
+    place: (id: number) => placeName(PROVINCES[id]!.key),
+  };
+
+  function newCampaign(): void {
+    const seed = Math.floor(Math.random() * 2 ** 31);
+    state = createCampaign(setup.players, seed);
+    luck = { rng: seed ^ 0x5bd1e995 };
+    const others = GENERALS.map((_, i) => i).filter((i) => i !== setup.general).sort(() => Math.random() - 0.5);
+    cast = [setup.general, ...others].slice(0, setup.players);
+    bots = state.players.map((p) => createCampaignBot(seed + p.id * 7919));
+    board.show(state, cast);
+  }
+
+  function menu(): void {
+    ordering = false;
+    newCampaign();
+    hud.clearBubbles();
+    hud.menu(setup);
+    refresh();
+    fit();
+  }
+
+  function beforeMinigame(): void {
+    hud.close();
+    hud.bar(state, cast, sizes(state), HUMAN);
+    hud.before(state);
+    fit();
+  }
+
+  function drawResult(): void {
+    applyResult(state, randomResult(luck, state.players.map((p) => (p.id === HUMAN ? LEVELS[setup.level]! : 1))));
+    moves = [];
+    holding = -1;
+    choosing = false;
+    ordering = true;
+    secondsLeft = state.round === 1 ? CAMPAIGN.firstOrderSeconds : CAMPAIGN.orderSeconds;
+    hud.bar(state, cast, sizes(state), HUMAN);
+    refresh();
+    fit();
+  }
+
+  const myOrders = (): Orders => ({
+    attacks: moves.flatMap((m) => ('attacks' in m ? m.attacks : [])),
+    items: moves.flatMap((m) => ('use' in m ? [m.use] : [])),
+  });
+
+  /** Co się stanie po kliknięciu w tę prowincję. Null, gdy nic. */
+  function moveFor(id: number): Move | null {
+    if (!ordering || choosing || id < 0) return null;
+    const orders = myOrders();
+    const item = state.players[HUMAN]!.items[holding];
+    if (item && item !== 'choice') {
+      const use: ItemUse = { item, province: id };
+      const busy = orders.items.some((u) => u.item !== 'choice' && u.province === id) || (item === 'drop' && orders.attacks.includes(id));
+      return !busy && canUse(state, HUMAN, use) ? { slot: holding, use } : null;
+    }
+    if (!targets(state, HUMAN, orders).includes(id)) return null;
+    const left = state.attacks[HUMAN]! - orders.attacks.length;
+    // Płot zwykle chce się od razu zniszczyć i zająć prowincję, więc jedno kliknięcie wydaje oba ataki.
+    const planned = orders.attacks.includes(id) || orders.items.some((u) => u.item === 'drop' && u.province === id);
+    return { attacks: state.fence[id] && !planned && left > 1 ? [id, id] : [id] };
+  }
+
+  function refresh(): void {
+    const glow = new Map<number, Glow>();
+    const arrows: Arrow[] = [];
+    PROVINCES.forEach((_, id) => board.setMarker(id, null));
+    if (ordering) {
+      const orders = myOrders();
+      PROVINCES.forEach((_, id) => moveFor(id) && glow.set(id, 'open'));
+      for (const id of orders.attacks) glow.set(id, 'chosen');
+      const taken = new Set<number>();
+      for (const use of orders.items) {
+        if (use.item === 'choice') continue;
+        glow.set(use.province, 'chosen');
+        if (use.item === 'drop') taken.add(use.province);
+        else board.setMarker(use.province, use.item);
+      }
+      for (const id of new Set(orders.attacks)) {
+        const distance = (from: number) => {
+          const a = SHAPES[from]!.spots[0]!;
+          const b = SHAPES[id]!.spots[0]!;
+          return Math.hypot(a.x - b.x, a.z - b.z);
+        };
+        const from = PROVINCES[id]!.next.filter((n) => state.owner[n] === HUMAN || taken.has(n)).sort((a, b) => distance(a) - distance(b))[0];
+        if (from !== undefined) arrows.push({ from, to: id });
+        taken.add(id);
+      }
+      panel(orders);
+    }
+    board.highlight(glow);
+    board.plan(arrows);
+  }
+
+  function panel(orders: Orders): void {
+    const items = state.players[HUMAN]!.items;
+    const total = state.attacks[HUMAN]!;
+    const left = total - orders.attacks.length;
+    const held: Item | undefined = items[holding];
+    let hint = left ? 'Klikaj uniesione prowincje, żeby je zająć.' : 'Wszystko wydane. Wyślij rozkazy.';
+    if (held) hint = held === 'drop' ? 'Desant: wskaż dowolną uniesioną prowincję.' : `${ITEMS[held].name}: wskaż swoją prowincję.`;
+    if (held && ![...PROVINCES.keys()].some((id) => moveFor(id))) hint = `${ITEMS[held].name}: nie masz jeszcze gdzie jej położyć. Stolicy nie trzeba bronić.`;
+    hud.orders({
+      place: state.places[HUMAN]!,
+      left,
+      total,
+      items: items.map((item, slot) => ({ item, used: moves.some((m) => 'slot' in m && m.slot === slot), active: slot === holding })),
+      hint,
+      canUndo: moves.length > 0,
+      choosing,
+    });
+    hud.clock(secondsLeft);
+  }
+
+  /** Dymek generała. Człowiek i jego sprawy mają pierwszeństwo, reszta odzywa się czasem. */
+  function say(player: number, moment: MapMoment, province: number, important: boolean): void {
+    const now = performance.now();
+    if (fast || now < quietUntil || (!important && Math.random() > 0.45)) return;
+    const fresh = MAP_LINES[moment].filter((line) => !said.includes(line));
+    const list = fresh.length ? fresh : MAP_LINES[moment];
+    const line = list[Math.floor(Math.random() * list.length)]!;
+    said.push(line);
+    if (said.length > 20) said.shift();
+    const general = GENERALS[cast[player]!]!;
+    hud.bubble(board.project(province, 1.5), general.name, general.loud ? line.toUpperCase() : line, 2.6);
+    quietUntil = now + 1900;
+  }
+
+  async function march(): Promise<void> {
+    const orders = bots.map((bot, id) => (id === HUMAN ? myOrders() : botOrders(bot, state, id)));
+    const placesNow = [...state.places];
+    ordering = false;
+    holding = -1;
+    hover = -1;
+    hud.hint(null);
+    const land = sizes(state);
+    const before = [...state.fence];
+    const items = state.players.map((p) => [...p.items]);
+    resolve(state, orders);
+    bots.forEach((bot, id) => remember(bot, state, id));
+    refresh();
+    // Własne tarcze i pułapki widać przez cały pokaz, cudze dopiero, gdy ktoś w nie wejdzie.
+    for (const use of orders[HUMAN]!.items) if (use.item === 'shield' || use.item === 'trap') board.setMarker(use.province, use.item);
+    // Pokaz biegnie za stanem, więc pasek przez chwilę pamięta przedmioty sprzed rundy.
+    const past = { ...state, round: state.history.length, phase: 'minigame' as const, players: state.players.map((p) => ({ ...p, items: items[p.id]! })) };
+    const step = 0.5;
+    let mover = -1;
+    const tell = (e: CampaignEvent) => hud.story(mover < 0 ? 'Koniec rundy' : `Rusza ${names.player(mover)}, miejsce ${placesNow[mover]}`, describe(e, names), fast);
+
+    for (const e of state.events) {
+      if (e.type !== 'take' && e.type !== 'breach' && e.type !== 'blocked' && e.type !== 'trapped' && e.type !== 'cutoff') continue;
+      if (e.player !== mover) {
+        mover = e.player;
+        hud.bar(past, cast, land, HUMAN, mover);
+        board.hop(mover);
+      }
+      tell(e);
+      const mine = e.player === HUMAN;
+      if (e.type === 'take') {
+        await board.take(e.player, e.province, step);
+        land[e.player]!++;
+        if (e.from >= 0) land[e.from]!--;
+        hud.bar(past, cast, land, HUMAN, mover);
+        if (e.from === HUMAN) say(HUMAN, 'robbed', e.province, true);
+        else if (e.from >= 0 && !mine && Math.random() < 0.5) say(e.from, 'robbed', e.province, false);
+        else say(e.player, e.from >= 0 ? 'steal' : 'take', e.province, mine);
+      } else if (e.type === 'breach') {
+        await board.breach(e.player, e.province, step);
+        say(e.player, 'breach', e.province, mine || e.owner === HUMAN);
+      } else if (e.type === 'blocked') {
+        await board.blocked(e.player, e.province, step);
+        say(e.player, 'blocked', e.province, mine || e.owner === HUMAN);
+      } else if (e.type === 'trapped') {
+        await board.trapped(e.player, e.province, step);
+        say(e.owner === HUMAN ? HUMAN : e.player, e.owner === HUMAN ? 'trapper' : 'trapped', e.province, true);
+      } else {
+        say(e.player, 'cutoff', e.province, mine);
+        await board.wait(0.6);
+      }
+      await board.wait(mine || ('from' in e && e.from === HUMAN) ? 0.5 : 0.18);
+    }
+
+    mover = -1;
+    PROVINCES.forEach((_, id) => board.setMarker(id, null));
+    hud.bar(past, cast, land, HUMAN);
+    await board.growFences(PROVINCES.map((p) => p.id).filter((id) => state.fence[id] && !before[id]), 0.4);
+    const opened = state.events.filter((e) => e.type === 'item');
+    if (opened.length) {
+      const first = opened.find((e) => e.player === HUMAN) ?? opened[0]!;
+      tell(first);
+      say(first.player, 'item', first.province, true);
+      await Promise.all(opened.map((e) => board.openCrate(e.province, 0.8)));
+    }
+    for (const e of state.events) {
+      if (e.type !== 'choice' && !(e.type === 'full' && e.player === HUMAN)) continue;
+      tell(e);
+      await board.wait(1.4);
+    }
+    const crates = state.events.filter((e) => e.type === 'crate');
+    if (crates.length) {
+      hud.story('Koniec rundy', 'Spadają nowe skrzynie.', fast);
+      await Promise.all(crates.map((e, i) => board.wait(i * 0.18).then(() => board.dropCrate(e.province, e.item, 0.9))));
+    }
+    await board.wait(0.3);
+    board.show(state, cast);
+    if (state.phase === 'over') finish();
+    else beforeMinigame();
+  }
+
+  function finish(): void {
+    hud.bar(state, cast, sizes(state), HUMAN);
+    hud.over(state, cast, HUMAN);
+    fit();
+    const table = ranking(state);
+    const capital = (player: number) => state.players[player]!.capital;
+    quietUntil = 0;
+    const won = table[0]!.player;
+    const lost = table[table.length - 1]!.player;
+    say(won, 'win', capital(won), true);
+    quietUntil = 0;
+    setTimeout(() => state.phase === 'over' && say(lost, 'last', capital(lost), true), 2000);
+  }
+
+  hud.onAct = (act, value) => {
+    if (act === 'general' || act === 'players' || act === 'level') {
+      setup[act] = Number(value);
+      try {
+        localStorage.setItem(SAVED, JSON.stringify(setup));
+      } catch {
+        // Bez pamięci przeglądarki wybór po prostu nie przetrwa odświeżenia.
+      }
+      menu();
+      ui.querySelector<HTMLElement>(`button[data-act="${act}"][value="${value}"]`)?.focus();
+    }
+    if (act === 'start') {
+      if (state.phase === 'over') newCampaign();
+      beforeMinigame();
+    }
+    if (act === 'menu') menu();
+    if (act === 'draw' && state.phase === 'minigame') drawResult();
+    if (act === 'faster') {
+      fast = !fast;
+      board.speed = fast ? 3 : 1;
+      ui.querySelector('button[data-act=faster]')?.setAttribute('aria-pressed', String(fast));
+    }
+    if (!ordering) return;
+    if (act === 'undo') moves.pop();
+    if (act === 'cancel') [holding, choosing] = [-1, false];
+    if (act === 'item') {
+      holding = holding === Number(value) ? -1 : Number(value);
+      choosing = state.players[HUMAN]!.items[holding] === 'choice';
+    }
+    if (act === 'minigame') {
+      moves.push({ slot: holding, use: { item: 'choice', minigame: Number(value) } });
+      [holding, choosing] = [-1, false];
+    }
+    if (act === 'ready') void march();
+    else refresh();
+  };
+
+  function click(id: number): void {
+    const move = moveFor(id);
+    if (!move) return;
+    moves.push(move);
+    holding = -1;
+    refresh();
+  }
+
+  /** Co to za prowincja i ile kosztuje. */
+  function hint(): void {
+    canvas.classList.toggle('hot', moveFor(hover) !== null);
+    if (hover < 0) return hud.hint(null);
+    const owner = state.owner[hover]!;
+    const crate = state.crates.find((c) => c.province === hover);
+    const parts = [owner < 0 ? 'Niczyja' : owner === HUMAN ? 'Twoja' : `Ma ją ${names.player(owner)}`];
+    if (isCapital(state, hover)) parts.push('Stolica, nie do zabrania');
+    else if (owner !== HUMAN) parts.push(`Koszt: ${attacksText(state.fence[hover] ? 2 : 1)}`);
+    else parts.push(state.fence[hover] ? 'Ma płot' : 'Bez płotu');
+    if (crate) parts.push(`Skrzynia: ${ITEMS[crate.item].name}`);
+    hud.hint(board.project(hover, 1.7), names.place(hover), `${parts.join('. ')}.`);
+  }
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    hover = state.phase === 'over' ? -1 : board.pick(e.clientX, e.clientY);
+  });
+  canvas.addEventListener('pointerleave', () => (hover = -1));
+  canvas.addEventListener('click', (e) => {
+    hover = board.pick(e.clientX, e.clientY);
+    click(hover);
+  });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && ordering) hud.onAct(holding >= 0 ? 'cancel' : 'undo', '');
+  });
+
+  function fit(): void {
+    const { top, bottom } = hud.margins();
+    const open = !ui.querySelector('.curtain')!.classList.contains('away');
+    const left = open && innerWidth > 1000 ? 600 : 0;
+    board.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), top, bottom, left);
+  }
+  addEventListener('resize', fit);
+
+  let last = performance.now();
+  function frame(now: number): void {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (ordering) {
+      secondsLeft -= dt;
+      hud.clock(secondsLeft);
+      if (secondsLeft <= 0) void march();
+      hint();
+    } else if (state.phase === 'minigame' && ui.querySelector('.curtain.away')) hint();
+    board.update(dt);
+    marks();
+    requestAnimationFrame(frame);
+  }
+
+  function marks(): void {
+    if (!ordering) return hud.marks([]);
+    const orders = myOrders();
+    const list = [...new Set(orders.attacks)].map((id) => {
+      const numbers = orders.attacks.flatMap((a, i) => (a === id ? [i + 1] : []));
+      const breaks = state.fence[id] && !plannedLand(state, orders).includes(id);
+      return { ...board.project(id, 1.15), text: `${numbers.join('+')}${breaks ? ' tylko płot' : ''}` };
+    });
+    for (const use of orders.items) if (use.item === 'drop') list.push({ ...board.project(use.province, 1.6), text: ITEMS.drop.name });
+    hud.marks(list);
+  }
+
+  menu();
+  requestAnimationFrame(frame);
+}
+
+void document.fonts.load('800 40px Rubik', 'Żółć').catch(() => []).then(() => {
+  try {
+    start();
+  } catch (error) {
+    console.error(error);
+    ui.innerHTML = `<p class="broken">${TEXTS.broken}</p>`;
+  }
+});

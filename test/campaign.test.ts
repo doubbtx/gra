@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { ITEM_KINDS, ITEMS } from '../src/campaign/data/items.ts';
 import { PROVINCE_NAMES, SEATS } from '../src/campaign/data/map.ts';
 import { attacksFor, CAMPAIGN } from '../src/campaign/data/rules.ts';
+import { attacksText, landText } from '../src/campaign/data/texts.ts';
+import { MAP_LINES } from '../src/campaign/data/voices.ts';
 import { botOrders, createCampaignBot, remember } from '../src/campaign/sim/bots.ts';
 import { applyResult, createCampaign, isCapital, legalOrders, NO_ORDERS, plannedLand, ranking, resolve, sizes, targets } from '../src/campaign/sim/campaign.ts';
 import { PROVINCES, provinceByKey } from '../src/campaign/sim/map.ts';
@@ -258,4 +261,16 @@ test('symulacja kampanii nie używa losowości ani funkcji zależnych od przegl�
     const code = readFileSync(new URL(file, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(code, /Math\.(random|sin|cos|tan|atan2?|asin|acos|pow|exp|log\w*|hypot|cbrt)\b|\bDate\b|performance|\*\*/, file);
   }
+});
+
+test('kwestie na mapie mieszczą się w dymku i nie powtarzają się', () => {
+  const lines = Object.values(MAP_LINES).flat();
+  assert.deepEqual(lines.filter((line) => line.length > 44), []);
+  assert.equal(new Set(lines).size, lines.length);
+});
+
+test('liczebniki odmieniają się po polsku, a każdy przedmiot ma instrukcję', () => {
+  assert.deepEqual([0, 1, 2, 4, 5].map(attacksText), ['0 ataków', '1 atak', '2 ataki', '4 ataki', '5 ataków']);
+  assert.deepEqual([1, 3, 12, 22, 25].map(landText), ['1 prowincja', '3 prowincje', '12 prowincji', '22 prowincje', '25 prowincji']);
+  for (const item of ITEM_KINDS) assert.ok(ITEMS[item].how.length > 20);
 });
