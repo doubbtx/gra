@@ -1,0 +1,261 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { PROVINCE_NAMES, SEATS } from '../src/campaign/data/map.ts';
+import { attacksFor, CAMPAIGN } from '../src/campaign/data/rules.ts';
+import { botOrders, createCampaignBot, remember } from '../src/campaign/sim/bots.ts';
+import { applyResult, createCampaign, isCapital, legalOrders, NO_ORDERS, plannedLand, ranking, resolve, sizes, targets } from '../src/campaign/sim/campaign.ts';
+import { PROVINCES, provinceByKey } from '../src/campaign/sim/map.ts';
+import { randomResult } from '../src/campaign/sim/minigame.ts';
+import type { CampaignState, Orders } from '../src/campaign/sim/types.ts';
+
+const EIGHT = Array.from({ length: 8 }, (_, id) => id);
+/** Wynik, w którym gracz 0 jest pierwszy, 1 drugi i tak dalej. */
+const IN_ORDER = { places: EIGHT.map((id) => id + 1) };
+
+function play(seed: number, players = 8, each?: (state: CampaignState) => void): CampaignState {
+  const state = createCampaign(players, seed);
+  const luck = { rng: seed };
+  const bots = state.players.map((p) => createCampaignBot(seed + p.id));
+  while (state.phase !== 'over') {
+    applyResult(state, randomResult(luck, bots.map(() => 1)));
+    each?.(state);
+    resolve(state, bots.map((bot, id) => botOrders(bot, state, id)));
+    bots.forEach((bot, id) => remember(bot, state, id));
+    each?.(state);
+  }
+  return state;
+}
+
+/** Kampania w fazie rozkazów, bez skrzyń, żeby test sam decydował, co leży na mapie. */
+function ready(): CampaignState {
+  const state = createCampaign(8, 3);
+  state.crates = [];
+  applyResult(state, IN_ORDER);
+  return state;
+}
+
+const order = (change: Partial<Orders>): Orders => ({ ...NO_ORDERS, ...change });
+const kinds = (state: CampaignState, player: number) => state.events.flatMap((e) => ('player' in e && e.player === player ? [e.type] : []));
+
+/** Wolna prowincja przy stolicy pierwszego z graczy, daleko od pozostałych. */
+function borderOf(state: CampaignState, player: number): number {
+  const id = targets(state, player, NO_ORDERS)[0];
+  assert.notEqual(id, undefined);
+  return id!;
+}
+
+/** Oddaje graczowi drugą prowincję, z której sięgnie do podanej. */
+function giveAccess(state: CampaignState, player: number, province: number): void {
+  const step = PROVINCES[province]!.next.find((id) => state.owner[id] === -1 && !isCapital(state, id))!;
+  state.owner[step] = player;
+}
+
+test('mapa: każda prowincja jest w jednym kawałku, ma nazwę i sąsiadów w obie strony', () => {
+  assert.equal(PROVINCES.length, 32);
+  assert.deepEqual(PROVINCES.map((p) => p.key).sort(), Object.keys(PROVINCE_NAMES).sort());
+  assert.equal(new Set(Object.values(PROVINCE_NAMES)).size, 32);
+  for (const p of PROVINCES) {
+    assert.ok(p.next.length >= 2, p.key);
+    for (const id of p.next) assert.ok(PROVINCES[id]!.next.includes(p.id));
+  }
+  const seen = new Set([0]);
+  for (const id of seen) for (const next of PROVINCES[id]!.next) seen.add(next);
+  assert.equal(seen.size, 32);
+});
+
+test('stolice nie stykają się ze sobą i każda ma dokąd wyjść', () => {
+  for (let n = CAMPAIGN.minPlayers; n <= CAMPAIGN.maxPlayers; n++) {
+    const seats = [...SEATS[n]!].map((key) => provinceByKey(key));
+    assert.equal(new Set(seats).size, n);
+    for (const seat of seats) {
+      assert.ok(seat.next.length >= 3);
+      for (const other of seats) assert.ok(!seat.next.includes(other.id), `${n}: ${seat.key}${other.key}`);
+    }
+  }
+});
+
+test('to samo ziarno daje dokładnie tę samą kampanię', () => {
+  assert.deepEqual(play(42), play(42));
+  assert.notDeepEqual(play(42).history, play(43).history);
+});
+
+test('stan przeżywa zapis do JSON w środku kampanii', () => {
+  const state = createCampaign(8, 9);
+  applyResult(state, IN_ORDER);
+  const copy = JSON.parse(JSON.stringify(state)) as CampaignState;
+  assert.deepEqual(copy, state);
+  const orders = EIGHT.map((id) => botOrders(createCampaignBot(id), state, id));
+  resolve(state, orders);
+  resolve(copy, JSON.parse(JSON.stringify(orders)) as Orders[]);
+  assert.deepEqual(copy, state);
+});
+
+test('kampania trwa 8 rund, nikt nie traci stolicy i nikt nie odpada', () => {
+  for (let players = CAMPAIGN.minPlayers; players <= CAMPAIGN.maxPlayers; players++) {
+    for (let seed = 1; seed <= 20; seed++) {
+      const end = play(seed, players, (state) => {
+        for (const p of state.players) {
+          assert.equal(state.owner[p.capital], p.id);
+          assert.ok(p.items.length <= CAMPAIGN.maxItems);
+        }
+        const spots = state.crates.map((c) => c.province);
+        assert.equal(new Set(spots).size, spots.length);
+        assert.ok(spots.every((id) => !isCapital(state, id)));
+        if (state.phase === 'orders') for (const p of state.players) assert.ok(targets(state, p.id, NO_ORDERS).length > 0);
+      });
+      assert.equal(end.history.length, CAMPAIGN.rounds);
+      assert.equal(ranking(end).length, players);
+    }
+  }
+});
+
+test('lepsze miejsce nigdy nie daje mniej ataków, a ostatni też coś dostaje', () => {
+  for (let n = CAMPAIGN.minPlayers; n <= CAMPAIGN.maxPlayers; n++) {
+    const attacks = Array.from({ length: n }, (_, i) => attacksFor(i + 1, n));
+    assert.deepEqual(attacks, [...attacks].sort((a, b) => b - a));
+    assert.equal(attacks[0], 3);
+    assert.equal(attacks[n - 1], 1);
+  }
+});
+
+test('remis w minigrze daje tyle samo ataków', () => {
+  const state = createCampaign(8, 1);
+  applyResult(state, { places: [1, 1, 3, 3, 5, 5, 5, 8] });
+  assert.deepEqual(state.attacks, [3, 3, 2, 2, 1, 1, 1, 1]);
+});
+
+test('zły wynik minigry jest odrzucany', () => {
+  for (const places of [[1, 2, 3], [0, 1, 2, 3, 4, 5, 6, 7], [1.5, 2, 3, 4, 5, 6, 7, 8], [9, 1, 2, 3, 4, 5, 6, 7]]) {
+    assert.throws(() => applyResult(createCampaign(8, 1), { places }));
+  }
+});
+
+test('pusta prowincja kosztuje jeden atak, a można iść dalej z tej właśnie zajętej', () => {
+  const state = ready();
+  const first = borderOf(state, 0);
+  const second = targets(state, 0, order({ attacks: [first] })).find((id) => !targets(state, 0, NO_ORDERS).includes(id))!;
+  assert.notEqual(second, undefined);
+  resolve(state, [order({ attacks: [first, second] })]);
+  assert.equal(state.owner[first], 0);
+  assert.equal(state.owner[second], 0);
+  assert.equal(sizes(state)[0], 3);
+});
+
+test('płot wyrasta dopiero po rundzie, w której nikt nie wszedł na prowincję', () => {
+  const state = ready();
+  const goal = borderOf(state, 0);
+  resolve(state, [order({ attacks: [goal] })]);
+  assert.equal(state.fence[goal], false);
+  applyResult(state, IN_ORDER);
+  resolve(state, []);
+  assert.equal(state.fence[goal], true);
+});
+
+test('płot pochłania jeden atak, drugi zajmuje prowincję', () => {
+  const state = ready();
+  const goal = borderOf(state, 0);
+  state.owner[goal] = 5;
+  state.fence[goal] = true;
+  assert.deepEqual(plannedLand(state, order({ attacks: [goal] })), []);
+  assert.deepEqual(plannedLand(state, order({ attacks: [goal, goal] })), [goal]);
+  resolve(state, [order({ attacks: [goal] })]);
+  assert.equal(state.owner[goal], 5);
+  assert.equal(state.fence[goal], false);
+  assert.deepEqual(kinds(state, 0), ['breach']);
+
+  applyResult(state, IN_ORDER);
+  state.fence[goal] = true;
+  resolve(state, [order({ attacks: [goal, goal] })]);
+  assert.equal(state.owner[goal], 0);
+  assert.deepEqual(kinds(state, 0), ['breach', 'take']);
+});
+
+test('zwycięzca minigry rusza ostatni, więc sporna prowincja zostaje jego', () => {
+  const state = ready();
+  const goal = borderOf(state, 7);
+  giveAccess(state, 0, goal);
+  resolve(state, EIGHT.map((id) => (id === 0 || id === 7 ? order({ attacks: [goal] }) : NO_ORDERS)));
+  assert.deepEqual(state.events.flatMap((e) => (e.type === 'take' ? [e.player] : [])), [7, 0]);
+  assert.equal(state.owner[goal], 0);
+});
+
+test('tarcza zatrzymuje wszystkie ataki, pułapka zabiera też resztę ataków', () => {
+  for (const item of ['shield', 'trap'] as const) {
+    const state = ready();
+    const goal = borderOf(state, 0);
+    const other = targets(state, 0, NO_ORDERS).find((id) => id !== goal)!;
+    state.owner[goal] = 5;
+    state.players[5]!.items = [item];
+    const orders: Orders[] = EIGHT.map(() => NO_ORDERS);
+    orders[0] = order({ attacks: [goal, other] });
+    orders[5] = order({ items: [{ item, province: goal }] });
+    resolve(state, orders);
+    assert.equal(state.owner[goal], 5);
+    assert.equal(state.owner[other], item === 'shield' ? 0 : -1);
+    assert.deepEqual(state.players[5]!.items, []);
+  }
+});
+
+test('desant trafia w dowolne miejsce, ale nie w stolicę', () => {
+  const state = ready();
+  const reachable = targets(state, 0, NO_ORDERS);
+  const far = PROVINCES.find((p) => state.owner[p.id] === -1 && !reachable.includes(p.id))!.id;
+  state.players[0]!.items = ['drop'];
+  const capital = state.players[1]!.capital;
+  assert.deepEqual(legalOrders(state, 0, order({ items: [{ item: 'drop', province: capital }] })).items, []);
+  resolve(state, [order({ items: [{ item: 'drop', province: far }] })]);
+  assert.equal(state.owner[far], 0);
+});
+
+test('rozkaz dzienny wybiera następną minigrę', () => {
+  const state = ready();
+  state.players[2]!.items = ['choice'];
+  resolve(state, [NO_ORDERS, NO_ORDERS, order({ items: [{ item: 'choice', minigame: 3 }] })]);
+  assert.equal(state.minigame, 3);
+});
+
+test('skrzynię dostaje ten, kto trzyma prowincję po wszystkich atakach', () => {
+  const state = ready();
+  const goal = borderOf(state, 7);
+  giveAccess(state, 0, goal);
+  state.crates = [{ province: goal, item: 'trap' }];
+  resolve(state, EIGHT.map((id) => (id === 0 || id === 7 ? order({ attacks: [goal] }) : NO_ORDERS)));
+  assert.deepEqual(state.players[0]!.items, ['trap']);
+  assert.deepEqual(state.players[7]!.items, []);
+});
+
+test('z pełnymi rękami skrzynia czeka na prowincji', () => {
+  const state = ready();
+  const goal = borderOf(state, 0);
+  state.players[0]!.items = ['trap', 'shield'];
+  state.crates = [{ province: goal, item: 'drop' }];
+  resolve(state, [order({ attacks: [goal] })]);
+  assert.deepEqual(state.players[0]!.items, ['trap', 'shield']);
+  assert.ok(state.crates.some((c) => c.province === goal && c.item === 'drop'));
+});
+
+test('rozkazy z sieci są sprawdzane: za dużo ataków, stolice, cudze przedmioty i śmieci odpadają', () => {
+  const state = ready();
+  const near = targets(state, 7, NO_ORDERS);
+  const cheat = order({
+    attacks: [state.players[0]!.capital, 999, -1, 1.5, near[0]!, near[1]!, near[2]!],
+    items: [{ item: 'drop', province: 3 }, { item: 'choice', minigame: 99 }],
+  });
+  assert.deepEqual(legalOrders(state, 7, cheat), { attacks: [near[0]], items: [] });
+});
+
+test('przy równej ziemi wyżej jest ten, komu lepiej poszła ostatnia minigra', () => {
+  const state = ready();
+  assert.deepEqual(ranking(state).map((row) => row.player), EIGHT);
+  state.places = [1, 1, 3, 4, 5, 6, 7, 8];
+  assert.deepEqual(ranking(state).slice(0, 3).map((row) => row.place), [1, 1, 3]);
+});
+
+test('symulacja kampanii nie używa losowości ani funkcji zależnych od przeglądarki', () => {
+  const dir = new URL('../src/campaign/sim/', import.meta.url);
+  for (const file of readdirSync(dir)) {
+    const code = readFileSync(new URL(file, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(code, /Math\.(random|sin|cos|tan|atan2?|asin|acos|pow|exp|log\w*|hypot|cbrt)\b|\bDate\b|performance|\*\*/, file);
+  }
+});
