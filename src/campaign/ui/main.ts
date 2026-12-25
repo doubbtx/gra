@@ -187,11 +187,12 @@ function start(): void {
   function say(player: number, moment: MapMoment, province: number, important: boolean): void {
     const now = performance.now();
     if (fast || now < quietUntil || (!important && Math.random() > 0.45)) return;
+    // Lepiej zmilczeć niż powtórzyć żart sprzed chwili.
     const fresh = MAP_LINES[moment].filter((line) => !said.includes(line));
-    const list = fresh.length ? fresh : MAP_LINES[moment];
-    const line = list[Math.floor(Math.random() * list.length)]!;
+    if (!fresh.length) return;
+    const line = fresh[Math.floor(Math.random() * fresh.length)]!;
     said.push(line);
-    if (said.length > 20) said.shift();
+    if (said.length > 12) said.shift();
     const general = GENERALS[cast[player]!]!;
     hud.bubble(board.project(province, 1.5), general.name, general.loud ? line.toUpperCase() : line, 2.6);
     quietUntil = now + 1900;

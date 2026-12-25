@@ -18,7 +18,7 @@ Styl jest wybrany: kanciaste bryły 3D (low poly), mocne światło i cień, prze
 - Żart wychodzi z zasad gry. Każdy ma jeden nabój, bo na tyle wystarczyło z przetargu.
 - Śmiejemy się z instytucji: przetargów, kwatermistrzów, defilad, emerytur, grochówki.
 - Każdy generał to jeden stereotyp (`generals.ts`) i klnie po swojemu (`voices.ts`).
-- Kwestie brzmią jak mowa, nie jak hasło. Wszystkie przechodzą ocenę: bez zgody autora gry nic nowego nie wchodzi.
+- Kwestie brzmią jak mowa, nie jak hasło. Autor gry ocenił około 280 z nich i wzory poniżej są z tych ocen. Nowe dobieramy sami, ale tylko w tym stylu.
 - Śmieszy rezygnacja i niedopowiedzenie: „A, no tak. Pusty.”, „Dobra, który to był?”, „Pierdolę, niech leży. Nie schylam się.”. Śmieszy też konkret, który pasuje tylko do tego generała: „Kurwa, a już miałem na niego kupca.”.
 - Nie śmieszy jęczenie („Czemu zawsze, kurwa, ja?”), wrzask z bólu („Ała! Pojebało cię?!”), „kurwa” wciśnięta w środek zwykłego zdania ani tłumaczenie żartu („Bo mi się rękaw, kurwa, podwinął!”).
 - Szyldy działają, gdy są krótkie i suche: „BUTY, same lewe”, „REMONT, od 1974”. Żarty o czołgach i kajakach z przetargu odpadły.

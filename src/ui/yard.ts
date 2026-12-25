@@ -103,7 +103,7 @@ function sandbags(w: number, d: number, height: number): THREE.Group {
   return put(g.add(inner), w / 2, 0, d / 2);
 }
 
-const CRATE_LABELS = [['BUTY', 'same lewe'], ['TAJNE', 'nie czytać']] as const;
+const CRATE_LABELS = [['BUTY', 'same lewe'], ['MYDŁO', 'nieużywane'], ['TAJNE', 'nie czytać'], ['KONSERWY', 'chyba']] as const;
 
 function crates(w: number, d: number, height: number, seed: number): THREE.Group {
   const g = group();
@@ -117,7 +117,7 @@ function crates(w: number, d: number, height: number, seed: number): THREE.Group
     const planks = Math.max(3, Math.round(d / 0.2));
     for (let k = 0; k < planks; k++) g.add(put(box(size - 0.09, 0.03, d / planks - 0.025, k % 2 ? '#8d8252' : '#7f7549'), x, height, (k + 0.5) * (d / planks)));
     for (const s of [-1, 1]) {
-      const [first, second] = CRATE_LABELS[(i + seed + (s > 0 ? 0 : 1)) % CRATE_LABELS.length]!;
+      const [first, second] = CRATE_LABELS[(i + seed + (s > 0 ? 0 : 2)) % CRATE_LABELS.length]!;
       g.add(put(sign(size * 0.8, 0.5, wood, '#f4ecc9', [[first, 0.38], [second, 0.27]], false), x, height * 0.48, d / 2 + s * (d / 2 - 0.012), 0, s > 0 ? 0 : Math.PI));
     }
   }
@@ -180,7 +180,7 @@ function monument(r: number, height: number): THREE.Group {
   for (const s of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
     const plate = group(
       put(box(1.02, 1.0, 0.06, '#7a2a2c'), 0, 0, 0),
-      put(sign(0.96, 0.94, '#8c2f31', '#ffe9b8', [['CZOŁG', 0.25]]), 0, 0, 0.035),
+      put(sign(0.96, 0.94, '#8c2f31', '#ffe9b8', [['POMNIK', 0.21], ['nie siadać', 0.14]]), 0, 0, 0.035),
     );
     g.add(put(group(put(plate, 0, 1.75, r * 0.81 * Math.cos(Math.PI / 8) + 0.05, -0.07)), 0, 0, 0, 0, s));
   }
@@ -261,7 +261,7 @@ function barracks(w: number): THREE.Group {
     put(box(2.5, 2.9, 0.16, '#6b3f2a'), door, 1.45, 0.02), put(box(0.05, 2.7, 0.2, '#3c2418'), door, 1.4, 0.03),
     put(box(2.9, 0.18, 0.4, CREAM), door, 2.98, 0.06), put(ball(0.07, '#e0a83a', 'shiny'), door + 0.2, 1.35, 0.14), put(ball(0.07, '#e0a83a', 'shiny'), door - 0.2, 1.35, 0.14),
     put(box(5.2, 1.05, 0.14, '#8f1f2a'), door, 3.85, 0.05),
-    put(sign(5.1, 0.95, '#b3242f', '#fff3dc', [['JEDNOSTKA WOJSKOWA', 0.46]]), door, 3.85, 0.135),
+    put(sign(5.1, 0.95, '#b3242f', '#fff3dc', [['JEDNOSTKA WOJSKOWA', 0.38], ['dzwonek nie działa', 0.26]]), door, 3.85, 0.135),
   );
   for (const x of [0.35, spacing * 3, spacing * 9, w - 0.35]) g.add(put(tube(0.075, 0.075, h, '#7d838c', 'shiny', 7), x, h / 2, 0.08), put(tube(0.12, 0.09, 0.2, '#7d838c', 'shiny', 7), x, h - 0.25, 0.08));
 
@@ -296,7 +296,7 @@ function garages(w: number): THREE.Group {
       g.add(put(box(0.09, 2.7, 0.05, '#465634'), x + s * 0.76, 1.45, 0.115));
     }
     g.add(put(box(0.2, 0.24, 0.1, '#e0a83a', 'shiny'), x, 1.3, 0.17));
-    const label = [['REMONT', 'od 1974'], ['PALIWO', 'wyparowało'], ['SKŁAD', 'wina']][i % 3]!;
+    const label = [['REMONT', 'od 1974'], ['ROWERY', 'bez kół'], ['PALIWO', 'wyparowało'], ['ZŁOM', 'w użyciu'], ['SKŁAD', 'wina']][i % 5]!;
     g.add(put(sign(1.5, 0.52, CREAM, '#3b3541', [[label[0]!, 0.44], [label[1]!, 0.26]]), x, 3.42, 0.02));
   }
   return g;
@@ -431,8 +431,9 @@ export function buildYard(arena: Arena): Yard {
   const around = group(put(barracks(W + 1.2), -0.6, 0, 0), put(garages(D), W, 0, 0, 0, -Math.PI / 2));
   // Południe i zachód to betonowy płot. Za nim wszystko, na co nie starczyło budżetu.
   around.add(put(fence(W, 2.7), 0, 0, D + 0.06), put(fence(D, 2.7), -0.06, 0, D, 0, Math.PI / 2));
-  around.add(put(sign(3.4, 0.9, '#f3d24a', '#2b2530', [['TEREN WOJSKOWY', 0.34], ['wstęp wzbroniony', 0.24]]), W * 0.27, 1.9, D - 0.13, 0, Math.PI));
+  around.add(put(sign(3.4, 0.9, '#f3d24a', '#2b2530', [['TEREN WOJSKOWY', 0.34], ['grzyby są nasze', 0.25]]), W * 0.19, 1.9, D - 0.13, 0, Math.PI));
   around.add(put(sign(2.6, 0.9, '#f3e9d8', '#2b2530', [['SZUKAMY AMUNICJI', 0.27], ['ktokolwiek widział', 0.22]]), 0.13, 1.8, D * 0.3, 0, Math.PI / 2));
+  around.add(put(sign(2.9, 0.9, '#f3e9d8', '#a3222c', [['UWAGA, ZŁY KAPRAL', 0.25], ['pies jest w porządku', 0.21]]), W * 0.81, 1.8, D - 0.13, 0, Math.PI));
   for (const [x, z] of [[-0.5, D + 0.5], [W * 0.33, D + 0.5], [W * 0.68, D + 0.5]] as const) {
     around.add(put(tube(0.07, 0.1, 6, '#5a5663', 'matte', 7), x, 3, z), limb([x, 6, z], [x + 0.5, 6.25, z - 0.9], 0.05, '#5a5663'), put(box(0.36, 0.14, 0.6, '#5a5663'), x + 0.55, 6.25, z - 1.05), put(box(0.28, 0.05, 0.48, '#ffe2a0', 'glow'), x + 0.55, 6.16, z - 1.05));
   }
