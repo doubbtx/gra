@@ -410,7 +410,7 @@ kbd {
 }
 .inside h1 {
   color: var(--gold);
-  font-size: clamp(36px, 5vw, 54px);
+  font-size: clamp(34px, 4vw, 48px);
   font-weight: 900;
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -655,6 +655,15 @@ tr.me td:last-child {
   }
   .need {
     display: block;
+  }
+  .second[data-act='draw'] {
+    padding: 0 20px;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    background: var(--gold);
+    color: var(--ink);
+    font: 800 18px/1 Rubik, system-ui, sans-serif;
+    text-decoration: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
