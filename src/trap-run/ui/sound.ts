@@ -1,0 +1,117 @@
+import { Synth } from '../../ui/synth.ts';
+import { UNITS } from '../../ui/yard.ts';
+import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { kettleAt } from '../sim/track.ts';
+import type { GameEvent, RunState, Track, TrapKind } from '../sim/types.ts';
+
+/** Dalej niż tyle metrów nic nie słychać. */
+const EARSHOT = 26;
+/** Co tyle ticków generał stawia nogę. */
+const STEP_TICKS = 11;
+/** Co tyle ticków turkoczą koła kuchni. */
+const RATTLE_TICKS = 16;
+
+/** Dźwięki Toru pułapek. Własne zdarzenia słychać wyraźnie, cudze tym ciszej, im dalej. */
+export class Sound extends Synth {
+  private readonly track: Track;
+
+  constructor(track: Track) {
+    super();
+    this.track = track;
+  }
+
+  /** Głośność i strona, z której dobiega dźwięk. Kamera zawsze patrzy w stronę mety, więc prawa ręka to rosnące y. */
+  hear(state: RunState, human: number, x: number, y: number): { volume: number; pan: number } {
+    const me = state.players[human]!;
+    const far = Math.hypot(x - me.x, y - me.y) / UNITS;
+    return { volume: far > EARSHOT ? 0 : 0.6 * (1 - far / EARSHOT) ** 1.5, pan: (y - me.y) / UNITS / Math.max(4, far) };
+  }
+
+  /** Do wywołania po każdym ticku, także bez zdarzeń: stąd biorą się kroki, odliczanie i turkot kuchni. */
+  onEvents(events: readonly GameEvent[], state: RunState, human: number): void {
+    const me = state.players[human]!;
+    const at = (player: number) => {
+      const p = state.players[player]!;
+      return player === human ? { volume: 1, pan: 0 } : this.hear(state, human, p.x, p.y);
+    };
+    for (const e of events) {
+      if (e.type === 'go') this.whistle();
+      if (e.type === 'raceOver') this.fanfare([523, 392], 0.13);
+      if (e.type === 'over') this.fanfare([784, 659, 784, 1047], 0.14);
+      if (e.type === 'jump') {
+        const { volume, pan } = at(e.player);
+        if (volume > 0.2) this.tone({ from: 220, to: 430, time: 0.13, type: 'sine', volume: volume * 0.45, pan });
+      }
+      if (e.type === 'shove' && e.player === human) this.burst(0.1, 0.3, 1400);
+      if (e.type === 'shoved') {
+        const { volume: v, pan } = e.victim === human ? { volume: 1, pan: 0 } : at(e.player);
+        if (!v) continue;
+        this.burst(0.12, v * 0.8, 700, pan);
+        this.tone({ from: 140, to: 60, time: 0.12, type: 'square', volume: v * 0.4, pan });
+      }
+      if (e.type === 'ditch') {
+        const { volume: v, pan } = at(e.player);
+        if (!v) continue;
+        // Zjazd i plask o dno
+        this.tone({ from: 760, to: 130, time: 0.42, type: 'sine', volume: v * 0.5, pan });
+        this.tone({ from: 95, to: 40, time: 0.16, volume: v * 0.9, delay: 0.38, pan });
+      }
+      if (e.type === 'blast') {
+        const { volume, pan } = this.hear(state, human, e.x, e.y);
+        const v = Math.min(1, volume * 1.7);
+        if (!v) continue;
+        this.burst(0.38, v, 1100, pan);
+        this.tone({ from: 130, to: 32, time: 0.4, volume: v, pan });
+      }
+      if (e.type === 'caught') {
+        const heard = at(e.victim);
+        if (heard.volume) this.caught(e.kind, heard.volume, heard.pan);
+        if (e.owner === human && e.victim !== human) for (const [i, from] of [660, 990].entries()) this.tone({ from, time: 0.12, volume: 0.42, delay: 0.12 + i * 0.08 });
+      }
+      if (e.type === 'finish') {
+        if (e.player === human) this.fanfare(e.place === 1 ? [523, 659, 784, 1047] : [523, 659], 0.09);
+        else this.tone({ from: 1180, to: 1100, time: 0.07, type: 'sine', volume: 0.14 });
+      }
+      if (e.type === 'built') {
+        const v = e.player === human ? 0.55 : 0.12;
+        for (let i = 0; i < 2; i++) this.tone({ from: 330 - i * 60, to: 120, time: 0.07, type: 'square', volume: v, delay: i * 0.12 });
+      }
+      if (e.type === 'refused' && e.player === human) this.tone({ from: 190, to: 140, time: 0.16, type: 'square', volume: 0.3 });
+    }
+
+    const left = state.phaseEndsAt - state.tick;
+    if (state.phase === 'countdown' && left > 0 && left % TICKS_PER_SECOND === 0) this.tone({ from: 587, time: 0.09, type: 'square', volume: 0.3 });
+    if (state.phase === 'build' && me.hand && left > 0 && left <= 3 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) this.tone({ from: 880, time: 0.07, type: 'square', volume: 0.22 });
+    if (state.phase !== 'race' || me.finishedAt >= 0) return;
+    if (me.landedAt === state.tick) this.burst(0.1, 0.45, 520);
+    // Skrzypienie śniegu pod butami
+    if (me.z === 0 && state.tick % STEP_TICKS === 0 && Math.hypot(me.vx, me.vy) > RULES.runSpeed * 0.5) this.burst(0.055, 0.13, 1500 + (state.tick % 2) * 500);
+    if (state.tick % RATTLE_TICKS) return;
+    for (const trap of state.traps) {
+      if (trap.kind !== 'kettle' || trap.round > state.round) continue;
+      const spot = kettleAt(this.track, trap, state.tick);
+      const { volume, pan } = this.hear(state, human, (trap.col + 0.5) * this.track.cell, spot.y);
+      if (volume > 0.3) this.tone({ from: 430, to: 300, time: 0.05, type: 'square', volume: (volume - 0.3) * 0.5, pan });
+    }
+  }
+
+  private caught(kind: TrapKind, volume: number, pan: number): void {
+    // Wyrzucony w powietrze odlatuje z gwizdem.
+    if (kind === 'mine') this.tone({ from: 420, to: 1500, time: 0.5, type: 'sine', volume: volume * 0.6, pan });
+    if (kind === 'wire') for (let i = 0; i < 4; i++) this.tone({ from: 1900 - i * 260 + (i % 2) * 400, to: 800, time: 0.09, type: 'sawtooth', volume: volume * 0.22, delay: i * 0.05, pan });
+    if (kind === 'ice') {
+      this.tone({ from: 1050, to: 330, time: 0.28, type: 'sine', volume: volume * 0.5, pan });
+      this.tone({ from: 120, to: 45, time: 0.15, volume: volume * 0.8, delay: 0.24, pan });
+    }
+    if (kind === 'kettle') {
+      // Gar dzwoni kilkoma tonami naraz.
+      for (const [i, from] of [294, 441, 703].entries()) this.tone({ from, to: from * 0.985, time: 0.7 - i * 0.15, volume: volume * (0.5 - i * 0.12), pan });
+      this.burst(0.08, volume * 0.6, 1800, pan);
+    }
+  }
+
+  /** Gwizdek sierżanta na start. */
+  private whistle(): void {
+    for (let i = 0; i < 6; i++) this.tone({ from: i % 2 ? 2350 : 2150, time: 0.075, type: 'sine', volume: 0.34, delay: i * 0.05 });
+  }
+}

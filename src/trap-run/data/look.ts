@@ -1,0 +1,35 @@
+/** Kolory i światło zimowego poligonu. */
+export const LOOK = {
+  /** Ubity śnieg na torze, na przemian, żeby było widać pola. */
+  track: ['#d6dfeb', '#c2cfe0'],
+  /** Świeży śnieg dookoła i czapy na wszystkim, co stoi. */
+  snow: '#eef2f8',
+  bank: '#e8eef7',
+  concrete: ['#8c8a92', '#989299', '#827f88', '#a09aa0'],
+  /** Rów jest z ciemnej ziemi i desek, żeby odcinał się od śniegu. */
+  earth: '#33261f',
+  planks: ['#5a4231', '#4d382a', '#65493a', '#543c2c'],
+  mud: '#1d1a1e',
+  red: '#c32633',
+  white: '#f6f7fa',
+  ink: '#24272f',
+  steel: '#6b707c',
+  dark: '#2b2d35',
+  wood: ['#7a5a3c', '#8a6848', '#6b4d34', '#94714d'],
+  army: ['#4f5a3c', '#5b6745', '#465136'],
+  fire: ['#ff7a2a', '#ffb347', '#ff5722'],
+  gold: '#ffbf3a',
+  ice: '#4fa9dc',
+  iceEdge: '#2f78ad',
+  sun: '#ffd6a6',
+  /** Kolor nieba tuż nad ziemią. Taka sama jest mgła, więc horyzont nie ma krawędzi. */
+  haze: '#d3dcec',
+  skyTop: '#4c86cc',
+  skyGlow: '#f8d0b8',
+} as const;
+
+/** Skąd świeci słońce, patrząc od środka kadru: nisko, zza pleców biegnących i z lewej. */
+export const SUN = { x: -13, y: 17, z: -17 } as const;
+
+/** Kamera za plecami biegnącego: ile metrów za nim, jak wysoko i jak daleko przed niego patrzy. */
+export const CHASE = { back: 9, up: 8.7, ahead: 9.2, fov: 59 } as const;

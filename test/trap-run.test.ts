@@ -7,6 +7,8 @@ import { botInput, createBot } from '../src/trap-run/sim/bots.ts';
 import { createRun, IDLE_INPUT, mayBuild, results, step } from '../src/trap-run/sim/race.ts';
 import { buildWay, canBuild, distanceToFinish, footprint, kettleAt, WALL_HEIGHT } from '../src/trap-run/sim/track.ts';
 import type { GameEvent, Input, RunState, Track, Trap, TrapKind } from '../src/trap-run/sim/types.ts';
+import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
+import { COMMON_FIT, linesFor, OWN_FIT } from '../src/trap-run/data/voices.ts';
 
 const EMPTY: Track = { ...WINTER_RANGE, walls: [], ditches: [] };
 const way = buildWay(WINTER_RANGE);
@@ -205,4 +207,14 @@ test('z każdego miejsca startu jest droga do mety, a na pustym torze dobiega ka
   const state = createRun(WINTER_RANGE, 8, 11);
   const events = playBots(state, (s) => s.phase === 'build');
   assert.equal(events.filter((e) => e.type === 'finish').length, 8);
+});
+
+test('generałowie mówią tylko zatwierdzone kwestie, a własne tylko ich właściciel', () => {
+  const common = Object.values(COMMON_LINES).flat();
+  for (const [line] of COMMON_FIT) assert.ok(common.includes(line), `Nie ma już w src/data/voices.ts, usuń też z trap-run: ${line}`);
+  for (const [name, fits] of Object.entries(OWN_FIT)) {
+    const own = Object.values(OWN_LINES[name] ?? {}).flat();
+    for (const [line] of fits) assert.ok(own.includes(line), `${name} nie ma już takiej kwestii, usuń też z trap-run: ${line}`);
+  }
+  for (const kind of TRAP_KINDS) for (const moment of [`caught-${kind}`, `got-${kind}`] as const) assert.ok(linesFor('Klopsik', moment).common.length >= 3, moment);
 });
