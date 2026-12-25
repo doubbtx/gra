@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Generałowie wojska, w którym jest więcej generałów niż naboi, grają w krótkie minigry i zajmują za to prowincje.
 
-Status: prototyp. Gra się w jedną minigrę, z botami.
+Status: prototyp. Gra się w dwie minigry, każdą osobno, z botami.
 
 ## Pętla gry
 

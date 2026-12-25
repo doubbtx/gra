@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a wyniki decydują, kto zajmuje prowincje na wspólnej mapie. Nazwa „gra" jest robocza.
 
-**Stan:** prototyp. Działa jedna minigra, Jeden nabój: strzelanka z pierwszej osoby dla jednego człowieka i siedmiu botów. Mapy, przedmiotów i gry przez internet jeszcze nie ma.
+**Stan:** prototyp. Działają dwie minigry dla jednego człowieka i siedmiu botów. Jeden nabój to strzelanka z pierwszej osoby. Tor pułapek (`src/trap-run/`) to wyścig, na razie na prostych klockach. Mapy, przedmiotów i gry przez internet jeszcze nie ma.
 
 - `docs/PRODUCT.md`: co robimy i co jest ustalone.
 - `docs/DESIGN.md`: wygląd i humor.
@@ -13,17 +13,18 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 
 | Polecenie | Co robi |
 |---|---|
-| `npm run dev` | Gra pod `http://localhost:5173/` |
+| `npm run dev` | Jeden nabój pod `http://localhost:5173/`, Tor pułapek pod `/trap-run/` |
 | `npm test` | Testy symulacji |
 | `npm run check` | Sprawdzenie typów |
 | `npm run sim -- --matches 100 --first hard` | Rozgrywa mecze botów w terminalu i wypisuje statystyki |
-| `npm run build` | Cała gra w jednym pliku `dist/index.html` |
+| `node scripts/simulate-trap-run.ts --games 200 --first hard` | To samo dla Toru pułapek |
+| `npm run build` | Każda minigra w jednym pliku: `dist/index.html` i `dist/trap-run/index.html` |
 
 ## Budowa
 
 - `src/data/`: liczby, arena, generałowie, boty i wszystkie teksty, także przekleństwa (`voices.ts`). Balans i treść zmieniaj tutaj.
 - `src/sim/`: symulacja meczu i boty.
-- `src/ui/`: świat 3D (three.js), nakładka z celownikiem i dymkami, sterowanie, dźwięk i ekrany. `kit.ts` to klocki do budowania brył, `model.ts` generałowie, czapki i broń, `figure.ts` ruszający się generał ze stosem czapek, `yard.ts` jednostka wojskowa, `world.ts` światło, ruch i kamera.
+- `src/ui/`: świat 3D (three.js), nakładka z celownikiem i dymkami, sterowanie, dźwięk i ekrany. `kit.ts` to klocki do budowania brył, `model.ts` generałowie, czapki i broń, `figure.ts` ruszający się generał ze stosem czapek, `bubbles.ts` dymki, `synth.ts` dźwięki, `yard.ts` jednostka wojskowa, `world.ts` światło, ruch i kamera.
 
 Każda następna część gry ma własny katalog z takim samym podziałem i własną stronę, np. `src/trap-run/{data,sim,ui}` i `trap-run/index.html`. Z `src/ui/` i `src/data/` bierze generałów, klocki i kroje pisma, ale ich nie zmienia przy okazji.
 

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "npm run check && vite build",
+    "build": "npm run check && vite build && vite build trap-run --config vite.config.ts --outDir ../dist/trap-run --emptyOutDir",
     "check": "tsc -p tsconfig.json && tsc -p tsconfig.sim.json",
     "test": "node --test \"test/**/*.test.ts\"",
     "sim": "node scripts/simulate.ts"

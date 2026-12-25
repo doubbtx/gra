@@ -9,7 +9,7 @@ Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md
 | Jeden nabój | FPS. Jeden strzał, po pudle trzeba biec po nabój. Trafiasz, zabierasz czapkę, a stos na głowie zdradza Cię zza muru. | Jednostka wojskowa | Grywalna z botami |
 | Zamiana | Co 15 sekund gracze zamieniają się postaciami, razem z ranami | Sala balowa w kasynie oficerskim | Pomysł |
 | Kto tu jest człowiekiem | Znajdź żywego gracza w tłumie botów | Defilada | Pomysł |
-| Tor pułapek | Wyścig, po każdej rundzie każdy dokłada pułapkę | Zimowy poligon | Pomysł |
+| Tor pułapek | Cztery biegi. Po każdym każdy stawia pułapkę, która zostaje do końca. Punkty za miejsce i za złapanych rywali. | Zimowy poligon | Grywalna z botami, na prostych klockach |
 | Pętla | Walczą obok Ciebie Twoje kopie z poprzednich rund | Magazyn sprzętu | Pomysł |
 
 Mapa prowincji nie ma jeszcze wyglądu. Pierwszy szkic był w starym, płaskim stylu i został usunięty.
