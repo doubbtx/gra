@@ -21,6 +21,8 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 | `npm run sim:campaign -- --campaigns 1000 --players 8 --first 6` | To samo dla mapy. `--first` to siła pierwszego gracza, reszta ma 1 |
 | `npm run build` | Każda strona w jednym pliku: `dist/index.html`, `dist/trap-run/index.html`, `dist/campaign/index.html`. Listę stron ma `scripts/build.ts` |
 
+Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https://doubbtx.github.io/gra/, a pod nim `trap-run/` i `campaign/`. Robi to `.github/workflows/pages.yml`, po testach. Strona i repo są publiczne.
+
 ## Budowa
 
 - `src/data/`: liczby, arena, generałowie, boty i wszystkie teksty, także przekleństwa (`voices.ts`). Balans i treść zmieniaj tutaj.
