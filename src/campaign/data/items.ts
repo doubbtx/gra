@@ -25,6 +25,3 @@ export const ITEMS: Readonly<Record<Item, { name: string; how: string; joke: str
     joke: 'Podpisany in blanco, jak wszystko tutaj.',
   },
 };
-
-/** Minigry do wylosowania. Na razie same nazwy, działa tylko pierwsza. */
-export const MINIGAMES: readonly string[] = ['Jeden nabój', 'Tor pułapek', 'Zamiana', 'Kto tu jest człowiekiem', 'Pętla'];

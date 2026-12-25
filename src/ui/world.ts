@@ -151,7 +151,9 @@ export class World {
 
   reset(): void {
     this.bits[0]!.length = this.bits[1]!.length = 0;
-    for (const { figure } of this.figures) figure.flight = null;
+    // Następna partia może mieć mniej graczy.
+    for (const { figure } of this.figures) this.scene.remove(figure.root);
+    this.figures = [];
     this.recoil = this.lowered = 0;
   }
 

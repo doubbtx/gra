@@ -1,0 +1,28 @@
+// Cała gra: menu, losowanie, minigra do końca albo poddanie się, powrót na mapę i następna runda.
+// Użycie: node whole.cjs <katalog-na-zrzuty> <adres> <nazwa minigry> [quit]
+const { chromium } = require('playwright');
+(async () => {
+  const [out, url, want, how] = process.argv.slice(2), id = want.split(' ')[0].toLowerCase() + (how || ''), t0 = Date.now();
+  const log = (...x) => console.log(Math.round((Date.now() - t0) / 1000) + 's', ...x);
+  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1100, height: 680 } }); const errors = [];
+  p.on('pageerror', (e) => errors.push(e.stack.slice(0, 400))); p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  const shot = (n) => p.screenshot({ path: `${out}/${id}-${n}.png` });
+  await p.goto(url); await p.waitForSelector('[data-act=start]'); await p.waitForTimeout(800); await shot('1menu');
+  await p.click('[data-act=general][value="4"]'); await p.click('[data-act=players][value="6"]'); await p.click('[data-act=start]'); await p.waitForTimeout(500); await shot('2reel');
+  for (let i = 0; i < 4; i++) {
+    await p.waitForSelector('[data-act=draw]'); const name = await p.textContent('.panel h2'); log('wylosowano', name);
+    if (name.includes(want)) break;
+    await p.click('[data-act=draw]'); await p.waitForSelector('[data-act=ready]'); await p.click('[data-act=ready]'); await p.click('[data-act=faster]', { timeout: 3000 }).catch(() => {});
+  }
+  await shot('3zasady'); await p.click('[data-act=play]'); await p.waitForTimeout(430); await shot('4zaslona');
+  await p.waitForFunction(() => !document.querySelector('.wipe.closed') && !document.querySelector('.wipe.open'), null, { timeout: 40000 }); await p.waitForTimeout(500); await shot('5start');
+  log('gra', await p.evaluate(() => ({ canvases: [...document.querySelectorAll('canvas')].map((c) => c.id), chips: document.querySelectorAll('.chips li').length, styles: document.querySelectorAll('body style').length })));
+  await p.keyboard.down('KeyW'); await p.waitForTimeout(3500); await p.keyboard.up('KeyW'); await shot('6gra');
+  if (how === 'quit') { await p.keyboard.press('Escape'); await p.waitForTimeout(700); await shot('7pauza'); await p.click('[data-act=leave]'); }
+  else { await p.setViewportSize({ width: 300, height: 200 }); await p.waitForSelector('[data-act=leave]:not([disabled])', { timeout: 420000 }); await p.setViewportSize({ width: 1100, height: 680 }); await p.waitForTimeout(1200); await shot('7wyniki');
+    log('wyniki', await p.evaluate(() => [...document.querySelectorAll('tr.me td')].map((c) => c.textContent.trim()).join('|'))); await p.click('[data-act=leave]'); }
+  await p.waitForSelector('[data-act=ready]', { timeout: 20000 }); await p.waitForTimeout(900); await shot('8rozkazy');
+  log('mapa', await p.textContent('.panel h2'), '|', await p.textContent('.round'));
+  await p.click('[data-act=ready]'); await p.click('[data-act=faster]', { timeout: 3000 }).catch(() => {}); await p.waitForSelector('[data-act=draw]', { timeout: 60000 }); log('następna', await p.textContent('.panel h2'), await p.textContent('.round'));
+  log('błędy', JSON.stringify(errors)); await b.close();
+})().catch((e) => { console.log('PADŁO', e.message.slice(0, 600)); process.exit(1); });

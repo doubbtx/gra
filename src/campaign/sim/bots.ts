@@ -1,5 +1,5 @@
 import { nextRandom } from '../../sim/rng.ts';
-import { MINIGAMES } from '../data/items.ts';
+import { MINIGAMES } from '../data/minigames.ts';
 import { CAMPAIGN } from '../data/rules.ts';
 import { isCapital, landOf, sizes, targets } from './campaign.ts';
 import { PROVINCES } from './map.ts';

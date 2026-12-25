@@ -1,7 +1,8 @@
 import { GENERALS } from '../../data/generals.ts';
 import type { CampaignEvent } from '../sim/types.ts';
-import { ITEMS, MINIGAMES } from './items.ts';
+import { ITEMS } from './items.ts';
 import { PROVINCE_NAMES } from './map.ts';
+import { MINIGAMES } from './minigames.ts';
 import { CAMPAIGN } from './rules.ts';
 
 /** Odmiana po liczebniku: 1 atak, 2 ataki, 5 ataków. */
@@ -23,26 +24,29 @@ export const RULES_TEXT: readonly string[] = [
 ];
 
 export const TEXTS = {
-  title: 'Mapa prowincji',
-  lead: 'Osiem rund, jedna mapa i za dużo generałów.',
-  prototype: 'To prototyp. Minigry nie są jeszcze podłączone, więc ich wyniki losujemy.',
+  title: 'Za dużo generałów',
+  lead: 'Minigra, wojna o prowincje i następna minigra. Kto po ośmiu rundach ma najwięcej ziemi, ten wygrywa.',
   whoAreYou: 'Twój generał',
   howMany: 'Ilu graczy',
-  howGood: 'Jak Ci idzie w minigrach',
-  levels: ['Słabo', 'Jak reszcie', 'Najlepiej'],
+  rivals: 'Rywale',
+  practice: 'Sama minigra, bez mapy',
   start: 'Zaczynamy',
   rules: 'Zasady',
+  drawing: 'Losujemy minigrę',
+  ordered: 'Rozkaz dzienny',
+  play: 'Gramy',
   draw: 'Losuj wynik',
+  needKeyboard: 'Do minigier potrzeba klawiatury i myszy. Bez nich losujemy wynik.',
+  backToMap: 'Na mapę',
+  backToMenu: 'Koniec treningu',
   ready: 'Wydaj rozkazy',
   undo: 'Cofnij',
   faster: 'Przyspiesz',
-  next: 'Dalej',
   again: 'Jeszcze raz',
   menu: 'Menu',
   noItems: 'Nie masz przedmiotów. Leżą w skrzyniach na mapie.',
   cancel: 'Anuluj',
   pickMinigame: 'W co gracie w następnej rundzie?',
-  sent: 'Rozkazy wysłane',
   broken: 'Mapa potrzebuje grafiki 3D (WebGL), a ta przeglądarka jej nie włączyła. Spróbuj w innej przeglądarce.',
 } as const;
 
@@ -67,7 +71,7 @@ export function describe(event: CampaignEvent, { player, victim, place }: Names)
     case 'full':
       return `${player(event.player)} ma pełne ręce. Skrzynia czeka: ${place(event.province)}`;
     case 'choice':
-      return `${player(event.player)} wybiera następną minigrę: ${MINIGAMES[event.minigame]}`;
+      return `${player(event.player)} wybiera następną minigrę: ${MINIGAMES[event.minigame]!.name}`;
     default:
       return '';
   }

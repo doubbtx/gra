@@ -1,16 +1,22 @@
 ---
 name: verify
-description: Sprawdza grę w prawdziwej przeglądarce. Użyj po każdej zmianie w src/ui, src/main.ts, index.html lub w zasadach meczu.
+description: Sprawdza grę w prawdziwej przeglądarce. Użyj po każdej zmianie w src/ui, src/game, src/*/ui, na stronach HTML lub w zasadach.
 ---
 
 # Sprawdzenie gry
 
 1. Uruchom `npm run check` i `npm test`.
 2. Zbuduj grę (`npm run build`) i uruchom w tle `npx vite preview --port 5199 --strictPort`. Serwer deweloperski przeładowałby stronę po każdej edycji i przerwał mecz.
-3. Rozegraj cały mecz skryptem. Bez karty graficznej gra zwalnia, więc trwa to kilka minut. Uruchom go w tle:
+3. Sprawdź całą pętlę, osobno dla każdej minigry. Z `quit` na końcu poddaje się po chwili i trwa to około minuty, bez niego gra do końca. `błędy` mają być puste, a po powrocie ma ruszyć następna runda:
 
    ```
-   node .claude/skills/verify/play.cjs <katalog-na-zrzuty> http://localhost:5199/
+   node .claude/skills/verify/whole.cjs <katalog-na-zrzuty> http://localhost:5199/ "Tor pułapek" quit
+   ```
+
+   Po zmianach w Jednym naboju rozegraj też cały mecz skryptem. Bez karty graficznej gra zwalnia, więc trwa to kilka minut. Uruchom go w tle:
+
+   ```
+   node .claude/skills/verify/play.cjs <katalog-na-zrzuty> http://localhost:5199/one-bullet/
    ```
 
    Skrypt wybiera generała, gra, pauzuje, czeka do wyników i zaczyna od nowa. Na końcu wypisuje JSON. Oczekiwane: `errors` puste, `locked` równe `true`, `pausedA` równe `pausedB`, `again` równe `1:30`, `kept` równe `true`.

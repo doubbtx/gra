@@ -2,8 +2,8 @@ import { nextRandom } from '../../sim/rng.ts';
 import type { MinigameResult } from './types.ts';
 
 /**
- * Zastępstwo prawdziwej minigry. Losuje kolejność, w której siła gracza to jego szansa na każde kolejne miejsce:
- * kto ma siłę 2, wygrywa dwa razy częściej niż ktoś z siłą 1.
+ * Wynik bez grania. Losuje kolejność, w której siła gracza to jego szansa na każde kolejne miejsce:
+ * kto ma siłę 2, wygrywa dwa razy częściej niż ktoś z siłą 1, a kto ma siłę 0, jest ostatni.
  */
 export function randomResult(random: { rng: number }, strengths: readonly number[]): MinigameResult {
   const places = strengths.map(() => 0);

@@ -118,8 +118,12 @@ export function studio(scene: THREE.Scene): THREE.DirectionalLight {
   return sun;
 }
 
-/** Portrety do menu i ikony czapek do paska z wynikami. Robione raz, z tych samych brył co gra. */
-export function portraits(art: Art): { generals: string[]; hats: string[] } {
+type Portraits = { generals: string[]; hats: string[] };
+let taken: Portraits | null = null;
+
+/** Portrety do menu i ikony czapek do paska z wynikami. Robione raz na całą grę, z tych samych brył. */
+export function portraits(art: Art): Portraits {
+  if (taken) return taken;
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.45;
@@ -152,5 +156,6 @@ export function portraits(art: Art): { generals: string[]; hats: string[] } {
   };
   renderer.dispose();
   renderer.forceContextLoss();
+  taken = result;
   return result;
 }

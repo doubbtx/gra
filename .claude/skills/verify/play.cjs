@@ -1,6 +1,6 @@
 const { chromium } = require('playwright');
 (async () => {
-  const S = process.argv[2] || '.', url = process.argv[3] || 'http://localhost:5199/';
+  const S = process.argv[2] || '.', url = process.argv[3] || 'http://localhost:5199/one-bullet/';
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 960, height: 600 } });
   const errors = [];

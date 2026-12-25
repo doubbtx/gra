@@ -61,6 +61,8 @@ export type CampaignState = {
   crates: Crate[];
   /** Numer minigry, w którą gra się w tej rundzie. */
   minigame: number;
+  /** Minigry, które jeszcze nie wypadły w tej kolejce losowania. */
+  bag: number[];
   /** Miejsca w ostatniej minigrze. Puste przed pierwszą. */
   places: number[];
   /** Ile ataków ma każdy w tej rundzie. */

@@ -1,0 +1,39 @@
+/* Zasłona między częściami gry. Wjeżdża z lewej i wyjeżdża w prawo, z brzegami malowanymi jak szlaban. */
+.wipe {
+  position: fixed;
+  inset: 0 -40px;
+  z-index: 10;
+  display: grid;
+  place-content: center;
+  padding: 0 80px;
+  visibility: hidden;
+  transform: translateX(-101%);
+  background:
+    repeating-linear-gradient(-45deg, #c32633 0 20px, #f7eedf 20px 40px) left / 28px 100% no-repeat,
+    repeating-linear-gradient(-45deg, #c32633 0 20px, #f7eedf 20px 40px) right / 28px 100% no-repeat,
+    #35493f;
+}
+.wipe p {
+  margin: 0;
+  color: #ffbf3a;
+  font: 900 clamp(40px, 9vw, 110px) / 1.05 Rubik, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  text-align: center;
+  text-wrap: balance;
+}
+.wipe.closed {
+  visibility: visible;
+  transform: none;
+  transition: transform 0.4s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.wipe.open {
+  visibility: visible;
+  transform: translateX(101%);
+  transition: transform 0.4s cubic-bezier(0.6, 0, 0.7, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .wipe.closed,
+  .wipe.open {
+    transition: none;
+  }
+}
