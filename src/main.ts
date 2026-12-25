@@ -10,11 +10,12 @@ import { bulletOf, createMatch, isLethal, speedOf, stackHeight, standings, step 
 import { buildGrid } from './sim/navigation.ts';
 import type { GameEvent, Input, MatchState } from './sim/types.ts';
 import { Controls } from './ui/controls.ts';
+import { portraits } from './ui/figure.ts';
 import { Overlay } from './ui/overlay.ts';
 import { anyOf, Screens, type Choice } from './ui/screens.ts';
 import { Sound } from './ui/sound.ts';
 import { Voices } from './ui/voices.ts';
-import { portraits, positionsOf, World, type Eye } from './ui/world.ts';
+import { positionsOf, World, type Eye } from './ui/world.ts';
 
 const HUMAN = 0;
 const NOBODY = -1;

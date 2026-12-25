@@ -248,6 +248,8 @@ export type GeneralModel = {
   legs: [THREE.Group, THREE.Group];
   armed: THREE.Group;
   empty: THREE.Group;
+  /** Ręka bez broni, do minigier, w których się nie strzela. */
+  free: THREE.Group;
   hat: THREE.Mesh;
 };
 
@@ -333,14 +335,15 @@ export function generalModel(g: General): GeneralModel {
   if (g.extra === 'wings') for (const s of [-1, 1]) torso.add(put(wing(s), s * 0.27, 0.86, -0.44));
 
   const shoulder = 1.23;
-  // Prawa ręka ma dwie wersje: celuje albo zwisa bezradnie.
+  // Prawa ręka ma trzy wersje: celuje, zwisa bezradnie z pustą bronią albo nie ma broni.
   const armed = group(bake(put(group(arm(-1, [-0.68 * fat, 0.98, 0.12], [-0.46, 1.06, 0.54]), put(blunderbuss(true), -0.46, 1.11, 0.66)), 0, -shoulder, 0)));
   const empty = group(bake(put(group(arm(-1, [-0.75 * fat, 1.0, 0.02], [-0.78 * fat, 0.7, 0.22]), put(blunderbuss(false), -0.78 * fat, 0.64, 0.32, 1.15)), 0, -shoulder, 0)));
-  armed.position.y = empty.position.y = shoulder;
+  const free = group(bake(put(group(arm(-1, [-0.77 * fat, 0.97, 0.04], [-0.62 * fat, 0.74, 0.34])), 0, -shoulder, 0)));
+  armed.position.y = empty.position.y = free.position.y = shoulder;
 
-  const upper = group(bake(torso), armed, empty);
+  const upper = group(bake(torso), armed, empty, free);
   const hat = hatMesh(g);
-  return { root: group(...legs, upper), upper, legs, armed, empty, hat };
+  return { root: group(...legs, upper), upper, legs, armed, empty, free, hat };
 }
 
 /** Własna ręka z garłaczem, widziana z oczu generała. */

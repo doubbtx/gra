@@ -1,5 +1,5 @@
 import { GENERALS } from '../data/generals.ts';
-import { COMMON_LINES, OWN_LINES, type Moment } from '../data/voices.ts';
+import { COMMON_LINES, OWN_LINES, type Moment, type OwnMoment } from '../data/voices.ts';
 import type { GameEvent, MatchState } from '../sim/types.ts';
 
 export type Bubble = {
@@ -17,12 +17,16 @@ const CHANCE: Record<Moment, number> = {
 };
 /** Tyle czasu ma strzał, żeby w kogoś trafić, zanim strzelec zacznie kląć. */
 const MISS_AFTER = 700;
+/** Jak często generał mówi coś swojego, a nie wspólnego dla wszystkich. */
+const OWN_CHANCE = 0.6;
+/** Tyle ostatnich kwestii, kogokolwiek, nie może się powtórzyć. */
+const REMEMBERED = 14;
 
 /** Decyduje, który generał co i kiedy wykrzykuje. */
 export class Voices {
   bubbles: Bubble[] = [];
   private readonly pending = new Map<number, number>();
-  private readonly lastLine = new Map<number, string>();
+  private readonly recent: string[] = [];
   private readonly onSay: (bubble: Bubble) => void;
 
   constructor(onSay: (bubble: Bubble) => void) {
@@ -68,11 +72,15 @@ export class Voices {
   }
 
   say(player: number, moment: Moment, cast: readonly number[], now: number, at: Bubble['at'] = null): void {
-    const own = OWN_LINES[GENERALS[cast[player]!]!.name]!;
-    const lines = moment === 'kill' || moment === 'miss' || moment === 'die' ? own[moment] : COMMON_LINES[moment];
-    const fresh = lines.filter((line) => line !== this.lastLine.get(player));
-    const text = fresh[Math.floor(Math.random() * fresh.length)]!;
-    this.lastLine.set(player, text);
+    const general = GENERALS[cast[player]!]!;
+    const own = OWN_LINES[general.name]![moment as OwnMoment];
+    const [first, second] = own && Math.random() < OWN_CHANCE ? [own, COMMON_LINES[moment]] : [COMMON_LINES[moment], own ?? []];
+    const isFresh = (line: string) => !this.recent.includes(line);
+    const fresh = first.some(isFresh) ? first.filter(isFresh) : second.some(isFresh) ? second.filter(isFresh) : first;
+    const line = fresh[Math.floor(Math.random() * fresh.length)]!;
+    this.recent.push(line);
+    if (this.recent.length > REMEMBERED) this.recent.shift();
+    const text = general.loud ? line.toUpperCase() : line;
     const bubble = { player, text, since: now, until: now + 1300 + text.length * 32, at };
     this.bubbles = this.bubbles.filter((b) => b.player !== player);
     this.bubbles.push(bubble);

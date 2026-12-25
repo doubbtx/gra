@@ -1,71 +1,153 @@
 /**
- * Co generałowie wykrzykują w dymkach. Każdy to inny wojskowy stereotyp z generals.ts.
+ * Co generałowie mówią w dymkach. Mają brzmieć jak ktoś, kto marudzi pod nosem, a nie jak hasło z plakatu:
+ * „Wygrałem i co? Jakaś, kurwa, premia może?”.
  * Dymek czyta się w biegu, więc kwestia ma najwyżej 44 znaki. Pilnuje tego test.
  */
-export type Moment = 'start' | 'kill' | 'miss' | 'die' | 'self' | 'tackle' | 'knocked' | 'back' | 'empty' | 'win';
+export type OwnMoment = 'kill' | 'miss' | 'die';
+export type Moment = OwnMoment | 'start' | 'self' | 'tackle' | 'knocked' | 'back' | 'empty' | 'win';
 
 /** Kwestie, które może powiedzieć każdy. */
-export const COMMON_LINES: Record<Exclude<Moment, 'kill' | 'miss' | 'die'>, readonly string[]> = {
+export const COMMON_LINES: Record<Moment, readonly string[]> = {
   start: [
-    'Kto zajebał resztę amunicji?!',
-    'Jeden nabój? Na całą, kurwa, wojnę?',
-    'Za Ojczyznę i dodatek mieszkaniowy!',
-    'Kto tu, kurwa, dowodzi?!',
-    'Szeregowych brak. Sami, kurwa, generałowie.',
+    'Jeden? No chyba was pojebało.',
+    'Jeden nabój. No to żeśmy się uzbroili.',
+    'Dobra, chuj, miejmy to z głowy.',
+    'A reszta naboi to niby gdzie, ja się pytam?',
+    'No i po chuj ja dzisiaj wstawałem.',
+    'Ja to nawet śniadania nie zjadłem.',
+    'I co ja mam z tym jednym, w dupę se wsadzić?',
+    'Kto to, kurwa, w ogóle wymyślił?',
   ],
-  self: ['Nikt tego, kurwa, nie widział.', 'Ogień własny. Bardzo, kurwa, własny.', 'Trafiony. Przez debila.'],
-  tackle: ['Z bara, kurwa!', 'Z drogi, trepie!', 'Oddawaj, złodzieju!', 'Przepustkę, kurwa, masz?!'],
-  knocked: ['Moja czapka, kurwa!', 'Ej! To za zasługi było!', 'Do czapki strzela, bydlak!'],
+  kill: [
+    'No i po co żeś tu lazł?',
+    'O kurwa, trafiłem. No nie wierzę.',
+    'I kto to teraz będzie sprzątał?',
+    'Dawaj tę czapkę i nie pierdol.',
+    'No i chuj, no i leży.',
+    'Mówiłem, żebyś spierdalał? Mówiłem.',
+    'Tobie to już i tak niepotrzebna.',
+    'A mogłeś, kurwa, siedzieć w domu.',
+  ],
+  miss: [
+    'No żesz kurwa mać!',
+    'No i teraz zapierdalaj po niego, człowieku.',
+    'Przecież celowałem, no!',
+    'Ja pierdolę, no obok samego łba.',
+    'Krzywe to jakieś, chuja się tym trafi.',
+    'No i gdzie to, kurwa, poleciało?',
+    'Nie no, zajebiście. Po prostu zajebiście.',
+    'Dobra, nie patrzcie tak na mnie.',
+  ],
+  die: [
+    'No i chuj, no i cześć.',
+    'Ała! Pojebało cię?!',
+    'No kurwa, dopiero co przyszedłem!',
+    'Ja pierdolę, znowu ja?',
+    'No i kto mnie teraz pozbiera?',
+    'Dobra, pierdolę, nie gram.',
+    'Moje plecy, kurwa!',
+    'Czemu zawsze, kurwa, ja?',
+  ],
+  self: [
+    'Nic nie mówcie. Ani, kurwa, słowa.',
+    'No nie. No ja pierdolę, no nie.',
+    'Ja to jednak głupi chuj jestem.',
+    'Sam się, kurwa, zajebałem.',
+    'Co ja odpierdalam w ogóle?',
+    'To się nie liczy, nie?',
+    'Tylko żonie nie mówcie.',
+    'No brawo, stary. No zajebiście.',
+  ],
+  tackle: [
+    'No suń dupę, no!',
+    'Gdzie się, kurwa, pchasz, jak ja idę?',
+    'Spierdalaj mi stąd z tym!',
+    'Oddawaj to, bo se krzywdę zrobisz.',
+    'Oczy masz w dupie czy co?',
+    'I co? I chuja masz, nie nabój.',
+    'Jak stoisz, kurwa, na środku!',
+    'No i czego leżysz? Wstawaj.',
+  ],
+  knocked: [
+    'Ej, ej, ej! Zostaw to, kurwa!',
+    'Kurwa, tyle to zbierałem!',
+    'Co ty odpierdalasz? To moje!',
+    'No weź, no. Tak ładnie stały.',
+    'I po chuj to ruszałeś?',
+    'No i zapierdalaj to teraz pozbierać!',
+    'Własnych, kurwa, nie masz?',
+  ],
   back: [
-    'Koniec L4, kurwa.',
-    'W piekle też brak amunicji.',
-    'Kapelan mnie, kurwa, wyrzucił.',
-    'Święty Piotr kazał, kurwa, odsłużyć.',
+    'Dobra, który to był?',
+    'No i co się gapicie? Żyję.',
+    'Nawet umrzeć, kurwa, nie dadzą.',
+    'I znowu to samo, ja pierdolę.',
+    'A tak mi tam, kurwa, dobrze było.',
+    'Teraz to się wkurwiłem.',
+    'Długo mnie nie było?',
   ],
-  empty: ['Pyk. No i chuj.', 'Pusty, kurwa!', 'Pif-paf, kurwa! Padnij!'],
-  win: ['Więcej czapek niż rozumu, kurwa!', 'Wygrałem wojnę. Gdzie, kurwa, premia?', 'I to na jednym naboju, kurwa!'],
+  empty: [
+    'A, no tak. Pusty.',
+    'No i czym ja mam strzelać? Palcem?',
+    'No i chuj, nie ma.',
+    'Ty, poczekaj no chwilę, co?',
+    'Zapomniałem, kurwa, że nie mam.',
+    'Zacięło się, kurwa, czy jak?',
+    'No i po chuj ja to w ogóle noszę?',
+  ],
+  win: [
+    'Wygrałem i co? Jakaś, kurwa, premia może?',
+    'No i co, i to już? I chuj, i tyle?',
+    'No wygrałem. I tak mi gówno zapłacą.',
+    'Dobra, to gdzie się po premię idzie?',
+    'I po chuj mi teraz tyle czapek?',
+    'I kto się, kurwa, nie nadaje? No kto?',
+    'No, to kto dzisiaj stawia?',
+    'Zajebiście. To mogę już iść do domu?',
+    'Sam jestem, kurwa, w szoku.',
+  ],
 };
 
-/** Kwestie własne, w tej samej kolejności co GENERALS. */
-export const OWN_LINES: Record<string, Record<'kill' | 'miss' | 'die', readonly string[]>> = {
+/** Kwestie własne. Klucz to nazwisko z GENERALS. */
+export const OWN_LINES: Record<string, Record<OwnMoment, readonly string[]>> = {
   Klopsik: {
-    kill: ['Czapka na stan, zwłoki na straty.', 'Buty też, kurwa, zdejmuj!', 'Twój mundur już sprzedałem.'],
-    miss: ['Jedyny nabój, kurwa mać!', 'Wpiszę, że ukradli.'],
-    die: ['Spiszcie mnie na straty…', 'I kto teraz będzie kradł?!'],
+    kill: ['O, buty zajebiste. To ja biorę.', 'Za tę czapkę to ze dwie stówki będą.', 'Nie wierzgaj, bo mi mundur pobrudzisz!'],
+    miss: ['Kurwa, a już miałem na niego kupca.', 'Dobra, chuj, wpisze się, że nie było.', 'Jeden mi został i tego żem zjebał.'],
+    die: ['Tylko mi się nie wpierdalać do szafek!', 'Kluczy do magazynu, kurwa, nie oddam!', 'To nie ja brałem! A, to nie o to?'],
   },
   Pompa: {
-    kill: ['Leż równo, kurwa!', 'Ładnie padł. Prawie w szeregu.', 'Pogrzeb z orkiestrą, nie ma za co.'],
-    miss: ['Na defiladzie to działało!', 'Słońce mi, kurwa, świeciło!'],
-    die: ['Tylko nie w galowy…', 'Kurwa, świeżo prasowany!'],
+    kill: ['Nogi razem, jak już leżysz.', 'No i chuj, i nikt nie widział, jak ładnie.', 'Tylko mi, kurwa, nie nachlap na buty.'],
+    miss: ['Bo mi się rękaw, kurwa, podwinął!', 'W tym się, kurwa, nie da ręki podnieść.', 'Nikt mi nie mówił, że to trzeba umieć.'],
+    die: ['Wiesz, ile to pranie kosztuje?!', 'No i cały mundur w pizdu.', 'Z tej strony źle wychodzę!'],
   },
   Kartofel: {
-    kill: ['Smacznego, skurwysynu!', 'Jutro grochówka z wkładką.', 'I tak zdrowiej niż moja kuchnia.'],
-    miss: ['Nosz kurwa, przesoliłem!', 'Ja pierdolę, kipi mi zupa!'],
-    die: ['Grochówka… na gazie…', 'Zamiesza to, kurwa, ktoś?'],
+    kill: ['A na zupę to, kurwa, narzekałeś.', 'Trzeba było, kurwa, zjeść, jak dawałem.', 'No, jedna porcja mniej do wydania.'],
+    miss: ['Ja od garów jestem, czego wy chcecie?', 'Kurwa, ręce mam całe w smalcu!', 'No to chuj, obiadu dzisiaj nie będzie.'],
+    die: ['Gaz żem zostawił, ja pierdolę!', 'Niech ktoś, kurwa, ziemniaki odcedzi!', 'Jeść to przyszli, a pomóc nie ma komu.'],
   },
   Ogórek: {
-    kill: ['Celowałem w tego drugiego!', 'Zdrowie nieboszczyka!', 'Jeden strzał, kurwa. Jak zwykle.'],
-    miss: ['Który z was trzech to był?!', 'Stój prosto, kurwa! Albo ja stanę.'],
-    die: ['To kac czy śmierć?', 'Nareszcie się, kurwa, wyśpię…'],
+    kill: ['O kurwa, to nabite było?', 'To ty nie jesteś ten drugi?', 'No to po maluchu, za kolegę.'],
+    miss: ['No nie kręć się tak, kurwa!', 'Dwóch was było, to jebnąłem w środek.', 'Na trzeźwo to bym w ogóle nie trafił.'],
+    die: ['Flaszka cała? Sprawdź, czy cała!', 'Ja się tylko, kurwa, położę na chwilę.', 'O kurwa, latam. Dobra, więcej nie piję.'],
   },
   Wąsalski: {
-    kill: ['Za komuny byś, kurwa, żył!', 'Tak się strzelało w siedemdziesiątym!', 'Raport wyślę do Mosk… a, kurwa.'],
-    miss: ['Radziecki nabój by trafił!', 'Kiedyś to wróg, kurwa, stał!'],
-    die: ['Kiedyś to się umierało…', 'Dzwońcie po sojuszników! Nie tych, kurwa!'],
+    kill: ['Kiedyś to by cię za to zamknęli.', 'I na chuj ci była ta demokracja?', 'Za moich czasów to się, kurwa, uciekało.'],
+    miss: ['Kiedyś to były naboje, a nie to gówno.', 'Czterdzieści lat służby i takie gówno.'],
+    die: ['Za komuny by mnie tak nie zajebali.', 'I na chuj mi to było, na starość?', 'A legitymację to sobie zostawię!'],
   },
   Guzik: {
-    kill: ['Zgon w trzech kopiach, kurwa!', 'Zgodnie z procedurą. W ryj.', 'Pieczątka i do piachu!'],
-    miss: ['Następny nabój za osiem lat!', 'Kto, kurwa, wygrał ten przetarg?!'],
-    die: ['Nie mam na to formularza…', 'Odwołuję się, kurwa!'],
+    kill: ['I teraz przez ciebie pisz, kurwa, raport.', 'Podpisz tu tylko, że nie masz uwag.', 'Załatwione. Na fakturę czy bez?'],
+    miss: ['Najtańsze były, kurwa, no to macie.', 'Miało, kurwa, samo naprowadzać!', 'A dobra, weźmie się z innej kupki.'],
+    die: ['A kamizelki to miały przyjść w marcu…', 'Ja tam gówno podpisywałem, żeby nie było!', 'Kurwa, a szwagrowi obiecałem ten most.'],
   },
   Trąba: {
-    kill: ['PADNIJ! I już, kurwa, nie powstań!', 'CZEGO LEŻYSZ?! A, no tak.', 'BACZNOŚĆ! W TRUMNIE TEŻ!'],
-    miss: ['NABÓJ! DO MNIE, KURWA!', 'KTO GO, KURWA, PRZESUNĄŁ?!'],
-    die: ['Spocznij… kurwa…', 'NIE POZWOLIŁEM STRZELAĆ!'],
+    kill: ['I CO SIĘ, KURWA, KŁADZIESZ?!', 'MÓWIŁEM, ŻEBYŚ STAŁ PROSTO?! MÓWIŁEM!', 'I CZEGO LEŻYSZ?! WSTAWAJ, KURWA!'],
+    miss: ['CO TO, KURWA, MA BYĆ?!', 'WRACAJ MI TU, ALE W PODSKOKACH!', 'KTO SIĘ ŚMIEJE?! KTO SIĘ, KURWA, ŚMIEJE?!'],
+    die: ['JAK TY DO MNIE, KURWA, STRZELASZ?!', 'JA JESZCZE, KURWA, NIE SKOŃCZYŁEM!', 'NO JA CI ZARAZ, GÓWNIARZU, DAM!'],
   },
   Kapeć: {
-    kill: ['Ty już masz wolne, szczęściarzu.', 'Nic osobistego, kurwa. Emerytura.', 'Jeden mniej w kolejce do ZUS-u.'],
-    miss: ['Pierdolę, nie idę po niego.', 'A chuj, i tak zaraz fajrant.'],
-    die: ['Dwa lata, kurwa… dwa lata…', 'ZUS się, kurwa, ucieszy…'],
+    kill: ['No widzisz, i masz już spokój.', 'Mnie to się nawet, kurwa, nie chciało.', 'I przez ciebie, kurwa, wstać musiałem.'],
+    miss: ['Pierdolę, niech leży. Nie schylam się.', 'A chuj, młodszy niech strzela.', 'Za te pieniądze to i tak dobrze.'],
+    die: ['Dwa lata mi, kurwa, zostały!', 'I tyle z tej działki, ja pierdolę.', 'To ja całe życie składki płaciłem i co?'],
   },
 };

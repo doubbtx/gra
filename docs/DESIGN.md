@@ -18,6 +18,7 @@ Styl jest wybrany: kanciaste bryły 3D (low poly), mocne światło i cień, prze
 - Żart wychodzi z zasad gry. Każdy ma jeden nabój, bo na tyle wystarczyło z przetargu.
 - Śmiejemy się z instytucji: przetargów, kwatermistrzów, defilad, emerytur, grochówki.
 - Każdy generał to jeden stereotyp (`generals.ts`) i klnie po swojemu (`voices.ts`).
+- Kwestie brzmią jak mowa, nie jak hasło: ktoś marudzi pod nosem, pyta retorycznie, urywa. Wzór: „Wygrałem i co? Jakaś, kurwa, premia może?”. Bluzg stoi tam, gdzie naprawdę wpada, i nie w każdym zdaniu.
 - Śmierć jest sprawą biurową: kondolencje, zwrot butów, rachunek za nabój.
 - Nie używamy prawdziwych osób, prawdziwych katastrof ani wyzwisk za pochodzenie, wiarę czy orientację.
 - Kwestia w dymku ma najwyżej 44 znaki, bo czyta się ją w biegu.

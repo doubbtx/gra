@@ -23,7 +23,9 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 
 - `src/data/`: liczby, arena, generałowie, boty i wszystkie teksty, także przekleństwa (`voices.ts`). Balans i treść zmieniaj tutaj.
 - `src/sim/`: symulacja meczu i boty.
-- `src/ui/`: świat 3D (three.js), nakładka z celownikiem i dymkami, sterowanie, dźwięk i ekrany. `kit.ts` to klocki do budowania brył, `model.ts` generałowie, czapki i broń, `yard.ts` jednostka wojskowa, `world.ts` światło, ruch i kamera.
+- `src/ui/`: świat 3D (three.js), nakładka z celownikiem i dymkami, sterowanie, dźwięk i ekrany. `kit.ts` to klocki do budowania brył, `model.ts` generałowie, czapki i broń, `figure.ts` ruszający się generał ze stosem czapek, `yard.ts` jednostka wojskowa, `world.ts` światło, ruch i kamera.
+
+Każda następna część gry ma własny katalog z takim samym podziałem i własną stronę, np. `src/trap-run/{data,sim,ui}` i `trap-run/index.html`. Z `src/ui/` i `src/data/` bierze generałów, klocki i kroje pisma, ale ich nie zmienia przy okazji.
 
 Dwie reguły, których trzeba pilnować:
 

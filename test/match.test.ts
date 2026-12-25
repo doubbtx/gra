@@ -12,6 +12,7 @@ import { isFree, solidAt } from '../src/sim/geometry.ts';
 import { bulletOf, createMatch, IDLE_INPUT, isLethal, stackHeight, standings, step } from '../src/sim/match.ts';
 import { buildGrid, nextWaypoint } from '../src/sim/navigation.ts';
 import type { Arena, Input, MatchState } from '../src/sim/types.ts';
+import { Voices } from '../src/ui/voices.ts';
 
 const grid = buildGrid(BARRACKS_YARD);
 const EMPTY: Arena = { ...BARRACKS_YARD, solids: [] };
@@ -231,8 +232,9 @@ test('boty znajdują drogę dookoła przeszkód', () => {
 
 test('symulacja nie używa niczego, co różni się między przeglądarkami', () => {
   const banned = /Math\.(random|pow|exp|log\w*|sin|cos|tan|atan2?|asin|acos|hypot|cbrt)\b|\*\*|Date\b|performance\b/;
-  for (const file of readdirSync('src/sim')) {
-    const code = readFileSync(`src/sim/${file}`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
+  // Także symulacje kolejnych minigier, np. src/trap-run/sim.
+  for (const file of readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /(^|\/)sim\/.*\.ts$/.test(f))) {
+    const code = readFileSync(`src/${file}`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
     assert.doesNotMatch(code, banned, file);
   }
 });
@@ -253,4 +255,16 @@ test('każdy generał ma czym kląć, a kwestie mieszczą się w dymku', () => {
   }
   const all = [...Object.values(COMMON_LINES), ...Object.values(OWN_LINES).flatMap((own) => Object.values(own))].flat();
   for (const line of all) assert.ok(line.length <= 44, `${line.length} znaków: ${line}`);
+});
+
+test('kwestie nie powtarzają się pod rząd, a Trąba zawsze krzyczy', () => {
+  const cast = GENERALS.map((_, i) => i);
+  const said: { player: number; text: string }[] = [];
+  const voices = new Voices((bubble) => said.push(bubble));
+  for (let i = 0; i < 600; i++) voices.say(i % 8, i % 2 ? 'kill' : 'miss', cast, i);
+  said.forEach(({ player, text }, i) => {
+    const before = said.slice(Math.max(0, i - 8), i).map((b) => b.text.toUpperCase());
+    assert.ok(!before.includes(text.toUpperCase()), text);
+    if (GENERALS[player]!.loud) assert.equal(text, text.toUpperCase());
+  });
 });
