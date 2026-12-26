@@ -306,7 +306,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
     if (mode === 'menu') {
       // Przelot nad placem. Patrzymy obok środka, żeby panel nie zasłaniał gry.
       const a = calm ? 1.2 : now / 14000;
-      const eye = lookFrom(center.x + Math.cos(a) * 640, center.y + Math.sin(a) * 330, 270, { ...center, z: 60 });
+      const eye = lookFrom(center.x + Math.cos(a) * 860, center.y + Math.sin(a) * 450, 340, { ...center, z: 60 });
       const covered = innerWidth > 900 ? 0.26 : 0;
       // W pionie, czyli na telefonie, panel zasłania dół ekranu zamiast boku.
       const below = phone.matches ? 0.14 : 0;

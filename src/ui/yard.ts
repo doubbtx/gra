@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import type { Arena, Solid } from '../sim/types.ts';
-import { bake, ball, box, group, limb, part, path, put, sign, slab, tube } from './kit.ts';
+import type { Arena, House, Solid } from '../sim/types.ts';
+import { bake, ball, box, group, limb, paintLast, part, path, put, sign, slab, tube } from './kit.ts';
 
 /** Tyle jednostek symulacji ma jeden metr. */
 export const UNITS = 44;
@@ -17,7 +17,7 @@ function dice(seed: number): () => number {
 }
 
 /** Trylinka: sześciokątne płyty, każda trochę inna, tu i ówdzie wybita i zarośnięta. */
-function paving(w: number, d: number): THREE.Group {
+function paving(w: number, d: number, indoors: (x: number, z: number, margin: number) => boolean): THREE.Group {
   const g = group();
   const random = dice(41);
   const r = 0.62;
@@ -29,8 +29,9 @@ function paving(w: number, d: number): THREE.Group {
       const x = col * stepX + (row % 2 ? stepX / 2 : 0);
       const z = row * stepZ;
       const roll = random();
+      if (indoors(x, z, -0.6)) continue;
       const fromCenter = Math.hypot(x - w / 2, z - d / 2);
-      if (roll < 0.035) {
+      if (roll < 0.035 && !indoors(x, z, 0.8)) {
         // Brakująca płyta: żołnierze pomalowali trawę na zielono, bo miała być wizytacja.
         for (let i = 0; i < 7; i++) g.add(put(part(new THREE.ConeGeometry(0.045, 0.16 + random() * 0.12, 4), i % 2 ? '#4fb84a' : '#3f9a44'), x + (random() - 0.5) * 0.7, 0.05, z + (random() - 0.5) * 0.7, random() * 0.5 - 0.25, 0, random() * 0.5 - 0.25));
         g.add(put(tube(r * 0.95, r * 0.95, 0.04, '#5b5248', 'matte', 6), x, -0.05, z));
@@ -39,6 +40,8 @@ function paving(w: number, d: number): THREE.Group {
       // Pobielony krąg wokół pomnika
       const whitewashed = fromCenter > 2.7 && fromCenter < 3.5;
       const tile = tube(r * 0.955, r * 0.985, 0.12, whitewashed ? '#e6dcd2' : tones[Math.floor(random() * 5)]!, 'matte', 6);
+      // Spodu płyty nikt nie zobaczy, a to jedna czwarta jej trójkątów.
+      tile.geometry.setIndex([...tile.geometry.getIndex()!.array].slice(0, -18));
       g.add(put(tile, x, -0.06 + (random() - 0.5) * 0.02, z, (random() - 0.5) * 0.018, 0, (random() - 0.5) * 0.018));
     }
   }
@@ -121,6 +124,167 @@ function crates(w: number, d: number, height: number, seed: number): THREE.Group
       g.add(put(sign(size * 0.8, 0.5, wood, '#f4ecc9', [[first, 0.38], [second, 0.27]], false), x, height * 0.48, d / 2 + s * (d / 2 - 0.012), 0, s > 0 ? 0 : Math.PI));
     }
   }
+  return g;
+}
+
+/** Ściana z pustaków, których nikt nie otynkował do końca. Początek w (0, 0, 0). */
+function wall(w: number, d: number, height: number, seed: number): THREE.Group {
+  const along = w >= d;
+  const length = along ? w : d;
+  const thick = along ? d : w;
+  const g = group();
+  const random = dice(seed * 37 + 11);
+  // Wysoką ścianę kończy betonowy wieniec, a murek pod oknem parapet.
+  const cap = height > 2 ? 0.2 : 0.07;
+  const rows = Math.round((height - cap) / 0.36);
+  const rowH = (height - cap) / rows;
+  const bricks = ['#a8674c', '#9c5d44', '#b07256', '#935741', '#a96b50'];
+  g.add(
+    put(box(length - 0.04, height - 0.04, thick * 0.8, '#a59a92'), 0, height / 2 - 0.02, 0),
+    put(box(length, cap, thick + (height > 2 ? 0 : 0.06), '#9f9795'), 0, height - cap / 2, 0),
+  );
+  const count = Math.max(1, Math.round(length / 0.58));
+  const pitch = length / count;
+  for (let row = 0; row < rows; row++) {
+    // Co drugi rząd zaczyna się i kończy połówką.
+    const halves = row % 2 === 1 && count > 1;
+    for (let i = 0; i < (halves ? count + 1 : count); i++) {
+      const half = halves && (i === 0 || i === count);
+      const x = halves ? (i === 0 ? pitch / 4 : i === count ? length - pitch / 4 : i * pitch) : (i + 0.5) * pitch;
+      const plastered = Math.sin(x * 1.15 + seed * 2.1) + Math.sin(row * 0.85 + seed * 1.4) > -0.55;
+      const tone = plastered ? ['#cfc4a4', '#c6b997', '#d6ccb0'][Math.floor(random() * 3)]! : bricks[Math.floor(random() * 5)]!;
+      g.add(put(box((half ? pitch / 2 : pitch) - 0.026, rowH - 0.026, thick + (plastered ? 0.03 : 0), tone), x - length / 2, (row + 0.5) * rowH, 0));
+    }
+  }
+  if (!along) g.rotation.y = Math.PI / 2;
+  return group(put(g, w / 2, 0, d / 2));
+}
+
+const MENU = [['GROCHÓWKA', 'bez grochu'], ['KOTLETY', 'wydane']] as const;
+
+/** Lada w stołówce. Naczynia są niskie, bo nabój przelatuje nad nimi. */
+function counter(w: number, d: number, height: number, index: number): THREE.Group {
+  const along = w >= d;
+  const length = along ? w : d;
+  const thick = along ? d : w;
+  const g = group(
+    put(box(length - 0.08, height - 0.08, thick - 0.08, '#5f7f78'), 0, height / 2 - 0.04, 0),
+    put(box(length, 0.08, thick, '#d8d2c8', 'shiny'), 0, height - 0.04, 0),
+    put(box(length - 0.04, 0.1, thick - 0.04, '#3f5a55'), 0, 0.05, 0),
+  );
+  const panels = Math.round(length / 0.7);
+  for (let i = 1; i < panels; i++) g.add(put(box(0.05, height - 0.16, thick - 0.05, '#4d6b65'), (i / panels - 0.5) * length, height / 2, 0));
+  const [first, second] = MENU[index % 2]!;
+  for (const s of [-1, 1]) g.add(put(sign(1.5, 0.56, CREAM, '#8f1f2a', [[first, 0.36], [second, 0.27]]), 0, height * 0.52, s * (thick / 2 + 0.005), 0, s > 0 ? 0 : Math.PI));
+  for (let i = 0; i < 5; i++) {
+    const x = (i / 4 - 0.5) * (length - 0.6);
+    if (i === 1) g.add(put(tube(0.21, 0.19, 0.2, '#8a9098', 'shiny', 10), x, height + 0.1, 0), put(tube(0.17, 0.17, 0.02, '#a3a04a', 'matte', 10), x, height + 0.2, 0));
+    else g.add(put(tube(0.16, 0.1, 0.03, '#f3efe6', 'matte', 9), x, height + 0.015, (i % 2) * 0.12 - 0.04), put(box(0.03, 0.012, 0.22, '#a9adb5', 'shiny'), x + 0.24, height + 0.006, 0, 0, i));
+  }
+  if (!along) g.rotation.y = Math.PI / 2;
+  return group(put(g, w / 2, 0, d / 2));
+}
+
+/** Ciężarówka bez kół. Stoi na cegłach i cała mieści się w prostokącie z areny. */
+function truck(w: number, d: number, height: number): THREE.Group {
+  const g = group();
+  const paint = '#5b6b41';
+  const dark = '#454f33';
+  const cab = 1.75;
+  const bed = w - cab - 0.12;
+  const bedX = w / 2 - bed / 2;
+  const cabX = -w / 2 + cab / 2;
+  const deck = 0.86;
+  // Cień pod podwoziem, żeby nie było widać na drugą stronę: tamtędy nabój nie przeleci.
+  g.add(put(box(w - 0.3, 0.6, d - 0.24, '#45404c'), 0, 0.3, 0), put(box(w - 0.1, 0.16, d - 0.5, '#3a363d'), 0, 0.66, 0));
+  for (const x of [cabX, bedX - 0.3, bedX + 1.0]) for (const s of [-1, 1]) {
+    for (let i = 0; i < 4; i++) g.add(put(box(0.62, 0.15, 0.34, i % 2 ? '#a85838' : '#b86545'), x + (i % 2) * 0.05, 0.08 + i * 0.16, s * (d / 2 - 0.18), 0, (i % 2) * 0.06));
+    g.add(put(tube(0.2, 0.2, 0.16, '#6d7078', 'shiny', 8), x, 0.62, s * (d / 2 - 0.12), Math.PI / 2));
+  }
+  // Skrzynia z plandeką
+  g.add(put(box(bed, 0.42, d - 0.04, paint), bedX, deck + 0.13, 0), put(box(bed - 0.08, height - deck - 0.62, d - 0.12, '#7d7d57'), bedX, (height + deck) / 2 + 0.05, 0));
+  g.add(put(box(bed - 0.04, 0.34, d - 0.5, '#8a8a62'), bedX, height - 0.17, 0));
+  for (const s of [-1, 1]) g.add(put(box(bed - 0.06, 0.4, 0.3, '#838359'), bedX, height - 0.28, s * (d / 2 - 0.24), s * 0.72));
+  for (let i = 0; i <= 4; i++) {
+    const x = bedX + (i / 4 - 0.5) * (bed - 0.12);
+    for (const s of [-1, 1]) g.add(put(box(0.07, height - deck - 0.7, 0.04, '#686845'), x, (height + deck) / 2 + 0.02, s * (d / 2 - 0.045)), put(box(0.06, 0.38, 0.05, dark), x, deck + 0.13, s * (d / 2 - 0.01)));
+  }
+  for (const s of [-1, 1]) g.add(put(sign(2.1, 0.72, '#7d7d57', '#f4ecc9', [['SPRAWNY', 0.42], ['w papierach', 0.28]], false), bedX, height - 0.95, s * (d / 2 - 0.015), 0, s > 0 ? 0 : Math.PI));
+  // Kabina
+  g.add(
+    put(box(cab, 0.95, d - 0.06, paint), cabX, 1.12, 0),
+    put(box(cab - 0.24, 0.72, d - 0.2, '#2f3a46', 'shiny'), cabX + 0.06, 1.94, 0),
+    put(box(cab - 0.1, 0.14, d - 0.1, paint), cabX + 0.03, height - 0.18, 0),
+    put(box(0.1, 0.22, d, dark), -w / 2 + 0.05, 0.74, 0),
+    put(box(0.05, 0.42, 1.0, dark), -w / 2 + 0.005, 1.2, 0),
+  );
+  for (const s of [-1, 1]) {
+    for (const x of [cabX - cab / 2 + 0.2, cabX + 0.12, cabX + cab / 2 - 0.05]) g.add(put(box(0.09, 0.78, 0.1, paint), x, 1.94, s * (d / 2 - 0.1)));
+    g.add(put(box(0.05, 0.8, 0.02, dark), cabX + 0.1, 1.12, s * (d / 2 - 0.025)), put(box(0.18, 0.05, 0.03, '#a9adb5', 'shiny'), cabX + 0.3, 1.36, s * (d / 2 - 0.02)));
+    // Jeden reflektor ktoś już sobie wziął.
+    g.add(put(tube(0.15, 0.15, 0.05, s > 0 ? '#f7e6b4' : '#29262e', s > 0 ? 'shiny' : 'matte', 10), -w / 2 + 0.02, 1.18, s * (d / 2 - 0.3), 0, 0, Math.PI / 2));
+  }
+  g.add(put(box(0.09, 0.78, 0.08, paint), cabX - cab / 2 + 0.2, 1.94, 0));
+  return group(put(g, w / 2, 0, d / 2));
+}
+
+/** Podłoga, więźba i szyldy budynku. Dachu nie ma: nabój ma prawo wylecieć górą. */
+function house(place: House, wallTop: number, turned: boolean): THREE.Group {
+  const w = place.w / UNITS;
+  const d = place.h / UNITS;
+  const canteen = place.look === 'canteen';
+  const g = group();
+  const random = dice(canteen ? 71 : 113);
+  if (canteen) {
+    // Linoleum w kratę
+    const cols = Math.round(w / 0.9);
+    const rows = Math.round(d / 0.9);
+    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+      const tone = (c + r) % 2 ? ['#cdb994', '#c6b18b'][Math.floor(random() * 2)]! : ['#7d4a3c', '#744337'][Math.floor(random() * 2)]!;
+      g.add(put(box(w / cols, 0.06, d / rows, tone), (c + 0.5) * (w / cols), 0, (r + 0.5) * (d / rows)));
+    }
+  } else {
+    const planks = Math.round(d / 0.3);
+    for (let i = 0; i < planks; i++) g.add(put(box(w, 0.06, d / planks - 0.015, ['#8a6a48', '#7d5f40', '#957350'][Math.floor(random() * 3)]!), w / 2, 0, (i + 0.5) * (d / planks)));
+    g.add(put(box(w, 0.04, d, '#4a382a'), w / 2, 0, d / 2));
+  }
+  // Więźba bez dachu
+  const wood = ['#a87d4e', '#9b7145', '#b38857'];
+  const ridge = wallTop + 1.75;
+  const pairs = 8;
+  const lean = Math.atan2(ridge - wallTop, d / 2);
+  const long = Math.hypot(ridge - wallTop, d / 2) + 0.3;
+  for (let i = 0; i < pairs; i++) {
+    const x = 0.25 + (i / (pairs - 1)) * (w - 0.5);
+    for (const s of [-1, 1]) g.add(put(box(0.1, 0.17, long, wood[i % 3]!), x + s * 0.03, (ridge + wallTop) / 2 + 0.04, d / 2 + s * (d / 4 + 0.05), s * lean));
+    if (i % 2) g.add(put(box(0.07, 0.13, d * 0.42, wood[(i + 1) % 3]!), x, wallTop + 1.05, d / 2));
+  }
+  g.add(put(box(w - 0.1, 0.18, 0.12, '#8f683f'), w / 2, ridge - 0.02, d / 2));
+  for (const z of [0.3, d - 0.3]) g.add(put(box(w - 0.1, 0.12, 0.16, '#8f683f'), w / 2, wallTop + 0.06, z));
+  // Wiecha na szczycie. Miała wisieć tydzień.
+  const top = group(put(tube(0.03, 0.03, 1.1, '#7d5f40', 'matte', 5), 0, 0.55, 0));
+  for (let i = 0; i < 9; i++) top.add(put(part(new THREE.ConeGeometry(0.13, 0.42, 5), i % 2 ? '#8a7a3c' : '#6f7a3e'), Math.sin(i * 0.7) * 0.24, 0.95 + Math.cos(i * 0.7) * 0.24, 0, 0, 0, -i * 0.7));
+  for (let i = 0; i < 3; i++) top.add(put(box(0.06, 0.6, 0.015, [RED, CREAM, '#e0a83a'][i]!), (i - 1) * 0.12, 0.45, 0.03, 0.1, 0, (i - 1) * 0.16));
+  g.add(put(top, w - 0.25, ridge, d / 2));
+
+  // Szyld nad drzwiami na plac, tabliczka o dachu od strony koszar i kartki na ściance działowej.
+  const at = (x: number, z: number, y: number, out: number, board: THREE.Object3D) => {
+    const px = turned ? w - x : x;
+    const pz = turned ? d - z : z;
+    g.add(put(group(board), px, y, pz, 0, (turned ? -out : out) > 0 ? 0 : Math.PI));
+  };
+  const name = canteen ? ([['STOŁÓWKA', 0.44], ['dziś to samo', 0.27]] as const) : ([['MAGAZYN', 0.44], ['wydajemy w środy', 0.25]] as const);
+  at(7.5, d + 0.25, wallTop + 0.42, 1, group(put(box(3.5, 0.94, 0.1, '#8f1f2a'), 0, 0, -0.07), put(sign(3.4, 0.86, '#b3242f', '#fff3dc', name), 0, 0, -0.015)));
+  at(2.75, -0.25, wallTop + 0.4, -1, group(put(box(2.9, 0.84, 0.1, '#6b4a30'), 0, 0, -0.07), put(sign(2.8, 0.78, '#f3d24a', '#2b2530', [['DACH', 0.42], ['w drodze od 1987', 0.27]]), 0, 0, -0.015)));
+  const note = (x: number, side: number, lines: readonly (readonly [string, number])[]) => {
+    const px = turned ? w - x : x;
+    g.add(put(sign(1.2, 0.8, '#fbf5e6', '#3a2c2a', lines), px, 1.75, turned ? d - 2.4 : 2.4, 0, (turned ? -side : side) * (Math.PI / 2)));
+  };
+  const [left, right] = canteen
+    ? ([[['SMACZNEGO', 0.26], ['i powodzenia', 0.21]], [['KUCHARZ WYSZEDŁ', 0.18], ['w 1994', 0.24]]] as const)
+    : ([[['ROZMIARY', 0.28], ['za duży i za mały', 0.17]], [['ZWROTY', 0.3], ['nie', 0.3]]] as const);
+  note(7.68 - 0.02, -1, left);
+  note(8.28 + 0.02, 1, right);
   return g;
 }
 
@@ -249,11 +413,12 @@ function barracks(w: number): THREE.Group {
   }
   g.add(put(box(w, 1.35, 0.34, '#4d6a55'), w / 2, 0.675, -0.16), put(box(w, 0.07, 0.38, '#35503f'), w / 2, 1.37, -0.16));
   g.add(put(box(w, h, 5, '#8a6a4c'), w / 2, h / 2, -2.9), put(box(w + 0.6, 0.3, 6, '#7d3b34'), w / 2, h + 0.12, -2.6), put(box(w + 0.3, 0.2, 5.6, CREAM), w / 2, h - 0.1, -2.6));
-  const spacing = w / 12;
-  for (let floor = 0; floor < 2; floor++) for (let i = 0; i < 12; i++) {
-    if (floor === 0 && (i === 5 || i === 6)) continue;
+  const count = 2 * Math.round(w / 6.2);
+  const spacing = w / count;
+  for (let floor = 0; floor < 2; floor++) for (let i = 0; i < count; i++) {
+    if (floor === 0 && (i === count / 2 - 1 || i === count / 2)) continue;
     const code = (i * 5 + floor * 3) % 7;
-    const drinking = floor === 1 && (i === 3 || i === 9);
+    const drinking = floor === 1 && i % 6 === 3;
     g.add(put(windowPane(code < 3 || drinking, drinking ? 1 : 0), (i + 0.5) * spacing, 2.45 + floor * 2.85, 0));
   }
   const door = w / 2;
@@ -263,10 +428,10 @@ function barracks(w: number): THREE.Group {
     put(box(5.2, 1.05, 0.14, '#8f1f2a'), door, 3.85, 0.05),
     put(sign(5.1, 0.95, '#b3242f', '#fff3dc', [['JEDNOSTKA WOJSKOWA', 0.38], ['dzwonek nie działa', 0.26]]), door, 3.85, 0.135),
   );
-  for (const x of [0.35, spacing * 3, spacing * 9, w - 0.35]) g.add(put(tube(0.075, 0.075, h, '#7d838c', 'shiny', 7), x, h / 2, 0.08), put(tube(0.12, 0.09, 0.2, '#7d838c', 'shiny', 7), x, h - 0.25, 0.08));
+  for (const x of [0.35, spacing * 3, spacing * (count - 3), w - 0.35]) g.add(put(tube(0.075, 0.075, h, '#7d838c', 'shiny', 7), x, h / 2, 0.08), put(tube(0.12, 0.09, 0.2, '#7d838c', 'shiny', 7), x, h - 0.25, 0.08));
 
   // Pranie: kalesony generała schną na sznurku między oknami.
-  const from = spacing * 7.6;
+  const from = spacing * (count / 2 + 1.6);
   g.add(path([[from, 4.7, 0.25], [from + 2.2, 4.45, 0.42], [from + 4.4, 4.7, 0.25]], 0.014, '#efe6d6'));
   const pants = (x: number, color: string) => group(put(box(0.5, 0.24, 0.05, color), x, 4.32, 0.4), put(box(0.21, 0.62, 0.05, color), x - 0.15, 3.94, 0.42, 0.06), put(box(0.21, 0.62, 0.05, color), x + 0.15, 3.94, 0.42, 0.1));
   g.add(pants(from + 0.9, '#f5ecdc'), pants(from + 1.75, '#ee9fb0'));
@@ -274,10 +439,10 @@ function barracks(w: number): THREE.Group {
   g.add(put(box(0.2, 0.34, 0.05, '#c8433f'), from + 3.4, 4.3, 0.38), put(box(0.2, 0.34, 0.05, '#4b9b58'), from + 3.7, 4.34, 0.36));
 
   // Anteny, kominy i talerz satelitarny na dachu
-  for (const x of [4, 13, 24, 32]) g.add(put(box(0.8, 1.2, 0.8, '#94523f'), x, h + 0.8, -2.4), put(box(0.95, 0.14, 0.95, '#6f3a2d'), x, h + 1.42, -2.4));
+  for (const x of [0.1, 0.32, 0.64, 0.88].map((k) => k * w)) g.add(put(box(0.8, 1.2, 0.8, '#94523f'), x, h + 0.8, -2.4), put(box(0.95, 0.14, 0.95, '#6f3a2d'), x, h + 1.42, -2.4));
   g.add(limb([9, h, -1], [9, h + 2.2, -1], 0.035, '#4a4654'));
   for (let i = 0; i < 4; i++) g.add(limb([8.5 + i * 0.05, h + 1.3 + i * 0.25, -1], [9.5 - i * 0.05, h + 1.3 + i * 0.25, -1], 0.022, '#4a4654'));
-  g.add(put(part(new THREE.SphereGeometry(0.55, 10, 4, 0, Math.PI * 2, 0, 1.1), '#d9d6dc'), 19, h + 0.75, -0.6, 1.1, 0.4));
+  g.add(put(part(new THREE.SphereGeometry(0.55, 10, 4, 0, Math.PI * 2, 0, 1.1), '#d9d6dc'), w * 0.53, h + 0.75, -0.6, 1.1, 0.4));
   return g;
 }
 
@@ -415,17 +580,23 @@ export function buildYard(arena: Arena): Yard {
   const root = new THREE.Group();
   const random = dice(97);
 
-  const floor = bake(paving(W, D), { vary: 0.06 });
+  const houses = arena.houses ?? [];
+  // Pod budynkami jest ich własna podłoga.
+  const indoors = (x: number, z: number, margin: number) =>
+    houses.some((h) => x > h.x / UNITS - margin && x < (h.x + h.w) / UNITS + margin && z > h.y / UNITS - margin && z < (h.y + h.h) / UNITS + margin);
+  const floor = paintLast(bake(paving(W, D, indoors), { vary: 0.06 }));
   // Płaska podłoga nie rzuca cienia na nic.
   floor.traverse((o) => (o.castShadow = false));
   root.add(floor);
   const soil = new THREE.Mesh(new THREE.CircleGeometry(170, 40), new THREE.MeshLambertMaterial({ color: '#4d4a44' }));
-  root.add(put(soil, W / 2, -0.14, D / 2, -Math.PI / 2));
+  root.add(paintLast(put(soil, W / 2, -0.14, D / 2, -Math.PI / 2), 2));
   soil.receiveShadow = true;
 
   const cover = group();
   let count = 0;
-  for (const solid of arena.solids) cover.add(buildSolid(solid, count++));
+  for (const solid of arena.solids) cover.add(buildSolid(solid, count++, D / 2));
+  const wallTop = Math.max(...arena.solids.filter((s) => s.look === 'wall').map((s) => s.height)) / UNITS;
+  for (const place of houses) cover.add(put(house(place, wallTop, place.y / UNITS > D / 2), place.x / UNITS, 0, place.y / UNITS));
   root.add(bake(cover, { grounded: true, vary: 0.06 }));
 
   const around = group(put(barracks(W + 1.2), -0.6, 0, 0), put(garages(D), W, 0, 0, 0, -Math.PI / 2));
@@ -442,22 +613,22 @@ export function buildYard(arena: Arena): Yard {
   const beyond = group();
   for (let i = 0; i < 26; i++) {
     const south = i < 16;
-    const x = south ? -6 + i * 3.2 + random() * 1.5 : -4 - random() * 9;
-    const z = south ? D + 2.6 + random() * 8 : -2 + (i - 16) * 2.6;
+    const x = south ? -6 + i * ((W + 12) / 16) + random() * 1.5 : -4 - random() * 9;
+    const z = south ? D + 2.6 + random() * 8 : -2 + (i - 16) * (D / 8);
     const tree = random() < 0.6 ? birch(random, 5.5 + random() * 2.5) : pine(random, 7 + random() * 3);
     beyond.add(put(tree, x, 0, z));
   }
-  for (let i = 0; i < 9; i++) beyond.add(put(pine(random, 8 + random() * 4), W + 8 + random() * 10, 0, -4 + i * 3.4));
+  for (let i = 0; i < 9; i++) beyond.add(put(pine(random, 8 + random() * 4), W + 8 + random() * 10, 0, -4 + i * (D / 6)));
   root.add(bake(beyond, { vary: 0.09 }));
 
   const horizon = group(
-    put(flats(11, 4, 3), -58, 0, 34, 0, 1.9), put(flats(11, 3, 9), -62, 0, 4, 0, 1.5), put(flats(5, 7, 21), -52, 0, 62, 0, 2.3),
-    put(flats(11, 4, 33), 4, 0, 82, 0, Math.PI), put(flats(5, 8, 17), 46, 0, 86, 0, Math.PI + 0.2), put(flats(11, 3, 55), 88, 0, 42, 0, -1.9),
+    put(flats(11, 4, 3), -58, 0, 34, 0, 1.9), put(flats(11, 3, 9), -62, 0, 4, 0, 1.5), put(flats(5, 7, 21), -52, 0, D + 42, 0, 2.3),
+    put(flats(11, 4, 33), 4, 0, D + 62, 0, Math.PI), put(flats(5, 8, 17), W + 10, 0, D + 66, 0, Math.PI + 0.2), put(flats(11, 3, 55), W + 52, 0, D + 22, 0, -1.9),
     // Komin ciepłowni i wieża ciśnień
-    put(tube(1.3, 2.1, 38, '#8a6f86', 'matte', 9), 84, 19, 2), put(tube(1.45, 1.55, 3, RED, 'matte', 9), 84, 34, 2), put(tube(1.62, 1.72, 3, RED, 'matte', 9), 84, 27, 2),
-    put(tube(4.4, 2.6, 5, '#7a6a86', 'matte', 9), 24, 20, 78), put(tube(1.5, 1.9, 18, '#6d5f7a', 'matte', 9), 24, 9, 78), put(tube(0.2, 4.7, 2.2, '#5d4a63', 'matte', 9), 24, 23.6, 78),
+    put(tube(1.3, 2.1, 38, '#8a6f86', 'matte', 9), W + 48, 19, 2), put(tube(1.45, 1.55, 3, RED, 'matte', 9), W + 48, 34, 2), put(tube(1.62, 1.72, 3, RED, 'matte', 9), W + 48, 27, 2),
+    put(tube(4.4, 2.6, 5, '#7a6a86', 'matte', 9), W * 0.6, 20, D + 58), put(tube(1.5, 1.9, 18, '#6d5f7a', 'matte', 9), W * 0.6, 9, D + 58), put(tube(0.2, 4.7, 2.2, '#5d4a63', 'matte', 9), W * 0.6, 23.6, D + 58),
   );
-  root.add(bake(horizon, { shadows: false, vary: 0.03 }), skyDome());
+  root.add(paintLast(bake(horizon, { shadows: false, vary: 0.03 }), 3), paintLast(put(skyDome(), W / 2, 0, D / 2), 4));
 
   const clouds = new THREE.Group();
   const cloudParts = group();
@@ -498,32 +669,38 @@ export function buildYard(arena: Arena): Yard {
     root.add(put(fire.clone(), x, 0, z), light, spark);
     fires.push({ light, halo: spark, power: 9 });
   }
-  // Latarnie za płotem i lampa nad wejściem. Tylko dwie z nich naprawdę świecą, reszta to poświata.
+  // Latarnie za płotem i lampa nad wejściem to sama poświata. Każde prawdziwe światło kosztuje, więc dwa ostatnie świecą w budynkach.
   for (const [x, y, z, size] of [[0.05, 6.1, D - 0.55, 3.4], [W * 0.33 + 0.55, 6.1, D - 0.55, 3.4], [W * 0.68 + 0.55, 6.1, D - 0.55, 3.4], [W / 2, 4.75, 0.45, 2.4]] as const) {
     root.add(put(glow('#ffc777', size, 0.8), x, y, z));
   }
-  const entrance = new THREE.PointLight('#ffc070', 16, 12, 1.6);
-  entrance.position.set(W / 2, 4.3, 1.7);
-  const lamp = new THREE.PointLight('#ffc070', 26, 15, 1.6);
-  lamp.position.set(W / 2, 5.6, D - 1.6);
-  root.add(entrance, lamp);
+  const bulb = bake(group(put(tube(0.012, 0.012, 1.6, '#2b2530', 'matte', 4), 0, 0.85, 0), put(ball(0.09, '#ffe6b0', 'glow'), 0, 0, 0)), { shadows: false });
+  for (const place of houses) {
+    const x = (place.x + place.w / 2) / UNITS;
+    const z = (place.y + place.h / 2) / UNITS;
+    const light = new THREE.PointLight('#ffc070', 26, 13, 1.5);
+    light.position.set(x, wallTop + 0.05, z);
+    root.add(light, put(bulb.clone(), x, wallTop + 0.1, z), put(glow('#ffc777', 1.9, 0.75), x, wallTop + 0.1, z));
+  }
   return { root, fires, clouds, flag };
 }
 
-function buildSolid(solid: Solid, index: number): THREE.Object3D {
+function buildSolid(solid: Solid, index: number, middle: number): THREE.Object3D {
   const height = solid.height / UNITS;
   if (solid.kind === 'disc') {
     const x = solid.x / UNITS;
     const z = solid.y / UNITS;
     if (solid.look === 'monument') return put(monument(solid.r / UNITS, height), x, 0, z);
-    return put(booth(solid.r / UNITS, height, z < 10 ? 0 : Math.PI), x, 0, z);
+    return put(booth(solid.r / UNITS, height, z < middle ? 0 : Math.PI), x, 0, z);
   }
   const w = solid.w / UNITS;
   const d = solid.h / UNITS;
   const x = solid.x / UNITS;
   const z = solid.y / UNITS;
   if (solid.look === 'sandbags') return put(sandbags(w, d, height), x, 0, z);
-  if (solid.look === 'crates') return put(crates(w, d, height, index), x, 0, z);
+  if (solid.look === 'wall') return put(wall(w, d, height, index), x, 0, z);
+  if (solid.look === 'truck') return put(truck(w, d, height), x, 0, z);
+  if (solid.look === 'counter') return put(counter(w, d, height, index), x, 0, z);
+  if (solid.look === 'crates') return w >= d ? put(crates(w, d, height, index), x, 0, z) : put(crates(d, w, height, index), x, 0, z + d, 0, Math.PI / 2);
   // Mur stoi w kierunku dłuższego boku.
   return w >= d ? put(fence(w, height - 0.05, d - 0.14), x, 0, z + d / 2) : put(fence(d, height - 0.05, w - 0.14), x + w / 2, 0, z + d, 0, Math.PI / 2);
 }

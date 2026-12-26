@@ -100,14 +100,14 @@ export class World {
 
     const middle = new THREE.Vector3(arena.width / 2 / UNITS, 0, arena.height / 2 / UNITS);
     const sun = new THREE.DirectionalLight('#ffb07a', 4.4);
-    sun.position.copy(middle).add(SUN);
+    sun.position.copy(middle).addScaledVector(SUN, 1.7);
     sun.target.position.copy(middle);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.normalBias = 0.05;
     sun.shadow.bias = -0.0005;
     sun.shadow.radius = 2.5;
-    Object.assign(sun.shadow.camera, { left: -21, right: 21, top: 15, bottom: -15, near: 1, far: 62 });
+    Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 20, bottom: -17, near: 1, far: 84 });
     this.quality = new Quality(this.renderer, [sun], 2);
     const sunHalo = glow('#ffb066', 70, 0.95);
     sunHalo.position.copy(middle).add(new THREE.Vector3(-170, 26, 40));
