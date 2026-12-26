@@ -1,6 +1,6 @@
 import type { Difficulty } from '../../data/bots.ts';
 import { bubbleTime, spoken } from '../../data/clips.ts';
-import { GENERALS } from '../../data/generals.ts';
+import { GENERALS, OWN, rivals, voiceOf } from '../../data/generals.ts';
 import type { Party } from '../../game/minigame.ts';
 import { Art, portraits } from '../../ui/figure.ts';
 import { ITEMS } from '../data/items.ts';
@@ -28,6 +28,8 @@ type Move = { attacks: number[] } | { slot: number; use: ItemUse };
 
 /** Rozgrywa minigrę o tym numerze. Null, gdy człowiek się poddał. `back` to napis na zasłonie przy powrocie. */
 type PlayMinigame = (minigame: number, party: Party, back: string) => Promise<number[] | null>;
+/** Otwiera przebieralnię. Prawda, gdy gracz zapisał swojego generała. */
+type Dress = () => Promise<boolean>;
 
 function load(): Setup {
   const fallback: Setup = { general: 1, players: 8, level: 1 };
@@ -46,7 +48,7 @@ function load(): Setup {
 }
 
 /** Mapa prowincji, czyli dom całej gry: stąd wchodzi się do minigier i tu wracają ich wyniki. */
-function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMinigame): void {
+function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMinigame, dress: Dress): void {
   const art = new Art();
   const board = new Board(canvas, art);
   const hud = new Hud(ui, portraits(art));
@@ -83,10 +85,17 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     const seed = Math.floor(Math.random() * 2 ** 31);
     state = createCampaign(setup.players, seed);
     luck = { rng: seed ^ 0x5bd1e995 };
-    const others = GENERALS.map((_, i) => i).filter((i) => i !== setup.general).sort(() => Math.random() - 0.5);
-    cast = [setup.general, ...others].slice(0, setup.players);
+    cast = [setup.general, ...rivals(setup.general, setup.players - 1, Math.random)];
     bots = state.players.map((p) => createCampaignBot(seed + p.id * 7919));
     board.show(state, cast);
+  }
+
+  function saveSetup(): void {
+    try {
+      localStorage.setItem(SAVED, JSON.stringify(setup));
+    } catch {
+      // Bez pamięci przeglądarki wybór po prostu nie przetrwa odświeżenia.
+    }
   }
 
   function menu(): void {
@@ -140,6 +149,27 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       await visit(minigame, TEXTS.backToMenu);
     } catch (error) {
       console.error(error);
+    }
+  }
+
+  /** Z przebieralni wraca się od razu jako własny generał. */
+  async function dressUp(): Promise<void> {
+    away = true;
+    try {
+      const saved = await dress();
+      board.refresh();
+      portraits(art);
+      if (saved) {
+        setup.general = OWN;
+        saveSetup();
+      }
+    } catch (error) {
+      console.error(error);
+    } finally {
+      away = false;
+      menu();
+      wake();
+      ui.querySelector<HTMLElement>('button[data-act=dress]')?.focus({ preventScroll: true });
     }
   }
 
@@ -238,14 +268,14 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (fast || now < quietUntil || (!important && Math.random() > 0.45)) return;
     const general = GENERALS[cast[player]!]!;
     // Mówi tylko to, co ma nagrane. Lepiej zmilczeć niż powtórzyć żart sprzed chwili.
-    const fresh = spoken(general.name, MAP_LINES[moment]).filter((line) => !said.includes(line));
+    const fresh = spoken(voiceOf(general), MAP_LINES[moment]).filter((line) => !said.includes(line));
     if (!fresh.length) return;
     const line = fresh[Math.floor(Math.random() * fresh.length)]!;
     said.push(line);
     if (said.length > 12) said.shift();
     sound.say(line, cast[player]!, 0.8, 0, true);
-    hud.bubble(board.project(province, 1.5), general.name, general.loud ? line.toUpperCase() : line, bubbleTime(general.name, line, 2600) / 1000);
-    quietUntil = now + 1900;
+    hud.bubble(board.project(province, 1.5), general.name, general.loud ? line.toUpperCase() : line, bubbleTime(voiceOf(general), line, 2600) / 1000);
+    quietUntil = now + 5000;
   }
 
   async function march(): Promise<void> {
@@ -352,11 +382,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   hud.onAct = (act, value) => {
     if (act === 'general' || act === 'players' || act === 'level') {
       setup[act] = Number(value);
-      try {
-        localStorage.setItem(SAVED, JSON.stringify(setup));
-      } catch {
-        // Bez pamięci przeglądarki wybór po prostu nie przetrwa odświeżenia.
-      }
+      saveSetup();
       menu();
       ui.querySelector<HTMLElement>(`button[data-act="${act}"][value="${value}"]`)?.focus();
     }
@@ -370,6 +396,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       ui.querySelector('button[data-act=mute]')!.textContent = sound.muted ? COMMON.soundOff : COMMON.soundOn;
     }
     if (away) return;
+    if (act === 'dress') void dressUp();
     if (act === 'practice') void practice(Number(value));
     if (act === 'draw' && state.phase === 'minigame') drawResult();
     if (act === 'play' && state.phase === 'minigame') void playRound();
@@ -481,11 +508,11 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   wake();
 }
 
-export function openCampaign(stage: HTMLElement, playMinigame: PlayMinigame): void {
+export function openCampaign(stage: HTMLElement, playMinigame: PlayMinigame, dress: Dress): void {
   stage.innerHTML = `<style>${css}</style><canvas id="board"></canvas><div id="ui"></div>`;
   const ui = stage.querySelector<HTMLElement>('#ui')!;
   try {
-    start(stage.querySelector('canvas')!, ui, playMinigame);
+    start(stage.querySelector('canvas')!, ui, playMinigame, dress);
   } catch (error) {
     console.error(error);
     ui.innerHTML = `<p class="broken">${TEXTS.broken}</p>`;

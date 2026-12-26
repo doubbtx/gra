@@ -1,5 +1,5 @@
 import type { Difficulty } from '../../data/bots.ts';
-import { GENERALS } from '../../data/generals.ts';
+import { GENERALS, OWN, rivals } from '../../data/generals.ts';
 import type { Minigame, OpenMinigame, Party } from '../../game/minigame.ts';
 import { portraits } from '../../ui/figure.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
@@ -98,8 +98,7 @@ export const openLoop: OpenMinigame = (stage) => {
   }
 
   function ownParty(difficulty: Difficulty): Party {
-    const others = GENERALS.map((_, i) => i).filter((i) => i !== choice.general);
-    return { cast: [choice.general, ...others], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
+    return { cast: [choice.general, ...rivals(choice.general, OWN - 1)], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
   }
 
   function newGame({ cast: generals, seed, difficulty }: Party): void {

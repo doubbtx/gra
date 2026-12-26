@@ -1,7 +1,7 @@
 import type { Minigame, OpenMinigame, Party } from '../game/minigame.ts';
 import { BARRACKS_YARD } from '../data/arena.ts';
 import { BOT_SKILLS, type Difficulty } from '../data/bots.ts';
-import { GENERALS } from '../data/generals.ts';
+import { GENERALS, OWN, rivals } from '../data/generals.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { botInput, createBot, type BotMind } from '../sim/bots.ts';
@@ -44,8 +44,9 @@ export const openOneBullet: OpenMinigame = (stage) => {
     const d = Math.max(60, Math.hypot(dx, dy));
     const own = bubble.player === HUMAN;
     const side = own ? 0 : (-dx * Math.sin(controls.yaw) + dy * Math.cos(controls.yaw)) / d;
-    const volume = own ? 0.75 : 0.65 - d / 1500;
-    if (volume > 0.08) sound.say(bubble.text, cast[bubble.player]!, volume, side, own);
+    // Kwestii jest mało i są ważne, więc słychać je z całego placu.
+    const volume = own ? 0.75 : Math.max(0.3, 0.65 - d / 1500);
+    sound.say(bubble.text, cast[bubble.player]!, volume, side, own);
   });
   const saved = loadSettings();
   const choice: Choice = saved.choice;
@@ -132,8 +133,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
   }
 
   function ownParty(difficulty: Difficulty): Party {
-    const others = GENERALS.map((_, i) => i).filter((i) => i !== choice.general);
-    return { cast: [choice.general, ...others], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
+    return { cast: [choice.general, ...rivals(choice.general, OWN - 1)], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
   }
 
   function newMatch(party: Party): void {

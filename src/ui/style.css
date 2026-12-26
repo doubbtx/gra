@@ -138,7 +138,7 @@ kbd {
 }
 .generals {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(var(--n, 8), 1fr);
   gap: 4px;
   width: 100%;
 }
@@ -467,7 +467,7 @@ tr.me td:last-child {
     padding: 24px 20px;
   }
   .generals {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
   }
   .generals img {
     width: 68px;

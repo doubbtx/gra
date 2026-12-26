@@ -1,5 +1,5 @@
 import { bubbleTime, spoken } from '../../data/clips.ts';
-import { GENERALS } from '../../data/generals.ts';
+import { GENERALS, voiceOf } from '../../data/generals.ts';
 import { linesFor, type Moment } from '../data/voices.ts';
 import { placesOf } from '../sim/loop.ts';
 import type { GameEvent, LoopState } from '../sim/types.ts';
@@ -43,8 +43,9 @@ export class Voices {
   private say(player: number, moment: Moment, cast: readonly number[], now: number): void {
     if (now - this.spokeAt < QUIET_MS) return;
     const general = GENERALS[cast[player]!]!;
-    const { own, common } = linesFor(general.name, moment);
-    const lists = [own, common].map((list) => spoken(general.name, list).filter((line) => !this.recent.includes(line)));
+    const voice = voiceOf(general);
+    const { own, common } = linesFor(voice, moment);
+    const lists = [own, common].map((list) => spoken(voice, list).filter((line) => !this.recent.includes(line)));
     if (Math.random() < 0.4) lists.reverse();
     const fresh = lists.find((list) => list.length);
     if (!fresh) return;
@@ -52,7 +53,7 @@ export class Voices {
     this.recent.push(line);
     if (this.recent.length > REMEMBERED) this.recent.shift();
     const text = general.loud ? line.toUpperCase() : line;
-    const speech = { player, text, since: now, until: now + (moment === 'win' ? 6000 : bubbleTime(general.name, line, 1300 + text.length * 32)) };
+    const speech = { player, text, since: now, until: now + (moment === 'win' ? 6000 : bubbleTime(voice, line, 1300 + text.length * 32)) };
     this.speeches = [speech];
     this.spokeAt = now;
     this.onSay(speech);

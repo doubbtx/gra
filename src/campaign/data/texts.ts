@@ -27,6 +27,8 @@ export const TEXTS = {
   title: 'Za dużo generałów',
   lead: 'Minigra, wojna o prowincje i następna minigra. Kto po ośmiu rundach ma najwięcej ziemi, ten wygrywa.',
   whoAreYou: 'Twój generał',
+  dress: 'Zrób własnego generała',
+  redress: 'Przebierz własnego generała',
   howMany: 'Ilu graczy',
   rivals: 'Rywale',
   practice: 'Sama minigra, bez mapy',

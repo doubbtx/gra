@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GENERALS } from '../data/generals.ts';
+import { GENERALS, type General } from '../data/generals.ts';
 import { stackHeight } from '../sim/match.ts';
 import { bulletMesh, generalModel, HEAD_TOP, HIP, hatMesh, type GeneralModel } from './model.ts';
 import { UNITS } from './yard.ts';
@@ -36,7 +36,7 @@ export class Figure {
   private readonly waist = new THREE.Group();
   private readonly model: GeneralModel;
   private readonly hats: THREE.Mesh[] = [];
-  private readonly art: Art;
+  private readonly art: Models;
   private readonly gun: boolean;
   private walk = 0;
   /** Wygładzone: rozmach kroku, skręt nóg i pochylenie tułowia. Dzięki temu nic nie przeskakuje z klatki na klatkę. */
@@ -50,7 +50,7 @@ export class Figure {
   flight: Flight | null = null;
 
   /** `gun: false` daje generała z pustymi rękami. */
-  constructor(art: Art, general: number, gun = true) {
+  constructor(art: Models, general: number, gun = true) {
     this.art = art;
     this.gun = gun;
     const source = art.generals[general]!;
@@ -186,11 +186,37 @@ export class Figure {
   }
 }
 
+/** Bryły, z których składa się figurka. Numer w obu listach to numer generała. */
+export type Models = { readonly generals: readonly GeneralModel[]; readonly hats: readonly THREE.Mesh[] };
+
 /** Gotowe bryły, wspólne dla świata, ręki i portretów w menu. */
-export class Art {
-  readonly generals = GENERALS.map(generalModel);
-  readonly hats = GENERALS.map(hatMesh);
+export class Art implements Models {
+  readonly generals: GeneralModel[] = [];
+  readonly hats: THREE.Mesh[] = [];
   readonly bullet = bulletMesh();
+  /** Opisy, z których powstały te bryły. */
+  private made: General[] = [];
+
+  constructor() {
+    this.refresh();
+  }
+
+  /**
+   * Własny generał może się przebrać między partiami, a minigry zostają w pamięci. Wołać przed każdą partią:
+   * robi od nowa tylko to, co się zmieniło, i mówi, czy coś się zmieniło. Kto trzyma kopie tych brył, musi je wtedy wymienić.
+   */
+  refresh(): boolean {
+    const old = this.made;
+    if (old.length === GENERALS.length && GENERALS.every((g, i) => g === old[i])) return false;
+    this.generals.length = this.hats.length = Math.min(old.length, GENERALS.length);
+    GENERALS.forEach((general, i) => {
+      if (general === old[i]) return;
+      this.generals[i] = generalModel(general);
+      this.hats[i] = hatMesh(general);
+    });
+    this.made = [...GENERALS];
+    return true;
+  }
 }
 
 /** Światło do zdjęć i do ręki z bronią. Zwraca słońce, żeby dało się je obracać. */
@@ -203,44 +229,61 @@ export function studio(scene: THREE.Scene): THREE.DirectionalLight {
   return sun;
 }
 
-type Portraits = { generals: string[]; hats: string[] };
-let taken: Portraits | null = null;
+type Shoot = (object: THREE.Object3D, width: number, height: number, from: THREE.Vector3, at: THREE.Vector3) => string;
 
-/** Portrety do menu i ikony czapek do paska z wynikami. Robione raz na całą grę, z tych samych brył. */
-export function portraits(art: Art): Portraits {
-  if (taken) return taken;
+/** Robi zdjęcia brył na przezroczystym tle, a potem oddaje kartę graficzną. */
+export function photos<T>(session: (shoot: Shoot) => T): T {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.45;
   const scene = new THREE.Scene();
   studio(scene);
   const camera = new THREE.PerspectiveCamera(20, 1, 0.1, 50);
-  const shoot = (object: THREE.Object3D, width: number, height: number, from: THREE.Vector3, at: THREE.Vector3) => {
-    renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    camera.position.copy(from);
-    camera.lookAt(at);
-    camera.updateProjectionMatrix();
-    scene.add(object);
-    renderer.render(scene, camera);
-    scene.remove(object);
-    return renderer.domElement.toDataURL();
-  };
-  const result = {
-    generals: GENERALS.map((_, i) => {
-      const figure = new Figure(art, i);
-      figure.pose({ loaded: true, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time: 0, dt: 0 });
-      figure.root.rotation.y = 0.22;
-      return shoot(figure.root, 170, 232, new THREE.Vector3(0, 1.7, 7.6), new THREE.Vector3(0, 1.26, 0));
-    }),
-    hats: art.hats.map((hat) => {
-      const copy = hat.clone();
-      copy.rotation.y = 0.35;
-      return shoot(copy, 144, 108, new THREE.Vector3(0, 0.75, 2.85), new THREE.Vector3(0, 0.15, 0));
-    }),
-  };
-  renderer.dispose();
-  renderer.forceContextLoss();
-  taken = result;
-  return result;
+  try {
+    return session((object, width, height, from, at) => {
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.position.copy(from);
+      camera.lookAt(at);
+      camera.updateProjectionMatrix();
+      scene.add(object);
+      renderer.render(scene, camera);
+      scene.remove(object);
+      return renderer.domElement.toDataURL();
+    });
+  } finally {
+    renderer.dispose();
+    renderer.forceContextLoss();
+  }
+}
+
+/** Czapka do ikony. */
+export function hatPhoto(shoot: Shoot, hat: THREE.Mesh): string {
+  const copy = hat.clone();
+  copy.rotation.y = 0.35;
+  return shoot(copy, 144, 108, new THREE.Vector3(0, 0.75, 2.85), new THREE.Vector3(0, 0.15, 0));
+}
+
+type Portraits = { generals: string[]; hats: string[] };
+const taken: Portraits = { generals: [], hats: [] };
+let posed: readonly General[] = [];
+
+/**
+ * Portrety do menu i ikony czapek do paska z wynikami. Robione raz na całą grę, z tych samych brył.
+ * Wszyscy dostają te same listy. Gdy generał się przebierze, następne wywołanie podmienia w nich jego zdjęcia.
+ */
+export function portraits(art: Art): Portraits {
+  const before = posed;
+  posed = [...GENERALS];
+  taken.generals.length = taken.hats.length = Math.min(before.length, posed.length);
+  const fresh = [...posed.keys()].filter((i) => posed[i] !== before[i]);
+  if (!fresh.length) return taken;
+  photos((shoot) => fresh.forEach((i) => {
+    const figure = new Figure(art, i);
+    figure.pose({ loaded: true, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time: 0, dt: 0 });
+    figure.root.rotation.y = 0.22;
+    taken.generals[i] = shoot(figure.root, 170, 232, new THREE.Vector3(0, 1.7, 7.6), new THREE.Vector3(0, 1.26, 0));
+    taken.hats[i] = hatPhoto(shoot, art.hats[i]!);
+  }));
+  return taken;
 }

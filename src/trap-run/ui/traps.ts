@@ -177,7 +177,7 @@ export class TrapField {
   private readonly track: Track;
   private readonly bodies: Record<TrapKind, Stamp>;
   private readonly frames: Record<TrapKind, Stamp>;
-  private readonly hats: Stamp[];
+  private hats: Stamp[] = [];
   private readonly rails = new Stamp(railsModel());
   private readonly scorch: Stamp;
 
@@ -187,11 +187,20 @@ export class TrapField {
     this.models = each(trapModel);
     this.bodies = each((kind) => new Stamp(this.models[kind].root));
     this.frames = each((kind) => new Stamp(new THREE.Mesh(outlineShape(kind, track.cell), new THREE.MeshBasicMaterial())));
-    this.hats = art.hats.map((hat) => new Stamp(hat));
-    // Cień czapki i tak ginie w cieniu pułapki, a kosztowałby osiem wywołań rysowania.
-    for (const stamp of this.hats) for (const mesh of stamp.meshes) mesh.castShadow = false;
     this.scorch = new Stamp(new THREE.Mesh(new THREE.CircleGeometry(1.05, 9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#4c4a52' })));
     for (const stamp of this.all()) this.root.add(...stamp.meshes);
+    this.wear(art);
+  }
+
+  /** Czapki właścicieli. Od nowa, gdy któryś generał się przebierze. */
+  wear(art: Art): void {
+    for (const stamp of this.hats) this.root.remove(...stamp.meshes);
+    this.hats = art.hats.map((hat) => new Stamp(hat));
+    for (const stamp of this.hats) {
+      // Cień czapki i tak ginie w cieniu pułapki, a kosztowałby osiem wywołań rysowania.
+      for (const mesh of stamp.meshes) mesh.castShadow = false;
+      this.root.add(...stamp.meshes);
+    }
   }
 
   private all(): Stamp[] {

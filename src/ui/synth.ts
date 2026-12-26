@@ -1,3 +1,4 @@
+import { GENERALS, voiceOf } from '../data/generals.ts';
 import { Speech } from './speech.ts';
 
 type Tone = { from: number; to?: number; time: number; type?: OscillatorType; volume?: number; delay?: number; pan?: number; wet?: number };
@@ -212,7 +213,9 @@ export class Synth {
     if (!this.ready || (!own && shared.talking >= MAX_VOICES)) return;
     const context = shared.context!;
     const clip = speech.find(text, general, context);
-    if (!clip) return this.mumble(text, general, volume, pan);
+    // Własny generał mamrocze tak jak ten, czyj głos pożycza.
+    const voice = voiceOf(GENERALS[general]!);
+    if (!clip) return this.mumble(text, GENERALS.findIndex((g) => g.name === voice), volume, pan);
     shared.talking++;
     void clip.then((buffer) => {
       if (!buffer || !this.ready) return shared.talking--;
@@ -234,6 +237,11 @@ export class Synth {
       speaking.set(general, source);
       return source.start();
     });
+  }
+
+  /** Urywa wszystko, co ktoś teraz mówi. */
+  hush(): void {
+    for (const source of speaking.values()) source.stop();
   }
 
   /** Bełkot spod wąsa: krótkie sylaby bez słów. Zastępuje brakujące nagranie. */

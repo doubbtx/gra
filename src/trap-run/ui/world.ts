@@ -167,6 +167,7 @@ export class World {
     // Następna partia może mieć mniej graczy.
     for (const { figure } of this.figures) this.scene.remove(figure.root);
     this.figures = [];
+    if (this.art.refresh()) this.field.wear(this.art);
     this.bits.length = 0;
     this.settled = false;
   }

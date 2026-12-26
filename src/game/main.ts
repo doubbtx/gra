@@ -5,13 +5,17 @@ import { openLoop } from '../loop/ui/main.ts';
 import { openSwap } from '../swap/ui/main.ts';
 import { openTrapRun } from '../trap-run/ui/main.ts';
 import { openOneBullet } from '../ui/main.ts';
+import { TEXTS as WARDROBE } from '../wardrobe/data/texts.ts';
+import { openWardrobe, type Wardrobe } from '../wardrobe/ui/main.ts';
+import { loadOwn } from '../wardrobe/ui/save.ts';
 import { loadFont } from './font.ts';
-import type { Minigame, OpenMinigame } from './minigame.ts';
+import type { Minigame, OpenMinigame, Party } from './minigame.ts';
 import { Stages } from './stages.ts';
 
 const OPEN: Record<MinigameKey, OpenMinigame> = { 'one-bullet': openOneBullet, 'trap-run': openTrapRun, swap: openSwap, loop: openLoop };
 
 await loadFont();
+loadOwn();
 const stages = new Stages();
 const home = stages.create();
 stages.put(home);
@@ -29,17 +33,39 @@ function minigame(key: MinigameKey): { stage: HTMLElement; game: Minigame } {
   return part;
 }
 
-openCampaign(home, async (index, party, back) => {
-  const { key, name } = MINIGAMES[index]!;
-  let result: Promise<number[] | null> | null = null;
+/** Zasłania ekran, wpuszcza inną część gry, czeka na jej wynik i wraca na mapę. */
+async function visit<T>(title: string, back: string, enter: () => Promise<T>): Promise<T> {
+  let result: Promise<T> | null = null;
   try {
-    await stages.change(name, () => {
-      const part = minigame(key);
-      stages.put(part.stage);
-      result = part.game.play(party);
+    await stages.change(title, () => {
+      result = enter();
     });
     return await result!;
   } finally {
     await stages.change(back, () => stages.put(home));
   }
-});
+}
+
+function playMinigame(index: number, party: Party, back: string): Promise<number[] | null> {
+  const { key, name } = MINIGAMES[index]!;
+  return visit(name, back, () => {
+    const part = minigame(key);
+    stages.put(part.stage);
+    return part.game.play(party);
+  });
+}
+
+let wardrobe: { stage: HTMLElement; part: Wardrobe } | null = null;
+function dress(): Promise<boolean> {
+  return visit(WARDROBE.title, WARDROBE.toMenu, () => {
+    if (!wardrobe) {
+      const stage = stages.create();
+      stages.put(stage);
+      wardrobe = { stage, part: openWardrobe(stage) };
+    }
+    stages.put(wardrobe.stage);
+    return wardrobe.part.edit();
+  });
+}
+
+openCampaign(home, playMinigame, dress);

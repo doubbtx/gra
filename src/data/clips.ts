@@ -1,7 +1,7 @@
 import spis from './clips.json' with { type: 'json' };
 
 /**
- * Nagrane głosy. Spis robi scripts/voices, ręcznie się go nie zmienia.
+ * Nagrane głosy. Spis robi scripts/pack-voices.ts, ręcznie się go nie zmienia.
  * Klucz to nazwisko generała, a przy każdej kwestii jest jej miejsce w pliku: początek i długość w bajtach.
  */
 export type VoiceClips = { file: string; lines: Record<string, readonly [number, number]> };
@@ -10,10 +10,14 @@ export const VOICE_CLIPS = spis as unknown as Record<string, VoiceClips | undefi
 /** Trąba krzyczy wielkimi literami, a nagranie jest jedno. */
 export const clipKey = (line: string): string => line.toLowerCase();
 
-/** Kwestie, które dany generał ma nagrane. Kto nie ma jeszcze głosu, może mówić wszystko. */
+/**
+ * Kwestie nagrane danym głosem. `general` to wynik `voiceOf`, bo własny generał gracza głos tylko pożycza.
+ * Gdy nie ma żadnej z nich, zostają wszystkie, a zamiast głosu słychać mamrotanie.
+ */
 export function spoken(general: string, lines: readonly string[]): readonly string[] {
   const voice = VOICE_CLIPS[general];
-  return voice ? lines.filter((line) => clipKey(line) in voice.lines) : lines;
+  const recorded = voice ? lines.filter((line) => clipKey(line) in voice.lines) : [];
+  return recorded.length ? recorded : lines;
 }
 
 /** Nagrania mają stałe 56 kb/s, więc z długości w bajtach wiadomo, ile trwają. */

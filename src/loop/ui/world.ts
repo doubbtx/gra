@@ -57,7 +57,8 @@ export class World {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 1, 200);
-  private readonly sheet: THREE.MeshLambertMaterial;
+  /** Arkusz z tekturowymi generałami. */
+  private readonly sheet = new THREE.MeshLambertMaterial({ alphaTest: 0.5, side: THREE.DoubleSide });
   private readonly barrels: THREE.Object3D[] = [];
   private readonly boxes: THREE.InstancedMesh;
   private readonly heavies: THREE.InstancedMesh;
@@ -90,9 +91,7 @@ export class World {
     this.floor = floor;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.3;
-    this.sheet = new THREE.MeshLambertMaterial({ map: cutoutSheet(this.renderer, this.art), alphaTest: 0.5, side: THREE.DoubleSide });
-    this.renderer.toneMappingExposure = 1.05;
+    this.print();
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.scene.background = new THREE.Color('#1b2130');
@@ -126,6 +125,15 @@ export class World {
     this.marks.setColorAt(0, new THREE.Color());
     this.dust.setColorAt(0, new THREE.Color());
     this.scene.add(this.mine);
+  }
+
+  /** Drukuje tekturowych generałów. Od nowa, gdy któryś się przebierze. */
+  private print(): void {
+    this.sheet.map?.dispose();
+    this.renderer.toneMappingExposure = 1.3;
+    this.sheet.map = cutoutSheet(this.renderer, this.art);
+    this.sheet.needsUpdate = true;
+    this.renderer.toneMappingExposure = 1.05;
     // Ręka musi dać się znaleźć w gotowej figurce, bo tu nosi i pcha.
     for (const general of this.art.generals) general.free.name = 'arm';
   }
@@ -149,6 +157,10 @@ export class World {
 
   /** Magazyn zależy od liczby graczy, więc przy nowej grze stawiamy go od nowa. */
   reset(floor: Floor, cast: readonly number[], human: number): void {
+    if (this.art.refresh()) {
+      this.print();
+      this.resize(this.size.width, this.size.height, this.pixelRatio);
+    }
     this.floor = floor;
     for (const object of [...this.docks, ...this.barrels, ...this.copies, ...this.live.map((l) => l.figure.root)]) this.scene.remove(object);
     for (const mesh of this.copies) {

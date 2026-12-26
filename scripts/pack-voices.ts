@@ -1,15 +1,15 @@
-// Skleja sprawdzone nagrania w jeden plik MP3 na generała i zapisuje, gdzie w nim leży każda kwestia.
-// Użycie: node scripts/voices/pack.ts <katalog z nagraniami>. W katalogu są lines.json, bad.json i raw/<generał>-<numer>.wav.
-// Kwestie nagrane wcześniej zostają, jeśli nadal są w grze i nie ma ich w tym katalogu.
+// Skleja gotowe nagrania głosów w jeden plik MP3 na generała i zapisuje, gdzie w nim leży każda kwestia.
+// Użycie: node scripts/pack-voices.ts <katalog z nagraniami WAV>. Nazwy plików i teksty są w docs/audio/files.csv.
+// Można dawać nagrania partiami. To, co przyszło wcześniej, zostaje, jeśli nadal jest w grze.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { MAP_LINES } from '../../src/campaign/data/voices.ts';
-import { clipKey, VOICE_CLIPS, type VoiceClips } from '../../src/data/clips.ts';
-import { GENERALS } from '../../src/data/generals.ts';
-import { COMMON_LINES, OWN_LINES } from '../../src/data/voices.ts';
+import { MAP_LINES } from '../src/campaign/data/voices.ts';
+import { clipKey, VOICE_CLIPS, type VoiceClips } from '../src/data/clips.ts';
+import { GENERALS } from '../src/data/generals.ts';
+import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
 
 const RATE = 48000;
 /** Wszyscy mówią tak samo głośno, licząc tylko chwile, w których coś słychać. */
@@ -18,8 +18,10 @@ const PEAK = 0.9;
 
 const from = resolve(process.argv[2]!);
 const out = resolve('public/voices');
-const lines = JSON.parse(readFileSync(join(from, 'lines.json'), 'utf8')) as { id: number; general: string; text: string }[];
-const bad = new Set(existsSync(join(from, 'bad.json')) ? (JSON.parse(readFileSync(join(from, 'bad.json'), 'utf8')) as number[]) : []);
+/** Jeden wiersz tabeli. Tekst w cudzysłowie może mieć przecinki, a podwojony cudzysłów to zwykły znak. */
+const cells = (row: string) => [...row.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map((m) => (m[1] ?? m[2] ?? '').replaceAll('""', '"'));
+const [head, ...rows] = readFileSync('docs/audio/files.csv', 'utf8').trim().split(/\r?\n/).map(cells);
+const lines = rows.map((row) => Object.fromEntries(head!.map((name, i) => [name, row[i] ?? ''])) as Record<'file' | 'kind' | 'who' | 'text', string>).filter((l) => l.kind === 'voice');
 const temp = join(tmpdir(), `glos-${process.pid}.mp3`);
 const run = (args: string[], input?: Buffer) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { input, maxBuffer: 1 << 28 });
 
@@ -55,9 +57,8 @@ function collect(general: string): Map<string, Buffer> {
     const book = new Set([OWN_LINES[general]!, COMMON_LINES, MAP_LINES].flatMap((b) => Object.values(b).flat()).map(clipKey));
     for (const [key, [start, length]] of Object.entries(old.lines)) if (book.has(key)) parts.set(key, data.subarray(start, start + length));
   }
-  for (const { id, text } of lines.filter((l) => l.general === general && !bad.has(l.id))) {
-    const file = join(from, 'raw', `${general}-${id}.wav`);
-    if (existsSync(file)) parts.set(clipKey(text), polish(file));
+  for (const { file, text } of lines.filter((l) => l.who === general)) {
+    if (existsSync(join(from, file))) parts.set(clipKey(text), polish(join(from, file)));
   }
   return parts;
 }

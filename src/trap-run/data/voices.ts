@@ -1,4 +1,3 @@
-import { spoken } from '../../data/clips.ts';
 import { COMMON_LINES, OWN_LINES } from '../../data/voices.ts';
 import type { TrapKind } from '../sim/types.ts';
 
@@ -105,9 +104,8 @@ const COMMON_APPROVED = new Set<string>(Object.values(COMMON_LINES).flat());
 const pick = (fits: readonly Fit[], approved: ReadonlySet<string>, moment: Moment) =>
   fits.filter(([line, ...moments]) => approved.has(line) && moments.includes(moment)).map(([line]) => line);
 
-/** Kwestie generała na daną chwilę: własne i wspólne. Tylko te, które nadal są w src/data/voices.ts i które ma nagrane. */
+/** Kwestie generała na daną chwilę: własne i wspólne. Tylko te, które nadal są w src/data/voices.ts */
 export function linesFor(general: string, moment: Moment): { own: string[]; common: string[] } {
   const approved = new Set<string>(Object.values(OWN_LINES[general] ?? {}).flat());
-  const said = (lines: string[]) => [...spoken(general, lines)];
-  return { own: said(pick(OWN_FIT[general] ?? [], approved, moment)), common: said(pick(COMMON_FIT, COMMON_APPROVED, moment)) };
+  return { own: pick(OWN_FIT[general] ?? [], approved, moment), common: pick(COMMON_FIT, COMMON_APPROVED, moment) };
 }

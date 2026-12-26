@@ -6,9 +6,20 @@ export type HatShape =
   | 'garrison'
   | 'hardhat'
   | 'sidecap'
-  | 'rogatywka';
+  | 'rogatywka'
+  | 'pot'
+  | 'newspaper'
+  | 'cone';
 
-export type Moustache = 'handlebar' | 'walrus' | 'pencil' | 'sideburns';
+export type Moustache = 'handlebar' | 'walrus' | 'pencil' | 'sideburns' | 'beard' | 'none';
+export type Nose = 'bulb' | 'long' | 'snub' | 'red';
+export type FaceExtra = 'none' | 'glasses' | 'monocle' | 'patch' | 'cigar';
+/** Sylwetka: jajko, beczka z szeroką klatką albo gruszka z szerokim dołem. */
+export type Build = 'egg' | 'barrel' | 'pear';
+export type Front = 'sash' | 'medals' | 'apron' | 'plain';
+export type Back = 'none' | 'wings' | 'cape' | 'pack';
+export type Feet = 'boots' | 'slippers' | 'wellies' | 'sandals';
+export type Weapon = 'blunderbuss' | 'trumpet' | 'pipe' | 'umbrella';
 
 export type General = {
   /** Nazwisko w mianowniku i bierniku, bo dziennik pisze „Klopsik trafił Pompę”. */
@@ -24,18 +35,72 @@ export type General = {
   hair: string;
   /** Tusza: 1 to zwykły brzuch generalski. Nie wpływa na to, jak łatwo trafić. */
   girth: number;
-  extra?: 'wings' | 'apron' | 'slippers';
+  // Czego tu nie ma, to jest zwyczajne: nos jak kulka, sylwetka jak jajko, szarfa z orderami, oficerki, garłacz.
+  nose?: Nose;
+  face?: FaceExtra;
+  build?: Build;
+  front?: Front;
+  back?: Back;
+  feet?: Feet;
+  weapon?: Weapon;
   /** Drze mordę: wszystko mówi wielkimi literami. */
   loud?: true;
+  /** Nazwisko generała, którego głosem i kwestiami mówi. Bez tego mówi swoim. */
+  voice?: string;
 };
 
-export const GENERALS: readonly General[] = [
+const list: General[] = [
   { name: 'Klopsik', nameAcc: 'Klopsika', country: 'Księstwo Klopsji', role: 'Kwatermistrz. Wszystko jest na stanie, tylko nie widać.', uniform: '#b23a34', trim: '#f0e6d6', hat: 'ushanka', moustache: 'handlebar', hair: '#4a3020', girth: 1.1 },
-  { name: 'Pompa', nameAcc: 'Pompę', country: 'Cesarstwo Pompadii', role: 'Od defilad. Wojny nie widział, ale ma na nią mundur.', uniform: '#2f5fc4', trim: '#f0bd3e', hat: 'hussar', moustache: 'walrus', hair: '#5a3a26', girth: 1.0, extra: 'wings' },
-  { name: 'Kartofel', nameAcc: 'Kartofla', country: 'Kartoflandia', role: 'Kuchnia polowa. Nie mówi, co jest w zupie.', uniform: '#a06c35', trim: '#f1e8d8', hat: 'chef', moustache: 'sideburns', hair: '#c07030', girth: 1.12, extra: 'apron' },
+  { name: 'Pompa', nameAcc: 'Pompę', country: 'Cesarstwo Pompadii', role: 'Od defilad. Wojny nie widział, ale ma na nią mundur.', uniform: '#2f5fc4', trim: '#f0bd3e', hat: 'hussar', moustache: 'walrus', hair: '#5a3a26', girth: 1.0, back: 'wings' },
+  { name: 'Kartofel', nameAcc: 'Kartofla', country: 'Kartoflandia', role: 'Kuchnia polowa. Nie mówi, co jest w zupie.', uniform: '#a06c35', trim: '#f1e8d8', hat: 'chef', moustache: 'sideburns', hair: '#c07030', girth: 1.12, front: 'apron' },
   { name: 'Ogórek', nameAcc: 'Ogórka', country: 'Wolne Miasto Ogórkowo', role: 'Trzeźwy był raz, na przysiędze. Nie pamięta.', uniform: '#2f8f50', trim: '#d8e88a', hat: 'beret', moustache: 'pencil', hair: '#3a2a22', girth: 0.88 },
   { name: 'Wąsalski', nameAcc: 'Wąsalskiego', country: 'Zjednoczona Wąsacja', role: 'Kiedyś było lepiej. Nie pamięta kiedy.', uniform: '#7d55a6', trim: '#d0303c', hat: 'garrison', moustache: 'handlebar', hair: '#a39c97', girth: 1.06 },
   { name: 'Guzik', nameAcc: 'Guzika', country: 'Republika Guzików', role: 'Od przetargów. Szwagier ma firmę.', uniform: '#e8862a', trim: '#3a3f4c', hat: 'hardhat', moustache: 'pencil', hair: '#2c2422', girth: 0.95 },
   { name: 'Trąba', nameAcc: 'Trąbę', country: 'Wielka Trąbia', role: 'Od musztry. Szeptem też krzyczy.', uniform: '#1c97a3', trim: '#f0e6d6', hat: 'sidecap', moustache: 'walrus', hair: '#d8d2ca', girth: 1.04, loud: true },
-  { name: 'Kapeć', nameAcc: 'Kapcia', country: 'Hrabstwo Kapci', role: 'Dwa lata do emerytury. Umierać mu się nie opłaca.', uniform: '#555a70', trim: '#ec8fa6', hat: 'rogatywka', moustache: 'sideburns', hair: '#b9b1ab', girth: 0.86, extra: 'slippers' },
+  { name: 'Kapeć', nameAcc: 'Kapcia', country: 'Hrabstwo Kapci', role: 'Dwa lata do emerytury. Umierać mu się nie opłaca.', uniform: '#555a70', trim: '#ec8fa6', hat: 'rogatywka', moustache: 'sideburns', hair: '#b9b1ab', girth: 0.86, feet: 'slippers' },
 ];
+
+/** Generałowie gry, a po nich, pod numerem OWN, własny generał gracza, jeśli go zrobił. */
+export const GENERALS: readonly General[] = list;
+export const OWN = list.length;
+
+/** Wstawia własnego generała, zmienia go albo usuwa. */
+export function setOwn(general: General | null): void {
+  if (general) list[OWN] = general;
+  else list.length = OWN;
+}
+
+/** Pod tym nazwiskiem są jego kwestie i nagrania. */
+export const voiceOf = (general: General): string => general.voice ?? general.name;
+
+const channels = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+/** Jak różnie wyglądają dwa kolory: 0 to ten sam, około 440 to czarny i biały. */
+export function colorGap(a: string, b: string): number {
+  const [p, q] = [channels(a), channels(b)];
+  return Math.sqrt(p.reduce((sum, value, i) => sum + (value - q[i]!) * (value - q[i]!), 0));
+}
+/** Bliższych kolorów nie da się odróżnić na mapie jednym rzutem oka. */
+const SAME_COLOR = 70;
+
+/**
+ * Rywale dla wybranego generała, zawsze z tych, których zna gra. `random` losuje, kto przyjdzie.
+ * Własny generał może wyglądać jak któryś z nich. Taki rywal zostaje w domu, o ile starczy innych do gry.
+ */
+export function rivals(general: number, count: number, random?: () => number): number[] {
+  const me = GENERALS[general]!;
+  const free = Array.from({ length: OWN }, (_, i) => i).filter((i) => i !== general);
+  if (general === OWN) {
+    const gap = (i: number) => colorGap(me.uniform, GENERALS[i]!.uniform);
+    // Kolor jest ważniejszy niż czapka, bo na mapie oznacza prowincje.
+    const closest = [...free].sort((a, b) => gap(a) - gap(b))[0]!;
+    const twins = [...(gap(closest) < SAME_COLOR ? [closest] : []), ...free.filter((i) => GENERALS[i]!.hat === me.hat)];
+    for (const twin of twins) if (free.length > count && free.includes(twin)) free.splice(free.indexOf(twin), 1);
+  }
+  if (random) {
+    for (let i = free.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [free[i], free[j]] = [free[j]!, free[i]!];
+    }
+  }
+  return free.slice(0, count);
+}
