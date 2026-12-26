@@ -12,7 +12,7 @@ import { BALLROOM } from '../src/swap/data/hall.ts';
 import { createBrawl } from '../src/swap/sim/brawl.ts';
 import { Hud as SwapHud } from '../src/swap/ui/hud.ts';
 import { linesFor } from '../src/trap-run/data/voices.ts';
-import { WINTER_RANGE } from '../src/trap-run/data/track.ts';
+import { trackOf } from '../src/trap-run/sim/build.ts';
 import { createRun } from '../src/trap-run/sim/race.ts';
 import { Hud as TrapHud } from '../src/trap-run/ui/hud.ts';
 import { Screens } from '../src/ui/screens.ts';
@@ -173,7 +173,7 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   screens.showResults(match, cast, 1);
 
   const run = new TrapHud(page, choice, art.hats, quiet);
-  const race = createRun(WINTER_RANGE, 5, 1);
+  const race = createRun(trackOf(1), 5, 1);
   race.players[0]!.points = 99;
   run.showMenu();
   run.update(race, cast, 1, 9);

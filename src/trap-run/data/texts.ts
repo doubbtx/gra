@@ -7,7 +7,7 @@ export const TEXTS = {
   scoring: 'Każdy raz trafia do wieży, a poza tym biega. Punkty są za metę, za każdego złapanego w pułapkę i za zrzucanie z wieży.',
   controls: [
     { keys: ['W', 'A', 'S', 'D'], text: 'bieg' },
-    { keys: ['Spacja'], text: 'skok przez rów, bal i zapadnię' },
+    { keys: ['Spacja'], text: 'skok przez rów, bal i z klocka na klocek' },
     { keys: ['Shift'], text: 'pchnięcie, na torze i na wieży' },
     { keys: ['Klik'], text: 'w wieży odpala wskazaną pułapkę' },
   ],
@@ -38,7 +38,8 @@ export const TEXTS = {
     trapdoor: { name: 'Zapadnia', how: 'Otwiera dziurę na szybszej drodze. Da się ją przeskoczyć.' },
     ball: { name: 'Kocioł', how: 'Lata nad torem w tę i z powrotem.' },
     logs: { name: 'Bale', how: 'Trzy, raz lewą, raz prawą stroną. Toczą się na biegnących.' },
-    bridge: { name: 'Most', how: 'Wali się i zostaje tylko wąska kładka.' },
+    bridge: { name: 'Most', how: 'Wali się i zostaje jeden klocek.' },
+    stones: { name: 'Klocki', how: 'Szerokie palety lecą w dół. Zostają małe klocki.' },
   } satisfies Record<TrapKind, { name: string; how: string }>,
   roles: {
     runner: { name: 'Biegniesz', how: 'Dobiegnij do wieży i zrzuć tych, którzy sterują.' },

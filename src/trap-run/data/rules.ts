@@ -13,9 +13,9 @@ export const RULES = {
   firstCountdownTicks: 4 * TICKS_PER_SECOND,
   countdownTicks: 3 * TICKS_PER_SECOND,
   /** Najdłuższy możliwy bieg. Jeśli do tej pory nikt nie dobiegnie, wieża się obroniła. */
-  raceTicks: 42 * TICKS_PER_SECOND,
+  raceTicks: 46 * TICKS_PER_SECOND,
   /** Tyle trwa szturm: od pierwszego, który dobiegł, do końca biegu. */
-  stormTicks: 11 * TICKS_PER_SECOND,
+  stormTicks: 12 * TICKS_PER_SECOND,
   /** Przerwa na obejrzenie wyników biegu. */
   breakTicks: 3 * TICKS_PER_SECOND,
 
@@ -50,9 +50,14 @@ export const RULES = {
   triggerDelay: 40,
 
   /** Od odpalenia do zadziałania pułapka ostrzega. W tym czasie da się zahamować, skręcić albo przebiec. */
-  warnTicks: { mine: 38, ice: 26, trapdoor: 25, ball: 26, logs: 26, bridge: 22 } satisfies Record<TrapKind, number>,
-  /** Jak długo potem działa. Każda pułapka działa raz na bieg, a most nie wraca aż do następnego. */
-  activeTicks: { mine: 58, ice: 260, trapdoor: 120, ball: 208, logs: 230, bridge: 1e6 } satisfies Record<TrapKind, number>,
+  warnTicks: { mine: 38, ice: 26, trapdoor: 25, ball: 26, logs: 26, bridge: 22, stones: 30 } satisfies Record<TrapKind, number>,
+  /** Jak długo potem działa. Każda pułapka działa raz na bieg, a most i palety nie wracają aż do następnego. */
+  activeTicks: { mine: 58, ice: 260, trapdoor: 120, ball: 208, logs: 230, bridge: 1e6, stones: 1e6 } satisfies Record<TrapKind, number>,
+
+  /** Tyle za krawędzią klocka albo belki jeszcze się stoi. */
+  stoneEdge: 10,
+  /** Tyle po zawaleniu ten, kto wpada w dziurę, jest jeszcze zasługą wieży. */
+  collapseTicks: 40,
 
   /** Kogo złapie pułapka, ten tyle leży, a potem wraca pod ostatnią chorągiewkę. */
   downTicks: 78,
@@ -110,9 +115,10 @@ export const TRAP_SIZE: Record<TrapKind, { cols: number; rows: number }> = {
   ball: { cols: 1, rows: 8 },
   logs: { cols: 10, rows: 8 },
   bridge: { cols: 3, rows: 3 },
+  stones: { cols: 7, rows: 8 },
 };
 
-export const TRAP_KINDS: readonly TrapKind[] = ['mine', 'ice', 'trapdoor', 'ball', 'logs', 'bridge'];
+export const TRAP_KINDS: readonly TrapKind[] = ['mine', 'ice', 'trapdoor', 'ball', 'logs', 'bridge', 'stones'];
 
 /** Ile osób siedzi w wieży i ile jest biegów. Każdy siedzi w niej dokładnie raz. */
 export const towerSize = (players: number) => (players >= RULES.pairFrom ? 2 : 1);

@@ -6,17 +6,18 @@ Kolejność zatwierdzona przez autora: koła i popsuta broń w Rajdzie (zrobione
 
 Zatwierdzone 26 grudnia: Rajd bez bączków po trafieniu (zrobione), jeden nabój na każdy start (zrobione), przeróbka Zamiany (zrobiona). Opisy są w „Uwagach autora po graniu”.
 
-Nowe propozycje z 26 grudnia, jeszcze bez decyzji: mocniejsze działo w Rajdzie, mapy, które robią się same, oraz dwie minigry: Zawody snajperskie i Dyktando. Proponowana kolejność jest w „Co dalej”.
+Pomysły z 26 grudnia, zatwierdzone przez autora: mocniejsze działo w Rajdzie, mapy, które robią się same, oraz dwie minigry: Zawody snajperskie i Dyktando. Proponowana kolejność jest w „Co dalej”.
 
-## Co dalej (propozycja)
+## Co dalej
+
+Autor zatwierdził wszystko. Mocniejsze działo i losowy Tor pułapek są zrobione. Zostało:
 
 | Kolejność | Co | Dlaczego wtedy |
 |---|---|---|
-| 1 | Mocniejsze działo w Rajdzie | Same liczby, sprawdzone już w próbie |
-| 2 | Losowy Tor pułapek | Próba działa, a nowy tor za każdym razem daje dużo za małą pracę |
-| 3 | Zawody snajperskie | Najwięcej nowej zabawy. Dźwięki strzałów już są |
-| 4 | Losowa mapa prowincji | Próba działa, ale mapa jest wpisana na stałe w wielu miejscach i musi być taka sama u wszystkich w pokoju |
-| 5 | Dyktando | Czeka na nagrane słowa, więc listę słów można zamówić od razu |
+| 1 | Nowe trasy w Rajdzie, z których można wypaść | Autor chce, żeby były trudne |
+| 2 | Zawody snajperskie | Najwięcej nowej zabawy. Dźwięki strzałów już są |
+| 3 | Losowa mapa prowincji | Próba działa, ale mapa jest wpisana na stałe w wielu miejscach i musi być taka sama u wszystkich w pokoju |
+| 4 | Dyktando | Czeka na nagrane słowa. Zamówienie jest w `docs/audio/DICTATION.md` |
 
 Z dwiema nowymi minigrami będzie ich osiem, a wojna ma osiem rund. Każda minigra trafi się wtedy raz, chyba że ktoś zmieni kolejność rozkazem dziennym.
 
@@ -145,16 +146,16 @@ Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie
 |---|---|---|---|---|---|---|
 | Jeden nabój | Spoko, ale mapa musi być większa | Bez zmian | Mapa do poprawy, są na niej jakieś niewidzialne rzeczy | Zawsze startuje się z jedną amunicją |  | Wszystkie uwagi zrobione, opis niżej |
 | Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Już jest lepiej | Usunąć powiadomienia przy biciu i w ogóle wszystkie dymki | Potrzebna przeróbka, nie ma frajdy. Zamiana jest prawie nieodczuwalna i nic nie zmienia. Może bronie i 3 życia albo więcej życia i zaawansowana walka wręcz |  | Zrobione od nowa, opis niżej. Czeka na ocenę |
-| Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie, a za drift mają być punkty | Teraz spoko. Punktacja do poprawy: można jechać bardzo wolno i zmieniać kierunek w kółko, a mnożnik rośnie. Dodać przepychanie, stopniowe psucie się pojazdu i całkowitą eliminację | Usunąć obracanie się pojazdu po trafieniu | Działo jest trochę za słabe | Wszystkie wcześniejsze uwagi zrobione, opis niżej. Mocniejsze działo to nowa propozycja |
+| Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie, a za drift mają być punkty | Teraz spoko. Punktacja do poprawy: można jechać bardzo wolno i zmieniać kierunek w kółko, a mnożnik rośnie. Dodać przepychanie, stopniowe psucie się pojazdu i całkowitą eliminację | Usunąć obracanie się pojazdu po trafieniu | Działo jest trochę za słabe | Wszystkie wcześniejsze uwagi zrobione, opis niżej. Mocniejsze działo też zrobione |
 | Głosy generałów |  |  | To, co gadają, wydaje się trochę cringe, ale nie ma jeszcze wszystkich nagrań |  | Bez uwag | Są już wszystkie nagrania, 185 z 185. Teraz autor może ocenić całość |
-| Tor pułapek | Słaby | Dalej średni. Bardzo prosty koncept i nie ma frajdy, potrzebna całkowita przeróbka |  |  | Czy tor może się sam układać za każdym razem? | Zrobione od nowa, opis niżej. Losowy tor to nowa propozycja |
+| Tor pułapek | Słaby | Dalej średni. Bardzo prosty koncept i nie ma frajdy, potrzebna całkowita przeróbka |  |  | Czy tor może się sam układać za każdym razem? | Zrobione od nowa, opis niżej. Losowy i trudniejszy tor też zrobiony |
 | Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Też spoko |  |  |  | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi. Zrobione, czeka na ocenę |
 | Kto tu jest człowiekiem | Fajne | Spoko, wydaje się trudne, ale spoko |  |  | Trąbkę słychać | Zrobione: zasady bez zmian, ale pierwsze komendy są wolniejsze, a zmyłki zaczynają się po 21 sekundach zamiast po 14 |
 | Minigra w duchu Vampire Survivors | Można przemyśleć |  |  |  |  | Pierwsza wersja, Nocna warta, jest gotowa na osobnej gałęzi. Nie wchodzi do gry, dopóki autor jej nie obejrzy |
 
 Wspólne dla wszystkich: więcej umiejętności i więcej przeszkadzania sobie nawzajem.
 
-### Rajd: mocniejsze działo (propozycja)
+### Rajd: mocniejsze działo (zrobione)
 
 Chodzi o działo przy torze, do którego siada ten, kto rozbił pojazd. Armaty w czołgu nie wzmacniamy, bo czołg i tak jest w czołówce: wygrywa 19% wyścigów, a po równo byłoby około 13%.
 
@@ -188,6 +189,20 @@ Próba na 60 wyścigach botów: celne jest 27% strzałów zamiast 11%, a trafie�
 **Zasady dla Toru pułapek:** jeden nowy tor na całą partię. Gdyby zmieniał się w trakcie, jedni biegliby po łatwym, a drudzy po trudnym. Te same pułapki nie stoją obok siebie, a między nimi jest miejsce na rozbieg.
 
 **Przez internet:** serwer wysyła tylko numer mapy, a każdy komputer układa z niego dokładnie taką samą.
+
+### Tor pułapek: co partię inny i trudniejszy (zrobione)
+
+**Uwaga autora:** nowe mapy tak, ale mają być trudne, a w deathrunie trzeba wskoczyć na jeden klocek, tak jak było w CS-ie.
+
+Tor układa się sam z dziewięciu gotowych odcinków i na każdym są trzy miejsca, z których się spada:
+
+- **Klocki:** przepaść z zimną wodą i trzy drogi. Szeroka jest z palet, ale wieża może je zrzucić. Zostają dwie drogi z pojedynczych klocków, czasem na ukos.
+- **Trzy rowy jeden za drugim:** lądujesz na wąskim pasie i od razu skaczesz dalej, a w środku lata kocioł.
+- **Belki:** wąska deska z zakrętem nad wodą, też z kotłem. Łatwo kogoś z niej zepchnąć.
+
+Do tego dochodzą znane pułapki w losowej kolejności. Gdy na torze jest most i wieża go zawali, zostaje jeden klocek zamiast kładki. Przed każdym skakaniem stoi chorągiewka, więc kto spadnie, od razu próbuje jeszcze raz, a nie biegnie od połowy toru.
+
+Zmierzone na 50 grach botów: do mety dobiega 75% zamiast 94%, a na najtrudniejszym torze 38%. Pierwszy jest na mecie po 31 sekundach zamiast 29. Lepszy gracz wygrywa 47% gier w osiem osób.
 
 ### Zawody snajperskie (propozycja)
 

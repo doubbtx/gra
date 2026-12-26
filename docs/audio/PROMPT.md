@@ -13,13 +13,13 @@ Twoje zadanie: wygenerować wszystkie dźwięki do tej gry, czyli głosy genera�
 Wszystko leży na publicznym GitHubie, w repozytorium `doubbtx/gra`, na gałęzi `claude/practical-edison-0s1scz`, w katalogu `docs/audio`:
 https://github.com/doubbtx/gra/tree/claude/practical-edison-0s1scz/docs/audio
 
-Przeczytaj całe trzy pliki, zanim zaczniesz:
+Przeczytaj całe pliki, zanim zaczniesz:
 
 1. Głosy: https://raw.githubusercontent.com/doubbtx/gra/claude/practical-edison-0s1scz/docs/audio/VOICES.md
 2. Odgłosy, otoczenie, muzyka: https://raw.githubusercontent.com/doubbtx/gra/claude/practical-edison-0s1scz/docs/audio/EFFECTS.md
 3. Lista wszystkich plików: https://raw.githubusercontent.com/doubbtx/gra/claude/practical-edison-0s1scz/docs/audio/files.csv
 
-Jeśli nie możesz otworzyć linków, poproś mnie o te trzy pliki i nic nie zgaduj.
+Jeśli nie możesz otworzyć linków, poproś mnie o te pliki i nic nie zgaduj.
 
 ## Czego nie ruszasz
 
@@ -44,9 +44,15 @@ Nad grą cały czas pracują inni, więc trzymaj się tych granic:
 
 ## Co jest zrobione, a co teraz
 
-Oddane jest wszystko: 534 pliki z 534, razem z Etapem 4 i trzema dogrywkami. Wszystkie potrzebne nagrania są już w grze. Nie nagrywaj ich od nowa.
+Pierwsze 534 pliki są nagrane i w grze. Nie nagrywaj ich od nowa.
 
-Teraz nie ma nic do zrobienia. Nowe zamówienie pojawi się tutaj, gdy do gry dojdą nowe rzeczy albo gdy autor po odsłuchu poprosi o poprawki.
+Teraz jest **Etap 5: 170 plików** do dwóch nowych minigier. W `files.csv` to wiersze, które w kolumnie `stage` mają 5. Rób je w tej kolejności:
+
+1. Dyktando: 120 plików `dictation_…`. Pani Halinka czyta słowa, które gracze piszą na czas. Lista i zasady czytania: https://raw.githubusercontent.com/doubbtx/gra/claude/practical-edison-0s1scz/docs/audio/DICTATION.md
+2. Pięć nowych kwestii Halinki, na końcu `VOICES.md`.
+3. 45 odgłosów do Zawodów snajperskich i Dyktanda, na końcu `EFFECTS.md`.
+
+Słowa do dyktanda muszą brzmieć tym samym głosem co jej dotychczasowe komunikaty. Zacznij od pięciu słów na próbę i pokaż mi je, zanim nagrasz resztę.
 
 Nowych kwestii nie nagrywaj, dopóki nie pojawią się na liście.
 

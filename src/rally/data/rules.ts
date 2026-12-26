@@ -150,7 +150,7 @@ export const RULES = {
     bump: { from: 1.5, per: 0.007, most: 0.05, winner: 0.4 },
     shot: 0.0035,
     choke: 0.025,
-    knock: { gun: 0.035, rocket: 0.12, soup: 0.035, ram: 0.095, cannon: 0.12, mortar: 0.15 },
+    knock: { gun: 0.035, rocket: 0.12, soup: 0.035, ram: 0.095, cannon: 0.12, mortar: 0.22 },
     spin: 0.01,
   },
   /** Co traci rozbity pojazd, gdy ledwo się trzyma: część prędkości, zrywu i skrętu. Pierwsze rysy jeszcze nie szkodzą. */
@@ -163,7 +163,7 @@ export const RULES = {
    * Działo przy torze dla tych, którzy odpadli. Trafić ma być trudno: lufa jedzie do celownika powoli (metry na sekundę),
    * pocisk leci `least` sekund i jeszcze po sekundzie na każde `speed` metrów, a kierowcy cały czas widzą, gdzie spadnie.
    */
-  mortar: { near: 12, reach: 74, turn: 20, least: 1, speed: 42, blast: 2.7, reload: 4.5, move: 70, prize: 500, lift: 3.6 },
+  mortar: { near: 12, reach: 74, turn: 26, least: 0.8, speed: 55, blast: 4, reload: 3.5, move: 70, prize: 500, lift: 3.6 },
 
   /**
    * Urwane koło i popsuta broń. `middle`: taka część promienia pojazdu to broń, a wszystko dalej to cztery rogi z kołami.

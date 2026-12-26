@@ -2,7 +2,7 @@
 
 Lista wszystkich dźwięków poza głosami. Zasady pracy są w [PROMPT.md](PROMPT.md), głosy w [VOICES.md](VOICES.md), a wszystkie nazwy plików naraz w [files.csv](files.csv).
 
-Wszystkie cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości.
+Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Do nagrania jest Etap 5 na końcu: 45 plików.
 
 ## Jak to ma brzmieć
 
@@ -276,3 +276,39 @@ Między grami kupuje się rzeczy w kiosku, kantynie i magazynie, a na koniec woj
 | `medal_1.wav` do `_3` | 0,2–0,5 | Medal przypięty do munduru | small metal medal pinned hard onto a thick wool uniform, thump and light jingle, close |
 | `medal_gold.wav` | 0,8–1,4 | Złoty medal | heavier medal pinned to a uniform, then one proud bright bell note |
 | `drum_roll.wav` | 1,5–2,5 | Tuż przed medalem | tired military snare drum roll that ends with one hit, slightly uneven, comedic |
+
+## Etap 5: Zawody snajperskie i Dyktando (do nagrania)
+
+Dwie nowe minigry. Strzelnica to łąka o zachodzie słońca, a dyktando pisze się na starych maszynach w kancelarii.
+
+### Zawody snajperskie
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `sniper_shot_1.wav` do `_3` | 1,2–2 | Własny strzał | heavy bolt-action sniper rifle fired in an open meadow, sharp crack and long natural echo rolling over a distant forest |
+| `sniper_shot_far_1.wav` do `_3` | 0,8–1,4 | Strzał kogoś obok | bolt-action rifle fired ten metres to the side in an open meadow, duller, short echo |
+| `sniper_bolt_1.wav` do `_2` | 0,9–1,3 | Przeładowanie | slow heavy bolt action cycled by hand, open, brass casing drops into dry grass, close, bolt closed |
+| `breath_hold_1.wav` do `_2` | 0,4–0,7 | Wstrzymanie oddechu | tired middle-aged man takes a quick breath in through the nose and holds it, no voice |
+| `breath_out_1.wav` do `_2` | 0,5–0,9 | Koniec wstrzymania | tired middle-aged man lets his breath out after holding it, relieved, no voice |
+| `target_steel_1.wav` do `_3` | 0,6–1,2 | Trafiona blaszana tarcza | rifle bullet hits a hanging steel plate far away in a meadow, clean ringing ping, slightly delayed echo |
+| `target_pot_1.wav` do `_2` | 0,6–1,1 | Trafiony garnek | rifle bullet knocks an enamel cooking pot off a fence post, clank and tumble in grass, distant |
+| `target_gnome_1.wav` do `_2` | 0,5–0,9 | Trafiony krasnal | rifle bullet shatters a ceramic garden gnome, comedic brittle crack and falling pieces, distant |
+| `target_gold.wav` | 1–1,8 | Trafiony złoty krasnal | hollow golden statuette hit by a bullet, big proud bell-like ring, comedic, distant |
+| `target_dummy_1.wav` do `_2` | 0,3–0,6 | Trafiona kukła | rifle bullet hits a straw-filled army dummy, dry thump and rustle, distant |
+| `smoke_barrel.wav` | 2–3 | Beczka z dymem | steel barrel punctured by a bullet, clang and long strong hiss of thick smoke escaping |
+| `cow_bell.wav` | 1,5–2,5 | Dzwon, który sprowadza krowy | old village bell on a pole hit by a bullet, one loud clear strike, meadow echo |
+| `cow_1.wav` do `_3` | 0,9–1,8 | Krowa wchodzi w lunetę | single bored real dairy cow moo in a meadow, medium distance, comedic timing |
+| `amb_meadow.wav` | 25–35 | Tło: łąka | calm summer meadow at sunset, light wind in tall grass, crickets, very distant village dog, seamless loop, stereo |
+| `wind_gust_1.wav` do `_2` | 1,5–2,5 | Wiatr się zmienia | single gust of wind sweeping across tall dry grass from one side to the other, soft |
+
+### Dyktando
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `typewriter_1.wav` do `_5` | 0,06–0,15 | Uderzenie w klawisz | single key strike of an old heavy mechanical typewriter, close, dry |
+| `typewriter_return_1.wav` do `_2` | 0,5–0,9 | Wysłane słowo | old mechanical typewriter carriage return, ratchet slide and small bell |
+| `typewriter_jam_1.wav` do `_2` | 0,4–0,8 | Błąd: maszyna się zacięła | old typewriter typebars jam together, crunchy metallic clack and stuck key rattling, comedic |
+| `typewriter_fix.wav` | 0,3–0,6 | Maszyna znów działa | jammed typewriter released with one hard slap of a palm, metal parts fall back in place |
+| `ink_splat_1.wav` do `_2` | 0,3–0,6 | Kleks na kartce | big wet ink blot splashing onto paper, comedic thick splat |
+| `paper_pull_1.wav` do `_2` | 0,3–0,6 | Nowa kartka | sheet of paper pulled fast out of a typewriter roller, ratchet purr |
+| `amb_office.wav` | 25–35 | Tło: kancelaria | old military office, buzzing fluorescent lamp, wall clock ticking, quiet radiator, seamless loop, stereo |

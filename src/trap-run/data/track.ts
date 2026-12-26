@@ -1,44 +1,40 @@
 import type { Track } from '../sim/types.ts';
 
-/**
- * Zimowy poligon, 80 na 8 pól. Biegnie się w prawo, w stronę rosnących kolumn, a na końcu stoi wieża.
- * W dwóch miejscach tor dzieli mur: po jednej stronie droga jest odśnieżona, ale z zapadniami, a po drugiej bezpieczna, ale w kopnym śniegu.
- * Przez rozpadlinę prowadzi szeroki most, który wieża może zawalić, i wąska kładka, której nie ruszy.
- */
-export const WINTER_RANGE: Track = {
+/** Zimowy poligon, 80 na 8 pól. Biegnie się w prawo, w stronę rosnących kolumn, a na końcu stoi wieża. To, co jest po drodze, układa co partię `sim/build.ts`. */
+export const RANGE = {
   cell: 100,
   cols: 80,
   rows: 8,
   startX: 90,
   finishX: 7100,
   tower: { x: 7300, y: 50, w: 600, h: 700 },
-  walls: [
-    { col: 20, row: 4, cols: 8, rows: 1 },
-    { col: 57, row: 3, cols: 8, rows: 1 },
-  ],
-  ditches: [16],
-  chasm: { col: 44, cols: 3, beam: { row: 6, rows: 1 } },
-  snow: [
-    { col: 20, row: 5, cols: 8, rows: 3 },
-    { col: 57, row: 0, cols: 8, rows: 3 },
-  ],
-  shortcuts: [
-    { col: 20, row: 0, cols: 8, rows: 4 },
-    { col: 57, row: 4, cols: 8, rows: 4 },
-  ],
-  flags: [90, 3000, 4900],
-  traps: [
-    { kind: 'mine', col: 6, row: 0 },
-    // Tuż przed rowem, więc kto się poślizgnie, ten do niego wjedzie.
-    { kind: 'ice', col: 13, row: 0 },
-    { kind: 'trapdoor', col: 21, row: 0 },
-    { kind: 'trapdoor', col: 25, row: 0 },
-    { kind: 'logs', col: 32, row: 0 },
-    { kind: 'bridge', col: 44, row: 1 },
-    { kind: 'ball', col: 51, row: 0 },
-    { kind: 'ball', col: 54, row: 0 },
-    { kind: 'trapdoor', col: 58, row: 4 },
-    { kind: 'trapdoor', col: 62, row: 4 },
-    { kind: 'mine', col: 66, row: 0 },
-  ],
-};
+} as const satisfies Partial<Track>;
+
+/**
+ * Odcinki, z których układa się tor.
+ * `mine`, `logs` i `balls` to same pułapki na równym torze, a `ice` ma za sobą rów.
+ * `doors`: mur dzieli tor. Po jednej stronie droga jest odśnieżona, ale z zapadniami, a po drugiej bezpieczna, ale w kopnym śniegu.
+ * `bridge`: rozpadlina z mostem. Wieża może go zawalić i wtedy zostaje jeden klocek.
+ * `stones`: przepaść, przez którą skacze się po klockach. Szerokie z palet może zrzucić wieża.
+ * `hops`: trzy rowy jeden za drugim i kocioł w środku.
+ * `beams`: dwie wąskie belki z zakrętem nad przepaścią i kocioł w połowie.
+ */
+export type Section = 'mine' | 'ice' | 'doors' | 'logs' | 'balls' | 'bridge' | 'stones' | 'hops' | 'beams';
+
+/** Ile kolumn zajmuje odcinek. */
+export const SECTION_COLS: Record<Section, number> = { mine: 4, ice: 4, doors: 8, logs: 10, balls: 4, bridge: 3, stones: 7, hops: 5, beams: 6 };
+
+export const LAYOUT = {
+  /** Między tymi kolumnami leżą odcinki. */
+  from: 6,
+  to: 70,
+  /** Tyle równego toru zostaje między odcinkami na rozbieg. */
+  rest: 2,
+  /** To jest na każdym torze. Przed każdym takim odcinkiem stoi chorągiewka. */
+  always: ['stones', 'hops', 'beams'],
+  /** Z tego dobiera się resztę, dopóki jest miejsce. */
+  pool: ['mine', 'ice', 'balls', 'doors', 'logs', 'bridge', 'mine', 'doors'],
+  /** Bok pojedynczego klocka i szerokość belki, w polach. */
+  stone: 0.8,
+  beam: 0.7,
+} as const satisfies { always: readonly Section[]; pool: readonly Section[]; [key: string]: unknown };

@@ -1,0 +1,155 @@
+import { nextRandom } from '../../sim/rng.ts';
+import { LAYOUT, RANGE, SECTION_COLS, type Section } from '../data/track.ts';
+import type { Block, Gap, Site, Stone, Track } from './types.ts';
+
+type Parts = { walls: Block[]; gaps: Gap[]; snow: Block[]; shortcuts: Block[]; traps: Site[] };
+type Dice = {
+  /** Liczba całkowita od 0 do `n - 1`. */
+  roll: (n: number) => number;
+};
+
+/** Skacze się tu nad przepaścią, więc potrzebne są rozbieg i chorągiewka. */
+const isJump = (s: Section) => s === 'stones' || s === 'hops' || s === 'beams' || s === 'bridge';
+
+/** Pojedynczy klocek na środku pola. */
+const single = (col: number, row: number): Stone => {
+  const { stone } = LAYOUT;
+  return { col: col + (1 - stone) / 2, row: row + (1 - stone) / 2, cols: stone, rows: stone };
+};
+
+/** Układa jeden odcinek od kolumny `col`. */
+const LAY: Record<Section, (col: number, parts: Parts, dice: Dice) => void> = {
+  mine: (col, { traps }) => void traps.push({ kind: 'mine', col, row: 0 }),
+  // Tuż przed rowem, więc kto się poślizgnie, ten do niego wjedzie.
+  ice: (col, { traps, gaps }) => {
+    traps.push({ kind: 'ice', col, row: 0 });
+    gaps.push({ col: col + 3, cols: 1, stones: [], hop: false });
+  },
+  logs: (col, { traps }) => void traps.push({ kind: 'logs', col, row: 0 }),
+  balls: (col, { traps }) => void traps.push({ kind: 'ball', col, row: 0 }, { kind: 'ball', col: col + 3, row: 0 }),
+  doors: (col, { walls, snow, shortcuts, traps }, { roll }) => {
+    // Odśnieżona droga jest raz u góry, raz u dołu.
+    const low = roll(2) === 1;
+    const row = low ? 4 : 0;
+    walls.push({ col, row: low ? 3 : 4, cols: 8, rows: 1 });
+    snow.push({ col, row: low ? 0 : 5, cols: 8, rows: 3 });
+    shortcuts.push({ col, row, cols: 8, rows: 4 });
+    traps.push({ kind: 'trapdoor', col: col + 1, row }, { kind: 'trapdoor', col: col + 5, row });
+  },
+  bridge: (col, { gaps, traps }, { roll }) => {
+    const low = roll(2) === 1;
+    gaps.push({ col, cols: 3, stones: [single(col + 1, (low ? 1 : 5) + roll(2))], hop: true });
+    traps.push({ kind: 'bridge', col, row: low ? 4 : 1 });
+  },
+  stones: (col, { gaps, traps }, { roll }) => {
+    // Trzy drogi obok siebie. Jedna z nich jest z szerokich palet, które wieża zrzuca, a dwie z pojedynczych klocków.
+    const wide = roll(3);
+    const stones: Stone[] = [];
+    [0, 1, 2].forEach((lane) => {
+      const top = [0, 3, 6][lane]!;
+      let shift = roll(2);
+      for (let step = 0; step < 3; step++) {
+        const at = col + 1 + step * 2;
+        if (lane === wide) stones.push({ col: at, row: top, cols: 1, rows: 2, loose: true });
+        else stones.push(single(at, top + shift));
+        // Czasem trzeba skoczyć na ukos.
+        shift = roll(3) ? 1 - shift : shift;
+      }
+    });
+    gaps.push({ col, cols: SECTION_COLS.stones, stones, hop: true });
+    traps.push({ kind: 'stones', col, row: 0 });
+  },
+  hops: (col, { gaps, traps }) => {
+    const strip = (at: number): Stone => ({ col: at, row: 0, cols: 1, rows: RANGE.rows });
+    gaps.push({ col, cols: SECTION_COLS.hops, stones: [strip(col + 1), strip(col + 3)], hop: true });
+    traps.push({ kind: 'ball', col: col + 2, row: 0 });
+  },
+  beams: (col, { gaps, traps }, { roll }) => {
+    const { beam } = LAYOUT;
+    const inset = (1 - beam) / 2;
+    const stones: Stone[] = [];
+    const paths: [number, number][][] = [];
+    for (const half of [0, 4]) {
+      // Belka biegnie prosto, skręca w poprzek toru i znów biegnie prosto.
+      const outer = half + (half ? 3 : 0);
+      const inner = half + (half ? roll(2) : 2 + roll(2));
+      const [a, b] = roll(2) ? [outer, inner] : [inner, outer];
+      stones.push(
+        { col, row: a + inset, cols: 3 - inset, rows: beam },
+        { col: col + 2 + inset, row: Math.min(a, b) + inset, cols: beam, rows: Math.abs(a - b) + beam },
+        { col: col + 2 + inset, row: b + inset, cols: 4 - inset, rows: beam },
+      );
+      paths.push([[col - 1, a + 0.5], [col + 2.5, a + 0.5], [col + 2.5, b + 0.5], [col + 7, b + 0.5]]);
+    }
+    gaps.push({ col, cols: SECTION_COLS.beams, stones, hop: false, paths });
+    traps.push({ kind: 'ball', col: col + 2, row: 0 });
+  },
+};
+
+function shuffle<T>(list: readonly T[], { roll }: Dice): T[] {
+  const mixed = [...list];
+  for (let i = mixed.length - 1; i > 0; i--) {
+    const j = roll(i + 1);
+    [mixed[i], mixed[j]] = [mixed[j]!, mixed[i]!];
+  }
+  return mixed;
+}
+
+/** Które odcinki i w jakiej kolejności. Skakanie nigdy nie stoi obok skakania ani na samym starcie, a takie same odcinki nie stoją obok siebie. */
+function choose(dice: Dice): Section[] {
+  const room = LAYOUT.to - LAYOUT.from;
+  for (;;) {
+    const picked: Section[] = [...LAYOUT.always];
+    const size = () => picked.reduce((sum, s) => sum + SECTION_COLS[s], 0);
+    const jumps = () => picked.filter(isJump).length;
+    for (const next of shuffle<Section>(LAYOUT.pool, dice)) {
+      if (isJump(next) && picked.length - jumps() <= jumps()) continue;
+      if (size() + SECTION_COLS[next] + LAYOUT.rest * picked.length <= room) picked.push(next);
+    }
+    const plain = shuffle(picked.filter((s) => !isJump(s)), dice);
+    const slots = shuffle(plain.map((_, i) => i), dice);
+    const jump = shuffle(picked.filter(isJump), dice);
+    if (jump.length > plain.length) continue;
+    const order = plain.flatMap((s, i) => {
+      const n = slots.indexOf(i);
+      return n < jump.length ? [s, jump[n]!] : [s];
+    });
+    if (order.every((s, i) => s !== order[i + 1])) return order;
+  }
+}
+
+/** Układa tor z ziarna. To samo ziarno daje ten sam tor na każdym komputerze. */
+export function buildTrack(seed: number): Track {
+  // Z tego samego ziarna losuje też gra, więc tor bierze własny ciąg liczb.
+  const holder = { rng: seed ^ 0x3c6ef372 };
+  const dice: Dice = { roll: (n) => Math.floor(nextRandom(holder) * n) };
+  const order = choose(dice);
+  const rests = order.map((_, i) => (i ? LAYOUT.rest : 0));
+  let spare = LAYOUT.to - LAYOUT.from - order.reduce((sum, s, i) => sum + SECTION_COLS[s] + rests[i]!, 0);
+  for (; spare > 0; spare--) rests[dice.roll(rests.length)]!++;
+
+  const parts: Parts = { walls: [], gaps: [], snow: [], shortcuts: [], traps: [] };
+  const flags: number[] = [RANGE.startX];
+  let col: number = LAYOUT.from;
+  order.forEach((section, i) => {
+    col += rests[i]!;
+    if (isJump(section)) flags.push((col - 1) * RANGE.cell);
+    LAY[section](col, parts, dice);
+    col += SECTION_COLS[section];
+  });
+  return { ...RANGE, ...parts, flags };
+}
+
+/** Ostatnio używane tory. Serwer prowadzi wiele pokojów naraz, więc trzyma ich kilkadziesiąt. */
+const known = new Map<number, Track>();
+const KEPT = 48;
+
+/** Tor danej partii. Drugi raz nie układa go od nowa. */
+export function trackOf(seed: number): Track {
+  let track = known.get(seed);
+  if (track) known.delete(seed);
+  else track = buildTrack(seed);
+  known.set(seed, track);
+  if (known.size > KEPT) known.delete(known.keys().next().value!);
+  return track;
+}

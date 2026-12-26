@@ -2,16 +2,20 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
 import { BOT_SKILLS } from '../src/trap-run/data/bots.ts';
-import { roundsFor, RULES, towerSize, TRAP_KINDS, TRAP_SIZE } from '../src/trap-run/data/rules.ts';
-import { WINTER_RANGE } from '../src/trap-run/data/track.ts';
+import { roundsFor, RULES, towerSize, TRAP_KINDS } from '../src/trap-run/data/rules.ts';
+import { LAYOUT, RANGE } from '../src/trap-run/data/track.ts';
 import { COMMON_FIT, linesFor, OWN_FIT } from '../src/trap-run/data/voices.ts';
 import { botInput, createBot } from '../src/trap-run/sim/bots.ts';
+import { buildTrack, trackOf } from '../src/trap-run/sim/build.ts';
 import { createRun, IDLE_INPUT, isRunning, results, sitters, step } from '../src/trap-run/sim/race.ts';
-import { ballAt, blockOf, buildWay, distanceToFinish, holeAt, logAt, middleOf, phaseOf, PIT, SOLID, strikes, WALL_HEIGHT } from '../src/trap-run/sim/track.ts';
-import type { Block, GameEvent, Input, Player, RunState, Track, TrapKind } from '../src/trap-run/sim/types.ts';
+import { ballAt, blockOf, buildWay, distanceToFinish, gapAt, holeAt, isStone, logAt, middleOf, phaseOf, PIT, SOLID, strikes, WALL_HEIGHT } from '../src/trap-run/sim/track.ts';
+import type { Block, GameEvent, Gap, Input, Player, RunState, Track, TrapKind } from '../src/trap-run/sim/types.ts';
 import { BODY_SCALE, CENTRE, centreOf, reach, tiltOf, type Fall } from '../src/trap-run/ui/fall.ts';
 
-const EMPTY: Track = { ...WINTER_RANGE, walls: [], ditches: [], chasm: null, snow: [], shortcuts: [], traps: [] };
+/** Prawdziwy tor, taki jak w grze. */
+const TRACK = trackOf(7);
+const EMPTY: Track = { ...RANGE, walls: [], gaps: [], snow: [], shortcuts: [], traps: [], flags: [90, 3000, 4900] };
+const DITCH = (col: number): Gap => ({ col, cols: 1, stones: [], hop: false });
 /** Pusty tor z jedną pułapką. */
 const withTrap = (kind: TrapKind, col = 8): Track => ({ ...EMPTY, traps: [{ kind, col, row: 0 }] });
 const RUN: Input = { ...IDLE_INPUT, moveX: 1 };
@@ -20,7 +24,7 @@ function playBots(state: RunState, until: (s: RunState) => boolean, seed = 5, ch
   const minds = state.players.map((p) => createBot(BOT_SKILLS.normal, seed + p.id));
   const seen: GameEvent[] = [];
   while (!until(state)) {
-    step(state, minds.map((mind, id) => change(botInput(mind, state, id, WINTER_RANGE))), WINTER_RANGE);
+    step(state, minds.map((mind, id) => change(botInput(mind, state, id, trackOf(state.seed)))), trackOf(state.seed));
     seen.push(...state.events);
   }
   return seen;
@@ -52,7 +56,7 @@ function run({ state, runner }: Scene, track: Track, ticks: number, input: Input
 const fire = ({ state, lever }: Scene, ticks: number, id = 0) => Object.assign(state.traps[id]!, { firedAt: state.tick + ticks - RULES.warnTicks[state.traps[id]!.kind], by: lever.id, caught: [] });
 
 test('to samo ziarno i te same rozkazy dają ten sam przebieg, także po zapisie do JSON', () => {
-  const a = createRun(WINTER_RANGE, 8, 42);
+  const a = createRun(trackOf(42), 8, 42);
   playBots(a, (s) => s.round === 1 && s.stormAt >= 0);
   const b = JSON.parse(JSON.stringify(a)) as RunState;
   assert.deepEqual(b, a);
@@ -63,7 +67,7 @@ test('to samo ziarno i te same rozkazy dają ten sam przebieg, także po zapisie
 
 test('każdy siedzi w wieży dokładnie raz, a poza tym biega', () => {
   for (let players = 2; players <= RULES.maxPlayers; players++) {
-    const state = createRun(WINTER_RANGE, players, players);
+    const state = createRun(TRACK, players, players);
     const seats = Array.from({ length: roundsFor(players) }, (_, round) => sitters(state, round));
     assert.deepEqual(seats.flat().sort(), state.players.map((p) => p.id), `${players} graczy`);
     assert.ok(seats.every((seat) => seat.length >= 1 && seat.length <= towerSize(players)));
@@ -71,7 +75,7 @@ test('każdy siedzi w wieży dokładnie raz, a poza tym biega', () => {
 });
 
 test('cała gra: ktoś dobiega, ktoś wpada w pułapki i ktoś leci z wieży', () => {
-  const state = createRun(WINTER_RANGE, 8, 7);
+  const state = createRun(TRACK, 8, 7);
   const events = playBots(state, (s) => s.phase === 'over');
   assert.equal(events.filter((e) => e.type === 'raceOver').length, roundsFor(8));
   for (const type of ['fired', 'caught', 'back', 'finish', 'storm', 'thrown'] as const) assert.ok(events.some((e) => e.type === type), type);
@@ -86,7 +90,7 @@ test('cała gra: ktoś dobiega, ktoś wpada w pułapki i ktoś leci z wieży', (
 });
 
 test('remis daje to samo miejsce, a przy równych punktach liczy się, ilu kto złapał i zrzucił', () => {
-  const state = createRun(WINTER_RANGE, 4, 1);
+  const state = createRun(TRACK, 4, 1);
   const points = [9, 20, 9, 3];
   state.players.forEach((p, i) => Object.assign(p, { points: points[i] }));
   assert.deepEqual(results(state), { places: [2, 1, 2, 4] });
@@ -95,7 +99,7 @@ test('remis daje to samo miejsce, a przy równych punktach liczy się, ilu kto z
 });
 
 test('rów: z rozbiegu da się przeskoczyć, a kto wpadnie, wraca pod ostatnią chorągiewkę', () => {
-  const track = { ...EMPTY, ditches: [36] };
+  const track = { ...EMPTY, gaps: [DITCH(36)] };
   const jumper = racing(track);
   Object.assign(jumper.runner, { x: 3400 });
   run(jumper, track, 26);
@@ -107,7 +111,7 @@ test('rów: z rozbiegu da się przeskoczyć, a kto wpadnie, wraca pod ostatnią 
   const fell = run(walker, track, 60);
   assert.ok(fell.some((e) => e.type === 'ditch') && !fell.some((e) => e.type === 'caught'), 'sam wpadł, więc wieża nic nie dostaje');
   assert.ok(run(walker, track, RULES.downTicks, IDLE_INPUT).some((e) => e.type === 'back'));
-  assert.equal(walker.runner.x, WINTER_RANGE.flags[1]);
+  assert.equal(walker.runner.x, EMPTY.flags[1]);
   assert.equal(walker.runner.z, 0);
 });
 
@@ -117,9 +121,9 @@ test('muru nie da się przeskoczyć', () => {
 
 test('każda pułapka łapie tego, kto stoi w niej w złej chwili, i płaci raz', () => {
   for (const kind of TRAP_KINDS) {
-    const chasm = kind === 'bridge' ? { col: 8, cols: 3, beam: { row: 6, rows: 1 } } : null;
+    const wide: Gap[] = kind === 'bridge' ? [{ col: 8, cols: 3, stones: [], hop: true }] : kind === 'stones' ? [{ col: 8, cols: 7, stones: [{ col: 11, row: 1, cols: 1, rows: 1, loose: true }], hop: true }] : [];
     // Za lodem jest rów i to on łapie. Lód tylko odbiera nogi.
-    const track: Track = { ...withTrap(kind), chasm, ditches: kind === 'ice' ? [11] : [] };
+    const track: Track = { ...withTrap(kind), gaps: kind === 'ice' ? [DITCH(11)] : wide };
     const scene = racing(track);
     const { state, runner, lever } = scene;
     const { x } = middleOf(track, state.traps[0]!);
@@ -221,34 +225,95 @@ test('pole minowe zawsze zostawia bezpieczne kratki, a kocioł czeka za brzegiem
   assert.ok(parked < -RULES.ballRadius - RULES.playerRadius);
 });
 
-test('rozpadlina: po moście i kładce się przechodzi, a po zawaleniu zostaje sama kładka', () => {
-  const { chasm, cell, traps } = WINTER_RANGE;
-  const { state } = racing(WINTER_RANGE);
-  const x = (chasm!.col + 1.5) * cell;
-  const bridge = state.traps[traps.findIndex((t) => t.kind === 'bridge')]!;
-  const at = (row: number, tick: number) => holeAt(WINTER_RANGE, state.traps, x, (row + 0.5) * cell, tick);
-  assert.deepEqual([at(0, 0), at(2, 0), at(6, 0), at(7, 0)], [PIT, SOLID, SOLID, PIT]);
+/** Tory, na których sprawdzamy to, co ma być prawdą zawsze. */
+const MANY = Array.from({ length: 300 }, (_, seed) => buildTrack(seed * 7919 + 1));
+
+test('rozpadlina: po moście się przechodzi, a po zawaleniu zostaje jeden klocek', () => {
+  const track = MANY.find((t) => t.traps.some((trap) => trap.kind === 'bridge'))!;
+  const { state } = racing(track);
+  const { cell } = track;
+  const bridge = state.traps.find((t) => t.kind === 'bridge')!;
+  const [stone] = gapAt(track, bridge.col * cell)!.stones;
+  const at = (col: number, row: number, tick: number) => holeAt(track, state.traps, col * cell, row * cell, tick);
+  const middle = [stone!.col + stone!.cols / 2, stone!.row + stone!.rows / 2] as const;
+  assert.deepEqual([at(bridge.col + 0.5, bridge.row + 1, 0), at(...middle, 0), at(bridge.col + 0.5, middle[1], 0)], [SOLID, SOLID, PIT]);
   bridge.firedAt = 0;
   const falls = RULES.warnTicks.bridge;
-  assert.deepEqual([at(2, falls), at(2, falls + 3000), at(6, falls + 3000)], [bridge.id, PIT, SOLID]);
+  assert.deepEqual([at(bridge.col + 0.5, bridge.row + 1, falls), at(bridge.col + 0.5, bridge.row + 1, falls + 3000), at(...middle, falls + 3000)], [bridge.id, PIT, SOLID]);
 });
 
-test('każda pułapka na torze ma swoje miejsce: bez murów, śniegu, rowów i innych pułapek', () => {
-  const { walls, snow, ditches, flags, traps, cols, rows, startX, finishX, cell, chasm } = WINTER_RANGE;
+test('klocki: palety spadają, gdy odpali je wieża, a małe klocki zostają', () => {
+  const gap = gapAt(TRACK, (TRACK.traps.find((t) => t.kind === 'stones')!.col + 0.5) * TRACK.cell)!;
+  const scene = racing(TRACK);
+  const trap = scene.state.traps.find((t) => t.kind === 'stones')!;
+  const middle = (s: Block) => [(s.col + s.cols / 2) * TRACK.cell, (s.row + s.rows / 2) * TRACK.cell] as const;
+  const under = (tick: number) => gap.stones.map((s) => (holeAt(TRACK, scene.state.traps, ...middle(s), tick) === SOLID ? 'stoi' : s.loose ? 'paleta' : 'klocek'));
+  assert.ok(under(0).every((s) => s === 'stoi'));
+  fire(scene, 0, trap.id);
+  assert.deepEqual([...new Set(under(scene.state.tick))].sort(), ['paleta', 'stoi']);
+  assert.equal(under(scene.state.tick).filter((s) => s === 'paleta').length, 3);
+  // Kto stał na palecie, leci razem z nią i płaci wieży.
+  const [x, y] = middle(gap.stones.find((s) => s.loose)!);
+  Object.assign(scene.runner, { x, y });
+  assert.ok(run(scene, TRACK, 2, IDLE_INPUT).some((e) => e.type === 'caught' && e.kind === 'stones' && e.owner === scene.lever.id));
+});
+
+test('na mały klocek da się wskoczyć, a kto skoczy byle jak, ten spada', () => {
+  const block = { col: 9.1, row: 4.1, cols: 0.8, rows: 0.8 };
+  const track: Track = { ...EMPTY, gaps: [{ col: 8, cols: 3, stones: [block], hop: true }] };
+  const good = racing(track);
+  Object.assign(good.runner, { x: 640, y: 450 });
+  // Rozbieg, skok sprzed krawędzi i puszczenie klawisza nad klockiem.
+  run(good, track, 22);
+  const flight = [run(good, track, 1, { ...RUN, jump: true }), run(good, track, 20), run(good, track, 24, IDLE_INPUT)].flat();
+  assert.ok(!flight.some((e) => e.type === 'ditch') && good.runner.z === 0 && isStone(track, track.gaps[0]!, good.runner.x, good.runner.y), `${good.runner.x}`);
+
+  const bad = racing(track);
+  Object.assign(bad.runner, { x: 640, y: 380 });
+  assert.ok(run(bad, track, 90, { ...RUN, jump: true }).some((e) => e.type === 'ditch'));
+});
+
+test('każdy wylosowany tor trzyma się zasad', () => {
   const overlaps = (a: Block, b: Block) => a.col < b.col + b.cols && b.col < a.col + a.cols && a.row < b.row + b.rows && b.row < a.row + a.rows;
-  traps.forEach((trap, i) => {
-    const block = blockOf(trap);
-    assert.ok(block.col * cell > startX + 200 && (block.col + block.cols) * cell < finishX && block.col + block.cols <= cols && block.row + block.rows <= rows);
-    for (const other of [...walls, ...snow]) assert.ok(!overlaps(other, block), `${trap.kind} ${trap.col} w murze albo w śniegu`);
-    assert.ok(!ditches.some((col) => col >= block.col && col < block.col + block.cols), `${trap.kind} ${trap.col} w rowie`);
-    assert.ok(!traps.some((other, k) => k !== i && overlaps(blockOf(other), block)), `${trap.kind} ${trap.col} na innej`);
-    // Kto wraca pod chorągiewkę, nie może wrócić w pułapkę.
-    for (const x of flags) assert.ok(x < block.col * cell - RULES.playerRadius || x > (block.col + block.cols) * cell + RULES.playerRadius, `${trap.kind} ${trap.col} przy chorągiewce`);
+  const longest = (2 * RULES.jumpSpeed * RULES.runSpeed) / RULES.gravity;
+  const seen = new Set<TrapKind>();
+  MANY.forEach(({ walls, snow, gaps, flags, traps, cols, rows, startX, finishX, cell }, n) => {
+    const name = `tor ${n}`;
+    for (const kind of traps) seen.add(kind.kind);
+    assert.ok(traps.length >= 7 && traps.length <= 13, `${name}: ${traps.length} pułapek`);
+    assert.ok(gaps.filter((g) => g.stones.length).length >= LAYOUT.always.length, `${name}: za mało skakania`);
+    traps.forEach((trap, i) => {
+      const block = blockOf(trap);
+      const what = `${name}: ${trap.kind} ${trap.col}`;
+      assert.ok(block.col * cell > startX + 200 && (block.col + block.cols) * cell < finishX && block.col + block.cols <= cols && block.row + block.rows <= rows, what);
+      for (const other of [...walls, ...snow]) assert.ok(!overlaps(other, block), `${what} w murze albo w śniegu`);
+      // Nad dziurą wiszą tylko te pułapki, które do niej należą.
+      if (trap.kind !== 'ball' && trap.kind !== 'bridge' && trap.kind !== 'stones') assert.ok(!gaps.some((g) => g.col < block.col + block.cols && block.col < g.col + g.cols), `${what} w dziurze`);
+      assert.ok(!traps.some((other, k) => k !== i && overlaps(blockOf(other), block)), `${what} na innej`);
+      // Kto wraca pod chorągiewkę, nie może wrócić w pułapkę.
+      for (const x of flags) assert.ok(x < block.col * cell - RULES.playerRadius || x > (block.col + block.cols) * cell + RULES.playerRadius, `${what} przy chorągiewce`);
+    });
+    assert.ok(flags.every((x, i) => !i || x > flags[i - 1]!), `${name}: chorągiewki po kolei`);
+    for (const gap of gaps) {
+      // Za każdą dziurą i przed nią jest równy tor na rozbieg i lądowanie.
+      const clear = (from: number, to: number) => !gaps.some((g) => g !== gap && g.col < to && g.col + g.cols > from);
+      assert.ok(clear(gap.col - 1, gap.col) && clear(gap.col + gap.cols, gap.col + gap.cols + 2), `${name}: dziura przy dziurze ${gap.col}`);
+      if (!gap.hop) continue;
+      // Od brzegu do brzegu da się doskoczyć po samych klockach, których wieża nie zrzuci.
+      const steps = [...new Set(gap.stones.map((s) => Math.floor(s.col)))].sort((a, b) => a - b);
+      let from = gap.col;
+      for (const step of steps) {
+        const firm = gap.stones.filter((s) => Math.floor(s.col) === step && !s.loose);
+        assert.ok(firm.length > 0 && firm.every((s) => (s.col - from) * cell < longest * 0.7), `${name}: za daleko na klocek ${step}`);
+        from = Math.max(...firm.map((s) => s.col + s.cols));
+      }
+      assert.ok((gap.col + gap.cols - from) * cell < longest * 0.7, `${name}: za daleko na brzeg`);
+    }
   });
-  const bridge = traps.find((t) => t.kind === 'bridge')!;
-  assert.equal(bridge.col, chasm!.col);
-  assert.equal(TRAP_SIZE.bridge.cols, chasm!.cols);
-  assert.deepEqual([...new Set(traps.map((t) => t.kind))].sort(), [...TRAP_KINDS].sort());
+  assert.deepEqual([...seen].sort(), [...TRAP_KINDS].sort());
+  assert.ok(new Set(MANY.map((t) => JSON.stringify(t))).size > 290, 'tory się powtarzają');
+  assert.equal(trackOf(9), trackOf(9), 'ten sam tor nie liczy się dwa razy');
+  assert.deepEqual(buildTrack(9), trackOf(9));
 });
 
 test('pierwszy na mecie zaczyna szturm: pułapki gasną, a sterujący stoją jak wryci', () => {
@@ -318,21 +383,25 @@ test('pchnięcie działa tylko przed siebie', () => {
 });
 
 test('po przerwie w wieży siedzi kto inny, a pułapki znów są gotowe', () => {
-  const state = createRun(WINTER_RANGE, 8, 3);
+  const state = createRun(trackOf(3), 8, 3);
   playBots(state, (s) => s.round === 1);
   assert.deepEqual(state.players.filter((p) => p.side === 'tower').map((p) => p.id).sort(), sitters(state, 1).sort());
-  assert.ok(state.players.every((p) => p.side === 'tower' || (isRunning(p) && p.x === WINTER_RANGE.startX && p.flag === 0)));
+  assert.ok(state.players.every((p) => p.side === 'tower' || (isRunning(p) && p.x === RANGE.startX && p.flag === 0)));
   assert.ok(state.traps.every((t) => t.firedAt < 0) && state.stormAt < 0);
 });
 
-test('z każdego miejsca startu jest droga do mety, a bez odpalania dobiega każdy bot', () => {
-  for (const noBridge of [false, true]) {
-    const way = buildWay(WINTER_RANGE, noBridge);
-    for (let y = 50; y < 800; y += 100) assert.ok(distanceToFinish(way, WINTER_RANGE.startX, y) < 12000);
+test('z każdego miejsca startu jest droga do mety, a bez odpalania i pchania dobiega prawie każdy bot', () => {
+  let finished = 0;
+  for (const seed of [11, 12, 13, 14]) {
+    const track = trackOf(seed);
+    for (const noBridge of [false, true]) {
+      const way = buildWay(track, noBridge);
+      for (let y = 50; y < 800; y += 100) assert.ok(distanceToFinish(way, track.startX, y) < 12000);
+    }
+    const state = createRun(track, 8, seed);
+    finished += playBots(state, (s) => s.phase === 'break', 5, (input) => ({ ...input, fire: false, shove: false })).filter((e) => e.type === 'finish').length;
   }
-  const state = createRun(WINTER_RANGE, 8, 11);
-  const events = playBots(state, (s) => s.phase === 'break', 5, (input) => ({ ...input, fire: false }));
-  assert.equal(events.filter((e) => e.type === 'finish').length, 6);
+  assert.ok(finished >= 20, `dobiegło ${finished} z 24`);
 });
 
 test('generałowie mówią tylko zatwierdzone kwestie, a własne tylko ich właściciel', () => {

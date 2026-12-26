@@ -5,7 +5,7 @@ import { portraits } from '../../ui/figure.ts';
 import { BOT_SKILLS, type Difficulty } from '../data/bots.ts';
 import { roundsFor, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { WINTER_RANGE } from '../data/track.ts';
+import { trackOf } from '../sim/build.ts';
 import { TRAP_RUN } from '../sim/online.ts';
 import { canFire, IDLE_INPUT, isRunning, results } from '../sim/race.ts';
 import type { GameEvent, Input, RunState } from '../sim/types.ts';
@@ -30,7 +30,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
   const world = openWorld();
   const controls = new Controls(canvas);
   const choice = loadChoice();
-  const sound = new Sound(WINTER_RANGE);
+  const sound = new Sound(trackOf(0));
   const voices = new Voices((player, text) => {
     const { volume, pan } = hearing(player);
     sound.say(text, cast[player]!, volume, pan, player === human);
@@ -66,7 +66,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
 
   function openWorld(): World {
     try {
-      return new World(canvas, WINTER_RANGE);
+      return new World(canvas, trackOf(0));
     } catch (error) {
       const message = document.createElement('p');
       message.className = 'broken';
@@ -119,7 +119,8 @@ export const openTrapRun: OpenMinigame = (stage) => {
     previous = positionsOf(state);
     carry = 0;
     watched = NOBODY;
-    world.reset();
+    world.reset(trackOf(state.seed));
+    sound.track = trackOf(state.seed);
     voices.reset();
     announcer.reset();
   }

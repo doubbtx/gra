@@ -4,7 +4,7 @@ import { UNITS } from '../../ui/yard.ts';
 import { LOOK } from '../data/look.ts';
 import { TRAP_SIZE } from '../data/rules.ts';
 import { WALL_HEIGHT } from '../sim/track.ts';
-import type { Track } from '../sim/types.ts';
+import type { Gap, Stone, Track } from '../sim/types.ts';
 import { cap, coil, dice, sheet, striped } from './shapes.ts';
 
 // Tor i wszystko, co na nim stoi. Wymiary w metrach, tor biegnie w stronę +x.
@@ -80,8 +80,8 @@ function checkpoint(width: number): THREE.Group {
   return g;
 }
 
-/** Rów od krawędzi do krawędzi: deski, błoto i taśma na brzegu. */
-function ditch(cell: number, width: number, seed: number): THREE.Group {
+/** Rów od krawędzi do krawędzi: deski, błoto i taśma na brzegu. `deep` to przepaść z zimną wodą na dnie. */
+function ditch(cell: number, width: number, seed: number, deep = false): THREE.Group {
   const random = dice(seed);
   const g = group(put(box(cell, 0.1, width, LOOK.mud), 0, -1.9, width / 2));
   for (const s of [-1, 1]) {
@@ -96,9 +96,58 @@ function ditch(cell: number, width: number, seed: number): THREE.Group {
   }
   // Zamknięte końce, żeby spod zaspy nie prześwitywała pustka
   for (const z of [0.02, width - 0.02]) g.add(put(box(cell, 1.95, 0.06, LOOK.earth), 0, -0.98, z));
+  if (deep) {
+    // Woda z krą: z daleka widać, że to nie jest zwykły rów.
+    g.add(put(box(cell - 0.1, 0.06, width, LOOK.water), 0, -1.55, width / 2));
+    for (let i = 0; i < Math.round((cell * width) / 14); i++) {
+      const r = 0.35 + random() * 0.6;
+      g.add(put(tube(r, r * 0.94, 0.1, LOOK.floe, 'matte', 5 + Math.floor(random() * 3)), (random() - 0.5) * (cell - 1.8), -1.5, 0.9 + random() * (width - 1.8), 0, random() * 3));
+    }
+    return g;
+  }
   // Na dnie zamarznięta woda i zgubiony but
   for (let i = 0; i < Math.round(width / 4.6); i++) g.add(put(tube(0.5, 0.5, 0.02, '#46586f', 'shiny', 7), (random() - 0.5) * 0.9, -1.835, 1.5 + i * 4.6 + random() * 2, 0, random() * 3));
   g.add(put(box(0.16, 0.34, 0.16, LOOK.ink), 0.2, -1.68, width * 0.3, 0, 0.6, 0.2), put(box(0.17, 0.13, 0.34, LOOK.ink), 0.2, -1.78, width * 0.3 + 0.1, 0, 0.6));
+  return g;
+}
+
+/** Pojedynczy klocek: betonowy słup z jasnym wierzchem i pasem dookoła, żeby było widać, gdzie się kończy. */
+function stump(long: number, wide: number, seed: number): THREE.Group {
+  const random = dice(seed);
+  const g = group(put(box(long, 0.16, wide, LOOK.white), 0, -0.08, 0), put(box(long - 0.34, 0.04, wide - 0.34, LOOK.concrete[1]!), 0, 0.002, 0));
+  for (let i = 0; i < 4; i++) g.add(put(box(long - 0.12, 0.42, wide - 0.12, LOOK.concrete[Math.floor(random() * 4)]!), 0, -0.38 - i * 0.44, 0, 0, (random() - 0.5) * 0.05));
+  g.add(put(box(long + 0.02, 0.08, wide + 0.02, LOOK.gold), 0, -0.2, 0));
+  return g;
+}
+
+/** Pas ziemi w poprzek toru, między dwoma rowami. */
+function strip(long: number, wide: number, cells: number): THREE.Group {
+  const g = group(put(box(long, 1.9, wide, LOOK.earth), 0, -0.98, 0));
+  for (let i = 0; i < cells; i++) g.add(put(box(long, 0.06, wide / cells, LOOK.track[i % 2]!), 0, -0.03, ((i + 0.5) / cells - 0.5) * wide));
+  for (const s of [-1, 1]) for (let i = 0; i < 24; i++) g.add(put(box(0.16, 0.02, wide / 24, i % 2 ? LOOK.white : LOOK.red), s * (long / 2 - 0.08), 0.008, ((i + 0.5) / 24 - 0.5) * wide));
+  return g;
+}
+
+/** Belka nad przepaścią: stalowa szyna i deski wzdłuż dłuższego boku. */
+function beam(long: number, wide: number, drop: number): THREE.Group {
+  const across = wide > long;
+  const [l, w] = across ? [wide, long] : [long, wide];
+  const g = group(put(box(l, 0.34, w * 0.5, LOOK.steel), 0, -0.3 - drop, 0));
+  const planks = Math.max(2, Math.round(l / 0.55));
+  for (let i = 0; i < planks; i++) g.add(put(box(l / planks - 0.04, 0.12, w, LOOK.wood[(i * 3) % 4]!), ((i + 0.5) / planks - 0.5) * l, -0.06 - drop, 0));
+  for (const s of [-1, 1]) g.add(put(box(l, 0.03, 0.1, LOOK.white), 0, 0.012 - drop, s * (w / 2 - 0.06)));
+  return put(group(g), 0, 0, 0, 0, across ? Math.PI / 2 : 0);
+}
+
+/** Wszystko, co stoi nad dziurą na stałe. Palety, które mogą spaść, rysuje pole pułapek. */
+function crossing(gap: Gap, cell: number, rows: number): THREE.Group {
+  const g = group();
+  gap.stones.forEach((s: Stone, i) => {
+    if (s.loose) return;
+    const [long, wide] = [s.cols * cell, s.rows * cell];
+    const model = gap.paths ? beam(long, wide, (i % 3 === 1 ? 1 : 0) * 0.012) : s.rows === rows ? strip(long, wide, rows) : stump(long, wide, 40 + i * 3 + gap.col);
+    g.add(put(model, (s.col + s.cols / 2) * cell, 0, (s.row + s.rows / 2) * cell, 0, model.rotation.y));
+  });
   return g;
 }
 
@@ -158,13 +207,9 @@ export function trackModel(track: Track): THREE.Group {
 
   for (let col = 0; col < track.cols; col++) {
     const x = (col + 0.5) * cell;
-    const { chasm } = track;
-    if (chasm && col >= chasm.col && col < chasm.col + chasm.cols) {
-      if (col === chasm.col) floor.add(put(ditch(chasm.cols * cell, width, 77), (col + chasm.cols / 2) * cell, 0, 0));
-      continue;
-    }
-    if (track.ditches.includes(col)) {
-      floor.add(put(ditch(cell, width, 31 + col), x, 0, 0));
+    const gap = track.gaps.find((g) => col >= g.col && col < g.col + g.cols);
+    if (gap) {
+      if (col === gap.col) floor.add(put(ditch(gap.cols * cell, width, 31 + col, gap.stones.length > 0), (col + gap.cols / 2) * cell, 0, 0));
       continue;
     }
     // Pod klapą zapadni jest prawdziwa dziura.
@@ -195,16 +240,7 @@ export function trackModel(track: Track): THREE.Group {
   });
   track.snow.forEach((s, i) => solid.add(put(deepSnow(s.cols * cell, s.rows * cell, 51 + i), s.col * cell, 0, s.row * cell)));
   for (const x of track.flags.slice(1)) solid.add(put(checkpoint(width), m(x), 0, 0));
-  if (track.chasm) {
-    // Kładka, której wieża nie ruszy: trzy bale i deski.
-    const { col, cols, beam } = track.chasm;
-    const [long, wide] = [cols * cell, beam.rows * cell - 0.16];
-    const x = (col + cols / 2) * cell;
-    const z = (beam.row + beam.rows / 2) * cell;
-    const planks = Math.round(long / 0.6);
-    for (let i = 0; i < planks; i++) solid.add(put(box(long / planks - 0.05, 0.12, wide - (i % 2) * 0.16, LOOK.concrete[i % 4]!), x + ((i + 0.5) / planks - 0.5) * long, -0.05, z));
-    for (const s of [-1, 1]) solid.add(put(box(long + 0.4, 0.3, 0.3, LOOK.steel), x, -0.24, z + s * wide * 0.4), put(box(long, 0.05, 0.12, LOOK.white), x, 0.035, z + s * (wide / 2 - 0.08)));
-  }
+  for (const gap of track.gaps) solid.add(crossing(gap, cell, track.rows));
 
   // Zaspy zatrzymują tak samo, jak wyglądają. Na nich płot, żeby było wiadomo, że dalej to już nie tor.
   solid.add(

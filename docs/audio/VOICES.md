@@ -496,3 +496,15 @@ Polish woman, 59, army HR clerk reading announcements over the barracks loudspea
 | `narrator_mapa_2.wav` | Mapa: prowincja zmienia właściciela | Losujemy następne zadanie. Reklamacji nie przyjmujemy. | polite but final |
 | `narrator_wygrana_1.wav` | Koniec gry | Koniec. Wygrał ten, co jeszcze stoi. | plain statement of fact |
 | `narrator_wygrana_2.wav` | Koniec gry | Dziękuję wszystkim. Mundury do prania, czapki do zwrotu. | warm for the first time, then practical |
+
+### Etap 5: nowe kwestie narratorki (do nagrania)
+
+Ten sam głos co wyżej. Słowa do dyktanda są osobno, w [DICTATION.md](DICTATION.md).
+
+| Plik | Kiedy | Kwestia | Jak zagrać |
+|---|---|---|---|
+| `narrator_dyktando_1.wav` | Dyktando: początek | Dyktando. Ściągać może tylko komisja. | strict for one second, then bored again |
+| `narrator_dyktando-koniec_1.wav` | Dyktando: ostatnie zadanie | Teraz całe zdanie. Proszę się skupić. | like a teacher who has given up |
+| `narrator_dyktando-nikt_1.wav` | Dyktando: nikt nie napisał | Nikt nie napisał. Wpiszę, że wszyscy byli na przepustce. | protective, covering up for them |
+| `narrator_strzelnica_1.wav` | Zawody snajperskie: początek | Strzelamy do celów. Krowa nie jest celem. | reading a rule that clearly has a history |
+| `narrator_krasnal_1.wav` | Zawody snajperskie: złoty krasnal | Wystawiono złotego krasnala. Proszę go nie oszczędzać. | festive by her standards, so almost not |

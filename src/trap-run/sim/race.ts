@@ -9,7 +9,8 @@ export const IDLE_INPUT: Input = { moveX: 0, moveY: 0, jump: false, shove: false
 export function createRun(track: Track, playerCount: number, seed: number): RunState {
   if (playerCount < 2 || playerCount > RULES.maxPlayers) throw new Error(`Nieobsługiwana liczba graczy: ${playerCount}`);
   const state: RunState = {
-    version: 3,
+    version: 4,
+    seed,
     tick: 0,
     phase: 'countdown',
     phaseEndsAt: RULES.firstCountdownTicks,

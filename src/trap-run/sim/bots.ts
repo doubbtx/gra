@@ -2,8 +2,8 @@ import { isFree } from '../../sim/geometry.ts';
 import { nextRandom } from '../../sim/rng.ts';
 import { RULES, TRAP_SIZE } from '../data/rules.ts';
 import { canFire, canShove, IDLE_INPUT } from './race.ts';
-import { arenaOf, buildWay, distanceToFinish, holeAt, isOn, isSnow, phaseOf, SOLID, springsAt, strikes, type Way } from './track.ts';
-import type { Input, Player, RunState, Track, Trap } from './types.ts';
+import { arenaOf, buildWay, distanceToFinish, gapAt, holeAt, isOn, isSnow, phaseOf, SOLID, springsAt, strikes, type Way } from './track.ts';
+import type { Gap, Input, Player, RunState, Track, Trap } from './types.ts';
 
 export type BotSkill = {
   /** Co ile ticków wybiera kierunek na nowo. */
@@ -16,6 +16,8 @@ export type BotSkill = {
   sight: number;
   /** O ile ticków najwyżej myli się w chwili wybicia. */
   jumpError: number;
+  /** O ile najwyżej myli się, celując w środek klocka, w jednostkach toru. */
+  hopError: number;
   /** Szansa, że przed gotową pułapką stanie i poczeka, aż wieża się nabierze. */
   bait: number;
   /** Szansa na pchnięcie w każdym ticku, w którym ma kogo pchnąć. */
@@ -42,12 +44,18 @@ export type BotMind = {
   jumpError: number;
   /** Czy omija dany skrót. Klucz to numer skrótu. */
   avoid: Record<number, boolean>;
+  /** Gdzie chce wylądować po tym skoku. */
+  leap: { x: number; y: number } | null;
+  /** O ile w tej chwili chwieje się na belce. */
+  wobble: number;
+  /** Do kiedy czeka, aż ktoś zwolni klocek. */
+  queueUntil: number;
   /** Od tego ticku rozgląda się, co odpalić. */
   fireAt: number;
 };
 
 export function createBot(skill: BotSkill, seed: number): BotMind {
-  return { skill, rng: seed | 0, round: -1, heading: 0, thinkAt: 0, noticed: {}, waits: {}, jumpError: 0, avoid: {}, fireAt: 0 };
+  return { skill, rng: seed | 0, round: -1, heading: 0, thinkAt: 0, noticed: {}, waits: {}, jumpError: 0, avoid: {}, leap: null, wobble: 0, queueUntil: 0, fireAt: 0 };
 }
 
 /** Mapy toru dla każdego układu: czy most stoi i które skróty bot omija. Liczą się raz, gdy są potrzebne. */
@@ -84,13 +92,15 @@ export function botInput(mind: BotMind, state: RunState, id: number, track: Trac
     mind.noticed = {};
     mind.waits = {};
     mind.avoid = {};
-    mind.thinkAt = mind.fireAt = 0;
+    mind.leap = null;
+    mind.thinkAt = mind.fireAt = mind.queueUntil = 0;
     mind.jumpError = roll(mind) * mind.skill.jumpError;
   }
   if (state.phase !== 'race' || me.place === 'below') return IDLE_INPUT;
   if (me.place === 'tower') return state.stormAt < 0 ? pullLever(mind, state, me, track) : brawl(mind, state, me, track);
   if (me.downUntil > 0) {
-    mind.thinkAt = 0;
+    mind.leap = null;
+    mind.thinkAt = mind.queueUntil = 0;
     mind.jumpError = roll(mind) * mind.skill.jumpError;
     return IDLE_INPUT;
   }
@@ -105,6 +115,11 @@ function roll(mind: BotMind): number {
 // Bieg
 
 function run(mind: BotMind, state: RunState, me: Player, track: Track): Input {
+  const gap = hopNear(mind, state, me, track);
+  if (gap) return hop(mind, state, me, gap, track);
+  const beams = track.gaps.find((g) => g.paths && me.x > g.col * track.cell - 150 && me.x < (g.col + g.cols) * track.cell + 20);
+  if (beams) return balance(mind, state, me, beams, track);
+  mind.leap = null;
   if (state.tick >= mind.thinkAt) {
     mind.thinkAt = state.tick + mind.skill.thinkTicks;
     mind.heading = bestHeading(mind, state, me, track);
@@ -114,8 +129,175 @@ function run(mind: BotMind, state: RunState, me: Player, track: Track): Input {
   const dir = HEADINGS[mind.heading]!;
   const jump = wantsJump(mind, state, me, dir, track);
   if (jump) mind.jumpError = roll(mind) * mind.skill.jumpError;
-  const near = state.tick >= me.shoveReadyAt && state.players.some((p) => p !== me && canShove(state, me, p));
-  return { ...IDLE_INPUT, moveX: dir.x, moveY: dir.y, jump, shove: near && nextRandom(mind) < mind.skill.shoveChance };
+  return { ...IDLE_INPUT, moveX: dir.x, moveY: dir.y, jump, shove: wantsShove(mind, state, me) };
+}
+
+function wantsShove(mind: BotMind, state: RunState, me: Player): boolean {
+  return state.tick >= me.shoveReadyAt && state.players.some((p) => p !== me && canShove(state, me, p)) && nextRandom(mind) < mind.skill.shoveChance;
+}
+
+// Klocki
+
+/** Czy most albo palety już runęły, a bot o tym wie. Dziurę w ziemi prędzej czy później zobaczy każdy. */
+function isGone(mind: BotMind, state: RunState, trap: Trap): boolean {
+  return trap.firedAt >= 0 && (sees(mind, state, trap) || state.tick - springsAt(trap) > RULES.collapseTicks);
+}
+
+/** Przepaść z klockami, przed którą albo nad którą bot właśnie jest. Dopóki stoi most, klocka nie potrzebuje. */
+function hopNear(mind: BotMind, state: RunState, me: Player, track: Track): Gap | undefined {
+  const { cell } = track;
+  const gap = track.gaps.find((g) => g.hop && me.x > g.col * cell - 150 && me.x < (g.col + g.cols) * cell);
+  const bridge = gap && state.traps.find((t) => t.kind === 'bridge' && t.col === gap.col);
+  return bridge && !isGone(mind, state, bridge) ? undefined : gap;
+}
+
+/** Prostokąt, na którym bot chce stanąć. */
+type Spot = { left: number; right: number; top: number; bottom: number };
+/** Tyle miejsca od krawędzi zostawia sobie bot, gdy ma z czego. */
+const RIM = 34;
+
+/** Najbliższe klocki przed botem, a za ostatnimi drugi brzeg. */
+function nextSpot(mind: BotMind, state: RunState, me: Player, gap: Gap, track: Track): Spot {
+  const { cell, rows } = track;
+  const fallen = state.traps.some((t) => t.kind === 'stones' && t.col === gap.col && isGone(mind, state, t));
+  const ahead = gap.stones.filter((s) => s.col * cell > me.x && !(s.loose && fallen));
+  const first = Math.min(...ahead.map((s) => Math.floor(s.col)));
+  let best: Spot = { left: (gap.col + gap.cols) * cell, right: (gap.col + gap.cols + 1) * cell, top: 0, bottom: rows * cell };
+  let least = Infinity;
+  for (const s of ahead) {
+    if (Math.floor(s.col) !== first) continue;
+    const spot = { left: s.col * cell, right: (s.col + s.cols) * cell, top: s.row * cell, bottom: (s.row + s.rows) * cell };
+    // Szeroka paleta kusi, bo łatwiej na nią trafić.
+    const cost = Math.abs(me.y - within(me.y, spot.top, spot.bottom)) - (s.loose ? 70 : 0);
+    if (cost >= least) continue;
+    least = cost;
+    best = spot;
+  }
+  return best;
+}
+
+/** Miejsce między `from` a `to` najbliższe `value`, z zapasem od brzegów, jeśli jest z czego. */
+function within(value: number, from: number, to: number): number {
+  const rim = Math.min(RIM, (to - from) / 2);
+  return Math.min(to - rim, Math.max(from + rim, value));
+}
+
+/** Idzie do punktu i zatrzymuje się w nim. */
+function goTo(me: Player, x: number, y: number): Input {
+  const moveX = (x - me.x - me.vx * 3) / 18;
+  const moveY = (y - me.y - me.vy * 3) / 18;
+  const d = Math.max(1, Math.sqrt(moveX * moveX + moveY * moveY));
+  return { ...IDLE_INPUT, moveX: moveX / d, moveY: moveY / d };
+}
+
+/** Skakanie po klockach: stanąć, wycelować w następny, rozpędzić się i w powietrzu poprawić lot. */
+function hop(mind: BotMind, state: RunState, me: Player, gap: Gap, track: Track): Input {
+  const { cell } = track;
+  if (me.z > 0) {
+    if (!mind.leap) return { ...IDLE_INPUT, moveX: 1 };
+    // Tyle ticków zostało do lądowania. W powietrzu skręca się powoli, więc poprawka jest z zapasem.
+    const left = Math.max(1, (me.vz + Math.sqrt(me.vz * me.vz + 2 * RULES.gravity * me.z)) / RULES.gravity);
+    const steer = (from: number, to: number, v: number) => ((to - from) / left - v) / 1.6 + (to - from) / left / RULES.runSpeed;
+    const x = steer(me.x, mind.leap.x, me.vx);
+    const y = steer(me.y, mind.leap.y, me.vy);
+    const d = Math.max(1, Math.sqrt(x * x + y * y));
+    return { ...IDLE_INPUT, moveX: x / d, moveY: y / d };
+  }
+  mind.leap = null;
+  const start = gap.col * cell;
+  const here = me.x < start ? null : gap.stones.find((s) => me.x > s.col * cell - RULES.stoneEdge && me.x < (s.col + s.cols) * cell + RULES.stoneEdge && me.y > s.row * cell - RULES.stoneEdge && me.y < (s.row + s.rows) * cell + RULES.stoneEdge);
+  const edge = here ? (here.col + here.cols) * cell : start;
+  const spot = nextSpot(mind, state, me, gap, track);
+  const y = within(me.y, spot.top, spot.bottom);
+  // Na klocku nie zejdzie się dalej w bok niż do jego brzegu.
+  const lane = here ? within(y, here.row * cell, (here.row + here.rows) * cell) : y;
+  const kettle = state.traps.find((t) => t.kind === 'ball' && t.col >= gap.col && t.col < gap.col + gap.cols && sees(mind, state, t));
+  // Przed kotłem ucieka na dalszą połowę klocka.
+  const back = kettle ? (here && (kettle.col + 0.5) * cell < edge ? edge - 22 : (here ? here.col * cell : start - cell) + 22) : edge - (here ? 46 : 70);
+  const landing = { x: spot.left + Math.min(50, (spot.right - spot.left) / 2), y };
+  if (state.tick - me.landedAt < RULES.landingTicks) return { ...goTo(me, back, lane), shove: wantsShove(mind, state, me) };
+
+  // Gdy na klocku już ktoś stoi, bot chwilę czeka, aż się zwolni.
+  const crowd = state.players.filter((p) => p !== me && p.place === 'track' && p.downUntil === 0 && p.x > spot.left - 60 && p.x < spot.right && p.y > spot.top - 20 && p.y < spot.bottom + 20).length;
+  const full = spot.bottom - spot.top < 300 && crowd >= (spot.bottom - spot.top > 150 ? 2 : 1);
+  if (!full) mind.queueUntil = 0;
+  else mind.queueUntil ||= state.tick + 45 + Math.floor(nextRandom(mind) * 40);
+  const waits = full && state.tick < mind.queueUntil;
+  if (waits || (kettle && isSwept(state, me, landing, kettle, track))) return { ...goTo(me, back, lane), shove: wantsShove(mind, state, me) };
+
+  // Najpierw ustawia się na wprost, potem biegnie do krawędzi.
+  const aside = Math.abs(me.y - lane);
+  if (aside > 22 && edge - me.x < 60) return { ...goTo(me, edge - 70, lane), shove: wantsShove(mind, state, me) };
+  const jump = edge - me.x < 16 + me.vx * 1.5;
+  if (jump) mind.leap = { x: landing.x + roll(mind) * mind.skill.hopError, y: landing.y + roll(mind) * mind.skill.hopError };
+  const toY = Math.max(-1, Math.min(1, (lane - me.y - me.vy * 3) / 18));
+  return { ...IDLE_INPUT, moveX: Math.sqrt(1 - toY * toY * 0.5), moveY: toY, jump, shove: wantsShove(mind, state, me) };
+}
+
+// Belki
+
+/** Rzut punktu na łamaną: jak daleko od niej jest i ile drogi ma za sobą. */
+function along(path: readonly { x: number; y: number }[], p: { x: number; y: number }): { off: number; at: number } {
+  let best = { off: Infinity, at: 0 };
+  let passed = 0;
+  for (let i = 1; i < path.length; i++) {
+    const [a, b] = [path[i - 1]!, path[i]!];
+    const long = Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+    const t = Math.min(1, Math.max(0, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (long * long)));
+    const off = Math.abs(a.x + (b.x - a.x) * t - p.x) + Math.abs(a.y + (b.y - a.y) * t - p.y);
+    if (off < best.off) best = { off, at: passed + long * t };
+    passed += long;
+  }
+  return best;
+}
+
+/** Punkt łamanej tyle drogi od jej początku. Odcinki są równoległe do osi. */
+function pointOn(path: readonly { x: number; y: number }[], at: number): { x: number; y: number } {
+  let left = at;
+  for (let i = 1; i < path.length; i++) {
+    const [a, b] = [path[i - 1]!, path[i]!];
+    const long = Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+    if (left <= long) return { x: a.x + ((b.x - a.x) * left) / long, y: a.y + ((b.y - a.y) * left) / long };
+    left -= long;
+  }
+  return path.at(-1)!;
+}
+
+/** Przejście po belce: patrzeć kawałek przed siebie, nie wchodzić pod kocioł i nie wpadać na tego z przodu. */
+function balance(mind: BotMind, state: RunState, me: Player, gap: Gap, track: Track): Input {
+  const { cell } = track;
+  const paths = gap.paths!.map((path) => path.map(([col, row]) => ({ x: col * cell, y: row * cell })));
+  const start = gap.col * cell;
+  const path = paths.reduce((a, b) => (Math.abs(b[0]!.y - me.y) < Math.abs(a[0]!.y - me.y) && me.x < start ? b : me.x >= start && along(b, me).off < along(a, me).off ? b : a));
+  const shove = wantsShove(mind, state, me);
+  if (me.x < start && start - me.x < 55 && Math.abs(me.y - path[0]!.y) > 16) return { ...goTo(me, start - 60, path[0]!.y), shove };
+  const { at } = along(path, me);
+  if (state.tick >= mind.thinkAt) {
+    mind.thinkAt = state.tick + mind.skill.thinkTicks;
+    mind.wobble = roll(mind) * mind.skill.hopError * 0.4;
+  }
+  const kettle = state.traps.find((t) => t.kind === 'ball' && t.col >= gap.col && t.col < gap.col + gap.cols && sees(mind, state, t));
+  if (kettle) for (let t = 0; t <= 66; t += 3) {
+    const p = pointOn(path, at + RULES.runSpeed * t);
+    // Kto już stoi pod kotłem, ten ucieka do przodu.
+    if (t > 6 && strikes(track, kettle, p.x, p.y, 0, state.tick + t)) return { ...goTo(me, pointOn(path, at - 8).x, pointOn(path, at - 8).y), shove };
+  }
+  const ahead = state.players.some((p) => p !== me && p.place === 'track' && p.downUntil === 0 && along(path, p).off < 40 && along(path, p).at > at + 5 && along(path, p).at < at + 62);
+  const to = pointOn(path, at + 34);
+  const [x, y] = [to.x - me.x, to.y - me.y + (me.x > start ? mind.wobble : 0)];
+  const d = Math.max(1, Math.sqrt(x * x + y * y));
+  const pace = ahead ? 0.45 : 1;
+  return { ...IDLE_INPUT, moveX: (x / d) * pace, moveY: (y / d) * pace, shove };
+}
+
+/** Czy kocioł trafi kogoś, kto teraz skoczy w to miejsce. */
+function isSwept(state: RunState, me: Player, to: { x: number; y: number }, kettle: Trap, track: Track): boolean {
+  const flight = (2 * RULES.jumpSpeed) / RULES.gravity;
+  for (let t = 0; t <= flight + 20; t += 3) {
+    const k = Math.min(1, t / flight);
+    for (const slack of [-5, 5]) if (strikes(track, kettle, me.x + (to.x - me.x) * k, me.y + (to.y - me.y) * k, 0, state.tick + t + slack)) return true;
+  }
+  return false;
 }
 
 /** Czy bot wie, że ta pułapka zaraz zadziała albo już działa. */
@@ -170,7 +352,7 @@ function bestHeading(mind: BotMind, state: RunState, me: Player, track: Track): 
     const x = t.col * track.cell;
     return x < me.x + sight * 6 && x + TRAP_SIZE[t.kind].cols * track.cell > me.x - 250 && sees(mind, state, t);
   });
-  const fallen = traps.some((t) => t.kind === 'bridge');
+  const fallen = state.traps.some((t) => t.kind === 'bridge' && isGone(mind, state, t));
   const way = wayFor(track, fallen, avoided(mind, state, me, track));
   const start = distanceToFinish(way, me.x, me.y);
   const safe = state.tick >= me.mercyUntil;
@@ -207,7 +389,7 @@ function bestHeading(mind: BotMind, state: RunState, me: Player, track: Track): 
     if (near.hit >= 0) score = scoreOf(near);
     else for (const next of new Set([i, STRAIGHT, BACK, STAND])) score = Math.max(score, scoreOf(imagine(near, HEADINGS[next]!, COMMIT, sight)));
     // Rów trzeba przeskoczyć na wprost i z rozpędu.
-    if (dir.x < 0.85 && track.ditches.some((col) => col * track.cell > me.x && col * track.cell < me.x + 150)) score -= 60;
+    if (dir.x < 0.85 && ditches(track).some((g) => g.col * track.cell > me.x && g.col * track.cell < me.x + 150)) score -= 60;
     score += (i === mind.heading ? 12 : 0) + nextRandom(mind) * 4;
     if (score <= bestScore) return;
     best = i;
@@ -216,15 +398,20 @@ function bestHeading(mind: BotMind, state: RunState, me: Player, track: Track): 
   return best;
 }
 
-function isChasm({ chasm, cell }: Track, x: number): boolean {
-  return chasm !== null && x > chasm.col * cell && x < (chasm.col + chasm.cols) * cell;
+/** Zwykłe rowy, przez które skacze się na wprost. */
+const ditches = (track: Track) => track.gaps.filter((g) => !g.stones.length);
+
+/** Rozpadlina z mostem. Klocki i belki bot przechodzi osobno, więc z daleka się ich nie boi. */
+function isChasm(track: Track, x: number): boolean {
+  const gap = gapAt(track, x);
+  return gap !== undefined && track.traps.some((t) => t.kind === 'bridge' && t.col === gap.col);
 }
 
 /** Tuż przed rowem i bez rozpędu: skok się nie uda, więc trzeba się cofnąć. */
 function needsRunUp(state: RunState, me: Player, track: Track): boolean {
   if (me.z > 0 || state.tick < me.stunnedUntil) return false;
-  return track.ditches.some((col) => {
-    const before = col * track.cell - me.x;
+  return ditches(track).some((g) => {
+    const before = g.col * track.cell - me.x;
     // Kto już się cofa, cofa się dalej, aż będzie miał miejsce.
     return before > 0 && before < (me.vx < 0 ? 75 : 40) && me.vx < RULES.runSpeed * 0.62;
   });
@@ -281,12 +468,16 @@ function chance(state: RunState, trap: Trap, p: Player, error: number, track: Tr
   const fired = { ...trap, firedAt: state.tick };
   const springs = springsAt(fired);
   const wait = springs - state.tick;
-  const window = { mine: RULES.activeTicks.mine, ice: 40, trapdoor: 22, ball: 60, logs: 90, bridge: 6 }[trap.kind];
+  const window = { mine: RULES.activeTicks.mine, ice: 40, trapdoor: 22, ball: 60, logs: 90, bridge: 6, stones: 40 }[trap.kind];
   for (let t = 0; t <= window; t += trap.kind === 'mine' || trap.kind === 'bridge' ? 2 : 4) {
     const x = p.x + p.vx * (wait + t) + error * 4;
     const y = p.y + p.vy * (wait + t) * 0.6;
     if (trap.kind === 'ice') {
       if (isOn(track, trap, x, y) && p.vx > 3) return 0.7;
+    } else if (trap.kind === 'stones') {
+      // Kto wisi w powietrzu albo stoi na małym klocku, tego palety nie ruszą.
+      if (track.gaps.some((g) => g.stones.some((s) => s.loose && p.x + 130 > s.col * track.cell && p.x < (s.col + s.cols) * track.cell && p.y > s.row * track.cell - 20 && p.y < (s.row + s.rows) * track.cell + 20))) return 0.7;
+      return 0;
     } else if (trap.kind === 'trapdoor' || trap.kind === 'bridge') {
       if (holeAt(track, [fired], x, y, springs + t) === trap.id) return trap.kind === 'bridge' ? 0.95 : 0.8;
     } else if (strikes(track, fired, x, y, 0, springs + t)) return trap.kind === 'logs' ? 0.6 : 0.75;

@@ -1,7 +1,7 @@
 import type { Arena } from '../../sim/types.ts';
 import { isFree } from '../../sim/geometry.ts';
 import { RULES, TRAP_SIZE } from '../data/rules.ts';
-import type { Block, Site, Track, Trap, TrapPhase } from './types.ts';
+import type { Block, Gap, Site, Track, Trap, TrapPhase } from './types.ts';
 
 /** Wysokość muru. Żaden skok jej nie przekracza. */
 export const WALL_HEIGHT = 130;
@@ -127,21 +127,29 @@ export const PIT = -1;
 
 /** Co jest pod nogami: `SOLID`, `PIT` albo numer pułapki, która otworzyła dziurę. */
 export function holeAt(track: Track, traps: readonly Trap[], x: number, y: number, tick: number): number {
-  const { cell, chasm } = track;
-  const col = Math.floor(x / cell);
-  if (track.ditches.includes(col)) return PIT;
-  const deep = chasm && col >= chasm.col && col < chasm.col + chasm.cols;
-  if (deep && y > chasm.beam.row * cell && y < (chasm.beam.row + chasm.beam.rows) * cell) return SOLID;
+  const gap = gapAt(track, x);
+  const stone = gap?.stones.find((s) => within(track, s, x, y, RULES.stoneEdge));
+  if (stone && !stone.loose) return SOLID;
   for (const trap of traps) {
-    if (trap.kind !== 'trapdoor' && trap.kind !== 'bridge') continue;
+    if (trap.kind !== 'trapdoor' && trap.kind !== 'bridge' && trap.kind !== 'stones') continue;
     if (!isOn(track, trap, x, y)) continue;
+    if (trap.kind === 'stones' && !stone) return PIT;
     const open = phaseOf(trap, tick) === 'active';
     if (trap.kind === 'trapdoor') return open ? trap.id : SOLID;
-    // Kto wejdzie w dziurę długo po zawaleniu mostu, ten sam jest sobie winien.
-    return !open ? SOLID : tick - springsAt(trap) < 40 ? trap.id : PIT;
+    // Kto wejdzie w dziurę długo po zawaleniu, ten sam jest sobie winien.
+    return !open ? SOLID : tick - springsAt(trap) < RULES.collapseTicks ? trap.id : PIT;
   }
-  return deep ? PIT : SOLID;
+  return gap && !stone ? PIT : SOLID;
 }
+
+/** Rów albo przepaść w tym miejscu toru. */
+export function gapAt(track: Track, x: number): Gap | undefined {
+  const col = x / track.cell;
+  return track.gaps.find((g) => col >= g.col && col < g.col + g.cols);
+}
+
+/** Czy to miejsce leży na czymś, na czym da się stanąć nad tą dziurą. */
+export const isStone = (track: Track, gap: Gap, x: number, y: number): boolean => gap.stones.some((s) => within(track, s, x, y));
 
 /** Mapa odległości do mety z omijaniem murów. Bot pyta ją, w którą stronę jest dalej. */
 export type Way = { size: number; cols: number; rows: number; toFinish: number[] };
@@ -163,10 +171,11 @@ export function buildWay(track: Track, noBridge = false, avoid: readonly number[
     const x = ((i % cols) + 0.5) * size;
     const y = (Math.floor(i / cols) + 0.5) * size;
     let cost = isFree(arena, x, y, RULES.playerRadius) ? 1 : 0;
-    const { chasm } = track;
-    if (chasm && x > chasm.col * track.cell && x < (chasm.col + chasm.cols) * track.cell) {
-      if (!within(track, { col: chasm.col, cols: chasm.cols, ...chasm.beam }, x, y) && !bridges.some((b) => isOn(track, b, x, y))) cost = 0;
-    }
+    const gap = gapAt(track, x);
+    // Rów i klocki się przeskakuje, a po moście i belce trzeba przejść.
+    const bridge = gap && bridges.find((b) => b.col === gap.col);
+    if (bridge) cost *= isOn(track, bridge, x, y) ? 1 : 0;
+    else if (gap && !gap.hop && gap.stones.length && !isStone(track, gap, x, y)) cost = 0;
     if (isSnow(track, x, y)) cost *= 1 / RULES.snowSpeed;
     if (avoid.some((n) => within(track, track.shortcuts[n]!, x, y))) cost *= 6;
     price.push(cost);

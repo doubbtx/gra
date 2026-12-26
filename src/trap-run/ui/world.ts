@@ -7,12 +7,12 @@ import { BODY_SCALE, CENTRE, centreOf, tiltOf, type Fall } from './fall.ts';
 import { BRAWL, CHASE, LEVER, LOOK, SUN } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
 import { results } from '../sim/race.ts';
-import { blockOf, middleOf, springsAt } from '../sim/track.ts';
+import { blockOf, gapAt, middleOf, springsAt } from '../sim/track.ts';
 import type { GameEvent, Player, RunState, Track } from '../sim/types.ts';
 import { gateArm, PODIUM, podiumModel, TOWER_HEIGHT, towerModel, trackModel } from './models.ts';
 import { buildScenery, type Scenery } from './scenery.ts';
 import { Snowfall } from './snowfall.ts';
-import { mineBlocks, TrapField } from './traps.ts';
+import { loose, mineBlocks, TrapField } from './traps.ts';
 
 const m = (units: number) => units / UNITS;
 
@@ -59,7 +59,8 @@ type Hat = { mesh: THREE.Mesh; vx: number; vy: number; vz: number; life: number 
 
 export class World {
   readonly art = new Art();
-  private readonly track: Track;
+  private track: Track;
+  private ground: THREE.Object3D;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly quality: Quality;
   private readonly scene = new THREE.Scene();
@@ -100,7 +101,8 @@ export class World {
     this.scene.fog = new THREE.Fog(LOOK.haze, 70, 260);
     this.scenery = buildScenery(track);
     this.field = new TrapField(this.art, track);
-    this.scene.add(this.scenery.root, trackModel(track), towerModel(track), this.field.root, this.snow.root, new THREE.HemisphereLight('#a3bcff', '#8f8799', 2.05), this.sun, this.sun.target);
+    this.ground = trackModel(track);
+    this.scene.add(this.scenery.root, this.ground, towerModel(track), this.field.root, this.snow.root, new THREE.HemisphereLight('#a3bcff', '#8f8799', 2.05), this.sun, this.sun.target);
     const width = (track.rows * track.cell) / UNITS;
     for (const s of [-1, 1]) {
       const arm = gateArm(width / 2 + 0.7);
@@ -141,7 +143,16 @@ export class World {
     this.snow.resize((height * this.quality.ratio) / 2);
   }
 
-  reset(): void {
+  /** `track` to tor tej partii. Co partię jest inny, więc podłogę trzeba wtedy ułożyć od nowa. */
+  reset(track: Track): void {
+    if (track !== this.track) {
+      this.track = track;
+      this.scene.remove(this.ground);
+      this.ground.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+      this.ground = trackModel(track);
+      this.scene.add(this.ground);
+      this.field.lay(track);
+    }
     this.falls.clear();
     this.drifts.clear();
     this.turns.clear();
@@ -243,6 +254,10 @@ export class World {
       return;
     }
     if (trap.kind === 'ball' || trap.kind === 'logs') return;
+    if (trap.kind === 'stones') {
+      for (const s of loose(this.track, trap)) for (let i = 0; i < 9; i++) this.puff((s.col + Math.random()) * 100, (s.row + Math.random() * 2) * 100, 0, 2.4, '#8a6848', 0.6, 0.24);
+      return;
+    }
     const at = middleOf(this.track, trap);
     const { cols, rows } = blockOf(trap);
     for (let i = 0; i < 18; i++) this.puff(at.x + (Math.random() - 0.5) * cols * 100, at.y + (Math.random() - 0.5) * rows * 100, 10, 2.4, trap.kind === 'bridge' ? '#8a6848' : SPRAY, 0.6, 0.26);
@@ -456,10 +471,12 @@ export class World {
     at.z += this.under(p);
     if (p.downUntil && at.z < 0) {
       // W dziurze stoi na dnie i między ścianami, a nie w desce, o którą zawadził.
-      const { cell, chasm } = this.track;
+      const { cell } = this.track;
       const col = Math.floor(p.x / cell);
-      const wide = chasm && col >= chasm.col && col < chasm.col + chasm.cols;
-      const [from, to] = wide ? [chasm.col * cell, (chasm.col + chasm.cols) * cell] : [col * cell, (col + 1) * cell];
+      const gap = gapAt(this.track, p.x);
+      // Między klockami jest tyle miejsca, co jedno pole.
+      const wide = gap && (!gap.hop || gap.cols === 3);
+      const [from, to] = wide ? [gap.col * cell, (gap.col + gap.cols) * cell] : [col * cell, (col + 1) * cell];
       const deep = Math.min(1, -at.z / 45);
       at.x += (Math.min(to - 32, Math.max(from + 32, at.x)) - at.x) * deep;
       at.z = Math.max(at.z, -78);

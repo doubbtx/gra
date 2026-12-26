@@ -12,6 +12,9 @@ export const LOOK = {
   earth: '#33261f',
   planks: ['#5a4231', '#4d382a', '#65493a', '#543c2c'],
   mud: '#1d1a1e',
+  /** Woda na dnie przepaści i kra, która po niej pływa. */
+  water: '#1f4c6e',
+  floe: '#8fb4cf',
   red: '#c32633',
   white: '#f6f7fa',
   ink: '#24272f',

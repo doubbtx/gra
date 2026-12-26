@@ -9,9 +9,9 @@ export type Moment = 'start' | 'own' | 'win' | 'threw' | `caught-${TrapKind}` | 
 type Fit = readonly [line: string, ...moments: Moment[]];
 
 /** Wpadł w cudzą pułapkę. */
-const CAUGHT = ['caught-mine', 'caught-ice', 'caught-trapdoor', 'caught-ball', 'caught-logs', 'caught-bridge'] as const;
+const CAUGHT = ['caught-mine', 'caught-ice', 'caught-trapdoor', 'caught-ball', 'caught-logs', 'caught-bridge', 'caught-stones'] as const;
 /** Ktoś wpadł w jego pułapkę. */
-const GOT = ['got-mine', 'got-ice', 'got-trapdoor', 'got-ball', 'got-logs', 'got-bridge'] as const;
+const GOT = ['got-mine', 'got-ice', 'got-trapdoor', 'got-ball', 'got-logs', 'got-bridge', 'got-stones'] as const;
 
 export const COMMON_FIT: readonly Fit[] = [
   ['Dobra, chuj, miejmy to z głowy.', 'start'],

@@ -4,11 +4,13 @@ import { bake, ball, box, group, limb, part, put, tube } from '../../ui/kit.ts';
 import { UNITS } from '../../ui/yard.ts';
 import { LOOK } from '../data/look.ts';
 import { RULES, TRAP_KINDS, TRAP_SIZE } from '../data/rules.ts';
-import { ballAt, logAt, middleOf, phaseOf, springsAt } from '../sim/track.ts';
+import { ballAt, gapAt, logAt, middleOf, phaseOf, springsAt } from '../sim/track.ts';
 import type { RunState, Track, Trap, TrapKind } from '../sim/types.ts';
 import { striped } from './shapes.ts';
 
 const m = (units: number) => units / UNITS;
+/** Wymiary palety w polach, takie jak w `sim/build.ts`. */
+const PALLET = { cols: 1, rows: 2 };
 /** Tyle jednakowych brył zmieści się na torze naraz. */
 const CAPACITY = 32;
 /** Bok jednej kratki pola minowego, w metrach. */
@@ -136,11 +138,27 @@ function bridge(long: number, wide: number): THREE.Group {
   return root;
 }
 
+/** Paleta nad przepaścią: szeroka, ale trzyma się na słowo honoru. */
+function pallet(long: number, wide: number): THREE.Group {
+  const root = group();
+  const planks = Math.round(wide / 0.5);
+  for (let i = 0; i < planks; i++) root.add(put(box(long, 0.1, wide / planks - 0.05, LOOK.wood[(i * 5) % 4]!), 0, -0.05, ((i + 0.5) / planks - 0.5) * wide));
+  for (const x of [-0.4, 0.4]) root.add(put(box(0.2, 0.26, wide - 0.1, LOOK.planks[0]!), x * long, -0.23, 0));
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 10; i++) root.add(put(box(0.2, 0.03, wide / 10, i % 2 ? LOOK.white : LOOK.red), s * (long / 2 - 0.1), 0.012, ((i + 0.5) / 10 - 0.5) * wide));
+    // Liny, na których wisi
+    for (const z of [-1, 1]) root.add(put(box(0.1, 0.1, 0.1, LOOK.steel), s * (long / 2 - 0.12), 0.05, z * (wide / 2 - 0.12)));
+  }
+  return root;
+}
+
 /** Bryła pułapki ze środkiem pola w (0, 0, 0). Z zapadni jest to jedno skrzydło klapy, z lodu połowa tafli. */
 function trapModel(kind: Exclude<TrapKind, 'mine'>, cell: number): THREE.Group {
-  const long = m(TRAP_SIZE[kind].cols * cell);
-  const wide = m(TRAP_SIZE[kind].rows * cell);
-  const root = bake({ ice: () => ice(long, wide / 2), trapdoor: () => flap(long / 2, wide), ball: kettle, logs: () => log(m(RULES.logRows * cell) - 0.1), bridge: () => bridge(long, wide) }[kind](), kind === 'ice' ? { only: 'shiny' } : {});
+  // Paleta jest mniejsza niż pole pułapki, bo wisi ich nad przepaścią kilka.
+  const { cols, rows } = kind === 'stones' ? PALLET : TRAP_SIZE[kind];
+  const long = m(cols * cell);
+  const wide = m(rows * cell);
+  const root = bake({ ice: () => ice(long, wide / 2), trapdoor: () => flap(long / 2, wide), ball: kettle, logs: () => log(m(RULES.logRows * cell) - 0.1), bridge: () => bridge(long, wide), stones: () => pallet(long, wide) }[kind](), kind === 'ice' ? { only: 'shiny' } : {});
   if (kind === 'ice') root.traverse((o) => (o.castShadow = false));
   return root;
 }
@@ -217,12 +235,16 @@ export function mineBlocks(track: Track, trap: Trap): { x: number; z: number; wa
   return list;
 }
 
+/** Palety, które ta pułapka zrzuca. */
+export const loose = (track: Track, trap: Trap) => (gapAt(track, trap.col * track.cell)?.stones ?? []).filter((s) => s.loose);
+
 /** Wszystkie pułapki na torze. Liczba wywołań rysowania nie zależy od tego, ile ich stoi. */
 export class TrapField {
   readonly root = new THREE.Group();
   /** Kotły, które teraz jeżdżą: miejsce nad pokrywką w metrach. */
   readonly chimneys: THREE.Vector3[] = [];
-  private readonly track: Track;
+  private track!: Track;
+  private cranes: THREE.Group | null = null;
   private readonly bodies: Record<Exclude<TrapKind, 'mine'>, Stamp>;
   private readonly frames: Record<TrapKind, Stamp>;
   private readonly plates: Record<TrapKind, Stamp>;
@@ -233,13 +255,12 @@ export class TrapField {
   private readonly scorch: Stamp;
 
   constructor(art: Art, track: Track) {
-    this.track = track;
     const { cell } = track;
     const each = <K extends TrapKind, T>(kinds: readonly K[], make: (kind: K) => T) => Object.fromEntries(kinds.map((kind) => [kind, make(kind)])) as Record<K, T>;
     this.bodies = each(TRAP_KINDS.filter((kind) => kind !== 'mine'), (kind) => new Stamp(trapModel(kind, cell)));
     this.frames = each(TRAP_KINDS, (kind) => new Stamp(new THREE.Mesh(outlineShape(kind, cell), new THREE.MeshBasicMaterial())));
     this.plates = each(TRAP_KINDS, (kind) => {
-      const shape = kind === 'mine' ? flat(BLOCK - 0.1, BLOCK - 0.1) : flat(m(TRAP_SIZE[kind].cols * cell), m(TRAP_SIZE[kind].rows * cell));
+      const shape = kind === 'mine' ? flat(BLOCK - 0.1, BLOCK - 0.1) : kind === 'stones' ? flat(m(PALLET.cols * cell), m(PALLET.rows * cell)) : flat(m(TRAP_SIZE[kind].cols * cell), m(TRAP_SIZE[kind].rows * cell));
       return new Stamp(new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.62, depthWrite: false })));
     });
     const wet = bake(puddle(m(TRAP_SIZE.ice.cols * cell), m(TRAP_SIZE.ice.rows * cell)));
@@ -247,6 +268,18 @@ export class TrapField {
     this.puddles = new Stamp(wet);
     this.scorch = new Stamp(new THREE.Mesh(new THREE.CircleGeometry(1.5, 9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#4c4a52' })));
     for (const stamp of this.all()) this.root.add(...stamp.meshes);
+    this.lay(track);
+    this.wear(art);
+  }
+
+  /** Stawia pułapki na innym torze. */
+  lay(track: Track): void {
+    this.track = track;
+    const { cell } = track;
+    if (this.cranes) {
+      this.root.remove(this.cranes);
+      this.cranes.traverse((o) => o instanceof THREE.Mesh && o.geometry.dispose());
+    }
     // Suwnice stoją zawsze, tylko to, co na nich wisi, się rusza.
     const width = m(track.rows * cell);
     const cranes = group();
@@ -254,8 +287,8 @@ export class TrapField {
       if (site.kind === 'ball') cranes.add(put(gantry(width, BEAM), m((site.col + 0.5) * cell), 0, 0));
       if (site.kind === 'logs') cranes.add(put(gantry(width, RACK + 1.1), m((site.col + TRAP_SIZE.logs.cols) * cell), 0, 0));
     }
-    this.root.add(bake(cranes));
-    this.wear(art);
+    this.cranes = bake(cranes);
+    this.root.add(this.cranes);
   }
 
   /** Czapki tych, którzy odpalili. Od nowa, gdy któryś generał się przebierze. */
@@ -294,10 +327,10 @@ export class TrapField {
       const since = trap.firedAt < 0 ? 0 : now - springsAt(trap);
       const hot = phase === 'warning' || phase === 'active';
       // Zawalony most zostaje w dole do końca biegu, więc nikogo już nie straszy na czerwono.
-      const done = phase === 'spent' || (kind === 'bridge' && phase === 'active');
+      const done = phase === 'spent' || ((kind === 'bridge' || kind === 'stones') && phase === 'active');
       this.frames[kind].add(at.makeTranslation(x, 0, z), trap.id === pointed ? POINTED : done ? SPENT : hot ? HOT : READY);
       // Płat rośnie od środka. Gdy dojdzie do ramki, pułapka działa. Bale widać w powietrzu, więc płata nie potrzebują.
-      if (phase === 'warning' && kind !== 'mine' && kind !== 'logs') plate(kind, x, z, Math.min(1, 1 + since / RULES.warnTicks[kind]));
+      if (phase === 'warning' && kind !== 'mine' && kind !== 'logs' && kind !== 'stones') plate(kind, x, z, Math.min(1, 1 + since / RULES.warnTicks[kind]));
       // Czapka nad pułapką mówi, czyja to robota.
       if (hot && !done && trap.by >= 0) {
         const bob = calm ? 0 : Math.sin(now / 9) * 0.1;
@@ -336,6 +369,14 @@ export class TrapField {
         const fallen = Math.min(1.62, 0.5 * 0.006 * Math.max(0, phase === 'active' ? since : 0) ** 2);
         turn.setFromAxisAngle(along, fallen * 0.09).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), fallen * -0.05));
         this.bodies.bridge.add(at.compose(place.set(x, shake - fallen, z), turn, size.setScalar(1)));
+      } else if (kind === 'stones') {
+        const fallen = Math.min(1.5, 0.003 * Math.max(0, phase === 'active' ? since : 0) ** 2);
+        for (const [i, s] of loose(this.track, trap).entries()) {
+          const [px, pz] = [m((s.col + s.cols / 2) * this.track.cell), m((s.row + s.rows / 2) * this.track.cell)];
+          turn.setFromAxisAngle(along, fallen * 0.12 * (i % 2 ? 1 : -1));
+          this.bodies.stones.add(at.compose(place.set(px, shake - fallen, pz), turn, size.setScalar(1)));
+          if (phase === 'warning') plate('stones', px, pz, Math.min(1, 1 + since / RULES.warnTicks.stones));
+        }
       } else {
         const closing = phase === 'spent' ? Math.max(0, 1 - (since - RULES.activeTicks.trapdoor) / 12) : 0;
         const open = Math.max(live, closing) * 1.5;

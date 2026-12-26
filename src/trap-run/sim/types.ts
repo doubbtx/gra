@@ -1,7 +1,15 @@
-export type TrapKind = 'mine' | 'ice' | 'trapdoor' | 'ball' | 'logs' | 'bridge';
+export type TrapKind = 'mine' | 'ice' | 'trapdoor' | 'ball' | 'logs' | 'bridge' | 'stones';
 
 /** Prostokąt na siatce toru. */
 export type Block = { col: number; row: number; cols: number; rows: number };
+
+/** To, na czym da się stanąć nad dziurą: klocek, belka albo pas ziemi. Wymiary mogą być ułamkami pola. */
+export type Stone = Block & { /** Paleta, która spada, gdy wieża odpali klocki. */ loose?: true };
+
+/** Dziura przez całą szerokość toru. Rów ma jedną kolumnę i nic w środku. */
+export type Gap = { col: number; cols: number; stones: readonly Stone[]; /** Przechodzi się, skacząc z klocka na klocek. */ hop: boolean;
+  /** Środki belek, punkt po punkcie, w polach. Czyta to tylko bot. */
+  paths?: readonly (readonly (readonly [col: number, row: number])[])[] };
 
 /** Pułapka wbudowana w tor. Lewy górny róg na siatce, rozmiar wynika z rodzaju. */
 export type Site = { kind: TrapKind; col: number; row: number };
@@ -16,10 +24,8 @@ export type Track = {
   tower: { x: number; y: number; w: number; h: number };
   /** Mury nie do przeskoczenia. */
   walls: readonly Block[];
-  /** Kolumny z rowem przez całą szerokość. Trzeba skakać. */
-  ditches: readonly number[];
-  /** Rozpadlina za szeroka na skok. Przechodzi się po moście, czyli po pułapce `bridge`, albo po kładce. */
-  chasm: { col: number; cols: number; beam: { row: number; rows: number } } | null;
+  /** Rowy i przepaście, od startu do mety. */
+  gaps: readonly Gap[];
   /** Kopny śnieg: bezpiecznie, ale powoli. */
   snow: readonly Block[];
   /** Odśnieżone drogi obok śniegu. Czyta to tylko bot, gdy wybiera, którędy pobiec. */
@@ -141,7 +147,9 @@ export type GameEvent =
   | { type: 'over' };
 
 export type RunState = {
-  version: 3;
+  version: 4;
+  /** Z tego ziarna `trackOf` układa tor. */
+  seed: number;
   tick: number;
   phase: Phase;
   /** Tick, w którym najpóźniej kończy się bieżąca faza. */

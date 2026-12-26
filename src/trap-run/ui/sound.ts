@@ -17,7 +17,8 @@ const RATTLE_TICKS = 16;
 export class Sound extends Synth {
   protected override readonly scene = 'amb_snow';
   protected override readonly ground = 'step_snow';
-  private readonly track: Track;
+  /** Tor tej partii. */
+  track: Track;
   /** Skąd się słucha, w jednostkach toru. `side` mówi, że kamera patrzy z boku, więc prawa ręka to rosnące x. */
   private ear = { x: 0, y: 0, side: false, reach: EARSHOT };
 
@@ -163,7 +164,7 @@ export class Sound extends Synth {
     }
     if (kind === 'ice' && !this.effect('ice_freeze', v * 1.2, { pan })) this.hiss({ time: 0.4, volume: v * 0.6, from: 1800, to: 4200, filter: 'bandpass', sharp: 3, attack: 0.08, pan });
     if (kind === 'ball' && !this.effect('kettle_swing', v * 1.2, { pan })) this.tone({ from: 294, to: 280, time: 0.4, volume: v * 0.5, pan });
-    if (kind === 'bridge' && !this.effect('bridge_break', v * 1.4, { pan, wet: 0.2 })) this.clunk(v, pan);
+    if ((kind === 'bridge' || kind === 'stones') && !this.effect('bridge_break', v * 1.4, { pan, wet: 0.2 })) this.clunk(v, pan);
     // Trzy bale spadają jeden po drugim.
     if (kind === 'logs') for (let i = 0; i < RULES.logCount; i++) {
       const delay = (i * RULES.logGapTicks) / TICKS_PER_SECOND;
