@@ -1,5 +1,5 @@
 // Buduje każdą stronę gry do osobnego, samodzielnego pliku: dist/index.html to cała gra, reszta to pojedyncze minigry.
-// Obok każdej strony ląduje katalog voices/ z nagranymi głosami z public/.
+// Obok każdej strony lądują nagrania z public/: głosy w voices/, a odgłosy i tła w sounds/.
 import { resolve } from 'node:path';
 import { build } from 'vite';
 

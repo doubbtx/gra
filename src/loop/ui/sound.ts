@@ -1,5 +1,6 @@
 import { Synth } from '../../ui/synth.ts';
 import { UNITS } from '../data/rules.ts';
+import { placesOf } from '../sim/loop.ts';
 import type { GameEvent, LoopState } from '../sim/types.ts';
 
 /** Co ile metrów generał stawia nogę. */
@@ -7,13 +8,14 @@ const STRIDE = 1.5;
 
 /** Dźwięki Pętli. Własną robotę i robotę swoich kopii słychać wyraźnie, cudzą ledwo. */
 export class Sound extends Synth {
+  protected override readonly scene = null;
   private walked = 0;
 
   onEvents(events: readonly GameEvent[], state: LoopState, human: number, pan: (x: number) => number): void {
     for (const e of events) {
       if (e.type === 'go') this.bell(1);
       if (e.type === 'roundOver') this.bell(2);
-      if (e.type === 'over') this.fanfare([784, 659, 784, 1047], 0.14);
+      if (e.type === 'over') this.finale(placesOf(state)[human]!, state.players.length);
       if (e.type === 'landed') for (let i = 0; i < 4; i++) {
         this.tone({ from: 120 - i * 12, to: 45, time: 0.12, type: 'sine', volume: 0.4, delay: i * 0.035, pan: i * 0.4 - 0.6 });
         this.hiss({ time: 0.06, volume: 0.22, from: 900 + i * 160, to: 300, delay: i * 0.035, pan: i * 0.4 - 0.6 });
@@ -71,10 +73,6 @@ export class Sound extends Synth {
     for (let i = 0; i < 9; i++) this.tone({ from: 700 + (i % 3) * 260 + i * 60, to: 1200 + i * 70, time: 0.06, type: 'triangle', volume: 0.13, delay: i * 0.055 });
     this.hiss({ time: 0.5, volume: 0.12, from: 1500, to: 3200, filter: 'bandpass', sharp: 2, attack: 0.1 });
     this.hiss({ time: 0.04, volume: 0.4, from: 900, delay: 0.54 });
-  }
-
-  tick(last: boolean): void {
-    this.tone({ from: last ? 1050 : 700, time: 0.06, type: 'triangle', volume: 0.3 });
   }
 }
 

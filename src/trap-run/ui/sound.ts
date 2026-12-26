@@ -2,7 +2,7 @@ import { Synth } from '../../ui/synth.ts';
 import { UNITS } from '../../ui/yard.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { kettleAt, middleOf, phaseOf } from '../sim/track.ts';
-import { isRunning } from '../sim/race.ts';
+import { isRunning, results } from '../sim/race.ts';
 import type { GameEvent, RunState, Track, TrapKind } from '../sim/types.ts';
 
 /** Dalej niż tyle metrów nic nie słychać. */
@@ -14,6 +14,8 @@ const RATTLE_TICKS = 16;
 
 /** Dźwięki Toru pułapek. Własne zdarzenia słychać wyraźnie, cudze tym ciszej, im dalej. */
 export class Sound extends Synth {
+  protected override readonly scene = 'amb_snow';
+  protected override readonly ground = 'step_snow';
   private readonly track: Track;
   /** Przy kim stoi kamera, więc skąd się słucha. Null, gdy przy własnym generale. */
   listener: number | null = null;
@@ -40,10 +42,10 @@ export class Sound extends Synth {
     for (const e of events) {
       if (e.type === 'go') this.whistle();
       if (e.type === 'raceOver') this.fanfare([523, 392], 0.13);
-      if (e.type === 'over') this.fanfare([784, 659, 784, 1047], 0.14);
+      if (e.type === 'over') this.finale(results(state).places[human]!, state.players.length);
       if (e.type === 'jump') {
         const { volume, pan } = at(e.player);
-        if (volume > 0.2) this.tone({ from: 220, to: 430, time: 0.13, type: 'sine', volume: volume * 0.45, pan });
+        if (volume > 0.2 && !this.effect('jump', volume * 0.5, { pan })) this.tone({ from: 220, to: 430, time: 0.13, type: 'sine', volume: volume * 0.45, pan });
       }
       if (e.type === 'shove') {
         const { volume, pan } = at(e.player);
@@ -58,6 +60,7 @@ export class Sound extends Synth {
         const { volume: v, pan } = at(e.player);
         if (!v) continue;
         // Zjazd po deskach i łupnięcie o dno
+        if (this.effect('ditch_slide', v * 0.6, { pan }) && this.effect('ditch_land', v, { pan, delay: 0.3 })) continue;
         this.hiss({ time: 0.34, volume: v * 0.45, from: 1500, to: 380, filter: 'bandpass', sharp: 1.2, attack: 0.05, pan });
         this.tone({ from: 110, to: 42, time: 0.2, type: 'sine', volume: v, delay: 0.3, pan });
         this.hiss({ time: 0.12, volume: v * 0.8, from: 700, to: 180, delay: 0.3, pan });
@@ -70,7 +73,7 @@ export class Sound extends Synth {
           continue;
         }
         const v = Math.min(1, volume * 1.7);
-        if (!v) continue;
+        if (!v || this.effect('mine_blast', v * 1.2, { pan, wet: 0.25 })) continue;
         this.hiss({ time: 0.05, volume: v * 0.5, from: 1500, filter: 'highpass', pan, wet: 0.5 });
         this.hiss({ time: 0.7, volume: v, from: 2600, to: 110, pan, wet: 0.8 });
         this.tone({ from: 130, to: 30, time: 0.5, type: 'sine', volume: v, pan, wet: 0.3 });
@@ -84,7 +87,7 @@ export class Sound extends Synth {
       }
       if (e.type === 'finish') {
         if (e.player === human) this.fanfare(e.place === 1 ? [523, 659, 784, 1047] : [523, 659], 0.09);
-        else this.tone({ from: 1180, to: 1100, time: 0.07, type: 'sine', volume: 0.14 });
+        else if (!this.effect('finish', 0.35)) this.tone({ from: 1180, to: 1100, time: 0.07, type: 'sine', volume: 0.14 });
       }
       if (e.type === 'fired') {
         // Pstryk detonatora u tego, kto odpala, i alarm przy samej pułapce.
@@ -133,6 +136,7 @@ export class Sound extends Synth {
   private caught(kind: TrapKind, volume: number, pan: number): void {
     // Wyrzucony w powietrze odlatuje z gwizdem.
     if (kind === 'mine') {
+      if (this.effect('mine_fly', volume * 0.7, { pan })) return;
       this.hiss({ time: 0.5, volume: volume * 0.35, from: 500, to: 1900, filter: 'bandpass', sharp: 5, attack: 0.1, pan });
       this.thud(volume * 0.9, pan);
     }
@@ -142,11 +146,13 @@ export class Sound extends Synth {
       this.hiss({ time: 0.22, volume: volume * 0.4, from: 2600, to: 1400, filter: 'bandpass', sharp: 1.5, attack: 0.02, delay: 0.05, pan });
     }
     if (kind === 'ice') {
+      if (this.effect('ice_slip', volume * 0.7, { pan }) && this.effect('body_fall', volume, { pan, delay: 0.24 })) return;
       this.hiss({ time: 0.26, volume: volume * 0.45, from: 3200, to: 1700, filter: 'bandpass', sharp: 4, attack: 0.04, pan });
       this.tone({ from: 120, to: 45, time: 0.18, type: 'sine', volume, delay: 0.24, pan });
       this.hiss({ time: 0.1, volume: volume * 0.7, from: 700, to: 200, delay: 0.24, pan });
     }
     if (kind === 'kettle') {
+      if (this.effect('kettle_bong', volume, { pan })) return;
       // Gar dzwoni kilkoma tonami naraz.
       for (const [i, from] of [294, 441, 703].entries()) this.tone({ from, to: from * 0.985, time: 0.7 - i * 0.15, volume: volume * (0.5 - i * 0.12), pan });
       this.bonk(volume * 0.8, pan);
@@ -156,6 +162,7 @@ export class Sound extends Synth {
 
   /** Gwizdek sierżanta na start. */
   private whistle(): void {
+    if (this.effect('whistle', 0.7)) return;
     for (let i = 0; i < 6; i++) this.tone({ from: i % 2 ? 2350 : 2150, time: 0.075, type: 'sine', volume: 0.34, delay: i * 0.05 });
   }
 }

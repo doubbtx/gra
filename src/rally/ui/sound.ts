@@ -2,7 +2,7 @@ import { Synth } from '../../ui/synth.ts';
 import { TICKS_PER_SECOND } from '../data/rules.ts';
 import { VEHICLES, type VehicleKey } from '../data/vehicles.ts';
 import { slipOf } from '../sim/drive.ts';
-import { speedOf } from '../sim/race.ts';
+import { placesOf, speedOf } from '../sim/race.ts';
 import type { GameEvent, RallyState } from '../sim/types.ts';
 
 /** Jak nisko i jak gęsto pyka silnik na postoju i na pełnym gazie. */
@@ -19,8 +19,14 @@ const FAR = 65;
 
 /** Dźwięki Rajdu. Wszystko słychać z miejsca kierowcy: z której strony i jak daleko. */
 export class Sound extends Synth {
+  protected override readonly scene = null;
   private putt = 0;
   private squeal = 0;
+
+  /** Tu zderzają się pojazdy, a nie generałowie. */
+  override thud(volume: number, pan = 0): void {
+    this.clunk(volume, pan);
+  }
 
   onEvents(events: readonly GameEvent[], state: RallyState, human: number, gas: number): void {
     const place = (x: number, y: number) => {
@@ -32,7 +38,7 @@ export class Sound extends Synth {
     for (const e of events) {
       if (e.type === 'count') this.tone({ from: 523, time: 0.12, volume: 0.4 });
       if (e.type === 'go') this.fanfare([1047], 0.35);
-      if (e.type === 'over') this.fanfare([784, 659, 784, 1047], 0.14);
+      if (e.type === 'over') this.finale(placesOf(state)[human]!, state.racers.length);
       if (e.type === 'boom') {
         const { v, pan } = place(e.x, e.y);
         this.hiss({ time: 0.7, volume: v, from: 1800, to: 90, pan, wet: 0.6 });

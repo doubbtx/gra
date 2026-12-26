@@ -1,1 +1,139 @@
-{}
+{
+ "Klopsik": {
+  "file": "klopsik-b7fe2502.mp3",
+  "lines": {
+   "o, buty zajebiste. to ja biorę.": [0, 22428],
+   "za tę czapkę to ze dwie stówki będą.": [22428, 19404],
+   "nie wierzgaj, bo mi mundur pobrudzisz!": [41832, 20160],
+   "kurwa, a już miałem na niego kupca.": [61992, 21168],
+   "dobra, chuj, wpisze się, że nie było.": [83160, 28476],
+   "dobra, wpiszę, że myszy zjadły.": [111636, 20916],
+   "tylko mi się nie wpierdalać do szafek!": [132552, 18144],
+   "dobra, oddam. połowę oddam.": [150696, 19656],
+   "dobra, kto komu i za co?": [170352, 14868],
+   "w raporcie piszcie, że wróg.": [185220, 15876],
+   "własnych, kurwa, nie masz?": [201096, 13608],
+   "sam jestem, kurwa, w szoku.": [214704, 15876],
+   "no co? trzeba było pilnować.": [230580, 17892],
+   "wszystko moje. i kto to teraz posprząta?": [248472, 22176]
+  }
+ },
+ "Pompa": {
+  "file": "pompa-e7bc401d.mp3",
+  "lines": {
+   "nogi razem, jak już leżysz.": [0, 16128],
+   "no i chuj, i nikt nie widział, jak ładnie.": [16128, 21924],
+   "nikt mi nie mówił, że to trzeba umieć.": [38052, 17892],
+   "na defiladzie to nikt tak nie lata.": [55944, 18144],
+   "no i cały mundur w pizdu.": [74088, 17640],
+   "dobra, kto ma mapę? nikt? zajebiście.": [91728, 26712],
+   "kto mi to w ogóle dał do ręki?": [118440, 15624],
+   "no weź, no. tak ładnie stały.": [134064, 23688],
+   "i kto się, kurwa, nie nadaje? no kto?": [157752, 21168],
+   "wszystko moje. i kto to teraz posprząta?": [178920, 22680]
+  }
+ },
+ "Kartofel": {
+  "file": "kartofel-308b426c.mp3",
+  "lines": {
+   "no, jedna porcja mniej do wydania.": [0, 20160],
+   "gorsze rzeczy w tej zupie pływały.": [20160, 16380],
+   "kurwa, ręce mam całe w smalcu!": [36540, 23184],
+   "no to chuj, obiadu dzisiaj nie będzie.": [59724, 21168],
+   "dobra, sami se gotujcie.": [80892, 15372],
+   "zupę zamieszajcie. albo nie, chuj z nią.": [96264, 24444],
+   "ja tu tylko za kolegę.": [120708, 12348],
+   "tylko żonie nie mówcie.": [133056, 17892],
+   "kurwa, tyle to zbierałem!": [150948, 17136],
+   "i po chuj mi teraz tyle czapek?": [168084, 14868],
+   "nie płacz, i tak tu nic nie było.": [182952, 18900],
+   "wszystko moje. i kto to teraz posprząta?": [201852, 22176]
+  }
+ },
+ "Ogórek": {
+  "file": "ogorek-ee82763b.mp3",
+  "lines": {
+   "o kurwa, to nabite było?": [0, 18396],
+   "to ty nie jesteś ten drugi?": [18396, 14112],
+   "no to po maluchu, za kolegę.": [32508, 18900],
+   "dwóch was było, to jebnąłem w środek.": [51408, 21672],
+   "na trzeźwo to bym w ogóle nie trafił.": [73080, 20664],
+   "o, już zamykają?": [93744, 13104],
+   "no i po chuj ja dzisiaj wstawałem.": [106848, 18648],
+   "ja to jednak głupi chuj jestem.": [125496, 19152],
+   "kurwa, tyle to zbierałem!": [144648, 17892],
+   "no, to kto dzisiaj stawia?": [162540, 15876],
+   "tylko na chwilę biorę. no, może dwie.": [178416, 23940],
+   "no i po wojnie. to ja idę spać.": [202356, 23688]
+  }
+ },
+ "Wąsalski": {
+  "file": "wasalski-b5905b85.mp3",
+  "lines": {
+   "kiedyś to by cię za to zamknęli.": [0, 17640],
+   "i na chuj ci była ta demokracja?": [17640, 18900],
+   "za moich czasów to się, kurwa, uciekało.": [36540, 22932],
+   "czterdzieści lat służby i takie gówno.": [59472, 25956],
+   "wzrok już nie ten. nabój też nie.": [85428, 23436],
+   "za komuny by mnie tak nie zajebali.": [108864, 19404],
+   "a legitymację to sobie zostawię!": [128268, 20412],
+   "jeden? no chyba was pojebało.": [148680, 21168],
+   "kto mi to w ogóle dał do ręki?": [169848, 16380],
+   "te z dołu były moje. znaczy, moje moje.": [186228, 27972],
+   "no i co, i to już? i chuj, i tyle?": [214200, 25956],
+   "no i po wojnie. to ja idę spać.": [240156, 20664]
+  }
+ },
+ "Guzik": {
+  "file": "guzik-3230ca40.mp3",
+  "lines": {
+   "podpisz tu tylko, że nie masz uwag.": [0, 15120],
+   "załatwione. na fakturę czy bez?": [15120, 14616],
+   "a dobra, weźmie się z innej kupki.": [29736, 16884],
+   "reklamację się napisze.": [46620, 19152],
+   "a kamizelki to miały przyjść w marcu…": [65772, 16884],
+   "kurwa, a szwagrowi obiecałem ten most.": [82656, 25200],
+   "dobra, ale to musi być na piśmie.": [107856, 19404],
+   "gdzie tu się podpisuje, że się było?": [127260, 14112],
+   "dobra, to zostaje między nami.": [141372, 16884],
+   "no i od nowa, ja pierdolę.": [158256, 19404],
+   "no, to kto dzisiaj stawia?": [177660, 13356],
+   "od dzisiaj moje. pismo ci przyjdzie.": [191016, 16128],
+   "wszystko moje. i kto to teraz posprząta?": [207144, 19404]
+  }
+ },
+ "Trąba": {
+  "file": "traba-018c41aa.mp3",
+  "lines": {
+   "kto ci pozwolił umierać?!": [0, 16128],
+   "co to, kurwa, ma być?!": [16128, 14364],
+   "kto się śmieje?! kto się, kurwa, śmieje?!": [30492, 25452],
+   "ja jeszcze, kurwa, nie skończyłem!": [55944, 16380],
+   "no ja ci zaraz, gówniarzu, dam!": [72324, 18144],
+   "kto to, kurwa, w ogóle wymyślił?": [90468, 18144],
+   "nic nie mówcie. ani, kurwa, słowa.": [108612, 21672],
+   "co ty odpierdalasz? to moje!": [130284, 17388],
+   "i kto się, kurwa, nie nadaje? no kto?": [147672, 21168],
+   "zostaw klucze i wypierdalaj.": [168840, 20664],
+   "wszystko moje. i kto to teraz posprząta?": [189504, 22932]
+  }
+ },
+ "Kapeć": {
+  "file": "kapec-bd56d9db.mp3",
+  "lines": {
+   "no widzisz, i masz już spokój.": [0, 17388],
+   "mnie to się nawet, kurwa, nie chciało.": [17388, 21420],
+   "pierdolę, niech leży. nie schylam się.": [38808, 21924],
+   "a chuj, młodszy niech strzela.": [60732, 18144],
+   "za te pieniądze to i tak dobrze.": [78876, 18648],
+   "dwa lata mi, kurwa, zostały!": [97524, 18144],
+   "i tyle z tej działki, ja pierdolę.": [115668, 22428],
+   "to ja całe życie składki płaciłem i co?": [138096, 21168],
+   "dobra, chuj, miejmy to z głowy.": [159264, 18900],
+   "nie pytajcie. sam, kurwa, nie wiem.": [178164, 20664],
+   "no i od nowa, ja pierdolę.": [198828, 22176],
+   "zajebiście. to mogę już iść do domu?": [221004, 22428],
+   "no i po wojnie. to ja idę spać.": [243432, 21420]
+  }
+ }
+}

@@ -135,6 +135,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       return await playMinigame(minigame, given, back);
     } finally {
       away = false;
+      sound.settle();
       wake();
     }
   }
@@ -182,6 +183,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       console.error(error);
     } finally {
       away = false;
+      sound.settle();
       if (session?.room) lobby(session.room);
       else menu();
       wake();

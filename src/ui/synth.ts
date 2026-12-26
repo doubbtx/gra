@@ -1,7 +1,10 @@
 import { GENERALS, voiceOf } from '../data/generals.ts';
+import { Effects, type Effect, type Scene } from './effects.ts';
 import { Speech } from './speech.ts';
 
 type Tone = { from: number; to?: number; time: number; type?: OscillatorType; volume?: number; delay?: number; pan?: number; wet?: number };
+/** Skąd i jak słychać nagrany odgłos. `rate` powyżej 1 to szybciej i wyżej. */
+type Placed = { pan?: number; delay?: number; wet?: number; rate?: number };
 type Noise = {
   time: number;
   volume: number;
@@ -21,10 +24,13 @@ type Noise = {
 const MAX_VOICES = 2;
 const SAVE_KEY = 'gra-dzwiek:1';
 const LOUDNESS = 1.35;
+/** Tło ma być ledwo słyszalne. */
+const SCENE_VOLUME = 0.42;
 
 /** Jedna karta dźwiękowa, jedne nagrania i jedno wyciszenie na całą grę, choć każda część ma własny `Synth`. */
 const shared = { context: null as AudioContext | null, master: null as GainNode | null, echo: null as GainNode | null, noise: null as AudioBuffer | null, talking: 0, muted: wasMuted() };
 const speech = new Speech();
+const effects = new Effects();
 /** Co kto teraz mówi. Kto zaczyna nową kwestię, urywa poprzednią. */
 const speaking = new Map<number, AudioBufferSourceNode>();
 
@@ -37,10 +43,16 @@ function wasMuted(): boolean {
 }
 
 /**
- * Wspólny instrument wszystkich minigier. Efekty powstają w przeglądarce, bez plików, a głosy generałów są nagrane.
+ * Wspólny instrument wszystkich minigier. Głosy i większość odgłosów są nagrane.
+ * Reszta powstaje w przeglądarce, tak samo jak zastępstwo za nagranie, które jeszcze się nie pobrało.
  * Wszystko przechodzi przez pogłos i ogranicznik, więc kilka strzałów naraz nie trzeszczy.
  */
 export class Synth {
+  /** Tło miejsca, w którym toczy się ta część gry. `undefined` zostawia to, co już gra. */
+  protected readonly scene: Scene | null | undefined = undefined;
+  /** Po czym się tu chodzi. */
+  protected readonly ground: 'step_yard' | 'step_snow' | 'step_parquet' = 'step_yard';
+
   get muted(): boolean {
     return shared.muted;
   }
@@ -63,13 +75,22 @@ export class Synth {
       if (!shared.context) this.build(new AudioContext());
       void shared.context!.resume();
       speech.load(cast);
+      effects.load(shared.context!);
+      this.settle();
     } catch {
       shared.context = null;
     }
   }
 
+  /** Włącza tło tej części gry. Do wywołania też po powrocie z innej. */
+  settle(): void {
+    if (this.scene !== undefined && shared.context && shared.master) effects.setScene(this.scene, shared.context, shared.master, SCENE_VOLUME);
+  }
+
   private build(context: AudioContext): void {
     shared.context = context;
+    // W zwiniętej karcie nikt niczego nie słucha.
+    document.addEventListener('visibilitychange', () => void (document.hidden ? context.suspend() : context.resume()));
     const limiter = context.createDynamicsCompressor();
     limiter.threshold.value = -14;
     limiter.knee.value = 10;
@@ -125,6 +146,22 @@ export class Synth {
     return panner;
   }
 
+  /** Nagrany odgłos, za każdym razem w innej wersji. False, gdy jeszcze go nie ma: wtedy trzeba zagrać zastępstwo. */
+  effect(name: Effect, volume = 1, { pan = 0, delay = 0, wet = 0.08, rate = 1 }: Placed = {}): boolean {
+    if (!this.ready) return true;
+    const take = effects.pick(name);
+    if (!take) return false;
+    const context = shared.context!;
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = take.buffer;
+    source.playbackRate.value = rate;
+    gain.gain.value = volume;
+    source.connect(gain).connect(this.output(pan, wet));
+    source.start(context.currentTime + delay, take.start, take.length);
+    return true;
+  }
+
   tone({ from, to = from, time, type = 'triangle', volume = 0.5, delay = 0, pan = 0, wet = 0.12 }: Tone): void {
     if (!this.ready) return;
     const start = shared.context!.currentTime + delay;
@@ -169,6 +206,7 @@ export class Synth {
 
   /** Wystrzał z garłacza. `near` od 0 do 1: z daleka zostaje głuche dudnienie i echo. */
   gunshot(volume: number, near: number, pan = 0): void {
+    if (this.effect(near > 0.45 ? 'shot' : 'shot_far', volume * 1.2, { pan, wet: 0.4 - 0.2 * near })) return;
     this.hiss({ time: 0.03, volume: volume * near * 0.55, from: 1700, filter: 'highpass', pan, wet: 0.5 });
     this.hiss({ time: 0.3, volume, from: 900 + 4600 * near, to: 180, pan, wet: 0.7 });
     this.tone({ from: 165, to: 38, time: 0.24, type: 'sine', volume: volume * 0.95, pan, wet: 0.3 });
@@ -177,6 +215,7 @@ export class Synth {
 
   /** Rykoszet: brzęk i oddalający się gwizd. */
   ricochet(volume: number, pan = 0): void {
+    if (this.effect('ricochet', volume * 1.2, { pan, wet: 0.25 })) return;
     const pitch = 0.85 + Math.random() * 0.4;
     this.hiss({ time: 0.03, volume: volume * 0.8, from: 3000, filter: 'highpass', pan });
     this.tone({ from: 2700 * pitch, to: 1100 * pitch, time: 0.34, type: 'sine', volume: volume * 0.36, pan, wet: 0.45 });
@@ -185,23 +224,31 @@ export class Synth {
 
   /** Ciało o ciało albo o ziemię. */
   thud(volume: number, pan = 0): void {
+    if (!this.effect('body_thud', volume * 1.3, { pan })) this.clunk(volume, pan);
+  }
+
+  /** Głuche łupnięcie bez munduru: karoseria, skrzynia. */
+  clunk(volume: number, pan = 0): void {
     this.hiss({ time: 0.11, volume, from: 620, to: 160, pan });
     this.tone({ from: 120, to: 44, time: 0.16, type: 'sine', volume: volume * 0.9, pan });
   }
 
   /** Hełm albo garnek na głowie: krótki, tępy brzdęk. */
   bonk(volume: number, pan = 0): void {
+    if (this.effect('helmet_bonk', volume, { pan })) return;
     for (const [from, level] of [[523, 1], [811, 0.6], [1370, 0.3]] as const) this.tone({ from, to: from * 0.97, time: 0.16, type: 'sine', volume: volume * level * 0.5, pan, wet: 0.2 });
     this.hiss({ time: 0.02, volume: volume * 0.5, from: 2400, filter: 'bandpass', sharp: 2, pan });
   }
 
   step(volume: number, pan = 0): void {
+    if (this.effect(this.ground, volume * 1.7, { pan, wet: 0.03, rate: 0.94 + Math.random() * 0.12 })) return;
     this.tone({ from: 95 + Math.random() * 25, to: 55, time: 0.07, type: 'sine', volume: volume * 0.8, pan, wet: 0 });
     this.hiss({ time: 0.08, volume: volume * 1.6, from: 420 + Math.random() * 200, to: 180, pan, wet: 0.05 });
     this.hiss({ time: 0.05, volume: volume * 0.3, from: 1500, filter: 'bandpass', sharp: 0.8, delay: 0.018, attack: 0.008, pan, wet: 0 });
   }
 
   whoosh(volume: number, pan = 0): void {
+    if (this.effect(volume > 0.55 ? 'whoosh_heavy' : 'whoosh_light', volume, { pan })) return;
     this.hiss({ time: 0.32, volume, from: 380, to: 1500, filter: 'bandpass', sharp: 1.4, attack: 0.09, pan });
   }
 
@@ -274,6 +321,22 @@ export class Synth {
       osc.stop(start + time);
       start += time + 0.012 + Math.random() * 0.02;
     }
+  }
+
+  /** Trąbka na początek partii. */
+  opening(): void {
+    if (!this.effect('jingle_start', 0.8, { wet: 0.2 })) this.fanfare([392, 523, 659, 784], 0.09);
+  }
+
+  /** Koniec partii. Zwycięzca słyszy co innego niż ostatni. */
+  finale(place: number, players: number): void {
+    const name = place === 1 ? 'jingle_win' : place >= players ? 'jingle_lose' : 'jingle_round';
+    if (!this.effect(name, 0.8, { wet: 0.2 })) this.fanfare([784, 659, 784, 1047], 0.14);
+  }
+
+  /** Ostatnie sekundy na zegarze. */
+  tick(last: boolean): void {
+    if (!this.effect(last ? 'tick_last' : 'tick', 1.1)) this.tone({ from: last ? 1050 : 700, time: 0.06, type: 'triangle', volume: 0.3 });
   }
 
   fanfare(notes: number[], gap: number): void {

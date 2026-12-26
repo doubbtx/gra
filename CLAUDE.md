@@ -49,7 +49,7 @@ W szczegółach:
 
 - `src/data/`: liczby, arena, generałowie, boty i wszystkie teksty, także przekleństwa (`voices.ts`). Balans i treść zmieniaj tutaj.
 - `src/sim/`: symulacja meczu i boty.
-- `src/ui/`: świat 3D (three.js), nakładka z celownikiem i dymkami, sterowanie, dźwięk i ekrany. `kit.ts` to klocki do budowania brył, `model.ts` generałowie, czapki i broń, `figure.ts` ruszający się generał ze stosem czapek, `bubbles.ts` dymki, `synth.ts` dźwięki, `speech.ts` nagrane głosy, `yard.ts` jednostka wojskowa, `world.ts` światło, ruch i kamera.
+- `src/ui/`: świat 3D (three.js), nakładka z celownikiem i dymkami, sterowanie, dźwięk i ekrany. `kit.ts` to klocki do budowania brył, `model.ts` generałowie, czapki i broń, `figure.ts` ruszający się generał ze stosem czapek, `bubbles.ts` dymki, `synth.ts` dźwięki, `effects.ts` nagrane odgłosy i tła, `speech.ts` nagrane głosy, `yard.ts` jednostka wojskowa, `world.ts` światło, ruch i kamera.
 
 Płynności pilnuje `src/ui/quality.ts`, wspólny dla mapy i wszystkich minigier. Mierzy klatki i na słabym komputerze po kolei zabiera ostrość i cienie, a gdy jest zapas, próbuje je oddać. Na mocnym nic nie zmienia. Każdy nowy widok:
 
@@ -57,7 +57,7 @@ Płynności pilnuje `src/ui/quality.ts`, wspólny dla mapy i wszystkich minigier
 - sam nie ustawia rozdzielczości ani `shadowMap.autoUpdate`,
 - podłogę i dalekie tło przepuszcza przez `paintLast` z `kit.ts`, żeby karta nie malowała tego, co i tak zasłonią postacie.
 
-Dźwięków nie generujemy sami. Zamówienie dla kogoś z zewnątrz leży w `docs/audio/`, a gotowe głosy wkłada do gry `node scripts/pack-voices.ts <katalog>`: robi pliki w `public/voices/` i spis `src/data/clips.json`, których ręcznie się nie zmienia. Kwestii bez nagrania generał nie mówi, tylko mamrocze.
+Dźwięków nie generujemy sami. Zamówienie dla kogoś z zewnątrz leży w `docs/audio/`, a gotowe głosy wkłada do gry `node scripts/pack-voices.ts <katalog>`: robi pliki w `public/voices/` i spis `src/data/clips.json`, których ręcznie się nie zmienia. Kwestii bez nagrania generał nie mówi, tylko mamrocze. Odgłosy i tła wkłada tak samo `node scripts/pack-effects.ts <katalog>`: pliki trafiają do `public/sounds/`, a spis do `src/ui/effects.json`. Minigra gra je przez `this.effect('nazwa', głośność)` ze wspólnego `Synth`, a miejsce i podłoże mówią pola `scene` i `ground`. Nagrany jest etap 1 zamówienia (gałąź `dzwieki`), więc części kwestii i odgłosów jeszcze brakuje. Głos narratorki też leży na tej gałęzi, ale nie jest w grze.
 
 Każda następna minigra ma własny katalog z takim samym podziałem i własną stronę, np. `src/trap-run/{data,sim,ui}` i `trap-run/index.html`. Z `src/ui/` i `src/data/` bierze generałów, klocki i kroje pisma, ale ich nie zmienia przy okazji. Do gry wchodzi w czterech krokach: `ui/main.ts` eksportuje funkcję typu `OpenMinigame`, `sim/online.ts` opisuje jej zasady dla sieci i trafia do `src/net/games.ts`, `src/campaign/data/minigames.ts` dostaje wpis, a `src/game/main.ts` ją otwiera.
 

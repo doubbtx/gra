@@ -1,3 +1,4 @@
+import { standings } from '../sim/match.ts';
 import type { GameEvent, MatchState } from '../sim/types.ts';
 import { Synth } from './synth.ts';
 
@@ -8,6 +9,7 @@ const STEP_REACH = 380;
 
 /** Dźwięki Jednego naboju. */
 export class Sound extends Synth {
+  protected override readonly scene = 'amb_yard';
   private walked: number[] = [];
 
   /** Jak blisko ucha: 1 tuż obok, 0 na drugim końcu placu. */
@@ -27,9 +29,9 @@ export class Sound extends Synth {
     const near = (x: number, y: number) => this.near(state, human, x, y);
     const side = (x: number, y: number) => this.side(state, human, yaw, x, y);
     for (const e of events) {
-      if (e.type === 'start') this.fanfare([392, 523, 659, 784], 0.09);
-      if (e.type === 'over') this.fanfare([784, 659, 784, 1047], 0.14);
-      if (e.type === 'click' && e.player === human) {
+      if (e.type === 'start') this.opening();
+      if (e.type === 'over') this.finale(standings(state).find((s) => s.player === human)!.place, state.players.length);
+      if (e.type === 'click' && e.player === human && !this.effect('gun_empty', 0.7)) {
         this.tone({ from: 1900, to: 1200, time: 0.025, type: 'square', volume: 0.12 });
         this.tone({ from: 1300, to: 800, time: 0.035, type: 'square', volume: 0.12, delay: 0.05 });
       }
@@ -52,15 +54,17 @@ export class Sound extends Synth {
         const v = mine ? 0.8 : 0.08 + 0.5 * k * k;
         const pan = e.victim === human ? 0 : side(e.x, e.y);
         this.thud(v, pan);
+        this.effect('body_fall', v, { pan, delay: 0.3 });
         // Garnek na głowie dostaje osobno. Po tym dźwięku poznajesz własne trafienie bez patrzenia.
         this.bonk(mine ? 0.75 : v * 0.6, pan);
       }
       if (e.type === 'knock') {
         const mine = e.shooter === human || e.victim === human;
         const v = mine ? 0.5 : 0.06 + 0.3 * near(e.x, e.y);
+        if (this.effect('hats_fall', v * 1.5, { pan: side(e.x, e.y) })) continue;
         for (let i = 0; i < Math.min(4, e.count); i++) this.tone({ from: 330 - i * 30, to: 210, time: 0.07, type: 'sine', volume: v, delay: i * 0.06, pan: side(e.x, e.y) });
       }
-      if (e.type === 'bullet' && e.player === human) {
+      if (e.type === 'bullet' && e.player === human && !this.effect('bullet_load', 1)) {
         // Metal o metal: nabój wchodzi do lufy, zamek się domyka.
         this.hiss({ time: 0.05, volume: 0.35, from: 2600, filter: 'bandpass', sharp: 5 });
         this.tone({ from: 1450, to: 1300, time: 0.05, type: 'triangle', volume: 0.16 });
@@ -70,6 +74,7 @@ export class Sound extends Synth {
       if (e.type === 'hat' && e.player === human) {
         // Każda następna czapka brzmi wyżej.
         const step = 2 ** (Math.min(12, state.players[human]!.hats.length) / 12);
+        if (this.effect('hat_pick', 1, { rate: step })) continue;
         this.tone({ from: 330 * step, to: 494 * step, time: 0.12, volume: 0.35 });
         this.hiss({ time: 0.06, volume: 0.2, from: 900 });
       }
@@ -100,9 +105,5 @@ export class Sound extends Synth {
         if (k > 0) this.step(0.42 * k * k, this.side(state, human, yaw, p.x, p.y));
       }
     }
-  }
-
-  tick(last: boolean): void {
-    this.tone({ from: last ? 1050 : 700, time: 0.05, type: 'triangle', volume: 0.3 });
   }
 }

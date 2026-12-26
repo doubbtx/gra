@@ -1,5 +1,6 @@
 import { Synth } from '../../ui/synth.ts';
-import type { GameEvent, Order } from '../sim/types.ts';
+import { results } from '../sim/parade.ts';
+import type { GameEvent, Show } from '../sim/types.ts';
 
 /** Każda komenda ma własny dźwięk, więc słychać ją też wtedy, gdy oczy szukają kogoś w tłumie. */
 const CALLS = {
@@ -11,10 +12,13 @@ const CALLS = {
 
 /** Dźwięki Defilady. `pan` mówi, z której strony ekranu stoi dany rekrut. */
 export class Sound extends Synth {
-  onEvents(events: readonly GameEvent[], human: number, order: Order, pan: (recruit: number) => number): void {
+  protected override readonly scene = 'amb_yard';
+
+  onEvents(events: readonly GameEvent[], human: number, state: Pick<Show, 'players' | 'order'>, pan: (recruit: number) => number): void {
+    const { order } = state;
     for (const e of events) {
-      if (e.type === 'go') this.fanfare([392, 523, 659, 784], 0.09);
-      if (e.type === 'over') this.fanfare([784, 659, 784, 1047], 0.14);
+      if (e.type === 'go') this.opening();
+      if (e.type === 'over') this.finale(results(state).places[human]!, state.players.length);
       if (e.type === 'order' && order.pose) this.call(order.pose, order.trick);
       // Czkawka nie jest głośniejsza, gdy to Ty. Wszyscy słyszą ją tak samo.
       if (e.type === 'hiccup') for (const delay of [0.05, 0.88, 1.71]) this.tone({ from: 330, to: 760, time: 0.09, type: 'sine', volume: 0.3, pan: pan(e.recruit), delay, wet: 0.2 });
@@ -44,9 +48,5 @@ export class Sound extends Synth {
   beat(strong: boolean): void {
     this.hiss({ time: 0.07, volume: strong ? 0.3 : 0.22, from: strong ? 330 : 420, to: 150, wet: 0.25 });
     this.hiss({ time: 0.05, volume: strong ? 0.13 : 0.07, from: 2300, filter: 'bandpass', sharp: 0.9, wet: 0.2 });
-  }
-
-  tick(last: boolean): void {
-    this.tone({ from: last ? 880 : 587, time: 0.1, type: 'triangle', volume: 0.35 });
   }
 }

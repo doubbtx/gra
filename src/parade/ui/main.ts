@@ -195,7 +195,7 @@ export const openParade: OpenMinigame = (stage) => {
       if (state.phase === 'over') newGame(ownParty('easy'));
       return;
     }
-    sound.onEvents(events, human, state.order, pan);
+    sound.onEvents(events, human, state, pan);
     if (state.phase === 'march' && state.tick % BEAT === 0) sound.beat(state.tick % (2 * BEAT) === 0);
     const left = state.phaseEndsAt - state.tick;
     if (left > 0 && left <= 3 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
