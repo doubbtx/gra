@@ -73,25 +73,38 @@ export function resolveContacts(
   z = 0,
   onContact?: (normal: Vec) => void,
 ): void {
+  // Tam, gdzie dwie ściany się stykają, jedna potrafi wepchnąć w drugą. Dlatego sprawdzamy jeszcze raz, aż będzie wolne.
+  for (let pass = 0; pass < 3; pass++) {
+    if (!pushOut(arena, body, radius, z, onContact)) return;
+  }
+}
+
+function pushOut(arena: Arena, body: Vec, radius: number, z: number, onContact?: (normal: Vec) => void): boolean {
+  let touched = false;
+  const contact = (normal: Vec) => {
+    touched = true;
+    onContact?.(normal);
+  };
   for (const solid of arena.solids) {
     if (z >= solid.height) continue;
     const normal = pushOutOfSolid(solid, body, radius);
-    if (normal) onContact?.(normal);
+    if (normal) contact(normal);
   }
   if (body.x < radius) {
     body.x = radius;
-    onContact?.({ x: 1, y: 0 });
+    contact({ x: 1, y: 0 });
   } else if (body.x > arena.width - radius) {
     body.x = arena.width - radius;
-    onContact?.({ x: -1, y: 0 });
+    contact({ x: -1, y: 0 });
   }
   if (body.y < radius) {
     body.y = radius;
-    onContact?.({ x: 0, y: 1 });
+    contact({ x: 0, y: 1 });
   } else if (body.y > arena.height - radius) {
     body.y = arena.height - radius;
-    onContact?.({ x: 0, y: -1 });
+    contact({ x: 0, y: -1 });
   }
+  return touched;
 }
 
 /** Przeszkoda, nad którą albo w której jest dany punkt. */
@@ -102,9 +115,26 @@ export function solidAt(arena: Arena, at: Vec, radius: number): Solid | null {
   return null;
 }
 
-/** Którędy najbliżej zejść z wierzchu przeszkody. */
-export function wayOff(solid: Solid, at: Vec): Vec {
-  return pushOutOfSolid(solid, { x: at.x, y: at.y }, 0.01) ?? { x: 0, y: 0 };
+/** Którędy najbliżej zejść z wierzchu przeszkody na ziemię, a nie na sąsiednią przeszkodę, która odesłałaby rzecz z powrotem. */
+export function wayOff(arena: Arena, solid: Solid, at: Vec): Vec {
+  const nearest = pushOutOfSolid(solid, { x: at.x, y: at.y }, 0.01) ?? { x: 0, y: 0 };
+  if (solid.kind === 'disc') return nearest;
+  const exits = [
+    { way: { x: -1, y: 0 }, far: at.x - solid.x },
+    { way: { x: 1, y: 0 }, far: solid.x + solid.w - at.x },
+    { way: { x: 0, y: -1 }, far: at.y - solid.y },
+    { way: { x: 0, y: 1 }, far: solid.y + solid.h - at.y },
+  ];
+  let best: Vec | null = null;
+  let least = Infinity;
+  for (const { way, far } of exits) {
+    if (far >= least) continue;
+    const next = solidAt(arena, { x: at.x + way.x * (far + 1), y: at.y + way.y * (far + 1) }, 0.01);
+    if (next && next.height >= solid.height) continue;
+    best = way;
+    least = far;
+  }
+  return best ?? nearest;
 }
 
 /** Czy koło w tym punkcie nie zachodzi na przeszkodę ani na mur. */

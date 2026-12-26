@@ -348,23 +348,28 @@ type Loose = { x: number; y: number; z: number; vx: number; vy: number; vz: numb
 
 /** Spadanie na ziemię. Z wierzchu muru rzecz sama się zsuwa, żeby zawsze dało się ją podnieść. */
 function fall(arena: Arena, thing: Loose, radius: number, drag: number): void {
-  const previousZ = thing.z;
   thing.vx *= drag;
   thing.vy *= drag;
   thing.vz = (thing.vz - RULES.gravity) * 0.985;
-  thing.x += thing.vx;
-  thing.y += thing.vy;
-  thing.z += thing.vz;
 
-  const under = solidAt(arena, thing, 0.01);
-  if (under && thing.z <= under.height && previousZ >= under.height) {
-    const off = wayOff(under, thing);
-    thing.z = under.height;
-    thing.vz = 0;
-    thing.vx = off.x * 3.5;
-    thing.vy = off.y * 3.5;
+  // Szybka rzecz leci krótszymi krokami, żeby nie przeskoczyła przez ścianę.
+  const parts = Math.max(1, Math.ceil(speedOf(thing) / radius));
+  for (let i = 0; i < parts; i++) {
+    const previousZ = thing.z;
+    thing.x += thing.vx / parts;
+    thing.y += thing.vy / parts;
+    thing.z += thing.vz / parts;
+
+    const under = solidAt(arena, thing, 0.01);
+    if (under && thing.z <= under.height && previousZ >= under.height) {
+      const off = wayOff(arena, under, thing);
+      thing.z = under.height;
+      thing.vz = 0;
+      thing.vx = off.x * 3.5;
+      thing.vy = off.y * 3.5;
+    }
+    resolveContacts(arena, thing, radius, thing.z);
   }
-  resolveContacts(arena, thing, radius, thing.z);
   if (thing.z <= 0) {
     thing.z = 0;
     thing.vz = thing.vz < -2 ? -thing.vz * 0.35 : 0;

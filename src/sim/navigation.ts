@@ -79,7 +79,9 @@ export function nextWaypoint(grid: Grid, from: Vec, goal: Vec): Vec {
     if (best === cell) break;
     cell = best;
     const center = centerOf(grid, cell);
-    if (!hasClearPath(grid.arena, from, center, WALK_RADIUS)) break;
+    // Na sąsiednie pole wchodzimy nawet wtedy, gdy trzeba otrzeć się o narożnik. Inaczej bot stałby na swoim polu do końca meczu.
+    const nextDoor = i === 0 && distance(from, waypoint) < CELL * 0.71;
+    if (!nextDoor && !hasClearPath(grid.arena, from, center, WALK_RADIUS)) break;
     waypoint = center;
   }
   return waypoint;

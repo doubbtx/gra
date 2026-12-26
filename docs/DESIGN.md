@@ -6,7 +6,7 @@ Styl jest wybrany: kanciaste bryły 3D (low poly), mocne światło i cień, prze
 
 - Ściany brył są gładkie i jednokolorowe, a każda ma trochę inny odcień. Obrazków na bryłach nie ma, poza napisami na szyldach.
 - Światło jest ciepłe z jednej strony i chłodne z drugiej, dzięki temu bryły są czytelne także w cieniu.
-- Jeden nabój dzieje się o zachodzie słońca w polskiej jednostce wojskowej: koszary z lamperią, trylinka, betonowy płot, budka wartownika, garaże, bloki na horyzoncie.
+- Jeden nabój dzieje się o zachodzie słońca w polskiej jednostce wojskowej: koszary z lamperią, trylinka, betonowy płot, budka wartownika, garaże, bloki na horyzoncie. Na placu stoją stołówka i magazyn, do których się wchodzi. Nie mają dachu, bo nabój ma prawo wylecieć górą, a żart jest gotowy: dach jest w drodze od 1987.
 - Żarty są też w scenografii: na szyldach, skrzyniach i pomniku, gdzie zamiast czołgu stoi kajak.
 - Ozdoba, przez którą można przejść, nie stoi na placu. Wszystko, co wygląda na przeszkodę, nią jest.
 - Generała poznaje się po czapce, zanim widać jego twarz. Kształt czapki odróżnia graczy bez pomocy koloru.
