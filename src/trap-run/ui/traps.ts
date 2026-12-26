@@ -41,14 +41,15 @@ function wire(long: number, wide: number): TrapModel {
   for (let i = 0; i < 4; i++) {
     const z = -wide / 2 + 0.2 + (i / 3) * (wide - 0.4);
     for (const s of [-1, 1]) {
-      root.add(limb([-s * deep, 0.05, z], [s * deep, high + 0.12, z], 0.065, LOOK.wood[i % 2]!, 'matte', 5));
+      root.add(limb([-s * deep, 0.05, z], [s * deep, high - 0.06, z], 0.065, LOOK.wood[i % 2]!, 'matte', 5));
       // Końce kołków są pomalowane na czerwono, żeby zasieki było widać z daleka.
-      root.add(put(ball(0.095, LOOK.red), s * deep, high + 0.12, z));
+      root.add(put(ball(0.095, LOOK.red), s * deep, high - 0.06, z));
     }
   }
   root.add(put(limb([0, 0, -wide / 2 + 0.1], [0, 0, wide / 2 - 0.1], 0.05, LOOK.wood[2]!, 'matte', 5), 0, high * 0.58, 0));
   for (const s of [-1, 1]) root.add(put(coil(wide - 0.2, high * 0.46, 11, 0.026), s * deep * 0.42, high * 0.5, 0, 0, 0, s));
-  return { root, hat: [0, high * 0.96, 0] };
+  // Czapka wisi na skrajnym koźle, a nie tam, gdzie się skacze.
+  return { root, hat: [0, high * 0.9, -wide / 2 + 0.32] };
 }
 
 /** Niebieska tafla ze ściętymi rogami. Leży płasko, więc nic na niej nie udaje przeszkody. */
@@ -91,7 +92,7 @@ function kettle(): TrapModel {
   );
   for (const s of [-1, 1]) {
     for (const x of [-0.5, 0.5]) root.add(put(tube(0.27, 0.27, 0.14, LOOK.ink, 'matte', 10), x, 0.27, s * 0.5, 0, 0, Math.PI / 2), put(tube(0.1, 0.1, 0.17, LOOK.red, 'matte', 6), x, 0.27, s * 0.5, 0, 0, Math.PI / 2));
-    root.add(put(striped(1.7, 0.2, 6), 0.85, 0.5, s * (r - 0.1), 0, 0, Math.PI / 2));
+    root.add(put(striped(1.1, 0.2, 5), 0.55, 0.5, s * (r - 0.1), 0, 0, Math.PI / 2));
   }
   return { root, hat: [0, 1.66, 0] };
 }

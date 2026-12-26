@@ -11,6 +11,8 @@ import { buildWay } from '../sim/track.ts';
 import type { GameEvent, Input, RunState, TrapKind } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { Hud, type Choice } from './hud.ts';
+import { Sound } from './sound.ts';
+import { Speech } from './speech.ts';
 import css from './style.css?inline';
 import { generalOf, positionsOf, World, type Positions, type View } from './world.ts';
 
@@ -28,7 +30,13 @@ export const openTrapRun: OpenMinigame = (stage) => {
   const world = openWorld();
   const way = buildWay(WINTER_RANGE);
   const controls = new Controls(canvas);
-  const choice = loadChoice();
+  const saved = loadSettings();
+  const { choice } = saved;
+  const sound = new Sound(WINTER_RANGE);
+  sound.muted = saved.muted;
+  const speech = new Speech(speak);
+  canvas.after(speech.canvas);
+  const headOf = (player: number) => world.headOf(player);
 
   let mode: 'off' | 'menu' | 'play' | 'paused' | 'results' = 'off';
   /** Partia zlecona przez resztę gry i miejsce, w które oddajemy jej wynik. Null, gdy minigra działa sama. */
@@ -47,8 +55,10 @@ export const openTrapRun: OpenMinigame = (stage) => {
     onLeave: () => leave(mode === 'results' ? results(state).places : null),
     onMenu: openMenu,
     onResume: resume,
-    onChoice: saveChoice,
+    onChoice: save,
+    onMute: toggleMute,
   });
+  hud.muted = saved.muted;
 
   function openWorld(): World {
     try {
@@ -62,24 +72,40 @@ export const openTrapRun: OpenMinigame = (stage) => {
     }
   }
 
-  function loadChoice(): Choice {
+  function loadSettings(): { choice: Choice; muted: boolean } {
     const choice: Choice = { general: 0, difficulty: 'normal' };
+    let muted = false;
     try {
       const raw = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as Record<string, unknown> | null;
       if (raw && Number.isInteger(raw.general) && Number(raw.general) in GENERALS) choice.general = Number(raw.general);
       if (raw && Object.hasOwn(BOT_SKILLS, String(raw.difficulty))) choice.difficulty = raw.difficulty as Difficulty;
+      muted = raw?.muted === true;
     } catch {
       // Uszkodzony zapis: zostaje wybór domyślny.
     }
-    return choice;
+    return { choice, muted };
   }
 
-  function saveChoice(): void {
+  function save(): void {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(choice));
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ ...choice, muted: sound.muted }));
     } catch {
       // Bez pamięci przeglądarki gra działa tak samo, tylko nie pamięta wyboru.
     }
+  }
+
+  function toggleMute(): boolean {
+    hud.muted = sound.muted = !sound.muted;
+    save();
+    return sound.muted;
+  }
+
+  /** Jedyne miejsce, w którym dymek zamienia się w głos. */
+  function speak(player: number, text: string): void {
+    const p = state.players[player]!;
+    const close = player === HUMAN || state.phase === 'over';
+    const { volume, pan } = close ? { volume: 0.75, pan: 0 } : sound.hear(state, HUMAN, p.x, p.y);
+    if (volume > 0.08) sound.mumble(text, cast[player]!, volume, pan);
   }
 
   function ownParty(difficulty: Difficulty): Party {
@@ -95,6 +121,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     minds = state.players.map((p) => createBot(BOT_SKILLS[difficulty], seed + 31 * (p.id + 1)));
     carry = 0;
     world.reset();
+    speech.reset();
   }
 
   function openMenu(): void {
@@ -108,6 +135,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
     mode = 'play';
+    sound.unlock();
     controls.clear();
     controls.active = true;
     hud.closePanel();
@@ -118,6 +146,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
   function leave(places: number[] | null): void {
     mode = 'off';
     controls.active = false;
+    speech.reset();
     const done = order?.done;
     order = null;
     hud.linked = false;
@@ -173,6 +202,8 @@ export const openTrapRun: OpenMinigame = (stage) => {
       return;
     }
     for (const event of state.events) onHumanEvent(event);
+    sound.onEvents(state.events, state, HUMAN);
+    speech.onEvents(state.events, state, cast, HUMAN, now, headOf);
     if (state.phase === 'over') {
       mode = 'results';
       controls.active = false;
@@ -242,24 +273,30 @@ export const openTrapRun: OpenMinigame = (stage) => {
       human: mode === 'menu' ? NOBODY : HUMAN,
       view: currentView(),
       aim: aim(),
-      covered: mode !== 'play' && innerWidth > 900 ? 540 / innerWidth : 0,
+      covered: mode !== 'play' && innerWidth > 700 ? 540 / innerWidth : 0,
       lift: hud.lift,
     });
+    speech.draw(now, HUMAN, headOf);
     requestAnimationFrame(frame);
   }
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const applyCalm = () => (world.calm = calm.matches);
+  const applyCalm = () => (speech.calm = world.calm = calm.matches);
   applyCalm();
   calm.addEventListener('change', applyCalm);
   const resize = () => {
-    world.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1));
+    const ratio = Math.min(2, devicePixelRatio || 1);
+    world.resize(innerWidth, innerHeight, ratio);
+    speech.resize(innerWidth, innerHeight, ratio);
     hud.measure();
   };
   addEventListener('resize', () => mode !== 'off' && resize());
   addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
-  addEventListener('keydown', (e) => e.code === 'Escape' && (mode === 'paused' ? resume() : pause()));
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') mode === 'paused' ? resume() : pause();
+    if (e.code === 'KeyM' && mode === 'play') hud.tell(toggleMute() ? TEXTS.soundOff : TEXTS.soundOn);
+  });
 
   /** Włącza rysowanie, jeśli stało. */
   function wake(): void {

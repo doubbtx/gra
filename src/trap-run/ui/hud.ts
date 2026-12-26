@@ -6,7 +6,7 @@ import { results } from '../sim/race.ts';
 import type { RunState, TrapKind } from '../sim/types.ts';
 
 export type Choice = { general: number; difficulty: Difficulty };
-type Handlers = { onPlay: () => void; onMenu: () => void; onLeave: () => void; onResume: () => void; onChoice: () => void };
+type Handlers = { onPlay: () => void; onMenu: () => void; onLeave: () => void; onResume: () => void; onChoice: () => void; onMute: () => boolean };
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
 /** Pod koniec gry gracz wali w klawisze. Bez tej przerwy nie zobaczyłby wyników. */
@@ -31,12 +31,13 @@ export class Hud {
   lift = 0;
   /** Partia jest częścią kampanii, więc zamiast menu i powtórki jest powrót na mapę. */
   linked = false;
+  muted = false;
 
   constructor(root: HTMLElement, choice: Choice, hats: readonly string[], handlers: Handlers) {
     this.choice = choice;
     this.hats = hats;
     root.innerHTML = `
-      <header class="bar" hidden><span class="clock"></span><span class="round"></span><ol class="chips"></ol></header>
+      <header class="bar" hidden><span class="clock"></span><span class="round"></span><ol class="chips"></ol><span class="keys">${TEXTS.keysHint}</span></header>
       <div class="big" aria-live="assertive"></div>
       <p class="note"></p>
       <p class="hand" hidden></p>
@@ -56,6 +57,7 @@ export class Hud {
       if (act === 'menu') handlers.onMenu();
       if (act === 'leave') handlers.onLeave();
       if (act === 'resume') handlers.onResume();
+      if (button && act === 'mute') button.textContent = this.soundLabel((this.muted = handlers.onMute()));
       if (!button || (act !== 'general' && act !== 'difficulty')) return;
       if (act === 'general') choice.general = Number(button.value);
       else choice.difficulty = button.value as Difficulty;
@@ -103,9 +105,14 @@ export class Hud {
     this.nameGeneral();
   }
 
+  private soundLabel(muted: boolean): string {
+    return muted ? TEXTS.soundOff : TEXTS.soundOn;
+  }
+
   showPause(): void {
     this.open(`<h1>${TEXTS.paused}</h1>
       <button type="button" class="main" data-act="resume">${TEXTS.resume}</button>
+      <button type="button" class="second" data-act="mute">${this.soundLabel(this.muted)}</button>
       ${this.linked ? `<button type="button" class="second" data-act="leave">${TEXTS.giveUp}</button>` : `<button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}`);
   }
 

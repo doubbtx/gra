@@ -6,6 +6,7 @@ import { WINTER_RANGE } from '../src/trap-run/data/track.ts';
 import { botInput, createBot } from '../src/trap-run/sim/bots.ts';
 import { createRun, IDLE_INPUT, mayBuild, results, step } from '../src/trap-run/sim/race.ts';
 import { buildWay, canBuild, distanceToFinish, footprint, kettleAt, WALL_HEIGHT } from '../src/trap-run/sim/track.ts';
+import { BODY_SCALE, CENTRE, centreOf, reach, tiltOf, type Fall } from '../src/trap-run/ui/fall.ts';
 import type { GameEvent, Input, RunState, Track, Trap, TrapKind } from '../src/trap-run/sim/types.ts';
 import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
 import { COMMON_FIT, linesFor, OWN_FIT } from '../src/trap-run/data/voices.ts';
@@ -217,4 +218,33 @@ test('generałowie mówią tylko zatwierdzone kwestie, a własne tylko ich wła�
     for (const [line] of fits) assert.ok(own.includes(line), `${name} nie ma już takiej kwestii, usuń też z trap-run: ${line}`);
   }
   for (const kind of TRAP_KINDS) for (const moment of [`caught-${kind}`, `got-${kind}`] as const) assert.ok(linesFor('Klopsik', moment).common.length >= 3, moment);
+});
+
+test('przewrócony generał nie wpada pod śnieg i wstaje dokładnie na koniec', () => {
+  for (const kind of ['mine', 'kettle', 'ice'] as const) {
+    const track = EMPTY;
+    const state = racing(track);
+    const p = state.players[0]!;
+    state.traps.push({ id: 90, kind, owner: 1, col: kind === 'kettle' ? 5 : 7, row: kind === 'kettle' ? 3 : 4, round: 0, spent: false, caught: [] });
+    let fall: Fall | null = null;
+    let lowest = Infinity;
+    let lying = 0;
+    for (let i = 0; i < 400; i++) {
+      step(state, [kind === 'kettle' ? IDLE_INPUT : { ...RUN, moveX: 0.5 }], track);
+      if (!fall && state.events.some((e) => e.type === 'caught')) fall = { how: kind, since: state.tick, air: (2 * p.vz) / RULES.gravity, until: p.stunnedUntil };
+      if (!fall || state.tick > fall.until) continue;
+      for (const calm of [false, true]) {
+        const tilt = tiltOf(fall, state.tick, calm);
+        lowest = Math.min(lowest, centreOf(tilt, p.z / 44) - reach(tilt));
+        if (p.z === 0 && Math.abs(tilt + Math.PI / 2) < 0.01) lying++;
+      }
+    }
+    assert.ok(fall, `${kind}: nikt nie wpadł`);
+    assert.ok(lowest > -0.001, `${kind}: pod śniegiem o ${-lowest} m`);
+    assert.ok(lying > 8, `${kind}: leży tylko ${lying} ticków`);
+    assert.equal(tiltOf(fall, fall.until, false), 0);
+    assert.ok(Math.abs(tiltOf(fall, fall.until - 1, false)) < 0.1, `${kind}: na koniec gwałtownie się prostuje`);
+  }
+  assert.ok(Math.abs(centreOf(0, 0) - CENTRE) < 1e-9, 'stojący stoi na śniegu');
+  assert.ok(BODY_SCALE < 1);
 });

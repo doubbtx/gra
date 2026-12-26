@@ -26,7 +26,7 @@ function bank(length: number, seed: number): THREE.Mesh {
   const us = span(0, length, 1.15);
   const noise = us.map(() => Array.from({ length: 7 }, () => random() - 0.5));
   // Odległość od toru i wysokość, od zewnątrz do toru
-  const profile = [[BANK, -0.3], [2.9, 0.34], [2.1, 0.86], [1.25, 1.24], [0.5, 1.16], [0.05, 0.78], [0, -0.1]] as const;
+  const profile = [[BANK, -0.3], [2.9, 0.34], [2.1, 0.86], [1.25, 1.24], [0.62, 1.16], [0.22, 0.78], [0, -0.1]] as const;
   return sheet(us, profile.map((_, i) => i), (u, v) => {
     const i = us.indexOf(u);
     const [off, high] = profile[v]!;
@@ -174,8 +174,11 @@ export function trackModel(track: Track): THREE.Group {
   // Bramy z dwóch murów w jednej kolumnie są z tego samego.
   const columns = [...new Set(track.walls.map((w) => w.col))];
   track.walls.forEach((w, i) => {
-    const model = kinds[columns.indexOf(w.col) % kinds.length]!(w.cols * cell, w.rows * cell, high, 11 + i * 7);
-    solid.add(put(model, (w.col + w.cols / 2) * cell, 0, (w.row + w.rows / 2) * cell));
+    // Mur jest z każdej strony o dłoń mniejszy niż w zasadach, żeby łokcie w nim nie znikały. Tylko do zaspy dochodzi na styk.
+    const from = w.row === 0 ? -0.5 : w.row * cell + 0.1;
+    const to = w.row + w.rows === track.rows ? width + 0.5 : (w.row + w.rows) * cell - 0.1;
+    const model = kinds[columns.indexOf(w.col) % kinds.length]!(w.cols * cell - 0.2, to - from, high, 11 + i * 7);
+    solid.add(put(model, (w.col + w.cols / 2) * cell, 0, (from + to) / 2));
   });
 
   // Zaspy zatrzymują tak samo, jak wyglądają. Na nich płot, żeby było wiadomo, że dalej to już nie tor.
