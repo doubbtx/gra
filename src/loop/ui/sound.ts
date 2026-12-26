@@ -39,10 +39,29 @@ export class Sound extends Synth {
         const a = state.actors[e.actor]!;
         this.whoosh(a.id === human ? 0.7 : 0.12, pan(a.x));
       }
+      if (e.type === 'throw') {
+        const a = state.actors[e.actor]!;
+        const v = a.id === human ? 0.8 : a.owner === human ? 0.25 : 0.1;
+        this.whoosh(v, pan(a.x));
+        this.tone({ from: 180, to: 310, time: 0.12, volume: v * 0.25, pan: pan(a.x) });
+      }
+      if (e.type === 'drop') {
+        const { x } = state.crates[e.crate]!;
+        this.tone({ from: 150, to: 60, time: 0.1, type: 'sine', volume: 0.3, pan: pan(x) });
+        this.hiss({ time: 0.07, volume: 0.2, from: 1200, to: 350, pan: pan(x) });
+      }
+      if (e.type === 'steal') {
+        const a = state.actors[e.actor]!;
+        const v = a.id === human || e.victim === human ? 1 : a.owner === human ? 0.4 : 0.08;
+        // Skrzynia szura po stosie, a okradziony słyszy, jak punkty zjeżdżają w dół.
+        this.hiss({ time: 0.16, volume: v * 0.4, from: 700, to: 1700, filter: 'bandpass', sharp: 1.5, pan: pan(a.x) });
+        if (e.victim === human) for (let i = 0; i < 3; i++) this.tone({ from: 520 * (1 - i * 0.2), to: 470 * (1 - i * 0.2), time: 0.12, type: 'square', volume: 0.16, delay: 0.06 + i * 0.1, pan: pan(a.x) });
+      }
       if (e.type === 'shoved') {
         const victim = state.actors[e.victim]!;
         const mine = state.actors[e.actor]!.owner === human || victim.owner === human;
         const v = mine ? 0.9 : 0.15;
+        if (e.how === 'crate') this.clunk(v * 0.8, pan(victim.x));
         if (victim.tape < 0) this.thud(v, pan(victim.x));
         // Tektura klapie o beton.
         else {

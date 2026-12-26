@@ -6,7 +6,8 @@ import { HEAD_TOP } from '../../ui/model.ts';
 import { C } from '../../ui/palette.ts';
 import { Quality } from '../../ui/quality.ts';
 import { RULES, UNITS } from '../data/rules.ts';
-import type { Actor, Floor, GameEvent, LoopState } from '../sim/types.ts';
+import type { Aim } from '../sim/loop.ts';
+import type { Actor, Crate, Floor, GameEvent, LoopState } from '../sim/types.ts';
 import { barrelModel, crateModel, cutoutGeometry, cutoutSheet, heavyLabel, markGeometry, PALLET, warehouseModel } from './models.ts';
 import { BODY_SCALE, CARRY, CENTRE, CRATE, DOCK, LEAN, LYING, SHOVE_TURN, shoveStretch } from './shapes.ts';
 
@@ -22,6 +23,8 @@ export type Frame = {
   dt: number;
   /** Kto ma złotą obwódkę. -1, gdy nikt nie gra. */
   human: number;
+  /** Dokąd poleci skrzynia, którą trzyma człowiek. */
+  aim: Aim | null;
   /** Zwycięzca, który na koniec staje na środku, albo -1. */
   winner: number;
   /** Jaka część ekranu z lewej jest zasłonięta panelem. */
@@ -46,8 +49,9 @@ const FOV = 30;
 /** Tyle ticków spada dostawa. Kwadraty na podłodze widać dużo wcześniej. */
 const DROP_TICKS = 26;
 const DROP_HEIGHT = 10;
-/** Tyle ticków leci skrzynia z rąk na paletę. */
-const TOSS_TICKS = 18;
+/** Tyle ticków skrzynia zmienia miejsce: z rąk na paletę, z palety w ręce albo z rąk na podłogę. */
+const HOP: Readonly<Record<Crate['state'], number>> = { air: 0, floor: 7, carried: 7, flying: 0, done: 18 };
+const AIMS = { home: C.gold, rival: '#ff5340', floor: '#ffffff' };
 const SHOVE_TICKS = 18;
 /** Tyle ticków kopie schodzą się z kolejki na swoje miejsca. */
 const LINE_UP_TICKS = 24;
@@ -68,12 +72,14 @@ export class World {
   private readonly marks: THREE.InstancedMesh;
   private readonly dust: THREE.InstancedMesh;
   private readonly mine = ring(C.gold);
+  private readonly aim = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.58, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
+  private cast: readonly number[] = [];
   private live: Live[] = [];
   private copies: THREE.InstancedMesh[] = [];
   private docks: THREE.Object3D[] = [];
   private seen: Seen[] = [];
-  /** Skrzynie na paletach: które miejsce zajmuje każda, od kiedy i skąd leciała. */
-  private readonly stacked = new Map<number, { player: number; slot: number; since: number; from: THREE.Vector3 }>();
+  /** Gdzie ostatnio widać było każdą skrzynię i skąd przeskakuje na nowe miejsce. */
+  private readonly shown = new Map<number, { key: string; since: number; from: THREE.Vector3; at: THREE.Vector3 }>();
   private readonly shoveAt = new Map<number, number>();
   private readonly fellAt = new Map<number, number>();
   private round = 0;
@@ -125,7 +131,8 @@ export class World {
     }
     this.marks.setColorAt(0, new THREE.Color());
     this.dust.setColorAt(0, new THREE.Color());
-    this.scene.add(this.mine);
+    this.aim.renderOrder = 2;
+    this.scene.add(this.mine, this.aim);
   }
 
   /** Drukuje tekturowych generałów. Od nowa, gdy któryś się przebierze. */
@@ -152,6 +159,7 @@ export class World {
       this.quality.restore();
     }
     this.floor = floor;
+    this.cast = cast;
     for (const object of [...this.docks, ...this.barrels, ...this.copies, ...this.live.map((l) => l.figure.root)]) this.scene.remove(object);
     for (const mesh of this.copies) {
       mesh.geometry.dispose();
@@ -186,7 +194,7 @@ export class World {
   }
 
   private clearRound(): void {
-    this.stacked.clear();
+    this.shown.clear();
     this.shoveAt.clear();
     this.fellAt.clear();
   }
@@ -255,20 +263,25 @@ export class World {
         this.shake = Math.max(this.shake, 0.08);
       }
       if (e.type === 'deliver') {
-        const { owner } = state.actors[e.actor]!;
-        const slot = [...this.stacked.values()].filter((s) => s.player === owner).length;
-        this.stacked.set(e.crate, { player: owner, slot, since: state.tick, from: this.overhead(e.actor) });
-        const dock = this.floor.docks[owner]!;
+        const dock = this.floor.docks[state.actors[e.actor]!.owner]!;
         if (e.points > 1) for (let i = 0; i < 8; i++) this.puff(dock.x, dock.y, 1, 3, C.gold, 0.5, 0.14);
       }
-      if (e.type === 'shove') this.shoveAt.set(e.actor, state.tick);
+      if (e.type === 'shove' || e.type === 'throw' || e.type === 'steal') this.shoveAt.set(e.actor, state.tick);
+      if (e.type === 'steal') {
+        const dock = this.floor.docks[e.victim]!;
+        for (let i = 0; i < 10; i++) this.puff(dock.x, dock.y, 0.8, 3.4, i % 2 ? '#ff6a55' : '#c99a5b', 0.45, 0.15);
+      }
+      if (e.type === 'drop') {
+        const { x, y } = state.crates[e.crate]!;
+        for (let i = 0; i < 6; i++) this.puff(x, y, 0.1, 2.6, '#c9ccd4', 0.4, 0.17);
+      }
       if (e.type === 'shoved') {
         const by = state.actors[e.actor]!;
         const victim = state.actors[e.victim]!;
         this.fellAt.set(victim.id, state.tick);
         // Pada na plecy w stronę, w którą go pchnięto, więc staje przodem do winnego.
         if (victim.tape < 0) this.live[victim.id]!.yaw = Math.atan2(-by.faceX, -by.faceY);
-        this.shake = Math.max(this.shake, victim.tape < 0 ? 0.1 : 0.05);
+        this.shake = Math.max(this.shake, e.how === 'crate' ? 0.14 : victim.tape < 0 ? 0.1 : 0.05);
         for (let i = 0; i < 8; i++) this.puff(victim.x, victim.y, 0.9, 3.2, victim.tape < 0 ? '#fff4d6' : '#c9a06a', 0.4, 0.15);
       }
     }
@@ -326,6 +339,14 @@ export class World {
     const show = frame.human >= 0 && frame.winner < 0;
     this.mine.visible = show;
     if (show) this.mine.position.set(this.seen[frame.human]!.x, 0.03, this.seen[frame.human]!.z);
+    this.aim.visible = show && !!frame.aim;
+    if (frame.aim) {
+      const { at, on } = frame.aim;
+      this.aim.position.set(at.x / UNITS, 0.05, at.y / UNITS);
+      this.aim.scale.setScalar(on === 'floor' ? 0.75 : 1.3);
+      this.aim.material.color.set(AIMS[on]);
+      this.aim.material.opacity = on === 'floor' ? 0.6 : 0.95;
+    }
     for (const barrel of this.barrels) barrel.visible = frame.winner < 0;
     this.moveBits(dt);
     this.moveCamera(frame, dt);
@@ -472,6 +493,36 @@ export class World {
     return start + RULES.deliveries[this.floor.crates[id]!.wave]! + 1 - state.tick - alpha;
   }
 
+  /** Miejsca na paletach. Najwyżej leży to, co ktoś odstawił ostatnie, i to właśnie ginie pierwsze. */
+  private slots(state: LoopState): Map<number, number> {
+    const slots = new Map<number, number>();
+    const used = state.players.map(() => 0);
+    for (const c of state.crates.filter((c) => c.state === 'done').sort((a, b) => a.freeAt - b.freeAt || a.id - b.id)) slots.set(c.id, used[c.of]!++);
+    return slots;
+  }
+
+  /** Skrzynia nie znika i nie pojawia się gdzie indziej, tylko przeskakuje tam z miejsca, w którym ją było widać. */
+  private hop(crate: Crate, now: number): void {
+    const { position } = this.dummy;
+    const key = `${crate.state} ${crate.state === 'carried' ? crate.by : ''}`;
+    const last = this.shown.get(crate.id);
+    if (!last) {
+      this.shown.set(crate.id, { key, since: -Infinity, from: position.clone(), at: position.clone() });
+      return;
+    }
+    if (last.key !== key) {
+      last.key = key;
+      last.since = now;
+      last.from.copy(last.at);
+    }
+    const t = HOP[crate.state] ? Math.min(1, Math.max(0, now - last.since) / HOP[crate.state]) : 1;
+    if (t < 1) {
+      position.lerpVectors(last.from, position.clone(), t);
+      if (crate.state === 'done') position.y += Math.sin(t * Math.PI) * 1.1;
+    }
+    last.at.copy(position);
+  }
+
   private poseCrates(frame: Frame): void {
     const { state, alpha } = frame;
     const now = state.tick + alpha;
@@ -482,7 +533,7 @@ export class World {
     let boxes = 0;
     let heavies = 0;
     let marks = 0;
-    const edge = this.floor.radius / UNITS + PALLET.out + 0.24;
+    const slots = this.slots(state);
     for (const crate of state.crates) {
       const heavy = crate.kind === 'heavy';
       dummy.position.set(crate.x / UNITS, CRATE / 2, crate.y / UNITS);
@@ -496,24 +547,40 @@ export class World {
         if (left > DROP_TICKS) continue;
         const p = 1 - Math.max(0, left) / DROP_TICKS;
         dummy.position.y = CRATE / 2 + DROP_HEIGHT * (1 - p * p);
+      } else if (crate.state === 'floor' && crate.of >= 0) {
+        // Rzucona skrzynia leży w kwadracie w barwach tego, kto rzucił: cudze kopie się o nią przewrócą.
+        dummy.position.y = 0.025;
+        dummy.scale.setScalar(1.35);
+        dummy.updateMatrix();
+        this.marks.setMatrixAt(marks, dummy.matrix);
+        this.marks.setColorAt(marks++, color.set(GENERALS[this.cast[crate.of]!]!.trim));
+        dummy.scale.setScalar(1);
+        dummy.position.y = CRATE / 2;
       } else if (crate.state === 'carried') {
         const { faceX, faceZ } = this.seen[crate.by]!;
         dummy.position.copy(this.overhead(crate.by));
         dummy.rotation.y = Math.atan2(faceX, faceZ);
+      } else if (crate.state === 'flying') {
+        const flight = state.flights.find((f) => f.crate === crate.id);
+        // Bez lotu to serwer jeszcze nie policzył skrzyni, która już dotarła na paletę.
+        dummy.position.y = this.shown.get(crate.id)?.at.y ?? CRATE / 2;
+        if (flight) {
+          const total = RULES.throwRange[crate.kind] / RULES.throwSpeed;
+          const p = Math.min(1, Math.max(0, 1 - (flight.until - now) / total));
+          dummy.position.set((crate.x - flight.vx * (1 - alpha)) / UNITS, CARRY.up - (CARRY.up - CRATE / 2) * p * p, (crate.y - flight.vy * (1 - alpha)) / UNITS);
+          dummy.rotation.set(p * Math.PI * 2, Math.atan2(flight.vx, flight.vy), 0);
+        }
       } else if (crate.state === 'done') {
-        const place = this.stacked.get(crate.id);
-        if (!place) continue;
-        const dock = this.floor.docks[place.player]!;
+        const slot = slots.get(crate.id)!;
+        const dock = this.floor.docks[crate.of]!;
         const a = Math.atan2(dock.x, dock.y);
-        const across = ((place.slot % PALLET.columns) - (PALLET.columns - 1) / 2) * PALLET.pitch;
-        const out = edge + ((Math.floor(place.slot / PALLET.columns) % PALLET.rows) - (PALLET.rows - 1) / 2) * PALLET.pitch;
-        const layer = Math.floor(place.slot / (PALLET.columns * PALLET.rows));
-        const goal = new THREE.Vector3(Math.sin(a) * out + Math.cos(a) * across, 0.21 + CRATE / 2 + layer * CRATE, Math.cos(a) * out - Math.sin(a) * across);
-        const t = Math.min(1, (now - place.since) / TOSS_TICKS);
-        dummy.position.lerpVectors(place.from, goal, t);
-        dummy.position.y += Math.sin(t * Math.PI) * 1.1;
+        const across = ((slot % PALLET.columns) - (PALLET.columns - 1) / 2) * PALLET.pitch;
+        const out = this.floor.radius / UNITS + PALLET.out + 0.24 + ((Math.floor(slot / PALLET.columns) % PALLET.rows) - (PALLET.rows - 1) / 2) * PALLET.pitch;
+        const layer = Math.floor(slot / (PALLET.columns * PALLET.rows));
+        dummy.position.set(Math.sin(a) * out + Math.cos(a) * across, 0.21 + CRATE / 2 + layer * CRATE, Math.cos(a) * out - Math.sin(a) * across);
         dummy.rotation.y = a + Math.sin(crate.id * 5.3) * 0.05;
       }
+      this.hop(crate, now);
       dummy.updateMatrix();
       if (!heavy) this.boxes.setMatrixAt(boxes++, dummy.matrix);
       else {

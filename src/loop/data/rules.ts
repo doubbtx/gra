@@ -39,6 +39,20 @@ export const RULES = {
   /** Tyle po wstaniu nikt go nie przewróci. */
   mercyTicks: 50,
 
+  /** Rzut skrzynią: najbliższy własny dok albo rywal w tym kącie (kosinus) sam przyciąga celownik, bo klawisze dają tylko osiem kierunków. */
+  throwSpeed: 600 / TICKS_PER_SECOND,
+  throwRange: { box: 170, heavy: 95 },
+  throwAim: 0.9,
+  /** Lecąca skrzynia przewraca kogoś, kto jest bliżej niż tyle od jej środka. */
+  crateHit: 40,
+  /** O rzuconą skrzynię cudza kopia potyka się, gdy podejdzie tak blisko. */
+  tripReach: 40,
+  /** Tyle ticków po wzięciu skrzyni nie można jej rzucić, a po rzucie wziąć następnej. */
+  gripTicks: 14,
+  /** Kradzież z cudzej palety. Po niej przez tyle ticków nikt nic z tej palety nie weźmie. */
+  stealReach: 14,
+  robbedTicks: 80,
+
   /** Co ile ticków nagranie zapamiętuje miejsce. Pomiędzy kopia idzie prosto. */
   tapeEvery: 4,
 };

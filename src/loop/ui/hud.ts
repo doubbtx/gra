@@ -124,7 +124,7 @@ export class Hud {
       const general = cast[id]!;
       return `<tr${id === human ? ' class="me"' : ''}><td>${places[id]}</td>
         <td><img src="${this.hats[general]}" alt="" width="40" height="30">${plain(GENERALS[general]!.name)}${id === human ? ` (${TEXTS.you})` : ''}</td>
-        <td>${p.points - p.copyPoints}</td><td>${p.copyPoints}</td><td><b>${p.points}</b></td></tr>`;
+        <td>${p.points - p.copyPoints}</td><td>${p.copyPoints}</td><td>${p.steals}</td><td><b>${p.points}</b></td></tr>`;
     };
     this.setPlaying(false);
     this.open(`<h1>${plain(title)}</h1>
@@ -133,7 +133,7 @@ export class Hud {
         ? `<button type="button" class="main" data-act="leave">${TEXTS.next}</button>`
         : `<button type="button" class="main" data-act="play">${TEXTS.again}</button>
       <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}</div>
-      <table><thead><tr><th></th><th></th><th>${TEXTS.columns.own}</th><th>${TEXTS.columns.copies}</th><th>${TEXTS.columns.points}</th></tr></thead>
+      <table><thead><tr><th></th><th></th><th>${TEXTS.columns.own}</th><th>${TEXTS.columns.copies}</th><th>${TEXTS.columns.steals}</th><th>${TEXTS.columns.points}</th></tr></thead>
       <tbody>${order.map(row).join('')}</tbody></table>`);
     const again = this.panel.querySelector<HTMLButtonElement>('.main')!;
     again.disabled = true;

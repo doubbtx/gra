@@ -2,7 +2,7 @@
 
 Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md`.
 
-Kolejność zatwierdzona przez autora: koła i popsuta broń w Rajdzie (zrobione), przeszkadzanie w Pętli, medale na koniec wojny, sklepy na mapie.
+Kolejność zatwierdzona przez autora: koła i popsuta broń w Rajdzie (zrobione), przeszkadzanie w Pętli (zrobione), medale na koniec wojny, sklepy na mapie.
 
 ## Minigry
 
@@ -12,7 +12,7 @@ Kolejność zatwierdzona przez autora: koła i popsuta broń w Rajdzie (zrobione
 | Zamiana | Bijatyka z góry: serie ciosów, chwyt i rzut rywalem, okna i orkiestron, przez które się wylatuje, i cztery rzeczy do rzucania. Co 15 sekund czapki przeskakują na inne głowy, a rany zostają na ciele. Od początku tury widać, kim się zaraz będzie. Punkty za nokaut, wyrzucenie z sali i serca nowego ciała | Sala balowa w kasynie oficerskim | Grywalna z botami |
 | Kto tu jest człowiekiem | Generałowie przebrani za rekrutów robią to, co pokazuje tablica. Kto się myli albo spóźnia, tego można wskazać. Prawdziwi rekruci też się czasem mylą, a po pudle dostaje się czkawkę, którą wszyscy widzą. | Defilada | Grywalna z botami |
 | Tor pułapek | W każdym biegu dwie osoby siedzą w wieży i odpalają pułapki, a reszta biegnie. Każdy raz trafia do wieży. Jedenaście pułapek, każda działa raz na bieg: pole minowe, lód, zapadnie, bale, most nad rozpadliną i kotły na dźwigu. Złapany wraca pod chorągiewkę. Pierwszy na mecie zaczyna szturm: pułapki gasną, a na wieży wszyscy zrzucają się nawzajem. Punkty za metę, złapanych i zrzuconych. | Zimowy poligon | Grywalna z botami |
-| Pętla | Sześć zmian noszenia skrzyń. W każdej następnej Twoje tekturowe kopie powtarzają poprzednie. Cudzą kopię można przewrócić. | Magazyn sprzętu | Grywalna z botami |
+| Pętla | Sześć zmian noszenia skrzyń. W każdej następnej Twoje tekturowe kopie powtarzają poprzednie. Cudzą kopię można przewrócić pchnięciem, rzuconą skrzynią albo skrzynią zostawioną na jej drodze, a z cudzej palety można kraść. | Magazyn sprzętu | Grywalna z botami |
 | Rajd | Trzy okrążenia wojskowymi pojazdami. Tył zrywa się od puszczonego gazu, za szybkiego wejścia albo ręcznego, a trzyma się go gazem i kontrą. Za drift lecą punkty, długi drift przez zakręt podbija mnożnik, a wał, bączek albo trafienie kasuje niezapisane. Rywali można spychać. Pojazd psuje się aż do wraka, a kto odpadł, strzela do reszty z działa przy torze. O miejscu decyduje suma punktów i premii za metę. Każdy celuje myszką i nic nie naprowadza się samo. Sześć pojazdów różni się prowadzeniem, przelicznikiem punktów i sprzętem: karabinek, wyciąg, rakieta, grochówka, kartofle do rury wydechowej i armata. | Letni poligon o zachodzie słońca | Grywalna z botami |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
@@ -119,7 +119,7 @@ Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie
 | Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie, a za drift mają być punkty | Teraz spoko. Punktacja do poprawy: można jechać bardzo wolno i zmieniać kierunek w kółko, a mnożnik rośnie. Dodać przepychanie, stopniowe psucie się pojazdu i całkowitą eliminację | Zrobione, opis niżej. Odpadające koła i popsuta broń też są już w grze |
 | Głosy generałów | | | To, co gadają, wydaje się trochę cringe, ale nie ma jeszcze wszystkich nagrań | Wracamy do tego, gdy dojdzie reszta: jest 97 ze 185 kwestii. Do tego czasu nic nie zmieniamy |
 | Tor pułapek | Słaby | Dalej średni. Bardzo prosty koncept i nie ma frajdy, potrzebna całkowita przeróbka | | Zrobione od nowa, opis niżej. Czeka na ocenę |
-| Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Też spoko | | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi. Uzgodnione, jeszcze niezrobione |
+| Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Też spoko | | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi. Zrobione, czeka na ocenę |
 | Kto tu jest człowiekiem | Fajne | Spoko, wydaje się trudne, ale spoko | | Zrobione: zasady bez zmian, ale pierwsze komendy są wolniejsze, a zmyłki zaczynają się po 21 sekundach zamiast po 14 |
 | Minigra w duchu Vampire Survivors | Można przemyśleć | | | Pierwsza wersja, Nocna warta, jest gotowa na osobnej gałęzi. Nie wchodzi do gry, dopóki autor jej nie obejrzy |
 

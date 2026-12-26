@@ -27,6 +27,8 @@ const floor = floorFor(players);
 const perRound = () => new Array<number>(RULES.rounds).fill(0);
 const wins = new Array<number>(players).fill(0);
 const [moved, byCopies, shovedLive, shovedCopies, lost] = [perRound(), perRound(), perRound(), perRound(), perRound()];
+const [stolen, thrown] = [perRound(), perRound()];
+const how = { shove: 0, crate: 0, trip: 0 };
 let ticks = 0;
 let firstPlaces = 0;
 let shared = 0;
@@ -45,7 +47,10 @@ for (let g = 0; g < games; g++) {
         moved[state.round]!++;
         if (state.actors[e.actor]!.tape >= 0) byCopies[state.round]!++;
       }
+      if (e.type === 'steal') stolen[state.round]!++;
+      if (e.type === 'throw') thrown[state.round]!++;
       if (e.type === 'shoved') {
+        how[e.how]++;
         (state.actors[e.victim]!.tape >= 0 ? shovedCopies : shovedLive)[state.round]!++;
         if (e.crate >= 0) lost[state.round]!++;
       }
@@ -74,6 +79,8 @@ console.log(`długość gry:                 średnio ${(ticks / games / TICKS_P
 console.log(`odniesione skrzynie w zmianie: ${line(moved, (n) => share(n, games * floor.crates.length))}`);
 console.log(`z tego przyniosły kopie:     ${line(byCopies, (n, r) => share(n, moved[r]!))}`);
 console.log(`przewróceni żywi / kopie:    ${line(shovedLive, (n, r) => `${(n / games).toFixed(1)}/${(shovedCopies[r]! / games).toFixed(1)}`)}`);
+console.log(`kradzieże / rzuty:           ${line(stolen, (n, r) => `${(n / games).toFixed(1)}/${(thrown[r]! / games).toFixed(1)}`)}`);
+console.log(`czym przewrócono na grę:     pchnięciem ${(how.shove / games).toFixed(0)}, skrzynią ${(how.crate / games).toFixed(0)}, potknięcia kopii ${(how.trip / games).toFixed(0)}`);
 console.log(`zgubione skrzynie:           ${line(lost, (n) => (n / games).toFixed(1))}`);
 console.log(`punkty pierwszego / ostatniego: ${(best / games).toFixed(1)} / ${(worst / games).toFixed(1)}`);
 console.log(`lider przed ostatnią zmianą przegrywa: ${share(leaderLost, games)}, wspólne pierwsze miejsce: ${share(shared, games)}`);

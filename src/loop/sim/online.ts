@@ -24,13 +24,13 @@ export const LOOP: Rules<LoopState, Input, BotMind> = {
   places: placesOf,
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),
   think: (mind, state, player) => botInput(mind, state, player, floorOf(state.players.length)),
-  mine: (e, _, player) => (e.type === 'shove' || e.type === 'grab') && e.actor === player,
+  mine: (e, _, player) => (e.type === 'shove' || e.type === 'grab' || e.type === 'throw' || e.type === 'steal') && e.actor === player,
   view: (ahead, sure) => ({
     ...ahead,
     players: sure.players,
     actors: ahead.actors.map((a) => ({ ...a })),
-    // Skrzynia zostaje w rękach, dopóki serwer nie policzy za nią punktów.
-    crates: ahead.crates.map((c, i) => (c.state === 'done' && sure.crates[i]!.state !== 'done' ? { ...c, state: 'carried' } : c)),
+    // Skrzynia zostaje w rękach albo w locie, dopóki serwer nie policzy za nią punktów.
+    crates: ahead.crates.map((c, i) => (c.state === 'done' && sure.crates[i]!.state !== 'done' ? { ...c, state: sure.crates[i]!.state === 'flying' ? 'flying' : 'carried' } : c)),
   }),
   // Kopie idą po nagraniu, więc wygładzać trzeba tylko żywych.
   movers: (state) => state.actors.slice(0, state.players.length),

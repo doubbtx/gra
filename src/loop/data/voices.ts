@@ -3,7 +3,7 @@ import { COMMON_LINES, OWN_LINES } from '../../data/voices.ts';
 /**
  * Które z zatwierdzonych kwestii pasują do Pętli i kiedy. Nowych kwestii tu nie ma i nie wolno ich dopisywać:
  * tekst, którego nie ma w src/data/voices.ts, i tak nie pojawi się w grze. Pilnuje tego też test.
- * `lost` to chwila, w której ktoś wytrącił generałowi ciężką skrzynię.
+ * `lost` to chwila, w której ktoś wytrącił generałowi ciężką skrzynię albo ukradł mu ją z palety.
  */
 export type Moment = 'start' | 'again' | 'lost' | 'win';
 

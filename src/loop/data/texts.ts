@@ -2,10 +2,10 @@
 export const TEXTS = {
   title: 'Pętla',
   lead: 'Nocna zmiana w magazynie. Nosisz skrzynie na swoją paletę, a w każdej następnej zmianie Twoja tekturowa kopia robi dokładnie to samo jeszcze raz.',
-  scoring: 'Skrzynia to 1 punkt, ciężka 3. Punkty kopii są Twoje. Cudzą kopię można przewrócić i wtedy leży do końca zmiany.',
+  scoring: 'Skrzynia to 1 punkt, ciężka 3. Punkty kopii są Twoje. Cudzą kopię można przewrócić i wtedy leży do końca zmiany, a z cudzej palety można kraść.',
   controls: [
     { keys: ['W', 'A', 'S', 'D'], text: 'chodzenie. Skrzynię bierzesz, wchodząc w nią' },
-    { keys: ['Spacja', 'Klik'], text: 'pchnięcie, tylko z pustymi rękami' },
+    { keys: ['Spacja', 'Klik'], text: 'pchnięcie. Ze skrzynią w rękach rzut, a przy cudzej palecie kradzież' },
   ],
   chooseGeneral: 'Twój generał',
   chooseRivals: 'Rywale',
@@ -23,18 +23,20 @@ export const TEXTS = {
   soundOn: 'Dźwięk włączony',
   you: 'Ty',
   yourCopy: 'Twoja kopia',
+  steal: 'Spacja: kradnij',
   go: 'Do roboty!',
   round: (round: number, rounds: number) => `Zmiana ${round} z ${rounds}`,
   /** Podpowiedzi na początku kolejnych zmian. */
   hints: [
-    'Wejdź w skrzynię i zanieś ją na swoją paletę. Złota obwódka to Ty.',
+    'Wejdź w skrzynię i zanieś ją na swoją paletę. Z bliska możesz rzucić ją spacją.',
     'Tektura powtarza Twoją poprzednią zmianę. Weź teraz inne skrzynie.',
-    'Cudze kopie też noszą. Przewróć taką, a jej skrzynia jest do wzięcia.',
+    'Cudze kopie też noszą. Przewróć taką pchnięciem, rzuć w nią skrzynią albo zostaw ją na jej drodze.',
+    'Stań przy cudzej palecie z pustymi rękami i wciśnij spację. Skrzynia z wierzchu jest Twoja.',
   ],
   roundOver: (points: number, copies: number) => (copies ? `Punkty za zmianę: ${points}, w tym od kopii: ${copies}` : `Punkty za zmianę: ${points}`),
   youWin: 'Wygrywasz!',
   someoneWins: (name: string) => `Wygrywa ${name}`,
   draw: 'Remis na szczycie',
   yourPlace: (place: number, points: number) => `Twoje miejsce: ${place}. Punkty: ${points}.`,
-  columns: { own: 'Generał', copies: 'Kopie', points: 'Punkty' },
+  columns: { own: 'Generał', copies: 'Kopie', steals: 'Łupy', points: 'Punkty' },
 } as const;

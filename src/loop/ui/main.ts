@@ -7,7 +7,7 @@ import { BOT_SKILLS } from '../data/bots.ts';
 import { floorFor } from '../data/floor.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { IDLE_INPUT, placesOf } from '../sim/loop.ts';
+import { aimed, canSteal, IDLE_INPUT, placesOf } from '../sim/loop.ts';
 import { LOOP } from '../sim/online.ts';
 import type { Floor, GameEvent, Input, LoopState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
@@ -15,6 +15,7 @@ import { Hud, type Choice } from './hud.ts';
 import { Overlay, POPUP_MS, type Popup } from './overlay.ts';
 import { panOf, Sound } from './sound.ts';
 import { Announcer } from '../../ui/announcer.ts';
+import { C } from '../../ui/palette.ts';
 import { Voices } from './speech.ts';
 import css from './style.css?inline';
 import { positionsOf, World, type Positions } from './world.ts';
@@ -201,10 +202,12 @@ export const openLoop: OpenMinigame = (stage) => {
   }
 
   function onHumanEvent(e: GameEvent, now: number): void {
-    if (e.type === 'deliver' && state.actors[e.actor]!.owner === human) {
-      const busy = popups.filter((p) => now - p.since < 350).length;
-      popups.push({ text: `+${e.points}`, since: now, shift: busy % 4 });
-    }
+    const pop = (text: string, dock: number, color: string) => {
+      const busy = popups.filter((p) => p.dock === dock && now - p.since < 350).length;
+      popups.push({ text, since: now, shift: busy % 4, dock, color });
+    };
+    if (e.type === 'deliver' && state.actors[e.actor]!.owner === human) pop(`+${e.points}`, human, C.gold);
+    if (e.type === 'steal' && (e.victim === human || state.actors[e.actor]!.owner === human)) pop(`−${e.points}`, e.victim, '#ff6a55');
     if (e.type === 'roundOver' && e.round < RULES.rounds - 1) {
       const me = state.players[human]!;
       hud.tell(TEXTS.roundOver(me.rounds[e.round]!, me.copyPoints - copiesBefore));
@@ -241,6 +244,10 @@ export const openLoop: OpenMinigame = (stage) => {
     if (mode === 'play') updateHud(now);
     const shown = mode === 'menu' ? NOBODY : human;
     const winner = mode === 'results' ? placesOf(state).indexOf(1) : NOBODY;
+    const me = state.actors[shown];
+    const ready = me && state.phase === 'work' && state.tick >= me.stunnedUntil && winner < 0;
+    const aim = ready && me.crate >= 0 ? aimed(state, me, floor) : null;
+    const loot = ready ? state.players.findIndex((p) => canSteal(state, me, p.id, floor)) : NOBODY;
     world.render({
       state,
       previous,
@@ -248,10 +255,11 @@ export const openLoop: OpenMinigame = (stage) => {
       time: now,
       dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000,
       human: shown,
+      aim,
       winner,
       covered: mode !== 'play' && innerWidth > 900 ? 540 / innerWidth : 0,
     });
-    overlay.draw({ world, state, human: shown, winner, popups, time: now, calm: world.calm });
+    overlay.draw({ world, state, human: shown, winner, popups, loot, time: now, calm: world.calm });
     requestAnimationFrame(frame);
   }
 

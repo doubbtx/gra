@@ -4,7 +4,7 @@ import { linesFor, type Moment } from '../data/voices.ts';
 import { placesOf } from '../sim/loop.ts';
 import type { GameEvent, LoopState } from '../sim/types.ts';
 
-/** Na początku zmiany mówi jeden generał, w trakcie ten, komu przepadła ciężka skrzynia, a na końcu zwycięzca. */
+/** Na początku zmiany mówi jeden generał, w trakcie ten, komu ktoś wytrącił albo ukradł ciężką skrzynię, a na końcu zwycięzca. */
 export class Voices {
   private readonly talk = new Talk();
   private readonly onSay: (player: number, text: string) => void;
@@ -24,6 +24,7 @@ export class Voices {
         const victim = state.actors[e.victim]!;
         if (victim.tape < 0) this.say(victim.owner, 'lost', cast, now);
       }
+      if (e.type === 'steal' && state.crates[e.crate]!.kind === 'heavy') this.say(e.victim, 'lost', cast, now);
       if (e.type !== 'over') continue;
       this.reset();
       this.say(placesOf(state).indexOf(1), 'win', cast, now);

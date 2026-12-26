@@ -4,8 +4,9 @@ import { TEXTS } from '../data/texts.ts';
 import type { LoopState } from '../sim/types.ts';
 import type { Spot, World } from './world.ts';
 
-export type Popup = { text: string; since: number; shift: number };
-export type OverlayFrame = { world: World; state: LoopState; human: number; winner: number; popups: readonly Popup[]; time: number; calm: boolean };
+/** Punkty nad czyjąś paletą. */
+export type Popup = { text: string; since: number; shift: number; dock: number; color: string };
+export type OverlayFrame = { world: World; state: LoopState; human: number; winner: number; popups: readonly Popup[]; /** Cudza paleta w zasięgu rąk człowieka albo -1. */ loot: number; time: number; calm: boolean };
 
 export const POPUP_MS = 1100;
 /** Tak długo w drugiej zmianie kopia człowieka ma podpis. */
@@ -39,8 +40,10 @@ export class Overlay {
     // Podpisana jest tylko pierwsza kopia, w drugiej zmianie. Potem każdy już wie, o co chodzi.
     const copy = state.actors.find((a) => a.owner === human && a.tape >= 0);
     if (state.round === 1 && copy && !copy.down && state.phase === 'work' && state.tick - state.startedAt < COPY_TAG_TICKS) this.tag(world.overHead(copy.id), TEXTS.yourCopy, '#ffffff', unit);
-    this.tag(world.overHead(human), TEXTS.you, C.gold, unit * (state.phase === 'countdown' ? 1.5 : 1.15));
-    for (const p of f.popups) this.popup(p, world.overDock(human), f.time, f.calm, unit);
+    // Przy cudzej palecie podpis podpowiada, że spacja teraz kradnie.
+    const looting = f.loot >= 0;
+    this.tag(world.overHead(human), looting ? TEXTS.steal : TEXTS.you, looting ? '#ff8a73' : C.gold, unit * (state.phase === 'countdown' ? 1.5 : 1.15));
+    for (const p of f.popups) this.popup(p, world.overDock(p.dock), f.time, f.calm, unit);
   }
 
   /** Podpis ze strzałką w dół. */
@@ -85,7 +88,7 @@ export class Overlay {
     const x = at.x + (70 + p.shift * 34) * unit;
     const y = at.y - (calm ? 0 : t * 46 * unit);
     ctx.strokeText(p.text, x, y);
-    ctx.fillStyle = C.gold;
+    ctx.fillStyle = p.color;
     ctx.fillText(p.text, x, y);
     ctx.restore();
   }
