@@ -6,18 +6,20 @@ import { Referee } from '../src/net/round.ts';
 import { pack } from '../src/net/rules.ts';
 import { BOT_SKILLS } from '../src/rally/data/bots.ts';
 import { RULES } from '../src/rally/data/rules.ts';
-import { COURSE } from '../src/rally/data/track.ts';
+import { COURSES } from '../src/rally/data/track.ts';
 import { VEHICLES, type VehicleKey } from '../src/rally/data/vehicles.ts';
 import { COMMON_FIT, OWN_FIT } from '../src/rally/data/voices.ts';
 import { botInput, createBot } from '../src/rally/sim/bots.ts';
-import { atStake, createRally, flightOf, IDLE_INPUT, inRace, isLame, partAt, placesOf, roadOf, speedOf, stageOf, step, totalsOf, WEAPON } from '../src/rally/sim/race.ts';
+import { atStake, createRally, flightOf, IDLE_INPUT, inRace, isDown, isLame, partAt, placesOf, roadOf, speedOf, stageOf, step, totalsOf, WEAPON } from '../src/rally/sim/race.ts';
 import { RALLY } from '../src/rally/sim/online.ts';
 import { slipOf, steerTo } from '../src/rally/sim/drive.ts';
-import { buildTrack, pointAt } from '../src/rally/sim/track.ts';
+import { buildTrack, edgeAt, gapAt, isOpen, pointAt, trackOf } from '../src/rally/sim/track.ts';
 import type { GameEvent, Input, Racer, RallyState, Track } from '../src/rally/sim/types.ts';
 import { vehicleModel } from '../src/rally/ui/vehicles.ts';
 
-const TRACK = buildTrack(COURSE);
+const TRACK = trackOf(0);
+/** Ta sama trasa z wałem dookoła. */
+const WALLED = buildTrack({ ...COURSES[0]!, cliffs: [] });
 const kind = (key: VehicleKey) => VEHICLES.findIndex((v) => v.key === key);
 
 function playBots(seed: number, players: number, through: (state: RallyState) => RallyState = (s) => s): RallyState {
@@ -86,18 +88,18 @@ test('ten sam wyścig daje ten sam wynik, także po skopiowaniu stanu w środku'
   assert.deepEqual([...placesOf(plain)].sort(), [1, 2, 3, 4, 5, 6]);
 });
 
-test('trasa się zamyka, nigdzie się ze sobą nie styka i da się nią przejechać', () => {
-  const { marks, half, verge, step: gap } = TRACK;
+test('każda trasa się zamyka i nigdzie się ze sobą nie styka', () => COURSES.forEach((_, course) => {
+  const { marks, half, verge, step: gap } = trackOf(course);
   marks.forEach((a, i) => {
     const next = marks[(i + 1) % marks.length]!;
     assert.ok(Math.abs(Math.sqrt((a.x - next.x) ** 2 + (a.y - next.y) ** 2) - gap) < 0.2);
     marks.forEach((b, j) => {
       const along = Math.min(Math.abs(i - j), marks.length - Math.abs(i - j)) * gap;
       if (along < 60) return;
-      assert.ok(Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2) > 2 * (half + verge) + 1, `odcinki ${i} i ${j} są za blisko`);
+      assert.ok(Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2) > 2 * (half + verge) + 1, `trasa ${course}: odcinki ${i} i ${j} są za blisko`);
     });
   });
-});
+}));
 
 test('każdy dostaje pojazd, który wybrał, a kto nie zdążył, jedzie oglądanym', () => {
   const state = createRally(TRACK, 5, 1);
@@ -141,7 +143,7 @@ test('nikt nie wyjeżdża za wał, nawet z gazem do dechy i kierownicą w bok', 
   for (const steer of [-1, 0, 1]) {
     const state = onStraight(['bike', 'tank', 'jeep']);
     for (let i = 0; i < 900; i++) {
-      step(state, state.racers.map(() => ({ ...IDLE_INPUT, gas: 1, steer })), TRACK);
+      step(state, state.racers.map(() => ({ ...IDLE_INPUT, gas: 1, steer })), WALLED);
       for (const r of state.racers) assert.ok(Math.abs(r.side) <= TRACK.half + TRACK.verge, `${r.side}`);
     }
   }
@@ -535,9 +537,113 @@ test('gdy wszyscy dojechali albo się rozbili, wyścig się kończy', () => {
   assert.equal(state.phase, 'over');
 });
 
-test('stanowiska dział stoją za wałem, a z któregoś sięga się do każdego miejsca trasy', () => {
-  for (const p of TRACK.posts) assert.ok(TRACK.marks.every((m) => Math.hypot(m.x - p.x, m.y - p.y) > TRACK.half + TRACK.verge + 4), `${p.x},${p.y}`);
-  for (const m of TRACK.marks) assert.ok(TRACK.posts.some((p) => Math.hypot(m.x - p.x, m.y - p.y) < RULES.mortar.reach - 5), `${m.x},${m.y}`);
+test('stanowiska dział stoją za wałem, a z któregoś sięga się do każdego miejsca trasy', () => COURSES.forEach((_, course) => {
+  const { posts, marks, half, verge } = trackOf(course);
+  for (const p of posts) assert.ok(marks.every((m) => Math.hypot(m.x - p.x, m.y - p.y) > half + verge + 4), `trasa ${course}: ${p.x},${p.y}`);
+  for (const m of marks) assert.ok(posts.some((p) => Math.hypot(m.x - p.x, m.y - p.y) < RULES.mortar.reach - 5), `trasa ${course}: ${m.x},${m.y}`);
+}));
+
+test('na każdej trasie jest skąd spaść, a naprawa, start i wyrwy są tam, gdzie mają sens', () => COURSES.forEach((course, i) => {
+  const track = trackOf(i);
+  const at = (meters: number) => Math.round((((meters % track.length) + track.length) % track.length) / track.step) % track.marks.length;
+  assert.ok(track.marks.some((m) => m.left || m.right), `trasa ${i} ma wszędzie wał`);
+  for (let meters = -24; meters < 12; meters += 2) for (const side of [-1, 1]) assert.ok(!isOpen(track, at(meters), side), `trasa ${i}: przepaść na starcie`);
+  for (const p of track.pits) for (const by of [-4, 0, 4]) assert.ok(!isOpen(track, at(p.meters + by), p.side), `trasa ${i}: naprawa nad przepaścią`);
+  for (const [meters, side, r] of course.mud) if (Math.abs(side) > track.half) assert.ok(!isOpen(track, at(meters), side), `trasa ${i}: błoto ${meters} m wisi nad przepaścią, promień ${r}`);
+  for (const g of track.gaps) {
+    for (let meters = g.from - 14; meters < g.to + 14; meters += 2) for (const side of [-1, 1]) assert.ok(isOpen(track, at(meters), side), `trasa ${i}: obok wyrwy jest wał`);
+    assert.ok(track.ramps.some((ramp) => ramp < g.from && g.from - ramp < 1), `trasa ${i}: wyrwa bez hopki`);
+  }
+}));
+
+/** Jeden pojazd jedzie w tym miejscu trasy z taką prędkością, a drugi stoi daleko. */
+function placed(course: number, meters: number, side: number, speed: number, key: VehicleKey = 'jeep'): { state: RallyState; track: Track; me: Racer } {
+  const track = trackOf(course);
+  const state = createRally(track, 2, 1, course);
+  step(state, [key, 'jeep' as const].map((k) => ({ ...IDLE_INPUT, pick: kind(k), use: true })), track);
+  while (state.phase !== 'race') step(state, [], track);
+  state.racers.forEach((r, i) => {
+    r.travel = i ? 5 : meters;
+    r.at = Math.round(r.travel / track.step) % track.marks.length;
+    const m = track.marks[r.at]!;
+    Object.assign(r, pointAt(track, r.travel, i ? 0 : side), { side: i ? 0 : side, hx: m.tx, hy: m.ty, vx: i ? 0 : m.tx * speed, vy: i ? 0 : m.ty * speed });
+  });
+  return { state, track, me: state.racers[0]! };
+}
+
+test('kto wyjedzie za krawędź urwiska, ten spada, traci niezapisane punkty i czas, a potem wraca na środek drogi', () => {
+  const { state, track, me } = placed(1, 270, -7, 14);
+  Object.assign(me, { pot: 900, mult: 2, linkUntil: state.tick + 500, vx: me.vx + track.marks[me.at]!.ty * 12, vy: me.vy - track.marks[me.at]!.tx * 12 });
+  const events = run(state, 60, () => [{}, {}], track);
+  assert.ok(events.some((e) => e.type === 'fall' && e.player === 0 && e.by === 0));
+  assert.ok(events.some((e) => e.type === 'lost' && e.points >= 1800 && e.taken === 0));
+  assert.ok(isDown(me) && me.health < 1 && me.pot === 0);
+  const { travel } = me;
+  const back = run(state, RULES.fall.ticks, () => [{}, {}], track);
+  assert.ok(back.some((e) => e.type === 'back' && e.player === 0));
+  assert.ok(!isDown(me) && inRace(me));
+  assert.ok(Math.abs(me.side) < 2 && me.travel < travel + 12, `${me.side} ${me.travel - travel}`);
+});
+
+test('po drugiej stronie tego samego miejsca wał dalej trzyma', () => {
+  const { state, track, me } = placed(1, 270, 8.8, 14);
+  Object.assign(me, { vx: me.vx - track.marks[me.at]!.ty * 12, vy: me.vy + track.marks[me.at]!.tx * 12 });
+  const events = run(state, 40, () => [{}, {}], track);
+  assert.ok(events.some((e) => e.type === 'crash') && !events.some((e) => e.type === 'fall'));
+  assert.ok(me.side <= edgeAt(track, me.at, 1));
+});
+
+test('wyrwę przeskakuje się z rozpędu, a kto jedzie za wolno, ten wpada i wraca już za nią', () => {
+  for (const course of [2, 3]) {
+    const [gap] = trackOf(course).gaps;
+    for (const key of ['jeep', 'tank', 'bike'] as const) {
+      const fast = placed(course, gap!.from - 6, 0, 18, key);
+      assert.ok(!run(fast.state, 90, () => [{ gas: 1 }, {}], fast.track).some((e) => e.type === 'fall' && e.player === 0), `${course} ${key}`);
+      assert.ok(fast.me.travel > gap!.to);
+    }
+    const slow = placed(course, gap!.from - 6, 0, 8);
+    const events = run(slow.state, RULES.fall.ticks + 80, () => [{}, {}], slow.track);
+    assert.ok(events.some((e) => e.type === 'fall' && e.player === 0));
+    assert.ok(slow.me.travel > gap!.to && !gapAt(slow.track, slow.me.travel) && inRace(slow.me));
+  }
+});
+
+test('kto zepchnie rywala w przepaść, dostaje punkty, a spadającego nic już nie trafia', () => {
+  const { state, track, me } = placed(1, 270, -6.6, 12);
+  const rival = state.racers[1]!;
+  Object.assign(rival, pointAt(track, 270, -3.4), { vehicle: kind('tank'), travel: 270, at: me.at, side: -3.4, hx: me.hx, hy: me.hy, vx: me.vx + track.marks[me.at]!.ty * 9, vy: me.vy - track.marks[me.at]!.tx * 9 });
+  const events = run(state, 40, () => [{}, {}], track);
+  const fall = events.find((e) => e.type === 'fall' && e.player === 0);
+  assert.ok(fall && fall.type === 'fall' && fall.by === 1);
+  assert.ok(rival.score >= RULES.fall.prize && rival.hits >= 1 && me.struck >= 1);
+  const { x, y } = me;
+  Object.assign(rival, { x, y, z: 0, vx: 0, vy: 0 });
+  assert.ok(!run(state, 3, () => [{}, {}], track).some((e) => (e.type === 'bump' || e.type === 'knock') && 'player' in e));
+});
+
+test('boty dojeżdżają na każdej trasie i na każdej czasem z niej wypadają', () => {
+  COURSES.forEach((_, course) => {
+    const track = trackOf(course);
+    let [done, falls] = [0, 0];
+    for (const seed of [3, 11, 27]) {
+      const state = createRally(track, 6, seed, course);
+      const minds = state.racers.map((r) => createBot(BOT_SKILLS.normal, seed + r.id * 31));
+      while (state.phase !== 'over') {
+        step(state, minds.map((mind, id) => botInput(mind, state, id, track)), track);
+        falls += state.events.filter((e) => e.type === 'fall').length;
+      }
+      done += state.racers.filter((r) => r.finishedAt >= 0).length;
+      for (const r of state.racers) assert.ok(Number.isFinite(r.x + r.y + r.travel));
+    }
+    assert.ok(done >= 3, `trasa ${course}: dojechało ${done} z 18`);
+    if (course) assert.ok(falls > 0, `trasa ${course}: nikt nie spadł`);
+  });
+});
+
+test('trasa zależy od ziarna i z czasem trafia się każda', () => {
+  const seen = new Set(Array.from({ length: 60 }, (_, seed) => RALLY.create(4, seed).course));
+  assert.deepEqual([...seen].sort(), COURSES.map((_, i) => i));
+  assert.equal(RALLY.create(4, 7).course, RALLY.create(4, 7).course);
 });
 
 test('kto odpadł, siada do działa: lufa jedzie powoli, pocisk leci długo, a trafienie płaci', () => {

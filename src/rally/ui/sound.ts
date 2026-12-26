@@ -102,6 +102,12 @@ export class Sound extends Synth {
       if (e.type === 'crash' && e.speed > 1.5) this.crunch(Math.min(1, e.speed / 9) * (mine ? 1 : v * 0.4), pan);
       if (e.type === 'bump' && e.speed > 1) this.crunch(Math.min(1, e.speed / 8) * (mine || e.other === human ? 1 : v * 0.35), pan);
       if (e.type === 'jump' && mine) this.whoosh(0.4);
+      // Długi zjazd w dół, a na końcu głuche uderzenie z samego dna.
+      if (e.type === 'fall') {
+        this.tone({ from: mine ? 620 : 520, to: 90, time: 0.95, type: 'triangle', volume: mine ? 0.3 : v * 0.12, pan });
+        if (mine) this.clunk(0.5, pan);
+      }
+      if (e.type === 'back' && mine) this.tone({ from: 392, to: 587, time: 0.14, volume: 0.25 });
       if (e.type === 'land' && (mine || far < 25) && !this.effect('car_land', mine ? 0.9 : v * 0.4, { pan })) this.clunk(mine ? 0.7 : v * 0.3, pan);
       if (e.type === 'lap' && mine) this.fanfare([659, 880], 0.1);
       if (e.type === 'finish') mine ? this.fanfare([659, 784, 1047], 0.12) : this.tone({ from: 700, time: 0.08, volume: 0.12 });

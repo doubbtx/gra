@@ -4,6 +4,8 @@ import type { Gadget, VehicleKey } from './vehicles.ts';
 /** Wszystkie teksty Rajdu. Kwestie generałów są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
   title: 'Rajd',
+  /** Nazwy tras, w tej samej kolejności co w `COURSES`. */
+  courses: ['Poligon', 'Żwirownia', 'Groble', 'Serpentyna'],
   lead: 'Trzy okrążenia wojskowym pojazdem do wyboru. Punkty lecą za kąt i prędkość driftu, a długi drift przez zakręt podbija mnożnik. Kto się wlecze, nie dostaje nic.',
   scoring: 'Spychaj rywali, urywaj im koła i zabieraj niezapisane punkty. Z wraka nie ma premii za metę. Kto odpadnie, siada do działa i strzela do reszty.',
   controls: [
@@ -53,6 +55,10 @@ export const TEXTS = {
   place: (place: number) => `${place}.`,
   points: (points: string) => `${points} pkt`,
   finished: (place: number, bonus: string) => `Meta! ${place}. na drodze, premia ${bonus}`,
+  fell: 'Poza trasą! Zaraz wracasz.',
+  pushedOff: (name: string) => `W przepaść! Zepchnął: ${name}`,
+  youPushed: (name: string) => `${name} leci w przepaść!`,
+  gapHint: 'Gazu! Za wolno, żeby przeskoczyć wyrwę.',
   wrecked: 'Wrak!',
   wreckedBy: (name: string) => `Zapisane punkty zostają. Dobił: ${name}`,
   wreckedSelf: 'Zapisane punkty zostają. Reszta to złom.',
@@ -78,6 +84,7 @@ export const TEXTS = {
   prize: (points: string) => `Trafienie: +${points}`,
   shellComing: 'Pocisk z działa! Uciekaj z kręgu!',
   nearWall: 'Tuż przy wale!',
+  nearBrink: 'Nad samą przepaścią!',
   banked: (points: string) => `+${points}`,
   lost: (points: string) => `Przepadło ${points}`,
   stolen: (points: string) => `Zabrane: +${points}`,

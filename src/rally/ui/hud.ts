@@ -7,6 +7,7 @@ import { TEXTS } from '../data/texts.ts';
 import { VEHICLES, type Vehicle } from '../data/vehicles.ts';
 import { LOOK } from '../data/look.ts';
 import { atStake, inRace, lapOf, lostOf, placesOf, speedOf, stageOf, totalsOf, vehicleOf } from '../sim/race.ts';
+import { isOpen } from '../sim/track.ts';
 import type { RallyState, Track } from '../sim/types.ts';
 
 export type Choice = { general: number; difficulty: Difficulty; vehicle: number };
@@ -244,7 +245,7 @@ export class Hud {
     const say = (element: HTMLElement, text: string) => element.textContent !== text && (element.textContent = text);
     say(this.place, garage ? '' : TEXTS.place(places[human]!));
     say(this.score, garage ? '' : TEXTS.points(pointsOf(me.score)));
-    say(this.lap, garage ? TEXTS.title : me.wreckedAt >= 0 ? TEXTS.gunLap : TEXTS.lap(lapOf(track, me), RULES.laps));
+    say(this.lap, garage ? TEXTS.courses[state.course]! : me.wreckedAt >= 0 ? TEXTS.gunLap : TEXTS.lap(lapOf(track, me), RULES.laps));
 
     const driving = !garage && inRace(me);
     this.speed.hidden = this.hull.hidden = !driving;
@@ -269,7 +270,7 @@ export class Hud {
     if (!this.drift.hidden) {
       say(this.stake, pointsOf(points));
       say(this.mult, me.mult > 1 ? `×${me.mult}` : '');
-      say(this.drift.querySelector('em')!, me.near ? TEXTS.nearWall : '');
+      say(this.drift.querySelector('em')!, me.near ? (isOpen(track, me.at, me.side) ? TEXTS.nearBrink : TEXTS.nearWall) : '');
       this.drift.style.setProperty('--tint', LOOK.combo[me.mult - 1]!);
       // Pasek to czas na następny zakręt bokiem. Gdy się skończy, punkty się zapisują, a mnożnik wraca do jedynki.
       this.drift.querySelector<HTMLElement>('u')!.style.transform = `scaleX(${Math.max(0, Math.min(1, (me.linkUntil - state.tick) / RULES.points.grace)).toFixed(3)})`;

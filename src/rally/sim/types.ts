@@ -10,6 +10,9 @@ export type Mark = Point & {
   bend: number;
   cut: number;
   cutBend: number;
+  /** Czy po lewej i po prawej zamiast wału jest przepaść. */
+  left: boolean;
+  right: boolean;
 };
 
 export type Track = {
@@ -22,6 +25,8 @@ export type Track = {
   mud: readonly (Point & { r: number })[];
   /** Na którym metrze okrążenia są hopki. */
   ramps: readonly number[];
+  /** Wyrwy w drodze, od którego do którego metra okrążenia. */
+  gaps: readonly { from: number; to: number }[];
   /** Punkty naprawy: miejsce, metr okrążenia i odległość od środka drogi. */
   pits: readonly (Point & { meters: number; side: number })[];
   /** Stanowiska dział przy torze, po kolei dookoła. */
@@ -61,7 +66,7 @@ export type Racer = {
   vx: number;
   vy: number;
   steer: number;
-  /** Wysokość nad drogą, gdy leci z hopki. */
+  /** Wysokość nad drogą, gdy leci z hopki. Poniżej zera spada w przepaść. */
   z: number;
   vz: number;
   /** Najbliższy punkt trasy i odległość od środka drogi, w prawo dodatnia. */
@@ -69,6 +74,8 @@ export type Racer = {
   side: number;
   /** Metry od linii startu przez wszystkie okrążenia. */
   travel: number;
+  /** Do tego ticka leży w przepaści. Potem wraca na drogę. */
+  downUntil: number;
   /** Od 0 do 1. Pełny ładunek można zużyć. */
   charge: number;
   /** Do tego ticka pojazd kręci bączka po własnym przesadzonym poślizgu. */
@@ -172,6 +179,9 @@ export type GameEvent =
   | { type: 'part'; player: number; by: number; part: number }
   | { type: 'fixed'; player: number }
   | { type: 'wreck'; player: number; by: number }
+  /** Wypadł z trasy: sam albo zepchnięty. `back` to powrót na drogę. */
+  | { type: 'fall'; player: number; by: number }
+  | { type: 'back'; player: number }
   /** Kto odpadł, siada do działa albo zmienia stanowisko. */
   | { type: 'post'; player: number; first: boolean }
   /** Punkty za celny strzał z działa przy torze. */
@@ -182,7 +192,9 @@ export type GameEvent =
   | { type: 'over' };
 
 export type RallyState = {
-  version: 4;
+  version: 5;
+  /** Numer trasy z `COURSES`. Losuje się co wyścig. */
+  course: number;
   tick: number;
   phase: Phase;
   phaseEndsAt: number;

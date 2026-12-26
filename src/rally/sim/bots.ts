@@ -2,8 +2,8 @@ import { nextRandom } from '../../sim/rng.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { VEHICLES, type Vehicle } from '../data/vehicles.ts';
 import { slipOf, steerTo } from './drive.ts';
-import { driftFrom, flightOf, IDLE_INPUT, inRace, isSpun, pullOf, roadOf, speedOf, vehicleOf } from './race.ts';
-import { pointAt } from './track.ts';
+import { driftFrom, flightOf, IDLE_INPUT, inRace, isDown, isSpun, pullOf, roadOf, speedOf, vehicleOf } from './race.ts';
+import { edgeAt, pointAt } from './track.ts';
 import { cornerSpeed } from './tyres.ts';
 import type { Input, Point, Racer, RallyState, Track } from './types.ts';
 
@@ -97,7 +97,7 @@ export function botInput(mind: BotMind, state: RallyState, id: number, track: Tr
   if (state.phase !== 'race') return IDLE_INPUT;
   const me = state.racers[id]!;
   if (me.post >= 0) return gunner(mind, state, me, track);
-  if (!inRace(me) || isSpun(state, me)) {
+  if (!inRace(me) || isDown(me) || isSpun(state, me)) {
     mind.way = 0;
     return IDLE_INPUT;
   }
@@ -129,8 +129,10 @@ export function botInput(mind: BotMind, state: RallyState, id: number, track: Tr
   // Bokiem trzyma się środka drogi, bo nie zdąży za każdym ruchem najlepszego toru.
   let side = (mind.way ? 0 : wide ? target.cut : target.line) * skill.line + mind.drift;
   if (mind.dodge) side = around(state, me, track, look, side, vehicle);
-  const most = track.half + (wide ? track.verge : 0) - 1.4;
-  side = Math.max(-most, Math.min(most, side));
+  // Nad przepaścią nikt nie zjeżdża na pobocze, bo go tam prawie nie ma.
+  const spot = marks.indexOf(target);
+  const most = (way: -1 | 1) => (wide ? Math.min(edgeAt(track, me.at, way), edgeAt(track, spot, way)) : track.half) - 1.4;
+  side = Math.max(-most(-1), Math.min(most(1), side));
   // Bez koła albo z popsutą bronią zjeżdża do punktu naprawy, a po drodze nie idzie bokiem.
   const pit = me.part < 0 ? undefined : track.pits.find((p) => pitAhead(track, me, p.meters) < look + 16);
   if (pit) [side, mind.way, mind.skipUntil] = [pit.side, 0, state.tick + 10];
@@ -313,7 +315,7 @@ function aimed(mind: BotMind, state: RallyState, me: Racer, track: Track): Parti
   let prey: Racer | null = null;
   let least = Infinity;
   for (const other of state.racers) {
-    if (other === me || !inRace(other) || state.tick < other.mercyUntil) continue;
+    if (other === me || !inRace(other) || isDown(other) || state.tick < other.mercyUntil) continue;
     if ((gadget === 'gun' || gadget === 'potato') && vehicleOf(other).armour) continue;
     const [dx, dy] = [other.x - me.x, other.y - me.y];
     const far = Math.sqrt(dx * dx + dy * dy);

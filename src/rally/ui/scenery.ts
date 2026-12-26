@@ -1,9 +1,13 @@
 import * as THREE from 'three';
 import { bake, ball, box, group, limb, paintLast, part, put, sign, tube } from '../../ui/kit.ts';
-import { LOOK } from '../data/look.ts';
+import { LOOK, PLACES, type Place } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
+import { LEDGE } from '../data/track.ts';
+import { isGapRamp } from '../sim/race.ts';
 import { pointAt } from '../sim/track.ts';
 import type { Track } from '../sim/types.ts';
+import { randomFrom, Sheet } from './sheet.ts';
+import { BANK_FOOT, openNear, terrainMesh, terrainOf } from './terrain.ts';
 
 const { dark, red, white, gold, steel, army, wood } = LOOK;
 const matte = (root: THREE.Object3D, grounded = false): THREE.Mesh => bake(root, { only: 'matte', grounded }).children[0] as THREE.Mesh;
@@ -13,78 +17,72 @@ export const RAMP = { long: 3.2, high: 0.62 };
 /** Tak wysoko nad drogą stoi działo przy torze. */
 export const POST_HIGH = 1.7;
 
-function randomFrom(seed: number): () => number {
-  let s = seed;
-  return () => (s = (s * 16807) % 2147483647) / 2147483647;
-}
-
-/** Zbiera trójkąty jednej dużej bryły. */
-class Sheet {
-  private readonly at: number[] = [];
-  private readonly colors: number[] = [];
-  private readonly color = new THREE.Color();
-
-  triangle(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, paint: string, shade = 1): void {
-    this.color.set(paint).multiplyScalar(shade);
-    for (const p of [a, b, c]) {
-      this.at.push(p.x, p.y, p.z);
-      this.colors.push(this.color.r, this.color.g, this.color.b);
-    }
-  }
-
-  /** Czworokąt widziany z góry albo z drogi. Wierzchołki przeciwnie do ruchu wskazówek zegara. */
-  quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, paint: string, shade = 1): void {
-    this.triangle(a, b, c, paint, shade);
-    this.triangle(a, c, d, paint, shade * 0.985);
-  }
-
-  mesh(shadows = true): THREE.Mesh {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(this.at, 3));
-    geometry.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
-    geometry.computeVertexNormals();
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-    mesh.receiveShadow = shadows;
-    return mesh;
-  }
-}
-
 const pick = <T>(list: readonly T[], random: () => number): T => list[Math.floor(random() * list.length)]!;
 
-/** Droga, tarki, pobocza i wał. Wszystko dokładnie tam, gdzie widzą to zasady. */
-function groundMesh(track: Track): THREE.Mesh {
-  const { marks, half, verge } = track;
+/** Droga, tarki, pobocza, a za nimi wał albo urwisko. Wszystko dokładnie tam, gdzie widzą to zasady. */
+function groundMesh(track: Track, place: Place): THREE.Mesh {
+  const { marks, half, verge, step, gaps } = track;
   const sheet = new Sheet();
   const random = randomFrom(11);
   const edge = half + verge;
   const curb = half - 0.5;
-  // Przekrój drogi od lewej do prawej: gdzie, jak wysoko i jaki kolor ma pas za tym punktem.
-  const profile: { side: number; up: number; paint: (i: number) => string }[] = [
-    { side: -edge - 2.4, up: 0, paint: () => pick(LOOK.bank, random) },
-    { side: -edge - 1, up: 1.05, paint: () => LOOK.bankTop },
-    { side: -edge - 0.35, up: 1.1, paint: () => pick(LOOK.bank, random) },
-    { side: -edge, up: 0, paint: () => pick(LOOK.grass, random) },
-    { side: -half, up: 0, paint: (i) => LOOK.curb[Math.floor(i / 2) % 2]! },
-    { side: -curb, up: 0.012, paint: () => pick(LOOK.dirt, random) },
-    { side: -3.5, up: 0, paint: () => LOOK.rut },
-    { side: -2.7, up: 0, paint: () => pick(LOOK.dirt, random) },
-    { side: -0.4, up: 0, paint: () => pick(LOOK.dirt, random) },
-    { side: 2.1, up: 0, paint: () => LOOK.rut },
-    { side: 2.9, up: 0, paint: () => pick(LOOK.dirt, random) },
-    { side: curb, up: 0.012, paint: (i) => LOOK.curb[Math.floor(i / 2) % 2]! },
-    { side: half, up: 0, paint: () => pick(LOOK.grass, random) },
-    { side: edge, up: 0, paint: () => pick(LOOK.bank, random) },
-    { side: edge + 0.35, up: 1.1, paint: () => LOOK.bankTop },
-    { side: edge + 1, up: 1.05, paint: () => pick(LOOK.bank, random) },
-    { side: edge + 2.4, up: 0, paint: () => LOOK.field },
+  const bottom = -place.deep - 2;
+  const grass = () => pick(place.grass, random);
+  const bank = () => pick(place.bank, random);
+  const dirt = () => pick(place.dirt, random);
+  const rock = () => pick(place.rock, random);
+  const stripe = (i: number) => LOOK.curb[Math.floor(i / 2) % 2]!;
+  // Przekrój drogi od lewej do prawej: gdzie i jaki kolor ma pas za tym punktem.
+  const road: { side: number; up: number; paint: (i: number) => string }[] = [
+    { side: -half, up: 0, paint: stripe },
+    { side: -curb, up: 0.012, paint: dirt },
+    { side: -half * 0.53, up: 0, paint: () => place.rut },
+    { side: -half * 0.41, up: 0, paint: dirt },
+    { side: -half * 0.06, up: 0, paint: dirt },
+    { side: half * 0.32, up: 0, paint: () => place.rut },
+    { side: half * 0.44, up: 0, paint: dirt },
+    { side: curb, up: 0.012, paint: stripe },
+    { side: half, up: 0, paint: grass },
   ];
+  // To samo na zewnątrz, od pobocza: wał z podnóżem albo ściana w dół. Punktów jest tyle samo, więc jedno przechodzi w drugie.
+  const wall = [[edge, 0], [edge + 0.35, 1.1], [edge + 1, 1.05], [edge + BANK_FOOT, 0]] as const;
+  const drop = [[half + LEDGE, 0], [half + LEDGE + 0.12, -0.9], [half + LEDGE + 0.4, -3.4], [half + LEDGE + 0.7, -6]] as const;
+  const paints = [bank, () => place.bankTop, bank, () => place.field];
+  const outside = (i: number, side: -1 | 1, k: number) => {
+    const m = marks[i]!;
+    const open = m[side < 0 ? 'left' : 'right'];
+    // Skarpa pod wałem jest potrzebna tylko tam, gdzie obok zaczyna się urwisko.
+    const [far, up] = k < 4 ? (open ? drop : wall)[k]! : open ? [half + LEDGE + 1, bottom] : [edge + BANK_FOOT + 0.3, openNear(track, i, side, 4) ? bottom : -0.02];
+    const rough = open && k > 0 ? Math.sin(i * 12.9 + k * 4.1) * 0.25 : 0;
+    return new THREE.Vector3(m.x - m.ty * side * (far! + rough), up!, m.y + m.tx * side * (far! + rough));
+  };
   const spot = (i: number, k: number) => {
-    const m = marks[i % marks.length]!;
-    const { side, up } = profile[k]!;
+    const m = marks[i]!;
+    const { side, up } = road[k]!;
     return new THREE.Vector3(m.x - m.ty * side, up, m.y + m.tx * side);
   };
-  for (let i = 0; i < marks.length; i++) {
-    for (let k = 0; k + 1 < profile.length; k++) sheet.quad(spot(i, k), spot(i, k + 1), spot(i + 1, k + 1), spot(i + 1, k), profile[k]!.paint(i), 0.95 + random() * 0.1);
+  const n = marks.length;
+  for (let i = 0; i < n; i++) {
+    const next = (i + 1) % n;
+    if (gaps.some((g) => i * step > g.from - 0.1 && next * step < g.to + 0.1)) continue;
+    for (let k = 0; k + 1 < road.length; k++) sheet.quad(spot(i, k), spot(i, k + 1), spot(next, k + 1), spot(next, k), road[k]!.paint(i), 0.95 + random() * 0.1);
+    for (const side of [-1, 1] as const) {
+      const open = marks[i]![side < 0 ? 'left' : 'right'] || marks[next]![side < 0 ? 'left' : 'right'];
+      const strip = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, paint: string) => (side > 0 ? sheet.quad(a, b, c, d, paint, 0.95 + random() * 0.1) : sheet.quad(b, a, d, c, paint, 0.95 + random() * 0.1));
+      strip(spot(i, side < 0 ? 0 : road.length - 1), outside(i, side, 0), outside(next, side, 0), spot(next, side < 0 ? 0 : road.length - 1), grass());
+      for (let k = 0; k < 4; k++) strip(outside(i, side, k), outside(i, side, k + 1), outside(next, side, k + 1), outside(next, side, k), open ? rock() : paints[k]!());
+    }
+  }
+  // Ściany wyrwy: urwana droga widziana od środka.
+  for (const g of gaps) for (const meters of [g.from, g.to]) {
+    const m = marks[Math.round(meters / step) % n]!;
+    const at = (side: number, up: number) => new THREE.Vector3(m.x - m.ty * side, up, m.y + m.tx * side);
+    const wide = half + LEDGE;
+    for (let k = 0; k < 8; k++) {
+      const [l, r] = [-wide + (k * wide) / 4, -wide + ((k + 1) * wide) / 4];
+      sheet.quad(at(l, 0), at(r, 0), at(r, -0.7), at(l, -0.7), dirt(), 0.8);
+      sheet.quad(at(l, -0.7), at(r, -0.7), at(r, bottom), at(l, bottom), rock(), 0.75 + random() * 0.2);
+    }
   }
   const mesh = sheet.mesh();
   mesh.castShadow = true;
@@ -144,8 +142,10 @@ function rampMesh(track: Track): THREE.Mesh {
   const random = randomFrom(3);
   for (const s of track.ramps) {
     const boards = 9;
+    // Hopka przed wyrwą zajmuje też pobocze, tak samo jak w zasadach.
+    const reach = track.half + (isGapRamp(track, s) ? LEDGE : 0);
     for (let b = 0; b < boards; b++) {
-      const [l, r] = [-track.half + 0.1 + (b * (track.half * 2 - 0.2)) / boards, -track.half + 0.02 + ((b + 1) * (track.half * 2 - 0.2)) / boards];
+      const [l, r] = [-reach + 0.1 + (b * (reach * 2 - 0.2)) / boards, -reach + 0.02 + ((b + 1) * (reach * 2 - 0.2)) / boards];
       const at = (back: number, side: number, up: number) => {
         const p = pointAt(track, s - back, side);
         return new THREE.Vector3(p.x, up, p.y);
@@ -202,7 +202,7 @@ function pitStop(track: Track, pit: Track['pits'][number], r: number): THREE.Obj
 
 /** Strzałki na wale po zewnętrznej stronie ciasnych zakrętów. Widać po nich zakręt, zanim się w niego wjedzie. */
 function arrows(track: Track): THREE.InstancedMesh {
-  const board = group(put(box(2.1, 1.05, 0.12, red), 0, 1.75, 0), limb([-0.7, 0.6, 0], [-0.7, 1.4, 0], 0.07, dark), limb([0.7, 0.6, 0], [0.7, 1.4, 0], 0.07, dark));
+  const board = group(put(box(2.1, 1.05, 0.12, red), 0, 1.75, 0), limb([-0.7, -9, 0], [-0.7, 1.4, 0], 0.09, dark), limb([0.7, -9, 0], [0.7, 1.4, 0], 0.09, dark));
   for (const x of [-0.55, 0.15]) board.add(put(box(0.62, 0.2, 0.06, white), x + 0.18, 1.94, 0.08, 0, 0, -0.75), put(box(0.62, 0.2, 0.06, white), x + 0.18, 1.56, 0.08, 0, 0, 0.75));
   const { marks } = track;
   const places: { x: number; z: number; turn: number; flip: number }[] = [];
@@ -213,7 +213,8 @@ function arrows(track: Track): THREE.InstancedMesh {
     // Skręt w prawo ma strzałki po lewej stronie, na zewnątrz łuku.
     const out = bend > 0 ? -1 : 1;
     const m = marks[i]!;
-    const side = out * (track.half + track.verge + 0.8);
+    // Nad przepaścią tablice wiszą na słupach tuż za krawędzią.
+    const side = out * (track.half + ((out < 0 ? m.left : m.right) ? LEDGE + 1.6 : track.verge + 0.8));
     const x = m.x - m.ty * side;
     const z = m.y + m.tx * side;
     // Tablica patrzy trochę pod prąd, w oczy nadjeżdżającym.
@@ -265,18 +266,17 @@ const PROPS: Record<'pine' | 'oak' | 'tent' | 'crates' | 'tower' | 'barrack' | '
 /** Rekrut z trybuny: hełm, mundur i ręce w górze. */
 const recruit = () => group(put(tube(0.24, 0.3, 0.8, '#ffffff', 'matte', 7), 0, 0.75, 0), put(ball(0.24, '#e0a07a', 'matte', [1, 1, 1], 1), 0, 1.36, 0), put(ball(0.29, army[0]!, 'matte', [1, 0.7, 1], 1), 0, 1.5, 0), limb([-0.25, 1.05, 0], [-0.5, 1.65, 0.1], 0.08, '#ffffff'), limb([0.25, 1.05, 0], [0.5, 1.65, 0.1], 0.08, '#ffffff'));
 
-export type Scenery = { root: THREE.Group; /** Rusza kibicami. `wild` od 0 do 1. */ cheer(time: number, wild: number): void };
+export type Scenery = { root: THREE.Group; /** Wysokość terenu obok drogi. */ height(x: number, z: number): number; /** Rusza kibicami. `wild` od 0 do 1. */ cheer(time: number, wild: number): void; dispose(): void };
 
-export function buildScenery(track: Track): Scenery {
+export function buildScenery(track: Track, course: number): Scenery {
+  const place = PLACES[course]!;
+  const height = terrainOf(track, place);
   const root = new THREE.Group();
   const { marks } = track;
   const middle = marks.reduce((sum, m) => sum.add(new THREE.Vector3(m.x, 0, m.y)), new THREE.Vector3()).divideScalar(marks.length);
   const random = randomFrom(77);
 
-  const field = new THREE.Mesh(new THREE.CircleGeometry(520, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: LOOK.field }));
-  field.position.set(middle.x, -0.03, middle.z);
-  field.receiveShadow = true;
-  root.add(paintLast(field, 2), paintLast(groundMesh(track)), mudMesh(track), rampMesh(track), startGate(track), arrows(track), ...track.pits.map((pit) => pitStop(track, pit, RULES.pit.r)));
+  root.add(paintLast(terrainMesh(track, place, height), 2), paintLast(groundMesh(track, place)), mudMesh(track), rampMesh(track), startGate(track), arrows(track), ...track.pits.map((pit) => pitStop(track, pit, RULES.pit.r)));
 
   // Łaty trawy, żeby pole nie było jednym kolorem.
   const patches = new Sheet();
@@ -284,7 +284,8 @@ export function buildScenery(track: Track): Scenery {
     const at = new THREE.Vector3(middle.x + (random() - 0.5) * 330, -0.015, middle.z + (random() - 0.5) * 280);
     const r = 2 + random() * 7;
     const points = Array.from({ length: 7 }, (_, k) => new THREE.Vector3(at.x + Math.cos((k / 7) * Math.PI * 2) * r * (0.7 + random() * 0.5), at.y, at.z + Math.sin((k / 7) * Math.PI * 2) * r * (0.7 + random() * 0.5)));
-    const paint = pick(['#8c9646', '#6f7f39', '#a39a4d', '#87703f'], random);
+    if ([at, ...points].some((p) => height(p.x, p.z) < -0.1)) continue;
+    const paint = pick(place.patches, random);
     points.forEach((p, k) => patches.triangle(at, points[(k + 1) % 7]!, p, paint));
   }
   root.add(patches.mesh());
@@ -297,7 +298,7 @@ export function buildScenery(track: Track): Scenery {
     const [x, z] = [middle.x + Math.cos(a) * far, middle.z + Math.sin(a) * far];
     const [w, h] = [40 + random() * 40, 14 + random() * 26];
     const top = new THREE.Vector3(x, h, z);
-    const paint = pick(['#8d6a63', '#9a7468', '#7d6163'], random);
+    const paint = pick(place.hills, random);
     for (let k = 0; k < 7; k++) {
       const [p, q] = [k, k + 1].map((n) => new THREE.Vector3(x + Math.cos((n / 7) * Math.PI * 2) * w, -1, z + Math.sin((n / 7) * Math.PI * 2) * w));
       hills.triangle(top, q!, p!, paint, 0.9 + (k % 3) * 0.08);
@@ -306,7 +307,7 @@ export function buildScenery(track: Track): Scenery {
   root.add(hills.mesh(false));
 
   // Przy działach nic nie rośnie, żeby było stamtąd widać drogę.
-  const clear = (x: number, z: number, need: number, open = 9) => marks.every((m) => (m.x - x) * (m.x - x) + (m.y - z) * (m.y - z) > need * need) && track.posts.every((p) => (p.x - x) * (p.x - x) + (p.y - z) * (p.y - z) > open * open);
+  const clear = (x: number, z: number, need: number, open = 9) => height(x, z) > -0.1 && marks.every((m) => (m.x - x) * (m.x - x) + (m.y - z) * (m.y - z) > need * need) && track.posts.every((p) => (p.x - x) * (p.x - x) + (p.y - z) * (p.y - z) > open * open);
   const edge = track.half + track.verge;
   const dummy = new THREE.Object3D();
   const scatter = (kind: keyof typeof PROPS | THREE.Object3D, places: readonly { x: number; z: number; turn: number; size: number }[]) => {
@@ -361,6 +362,7 @@ export function buildScenery(track: Track): Scenery {
   for (const [from, to, side] of [[0.965, 1.0, -1], [0.0, 0.05, -1], [0.0, 0.03, 1], [0.48, 0.51, -1], [0.655, 0.69, 1], [0.375, 0.41, 1]] as const) {
     for (let s = from * track.length; s < to * track.length; s += 1.25 + random() * 0.6) {
       const row = 1.5 + random() * 0.9;
+      if (openNear(track, Math.round(s / track.step) % marks.length, side, 3)) continue;
       const p = pointAt(track, s, side * (edge + row));
       const m = marks[Math.round(s / track.step) % marks.length]!;
       crowd.push({ x: p.x, z: p.y, turn: Math.atan2(m.ty * side, -m.tx * side), beat: random() * 7 });
@@ -385,19 +387,28 @@ export function buildScenery(track: Track): Scenery {
     fans.instanceMatrix.needsUpdate = true;
   };
   cheer(0, 0);
-  return { root, cheer };
+  const dispose = () => root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    o.geometry.dispose();
+    for (const material of [o.material].flat() as THREE.MeshLambertMaterial[]) {
+      material.map?.dispose();
+      material.dispose();
+    }
+    if (o instanceof THREE.InstancedMesh) o.dispose();
+  });
+  return { root, height, cheer, dispose };
 }
 
 /** Niebo: gradient od góry do horyzontu. */
-export function skyTexture(): THREE.CanvasTexture {
+export function skyTexture(place: Place): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 4;
   canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
   const fade = ctx.createLinearGradient(0, 0, 0, 256);
-  fade.addColorStop(0, LOOK.skyTop);
-  fade.addColorStop(0.24, LOOK.skyMid);
-  fade.addColorStop(0.42, LOOK.haze);
+  fade.addColorStop(0, place.skyTop);
+  fade.addColorStop(0.24, place.skyMid);
+  fade.addColorStop(0.42, place.haze);
   fade.addColorStop(1, LOOK.haze);
   ctx.fillStyle = fade;
   ctx.fillRect(0, 0, 4, 256);

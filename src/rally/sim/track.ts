@@ -1,23 +1,13 @@
+import { COURSES, LEDGE, type Course, type Leg } from '../data/track.ts';
 import { rotate } from './drive.ts';
 import type { Mark, Point, Track } from './types.ts';
-
-/** Prosta albo łuk: promień w metrach i kąt w stopniach. */
-export type Leg = { readonly straight: number } | { readonly right: number; readonly radius: number } | { readonly left: number; readonly radius: number };
-export type Course = {
-  path: readonly Leg[];
-  start: number;
-  half: number;
-  verge: number;
-  mud: readonly (readonly [meters: number, side: number, r: number])[];
-  ramps: readonly number[];
-  pits: readonly (readonly [meters: number, side: number])[];
-  posts: readonly (readonly [x: number, y: number])[];
-};
 
 /** Mniej więcej co tyle metrów leżą punkty trasy. */
 const SPACING = 2;
 /** Tyle miejsca od krawędzi zostawia sobie najlepszy tor jazdy. */
 const MARGIN = 1.9;
+/** Hopka przed wyrwą kończy się tyle metrów przed jej krawędzią. */
+const LIP = 0.4;
 
 /** Przejeżdża odcinki po kolei i zostawia za sobą punkty. */
 function walk(path: readonly Leg[]): Point[] {
@@ -43,8 +33,8 @@ function walk(path: readonly Leg[]): Point[] {
 /** Z odcinków robi zamkniętą trasę z równymi odstępami. */
 export function buildTrack(course: Course): Track {
   const rough = walk(course.path);
-  const gaps = rough.map((p, i) => gap(p, rough[(i + 1) % rough.length]!));
-  const length = gaps.reduce((sum, g) => sum + g, 0);
+  const legs = rough.map((p, i) => gap(p, rough[(i + 1) % rough.length]!));
+  const length = legs.reduce((sum, g) => sum + g, 0);
   const count = Math.round(length / SPACING);
   const step = length / count;
 
@@ -57,8 +47,8 @@ export function buildTrack(course: Course): Track {
       i = 0;
       passed = 0;
     }
-    while (passed + gaps[i]! < want) passed += gaps[i++]!;
-    const t = (want - passed) / gaps[i]!;
+    while (passed + legs[i]! < want) passed += legs[i++]!;
+    const t = (want - passed) / legs[i]!;
     const [a, b] = [rough[i]!, rough[(i + 1) % rough.length]!];
     points.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
   }
@@ -69,8 +59,10 @@ export function buildTrack(course: Course): Track {
   });
   const road = bestLine(points, ways, course.half - MARGIN);
   const wide = bestLine(points, ways, course.half + course.verge - MARGIN - 0.6);
-  const marks: Mark[] = points.map((p, k) => ({ ...p, ...ways[k]!, line: road.side[k]!, bend: road.bend[k]!, cut: wide.side[k]!, cutBend: wide.bend[k]! }));
-  const track: Track = { marks, step, length, half: course.half, verge: course.verge, mud: [], ramps: course.ramps, pits: [], posts: course.posts.map(([x, y]) => ({ x, y })) };
+  const gaps = course.gaps.map(([from, to]) => ({ from: Math.round(from / step) * step, to: Math.round(to / step) * step }));
+  const open = (k: number, side: -1 | 1) => course.cliffs.some(([from, to, where]) => (where === 0 || where === side) && k * step >= from && k * step <= to);
+  const marks: Mark[] = points.map((p, k) => ({ ...p, ...ways[k]!, left: open(k, -1), right: open(k, 1), line: road.side[k]!, bend: road.bend[k]!, cut: wide.side[k]!, cutBend: wide.bend[k]! }));
+  const track: Track = { marks, step, length, half: course.half, verge: course.verge, mud: [], ramps: [...course.ramps, ...gaps.map((g) => g.from - LIP)], gaps, pits: [], posts: course.posts.map(([x, y]) => ({ x, y })) };
   return {
     ...track,
     mud: course.mud.map(([meters, side, r]) => ({ ...pointAt(track, meters, side), r })),
@@ -149,3 +141,20 @@ export function cornerAt(track: Track, at: number): number {
   const b = track.marks[(at + 5) % n]!;
   return a.tx * b.ty - a.ty * b.tx;
 }
+
+/** Czy z tej strony drogi zamiast wału jest przepaść. */
+export const isOpen = (track: Track, at: number, side: number): boolean => (side < 0 ? track.marks[at]!.left : track.marks[at]!.right);
+
+/** Jak daleko od środka drogi jest z tej strony wał albo krawędź urwiska. */
+export const edgeAt = (track: Track, at: number, side: number): number => track.half + (isOpen(track, at, side) ? Math.min(LEDGE, track.verge) : track.verge);
+
+/** Wyrwa w drodze na tym metrze trasy. */
+export function gapAt(track: Track, travel: number): Track['gaps'][number] | undefined {
+  const lap = ((travel % track.length) + track.length) % track.length;
+  return track.gaps.find((g) => lap > g.from && lap < g.to);
+}
+
+const built: (Track | undefined)[] = [];
+
+/** Trasa o tym numerze. Liczy się raz i zostaje w pamięci. */
+export const trackOf = (course: number): Track => (built[course] ??= buildTrack(COURSES[course]!));

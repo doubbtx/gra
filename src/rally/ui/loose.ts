@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { nearest } from '../sim/track.ts';
+import { isOpen, nearest } from '../sim/track.ts';
 import type { Track } from '../sim/types.ts';
 
 /** Koło, które odpadło, albo gąsienica, która rozwija się na drodze. */
@@ -23,7 +23,7 @@ const TIP = 2.2;
 /** To, co odpadło pojazdom. Leży przy trasie do końca wyścigu, chyba że zrobi się tego za dużo. */
 export class LooseParts {
   readonly root = new THREE.Group();
-  private readonly track: Track;
+  track: Track;
   private list: Loose[] = [];
 
   constructor(track: Track) {
@@ -96,7 +96,8 @@ export class LooseParts {
     const m = track.marks[p.at]!;
     const side = -(mesh.position.x - m.x) * m.ty + (mesh.position.z - m.y) * m.tx;
     const over = Math.abs(side) - (track.half + track.verge - p.r);
-    if (over <= 0) return;
+    // Nad urwiskiem nic go nie zatrzyma.
+    if (over <= 0 || isOpen(track, p.at, side)) return;
     const [nx, nz] = [-m.ty * Math.sign(side), m.tx * Math.sign(side)];
     mesh.position.x -= nx * over;
     mesh.position.z -= nz * over;

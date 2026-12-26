@@ -7,7 +7,8 @@ import { BOT_SKILLS } from '../data/bots.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { VEHICLES } from '../data/vehicles.ts';
-import { RALLY, TRACK } from '../sim/online.ts';
+import { RALLY } from '../sim/online.ts';
+import { trackOf } from '../sim/track.ts';
 import { IDLE_INPUT, inRace, isLame, lapOf, lostOf, placesOf, roadOf, speedOf } from '../sim/race.ts';
 import type { GameEvent, Input, RallyState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
@@ -36,6 +37,8 @@ const PART_HINT_TICKS = 5 * TICKS_PER_SECOND;
 /** Kto zapisał tyle punktów za jednym razem, umie już driftować. */
 const LEARNED = 700;
 /** Po tylu tickach jazdy pod prąd gra każe zawrócić. */
+/** Tyle metrów przed wyrwą gra ostrzega, że jest za wolno na skok. */
+const GAP_WARNING = 34;
 const WRONG_WAY_TICKS = 45;
 
 /** Rajd jako część gry. */
@@ -43,7 +46,7 @@ export const openRally: OpenMinigame = (stage) => {
   stage.innerHTML = `<style>${css}</style><canvas id="range"></canvas><canvas id="above"></canvas><div id="ui"></div>`;
   const canvas = stage.querySelector<HTMLCanvasElement>('#range')!;
   const world = openWorld();
-  const overlay = new Overlay(stage.querySelector<HTMLCanvasElement>('#above')!, TRACK);
+  const overlay = new Overlay(stage.querySelector<HTMLCanvasElement>('#above')!, trackOf(0));
   const controls = new Controls(canvas);
   const choice = loadChoice();
   const sound = new Sound();
@@ -89,7 +92,7 @@ export const openRally: OpenMinigame = (stage) => {
 
   function openWorld(): World {
     try {
-      return new World(canvas, TRACK);
+      return new World(canvas, 0);
     } catch (error) {
       const message = document.createElement('p');
       message.className = 'broken';
@@ -136,7 +139,8 @@ export const openRally: OpenMinigame = (stage) => {
     previous = positionsOf(state);
     voices.reset();
     announcer.reset();
-    world.reset(cast);
+    world.reset(cast, state.course);
+    overlay.lay(trackOf(state.course));
   }
 
   function openMenu(): void {
@@ -284,8 +288,10 @@ export const openRally: OpenMinigame = (stage) => {
       seatedAt = state.tick;
       controls.clear();
     }
+    if (e.type === 'fall' && e.player === human) hud.tell(e.by === human ? TEXTS.fell : TEXTS.pushedOff(nameOf(e.by)));
+    if (e.type === 'fall' && e.by === human && e.player !== human) hud.tell(TEXTS.youPushed(nameOf(e.player)));
     if (e.type === 'hooked' && e.victim === human) hud.tell(TEXTS.hookedYou(nameOf(e.player)));
-    if (e.type === 'lap' && e.player === human && lapOf(TRACK, state.racers[human]!) === RULES.laps) hud.tell(TEXTS.lastLap);
+    if (e.type === 'lap' && e.player === human && lapOf(trackOf(state.course), state.racers[human]!) === RULES.laps) hud.tell(TEXTS.lastLap);
   }
 
   /** Pilnuje rzeczy, których nie ma w zdarzeniach: pełnego ładunku, rakiety lecącej w gracza i jazdy pod prąd. */
@@ -297,7 +303,7 @@ export const openRally: OpenMinigame = (stage) => {
     wasFull = full;
     if (me.wreckedAt >= 0) return;
     if (incoming() && state.tick % 8 === 0) sound.alarm();
-    const m = TRACK.marks[me.at]!;
+    const m = trackOf(state.course).marks[me.at]!;
     wrongWay = me.hx * m.tx + me.hy * m.ty < -0.3 && speedOf(me) > 2 && state.tick > me.spunUntil ? wrongWay + 1 : 0;
   }
 
@@ -309,6 +315,16 @@ export const openRally: OpenMinigame = (stage) => {
       const left = (s.until - state.tick) / TICKS_PER_SECOND;
       return Math.hypot(s.x + s.hx * s.speed * left - me.x - me.vx * left, s.y + s.hy * s.speed * left - me.y - me.vy * left) < RULES[s.kind].blast + DANGER;
     });
+  };
+
+  /** Zbliża się do wyrwy za wolno, żeby ją przeskoczyć. */
+  const slowForGap = () => {
+    const me = state.racers[human]!;
+    const track = trackOf(state.course);
+    const lap = ((me.travel % track.length) + track.length) % track.length;
+    const gap = track.gaps.find((g) => g.from > lap && g.from - lap < GAP_WARNING);
+    // Z tej prędkości skok jest akurat taki długi jak wyrwa.
+    return !!gap && me.z === 0 && speedOf(me) < Math.sqrt(((gap.to - gap.from + 1) * RULES.gravity) / (2 * RULES.jumpLift));
   };
 
   function updateHud(): void {
@@ -323,12 +339,13 @@ export const openRally: OpenMinigame = (stage) => {
     const racing = state.phase === 'race' && inRace(me);
     const threat = racing && incoming();
     if (threat) hud.hint(threat.kind === 'mortar' ? TEXTS.shellComing : TEXTS.rocketComing, true);
+    else if (racing && slowForGap()) hud.hint(TEXTS.gapHint, true);
     else if (me.post >= 0 && state.phase === 'race') hud.hint(state.tick - seatedAt < GUN_HINT_TICKS ? TEXTS.gunHint : '');
     else if (racing && wrongWay > WRONG_WAY_TICKS) hud.hint(TEXTS.turnBack, true);
     else if (racing && me.part >= 0 && state.tick - brokenAt < PART_HINT_TICKS) hud.hint(isLame(me) ? TEXTS.lameHint : TEXTS.jamHint);
     else if (racing && !learned && me.drift) hud.hint(TEXTS.slideHint);
     else hud.hint(state.phase === 'countdown' || (racing && since < HINT_TICKS) ? TEXTS.hint : '');
-    hud.update(state, TRACK, cast, human);
+    hud.update(state, trackOf(state.course), cast, human);
   }
 
   function frame(now: number): void {

@@ -83,6 +83,8 @@ export const RULES = {
     /** Bliżej niż tyle metrów od wału jest premia. */
     near: 1.9,
     wall: 1.6,
+    /** Tak samo blisko przepaści premia jest większa. */
+    brink: 2.2,
     /** Od takiego skrętu, w radianach na najbliższych kilkunastu metrach, droga jest zakrętem. Machanie bokiem na prostej płaci tylko taką część. */
     corner: 0.2,
     straight: 0.25,
@@ -150,20 +152,27 @@ export const RULES = {
     bump: { from: 1.5, per: 0.007, most: 0.05, winner: 0.4 },
     shot: 0.0035,
     choke: 0.025,
-    knock: { gun: 0.035, rocket: 0.12, soup: 0.035, ram: 0.095, cannon: 0.12, mortar: 0.22 },
+    knock: { gun: 0.035, rocket: 0.12, soup: 0.035, ram: 0.095, cannon: 0.12, mortar: 0.16 },
     spin: 0.01,
+    fall: 0.04,
   },
   /** Co traci rozbity pojazd, gdy ledwo się trzyma: część prędkości, zrywu i skrętu. Pierwsze rysy jeszcze nie szkodzą. */
   wear: { free: 0.25, top: 0.1, accel: 0.18, steer: 0.06 },
   /** Poniżej takiego stanu odpada blacha i zaczyna się dymić, a poniżej drugiego widać ogień. */
   stages: [0.66, 0.33],
+  /**
+   * Przepaść. Pojazd spada, gdy wystaje za krawędź o taką część swojego promienia (`over`). Po `ticks` wraca na drogę tyle metrów wcześniej (`back`)
+   * i z taką prędkością (`speed`). Przed wyrwą stawia go za nią, jeśli nie miałby gdzie się rozpędzić (`runUp`). Kto zepchnął, dostaje `prize`.
+   */
+  fall: { over: 0.3, ticks: 100, deep: 9, back: 3, speed: 8, runUp: 45, mercy: 60, prize: 500 },
   /** Wrak leci za wał na tyle metrów, a po tylu tickach kierowca siedzi już przy dziale. */
   wreck: { ticks: 130, out: 2.8 },
   /**
    * Działo przy torze dla tych, którzy odpadli. Trafić ma być trudno: lufa jedzie do celownika powoli (metry na sekundę),
    * pocisk leci `least` sekund i jeszcze po sekundzie na każde `speed` metrów, a kierowcy cały czas widzą, gdzie spadnie.
+   * Każdy następny przy dziale wydłuża wszystkim ładowanie o `crowd`. Bez tego pierwszy wrak robił lawinę i do mety nie dojeżdżał nikt.
    */
-  mortar: { near: 12, reach: 74, turn: 26, least: 0.8, speed: 55, blast: 4, reload: 3.5, move: 70, prize: 500, lift: 3.6 },
+  mortar: { near: 12, reach: 74, turn: 26, least: 0.8, speed: 55, blast: 4, reload: 3.5, crowd: 0.6, move: 70, prize: 500, lift: 3.6 },
 
   /**
    * Urwane koło i popsuta broń. `middle`: taka część promienia pojazdu to broń, a wszystko dalej to cztery rogi z kołami.

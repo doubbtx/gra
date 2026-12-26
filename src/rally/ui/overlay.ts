@@ -18,9 +18,9 @@ export type OverlayFrame = { world: World; state: RallyState; cast: readonly num
 export class Overlay {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
-  private readonly track: Track;
+  private track!: Track;
   /** Prostokąt, w którym mieści się cała trasa. */
-  private readonly box: { x: number; y: number; w: number; h: number };
+  private box!: { x: number; y: number; w: number; h: number };
   private size = { width: 1, height: 1, ratio: 1 };
   /** Kiedy ostatnio gracz kogoś trafił i czy porządnie. */
   private hitAt = -Infinity;
@@ -29,6 +29,11 @@ export class Overlay {
   constructor(canvas: HTMLCanvasElement, track: Track) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d')!;
+    this.lay(track);
+  }
+
+  /** Mapka innej trasy. */
+  lay(track: Track): void {
     this.track = track;
     const [xs, ys] = [track.marks.map((m) => m.x), track.marks.map((m) => m.y)];
     const [x, y] = [Math.min(...xs), Math.min(...ys)];
