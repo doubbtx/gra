@@ -1,11 +1,15 @@
 // Skleja sprawdzone nagrania w jeden plik MP3 na generała i zapisuje, gdzie w nim leży każda kwestia.
 // Użycie: node scripts/voices/pack.ts <katalog z nagraniami>. W katalogu są lines.json, bad.json i raw/<generał>-<numer>.wav.
+// Kwestie nagrane wcześniej zostają, jeśli nadal są w grze i nie ma ich w tym katalogu.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { clipKey, type VoiceClips } from '../../src/data/clips.ts';
+import { MAP_LINES } from '../../src/campaign/data/voices.ts';
+import { clipKey, VOICE_CLIPS, type VoiceClips } from '../../src/data/clips.ts';
+import { GENERALS } from '../../src/data/generals.ts';
+import { COMMON_LINES, OWN_LINES } from '../../src/data/voices.ts';
 
 const RATE = 48000;
 /** Wszyscy mówią tak samo głośno, licząc tylko chwile, w których coś słychać. */
@@ -42,23 +46,35 @@ function polish(file: string): Buffer {
   return readFileSync(temp);
 }
 
-mkdirSync(out, { recursive: true });
-for (const old of readdirSync(out)) if (old.endsWith('.mp3')) rmSync(join(out, old));
-const clips: Record<string, VoiceClips> = {};
-for (const general of new Set(lines.map((l) => l.general))) {
-  const parts: Buffer[] = [];
-  const at: Record<string, [number, number]> = {};
-  let position = 0;
+/** Wszystkie nagrania generała: stare, które nadal są w grze, i nowe z katalogu. */
+function collect(general: string): Map<string, Buffer> {
+  const parts = new Map<string, Buffer>();
+  const old = VOICE_CLIPS[general];
+  if (old && existsSync(join(out, old.file))) {
+    const data = readFileSync(join(out, old.file));
+    const book = new Set([OWN_LINES[general]!, COMMON_LINES, MAP_LINES].flatMap((b) => Object.values(b).flat()).map(clipKey));
+    for (const [key, [start, length]] of Object.entries(old.lines)) if (book.has(key)) parts.set(key, data.subarray(start, start + length));
+  }
   for (const { id, text } of lines.filter((l) => l.general === general && !bad.has(l.id))) {
     const file = join(from, 'raw', `${general}-${id}.wav`);
-    if (!existsSync(file)) continue;
-    const part = polish(file);
-    at[clipKey(text)] = [position, part.length];
-    parts.push(part);
+    if (existsSync(file)) parts.set(clipKey(text), polish(file));
+  }
+  return parts;
+}
+
+mkdirSync(out, { recursive: true });
+const all = GENERALS.map(({ name }) => [name, collect(name)] as const);
+for (const old of readdirSync(out)) if (old.endsWith('.mp3')) rmSync(join(out, old));
+const clips: Record<string, VoiceClips> = {};
+for (const [general, parts] of all) {
+  if (!parts.size) continue;
+  const at: Record<string, [number, number]> = {};
+  let position = 0;
+  for (const [key, part] of parts) {
+    at[key] = [position, part.length];
     position += part.length;
   }
-  if (!parts.length) continue;
-  const whole = Buffer.concat(parts);
+  const whole = Buffer.concat([...parts.values()]);
   // Skrót w nazwie, bo stary spis z nowym plikiem z pamięci przeglądarki trafiałby w środek innych kwestii.
   const plain = general.toLowerCase().replaceAll('ł', 'l').normalize('NFD').replace(/\p{M}/gu, '');
   const file = `${plain}-${createHash('sha256').update(whole).digest('hex').slice(0, 8)}.mp3`;
