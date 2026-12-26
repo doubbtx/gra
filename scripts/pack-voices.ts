@@ -1,4 +1,4 @@
-// Skleja gotowe nagrania głosów w jeden plik MP3 na generała i zapisuje, gdzie w nim leży każda kwestia.
+// Skleja gotowe nagrania głosów w jeden plik MP3 na osobę i zapisuje, gdzie w nim leży każda kwestia.
 // Użycie: node scripts/pack-voices.ts <katalog z nagraniami WAV>. Nazwy plików i teksty są w docs/audio/files.csv.
 // Można dawać nagrania partiami. To, co przyszło wcześniej, zostaje, jeśli nadal jest w grze.
 import { execFileSync } from 'node:child_process';
@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import { MAP_LINES } from '../src/campaign/data/voices.ts';
 import { clipKey, VOICE_CLIPS, type VoiceClips } from '../src/data/clips.ts';
 import { GENERALS } from '../src/data/generals.ts';
+import { NARRATOR, NARRATOR_LINES } from '../src/data/narrator.ts';
 import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
 
 const RATE = 48000;
@@ -21,7 +22,7 @@ const out = resolve('public/voices');
 /** Jeden wiersz tabeli. Tekst w cudzysłowie może mieć przecinki, a podwojony cudzysłów to zwykły znak. */
 const cells = (row: string) => [...row.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map((m) => (m[1] ?? m[2] ?? '').replaceAll('""', '"'));
 const [head, ...rows] = readFileSync('docs/audio/files.csv', 'utf8').trim().split(/\r?\n/).map(cells);
-const lines = rows.map((row) => Object.fromEntries(head!.map((name, i) => [name, row[i] ?? ''])) as Record<'file' | 'kind' | 'who' | 'text', string>).filter((l) => l.kind === 'voice');
+const lines = rows.map((row) => Object.fromEntries(head!.map((name, i) => [name, row[i] ?? ''])) as Record<'file' | 'kind' | 'who' | 'text', string>).filter((l) => l.kind === 'voice' || l.kind === 'narrator');
 const temp = join(tmpdir(), `glos-${process.pid}.mp3`);
 const run = (args: string[], input?: Buffer) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { input, maxBuffer: 1 << 28 });
 
@@ -48,23 +49,26 @@ function polish(file: string): Buffer {
   return readFileSync(temp);
 }
 
-/** Wszystkie nagrania generała: stare, które nadal są w grze, i nowe z katalogu. */
+/** Co dana osoba może w grze powiedzieć. */
+const bookOf = (name: string) => new Set((name === NARRATOR ? [NARRATOR_LINES] : [OWN_LINES[name]!, COMMON_LINES, MAP_LINES]).flatMap((b) => Object.values(b).flat()).map(clipKey));
+
+/** Wszystkie nagrania jednej osoby: stare, które nadal są w grze, i nowe z katalogu. */
 function collect(general: string): Map<string, Buffer> {
+  const book = bookOf(general);
   const parts = new Map<string, Buffer>();
   const old = VOICE_CLIPS[general];
   if (old && existsSync(join(out, old.file))) {
     const data = readFileSync(join(out, old.file));
-    const book = new Set([OWN_LINES[general]!, COMMON_LINES, MAP_LINES].flatMap((b) => Object.values(b).flat()).map(clipKey));
     for (const [key, [start, length]] of Object.entries(old.lines)) if (book.has(key)) parts.set(key, data.subarray(start, start + length));
   }
   for (const { file, text } of lines.filter((l) => l.who === general)) {
-    if (existsSync(join(from, file))) parts.set(clipKey(text), polish(join(from, file)));
+    if (book.has(clipKey(text)) && existsSync(join(from, file))) parts.set(clipKey(text), polish(join(from, file)));
   }
   return parts;
 }
 
 mkdirSync(out, { recursive: true });
-const all = GENERALS.map(({ name }) => [name, collect(name)] as const);
+const all = [...GENERALS.map(({ name }) => name), NARRATOR].map((name) => [name, collect(name)] as const);
 for (const old of readdirSync(out)) if (old.endsWith('.mp3')) rmSync(join(out, old));
 const clips: Record<string, VoiceClips> = {};
 for (const [general, parts] of all) {

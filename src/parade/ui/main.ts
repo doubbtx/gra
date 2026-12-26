@@ -16,6 +16,7 @@ import { Overlay, POPUP_MS, type Popup } from './overlay.ts';
 import { Sight } from './sight.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
+import { Announcer } from '../../ui/announcer.ts';
 import { Voices } from './voices.ts';
 import { World } from './world.ts';
 
@@ -35,9 +36,9 @@ export const openParade: OpenMinigame = (stage) => {
   const choice = loadChoice();
   const sound = new Sound();
   const voices = new Voices((text, general, recruit) => {
-    // Jedyne miejsce, w którym dymek wywołuje głos.
     if (mode !== 'menu') sound.say(text, general, 0.7, pan(recruit), general === cast[human]);
   });
+  const announcer = new Announcer((line) => sound.announce(line));
 
   let mode: 'off' | 'menu' | 'play' | 'paused' | 'results' = 'off';
   /** Partia zlecona przez resztę gry i miejsce, w które oddajemy jej wynik. Null, gdy minigra działa sama. */
@@ -117,6 +118,7 @@ export const openParade: OpenMinigame = (stage) => {
     joined = trickHint = 0;
     carry = 0;
     voices.reset();
+    announcer.reset();
     world.reset(cast, state.recruits.length);
   }
 
@@ -131,6 +133,7 @@ export const openParade: OpenMinigame = (stage) => {
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
     sound.unlock(cast);
+    announcer.say('start');
     mode = 'play';
     controls.clear();
     controls.active = true;
@@ -196,6 +199,10 @@ export const openParade: OpenMinigame = (stage) => {
       return;
     }
     sound.onEvents(events, human, state, pan);
+    if (state.phase === 'march') {
+      announcer.watch(state.players.map((p) => p.points));
+      if (state.phaseEndsAt - state.tick === 20 * TICKS_PER_SECOND) announcer.say('lastSeconds');
+    }
     if (state.phase === 'march' && state.tick % BEAT === 0) sound.beat(state.tick % (2 * BEAT) === 0);
     const left = state.phaseEndsAt - state.tick;
     if (left > 0 && left <= 3 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
@@ -270,7 +277,7 @@ export const openParade: OpenMinigame = (stage) => {
       covered: mode !== 'play' && innerWidth > (mode === 'results' ? 760 : 900) ? 540 / innerWidth : 0,
     });
     const aimed = mode === 'play' ? world.recruitAt(controls.cursor.x, controls.cursor.y) : NOWHERE;
-    overlay.draw({ world, show, human: playing ? human : NOBODY, mine, joined, aimed, cursor: controls.cursor, speeches: mode === 'menu' ? [] : voices.speeches, popups, time: now, calm: world.calm });
+    overlay.draw({ world, show, human: playing ? human : NOBODY, mine, joined, aimed, cursor: controls.cursor, popups, time: now, calm: world.calm });
     requestAnimationFrame(frame);
   }
 

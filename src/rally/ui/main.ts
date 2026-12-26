@@ -14,6 +14,7 @@ import { Controls } from './controls.ts';
 import { Hud, pointsOf, type Choice } from './hud.ts';
 import { Overlay } from './overlay.ts';
 import { Sound } from './sound.ts';
+import { Announcer } from '../../ui/announcer.ts';
 import { Voices } from './speech.ts';
 import css from './style.css?inline';
 import { positionsOf, World, type Positions } from './world.ts';
@@ -41,11 +42,11 @@ export const openRally: OpenMinigame = (stage) => {
   const controls = new Controls(canvas);
   const choice = loadChoice();
   const sound = new Sound();
-  const voices = new Voices(({ player, text }) => {
+  const voices = new Voices((player, text) => {
     if (mode === 'menu') return;
-    // Jedyne miejsce, w którym dymek wywołuje głos.
     sound.say(text, cast[player]!, player === human || state.phase === 'over' ? 0.75 : 0.5, 0, player === human);
   });
+  const announcer = new Announcer((line) => sound.announce(line));
 
   let mode: 'off' | 'menu' | 'play' | 'paused' | 'results' = 'off';
   /** Partia zlecona przez resztę gry i miejsce, w które oddajemy jej wynik. Null, gdy minigra działa sama. */
@@ -126,6 +127,7 @@ export const openRally: OpenMinigame = (stage) => {
     if (mode === 'menu') while (state.phase !== 'race' || state.tick < state.startedAt + 3 * TICKS_PER_SECOND) round.advance(null);
     previous = positionsOf(state);
     voices.reset();
+    announcer.reset();
     world.reset(cast);
   }
 
@@ -141,6 +143,7 @@ export const openRally: OpenMinigame = (stage) => {
     mode = 'play';
     newGame(order?.party ?? ownParty(choice.difficulty));
     sound.unlock(cast);
+    announcer.say('start');
     controls.clear();
     controls.active = true;
     controls.garage = { move: (by) => look((pick + by + VEHICLES.length) % VEHICLES.length), take };
@@ -220,11 +223,15 @@ export const openRally: OpenMinigame = (stage) => {
       controls.leaveGarage();
       hud.closeGarage();
     }
+    sound.onEvents(events, state, human, input?.gas ?? 0);
+    if (state.phase === 'race') {
+      announcer.watch(state.racers.map((r) => r.score));
+      if (events.some((e) => e.type === 'finish' && e.place === 1)) announcer.say('closing');
+    }
     voices.onEvents(events, state, cast, now, (player) => {
       const spot = world.overHead(player);
       return spot.shown && spot.far < 45;
     });
-    sound.onEvents(events, state, human, input?.gas ?? 0);
     for (const event of events) onHumanEvent(event, now);
     watch();
     if (state.phase === 'over') {
@@ -326,7 +333,7 @@ export const openRally: OpenMinigame = (stage) => {
       sight,
       back: mode === 'play' && state.phase === 'race' && controls.back(),
     });
-    overlay.draw({ world, state, cast, human: shown, winner, speeches: mode === 'menu' ? [] : voices.speeches, time: now, calm: world.calm, mouse: controls.mouse, sight });
+    overlay.draw({ world, state, cast, human: shown, winner, time: now, calm: world.calm, mouse: controls.mouse, sight });
     requestAnimationFrame(frame);
   }
 

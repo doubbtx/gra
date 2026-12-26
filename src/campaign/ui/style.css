@@ -337,8 +337,7 @@ kbd {
 
 /* Nad mapą */
 .badges span,
-.label,
-.bubbles p {
+.label {
   position: absolute;
   left: 0;
   top: 0;
@@ -362,26 +361,9 @@ kbd {
   font-size: 15px;
   line-height: 1.3;
 }
-.label b,
-.bubbles b {
+.label b {
   display: block;
 }
-.bubbles p {
-  width: max-content;
-  max-width: min(440px, 90vw);
-  padding: 7px 14px 8px;
-  border: 3px solid var(--ink);
-  border-radius: 16px 16px 16px 4px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 18px;
-  line-height: 1.25;
-}
-.bubbles b {
-  font-size: 13px;
-  font-weight: 600;
-}
-
 /* Menu i wyniki */
 .curtain {
   position: absolute;

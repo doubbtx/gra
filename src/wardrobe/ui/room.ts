@@ -146,12 +146,6 @@ export class Room {
     if (!this.calm) this.at.turn = this.aim - Math.PI * 2;
   }
 
-  /** Miejsce nad czapką na ekranie, do dymku. */
-  overHead(): { x: number; y: number } {
-    const p = new THREE.Vector3(0, 2.6, 0).project(this.camera);
-    return { x: ((p.x + 1) / 2) * this.size.width, y: ((1 - p.y) / 2) * this.size.height };
-  }
-
   render(time: number, dt: number): void {
     const ease = (speed: number) => (this.calm ? 1 : 1 - Math.exp(-dt * speed));
     this.at.y += (this.view.y - this.at.y) * ease(7);

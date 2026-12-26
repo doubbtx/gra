@@ -3,7 +3,7 @@ import type { Round } from '../../net/round.ts';
 import { GENERALS, OWN, rivals } from '../../data/generals.ts';
 import { portraits } from '../../ui/figure.ts';
 import { BOT_SKILLS, type Difficulty } from '../data/bots.ts';
-import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { roundsFor, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { WINTER_RANGE } from '../data/track.ts';
 import { TRAP_RUN } from '../sim/online.ts';
@@ -12,7 +12,8 @@ import type { GameEvent, Input, RunState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { Hud, type Card, type Choice } from './hud.ts';
 import { Sound } from './sound.ts';
-import { Speech } from './speech.ts';
+import { Announcer } from '../../ui/announcer.ts';
+import { Voices } from './speech.ts';
 import css from './style.css?inline';
 import { generalOf, positionsOf, World, type Positions, type View } from './world.ts';
 
@@ -30,9 +31,11 @@ export const openTrapRun: OpenMinigame = (stage) => {
   const controls = new Controls(canvas);
   const choice = loadChoice();
   const sound = new Sound(WINTER_RANGE);
-  const speech = new Speech(speak);
-  canvas.after(speech.canvas);
-  const headOf = (player: number) => world.headOf(player);
+  const voices = new Voices((player, text) => {
+    const { volume, pan } = hearing(player);
+    sound.say(text, cast[player]!, volume, pan, player === human);
+  });
+  const announcer = new Announcer((line) => sound.announce(line));
 
   let mode: 'off' | 'menu' | 'play' | 'paused' | 'results' = 'off';
   /** Partia zlecona przez resztę gry i miejsce, w które oddajemy jej wynik. Null, gdy minigra działa sama. */
@@ -99,13 +102,10 @@ export const openTrapRun: OpenMinigame = (stage) => {
     return sound.muted;
   }
 
-  /** Jedyne miejsce, w którym dymek zamienia się w głos. */
-  function speak(player: number, text: string): void {
+  /** Jak głośno i z której strony słychać gracza. */
+  function hearing(player: number): { volume: number; pan: number } {
     const p = state.players[player]!;
-    const own = player === human;
-    const close = own || state.phase === 'over';
-    const { volume, pan } = close ? { volume: 0.75, pan: 0 } : sound.hear(p.x, p.y);
-    if (volume > 0.08) sound.say(text, cast[player]!, volume, pan, own);
+    return player === human || state.phase === 'over' ? { volume: 0.75, pan: 0 } : sound.hear(p.x, p.y);
   }
 
   function ownParty(difficulty: Difficulty): Party {
@@ -120,7 +120,8 @@ export const openTrapRun: OpenMinigame = (stage) => {
     carry = 0;
     watched = NOBODY;
     world.reset();
-    speech.reset();
+    voices.reset();
+    announcer.reset();
   }
 
   function openMenu(): void {
@@ -135,6 +136,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     newGame(order?.party ?? ownParty(choice.difficulty));
     mode = 'play';
     sound.unlock(cast);
+    announcer.say('start');
     // Wyciszenie jest wspólne, więc mogło się zmienić w innej części gry.
     hud.muted = sound.muted;
     controls.clear();
@@ -147,7 +149,6 @@ export const openTrapRun: OpenMinigame = (stage) => {
   function leave(places: number[] | null): void {
     mode = 'off';
     controls.active = false;
-    speech.reset();
     const done = order?.done;
     order = null;
     hud.linked = false;
@@ -202,6 +203,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     const withHuman = mode !== 'menu';
     previous = positionsOf(state);
     const events = round.advance(mode === 'play' ? humanInput() : null);
+    const nextRun = round.state.round !== state.round;
     state = round.state;
     if (events.some((e) => e.type === 'go')) startedAt = state.tick;
     world.onEvents(events, state, now);
@@ -211,13 +213,21 @@ export const openTrapRun: OpenMinigame = (stage) => {
     }
     for (const event of events) onHumanEvent(event);
     sound.onEvents(events, state, human);
-    speech.onEvents(events, state, cast, human, now, headOf);
+    voices.onEvents(events, state, cast, now, (player) => hearing(player).volume > 0.08);
+    if (nextRun) announcer.say(state.round === roundsFor(cast.length) - 1 ? 'lastRun' : 'run');
+    report(events);
     if (state.phase === 'over') {
       mode = 'results';
       controls.active = false;
       hud.showCard(null);
       hud.showResults(state, cast, human);
     }
+  }
+
+  /** Komunikaty narratorki. */
+  function report(events: readonly GameEvent[]): void {
+    if (events.some((e) => e.type === 'held')) announcer.say('nobody');
+    if (state.phase !== 'over') announcer.watch(state.players.map((p) => p.points));
   }
 
   function onHumanEvent(e: GameEvent): void {
@@ -305,18 +315,16 @@ export const openTrapRun: OpenMinigame = (stage) => {
       pointed: target >= 0 && canFire(state, state.players[human]!, state.traps[target]!) ? target : NOBODY,
       covered: mode !== 'play' && innerWidth > 700 ? 540 / innerWidth : 0,
     });
-    speech.draw(now, human, headOf);
     requestAnimationFrame(frame);
   }
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const applyCalm = () => (speech.calm = world.calm = calm.matches);
+  const applyCalm = () => (world.calm = calm.matches);
   applyCalm();
   calm.addEventListener('change', applyCalm);
   const resize = () => {
     const ratio = Math.min(2, devicePixelRatio || 1);
     world.resize(innerWidth, innerHeight, ratio);
-    speech.resize(innerWidth, innerHeight, ratio);
   };
   addEventListener('resize', () => mode !== 'off' && resize());
   addEventListener('blur', pause);

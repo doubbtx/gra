@@ -12,14 +12,13 @@ import type { CampaignState, Item } from '../sim/types.ts';
 export type Setup = { general: number; players: number; level: number };
 export type Portraits = { generals: string[]; hats: string[] };
 
-/** Paski, przyciski i dymki nad makietą. Nazwisko i państwo własnego generała wpisuje gracz, więc w HTML zawsze przez `plain`. */
+/** Paski i przyciski nad makietą. Nazwisko i państwo własnego generała wpisuje gracz, więc w HTML zawsze przez `plain`. */
 export class Hud {
   private readonly root: HTMLElement;
   private readonly chips: HTMLElement;
   private readonly round: HTMLElement;
   private readonly panel: HTMLElement;
   private readonly badges: HTMLElement;
-  private readonly bubbles: HTMLElement;
   private readonly label: HTMLElement;
   private readonly curtain: HTMLElement;
   private readonly art: Portraits;
@@ -32,7 +31,6 @@ export class Hud {
     root.innerHTML = `
       <header class="bar" hidden><strong class="round"></strong><ol class="chips"></ol><button type="button" class="second exit" data-act="exit" hidden>${ONLINE.leave}</button></header>
       <div class="badges" aria-hidden="true"></div>
-      <div class="bubbles"></div>
       <p class="label" hidden></p>
       <section class="panel" hidden aria-live="polite"></section>
       <section class="curtain away"><div class="inside"></div></section>
@@ -42,7 +40,6 @@ export class Hud {
     this.round = find('.round');
     this.panel = find('.panel');
     this.badges = find('.badges');
-    this.bubbles = find('.bubbles');
     this.label = find('.label');
     this.curtain = find('.curtain');
     root.addEventListener('click', (e) => {
@@ -280,21 +277,5 @@ export class Hud {
     const x = Math.min(innerWidth - half, Math.max(half, at.x));
     const y = Math.max(this.margins().top + this.label.offsetHeight + 8, at.y);
     this.label.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-  }
-
-  bubble(at: { x: number; y: number }, name: string, text: string, seconds: number): void {
-    const bubble = document.createElement('p');
-    bubble.innerHTML = `<b>${plain(name)}</b>${plain(text)}`;
-    this.bubbles.append(bubble);
-    while (this.bubbles.children.length > 2) this.bubbles.firstChild!.remove();
-    const half = bubble.offsetWidth / 2 + 8;
-    const x = Math.min(innerWidth - half, Math.max(half, at.x));
-    const y = Math.max(this.margins().top + bubble.offsetHeight + 8, at.y);
-    bubble.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-    setTimeout(() => bubble.remove(), seconds * 1000);
-  }
-
-  clearBubbles(): void {
-    this.bubbles.replaceChildren();
   }
 }

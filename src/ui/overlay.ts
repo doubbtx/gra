@@ -1,4 +1,3 @@
-import { drawBubbles, type Bubble } from './bubbles.ts';
 import { C } from './palette.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -16,7 +15,7 @@ export type OverlayView = {
   dt: number;
 };
 
-/** To, co jest „na oczach” gracza: celownik, kompas do naboju, smugi, gwiazdki i dymki. */
+/** To, co jest „na oczach” gracza: celownik, kompas do naboju, smugi i gwiazdki. */
 export class Overlay {
   private readonly ctx: Ctx;
   private width = 1;
@@ -48,16 +47,6 @@ export class Overlay {
   /** Skala rysunków: na małym oknie wszystko maleje. */
   private unit(): number {
     return Math.min(this.height / 620, this.width / 760);
-  }
-
-  drawBubbles(bubbles: readonly Bubble[]): void {
-    drawBubbles(this.ctx, bubbles, { width: this.width, unit: this.unit(), calm: this.calm });
-  }
-
-  /** Czubek głowy własnego generała w rogu, żeby dymek wiedział, skąd wychodzić. */
-  portraitMouth(): { x: number; y: number } {
-    const u = this.unit();
-    return { x: 128 * u, y: this.height - 104 * u };
   }
 
   onShot(): void {

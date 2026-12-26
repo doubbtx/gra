@@ -1,11 +1,9 @@
 import { GENERALS } from '../../data/generals.ts';
-import { drawBubbles } from '../../ui/bubbles.ts';
 import { C } from '../../ui/palette.ts';
 import { LOOK } from '../data/look.ts';
 import { atStake, inSight, isSpun, vehicleOf } from '../sim/race.ts';
 import type { Racer, RallyState, Track } from '../sim/types.ts';
 import { pointsOf } from './hud.ts';
-import type { Speech } from './speech.ts';
 import type { World } from './world.ts';
 
 /** Tyle milisekund widać na celowniku, że strzał doszedł. */
@@ -13,9 +11,9 @@ const HIT_MS = 320;
 /** Od tylu niezapisanych punktów widać je nad rywalem. Warto wtedy w niego trafić, bo połowę bierze strzelec. */
 const WORTH = 400;
 
-export type OverlayFrame = { world: World; state: RallyState; cast: readonly number[]; human: number; winner: number; speeches: readonly Speech[]; time: number; calm: boolean; /** Kursor i punkt pod nim, liczony od pojazdu. Null, gdy gracz nie celuje. */ mouse: { x: number; y: number }; sight: { x: number; y: number } | null };
+export type OverlayFrame = { world: World; state: RallyState; cast: readonly number[]; human: number; winner: number; time: number; calm: boolean; /** Kursor i punkt pod nim, liczony od pojazdu. Null, gdy gracz nie celuje. */ mouse: { x: number; y: number }; sight: { x: number; y: number } | null };
 
-/** Płaska warstwa nad trasą: celownik, mapka i dymki. */
+/** Płaska warstwa nad trasą: celownik i mapka. */
 export class Overlay {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
@@ -61,10 +59,6 @@ export class Overlay {
       this.map(f, unit);
       this.reticle(f, unit);
     }
-    drawBubbles(ctx, f.speeches.map((s) => {
-      const spot = f.world.overHead(s.player);
-      return { x: spot.x, y: spot.shown ? spot.y : height * 0.4, scale: f.winner >= 0 ? 1.4 : 1, text: s.text, age: f.time - s.since };
-    }), { width, unit, calm: f.calm });
   }
 
   /** Ile rywale mają do stracenia. */

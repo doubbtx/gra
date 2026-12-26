@@ -1,4 +1,4 @@
-import { bubbleTime, spoken } from '../../data/clips.ts';
+import { recorded } from '../../data/clips.ts';
 import { GENERALS, OWN, type General } from '../../data/generals.ts';
 import { OWN_LINES } from '../../data/voices.ts';
 import { hatPhoto, photos } from '../../ui/figure.ts';
@@ -12,7 +12,7 @@ import { saveOwn } from './save.ts';
 import css from './style.css?inline';
 
 type Tab = keyof typeof TEXTS.tabs;
-type Field = Exclude<keyof General, 'role' | 'loud'>;
+type Field = Exclude<keyof General, 'role'>;
 type Row = { field: Field; tab: Tab; view: View } & ({ kind: 'names'; names: Readonly<Record<string, string>> } | { kind: 'colors'; colors: readonly (readonly [string, string])[] } | { kind: 'hats' | 'sizes' | 'voices' });
 
 /** Kolejność na ekranie. `view` ustawia podgląd tak, żeby było widać to, co się właśnie zmienia. */
@@ -44,7 +44,6 @@ export interface Wardrobe {
 /** Przebieralnia, w której gracz składa własnego generała. Budowana tak samo jak minigry. */
 export function openWardrobe(stage: HTMLElement): Wardrobe {
   stage.innerHTML = `<style>${css}</style><canvas id="room" tabindex="0" role="img" aria-label="${TEXTS.turn}" title="${TEXTS.turn}"></canvas>
-    <div class="bubble" role="status" hidden></div>
     <form class="panel" novalidate>
       <div class="top"><h1>${TEXTS.title}</h1><div class="tabs" role="tablist">${(Object.keys(TEXTS.tabs) as Tab[]).map((tab) => `<button type="button" role="tab" id="tab-${tab}" aria-controls="rows" data-tab="${tab}">${TEXTS.tabs[tab][0]}<span>${TEXTS.tabs[tab][1]}</span></button>`).join('')}</div></div>
       <div class="rows" id="rows" role="tabpanel"></div>
@@ -57,7 +56,6 @@ export function openWardrobe(stage: HTMLElement): Wardrobe {
   const canvas = find<HTMLCanvasElement>('#room');
   const panel = find<HTMLFormElement>('.panel');
   const rows = find('.rows');
-  const bubble = find('.bubble');
   const problem = find('.problem');
   const room = new Room(canvas);
   const sound = new Synth();
@@ -69,7 +67,8 @@ export function openWardrobe(stage: HTMLElement): Wardrobe {
   let tab: Tab = 'head';
   let done: ((saved: boolean) => void) | null = null;
   let hatIcons = { key: '', list: [] as string[] };
-  let bubbleTimer = 0;
+  /** Kwestia z ostatniej próby głosu. */
+  let heard = '';
   let last = 0;
 
   const read = (from: General) => ({ name: from.name, nameAcc: from.nameAcc, country: from.country });
@@ -136,20 +135,16 @@ export function openWardrobe(stage: HTMLElement): Wardrobe {
     if (row.kind === 'voices') speak();
   }
 
-  /** Jedna kwestia wybranym głosem. Dymek jest zawsze, bo dźwięk może być wyłączony. */
+  /** Jedna kwestia wybranym głosem. */
   function speak(): void {
     const voice = VOICES.indexOf(general.voice!);
-    const lines = spoken(general.voice!, Object.values(OWN_LINES[general.voice!]!).flat()).filter((line) => line !== bubble.dataset.line);
+    const lines = recorded(general.voice!, Object.values(OWN_LINES[general.voice!]!).flat()).filter((line) => line !== heard);
     const line = lines[Math.floor(Math.random() * lines.length)];
     if (!line) return;
     sound.unlock([voice]);
     sound.hush();
     sound.say(line, voice, 0.8, 0, true);
-    bubble.dataset.line = line;
-    bubble.textContent = general.loud ? line.toUpperCase() : line;
-    bubble.hidden = false;
-    clearTimeout(bubbleTimer);
-    bubbleTimer = window.setTimeout(() => (bubble.hidden = true), bubbleTime(general.voice!, line, 1600 + line.length * 45));
+    heard = line;
   }
 
   function randomize(): void {
@@ -190,7 +185,6 @@ export function openWardrobe(stage: HTMLElement): Wardrobe {
   function leave(saved: boolean): void {
     const finished = done;
     done = null;
-    bubble.hidden = true;
     sound.hush();
     finished?.(saved);
   }
@@ -205,13 +199,6 @@ export function openWardrobe(stage: HTMLElement): Wardrobe {
     if (!done) return;
     room.render(now, Math.min(0.1, (now - last) / 1000));
     last = now;
-    if (!bubble.hidden) {
-      const { x, y } = room.overHead();
-      const half = bubble.offsetWidth / 2 + 8;
-      const low = innerWidth < innerHeight ? 0 : panel.offsetWidth;
-      const left = Math.min(innerWidth - half, Math.max(low + half, x));
-      bubble.style.transform = `translate(${left}px, ${Math.max(bubble.offsetHeight + 8, y)}px) translate(-50%, -100%)`;
-    }
     requestAnimationFrame(frame);
   }
 

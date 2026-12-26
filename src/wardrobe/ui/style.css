@@ -134,21 +134,6 @@ fieldset button[aria-pressed='true'] { background: var(--paper); color: var(--in
   text-underline-offset: 4px;
 }
 
-.bubble {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: max-content;
-  max-width: min(360px, 44vw);
-  padding: 8px 15px 9px;
-  border: 3px solid var(--ink);
-  border-radius: 16px 16px 16px 4px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 19px;
-  line-height: 1.25;
-  pointer-events: none;
-}
 
 @media (max-height: 560px) {
   .top { padding-top: 4px; }
@@ -181,5 +166,4 @@ fieldset button[aria-pressed='true'] { background: var(--paper); color: var(--in
   .tabs button { font-size: 15px; }
   .rows { padding: 12px 16px; }
   .bottom { padding: 10px 16px 12px; }
-  .bubble { max-width: min(320px, 84vw); font-size: 17px; }
 }

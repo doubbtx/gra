@@ -1,19 +1,17 @@
-import { drawBubbles } from '../../ui/bubbles.ts';
 import { C } from '../../ui/palette.ts';
 import { TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import type { LoopState } from '../sim/types.ts';
-import type { Speech } from './speech.ts';
 import type { Spot, World } from './world.ts';
 
 export type Popup = { text: string; since: number; shift: number };
-export type OverlayFrame = { world: World; state: LoopState; human: number; winner: number; speeches: readonly Speech[]; popups: readonly Popup[]; time: number; calm: boolean };
+export type OverlayFrame = { world: World; state: LoopState; human: number; winner: number; popups: readonly Popup[]; time: number; calm: boolean };
 
 export const POPUP_MS = 1100;
 /** Tak długo w drugiej zmianie kopia człowieka ma podpis. */
 const COPY_TAG_TICKS = 6 * TICKS_PER_SECOND;
 
-/** Płaska warstwa nad magazynem: podpisy, punkty i dymki. */
+/** Płaska warstwa nad magazynem: podpisy i punkty. */
 export class Overlay {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
@@ -37,7 +35,6 @@ export class Overlay {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
     const unit = Math.min(1.25, Math.max(0.72, world.metre() / 40));
-    this.bubbles(f, unit);
     if (human < 0 || f.winner >= 0) return;
     // Podpisana jest tylko pierwsza kopia, w drugiej zmianie. Potem każdy już wie, o co chodzi.
     const copy = state.actors.find((a) => a.owner === human && a.tape >= 0);
@@ -91,13 +88,5 @@ export class Overlay {
     ctx.fillStyle = C.gold;
     ctx.fillText(p.text, x, y);
     ctx.restore();
-  }
-
-  private bubbles(f: OverlayFrame, unit: number): void {
-    drawBubbles(this.ctx, f.speeches.map((s) => {
-      const spot = s.player === f.winner ? f.world.overWinner() : f.world.overHead(s.player);
-      const lift = f.winner >= 0 ? 0 : s.player === f.human ? 40 : 4;
-      return { x: spot.x, y: spot.y - lift * unit, scale: f.winner >= 0 ? 1.5 : 0.95, text: s.text, age: f.time - s.since };
-    }), { width: this.size.width, unit, calm: f.calm });
   }
 }

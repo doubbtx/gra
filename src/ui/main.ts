@@ -5,7 +5,7 @@ import { GENERALS, OWN, rivals } from '../data/generals.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import type { Round } from '../net/round.ts';
-import { bulletOf, isLethal, speedOf, stackHeight, standings } from '../sim/match.ts';
+import { bulletOf, isLethal, speedOf, standings } from '../sim/match.ts';
 import { ONE_BULLET } from '../sim/online.ts';
 import type { GameEvent, Input, MatchState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
@@ -13,6 +13,7 @@ import { portraits } from './figure.ts';
 import { Overlay } from './overlay.ts';
 import { anyOf, Screens, type Choice } from './screens.ts';
 import { Sound } from './sound.ts';
+import { Announcer } from './announcer.ts';
 import { Voices } from './voices.ts';
 import css from './style.css?inline';
 import { positionsOf, World, type Eye } from './world.ts';
@@ -25,6 +26,11 @@ const FOV = 64;
 const phone = matchMedia('(orientation: portrait) and (not (any-pointer: fine))');
 const center = { x: BARRACKS_YARD.width / 2, y: BARRACKS_YARD.height / 2 };
 
+/** Tyle trafień z rzędu ogłasza narratorka. */
+const STREAK = 3;
+/** Tyle sekund przed końcem uprzedza, że zaraz koniec. */
+const LAST_SECONDS = 20;
+
 /** Jeden nabój jako część gry. */
 export const openOneBullet: OpenMinigame = (stage) => {
   stage.innerHTML = `<style>${css}</style><canvas id="arena"></canvas><canvas id="overlay"></canvas><div id="ui"></div>`;
@@ -33,19 +39,20 @@ export const openOneBullet: OpenMinigame = (stage) => {
   const overlay = new Overlay(stage.querySelector<HTMLCanvasElement>('#overlay')!);
   const controls = new Controls(canvas);
   const sound = new Sound();
-  const voices = new Voices((bubble) => {
+  const voices = new Voices((player, text, at) => {
     if (mode === 'menu' || mode === 'off') return;
     const me = state.players[human]!;
-    const from = bubble.at ?? state.players[bubble.player]!;
+    const from = at ?? state.players[player]!;
     const dx = from.x - me.x;
     const dy = from.y - me.y;
     const d = Math.max(60, Math.hypot(dx, dy));
-    const own = bubble.player === human;
+    const own = player === human;
     const side = own ? 0 : (-dx * Math.sin(controls.yaw) + dy * Math.cos(controls.yaw)) / d;
     // Kwestii jest mało i są ważne, więc słychać je z całego placu.
     const volume = own ? 0.75 : Math.max(0.3, 0.65 - d / 1500);
-    sound.say(bubble.text, cast[bubble.player]!, volume, side, own);
+    sound.say(text, cast[player]!, volume, side, own);
   });
+  const announcer = new Announcer((line) => sound.announce(line));
   const saved = loadSettings();
   const choice: Choice = saved.choice;
   controls.sensitivity = saved.sensitivity;
@@ -60,6 +67,8 @@ export const openOneBullet: OpenMinigame = (stage) => {
   let previous: ReturnType<typeof positionsOf>;
   /** cast[gracz] to numer generała. */
   let cast: number[] = [];
+  /** Ilu trafił każdy od swojego ostatniego zgonu. */
+  let streaks: number[] = [];
   let tipsLeft = 2;
   let tipShown = false;
   let lastSecond = -1;
@@ -144,6 +153,8 @@ export const openOneBullet: OpenMinigame = (stage) => {
     world.reset();
     overlay.reset();
     voices.reset();
+    announcer.reset();
+    streaks = cast.map(() => 0);
     flight = null;
     carry = 0;
     lastSecond = -1;
@@ -168,6 +179,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
     newMatch(order?.party ?? ownParty(choice.difficulty));
     sound.unlock(cast);
     screens.setMuted(sound.muted);
+    announcer.say('start', 'oneBullet');
     mode = 'play';
     controls.clear();
     controls.active = true;
@@ -244,6 +256,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
       return;
     }
     sound.onEvents(events, state, human, controls.yaw);
+    if (state.phase === 'play') report(events);
     screens.onEvents(events, cast, human);
     for (const event of events) onHumanEvent(event, now);
     if (state.phase === 'over') {
@@ -253,8 +266,20 @@ export const openOneBullet: OpenMinigame = (stage) => {
       screens.showResults(state, cast, human);
       voices.reset();
       voices.say(standings(state)[0]!.player, 'win', cast, now);
-      voices.bubbles[0]!.until = Infinity;
     }
+  }
+
+  /** Komunikaty narratorki. */
+  function report(events: readonly GameEvent[]): void {
+    for (const e of events) {
+      if (e.type !== 'hit') continue;
+      streaks[e.victim] = 0;
+      if (e.shooter === e.victim) announcer.say('self');
+      else if (++streaks[e.shooter]! === STREAK) announcer.say('streak');
+      else if (announcer.leads(e.victim)) announcer.say('leadDown');
+    }
+    announcer.watch(state.players.map((p) => p.hats.length));
+    if (state.phaseEndsAt - state.tick === LAST_SECONDS * TICKS_PER_SECOND) announcer.say('lastSeconds');
   }
 
   function onHumanEvent(e: GameEvent, now: number): void {
@@ -369,28 +394,6 @@ export const openOneBullet: OpenMinigame = (stage) => {
     return angle;
   }
 
-  /** Dymek widać też zza muru: kto klnie, ten zdradza, gdzie stoi. */
-  function drawBubbles(now: number): void {
-    if (mode === 'paused') return;
-    const drawn = [];
-    for (const bubble of voices.bubbles) {
-      const age = now - bubble.since;
-      if (mode === 'play' && bubble.player === human) {
-        drawn.push({ ...overlay.portraitMouth(), scale: 0.95, text: bubble.text, age, right: true, distance: 0 });
-        continue;
-      }
-      const player = state.players[bubble.player]!;
-      const at = bubble.at ?? player;
-      const top = RULES.bodyHeight + (bubble.at ? 40 : stackHeight(player.hats.length) + 14);
-      const spot = world.project({ x: at.x, y: at.y, z: top });
-      if (!spot || spot.x < 0 || spot.x > innerWidth || spot.y > innerHeight) continue;
-      const scale = Math.max(0.62, Math.min(1, 330 / spot.distance));
-      drawn.push({ ...spot, scale, text: bubble.text, age });
-    }
-    // Bliższe na wierzchu.
-    overlay.drawBubbles(drawn.sort((a, b) => b.distance - a.distance));
-  }
-
   function drawOverlay(now: number, dt: number): void {
     const me = state.players[human]!;
     overlay.draw({
@@ -439,7 +442,6 @@ export const openOneBullet: OpenMinigame = (stage) => {
       eye: currentEye(now, alpha, dt),
     });
     overlay.clear();
-    drawBubbles(now);
     if (mode === 'play') drawOverlay(now, dt);
     requestAnimationFrame(frame);
   }

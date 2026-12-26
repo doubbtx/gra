@@ -23,7 +23,6 @@ description: Sprawdza grę w prawdziwej przeglądarce. Użyj po każdej zmianie 
 4. Obejrzyj zrzuty `s1` do `s6`, także wszystkie `s3-play*`. Sam brak błędów nie wystarczy. Sprawdź, czy:
    - widać, kto ma nabój, a kto nie,
    - naboje i czapki na ziemi odcinają się od tła,
-   - dymki nie zasłaniają celownika i da się je przeczytać,
    - przez mury i płoty nic nie prześwituje,
    - polskie litery mają ten sam krój co reszta.
 5. Zatrzymaj serwer, który uruchomiłeś.

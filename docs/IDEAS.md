@@ -15,6 +15,45 @@ Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
 
+## Sklepy na mapie
+
+**Status:** pomysł autora z 26 grudnia 2026. Zapisany, czeka na decyzję. W kodzie nic nie ma.
+
+**Pomysł autora:** na mapie stoi kilka sklepów. Dochodzi się do nich, wygrywając minigry, i kupuje rzeczy, które pomagają w następnych minigrach i w zajmowaniu ziem: lepsze auto, wytrzymałość, mocniejsze ciosy, szybszy bieg.
+
+**Co w tym dobre:** dziś wszystkie prowincje są takie same, poza tymi ze skrzynią. Sklep daje powód, żeby iść w konkretną stronę i bić się o konkretne miejsce.
+
+**Co może popsuć grę i jak to obejść:**
+
+| Kłopot | Propozycja |
+|---|---|
+| Kto wygrywa, ten kupuje, więc wygrywa jeszcze częściej. Po trzech rundach reszta nie ma szans | Zakup działa w jednej, najbliższej minigrze, a potem znika. Nic nie zostaje na stałe |
+| Jest sześć minigier, a gra się osiem rund. Lepsze auto może się nie przydać ani razu | Najpierw losuje się minigra, a dopiero potem otwiera się sklep. Leżą w nim rzeczy właśnie do niej |
+| Ostatni w tabeli nie ma pieniędzy, więc nie ma też po co iść do sklepu | Żołd dostaje każdy po każdej minigrze: pierwszy najwięcej, ale ostatni niewiele mniej |
+| Duża przewaga zabiera sens umiejętnościom | Zakup daje około 10% i ma wadę. Widać go na generale, więc reszta wie, na kogo uważać |
+
+**Jak by to działało:**
+
+1. Na mapie są trzy sklepy, każdy na innej prowincji. Kupować może ten, kto ma sklep albo z nim sąsiaduje.
+2. Kto ma sklep, ten bierze haracz od zakupów innych. Dlatego warto go zdobyć i warto go odbić.
+3. Kolejność rundy: losowanie minigry, zakupy, minigra, ataki.
+4. Kupić można jedną rzecz na rundę, żeby zakupy trwały kilkanaście sekund.
+
+**Co na półkach (do wyboru):**
+
+| Minigra | Rzecz | Pomaga | Wada |
+|---|---|---|---|
+| Rajd | Blachy z czołgu | Pojazd wytrzymuje więcej uderzeń | Wolniej przyspiesza |
+| Zamiana | Kastet | Mocniej odrzuca | Wolniejsze ciosy. Po zamianie dostaje go nowy właściciel ciała |
+| Tor pułapek, Pętla | Buty bez dziur | Szybszy bieg | Dłużej się zatrzymuje |
+| Jeden nabój | Drugi nabój w kieszeni | Druga szansa po pudle | Brzęczy, więc słychać, gdzie jesteś |
+| Kto tu jest człowiekiem | Zaświadczenie od lekarza | Pierwsza pomyłka uchodzi na sucho | Tylko jedna |
+| Mapa | Tarcza, pułapka, desant, rozkaz dzienny | Te same przedmioty, które dziś są w skrzyniach | Zajmują miejsce w kieszeni |
+
+**Pomysł na dokładkę:** kupuje się nie tylko sobie, ale też rywalowi na złość, na przykład zepsutą grochówkę: wybrany generał zaczyna minigrę trzy sekundy później. To pasuje do gry lepiej niż same wzmocnienia, bo ma być dużo przeszkadzania.
+
+**Pierwszy krok:** sklepy, żołd i po jednej rzeczy do Rajdu i Zamiany, sprawdzone na botach: kto prowadzi po trzeciej rundzie, nie może wygrywać częściej niż dziś.
+
 ## Survivors na dwóch arenach
 
 **Status:** odłożony, podoba się. Może wrócić jako minigra.
@@ -44,14 +83,14 @@ Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie
 
 Wspólne dla wszystkich: więcej umiejętności i więcej przeszkadzania sobie nawzajem.
 
-### Jeden nabój: niewidzialne worki
+### Jeden nabój: niewidzialne worki (zrobione)
 
 - Worki z piaskiem są narysowane o pół swojej długości obok miejsca, w którym naprawdę stoją. Dlatego kula i generał zatrzymują się na pustym placu, a przez widoczne worki da się przejść. Dotyczy to wszystkich ośmiu stert.
 - Powód: `sandbags` w `src/ui/yard.ts` przesuwa stertę na środek, a `buildSolid` zaraz potem nadpisuje to przesunięcie.
 - Z próby 1200 losowych strzałów 91 stanęło na czymś, czego nie widać, z tego 66 na workach. Reszta to drobne różnice przy pomniku, ciężarówkach i budkach, które warto przy okazji dociąć.
 - Po naprawie ta sama próba powinna wejść do testów albo do skilla `verify`.
 
-### Zamiana: czysty ekran
+### Zamiana: czysty ekran (zrobione)
 
 - Znikają słowa wyskakujące przy ciosach, napisy z punktami nad postaciami i dymki z kwestiami.
 - Zostaje to, bez czego nie da się grać: kim się zaraz będzie, ile zostało do zamiany i serca. Punkty widać na pasku u góry.

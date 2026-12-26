@@ -1,4 +1,5 @@
 import { GENERALS, voiceOf } from '../data/generals.ts';
+import { NARRATOR } from '../data/narrator.ts';
 import { Effects, type Effect, type Scene } from './effects.ts';
 import { Speech } from './speech.ts';
 
@@ -28,11 +29,11 @@ const LOUDNESS = 1.35;
 const SCENE_VOLUME = 0.42;
 
 /** Jedna karta dźwiękowa, jedne nagrania i jedno wyciszenie na całą grę, choć każda część ma własny `Synth`. */
-const shared = { context: null as AudioContext | null, master: null as GainNode | null, echo: null as GainNode | null, noise: null as AudioBuffer | null, talking: 0, muted: wasMuted() };
+const shared = { context: null as AudioContext | null, master: null as GainNode | null, echo: null as GainNode | null, noise: null as AudioBuffer | null, talking: 0, announcing: false, muted: wasMuted() };
 const speech = new Speech();
 const effects = new Effects();
 /** Co kto teraz mówi. Kto zaczyna nową kwestię, urywa poprzednią. */
-const speaking = new Map<number, AudioBufferSourceNode>();
+const speaking = new Map<string, AudioBufferSourceNode>();
 
 function wasMuted(): boolean {
   try {
@@ -74,7 +75,7 @@ export class Synth {
     try {
       if (!shared.context) this.build(new AudioContext());
       void shared.context!.resume();
-      speech.load(cast);
+      speech.load([NARRATOR, ...cast.map((general) => voiceOf(GENERALS[general]!))]);
       effects.load(shared.context!);
       this.settle();
     } catch {
@@ -253,74 +254,67 @@ export class Synth {
   }
 
   /**
-   * Generał mówi kwestię swoim nagranym głosem. Czego nie nagraliśmy, to mamrocze pod wąsem.
-   * Swój głos (`own`) słychać zawsze, a z cudzych najwyżej dwa naraz.
+   * Nagrana kwestia generała numer `general`. Bez nagrania jest cisza.
+   * Swój głos (`own`) słychać zawsze, a z cudzych najwyżej dwa naraz. Gdy mówi narratorka, generałowie czekają.
    */
   say(text: string, general: number, volume: number, pan = 0, own = false): void {
-    if (!this.ready || (!own && shared.talking >= MAX_VOICES)) return;
+    if (!this.ready || shared.announcing || (!own && shared.talking >= MAX_VOICES)) return;
     const context = shared.context!;
-    const clip = speech.find(text, general, context);
-    // Własny generał mamrocze tak jak ten, czyj głos pożycza.
-    const voice = voiceOf(GENERALS[general]!);
-    if (!clip) return this.mumble(text, GENERALS.findIndex((g) => g.name === voice), volume, pan);
+    // Z daleka głos traci wysokie tony i ginie w pogłosie.
+    const near = own ? 1 : Math.min(1, volume / 0.65);
+    const distance = context.createBiquadFilter();
+    distance.type = 'lowpass';
+    distance.frequency.value = 1400 + 14000 * near * near;
+    const name = voiceOf(GENERALS[general]!);
+    this.speak(text, name, volume * 0.95, [distance], this.output(pan, own ? 0.05 : 0.45 - 0.3 * near));
+  }
+
+  /** Komunikat narratorki przez szczekaczkę na placu. False, gdy ktoś właśnie mówi albo nagranie się jeszcze nie pobrało. */
+  announce(text: string): boolean {
+    if (!this.ready || shared.talking > 0) return false;
+    const context = shared.context!;
+    // Szczekaczka gubi niskie i wysokie tony, a środek ma zbyt głośny.
+    const speaker = ([['highpass', 420, 0], ['lowpass', 3600, 0], ['peaking', 1700, 6]] as const).map(([type, frequency, gain]) => {
+      const filter = context.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.value = frequency;
+      filter.gain.value = gain;
+      return filter;
+    });
+    return (shared.announcing = this.speak(text, NARRATOR, 0.62, speaker, this.output(0, 0.32)));
+  }
+
+  /** Puszcza nagranie przez filtry. False, gdy go nie ma. */
+  private speak(text: string, name: string, volume: number, filters: readonly AudioNode[], output: AudioNode): boolean {
+    const context = shared.context!;
+    const clip = speech.find(text, name, context);
+    if (!clip) return false;
     shared.talking++;
+    const done = () => {
+      shared.talking--;
+      if (name === NARRATOR) shared.announcing = false;
+    };
     void clip.then((buffer) => {
-      if (!buffer || !this.ready) return shared.talking--;
+      if (!buffer || !this.ready) return done();
       const source = context.createBufferSource();
-      const distance = context.createBiquadFilter();
       const gain = context.createGain();
       source.buffer = buffer;
-      // Z daleka głos traci wysokie tony i ginie w pogłosie.
-      const near = own ? 1 : Math.min(1, volume / 0.65);
-      distance.type = 'lowpass';
-      distance.frequency.value = 1400 + 14000 * near * near;
-      gain.gain.value = volume * 0.95;
-      source.connect(distance).connect(gain).connect(this.output(pan, own ? 0.05 : 0.45 - 0.3 * near));
+      gain.gain.value = volume;
+      filters.reduce<AudioNode>((from, to) => from.connect(to), source).connect(gain).connect(output);
       source.onended = () => {
-        shared.talking--;
-        if (speaking.get(general) === source) speaking.delete(general);
+        done();
+        if (speaking.get(name) === source) speaking.delete(name);
       };
-      speaking.get(general)?.stop();
-      speaking.set(general, source);
-      return source.start();
+      speaking.get(name)?.stop();
+      speaking.set(name, source);
+      source.start();
     });
+    return true;
   }
 
   /** Urywa wszystko, co ktoś teraz mówi. */
   hush(): void {
     for (const source of speaking.values()) source.stop();
-  }
-
-  /** Bełkot spod wąsa: krótkie sylaby bez słów. Zastępuje brakujące nagranie. */
-  mumble(text: string, voice: number, volume: number, pan: number): void {
-    if (!this.ready) return;
-    const context = shared.context!;
-    const base = 78 + ((voice * 37) % 8) * 13;
-    const loud = text === text.toUpperCase() ? 1.35 : 1;
-    const syllables = text.toLowerCase().match(/[aeiouyąęó]+/g)?.slice(0, 12) ?? [];
-    const output = this.output(pan, 0.1);
-    let start = context.currentTime + 0.03;
-    for (const [i, syllable] of syllables.entries()) {
-      const time = 0.075 + Math.random() * 0.045;
-      const osc = context.createOscillator();
-      const mouth = context.createBiquadFilter();
-      const gain = context.createGain();
-      const pitch = base * loud * (1 + Math.random() * 0.22) * (i === syllables.length - 1 ? 0.8 : 1);
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(pitch * 1.12, start);
-      osc.frequency.linearRampToValueAtTime(pitch * 0.92, start + time);
-      // Samogłoska decyduje, jak szeroko otwarte są usta.
-      mouth.type = 'bandpass';
-      mouth.Q.value = 3.2;
-      mouth.frequency.value = { a: 880, ą: 700, e: 620, ę: 600, o: 480, ó: 340, u: 330, i: 1500, y: 1050 }[syllable[0]!] ?? 700;
-      gain.gain.setValueAtTime(0.001, start);
-      gain.gain.linearRampToValueAtTime(volume * loud, start + 0.015);
-      gain.gain.linearRampToValueAtTime(0.001, start + time);
-      osc.connect(mouth).connect(gain).connect(output);
-      osc.start(start);
-      osc.stop(start + time);
-      start += time + 0.012 + Math.random() * 0.02;
-    }
   }
 
   /** Trąbka na początek partii. */
@@ -330,6 +324,9 @@ export class Synth {
 
   /** Koniec partii. Zwycięzca słyszy co innego niż ostatni. */
   finale(place: number, players: number): void {
+    // Zwycięzca nie czeka, aż narratorka skończy.
+    speaking.get(NARRATOR)?.stop();
+    shared.announcing = false;
     const name = place === 1 ? 'jingle_win' : place >= players ? 'jingle_lose' : 'jingle_round';
     if (!this.effect(name, 0.8, { wet: 0.2 })) this.fanfare([784, 659, 784, 1047], 0.14);
   }

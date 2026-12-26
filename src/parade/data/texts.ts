@@ -1,4 +1,4 @@
-/** Wszystkie teksty Defilady. Kwestie w dymkach są wspólne dla całej gry, w src/data/voices.ts. */
+/** Wszystkie teksty Defilady. Kwestie generałów są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
   title: 'Kto tu jest człowiekiem',
   lead: 'Jesteś generałem przebranym za rekruta, więc rób to, co pokazuje tablica.',

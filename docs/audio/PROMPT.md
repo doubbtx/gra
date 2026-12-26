@@ -46,7 +46,7 @@ Nad grą cały czas pracują inni, więc trzymaj się tych granic:
 
 1. **Sprawdź narzędzia.** Napisz krótko, czym zrobisz głosy, czym efekty i czym muzykę oraz na jakiej licencji. Jeśli czegoś nie umiesz wygenerować, powiedz to od razu. Nie podstawiaj ciszy, pisków ani atrap.
 2. **Próbki.** Po jednej kwestii próbnej na generała, dwie kwestie narratorki i pięć efektów: `step_snow_1`, `helmet_bonk_1`, `shot_1`, `kettle_bong_1`, `amb_yard_loop`. Pokaż mi je i zaczekaj na zgodę.
-3. **Narratorka.** Jej 25 kwestii to propozycje (`narrator-draft`). Pokaż mi ich listę i nagraj tylko te, które zostawię.
+3. **Narratorka.** Jej 25 kwestii jest zatwierdzonych i nagranych.
 4. **Etap 1.** Głosy: 97 plików. Efekty i otoczenie: 157. Rób po jednym generale i po jednej grupie efektów, po każdej daj mi posłuchać dwóch lub trzech.
 5. **Etap 2**, dopiero gdy powiem: 88 głosów i 31 efektów. **Etap 3** to 3 utwory, tylko jeśli masz do nich dobre narzędzie.
 

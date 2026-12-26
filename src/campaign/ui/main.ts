@@ -1,5 +1,5 @@
 import type { Difficulty } from '../../data/bots.ts';
-import { bubbleTime, spoken } from '../../data/clips.ts';
+import { recorded } from '../../data/clips.ts';
 import { GENERALS, OWN, rivals, setGuests, voiceOf, type General } from '../../data/generals.ts';
 import type { Party } from '../../game/minigame.ts';
 import type { Look, Match } from '../../net/messages.ts';
@@ -18,6 +18,7 @@ import { Board, type Arrow, type Glow } from './board.ts';
 import { Hud, type Setup } from './hud.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import { SHAPES } from './shape.ts';
+import { Announcer } from '../../ui/announcer.ts';
 import { MapSound } from './sound.ts';
 import css from './style.css?inline';
 
@@ -56,6 +57,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   const board = new Board(canvas, art);
   const hud = new Hud(ui, portraits(art));
   const sound = new MapSound();
+  const announcer = new Announcer((line) => sound.announce(line));
   const setup = load();
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   board.calm = calm.matches;
@@ -109,7 +111,6 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   function menu(problem = ''): void {
     ordering = false;
     newCampaign();
-    hud.clearBubbles();
     hud.menu(setup, sound.muted, Boolean(SERVER), problem);
     refresh();
     fit();
@@ -119,6 +120,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     hud.close();
     hud.bar(state, cast, sizes(state), me);
     const choice = state.events.find((e) => e.type === 'choice');
+    announcer.say('draw');
     void hud.draw(state, choice ? names.player(choice.player) : null, board.calm, Boolean(session)).then(() => {
       if (session) counted(session.room!);
       fit();
@@ -284,19 +286,18 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     hud.clock(secondsLeft);
   }
 
-  /** Dymek generała. Człowiek i jego sprawy mają pierwszeństwo, reszta odzywa się czasem. */
-  function say(player: number, moment: MapMoment, province: number, important: boolean): void {
+  /** Kwestia generała. Człowiek i jego sprawy mają pierwszeństwo, reszta odzywa się czasem. */
+  function say(player: number, moment: MapMoment, important: boolean): void {
     const now = performance.now();
     if (fast || now < quietUntil || (!important && Math.random() > 0.45)) return;
     const general = GENERALS[cast[player]!]!;
     // Mówi tylko to, co ma nagrane. Lepiej zmilczeć niż powtórzyć żart sprzed chwili.
-    const fresh = spoken(voiceOf(general), MAP_LINES[moment]).filter((line) => !said.includes(line));
+    const fresh = recorded(voiceOf(general), MAP_LINES[moment]).filter((line) => !said.includes(line));
     if (!fresh.length) return;
     const line = fresh[Math.floor(Math.random() * fresh.length)]!;
     said.push(line);
     if (said.length > 12) said.shift();
     sound.say(line, cast[player]!, 0.8, 0, true);
-    hud.bubble(board.project(province, 1.5), general.name, general.loud ? line.toUpperCase() : line, bubbleTime(voiceOf(general), line, 2600) / 1000);
     quietUntil = now + 5000;
   }
 
@@ -337,20 +338,21 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
         land[e.player]!++;
         if (e.from >= 0) land[e.from]!--;
         hud.bar(past, cast, land, me, mover);
-        if (e.from === me) say(me, 'robbed', e.province, true);
-        else if (e.from >= 0 && !mine && Math.random() < 0.5) say(e.from, 'robbed', e.province, false);
-        else say(e.player, e.from >= 0 ? 'steal' : 'take', e.province, mine);
+        if (e.from >= 0 && Math.random() < 0.3) announcer.say('province');
+        if (e.from === me) say(me, 'robbed', true);
+        else if (e.from >= 0 && !mine && Math.random() < 0.5) say(e.from, 'robbed', false);
+        else say(e.player, e.from >= 0 ? 'steal' : 'take', mine);
       } else if (e.type === 'breach') {
         await board.breach(e.player, e.province, step);
-        say(e.player, 'breach', e.province, mine || e.owner === me);
+        say(e.player, 'breach', mine || e.owner === me);
       } else if (e.type === 'blocked') {
         await board.blocked(e.player, e.province, step);
-        say(e.player, 'blocked', e.province, mine || e.owner === me);
+        say(e.player, 'blocked', mine || e.owner === me);
       } else if (e.type === 'trapped') {
         await board.trapped(e.player, e.province, step);
-        say(e.owner === me ? me : e.player, e.owner === me ? 'trapper' : 'trapped', e.province, true);
+        say(e.owner === me ? me : e.player, e.owner === me ? 'trapper' : 'trapped', true);
       } else {
-        say(e.player, 'cutoff', e.province, mine);
+        say(e.player, 'cutoff', mine);
         await board.wait(0.6);
       }
       await board.wait(mine || ('from' in e && e.from === me) ? 0.5 : 0.18);
@@ -365,7 +367,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       const first = opened.find((e) => e.player === me) ?? opened[0]!;
       tell(first);
       sound.onEvent('item', true);
-      say(first.player, 'item', first.province, true);
+      say(first.player, 'item', true);
       await Promise.all(opened.map((e) => board.openCrate(e.province, 0.8)));
     }
     for (const e of state.events) {
@@ -444,7 +446,6 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   function lobby(room: RoomInfo): void {
     if (away) return;
     ordering = false;
-    hud.clearBubbles();
     const seats = seat(room.guests.map((g) => g.look));
     // Na mapie za poczekalnią stoją już ci, którzy przyszli.
     const extras = rivals(0, OWN - 1).concat(0).filter((g) => !seats.includes(g));
@@ -495,7 +496,6 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
         me = step.me;
         state = step.state;
         hud.online = true;
-        hud.clearBubbles();
         board.show(state, cast);
         hud.close();
         hud.bar(state, cast, sizes(state), me);
@@ -543,13 +543,13 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     hud.over(state, cast, me, session?.room ?? null);
     fit();
     const table = ranking(state);
-    const capital = (player: number) => state.players[player]!.capital;
     quietUntil = 0;
     const won = table[0]!.player;
     const lost = table[table.length - 1]!.player;
-    say(won, 'win', capital(won), true);
+    say(won, 'win', true);
     quietUntil = 0;
-    setTimeout(() => state.phase === 'over' && say(lost, 'last', capital(lost), true), 2000);
+    setTimeout(() => state.phase === 'over' && say(lost, 'last', true), 2000);
+    setTimeout(() => state.phase === 'over' && announcer.say('end'), 7000);
   }
 
   // Przeglądarka pozwala grać dopiero po kliknięciu, a skład generałów zmienia się z każdą kampanią.

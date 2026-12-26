@@ -12,7 +12,11 @@ import { isFree, resolveContacts, solidAt } from '../src/sim/geometry.ts';
 import { bulletOf, createMatch, IDLE_INPUT, isLethal, stackHeight, standings, step } from '../src/sim/match.ts';
 import { buildGrid, nextWaypoint } from '../src/sim/navigation.ts';
 import type { Arena, Input, MatchState, Vec } from '../src/sim/types.ts';
-import { QUIET_MS, Voices } from '../src/ui/voices.ts';
+import { Box3 } from 'three';
+import { recorded } from '../src/data/clips.ts';
+import { buildSolid, UNITS } from '../src/ui/yard.ts';
+import { QUIET_MS } from '../src/ui/talk.ts';
+import { Voices } from '../src/ui/voices.ts';
 
 const grid = buildGrid(BARRACKS_YARD);
 const EMPTY: Arena = { ...BARRACKS_YARD, solids: [] };
@@ -338,7 +342,7 @@ test('odmiana czapek', () => {
   assert.equal(hatsAccusative(22), '22 zdobyte czapki');
 });
 
-test('każdy generał ma czym kląć, a kwestie mieszczą się w dymku', () => {
+test('każdy generał ma czym kląć, a kwestie są krótkie', () => {
   // Własna lista może być pusta, wtedy generał mówi kwestie wspólne. Te muszą być na każdą okazję.
   for (const general of GENERALS) assert.ok(Object.values(OWN_LINES[general.name]!).some((lines) => lines.length), general.name);
   for (const [moment, lines] of Object.entries(COMMON_LINES)) assert.ok(lines.length >= 2, moment);
@@ -346,17 +350,17 @@ test('każdy generał ma czym kląć, a kwestie mieszczą się w dymku', () => {
   for (const line of all) assert.ok(line.length <= 44, `${line.length} znaków: ${line}`);
 });
 
-test('kwestie nie powtarzają się pod rząd, a Trąba zawsze krzyczy', () => {
+test('kwestie nie powtarzają się pod rząd i każda jest nagrana głosem tego, kto mówi', () => {
   const cast = GENERALS.map((_, i) => i);
   const said: { player: number; text: string }[] = [];
-  const voices = new Voices((bubble) => said.push(bubble));
+  const voices = new Voices((player, text) => said.push({ player, text }));
   // Na śmierć jest mało kwestii. Gdy wszystkie padły przed chwilą, generał milczy.
   for (let i = 0; i < 900; i++) voices.say(i % 8, (['kill', 'miss', 'die'] as const)[i % 3]!, cast, i);
   assert.ok(said.length > 300);
   said.forEach(({ player, text }, i) => {
-    const before = said.slice(Math.max(0, i - 8), i).map((b) => b.text.toUpperCase());
-    assert.ok(!before.includes(text.toUpperCase()), text);
-    if (GENERALS[player]!.loud) assert.equal(text, text.toUpperCase());
+    const before = said.slice(Math.max(0, i - 8), i).map((b) => b.text);
+    assert.ok(!before.includes(text), text);
+    assert.equal(recorded(GENERALS[player]!.name, [text]).length, 1, text);
   });
 });
 
@@ -368,7 +372,7 @@ test('generałowie nie gadają bez przerwy', () => {
     const state = createMatch(BARRACKS_YARD, 8, seed);
     const minds = state.players.map((p) => createBot(BOT_SKILLS.normal, seed + p.id * 31));
     const times: number[] = [];
-    const voices = new Voices((bubble) => times.push(bubble.since));
+    const voices = new Voices(() => times.push((state.tick * 1000) / TICKS_PER_SECOND));
     while (state.phase !== 'over') {
       step(state, minds.map((mind, id) => botInput(mind, state, id, grid)), BARRACKS_YARD);
       voices.onEvents(state.events, state, cast, 0, (state.tick * 1000) / TICKS_PER_SECOND);
@@ -378,4 +382,14 @@ test('generałowie nie gadają bez przerwy', () => {
   }
   // Ale nie milczą: przez półtorej minuty pada przynajmniej kilka kwestii.
   assert.ok(lines >= 9, `${lines} kwestii w trzech meczach`);
+});
+
+test('przeszkodę widać dokładnie tam, gdzie zatrzymuje kule', () => {
+  // Napisy na skrzyniach i ciężarówkach rysuje przeglądarka, więc tu sprawdzamy resztę.
+  for (const solid of BARRACKS_YARD.solids.filter((s) => ['sandbags', 'fence', 'wall'].includes(s.look))) {
+    assert.ok(solid.kind === 'rect');
+    const box = new Box3().setFromObject(buildSolid(solid, 0, 0));
+    const edges = [[box.min.x, solid.x], [box.max.x, solid.x + solid.w], [box.min.z, solid.y], [box.max.z, solid.y + solid.h]] as const;
+    for (const [seen, real] of edges) assert.ok(Math.abs(seen * UNITS - real) < 12, `${solid.look} ${solid.x},${solid.y}: widać ${Math.round(seen * UNITS)}, a stoi ${real}`);
+  }
 });

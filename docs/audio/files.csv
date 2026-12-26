@@ -184,31 +184,31 @@ kapec_map-trapped_1.wav,2,voice,Kapeć,Mapa: wpadł w pułapkę,No i siedzę. No
 kapec_map-cutoff_1.wav,2,voice,Kapeć,Mapa: odcięty od swoich,"Dobra, to nigdzie nie idę. Też dobrze.","quick surrender, second sentence happier",1-4
 kapec_map-win_1.wav,1,voice,Kapeć,Mapa: wygrał całą kampanię,No i po wojnie. To ja idę spać.,"content yawn, the war was just a delay before bed",1-4
 kapec_map-last_1.wav,2,voice,Kapeć,Mapa: ostatni w kampanii,"Dobra, pierdolę, idę na emeryturę.","final decision, takes off the hat",1-4
-narrator_start_1.wav,1,narrator-draft,Halinka,Jeden nabój: początek,"Uwaga, uwaga. Starczyło po jednym naboju na osobę. Proszę się nie pchać.","reading a notice, bored",2-6
-narrator_start_2.wav,1,narrator-draft,Halinka,Jeden nabój: początek,"Ćwiczenia uznaje się za rozpoczęte. Kto nie podpisał listy, też bierze udział.","official, second sentence slightly satisfied",2-6
-narrator_start_3.wav,1,narrator-draft,Halinka,Jeden nabój: początek,"Kurwa, znowu oni. A, włączone. Dzień dobry.","private sigh, sudden freeze, then sweet official voice",2-6
-narrator_start-bal_1.wav,1,narrator-draft,Halinka,Zamiana: początek,Bal uznaje się za otwarty. Krzesła wydajemy do odwołania.,"festive by her standards, so almost not",2-6
-narrator_zamiana_1.wav,1,narrator-draft,Halinka,Zamiana: czapki przeskakują,Zamiana. Reklamacji ciał nie przyjmujemy.,"automatic, like a shop notice",2-6
-narrator_zamiana_2.wav,1,narrator-draft,Halinka,Zamiana: czapki przeskakują,Proszę zmienić głowę. Dziękuję.,like asking to change the queue,2-6
-narrator_zmiana_1.wav,1,narrator-draft,Halinka,Pętla: kolejna zmiana,Kopie zostają po godzinach. Nadgodzin nie płacimy.,reading a rule she finds perfectly fair,2-6
-narrator_lider_1.wav,1,narrator-draft,Halinka,Zmiana na prowadzeniu,Zmiana na prowadzeniu. Poprzedni proszony o zdanie czapki.,"dry, no emotion",2-6
-narrator_lider_2.wav,1,narrator-draft,Halinka,Zmiana na prowadzeniu,Mamy nowego lidera. Premii nie przewidziano.,"polite, tiny pause before the second sentence",2-6
-narrator_lider-lezy_1.wav,1,narrator-draft,Halinka,Prowadzący oberwał,Prowadzący leży. Proszę nie deptać.,"calm request, like about a wet floor",2-6
-narrator_lider-lezy_2.wav,1,narrator-draft,Halinka,Prowadzący oberwał,Lider odpadł. Zwolnienie do odbioru w pokoju osiem.,routine,2-6
-narrator_seria_1.wav,1,narrator-draft,Halinka,Ktoś trafia trzeci raz z rzędu,Trzeci pod rząd. Kończą mi się druki.,"mild reproach, paper rustling",2-6
-narrator_seria_2.wav,1,narrator-draft,Halinka,Ktoś trafia trzeci raz z rzędu,Proszę zwolnić. Nie nadążam z pieczątkami.,"tired, stamping",2-6
-narrator_sam_1.wav,1,narrator-draft,Halinka,Ktoś załatwił sam siebie,Postrzelił się sam. Wpisuję: wypadek przy pracy.,writing while speaking,2-6
-narrator_sam_2.wav,1,narrator-draft,Halinka,Ktoś załatwił sam siebie,Wpadł we własną pułapkę. Schodzi ze stanu.,completely neutral,2-6
-narrator_koniec-blisko_1.wav,1,narrator-draft,Halinka,Zostało 20 sekund,Zostało dwadzieścia sekund. Potem obiad.,"slightly livelier on ""obiad""",2-6
-narrator_koniec-blisko_2.wav,1,narrator-draft,Halinka,Zostało 20 sekund,"Kończymy. Kto coś jeszcze chce, to teraz.","jingling keys, ready to close the office",2-6
-narrator_bieg_1.wav,1,narrator-draft,Halinka,Tor pułapek: kolejny bieg,Tor przejezdny. Do wczoraj.,pause between the sentences,2-6
-narrator_bieg_2.wav,1,narrator-draft,Halinka,Tor pułapek: kolejny bieg,Ostatni bieg. Potem zamykam.,"final, tired",2-6
-narrator_pulapki_1.wav,1,narrator-draft,Halinka,Tor pułapek: stawianie pułapek,Proszę stawiać pułapki. Czytelnie i z podpisem.,like explaining a form,2-6
-narrator_nikt_1.wav,1,narrator-draft,Halinka,Tor pułapek: nikt nie dobiegł,"Nikt nie dobiegł. Napiszę, że tor był za długi.","protective, covering up for them",2-6
-narrator_mapa_1.wav,1,narrator-draft,Halinka,Mapa: prowincja zmienia właściciela,Prowincja przekazana. Klucze u portiera.,quick and routine,2-6
-narrator_mapa_2.wav,1,narrator-draft,Halinka,Mapa: prowincja zmienia właściciela,Losujemy następne zadanie. Reklamacji nie przyjmujemy.,polite but final,2-6
-narrator_wygrana_1.wav,1,narrator-draft,Halinka,Koniec gry,"Koniec. Wygrał ten, co jeszcze stoi.",plain statement of fact,2-6
-narrator_wygrana_2.wav,1,narrator-draft,Halinka,Koniec gry,"Dziękuję wszystkim. Mundury do prania, czapki do zwrotu.","warm for the first time, then practical",2-6
+narrator_start_1.wav,1,narrator,Halinka,Jeden nabój: początek,"Uwaga, uwaga. Starczyło po jednym naboju na osobę. Proszę się nie pchać.","reading a notice, bored",2-6
+narrator_start_2.wav,1,narrator,Halinka,Jeden nabój: początek,"Ćwiczenia uznaje się za rozpoczęte. Kto nie podpisał listy, też bierze udział.","official, second sentence slightly satisfied",2-6
+narrator_start_3.wav,1,narrator,Halinka,Jeden nabój: początek,"Kurwa, znowu oni. A, włączone. Dzień dobry.","private sigh, sudden freeze, then sweet official voice",2-6
+narrator_start-bal_1.wav,1,narrator,Halinka,Zamiana: początek,Bal uznaje się za otwarty. Krzesła wydajemy do odwołania.,"festive by her standards, so almost not",2-6
+narrator_zamiana_1.wav,1,narrator,Halinka,Zamiana: czapki przeskakują,Zamiana. Reklamacji ciał nie przyjmujemy.,"automatic, like a shop notice",2-6
+narrator_zamiana_2.wav,1,narrator,Halinka,Zamiana: czapki przeskakują,Proszę zmienić głowę. Dziękuję.,like asking to change the queue,2-6
+narrator_zmiana_1.wav,1,narrator,Halinka,Pętla: kolejna zmiana,Kopie zostają po godzinach. Nadgodzin nie płacimy.,reading a rule she finds perfectly fair,2-6
+narrator_lider_1.wav,1,narrator,Halinka,Zmiana na prowadzeniu,Zmiana na prowadzeniu. Poprzedni proszony o zdanie czapki.,"dry, no emotion",2-6
+narrator_lider_2.wav,1,narrator,Halinka,Zmiana na prowadzeniu,Mamy nowego lidera. Premii nie przewidziano.,"polite, tiny pause before the second sentence",2-6
+narrator_lider-lezy_1.wav,1,narrator,Halinka,Prowadzący oberwał,Prowadzący leży. Proszę nie deptać.,"calm request, like about a wet floor",2-6
+narrator_lider-lezy_2.wav,1,narrator,Halinka,Prowadzący oberwał,Lider odpadł. Zwolnienie do odbioru w pokoju osiem.,routine,2-6
+narrator_seria_1.wav,1,narrator,Halinka,Ktoś trafia trzeci raz z rzędu,Trzeci pod rząd. Kończą mi się druki.,"mild reproach, paper rustling",2-6
+narrator_seria_2.wav,1,narrator,Halinka,Ktoś trafia trzeci raz z rzędu,Proszę zwolnić. Nie nadążam z pieczątkami.,"tired, stamping",2-6
+narrator_sam_1.wav,1,narrator,Halinka,Ktoś załatwił sam siebie,Postrzelił się sam. Wpisuję: wypadek przy pracy.,writing while speaking,2-6
+narrator_sam_2.wav,1,narrator,Halinka,Ktoś załatwił sam siebie,Wpadł we własną pułapkę. Schodzi ze stanu.,completely neutral,2-6
+narrator_koniec-blisko_1.wav,1,narrator,Halinka,Zostało 20 sekund,Zostało dwadzieścia sekund. Potem obiad.,"slightly livelier on ""obiad""",2-6
+narrator_koniec-blisko_2.wav,1,narrator,Halinka,Zostało 20 sekund,"Kończymy. Kto coś jeszcze chce, to teraz.","jingling keys, ready to close the office",2-6
+narrator_bieg_1.wav,1,narrator,Halinka,Tor pułapek: kolejny bieg,Tor przejezdny. Do wczoraj.,pause between the sentences,2-6
+narrator_bieg_2.wav,1,narrator,Halinka,Tor pułapek: kolejny bieg,Ostatni bieg. Potem zamykam.,"final, tired",2-6
+narrator_pulapki_1.wav,1,narrator,Halinka,Tor pułapek: stawianie pułapek,Proszę stawiać pułapki. Czytelnie i z podpisem.,like explaining a form,2-6
+narrator_nikt_1.wav,1,narrator,Halinka,Tor pułapek: nikt nie dobiegł,"Nikt nie dobiegł. Napiszę, że tor był za długi.","protective, covering up for them",2-6
+narrator_mapa_1.wav,1,narrator,Halinka,Mapa: prowincja zmienia właściciela,Prowincja przekazana. Klucze u portiera.,quick and routine,2-6
+narrator_mapa_2.wav,1,narrator,Halinka,Mapa: prowincja zmienia właściciela,Losujemy następne zadanie. Reklamacji nie przyjmujemy.,polite but final,2-6
+narrator_wygrana_1.wav,1,narrator,Halinka,Koniec gry,"Koniec. Wygrał ten, co jeszcze stoi.",plain statement of fact,2-6
+narrator_wygrana_2.wav,1,narrator,Halinka,Koniec gry,"Dziękuję wszystkim. Mundury do prania, czapki do zwrotu.","warm for the first time, then practical",2-6
 step_yard_1.wav,1,effect,Kroki,Jeden nabój: plac jednostki,,"single footstep of a heavy man in army boots on gritty concrete slabs, dry, close, soft low thump with a little grit","0,15-0,3"
 step_yard_2.wav,1,effect,Kroki,Jeden nabój: plac jednostki,,"single footstep of a heavy man in army boots on gritty concrete slabs, dry, close, soft low thump with a little grit","0,15-0,3"
 step_yard_3.wav,1,effect,Kroki,Jeden nabój: plac jednostki,,"single footstep of a heavy man in army boots on gritty concrete slabs, dry, close, soft low thump with a little grit","0,15-0,3"

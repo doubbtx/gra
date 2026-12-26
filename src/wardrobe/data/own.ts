@@ -1,4 +1,4 @@
-import { GENERALS, voiceOf, type General } from '../../data/generals.ts';
+import { GENERALS, type General } from '../../data/generals.ts';
 import { BACKS, BUILDS, FACES, FEET, FRONTS, GIRTHS, HAIRS, HATS, MOUSTACHES, NAMES, NOSES, TRIMS, UNIFORMS, WEAPONS } from './options.ts';
 
 /** Najdłuższe napisy, jakie mieszczą się na pasku z wynikami i w dzienniku. */
@@ -53,11 +53,9 @@ export function checkOwn(raw: unknown): General | null {
   return finish(parts as Parts);
 }
 
-type Parts = Required<Omit<General, 'role' | 'loud'>>;
-/** Kto pożycza głos Trąby, ten też krzyczy. */
+type Parts = Required<Omit<General, 'role'>>;
 export function finish(parts: Parts): General {
-  const loud = GENERALS.some((g) => !g.voice && g.loud && voiceOf(g) === parts.voice);
-  return { ...parts, role: 'Twój własny. Pretensje do siebie.', ...(loud ? { loud: true as const } : {}) };
+  return { ...parts, role: 'Twój własny. Pretensje do siebie.' };
 }
 
 /** Losuje wszystko, także nazwisko. */

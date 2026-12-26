@@ -12,9 +12,10 @@ import { SWAP } from '../sim/online.ts';
 import type { GameEvent, Input, SwapState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { Hud, type Choice } from './hud.ts';
-import { Overlay, POPUP_MS, SHOUT_MS, type Popup, type Shout } from './overlay.ts';
+import { Overlay } from './overlay.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
+import { Announcer } from '../../ui/announcer.ts';
 import { Voices } from './voices.ts';
 import { positionsOf, World, type Positions } from './world.ts';
 
@@ -23,8 +24,6 @@ const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'zamiana:1';
 /** Tak długo na początku tury widać podpowiedź. Każda z pierwszych trzech tur uczy jednej rzeczy. */
 const HINT_TICKS = 8 * TICKS_PER_SECOND;
-/** Najwięcej komiksowych napisów naraz. */
-const MAX_SHOUTS = 4;
 
 /** Zamiana jako część gry. */
 export const openSwap: OpenMinigame = (stage) => {
@@ -35,11 +34,11 @@ export const openSwap: OpenMinigame = (stage) => {
   const controls = new Controls(canvas);
   const choice = loadChoice();
   const sound = new Sound();
-  const voices = new Voices(({ player, text }, general) => {
+  const voices = new Voices((player, text) => {
     if (mode === 'menu') return;
-    // Jedyne miejsce, w którym dymek wywołuje głos.
-    sound.say(text, general, player === human ? 0.75 : 0.45, pan(state.players[player]!.body), player === human);
+    sound.say(text, cast[player]!, player === human ? 0.75 : 0.45, pan(state.players[player]!.body), player === human);
   });
+  const announcer = new Announcer((line) => sound.announce(line));
 
   let mode: 'off' | 'menu' | 'play' | 'paused' | 'results' = 'off';
   /** Partia zlecona przez resztę gry i miejsce, w które oddajemy jej wynik. Null, gdy minigra działa sama. */
@@ -51,8 +50,6 @@ export const openSwap: OpenMinigame = (stage) => {
   let previous: Positions;
   /** cast[gracz] to numer generała, czyli czapki. */
   let cast: number[] = [];
-  let popups: Popup[] = [];
-  let shouts: Shout[] = [];
   let alarm = -Infinity;
   let carry = 0;
   let lastFrame = 0;
@@ -109,11 +106,10 @@ export const openSwap: OpenMinigame = (stage) => {
     round = openRound(SWAP, party);
     ({ state, me: human } = round);
     previous = positionsOf(state);
-    popups = [];
-    shouts = [];
     alarm = -Infinity;
     carry = 0;
     voices.reset();
+    announcer.reset();
     world.reset(cast);
   }
 
@@ -128,6 +124,7 @@ export const openSwap: OpenMinigame = (stage) => {
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
     sound.unlock(cast);
+    announcer.say('start', 'ball');
     mode = 'play';
     controls.clear();
     controls.active = true;
@@ -196,7 +193,9 @@ export const openSwap: OpenMinigame = (stage) => {
     sound.onEvents(events, state, human, pan);
     const left = state.phaseEndsAt - state.tick;
     if (state.phase !== 'swap' && left > 0 && left <= RULES.warningTicks && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
-    for (const event of events) onHumanEvent(event, now);
+    // Trafiony jest ten, kim się zaraz będzie, więc jego oznaczenie mruga.
+    if (events.some((e) => e.type === 'hit' && e.body === state.players[human]!.next)) alarm = now;
+    report(events);
     if (state.phase === 'over') {
       mode = 'results';
       controls.active = false;
@@ -206,40 +205,13 @@ export const openSwap: OpenMinigame = (stage) => {
     }
   }
 
-  function onHumanEvent(e: GameEvent, now: number): void {
-    const name = (player: number) => GENERALS[cast[player]!]!.name;
-    const mine = state.players[human]!;
-    if (e.type === 'hit') {
-      const word = TEXTS.words[e.how];
-      const own = e.player === human || e.victim === human;
-      if (word) {
-        const { x, y } = state.bodies[e.body]!;
-        // Przy kręglach w jednym miejscu wystarczy jeden napis.
-        const crowd = shouts.some((s) => now - s.since < 350 && Math.abs(s.x - x) + Math.abs(s.y - y) < 90);
-        if (own || !crowd) shouts.push({ text: word[Math.floor(Math.random() * word.length)]!, x, y, since: now, size: own ? 42 : 24, turn: (Math.random() - 0.5) * 0.4 });
-        // Własny napis zostaje, a znikają najstarsze cudze.
-        if (shouts.length > MAX_SHOUTS) shouts.splice(Math.max(0, shouts.findIndex((s) => s.size < 42)), 1);
-      }
-      if (e.body === mine.next) alarm = now;
+  /** Komunikaty narratorki. */
+  function report(events: readonly GameEvent[]): void {
+    for (const e of events) {
+      if (e.type === 'swap') announcer.say('swap');
+      if ((e.type === 'knockout' || e.type === 'out') && announcer.leads(e.victim)) announcer.say('leadDown');
     }
-    if (e.type === 'self' && e.player === human) popups.push({ text: `${e.lost ? `−${e.lost} ` : ''}${TEXTS.notHim}`, body: e.body, since: now, bad: true });
-    if (e.type === 'swap') {
-      const points = e.points[human]!;
-      const by = e.framed[human]!;
-      hud.tell(by >= 0 ? TEXTS.framedYou(name(by)) : TEXTS.hearts(points));
-      // Punkty wyskakują dopiero, gdy czapki wylądują. Widać je nad każdym, żeby było jasne, skąd się biorą.
-      const since = now + (RULES.swapTicks / TICKS_PER_SECOND) * 850;
-      for (const p of state.players) {
-        const small = p.id !== human;
-        if (e.framed[p.id]! >= 0) popups.push({ text: TEXTS.framed, body: p.body, since, small, bad: true });
-        else if (e.points[p.id]) popups.push({ text: `+${e.points[p.id]}`, body: p.body, since, small });
-      }
-      const caught = e.framed.filter((who) => who === human).length;
-      if (caught) popups.push({ text: `+${caught * RULES.frameUpPoints}`, body: mine.body, since: since + 350 });
-    }
-    if (e.type !== 'knockout' && e.type !== 'out') return;
-    if (e.victim === human) hud.tell(e.player < 0 || e.player === human ? TEXTS.ownFault : e.type === 'out' ? TEXTS.thrownOut(name(e.player)) : TEXTS.knockedOut(name(e.player)));
-    else if (e.player === human && e.body !== mine.next) popups.push({ text: `+${RULES.knockoutPoints}`, body: e.body, since: now });
+    if (state.phase !== 'over') announcer.watch(state.players.map((p) => p.points));
   }
 
   /** Podpowiedź na początku pierwszych trzech tur. */
@@ -252,9 +224,7 @@ export const openSwap: OpenMinigame = (stage) => {
     return state.turn === 2 && lead !== human ? TEXTS.hintLeader(GENERALS[cast[lead]!]!.name) : '';
   }
 
-  function updateHud(now: number): void {
-    popups = popups.filter((p) => now - p.since < POPUP_MS);
-    shouts = shouts.filter((p) => now - p.since < SHOUT_MS);
+  function updateHud(): void {
     const left = Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND);
     const sinceTurn = RULES.turnTicks - (state.phaseEndsAt - state.tick);
     const first = state.turn === 0;
@@ -281,7 +251,7 @@ export const openSwap: OpenMinigame = (stage) => {
         advance(now);
       }
     }
-    if (mode === 'play') updateHud(now);
+    if (mode === 'play') updateHud();
     const shown = mode === 'menu' ? NOBODY : human;
     world.render({
       state,
@@ -294,7 +264,7 @@ export const openSwap: OpenMinigame = (stage) => {
       winner: mode === 'results' ? state.players[results(state).places.indexOf(1)]!.body : NOBODY,
       covered: mode !== 'play' && innerWidth > 900 ? 540 / innerWidth : 0,
     });
-    overlay.draw({ world, state, human: shown, speeches: mode === 'menu' ? [] : voices.speeches, popups, shouts, alarm, hats: cast.map((general) => icons[general]!), time: now, calm: world.calm });
+    overlay.draw({ world, state, human: shown, alarm, hats: cast.map((general) => icons[general]!), time: now, calm: world.calm });
     requestAnimationFrame(frame);
   }
 

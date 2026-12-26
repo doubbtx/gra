@@ -24,7 +24,7 @@ Styl jest wybrany: kanciaste bryły 3D (low poly), mocne światło i cień, prze
 - Szyldy działają, gdy są krótkie i suche: „BUTY, same lewe”, „REMONT, od 1974”. Żarty o czołgach i kajakach z przetargu odpadły.
 - Śmierć jest sprawą biurową: zwolnienie lekarskie, zwrot butów, rachunek za nabój. Trumny i pogrzeby odpadły.
 - Nie używamy prawdziwych osób, prawdziwych katastrof ani wyzwisk za pochodzenie, wiarę czy orientację.
-- Kwestia w dymku ma najwyżej 44 znaki, bo czyta się ją w biegu.
+- Kwestia ma najwyżej 44 znaki, bo słucha się jej w biegu. Na ekranie jej nie ma: dymków nie rysujemy.
 - Instrukcje są zawsze jasne. Żart może stać obok, ale ich nie zastępuje.
 
 ## Dźwięk

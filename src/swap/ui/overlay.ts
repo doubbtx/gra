@@ -1,23 +1,14 @@
-import { drawBubbles } from '../../ui/bubbles.ts';
 import { C } from '../../ui/palette.ts';
 import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { flies, gone, isOut, results, ticksLeft } from '../sim/brawl.ts';
 import type { SwapState } from '../sim/types.ts';
-import type { Speech } from './voices.ts';
 import type { Spot, World } from './world.ts';
 
-/** Punkty nad ciałem. `small` to cudze, a `bad` to stracone. */
-export type Popup = { text: string; body: number; since: number; small?: boolean; bad?: boolean };
-/** Komiksowy napis w miejscu uderzenia. Współrzędne są w jednostkach sali. */
-export type Shout = { text: string; x: number; y: number; since: number; size: number; turn: number };
 export type OverlayFrame = {
   world: World;
   state: SwapState;
   human: number;
-  speeches: readonly Speech[];
-  popups: readonly Popup[];
-  shouts: readonly Shout[];
   /** Kiedy ktoś ostatnio uderzył ciało, w które gracz zaraz wejdzie. */
   alarm: number;
   /** Czapka każdego gracza jako obrazek. */
@@ -26,8 +17,6 @@ export type OverlayFrame = {
   calm: boolean;
 };
 
-export const POPUP_MS = 1300;
-export const SHOUT_MS = 620;
 /** Tyle podpis przyszłego ciała jest czerwony po cudzym ciosie. */
 const ALARM_MS = 500;
 const RED = '#ff5a68';
@@ -36,7 +25,7 @@ const CREAM = [[0.2, 0.34, 0.2], [0.42, 0.62, 0.21], [0.66, 0.34, 0.2], [0.85, 0
 /** Tyle ticków po zamianie sala jest jeszcze przyciemniona wokół Ciebie. */
 const SPOTLIGHT_TICKS = 50;
 
-/** Płaska warstwa nad salą: serca, podpisy, dymki i snop światła na Tobie po zamianie. */
+/** Płaska warstwa nad salą: serca, podpisy i snop światła na Tobie po zamianie. */
 export class Overlay {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
@@ -66,7 +55,6 @@ export class Overlay {
     const cream = me && state.phase === 'play' ? state.bodies[me.body]!.creamUntil - state.tick : 0;
     // Pod sercami i podpisami, żeby dało się znaleźć siebie, ale już nie to, kto obok stoi.
     if (cream > 0) this.cream(cream / RULES.creamTicks, f.calm);
-    this.bubbles(f, unit);
     if (state.phase === 'over') return;
 
     const tops = new Map<number, Spot>();
@@ -92,8 +80,6 @@ export class Overlay {
       if (!flight && mine.heldBy >= 0) this.grip(spot, (mine.holdUntil - state.tick) / RULES.holdTicks, TEXTS.struggle, unit, time, f.calm);
       if (!flight && mine.holds >= 0) this.grip(spot, (state.bodies[mine.holds]!.holdUntil - state.tick) / RULES.holdTicks, '', unit, time, f.calm);
     }
-    for (const s of f.shouts) this.shout(s, world.spotAt(s.x, s.y), time, f.calm, unit);
-    for (const p of f.popups) this.popup(p, world.middle(p.body), time, f.calm, unit);
   }
 
   private spotlight(f: OverlayFrame, body: number): void {
@@ -200,50 +186,6 @@ export class Overlay {
     ctx.restore();
   }
 
-  private popup(p: Popup, at: Spot & { r: number }, time: number, calm: boolean, unit: number): void {
-    const { ctx } = this;
-    const t = (time - p.since) / POPUP_MS;
-    if (t < 0 || t > 1) return;
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, (1 - t) * 3);
-    ctx.font = `900 ${(p.small ? 24 : 38) * unit}px Rubik, system-ui, sans-serif`;
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = (p.small ? 6 : 9) * unit;
-    ctx.strokeStyle = C.ink;
-    const x = at.x + at.r * 1.15;
-    const y = at.y - (calm ? 0 : t * at.r * 0.9);
-    // Przy prawej ścianie napis idzie w lewo, żeby nie wyszedł poza ekran.
-    ctx.textAlign = x + ctx.measureText(p.text).width > this.size.width - 8 ? 'right' : 'left';
-    ctx.strokeText(p.text, x, y);
-    ctx.fillStyle = p.bad ? RED : p.small ? '#ffffff' : C.gold;
-    ctx.fillText(p.text, x, y);
-    ctx.restore();
-  }
-
-  /** „ŁUP!” wyskakuje w miejscu uderzenia i zaraz znika. */
-  private shout(s: Shout, at: Spot, time: number, calm: boolean, unit: number): void {
-    const { ctx } = this;
-    const t = (time - s.since) / SHOUT_MS;
-    if (t < 0 || t > 1) return;
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, (1 - t) * 4);
-    ctx.translate(at.x, at.y - (34 + (calm ? 0 : t * 26)) * unit);
-    ctx.rotate(s.turn);
-    const pop = calm ? 1 : t < 0.12 ? 0.5 + (t / 0.12) * 0.75 : 1.25 - Math.min(0.25, (t - 0.12) * 1.6);
-    ctx.scale(pop, pop);
-    ctx.font = `900 ${s.size * unit}px Rubik, system-ui, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = s.size * 0.26 * unit;
-    ctx.strokeStyle = C.ink;
-    ctx.strokeText(s.text, 0, 0);
-    ctx.fillStyle = '#fff4d6';
-    ctx.fillText(s.text, 0, 0);
-    ctx.restore();
-  }
-
   /** Pasek pokazuje, jak długo chwyt jeszcze wytrzyma. */
   private grip(at: Spot, left: number, text: string, unit: number, time: number, calm: boolean): void {
     const { ctx } = this;
@@ -314,17 +256,5 @@ export class Overlay {
       ctx.fill();
     }
     ctx.restore();
-  }
-
-  /** Dymki leżą pod sercami i podpisami, bo te mówią, co się dzieje, a kwestia tylko śmieszy. */
-  private bubbles(f: OverlayFrame, unit: number): void {
-    if (f.state.phase === 'swap') return;
-    const me = f.state.players[f.human];
-    drawBubbles(this.ctx, f.speeches.map((s) => {
-      const { body } = f.state.players[s.player]!;
-      const spot = f.world.overHead(body);
-      const lift = f.state.phase === 'over' ? 0 : body === me?.body || body === me?.next ? 52 : 16;
-      return { x: spot.x, y: spot.y - lift * unit, scale: f.state.phase === 'over' ? 1.5 : 0.95, text: s.text, age: f.time - s.since };
-    }), { width: this.size.width, unit, calm: f.calm });
   }
 }

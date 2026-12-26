@@ -287,11 +287,6 @@ export class World {
     return { ...a, r: this.project(new THREE.Vector3(x + 1, y, z)).x - a.x };
   }
 
-  /** Miejsce w sali na wysokości głowy, na napisy przy uderzeniach. */
-  spotAt(x: number, y: number): Spot {
-    return this.project(new THREE.Vector3(x / UNITS, 1.7, y / UNITS));
-  }
-
   /** `mine` to ciało gracza przy tym komputerze albo -1. Jego ciosy i rany czuć najmocniej. */
   onEvents(events: readonly GameEvent[], state: SwapState, mine: number): void {
     const spray = (x: number, y: number, z: number, count: number, speed: number, colors: readonly string[], life: number, size: number, solid = false) => {

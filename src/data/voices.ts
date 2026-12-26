@@ -1,5 +1,5 @@
 /**
- * Co generałowie mówią w dymkach. Wszystkie kwestie są zatwierdzone przez autora gry, nowe też muszą przejść ocenę.
+ * Co generałowie mówią. Wszystkie kwestie są zatwierdzone przez autora gry, nowe też muszą przejść ocenę.
  * Co śmieszy, a co nie, opisuje docs/DESIGN.md.
  * Dymek czyta się w biegu, więc kwestia ma najwyżej 44 znaki. Pilnuje tego test.
  */

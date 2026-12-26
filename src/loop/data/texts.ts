@@ -1,4 +1,4 @@
-/** Wszystkie teksty Pętli. Kwestie w dymkach są wspólne dla całej gry, w src/data/voices.ts. */
+/** Wszystkie teksty Pętli. Kwestie generałów są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
   title: 'Pętla',
   lead: 'Nocna zmiana w magazynie. Nosisz skrzynie na swoją paletę, a w każdej następnej zmianie Twoja tekturowa kopia robi dokładnie to samo jeszcze raz.',

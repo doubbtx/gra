@@ -1,18 +1,4 @@
-import type { Blow } from '../sim/types.ts';
-
-/** Napisy przy uderzeniach, jak w komiksie. Szybki cios nie ma własnego, bo jest ich za dużo. */
-const WORDS: Partial<Record<Blow, readonly string[]>> = {
-  strong: ['ŁUP!', 'BUCH!', 'TRZASK!'],
-  body: ['BĘC!', 'KRĘGLE!'],
-  wall: ['PLASK!', 'GLEBA!'],
-  table: ['ŁUBUDU!'],
-  chair: ['TRACH!'],
-  cake: ['CHLAP!'],
-  bowl: ['CHLUP!'],
-  barrel: ['BUM!'],
-};
-
-/** Wszystkie teksty Zamiany. Kwestie w dymkach są wspólne dla całej gry, w src/data/voices.ts. */
+/** Wszystkie teksty Zamiany. Kwestie generałów są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
   title: 'Zamiana',
   lead: 'Bijatyka na balu oficerskim. Co 15 sekund Twoja czapka przeskakuje na inną głowę i od tej chwili jesteś tym kimś, razem z jego ranami.',
@@ -43,20 +29,12 @@ export const TEXTS = {
   soonLeader: 'zaraz tu',
   struggle: 'Wyrywaj się! Klikaj!',
   comeback: 'Wracasz',
-  words: WORDS,
   go: 'Na parkiet!',
   turn: (turn: number, turns: number) => `Tura ${turn} z ${turns}`,
   hintYou: 'Złota obwódka to Ty. Lewy przycisk bije, prawy łapie i rzuca, spacja robi unik.',
   hintNext: 'Biała obwódka: zaraz nim będziesz. Nie bij go, jego serca to Twoje punkty.',
   hintThrow: 'Złap kogoś prawym przyciskiem i wyrzuć przez okno albo do orkiestry. To 2 punkty.',
   hintLeader: (name: string) => `Prowadzi ${name}. Zbij ciało z napisem „zaraz tu”, zanim w nie wejdzie.`,
-  knockedOut: (by: string) => `Leżysz. Winny: ${by}`,
-  thrownOut: (by: string) => `Wylatujesz z balu. Winny: ${by}`,
-  ownFault: 'Tym razem na własne życzenie',
-  notHim: 'To zaraz Ty!',
-  framedYou: (by: string) => `${by} podkłada Ci leżące ciało. Zero punktów`,
-  framed: 'Wrobiony!',
-  hearts: (points: number) => (points ? `Zamiana! +${points} za serca nowego ciała` : 'Zamiana! Nowe ciało leży, więc zero punktów'),
   youWin: 'Wygrywasz!',
   someoneWins: (name: string) => `Wygrywa ${name}`,
   draw: 'Remis na szczycie',

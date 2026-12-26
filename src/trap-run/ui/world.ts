@@ -433,18 +433,6 @@ export class World {
     this.bits.push({ x: at.x, y: at.z, z: at.y, vx: 0.5 + Math.random() * 0.8, vy: (Math.random() - 0.5) * 0.5, vz: 2.6 + Math.random(), life: total, total, size: size * (0.7 + Math.random() * 0.6), color: new THREE.Color(color) });
   }
 
-  /** Gdzie na ekranie jest głowa gracza i jak duży jest z daleka. Null, gdy go nie widać albo kamera patrzy z góry na cały tor. */
-  headOf(player: number): { x: number; y: number; scale: number } | null {
-    const figure = this.figures[player]?.figure.root;
-    if (!figure?.visible) return null;
-    const at = new THREE.Vector3(0, 1.9, 0).applyMatrix4(figure.matrixWorld);
-    at.y = Math.max(at.y, 1.2);
-    const far = at.distanceTo(this.eye);
-    at.project(this.camera);
-    if (at.z > 1 || Math.abs(at.x) > 1 || Math.abs(at.y) > 1) return null;
-    return { x: ((at.x + 1) / 2) * this.size.width, y: ((1 - at.y) / 2) * this.size.height, scale: Math.min(1, Math.max(0.72, 13 / far)) };
-  }
-
   /** Tu na koniec staje zwycięzca, nawet jeśli w ostatnim biegu utknął w połowie toru. */
   private podium(): THREE.Vector3 {
     return new THREE.Vector3((this.track.finishX + 90) / UNITS, 0, (this.track.rows * this.track.cell) / 2 / UNITS);

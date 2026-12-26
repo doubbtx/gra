@@ -1,7 +1,7 @@
 import type { Cause } from '../sim/types.ts';
 import type { Gadget, VehicleKey } from './vehicles.ts';
 
-/** Wszystkie teksty Rajdu. Kwestie w dymkach są wspólne dla całej gry, w src/data/voices.ts. */
+/** Wszystkie teksty Rajdu. Kwestie generałów są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
   title: 'Rajd',
   lead: 'Trzy okrążenia wojskowym pojazdem do wyboru. Punkty lecą za kąt, prędkość i długość driftu, a kolejny drift bez przerwy podbija mnożnik.',

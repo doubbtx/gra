@@ -230,11 +230,6 @@ export class World {
     return this.project(new THREE.Vector3(x, (HEAD_TOP + 0.6) * BODY_SCALE, z));
   }
 
-  /** Miejsce nad zwycięzcą, który na koniec stoi na środku. */
-  overWinner(): Spot {
-    return this.project(new THREE.Vector3(0, (HEAD_TOP + 0.6) * BODY_SCALE, 0));
-  }
-
   /** Miejsce nad paletą gracza. */
   overDock(player: number): Spot {
     const { x, y } = this.floor.docks[player]!;

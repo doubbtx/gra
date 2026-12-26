@@ -1,9 +1,7 @@
-import { drawBubbles } from '../../ui/bubbles.ts';
 import { C } from '../../ui/palette.ts';
 import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import type { Show } from '../sim/types.ts';
-import type { Speech } from './voices.ts';
 import type { Spot, World } from './world.ts';
 
 /** Napis, który unosi się nad rekrutem i znika. */
@@ -19,7 +17,6 @@ export type OverlayFrame = {
   /** Rekrut pod kursorem albo -1. */
   aimed: number;
   cursor: Spot;
-  speeches: readonly Speech[];
   popups: readonly Popup[];
   time: number;
   calm: boolean;
@@ -31,7 +28,7 @@ const LATE = 50;
 /** Tyle ticków po zmianie miejsca ulica jest przyciemniona wokół Ciebie. */
 const SPOTLIGHT = 55;
 
-/** Płaska warstwa nad ulicą: podpis „Ty”, celownik, napisy i dymki. */
+/** Płaska warstwa nad ulicą: podpis „Ty”, celownik i napisy. */
 export class Overlay {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
@@ -71,11 +68,6 @@ export class Overlay {
       if (f.human >= 0 && show.phase === 'march') this.sight(f, unit);
     }
     for (const p of f.popups) this.popup(p, world.overHead(p.recruit), time, f.calm, unit);
-    const talking = f.speeches.filter((s) => s.until > time).map((s) => {
-      const at = world.overHead(s.recruit);
-      return { ...at, scale: 1.1, text: s.text, age: time - s.since };
-    });
-    drawBubbles(ctx, talking, { width, unit, calm: f.calm });
   }
 
   private spotlight(at: Spot & { r: number }, dark: number): void {

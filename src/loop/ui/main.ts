@@ -14,6 +14,7 @@ import { Controls } from './controls.ts';
 import { Hud, type Choice } from './hud.ts';
 import { Overlay, POPUP_MS, type Popup } from './overlay.ts';
 import { panOf, Sound } from './sound.ts';
+import { Announcer } from '../../ui/announcer.ts';
 import { Voices } from './speech.ts';
 import css from './style.css?inline';
 import { positionsOf, World, type Positions } from './world.ts';
@@ -36,11 +37,11 @@ export const openLoop: OpenMinigame = (stage) => {
   const controls = new Controls(canvas);
   const choice = loadChoice();
   const sound = new Sound();
-  const voices = new Voices(({ player, text }) => {
+  const voices = new Voices((player, text) => {
     if (mode === 'menu') return;
-    // Jedyne miejsce, w którym dymek wywołuje głos.
     sound.say(text, cast[player]!, player === human || state.phase === 'over' ? 0.75 : 0.5, state.phase === 'over' ? 0 : panOf(state.actors[player]!.x), player === human);
   });
+  const announcer = new Announcer((line) => sound.announce(line));
 
   let mode: 'off' | 'menu' | 'play' | 'paused' | 'results' = 'off';
   /** Partia zlecona przez resztę gry i miejsce, w które oddajemy jej wynik. Null, gdy minigra działa sama. */
@@ -113,6 +114,7 @@ export const openLoop: OpenMinigame = (stage) => {
     copiesBefore = state.players[human]!.copyPoints;
     carry = 0;
     voices.reset();
+    announcer.reset();
     world.reset(floor, cast, mode === 'menu' ? NOBODY : human);
   }
 
@@ -128,6 +130,7 @@ export const openLoop: OpenMinigame = (stage) => {
     mode = 'play';
     newGame(order?.party ?? ownParty(choice.difficulty));
     sound.unlock(cast);
+    announcer.say('start');
     controls.clear();
     controls.active = true;
     hud.closePanel();
@@ -176,14 +179,19 @@ export const openLoop: OpenMinigame = (stage) => {
       if (state.phase === 'over' && mode === 'menu') newGame(ownParty('normal'));
       return;
     }
-    voices.onEvents(events, state, cast, now);
     sound.onEvents(events, state, human, panOf);
+    voices.onEvents(events, state, cast, now);
     if (state.round !== shift) {
       sound.rewind();
+      announcer.say('shift');
       copiesBefore = state.players[human]!.copyPoints;
     }
     const left = state.phaseEndsAt - state.tick;
     if ((state.phase === 'work' || state.phase === 'countdown') && left > 0 && left <= LATE * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
+    if (state.phase === 'work') {
+      announcer.watch(state.players.map((p) => p.points));
+      if (state.round === RULES.rounds - 1 && left === 20 * TICKS_PER_SECOND) announcer.say('lastSeconds');
+    }
     for (const event of events) onHumanEvent(event, now);
     if (state.phase === 'over') {
       mode = 'results';
@@ -243,7 +251,7 @@ export const openLoop: OpenMinigame = (stage) => {
       winner,
       covered: mode !== 'play' && innerWidth > 900 ? 540 / innerWidth : 0,
     });
-    overlay.draw({ world, state, human: shown, winner, speeches: mode === 'menu' ? [] : voices.speeches, popups, time: now, calm: world.calm });
+    overlay.draw({ world, state, human: shown, winner, popups, time: now, calm: world.calm });
     requestAnimationFrame(frame);
   }
 

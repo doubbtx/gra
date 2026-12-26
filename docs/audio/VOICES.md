@@ -455,7 +455,7 @@ Polish man, 63, exhausted general two years before retirement. Soft, flat, sleep
 
 ## Narratorka: pani Halinka z kadr
 
-> **Propozycja, jeszcze niezatwierdzona.** Postać i te 25 kwestii są nowe. Zanim ktoś je nagra, autor gry skreśla to, co go nie śmieszy.
+> **Zatwierdzona przez autora i jest w grze.** Teksty i chwile są w `src/data/narrator.ts`. Dwie kwestie, o stawianiu pułapek i o własnej pułapce, zostały bez swojej chwili, bo Tor pułapek ma nowe zasady.
 
 **Historia.** Trzydzieści jeden lat w kadrach. Przez szczekaczkę na placu odczytuje komunikaty, bo nikt inny nie umie włączyć mikrofonu. Wojna to dla niej papiery: zwolnienia, zwroty butów i rachunki za naboje. Generałów traktuje jak niegrzecznych petentów. Nikomu nie kibicuje, ale zna wszystkie ich sprawy.
 

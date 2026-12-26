@@ -102,8 +102,9 @@ function sandbags(w: number, d: number, height: number): THREE.Group {
   // Rdzeń, żeby między workami nie było prześwitów
   inner.add(put(box(length - 0.34, height - 0.12, thick * 0.62, '#8a744c'), 0, height / 2 - 0.04, 0));
   for (const s of [-1, 1]) inner.add(put(box(0.1, height + 0.12, 0.1, '#6b4a30'), s * (length / 2 - 0.05), height / 2, thick / 2 + 0.05), put(box(0.1, height + 0.12, 0.1, '#6b4a30'), s * (length / 2 - 0.05), height / 2, -thick / 2 - 0.05));
-  if (!along) inner.rotation.y = Math.PI / 2;
-  return put(g.add(inner), w / 2, 0, d / 2);
+  // Przesuwa się środek, a nie cała grupa, bo tę dopiero ustawi `buildSolid`.
+  g.add(put(inner, w / 2, 0, d / 2, 0, along ? 0 : Math.PI / 2));
+  return g;
 }
 
 const CRATE_LABELS = [['BUTY', 'same lewe'], ['MYDŁO', 'nieużywane'], ['TAJNE', 'nie czytać'], ['KONSERWY', 'chyba']] as const;
@@ -338,8 +339,8 @@ function booth(r: number, height: number, turn: number): THREE.Group {
 function monument(r: number, height: number): THREE.Group {
   const g = group(
     put(tube(r * 0.97, r, 0.42, '#8f878b', 'matte', 8), 0, 0.21, 0, 0, Math.PI / 8),
-    put(tube(r * 0.72, r * 0.86, height - 0.6, '#aaa2a3', 'matte', 8), 0, 0.42 + (height - 0.6) / 2, 0, 0, Math.PI / 8),
-    put(tube(r * 0.86, r * 0.8, 0.2, '#c2bab6', 'matte', 8), 0, height - 0.1, 0, 0, Math.PI / 8),
+    put(tube(r * 0.9, r * 0.98, height - 0.6, '#aaa2a3', 'matte', 8), 0, 0.42 + (height - 0.6) / 2, 0, 0, Math.PI / 8),
+    put(tube(r * 0.98, r * 0.94, 0.2, '#c2bab6', 'matte', 8), 0, height - 0.1, 0, 0, Math.PI / 8),
   );
   for (const s of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
     const plate = group(
@@ -527,10 +528,10 @@ function haloTexture(): THREE.CanvasTexture {
   ctx.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(canvas);
 }
-const halo = haloTexture();
+let halo: THREE.Texture | null = null;
 
 export function glow(color: string, size: number, opacity = 1): THREE.Sprite {
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: (halo ??= haloTexture()), color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   sprite.scale.setScalar(size);
   return sprite;
 }
@@ -684,7 +685,8 @@ export function buildYard(arena: Arena): Yard {
   return { root, fires, clouds, flag };
 }
 
-function buildSolid(solid: Solid, index: number, middle: number): THREE.Object3D {
+/** Bryła przeszkody dokładnie tam, gdzie symulacja zatrzymuje kule i ludzi. */
+export function buildSolid(solid: Solid, index: number, middle: number): THREE.Object3D {
   const height = solid.height / UNITS;
   if (solid.kind === 'disc') {
     const x = solid.x / UNITS;

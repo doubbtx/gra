@@ -40,7 +40,7 @@ test('uszkodzony zapis generała jest odrzucany', () => {
   for (const bad of [null, undefined, 7, 'x', [], {}, [good]]) assert.equal(checkOwn(bad), null);
   for (const field of Object.keys(good)) {
     // Opis i krzyk gra ustala sama, więc nie liczy się, co jest w zapisie.
-    if (field === 'role' || field === 'loud') continue;
+    if (field === 'role') continue;
     const text = field === 'name' || field === 'nameAcc' || field === 'country';
     for (const value of [undefined, null, 5, '', {}, [], '__proto__', '<b>', 'x'.repeat(5000), ...(text ? [] : ['toString', 'Kotlet'])]) {
       assert.equal(checkOwn({ ...good, [field]: value }), null, `${field}: ${String(value).slice(0, 20)}`);
@@ -51,10 +51,9 @@ test('uszkodzony zapis generała jest odrzucany', () => {
 });
 
 test('zapis nie przemyca niczego poza znanymi polami', () => {
-  const own = checkOwn({ ...sample(), role: '<img src=x>', loud: 'tak', dodatek: 1 })!;
+  const own = checkOwn({ ...sample(), role: '<img src=x>', dodatek: 1 })!;
   assert.ok(!JSON.stringify(own).includes('<img'));
   assert.ok(!('dodatek' in own));
-  assert.ok(own.loud === undefined || own.loud === true);
 });
 
 test('nazwisko ma tylko bezpieczne znaki i mieści się w limicie', () => {
@@ -160,7 +159,6 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   void campaign.draw(war, evil, true);
   campaign.story(`Rusza ${evil}`, evil, false);
   campaign.hint({ x: 1, y: 1 }, evil, evil);
-  campaign.bubble({ x: 1, y: 1 }, evil, evil, 0);
   const capital = war.players[0]!.capital;
   war.owner.fill(-1);
   war.owner[capital] = 0;
