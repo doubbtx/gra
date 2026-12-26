@@ -1,12 +1,20 @@
 import type { Difficulty } from '../data/bots.ts';
+import { LocalRound, type Round } from '../net/round.ts';
+import type { Rules, State } from '../net/rules.ts';
 
 /** Kto gra i jak. Tyle samo dostaje każda minigra. */
 export type Party = {
-  /** cast[gracz] to numer generała. Graczy jest od 5 do 8, człowiek jest zawsze graczem 0. */
+  /** cast[gracz] to numer generała. Graczy jest od 5 do 8. Bez internetu człowiek jest graczem 0. */
   cast: readonly number[];
   seed: number;
   difficulty: Difficulty;
+  /** Partia przez internet: tędy minigra dostaje mecz liczony przez serwer. */
+  online?: { open<S extends State, I extends Record<string, number | boolean>>(rules: Rules<S, I>): Round<S, I> };
 };
+
+/** Własny mecz albo ten z serwera. Minigra używa obu tak samo. */
+export const openRound = <S extends State, I extends Record<string, number | boolean>>(rules: Rules<S, I>, { cast, seed, difficulty, online }: Party): Round<S, I> =>
+  online ? online.open(rules) : new LocalRound(rules, cast.length, seed, difficulty);
 
 /** Minigra widziana z zewnątrz. Reszta gry nie wie o niej nic więcej. */
 export interface Minigame {

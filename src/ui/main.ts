@@ -1,12 +1,12 @@
-import type { Minigame, OpenMinigame, Party } from '../game/minigame.ts';
+import { openRound, type Minigame, type OpenMinigame, type Party } from '../game/minigame.ts';
 import { BARRACKS_YARD } from '../data/arena.ts';
 import { BOT_SKILLS, type Difficulty } from '../data/bots.ts';
 import { GENERALS, OWN, rivals } from '../data/generals.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { botInput, createBot, type BotMind } from '../sim/bots.ts';
-import { bulletOf, createMatch, isLethal, speedOf, stackHeight, standings, step } from '../sim/match.ts';
-import { buildGrid } from '../sim/navigation.ts';
+import type { Round } from '../net/round.ts';
+import { bulletOf, isLethal, speedOf, stackHeight, standings } from '../sim/match.ts';
+import { ONE_BULLET } from '../sim/online.ts';
 import type { GameEvent, Input, MatchState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { portraits } from './figure.ts';
@@ -17,7 +17,6 @@ import { Voices } from './voices.ts';
 import css from './style.css?inline';
 import { positionsOf, World, type Eye } from './world.ts';
 
-const HUMAN = 0;
 const NOBODY = -1;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'jeden-naboj:1';
@@ -32,17 +31,16 @@ export const openOneBullet: OpenMinigame = (stage) => {
   const canvas = stage.querySelector<HTMLCanvasElement>('#arena')!;
   const world = openWorld();
   const overlay = new Overlay(stage.querySelector<HTMLCanvasElement>('#overlay')!);
-  const grid = buildGrid(BARRACKS_YARD);
   const controls = new Controls(canvas);
   const sound = new Sound();
   const voices = new Voices((bubble) => {
     if (mode === 'menu' || mode === 'off') return;
-    const me = state.players[HUMAN]!;
+    const me = state.players[human]!;
     const from = bubble.at ?? state.players[bubble.player]!;
     const dx = from.x - me.x;
     const dy = from.y - me.y;
     const d = Math.max(60, Math.hypot(dx, dy));
-    const own = bubble.player === HUMAN;
+    const own = bubble.player === human;
     const side = own ? 0 : (-dx * Math.sin(controls.yaw) + dy * Math.cos(controls.yaw)) / d;
     // Kwestii jest mało i są ważne, więc słychać je z całego placu.
     const volume = own ? 0.75 : Math.max(0.3, 0.65 - d / 1500);
@@ -55,10 +53,12 @@ export const openOneBullet: OpenMinigame = (stage) => {
   let mode: 'off' | 'menu' | 'play' | 'paused' | 'results' = 'off';
   /** Partia zlecona przez resztę gry i miejsce, w które oddajemy jej wynik. Null, gdy minigra działa sama. */
   let order: { party: Party; done: (places: number[] | null) => void } | null = null;
+  let round: Round<MatchState, Input>;
+  /** Numer gracza przy tym komputerze. */
+  let human = 0;
   let state: MatchState;
   let previous: ReturnType<typeof positionsOf>;
-  let minds: BotMind[] = [];
-  /** cast[gracz] to numer generała. Człowiek jest zawsze graczem 0. */
+  /** cast[gracz] to numer generała. */
   let cast: number[] = [];
   let tipsLeft = 2;
   let tipShown = false;
@@ -137,11 +137,10 @@ export const openOneBullet: OpenMinigame = (stage) => {
   }
 
   function newMatch(party: Party): void {
-    const { seed, difficulty } = party;
     cast = [...party.cast];
-    state = createMatch(BARRACKS_YARD, cast.length, seed);
+    round = openRound(ONE_BULLET, party);
+    ({ state, me: human } = round);
     previous = positionsOf(state);
-    minds = state.players.map((p) => createBot(BOT_SKILLS[difficulty], seed + 31 * (p.id + 1)));
     world.reset();
     overlay.reset();
     voices.reset();
@@ -153,7 +152,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
   /** Za panelem menu boty grają same, bez odliczania. */
   function newDemo(): void {
     newMatch(ownParty('normal'));
-    while (state.phase === 'countdown') step(state, [], BARRACKS_YARD);
+    while (state.phase === 'countdown') round.advance(null);
     previous = positionsOf(state);
   }
 
@@ -198,7 +197,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
   }
 
   function faceForward(): void {
-    const me = state.players[HUMAN]!;
+    const me = state.players[human]!;
     controls.yaw = Math.atan2(me.aimY, me.aimX);
     controls.pitch = 0;
   }
@@ -233,25 +232,25 @@ export const openOneBullet: OpenMinigame = (stage) => {
   }
 
   function advance(now: number): void {
-    const withHuman = mode === 'play';
+    const withHuman = mode !== 'menu';
     previous = positionsOf(state);
-    const inputs = minds.map((mind, id) => (withHuman && id === HUMAN ? humanInput() : botInput(mind, state, id, grid)));
-    step(state, inputs, BARRACKS_YARD);
-    world.onEvents(state.events, state, cast, withHuman ? HUMAN : NOBODY);
-    voices.onEvents(state.events, state, cast, withHuman ? HUMAN : NOBODY, now);
+    const events = round.advance(mode === 'play' ? humanInput() : null);
+    state = round.state;
+    world.onEvents(events, state, cast, withHuman ? human : NOBODY);
+    voices.onEvents(events, state, cast, withHuman ? human : NOBODY, now);
 
     if (!withHuman) {
       if (state.phase === 'over' && mode === 'menu') newDemo();
       return;
     }
-    sound.onEvents(state.events, state, HUMAN, controls.yaw);
-    screens.onEvents(state.events, cast, HUMAN);
-    for (const event of state.events) onHumanEvent(event, now);
+    sound.onEvents(events, state, human, controls.yaw);
+    screens.onEvents(events, cast, human);
+    for (const event of events) onHumanEvent(event, now);
     if (state.phase === 'over') {
       mode = 'results';
       resultsSince = now;
       controls.release();
-      screens.showResults(state, cast, HUMAN);
+      screens.showResults(state, cast, human);
       voices.reset();
       voices.say(standings(state)[0]!.player, 'win', cast, now);
       voices.bubbles[0]!.until = Infinity;
@@ -260,20 +259,20 @@ export const openOneBullet: OpenMinigame = (stage) => {
 
   function onHumanEvent(e: GameEvent, now: number): void {
     const general = (player: number) => GENERALS[cast[player]!]!;
-    if (e.type === 'shot' && e.player === HUMAN) overlay.onShot();
-    if (e.type === 'spawn' && e.player === HUMAN) {
+    if (e.type === 'shot' && e.player === human) overlay.onShot();
+    if (e.type === 'spawn' && e.player === human) {
       flight = null;
       faceForward();
     }
-    if (e.type === 'knock' && e.shooter === HUMAN && e.victim !== HUMAN) {
+    if (e.type === 'knock' && e.shooter === human && e.victim !== human) {
       overlay.onHit();
       screens.tell(TEXTS.youKnock(e.count));
     }
     if (e.type !== 'hit') return;
-    if (e.victim === HUMAN) {
+    if (e.victim === human) {
       flight = { x: e.x, y: e.y, since: now, killer: e.shooter };
-      screens.tell(e.shooter === HUMAN ? TEXTS.gotSelf : TEXTS.gotHit(general(e.shooter).name), anyOf(TEXTS.condolences));
-    } else if (e.shooter === HUMAN) {
+      screens.tell(e.shooter === human ? TEXTS.gotSelf : TEXTS.gotHit(general(e.shooter).name), anyOf(TEXTS.condolences));
+    } else if (e.shooter === human) {
       overlay.onHit();
       screens.tell(TEXTS.youHit(general(e.victim).nameAcc));
     }
@@ -288,13 +287,13 @@ export const openOneBullet: OpenMinigame = (stage) => {
     if (seconds !== lastSecond && (inCountdown || seconds <= 10)) sound.tick(!inCountdown && seconds <= 3);
     lastSecond = seconds;
 
-    const me = state.players[HUMAN]!;
-    const empty = !inCountdown && me.alive && !bulletOf(state, HUMAN);
+    const me = state.players[human]!;
+    const empty = !inCountdown && me.alive && !bulletOf(state, human);
     if (empty && !tipShown && tipsLeft > 0) {
       tipShown = true;
       tipsLeft--;
     } else if (!empty) tipShown = false;
-    screens.update(state, cast, HUMAN, inCountdown ? RULES.matchTicks / TICKS_PER_SECOND : seconds, tipShown);
+    screens.update(state, cast, human, inCountdown ? RULES.matchTicks / TICKS_PER_SECOND : seconds, tipShown);
   }
 
   function lookFrom(x: number, y: number, z: number, at: { x: number; y: number; z: number }): Eye {
@@ -328,13 +327,13 @@ export const openOneBullet: OpenMinigame = (stage) => {
       const t = Math.min(1, (now - flight.since) / 900);
       const rise = 1 - (1 - t) ** 3;
       const killer = state.players[flight.killer]!;
-      const target = flight.killer === HUMAN ? { ...center, z: 0 } : { x: killer.x, y: killer.y, z: 60 };
+      const target = flight.killer === human ? { ...center, z: 0 } : { x: killer.x, y: killer.y, z: 60 };
       const eye = lookFrom(flight.x, flight.y + 1, RULES.eyeHeight + rise * 330, target);
       return { ...eye, roll: calm ? 0 : (1 - rise) * 1.2, fov: FOV };
     }
 
-    const me = state.players[HUMAN]!;
-    const before = previous.players[HUMAN]!;
+    const me = state.players[human]!;
+    const before = previous.players[human]!;
     const jumped = Math.abs(before.x - me.x) + Math.abs(before.y - me.y) > 90;
     const x = jumped ? me.x : before.x + (me.x - before.x) * alpha;
     const y = jumped ? me.y : before.y + (me.y - before.y) * alpha;
@@ -355,8 +354,8 @@ export const openOneBullet: OpenMinigame = (stage) => {
   }
 
   function nearestBulletAngle(): number | null {
-    const me = state.players[HUMAN]!;
-    if (state.phase !== 'play' || !me.alive || bulletOf(state, HUMAN)) return null;
+    const me = state.players[human]!;
+    if (state.phase !== 'play' || !me.alive || bulletOf(state, human)) return null;
     let best = Infinity;
     let angle: number | null = null;
     for (const bullet of state.bullets) {
@@ -376,7 +375,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
     const drawn = [];
     for (const bubble of voices.bubbles) {
       const age = now - bubble.since;
-      if (mode === 'play' && bubble.player === HUMAN) {
+      if (mode === 'play' && bubble.player === human) {
         drawn.push({ ...overlay.portraitMouth(), scale: 0.95, text: bubble.text, age, right: true, distance: 0 });
         continue;
       }
@@ -393,10 +392,10 @@ export const openOneBullet: OpenMinigame = (stage) => {
   }
 
   function drawOverlay(now: number, dt: number): void {
-    const me = state.players[HUMAN]!;
+    const me = state.players[human]!;
     overlay.draw({
       alive: me.alive,
-      loaded: bulletOf(state, HUMAN) !== undefined,
+      loaded: bulletOf(state, human) !== undefined,
       stunned: state.tick < me.stunnedUntil,
       charging: state.tick < me.chargeUntil,
       chargeReady: 1 - Math.max(0, me.chargeReadyAt - state.tick) / RULES.chargeCooldownTicks,
@@ -415,16 +414,17 @@ export const openOneBullet: OpenMinigame = (stage) => {
     const elapsed = Math.min(100, real);
     lastFrame = now;
     if (mode === 'play') controls.update(elapsed / 1000);
-    if (mode === 'menu' || mode === 'play') {
-      carry += elapsed;
-      while (carry >= TICK_MS && (mode === 'menu' || mode === 'play')) {
+    // Partia przez internet nie czeka, aż ktoś zamknie menu.
+    const running = () => mode === 'menu' || mode === 'play' || (mode === 'paused' && round.live);
+    if (running()) {
+      carry += elapsed * round.rate;
+      while (carry >= TICK_MS && running()) {
         carry -= TICK_MS;
         advance(now);
       }
     }
-    const running = mode === 'menu' || mode === 'play';
-    const dt = mode === 'paused' ? 0 : elapsed / 1000;
-    const alpha = running ? carry / TICK_MS : 1;
+    const dt = mode === 'paused' && !round.live ? 0 : elapsed / 1000;
+    const alpha = running() ? carry / TICK_MS : 1;
     if (mode === 'play') updateHud();
     document.body.classList.toggle('aiming', mode === 'play');
     world.render({
@@ -434,7 +434,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
       time: now,
       dt,
       cast,
-      viewer: mode === 'play' || mode === 'paused' ? HUMAN : NOBODY,
+      viewer: mode === 'play' || mode === 'paused' ? human : NOBODY,
       winner: mode === 'results' ? standings(state)[0]!.player : NOBODY,
       eye: currentEye(now, alpha, dt),
     });
