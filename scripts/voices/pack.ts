@@ -1,0 +1,70 @@
+// Skleja sprawdzone nagrania w jeden plik MP3 na generała i zapisuje, gdzie w nim leży każda kwestia.
+// Użycie: node scripts/voices/pack.ts <katalog z nagraniami>. W katalogu są lines.json, bad.json i raw/<generał>-<numer>.wav.
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { clipKey, type VoiceClips } from '../../src/data/clips.ts';
+
+const RATE = 48000;
+/** Wszyscy mówią tak samo głośno, licząc tylko chwile, w których coś słychać. */
+const LOUDNESS = 0.14;
+const PEAK = 0.9;
+
+const from = resolve(process.argv[2]!);
+const out = resolve('public/voices');
+const lines = JSON.parse(readFileSync(join(from, 'lines.json'), 'utf8')) as { id: number; general: string; text: string }[];
+const bad = new Set(existsSync(join(from, 'bad.json')) ? (JSON.parse(readFileSync(join(from, 'bad.json'), 'utf8')) as number[]) : []);
+const temp = join(tmpdir(), `glos-${process.pid}.mp3`);
+const run = (args: string[], input?: Buffer) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { input, maxBuffer: 1 << 28 });
+
+/** Ucina ciszę z obu stron, wyrównuje głośność i wygładza końce, żeby nic nie stuknęło. */
+function polish(file: string): Buffer {
+  const raw = run(['-i', file, '-af', 'highpass=f=70', '-ac', '1', '-ar', String(RATE), '-f', 'f32le', '-']);
+  const sound = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+  const frame = RATE / 100;
+  const level = Array.from({ length: Math.floor(sound.length / frame) }, (_, i) => Math.sqrt(sound.subarray(i * frame, (i + 1) * frame).reduce((sum, v) => sum + v * v, 0) / frame));
+  const floor = Math.max(...level) * 0.03;
+  const first = Math.max(0, level.findIndex((v) => v > floor) - 2);
+  const last = Math.min(level.length, level.length - [...level].reverse().findIndex((v) => v > floor) + 8);
+  const cut = sound.slice(first * frame, last * frame);
+  const spoken = level.filter((v) => v > floor * 4);
+  const gain = LOUDNESS / Math.sqrt(spoken.reduce((sum, v) => sum + v * v, 0) / spoken.length);
+  const fade = RATE * 0.012;
+  for (let i = 0; i < cut.length; i++) {
+    const v = cut[i]! * gain * Math.min(1, i / fade, (cut.length - i) / (fade * 4));
+    // Szczyty ponad 0,6 są łagodnie ściskane, a nie ucinane.
+    const over = Math.abs(v) - 0.6;
+    cut[i] = over > 0 ? Math.sign(v) * (0.6 + ((PEAK - 0.6) * over) / (over + PEAK - 0.6)) : v;
+  }
+  run(['-f', 'f32le', '-ar', String(RATE), '-ac', '1', '-i', '-', '-ar', '32000', '-c:a', 'libmp3lame', '-b:a', '56k', '-id3v2_version', '0', temp], Buffer.from(cut.buffer));
+  return readFileSync(temp);
+}
+
+mkdirSync(out, { recursive: true });
+for (const old of readdirSync(out)) if (old.endsWith('.mp3')) rmSync(join(out, old));
+const clips: Record<string, VoiceClips> = {};
+for (const general of new Set(lines.map((l) => l.general))) {
+  const parts: Buffer[] = [];
+  const at: Record<string, [number, number]> = {};
+  let position = 0;
+  for (const { id, text } of lines.filter((l) => l.general === general && !bad.has(l.id))) {
+    const file = join(from, 'raw', `${general}-${id}.wav`);
+    if (!existsSync(file)) continue;
+    const part = polish(file);
+    at[clipKey(text)] = [position, part.length];
+    parts.push(part);
+    position += part.length;
+  }
+  if (!parts.length) continue;
+  const whole = Buffer.concat(parts);
+  // Skrót w nazwie, bo stary spis z nowym plikiem z pamięci przeglądarki trafiałby w środek innych kwestii.
+  const plain = general.toLowerCase().replaceAll('ł', 'l').normalize('NFD').replace(/\p{M}/gu, '');
+  const file = `${plain}-${createHash('sha256').update(whole).digest('hex').slice(0, 8)}.mp3`;
+  writeFileSync(join(out, file), whole);
+  clips[general] = { file, lines: at };
+  console.log(general, Object.keys(at).length, 'kwestii', Math.round(whole.length / 1024), 'kB');
+}
+if (existsSync(temp)) rmSync(temp);
+writeFileSync('src/data/clips.json', `${JSON.stringify(clips, null, 1).replace(/\[\s+(\d+),\s+(\d+)\s+\]/g, '[$1, $2]')}\n`);

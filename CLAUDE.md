@@ -34,7 +34,9 @@ W szczegółach:
 
 - `src/data/`: liczby, arena, generałowie, boty i wszystkie teksty, także przekleństwa (`voices.ts`). Balans i treść zmieniaj tutaj.
 - `src/sim/`: symulacja meczu i boty.
-- `src/ui/`: świat 3D (three.js), nakładka z celownikiem i dymkami, sterowanie, dźwięk i ekrany. `kit.ts` to klocki do budowania brył, `model.ts` generałowie, czapki i broń, `figure.ts` ruszający się generał ze stosem czapek, `bubbles.ts` dymki, `synth.ts` dźwięki, `yard.ts` jednostka wojskowa, `world.ts` światło, ruch i kamera.
+- `src/ui/`: świat 3D (three.js), nakładka z celownikiem i dymkami, sterowanie, dźwięk i ekrany. `kit.ts` to klocki do budowania brył, `model.ts` generałowie, czapki i broń, `figure.ts` ruszający się generał ze stosem czapek, `bubbles.ts` dymki, `synth.ts` dźwięki, `speech.ts` nagrane głosy, `yard.ts` jednostka wojskowa, `world.ts` światło, ruch i kamera.
+
+Nagrania głosów leżą w `public/voices/`, a ich spis w `src/data/clips.json`. Robi je `scripts/voices/`, ręcznie się ich nie zmienia. Po zmianie kwestii trzeba ją nagrać od nowa, bo generał bez nagrania jej nie powie. Kolejność opisuje `scripts/voices/README.md`.
 
 Każda następna minigra ma własny katalog z takim samym podziałem i własną stronę, np. `src/trap-run/{data,sim,ui}` i `trap-run/index.html`. Z `src/ui/` i `src/data/` bierze generałów, klocki i kroje pisma, ale ich nie zmienia przy okazji. Do gry wchodzi w trzech krokach: `ui/main.ts` eksportuje funkcję typu `OpenMinigame`, `src/campaign/data/minigames.ts` dostaje wpis, a `src/game/main.ts` ją otwiera.
 

@@ -27,6 +27,14 @@ Styl jest wybrany: kanciaste bryły 3D (low poly), mocne światło i cień, prze
 - Kwestia w dymku ma najwyżej 44 znaki, bo czyta się ją w biegu.
 - Instrukcje są zawsze jasne. Żart może stać obok, ale ich nie zastępuje.
 
+## Dźwięk
+
+- Efekty powstają w przeglądarce, bez plików (`synth.ts`). Słychać, z której strony i z jak daleka dobiegają, a plac ma pogłos.
+- Trafienie to dwa dźwięki: głuche uderzenie i metaliczne „bonk” hełmu. Ma śmieszyć, nie boleć.
+- Generałowie mówią nagranymi głosami, każdy swoim. Nagrania robi model VoxCPM2 (licencja Apache 2.0) na podstawie opisu postaci. Głosy są wymyślone i nie naśladują żadnej prawdziwej osoby, tego pilnujemy też przy nowych.
+- Naraz słychać najwyżej dwa cudze głosy. Własny generał ma pierwszeństwo.
+- Generał mówi tylko to, co ma nagrane, więc dymek i głos zawsze się zgadzają.
+
 ## Obsługa
 
 - Od linku do gry mija mniej niż minuta. Bez konta i instalacji.
