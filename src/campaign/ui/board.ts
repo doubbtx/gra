@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GENERALS, OWN } from '../../data/generals.ts';
 import { Figure, type Art } from '../../ui/figure.ts';
 import { bake, group, part } from '../../ui/kit.ts';
+import { Quality } from '../../ui/quality.ts';
 import { PROVINCES } from '../sim/map.ts';
 import type { CampaignState, Item } from '../sim/types.ts';
 import { chuteMesh, crateMesh, fenceMesh, landMesh, pedestalMesh, poleMesh, shieldMesh, tableMesh, trapMesh } from './props.ts';
@@ -39,6 +40,7 @@ const smooth = (k: number) => k * k * (3 - 2 * k);
 /** Makieta na stole: rysuje stan kampanii i pokazuje, co się na niej dzieje. */
 export class Board {
   private readonly renderer: THREE.WebGLRenderer;
+  private readonly quality: Quality;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(30, 1, 1, 120);
   private readonly art: Art;
@@ -67,8 +69,6 @@ export class Board {
     this.renderer.toneMappingExposure = 1.2;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    // Cienie są najdroższe, a makieta przez większość czasu stoi. Liczymy je tylko, gdy coś się rusza.
-    this.renderer.shadowMap.autoUpdate = false;
     this.scene.background = new THREE.Color('#1c1827');
 
     // Ciepła lampa nad stołem z lewej, chłodne okno z prawej.
@@ -80,6 +80,9 @@ export class Board {
     lamp.shadow.bias = -0.0006;
     lamp.shadow.radius = 2.5;
     Object.assign(lamp.shadow.camera, { left: -15, right: 15, top: 11, bottom: -11, near: 1, far: 45 });
+    // Cienie są najdroższe, a makieta przez większość czasu stoi. Liczymy je tylko, gdy coś się rusza.
+    // Na mapie się czyta, a nie celuje, więc ostrość jest ważniejsza niż w minigrach.
+    this.quality = new Quality(this.renderer, [lamp], 0, 0.8);
     const window = new THREE.DirectionalLight('#7f95ff', 1.5);
     window.position.set(12, 8, -9);
     this.scene.add(lamp, window, new THREE.HemisphereLight('#a9b4ff', '#7a5648', 1.55), tableMesh(), this.arrows);
@@ -385,8 +388,7 @@ export class Board {
   /** Dopasowuje kamerę tak, żeby cała mapa zmieściła się między paskiem u góry a panelem na dole. */
   resize(width: number, height: number, ratio: number, top: number, bottom: number, left = 0): void {
     this.size = { width, height };
-    this.renderer.setPixelRatio(ratio);
-    this.renderer.setSize(width, height, false);
+    this.quality.resize(width, height, ratio);
     this.camera.aspect = width / height;
     const x = MAP_SIZE.width / 2 + 0.3;
     const z = MAP_SIZE.depth / 2 + 0.3;
@@ -448,7 +450,8 @@ export class Board {
       tile.root.position.y = tile.lift;
       tile.figure?.pose({ loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time: this.calm ? 0 : this.time * 1000 + tile.owner * 400, dt });
     }
-    this.renderer.shadowMap.needsUpdate = moving || this.dirty;
+    this.quality.frame();
+    if (moving || this.dirty) this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);
   }
 }

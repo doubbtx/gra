@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GENERALS } from '../../data/generals.ts';
 import { Art, photos } from '../../ui/figure.ts';
 import { HEAD_TOP } from '../../ui/model.ts';
+import { Quality } from '../../ui/quality.ts';
 import { glow } from '../../ui/yard.ts';
 import { CHASE, LOOK } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
@@ -70,6 +71,7 @@ export class World {
   readonly art = new Art();
   private readonly track: Track;
   private readonly renderer: THREE.WebGLRenderer;
+  private readonly quality: Quality;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(CHASE.fov, 1, 0.3, 700);
   private readonly sun = new THREE.DirectionalLight(LOOK.sun, 3.4);
@@ -94,8 +96,6 @@ export class World {
   private readonly eye = new THREE.Vector3();
   private readonly aim = new THREE.Vector3();
   private size = { width: 1, height: 1 };
-  private pixelRatio = 1;
-  private slowTime = 0;
   private readonly dummy = new THREE.Object3D();
   calm = false;
 
@@ -115,6 +115,7 @@ export class World {
     sun.shadow.normalBias = 0.05;
     sun.shadow.bias = -0.0006;
     Object.assign(sun.shadow.camera, { left: -SHADE, right: SHADE, top: SHADE, bottom: -SHADE, near: 1, far: 110 });
+    this.quality = new Quality(this.renderer, [sun]);
     const disc = glow('#ffe0a8', 120, 0.9);
     disc.position.copy(SUN_FROM).normalize().multiplyScalar(420).setY(52);
     this.scene.add(sun, sun.target, new THREE.HemisphereLight('#ffe0c8', '#6b6a4a', 1.75), disc);
@@ -145,19 +146,8 @@ export class World {
 
   resize(width: number, height: number, ratio: number): void {
     this.size = { width, height };
-    this.pixelRatio = ratio;
-    this.renderer.setPixelRatio(ratio);
-    this.renderer.setSize(width, height, false);
+    this.quality.resize(width, height, ratio);
     this.camera.aspect = width / height;
-  }
-
-  /** Na słabszym komputerze zmniejszamy rozdzielczość, bo płynność jest ważniejsza niż ostrość. */
-  private keepSmooth(dt: number): void {
-    this.slowTime = dt > 0.024 ? this.slowTime + dt : Math.max(0, this.slowTime - dt * 2);
-    if (this.slowTime > 1.2 && this.pixelRatio > 0.75) {
-      this.slowTime = 0;
-      this.resize(this.size.width, this.size.height, Math.max(0.75, this.pixelRatio - 0.35));
-    }
   }
 
   /** Pojazd w barwach generała. Raz zbudowany zostaje w pamięci. */
@@ -354,7 +344,7 @@ export class World {
 
   render(frame: Frame): void {
     const dt = Math.min(frame.dt, 0.05);
-    this.keepSmooth(frame.dt);
+    this.quality.frame();
     frame.state.racers.forEach((r) => this.poseCar(frame, r, dt));
     this.poseShells(frame);
     this.posePuddles(frame);
@@ -620,7 +610,7 @@ export class World {
     this.camera.updateMatrixWorld();
 
     // Cienie idą za tym, na co patrzymy. Skok o cały piksel mapy, żeby krawędzie nie pływały.
-    const texel = (SHADE * 2) / 2048;
+    const texel = (SHADE * 2) / this.sun.shadow.mapSize.x;
     const focus = chasing ? this.aim : at;
     this.sun.target.position.set(Math.round(focus.x / texel) * texel, 0, Math.round(focus.z / texel) * texel);
     this.sun.position.copy(this.sun.target.position).add(SUN_FROM);

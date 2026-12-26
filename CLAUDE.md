@@ -51,6 +51,12 @@ W szczegółach:
 - `src/sim/`: symulacja meczu i boty.
 - `src/ui/`: świat 3D (three.js), nakładka z celownikiem i dymkami, sterowanie, dźwięk i ekrany. `kit.ts` to klocki do budowania brył, `model.ts` generałowie, czapki i broń, `figure.ts` ruszający się generał ze stosem czapek, `bubbles.ts` dymki, `synth.ts` dźwięki, `speech.ts` nagrane głosy, `yard.ts` jednostka wojskowa, `world.ts` światło, ruch i kamera.
 
+Płynności pilnuje `src/ui/quality.ts`, wspólny dla mapy i wszystkich minigier. Mierzy klatki i na słabym komputerze po kolei zabiera ostrość i cienie, a gdy jest zapas, próbuje je oddać. Na mocnym nic nie zmienia. Każdy nowy widok:
+
+- tworzy `new Quality(renderer, [światło rzucające cień])`, w `resize` woła `quality.resize`, a przed każdym rysowaniem `quality.frame()`,
+- sam nie ustawia rozdzielczości ani `shadowMap.autoUpdate`,
+- podłogę i dalekie tło przepuszcza przez `paintLast` z `kit.ts`, żeby karta nie malowała tego, co i tak zasłonią postacie.
+
 Dźwięków nie generujemy sami. Zamówienie dla kogoś z zewnątrz leży w `docs/audio/`, a gotowe głosy wkłada do gry `node scripts/pack-voices.ts <katalog>`: robi pliki w `public/voices/` i spis `src/data/clips.json`, których ręcznie się nie zmienia. Kwestii bez nagrania generał nie mówi, tylko mamrocze.
 
 Każda następna minigra ma własny katalog z takim samym podziałem i własną stronę, np. `src/trap-run/{data,sim,ui}` i `trap-run/index.html`. Z `src/ui/` i `src/data/` bierze generałów, klocki i kroje pisma, ale ich nie zmienia przy okazji. Do gry wchodzi w czterech krokach: `ui/main.ts` eksportuje funkcję typu `OpenMinigame`, `sim/online.ts` opisuje jej zasady dla sieci i trafia do `src/net/games.ts`, `src/campaign/data/minigames.ts` dostaje wpis, a `src/game/main.ts` ją otwiera.
