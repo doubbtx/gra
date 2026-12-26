@@ -38,9 +38,11 @@ export const RULES = {
   gravity: 0.32,
   bulletLethalSpeed: 420 / TICKS_PER_SECOND,
   bulletPickupReach: 10,
+  /** Magnes ze sklepu: z jak daleka ściąga nabój i jak szybko. Wolniej, niż leci groźny. */
+  magnet: { reach: 210, speed: 400 / TICKS_PER_SECOND },
 
   /** Jaka część zdobytego stosu wysypuje się po trafieniu w generała albo w sam stos. Reszta zostaje na głowie. */
-  hatLossShare: 0.5,
+  hatLossShare: 0.35,
   hatPickupReach: 14,
   hatDelayTicks: 22,
   hatScatterSpeed: 330 / TICKS_PER_SECOND,

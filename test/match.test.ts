@@ -99,7 +99,7 @@ test('mecz trwa 90 sekund po odliczaniu', () => {
   assert.equal(playBots(3).tick, RULES.countdownTicks + RULES.matchTicks);
 });
 
-test('trafienie daje czapkę strzelcowi, rozsypuje połowę stosu, a trafiony wraca bez naboju', () => {
+test('trafienie daje czapkę strzelcowi, rozsypuje część stosu, a trafiony wraca z jednym nabojem', () => {
   const state = duel([400, 400], [700, 400]);
   state.players[1]!.hats = [0, 0, 0, 0, 0, 0];
   const events = run(state, 1, [input({ lookX: 1, fire: true })]);
@@ -112,7 +112,8 @@ test('trafienie daje czapkę strzelcowi, rozsypuje połowę stosu, a trafiony wr
   assert.equal(bulletOf(state, 0), undefined);
   run(state, RULES.respawnTicks);
   assert.equal(state.players[1]!.alive, true);
-  assert.equal(state.bullets.filter((b) => b.holder === 1).length, 0);
+  assert.equal(state.bullets.filter((b) => b.holder === 1).length, 1);
+  assert.equal(state.bullets.length, 2);
 });
 
 test('własny nabój jest groźny dopiero po odbiciu', () => {
@@ -163,8 +164,8 @@ test('strzał nad murem strąca część stosu, ale generał przeżywa', () => {
   assert.ok(events.includes('knock'));
   assert.ok(!events.includes('hit'));
   assert.equal(state.players[1]!.alive, true);
-  assert.equal(state.players[1]!.hats.length, 4);
-  assert.equal(state.hats.length, 5);
+  assert.equal(state.players[1]!.hats.length, 5);
+  assert.equal(state.hats.length, 4);
 });
 
 test('strzał w niebo spada na ziemię w obrębie areny i da się go podnieść', () => {
@@ -392,4 +393,34 @@ test('przeszkodę widać dokładnie tam, gdzie zatrzymuje kule', () => {
     const edges = [[box.min.x, solid.x], [box.max.x, solid.x + solid.w], [box.min.z, solid.y], [box.max.z, solid.y + solid.h]] as const;
     for (const [seen, real] of edges) assert.ok(Math.abs(seen * UNITS - real) < 12, `${solid.look} ${solid.x},${solid.y}: widać ${Math.round(seen * UNITS)}, a stoi ${real}`);
   }
+});
+
+test('każdy start jest z jednym nabojem, a naboi na placu nie przybywa', () => {
+  for (const players of [5, 8]) {
+    let spawns = 0;
+    playBots(7, players, (state) => {
+      assert.equal(state.bullets.length, players);
+      for (const p of state.players) assert.ok(state.bullets.filter((b) => b.holder === p.id).length <= 1);
+      for (const e of state.events) {
+        if (e.type !== 'spawn') continue;
+        spawns++;
+        assert.ok(bulletOf(state, e.player), `gracz ${e.player} wrócił bez naboju`);
+      }
+    });
+    assert.ok(spawns > players);
+  }
+});
+
+test('magnes ściąga leżący nabój, ale nie zza muru i nie z daleka', () => {
+  const catches = (from: [number, number], bullet: [number, number], magnet = true, arena = EMPTY) => {
+    const state = duel(from, [1500, 800]);
+    Object.assign(state.players[0]!, { magnet });
+    Object.assign(state.bullets[0]!, { holder: -1, x: bullet[0], y: bullet[1], z: 6, vx: 0, vy: 0, vz: 0 });
+    for (let i = 0; i < 90; i++) step(state, [input({})], arena);
+    return bulletOf(state, 0) !== undefined;
+  };
+  assert.ok(catches([400, 400], [550, 400]));
+  assert.ok(!catches([400, 400], [550, 400], false), 'bez magnesu trzeba podejść');
+  assert.ok(!catches([400, 400], [400 + RULES.magnet.reach + 30, 400]), 'za daleko');
+  assert.ok(!catches([450, 330], [450, 180], true, WALLED), 'przez mur');
 });

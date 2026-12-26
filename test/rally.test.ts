@@ -276,7 +276,7 @@ test('kto trzyma ręczny i skręt za długo, ten się obraca i traci niezapisane
       r.linkUntil = 1e9;
       return { gas: 1, steer: 1, hand: true };
     });
-    assert.ok(events.some((e) => e.type === 'spin' && e.cause === 'slide'), key);
+    assert.ok(events.some((e) => e.type === 'spin'), key);
     assert.ok(events.some((e) => e.type === 'lost' && e.by === 0 && e.taken === 0), key);
     assert.equal(state.racers[0]!.score, 0, key);
     assert.equal(state.racers[0]!.hits, 0);
@@ -333,7 +333,7 @@ test('trafia tylko ten, kto wycelował', () => {
       // Rywal stoi z boku, więc strzał przed maskę go mija.
       Object.assign(state.racers[1]!, pointAt(TRACK, state.racers[1]!.travel, 5));
       const events = run(state, 90, () => [{ ...aim(state), use: state.racers[0]!.charge >= 1 }]);
-      return events.some((e) => (e.type === 'hooked' && e.victim === 1) || ((e.type === 'spin' || e.type === 'choke') && e.player === 1 && e.by === 0));
+      return events.some((e) => (e.type === 'hooked' && e.victim === 1) || ((e.type === 'knock' || e.type === 'choke') && e.player === 1 && e.by === 0));
     };
     if (key !== 'kitchen') assert.ok(shoot((state) => at(state, 0, 1, wait[key])), `${key} celuje i trafia`);
     assert.ok(!shoot(() => ({})), `${key} strzela przed siebie i pudłuje`);
@@ -357,11 +357,11 @@ test('karabinek zwalnia i w końcu przebija gumę, a od czołgu kule się odbija
   const soft = onStraight(['jeep', 'kitchen'], 12, 15);
   const events = run(soft, 90, (i) => [{ gas: 1, use: i === 0, ...at(soft, 0, 1) }, { gas: 1 }]);
   assert.equal(events.filter((e) => e.type === 'shot').length, RULES.gun.shots);
-  assert.ok(events.some((e) => e.type === 'spin' && e.player === 1 && e.by === 0 && e.cause === 'gun'));
+  assert.ok(events.some((e) => e.type === 'knock' && e.player === 1 && e.by === 0 && e.cause === 'gun'));
   assert.equal(soft.racers[0]!.hits, 1);
   const hard = onStraight(['jeep', 'tank'], 12, 15);
   const bounced = run(hard, 90, (i) => [{ gas: 1, use: i === 0, ...at(hard, 0, 1) }, { gas: 1 }]);
-  assert.ok(bounced.every((e) => e.type !== 'spin'));
+  assert.ok(bounced.every((e) => e.type !== 'knock'));
   assert.ok(bounced.some((e) => e.type === 'shot' && e.armour));
 });
 
@@ -370,7 +370,7 @@ test('celny strzał zabiera rywalowi niezapisane punkty i połowę daje strzelco
     const state = onStraight(['tank', 'jeep'], 15);
     Object.assign(state.racers[1]!, { pot: 1000, mult: 2, linkUntil: 1e9 });
     const events = run(state, 30, (i) => [{ use: i === 0, ...(hit ? at(state, 0, 1) : { aimX: -20 }) }]);
-    assert.equal(events.some((e) => e.type === 'spin' && e.cause === 'cannon'), hit);
+    assert.equal(events.some((e) => e.type === 'knock' && e.cause === 'cannon'), hit);
     assert.equal(events.some((e) => e.type === 'lost' && e.player === 1 && e.by === 0 && e.points === 2000 && e.taken === 1000), hit);
     assert.deepEqual([state.racers[0]!.score, atStake(state.racers[1]!)], hit ? [1000, 0] : [0, 2000]);
   }
@@ -390,9 +390,33 @@ test('rakieta wybucha w wycelowanym punkcie, wyrzuca rywala w powietrze, a strze
   const state = onStraight(['launcher', 'jeep'], 25);
   const goal = { x: state.racers[1]!.x + 1, y: state.racers[1]!.y + 1 };
   const events = run(state, 150, (i) => [{ use: i === 0, aimX: goal.x - state.racers[0]!.x, aimY: goal.y - state.racers[0]!.y }]);
-  assert.ok(events.some((e) => e.type === 'spin' && e.player === 1 && e.cause === 'rocket'));
+  assert.ok(events.some((e) => e.type === 'knock' && e.player === 1 && e.cause === 'rocket'));
   assert.ok(events.some((e) => e.type === 'land' && e.player === 1));
-  assert.ok(!events.some((e) => e.type === 'spin' && e.player === 0));
+  assert.ok(!events.some((e) => e.type === 'knock' && e.player === 0));
+});
+
+test('trafiony nie kręci bączka, trochę zwalnia i cały czas kieruje', () => {
+  for (const [key, gap] of [['tank', 15], ['launcher', 25], ['jeep', 12]] as const) {
+    const turned = [-1, 1].map((steer) => {
+      const state = onStraight([key, 'kitchen'], gap, 16);
+      const prey = state.racers[1]!;
+      let speed = 0;
+      let after = -1;
+      let most = 0;
+      for (let i = 0; i < 200 && (after < 0 || i <= after + 60); i++) {
+        const events = run(state, 1, () => [{ gas: 1, use: i === 0, ...at(state, 0, 1, key === 'launcher' ? 0.9 : 0.2) }, { gas: 1, steer: after < 0 ? 0 : steer }]);
+        assert.ok(!events.some((e) => e.type === 'spin'), key);
+        if (after < 0 && events.some((e) => e.type === 'knock' && e.player === 1)) {
+          after = i;
+          assert.ok(speedOf(prey) > speed * 0.6 && speedOf(prey) < speed, `${key}: ${speed} -> ${speedOf(prey)}`);
+        } else if (after < 0) speed = speedOf(prey);
+        if (after >= 0 && i === after + 60) most = prey.hx * TRACK.marks[prey.at]!.ty - prey.hy * TRACK.marks[prey.at]!.tx;
+      }
+      assert.ok(after >= 0, `${key} nie trafił`);
+      return most;
+    });
+    assert.ok(Math.abs(turned[0]! - turned[1]!) > 0.1, `${key}: kierownica nie działa, ${turned}`);
+  }
 });
 
 test('rakieta za rywalem nie skręca', () => {
@@ -401,15 +425,15 @@ test('rakieta za rywalem nie skręca', () => {
   Object.assign(state.racers[1]!, { vx: state.racers[1]!.hx * 15, vy: state.racers[1]!.hy * 15 });
   const events = run(state, 100, (i) => [{ use: i === 0, ...aim }, { gas: 1 }]);
   assert.ok(events.some((e) => e.type === 'rocket'));
-  assert.ok(!events.some((e) => e.type === 'spin'));
+  assert.ok(!events.some((e) => e.type === 'knock'));
 });
 
 test('grochówka zostaje tam, gdzie spadła, i ślizga się na niej następny, ale nie kucharz', () => {
   const state = onStraight(['jeep', 'kitchen'], 26);
   const events = run(state, 200, (i) => [{ gas: i > 40 ? 1 : 0 }, { use: i === 0, ...at(state, 1, 0), aimX: (state.racers[0]!.x - state.racers[1]!.x) / 2, gas: i > 60 ? -1 : 0 }]);
   assert.equal(events.filter((e) => e.type === 'splash').length, RULES.soup.throws);
-  assert.equal(events.filter((e) => e.type === 'spin' && e.player === 0 && e.cause === 'soup').length, 1);
-  assert.ok(!events.some((e) => e.type === 'spin' && e.player === 1));
+  assert.equal(events.filter((e) => e.type === 'knock' && e.player === 0 && e.cause === 'soup').length, 1);
+  assert.ok(!events.some((e) => e.type === 'knock' && e.player === 1));
 });
 
 test('kartofel w rurze gasi silnik na chwilę, a czołgowi nic nie robi', () => {
@@ -440,7 +464,7 @@ test('czołg taranuje z rozpędu, a powoli tylko przepycha', () => {
     const [tank] = state.racers;
     Object.assign(tank!, { vx: tank!.hx * speed, vy: tank!.hy * speed });
     const events = run(state, 100, () => [{ gas: speed > 5 ? 1 : speedOf(tank!) < 4 ? 0.3 : 0 }, {}]);
-    assert.equal(events.some((e) => e.type === 'spin' && e.player === 1 && e.cause === 'ram'), speed > 5, `${speed}`);
+    assert.equal(events.some((e) => e.type === 'knock' && e.player === 1 && e.cause === 'ram'), speed > 5, `${speed}`);
     assert.ok(events.some((e) => e.type === 'bump'));
   }
 });
@@ -542,7 +566,7 @@ test('kto odpadł, siada do działa: lufa jedzie powoli, pocisk leci długo, a t
   assert.ok(flight > 80, `${flight} ticków lotu`);
   assert.equal(run(state, flight - 1, () => [aim]).some((e) => e.type === 'boom'), false);
   const hit = run(state, 3, () => [aim]);
-  assert.ok(hit.some((e) => e.type === 'spin' && e.player === 1 && e.by === 0 && e.cause === 'mortar'));
+  assert.ok(hit.some((e) => e.type === 'knock' && e.player === 1 && e.by === 0 && e.cause === 'mortar'));
   assert.equal(r.score, score + RULES.mortar.prize);
   assert.ok(prey.health < health);
 });

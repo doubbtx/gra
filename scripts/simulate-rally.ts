@@ -39,12 +39,16 @@ const drift = { scores: 0, best: 0, last: 0, banks: 0, banked: 0, lostSelf: 0, l
 for (let g = 0; g < games; g++) {
   const state = createRally(track, players, seed + g * 7919);
   const minds = state.racers.map((r) => createBot(SKILLS[r.id === 0 ? firstSkill : values.skill]!, seed + g * 104729 + r.id * 31));
+  const struck: number[] = [];
   let leader = -1;
   war.first = -1;
   while (state.phase !== 'over') {
     step(state, minds.map((mind, id) => botInput(mind, state, id, track)), track);
     for (const e of state.events) {
-      if (e.type === 'spin') {
+      if (e.type === 'spin') causes.slide = (causes.slide ?? 0) + 1;
+      if (e.type === 'spin' && state.tick - (struck[e.player] ?? -999) < 60) causes['bączek po trafieniu'] = (causes['bączek po trafieniu'] ?? 0) + 1;
+      if (e.type === 'knock') {
+        struck[e.player] = state.tick;
         causes[e.cause] = (causes[e.cause] ?? 0) + 1;
         perVehicle[state.racers[e.by]!.vehicle]!.spins++;
         perVehicle[state.racers[e.player]!.vehicle]!.spun++;
@@ -120,7 +124,7 @@ console.log(`trafienia na wyścig:         ${Object.entries(causes).map(([cause,
 console.log(`wraki na wyścig:             ${(war.wrecks / games).toFixed(1)}, z tego od rywali ${share(war.byOthers, war.wrecks)}, średnio po ${(war.at / Math.max(1, war.wrecks)).toFixed(1)} okrążenia, pierwszy po ${(war.firsts / Math.max(1, war.firstGames)).toFixed(0)} s, bez wraka ${share(games - war.firstGames, games)} wyścigów, wrak wygrywa ${share(war.wreckWins, games)}`);
 console.log(`stan na mecie:               średnio ${share(war.health, war.alive)}, działo: strzałów ${(war.shots / games).toFixed(1)}, celnych ${share(war.hits, war.shots)}, przepchnięć z łupem ${(war.shoved / games).toFixed(1)}`);
 console.log(`urwane na wyścig:            koła ${(war.wheels / games).toFixed(1)}, broń ${(war.jams / games).toFixed(1)}, naprawy ${(war.fixed / games).toFixed(1)}, zepsutym pojazdem ${share(war.lame, drift.driven)} jazdy`);
-console.log('pojazd      wygrane (równo: ' + share(1, players) + ')  średnie miejsce  okrążenie  drift  użycia  bączki zadane/dostane  wraki');
+console.log('pojazd      wygrane (równo: ' + share(1, players) + ')  średnie miejsce  okrążenie  drift  użycia  trafienia zadane/dostane  wraki');
 VEHICLES.forEach((vehicle, i) => {
   const v = perVehicle[i]!;
   const n = Math.max(1, v.starts);

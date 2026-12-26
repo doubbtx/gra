@@ -30,8 +30,8 @@ export type Input = {
 
 export type Player = {
   id: number;
-  /** Numer drugiego naboju, tego ze sklepu. Wraca do kieszeni po każdym odrodzeniu, chyba że ktoś go nosi. */
-  spare?: number;
+  /** Magnes na sznurku ze sklepu: ściąga do niego nabój leżący kilka kroków dalej. */
+  magnet?: boolean;
   x: number;
   y: number;
   vx: number;
@@ -72,6 +72,8 @@ export type Bullet = {
   bounces: number;
   travelled: number;
   pickableAt: number;
+  /** Od kiedy nikt go nie nosi. */
+  looseSince: number;
 };
 
 export type GroundHat = {

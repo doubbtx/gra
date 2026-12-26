@@ -71,7 +71,10 @@ export type Racer = {
   travel: number;
   /** Od 0 do 1. Pełny ładunek można zużyć. */
   charge: number;
+  /** Do tego ticka pojazd kręci bączka po własnym przesadzonym poślizgu. */
   spunUntil: number;
+  /** Do tego ticka trafionym szarpie, więc jeszcze nie może wpaść w bączka. */
+  reelUntil: number;
   mercyUntil: number;
   /** Jak szybko obraca się maska, w radianach na sekundę. W prawo dodatnie. */
   yaw: number;
@@ -136,7 +139,7 @@ export type Puddle = { id: number; by: number; x: number; y: number; since: numb
 
 export type Phase = 'garage' | 'countdown' | 'race' | 'over';
 /** `slide` to przesadzony własny poślizg. */
-export type Cause = 'gun' | 'rocket' | 'soup' | 'ram' | 'cannon' | 'mortar' | 'slide';
+export type Cause = 'gun' | 'rocket' | 'soup' | 'ram' | 'cannon' | 'mortar';
 
 export type GameEvent =
   | { type: 'ready'; player: number }
@@ -157,7 +160,9 @@ export type GameEvent =
   | { type: 'hooked'; player: number; victim: number }
   | { type: 'sling'; player: number }
   | { type: 'boom'; x: number; y: number }
-  | { type: 'spin'; player: number; by: number; cause: Cause }
+  | { type: 'knock'; player: number; by: number; cause: Cause }
+  /** Bączek po własnym błędzie. */
+  | { type: 'spin'; player: number }
   | { type: 'crash' | 'land'; player: number; speed: number }
   /** Zderzenie. `player` to ten, kto przepchnął drugiego. */
   | { type: 'bump'; player: number; other: number; speed: number }

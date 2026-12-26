@@ -4,7 +4,7 @@ Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md
 
 Kolejność zatwierdzona przez autora: koła i popsuta broń w Rajdzie (zrobione), przeszkadzanie w Pętli (zrobione), medale na koniec wojny (zrobione), sklepy na mapie (zrobione).
 
-Czeka na zgodę autora: Rajd bez bączków po trafieniu, jeden nabój na każdy start, przeróbka Zamiany. Opisy są w „Uwagach autora po graniu”.
+Zatwierdzone 26 grudnia: Rajd bez bączków po trafieniu (zrobione), jeden nabój na każdy start (zrobione), przeróbka Zamiany (w robocie). Opisy są w „Uwagach autora po graniu”.
 
 ## Minigry
 
@@ -21,7 +21,7 @@ Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stą
 
 ## Sklepy na mapie
 
-**Status:** pomysł autora z 26 grudnia 2026, zrobiony tego samego dnia. Drugi nabój prawdopodobnie wypada, a kastet zniknie, jeśli przerobimy Zamianę. Zamienniki są w „Uwagach autora po graniu”.
+**Status:** pomysł autora z 26 grudnia 2026, zrobiony tego samego dnia. Zamiast drugiego naboju jest już magnes na sznurku. Kastet zniknie razem z przeróbką Zamiany.
 
 **Pomysł autora:** na mapie stoi kilka sklepów. Dochodzi się do nich, wygrywając minigry, i kupuje rzeczy, które pomagają w następnych minigrach i w zajmowaniu ziem: lepsze auto, wytrzymałość, mocniejsze ciosy, szybszy bieg.
 
@@ -50,7 +50,7 @@ Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stą
 | Rajd | Blachy z czołgu | Pojazd wytrzymuje więcej uderzeń | Wolniej przyspiesza |
 | Zamiana | Kastet | Co trzeci cios zabiera więcej serc | Wolniejsze ciosy. Zostaje przy kupującym także po zamianie ciał |
 | Tor pułapek, Pętla | Buty bez dziur | Szybszy bieg | Dłużej się zatrzymuje |
-| Jeden nabój | Drugi nabój w kieszeni | Druga szansa po pudle | Brzęczy, więc słychać, gdzie jesteś |
+| Jeden nabój | Magnes na sznurku | Nabój z ziemi sam przyskakuje | Dzwoni, więc słychać, gdzie jesteś |
 | Kto tu jest człowiekiem | Zaświadczenie od lekarza | Pierwsza pomyłka uchodzi na sucho | Tylko jedna |
 | Mapa | Tarcza, pułapka, desant, rozkaz dzienny | Te same przedmioty, które dziś są w skrzyniach | Zajmują miejsce w kieszeni |
 
@@ -138,27 +138,28 @@ Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie
 
 Wspólne dla wszystkich: więcej umiejętności i więcej przeszkadzania sobie nawzajem.
 
-### Rajd: trafienie bez bączka (propozycja)
+### Rajd: trafienie bez bączka (zrobione)
 
-**Dziś:** każde mocne trafienie i każde staranowanie obraca pojazd dwa razy dookoła. Przez 0,75–1,2 sekundy nie da się kierować, a prędkość spada do 45%.
+**Było:** każde mocne trafienie i każde staranowanie obracało pojazd dwa razy dookoła. Przez 0,75–1,2 sekundy nie dało się kierować, a prędkość spadała do 45%.
 
-**Propozycja:**
+**Jest:**
 
-- Trafiony pojazd nie obraca się i cały czas da się nim kierować. Szarpie go w bok, buja się i traci około jednej czwartej prędkości.
+- Trafiony pojazd nie obraca się i cały czas da się nim kierować. Szarpie go w bok, buja się i traci trochę ponad jedną czwartą prędkości.
 - Uszkodzenia, odpadające koła i utrata niezapisanych punktów zostają, żeby dalej opłacało się strzelać.
 - Własny bączek zostaje. Kto przesadzi z poślizgiem, ten sam traci panowanie, bo to część driftu.
-- Po zmianie trzeba sprawdzić szanse pojazdów. Bez bączka słabnie broń, więc może zyskać ten, kto tylko jedzie.
+- W 120 próbnych wyścigach na botach trafienie ani razu nie skończyło się bączkiem. Szanse lepszego gracza i pojazdów prawie się nie zmieniły.
 
-### Jeden nabój: jeden nabój na każdy start (propozycja)
+### Jeden nabój: jeden nabój na każdy start (zrobione)
 
-**Dziś:** na początku każdy ma jeden nabój, a kupujący ma dwa. Po śmierci wraca się z pustą bronią. W próbie na botach po powrocie szuka się naboju średnio 4,2 sekundy, a powrotów jest ponad sześć na osobę w meczu.
+**Było:** na początku każdy miał jeden nabój, a kupujący dwa. Po śmierci wracało się z pustą bronią. W próbie na botach po powrocie szukało się naboju średnio 4,2 sekundy, a powrotów jest ponad sześć na osobę w meczu.
 
-**Propozycja:**
+**Jest:**
 
 - Każdy start jest taki sam: jeden nabój, na początku i po każdym powrocie. Nigdy dwa i nigdy zero.
 - Naboi na mapie dalej jest tyle, ilu graczy. Gdy ktoś wraca z nabojem, znika ten, który najdłużej leży na ziemi. Inaczej pod koniec leżałyby wszędzie i pudło nic by nie kosztowało.
 - Po pudle bez zmian: trzeba biec po nabój.
-- Drugi nabój wypada ze sklepu, bo psuje główny pomysł gry. Zamiast niego magnes na sznurku: nabój z ziemi sam przyskakuje z kilku kroków, ale magnes dzwoni i zdradza, gdzie się jest.
+- Drugi nabój wypada ze sklepu, bo psuje główny pomysł gry. Zamiast niego jest magnes na sznurku: nabój z ziemi sam przyskakuje z kilku kroków, ale magnes dzwoni i zdradza, gdzie się jest.
+- Bez naboju spędza się teraz 20% czasu zamiast 43%. Przez to szczęście ważyło za dużo, więc po trafieniu rozsypuje się trzecia część stosu czapek zamiast połowy. Lepszy gracz wygrywa dzięki temu tak samo często jak wcześniej, około 56% meczów.
 
 ### Zamiana: bronie i rzut czapką (propozycja)
 

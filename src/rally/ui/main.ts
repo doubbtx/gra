@@ -253,8 +253,9 @@ export const openRally: OpenMinigame = (stage) => {
   const nameOf = (player: number) => GENERALS[cast[player]!]!.name;
 
   function onHumanEvent(e: GameEvent, now: number): void {
-    if (e.type === 'spin' && e.player === human) hud.tell(e.by === human && e.cause !== 'slide' ? '' : TEXTS.hitBy[e.cause](nameOf(e.by)));
-    if (e.type === 'spin' && e.by === human && e.player !== human) hud.tell(TEXTS.youHit(nameOf(e.player)));
+    if (e.type === 'spin' && e.player === human) hud.tell(TEXTS.tooDeep);
+    if (e.type === 'knock' && e.player === human) hud.tell(TEXTS.hitBy[e.cause](nameOf(e.by)));
+    if (e.type === 'knock' && e.by === human) hud.tell(TEXTS.youHit(nameOf(e.player)));
     if (e.type === 'choke' && !e.armour && e.player === human) hud.tell(TEXTS.chokedYou(nameOf(e.by)));
     if (e.type === 'choke' && !e.armour && e.by === human) hud.tell(TEXTS.youChoked(nameOf(e.player)));
     if (e.type === 'bank' && e.player === human && e.points > 100) {
@@ -264,7 +265,7 @@ export const openRally: OpenMinigame = (stage) => {
     if (e.type === 'lost' && e.player === human && e.points > 100) hud.points(TEXTS.lost(pointsOf(e.points)), 'bad');
     if (e.type === 'lost' && e.by === human && e.taken > 0) hud.points(TEXTS.stolen(pointsOf(e.taken)), 'good');
     if (e.type === 'shot' && e.player === human && e.victim >= 0 && !e.armour) overlay.hit(now, false);
-    const landed = (e.type === 'spin' && e.player !== human && e.by === human) || (e.type === 'choke' && !e.armour && e.by === human) || (e.type === 'hooked' && e.player === human);
+    const landed = (e.type === 'knock' && e.by === human) || (e.type === 'choke' && !e.armour && e.by === human) || (e.type === 'hooked' && e.player === human);
     if (landed) overlay.hit(now, true);
     if (e.type === 'broken' && e.player === human) hud.tell(TEXTS.breaking[e.stage]!);
     if (e.type === 'part' && e.player === human) {

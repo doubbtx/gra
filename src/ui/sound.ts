@@ -103,9 +103,9 @@ export class Sound extends Synth {
       else {
         const k = 1 - Math.hypot(p.x - me.x, p.y - me.y) / STEP_REACH;
         if (k > 0) this.step(0.42 * k * k, this.side(state, human, yaw, p.x, p.y));
-        // Drugi nabój ze sklepu brzęczy w kieszeni i słychać go z dwa razy dalej niż kroki.
+        // Magnes ze sklepu dzwoni o guziki i słychać go z dwa razy dalej niż kroki.
         const far = 1 - Math.hypot(p.x - me.x, p.y - me.y) / (STEP_REACH * 2);
-        if (far > 0 && state.bullets[p.spare ?? -1]?.holder === p.id) this.tone({ from: 3100, to: 2900, time: 0.07, type: 'triangle', volume: 0.12 * far, pan: this.side(state, human, yaw, p.x, p.y) });
+        if (far > 0 && p.magnet) this.tone({ from: 3100, to: 2900, time: 0.07, type: 'triangle', volume: 0.12 * far, pan: this.side(state, human, yaw, p.x, p.y) });
       }
     }
   }

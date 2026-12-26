@@ -113,9 +113,13 @@ export const RULES = {
   /** W tunelu za kimś jedzie się szybciej: w takiej odległości w metrach, tak daleko od jego śladu i o tyle. */
   draft: { from: 3, to: 18, wide: 1.8, least: 12, top: 1.07 },
 
-  /** Po bączku tyle ticków nikt nie wykręci mu następnego. */
-  mercyTicks: 260,
-  spinSpeed: 0.45,
+  /**
+   * Trafiony nie kręci bączka i cały czas kieruje. Zostaje mu tyle prędkości (`speed`), a w bok szarpie go
+   * o tyle metrów na sekundę, zależnie od tego, czym dostał. Przez `hold` ticków samo szarpnięcie nie wykręci mu bączka.
+   */
+  knock: { speed: 0.72, hold: 45, side: { gun: 1.6, rocket: 4, soup: 3.6, ram: 5, cannon: 5, mortar: 4 } },
+  /** Po trafieniu tyle ticków nikt nie trafi go drugi raz. */
+  mercyTicks: 240,
 
   /** Ostatniemu sprzęt ładuje się o tyle szybciej niż pierwszemu. */
   catchUp: 0.5,
@@ -125,16 +129,16 @@ export const RULES = {
   /** Jak daleko od pojazdu może leżeć punkt, w który się celuje. */
   reach: { gun: 38, hook: 34, rocket: 46, soup: 27, potato: 34, cannon: 60 },
   /** `chips`: tyle kul w ten sam róg urywa koło, a w środek psuje broń. */
-  gun: { shots: 12, every: 5, wide: 0.35, slow: 0.955, holes: 7, patch: 90, spin: 45, chips: 5 },
+  gun: { shots: 12, every: 5, wide: 0.35, slow: 0.955, holes: 7, patch: 90, chips: 5 },
   hook: { speed: 56, wide: 0.5, pull: 17, drag: 9, ticks: 110, near: 4.4, top: 1.28, slowTop: 0.8, slingTicks: 90 },
   /** Rakieta wybucha tam, gdzie był celownik. */
-  rocket: { speed: 44, blast: 3.2, spin: 72, lift: 4.2 },
+  rocket: { speed: 44, blast: 3.2, lift: 4.2 },
   /** Chochla rzuca łukiem. Plama leży tam, gdzie był celownik. */
-  soup: { throws: 2, every: 14, speed: 30, least: 14, r: 1.8, life: 11 * TICKS_PER_SECOND, spin: 55 },
+  soup: { throws: 2, every: 14, speed: 30, least: 14, r: 1.8, life: 11 * TICKS_PER_SECOND },
   /** Kartofel w rurze wydechowej: silnik gaśnie na tyle ticków. */
   potato: { speed: 48, wide: 0.45, choke: 75, slow: 0.86, mercy: 150 },
   /** Odrzut pcha czołg w przeciwną stronę, niż strzelił. */
-  cannon: { speed: 62, wide: 0.35, spin: 66, push: 8, kick: 5 },
+  cannon: { speed: 62, wide: 0.35, kick: 5 },
   /** Przepychanie. Od takiej prędkości zderzenia ten, kto ma większy pęd, odpycha drugiego i zabiera mu część niezapisanych punktów, najwyżej raz na tyle ticków. */
   shove: { least: 2.2, push: 0.7, steal: 0.35, rest: 45 },
 
@@ -146,7 +150,8 @@ export const RULES = {
     bump: { from: 1.5, per: 0.007, most: 0.05, winner: 0.4 },
     shot: 0.0035,
     choke: 0.025,
-    spin: { gun: 0.035, rocket: 0.12, soup: 0.035, ram: 0.095, cannon: 0.12, mortar: 0.15, slide: 0.01 },
+    knock: { gun: 0.035, rocket: 0.12, soup: 0.035, ram: 0.095, cannon: 0.12, mortar: 0.15 },
+    spin: 0.01,
   },
   /** Co traci rozbity pojazd, gdy ledwo się trzyma: część prędkości, zrywu i skrętu. Pierwsze rysy jeszcze nie szkodzą. */
   wear: { free: 0.25, top: 0.1, accel: 0.18, steer: 0.06 },
@@ -158,7 +163,7 @@ export const RULES = {
    * Działo przy torze dla tych, którzy odpadli. Trafić ma być trudno: lufa jedzie do celownika powoli (metry na sekundę),
    * pocisk leci `least` sekund i jeszcze po sekundzie na każde `speed` metrów, a kierowcy cały czas widzą, gdzie spadnie.
    */
-  mortar: { near: 12, reach: 74, turn: 20, least: 1, speed: 42, blast: 2.7, spin: 62, reload: 4.5, move: 70, prize: 500, lift: 3.6 },
+  mortar: { near: 12, reach: 74, turn: 20, least: 1, speed: 42, blast: 2.7, reload: 4.5, move: 70, prize: 500, lift: 3.6 },
 
   /**
    * Urwane koło i popsuta broń. `middle`: taka część promienia pojazdu to broń, a wszystko dalej to cztery rogi z kołami.
@@ -170,5 +175,5 @@ export const RULES = {
   pit: { r: 3 },
 
   /** Czołg taranuje od takiej prędkości zderzenia. */
-  ram: { least: 5, push: 7, spin: 62 },
+  ram: { least: 5 },
 };

@@ -94,6 +94,7 @@ export function createMatch(arena: Arena, playerCount: number, seed: number): Ma
       bounces: 0,
       travelled: 0,
       pickableAt: 0,
+      looseSince: 0,
     });
   }
   return state;
@@ -133,7 +134,8 @@ export function step(state: MatchState, inputs: readonly Input[], arena: Arena):
 
   for (const player of state.players) {
     if (!player.alive) {
-      if (state.tick >= player.respawnAt) respawn(state, player, arena);
+      const bullet = state.tick >= player.respawnAt ? oldestLoose(state) : undefined;
+      if (bullet) respawn(state, player, bullet, arena);
       continue;
     }
     move(state, player, inputs[player.id] ?? IDLE_INPUT, arena);
@@ -273,6 +275,7 @@ function handleTrigger(state: MatchState, player: Player, input: Input, arena: A
   bullet.bounces = 0;
   bullet.travelled = 0;
   bullet.pickableAt = 0;
+  bullet.looseSince = state.tick;
   bullet.x = player.x + player.aimX * muzzle;
   bullet.y = player.y + player.aimY * muzzle;
   bullet.z = RULES.eyeHeight + player.slope * muzzle;
@@ -475,6 +478,7 @@ function dropBullet(state: MatchState, bullet: Bullet, from: Player, delay: numb
   bullet.vy = direction.y * RULES.bulletLethalSpeed * 0.7;
   bullet.vz = 2;
   bullet.pickableAt = state.tick + delay;
+  bullet.looseSince = state.tick;
 }
 
 function dropHat(state: MatchState, from: Player, owner: number, force: number, z: number): void {
@@ -512,18 +516,35 @@ function nearestTaker(
   return taker;
 }
 
+function load(bullet: Bullet, player: Player): void {
+  Object.assign(bullet, { holder: player.id, shooter: -1, x: player.x, y: player.y, vx: 0, vy: 0, vz: 0 });
+}
+
+/** Kto ma magnes i pustą broń, do tego sunie najbliższy leżący nabój. Mur zatrzymuje go jak każdą inną rzecz. */
+function pullBullets(state: MatchState): void {
+  const { reach, speed } = RULES.magnet;
+  for (const player of state.players) {
+    if (!player.magnet || !player.alive || state.tick < player.stunnedUntil || bulletOf(state, player.id)) continue;
+    let nearest: Bullet | undefined;
+    let far: number = reach;
+    for (const bullet of state.bullets) {
+      if (bullet.holder >= 0 || state.tick < bullet.pickableAt || isLethal(bullet)) continue;
+      const d = distance(player, bullet);
+      if (d < far) [nearest, far] = [bullet, d];
+    }
+    if (!nearest || far < 1) continue;
+    nearest.vx = ((player.x - nearest.x) / far) * speed;
+    nearest.vy = ((player.y - nearest.y) / far) * speed;
+  }
+}
+
 function pickUpBullets(state: MatchState): void {
+  pullBullets(state);
   for (const bullet of state.bullets) {
     if (bullet.holder >= 0 || state.tick < bullet.pickableAt || isLethal(bullet) || bullet.z > RULES.bodyHeight) continue;
     const taker = nearestTaker(state, bullet, RULES.bulletPickupReach, (p) => !bulletOf(state, p.id));
     if (!taker) continue;
-    bullet.holder = taker.id;
-    bullet.shooter = -1;
-    bullet.x = taker.x;
-    bullet.y = taker.y;
-    bullet.vx = 0;
-    bullet.vy = 0;
-    bullet.vz = 0;
+    load(bullet, taker);
     state.events.push({ type: 'bullet', player: taker.id });
   }
 }
@@ -544,7 +565,18 @@ function moveAndPickUpHats(state: MatchState, arena: Arena): void {
   state.hats = left;
 }
 
-function respawn(state: MatchState, player: Player, arena: Arena): void {
+/**
+ * Nabój, który najdłużej leży na ziemi. Naboi jest tylu, ilu graczy, a każdy nosi najwyżej jeden, więc gdy ktoś wraca,
+ * zawsze jakiś jest wolny. Jeśli akurat leci, powrót czeka ten ułamek sekundy, aż spadnie.
+ */
+function oldestLoose(state: MatchState): Bullet | undefined {
+  let oldest: Bullet | undefined;
+  for (const bullet of state.bullets) if (bullet.holder < 0 && !isLethal(bullet) && (!oldest || bullet.looseSince < oldest.looseSince)) oldest = bullet;
+  return oldest;
+}
+
+/** Wraca się zawsze z jednym nabojem. Bierze się go z ziemi, żeby na placu nie przybywało amunicji. */
+function respawn(state: MatchState, player: Player, bullet: Bullet, arena: Arena): void {
   let best = arena.spawns[0]!;
   let bestDistance = -1;
   for (const spawn of arena.spawns) {
@@ -567,8 +599,7 @@ function respawn(state: MatchState, player: Player, arena: Arena): void {
   player.aimY = facing.y;
   player.slope = 0;
   player.protectedUntil = state.tick + RULES.protectionTicks;
-  const spare = state.bullets[player.spare ?? -1];
-  if (spare && spare.holder < 0 && !isLethal(spare)) spare.holder = player.id;
+  load(bullet, player);
   state.events.push({ type: 'spawn', player: player.id });
 }
 

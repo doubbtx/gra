@@ -93,11 +93,11 @@ export const TEXTS = {
     ram: (name: string) => `Staranowany pojazd. Sprawca: ${name}`,
     cannon: (name: string) => `Pocisk z armaty. Celował: ${name}`,
     mortar: (name: string) => `Pocisk z działa. Obsługa: ${name}`,
-    slide: () => 'Za głęboko! Wcześniej kontruj albo puść gaz.',
   } satisfies Record<Cause, (name: string) => string>,
   chokedYou: (name: string) => `Kartofel w rurze! Dostawca: ${name}`,
   youChoked: (name: string) => `${name} ma kartofla w rurze!`,
-  youHit: (name: string) => `${name} kręci bączka!`,
+  youHit: (name: string) => `${name} oberwał!`,
+  tooDeep: 'Za głęboko! Wcześniej kontruj albo puść gaz.',
   hookedYou: (name: string) => `${name} trzyma Cię na haku!`,
 
   youWin: 'Wygrywasz!',

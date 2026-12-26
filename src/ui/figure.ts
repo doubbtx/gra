@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GENERALS, type General } from '../data/generals.ts';
 import { stackHeight } from '../sim/match.ts';
 import { bulletMesh, generalModel, HEAD_TOP, HIP, hatMesh, type GeneralModel } from './model.ts';
-import { bake, ball, group, put, tube } from './kit.ts';
+import { bake, ball, group, limb, put, tube } from './kit.ts';
 import { UNITS } from './yard.ts';
 
 const MAX_HATS = 40;
@@ -88,6 +88,21 @@ export class Figure {
       });
     }
     this.boots?.forEach((boot) => (boot.visible = on));
+  }
+
+  private horseshoe: THREE.Object3D | null = null;
+  /** Magnes ze sklepu, dyndający przy pasie. */
+  set magnet(on: boolean) {
+    if (on && !this.horseshoe) {
+      const points = [[-0.13, -0.3], [-0.14, -0.14], [-0.07, -0.04], [0.07, -0.04], [0.14, -0.14], [0.13, -0.3]] as const;
+      const parts = group(limb([0, 0.16, 0], [0, -0.04, 0], 0.02, '#2b2430'));
+      points.slice(1).forEach(([x, y], i) => parts.add(limb([points[i]![0], points[i]![1], 0], [x, y, 0], 0.055, '#d8303c', 'shiny')));
+      for (const [x, y] of [points[0], points[5]]) parts.add(limb([x, y, 0], [x, y - 0.09, 0], 0.058, '#eef0f4', 'shiny'));
+      this.horseshoe = put(bake(parts), 0.33, 0.76 - HIP, 0.56, 0, 0.35, 0);
+      this.horseshoe.scale.setScalar(1.25);
+      this.waist.add(this.horseshoe);
+    }
+    if (this.horseshoe) this.horseshoe.visible = on;
   }
 
   pose(p: Pose): void {

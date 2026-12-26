@@ -2,7 +2,7 @@ import type { MinigameKey } from './minigames.ts';
 
 /** Sprzęt do każdej minigry: jedna rzecz, która trochę pomaga i trochę przeszkadza. Działa w jednej minigrze. */
 export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> = {
-  'one-bullet': { name: 'Drugi nabój', how: 'Zaczynasz z dwoma, a jeden wraca do Ciebie po odrodzeniu. Brzęczy, więc słychać, gdzie idziesz.' },
+  'one-bullet': { name: 'Magnes na sznurku', how: 'Nabój z ziemi sam do Ciebie przyskakuje. Magnes dzwoni, więc słychać, gdzie idziesz.' },
   'trap-run': { name: 'Buty bez dziur', how: 'Biegasz szybciej, ale dłużej hamujesz.' },
   swap: { name: 'Kastet', how: 'Co trzeci cios boli mocniej, ale bijesz wolniej. Zostaje z Tobą po zamianie ciał.' },
   loop: { name: 'Buty bez dziur', how: 'Biegasz szybciej, ale dłużej hamujesz.' },

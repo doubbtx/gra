@@ -317,6 +317,7 @@ export class World {
     figure.root.rotation.set(0, Math.atan2(player.aimX, player.aimY), 0);
     slot.shield.scale.setScalar(1 + Math.sin(time / 110) * 0.03);
     const stunned = state.tick < player.stunnedUntil;
+    figure.magnet = Boolean(player.magnet);
     figure.pose({
       loaded: bulletOf(state, id) !== undefined,
       speed: speedOf(player),
@@ -457,6 +458,7 @@ export class World {
 
     // Własny stos widać tylko tutaj, a trzeba wiedzieć, jak bardzo wystaje.
     const stack = me.hats.map((owner) => frame.cast[owner]!);
+    mini.magnet = Boolean(me.magnet);
     mini.pose({ loaded, speed: 0, sideSpeed: speed * Math.sin(this.step) * 0.25, slope: 0, charging: false, stunned: !me.alive || state.tick < me.stunnedUntil, stack, time, dt });
     const tall = 2.35 + stackHeight(stack.length) / UNITS;
     const scale = Math.min(0.21, 1.02 / tall);

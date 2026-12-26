@@ -37,7 +37,7 @@ export type Vehicle = {
   gadget: Gadget;
   /** Sekundy ładowania sprzętu u prowadzącego. */
   reload: number;
-  /** Ile razy dłużej kręci się po trafieniu. */
+  /** Ile razy mocniej szarpie go trafienie. */
   fragile?: number;
   /** Kule i kartofle się odbijają, a z rozpędu pojazd taranuje. */
   armour?: true;

@@ -538,10 +538,17 @@ export class World {
         this.shed(e.player, 14, 9);
         this.wild = 1;
       }
-      if (e.type === 'spin') {
+      if (e.type === 'spin' || e.type === 'knock') {
         const r = state.racers[e.player]!;
-        this.cars[e.player]!.spin = 0;
-        const paint = e.cause === 'soup' ? LOOK.soup : e.cause === 'gun' ? '#37333b' : '#d9c4a4';
+        const car = this.cars[e.player]!;
+        const cause = e.type === 'knock' ? e.cause : null;
+        if (!cause) car.spin = 0;
+        else {
+          // Trafiony podskakuje na zawieszeniu i przechyla się w stronę, w którą go szarpnęło.
+          car.bounceSpeed += 3.4;
+          car.roll += Math.sign(r.vx * r.hy - r.vy * r.hx || 1) * 0.2;
+        }
+        const paint = cause === 'soup' ? LOOK.soup : cause === 'gun' ? '#37333b' : '#d9c4a4';
         for (let i = 0; i < 18; i++) this.puff(new THREE.Vector3(r.x + (Math.random() - 0.5) * 2, 0.4, r.y + (Math.random() - 0.5) * 2), 6, i % 4 ? paint : '#fff4d6', 0.7, 0.3);
         if (e.player === human) this.shake = Math.max(this.shake, 0.35);
         this.wild = 1;

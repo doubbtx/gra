@@ -10,7 +10,7 @@ import type { Input, RallyState } from './types.ts';
 export const TRACK = buildTrack(COURSE);
 
 /** Własny sprzęt i własne wpadki słychać od razu. */
-const OWN = new Set(['ready', 'shot', 'rocket', 'hook', 'soup', 'potato', 'cannon', 'mortar', 'drift', 'mult', 'bank', 'jump', 'land', 'crash']);
+const OWN = new Set(['ready', 'shot', 'rocket', 'hook', 'soup', 'potato', 'cannon', 'mortar', 'drift', 'mult', 'bank', 'jump', 'land', 'crash', 'spin']);
 
 /** Rajd dla sieci. */
 export const RALLY: Rules<RallyState, Input, BotMind> = {
@@ -24,7 +24,7 @@ export const RALLY: Rules<RallyState, Input, BotMind> = {
   tally: (state) => state.racers.map((r) => ({ hits: r.hits, falls: r.struck })),
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),
   think: (mind, state, player) => botInput(mind, state, player, TRACK),
-  mine: (e, _, player) => 'player' in e && e.player === player && (OWN.has(e.type) || (e.type === 'spin' && e.cause === 'slide') || (e.type === 'lost' && e.by === player)),
+  mine: (e, _, player) => 'player' in e && e.player === player && (OWN.has(e.type) || (e.type === 'lost' && e.by === player)),
   view: (ahead, sure) => ({
     ...ahead,
     // Metę, trafienia, urwane koła, wraki i zapisane punkty ogłasza serwer.

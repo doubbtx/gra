@@ -130,10 +130,10 @@ export class Sound extends Synth {
       if (e.type === 'bank' && mine && e.points > 150) this.fanfare(e.points > 3000 ? [784, 988, 1175, 1568] : e.points > 1000 ? [784, 988, 1175] : [784, 988], 0.07);
       if (e.type === 'lost' && mine && e.points > 150) this.tone({ from: 392, to: 130, time: 0.4, type: 'sawtooth', volume: 0.2 });
       if (e.type === 'lost' && e.by === human && e.taken > 0) for (let i = 0; i < 4; i++) this.tone({ from: 1320 + i * 220, time: 0.05, volume: 0.22, delay: 0.05 + i * 0.05 });
-      if (e.type === 'spin') {
+      if (e.type === 'spin' || e.type === 'knock') {
         // Pisk opon.
         const loud = mine ? 0.7 : v * 0.5;
-        this.hiss({ time: 0.6, volume: loud, from: 2300, to: 1500, filter: 'bandpass', sharp: 7, attack: 0.03, pan });
+        this.hiss({ time: e.type === 'spin' ? 0.6 : 0.25, volume: loud, from: 2300, to: 1500, filter: 'bandpass', sharp: 7, attack: 0.03, pan });
         this.thud(loud, pan);
       }
       if (e.type === 'crash' && e.speed > 1.5) this.thud(Math.min(1, e.speed / 9) * (mine ? 0.8 : v * 0.35), pan);

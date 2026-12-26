@@ -7,7 +7,7 @@ export const TEXTS = {
     { keys: ['Mysz'], text: 'rozglądanie się i strzał' },
     { keys: ['Spacja'], text: 'szarża, wytrąca rywalowi nabój albo czapkę' },
   ],
-  hint: 'Spudłujesz, biegnij po nabój, zanim ktoś go zajebie. Za murem Cię nie widać, ale stos czapek wystaje.',
+  hint: 'Spudłujesz, biegnij po nabój, zanim ktoś go zajebie. Po śmierci wracasz z nowym. Za murem Cię nie widać, ale stos czapek wystaje.',
   chooseGeneral: 'Twój generał',
   chooseRivals: 'Rywale',
   difficulty: { easy: 'Rezerwiści', normal: 'Zawodowi', hard: 'Komandosi' },

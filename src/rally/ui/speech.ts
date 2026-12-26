@@ -21,7 +21,7 @@ export class Voices {
   onEvents(events: readonly GameEvent[], state: RallyState, cast: readonly number[], now: number, near: (player: number) => boolean): void {
     for (const e of events) {
       if (e.type === 'go') this.anyone(state.racers.map((r) => [r.id, 'start']), cast, now, near);
-      if (e.type === 'spin' && placesOf(state)[e.player] === 1) this.anyone(e.by === e.player ? [[e.player, 'spun']] : [[e.by, 'hit'], [e.player, 'spun']], cast, now, near);
+      if ((e.type === 'spin' || e.type === 'knock') && placesOf(state)[e.player] === 1) this.anyone(e.type === 'spin' ? [[e.player, 'spun']] : [[e.by, 'hit'], [e.player, 'spun']], cast, now, near);
       if (e.type === 'wreck') this.anyone(e.by === e.player ? [[e.player, 'spun']] : [[e.by, 'hit'], [e.player, 'spun']], cast, now, near);
       if (e.type !== 'over') continue;
       this.reset();
