@@ -3,23 +3,25 @@ import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
 import { WebSocket } from 'ws';
-import { PROTOCOL, type FromServer } from '../src/net/messages.ts';
+import type { FromServer } from '../src/net/messages.ts';
 import { openServer } from '../server/main.ts';
+import { rulesVersion } from '../server/version.ts';
 
 const ORIGIN = 'http://gra.test';
+const VERSION = rulesVersion();
 const servers: ReturnType<typeof openServer>[] = [];
 after(() => servers.forEach((s) => s.stop()));
 
-async function serve(limits = {}): Promise<number> {
-  const server = openServer({ origins: [ORIGIN], limits });
+async function serve(limits = {}, behindProxy = false): Promise<number> {
+  const server = openServer({ origins: [ORIGIN], limits, behindProxy });
   servers.push(server);
   server.http.listen(0, '127.0.0.1');
   await once(server.http, 'listening');
   return (server.http.address() as AddressInfo).port;
 }
 
-async function connect(port: number, origin = ORIGIN) {
-  const ws = new WebSocket(`ws://127.0.0.1:${port}`, { origin });
+async function connect(port: number, origin = ORIGIN, headers = {}) {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}`, { origin, headers });
   const inbox: FromServer[] = [];
   let wake = () => {};
   ws.on('message', (data) => {
@@ -38,7 +40,7 @@ async function connect(port: number, origin = ORIGIN) {
   }
   return { ws, say, next, closed };
 }
-const hello = (more = {}) => ({ t: 'hello', version: PROTOCOL, look: 0, ...more });
+const hello = (more = {}) => ({ t: 'hello', version: VERSION, look: 0, ...more });
 
 test('dwie osoby spotykają się w pokoju przez kod, a po zerwaniu wraca się kluczem', { timeout: 10_000 }, async () => {
   const port = await serve();
@@ -69,7 +71,7 @@ test('serwer nie wpuszcza obcych stron ani starej gry', { timeout: 10_000 }, asy
   const port = await serve();
   await assert.rejects(connect(port, 'http://zla.strona'));
   const a = await connect(port);
-  a.say(hello({ version: PROTOCOL + 1 }));
+  a.say(hello({ version: VERSION - 1 }));
   assert.equal((await a.next('no')).why, 'version');
   a.say(hello({ code: 'ZZZZZZ' }));
   assert.equal((await a.next('no')).why, 'missing');
@@ -101,4 +103,12 @@ test('zalewanie, wielkie wiadomości i zgadywanie kodów kończą się rozłącz
   const crowd = await Promise.all([1, 2, 3, 4].map(() => connect(port)));
   await assert.rejects(connect(port));
   crowd.forEach((c) => c.ws.terminate());
+});
+
+test('za pośrednikiem limit liczy się dla każdego gracza osobno', { timeout: 10_000 }, async () => {
+  const port = await serve({ perAddress: 1 }, true);
+  const from = (address: string) => connect(port, ORIGIN, { 'x-forwarded-for': `${address}, 10.0.0.1` });
+  const all = [await from('1.1.1.1'), await from('2.2.2.2')];
+  await assert.rejects(from('1.1.1.1'));
+  all.forEach((c) => c.ws.terminate());
 });

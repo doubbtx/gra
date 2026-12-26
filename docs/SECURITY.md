@@ -44,12 +44,14 @@ Liczby są w `server/limits.ts`, a testy pilnują, że działają.
 - Liczba pokoi naraz oraz liczba osób w pokoju.
 - Liczba prób wejścia do pokoju z jednego połączenia.
 - Połączenie przyjmujemy tylko ze stron z listy dozwolonych adresów.
+- Strona i serwer muszą mieć te same zasady gry. Numer liczy się z plików, więc nikt nie musi o nim pamiętać.
+- Za pośrednikiem hostingu (`BEHIND_PROXY=1`) adres gracza bierzemy z nagłówka, który da się podrobić. Omija się tak tylko limit na adres, a limit wszystkich połączeń zostaje.
 - Pokój, w którym nic się nie dzieje, zamyka się sam.
 
 ## Czego nie chronimy
 
 - **Celowania za gracza.** Program, który celuje i strzela sam, wysyła zwykłe rozkazy. Gra jest dla znajomych, więc tego nie szukamy.
-- **Podglądania.** Przeglądarka zna cały stan meczu, więc uparty gracz zobaczy, kto stoi za murem. Wyjątkiem będzie minigra, której sednem jest ukrywanie się: tam serwer nie może wysyłać tego, co ma być tajemnicą.
+- **Podglądania.** Przeglądarka zna cały stan meczu, więc uparty gracz zobaczy, kto stoi za murem. To samo dotyczy minigier z ukrywaniem się: na ekranie nie ma żadnej podpowiedzi, ale kto otworzy narzędzia przeglądarki, ten znajdzie odpowiedź. Między znajomymi to wystarczy.
 - **Zachowania w pokoju.** Nazwiska mogą być wulgarne, tak jak cała gra. Kto ma link, ten jest znajomym.
 - **Kopiowania kodu.** Wszystko, co trafia do przeglądarki, jest jawne. Dlatego w kodzie gry nie ma żadnych kluczy ani haseł.
 - **Dostępu do komputera gracza.** Kto ma dostęp do jego przeglądarki, ma dostęp do zapisów. Nie szyfrujemy ich.
