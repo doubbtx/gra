@@ -1,21 +1,28 @@
 // Serwer pokoi. Na razie tylko do uruchamiania u siebie: npm run server
-// Ustawienia: PORT (domyślnie 8787) i ORIGINS, czyli adresy stron po przecinku, z których wolno się łączyć.
+// Ustawienia: PORT (domyślnie 8787), ORIGINS, czyli adresy stron po przecinku, z których wolno się łączyć,
+// i BEHIND_PROXY=1, gdy przed serwerem stoi pośrednik hostingu.
 import { randomBytes, randomInt } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { PROTOCOL, readClient, type FromClient, type FromServer, type Refusal } from '../src/net/messages.ts';
+import { readClient, type FromClient, type FromServer, type Refusal } from '../src/net/messages.ts';
 import { Room, type Seat } from '../src/net/room.ts';
 import { LIMITS } from './limits.ts';
+import { rulesVersion } from './version.ts';
 
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const STEP_MS = 5;
 
-type Settings = { origins: readonly string[]; limits?: Partial<Record<keyof typeof LIMITS, number>> };
+/**
+ * Za pośrednikiem wszystkie połączenia mają jego adres, więc prawdziwy bierzemy z nagłówka. Da się go podrobić,
+ * ale wtedy omija się tylko limit na adres, a limit wszystkich połączeń dalej działa.
+ */
+type Settings = { origins: readonly string[]; behindProxy?: boolean; limits?: Partial<Record<keyof typeof LIMITS, number>> };
 
 /** Trzyma pokoje w pamięci i przekłada wiadomości. Niczego nie zapisuje. */
-export function openServer({ origins, limits }: Settings): { http: Server; stop(): void } {
+export function openServer({ origins, behindProxy = false, limits }: Settings): { http: Server; stop(): void } {
   const max = { ...LIMITS, ...limits };
+  const version = rulesVersion();
   const rooms = new Map<string, Room>();
   const perAddress = new Map<string, number>();
 
@@ -25,7 +32,8 @@ export function openServer({ origins, limits }: Settings): { http: Server; stop(
   const sockets = new WebSocketServer({ noServer: true, maxPayload: max.messageBytes, perMessageDeflate: false });
 
   http.on('upgrade', (request, socket, head) => {
-    const address = request.socket.remoteAddress ?? '';
+    const forwarded = behindProxy ? String(request.headers['x-forwarded-for'] ?? '').split(',')[0]!.trim() : '';
+    const address = forwarded || (request.socket.remoteAddress ?? '');
     const refuse = (status: string) => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
     if (!origins.includes(request.headers.origin ?? '')) return refuse('403 Forbidden');
     if (sockets.clients.size >= max.connections || (perAddress.get(address) ?? 0) >= max.perAddress) return refuse('503 Service Unavailable');
@@ -67,7 +75,7 @@ export function openServer({ origins, limits }: Settings): { http: Server; stop(
 
     function hello(message: Extract<FromClient, { t: 'hello' }>): void {
       if (seat) return;
-      if (message.version !== PROTOCOL) return no('version');
+      if (message.version !== version) return no('version');
       const wanted = message.code ? rooms.get(message.code) : undefined;
       if (message.code && !wanted) return no('missing');
       if (!wanted && rooms.size >= max.rooms) return no('busy');
@@ -142,5 +150,5 @@ export function openServer({ origins, limits }: Settings): { http: Server; stop(
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT ?? 8787);
   const origins = (process.env.ORIGINS ?? 'http://localhost:5173').split(',');
-  openServer({ origins }).http.listen(port, () => console.log(`Serwer pokoi słucha na porcie ${port}. Wpuszcza ze stron: ${origins.join(', ')}`));
+  openServer({ origins, behindProxy: process.env.BEHIND_PROXY === '1' }).http.listen(port, () => console.log(`Serwer pokoi słucha na porcie ${port}. Wpuszcza ze stron: ${origins.join(', ')}`));
 }

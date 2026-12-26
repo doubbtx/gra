@@ -56,6 +56,7 @@ export const TEXTS = {
 export const ONLINE = {
   open: 'Zagraj ze znajomymi',
   connecting: 'Łączymy się z serwerem',
+  waking: 'Serwer spał i właśnie się budzi. To trwa najwyżej minutę.',
   title: 'Poczekalnia',
   lead: 'Wyślij znajomym link. Kto go otworzy, ten jest w pokoju.',
   copy: 'Kopiuj link',
@@ -78,7 +79,7 @@ export const ONLINE = {
     missing: 'Nie ma takiego pokoju. Może wszyscy już wyszli? Poproś o nowy link albo załóż własny pokój.',
     full: 'Pokój jest pełny. Mieści osiem osób.',
     playing: 'W tym pokoju wojna już trwa. Poczekaj, aż skończą, i otwórz link jeszcze raz.',
-    version: 'Masz inną wersję gry niż serwer. Odśwież stronę.',
+    version: 'Gra właśnie się zmieniła. Odśwież stronę, a jeśli to nie pomoże, spróbuj za kilka minut.',
     busy: 'Na serwerze nie ma już miejsca. Spróbuj za kilka minut.',
     offline: 'Serwer nie odpowiada. Z botami zagrasz bez niego.',
   },

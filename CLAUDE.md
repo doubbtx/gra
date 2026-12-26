@@ -39,7 +39,7 @@ Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https:/
 - `src/parade/`: „Kto tu jest człowiekiem”, defilada. To, kto za kim się ukrywa, jest tylko w `state.hidden`. Boty, kolumna i napisy dostają `Show`, czyli stan bez tej części, więc nie mogą nikogo zdradzić.
 - `src/net/`: granie przez internet: zasady minigier dla serwera, pokój, wiadomości i mecz liczony w dwóch miejscach naraz. Nie zna przeglądarki.
 - `src/online/`: połączenie z pokojem po stronie przeglądarki.
-- `server/`: serwer pokoi. Trzyma je tylko w pamięci. Adres dla gry podaje się przy budowaniu w `VITE_ROOMS`, a strony, które wpuszcza, w `ORIGINS`.
+- `server/`: serwer pokoi. Trzyma je tylko w pamięci. Adres dla gry podaje się przy budowaniu w `VITE_ROOMS`, a strony, które wpuszcza, w `ORIGINS`. Strona i serwer muszą mieć te same zasady: `version.ts` liczy ich numer z plików w `net`, `sim` i `data`. `render.yaml` to gotowe ustawienia darmowego hostingu, jeszcze niepodłączone.
 - `src/wardrobe/`: przebieralnia, w której gracz składa własnego generała. Co można wybrać, jest w `data/options.ts`, a zapis sprawdza `data/own.ts`.
 - `src/data/`, `src/sim/`, `src/ui/`: Jeden nabój i rzeczy wspólne dla całej gry.
 

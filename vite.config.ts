@@ -1,4 +1,5 @@
 import { defineConfig, type Plugin } from 'vite';
+import { rulesVersion } from './server/version.ts';
 
 /** Wkleja skrypt i style do index.html. Jeden plik działa pod każdym adresem i po otwarciu z dysku. */
 function singleFile(): Plugin {
@@ -32,6 +33,7 @@ function singleFile(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [singleFile()],
+  define: { __RULES__: rulesVersion() },
   build: {
     // Kroje pisma trafiają do arkusza stylów, bez osobnych plików.
     assetsInlineLimit: 100_000,
