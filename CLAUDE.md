@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a wyniki decydują, kto zajmuje prowincje na wspólnej mapie. Nazwa „gra" jest robocza.
 
-**Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Są trzy minigry. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to wyścig, na razie na prostych klockach, a Zamiana to bijatyka z góry. Gry przez internet nie ma.
+**Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Są trzy minigry. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to wyścig na zimowym poligonie, a Zamiana to bijatyka z góry. Gry przez internet nie ma.
 
 - `docs/PRODUCT.md`: co robimy i co jest ustalone.
 - `docs/DESIGN.md`: wygląd i humor.
