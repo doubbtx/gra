@@ -22,6 +22,8 @@ export type Track = {
   mud: readonly (Point & { r: number })[];
   /** Na którym metrze okrążenia są hopki. */
   ramps: readonly number[];
+  /** Punkty naprawy: miejsce, metr okrążenia i odległość od środka drogi. */
+  pits: readonly (Point & { meters: number; side: number })[];
   /** Stanowiska dział przy torze, po kolei dookoła. */
   posts: readonly Point[];
 };
@@ -111,6 +113,10 @@ export type Racer = {
   health: number;
   hurtBy: number;
   shovedUntil: number;
+  /** Co jest zepsute, albo -1. 0 to koło z przodu po lewej, 1 z przodu po prawej, 2 z tyłu po lewej, 3 z tyłu po prawej, a 4 to broń. Czołg i motocykl mają tylko 0, 1 i 4. */
+  part: number;
+  /** Ile kul siedzi już w każdej z tych pięciu części. */
+  chips: number[];
   /** Tick, w którym pojazd się rozleciał, albo -1, i miejsce za wałem, w którym leży wrak. */
   wreckedAt: number;
   wreckX: number;
@@ -153,6 +159,9 @@ export type GameEvent =
   | { type: 'bump'; player: number; other: number; speed: number }
   /** Z pojazdu coś odpadło: 1 to blacha, 2 to już ogień pod maską. */
   | { type: 'broken'; player: number; stage: number }
+  /** Odpadło koło albo popsuła się broń: `part` jak w `Racer`. `fixed` to przejazd przez punkt naprawy. */
+  | { type: 'part'; player: number; by: number; part: number }
+  | { type: 'fixed'; player: number }
   | { type: 'wreck'; player: number; by: number }
   /** Kto odpadł, siada do działa albo zmienia stanowisko. */
   | { type: 'post'; player: number; first: boolean }
@@ -164,7 +173,7 @@ export type GameEvent =
   | { type: 'over' };
 
 export type RallyState = {
-  version: 3;
+  version: 4;
   tick: number;
   phase: Phase;
   phaseEndsAt: number;

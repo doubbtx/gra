@@ -2,7 +2,7 @@
 
 Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md`.
 
-Proponowana kolejność: koła i popsuta broń w Rajdzie, przeszkadzanie w Pętli, medale na koniec wojny, sklepy na mapie.
+Kolejność zatwierdzona przez autora: koła i popsuta broń w Rajdzie (zrobione), przeszkadzanie w Pętli, medale na koniec wojny, sklepy na mapie.
 
 ## Minigry
 
@@ -116,7 +116,7 @@ Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie
 |---|---|---|---|---|
 | Jeden nabój | Spoko, ale mapa musi być większa | Bez zmian | Mapa do poprawy, są na niej jakieś niewidzialne rzeczy | Zrobione, opis niżej |
 | Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Już jest lepiej | Usunąć powiadomienia przy biciu i w ogóle wszystkie dymki | Zrobione we wszystkich minigrach, opis niżej |
-| Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie, a za drift mają być punkty | Teraz spoko. Punktacja do poprawy: można jechać bardzo wolno i zmieniać kierunek w kółko, a mnożnik rośnie. Dodać przepychanie, stopniowe psucie się pojazdu i całkowitą eliminację | Zrobione, opis niżej. Dalej: odpadające koła i popsuta broń, czeka na decyzję |
+| Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie, a za drift mają być punkty | Teraz spoko. Punktacja do poprawy: można jechać bardzo wolno i zmieniać kierunek w kółko, a mnożnik rośnie. Dodać przepychanie, stopniowe psucie się pojazdu i całkowitą eliminację | Zrobione, opis niżej. Odpadające koła i popsuta broń też są już w grze |
 | Głosy generałów | | | To, co gadają, wydaje się trochę cringe, ale nie ma jeszcze wszystkich nagrań | Wracamy do tego, gdy dojdzie reszta: jest 97 ze 185 kwestii. Do tego czasu nic nie zmieniamy |
 | Tor pułapek | Słaby | Dalej średni. Bardzo prosty koncept i nie ma frajdy, potrzebna całkowita przeróbka | | Zrobione od nowa, opis niżej. Czeka na ocenę |
 | Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Też spoko | | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi. Uzgodnione, jeszcze niezrobione |
@@ -149,15 +149,15 @@ Wspólne dla wszystkich: więcej umiejętności i więcej przeszkadzania sobie n
 - Przy zerze zostaje wrak. Zapisane punkty zostają, premii za metę nie ma. Na ośmiu graczy rozbijają się średnio dwie osoby.
 - Kto odpadł, siada do działa przy torze. Ma być trudno: lufa obraca się powoli, pocisk leci półtorej sekundy albo dłużej, a rywale widzą na drodze krąg, z którego trzeba uciec. Boty trafiają mniej więcej raz na dziesięć strzałów.
 
-### Rajd: odpadające koła i popsuta broń (pomysł)
+### Rajd: odpadające koła i popsuta broń (zrobione)
 
-**Status:** pomysł autora z 26 grudnia 2026. Zasady mu się podobają, z dwiema uwagami: pola trafienia mają być duże, a odpadnięcie koła ma być widać. Uwagi są już wpisane niżej. W kodzie nic nie ma.
+**Status:** pomysł autora z 26 grudnia 2026, zrobiony tego samego dnia z jego uwagami: pola trafienia są duże, odpadnięcie koła widać, a czołg zamiast koła gubi gąsienicę. W próbach na botach na ośmiu graczy odpada na wyścig około dziesięciu kół, a broń psuje się trzy razy. Szanse pojazdów i lepszego gracza prawie się nie zmieniły.
 
 **Pomysł autora:** po trafieniu w koło odpada koło, a po trafieniu w armatę psuje się armata.
 
 **Co w tym dobre:** dziś każde trafienie robi to samo, czyli zabiera kawałek paska. Tu widać od razu, co się stało, i jest powód, żeby celować w konkretne miejsce.
 
-**Trafianie:** dziś cały pojazd to jedno koło, w które się trafia albo nie. Dzielimy go na pięć dużych pól, bez przerw między nimi, więc każde trafienie w pojazd w coś trafia.
+**Trafianie:** pojazd to pięć dużych pól, bez przerw między nimi. Każde trafienie w pojazd w coś trafia.
 
 | Pole | Jak duże | Co się psuje | Jak się jedzie dalej |
 |---|---|---|---|
@@ -165,11 +165,11 @@ Wspólne dla wszystkich: więcej umiejętności i więcej przeszkadzania sobie n
 | Środek | Reszta pojazdu | Broń | Ładuje się dwa razy dłużej i strzela trochę krzywo |
 
 - Celownik pokazuje, w które pole się celuje: obok niego zapala się znak koła albo broni. Jadąc za kimś, wystarczy celować w lewo, w prawo albo w środek.
-- Karabinek odstrzeliwuje koło po kilku kulach w ten sam róg. Rakieta, armata i działo przy torze urywają od razu najbliższe koło. Kartofle i grochówka niczego nie urywają.
+- Karabinek odstrzeliwuje koło po kilku kulach w ten sam róg. Rakieta, armata i działo przy torze urywają od razu najbliższe koło, a pocisk z armaty prosto w środek psuje broń. Kartofle i grochówka niczego nie urywają.
 
 **Co widać, gdy odpada koło:**
 
-- Koło wyskakuje w górę, odbija się od drogi, toczy się dalej samo i zostaje na poboczu do końca wyścigu. Czołg gubi gąsienicę, która rozwija się za nim na drodze.
+- Koło wyskakuje w górę, odbija się od drogi, toczy się dalej samo i zostaje na poboczu do końca wyścigu. Czołg gubi gąsienicę, która rozwija się na drodze, a dalej jedzie na gołych rolkach.
 - Pojazd siada na tym rogu, trze osią o drogę, sypie iskrami i zostawia za sobą rowek. Widać to z daleka, więc wiadomo, kogo dobić.
 - Popsuta broń zwisa, dymi i przy każdym strzale sypie iskrami.
 - U gracza obok paska stanu pojawia się znak tego, co jest zepsute.
@@ -178,7 +178,8 @@ Wspólne dla wszystkich: więcej umiejętności i więcej przeszkadzania sobie n
 
 - Broń, która nie strzela wcale, to nuda do końca wyścigu. Popsuta ma działać gorzej, a nie zniknąć.
 - Kto raz oberwie, ten obrywa dalej. Dlatego naraz psuje się jedna rzecz, a naprawia ją przejazd przez punkt naprawy przy drodze. Jest poza najlepszym torem jazdy, więc kosztuje trochę czasu.
-- Motor bez koła zamiast ściągać jedzie na tylnym i gorzej skręca.
+- Motocykl gubi przednie koło albo koło kosza. Bez przedniego jedzie na tylnym, z kierownicą w górze, i gorzej skręca.
+- Punkty naprawy są dwa, na obu długich prostych, po prawej. Komu coś odpadło, ten widzi nad najbliższym złotą nakrętkę.
 
 ### Rajd: prawdziwy poślizg i punkty (zrobione)
 

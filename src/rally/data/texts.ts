@@ -5,7 +5,7 @@ import type { Gadget, VehicleKey } from './vehicles.ts';
 export const TEXTS = {
   title: 'Rajd',
   lead: 'Trzy okrążenia wojskowym pojazdem do wyboru. Punkty lecą za kąt i prędkość driftu, a długi drift przez zakręt podbija mnożnik. Kto się wlecze, nie dostaje nic.',
-  scoring: 'Spychaj rywali i zabieraj im niezapisane punkty. Pojazd się psuje, a z wraka nie ma premii za metę. Kto odpadnie, siada do działa i strzela do reszty.',
+  scoring: 'Spychaj rywali, urywaj im koła i zabieraj niezapisane punkty. Z wraka nie ma premii za metę. Kto odpadnie, siada do działa i strzela do reszty.',
   controls: [
     { keys: ['W', 'S'], text: 'gaz i hamulec' },
     { keys: ['A', 'D'], text: 'skręt' },
@@ -34,12 +34,12 @@ export const TEXTS = {
   garageKeys: 'Strzałki wybierają, Enter bierze',
   stats: { top: 'Prędkość', accel: 'Zryw', points: 'Za drift', steady: 'Opanowanie', mass: 'Masa', rough: 'Teren' },
   vehicles: {
-    jeep: { name: 'Łazik', plus: 'Seria z karabinka zwalnia rywala, a w końcu przebija mu gumę. Bokiem jedzie posłusznie.', minus: 'W niczym nie jest najlepszy, a od czołgu kule się odbijają.' },
+    jeep: { name: 'Łazik', plus: 'Seria z karabinka w jeden róg urywa rywalowi koło, a w środek psuje mu broń. Bokiem jedzie posłusznie.', minus: 'W niczym nie jest najlepszy, a od czołgu kule się odbijają.' },
     tow: { name: 'Holownik', plus: 'Złapany hakiem rywal zwalnia i gubi punkty, a Ty się rozpędzasz. Za drift dostaje dużo.', minus: 'Ciężki tył powoli wchodzi w poślizg i powoli z niego wraca.' },
-    launcher: { name: 'Wyrzutnia', plus: 'Rakieta wybucha tam, gdzie wskażesz. Za drift dostaje najwięcej.', minus: 'Tył trzyma mocno i trudno go zerwać, a rakieta długo się ładuje.' },
+    launcher: { name: 'Wyrzutnia', plus: 'Rakieta wybucha tam, gdzie wskażesz, i urywa najbliższe koło. Za drift dostaje najwięcej.', minus: 'Tył trzyma mocno i trudno go zerwać, a rakieta długo się ładuje.' },
     bike: { name: 'Motocykl', plus: 'Najszybszy. Kartofel w rurze wydechowej gasi rywalowi silnik i kasuje mu punkty.', minus: 'Za drift dostaje najmniej, a przepchnie go każdy.' },
     kitchen: { name: 'Kuchnia polowa', plus: 'Chochla rzuca grochówkę, gdzie wskażesz, a rywale się na niej ślizgają. Najłatwiej idzie głęboko bokiem.', minus: 'Tył ucieka jej pierwszy, więc łatwo o bączka.' },
-    tank: { name: 'Czołg', plus: 'Armata, gruby pancerz i taran z rozpędu. Pobocze i błoto go nie zwalniają.', minus: 'Najwolniejszy, a za drift dostaje mało.' },
+    tank: { name: 'Czołg', plus: 'Armata, która urywa koła, gruby pancerz i taran z rozpędu. Pobocze i błoto go nie zwalniają.', minus: 'Najwolniejszy, a za drift dostaje mało.' },
   } satisfies Record<VehicleKey, { name: string; plus: string; minus: string }>,
   gadgets: { gun: 'Karabinek', hook: 'Wyciąg', rocket: 'Rakieta', soup: 'Grochówka', potato: 'Kartofle', cannon: 'Armata' } satisfies Record<Gadget, string>,
   gun: 'Działo przy torze',
@@ -58,6 +58,21 @@ export const TEXTS = {
   wreckedSelf: 'Zapisane punkty zostają. Reszta to złom.',
   youWrecked: (name: string) => `${name} idzie na złom!`,
   breaking: ['', 'Odpada blacha. Uważaj na siebie.', 'Ledwo się trzyma! Jeszcze trochę i wrak.'],
+  /** Co odpadło: na pasku stanu, w komunikacie dla poszkodowanego i dla sprawcy. */
+  missing: { wheel: 'Bez koła', belt: 'Bez gąsienicy', weapon: 'Popsuta broń' },
+  lostPart: {
+    wheel: (name: string) => `Koło odpadło! Sprawca: ${name}`,
+    belt: (name: string) => `Gąsienica spadła! Sprawca: ${name}`,
+    weapon: (name: string) => `Broń popsuta! Sprawca: ${name}`,
+  },
+  tookPart: {
+    wheel: (name: string) => `${name} gubi koło!`,
+    belt: (name: string) => `${name} gubi gąsienicę!`,
+    weapon: (name: string) => `${name} ma popsutą broń!`,
+  },
+  lameHint: 'Pojazd ściąga w bok, więc kontruj. Naprawia przejazd przez złoty krąg na poboczu.',
+  jamHint: 'Broń ładuje się dwa razy dłużej i strzela krzywo. Naprawia przejazd przez złoty krąg na poboczu.',
+  fixed: 'Naprawione!',
   gunLap: 'Przy dziale',
   gunHint: 'Pocisk leci długo, a lufa obraca się powoli. Celuj tam, gdzie dopiero będą. A i D zmieniają stanowisko.',
   prize: (points: string) => `Trafienie: +${points}`,

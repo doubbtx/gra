@@ -19,6 +19,14 @@ export const isSpun = (state: RallyState, r: Racer): boolean => state.tick < r.s
 export const inRace = (r: Racer): boolean => r.finishedAt < 0 && r.wreckedAt < 0;
 /** Jak bardzo pojazd jest rozbity: 0 to najwyżej rysy, 1 blacha, 2 ogień pod maską, 3 wrak. */
 export const stageOf = (r: Racer): number => (r.health <= 0 ? 3 : RULES.stages.filter((least) => r.health < least).length);
+/** Numer broni w `part`. Niższe to koła. */
+export const WEAPON = 4;
+/** Czy jedzie bez koła albo bez gąsienicy. */
+export const isLame = (r: Racer): boolean => r.part >= 0 && r.part < WEAPON;
+/** Jak to nazwać: czołg ma gąsienice zamiast kół. */
+export const lostOf = (r: Racer, part = r.part): 'wheel' | 'belt' | 'weapon' => (part === WEAPON ? 'weapon' : vehicleOf(r).armour ? 'belt' : 'wheel');
+/** Jak mocno i w którą stronę ściąga go brak koła, jako część pełnego skrętu. */
+export const pullOf = (r: Racer): number => (isLame(r) ? (r.part % 2 ? 1 : -1) * RULES.parts.pull : 0);
 /** Jaką część tego, co można stracić, już stracił. */
 const wearOf = (r: Racer): number => Math.max(0, 1 - r.health - RULES.wear.free) / (1 - RULES.wear.free);
 /** Od takiej prędkości jazda bokiem jest warta punktów. */
@@ -41,10 +49,10 @@ export function createRally(track: Track, players: number, seed: number): RallyS
     const { tx, ty } = track.marks[at]!;
     return {
       id, vehicle: id % VEHICLES.length, ready: false, x, y, hx: tx, hy: ty, vx: 0, vy: 0, steer: 0, z: 0, vz: 0, at, side, travel,
-      charge: 0, spunUntil: 0, mercyUntil: 0, yaw: 0, load: 0, wheel: 0, drift: 0, run: 0, near: false, pot: 0, mult: 1, linkUntil: 0, score: 0, boostUntil: 0, chokedUntil: 0, chokeSafeUntil: 0, aimX: 0, aimY: 0, left: 0, nextAt: 0, holes: 0, patchAt: 0, hooked: -1, hookUntil: 0, finishedAt: -1, hits: 0, health: 1, hurtBy: id, shovedUntil: 0, wreckedAt: -1, wreckX: 0, wreckY: 0, post: -1,
+      charge: 0, spunUntil: 0, mercyUntil: 0, yaw: 0, load: 0, wheel: 0, drift: 0, run: 0, near: false, pot: 0, mult: 1, linkUntil: 0, score: 0, boostUntil: 0, chokedUntil: 0, chokeSafeUntil: 0, aimX: 0, aimY: 0, left: 0, nextAt: 0, holes: 0, patchAt: 0, hooked: -1, hookUntil: 0, finishedAt: -1, hits: 0, health: 1, hurtBy: id, shovedUntil: 0, part: -1, chips: [0, 0, 0, 0, 0], wreckedAt: -1, wreckX: 0, wreckY: 0, post: -1,
     };
   });
-  return { version: 3, tick: 0, phase: 'garage', phaseEndsAt: RULES.garageTicks, startedAt: 0, racers, shells: [], puddles: [], nextId: 1, events: [] };
+  return { version: 4, tick: 0, phase: 'garage', phaseEndsAt: RULES.garageTicks, startedAt: 0, racers, shells: [], puddles: [], nextId: 1, events: [] };
 }
 
 /** Kolejność na drodze: kto dojechał wcześniej, potem kto jest dalej, a na końcu wraki, od ostatniego. */
@@ -112,6 +120,7 @@ export function step(state: RallyState, inputs: readonly Input[], track: Track):
   fly(state, track);
   puddles(state);
   for (const r of state.racers) if (r.wreckedAt < 0) keepOnTrack(state, r, track);
+  for (const r of state.racers) mend(state, r, track);
   for (const r of state.racers) if (inRace(r) && r.health <= 0) wreck(state, r, track);
 
   if (state.racers.some(inRace) && state.tick < state.phaseEndsAt) return;
@@ -138,7 +147,8 @@ function garage(state: RallyState, inputs: readonly Input[]): void {
 
 function reload(r: Racer, place: number, players: number): void {
   if (r.left > 0 || r.hooked >= 0) return;
-  r.charge = Math.min(1, r.charge + (DT / vehicleOf(r).reload) * (RULES.reloadPlayers / players) * (1 + (RULES.catchUp * (place - 1)) / (players - 1)));
+  const slow = r.part === WEAPON ? RULES.parts.reload : 1;
+  r.charge = Math.min(1, r.charge + (DT / vehicleOf(r).reload / slow) * (RULES.reloadPlayers / players) * (1 + (RULES.catchUp * (place - 1)) / (players - 1)));
 }
 
 /** Celownik w zasięgu sprzętu. Kto nie celuje, ten celuje przed maskę. */
@@ -170,10 +180,48 @@ function gadget(state: RallyState, r: Racer, input: Input): void {
   else launch(state, r, kind);
 }
 
+/** Dokąd naprawdę celuje lufa. Popsuta strzela krzywo, za każdym razem trochę inaczej. */
+function barrel(state: RallyState, r: Racer): { far: number; hx: number; hy: number } {
+  const far = Math.sqrt(r.aimX * r.aimX + r.aimY * r.aimY);
+  const way = { hx: r.aimX / far, hy: r.aimY / far };
+  if (r.part === WEAPON) rotate(way, ((((state.tick * 7 + r.id * 5) % 13) - 6) / 6) * RULES.parts.crooked);
+  return { far, ...way };
+}
+
+/** Która część pojazdu jest w tym miejscu: rogi to koła, a środek to broń. Między nimi nie ma przerw. */
+export function partAt(r: Racer, x: number, y: number): number {
+  const [dx, dy] = [x - r.x, y - r.y];
+  const { radius, sides } = vehicleOf(r);
+  const middle = radius * RULES.parts.middle;
+  if (dx * dx + dy * dy < middle * middle) return WEAPON;
+  return wheelAt(r, x, y, sides);
+}
+
+/** Najbliższe koło. */
+function wheelAt(r: Racer, x: number, y: number, sides = vehicleOf(r).sides): number {
+  const [dx, dy] = [x - r.x, y - r.y];
+  return (!sides && dx * r.hx + dy * r.hy < 0 ? 2 : 0) + (dy * r.hx - dx * r.hy > 0 ? 1 : 0);
+}
+
+/** Urywa koło albo psuje broń. Naraz psuje się tylko jedna rzecz, żeby zawsze dało się jechać dalej. */
+function breakOff(state: RallyState, r: Racer, by: number, part: number): void {
+  if (r.part >= 0 || !inRace(r)) return;
+  r.part = part;
+  r.chips = [0, 0, 0, 0, 0];
+  if (part === WEAPON) r.left = 0;
+  state.events.push({ type: 'part', player: r.id, by, part });
+}
+
+/** W punkcie naprawy wszystko wraca na miejsce. Wystarczy przez niego przejechać. */
+function mend(state: RallyState, r: Racer, track: Track): void {
+  if (r.part < 0 || r.z > 0 || !inRace(r) || !track.pits.some((p) => touches(p, r, RULES.pit.r))) return;
+  r.part = -1;
+  state.events.push({ type: 'fixed', player: r.id });
+}
+
 /** Wypuszcza coś w stronę celownika. */
 function launch(state: RallyState, r: Racer, kind: Exclude<Flying, 'mortar'>): void {
-  const far = Math.sqrt(r.aimX * r.aimX + r.aimY * r.aimY);
-  const [hx, hy] = [r.aimX / far, r.aimY / far];
+  const { far, hx, hy } = barrel(state, r);
   // Rakieta i grochówka kończą lot w wycelowanym punkcie, a reszta dopiero na końcu zasięgu.
   const long = kind === 'rocket' || kind === 'soup' ? far : RULES.reach[kind];
   const ticks = Math.max(kind === 'soup' ? RULES.soup.least : 1, Math.round((long / RULES[kind].speed) * TICKS_PER_SECOND));
@@ -184,8 +232,8 @@ function launch(state: RallyState, r: Racer, kind: Exclude<Flying, 'mortar'>): v
   r.vy -= hy * RULES.cannon.kick;
 }
 
-/** Kto pierwszy stoi na drodze kuli lecącej w tę stronę i jak daleko. */
-export function inSight(state: RallyState, r: Racer, hx: number, hy: number): { victim: Racer | null; least: number } {
+/** Kto pierwszy stoi na drodze kuli lecącej w tę stronę, jak daleko i w co dostanie. `far` to odległość celownika: na pojeździe wskazuje się nim koło albo broń. */
+export function inSight(state: RallyState, r: Racer, hx: number, hy: number, far: number): { victim: Racer | null; least: number; part: number } {
   const { gun, reach } = RULES;
   let victim: Racer | null = null;
   let least: number = reach.gun;
@@ -197,21 +245,26 @@ export function inSight(state: RallyState, r: Racer, hx: number, hy: number): { 
     least = along;
     victim = other;
   }
-  return { victim, least };
+  if (!victim) return { victim, least, part: -1 };
+  const wide = vehicleOf(victim).radius + gun.wide;
+  const aside = (victim.x - r.x) * hy - (victim.y - r.y) * hx;
+  const half = Math.sqrt(Math.max(0, wide * wide - aside * aside));
+  const along = Math.max(least - half, Math.min(least + half, far));
+  return { victim, least, part: partAt(victim, r.x + hx * along, r.y + hy * along) };
 }
 
 /** Kula leci od razu do końca zasięgu albo do pierwszego pojazdu na swojej drodze. */
 function shoot(state: RallyState, r: Racer): void {
   const { gun } = RULES;
-  const far = Math.sqrt(r.aimX * r.aimX + r.aimY * r.aimY);
-  const [hx, hy] = [r.aimX / far, r.aimY / far];
-  const { victim, least } = inSight(state, r, hx, hy);
+  const { far, hx, hy } = barrel(state, r);
+  const { victim, least, part } = inSight(state, r, hx, hy, far);
   const armour = !!victim && !!vehicleOf(victim).armour;
   state.events.push({ type: 'shot', player: r.id, victim: victim?.id ?? -1, x: r.x + hx * least, y: r.y + hy * least, armour });
   if (!victim || armour) return;
   victim.vx *= gun.slow;
   victim.vy *= gun.slow;
   hurt(state, victim, r.id, RULES.damage.shot);
+  if (victim.part < 0 && ++victim.chips[part]! >= gun.chips) breakOff(state, victim, r.id, part);
   victim.holes++;
   victim.patchAt = state.tick + gun.patch;
   if (victim.holes >= gun.holes) spin(state, victim, r.id, gun.spin, 'gun');
@@ -425,12 +478,15 @@ function drive(state: RallyState, r: Racer, raw: Input, track: Track): void {
   if (inDraft(state, r)) factor *= RULES.draft.top;
   if (towedBy) factor *= RULES.hook.slowTop;
   const worn = wearOf(r);
-  const top = parade ? PARADE_SPEED : vehicle.top * factor * (1 - RULES.wear.top * worn);
+  const lame = !parade && isLame(r);
+  const top = parade ? PARADE_SPEED : vehicle.top * factor * (1 - RULES.wear.top * worn) * (lame ? RULES.parts.top : 1);
   const push = (isBoosted(state, r) ? RULES.boost.accel : 1) * (1 - RULES.wear.accel * worn);
   const gas = state.tick < r.chokedUntil ? Math.min(0, input.gas) : Math.max(-1, Math.min(1, input.gas));
 
   if (!flying && !spun) {
-    r.steer += (Math.max(-1, Math.min(1, input.steer)) * (1 - RULES.wear.steer * worn) - r.steer) * RULES.steering;
+    const obeys = (1 - RULES.wear.steer * worn) * (lame && r.part < 2 ? RULES.parts.front : 1);
+    const want = Math.max(-1, Math.min(1, input.steer)) * obeys + (lame ? pullOf(r) : 0);
+    r.steer += (Math.max(-1, Math.min(1, want)) - r.steer) * RULES.steering;
     const { cos } = slipOf(r);
     if (speedOf(r) < RULES.crawl.speed || (cos <= 0 && r.vx * r.hx + r.vy * r.hy < 0 && !r.drift)) roll(r, gas, input.hand, top, ground);
     else if (cos < RULES.tyres.lost) lose(state, r);
@@ -577,6 +633,10 @@ function fly(state: RallyState, track: Track): void {
     else if (hit && s.kind === 'hook') grab(state, s, hit);
     else if (hit && s.kind === 'potato') choke(state, s, hit);
     else if (hit && spin(state, hit, s.by, RULES.cannon.spin, 'cannon')) {
+      // Pocisk prosto w środek psuje broń, a z boku zabiera koło.
+      const aside = (hit.x - s.x) * s.hy - (hit.y - s.y) * s.hx;
+      const middle = Math.abs(aside) < vehicleOf(hit).radius * RULES.parts.middle;
+      breakOff(state, hit, s.by, middle ? WEAPON : wheelAt(hit, s.x, s.y));
       hit.vx += s.hx * RULES.cannon.push;
       hit.vy += s.hy * RULES.cannon.push;
     }
@@ -607,6 +667,7 @@ function blast(state: RallyState, s: Shell, kind: 'rocket' | 'mortar'): void {
   state.events.push({ type: 'boom', x: s.x, y: s.y });
   for (const r of state.racers) {
     if (r.id === s.by || !touches(s, r, rules.blast) || !spin(state, r, s.by, rules.spin, kind)) continue;
+    breakOff(state, r, s.by, wheelAt(r, s.x, s.y));
     r.vz = rules.lift;
     r.z = Math.max(r.z, 0.01);
     if (kind !== 'mortar') continue;

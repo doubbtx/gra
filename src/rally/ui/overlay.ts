@@ -1,7 +1,8 @@
 import { GENERALS } from '../../data/generals.ts';
 import { C } from '../../ui/palette.ts';
 import { LOOK } from '../data/look.ts';
-import { atStake, inRace, inSight, isSpun, vehicleOf } from '../sim/race.ts';
+import { RULES } from '../data/rules.ts';
+import { atStake, inRace, inSight, isSpun, vehicleOf, WEAPON } from '../sim/race.ts';
 import type { Racer, RallyState, Track } from '../sim/types.ts';
 import { pointsOf } from './hud.ts';
 import type { World } from './world.ts';
@@ -56,6 +57,7 @@ export class Overlay {
     if (f.human >= 0 && f.winner < 0 && f.state.phase !== 'garage') {
       if (!f.calm) this.wind(f);
       this.stakes(f, unit);
+      this.repair(f, unit);
       this.map(f, unit);
       this.reticle(f, unit);
     }
@@ -80,6 +82,48 @@ export class Overlay {
       ctx.fillStyle = LOOK.combo[r.mult - 1]!;
       ctx.fillText(pointsOf(points), spot.x, spot.y - 4);
     }
+  }
+
+  /** Komu coś odpadło, temu znak nad najbliższym punktem naprawy pokazuje, gdzie zjechać. */
+  private repair({ state, world, human, time, calm }: OverlayFrame, unit: number): void {
+    const me = state.racers[human]!;
+    if (!inRace(me) || me.part < 0) return;
+    const { ctx, track } = this;
+    const ahead = (meters: number) => (((meters - me.travel) % track.length) + track.length) % track.length;
+    const pit = track.pits.reduce((a, b) => (ahead(b.meters) < ahead(a.meters) ? b : a));
+    const spot = world.above(pit.x, pit.y, 5.6);
+    if (!spot.shown || ahead(pit.meters) > 170) return;
+    const size = Math.max(15, 30 - spot.far * 0.1) * unit;
+    const y = spot.y - size * 1.6 - (calm ? 0 : Math.abs(Math.sin(time / 260)) * size * 0.35);
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(spot.x - size * 0.55, y + size * 0.7);
+    ctx.lineTo(spot.x, y + size * 1.6);
+    ctx.lineTo(spot.x + size * 0.55, y + size * 0.7);
+    ctx.closePath();
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = size * 0.34;
+    ctx.stroke();
+    ctx.fillStyle = C.gold;
+    ctx.fill();
+    this.nut(spot.x, y, size, C.gold, size * 0.17);
+  }
+
+  /** Nakrętka: znak punktu naprawy. */
+  private nut(x: number, y: number, size: number, color: string, line: number): void {
+    const { ctx } = this;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) ctx.lineTo(x + Math.cos((i / 6) * Math.PI * 2) * size, y + Math.sin((i / 6) * Math.PI * 2) * size);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = line;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, size * 0.36, 0, Math.PI * 2);
+    ctx.fillStyle = C.ink;
+    ctx.fill();
   }
 
   /** Pęd na brzegach ekranu: po haku mocny, w tunelu za kimś słabszy. */
@@ -110,7 +154,7 @@ export class Overlay {
     const ready = me.charge >= 1 && !isSpun(state, me);
     const far = Math.hypot(sight.x, sight.y) || 1;
     // Kula leci od razu, więc od razu wiadomo, czy trafi. Reszta sprzętu wymaga wyprzedzenia i tego celownik nie zdradza.
-    const sure = inRace(me) && vehicleOf(me).gadget === 'gun' && inSight(state, me, sight.x / far, sight.y / far).victim;
+    const { victim: sure, part } = inRace(me) && vehicleOf(me).gadget === 'gun' ? inSight(state, me, sight.x / far, sight.y / far, far) : { victim: null, part: -1 };
     const color = sure ? '#ff5a4a' : ready || me.left > 0 ? C.gold : '#cfc6da';
     const r = 17 * unit;
     ctx.lineCap = 'butt';
@@ -139,6 +183,8 @@ export class Overlay {
     ctx.arc(mouse.x, mouse.y, 2.6 * unit, 0, Math.PI * 2);
     ctx.fillStyle = color;
     ctx.fill();
+    // W co trafia seria i ile kul jeszcze brakuje, żeby to odpadło. Naraz psuje się jedna rzecz.
+    if (sure && sure.part < 0 && !vehicleOf(sure).armour) this.target(mouse.x + r * 2.5, mouse.y - r * 1.7, 15 * unit, part === WEAPON, sure.chips[part]! / RULES.gun.chips);
     const age = (time - this.hitAt) / HIT_MS;
     if (age < 0 || age >= 1) return;
     const out = r * (this.solid ? 1.5 + age * 0.7 : 1.2);
@@ -157,7 +203,34 @@ export class Overlay {
     ctx.globalAlpha = 1;
   }
 
-  private map({ state, cast, human }: OverlayFrame, unit: number): void {
+  /** Znak koła albo broni. Pierścień wypełnia się z każdą kulą. */
+  private target(x: number, y: number, r: number, weapon: boolean, done: number): void {
+    const { ctx } = this;
+    const disc = (radius: number, color: string) => {
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    disc(r * 1.28, C.ink);
+    ctx.beginPath();
+    ctx.arc(x, y, r * 1.06, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, done));
+    ctx.strokeStyle = '#ff5a4a';
+    ctx.lineWidth = r * 0.3;
+    ctx.lineCap = 'butt';
+    ctx.stroke();
+    if (!weapon) {
+      disc(r * 0.72, '#f7eedf');
+      disc(r * 0.4, C.ink);
+      disc(r * 0.17, '#f7eedf');
+      return;
+    }
+    // Karabin z profilu: lufa, komora, kolba i magazynek.
+    ctx.fillStyle = '#f7eedf';
+    for (const [left, top, wide, high] of [[-0.1, -0.24, 0.86, 0.16], [-0.42, -0.32, 0.56, 0.36], [-0.76, -0.2, 0.36, 0.44], [-0.16, 0.02, 0.2, 0.42]] as const) ctx.fillRect(x + left * r, y + top * r, wide * r, high * r);
+  }
+
+  private map({ state, cast, human, time }: OverlayFrame, unit: number): void {
     const { ctx, box, track } = this;
     const k = (150 * unit) / Math.max(box.w, box.h);
     const left = this.size.width - box.w * k - 26 * unit;
@@ -190,6 +263,13 @@ export class Overlay {
       ctx.stroke();
     };
     const me = state.racers[human]!;
+    // Punkt naprawy to nakrętka. Złota i większa, gdy jest co naprawiać.
+    const broken = inRace(me) && me.part >= 0;
+    for (const p of track.pits) {
+      const [x, y] = at(p);
+      const size = (broken ? 8 + Math.sin(time / 180) * 1.2 : 5) * unit;
+      this.nut(x, y, size, broken ? C.gold : '#b9aecb', 2.5 * unit);
+    }
     // Kto siedzi przy dziale, ten widzi też, gdzie są stanowiska.
     if (me.post >= 0) for (const p of track.posts) {
       const [x, y] = at(p);

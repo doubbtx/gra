@@ -261,6 +261,8 @@ tr.me td { background: var(--gold); color: var(--ink); }
 .speed { position: absolute; right: 26px; bottom: 20px; font-weight: 700; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 6px var(--ink); }
 .hull { position: absolute; right: 26px; bottom: 92px; display: grid; gap: 4px; width: 170px; font-size: 16px; font-weight: 700; text-align: right; color: #fff; }
 .hull span { paint-order: stroke fill; -webkit-text-stroke: 5px var(--ink); }
+.hull b { justify-self: end; padding: 3px 10px; border: 3px solid var(--ink); border-radius: 9px; background: #ff5240; color: #fff; font-size: 17px; font-weight: 900; }
+.hull b:empty { display: none; }
 .hull i { height: 16px; overflow: hidden; border: 3px solid var(--ink); border-radius: 9px; background: #463e54; }
 .hull u { display: block; height: 100%; transform-origin: right; background: #7fc45a; transition: transform 0.15s; }
 .hull[data-stage='1'] u { background: var(--gold); }

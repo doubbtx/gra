@@ -24,10 +24,10 @@ export const RALLY: Rules<RallyState, Input, BotMind> = {
   mine: (e, _, player) => 'player' in e && e.player === player && (OWN.has(e.type) || (e.type === 'spin' && e.cause === 'slide') || (e.type === 'lost' && e.by === player)),
   view: (ahead, sure) => ({
     ...ahead,
-    // Metę, trafienia, wraki i zapisane punkty ogłasza serwer.
+    // Metę, trafienia, urwane koła, wraki i zapisane punkty ogłasza serwer.
     racers: ahead.racers.map((r, i) => {
-      const { finishedAt, hits, score, health, wreckedAt, wreckX, wreckY } = sure.racers[i]!;
-      return { ...r, finishedAt, hits, score, health, wreckedAt, wreckX, wreckY };
+      const { finishedAt, hits, score, health, part, chips, wreckedAt, wreckX, wreckY } = sure.racers[i]!;
+      return { ...r, finishedAt, hits, score, health, part, chips, wreckedAt, wreckX, wreckY };
     }),
   }),
   movers: (state) => state.racers,

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { bake, ball, box, group, limb, paintLast, part, put, sign, tube } from '../../ui/kit.ts';
 import { LOOK } from '../data/look.ts';
+import { RULES } from '../data/rules.ts';
 import { pointAt } from '../sim/track.ts';
 import type { Track } from '../sim/types.ts';
 
@@ -162,6 +163,43 @@ function rampMesh(track: Track): THREE.Mesh {
   return mesh;
 }
 
+/** Punkt naprawy: pole na poboczu dokładnie tam, gdzie widzą je zasady, tablica nad nim i zapas kół za wałem. */
+function pitStop(track: Track, pit: Track['pits'][number], r: number): THREE.Object3D {
+  const root = new THREE.Group();
+  const m = track.marks[Math.round(pit.meters / track.step) % track.marks.length]!;
+  const field = group();
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    field.add(put(part(new THREE.RingGeometry(r - 0.45, r, 3, 1, a, Math.PI / 12), i % 2 ? white : red), 0, 0.034, 0, -Math.PI / 2));
+  }
+  // Klucz namalowany na trawie. Zostaje w tym pasie, którego najszybsi nie używają.
+  const paint = (w: number, h: number, x: number, z: number, turn = 0) => field.add(put(part(new THREE.PlaneGeometry(w, h), gold), x, 0.036, z, -Math.PI / 2, 0, turn));
+  paint(0.55, 2.5, 0, 0);
+  for (const z of [-1.45, 1.45]) for (const x of [-0.42, 0.42]) paint(0.42, 0.95, x, z + Math.sign(z) * 0.12, -Math.sign(z) * Math.sign(x) * 0.35);
+  root.add(matte(field));
+  // Po prawej od kierunku jazdy jest ujemne x, więc słup i zapasy stoją za wałem.
+  const out = pit.side > 0 ? -1 : 1;
+  const pole = out * (track.half + track.verge + 1.3 - Math.abs(pit.side));
+  const stand = group(
+    limb([pole, 0.6, 0], [pole, 4.9, 0], 0.13, dark), limb([pole, 4.7, 0], [-out * 1.6, 4.7, 0], 0.1, dark), limb([pole, 3.4, 0], [pole - out * 1.5, 4.7, 0], 0.07, dark),
+    ...[0, 1, 2, 3].map((i) => put(tube(0.5, 0.5, 0.3, i % 2 ? '#26232b' : '#322e38', 'matte', 12), pole + out * 0.9, 1.15 + i * 0.31, 1.5)),
+    ...[0, 1, 2].map((i) => put(tube(0.5, 0.5, 0.3, i % 2 ? '#322e38' : '#26232b', 'matte', 12), pole + out * 0.9, 1.15 + i * 0.31, -1.4)),
+    put(box(1.0, 0.7, 0.8, red), pole + out * 0.8, 1.35, 0.1), put(box(0.5, 0.1, 0.1, steel), pole + out * 0.8, 1.76, 0.1),
+  );
+  const frame = matte(stand);
+  frame.castShadow = true;
+  root.add(frame);
+  for (const turn of [0, Math.PI]) {
+    const plate = sign(3.4, 1.05, gold, dark, [['NAPRAWA', 0.52]]);
+    plate.position.set(0, 4.05, turn ? -0.1 : 0.1);
+    plate.rotation.y = turn;
+    root.add(plate);
+  }
+  root.position.set(pit.x, 0, pit.y);
+  root.rotation.y = Math.atan2(m.tx, m.ty);
+  return root;
+}
+
 /** Strzałki na wale po zewnętrznej stronie ciasnych zakrętów. Widać po nich zakręt, zanim się w niego wjedzie. */
 function arrows(track: Track): THREE.InstancedMesh {
   const board = group(put(box(2.1, 1.05, 0.12, red), 0, 1.75, 0), limb([-0.7, 0.6, 0], [-0.7, 1.4, 0], 0.07, dark), limb([0.7, 0.6, 0], [0.7, 1.4, 0], 0.07, dark));
@@ -238,7 +276,7 @@ export function buildScenery(track: Track): Scenery {
   const field = new THREE.Mesh(new THREE.CircleGeometry(520, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: LOOK.field }));
   field.position.set(middle.x, -0.03, middle.z);
   field.receiveShadow = true;
-  root.add(paintLast(field, 2), paintLast(groundMesh(track)), mudMesh(track), rampMesh(track), startGate(track), arrows(track));
+  root.add(paintLast(field, 2), paintLast(groundMesh(track)), mudMesh(track), rampMesh(track), startGate(track), arrows(track), ...track.pits.map((pit) => pitStop(track, pit, RULES.pit.r)));
 
   // Łaty trawy, żeby pole nie było jednym kolorem.
   const patches = new Sheet();

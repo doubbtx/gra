@@ -34,6 +34,8 @@ export const COURSE = {
   ],
   /** Hopki w poprzek drogi, na którym metrze za linią startu. */
   ramps: [22, 398],
+  /** Punkty naprawy: na którym metrze za linią startu i jak daleko od środka drogi w prawo. Leżą na prostych, po tej stronie, którą nikt szybki nie jeździ. */
+  pits: [[372, 7.4], [668, 7.4]],
   /** Stanowiska dział między odcinkami trasy, po kolei dookoła: x i y w metrach od początku pierwszej prostej. */
   posts: [[12, 28], [74, 27], [122, 124], [66, 113], [14, 113]],
 } as const;

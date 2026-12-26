@@ -6,7 +6,7 @@ import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { VEHICLES, type Vehicle } from '../data/vehicles.ts';
 import { LOOK } from '../data/look.ts';
-import { atStake, inRace, lapOf, placesOf, speedOf, stageOf, totalsOf, vehicleOf } from '../sim/race.ts';
+import { atStake, inRace, lapOf, lostOf, placesOf, speedOf, stageOf, totalsOf, vehicleOf } from '../sim/race.ts';
 import type { RallyState, Track } from '../sim/types.ts';
 
 export type Choice = { general: number; difficulty: Difficulty; vehicle: number };
@@ -71,7 +71,7 @@ export class Hud {
         <div class="fleet"></div>
       </section>
       <div class="gear" hidden><b></b><kbd>${TEXTS.gadgetKey}</kbd><i><u></u></i></div>
-      <div class="hull" hidden><span>${TEXTS.hull}</span><i><u></u></i></div>
+      <div class="hull" hidden><b></b><span>${TEXTS.hull}</span><i><u></u></i></div>
       <p class="speed" hidden><b></b> ${TEXTS.speed}</p>
       <section class="panel"><div class="inside"></div></section>`;
     const find = (name: string) => root.querySelector<HTMLElement>(name)!;
@@ -261,6 +261,7 @@ export class Hud {
     if (driving) {
       say(this.speed.querySelector('b')!, String(Math.round(speedOf(me) * 3.6)));
       this.hull.dataset.stage = String(stageOf(me));
+      say(this.hull.querySelector('b')!, me.part < 0 ? '' : TEXTS.missing[lostOf(me)]);
       this.hull.querySelector('u')!.style.transform = `scaleX(${me.health.toFixed(3)})`;
     }
     const points = atStake(me);

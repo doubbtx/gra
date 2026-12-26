@@ -9,7 +9,7 @@ import { RULES, TICKS_PER_SECOND } from '../src/rally/data/rules.ts';
 import { COURSE } from '../src/rally/data/track.ts';
 import { VEHICLES } from '../src/rally/data/vehicles.ts';
 import { botInput, createBot, type BotSkill } from '../src/rally/sim/bots.ts';
-import { createRally, inRace, placesOf, roadOf, step } from '../src/rally/sim/race.ts';
+import { createRally, inRace, placesOf, roadOf, step, WEAPON } from '../src/rally/sim/race.ts';
 import { buildTrack } from '../src/rally/sim/track.ts';
 
 const { values } = parseArgs({
@@ -33,7 +33,7 @@ const wins = new Array<number>(players).fill(0);
 const perVehicle = VEHICLES.map(() => ({ starts: 0, wins: 0, places: 0, lap: 0, score: 0, done: 0, used: 0, spins: 0, spun: 0, wrecks: 0 }));
 const causes: Record<string, number> = {};
 let [ticks, firstPlaces, finished, gapSecond, gapLast, leads, crashes, bumps] = [0, 0, 0, 0, 0, 0, 0, 0];
-const war = { wrecks: 0, at: 0, byOthers: 0, first: -1, firsts: 0, firstGames: 0, shots: 0, hits: 0, shoved: 0, health: 0, alive: 0, wreckWins: 0 };
+const war = { wrecks: 0, at: 0, byOthers: 0, first: -1, firsts: 0, firstGames: 0, shots: 0, hits: 0, shoved: 0, health: 0, alive: 0, wreckWins: 0, wheels: 0, jams: 0, fixed: 0, lame: 0 };
 const drift = { scores: 0, best: 0, last: 0, banks: 0, banked: 0, lostSelf: 0, lostOther: 0, taken: 0, mult: 0, slides: 0, meters: 0, driven: 0, roadWins: 0, meta: 0 };
 
 for (let g = 0; g < games; g++) {
@@ -57,6 +57,8 @@ for (let g = 0; g < games; g++) {
       if (e.type === 'drift') drift.slides++;
       if (e.type === 'mult') drift.mult++;
       if (e.type === 'wreck') { war.wrecks++; war.at += state.racers[e.player]!.travel / track.length; if (e.by !== e.player) war.byOthers++; if (war.first < 0) war.first = (state.tick - state.startedAt) / TICKS_PER_SECOND; }
+      if (e.type === 'part') war[e.part === WEAPON ? 'jams' : 'wheels']++;
+      if (e.type === 'fixed') war.fixed++;
       if (e.type === 'mortar') war.shots++;
       if (e.type === 'prize') war.hits++;
       if (e.type === 'lost' && e.taken === e.points && e.by !== e.player) war.shoved++;
@@ -66,6 +68,7 @@ for (let g = 0; g < games; g++) {
     }
     if (state.phase === 'race') for (const r of state.racers) if (inRace(r) && r.vx * r.vx + r.vy * r.vy > 1) {
       drift.driven++;
+      if (r.part >= 0) war.lame++;
       if (r.drift) drift.meters++;
     }
     if (state.phase === 'race' && state.tick % 30 === 0) {
@@ -116,6 +119,7 @@ console.log(`pierwszy na mecie wygrywa:   ${share(drift.roadWins, games)}`);
 console.log(`trafienia na wyścig:         ${Object.entries(causes).map(([cause, n]) => `${cause} ${(n / games).toFixed(1)}`).join(', ')}`);
 console.log(`wraki na wyścig:             ${(war.wrecks / games).toFixed(1)}, z tego od rywali ${share(war.byOthers, war.wrecks)}, średnio po ${(war.at / Math.max(1, war.wrecks)).toFixed(1)} okrążenia, pierwszy po ${(war.firsts / Math.max(1, war.firstGames)).toFixed(0)} s, bez wraka ${share(games - war.firstGames, games)} wyścigów, wrak wygrywa ${share(war.wreckWins, games)}`);
 console.log(`stan na mecie:               średnio ${share(war.health, war.alive)}, działo: strzałów ${(war.shots / games).toFixed(1)}, celnych ${share(war.hits, war.shots)}, przepchnięć z łupem ${(war.shoved / games).toFixed(1)}`);
+console.log(`urwane na wyścig:            koła ${(war.wheels / games).toFixed(1)}, broń ${(war.jams / games).toFixed(1)}, naprawy ${(war.fixed / games).toFixed(1)}, zepsutym pojazdem ${share(war.lame, drift.driven)} jazdy`);
 console.log('pojazd      wygrane (równo: ' + share(1, players) + ')  średnie miejsce  okrążenie  drift  użycia  bączki zadane/dostane  wraki');
 VEHICLES.forEach((vehicle, i) => {
   const v = perVehicle[i]!;

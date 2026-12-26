@@ -10,8 +10,10 @@ import type { VehicleKey } from '../data/vehicles.ts';
 export type VehicleModel = {
   /** Kadłub. Buja się na zawieszeniu. */
   body: THREE.Mesh;
-  /** Osie z kołami: środek i to, czy skręca. Czołg ma gąsienice w kadłubie. */
-  axles: { mesh: THREE.Mesh; z: number; r: number; turns: boolean }[];
+  /** Osie z kołami, od przodu: środek i to, czy skręca. `at` mówi, gdzie na osi są koła, a `keep` buduje ją tylko z niektórymi. */
+  axles: { mesh: THREE.Mesh; z: number; r: number; turns: boolean; at: readonly number[]; keep(at: readonly number[]): THREE.Mesh }[];
+  /** Gąsienice zamiast kół, lewa i prawa. Bez nich widać gołe rolki. `track` to gąsienica rozwinięta na drodze. */
+  belts?: { pair: readonly [THREE.Mesh, THREE.Mesh]; track(): THREE.Mesh };
   /** Gdzie siedzi generał, to znaczy gdzie miałby stopy. */
   seat: readonly [x: number, y: number, z: number];
   /** Broń na obrotnicy. Kręci się za celownikiem, a `at` to jej oś. W czołgu kręci się razem z generałem. */
@@ -41,6 +43,17 @@ function axle(r: number, wide: number, at: readonly number[], hub: string): THRE
   }
   return only(root);
 }
+
+/** Każdą bryłę buduje raz, a potem oddaje jej kopię. */
+function once(build: (at: readonly number[]) => THREE.Mesh): (at?: readonly number[]) => THREE.Mesh {
+  const made = new Map<string, THREE.Mesh>();
+  return (at = []) => {
+    const key = at.join();
+    if (!made.has(key)) made.set(key, build(at));
+    return made.get(key)!.clone();
+  };
+}
+const shaft = (r: number, wide: number, at: readonly number[], hub: string, z: number, turns: boolean): VehicleModel['axles'][number] => ({ mesh: axle(r, wide, at, hub), z, r, turns, at, keep: once((some) => axle(r, wide, some, hub)) });
 
 /** Biało-czerwona szachownica. */
 const badge = (size: number) => group(
@@ -75,7 +88,7 @@ const BUILD: Record<VehicleKey, (paint: string, trim: string) => VehicleModel> =
       put(box(0.3, 0.26, 0.26, '#6b7a3f'), 0.27, 0.36, 0), put(box(0.12, 0.05, 0.3, trim), 0, 0.57, -0.05),
     );
     const r = 0.44;
-    return { body: only(body), axles: [{ mesh: axle(r, 0.32, [-0.86, 0.86], trim), z: 1.02, r, turns: true }, { mesh: axle(r, 0.32, [-0.86, 0.86], trim), z: -1.02, r, turns: false }], seat: [0, 0.42, -0.45], turret: { mesh: only(gun), at: [0, 1.28, 1.15] }, muzzle: [0, 0.44, 0.98], exhaust: [0.6, 0.5, -1.75] };
+    return { body: only(body), axles: [shaft(r, 0.32, [-0.86, 0.86], trim, 1.02, true), shaft(r, 0.32, [-0.86, 0.86], trim, -1.02, false)], seat: [0, 0.42, -0.45], turret: { mesh: only(gun), at: [0, 1.28, 1.15] }, muzzle: [0, 0.44, 0.98], exhaust: [0.6, 0.5, -1.75] };
   },
 
   tow: (paint, trim) => {
@@ -99,7 +112,7 @@ const BUILD: Record<VehicleKey, (paint: string, trim: string) => VehicleModel> =
       put(tube(0.27, 0.27, 0.62, '#5b4a3a', 'matte', 12), 0, 0.42, -0.42, 0, 0, Math.PI / 2), put(tube(0.33, 0.33, 0.08, trim, 'matte', 12), 0.35, 0.42, -0.42, 0, 0, Math.PI / 2), put(tube(0.33, 0.33, 0.08, trim, 'matte', 12), -0.35, 0.42, -0.42, 0, 0, Math.PI / 2),
     );
     const r = 0.5;
-    return { body: only(body), axles: [{ mesh: axle(r, 0.34, [-0.9, 0.9], gold), z: 1.2, r, turns: true }, { mesh: axle(r, 0.44, [-0.88, 0.88], gold), z: -1.15, r, turns: false }], seat: [0, 0.72, 0.1], turret: { mesh: only(crane), at: [0, 1.1, -1.1] }, muzzle: [0, 1.75, 1.35], exhaust: [0.75, 1.0, -0.3] };
+    return { body: only(body), axles: [shaft(r, 0.34, [-0.9, 0.9], gold, 1.2, true), shaft(r, 0.44, [-0.88, 0.88], gold, -1.15, false)], seat: [0, 0.72, 0.1], turret: { mesh: only(crane), at: [0, 1.1, -1.1] }, muzzle: [0, 1.75, 1.35], exhaust: [0.75, 1.0, -0.3] };
   },
 
   launcher: (paint, trim) => {
@@ -122,7 +135,7 @@ const BUILD: Record<VehicleKey, (paint: string, trim: string) => VehicleModel> =
       put(rack, 0, 0.74, 0.05, -0.38),
     );
     const r = 0.48;
-    return { body: only(body), axles: [{ mesh: axle(r, 0.34, [-0.9, 0.9], trim), z: 1.25, r, turns: true }, { mesh: axle(r, 0.44, [-0.88, 0.88], trim), z: -0.75, r, turns: false }, { mesh: axle(r, 0.44, [-0.88, 0.88], trim), z: -1.65, r, turns: false }], seat: [0, 0.66, 0.35], turret: { mesh: only(stand), at: [0, 1.12, -1.0] }, muzzle: [0, 1.45, 1.2], exhaust: [0.8, 0.6, -1.9] };
+    return { body: only(body), axles: [shaft(r, 0.34, [-0.9, 0.9], trim, 1.25, true), shaft(r, 0.44, [-0.88, 0.88], trim, -0.75, false), shaft(r, 0.44, [-0.88, 0.88], trim, -1.65, false)], seat: [0, 0.66, 0.35], turret: { mesh: only(stand), at: [0, 1.12, -1.0] }, muzzle: [0, 1.45, 1.2], exhaust: [0.8, 0.6, -1.9] };
   },
 
   bike: (paint, trim) => {
@@ -146,7 +159,7 @@ const BUILD: Record<VehicleKey, (paint: string, trim: string) => VehicleModel> =
       put(ball(0.12, '#c89a55', 'matte', [1, 0.9, 1.25]), 0, 0.63, 0.84), put(tube(0.17, 0.17, 0.5, red, 'matte', 10), 0, 0.28, -0.14, 0, 0, Math.PI / 2),
     );
     const r = 0.46;
-    return { body: only(body), axles: [{ mesh: axle(r, 0.2, [x], paint), z: 1.12, r, turns: true }, { mesh: axle(r, 0.24, [x], paint), z: -1.05, r, turns: false }, { mesh: axle(0.38, 0.2, [-1.02], paint), z: -0.1, r: 0.38, turns: false }], seat: [x, 0.5, -0.55], turret: { mesh: only(mortar), at: [-0.55, 1.08, 0.22] }, muzzle: [0, 0.64, 0.95], exhaust: [x + 0.24, 0.5, -1.55] };
+    return { body: only(body), axles: [shaft(r, 0.2, [x], paint, 1.12, true), shaft(r, 0.24, [x], paint, -1.05, false), shaft(0.38, 0.2, [-1.02], paint, -0.1, false)], seat: [x, 0.5, -0.55], turret: { mesh: only(mortar), at: [-0.55, 1.08, 0.22] }, muzzle: [0, 0.64, 0.95], exhaust: [x + 0.24, 0.5, -1.55] };
   },
 
   kitchen: (paint, trim) => {
@@ -169,20 +182,30 @@ const BUILD: Record<VehicleKey, (paint: string, trim: string) => VehicleModel> =
       put(lathe([[0, -0.2], [0.17, -0.15], [0.27, 0], [0.3, 0.1], [0.25, 0.1], [0.22, 0.02], [0, 0.02]], steel, 'matte', 12), 0, 0.84, 1.12), put(tube(0.24, 0.24, 0.05, LOOK.soup, 'matte', 12), 0, 0.92, 1.12), put(ball(0.08, LOOK.pea), 0.08, 0.96, 1.16), put(ball(0.08, LOOK.pea), -0.09, 0.96, 1.06),
     );
     const r = 0.46;
-    return { body: only(body), axles: [{ mesh: axle(r, 0.32, [-0.88, 0.88], trim), z: 1.15, r, turns: true }, { mesh: axle(r, 0.32, [-0.88, 0.88], trim), z: -1.0, r, turns: false }], seat: [0, 0.6, 0.2], turret: { mesh: only(ladle), at: [0, 2.0, -0.98] }, muzzle: [0, 0.95, 1.15], exhaust: [-0.6, 2.95, -1.5] };
+    return { body: only(body), axles: [shaft(r, 0.32, [-0.88, 0.88], trim, 1.15, true), shaft(r, 0.32, [-0.88, 0.88], trim, -1.0, false)], seat: [0, 0.6, 0.2], turret: { mesh: only(ladle), at: [0, 2.0, -0.98] }, muzzle: [0, 0.95, 1.15], exhaust: [-0.6, 2.95, -1.5] };
   },
 
   tank: (paint, trim) => {
-    const track = (x: number) => {
-      const root = group(put(box(0.52, 0.62, 2.7, TYRE), 0, 0.5, 0), put(tube(0.31, 0.31, 0.52, TYRE, 'matte', 12), 0, 0.5, 1.35, 0, 0, Math.PI / 2), put(tube(0.31, 0.31, 0.52, TYRE, 'matte', 12), 0, 0.5, -1.35, 0, 0, Math.PI / 2));
-      for (let i = 0; i < 9; i++) root.add(put(box(0.58, 0.08, 0.14, '#4a4652'), 0, 0.84, -1.3 + i * 0.325), put(box(0.58, 0.08, 0.14, '#4a4652'), 0, 0.17, -1.3 + i * 0.325));
-      for (let i = 0; i < 4; i++) root.add(put(tube(0.25, 0.25, 0.6, trim, 'matte', 8), 0, 0.44, -1.05 + i * 0.7, 0, 0, Math.PI / 2));
-      return put(root, x, 0, 0);
+    const belt = (x: number) => {
+      const root = group(put(box(0.5, 0.16, 2.7, TYRE), 0, 0.74, 0), put(box(0.5, 0.16, 2.7, TYRE), 0, 0.2, 0), put(tube(0.37, 0.37, 0.5, TYRE, 'matte', 12), 0, 0.48, 1.35, 0, 0, Math.PI / 2), put(tube(0.37, 0.37, 0.5, TYRE, 'matte', 12), 0, 0.48, -1.35, 0, 0, Math.PI / 2), put(box(0.36, 0.5, 2.7, TYRE), 0, 0.47, 0));
+      for (let i = 0; i < 9; i++) root.add(put(box(0.58, 0.08, 0.14, '#4a4652'), 0, 0.84, -1.3 + i * 0.325), put(box(0.58, 0.08, 0.14, '#4a4652'), 0, 0.13, -1.3 + i * 0.325));
+      return only(put(root, x, 0, 0));
+    };
+    // Rolki siedzą w kadłubie, więc zostają, gdy gąsienica spadnie.
+    const rollers = (x: number) => group(
+      ...[-1.05, -0.35, 0.35, 1.05].flatMap((z) => [put(tube(0.27, 0.27, 0.6, steel, 'matte', 10), x, 0.44, z, 0, 0, Math.PI / 2), put(tube(0.1, 0.1, 0.66, dark, 'matte', 6), x, 0.44, z, 0, 0, Math.PI / 2)]),
+      ...[-1.35, 1.35].map((z) => put(tube(0.2, 0.2, 0.62, steel, 'matte', 8), x, 0.52, z, 0, 0, Math.PI / 2)),
+      put(box(0.16, 0.2, 2.8, dark), x * 0.92, 0.5, 0),
+    );
+    const laid = () => {
+      const root = group();
+      for (let i = 0; i < 19; i++) root.add(put(box(0.56, 0.07, 0.31, TYRE), Math.sin(i * 0.5) * 0.12, 0.03 + (i % 3) * 0.012, 0.17 + i * 0.34, 0, Math.cos(i * 0.5) * 0.17), put(box(0.6, 0.09, 0.12, '#4a4652'), Math.sin(i * 0.5) * 0.12, 0.05 + (i % 3) * 0.012, 0.17 + i * 0.34, 0, Math.cos(i * 0.5) * 0.17));
+      return only(root);
     };
     const plough = group();
     for (let i = 0; i < 6; i++) plough.add(put(box(0.38, 0.72, 0.16, i % 2 ? white : red), -0.95 + i * 0.38, 0, 0));
     const body = group(
-      track(0.88), track(-0.88),
+      rollers(0.88), rollers(-0.88),
       put(box(1.5, 0.55, 3.0, paint), 0, 0.88, -0.05), put(box(1.5, 0.12, 1.0, paint), 0, 1.08, 1.42, 0.5), put(box(2.3, 0.1, 2.9, trim), 0, 1.0, -0.05),
       put(plough, 0, 0.62, 2.0, -0.28), limb([-0.6, 0.7, 1.4], [-0.6, 0.6, 1.95], 0.09, dark), limb([0.6, 0.7, 1.4], [0.6, 0.6, 1.95], 0.09, dark),
       put(tube(0.24, 0.24, 1.3, '#6b7a3f', 'matte', 10), 0, 1.24, -1.65, 0, 0, Math.PI / 2), put(box(0.12, 0.3, 0.3, dark), 0.8, 1.1, -1.55), put(box(0.12, 0.3, 0.3, dark), -0.8, 1.1, -1.55),
@@ -192,9 +215,17 @@ const BUILD: Record<VehicleKey, (paint: string, trim: string) => VehicleModel> =
       put(tube(0.15, 0.18, 1.6, paint, 'matte', 8), 0, 0.34, 1.6, Math.PI / 2), put(tube(0.23, 0.23, 0.3, dark, 'matte', 8), 0, 0.34, 2.4, Math.PI / 2),
       put(badge(0.42), 0.93, 0.28, 0, 0, Math.PI / 2), put(badge(0.42), -0.93, 0.28, 0, 0, -Math.PI / 2),
     );
-    return { body: only(body), axles: [], seat: [0, 0.98, -0.3], turret: { mesh: only(tower), at: [0, 1.1, -0.3], crewed: true }, muzzle: [0, 0.34, 2.6], exhaust: [0.8, 1.2, -1.75] };
+    return { body: only(body), axles: [], belts: { pair: [belt(0.88), belt(-0.88)], track: once(laid) }, seat: [0, 0.98, -0.3], turret: { mesh: only(tower), at: [0, 1.1, -0.3], crewed: true }, muzzle: [0, 0.34, 2.6], exhaust: [0.8, 1.2, -1.75] };
   },
 };
+
+/** Skąd odpada ta część i co z nią odlatuje. Po lewej jest dodatnie x, bo przód patrzy w stronę +z. Motocykl gubi przednie koło albo koło kosza. */
+export function cornerOf(model: VehicleModel, vehicle: VehicleKey, part: number): { x: number; z: number; r: number; axle: number } {
+  if (model.belts) return { x: part ? -0.88 : 0.88, z: 0, r: 0.3, axle: -1 };
+  const axle = vehicle === 'bike' ? (part ? 2 : 0) : part < 2 ? 0 : model.axles.length - 1;
+  const { at, z, r } = model.axles[axle]!;
+  return { x: at.length < 2 ? at[0]! : at[part % 2 ? 0 : 1]!, z, r, axle };
+}
 
 export const vehicleModel = (key: VehicleKey, paint: string, trim: string): VehicleModel => BUILD[key](paint, trim);
 

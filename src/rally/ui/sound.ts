@@ -103,6 +103,18 @@ export class Sound extends Synth {
         this.bonk(loud, pan);
         this.hiss({ time: 0.3, volume: loud * 0.5, from: 3200, to: 900, filter: 'bandpass', sharp: 3, delay: 0.05, pan });
       }
+      if (e.type === 'part') {
+        // Trzask śruby, a potem metal dzwoni po drodze coraz ciszej.
+        const loud = mine ? 0.9 : v * 0.6;
+        this.bonk(loud, pan);
+        for (let i = 0; i < 4; i++) this.tone({ from: 1180 - i * 130, to: 760 - i * 90, time: 0.16, type: 'triangle', volume: (loud * 0.34) / (1 + i * 0.6), delay: 0.03 + i * 0.13, pan, wet: 0.3 });
+      }
+      if (e.type === 'fixed') {
+        // Klucz pneumatyczny.
+        const loud = mine ? 0.5 : v * 0.3;
+        for (let i = 0; i < 9; i++) this.hiss({ time: 0.02, volume: loud, from: 3000, filter: 'bandpass', sharp: 3, delay: i * 0.03, pan });
+        if (mine) this.fanfare([659, 880], 0.07);
+      }
       if (e.type === 'wreck') {
         const loud = mine ? 1 : v;
         this.hiss({ time: 1.1, volume: loud, from: 2000, to: 70, pan, wet: 0.7 });

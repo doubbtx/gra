@@ -2,7 +2,7 @@ import { nextRandom } from '../../sim/rng.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { VEHICLES, type Vehicle } from '../data/vehicles.ts';
 import { slipOf, steerTo } from './drive.ts';
-import { driftFrom, flightOf, IDLE_INPUT, inRace, isSpun, roadOf, speedOf, vehicleOf } from './race.ts';
+import { driftFrom, flightOf, IDLE_INPUT, inRace, isSpun, pullOf, roadOf, speedOf, vehicleOf } from './race.ts';
 import { pointAt } from './track.ts';
 import { cornerSpeed } from './tyres.ts';
 import type { Input, Point, Racer, RallyState, Track } from './types.ts';
@@ -131,6 +131,9 @@ export function botInput(mind: BotMind, state: RallyState, id: number, track: Tr
   if (mind.dodge) side = around(state, me, track, look, side, vehicle);
   const most = track.half + (wide ? track.verge : 0) - 1.4;
   side = Math.max(-most, Math.min(most, side));
+  // Bez koła albo z popsutą bronią zjeżdża do punktu naprawy, a po drodze nie idzie bokiem.
+  const pit = me.part < 0 ? undefined : track.pits.find((p) => pitAhead(track, me, p.meters) < look + 16);
+  if (pit) [side, mind.way, mind.skipUntil] = [pit.side, 0, state.tick + 10];
   const goal = pointAt(track, me.travel + look, side);
   const shot = aimed(mind, state, me, track);
   if (state.tick < mind.backUntil) return { ...IDLE_INPUT, ...shot, steer: -steerTo(me, goal), gas: -1 };
@@ -146,7 +149,7 @@ export function botInput(mind: BotMind, state: RallyState, id: number, track: Tr
   // Tył uciekł sam: kontra i bez gazu, aż koła złapią.
   const { sin } = slipOf(me);
   if (Math.abs(sin) > 0.2 && speed > RULES.crawl.speed) return { ...IDLE_INPUT, ...shot, steer: -Math.sign(sin), gas: 0 };
-  const steer = steerTo(me, goal);
+  const steer = Math.max(-1, Math.min(1, steerTo(me, goal) - pullOf(me)));
   let allowed = skill.lazy ? vehicle.top * skill.lazy : 60;
   for (let d = 0; d < 44; d += 4) {
     const m = mark(d);
@@ -213,6 +216,9 @@ function sideways(mind: BotMind, state: RallyState, me: Racer, track: Track, goa
   const gas = over ? skill.gas : need > 1.9 ? -0.5 : need > PLAN.lift ? 0 : skill.gas;
   return { steer: mind.key, gas, hand: need > 1.6 && deep < 0.5 };
 }
+
+/** Ile metrów zostało do punktu naprawy. */
+const pitAhead = (track: Track, me: Racer, meters: number): number => (((meters + 2 - me.travel) % track.length) + track.length) % track.length;
 
 /** Krzywizna środka drogi. */
 function bendOf(track: Track, at: number): number {

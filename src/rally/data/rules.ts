@@ -122,7 +122,8 @@ export const RULES = {
 
   /** Jak daleko od pojazdu może leżeć punkt, w który się celuje. */
   reach: { gun: 38, hook: 34, rocket: 46, soup: 27, potato: 34, cannon: 60 },
-  gun: { shots: 12, every: 5, wide: 0.35, slow: 0.955, holes: 7, patch: 90, spin: 45 },
+  /** `chips`: tyle kul w ten sam róg urywa koło, a w środek psuje broń. */
+  gun: { shots: 12, every: 5, wide: 0.35, slow: 0.955, holes: 7, patch: 90, spin: 45, chips: 5 },
   hook: { speed: 56, wide: 0.5, pull: 17, drag: 9, ticks: 110, near: 4.4, top: 1.28, slowTop: 0.8, slingTicks: 90 },
   /** Rakieta wybucha tam, gdzie był celownik. */
   rocket: { speed: 44, blast: 3.2, spin: 72, lift: 4.2 },
@@ -156,6 +157,15 @@ export const RULES = {
    * pocisk leci `least` sekund i jeszcze po sekundzie na każde `speed` metrów, a kierowcy cały czas widzą, gdzie spadnie.
    */
   mortar: { near: 12, reach: 74, turn: 20, least: 1, speed: 42, blast: 2.7, spin: 62, reload: 4.5, move: 70, prize: 500, lift: 3.6 },
+
+  /**
+   * Urwane koło i popsuta broń. `middle`: taka część promienia pojazdu to broń, a wszystko dalej to cztery rogi z kołami.
+   * Bez koła pojazd jedzie najwyżej tak szybko (`top`) i sam skręca w stronę brakującego (`pull`, część pełnego skrętu), a bez przedniego słabiej słucha kierownicy (`front`).
+   * Popsuta broń ładuje się tyle razy dłużej i strzela najwyżej o tyle radianów krzywo.
+   */
+  parts: { middle: 0.42, top: 0.9, pull: 0.2, front: 0.85, reload: 2, crooked: 0.1 },
+  /** Punkt naprawy: wystarczy przejechać tak blisko niego. */
+  pit: { r: 3 },
 
   /** Czołg taranuje od takiej prędkości zderzenia. */
   ram: { least: 5, push: 7, spin: 62 },

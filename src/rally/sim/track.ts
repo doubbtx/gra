@@ -10,6 +10,7 @@ export type Course = {
   verge: number;
   mud: readonly (readonly [meters: number, side: number, r: number])[];
   ramps: readonly number[];
+  pits: readonly (readonly [meters: number, side: number])[];
   posts: readonly (readonly [x: number, y: number])[];
 };
 
@@ -69,8 +70,12 @@ export function buildTrack(course: Course): Track {
   const road = bestLine(points, ways, course.half - MARGIN);
   const wide = bestLine(points, ways, course.half + course.verge - MARGIN - 0.6);
   const marks: Mark[] = points.map((p, k) => ({ ...p, ...ways[k]!, line: road.side[k]!, bend: road.bend[k]!, cut: wide.side[k]!, cutBend: wide.bend[k]! }));
-  const track: Track = { marks, step, length, half: course.half, verge: course.verge, mud: [], ramps: course.ramps, posts: course.posts.map(([x, y]) => ({ x, y })) };
-  return { ...track, mud: course.mud.map(([meters, side, r]) => ({ ...pointAt(track, meters, side), r })) };
+  const track: Track = { marks, step, length, half: course.half, verge: course.verge, mud: [], ramps: course.ramps, pits: [], posts: course.posts.map(([x, y]) => ({ x, y })) };
+  return {
+    ...track,
+    mud: course.mud.map(([meters, side, r]) => ({ ...pointAt(track, meters, side), r })),
+    pits: course.pits.map(([meters, side]) => ({ ...pointAt(track, meters, side), meters, side })),
+  };
 }
 
 const gap = (a: Point, b: Point) => Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
