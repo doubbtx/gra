@@ -1,7 +1,7 @@
 export type Vec = { x: number; y: number };
 
 export type Solid =
-  | { kind: 'rect'; look: 'sandbags' | 'fence' | 'crates'; x: number; y: number; w: number; h: number; height: number }
+  | { kind: 'rect'; look: 'sandbags' | 'fence' | 'crates' | 'counter' | 'truck' | 'wall'; x: number; y: number; w: number; h: number; height: number }
   | { kind: 'disc'; look: 'monument' | 'booth'; x: number; y: number; r: number; height: number };
 
 export type Arena = {
@@ -9,7 +9,11 @@ export type Arena = {
   height: number;
   solids: readonly Solid[];
   spawns: readonly Vec[];
+  /** Obrys budynków. Zderzenia załatwiają ich ściany z `solids`, a to jest dla rysowania podłogi i dachu. */
+  houses?: readonly House[];
 };
+
+export type House = { look: 'canteen' | 'store'; x: number; y: number; w: number; h: number };
 
 /** Rozkaz jednego gracza na jeden tick. Tylko tyle będzie kiedyś szło przez sieć. */
 export type Input = {

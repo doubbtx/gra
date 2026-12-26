@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Art, Figure } from '../../ui/figure.ts';
 import { C } from '../../ui/palette.ts';
+import { Quality } from '../../ui/quality.ts';
 import { LOOK } from '../data/look.ts';
 import { recruitsFor, RULES } from '../data/rules.ts';
 import type { GameEvent, Show } from '../sim/types.ts';
@@ -52,6 +53,7 @@ function standing(index: number, recruits: number): { x: number; z: number } {
 export class World {
   readonly art = new Art();
   private readonly renderer: THREE.WebGLRenderer;
+  private readonly quality: Quality;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 1, 160);
   private readonly crowd = new Crowd(MOST_RECRUITS);
@@ -73,8 +75,6 @@ export class World {
   private covered = 0;
   private way = 0;
   private size = { width: 1, height: 1 };
-  private pixelRatio = 1;
-  private slowTime = 0;
   calm = false;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -94,6 +94,7 @@ export class World {
     sun.shadow.normalBias = 0.04;
     sun.shadow.bias = -0.0005;
     Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -14, near: 1, far: 50 });
+    this.quality = new Quality(this.renderer, [sun]);
     const cool = new THREE.DirectionalLight('#8fb4ff', 1.5);
     cool.position.set(14, 8, 3);
     cool.target.position.set(0, 0, -5);
@@ -113,19 +114,8 @@ export class World {
 
   resize(width: number, height: number, ratio: number): void {
     this.size = { width, height };
-    this.pixelRatio = ratio;
-    this.renderer.setPixelRatio(ratio);
-    this.renderer.setSize(width, height, false);
+    this.quality.resize(width, height, ratio);
     this.camera.aspect = width / height;
-  }
-
-  /** Na słabszym komputerze zmniejszamy rozdzielczość, bo płynność jest ważniejsza niż ostrość. */
-  private keepSmooth(dt: number): void {
-    this.slowTime = dt > 0.024 ? this.slowTime + dt : Math.max(0, this.slowTime - dt * 2);
-    if (this.slowTime > 1.2 && this.pixelRatio > 0.75) {
-      this.slowTime = 0;
-      this.resize(this.size.width, this.size.height, Math.max(0.75, this.pixelRatio - 0.35));
-    }
   }
 
   reset(cast: readonly number[], recruits: number): void {
@@ -240,7 +230,7 @@ export class World {
     const { show, alpha, mine } = frame;
     const dt = Math.min(frame.dt, 0.05);
     const now = show.tick + alpha;
-    this.keepSmooth(frame.dt);
+    this.quality.frame();
 
     // Ulica ucieka do tyłu, a kolumna zostaje na środku ekranu, żeby dało się w kogoś trafić.
     const marching = show.phase !== 'over';

@@ -85,6 +85,12 @@ export type BakeOptions = {
   only?: Finish;
 };
 
+/** Podłogę i pole rysujemy po reszcie, bo w większości coś na nich stoi, a zasłoniętych pikseli karta nie maluje. Obraz jest ten sam. Większy numer to dalsze tło. */
+export function paintLast<T extends THREE.Object3D>(floor: T, order = 1): T {
+  floor.traverse((object) => (object.renderOrder = order));
+  return floor;
+}
+
 /** Skleja wszystkie klocki w najwyżej trzy bryły, po jednej na wykończenie. */
 export function bake(root: THREE.Object3D, { vary = 0.05, grounded = false, shadows = true, only }: BakeOptions = {}): THREE.Group {
   root.updateMatrixWorld(true);

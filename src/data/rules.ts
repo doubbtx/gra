@@ -40,7 +40,7 @@ export const RULES = {
   bulletPickupReach: 10,
 
   /** Jaka część zdobytego stosu wysypuje się po trafieniu w generała albo w sam stos. Reszta zostaje na głowie. */
-  hatLossShare: 1 / 3,
+  hatLossShare: 0.5,
   hatPickupReach: 14,
   hatDelayTicks: 22,
   hatScatterSpeed: 330 / TICKS_PER_SECOND,

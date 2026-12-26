@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { bake, ball, box, group, limb, part, path, put, tube } from '../../ui/kit.ts';
+import { bake, ball, box, group, limb, paintLast, part, path, put, tube } from '../../ui/kit.ts';
 import { UNITS } from '../../ui/yard.ts';
 import { LOOK } from '../data/look.ts';
 import type { Track } from '../sim/types.ts';
@@ -229,7 +229,7 @@ export function buildScenery(track: Track): Scenery {
     return [px, ground(px, pz) - 0.04, pz];
   }, LOOK.snow, (x, z) => x > -edge && x < L + edge && z > -edge && z < W + edge), { vary: 0.028 });
   land.traverse((o) => (o.castShadow = false));
-  root.add(land);
+  root.add(paintLast(land));
 
   const near = group();
   const stand = <T extends THREE.Object3D>(object: T, x: number, z: number, turn = 0) => near.add(put(object, x, ground(x, z), z, 0, turn));
