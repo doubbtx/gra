@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Kto tu jest człowiekiem</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body>
+    <script type="module">
+      import { openAlone } from '../src/game/alone.ts';
+      import { openParade } from '../src/parade/ui/main.ts';
+      openAlone(openParade);
+    </script>
+  </body>
+</html>

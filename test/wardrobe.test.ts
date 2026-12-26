@@ -6,6 +6,8 @@ import { colorGap, GENERALS, OWN, rivals, setOwn, voiceOf, type General } from '
 import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
 import { BARRACKS_YARD } from '../src/data/arena.ts';
 import { createMatch } from '../src/sim/match.ts';
+import { createParade } from '../src/parade/sim/parade.ts';
+import { Hud as ParadeHud } from '../src/parade/ui/hud.ts';
 import { BALLROOM } from '../src/swap/data/hall.ts';
 import { createBrawl } from '../src/swap/sim/brawl.ts';
 import { Hud as SwapHud } from '../src/swap/ui/hud.ts';
@@ -181,6 +183,13 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   swap.showMenu();
   swap.update(brawl, cast, 1, 9);
   swap.showResults(brawl, cast, 1);
+
+  const parade = new ParadeHud(page, choice, art.hats, quiet);
+  const march = createParade(5, 1);
+  march.players[0]!.points = 99;
+  parade.showMenu();
+  parade.update(march, cast, 1);
+  parade.showResults(march, cast, 1);
 
   const shown = written.filter((html) => html.includes('onerror=alert(1)'));
   assert.ok(shown.length >= 15, `nazwisko jest tylko w ${shown.length} miejscach`);

@@ -1,8 +1,9 @@
 import { TEXTS as ONE_BULLET } from '../../data/texts.ts';
+import { TEXTS as PARADE } from '../../parade/data/texts.ts';
 import { TEXTS as SWAP } from '../../swap/data/texts.ts';
 import { TEXTS as TRAP_RUN } from '../../trap-run/data/texts.ts';
 
-export type MinigameKey = 'one-bullet' | 'trap-run' | 'swap';
+export type MinigameKey = 'one-bullet' | 'trap-run' | 'swap' | 'parade';
 
 type Entry = { key: MinigameKey; name: string; how: string; controls: readonly { keys: readonly string[]; text: string }[] };
 
@@ -11,4 +12,5 @@ export const MINIGAMES: readonly Entry[] = [
   { key: 'one-bullet', name: ONE_BULLET.title, how: ONE_BULLET.lead, controls: ONE_BULLET.controls },
   { key: 'trap-run', name: TRAP_RUN.title, how: TRAP_RUN.lead, controls: TRAP_RUN.controls },
   { key: 'swap', name: SWAP.title, how: `${SWAP.lead} ${SWAP.scoring}`, controls: SWAP.controls },
+  { key: 'parade', name: PARADE.title, how: `${PARADE.lead} ${PARADE.scoring}`, controls: PARADE.controls },
 ];

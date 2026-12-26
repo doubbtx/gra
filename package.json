@@ -15,7 +15,8 @@
     "sim:trap-run": "node scripts/simulate-trap-run.ts",
     "sim:loop": "node scripts/simulate-loop.ts",
     "sim:campaign": "node scripts/simulate-campaign.ts",
-    "sim:swap": "node scripts/simulate-swap.ts"
+    "sim:swap": "node scripts/simulate-swap.ts",
+    "sim:parade": "node scripts/simulate-parade.ts"
   },
   "devDependencies": {
     "@fontsource-variable/rubik": "^6.0.0",

@@ -1,0 +1,52 @@
+import { Synth } from '../../ui/synth.ts';
+import type { GameEvent, Order } from '../sim/types.ts';
+
+/** Każda komenda ma własny dźwięk, więc słychać ją też wtedy, gdy oczy szukają kogoś w tłumie. */
+const CALLS = {
+  1: { notes: [523, 392], pan: -0.75 },
+  2: { notes: [392, 523], pan: 0.75 },
+  3: { notes: [523, 659, 880], pan: 0 },
+  4: { notes: [392, 294, 196], pan: 0 },
+} as const;
+
+/** Dźwięki Defilady. `pan` mówi, z której strony ekranu stoi dany rekrut. */
+export class Sound extends Synth {
+  onEvents(events: readonly GameEvent[], human: number, order: Order, pan: (recruit: number) => number): void {
+    for (const e of events) {
+      if (e.type === 'go') this.fanfare([392, 523, 659, 784], 0.09);
+      if (e.type === 'over') this.fanfare([784, 659, 784, 1047], 0.14);
+      if (e.type === 'order' && order.pose) this.call(order.pose, order.trick);
+      // Czkawka nie jest głośniejsza, gdy to Ty. Wszyscy słyszą ją tak samo.
+      if (e.type === 'hiccup') for (const delay of [0.05, 0.88, 1.71]) this.tone({ from: 330, to: 760, time: 0.09, type: 'sine', volume: 0.3, pan: pan(e.recruit), delay, wet: 0.2 });
+      if (e.type === 'wrong') {
+        const mine = e.player === human;
+        this.bonk(mine ? 0.8 : 0.25, pan(e.recruit));
+        if (mine) this.tone({ from: 196, to: 131, time: 0.35, type: 'triangle', volume: 0.4 });
+      }
+      if (e.type === 'caught') {
+        const near = e.victim === human || e.by.includes(human) ? 1 : 0.4;
+        this.whoosh(near * 0.8, pan(e.recruit));
+        this.bonk(near * 0.8, pan(e.recruit));
+        if (e.by.includes(human)) for (const [i, from] of [659, 880, 1047].entries()) this.tone({ from, time: 0.14, type: 'sine', volume: 0.3, delay: 0.1 + i * 0.08 });
+        else if (e.victim === human) this.fanfare([392, 370, 349, 262], 0.12);
+      }
+    }
+  }
+
+  private call(pose: 1 | 2 | 3 | 4, trick: boolean): void {
+    const { notes, pan } = CALLS[pose];
+    // Zmyłka to brzęczyk, a nie trąbka.
+    if (trick) for (const delay of [0, 0.16]) this.tone({ from: 147, time: 0.12, type: 'sawtooth', volume: 0.3, delay });
+    else notes.forEach((from, i) => this.tone({ from, time: 0.13, type: 'sawtooth', volume: 0.2, pan, delay: i * 0.085, wet: 0.25 }));
+  }
+
+  /** Krok całej kolumny i werbel. */
+  beat(strong: boolean): void {
+    this.hiss({ time: 0.07, volume: strong ? 0.3 : 0.22, from: strong ? 330 : 420, to: 150, wet: 0.25 });
+    this.hiss({ time: 0.05, volume: strong ? 0.13 : 0.07, from: 2300, filter: 'bandpass', sharp: 0.9, wet: 0.2 });
+  }
+
+  tick(last: boolean): void {
+    this.tone({ from: last ? 880 : 587, time: 0.1, type: 'triangle', volume: 0.35 });
+  }
+}

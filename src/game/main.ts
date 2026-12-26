@@ -1,6 +1,7 @@
 import '../ui/fonts.css';
 import { MINIGAMES, type MinigameKey } from '../campaign/data/minigames.ts';
 import { openCampaign } from '../campaign/ui/main.ts';
+import { openParade } from '../parade/ui/main.ts';
 import { openSwap } from '../swap/ui/main.ts';
 import { openTrapRun } from '../trap-run/ui/main.ts';
 import { openOneBullet } from '../ui/main.ts';
@@ -11,7 +12,7 @@ import { loadFont } from './font.ts';
 import type { Minigame, OpenMinigame, Party } from './minigame.ts';
 import { Stages } from './stages.ts';
 
-const OPEN: Record<MinigameKey, OpenMinigame> = { 'one-bullet': openOneBullet, 'trap-run': openTrapRun, swap: openSwap };
+const OPEN: Record<MinigameKey, OpenMinigame> = { 'one-bullet': openOneBullet, 'trap-run': openTrapRun, swap: openSwap, parade: openParade };
 
 await loadFont();
 loadOwn();
