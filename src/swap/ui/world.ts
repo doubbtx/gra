@@ -401,6 +401,8 @@ export class World {
     const place = (view: THREE.Object3D, body: number) => {
       const b = World.between(frame.previous.bodies[body], state.bodies[body]!, frame.alpha);
       view.position.set(b.x / UNITS, 0.05, b.y / UNITS);
+      // Leżący zakryłby zwykłą obwódkę brzuchem.
+      view.scale.setScalar(isDown(state, state.bodies[body]!) ? 1.45 : 1);
     };
     const mine = state.bodies[me.body]!;
     place(this.mine, me.body);
