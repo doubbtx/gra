@@ -7,7 +7,7 @@ Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md
 | Minigra | Pomysł | Miejsce (propozycja) | Stan |
 |---|---|---|---|
 | Jeden nabój | FPS. Jeden strzał, po pudle trzeba biec po nabój. Trafiasz, zabierasz czapkę, a stos na głowie zdradza Cię zza muru. | Jednostka wojskowa | Grywalna z botami |
-| Zamiana | Bijatyka z góry. Co 15 sekund czapki przeskakują na inne głowy, a rany zostają na ciele. Od początku tury widać, kim się zaraz będzie. Punkty za nokaut i za serca nowego ciała | Sala balowa w kasynie oficerskim | Grywalna z botami |
+| Zamiana | Bijatyka z góry: serie ciosów, chwyt i rzut rywalem, okna i orkiestron, przez które się wylatuje, i cztery rzeczy do rzucania. Co 15 sekund czapki przeskakują na inne głowy, a rany zostają na ciele. Od początku tury widać, kim się zaraz będzie. Punkty za nokaut, wyrzucenie z sali i serca nowego ciała | Sala balowa w kasynie oficerskim | Grywalna z botami |
 | Kto tu jest człowiekiem | Generałowie przebrani za rekrutów robią to, co pokazuje tablica. Kto się myli albo spóźnia, tego można wskazać. Prawdziwi rekruci też się czasem mylą, a po pudle dostaje się czkawkę, którą wszyscy widzą. | Defilada | Grywalna z botami |
 | Tor pułapek | Trzy biegi. Szesnaście pułapek stoi na torze od początku, a odpala je każdy, wskazując je myszką. Pierwsze trafienie zabiera czapkę, drugie wyrzuca z biegu, a kto odpadł albo dobiegł, dalej odpala i ładuje się dwa razy szybciej. Punkty za miejsce i za złapanych rywali. | Zimowy poligon | Grywalna z botami |
 | Pętla | Sześć zmian noszenia skrzyń. W każdej następnej Twoje tekturowe kopie powtarzają poprzednie. Cudzą kopię można przewrócić. | Magazyn sprzętu | Grywalna z botami |
@@ -34,7 +34,7 @@ Kolumna „Ocena” to słowa autora. „Propozycja” to nasz pomysł, jak na n
 | Kolejność | Minigra | Ocena | Dziś | Propozycja |
 |---|---|---|---|---|
 | 1 | Rajd | Zamysł dobry, ale potrzeba więcej skilla i lepszej jazdy. Może drift. Strzelanie i celowanie myszką | Nie ma poślizgu, a sprzęt strzela przed siebie i sam łapie cel | Spacja to drift, a dobrze wyprowadzony daje przyspieszenie. Mysz celuje sprzętem każdego pojazdu, bez samonaprowadzania |
-| 2 | Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Cios raz na 0,8 s, a po trafieniu prawie sekunda ochrony | Zostaje zamiana ciał, a walka od nowa: szybkie ciosy, chwyt i rzut rywalem, wypychanie z areny, więcej rzeczy do rzucania |
+| 2 | Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Walka zrobiona od nowa: serie ciosów, chwyt i rzut rywalem, wyrzucanie przez okna i do orkiestronu, cztery rzeczy do rzucania | Czeka na ocenę |
 | 3 | Tor pułapek | Słaby | Zrobione od nowa: pułapki odpala się myszką w trakcie biegu, a kto odpadł, dalej psuje innym | Czeka na ocenę. Jeśli to nie pomoże, minigra wypada |
 | 4 | Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Przeszkadza tylko pchnięcie, i to z pustymi rękami | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi |
 | 5 | Jeden nabój | Spoko, ale mapa musi być większa | Zrobione: plac ma 55 na 30 metrów zamiast 36 na 20, a na nim stołówka, magazyn i dwie ciężarówki | Czeka na ocenę nowej mapy |

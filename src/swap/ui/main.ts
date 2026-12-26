@@ -12,7 +12,7 @@ import { SWAP } from '../sim/online.ts';
 import type { GameEvent, Input, SwapState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { Hud, type Choice } from './hud.ts';
-import { Overlay, POPUP_MS, type Popup } from './overlay.ts';
+import { Overlay, POPUP_MS, SHOUT_MS, type Popup, type Shout } from './overlay.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
 import { Voices } from './voices.ts';
@@ -21,8 +21,10 @@ import { positionsOf, World, type Positions } from './world.ts';
 const NOBODY = -1;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'zamiana:1';
-/** Tak długo na początku gry widać podpowiedź o białej obwódce. */
-const HINT_TICKS = 9 * TICKS_PER_SECOND;
+/** Tak długo na początku tury widać podpowiedź. Każda z pierwszych trzech tur uczy jednej rzeczy. */
+const HINT_TICKS = 8 * TICKS_PER_SECOND;
+/** Najwięcej komiksowych napisów naraz. */
+const MAX_SHOUTS = 4;
 
 /** Zamiana jako część gry. */
 export const openSwap: OpenMinigame = (stage) => {
@@ -50,11 +52,15 @@ export const openSwap: OpenMinigame = (stage) => {
   /** cast[gracz] to numer generała, czyli czapki. */
   let cast: number[] = [];
   let popups: Popup[] = [];
+  let shouts: Shout[] = [];
+  let alarm = -Infinity;
   let carry = 0;
   let lastFrame = 0;
   let awake = false;
 
-  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, {
+  const hats = portraits(world.art).hats;
+  const icons = hats.map((src) => Object.assign(new Image(), { src }));
+  const hud = new Hud(stage.querySelector('#ui')!, choice, hats, {
     onPlay: startGame,
     onLeave: () => leave(mode === 'results' ? results(state).places : null),
     onMenu: openMenu,
@@ -104,6 +110,8 @@ export const openSwap: OpenMinigame = (stage) => {
     ({ state, me: human } = round);
     previous = positionsOf(state);
     popups = [];
+    shouts = [];
+    alarm = -Infinity;
     carry = 0;
     voices.reset();
     world.reset(cast);
@@ -159,13 +167,15 @@ export const openSwap: OpenMinigame = (stage) => {
     const target = world.pointAt(controls.cursor.x, controls.cursor.y);
     const look = target ? { x: target.x - me.x, y: target.y - me.y } : { x: 0, y: 0 };
     const far = Math.hypot(look.x, look.y) || 1;
+    const mashing = me.heldBy >= 0;
     return {
       moveX: move.x,
       moveY: move.y,
       lookX: look.x / far,
       lookY: look.y / far,
-      hit: controls.hit(),
-      dash: controls.dash(),
+      hit: controls.button('hit', mashing),
+      grab: controls.button('grab', mashing),
+      dash: controls.dash(mashing),
     };
   }
 
@@ -177,13 +187,13 @@ export const openSwap: OpenMinigame = (stage) => {
     previous = positionsOf(state);
     const events = round.advance(mode === 'play' ? humanInput() : null);
     state = round.state;
-    world.onEvents(events, state);
+    world.onEvents(events, state, withHuman ? state.players[human]!.body : NOBODY);
     voices.onEvents(events, state, cast, withHuman ? human : NOBODY, now);
     if (!withHuman) {
       if (state.phase === 'over' && mode === 'menu') newGame(ownParty('normal'));
       return;
     }
-    sound.onEvents(events, human, state.players[human]!.body, pan);
+    sound.onEvents(events, state, human, pan);
     const left = state.phaseEndsAt - state.tick;
     if (state.phase !== 'swap' && left > 0 && left <= RULES.warningTicks && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
     for (const event of events) onHumanEvent(event, now);
@@ -197,26 +207,61 @@ export const openSwap: OpenMinigame = (stage) => {
   }
 
   function onHumanEvent(e: GameEvent, now: number): void {
+    const name = (player: number) => GENERALS[cast[player]!]!.name;
+    const mine = state.players[human]!;
+    if (e.type === 'hit') {
+      const word = TEXTS.words[e.how];
+      const own = e.player === human || e.victim === human;
+      if (word) {
+        const { x, y } = state.bodies[e.body]!;
+        // Przy kręglach w jednym miejscu wystarczy jeden napis.
+        const crowd = shouts.some((s) => now - s.since < 350 && Math.abs(s.x - x) + Math.abs(s.y - y) < 90);
+        if (own || !crowd) shouts.push({ text: word[Math.floor(Math.random() * word.length)]!, x, y, since: now, size: own ? 42 : 24, turn: (Math.random() - 0.5) * 0.4 });
+        // Własny napis zostaje, a znikają najstarsze cudze.
+        if (shouts.length > MAX_SHOUTS) shouts.splice(Math.max(0, shouts.findIndex((s) => s.size < 42)), 1);
+      }
+      if (e.body === mine.next) alarm = now;
+    }
+    if (e.type === 'self' && e.player === human) popups.push({ text: `${e.lost ? `−${e.lost} ` : ''}${TEXTS.notHim}`, body: e.body, since: now, bad: true });
     if (e.type === 'swap') {
       const points = e.points[human]!;
-      hud.tell(TEXTS.hearts(points));
-      // Punkty wyskakują dopiero, gdy czapka wyląduje.
-      if (points) popups.push({ text: `+${points}`, body: state.players[human]!.body, since: now + (RULES.swapTicks / TICKS_PER_SECOND) * 850 });
+      const by = e.framed[human]!;
+      hud.tell(by >= 0 ? TEXTS.framedYou(name(by)) : TEXTS.hearts(points));
+      // Punkty wyskakują dopiero, gdy czapki wylądują. Widać je nad każdym, żeby było jasne, skąd się biorą.
+      const since = now + (RULES.swapTicks / TICKS_PER_SECOND) * 850;
+      for (const p of state.players) {
+        const small = p.id !== human;
+        if (e.framed[p.id]! >= 0) popups.push({ text: TEXTS.framed, body: p.body, since, small, bad: true });
+        else if (e.points[p.id]) popups.push({ text: `+${e.points[p.id]}`, body: p.body, since, small });
+      }
+      const caught = e.framed.filter((who) => who === human).length;
+      if (caught) popups.push({ text: `+${caught * RULES.frameUpPoints}`, body: mine.body, since: since + 350 });
     }
-    if (e.type !== 'knockout') return;
-    if (e.victim === human) hud.tell(e.player === human ? TEXTS.ownChair : TEXTS.knockedOut(GENERALS[cast[e.player]!]!.name));
-    else if (e.player === human) popups.push({ text: `+${RULES.knockoutPoints}`, body: e.body, since: now });
+    if (e.type !== 'knockout' && e.type !== 'out') return;
+    if (e.victim === human) hud.tell(e.player < 0 || e.player === human ? TEXTS.ownFault : e.type === 'out' ? TEXTS.thrownOut(name(e.player)) : TEXTS.knockedOut(name(e.player)));
+    else if (e.player === human && e.body !== mine.next) popups.push({ text: `+${RULES.knockoutPoints}`, body: e.body, since: now });
+  }
+
+  /** Podpowiedź na początku pierwszych trzech tur. */
+  function hint(sinceTurn: number): string {
+    if (state.phase === 'countdown') return TEXTS.hintYou;
+    if (state.phase !== 'play' || sinceTurn > HINT_TICKS) return '';
+    if (state.turn === 0) return TEXTS.hintNext;
+    if (state.turn === 1) return TEXTS.hintThrow;
+    const lead = results(state).places.indexOf(1);
+    return state.turn === 2 && lead !== human ? TEXTS.hintLeader(GENERALS[cast[lead]!]!.name) : '';
   }
 
   function updateHud(now: number): void {
     popups = popups.filter((p) => now - p.since < POPUP_MS);
+    shouts = shouts.filter((p) => now - p.since < SHOUT_MS);
     const left = Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND);
     const sinceTurn = RULES.turnTicks - (state.phaseEndsAt - state.tick);
     const first = state.turn === 0;
     if (state.phase === 'countdown') hud.announce(String(left));
     else if (state.phase === 'play' && first && sinceTurn < TICKS_PER_SECOND * 0.7) hud.announce(TEXTS.go);
     else hud.announce(state.phase === 'play' && left <= 3 ? String(left) : '', true);
-    hud.hint(!first ? '' : state.phase === 'countdown' ? TEXTS.hintYou : state.phase === 'play' && sinceTurn < HINT_TICKS ? TEXTS.hintNext : '');
+    hud.hint(hint(sinceTurn));
     hud.update(state, cast, human, state.phase === 'play' ? left : state.phase === 'swap' ? 0 : RULES.turnTicks / TICKS_PER_SECOND);
   }
 
@@ -249,7 +294,7 @@ export const openSwap: OpenMinigame = (stage) => {
       winner: mode === 'results' ? state.players[results(state).places.indexOf(1)]!.body : NOBODY,
       covered: mode !== 'play' && innerWidth > 900 ? 540 / innerWidth : 0,
     });
-    overlay.draw({ world, state, human: shown, speeches: mode === 'menu' ? [] : voices.speeches, popups, time: now, calm: world.calm });
+    overlay.draw({ world, state, human: shown, speeches: mode === 'menu' ? [] : voices.speeches, popups, shouts, alarm, hats: cast.map((general) => icons[general]!), time: now, calm: world.calm });
     requestAnimationFrame(frame);
   }
 
