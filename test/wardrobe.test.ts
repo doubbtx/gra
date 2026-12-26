@@ -7,6 +7,8 @@ import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
 import { BARRACKS_YARD } from '../src/data/arena.ts';
 import { createMatch } from '../src/sim/match.ts';
 import { createParade } from '../src/parade/sim/parade.ts';
+import { createWatch } from '../src/survivors/sim/watch.ts';
+import { Hud as SurvivorsHud } from '../src/survivors/ui/hud.ts';
 import { Hud as ParadeHud } from '../src/parade/ui/hud.ts';
 import { BALLROOM } from '../src/swap/data/hall.ts';
 import { createBrawl } from '../src/swap/sim/brawl.ts';
@@ -194,6 +196,16 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   parade.showMenu();
   parade.update(march, cast, 1);
   parade.showResults(march, cast, 1);
+
+  const guard = new SurvivorsHud(page, choice, art.hats, Array<string>(7).fill('data:,'), quiet);
+  const watch = createWatch(5, 1);
+  // Własny generał prowadzi, więc trafia też na kartę z donosem.
+  watch.players[0]!.points = 99;
+  watch.players[1]!.offer = [0, 1];
+  guard.showMenu();
+  guard.update(watch, cast, 1);
+  guard.updateFoot(watch, cast, 1);
+  guard.showResults(watch, cast, 1);
 
   const shown = written.filter((html) => html.includes('onerror=alert(1)'));
   assert.ok(shown.length >= 15, `nazwisko jest tylko w ${shown.length} miejscach`);
