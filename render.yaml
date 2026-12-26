@@ -1,4 +1,4 @@
-# Serwer pokoi na darmowym planie Render. Sam z siebie niczego nie uruchamia: trzeba go podłączyć na koncie Render.
+# Serwer pokoi na darmowym planie Render. Zmiana w tym pliku po wypchnięciu sama zmienia ustawienia usługi.
 services:
   - type: web
     name: gra-pokoje

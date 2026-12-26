@@ -20,6 +20,7 @@ Status: prototyp. Cała pętla działa z botami: pięć minigier i mapa.
 - Pół na pół: minigrę zwykle wygrywa lepszy, a przedmioty, mapa i rozsypane łupy pozwalają wrócić do gry.
 - Generała wybiera się w menu albo składa własnego w przebieralni: czapka, wąsy, włosy, nos, coś na twarz, kolory, przód, plecy, buty, kształt, tusza, broń, głos, nazwisko i państwo. Wygląd nie daje przewagi. Własny generał gra na mapie i w każdej minigrze. Boty to zawsze generałowie z gry.
 - Ze znajomymi gra się w pokoju z linkiem. W poczekalni każdy ma swojego generała, a wolne miejsca zajmują boty. Gdy ktoś wypadnie, gra za niego bot, aż wróci.
+- Serwer pokoi stoi na darmowym planie Render, bez podanej karty. Miesięczny limit wystarcza na około 50 pełnych wojen w osiem osób, a po jego przekroczeniu serwer staje do końca miesiąca.
 - W pokoju kolory się nie powtarzają. Kto przyszedł drugi w tym samym, dostaje inny mundur albo innego generała.
 - Każda minigra ma własne miejsce i sposób grania. Jeden nabój jest strzelanką z pierwszej osoby.
 - Grafika to kanciaste bryły 3D o zachodzie słońca. Zasady są w `DESIGN.md`.
@@ -28,7 +29,6 @@ Status: prototyp. Cała pętla działa z botami: pięć minigier i mapa.
 ## Otwarte
 
 - Przedmioty z prowincji i zasady zajmowania cudzych ziem.
-- Gdzie postawić serwer pokoi. Kod jest gotowy, ale bez serwera w internecie ze znajomymi się nie zagra.
 - Nazwa. „Za dużo generałów” na ekranie tytułowym i „gra" w repo są robocze.
 
 Lista minigier i odłożone pomysły są w `IDEAS.md`.

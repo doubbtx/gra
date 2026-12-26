@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a wyniki decydują, kto zajmuje prowincje na wspólnej mapie. Nazwa „gra" jest robocza.
 
-**Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Jest pięć minigier. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to wyścig na zimowym poligonie, Zamiana to bijatyka z góry, w Pętli nosi się skrzynie razem z własnymi kopiami, a w „Kto tu jest człowiekiem” generałowie chowają się wśród rekrutów na defiladzie. Ze znajomymi gra się w pokoju z linkiem, ale na razie tylko z serwerem uruchomionym u siebie. Na wystawionej stronie przycisku nie ma, dopóki nie ma serwera.
+**Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Jest pięć minigier. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to wyścig na zimowym poligonie, Zamiana to bijatyka z góry, w Pętli nosi się skrzynie razem z własnymi kopiami, a w „Kto tu jest człowiekiem” generałowie chowają się wśród rekrutów na defiladzie. Ze znajomymi gra się w pokoju z linkiem, przez serwer na darmowym planie Render. Po kwadransie bez gry serwer zasypia i budzi się około minuty.
 
 - `docs/PRODUCT.md`: co robimy i co jest ustalone.
 - `docs/DESIGN.md`: wygląd i humor.
@@ -39,7 +39,7 @@ Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https:/
 - `src/parade/`: „Kto tu jest człowiekiem”, defilada. To, kto za kim się ukrywa, jest tylko w `state.hidden`. Boty, kolumna i napisy dostają `Show`, czyli stan bez tej części, więc nie mogą nikogo zdradzić.
 - `src/net/`: granie przez internet: zasady minigier dla serwera, pokój, wiadomości i mecz liczony w dwóch miejscach naraz. Nie zna przeglądarki.
 - `src/online/`: połączenie z pokojem po stronie przeglądarki.
-- `server/`: serwer pokoi. Trzyma je tylko w pamięci. Adres dla gry podaje się przy budowaniu w `VITE_ROOMS`, a strony, które wpuszcza, w `ORIGINS`. Strona i serwer muszą mieć te same zasady: `version.ts` liczy ich numer z plików w `net`, `sim` i `data`. `render.yaml` to gotowe ustawienia darmowego hostingu, jeszcze niepodłączone.
+- `server/`: serwer pokoi. Trzyma je tylko w pamięci. Adres dla gry podaje się przy budowaniu w `VITE_ROOMS`, a strony, które wpuszcza, w `ORIGINS`. Strona i serwer muszą mieć te same zasady: `version.ts` liczy ich numer z plików w `net`, `sim` i `data`. Działa na Renderze jako `gra-pokoje-7jlk`, z ustawieniami z `render.yaml`. Wypchnięcie zmiany w zasadach albo w serwerze uruchamia go od nowa i zrywa trwające partie, więc takich zmian nie wypychaj, gdy ktoś gra. Adres dla strony jest w `.env.production`.
 - `src/wardrobe/`: przebieralnia, w której gracz składa własnego generała. Co można wybrać, jest w `data/options.ts`, a zapis sprawdza `data/own.ts`.
 - `src/data/`, `src/sim/`, `src/ui/`: Jeden nabój i rzeczy wspólne dla całej gry.
 
