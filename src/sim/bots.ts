@@ -58,6 +58,12 @@ export function createBot(skill: BotSkill, seed: number): BotMind {
 }
 
 const THINK_EVERY = 10;
+/** Najszybszy obrót na tick, około 6 stopni. Człowiek nie kręci się jak bąk, więc bot też nie. */
+const MAX_TURN = 0.105;
+/** Bez celu bot rozgląda się spokojniej, niż gdy do kogoś mierzy. */
+const LOOK_RATE = 0.09;
+/** Punkt bliższy niż tyle nie wyznacza już kierunku patrzenia, bo bot kręciłby się wokół niego. */
+const TOO_CLOSE = 45;
 
 export function botInput(mind: BotMind, state: MatchState, id: number, grid: Grid): Input {
   const me = state.players[id]!;
@@ -77,7 +83,7 @@ export function botInput(mind: BotMind, state: MatchState, id: number, grid: Gri
   }
 
   const armed = bulletOf(state, id) !== undefined;
-  if (state.tick >= mind.thinkAt) {
+  if (state.tick >= mind.thinkAt || distance(me, mind.waypoint) <= 6) {
     mind.thinkAt = state.tick + THINK_EVERY;
     chooseGoal(mind, state, me, armed, grid);
   }
@@ -224,6 +230,7 @@ function aimAndFire(mind: BotMind, state: MatchState, me: Player, armed: boolean
   const target = armed && mind.targetId >= 0 ? state.players[mind.targetId]! : null;
   let wantSlope = 0;
   let ready = false;
+  let rate = LOOK_RATE;
 
   if (target?.alive) {
     const d = distance(me, target);
@@ -236,6 +243,7 @@ function aimAndFire(mind: BotMind, state: MatchState, me: Player, armed: boolean
         mind.aimOffset = (nextRandom(mind) * 2 - 1) * mind.skill.aimError;
         mind.heightOffset = (nextRandom(mind) * 2 - 1) * mind.skill.aimError * 0.6;
       }
+      rate = mind.skill.turnRate;
       const flight = d / RULES.bulletSpeed;
       wantX = target.x + target.vx * flight - me.x;
       wantY = target.y + target.vy * flight - me.y;
@@ -248,6 +256,7 @@ function aimAndFire(mind: BotMind, state: MatchState, me: Player, armed: boolean
   }
 
   const length = Math.sqrt(wantX * wantX + wantY * wantY);
+  if (rate === LOOK_RATE && length < TOO_CLOSE) return;
   if (length < 1) return;
   wantX /= length;
   wantY /= length;
@@ -257,9 +266,12 @@ function aimAndFire(mind: BotMind, state: MatchState, me: Player, armed: boolean
     wantX = -wantY;
     wantY = back;
   }
-  input.lookX = me.aimX + (wantX - me.aimX) * mind.skill.turnRate;
-  input.lookY = me.aimY + (wantY - me.aimY) * mind.skill.turnRate;
-  input.slope = me.slope + (wantSlope - me.slope) * mind.skill.turnRate;
+  const turnX = wantX - me.aimX;
+  const turnY = wantY - me.aimY;
+  const turn = Math.min(rate, MAX_TURN / Math.max(0.001, Math.sqrt(turnX * turnX + turnY * turnY)));
+  input.lookX = me.aimX + turnX * turn;
+  input.lookY = me.aimY + turnY * turn;
+  input.slope = me.slope + (wantSlope - me.slope) * rate;
   if (ready && me.aimX * wantX + me.aimY * wantY > 0.997) {
     input.fire = true;
     mind.sightedAt = -1;
@@ -280,7 +292,7 @@ function noticeBullets(mind: BotMind, state: MatchState, me: Player): void {
     const sideX = relX - dirX * ahead;
     const sideY = relY - dirY * ahead;
     const miss = Math.sqrt(sideX * sideX + sideY * sideY);
-    if (miss > RULES.playerRadius + RULES.bulletRadius + 12) continue;
+    if (miss > RULES.bodyRadius + RULES.bulletRadius + 8) continue;
 
     const shot = `${bullet.id}:${bullet.shotNumber}:${bullet.bounces}`;
     if (mind.consideredShot === shot) continue;

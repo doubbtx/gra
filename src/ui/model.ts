@@ -253,7 +253,8 @@ export type GeneralModel = {
   hat: THREE.Mesh;
 };
 
-const HIP = 0.62;
+/** Wysokość bioder. Wokół nich kiwa się tułów i nogi. */
+export const HIP = 0.62;
 
 export function generalModel(g: General): GeneralModel {
   const fat = g.girth;

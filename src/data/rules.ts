@@ -6,11 +6,16 @@ export const RULES = {
   countdownTicks: 3 * TICKS_PER_SECOND,
   matchTicks: 90 * TICKS_PER_SECOND,
 
-  playerRadius: 22,
+  /** Miejsce, które generał zajmuje na ziemi: jego brzuch. */
+  playerRadius: 28,
   /** Wysokość oczu i lufy. Nabój leci dokładnie tam, gdzie pokazuje celownik. */
   eyeHeight: 76,
   /** Do tej wysokości trafienie jest w generała, wyżej już tylko w stos czapek. */
   bodyHeight: 100,
+  /** Strefy trafienia zgodne z tym, co widać: do ramion brzuch z łokciami, wyżej głowa z czapką. */
+  shoulderHeight: 64,
+  bodyRadius: 34,
+  headRadius: 25,
   stackRadius: 17,
   hatHeight: 12,
   maxStackHeight: 224,
@@ -25,7 +30,7 @@ export const RULES = {
   knockback: 620 / TICKS_PER_SECOND,
 
   bulletRadius: 6,
-  bulletSpeed: 1700 / TICKS_PER_SECOND,
+  bulletSpeed: 2600 / TICKS_PER_SECOND,
   bulletBounceKeep: 0.92,
   bulletMaxBounces: 3,
   bulletRange: 2200,

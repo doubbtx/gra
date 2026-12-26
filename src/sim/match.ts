@@ -385,12 +385,14 @@ function hitSomeone(state: MatchState, bullet: Bullet): boolean {
   let victim: Player | null = null;
   let nearest = Infinity;
   for (const player of state.players) {
-    if (!player.alive || state.tick < player.protectedUntil) continue;
+    if (!player.alive) continue;
     // Własny nabój jest groźny dopiero po odbiciu.
     if (player.id === bullet.shooter && bullet.bounces === 0) continue;
     const top = RULES.bodyHeight + stackHeight(player.hats.length);
     if (bullet.z > top) continue;
-    const reach = (bullet.z <= RULES.bodyHeight ? RULES.playerRadius : RULES.stackRadius) + RULES.bulletRadius;
+    const width =
+      bullet.z <= RULES.shoulderHeight ? RULES.bodyRadius : bullet.z <= RULES.bodyHeight ? RULES.headRadius : RULES.stackRadius;
+    const reach = width + RULES.bulletRadius;
     const d = distance(player, bullet);
     if (d < reach && d < nearest) {
       victim = player;
@@ -407,6 +409,12 @@ function hitSomeone(state: MatchState, bullet: Bullet): boolean {
   bullet.vy = dirY * 3;
   bullet.vz = 1.5;
   bullet.travelled = RULES.bulletRange;
+
+  if (state.tick < victim.protectedUntil) {
+    // Świeżo odrodzonemu nic się nie dzieje, ale strzelec widzi i słyszy, że trafił.
+    state.events.push({ type: 'bounce', x, y, z });
+    return true;
+  }
 
   const shooter = state.players[bullet.shooter]!;
   const lost = Math.ceil(victim.hats.length * RULES.hatLossShare);

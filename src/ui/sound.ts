@@ -1,58 +1,108 @@
 import type { GameEvent, MatchState } from '../sim/types.ts';
 import { Synth } from './synth.ts';
 
+/** Co ile jednostek drogi słychać krok. */
+const STRIDE = 74;
+/** Z większej odległości kroków nie słychać. */
+const STEP_REACH = 380;
+
 /** Dźwięki Jednego naboju. */
 export class Sound extends Synth {
-  /** Własne zdarzenia słychać wyraźnie, cudze ciszej, im dalej. */
-  onEvents(events: readonly GameEvent[], state: MatchState, human: number, yaw: number): void {
+  private walked: number[] = [];
+
+  /** Jak blisko ucha: 1 tuż obok, 0 na drugim końcu placu. */
+  private near(state: MatchState, human: number, x: number, y: number): number {
     const me = state.players[human]!;
-    const near = (x: number, y: number) => {
-      const d = Math.hypot(x - me.x, y - me.y);
-      return Math.max(0.12, 0.6 - d / 1600);
-    };
-    const side = (x: number, y: number) => {
-      const d = Math.max(60, Math.hypot(x - me.x, y - me.y));
-      return (-(x - me.x) * Math.sin(yaw) + (y - me.y) * Math.cos(yaw)) / d;
-    };
+    return Math.max(0, 1 - Math.hypot(x - me.x, y - me.y) / 1500);
+  }
+
+  private side(state: MatchState, human: number, yaw: number, x: number, y: number): number {
+    const me = state.players[human]!;
+    const d = Math.max(60, Math.hypot(x - me.x, y - me.y));
+    return (-(x - me.x) * Math.sin(yaw) + (y - me.y) * Math.cos(yaw)) / d;
+  }
+
+  /** Własne zdarzenia słychać wyraźnie, cudze tym ciszej i bardziej głucho, im dalej. */
+  onEvents(events: readonly GameEvent[], state: MatchState, human: number, yaw: number): void {
+    const near = (x: number, y: number) => this.near(state, human, x, y);
+    const side = (x: number, y: number) => this.side(state, human, yaw, x, y);
     for (const e of events) {
       if (e.type === 'start') this.fanfare([392, 523, 659, 784], 0.09);
       if (e.type === 'over') this.fanfare([784, 659, 784, 1047], 0.14);
-      if (e.type === 'click' && e.player === human) this.tone({ from: 900, to: 500, time: 0.05, type: 'square', volume: 0.25 });
-      if (e.type === 'shot') {
-        const v = e.player === human ? 1 : near(e.x, e.y);
-        const pan = e.player === human ? 0 : side(e.x, e.y);
-        this.burst(0.16, v, 2600, pan);
-        this.tone({ from: 190, to: 50, time: 0.14, volume: v, pan });
+      if (e.type === 'click' && e.player === human) {
+        this.tone({ from: 1900, to: 1200, time: 0.025, type: 'square', volume: 0.12 });
+        this.tone({ from: 1300, to: 800, time: 0.035, type: 'square', volume: 0.12, delay: 0.05 });
       }
-      if (e.type === 'bounce') this.tone({ from: 1500 + Math.random() * 500, to: 900, time: 0.09, volume: near(e.x, e.y) * 0.6, pan: side(e.x, e.y) });
+      if (e.type === 'shot') {
+        const own = e.player === human;
+        const k = own ? 1 : near(e.x, e.y);
+        this.gunshot(own ? 0.95 : 0.12 + 0.6 * k * k, own ? 1 : k * k, own ? 0 : side(e.x, e.y));
+      }
+      if (e.type === 'bounce') {
+        const k = near(e.x, e.y);
+        this.ricochet(0.08 + 0.5 * k * k, side(e.x, e.y));
+      }
       if (e.type === 'tackle') {
-        const v = e.player === human || e.victim === human ? 1 : near(e.x, e.y);
-        this.burst(0.12, v * 0.8, 700, side(e.x, e.y));
-        this.tone({ from: 140, to: 60, time: 0.12, type: 'square', volume: v * 0.4, pan: side(e.x, e.y) });
+        const k = near(e.x, e.y);
+        this.thud(0.1 + 0.75 * k * k, side(e.x, e.y));
       }
       if (e.type === 'hit') {
-        const v = e.shooter === human || e.victim === human ? 0.8 : near(e.x, e.y) * 0.6;
-        // Trafiony generał odlatuje z gwizdem.
-        this.tone({ from: e.victim === human ? 700 : 380, to: e.victim === human ? 120 : 1500, time: 0.5, type: 'sine', volume: v });
-        this.burst(0.08, v, 1800);
+        const mine = e.shooter === human || e.victim === human;
+        const k = near(e.x, e.y);
+        const v = mine ? 0.8 : 0.08 + 0.5 * k * k;
+        const pan = e.victim === human ? 0 : side(e.x, e.y);
+        this.thud(v, pan);
+        // Garnek na głowie dostaje osobno. Po tym dźwięku poznajesz własne trafienie bez patrzenia.
+        this.bonk(mine ? 0.75 : v * 0.6, pan);
       }
       if (e.type === 'knock') {
-        const v = e.shooter === human || e.victim === human ? 0.7 : near(e.x, e.y) * 0.5;
-        for (let i = 0; i < 3; i++) this.tone({ from: 900 - i * 160, to: 500, time: 0.09, volume: v, delay: i * 0.05, pan: side(e.x, e.y) });
+        const mine = e.shooter === human || e.victim === human;
+        const v = mine ? 0.5 : 0.06 + 0.3 * near(e.x, e.y);
+        for (let i = 0; i < Math.min(4, e.count); i++) this.tone({ from: 330 - i * 30, to: 210, time: 0.07, type: 'sine', volume: v, delay: i * 0.06, pan: side(e.x, e.y) });
       }
       if (e.type === 'bullet' && e.player === human) {
-        this.tone({ from: 520, time: 0.04, type: 'square', volume: 0.3 });
-        this.tone({ from: 780, time: 0.06, type: 'square', volume: 0.3, delay: 0.06 });
+        // Metal o metal: nabój wchodzi do lufy, zamek się domyka.
+        this.hiss({ time: 0.05, volume: 0.35, from: 2600, filter: 'bandpass', sharp: 5 });
+        this.tone({ from: 1450, to: 1300, time: 0.05, type: 'triangle', volume: 0.16 });
+        this.hiss({ time: 0.07, volume: 0.5, from: 1500, filter: 'bandpass', sharp: 4, delay: 0.11 });
+        this.tone({ from: 760, to: 520, time: 0.07, type: 'triangle', volume: 0.25, delay: 0.11 });
       }
       if (e.type === 'hat' && e.player === human) {
-        const step = Math.min(12, me.hats.length);
-        this.tone({ from: 440 * 2 ** (step / 12), to: 660 * 2 ** (step / 12), time: 0.14, volume: 0.6 });
+        // Każda następna czapka brzmi wyżej.
+        const step = 2 ** (Math.min(12, state.players[human]!.hats.length) / 12);
+        this.tone({ from: 330 * step, to: 494 * step, time: 0.12, volume: 0.35 });
+        this.hiss({ time: 0.06, volume: 0.2, from: 900 });
       }
-      if (e.type === 'charge' && e.player === human) this.burst(0.18, 0.5, 1200);
+      if (e.type === 'charge') {
+        const p = state.players[e.player]!;
+        const k = e.player === human ? 1 : near(p.x, p.y);
+        if (k > 0.6) this.whoosh(0.7 * k * k, e.player === human ? 0 : side(p.x, p.y));
+      }
+    }
+    this.steps(state, human, yaw);
+  }
+
+  /** Kroki. Cudze zdradzają, że ktoś podchodzi od tyłu. */
+  private steps(state: MatchState, human: number, yaw: number): void {
+    const me = state.players[human]!;
+    for (const p of state.players) {
+      const speed = p.alive && state.tick >= p.stunnedUntil && state.tick >= p.chargeUntil ? Math.hypot(p.vx, p.vy) : 0;
+      if (speed < 0.8) {
+        this.walked[p.id] = STRIDE * 0.7;
+        continue;
+      }
+      const walked = (this.walked[p.id] ?? 0) + speed;
+      this.walked[p.id] = walked % STRIDE;
+      if (walked < STRIDE) continue;
+      if (p.id === human) this.step(0.1);
+      else {
+        const k = 1 - Math.hypot(p.x - me.x, p.y - me.y) / STEP_REACH;
+        if (k > 0) this.step(0.42 * k * k, this.side(state, human, yaw, p.x, p.y));
+      }
     }
   }
 
   tick(last: boolean): void {
-    this.tone({ from: last ? 880 : 587, time: 0.09, type: 'square', volume: 0.3 });
+    this.tone({ from: last ? 1050 : 700, time: 0.05, type: 'triangle', volume: 0.3 });
   }
 }
