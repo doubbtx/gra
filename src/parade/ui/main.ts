@@ -266,7 +266,8 @@ export const openParade: OpenMinigame = (stage) => {
       mine,
       reveal: mode === 'results' ? state.hidden.seats : null,
       winner: mode === 'results' ? winnerSeat() : NOBODY,
-      covered: mode !== 'play' && innerWidth > 900 ? 540 / innerWidth : 0,
+      // Zwycięzca ma być widoczny obok panelu także w węższym oknie.
+      covered: mode !== 'play' && innerWidth > (mode === 'results' ? 760 : 900) ? 540 / innerWidth : 0,
     });
     const aimed = mode === 'play' ? world.recruitAt(controls.cursor.x, controls.cursor.y) : NOWHERE;
     overlay.draw({ world, show, human: playing ? human : NOBODY, mine, joined, aimed, cursor: controls.cursor, speeches: mode === 'menu' ? [] : voices.speeches, popups, time: now, calm: world.calm });
