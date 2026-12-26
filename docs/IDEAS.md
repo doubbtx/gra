@@ -11,7 +11,7 @@ Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md
 | Kto tu jest człowiekiem | Generałowie przebrani za rekrutów robią to, co pokazuje tablica. Kto się myli albo spóźnia, tego można wskazać. Prawdziwi rekruci też się czasem mylą, a po pudle dostaje się czkawkę, którą wszyscy widzą. | Defilada | Grywalna z botami |
 | Tor pułapek | W każdym biegu dwie osoby siedzą w wieży i odpalają pułapki, a reszta biegnie. Każdy raz trafia do wieży. Jedenaście pułapek, każda działa raz na bieg: pole minowe, lód, zapadnie, bale, most nad rozpadliną i kotły na dźwigu. Złapany wraca pod chorągiewkę. Pierwszy na mecie zaczyna szturm: pułapki gasną, a na wieży wszyscy zrzucają się nawzajem. Punkty za metę, złapanych i zrzuconych. | Zimowy poligon | Grywalna z botami |
 | Pętla | Sześć zmian noszenia skrzyń. W każdej następnej Twoje tekturowe kopie powtarzają poprzednie. Cudzą kopię można przewrócić. | Magazyn sprzętu | Grywalna z botami |
-| Rajd | Trzy okrążenia wojskowymi pojazdami. Tył zrywa się od puszczonego gazu, za szybkiego wejścia albo ręcznego, a trzyma się go gazem i kontrą. Za drift lecą punkty, kolejny bez przerwy podbija mnożnik, a wał, bączek albo trafienie kasuje niezapisane. O miejscu decyduje suma punktów i premii za metę. Każdy celuje myszką i nic nie naprowadza się samo. Sześć pojazdów różni się prowadzeniem, przelicznikiem punktów i sprzętem: karabinek, wyciąg, rakieta, grochówka, kartofle do rury wydechowej i armata. | Letni poligon o zachodzie słońca | Grywalna z botami |
+| Rajd | Trzy okrążenia wojskowymi pojazdami. Tył zrywa się od puszczonego gazu, za szybkiego wejścia albo ręcznego, a trzyma się go gazem i kontrą. Za drift lecą punkty, długi drift przez zakręt podbija mnożnik, a wał, bączek albo trafienie kasuje niezapisane. Rywali można spychać. Pojazd psuje się aż do wraka, a kto odpadł, strzela do reszty z działa przy torze. O miejscu decyduje suma punktów i premii za metę. Każdy celuje myszką i nic nie naprowadza się samo. Sześć pojazdów różni się prowadzeniem, przelicznikiem punktów i sprzętem: karabinek, wyciąg, rakieta, grochówka, kartofle do rury wydechowej i armata. | Letni poligon o zachodzie słońca | Grywalna z botami |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
 
@@ -72,9 +72,9 @@ Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie
 
 | Minigra | Pierwsza ocena | Druga ocena | Trzecia ocena | Propozycja |
 |---|---|---|---|---|
-| Jeden nabój | Spoko, ale mapa musi być większa | Bez zmian | Mapa do poprawy, są na niej jakieś niewidzialne rzeczy | Przyczyna znaleziona, opis niżej. Naprawa jest mała, czeka na zgodę |
-| Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Już jest lepiej | Usunąć powiadomienia przy biciu i w ogóle wszystkie dymki | Opis niżej, czeka na zgodę |
-| Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie, a za drift mają być punkty | Teraz spoko. Punktacja do poprawy: można jechać bardzo wolno i zmieniać kierunek w kółko, a mnożnik rośnie. Dodać przepychanie, stopniowe psucie się pojazdu i całkowitą eliminację | Opis niżej, czeka na zgodę |
+| Jeden nabój | Spoko, ale mapa musi być większa | Bez zmian | Mapa do poprawy, są na niej jakieś niewidzialne rzeczy | Zrobione, opis niżej |
+| Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Już jest lepiej | Usunąć powiadomienia przy biciu i w ogóle wszystkie dymki | Zrobione we wszystkich minigrach, opis niżej |
+| Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie, a za drift mają być punkty | Teraz spoko. Punktacja do poprawy: można jechać bardzo wolno i zmieniać kierunek w kółko, a mnożnik rośnie. Dodać przepychanie, stopniowe psucie się pojazdu i całkowitą eliminację | Zrobione, opis niżej. Dalej: odpadające koła i popsuta broń, czeka na decyzję |
 | Głosy generałów | | | To, co gadają, wydaje się trochę cringe, ale nie ma jeszcze wszystkich nagrań | Wracamy do tego, gdy dojdzie reszta: jest 97 ze 185 kwestii. Do tego czasu nic nie zmieniamy |
 | Tor pułapek | Słaby | Dalej średni. Bardzo prosty koncept i nie ma frajdy, potrzebna całkowita przeróbka | | Zrobione od nowa, opis niżej. Czeka na ocenę |
 | Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Też spoko | | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi. Uzgodnione, jeszcze niezrobione |
@@ -85,29 +85,48 @@ Wspólne dla wszystkich: więcej umiejętności i więcej przeszkadzania sobie n
 
 ### Jeden nabój: niewidzialne worki (zrobione)
 
-- Worki z piaskiem są narysowane o pół swojej długości obok miejsca, w którym naprawdę stoją. Dlatego kula i generał zatrzymują się na pustym placu, a przez widoczne worki da się przejść. Dotyczy to wszystkich ośmiu stert.
-- Powód: `sandbags` w `src/ui/yard.ts` przesuwa stertę na środek, a `buildSolid` zaraz potem nadpisuje to przesunięcie.
-- Z próby 1200 losowych strzałów 91 stanęło na czymś, czego nie widać, z tego 66 na workach. Reszta to drobne różnice przy pomniku, ciężarówkach i budkach, które warto przy okazji dociąć.
-- Po naprawie ta sama próba powinna wejść do testów albo do skilla `verify`.
+- Worki z piaskiem były narysowane o pół swojej długości obok miejsca, w którym naprawdę stały. Dlatego kula i generał zatrzymywali się na pustym placu, a przez widoczne worki dało się przejść.
+- Powód: `sandbags` w `src/ui/yard.ts` przesuwało stertę na środek, a `buildSolid` zaraz potem nadpisywało to przesunięcie.
+- W próbie 1200 losowych strzałów na czymś, czego nie widać, stawało 91, a po naprawie 23. Zostały drobne różnice przy ciężarówkach i budkach.
+- Test pilnuje, żeby przeszkody było widać tam, gdzie zatrzymują kule.
 
 ### Zamiana: czysty ekran (zrobione)
 
 - Znikają słowa wyskakujące przy ciosach, napisy z punktami nad postaciami i dymki z kwestiami.
 - Zostaje to, bez czego nie da się grać: kim się zaraz będzie, ile zostało do zamiany i serca. Punkty widać na pasku u góry.
 - Cios mają czuć ręce i uszy: odrzut, błysk i dźwięk, które już są.
-- Do ustalenia z autorem: czy dymki mają zniknąć tylko tutaj, czy we wszystkich minigrach.
+- Dymki zniknęły też we wszystkich innych minigrach.
 
-### Rajd: punkty za prawdziwą jazdę, przepychanie i wraki
+### Rajd: punkty za prawdziwą jazdę, przepychanie i wraki (zrobione)
 
-Dziś drift liczy się już od 29 km/h, a każda zmiana kierunku po 9 metrach podbija mnożnik, aż do ×5. Boty jeżdżą średnio na ×1,5, więc wężyk na wolnym biegu bardzo się opłaca.
+- Drift płaci dopiero od połowy prędkości pojazdu, a im szybciej i głębiej, tym wyraźnie więcej.
+- Mnożnik rośnie za metry przejechane bokiem w zakręcie. Wężyk na prostej go nie podbija.
+- Premia za metę jest większa. Kto się wlecze albo nie driftuje, w próbach na botach nie wygrał ani razu.
+- Przepychanie: cięższy i szybszy spycha lżejszego i zabiera mu część niezapisanych punktów.
+- Pojazd ma stan. Psują go uderzenia, wał i trafienia, a widać to po pogiętej blasze, dymie i ogniu. Rozbity jedzie wolniej i gorzej skręca.
+- Przy zerze zostaje wrak. Zapisane punkty zostają, premii za metę nie ma. Na ośmiu graczy rozbijają się średnio dwie osoby.
+- Kto odpadł, siada do działa przy torze. Ma być trudno: lufa obraca się powoli, pocisk leci półtorej sekundy albo dłużej, a rywale widzą na drodze krąg, z którego trzeba uciec. Boty trafiają mniej więcej raz na dziesięć strzałów.
 
-- Drift płaci dopiero od mniej więcej połowy prędkości pojazdu, a im szybciej, tym wyraźnie więcej.
-- Mnożnik rośnie za długi poślizg w zakręcie, a nie za samo machnięcie w drugą stronę. Wężyk na prostej go nie podbija.
-- Premia za metę jest większa, więc powolna jazda się nie zwraca.
-- Przepychanie: cięższy i szybszy wypycha lżejszego, najlepiej w wał albo z drogi. Kto wypchnie, zabiera część niezapisanych punktów, tak jak dziś za trafienie.
-- Każdy pojazd ma stan. Uderzenia, wał i trafienia go psują, a to widać i czuć: odpadają części, leci dym, spada prędkość i skręt.
-- Przy zerze zostaje wrak i koniec jazdy. Punkty zapisane do tej pory zostają, ale nie ma premii za metę.
-- Do ustalenia z autorem: co robi ten, kto odpadł. Propozycja: siada do działa przy torze i strzela do reszty, żeby nikt nie czekał bezczynnie.
+### Rajd: odpadające koła i popsuta broń (pomysł)
+
+**Status:** pomysł autora z 26 grudnia 2026, czeka na decyzję. W kodzie nic nie ma.
+
+**Pomysł autora:** po trafieniu w koło odpada koło, a po trafieniu w armatę psuje się armata.
+
+**Co w tym dobre:** dziś każde trafienie robi to samo, czyli zabiera kawałek paska. Tu widać od razu, co się stało, i jest powód, żeby celować w konkretne miejsce.
+
+| Trafienie | Co się psuje | Jak się jedzie dalej |
+|---|---|---|
+| Z boku | Odpada koło, a czołgowi spada gąsienica | Pojazd ściąga w jedną stronę i iskrzy. Da się jechać, ale trzeba ciągle kontrować |
+| Od tyłu | Sprzęt: armata, karabinek, rakieta | Ładuje się dwa razy dłużej i strzela trochę krzywo |
+| Od przodu | Silnik | Słabiej przyspiesza i dymi na szybę, więc gorzej widać |
+
+**Co może popsuć grę i jak to obejść:**
+
+- Przy 70 km/h nikt nie wyceluje w samo koło. Liczy się więc strona, z której przyszło trafienie, a nie dokładny punkt.
+- Broń, która nie strzela wcale, to nuda do końca wyścigu. Popsuta ma działać gorzej, a nie zniknąć.
+- Kto raz oberwie, ten obrywa dalej. Dlatego naraz psuje się jedna rzecz, a naprawia ją przejazd przez punkt naprawy przy drodze. Jest poza najlepszym torem jazdy, więc kosztuje trochę czasu.
+- Motor z jednym kołem zamiast ściągać jedzie na tylnym i gorzej skręca.
 
 ### Rajd: prawdziwy poślizg i punkty (zrobione)
 

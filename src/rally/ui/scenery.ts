@@ -9,6 +9,8 @@ const matte = (root: THREE.Object3D, grounded = false): THREE.Mesh => bake(root,
 
 /** Hopka: tyle metrów przed progiem zaczyna się podjazd i tak jest wysoka. */
 export const RAMP = { long: 3.2, high: 0.62 };
+/** Tak wysoko nad drogą stoi działo przy torze. */
+export const POST_HIGH = 1.7;
 
 function randomFrom(seed: number): () => number {
   let s = seed;
@@ -265,11 +267,12 @@ export function buildScenery(track: Track): Scenery {
   }
   root.add(hills.mesh(false));
 
-  const clear = (x: number, z: number, need: number) => marks.every((m) => (m.x - x) * (m.x - x) + (m.y - z) * (m.y - z) > need * need);
+  // Przy działach nic nie rośnie, żeby było stamtąd widać drogę.
+  const clear = (x: number, z: number, need: number, open = 9) => marks.every((m) => (m.x - x) * (m.x - x) + (m.y - z) * (m.y - z) > need * need) && track.posts.every((p) => (p.x - x) * (p.x - x) + (p.y - z) * (p.y - z) > open * open);
   const edge = track.half + track.verge;
   const dummy = new THREE.Object3D();
-  const scatter = (kind: keyof typeof PROPS, places: readonly { x: number; z: number; turn: number; size: number }[]) => {
-    const source = matte(PROPS[kind](), true);
+  const scatter = (kind: keyof typeof PROPS | THREE.Object3D, places: readonly { x: number; z: number; turn: number; size: number }[]) => {
+    const source = matte(typeof kind === 'string' ? PROPS[kind]() : kind, true);
     const mesh = new THREE.InstancedMesh(source.geometry as THREE.BufferGeometry, source.material as THREE.Material, places.length);
     places.forEach((p, i) => {
       dummy.position.set(p.x, 0, p.z);
@@ -282,17 +285,17 @@ export function buildScenery(track: Track): Scenery {
     mesh.computeBoundingSphere();
     root.add(mesh);
   };
-  const wild = (count: number, need: number, spread: number, size: number) => {
+  const wild = (count: number, need: number, spread: number, size: number, open = 9) => {
     const places = [];
     for (let tries = 0; places.length < count && tries < count * 30; tries++) {
       const x = middle.x + (random() - 0.5) * (220 + spread);
       const z = middle.z + (random() - 0.5) * (170 + spread);
-      if (clear(x, z, edge + need)) places.push({ x, z, turn: random() * 7, size: size * (0.75 + random() * 0.6) });
+      if (clear(x, z, edge + need, open)) places.push({ x, z, turn: random() * 7, size: size * (0.75 + random() * 0.6) });
     }
     return places;
   };
-  scatter('pine', wild(150, 4.5, 90, 1.25));
-  scatter('oak', wild(60, 5, 70, 1.15));
+  scatter('pine', wild(150, 4.5, 90, 1.25, 22));
+  scatter('oak', wild(60, 5, 70, 1.15, 22));
   scatter('bush', wild(110, 3.4, 40, 1));
   scatter('hay', wild(16, 4, 0, 1));
 
@@ -304,11 +307,16 @@ export function buildScenery(track: Track): Scenery {
     return { x, z: y, turn: Math.atan2(m.tx, m.ty) + turn, size };
   };
   const right = Math.PI / 2;
-  scatter('barrack', [beside(0.02, 12, right), beside(0.075, 12, right), beside(0.63, -13, right), beside(0.2, -16, right)].filter((p) => clear(p.x, p.z, edge + 5)));
+  scatter('barrack', [beside(0.02, 12, right), beside(0.075, 12, right), beside(0.63, -13, right), beside(0.2, -16, right)].filter((p) => clear(p.x, p.z, edge + 5, 24)));
   scatter('tent', [0.955, 0.975, 0.34, 0.36, 0.56, 0.7].map((part) => beside(part, 8, right)).concat([0.29, 0.31, 0.46, 0.8].map((part) => beside(part, -8, -right))).filter((p) => clear(p.x, p.z, edge + 4)));
-  scatter('tower', [beside(0.1, 7), beside(0.4, 7), beside(0.555, -8), beside(0.76, 7), beside(0.88, -7)].filter((p) => clear(p.x, p.z, edge + 3.4)));
+  scatter('tower', [beside(0.1, 7), beside(0.4, 7), beside(0.555, -8), beside(0.76, 7), beside(0.88, -7)].filter((p) => clear(p.x, p.z, edge + 3.4, 14)));
   scatter('crates', Array.from({ length: 22 }, (_, i) => beside(i / 22 + 0.01, (i % 2 ? 1 : -1) * 4.4, random() * 6)).filter((p) => clear(p.x, p.z, edge + 3)));
   scatter('hedgehog', Array.from({ length: 34 }, (_, i) => beside(i / 34, (i % 2 ? -1 : 1) * 3.4, random() * 6, 1.1)).filter((p) => clear(p.x, p.z, edge + 2.6)));
+
+  // Stanowiska dział: kopiec, worki dookoła i chorągiewka.
+  const nest = group(put(tube(3.6, 5, POST_HIGH, LOOK.bankTop, 'matte', 14), 0, POST_HIGH / 2, 0), put(tube(3.3, 3.3, 0.08, LOOK.dirt[0]!, 'matte', 14), 0, POST_HIGH + 0.02, 0), put(tube(0.05, 0.06, 4.4, white, 'matte', 6), -2.9, POST_HIGH + 2.2, 0), put(box(1.2, 0.35, 0.05, white), -2.3, POST_HIGH + 4.1, 0), put(box(1.2, 0.35, 0.05, red), -2.3, POST_HIGH + 3.75, 0));
+  for (let i = 0; i < 18; i++) for (const row of [0, 1]) nest.add(put(ball(0.42, row ? '#c2a878' : '#b29768', 'matte', [1.35, 0.6, 0.85], 1), Math.cos(((i + row * 0.5) / 18) * Math.PI * 2) * 3.4, POST_HIGH + 0.2 + row * 0.38, Math.sin(((i + row * 0.5) / 18) * Math.PI * 2) * 3.4, 0, Math.PI / 2 - ((i + row * 0.5) / 18) * Math.PI * 2));
+  scatter(nest, track.posts.map((p) => ({ x: p.x, z: p.y, turn: 0, size: 1 })));
 
   // Kibice na wale przy starcie, hopkach i agrafkach
   const crowd: { x: number; z: number; turn: number; beat: number }[] = [];

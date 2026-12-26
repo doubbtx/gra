@@ -8,7 +8,7 @@ import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { VEHICLES } from '../data/vehicles.ts';
 import { RALLY, TRACK } from '../sim/online.ts';
-import { IDLE_INPUT, lapOf, placesOf, roadOf, speedOf } from '../sim/race.ts';
+import { IDLE_INPUT, inRace, lapOf, placesOf, roadOf, speedOf } from '../sim/race.ts';
 import type { GameEvent, Input, RallyState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { Hud, pointsOf, type Choice } from './hud.ts';
@@ -24,10 +24,13 @@ const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'rajd:1';
 /** Tak długo po starcie widać podpowiedź. */
 const HINT_TICKS = 7 * TICKS_PER_SECOND;
-/** Tyle metrów od miejsca wybuchu robi się niebezpiecznie. */
-const DANGER = RULES.rocket.blast + 2.5;
-/** Dalej niż tyle metrów celownik podaje już sam kierunek. Tyle mieści się w rozkazie. */
+/** Tyle metrów poza kręgiem wybuchu też robi się niebezpiecznie. */
+const DANGER = 2.5;
+/** Dalej niż tyle metrów celownik podaje już sam kierunek. Z działa przy torze celuje się dalej. Tyle mieści się w rozkazie. */
 const SIGHT = 58;
+const GUN_SIGHT = 78;
+/** Tak długo przy dziale widać podpowiedź. */
+const GUN_HINT_TICKS = 9 * TICKS_PER_SECOND;
 /** Kto zapisał tyle punktów za jednym razem, umie już driftować. */
 const LEARNED = 700;
 /** Po tylu tickach jazdy pod prąd gra każe zawrócić. */
@@ -62,6 +65,8 @@ export const openRally: OpenMinigame = (stage) => {
   let pick = 0;
   let taking = false;
   let wrongWay = 0;
+  /** Kiedy gracz usiadł do działa. */
+  let seatedAt = 0;
   let wasFull = false;
   /** Czy gracz zapisał już porządny drift. Dopóki nie, gra podpowiada. */
   let learned = false;
@@ -122,7 +127,7 @@ export const openRally: OpenMinigame = (stage) => {
     ({ state, me: human } = round);
     pick = choice.vehicle;
     taking = wasFull = false;
-    wrongWay = carry = 0;
+    wrongWay = carry = seatedAt = 0;
     // W menu widać od razu jazdę, a nie garaż.
     if (mode === 'menu') while (state.phase !== 'race' || state.tick < state.startedAt + 3 * TICKS_PER_SECOND) round.advance(null);
     previous = positionsOf(state);
@@ -201,9 +206,9 @@ export const openRally: OpenMinigame = (stage) => {
   /** Punkt na drodze pod kursorem, w metrach od pojazdu gracza. Null, gdy nie ma czego celować. */
   function sightOf(): { x: number; y: number } | null {
     const me = state.racers[human]!;
-    if (mode !== 'play' || (state.phase !== 'race' && state.phase !== 'countdown') || me.finishedAt >= 0) return null;
+    if (mode !== 'play' || (state.phase !== 'race' && state.phase !== 'countdown') || me.finishedAt >= 0 || (me.wreckedAt >= 0 && me.post < 0)) return null;
     const { x, y } = world.sightAt(controls.mouse.x, controls.mouse.y, me);
-    const k = Math.min(1, SIGHT / (Math.hypot(x, y) || 1));
+    const k = Math.min(1, (me.post >= 0 ? GUN_SIGHT : SIGHT) / (Math.hypot(x, y) || 1));
     return { x: x * k, y: y * k };
   }
 
@@ -227,6 +232,7 @@ export const openRally: OpenMinigame = (stage) => {
     if (state.phase === 'race') {
       announcer.watch(state.racers.map((r) => r.score));
       if (events.some((e) => e.type === 'finish' && e.place === 1)) announcer.say('closing');
+      if (events.some((e) => e.type === 'wreck' && announcer.leads(e.player))) announcer.say('leadDown');
     }
     voices.onEvents(events, state, cast, now, (player) => {
       const spot = world.overHead(player);
@@ -257,6 +263,14 @@ export const openRally: OpenMinigame = (stage) => {
     if (e.type === 'shot' && e.player === human && e.victim >= 0 && !e.armour) overlay.hit(now, false);
     const landed = (e.type === 'spin' && e.player !== human && e.by === human) || (e.type === 'choke' && !e.armour && e.by === human) || (e.type === 'hooked' && e.player === human);
     if (landed) overlay.hit(now, true);
+    if (e.type === 'broken' && e.player === human) hud.tell(TEXTS.breaking[e.stage]!);
+    if (e.type === 'wreck' && e.player === human) hud.tell(e.by === human ? TEXTS.wreckedSelf : TEXTS.wreckedBy(nameOf(e.by)));
+    if (e.type === 'wreck' && e.by === human && e.player !== human) hud.tell(TEXTS.youWrecked(nameOf(e.player)));
+    if (e.type === 'prize' && e.player === human) hud.points(TEXTS.prize(pointsOf(e.points)), 'good');
+    if (e.type === 'post' && e.player === human && e.first) {
+      seatedAt = state.tick;
+      controls.clear();
+    }
     if (e.type === 'hooked' && e.victim === human) hud.tell(TEXTS.hookedYou(nameOf(e.player)));
     if (e.type === 'lap' && e.player === human && lapOf(TRACK, state.racers[human]!) === RULES.laps) hud.tell(TEXTS.lastLap);
   }
@@ -268,18 +282,19 @@ export const openRally: OpenMinigame = (stage) => {
     const full = me.charge >= 1;
     if (full && !wasFull) sound.charged();
     wasFull = full;
+    if (me.wreckedAt >= 0) return;
     if (incoming() && state.tick % 8 === 0) sound.alarm();
     const m = TRACK.marks[me.at]!;
     wrongWay = me.hx * m.tx + me.hy * m.ty < -0.3 && speedOf(me) > 2 && state.tick > me.spunUntil ? wrongWay + 1 : 0;
   }
 
-  /** Czy rakieta rywala wybuchnie tuż obok gracza. */
+  /** Rakieta albo pocisk z działa, który wybuchnie tuż obok gracza. */
   const incoming = () => {
     const me = state.racers[human]!;
-    return state.shells.some((s) => {
-      if (s.kind !== 'rocket' || s.by === human) return false;
+    return state.shells.find((s) => {
+      if ((s.kind !== 'rocket' && s.kind !== 'mortar') || s.by === human) return false;
       const left = (s.until - state.tick) / TICKS_PER_SECOND;
-      return Math.hypot(s.x + s.hx * s.speed * left - me.x - me.vx * left, s.y + s.hy * s.speed * left - me.y - me.vy * left) < DANGER;
+      return Math.hypot(s.x + s.hx * s.speed * left - me.x - me.vx * left, s.y + s.hy * s.speed * left - me.y - me.vy * left) < RULES[s.kind].blast + DANGER;
     });
   };
 
@@ -290,9 +305,12 @@ export const openRally: OpenMinigame = (stage) => {
     if (state.phase === 'garage') hud.updateGarage(pick, me.ready || taking, left);
     if (state.phase === 'countdown') hud.announce(String(left));
     else if (state.phase === 'race' && since < TICKS_PER_SECOND * 0.8) hud.announce(TEXTS.go);
+    else if (me.wreckedAt >= 0) hud.announce(me.post < 0 ? TEXTS.wrecked : '', true);
     else hud.announce(me.finishedAt >= 0 && state.tick - me.finishedAt < 4 * TICKS_PER_SECOND ? TEXTS.finished(roadOf(state)[human]!, pointsOf(RULES.points.finish[roadOf(state)[human]! - 1]!)) : '', true);
-    const racing = state.phase === 'race' && me.finishedAt < 0;
-    if (racing && incoming()) hud.hint(TEXTS.rocketComing, true);
+    const racing = state.phase === 'race' && inRace(me);
+    const threat = racing && incoming();
+    if (threat) hud.hint(threat.kind === 'mortar' ? TEXTS.shellComing : TEXTS.rocketComing, true);
+    else if (me.post >= 0 && state.phase === 'race') hud.hint(state.tick - seatedAt < GUN_HINT_TICKS ? TEXTS.gunHint : '');
     else if (racing && wrongWay > WRONG_WAY_TICKS) hud.hint(TEXTS.turnBack, true);
     else if (racing && !learned && me.drift) hud.hint(TEXTS.slideHint);
     else hud.hint(state.phase === 'countdown' || (racing && since < HINT_TICKS) ? TEXTS.hint : '');
@@ -331,7 +349,7 @@ export const openRally: OpenMinigame = (stage) => {
       winner,
       covered: innerWidth > 900 ? panel / innerWidth : 0,
       sight,
-      back: mode === 'play' && state.phase === 'race' && controls.back(),
+      back: mode === 'play' && state.phase === 'race' && inRace(state.racers[human]!) && controls.back(),
     });
     overlay.draw({ world, state, cast, human: shown, winner, time: now, calm: world.calm, mouse: controls.mouse, sight });
     requestAnimationFrame(frame);

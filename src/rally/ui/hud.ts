@@ -6,7 +6,7 @@ import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { VEHICLES, type Vehicle } from '../data/vehicles.ts';
 import { LOOK } from '../data/look.ts';
-import { atStake, lapOf, placesOf, speedOf, totalsOf, vehicleOf } from '../sim/race.ts';
+import { atStake, inRace, lapOf, placesOf, speedOf, stageOf, totalsOf, vehicleOf } from '../sim/race.ts';
 import type { RallyState, Track } from '../sim/types.ts';
 
 export type Choice = { general: number; difficulty: Difficulty; vehicle: number };
@@ -42,6 +42,7 @@ export class Hud {
   private readonly garage: HTMLElement;
   private readonly gear: HTMLElement;
   private readonly speed: HTMLElement;
+  private readonly hull: HTMLElement;
   private readonly drift: HTMLElement;
   private readonly stake: HTMLElement;
   private readonly mult: HTMLElement;
@@ -70,6 +71,7 @@ export class Hud {
         <div class="fleet"></div>
       </section>
       <div class="gear" hidden><b></b><kbd>${TEXTS.gadgetKey}</kbd><i><u></u></i></div>
+      <div class="hull" hidden><span>${TEXTS.hull}</span><i><u></u></i></div>
       <p class="speed" hidden><b></b> ${TEXTS.speed}</p>
       <section class="panel"><div class="inside"></div></section>`;
     const find = (name: string) => root.querySelector<HTMLElement>(name)!;
@@ -89,6 +91,7 @@ export class Hud {
     this.garage = find('.garage');
     this.gear = find('.gear');
     this.speed = find('.speed');
+    this.hull = find('.hull');
     root.addEventListener('click', (e) => {
       const button = (e.target as Element).closest<HTMLButtonElement>('button[data-act]');
       const act = button?.dataset.act;
@@ -167,7 +170,7 @@ export class Hud {
       const general = cast[id]!;
       return `<tr${id === human ? ' class="me"' : ''}><td>${places[id]}</td>
         <td><img src="${this.hats[general]}" alt="" width="40" height="30">${plain(GENERALS[general]!.name)}</td>
-        <td>${TEXTS.vehicles[vehicleOf(r).key].name}</td><td>${pointsOf(r.score)}</td><td>${pointsOf(totals[id]! - Math.round(r.score))}</td><td><b>${pointsOf(totals[id]!)}</b></td></tr>`;
+        <td>${TEXTS.vehicles[vehicleOf(r).key].name}</td><td>${pointsOf(r.score)}</td><td>${r.wreckedAt >= 0 ? TEXTS.scrap : pointsOf(totals[id]! - Math.round(r.score))}</td><td><b>${pointsOf(totals[id]!)}</b></td></tr>`;
     };
     this.setPlaying(false);
     this.open(`<h1>${plain(title)}</h1>
@@ -188,7 +191,7 @@ export class Hud {
 
   setPlaying(on: boolean): void {
     this.bar.hidden = !on;
-    this.garage.hidden = this.gear.hidden = this.speed.hidden = this.drift.hidden = true;
+    this.garage.hidden = this.gear.hidden = this.speed.hidden = this.hull.hidden = this.drift.hidden = true;
     this.news.textContent = '';
     this.announce('');
     this.tell('');
@@ -241,18 +244,24 @@ export class Hud {
     const say = (element: HTMLElement, text: string) => element.textContent !== text && (element.textContent = text);
     say(this.place, garage ? '' : TEXTS.place(places[human]!));
     say(this.score, garage ? '' : TEXTS.points(pointsOf(me.score)));
-    say(this.lap, garage ? TEXTS.title : TEXTS.lap(lapOf(track, me), RULES.laps));
+    say(this.lap, garage ? TEXTS.title : me.wreckedAt >= 0 ? TEXTS.gunLap : TEXTS.lap(lapOf(track, me), RULES.laps));
 
-    const driving = !garage && me.finishedAt < 0;
-    this.gear.hidden = this.speed.hidden = !driving;
-    if (driving) {
+    const driving = !garage && inRace(me);
+    this.speed.hidden = this.hull.hidden = !driving;
+    this.gear.hidden = !driving && me.post < 0;
+    this.gear.classList.toggle('post', me.post >= 0);
+    if (!this.gear.hidden) {
       const { gadget } = vehicleOf(me);
-      say(this.gear.querySelector('b')!, TEXTS.gadgets[gadget]);
+      say(this.gear.querySelector('b')!, me.post >= 0 ? TEXTS.gun : TEXTS.gadgets[gadget]);
       const busy = me.left > 0 || me.hooked >= 0;
       this.gear.classList.toggle('full', me.charge >= 1);
       this.gear.classList.toggle('busy', busy);
       this.gear.querySelector('u')!.style.transform = `scaleX(${busy ? 1 : me.charge.toFixed(3)})`;
+    }
+    if (driving) {
       say(this.speed.querySelector('b')!, String(Math.round(speedOf(me) * 3.6)));
+      this.hull.dataset.stage = String(stageOf(me));
+      this.hull.querySelector('u')!.style.transform = `scaleX(${me.health.toFixed(3)})`;
     }
     const points = atStake(me);
     this.drift.hidden = !driving || points < 20;
@@ -261,17 +270,17 @@ export class Hud {
       say(this.mult, me.mult > 1 ? `×${me.mult}` : '');
       say(this.drift.querySelector('em')!, me.near ? TEXTS.nearWall : '');
       this.drift.style.setProperty('--tint', LOOK.combo[me.mult - 1]!);
-      // Pasek to czas na następny drift. Gdy się skończy, punkty się zapisują, a mnożnik wraca do jedynki.
-      this.drift.querySelector<HTMLElement>('u')!.style.transform = `scaleX(${me.drift ? 1 : Math.max(0, (me.linkUntil - state.tick) / RULES.points.grace).toFixed(3)})`;
+      // Pasek to czas na następny zakręt bokiem. Gdy się skończy, punkty się zapisują, a mnożnik wraca do jedynki.
+      this.drift.querySelector<HTMLElement>('u')!.style.transform = `scaleX(${Math.max(0, Math.min(1, (me.linkUntil - state.tick) / RULES.points.grace)).toFixed(3)})`;
     }
 
     const row = garage ? state.racers.map((r) => r.id) : order;
-    const key = row.map((id) => (garage ? `${id}${state.racers[id]!.ready}` : `${id}:${state.racers[id]!.finishedAt >= 0}`)).join();
+    const key = row.map((id) => (garage ? `${id}${state.racers[id]!.ready}` : `${id}:${state.racers[id]!.finishedAt >= 0}${state.racers[id]!.wreckedAt >= 0}`)).join();
     if (key === this.chipsKey) return;
     this.chipsKey = key;
     this.chips.innerHTML = row.map((id) => {
       const name = plain(GENERALS[cast[id]!]!.name);
-      const kind = [id === human ? 'me' : '', garage && !state.racers[id]!.ready ? 'waits' : '', state.racers[id]!.finishedAt >= 0 ? 'done' : ''].join(' ').trim();
+      const kind = [id === human ? 'me' : '', garage && !state.racers[id]!.ready ? 'waits' : '', state.racers[id]!.finishedAt >= 0 ? 'done' : '', state.racers[id]!.wreckedAt >= 0 ? 'dead' : ''].join(' ').trim();
       return `<li${kind ? ` class="${kind}"` : ''} title="${name}"><img src="${this.hats[cast[id]!]}" alt="${name}" width="44" height="33">${garage ? '' : `<b>${places[id]}</b>`}</li>`;
     }).join('');
   }

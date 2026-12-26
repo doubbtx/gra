@@ -2,7 +2,7 @@ import { nextRandom } from '../../sim/rng.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { VEHICLES, type Vehicle } from '../data/vehicles.ts';
 import { slipOf, steerTo } from './drive.ts';
-import { IDLE_INPUT, isSpun, speedOf, vehicleOf } from './race.ts';
+import { driftFrom, flightOf, IDLE_INPUT, inRace, isSpun, roadOf, speedOf, vehicleOf } from './race.ts';
 import { pointAt } from './track.ts';
 import { cornerSpeed } from './tyres.ts';
 import type { Input, Point, Racer, RallyState, Track } from './types.ts';
@@ -29,6 +29,10 @@ export type BotSkill = {
   blind?: true;
   /** Szansa na użycie sprzętu w każdym ticku, w którym warto. */
   trigger: number;
+  /** Nie jeździ szybciej niż taka część prędkości swojego pojazdu. Tylko do sprawdzania, czy powolna jazda się nie opłaca. */
+  lazy?: number;
+  /** O ile metrów myli się przy dziale, zgadując, gdzie rywal będzie za dwie sekundy. */
+  guess: number;
 };
 
 /** Pamięć bota. Leży poza stanem gry, bo tak samo poza nim leży głowa człowieka. */
@@ -92,7 +96,8 @@ export function botInput(mind: BotMind, state: RallyState, id: number, track: Tr
   if (state.phase === 'garage') return { ...IDLE_INPUT, pick: mind.pick, use: state.tick >= mind.readyAt };
   if (state.phase !== 'race') return IDLE_INPUT;
   const me = state.racers[id]!;
-  if (me.finishedAt >= 0 || isSpun(state, me)) {
+  if (me.post >= 0) return gunner(mind, state, me, track);
+  if (!inRace(me) || isSpun(state, me)) {
     mind.way = 0;
     return IDLE_INPUT;
   }
@@ -132,13 +137,17 @@ export function botInput(mind: BotMind, state: RallyState, id: number, track: Tr
 
   const slides = skill.slide > 0 && state.tick >= mind.skipUntil;
   if (!mind.way && slides) enter(mind, state, me, track, speed);
-  if (mind.way) return { ...IDLE_INPUT, ...shot, ...sideways(mind, state, me, track, goal, side) };
+  if (mind.way) {
+    const slide = sideways(mind, state, me, track, goal, side);
+    if (skill.lazy && speed > vehicle.top * skill.lazy) slide.gas = 0;
+    return { ...IDLE_INPUT, ...shot, ...slide };
+  }
 
   // Tył uciekł sam: kontra i bez gazu, aż koła złapią.
   const { sin } = slipOf(me);
   if (Math.abs(sin) > 0.2 && speed > RULES.crawl.speed) return { ...IDLE_INPUT, ...shot, steer: -Math.sign(sin), gas: 0 };
   const steer = steerTo(me, goal);
-  let allowed = 60;
+  let allowed = skill.lazy ? vehicle.top * skill.lazy : 60;
   for (let d = 0; d < 44; d += 4) {
     const m = mark(d);
     const bend = (wide ? m.cutBend : m.bend) * skill.line + bendOf(track, me.at + Math.round(d / step)) * (1 - skill.line);
@@ -155,7 +164,7 @@ const leadOf = (track: Track, speed: number): number => Math.round((1 + speed * 
 
 /** Czy pora zerwać tył: tuż przed zakrętem, który jest wart poślizgu. */
 function enter(mind: BotMind, state: RallyState, me: Racer, track: Track, speed: number): void {
-  if (speed < RULES.points.least + 1.5 || me.z > 0) return;
+  if (speed < driftFrom(me) + 1 || me.z > 0) return;
   const lead = leadOf(track, speed);
   const near = arc(track, me.at + lead, 9);
   if (Math.abs(near) < 0.2 || Math.abs(arc(track, me.at + lead, 24)) < 0.5) return;
@@ -181,7 +190,7 @@ function sideways(mind: BotMind, state: RallyState, me: Racer, track: Track, goa
     mind.keyAt = 0;
   }
   const deep = slipOf(me).sin * d;
-  if (speed < RULES.points.least - 1 || (over && Math.abs(deep) < 0.16)) {
+  if (speed < driftFrom(me) * 0.85 || (over && Math.abs(deep) < 0.16)) {
     mind.way = 0;
     return { steer: steerTo(me, goal), gas: skill.gas };
   }
@@ -230,9 +239,63 @@ function around(state: RallyState, me: Racer, track: Track, look: number, side: 
     result = to;
   };
   for (const p of state.puddles) aside(p.x, p.y, RULES.soup.r + 1.5);
+  // Pocisk z działa omija tylko wtedy, gdy spadnie mniej więcej w chwili, w której by tam był.
+  for (const s of state.shells) {
+    if (s.kind !== 'mortar') continue;
+    const left = (s.until - state.tick) / TICKS_PER_SECOND;
+    const [x, y] = [s.x + s.hx * s.speed * left, s.y + s.hy * s.speed * left];
+    const far = Math.sqrt((x - me.x) * (x - me.x) + (y - me.y) * (y - me.y));
+    if (Math.abs(far - speedOf(me) * left) < 9) aside(x, y, RULES.mortar.blast + 1.6);
+  }
   if (vehicle.mud < 0.9) for (const m of track.mud) aside(m.x, m.y, m.r + 0.7);
-  for (const other of state.racers) if (other !== me && other.finishedAt < 0 && speedOf(other) < speedOf(me) - 0.5) aside(other.x, other.y, vehicle.radius + vehicleOf(other).radius + 0.3);
+  for (const other of state.racers) if (other !== me && inRace(other) && speedOf(other) < speedOf(me) - 0.5) aside(other.x, other.y, vehicle.radius + vehicleOf(other).radius + 0.3);
   return result;
+}
+
+/** Przy dziale: wybiera kogoś, kto zaraz przejedzie w zasięgu, ustawia lufę przed nim i czeka. Gdy nikogo nie ma, idzie na stanowisko bliżej prowadzących. */
+function gunner(mind: BotMind, state: RallyState, me: Racer, track: Track): Input {
+  const { mortar } = RULES;
+  const { skill } = mind;
+  if (state.tick >= mind.driftAt) {
+    mind.driftAt = state.tick + 90 + Math.floor(nextRandom(mind) * 90);
+    mind.slipError = wobble(mind) * skill.guess;
+    mind.drift = wobble(mind) * skill.guess * 0.35;
+    mind.prey = -1;
+  }
+  const from = track.posts[me.post]!;
+  const farOf = (p: Point) => Math.sqrt((p.x - from.x) * (p.x - from.x) + (p.y - from.y) * (p.y - from.y));
+  // Gdzie ktoś będzie, gdy pocisk doleci. Lot zależy od odległości, więc liczy dwa razy.
+  const meet = (r: Racer): Point => {
+    let at = pointAt(track, r.travel, r.side);
+    for (let i = 0; i < 2; i++) at = pointAt(track, r.travel + (speedOf(r) * flightOf(farOf(at))) / TICKS_PER_SECOND + mind.slipError, r.side * 0.6 + mind.drift);
+    return at;
+  };
+  const fits = (r: Racer) => {
+    const far = farOf(meet(r));
+    return far < mortar.reach && far > mortar.near;
+  };
+  const road = roadOf(state);
+  const alive = state.racers.filter((r) => inRace(r) && state.tick >= r.mercyUntil).sort((a, b) => road[a.id]! - road[b.id]!);
+  let prey = alive.find((r) => r.id === mind.prey && fits(r));
+  if (!prey) {
+    const near = alive.filter(fits);
+    prey = near[Math.floor(nextRandom(mind) * Math.min(3, near.length))];
+    mind.prey = prey?.id ?? -1;
+  }
+  if (!prey) {
+    // Klawisz trzeba puścić i wcisnąć znowu, więc bot próbuje co jakiś czas.
+    const [leader] = alive;
+    if (!leader || state.tick % 60 >= 30) return IDLE_INPUT;
+    const n = track.posts.length;
+    const at = meet(leader);
+    const best = track.posts.reduce((b, p, i) => ((p.x - at.x) * (p.x - at.x) + (p.y - at.y) * (p.y - at.y) < (track.posts[b]!.x - at.x) * (track.posts[b]!.x - at.x) + (track.posts[b]!.y - at.y) * (track.posts[b]!.y - at.y) ? i : b), 0);
+    const ahead = (best - me.post + n) % n;
+    return { ...IDLE_INPUT, steer: ahead === 0 ? 0 : ahead <= n / 2 ? 1 : -1 };
+  }
+  const at = meet(prey);
+  const [aimX, aimY] = [at.x - me.x, at.y - me.y];
+  const off = Math.sqrt((aimX - me.aimX) * (aimX - me.aimX) + (aimY - me.aimY) * (aimY - me.aimY));
+  return { ...IDLE_INPUT, aimX, aimY, use: me.charge >= 1 && off < 1.5 + skill.guess * 0.3 && nextRandom(mind) < skill.trigger * 2 };
 }
 
 /** Kogo warto trafić, gdzie on będzie, gdy to doleci, i czy już strzelać. */
@@ -244,7 +307,7 @@ function aimed(mind: BotMind, state: RallyState, me: Racer, track: Track): Parti
   let prey: Racer | null = null;
   let least = Infinity;
   for (const other of state.racers) {
-    if (other === me || other.finishedAt >= 0 || state.tick < other.mercyUntil) continue;
+    if (other === me || !inRace(other) || state.tick < other.mercyUntil) continue;
     if ((gadget === 'gun' || gadget === 'potato') && vehicleOf(other).armour) continue;
     const [dx, dy] = [other.x - me.x, other.y - me.y];
     const far = Math.sqrt(dx * dx + dy * dy);

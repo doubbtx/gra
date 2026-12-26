@@ -255,3 +255,38 @@ export function soupModel(): THREE.Mesh {
   root.add(put(tube(0.11, 0.11, 0.07, '#b5543c', 'matte', 9), 0.35, 0.08, -0.2, 0.15), put(tube(0.11, 0.11, 0.07, '#b5543c', 'matte', 9), -0.3, 0.08, 0.35, -0.1), put(tube(0.1, 0.1, 0.06, '#e0822f', 'matte', 7), -0.1, 0.08, -0.5));
   return only(root);
 }
+
+/** Pogięta kopia bryły: blacha zapada się i czernieje płatami, tym większymi, im wyższy stopień (1 rysy i wgniecenia, 2 ruina, 3 wrak). */
+export function dented(source: THREE.BufferGeometry, stage: number): THREE.BufferGeometry {
+  const geometry = source.index ? source.toNonIndexed() : source.clone();
+  const at = geometry.getAttribute('position');
+  const color = geometry.getAttribute('color');
+  const [deep, spread, soot] = [[0, 1, 1], [0.12, 0.45, 0.6], [0.2, 0.75, 0.38], [0.3, 1, 0.2]][stage]!;
+  const noise = (a: number, b: number, c: number) => {
+    const n = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+    return n - Math.floor(n);
+  };
+  for (let i = 0; i < at.count; i++) {
+    const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)];
+    // Wspólne rogi sąsiednich trójkątów ruszają się razem, więc w blasze nie robią się dziury.
+    const [a, b, c] = [Math.round(x * 20), Math.round(y * 20), Math.round(z * 20)];
+    const patch = noise(Math.floor(x * 1.3), Math.floor(y * 1.6), Math.floor(z * 1.1));
+    if (patch > spread!) continue;
+    at.setXYZ(i, x + (noise(a, b, c) - 0.5) * deep! * 2, Math.max(0.05, y + (noise(b, c, a) - 0.75) * deep! * 2), z + (noise(c, a, b) - 0.5) * deep! * 2);
+    const dark = soot! + (1 - soot!) * 0.5 * noise(a + 3, c, b);
+    color?.setXYZ(i, color.getX(i) * dark, color.getY(i) * dark, color.getZ(i) * dark);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** Działo przy torze: łoże z kołami i tarczą w barwach generała i osobno lufa, która się podnosi. */
+export function gunModel(paint: string, trim: string): { base: THREE.Mesh; barrel: THREE.Mesh } {
+  const base = group(
+    put(box(0.5, 0.3, 1.5, paint), 0, 0.75, 0), limb([-0.2, 0.7, -0.5], [-0.85, 0.1, -2.1], 0.11, paint), limb([0.2, 0.7, -0.5], [0.85, 0.1, -2.1], 0.11, paint),
+    put(box(1.9, 1.05, 0.08, paint), 0, 1.25, 0.55, -0.14), put(box(1.9, 0.12, 0.1, trim), 0, 1.76, 0.48, -0.14), put(badge(0.44), -0.62, 1.3, 0.63, -0.14),
+    ...[-0.95, 0.95].map((x) => group(put(tube(0.62, 0.62, 0.2, TYRE, 'matte', 14), x, 0.62, 0.1, 0, 0, Math.PI / 2), put(tube(0.36, 0.36, 0.26, trim, 'matte', 10), x, 0.62, 0.1, 0, 0, Math.PI / 2))),
+  );
+  const barrel = group(put(tube(0.17, 0.22, 2.7, dark, 'matte', 10), 0, 0, 1.0, Math.PI / 2), put(tube(0.26, 0.26, 0.4, steel, 'matte', 10), 0, 0, 2.3, Math.PI / 2), put(tube(0.3, 0.3, 0.7, paint, 'matte', 10), 0, 0, -0.35, Math.PI / 2));
+  return { base: only(base), barrel: only(barrel) };
+}

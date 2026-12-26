@@ -1,7 +1,7 @@
 import { GENERALS } from '../../data/generals.ts';
 import { C } from '../../ui/palette.ts';
 import { LOOK } from '../data/look.ts';
-import { atStake, inSight, isSpun, vehicleOf } from '../sim/race.ts';
+import { atStake, inRace, inSight, isSpun, vehicleOf } from '../sim/race.ts';
 import type { Racer, RallyState, Track } from '../sim/types.ts';
 import { pointsOf } from './hud.ts';
 import type { World } from './world.ts';
@@ -110,7 +110,7 @@ export class Overlay {
     const ready = me.charge >= 1 && !isSpun(state, me);
     const far = Math.hypot(sight.x, sight.y) || 1;
     // Kula leci od razu, więc od razu wiadomo, czy trafi. Reszta sprzętu wymaga wyprzedzenia i tego celownik nie zdradza.
-    const sure = vehicleOf(me).gadget === 'gun' && inSight(state, me, sight.x / far, sight.y / far).victim;
+    const sure = inRace(me) && vehicleOf(me).gadget === 'gun' && inSight(state, me, sight.x / far, sight.y / far).victim;
     const color = sure ? '#ff5a4a' : ready || me.left > 0 ? C.gold : '#cfc6da';
     const r = 17 * unit;
     ctx.lineCap = 'butt';
@@ -189,7 +189,40 @@ export class Overlay {
       ctx.lineWidth = 2.5 * unit;
       ctx.stroke();
     };
-    for (const r of state.racers) if (r.id !== human && r.finishedAt < 0) dot(r, 4.5, GENERALS[cast[r.id]!]!.uniform);
-    dot(state.racers[human]!, 7, C.gold);
+    const me = state.racers[human]!;
+    // Kto siedzi przy dziale, ten widzi też, gdzie są stanowiska.
+    if (me.post >= 0) for (const p of track.posts) {
+      const [x, y] = at(p);
+      ctx.fillStyle = C.ink;
+      ctx.fillRect(x - 5 * unit, y - 5 * unit, 10 * unit, 10 * unit);
+      ctx.fillStyle = '#b9aecb';
+      ctx.fillRect(x - 2.5 * unit, y - 2.5 * unit, 5 * unit, 5 * unit);
+    }
+    for (const r of state.racers) if (r.id !== human && inRace(r)) dot(r, 4.5, GENERALS[cast[r.id]!]!.uniform);
+    // Wrak to krzyżyk, a miejsce, w które zaraz spadnie pocisk z działa, to czerwone kółko.
+    ctx.beginPath();
+    for (const r of state.racers) {
+      if (r.wreckedAt < 0) continue;
+      const [x, y] = at({ x: r.wreckX, y: r.wreckY });
+      for (const s of [-1, 1]) {
+        ctx.moveTo(x - 4 * unit, y - 4 * unit * s);
+        ctx.lineTo(x + 4 * unit, y + 4 * unit * s);
+      }
+    }
+    for (const [color, wide] of [[C.ink, 6], ['#b9aecb', 2.5]] as const) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = wide * unit;
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#ff2f3f';
+    ctx.lineWidth = 3 * unit;
+    for (const s of state.shells) {
+      if (s.kind !== 'mortar') continue;
+      const left = (s.until - state.tick) / 60;
+      ctx.beginPath();
+      ctx.arc(...at({ x: s.x + s.hx * s.speed * left, y: s.y + s.hy * s.speed * left }), 7 * unit, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (me.wreckedAt < 0 || me.post >= 0) dot(me, 7, C.gold);
   }
 }

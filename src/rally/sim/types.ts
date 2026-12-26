@@ -22,6 +22,8 @@ export type Track = {
   mud: readonly (Point & { r: number })[];
   /** Na którym metrze okrążenia są hopki. */
   ramps: readonly number[];
+  /** Stanowiska dział przy torze, po kolei dookoła. */
+  posts: readonly Point[];
 };
 
 /** Rozkaz jednego gracza na jeden tick. Tylko tyle będzie kiedyś szło przez sieć. */
@@ -75,7 +77,7 @@ export type Racer = {
   wheel: number;
   /** W którą stronę idzie bokiem: 1 to zakręt w prawo, -1 w lewo, 0 to zwykła jazda. */
   drift: number;
-  /** Ile metrów ma bieżący poślizg i czy idzie tuż przy wale. */
+  /** Ile metrów przejechał bokiem przez zakręty, odkąd ostatnio zapisał punkty, i czy idzie tuż przy wale. */
   run: number;
   near: boolean;
   /** Punkty, które można jeszcze stracić, ich mnożnik i do kiedy czekają na następny poślizg. */
@@ -105,16 +107,26 @@ export type Racer = {
   finishedAt: number;
   /** Ilu rywalom wykręcił bączka. */
   hits: number;
+  /** Stan pojazdu: 1 to nowy, 0 to wrak. Kto ostatnio go uszkodził i do kiedy nikt mu przepychaniem nie zabierze punktów. */
+  health: number;
+  hurtBy: number;
+  shovedUntil: number;
+  /** Tick, w którym pojazd się rozleciał, albo -1, i miejsce za wałem, w którym leży wrak. */
+  wreckedAt: number;
+  wreckX: number;
+  wreckY: number;
+  /** Stanowisko działa, przy którym siedzi, albo -1. Wtedy `x` i `y` to miejsce działa, a `aimX` i `aimY` pokazują, gdzie mierzy lufa. */
+  post: number;
 };
 
-/** Coś, co leci. Rakieta i grochówka lecą do punktu, w który ktoś wycelował, a reszta prosto przed siebie. */
-export type Flying = 'rocket' | 'hook' | 'soup' | 'potato' | 'cannon';
+/** Coś, co leci. Rakieta, grochówka i pocisk z działa przy torze lecą do punktu, w który ktoś wycelował, a reszta prosto przed siebie. */
+export type Flying = 'rocket' | 'hook' | 'soup' | 'potato' | 'cannon' | 'mortar';
 export type Shell = { id: number; kind: Flying; by: number; x: number; y: number; hx: number; hy: number; speed: number; at: number; since: number; until: number };
 export type Puddle = { id: number; by: number; x: number; y: number; since: number; until: number };
 
 export type Phase = 'garage' | 'countdown' | 'race' | 'over';
 /** `slide` to przesadzony własny poślizg. */
-export type Cause = 'gun' | 'rocket' | 'soup' | 'ram' | 'cannon' | 'slide';
+export type Cause = 'gun' | 'rocket' | 'soup' | 'ram' | 'cannon' | 'mortar' | 'slide';
 
 export type GameEvent =
   | { type: 'ready'; player: number }
@@ -122,8 +134,10 @@ export type GameEvent =
   | { type: 'go' }
   | { type: 'shot'; player: number; /** Kogo trafił, albo -1. */ victim: number; /** Dokąd doleciała kula. */ x: number; y: number; /** Kula odbiła się od pancerza. */ armour: boolean }
   | { type: Flying; player: number }
-  /** Początek poślizgu i mnożnik, z jakim się liczy. */
-  | { type: 'drift'; player: number; mult: number }
+  /** Początek poślizgu. */
+  | { type: 'drift'; player: number }
+  /** Długi poślizg w zakręcie podbił mnożnik. */
+  | { type: 'mult'; player: number; mult: number }
   /** Punkty zapisane, już pomnożone. */
   | { type: 'bank'; player: number; points: number }
   /** Punkty stracone i ile z nich wziął ten, kto trafił. Kto zepsuł sobie sam, ten jest swoim `by`. */
@@ -135,14 +149,22 @@ export type GameEvent =
   | { type: 'boom'; x: number; y: number }
   | { type: 'spin'; player: number; by: number; cause: Cause }
   | { type: 'crash' | 'land'; player: number; speed: number }
+  /** Zderzenie. `player` to ten, kto przepchnął drugiego. */
   | { type: 'bump'; player: number; other: number; speed: number }
+  /** Z pojazdu coś odpadło: 1 to blacha, 2 to już ogień pod maską. */
+  | { type: 'broken'; player: number; stage: number }
+  | { type: 'wreck'; player: number; by: number }
+  /** Kto odpadł, siada do działa albo zmienia stanowisko. */
+  | { type: 'post'; player: number; first: boolean }
+  /** Punkty za celny strzał z działa przy torze. */
+  | { type: 'prize'; player: number; points: number }
   | { type: 'jump'; player: number }
   | { type: 'lap'; player: number; lap: number }
   | { type: 'finish'; player: number; place: number }
   | { type: 'over' };
 
 export type RallyState = {
-  version: 2;
+  version: 3;
   tick: number;
   phase: Phase;
   phaseEndsAt: number;

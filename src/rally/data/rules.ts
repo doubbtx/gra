@@ -68,27 +68,30 @@ export const RULES = {
 
   /** Punkty za jazdę bokiem. Liczą się metry trasy, więc kręcenie się w miejscu nic nie daje. */
   points: {
-    /** Sinus kąta, od którego poślizg się zaczyna i na którym kończy, i najmniejsza prędkość. */
+    /** Sinus kąta, od którego poślizg się zaczyna i na którym kończy, i jaka część prędkości pojazdu jest na to potrzebna. */
     start: 0.26,
     end: 0.17,
-    least: 8,
-    perMetre: 10,
-    /** Płytki poślizg płaci tyle razy mniej, a najgłębszy tyle razy więcej, i przy jakim sinusie. */
-    angle: [0.4, 1.7],
+    from: 0.5,
+    perMetre: 6.2,
+    /** Najpłytszy poślizg prawie nic nie płaci, a najgłębszy tyle razy więcej, i przy jakim sinusie. */
+    angle: [0.1, 2.5],
     deepest: 0.78,
-    /** Przy tej prędkości punkty liczą się raz. */
+    /** Przy tej prędkości punkty liczą się raz. Dwa razy szybciej to cztery razy więcej. */
     pace: 15,
     /** Bliżej niż tyle metrów od wału jest premia. */
     near: 1.9,
     wall: 1.6,
-    /** Kolejny poślizg podbija mnożnik, jeśli poprzedni miał tyle metrów. Po tylu tickach jazdy prosto punkty się zapisują. */
-    link: 9,
+    /** Od takiego skrętu, w radianach na najbliższych kilkunastu metrach, droga jest zakrętem. Machanie bokiem na prostej płaci tylko taką część. */
+    corner: 0.2,
+    straight: 0.25,
+    /** Mnożnik rośnie co tyle metrów jazdy bokiem przez zakręt. Zmiana kierunku nic nie daje. Po tylu tickach od zakrętu punkty się zapisują. */
+    link: 22,
     most: 5,
     grace: 60,
     /** Tyle z cudzych niezapisanych punktów bierze ten, kto trafił. */
     steal: 0.5,
     /** Premia za kolejność na mecie. */
-    finish: [6000, 4800, 3800, 2900, 2100, 1400, 700, 0],
+    finish: [8500, 6300, 4700, 3500, 2500, 1700, 900, 0],
   },
   wallBounce: 0.25,
   wallScrub: 0.993,
@@ -113,7 +116,7 @@ export const RULES = {
   spinSpeed: 0.45,
 
   /** Ostatniemu sprzęt ładuje się o tyle szybciej niż pierwszemu. */
-  catchUp: 0.9,
+  catchUp: 0.5,
   /** Im więcej graczy, tym wolniej ładuje się każdemu, żeby na drodze było tyle samo zamieszania. Czasy z tabeli pojazdów są dla tylu osób. */
   reloadPlayers: 6,
 
@@ -129,6 +132,31 @@ export const RULES = {
   potato: { speed: 48, wide: 0.45, choke: 75, slow: 0.86, mercy: 150 },
   /** Odrzut pcha czołg w przeciwną stronę, niż strzelił. */
   cannon: { speed: 62, wide: 0.35, spin: 66, push: 8, kick: 5 },
+  /** Przepychanie. Od takiej prędkości zderzenia ten, kto ma większy pęd, odpycha drugiego i zabiera mu część niezapisanych punktów, najwyżej raz na tyle ticków. */
+  shove: { least: 2.2, push: 0.7, steal: 0.35, rest: 45 },
+
+  /** Ile stanu pojazdu, od 1 do 0, zabiera każda krzywda pojazdowi o zwykłej wytrzymałości. Uderzenia liczą się od podanej prędkości, za każdy metr na sekundę ponad nią. */
+  damage: {
+    /** Dla tylu osób są te liczby. Im mniej graczy, tym rzadziej ktoś obrywa, więc każda krzywda jest większa. */
+    players: 8,
+    crash: { from: 2.5, per: 0.006, most: 0.08 },
+    bump: { from: 1.5, per: 0.007, most: 0.05, winner: 0.4 },
+    shot: 0.0035,
+    choke: 0.025,
+    spin: { gun: 0.035, rocket: 0.12, soup: 0.035, ram: 0.095, cannon: 0.12, mortar: 0.15, slide: 0.01 },
+  },
+  /** Co traci rozbity pojazd, gdy ledwo się trzyma: część prędkości, zrywu i skrętu. Pierwsze rysy jeszcze nie szkodzą. */
+  wear: { free: 0.25, top: 0.1, accel: 0.18, steer: 0.06 },
+  /** Poniżej takiego stanu odpada blacha i zaczyna się dymić, a poniżej drugiego widać ogień. */
+  stages: [0.66, 0.33],
+  /** Wrak leci za wał na tyle metrów, a po tylu tickach kierowca siedzi już przy dziale. */
+  wreck: { ticks: 130, out: 2.8 },
+  /**
+   * Działo przy torze dla tych, którzy odpadli. Trafić ma być trudno: lufa jedzie do celownika powoli (metry na sekundę),
+   * pocisk leci `least` sekund i jeszcze po sekundzie na każde `speed` metrów, a kierowcy cały czas widzą, gdzie spadnie.
+   */
+  mortar: { near: 12, reach: 74, turn: 20, least: 1, speed: 42, blast: 2.7, spin: 62, reload: 4.5, move: 70, prize: 500, lift: 3.6 },
+
   /** Czołg taranuje od takiej prędkości zderzenia. */
   ram: { least: 5, push: 7, spin: 62 },
 };

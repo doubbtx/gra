@@ -10,12 +10,12 @@ import type { Input, RallyState } from './types.ts';
 export const TRACK = buildTrack(COURSE);
 
 /** Własny sprzęt i własne wpadki słychać od razu. */
-const OWN = new Set(['ready', 'shot', 'rocket', 'hook', 'soup', 'potato', 'cannon', 'drift', 'bank', 'jump', 'land', 'crash']);
+const OWN = new Set(['ready', 'shot', 'rocket', 'hook', 'soup', 'potato', 'cannon', 'mortar', 'drift', 'mult', 'bank', 'jump', 'land', 'crash']);
 
 /** Rajd dla sieci. */
 export const RALLY: Rules<RallyState, Input, BotMind> = {
   idle: IDLE_INPUT,
-  fields: { steer: { scale: 100, limit: 100 }, gas: { scale: 100, limit: 100 }, hand: 'held', use: 'press', aimX: { scale: 10, limit: 600, with: 'use' }, aimY: { scale: 10, limit: 600, with: 'use' }, pick: { scale: 1, limit: 100 } },
+  fields: { steer: { scale: 100, limit: 100 }, gas: { scale: 100, limit: 100 }, hand: 'held', use: 'press', aimX: { scale: 10, limit: 800, with: 'use' }, aimY: { scale: 10, limit: 800, with: 'use' }, pick: { scale: 1, limit: 100 } },
   create: (players, seed) => createRally(TRACK, players, seed),
   step: (state, inputs) => step(state, inputs, TRACK),
   places: placesOf,
@@ -24,8 +24,11 @@ export const RALLY: Rules<RallyState, Input, BotMind> = {
   mine: (e, _, player) => 'player' in e && e.player === player && (OWN.has(e.type) || (e.type === 'spin' && e.cause === 'slide') || (e.type === 'lost' && e.by === player)),
   view: (ahead, sure) => ({
     ...ahead,
-    // Metę, trafienia i zapisane punkty ogłasza serwer.
-    racers: ahead.racers.map((r, i) => ({ ...r, finishedAt: sure.racers[i]!.finishedAt, hits: sure.racers[i]!.hits, score: sure.racers[i]!.score })),
+    // Metę, trafienia, wraki i zapisane punkty ogłasza serwer.
+    racers: ahead.racers.map((r, i) => {
+      const { finishedAt, hits, score, health, wreckedAt, wreckX, wreckY } = sure.racers[i]!;
+      return { ...r, finishedAt, hits, score, health, wreckedAt, wreckX, wreckY };
+    }),
   }),
   movers: (state) => state.racers,
 };

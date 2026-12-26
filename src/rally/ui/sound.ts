@@ -2,7 +2,7 @@ import { Synth } from '../../ui/synth.ts';
 import { TICKS_PER_SECOND } from '../data/rules.ts';
 import { VEHICLES, type VehicleKey } from '../data/vehicles.ts';
 import { slipOf } from '../sim/drive.ts';
-import { placesOf, speedOf } from '../sim/race.ts';
+import { flightOf, inRace, placesOf, speedOf } from '../sim/race.ts';
 import type { GameEvent, RallyState } from '../sim/types.ts';
 
 /** Jak nisko i jak gęsto pyka silnik na postoju i na pełnym gazie. */
@@ -88,7 +88,28 @@ export class Sound extends Synth {
         // Silnik krztusi się trzy razy.
         else for (let i = 0; i < 3; i++) this.tone({ from: 120 - i * 18, to: 48, time: 0.13, type: 'sawtooth', volume: loud * 0.4, delay: i * 0.2, pan });
       }
-      if (e.type === 'drift' && mine && e.mult > 1) {
+      if (e.type === 'mortar') {
+        this.gunshot(v * 0.9, Math.max(0, 1 - far / FAR), pan);
+        this.tone({ from: 80, to: 26, time: 0.5, type: 'sine', volume: v, pan, wet: 0.5 });
+        // Świst pocisku słychać tam, gdzie zaraz spadnie.
+        const there = place(r.x + r.aimX, r.y + r.aimY);
+        const flight = flightOf(Math.hypot(r.aimX, r.aimY)) / TICKS_PER_SECOND;
+        this.tone({ from: 1500, to: 420, time: 0.8, type: 'sine', volume: there.v * 0.3, delay: Math.max(0, flight - 0.85), pan: there.pan });
+      }
+      if (e.type === 'post' && mine) this.bonk(0.5);
+      if (e.type === 'prize' && mine) this.fanfare([784, 1047], 0.08);
+      if (e.type === 'broken') {
+        const loud = mine ? 0.8 : v * 0.4;
+        this.bonk(loud, pan);
+        this.hiss({ time: 0.3, volume: loud * 0.5, from: 3200, to: 900, filter: 'bandpass', sharp: 3, delay: 0.05, pan });
+      }
+      if (e.type === 'wreck') {
+        const loud = mine ? 1 : v;
+        this.hiss({ time: 1.1, volume: loud, from: 2000, to: 70, pan, wet: 0.7 });
+        this.tone({ from: 120, to: 24, time: 0.8, type: 'sine', volume: loud, pan, wet: 0.5 });
+        for (let i = 0; i < 4; i++) this.bonk(loud * 0.5, pan);
+      }
+      if (e.type === 'mult' && mine) {
         // Każdy stopień mnożnika brzmi wyżej, więc słychać go bez patrzenia.
         const from = [587, 698, 784, 1047][e.mult - 2]!;
         this.tone({ from, time: 0.08, volume: 0.28 });
@@ -124,7 +145,7 @@ export class Sound extends Synth {
     this.squeal++;
     const deep = Math.abs(slipOf(r).sin);
     // Opony piszczą chwilę przed tym, jak puszczą.
-    if (r.z > 0 || deep < 0.1 || speedOf(r) < 7 || r.finishedAt >= 0 || this.squeal < 6) return;
+    if (r.z > 0 || deep < 0.1 || speedOf(r) < 7 || !inRace(r) || this.squeal < 6) return;
     this.squeal = 0;
     this.hiss({ time: 0.16, volume: Math.min(0.24, deep * 0.45), from: 1250 + deep * 900, to: 1150 + deep * 800, filter: 'bandpass', sharp: 6, attack: 0.03 });
   }
@@ -133,7 +154,7 @@ export class Sound extends Synth {
   private engine(state: RallyState, human: number, gas: number): void {
     const r = state.racers[human]!;
     const { key, top } = VEHICLES[r.vehicle]!;
-    if (state.phase === 'garage' || state.phase === 'over' || r.finishedAt >= 0) return;
+    if (state.phase === 'garage' || state.phase === 'over' || !inRace(r)) return;
     const { low, high, volume } = ENGINES[key];
     if (state.tick < r.chokedUntil) return;
     const revs = Math.min(1.25, speedOf(r) / top) * 0.85 + (gas > 0 ? 0.15 : 0);

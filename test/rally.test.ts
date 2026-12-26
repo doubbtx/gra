@@ -10,11 +10,11 @@ import { COURSE } from '../src/rally/data/track.ts';
 import { VEHICLES, type VehicleKey } from '../src/rally/data/vehicles.ts';
 import { COMMON_FIT, OWN_FIT } from '../src/rally/data/voices.ts';
 import { botInput, createBot } from '../src/rally/sim/bots.ts';
-import { atStake, createRally, IDLE_INPUT, placesOf, roadOf, speedOf, step, totalsOf } from '../src/rally/sim/race.ts';
+import { atStake, createRally, flightOf, IDLE_INPUT, inRace, placesOf, roadOf, speedOf, stageOf, step, totalsOf } from '../src/rally/sim/race.ts';
 import { RALLY } from '../src/rally/sim/online.ts';
 import { slipOf, steerTo } from '../src/rally/sim/drive.ts';
 import { buildTrack, pointAt } from '../src/rally/sim/track.ts';
-import type { GameEvent, Input, Racer, RallyState } from '../src/rally/sim/types.ts';
+import type { GameEvent, Input, Racer, RallyState, Track } from '../src/rally/sim/types.ts';
 import { vehicleModel } from '../src/rally/ui/vehicles.ts';
 
 const TRACK = buildTrack(COURSE);
@@ -45,10 +45,10 @@ function onStraight(keys: readonly VehicleKey[], gap = 12, speed = 0): RallyStat
   return state;
 }
 
-function run(state: RallyState, ticks: number, inputs: (tick: number) => Partial<Input>[]): GameEvent[] {
+function run(state: RallyState, ticks: number, inputs: (tick: number) => Partial<Input>[], track: Track = TRACK): GameEvent[] {
   const events: GameEvent[] = [];
   for (let i = 0; i < ticks; i++) {
-    step(state, inputs(i).map((input) => ({ ...IDLE_INPUT, ...input })), TRACK);
+    step(state, inputs(i).map((input) => ({ ...IDLE_INPUT, ...input })), track);
     events.push(...state.events);
   }
   return events;
@@ -77,11 +77,6 @@ function drift(key: VehicleKey, ticks: number, keys: (r: Racer, tick: number) =>
 
 /** Trzyma podany kąt poślizgu, tak jak człowiek: klawiszem w lewo albo w prawo. */
 const keep = (sin: number) => (r: Racer): Partial<Input> => ({ gas: 1, steer: slipOf(r).sin < sin ? 1 : -1 });
-/** Ustawia pojazd bokiem z ręki, z punktami do stracenia. */
-function sideways(r: Racer, sin: number, pot: number, mult = 1): void {
-  const cos = Math.sqrt(1 - sin * sin);
-  Object.assign(r, { drift: 1, run: 20, pot, mult, linkUntil: 1e9, hx: r.hx * cos - r.hy * sin, hy: r.hx * sin + r.hy * cos });
-}
 
 test('ten sam wyścig daje ten sam wynik, także po skopiowaniu stanu w środku', () => {
   const plain = playBots(4, 6);
@@ -207,27 +202,80 @@ test('im głębiej i dłużej bokiem, tym więcej punktów, a prosto nie ma ich 
   assert.equal(atStake(straight.racers[0]!) + straight.racers[0]!.score, 0);
 });
 
-test('drift w drugą stronę podbija mnożnik, a chwila jazdy prosto zapisuje punkty', () => {
+/** Rozpędza pojazd na środku długiego łuku w prawo i utrzymuje go bokiem w podaną stronę. */
+function throughBend(way: number, metres: number): { r: Racer; events: GameEvent[] } {
+  const state = onStraight(['jeep', 'tank'], 200, 0);
+  const r = state.racers[0]!;
+  const events: GameEvent[] = [];
+  for (let done = 0; done < metres; done += 0.3) {
+    const at = pointAt(TRACK, 55 + done, 0);
+    const m = TRACK.marks[Math.round((55 + done) / TRACK.step)]!;
+    // Sam przejazd nas tu nie obchodzi, tylko to, jak liczą się punkty, więc pojazd idzie jak po sznurku.
+    Object.assign(r, { ...at, travel: 55 + done, at: Math.round((55 + done) / TRACK.step), vx: m.tx * 18, vy: m.ty * 18, hx: m.tx * 0.86 - m.ty * 0.5 * way, hy: m.ty * 0.86 + m.tx * 0.5 * way, yaw: 0, z: 0, vz: 0 });
+    step(state, [IDLE_INPUT], TRACK);
+    events.push(...state.events.filter((e) => 'player' in e && e.player === 0));
+  }
+  return { r, events };
+}
+
+test('mnożnik rośnie za długi drift przez zakręt, a nie za machanie na boki', () => {
+  const { r, events } = throughBend(1, 60);
+  assert.equal(r.mult, 1 + Math.floor(r.run / RULES.points.link));
+  assert.ok(r.mult >= 3 && r.mult <= RULES.points.most, `×${r.mult}`);
+  assert.equal(events.filter((e) => e.type === 'mult').length, r.mult - 1);
+  // Bokiem w złą stronę mnożnik stoi, a punktów prawie nie ma.
+  const wrong = throughBend(-1, 60);
+  assert.equal(wrong.r.mult, 1);
+  assert.ok(wrong.r.score + atStake(wrong.r) < atStake(r) / 8);
+
+  // Wężyk na prostej: na zmianę w lewo i w prawo.
+  const state = onStraight(['jeep', 'tank'], 12, 18);
+  const snake = state.racers[0]!;
+  let slides = 0;
+  let most = 1;
+  for (let i = 0; i < 260; i++) {
+    // Cofamy go na początek prostej, a co pół sekundy rzuca bokiem w drugą stronę.
+    const way = Math.floor(i / 30) % 2 ? -1 : 1;
+    const m = TRACK.marks[6]!;
+    if (i % 30 === 0) Object.assign(snake, { ...pointAt(TRACK, 12, 0), travel: 12, at: 6, vx: m.tx * 18, vy: m.ty * 18, hx: m.tx * 0.86 - m.ty * 0.5 * way, hy: m.ty * 0.86 + m.tx * 0.5 * way, yaw: 0, z: 0, vz: 0 });
+    step(state, [{ ...IDLE_INPUT, gas: 1 }], TRACK);
+    slides += state.events.filter((e) => e.type === 'drift' && e.player === 0).length;
+    most = Math.max(most, snake.mult);
+  }
+  assert.ok(slides >= 6, `${slides} poślizgów`);
+  assert.equal(most, 1);
+});
+
+test('chwila po zakręcie punkty się zapisują, a mnożnik wraca do jedynki', () => {
   const state = onStraight(['jeep', 'tank'], 200, 18);
   const r = state.racers[0]!;
-  sideways(r, -0.5, 1000);
-  step(state, [{ ...IDLE_INPUT, gas: 1 }], YARD);
-  assert.equal(r.drift, -1);
-  assert.equal(r.mult, 2);
-  assert.ok(atStake(r) >= 2000);
-  const m = TRACK.marks[r.at]!;
-  Object.assign(r, { hx: m.tx, hy: m.ty, vx: m.tx * 18, vy: m.ty * 18, yaw: 0 });
-  const stake = atStake(r);
-  const events = run(state, RULES.points.grace + 20, () => [{ gas: 1 }]);
-  assert.ok(events.some((e) => e.type === 'bank' && e.points >= stake));
-  assert.deepEqual([r.pot, r.mult, r.score >= stake], [0, 1, true]);
+  Object.assign(r, { pot: 1000, mult: 3, run: 50, linkUntil: state.tick + RULES.points.grace });
+  const events = run(state, RULES.points.grace + 5, () => [{ gas: 1 }]);
+  assert.ok(events.some((e) => e.type === 'bank' && e.points === 3000));
+  assert.deepEqual([r.pot, r.mult, r.run, r.score], [0, 1, 0, 3000]);
+});
+
+test('kto jedzie bokiem powoli, nie dostaje nic', () => {
+  for (const { key, top } of VEHICLES) {
+    const state = onStraight([key, 'jeep'], 200, top * RULES.points.from - 1);
+    const r = state.racers[0]!;
+    const cos = Math.sqrt(1 - 0.36);
+    Object.assign(r, { hx: r.hx * cos - r.hy * 0.6, hy: r.hx * 0.6 + r.hy * cos });
+    step(state, [IDLE_INPUT], YARD);
+    assert.equal(r.drift, 0, key);
+    assert.equal(atStake(r), 0, key);
+  }
 });
 
 test('kto trzyma ręczny i skręt za długo, ten się obraca i traci niezapisane punkty', () => {
   for (const { key } of VEHICLES) {
     // Czołg skręca gąsienicami, więc prędzej się zatrzyma, niż się obróci.
     if (key === 'tank') continue;
-    const { state, events } = drift(key, 170, () => ({ gas: 1, steer: 1, hand: true }));
+    const { state, events } = drift(key, 170, (r) => {
+      // Na placu nie ma zakrętów, więc bez tego punkty zapisałyby się w połowie.
+      r.linkUntil = 1e9;
+      return { gas: 1, steer: 1, hand: true };
+    });
     assert.ok(events.some((e) => e.type === 'spin' && e.cause === 'slide'), key);
     assert.ok(events.some((e) => e.type === 'lost' && e.by === 0 && e.taken === 0), key);
     assert.equal(state.racers[0]!.score, 0, key);
@@ -272,6 +320,7 @@ test('kto jedzie bez wyczucia, i tak przejeżdża trasę i się na niej nie klin
     step(state, [{ ...IDLE_INPUT, ...late[Math.max(0, late.length - 8)], use: state.phase === 'garage' }], TRACK);
   }
   assert.ok(r.finishedAt >= 0);
+  assert.ok(r.health > 0.3, `sam wał zostawia ${r.health.toFixed(2)} stanu pojazdu`);
   assert.ok((r.finishedAt - state.startedAt) / 60 / RULES.laps < 56, `${((r.finishedAt - state.startedAt) / 180).toFixed(1)} s na okrążenie`);
 });
 
@@ -393,6 +442,112 @@ test('czołg taranuje z rozpędu, a powoli tylko przepycha', () => {
     assert.equal(events.some((e) => e.type === 'spin' && e.player === 1 && e.cause === 'ram'), speed > 5, `${speed}`);
     assert.ok(events.some((e) => e.type === 'bump'));
   }
+});
+
+test('cięższy i szybszy przepycha lżejszego i zabiera mu część niezapisanych punktów', () => {
+  const state = onStraight(['tow', 'bike'], 3.5, 16);
+  const [tow, bike] = state.racers;
+  Object.assign(tow!, { vx: tow!.hx * 21, vy: tow!.hy * 21 });
+  Object.assign(bike!, { pot: 1000, mult: 2, linkUntil: 1e9 });
+  const events = run(state, 40, () => [{ gas: 1 }, {}], YARD);
+  const lost = events.filter((e) => e.type === 'lost');
+  assert.equal(lost.length, 1, 'jedno zderzenie, jedna kradzież');
+  assert.ok(lost[0]!.type === 'lost' && lost[0]!.player === 1 && lost[0]!.by === 0 && lost[0]!.taken === Math.round(2000 * RULES.shove.steal));
+  assert.equal(tow!.score, Math.round(2000 * RULES.shove.steal));
+  assert.ok(events.some((e) => e.type === 'bump' && e.player === 0 && e.other === 1));
+  assert.ok(bike!.health < tow!.health && tow!.health < 1, `${bike!.health} ${tow!.health}`);
+});
+
+test('rozbity pojazd jedzie wolniej, a po drodze odpada z niego blacha', () => {
+  const speed = (health: number) => {
+    const state = onStraight(['jeep', 'bike'], 200, 10);
+    state.racers[0]!.health = health;
+    run(state, 400, () => [{ gas: 1 }], YARD);
+    return speedOf(state.racers[0]!);
+  };
+  assert.ok(speed(1) > speed(0.5) + 0.4 && speed(0.5) > speed(0.1) + 0.4, `${speed(1)} ${speed(0.5)} ${speed(0.1)}`);
+  assert.deepEqual([1, 0.6, 0.2, 0].map((health) => stageOf({ health } as Racer)), [0, 1, 2, 3]);
+});
+
+/** Rozbija pojazd pierwszego gracza o wał. */
+function wrecked(others: VehicleKey[] = ['jeep', 'jeep']): { state: RallyState; events: GameEvent[] } {
+  const state = onStraight(['jeep', ...others], 60, 20);
+  const r = state.racers[0]!;
+  Object.assign(r, pointAt(TRACK, r.travel, 8.6), { health: 0.001, score: 1234, pot: 500, linkUntil: 1e9, vx: r.vx - r.hy * 12, vy: r.vy + r.hx * 12 });
+  const events = run(state, 20, () => []);
+  return { state, events };
+}
+
+test('z wraka zostają zapisane punkty, ale nie ma premii za metę', () => {
+  const { state, events } = wrecked();
+  const r = state.racers[0]!;
+  assert.equal(events.filter((e) => e.type === 'wreck').length, 1);
+  assert.ok(r.wreckedAt > 0 && !inRace(r));
+  assert.equal(totalsOf(state)[0], 1234);
+  assert.equal(roadOf(state)[0], 3, 'wrak jest na drodze ostatni');
+  // Leży za wałem, więc nikomu nie blokuje drogi.
+  const far = Math.min(...TRACK.marks.map((m) => Math.hypot(m.x - r.wreckX, m.y - r.wreckY)));
+  assert.ok(far > TRACK.half + TRACK.verge, `${far}`);
+  const [x, y] = [r.x, r.y];
+  run(state, 30, () => [{ gas: 1, steer: 1 }]);
+  assert.deepEqual([r.x, r.y], [x, y]);
+});
+
+test('gdy wszyscy dojechali albo się rozbili, wyścig się kończy', () => {
+  const state = onStraight(['jeep', 'jeep'], 20, 10);
+  state.racers[0]!.finishedAt = state.tick;
+  Object.assign(state.racers[1]!, { health: 0 });
+  run(state, 2, () => []);
+  assert.equal(state.phase, 'over');
+});
+
+test('stanowiska dział stoją za wałem, a z któregoś sięga się do każdego miejsca trasy', () => {
+  for (const p of TRACK.posts) assert.ok(TRACK.marks.every((m) => Math.hypot(m.x - p.x, m.y - p.y) > TRACK.half + TRACK.verge + 4), `${p.x},${p.y}`);
+  for (const m of TRACK.marks) assert.ok(TRACK.posts.some((p) => Math.hypot(m.x - p.x, m.y - p.y) < RULES.mortar.reach - 5), `${m.x},${m.y}`);
+});
+
+test('kto odpadł, siada do działa: lufa jedzie powoli, pocisk leci długo, a trafienie płaci', () => {
+  const { state } = wrecked();
+  const [r, prey] = [state.racers[0]!, state.racers[1]!];
+  run(state, RULES.wreck.ticks + RULES.mortar.move + 2, () => []);
+  assert.ok(r.post >= 0);
+  assert.deepEqual({ x: r.x, y: r.y }, TRACK.posts[r.post]);
+  assert.equal(r.charge < 1, true, 'pierwszy strzał też trzeba załadować');
+  // Rywal stoi w miejscu, a działo musi do niego najpierw dojechać.
+  const target = TRACK.marks.findIndex((m) => Math.hypot(m.x - r.x - r.aimX, m.y - r.y - r.aimY) > 30 && Math.hypot(m.x - r.x, m.y - r.y) < 60 && Math.hypot(m.x - r.x, m.y - r.y) > 20);
+  const m = TRACK.marks[target]!;
+  Object.assign(prey, { x: m.x, y: m.y, at: target, travel: target * TRACK.step, vx: 0, vy: 0 });
+  const aim = { aimX: m.x - r.x, aimY: m.y - r.y };
+  const off = () => Math.hypot(aim.aimX - r.aimX, aim.aimY - r.aimY);
+  const start = off();
+  run(state, 30, () => [aim]);
+  assert.ok(Math.abs(start - off() - RULES.mortar.turn / 2) < 0.5, `${start} ${off()}`);
+  run(state, 400, () => [aim]);
+  assert.ok(off() < 0.01 && r.charge === 1);
+  const score = r.score;
+  const health = prey.health;
+  const shot = run(state, 1, () => [{ ...aim, use: true }]);
+  assert.ok(shot.some((e) => e.type === 'mortar'));
+  const flight = flightOf(Math.hypot(aim.aimX, aim.aimY));
+  assert.ok(flight > 80, `${flight} ticków lotu`);
+  assert.equal(run(state, flight - 1, () => [aim]).some((e) => e.type === 'boom'), false);
+  const hit = run(state, 3, () => [aim]);
+  assert.ok(hit.some((e) => e.type === 'spin' && e.player === 1 && e.by === 0 && e.cause === 'mortar'));
+  assert.equal(r.score, score + RULES.mortar.prize);
+  assert.ok(prey.health < health);
+});
+
+test('przy dziale klawisz skrętu zmienia stanowisko, po jednym na wciśnięcie', () => {
+  const { state } = wrecked();
+  const r = state.racers[0]!;
+  run(state, RULES.wreck.ticks + RULES.mortar.move + 2, () => []);
+  const from = r.post;
+  const n = TRACK.posts.length;
+  run(state, 200, () => [{ steer: 1 }]);
+  assert.equal(r.post, (from + 1) % n);
+  run(state, 2, () => []);
+  run(state, 2, () => [{ steer: -1 }]);
+  assert.equal(r.post, from);
 });
 
 test('w tunelu za kimś jedzie się szybciej', () => {

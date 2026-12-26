@@ -10,6 +10,7 @@ export type Course = {
   verge: number;
   mud: readonly (readonly [meters: number, side: number, r: number])[];
   ramps: readonly number[];
+  posts: readonly (readonly [x: number, y: number])[];
 };
 
 /** Mniej więcej co tyle metrów leżą punkty trasy. */
@@ -68,7 +69,7 @@ export function buildTrack(course: Course): Track {
   const road = bestLine(points, ways, course.half - MARGIN);
   const wide = bestLine(points, ways, course.half + course.verge - MARGIN - 0.6);
   const marks: Mark[] = points.map((p, k) => ({ ...p, ...ways[k]!, line: road.side[k]!, bend: road.bend[k]!, cut: wide.side[k]!, cutBend: wide.bend[k]! }));
-  const track: Track = { marks, step, length, half: course.half, verge: course.verge, mud: [], ramps: course.ramps };
+  const track: Track = { marks, step, length, half: course.half, verge: course.verge, mud: [], ramps: course.ramps, posts: course.posts.map(([x, y]) => ({ x, y })) };
   return { ...track, mud: course.mud.map(([meters, side, r]) => ({ ...pointAt(track, meters, side), r })) };
 }
 
@@ -134,4 +135,12 @@ export type Ground = 'road' | 'verge' | 'mud';
 export function groundAt(track: Track, p: Point, side: number): Ground {
   for (const m of track.mud) if ((m.x - p.x) * (m.x - p.x) + (m.y - p.y) * (m.y - p.y) < m.r * m.r) return 'mud';
   return Math.abs(side) > track.half ? 'verge' : 'road';
+}
+
+/** O ile skręca droga od kilku metrów za pojazdem do kilkunastu przed nim. W prawo dodatnie, a na prostej prawie zero. */
+export function cornerAt(track: Track, at: number): number {
+  const n = track.marks.length;
+  const a = track.marks[(at + n - 2) % n]!;
+  const b = track.marks[(at + 5) % n]!;
+  return a.tx * b.ty - a.ty * b.tx;
 }

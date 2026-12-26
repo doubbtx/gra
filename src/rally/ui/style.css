@@ -125,6 +125,10 @@ tr.me td { background: var(--gold); color: var(--ink); }
 .chips li.me { background: var(--gold); color: var(--ink); }
 .chips li.waits { opacity: 0.4; }
 .chips li.done { box-shadow: 0 0 0 3px var(--paper); }
+/* Wrak: czapka blaknie i jest przekreślona. */
+.chips li.dead { background: linear-gradient(to top right, transparent 46%, var(--red) 47% 53%, transparent 54%), #463e54; }
+.chips li.dead.me { background: linear-gradient(to top right, transparent 46%, var(--red) 47% 53%, transparent 54%), var(--gold); }
+.chips li.dead img { filter: grayscale(1) brightness(0.75); }
 .big, .note { position: absolute; inset: 26% 0 auto; text-align: center; paint-order: stroke fill; }
 .big { font: 900 clamp(64px, 12vw, 150px) / 1 Rubik, system-ui, sans-serif; color: var(--gold); -webkit-text-stroke: 14px var(--ink); }
 .big.pop { animation: pop 0.3s ease-out; }
@@ -245,6 +249,8 @@ tr.me td { background: var(--gold); color: var(--ink); }
   border-radius: 14px;
   background: var(--ink);
 }
+/* Przy dziale środek ekranu zajmuje lufa. */
+.gear.post { right: 26px; left: auto; transform: none; }
 .gear b { font-size: 20px; }
 .gear kbd { opacity: 0.35; }
 .gear i { grid-column: 1 / -1; height: 14px; overflow: hidden; border-radius: 7px; background: #463e54; }
@@ -253,6 +259,12 @@ tr.me td { background: var(--gold); color: var(--ink); }
 .gear.full u { background: var(--gold); }
 .gear.busy u { background: #ff7a2a; }
 .speed { position: absolute; right: 26px; bottom: 20px; font-weight: 700; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 6px var(--ink); }
+.hull { position: absolute; right: 26px; bottom: 92px; display: grid; gap: 4px; width: 170px; font-size: 16px; font-weight: 700; text-align: right; color: #fff; }
+.hull span { paint-order: stroke fill; -webkit-text-stroke: 5px var(--ink); }
+.hull i { height: 16px; overflow: hidden; border: 3px solid var(--ink); border-radius: 9px; background: #463e54; }
+.hull u { display: block; height: 100%; transform-origin: right; background: #7fc45a; transition: transform 0.15s; }
+.hull[data-stage='1'] u { background: var(--gold); }
+.hull[data-stage='2'] u { background: #ff5240; }
 .speed b { font-size: 54px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
 .broken { position: fixed; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; background: var(--ink); font-size: 20px; text-align: center; }
 @keyframes pop { from { transform: scale(1.5); opacity: 0; } }

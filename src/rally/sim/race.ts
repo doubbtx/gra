@@ -3,7 +3,7 @@ import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { VEHICLES, type Vehicle } from '../data/vehicles.ts';
 import { rotate, slipOf, steerTo } from './drive.ts';
 import { roll, tyres } from './tyres.ts';
-import { groundAt, nearest, pointAt } from './track.ts';
+import { cornerAt, groundAt, nearest, pointAt } from './track.ts';
 import type { Cause, Flying, Input, Point, Racer, RallyState, Shell, Track } from './types.ts';
 
 const DT = 1 / TICKS_PER_SECOND;
@@ -15,6 +15,14 @@ export const vehicleOf = (r: Racer): Vehicle => VEHICLES[r.vehicle]!;
 export const speedOf = (r: Racer): number => Math.sqrt(r.vx * r.vx + r.vy * r.vy);
 export const isBoosted = (state: RallyState, r: Racer): boolean => state.tick < r.boostUntil;
 export const isSpun = (state: RallyState, r: Racer): boolean => state.tick < r.spunUntil;
+/** Czy jeszcze jedzie: ani nie minął mety, ani się nie rozleciał. */
+export const inRace = (r: Racer): boolean => r.finishedAt < 0 && r.wreckedAt < 0;
+/** Jak bardzo pojazd jest rozbity: 0 to najwyżej rysy, 1 blacha, 2 ogień pod maską, 3 wrak. */
+export const stageOf = (r: Racer): number => (r.health <= 0 ? 3 : RULES.stages.filter((least) => r.health < least).length);
+/** Jaką część tego, co można stracić, już stracił. */
+const wearOf = (r: Racer): number => Math.max(0, 1 - r.health - RULES.wear.free) / (1 - RULES.wear.free);
+/** Od takiej prędkości jazda bokiem jest warta punktów. */
+export const driftFrom = (r: Racer): number => vehicleOf(r).top * RULES.points.from;
 export const lapOf = (track: Track, r: Racer): number => Math.min(RULES.laps, Math.max(1, Math.floor(r.travel / track.length) + 1));
 
 export function createRally(track: Track, players: number, seed: number): RallyState {
@@ -33,26 +41,27 @@ export function createRally(track: Track, players: number, seed: number): RallyS
     const { tx, ty } = track.marks[at]!;
     return {
       id, vehicle: id % VEHICLES.length, ready: false, x, y, hx: tx, hy: ty, vx: 0, vy: 0, steer: 0, z: 0, vz: 0, at, side, travel,
-      charge: 0, spunUntil: 0, mercyUntil: 0, yaw: 0, load: 0, wheel: 0, drift: 0, run: 0, near: false, pot: 0, mult: 1, linkUntil: 0, score: 0, boostUntil: 0, chokedUntil: 0, chokeSafeUntil: 0, aimX: 0, aimY: 0, left: 0, nextAt: 0, holes: 0, patchAt: 0, hooked: -1, hookUntil: 0, finishedAt: -1, hits: 0,
+      charge: 0, spunUntil: 0, mercyUntil: 0, yaw: 0, load: 0, wheel: 0, drift: 0, run: 0, near: false, pot: 0, mult: 1, linkUntil: 0, score: 0, boostUntil: 0, chokedUntil: 0, chokeSafeUntil: 0, aimX: 0, aimY: 0, left: 0, nextAt: 0, holes: 0, patchAt: 0, hooked: -1, hookUntil: 0, finishedAt: -1, hits: 0, health: 1, hurtBy: id, shovedUntil: 0, wreckedAt: -1, wreckX: 0, wreckY: 0, post: -1,
     };
   });
-  return { version: 2, tick: 0, phase: 'garage', phaseEndsAt: RULES.garageTicks, startedAt: 0, racers, shells: [], puddles: [], nextId: 1, events: [] };
+  return { version: 3, tick: 0, phase: 'garage', phaseEndsAt: RULES.garageTicks, startedAt: 0, racers, shells: [], puddles: [], nextId: 1, events: [] };
 }
 
-/** Kolejność na drodze: kto dojechał wcześniej, a potem kto jest dalej. */
+/** Kolejność na drodze: kto dojechał wcześniej, potem kto jest dalej, a na końcu wraki, od ostatniego. */
 export function roadOf(state: RallyState): number[] {
   const ahead = (a: Racer, b: Racer) => {
     if (a.finishedAt >= 0 && b.finishedAt >= 0 && a.finishedAt !== b.finishedAt) return a.finishedAt < b.finishedAt;
     if (a.finishedAt >= 0 !== b.finishedAt >= 0) return a.finishedAt >= 0;
+    if (a.wreckedAt !== b.wreckedAt) return a.wreckedAt < 0 || (b.wreckedAt >= 0 && a.wreckedAt > b.wreckedAt);
     return a.travel > b.travel;
   };
   return state.racers.map((me) => 1 + state.racers.filter((other) => ahead(other, me)).length);
 }
 
-/** Wynik, jaki każdy miałby, gdyby wyścig skończył się teraz: zapisane punkty i premia za miejsce na drodze. */
+/** Wynik, jaki każdy miałby, gdyby wyścig skończył się teraz: zapisane punkty i premia za miejsce na drodze. Wrak premii nie dostaje. */
 export function totalsOf(state: RallyState): number[] {
   const road = roadOf(state);
-  return state.racers.map((r) => Math.round(r.score) + RULES.points.finish[road[r.id]! - 1]!);
+  return state.racers.map((r) => Math.round(r.score) + (r.wreckedAt < 0 ? RULES.points.finish[road[r.id]! - 1]! : 0));
 }
 
 /** Miejsca w grze. O nich decydują punkty, a nie sama meta. */
@@ -80,6 +89,10 @@ export function step(state: RallyState, inputs: readonly Input[], track: Track):
   const road = roadOf(state);
   for (const r of state.racers) {
     const input = inputs[r.id] ?? IDLE_INPUT;
+    if (r.wreckedAt >= 0) {
+      gunner(state, r, input, track);
+      continue;
+    }
     reload(r, road[r.id]!, state.racers.length);
     if (r.finishedAt < 0) {
       aim(r, input);
@@ -91,10 +104,10 @@ export function step(state: RallyState, inputs: readonly Input[], track: Track):
   contacts(state);
   fly(state, track);
   puddles(state);
-  for (const r of state.racers) keepOnTrack(state, r, track);
+  for (const r of state.racers) if (r.wreckedAt < 0) keepOnTrack(state, r, track);
+  for (const r of state.racers) if (inRace(r) && r.health <= 0) wreck(state, r, track);
 
-  const done = state.racers.filter((r) => r.finishedAt >= 0).length;
-  if (done < state.racers.length && state.tick < state.phaseEndsAt) return;
+  if (state.racers.some(inRace) && state.tick < state.phaseEndsAt) return;
   for (const r of state.racers) bank(state, r);
   state.phase = 'over';
   state.events.push({ type: 'over' });
@@ -151,7 +164,7 @@ function gadget(state: RallyState, r: Racer, input: Input): void {
 }
 
 /** Wypuszcza coś w stronę celownika. */
-function launch(state: RallyState, r: Racer, kind: Flying): void {
+function launch(state: RallyState, r: Racer, kind: Exclude<Flying, 'mortar'>): void {
   const far = Math.sqrt(r.aimX * r.aimX + r.aimY * r.aimY);
   const [hx, hy] = [r.aimX / far, r.aimY / far];
   // Rakieta i grochówka kończą lot w wycelowanym punkcie, a reszta dopiero na końcu zasięgu.
@@ -170,7 +183,7 @@ export function inSight(state: RallyState, r: Racer, hx: number, hy: number): { 
   let victim: Racer | null = null;
   let least: number = reach.gun;
   for (const other of state.racers) {
-    if (other === r || other.finishedAt >= 0) continue;
+    if (other === r || !inRace(other)) continue;
     const [dx, dy] = [other.x - r.x, other.y - r.y];
     const along = dx * hx + dy * hy;
     if (along <= 0 || along >= least || Math.abs(dx * hy - dy * hx) > vehicleOf(other).radius + gun.wide) continue;
@@ -191,6 +204,7 @@ function shoot(state: RallyState, r: Racer): void {
   if (!victim || armour) return;
   victim.vx *= gun.slow;
   victim.vy *= gun.slow;
+  hurt(state, victim, r.id, RULES.damage.shot);
   victim.holes++;
   victim.patchAt = state.tick + gun.patch;
   if (victim.holes >= gun.holes) spin(state, victim, r.id, gun.spin, 'gun');
@@ -198,7 +212,7 @@ function shoot(state: RallyState, r: Racer): void {
 
 /** Wykręca pojazdowi bączka, o ile dopiero co z jednego nie wyszedł. */
 function spin(state: RallyState, r: Racer, by: number, ticks: number, cause: Cause): boolean {
-  if (r.finishedAt >= 0 || state.tick < r.mercyUntil) return false;
+  if (!inRace(r) || state.tick < r.mercyUntil) return false;
   r.spunUntil = state.tick + Math.round(ticks * (vehicleOf(r).fragile ?? 1));
   r.mercyUntil = r.spunUntil + RULES.mercyTicks;
   r.vx *= RULES.spinSpeed;
@@ -208,6 +222,7 @@ function spin(state: RallyState, r: Racer, by: number, ticks: number, cause: Cau
   r.boostUntil = 0;
   if (by !== r.id) state.racers[by]!.hits++;
   drop(state, r, by);
+  hurt(state, r, by, RULES.damage.spin[cause]);
   state.events.push({ type: 'spin', player: r.id, by, cause });
   return true;
 }
@@ -215,12 +230,91 @@ function spin(state: RallyState, r: Racer, by: number, ticks: number, cause: Cau
 /** Przesadzony poślizg: pojazd obraca się sam, bez pomocy rywala i bez ochrony na później. */
 function lose(state: RallyState, r: Racer): void {
   drop(state, r, r.id);
+  hurt(state, r, r.id, RULES.damage.spin.slide);
   r.boostUntil = 0;
   r.spunUntil = state.tick + RULES.spinOut.ticks;
   r.vx *= RULES.spinOut.speed;
   r.vy *= RULES.spinOut.speed;
   state.events.push({ type: 'spin', player: r.id, by: r.id, cause: 'slide' });
 }
+
+/** Zabiera część stanu pojazdu. Wrak robi się z niego dopiero na końcu ticku. */
+function hurt(state: RallyState, r: Racer, by: number, amount: number): void {
+  if (!inRace(r) || amount <= 0) return;
+  const before = stageOf(r);
+  const players = Math.max(RULES.minPlayers, state.racers.length);
+  const few = (RULES.damage.players + players) / (2 * players);
+  r.health = Math.max(0, r.health - (amount * few) / vehicleOf(r).tough);
+  r.hurtBy = by;
+  const stage = stageOf(r);
+  if (stage > before && stage < 3) state.events.push({ type: 'broken', player: r.id, stage });
+}
+
+/** Koniec jazdy: pojazd wylatuje za wał, a kierowca idzie do działa. Zapisane punkty zostają. */
+function wreck(state: RallyState, r: Racer, track: Track): void {
+  drop(state, r, r.hurtBy);
+  r.wreckedAt = state.tick;
+  const at = pointAt(track, r.travel, (r.side < 0 ? -1 : 1) * (track.half + track.verge + RULES.wreck.out));
+  [r.wreckX, r.wreckY] = [at.x, at.y];
+  r.vx = r.vy = r.yaw = r.z = r.vz = r.steer = r.wheel = r.load = r.charge = r.left = r.holes = 0;
+  r.hooked = -1;
+  r.spunUntil = r.chokedUntil = r.boostUntil = 0;
+  state.events.push({ type: 'wreck', player: r.id, by: r.hurtBy });
+}
+
+/** Siada do działa na danym stanowisku, z lufą nad najbliższym kawałkiem drogi. */
+function sit(state: RallyState, r: Racer, track: Track, post: number): void {
+  const first = r.post < 0;
+  r.post = post;
+  ({ x: r.x, y: r.y } = track.posts[post]!);
+  let least = Infinity;
+  for (const m of track.marks) {
+    const far = (m.x - r.x) * (m.x - r.x) + (m.y - r.y) * (m.y - r.y);
+    if (far >= least) continue;
+    least = far;
+    [r.aimX, r.aimY] = [m.x - r.x, m.y - r.y];
+  }
+  r.nextAt = state.tick + RULES.mortar.move;
+  state.events.push({ type: 'post', player: r.id, first });
+}
+
+/** Kto odpadł, strzela z działa przy torze. Klawisz skrętu przenosi go na sąsiednie stanowisko. */
+function gunner(state: RallyState, r: Racer, input: Input, track: Track): void {
+  const { mortar } = RULES;
+  const n = track.posts.length;
+  if (r.post < 0) {
+    if (state.tick < r.wreckedAt + RULES.wreck.ticks) return;
+    const far = (p: Point) => (p.x - r.wreckX) * (p.x - r.wreckX) + (p.y - r.wreckY) * (p.y - r.wreckY);
+    sit(state, r, track, track.posts.reduce((best, p, i) => (far(p) < far(track.posts[best]!) ? i : best), 0));
+    return;
+  }
+  r.charge = Math.min(1, r.charge + DT / mortar.reload);
+  // Liczy się samo wciśnięcie, żeby trzymany klawisz nie przelatywał przez wszystkie stanowiska.
+  const way = input.steer > 0.5 ? 1 : input.steer < -0.5 ? -1 : 0;
+  const pressed = way !== 0 && way !== r.steer;
+  r.steer = way;
+  if (state.tick < r.nextAt) return;
+  if (pressed) return sit(state, r, track, (r.post + way + n) % n);
+
+  const [x, y] = [Number.isFinite(input.aimX) ? input.aimX : 0, Number.isFinite(input.aimY) ? input.aimY : 0];
+  const wide = Math.sqrt(x * x + y * y);
+  if (wide > 0.5) {
+    const want = Math.max(mortar.near, Math.min(mortar.reach, wide)) / wide;
+    const [dx, dy] = [x * want - r.aimX, y * want - r.aimY];
+    const k = Math.min(1, (mortar.turn * DT) / Math.max(1e-6, Math.sqrt(dx * dx + dy * dy)));
+    r.aimX += dx * k;
+    r.aimY += dy * k;
+  }
+  if (!input.use || r.charge < 1) return;
+  r.charge = 0;
+  const far = Math.max(1, Math.sqrt(r.aimX * r.aimX + r.aimY * r.aimY));
+  const ticks = flightOf(far);
+  state.shells.push({ id: state.nextId++, kind: 'mortar', by: r.id, x: r.x, y: r.y, hx: r.aimX / far, hy: r.aimY / far, speed: far / ticks / DT, at: 0, since: state.tick, until: state.tick + ticks });
+  state.events.push({ type: 'mortar', player: r.id });
+}
+
+/** Ile ticków leci pocisk z działa przy torze na taką odległość. */
+export const flightOf = (far: number): number => Math.round((RULES.mortar.least + far / RULES.mortar.speed) * TICKS_PER_SECOND);
 
 /** Ile warte są punkty, których jeszcze nie zapisał. */
 export const atStake = (r: Racer): number => Math.round(r.pot * r.mult);
@@ -250,28 +344,45 @@ function drop(state: RallyState, r: Racer, by: number): void {
   state.events.push({ type: 'lost', player: r.id, by, points, taken });
 }
 
-/** Liczy punkty za tyle metrów trasy przejechanych bokiem. */
-function judge(state: RallyState, r: Racer, meters: number, room: number): void {
+/** Przepchnięty rywal gubi część niezapisanych punktów, a bierze je ten, kto go pchnął. */
+function skim(state: RallyState, r: Racer, by: number): void {
+  const { shove } = RULES;
+  if (state.tick < r.shovedUntil) return;
+  r.shovedUntil = state.tick + shove.rest;
+  const points = Math.round(atStake(r) * shove.steal);
+  if (points <= 0) return;
+  r.pot *= 1 - shove.steal;
+  state.racers[by]!.score += points;
+  state.events.push({ type: 'lost', player: r.id, by, points, taken: points });
+}
+
+/** Liczy punkty za tyle metrów trasy przejechanych bokiem. Mnożnik podbija tylko długi poślizg przez zakręt, w tę stronę, w którą skręca droga. */
+function judge(state: RallyState, r: Racer, meters: number, room: number, track: Track): void {
   const { points } = RULES;
   const speed = speedOf(r);
   const { sin, cos } = slipOf(r);
   const deep = Math.abs(sin);
-  const sideways = !isSpun(state, r) && r.z === 0 && cos > 0 && speed > points.least && deep > (r.drift ? points.end : points.start);
-  const way = sideways ? Math.sign(sin) : 0;
-  if (way && way !== r.drift) {
-    if (r.run >= points.link) r.mult = Math.min(points.most, r.mult + 1);
-    r.run = 0;
-    state.events.push({ type: 'drift', player: r.id, mult: r.mult });
-  }
+  const least = driftFrom(r) * (r.drift ? 0.9 : 1);
+  const way = !isSpun(state, r) && r.z === 0 && cos > 0 && speed > least && deep > (r.drift ? points.end : points.start) ? Math.sign(sin) : 0;
+  if (way && way !== r.drift) state.events.push({ type: 'drift', player: r.id });
   r.drift = way;
   r.near = !!way && room < points.near;
   if (way) {
+    const cornering = cornerAt(track, r.at) * way > points.corner;
     const [shallow, full] = points.angle;
     const part = Math.min(1, (deep - points.end) / (points.deepest - points.end));
-    r.pot += Math.max(0, meters) * points.perMetre * (shallow! + (full! - shallow!) * part) * (speed / points.pace) * (r.near ? points.wall : 1) * vehicleOf(r).handling.style;
-    r.run += Math.max(0, meters);
-    r.linkUntil = state.tick + points.grace;
-  } else if (state.tick >= r.linkUntil && (r.pot > 0 || r.run > 0)) bank(state, r);
+    const pace = speed / points.pace;
+    const passed = Math.max(0, meters);
+    if (cornering || r.pot === 0) r.linkUntil = state.tick + points.grace;
+    r.pot += passed * points.perMetre * (shallow! + (full! - shallow!) * part) * pace * pace * (r.near ? points.wall : 1) * (cornering ? 1 : points.straight) * vehicleOf(r).handling.style;
+    if (cornering) r.run += passed;
+    const mult = Math.min(points.most, 1 + Math.floor(r.run / points.link));
+    if (mult > r.mult) {
+      r.mult = mult;
+      state.events.push({ type: 'mult', player: r.id, mult });
+    }
+  }
+  if (state.tick >= r.linkUntil && r.pot > 0) bank(state, r);
 }
 
 /** Czy jedzie w tunelu: tuż za kimś, w tę samą stronę. */
@@ -281,7 +392,7 @@ export function inDraft(state: RallyState, r: Racer): boolean {
   if (speed < least) return false;
   const [hx, hy] = [r.vx / speed, r.vy / speed];
   return state.racers.some((other) => {
-    if (other === r || other.finishedAt >= 0) return false;
+    if (other === r || !inRace(other)) return false;
     const [dx, dy] = [other.x - r.x, other.y - r.y];
     const along = dx * hx + dy * hy;
     return along > from && along < to && Math.abs(dx * hy - dy * hx) < wide && other.vx * hx + other.vy * hy > least;
@@ -306,12 +417,13 @@ function drive(state: RallyState, r: Racer, raw: Input, track: Track): void {
   else if (r.hooked >= 0) factor *= RULES.hook.top;
   if (inDraft(state, r)) factor *= RULES.draft.top;
   if (towedBy) factor *= RULES.hook.slowTop;
-  const top = parade ? PARADE_SPEED : vehicle.top * factor;
-  const push = isBoosted(state, r) ? RULES.boost.accel : 1;
+  const worn = wearOf(r);
+  const top = parade ? PARADE_SPEED : vehicle.top * factor * (1 - RULES.wear.top * worn);
+  const push = (isBoosted(state, r) ? RULES.boost.accel : 1) * (1 - RULES.wear.accel * worn);
   const gas = state.tick < r.chokedUntil ? Math.min(0, input.gas) : Math.max(-1, Math.min(1, input.gas));
 
   if (!flying && !spun) {
-    r.steer += (Math.max(-1, Math.min(1, input.steer)) - r.steer) * RULES.steering;
+    r.steer += (Math.max(-1, Math.min(1, input.steer)) * (1 - RULES.wear.steer * worn) - r.steer) * RULES.steering;
     const { cos } = slipOf(r);
     if (speedOf(r) < RULES.crawl.speed || (cos <= 0 && r.vx * r.hx + r.vy * r.hy < 0 && !r.drift)) roll(r, gas, input.hand, top, ground);
     else if (cos < RULES.tyres.lost) lose(state, r);
@@ -346,7 +458,7 @@ function pull(state: RallyState, r: Racer): void {
   const dx = other.x - r.x;
   const dy = other.y - r.y;
   const far = Math.sqrt(dx * dx + dy * dy);
-  if (other.finishedAt >= 0 || r.finishedAt >= 0) {
+  if (!inRace(other) || !inRace(r)) {
     r.hooked = -1;
     return;
   }
@@ -372,7 +484,7 @@ function contacts(state: RallyState): void {
   for (let i = 0; i < racers.length; i++) {
     for (let j = i + 1; j < racers.length; j++) {
       const [a, b] = [racers[i]!, racers[j]!];
-      if (a.finishedAt >= 0 || b.finishedAt >= 0 || Math.abs(a.z - b.z) > 1.3) continue;
+      if (!inRace(a) || !inRace(b) || Math.abs(a.z - b.z) > 1.3) continue;
       const [va, vb] = [vehicleOf(a), vehicleOf(b)];
       const need = va.radius + vb.radius;
       let nx = b.x - a.x;
@@ -389,17 +501,36 @@ function contacts(state: RallyState): void {
       b.y += ny * deep * wb;
       const closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
       if (closing <= 0) continue;
+      // Kto wnosi w zderzenie większy pęd, ten przepycha.
+      const won = va.mass * (a.vx * nx + a.vy * ny) >= -vb.mass * (b.vx * nx + b.vy * ny);
       const kick = closing * (1 + RULES.bounce);
       a.vx -= nx * kick * wa;
       a.vy -= ny * kick * wa;
       b.vx += nx * kick * wb;
       b.vy += ny * kick * wb;
-      if (closing > 1.5) state.events.push({ type: 'bump', player: a.id, other: b.id, speed: closing });
+      const [strong, weak] = won ? [a, b] : [b, a];
+      if (closing > 1.5) state.events.push({ type: 'bump', player: strong.id, other: weak.id, speed: closing });
+      dent(state, strong, weak, closing);
+      if (closing > RULES.shove.least) {
+        const far = closing * RULES.shove.push * vehicleOf(strong).mass / (va.mass + vb.mass) * (won ? 1 : -1);
+        weak.vx += nx * far;
+        weak.vy += ny * far;
+        skim(state, weak, strong.id);
+      }
       if (closing < RULES.ram.least) continue;
       ram(state, a, b, nx, ny);
       ram(state, b, a, -nx, -ny);
     }
   }
+}
+
+/** Zderzenie gniecie obu, ale mocniej tego, kto dał się przepchnąć, i tego, kto jest lżejszy. */
+function dent(state: RallyState, strong: Racer, weak: Racer, closing: number): void {
+  const { from, per, most, winner } = RULES.damage.bump;
+  const whole = Math.min(most, Math.max(0, closing - from) * per) * 2;
+  const share = vehicleOf(strong).mass / (vehicleOf(strong).mass + vehicleOf(weak).mass);
+  hurt(state, weak, strong.id, whole * share);
+  hurt(state, strong, weak.id, whole * (1 - share) * winner);
 }
 
 /** Rozpędzony czołg taranuje każdego, kogo dotknie. */
@@ -415,6 +546,12 @@ function fly(state: RallyState, track: Track): void {
   state.shells = state.shells.filter((s) => {
     s.x += s.hx * s.speed * DT;
     s.y += s.hy * s.speed * DT;
+    if (s.kind === 'mortar') {
+      // Leci wysoko nad wszystkim i liczy się dopiero tam, gdzie spadnie.
+      if (state.tick < s.until) return true;
+      blast(state, s, s.kind);
+      return false;
+    }
     s.at = nearest(track, s, s.at);
     const m = track.marks[s.at]!;
     const out = Math.abs(-(s.x - m.x) * m.ty + (s.y - m.y) * m.tx) > limit;
@@ -427,9 +564,9 @@ function fly(state: RallyState, track: Track): void {
       return false;
     }
     const wide = s.kind === 'rocket' ? 0.4 : RULES[s.kind].wide;
-    const hit = state.racers.find((r) => r.id !== s.by && r.finishedAt < 0 && touches(s, r, vehicleOf(r).radius + wide));
+    const hit = state.racers.find((r) => r.id !== s.by && inRace(r) && touches(s, r, vehicleOf(r).radius + wide));
     if (!hit && !out && !done) return true;
-    if (s.kind === 'rocket') blast(state, s);
+    if (s.kind === 'rocket') blast(state, s, s.kind);
     else if (hit && s.kind === 'hook') grab(state, s, hit);
     else if (hit && s.kind === 'potato') choke(state, s, hit);
     else if (hit && spin(state, hit, s.by, RULES.cannon.spin, 'cannon')) {
@@ -453,22 +590,27 @@ function choke(state: RallyState, s: Shell, victim: Racer): void {
   victim.chokedUntil = state.tick + potato.choke;
   victim.chokeSafeUntil = victim.chokedUntil + potato.mercy;
   drop(state, victim, s.by);
+  hurt(state, victim, s.by, RULES.damage.choke);
 }
 
 const touches = (a: Point, b: Point, reach: number) => (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) < reach * reach;
 
-function blast(state: RallyState, s: Shell): void {
+function blast(state: RallyState, s: Shell, kind: 'rocket' | 'mortar'): void {
+  const rules = RULES[kind];
   state.events.push({ type: 'boom', x: s.x, y: s.y });
   for (const r of state.racers) {
-    if (r.id === s.by || !touches(s, r, RULES.rocket.blast) || !spin(state, r, s.by, RULES.rocket.spin, 'rocket')) continue;
-    r.vz = RULES.rocket.lift;
+    if (r.id === s.by || !touches(s, r, rules.blast) || !spin(state, r, s.by, rules.spin, kind)) continue;
+    r.vz = rules.lift;
     r.z = Math.max(r.z, 0.01);
+    if (kind !== 'mortar') continue;
+    state.racers[s.by]!.score += RULES.mortar.prize;
+    state.events.push({ type: 'prize', player: s.by, points: RULES.mortar.prize });
   }
 }
 
 function grab(state: RallyState, s: Shell, victim: Racer): void {
   const r = state.racers[s.by]!;
-  if (isSpun(state, r) || r.finishedAt >= 0) return;
+  if (isSpun(state, r) || !inRace(r)) return;
   r.hooked = victim.id;
   r.hookUntil = state.tick + RULES.hook.ticks;
   drop(state, victim, r.id);
@@ -479,7 +621,7 @@ function puddles(state: RallyState): void {
   state.puddles = state.puddles.filter((p) => {
     if (state.tick >= p.until) return false;
     // Kucharz wie, gdzie wylał, więc sam się na swoim nie ślizga.
-    const victim = state.racers.find((r) => r.id !== p.by && r.z === 0 && r.finishedAt < 0 && touches(p, r, RULES.soup.r + 0.5));
+    const victim = state.racers.find((r) => r.id !== p.by && r.z === 0 && inRace(r) && touches(p, r, RULES.soup.r + 0.5));
     // Kto jedzie po bączku, ten rozjeżdża kałużę bez szkody.
     if (victim) spin(state, victim, p.by, RULES.soup.spin, 'soup');
     return !victim;
@@ -511,6 +653,9 @@ function keepOnTrack(state: RallyState, r: Racer, track: Track): void {
       if (out > 2.5) {
         state.events.push({ type: 'crash', player: r.id, speed: out });
         drop(state, r, r.id);
+        const { from, per, most } = RULES.damage.crash;
+        // Kogo dopiero co ktoś wypchnął na wał, tego wrak jest zasługą tamtego.
+        hurt(state, r, state.tick < r.shovedUntil ? r.hurtBy : r.id, Math.min(most, (out - from) * per));
       }
     }
     // Wał sam prostuje maskę, żeby nikt nie jechał z nosem w worku z piaskiem.
@@ -527,7 +672,7 @@ function keepOnTrack(state: RallyState, r: Racer, track: Track): void {
   if (moved < -length / 2) moved += length;
   r.travel = before + moved;
   if (r.finishedAt >= 0) return;
-  judge(state, r, moved, limit - Math.abs(r.side));
+  judge(state, r, moved, limit - Math.abs(r.side), track);
 
   const along = r.vx * m.tx + r.vy * m.ty;
   for (const ramp of track.ramps) {
