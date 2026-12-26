@@ -13,6 +13,7 @@
     "test": "node --test \"test/**/*.test.ts\"",
     "sim": "node scripts/simulate.ts",
     "sim:trap-run": "node scripts/simulate-trap-run.ts",
+    "sim:loop": "node scripts/simulate-loop.ts",
     "sim:campaign": "node scripts/simulate-campaign.ts"
   },
   "devDependencies": {
