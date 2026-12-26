@@ -90,10 +90,11 @@ kbd {
 .second { min-height: 44px; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; }
 .need { display: none; padding: 12px 16px; border-radius: 12px; background: var(--gold); color: var(--ink); }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-th { padding: 0 8px 4px; font-weight: 500; text-align: right; }
-td { padding: 2px 8px; font-size: 17px; text-align: right; white-space: nowrap; }
-td:nth-child(2) { width: 100%; text-align: left; }
-td img { margin-right: 8px; vertical-align: middle; }
+th { padding: 0 5px 4px; font-size: 14px; font-weight: 500; text-align: right; }
+td { padding: 2px 5px; font-size: 15px; text-align: right; white-space: nowrap; }
+/* Długie nazwisko się skraca, żeby czas zawsze mieścił się w panelu. */
+td:nth-child(2) { width: 100%; max-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; }
+td img { margin-right: 6px; vertical-align: middle; }
 tr.me td { background: var(--gold); color: var(--ink); }
 
 .bar {

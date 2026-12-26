@@ -80,7 +80,7 @@ export class World {
   private readonly tracers: THREE.InstancedMesh;
   private readonly soup: THREE.InstancedMesh;
   private readonly dust: THREE.InstancedMesh;
-  private readonly blast = glow('#ffb347', 9, 0);
+  private readonly blast = glow('#ffb347', 13, 0);
   private cars: Car[] = [];
   private cast: number[] = [];
   private readonly models = new Map<string, VehicleModel>();
@@ -260,7 +260,10 @@ export class World {
       if (e.type === 'rocket') for (let i = 0; i < 12; i++) this.puff(this.on(e.player, this.cars[e.player]!.model!.muzzle), 4, i % 2 ? '#e8ddd0' : '#ffb347', 0.6, 0.35);
       if (e.type === 'boom') {
         const at = new THREE.Vector3(e.x, 0.8, e.y);
-        for (let i = 0; i < 46; i++) this.puff(at, i % 3 ? 11 : 6, i % 3 === 0 ? '#4a4048' : LOOK.fire[i % 3]!, 0.75, i % 3 ? 0.42 : 0.7);
+        const wide = () => (Math.random() - 0.5) * 2.4;
+        // Najpierw ogień, a z niego dym, który jeszcze chwilę wisi nad drogą.
+        for (let i = 0; i < 34; i++) this.puff(new THREE.Vector3(at.x + wide(), 0.9 + Math.random() * 1.2, at.z + wide()), 13, LOOK.fire[i % 3]!, 0.6, 0.5);
+        for (let i = 0; i < 16; i++) this.puff(new THREE.Vector3(at.x + wide(), 1 + Math.random(), at.z + wide()), 5, i % 2 ? '#4a4048' : '#6b5f63', 1.3, 0.6, 0.9, -1.2);
         this.blast.position.copy(at).setY(1.6);
         this.blast.material.opacity = 1;
         this.shake = Math.max(this.shake, 0.55 * this.near(at));
@@ -269,7 +272,7 @@ export class World {
         const r = state.racers[e.player]!;
         this.cars[e.player]!.spin = 0;
         const paint = e.cause === 'soup' ? LOOK.soup : e.cause === 'gun' ? '#37333b' : '#d9c4a4';
-        for (let i = 0; i < 16; i++) this.puff(new THREE.Vector3(r.x, 0.4, r.y), 5, i % 4 ? paint : '#fff4d6', 0.7, 0.3);
+        for (let i = 0; i < 18; i++) this.puff(new THREE.Vector3(r.x + (Math.random() - 0.5) * 2, 0.4, r.y + (Math.random() - 0.5) * 2), 6, i % 4 ? paint : '#fff4d6', 0.7, 0.3);
         if (e.player === human) this.shake = Math.max(this.shake, 0.35);
         this.wild = 1;
       }
@@ -482,7 +485,10 @@ export class World {
       const at = new THREE.Vector3(from.x + (s.x - from.x) * alpha, 1.05, from.y + (s.y - from.y) * alpha);
       dummy.position.copy(at);
       dummy.rotation.set(0, Math.atan2(s.hx, s.hy), 0);
+      // Rakieta jest trochę większa niż na wyrzutni, żeby było ją widać z daleka.
+      dummy.scale.setScalar(s.kind === 'rocket' ? 1.5 : 1);
       dummy.updateMatrix();
+      dummy.scale.setScalar(1);
       if (s.kind === 'rocket') {
         if (rockets < 16) this.rockets.setMatrixAt(rockets++, dummy.matrix);
         if (frame.dt > 0) this.puff(at.clone().add(new THREE.Vector3(-s.hx * 1.2, 0, -s.hy * 1.2)), 0.8, Math.random() > 0.35 ? '#e8ddd0' : '#ffb347', 0.7, 0.22, 0.5, -0.4);
