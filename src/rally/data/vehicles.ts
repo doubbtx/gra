@@ -51,9 +51,9 @@ export const VEHICLES: readonly Vehicle[] = [
   // Ciężki tył: powoli wchodzi w poślizg, ale dopala najdłużej.
   { key: 'tow', top: 21.8, accel: 12.5, turn: 2.5, grip: 6, slide: { hold: 27.5, swing: 0.95, rest: 0.5, settle: 1.9, limit: 0.92, scrub: 6.5, fill: 0.9, power: 1.25 }, mass: 1.8, radius: 1.6, verge: 0.7, mud: 0.6, gadget: 'hook', reload: 7 },
   // Trzy osie: szeroki, spokojny łuk, z którego trudno wypaść.
-  { key: 'launcher', top: 22.12, accel: 11, turn: 2.45, grip: 6, slide: { hold: 28.5, swing: 0.95, rest: 0.42, settle: 2.4, limit: 0.94, scrub: 6, fill: 1, power: 1 }, mass: 1.6, radius: 1.6, verge: 0.62, mud: 0.5, gadget: 'rocket', reload: 14 },
+  { key: 'launcher', top: 22.2, accel: 11, turn: 2.45, grip: 6, slide: { hold: 28.5, swing: 0.95, rest: 0.42, settle: 2.4, limit: 0.94, scrub: 6, fill: 1, power: 1 }, mass: 1.6, radius: 1.6, verge: 0.62, mud: 0.5, gadget: 'rocket', reload: 14 },
   // Nerwowy: kąt zmienia najszybciej, bokiem idzie najszerzej, a chwila nieuwagi i leży.
-  { key: 'bike', top: 24, accel: 13, turn: 2.6, grip: 5.5, slide: { hold: 24.2, swing: 1.7, rest: 0.55, settle: 1.3, limit: 0.77, scrub: 9, fill: 1, power: 0.8 }, mass: 0.5, radius: 1.15, verge: 0.55, mud: 0.42, gadget: 'potato', reload: 5, fragile: 1.3 },
+  { key: 'bike', top: 24, accel: 13, turn: 2.6, grip: 5.5, slide: { hold: 22.7, swing: 1.35, rest: 0.52, settle: 2, limit: 0.86, scrub: 9, fill: 1, power: 0.8 }, mass: 0.5, radius: 1.15, verge: 0.55, mud: 0.42, gadget: 'potato', reload: 5.5, fragile: 1.3 },
   // Kocioł chlupie, więc tył ustawia się najgłębiej, blisko bączka. Za to szybko zbiera.
   { key: 'kitchen', top: 22.6, accel: 12.5, turn: 2.6, grip: 6, slide: { hold: 28.5, swing: 1.1, rest: 0.6, settle: 1.9, limit: 0.9, scrub: 7, fill: 1.25, power: 1 }, mass: 1.3, radius: 1.5, verge: 0.62, mud: 0.5, gadget: 'soup', reload: 11 },
   // Gąsienice: w poślizgu skręca najciaśniej i nie da się obrócić, ale jest najwolniejszy.
