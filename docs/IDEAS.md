@@ -6,6 +6,20 @@ Kolejność zatwierdzona przez autora: koła i popsuta broń w Rajdzie (zrobione
 
 Zatwierdzone 26 grudnia: Rajd bez bączków po trafieniu (zrobione), jeden nabój na każdy start (zrobione), przeróbka Zamiany (zrobiona). Opisy są w „Uwagach autora po graniu”.
 
+Nowe propozycje z 26 grudnia, jeszcze bez decyzji: mocniejsze działo w Rajdzie, mapy, które robią się same, oraz dwie minigry: Zawody snajperskie i Dyktando. Proponowana kolejność jest w „Co dalej”.
+
+## Co dalej (propozycja)
+
+| Kolejność | Co | Dlaczego wtedy |
+|---|---|---|
+| 1 | Mocniejsze działo w Rajdzie | Same liczby, sprawdzone już w próbie |
+| 2 | Losowy Tor pułapek | Próba działa, a nowy tor za każdym razem daje dużo za małą pracę |
+| 3 | Zawody snajperskie | Najwięcej nowej zabawy. Dźwięki strzałów już są |
+| 4 | Losowa mapa prowincji | Próba działa, ale mapa jest wpisana na stałe w wielu miejscach i musi być taka sama u wszystkich w pokoju |
+| 5 | Dyktando | Czeka na nagrane słowa, więc listę słów można zamówić od razu |
+
+Z dwiema nowymi minigrami będzie ich osiem, a wojna ma osiem rund. Każda minigra trafi się wtedy raz, chyba że ktoś zmieni kolejność rozkazem dziennym.
+
 ## Minigry
 
 | Minigra | Pomysł | Miejsce (propozycja) | Stan |
@@ -16,6 +30,8 @@ Zatwierdzone 26 grudnia: Rajd bez bączków po trafieniu (zrobione), jeden nabó
 | Tor pułapek | W każdym biegu dwie osoby siedzą w wieży i odpalają pułapki, a reszta biegnie. Każdy raz trafia do wieży. Jedenaście pułapek, każda działa raz na bieg: pole minowe, lód, zapadnie, bale, most nad rozpadliną i kotły na dźwigu. Złapany wraca pod chorągiewkę. Pierwszy na mecie zaczyna szturm: pułapki gasną, a na wieży wszyscy zrzucają się nawzajem. Punkty za metę, złapanych i zrzuconych. | Zimowy poligon | Grywalna z botami |
 | Pętla | Sześć zmian noszenia skrzyń. W każdej następnej Twoje tekturowe kopie powtarzają poprzednie. Cudzą kopię można przewrócić pchnięciem, rzuconą skrzynią albo skrzynią zostawioną na jej drodze, a z cudzej palety można kraść. | Magazyn sprzętu | Grywalna z botami |
 | Rajd | Trzy okrążenia wojskowymi pojazdami. Tył zrywa się od puszczonego gazu, za szybkiego wejścia albo ręcznego, a trzyma się go gazem i kontrą. Za drift lecą punkty, długi drift przez zakręt podbija mnożnik, a wał, bączek albo trafienie kasuje niezapisane. Rywali można spychać. Pojazd psuje się aż do wraka, a kto odpadł, strzela do reszty z działa przy torze. O miejscu decyduje suma punktów i premii za metę. Każdy celuje myszką i nic nie naprowadza się samo. Sześć pojazdów różni się prowadzeniem, przelicznikiem punktów i sprzętem: karabinek, wyciąg, rakieta, grochówka, kartofle do rury wydechowej i armata. | Letni poligon o zachodzie słońca | Grywalna z botami |
+| Zawody snajperskie | Leży się na skraju łąki i strzela przez lunetę do celów w różnych odległościach. Wiatr znosi pocisk, a z daleka pocisk opada. Im dalszy cel, tym więcej punktów. | Łąka | Propozycja, opis niżej |
+| Dyktando | Pani Halinka dyktuje przez szczekaczkę słowo, a generałowie piszą je na maszynach. Liczy się, kto pierwszy napisze bez błędu. | Kancelaria | Propozycja, opis niżej |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
 
@@ -123,20 +139,109 @@ Co wyszło na botach:
 
 ## Uwagi autora po graniu
 
-Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie odpowiedzieć. Wszystkie oceny są z 26 grudnia 2026: pierwsza z rana, druga z popołudnia, trzecia z wieczora, po nowym Rajdzie i nagranych głosach, a czwarta jeszcze późniejsza, po sklepach.
+Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie odpowiedzieć. Wszystkie oceny są z 26 grudnia 2026: pierwsza z rana, druga z popołudnia, trzecia z wieczora, po nowym Rajdzie i nagranych głosach, czwarta jeszcze późniejsza, po sklepach, a piąta z nocy, po włożeniu wszystkich nagrań.
 
-| Minigra | Pierwsza ocena | Druga ocena | Trzecia ocena | Czwarta ocena | Propozycja |
-|---|---|---|---|---|---|
-| Jeden nabój | Spoko, ale mapa musi być większa | Bez zmian | Mapa do poprawy, są na niej jakieś niewidzialne rzeczy | Zawsze startuje się z jedną amunicją | Wszystkie uwagi zrobione, opis niżej |
-| Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Już jest lepiej | Usunąć powiadomienia przy biciu i w ogóle wszystkie dymki | Potrzebna przeróbka, nie ma frajdy. Zamiana jest prawie nieodczuwalna i nic nie zmienia. Może bronie i 3 życia albo więcej życia i zaawansowana walka wręcz | Zrobione od nowa, opis niżej. Czeka na ocenę |
-| Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie, a za drift mają być punkty | Teraz spoko. Punktacja do poprawy: można jechać bardzo wolno i zmieniać kierunek w kółko, a mnożnik rośnie. Dodać przepychanie, stopniowe psucie się pojazdu i całkowitą eliminację | Usunąć obracanie się pojazdu po trafieniu | Wszystkie uwagi zrobione, razem z odpadającymi kołami, opis niżej |
-| Głosy generałów |  |  | To, co gadają, wydaje się trochę cringe, ale nie ma jeszcze wszystkich nagrań |  | Są już wszystkie nagrania, 185 z 185. Teraz autor może ocenić całość |
-| Tor pułapek | Słaby | Dalej średni. Bardzo prosty koncept i nie ma frajdy, potrzebna całkowita przeróbka |  |  | Zrobione od nowa, opis niżej. Czeka na ocenę |
-| Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Też spoko |  |  | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi. Zrobione, czeka na ocenę |
-| Kto tu jest człowiekiem | Fajne | Spoko, wydaje się trudne, ale spoko |  |  | Zrobione: zasady bez zmian, ale pierwsze komendy są wolniejsze, a zmyłki zaczynają się po 21 sekundach zamiast po 14 |
-| Minigra w duchu Vampire Survivors | Można przemyśleć |  |  |  | Pierwsza wersja, Nocna warta, jest gotowa na osobnej gałęzi. Nie wchodzi do gry, dopóki autor jej nie obejrzy |
+| Minigra | Pierwsza ocena | Druga ocena | Trzecia ocena | Czwarta ocena | Piąta ocena | Propozycja |
+|---|---|---|---|---|---|---|
+| Jeden nabój | Spoko, ale mapa musi być większa | Bez zmian | Mapa do poprawy, są na niej jakieś niewidzialne rzeczy | Zawsze startuje się z jedną amunicją |  | Wszystkie uwagi zrobione, opis niżej |
+| Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Już jest lepiej | Usunąć powiadomienia przy biciu i w ogóle wszystkie dymki | Potrzebna przeróbka, nie ma frajdy. Zamiana jest prawie nieodczuwalna i nic nie zmienia. Może bronie i 3 życia albo więcej życia i zaawansowana walka wręcz |  | Zrobione od nowa, opis niżej. Czeka na ocenę |
+| Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie, a za drift mają być punkty | Teraz spoko. Punktacja do poprawy: można jechać bardzo wolno i zmieniać kierunek w kółko, a mnożnik rośnie. Dodać przepychanie, stopniowe psucie się pojazdu i całkowitą eliminację | Usunąć obracanie się pojazdu po trafieniu | Działo jest trochę za słabe | Wszystkie wcześniejsze uwagi zrobione, opis niżej. Mocniejsze działo to nowa propozycja |
+| Głosy generałów |  |  | To, co gadają, wydaje się trochę cringe, ale nie ma jeszcze wszystkich nagrań |  | Bez uwag | Są już wszystkie nagrania, 185 z 185. Teraz autor może ocenić całość |
+| Tor pułapek | Słaby | Dalej średni. Bardzo prosty koncept i nie ma frajdy, potrzebna całkowita przeróbka |  |  | Czy tor może się sam układać za każdym razem? | Zrobione od nowa, opis niżej. Losowy tor to nowa propozycja |
+| Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Też spoko |  |  |  | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi. Zrobione, czeka na ocenę |
+| Kto tu jest człowiekiem | Fajne | Spoko, wydaje się trudne, ale spoko |  |  | Trąbkę słychać | Zrobione: zasady bez zmian, ale pierwsze komendy są wolniejsze, a zmyłki zaczynają się po 21 sekundach zamiast po 14 |
+| Minigra w duchu Vampire Survivors | Można przemyśleć |  |  |  |  | Pierwsza wersja, Nocna warta, jest gotowa na osobnej gałęzi. Nie wchodzi do gry, dopóki autor jej nie obejrzy |
 
 Wspólne dla wszystkich: więcej umiejętności i więcej przeszkadzania sobie nawzajem.
+
+### Rajd: mocniejsze działo (propozycja)
+
+Chodzi o działo przy torze, do którego siada ten, kto rozbił pojazd. Armaty w czołgu nie wzmacniamy, bo czołg i tak jest w czołówce: wygrywa 19% wyścigów, a po równo byłoby około 13%.
+
+**Dlaczego jest za słabe:** boty trafiają raz na dziewięć strzałów, a strzela się mniej więcej cztery razy na wyścig. Kto siada do działa, zwykle nie trafia ani razu.
+
+**Propozycja:** trudno ma być dalej, ale nie beznadziejnie.
+
+| | Teraz | Propozycja |
+|---|---|---|
+| Wybuch obejmuje | 2,7 m | 4 m |
+| Ładowanie | 4,5 s | 3,5 s |
+| Pocisk na 40 metrów leci | 2 s | 1,5 s |
+| Lufa obraca się | 20 m/s | 26 m/s |
+| Trafienie zabiera pojazdowi | 15% | 22% |
+
+Próba na 60 wyścigach botów: celne jest 27% strzałów zamiast 11%, a trafień na wyścig jest 3 zamiast 0,8. Do mety dojeżdża 68% pojazdów zamiast 76%, a rozbici wygrywają 3% wyścigów zamiast żadnego. Jeszcze mocniejsze działo (wybuch 4,5 m, ładowanie 3 s) dawało już 3 wraki na wyścig i psuło jazdę reszcie.
+
+### Mapy, które robią się same (propozycja)
+
+**Odpowiedź: tak, i da się tak, żeby zawsze wyglądały dobrze.** Komputer nie rysuje wtedy od zera, tylko układa mapę z tych samych gotowych klocków co teraz, a potem sam ją sprawdza. Układ, który nie spełnia zasad, wyrzuca i losuje następny. Gracz tego nie widzi, bo trwa to pół sekundy.
+
+| Miejsce | Czy się da | Próba na kopii gry |
+|---|---|---|
+| Mapa prowincji | Tak | Trzy mapy. Wyglądają jak obecna, bo brzegi, drzewa i domki gra i tak dorysowuje sama. Stolice wygrywają od 9 do 17% wojen, a na obecnej od 9 do 15% |
+| Tor pułapek | Tak, najłatwiej | Cztery tory z tych samych odcinków w innej kolejności i w lustrze. Biegi trwają tyle samo, a do mety dobiega 78–93% zamiast 94% |
+| Rajd | Lepiej nie losować | Losowe zakręty zepsują drift. Lepsze są 3–4 trasy ułożone ręcznie |
+| Jeden nabój | Lepiej nie losować | Kryjówki i linie strzału trzeba sprawdzić, grając. Lepsze są 2–3 gotowe place |
+
+**Zasady dla mapy prowincji:** prowincje podobnej wielkości, każda ma co najmniej dwóch sąsiadów, stolice daleko od siebie i z podobną ilością ziemi wokół, sklepy nie za płotem stolicy. Brzegi mają się bardziej różnić niż w próbie: zatoki, półwyspy, czasem druga wyspa z mostem.
+
+**Zasady dla Toru pułapek:** jeden nowy tor na całą partię. Gdyby zmieniał się w trakcie, jedni biegliby po łatwym, a drudzy po trudnym. Te same pułapki nie stoją obok siebie, a między nimi jest miejsce na rozbieg.
+
+**Przez internet:** serwer wysyła tylko numer mapy, a każdy komputer układa z niego dokładnie taką samą.
+
+### Zawody snajperskie (propozycja)
+
+**Pomysł autora:** konkurs snajperski jak w prawdziwym życiu, z wiatrem i opadającym pociskiem. Leży się na łące, widać dużo celów w różnych odległościach i strzela się, w który się chce.
+
+**Ocena: bierzemy.** Każdy sam wybiera, ile ryzykuje: pewny punkt z bliska albo osiem z daleka. Z Jednym nabojem się nie pokrywa, bo tam się biega i strzela do siebie, a tu się leży i liczy.
+
+**Jak by to działało:**
+
+1. Runda trwa 90 sekund. Wszyscy leżą w rzędzie na skraju łąki i widzą te same cele: garnki, hełmy, krasnale, tarcze i kukły.
+2. Punkty rosną z odległością: 100 m to 1 punkt, 200 m to 2, 350 m to 3, 500 m to 5, a 700 m to 8.
+3. Cel jest wspólny. Kto trafi pierwszy, ten bierze punkty, a cel po chwili wstaje gdzie indziej.
+4. Wiatr widać po trawie, dymie i chorągiewkach. Zmienia się co kilkanaście sekund. Nie ma strzałki, która mówi, gdzie celować.
+5. Pocisk zostawia smugę, więc po pudle widać, o ile poprawić. Luneta ma kreski do odmierzania poprawki.
+6. Luneta się buja. Shift wstrzymuje oddech na trzy sekundy. Po strzale trzeba przeładować.
+7. W ostatnich 20 sekundach na końcu łąki pojawia się złoty krasnal za podwójne punkty.
+
+**Przeszkadzanie:** na łące stoją też cele na złość. Trafiona beczka z dymem zasłania widok wszystkim oprócz strzelca, a trafiony dzwon sprowadza krowy, które wchodzą innym w lunetę.
+
+| Kłopot | Propozycja |
+|---|---|
+| Prawdziwy pocisk leci tak szybko, że na 500 metrów opada niewiele i nic nie widać | Pocisk jest około trzy razy wolniejszy. Opadanie i wiatr działają jak w życiu, tylko wyraźniej |
+| Łąkę da się nauczyć na pamięć | Cele i odległości losują się za każdym razem |
+| Wygrywa zawsze ten, kto ma lepszą rękę | Dalekie cele kuszą, żeby ryzykować, a dym i krowy przeszkadzają prowadzącym najbardziej |
+| Dwie osoby trafiają w ten sam cel | Pocisk leci około sekundy, więc serwer zdąży policzyć, kto był pierwszy |
+
+**Sklep:** wiatromierz pokazuje siłę wiatru liczbą, ale broń dłużej się przeładowuje.
+
+**Dźwięki:** strzał, rykoszet i trafiony garnek już są. Do nagrania zostaje około 15 odgłosów: zamek, wiatr, dzwon, krowa i rodzaje celów.
+
+### Dyktando (propozycja)
+
+**Pomysł autora:** pada słowo i trzeba je napisać. Liczy się czas i to, czy jest dobrze.
+
+**Ocena: bierzemy, i po polsku wychodzi lepiej niż po angielsku.** Angielskie wersje sprawdzają głównie szybkie palce. U nas są „rz” i „ż”, „ó” i „u”, „ch” i „h”, więc kto pisze szybko, ten szybko robi byki. Nic podobnego w grze nie ma, a zasady rozumie się od razu.
+
+**Jak by to działało:**
+
+1. Kancelaria, osiem maszyn do pisania. Pani Halinka dyktuje przez szczekaczkę dziesięć słów, na przykład „gżegżółka”, „rzeżucha”, „żołdak”, „chrzest bojowy”, „huśtawka”.
+2. Pisze się i wciska Enter. Kto pierwszy napisze dobrze, dostaje najwięcej punktów, następni coraz mniej.
+3. Błąd zacina maszynę na dwie sekundy, a potem można poprawić. Gra nie mówi, gdzie jest błąd.
+4. Ogonki się liczą, bo na tym polega dyktando.
+5. Na jedno słowo jest około 10 sekund. Pod koniec szczekaczka trzeszczy, Halinka mówi szybciej, a ostatni jest cały rozkaz w jednym zdaniu.
+
+**Przeszkadzanie:** kto wygra słowo, ten rzuca kleksem. Wybrany rywal przy następnym słowie przez trzy sekundy nie widzi, co pisze.
+
+| Kłopot | Propozycja |
+|---|---|
+| Kto szybko pisze, wygrywa zawsze | Słowa są krótkie, ale podchwytliwe, a błąd kosztuje więcej niż wolne palce |
+| Słowa da się zapamiętać | 120 słów, po 10 na partię. W jednej wojnie Dyktando jest raz, więc powtórki zaczynają się po dwunastu wojnach |
+| Bez dźwięku nie da się grać | Przed rundą gra sprawdza, czy dźwięk jest włączony, i czeka, aż nagrania pobiorą się u wszystkich |
+| Głos z przeglądarki brzmi jak robot | Słowa trzeba nagrać głosem Halinki. To 120 krótkich plików i kilka zdań, czyli mniej niż kwestii generałów |
+
+**Sklep:** ściąga pokazuje pierwszą literę, ale za błąd maszyna zacina się na dłużej.
 
 ### Rajd: trafienie bez bączka (zrobione)
 
