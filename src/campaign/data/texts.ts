@@ -21,11 +21,12 @@ export const RULES_TEXT: readonly string[] = [
   'Wszyscy wydają rozkazy naraz. Potem rusza najpierw ostatni z minigry, a zwycięzca na końcu.',
   'Kto na koniec rundy trzyma prowincję ze skrzynią, dostaje z niej przedmiot.',
   `Po ${CAMPAIGN.rounds} rundach wygrywa największe państwo. Stolicy nie da się stracić.`,
+  'Na koniec są trzy złote medale: za minigry, za podboje i za trafianie rywali. Każdy liczy się jak jedna prowincja.',
 ];
 
 export const TEXTS = {
   title: 'Za dużo generałów',
-  lead: 'Minigra, wojna o prowincje i następna minigra. Kto po ośmiu rundach ma najwięcej ziemi, ten wygrywa.',
+  lead: 'Minigra, wojna o prowincje i następna minigra. Kto po ośmiu rundach ma najwięcej ziemi i medali, ten wygrywa.',
   whoAreYou: 'Twój generał',
   dress: 'Zrób własnego generała',
   redress: 'Przebierz własnego generała',
@@ -50,6 +51,22 @@ export const TEXTS = {
   cancel: 'Anuluj',
   pickMinigame: 'W co gracie w następnej rundzie?',
   broken: 'Mapa potrzebuje grafiki 3D (WebGL), a ta przeglądarka jej nie włączyła. Spróbuj w innej przeglądarce.',
+} as const;
+
+/** Apel na koniec wojny. */
+export const APEL = {
+  title: 'Apel końcowy',
+  lead: 'Tyle płyt, ile prowincji. Teraz medale.',
+  comfort: 'Na pocieszenie',
+  gold: 'Złoty medal i jedna prowincja',
+  goesTo: 'Dostaje go...',
+  youWin: 'Wygrywasz wojnę',
+  wins: (name: string) => `Wojnę wygrywa ${name}`,
+  score: (land: number, gold: number) => (gold ? `${landText(land)} i ${count(gold, 'złoty medal', 'złote medale', 'złotych medali')}` : landText(land)),
+  land: 'Prowincje',
+  medals: 'Medale',
+  total: 'Razem',
+  ties: 'Złoty medal liczy się jak prowincja. Przy remisie wyżej jest ten, komu lepiej poszła ostatnia minigra.',
 } as const;
 
 /** Granie ze znajomymi. */

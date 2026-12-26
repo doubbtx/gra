@@ -49,7 +49,7 @@ export function createRally(track: Track, players: number, seed: number): RallyS
     const { tx, ty } = track.marks[at]!;
     return {
       id, vehicle: id % VEHICLES.length, ready: false, x, y, hx: tx, hy: ty, vx: 0, vy: 0, steer: 0, z: 0, vz: 0, at, side, travel,
-      charge: 0, spunUntil: 0, mercyUntil: 0, yaw: 0, load: 0, wheel: 0, drift: 0, run: 0, near: false, pot: 0, mult: 1, linkUntil: 0, score: 0, boostUntil: 0, chokedUntil: 0, chokeSafeUntil: 0, aimX: 0, aimY: 0, left: 0, nextAt: 0, holes: 0, patchAt: 0, hooked: -1, hookUntil: 0, finishedAt: -1, hits: 0, health: 1, hurtBy: id, shovedUntil: 0, part: -1, chips: [0, 0, 0, 0, 0], wreckedAt: -1, wreckX: 0, wreckY: 0, post: -1,
+      charge: 0, spunUntil: 0, mercyUntil: 0, yaw: 0, load: 0, wheel: 0, drift: 0, run: 0, near: false, pot: 0, mult: 1, linkUntil: 0, score: 0, boostUntil: 0, chokedUntil: 0, chokeSafeUntil: 0, aimX: 0, aimY: 0, left: 0, nextAt: 0, holes: 0, patchAt: 0, hooked: -1, hookUntil: 0, finishedAt: -1, hits: 0, struck: 0, health: 1, hurtBy: id, shovedUntil: 0, part: -1, chips: [0, 0, 0, 0, 0], wreckedAt: -1, wreckX: 0, wreckY: 0, post: -1,
     };
   });
   return { version: 4, tick: 0, phase: 'garage', phaseEndsAt: RULES.garageTicks, startedAt: 0, racers, shells: [], puddles: [], nextId: 1, events: [] };
@@ -280,7 +280,10 @@ function spin(state: RallyState, r: Racer, by: number, ticks: number, cause: Cau
   r.holes = 0;
   r.hooked = -1;
   r.boostUntil = 0;
-  if (by !== r.id) state.racers[by]!.hits++;
+  if (by !== r.id) {
+    state.racers[by]!.hits++;
+    r.struck++;
+  }
   drop(state, r, by);
   hurt(state, r, by, RULES.damage.spin[cause]);
   state.events.push({ type: 'spin', player: r.id, by, cause });

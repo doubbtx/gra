@@ -13,6 +13,12 @@ description: Sprawdza grę w prawdziwej przeglądarce. Użyj po każdej zmianie 
    node .claude/skills/verify/whole.cjs <katalog-na-zrzuty> http://localhost:5199/ "Tor pułapek" quit
    ```
 
+   Po zmianach w mapie albo w medalach przejdź całą wojnę, aż do apelu i tabeli (około minuty):
+
+   ```
+   node .claude/skills/verify/war.cjs <katalog-na-zrzuty> http://localhost:5199/
+   ```
+
    Po zmianach w Jednym naboju rozegraj też cały mecz skryptem. Bez karty graficznej gra zwalnia, więc trwa to kilka minut. Uruchom go w tle:
 
    ```

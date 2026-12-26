@@ -1,10 +1,11 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { ITEM_KINDS } from '../data/items.ts';
 import { SEATS } from '../data/map.ts';
+import { CONSOLATION, GOLD, isGold, type Medal } from '../data/medals.ts';
 import { MINIGAMES } from '../data/minigames.ts';
 import { attacksFor, CAMPAIGN } from '../data/rules.ts';
 import { PROVINCES, provinceByKey } from './map.ts';
-import type { CampaignState, Item, ItemUse, MinigameResult, Orders } from './types.ts';
+import type { Award, CampaignState, Country, Item, ItemUse, MinigameResult, Orders } from './types.ts';
 
 type Random = { rng: number };
 
@@ -25,7 +26,7 @@ export function createCampaign(players: number, seed: number): CampaignState {
   const seats = SEATS[players];
   if (!seats) throw new Error(`Kampania jest dla ${CAMPAIGN.minPlayers}–${CAMPAIGN.maxPlayers} graczy`);
   const state: CampaignState = {
-    version: 1,
+    version: 2,
     round: 1,
     phase: 'minigame',
     rng: seed | 0,
@@ -42,7 +43,7 @@ export function createCampaign(players: number, seed: number): CampaignState {
   };
   shuffle(state, [...seats]).forEach((key, id) => {
     const capital = provinceByKey(key).id;
-    state.players.push({ id, capital, items: [] });
+    state.players.push({ id, capital, items: [], service: { minigames: 0, seconds: 0, lasts: 0, hits: 0, falls: 0, hats: 0, taken: 0, given: 0, fences: 0, mines: 0 } });
     state.owner[capital] = id;
   });
   state.minigame = drawMinigame(state);
@@ -65,19 +66,66 @@ export const sizes = (state: CampaignState): number[] =>
 export const isCapital = (state: CampaignState, province: number): boolean =>
   state.players.some((p) => p.capital === province);
 
-/** Tabela państw. Przy tej samej liczbie prowincji decyduje lepsze miejsce w ostatniej minigrze. */
-export function ranking(state: CampaignState): { player: number; land: number; place: number }[] {
+/** Tabela państw. Złote medale liczą się jak ziemia. Przy remisie decyduje lepsze miejsce w ostatniej minigrze. */
+export function ranking(state: CampaignState, awards: readonly Award[] = medals(state)): { player: number; land: number; gold: number; total: number; place: number }[] {
   const land = sizes(state);
   const last = (id: number) => state.places[id] ?? 1;
-  const rows = state.players.map((p) => ({ player: p.id, land: land[p.id]!, place: 1 }));
-  rows.sort((a, b) => b.land - a.land || last(a.player) - last(b.player) || a.player - b.player);
+  const rows = state.players.map((p) => {
+    const gold = awards.filter((a) => a.player === p.id && isGold(a.medal)).length;
+    return { player: p.id, land: land[p.id]!, gold, total: land[p.id]! + gold * CAMPAIGN.medalLand, place: 1 };
+  });
+  rows.sort((a, b) => b.total - a.total || last(a.player) - last(b.player) || a.player - b.player);
   rows.forEach((row, i) => {
     const above = rows[i - 1];
-    const tied = above && above.land === row.land && last(above.player) === last(row.player);
+    const tied = above && above.total === row.total && last(above.player) === last(row.player);
     row.place = tied ? above.place : i + 1;
   });
   return rows;
 }
+
+const MERIT: Readonly<Record<Medal, (p: Country) => number>> = {
+  minigames: ({ service }) => service.minigames,
+  conquest: ({ service }) => service.taken,
+  damage: ({ service }) => service.hits,
+  mine: ({ service }) => service.mines,
+  hats: ({ service }) => service.hats,
+  saver: ({ items }) => items.length,
+  second: ({ service }) => service.seconds,
+  hospital: ({ service }) => service.falls,
+  generous: ({ service }) => service.given,
+  last: ({ service }) => service.lasts,
+  fence: ({ service }) => service.fences,
+  presence: () => 1,
+};
+
+/**
+ * Medale w kolejności rozdawania: najpierw pocieszenia, na końcu trzy złote. Przed końcem wojny nie ma żadnego.
+ * Pocieszenie dostaje każdy, kto nie ma złotego, zawsze jedno. Remis o medal wygrywa mniejsze państwo.
+ */
+export function medals(state: CampaignState): Award[] {
+  if (state.phase !== 'over') return [];
+  const land = sizes(state);
+  const best = (medal: Medal, among: readonly Country[]): Award | null => {
+    const [first] = [...among].sort((a, b) => MERIT[medal](b) - MERIT[medal](a) || land[a.id]! - land[b.id]! || a.id - b.id);
+    const n = first ? MERIT[medal](first) : 0;
+    return first && n > 0 ? { medal, player: first.id, n } : null;
+  };
+  const gold = GOLD.map((medal) => best(medal, state.players)).filter((a) => a !== null);
+  let empty = state.players.filter((p) => !gold.some((a) => a.player === p.id));
+  const rest: Award[] = [];
+  const give = (medal: Medal) => {
+    const award = best(medal, empty);
+    if (!award) return;
+    rest.push(award);
+    empty = empty.filter((p) => p.id !== award.player);
+  };
+  CONSOLATION.forEach(give);
+  while (empty.length) give('presence');
+  return [...rest, ...gold];
+}
+
+/** Trzy najwyższe wartości dostają punkty z `podium`. Równi dostają tyle samo, a zero nie dostaje nic. */
+const podium = (values: readonly number[]): number[] => values.map((v) => (v > 0 ? CAMPAIGN.podium[values.filter((o) => o > v).length] ?? 0 : 0));
 
 function dropCrates(state: CampaignState): void {
   const land = sizes(state);
@@ -104,6 +152,20 @@ export function applyResult(state: CampaignState, result: MinigameResult): void 
   const n = state.players.length;
   if (result.places.length !== n || result.places.some((p) => !Number.isInteger(p) || p < 1 || p > n)) {
     throw new Error('Wynik minigry nie pasuje do graczy');
+  }
+  const { tally } = result;
+  if (tally && tally.length !== n) throw new Error('Liczba trafień nie pasuje do graczy');
+  const hits = podium(tally?.map((t) => t.hits) ?? []);
+  const falls = podium(tally?.map((t) => t.falls) ?? []);
+  const last = Math.max(...result.places);
+  for (const { id, service } of state.players) {
+    const place = result.places[id]!;
+    service.minigames += result.places.filter((p) => p > place).length;
+    if (place === 2) service.seconds++;
+    if (place === last && last > 1) service.lasts++;
+    service.hits += hits[id] ?? 0;
+    service.falls += falls[id] ?? 0;
+    service.hats += tally?.[id]!.hats ?? 0;
   }
   state.places = [...result.places];
   state.attacks = state.places.map((place) => attacksFor(place, n));
@@ -188,15 +250,21 @@ export function resolve(state: CampaignState, all: readonly (Orders | undefined)
       } else if (shields.has(province)) {
         state.events.push({ type: 'blocked', player, province, owner });
       } else if (traps.delete(province)) {
+        state.players[player]!.service.mines++;
         state.events.push({ type: 'trapped', player, province, owner, lost: route.length - i - 1 });
         break;
       } else if (state.fence[province]) {
         state.fence[province] = false;
         touched.add(province);
+        state.players[player]!.service.fences++;
         state.events.push({ type: 'breach', player, province, owner });
       } else {
         touched.add(province);
         state.owner[province] = player;
+        if (owner >= 0) {
+          state.players[player]!.service.taken++;
+          state.players[owner]!.service.given++;
+        }
         state.events.push({ type: 'take', player, province, from: owner, dropped });
       }
     }

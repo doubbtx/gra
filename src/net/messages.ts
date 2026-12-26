@@ -1,5 +1,5 @@
 import { CAMPAIGN } from '../campaign/data/rules.ts';
-import type { CampaignState, ItemUse, Orders } from '../campaign/sim/types.ts';
+import type { CampaignState, ItemUse, MinigameResult, Orders } from '../campaign/sim/types.ts';
 import { OWN, type General } from '../data/generals.ts';
 import { checkOwn } from '../wardrobe/data/own.ts';
 
@@ -38,7 +38,7 @@ export type FromServer =
   | { t: 'load'; match: Match }
   | { t: 'state'; state: unknown }
   | { t: 'print'; tick: number; print: number }
-  | { t: 'result'; places: number[] }
+  | ({ t: 'result' } & MinigameResult)
   | { t: 'orders'; seconds: number }
   | { t: 'march'; orders: Orders[]; seconds: number }
   | { t: 'pong'; at: number };

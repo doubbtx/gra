@@ -4,11 +4,12 @@ import { test } from 'node:test';
 import { ITEM_KINDS, ITEMS } from '../src/campaign/data/items.ts';
 import { PROVINCE_NAMES, SEATS } from '../src/campaign/data/map.ts';
 import { MINIGAMES } from '../src/campaign/data/minigames.ts';
+import { isGold } from '../src/campaign/data/medals.ts';
 import { attacksFor, CAMPAIGN } from '../src/campaign/data/rules.ts';
 import { attacksText, landText } from '../src/campaign/data/texts.ts';
 import { MAP_LINES } from '../src/campaign/data/voices.ts';
 import { botOrders, createCampaignBot, remember } from '../src/campaign/sim/bots.ts';
-import { applyResult, createCampaign, isCapital, legalOrders, NO_ORDERS, plannedLand, ranking, resolve, sizes, targets } from '../src/campaign/sim/campaign.ts';
+import { applyResult, createCampaign, isCapital, legalOrders, medals, NO_ORDERS, plannedLand, ranking, resolve, sizes, targets } from '../src/campaign/sim/campaign.ts';
 import { PROVINCES, provinceByKey } from '../src/campaign/sim/map.ts';
 import { randomResult } from '../src/campaign/sim/minigame.ts';
 import type { CampaignState, Orders } from '../src/campaign/sim/types.ts';
@@ -298,5 +299,72 @@ test('kto się poddał, jest ostatni', () => {
     const { places } = randomResult({ rng: seed }, [0, 1, 1, 1, 1]);
     assert.equal(places[0], 5);
     assert.deepEqual([...places].sort(), [1, 2, 3, 4, 5]);
+  }
+});
+
+/** Wojna skończona po ustawieniu podanych liczb. Każdy ma samą stolicę. */
+function ended(service: Record<number, Partial<CampaignState['players'][number]['service']>>): CampaignState {
+  const state = createCampaign(8, 3);
+  for (const [id, change] of Object.entries(service)) Object.assign(state.players[Number(id)]!.service, change);
+  state.places = [...IN_ORDER.places];
+  state.phase = 'over';
+  return state;
+}
+
+test('medale: po minigrze punkty dostają trzej, którzy trafili i leżeli najwięcej razy', () => {
+  const state = createCampaign(8, 3);
+  const hits = [0, 9, 4, 4, 2, 1, 0, 0];
+  applyResult(state, { ...IN_ORDER, tally: hits.map((n, id) => ({ hits: n, falls: id, hats: id === 5 ? 2 : 0 })) });
+  assert.deepEqual(state.players.map((p) => p.service.hits), [0, 3, 2, 2, 0, 0, 0, 0]);
+  assert.deepEqual(state.players.map((p) => p.service.falls), [0, 0, 0, 0, 0, 1, 2, 3]);
+  assert.equal(state.players[5]!.service.hats, 2);
+  assert.deepEqual(state.players.map((p) => p.service.minigames), [7, 6, 5, 4, 3, 2, 1, 0]);
+  assert.deepEqual([state.players[1]!.service.seconds, state.players[7]!.service.lasts], [1, 1]);
+  assert.throws(() => applyResult(createCampaign(8, 1), { ...IN_ORDER, tally: [{ hits: 1, falls: 0 }] }));
+});
+
+test('medale: zabrana prowincja liczy się obu stronom, a pusta nikomu', () => {
+  const state = ready();
+  const free = borderOf(state, 0);
+  resolve(state, [order({ attacks: [free] })]);
+  assert.equal(state.players[0]!.service.taken, 0);
+  applyResult(state, IN_ORDER);
+  state.fence = state.fence.map(() => false);
+  giveAccess(state, 1, free);
+  resolve(state, [NO_ORDERS, order({ attacks: [free] })]);
+  assert.equal(state.players[1]!.service.taken, 1);
+  assert.equal(state.players[0]!.service.given, 1);
+});
+
+test('medale: złoty liczy się jak prowincja i może zmienić zwycięzcę', () => {
+  const state = ended({ 4: { minigames: 20, hits: 5 }, 2: { taken: 3 } });
+  assert.deepEqual(ranking(state, []).map((row) => row.player), EIGHT);
+  const table = ranking(state);
+  assert.deepEqual(table.slice(0, 2).map(({ player, land, gold, total }) => ({ player, land, gold, total })), [{ player: 4, land: 1, gold: 2, total: 3 }, { player: 2, land: 1, gold: 1, total: 2 }]);
+  // Wojna jeszcze trwa, więc medali nie ma.
+  state.phase = 'orders';
+  assert.deepEqual(medals(state), []);
+});
+
+test('medale: remis o złoty wygrywa mniejsze państwo, a za nic medalu nie ma', () => {
+  const state = ended({ 0: { taken: 4 }, 3: { taken: 4 } });
+  state.owner[borderOf(ready(), 0)] = 0;
+  const gold = medals(state).filter((a) => isGold(a.medal));
+  assert.deepEqual(gold, [{ medal: 'conquest', player: 3, n: 4 }]);
+});
+
+test('medale: po każdej wojnie każdy coś dostaje, a pocieszenie tylko ten, kto nie ma złotego', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const players = 5 + (seed % 4);
+    const state = play(seed, players);
+    const awards = medals(state);
+    const gold = awards.filter((a) => isGold(a.medal));
+    assert.deepEqual(awards.slice(-gold.length), gold, 'złote na końcu');
+    for (const { id } of state.players) {
+      const mine = awards.filter((a) => a.player === id);
+      assert.ok(mine.length > 0, `gracz ${id} bez medalu`);
+      assert.ok(mine.length === 1 || mine.every((a) => isGold(a.medal)));
+    }
+    assert.ok(awards.every((a) => a.n > 0));
   }
 });

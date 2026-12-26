@@ -109,6 +109,8 @@ export type Racer = {
   finishedAt: number;
   /** Ilu rywalom wykręcił bączka. */
   hits: number;
+  /** Ile razy ktoś wykręcił jemu. */
+  struck: number;
   /** Stan pojazdu: 1 to nowy, 0 to wrak. Kto ostatnio go uszkodził i do kiedy nikt mu przepychaniem nie zabierze punktów. */
   health: number;
   hurtBy: number;

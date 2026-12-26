@@ -1,6 +1,9 @@
+import type { MinigameResult } from '../campaign/sim/types.ts';
 import type { Difficulty } from '../data/bots.ts';
 import { LocalRound, type Round } from '../net/round.ts';
-import type { Rules, State } from '../net/rules.ts';
+import { resultOf, type Rules, type State } from '../net/rules.ts';
+
+export { resultOf, type MinigameResult };
 
 /** Kto gra i jak. Tyle samo dostaje każda minigra. */
 export type Party = {
@@ -20,9 +23,9 @@ export const openRound = <S extends State, I extends Record<string, number | boo
 export interface Minigame {
   /**
    * Rozgrywa całą partię, razem z odliczaniem na początku i ekranem wyników na końcu.
-   * Oddaje miejsca kolejnych graczy: 1 to najlepsze, remis daje to samo miejsce. Null, gdy człowiek się poddał.
+   * Oddaje miejsca kolejnych graczy i to, ile kto trafił. Null, gdy człowiek się poddał.
    */
-  play(party: Party): Promise<number[] | null>;
+  play(party: Party): Promise<MinigameResult | null>;
   /** Zamyka minigrę, nawet na ekranie wyników, bo reszta pokoju gra już dalej. */
   stop(): void;
   /** Własne menu. Widać je tylko wtedy, gdy minigra działa sama, na swojej stronie. */

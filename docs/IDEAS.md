@@ -2,7 +2,7 @@
 
 Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md`.
 
-Kolejność zatwierdzona przez autora: koła i popsuta broń w Rajdzie (zrobione), przeszkadzanie w Pętli (zrobione), medale na koniec wojny, sklepy na mapie.
+Kolejność zatwierdzona przez autora: koła i popsuta broń w Rajdzie (zrobione), przeszkadzanie w Pętli (zrobione), medale na koniec wojny (zrobione), sklepy na mapie.
 
 ## Minigry
 
@@ -58,7 +58,7 @@ Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stą
 
 ## Medale na koniec wojny
 
-**Status:** pomysł autora z 26 grudnia 2026. Zapisany, czeka na decyzję. W kodzie nic nie ma.
+**Status:** pomysł autora z 26 grudnia 2026. Zrobione, czeka na ocenę. Liczby są w `data/rules.ts`, a nazwy w `data/medals.ts` w `src/campaign`.
 
 **Pomysł autora:** osiągnięcia zbierane przez całą grę, a na końcu podsumowanie jak w Pummel Party, tylko z medalami zamiast pucharków. Medale są za różne rzeczy, na przykład za pola, minigry i obrażenia, żeby każdy mógł wygrać.
 
@@ -82,17 +82,20 @@ Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stą
 | Za Hojność | Oddał rywalom najwięcej prowincji |
 | Honorowy Dawca Czapek | Stracił najwięcej czapek w Jednym naboju |
 | Wieczny Zastępca | Najwięcej drugich miejsc |
-| Za Kopanie Się po Kostkach | Najwięcej razy trafił sam siebie |
+| Za Znalezienie Miny | Najwięcej razy wszedł w pułapkę |
+| Za Oszczędność | Skończył wojnę z największą liczbą nieużytych przedmiotów |
+| Za Zamykanie Pochodu | Najwięcej ostatnich miejsc |
+| Za Kruszenie Płotów | Rozwalił najwięcej płotów |
 | Za Obecność | Nic innego się nie znalazło |
 
-**Zakończenie:** po ostatniej rundzie generałowie stają w szeregu przy mapie, a ordery przypina się po jednym. Najpierw pocieszenia, potem trzy złote. Po każdym złotym tabela się przestawia, więc zwycięzcę widać dopiero po ostatnim. Trwa to około 20 sekund i da się przyspieszyć.
+**Zakończenie:** po ostatniej rundzie generałowie stają w szeregu na słupkach z płyt, po jednej za prowincję, a ordery przypina się po jednym. Najpierw pocieszenia, potem trzy złote. Każdy złoty dokłada pod nogi złotą płytę, więc zwycięzcę widać dopiero po ostatnim. Trwa to około 20 sekund i da się przyspieszyć.
 
 **Co może popsuć grę i jak to obejść:**
 
-- Za drogie medale robią z mapy ozdobę. Próba na botach (1500 wojen, ośmiu graczy): medal wart jedną prowincję zmienia zwycięzcę mniej więcej w co czwartej wojnie, a wart dwie prawie w co drugiej. Zostaje jedna prowincja.
-- Medale nie robią z gry loterii. W tej samej próbie wyraźnie lepszy gracz wygrywał bez medali 26% wojen, a z nimi 37%.
+- Za drogie medale robią z mapy ozdobę. Próba na botach (1500 wojen, ośmiu graczy): medal wart jedną prowincję zmienia zwycięzcę w 24–27% wojen, a wart dwie prawie w co drugiej. Zostaje jedna prowincja.
+- Medale nie robią z gry loterii. W tej samej próbie dwa razy silniejszy gracz wygrywał bez medali 26% wojen, a z nimi 41%.
 - Obrażeń z różnych minigier nie da się zsumować wprost, bo w jednej liczą się serca, a w innej wgniecenia. Dlatego po każdej minigrze trzej, którzy trafili najwięcej razy, dostają 3, 2 i 1 punkt do tego medalu.
-- Minigra oddaje dziś mapie tylko miejsca. Trzeba dodać do tego liczbę trafień i upadków.
+- Gdy wynik minigry jest wylosowany, na przykład po poddaniu się w grze z botami, nikt nie zbiera z tej rundy trafień. Miejsca liczą się normalnie.
 
 **Na później:** osiągnięcia na stałe, zapisywane między grami, na przykład „wygraj Rajd bez wgniecenia”. Mogłyby odblokowywać czapki w przebieralni.
 

@@ -12,6 +12,7 @@ export const PARADE: Rules<ParadeState, Input, BotMind> = {
   create: createParade,
   step,
   places: (state) => results(state).places,
+  tally: (state) => state.players.map((p) => ({ hits: p.catches, falls: p.caught })),
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),
   think: (mind, state, player) => botInput(mind, state, { player, seat: state.hidden.seats[player]! }),
   // Tablica jest już ze stanu przewidzianego, więc jej dźwięk nie czeka na serwer.

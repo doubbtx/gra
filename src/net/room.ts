@@ -3,13 +3,13 @@ import { CAMPAIGN } from '../campaign/data/rules.ts';
 import { botOrders, createCampaignBot, remember, type CampaignBot } from '../campaign/sim/bots.ts';
 import { applyResult, createCampaign, legalOrders, NO_ORDERS, resolve } from '../campaign/sim/campaign.ts';
 import { randomResult } from '../campaign/sim/minigame.ts';
-import type { CampaignState, Orders } from '../campaign/sim/types.ts';
+import type { CampaignState, MinigameResult, Orders } from '../campaign/sim/types.ts';
 import type { Difficulty } from '../data/bots.ts';
 import { RULES } from './games.ts';
 import { fitLook, freeGenerals } from './looks.ts';
 import type { FromClient, FromServer, Look, Match, Options, Stage } from './messages.ts';
 import { Referee } from './round.ts';
-import { fingerprint, type State } from './rules.ts';
+import { fingerprint, resultOf, type State } from './rules.ts';
 
 const LEVELS: readonly Difficulty[] = ['easy', 'normal', 'hard'];
 const TICK_MS = 1000 / 60;
@@ -249,16 +249,15 @@ export class Room {
       if (tick % PRINT_EVERY === 0) this.all({ t: 'print', tick, print: fingerprint(referee.state) });
     }
     if (referee.state.phase !== 'over') return;
-    const places = RULES[MINIGAMES[this.match!.minigame]!.key].places(referee.state);
-    this.finish(places);
+    this.finish(resultOf(RULES[MINIGAMES[this.match!.minigame]!.key], referee.state));
   }
 
-  private finish(places: number[]): void {
+  private finish(result: MinigameResult): void {
     this.referee = null;
     this.match = null;
-    applyResult(this.game!.state, { places });
+    applyResult(this.game!.state, result);
     this.enter('result', WAITS.result);
-    this.all({ t: 'result', places });
+    this.all({ t: 'result', ...result });
   }
 
   private askOrders(): void {
@@ -297,6 +296,6 @@ export class Room {
   /** Wynik bez grania, gdy minigra na serwerze padła. Reszta kampanii idzie dalej. */
   rescue(): void {
     if (!this.game || (this.stage !== 'match' && this.stage !== 'load')) return;
-    this.finish(randomResult(this.game.luck, this.game.looks.map(() => 1)).places);
+    this.finish(randomResult(this.game.luck, this.game.looks.map(() => 1)));
   }
 }

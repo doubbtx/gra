@@ -1,3 +1,5 @@
+import type { Medal } from '../data/medals.ts';
+
 export type Item = 'shield' | 'trap' | 'drop' | 'choice';
 
 export type Crate = { province: number; item: Item };
@@ -17,14 +19,41 @@ export type Orders = {
   items: ItemUse[];
 };
 
-/** Wynik minigry. Indeks to gracz, wartość to miejsce od 1. Remis daje to samo miejsce. */
-export type MinigameResult = { places: number[] };
+/** Co gracz zrobił w minigrze, na potrzeby medali: ile razy trafił rywala, ile razy sam oberwał i ile stracił czapek. */
+export type Tally = { hits: number; falls: number; hats?: number };
+
+/**
+ * Wynik minigry. Indeks to gracz. `places` to miejsca od 1, a remis daje to samo miejsce.
+ * `tally` nie ma, gdy nikt nie grał, a wynik wylosowano.
+ */
+export type MinigameResult = { places: number[]; tally?: Tally[] };
+
+/** Przebieg służby przez całą wojnę. Za to są medale. */
+export type Service = {
+  /** Za każde miejsce w minigrze tyle punktów, ilu graczy jest niżej. */
+  minigames: number;
+  seconds: number;
+  lasts: number;
+  /** Punkty za to, że trafiał albo leżał najczęściej w danej minigrze. */
+  hits: number;
+  falls: number;
+  hats: number;
+  /** Prowincje zabrane innym i oddane innym. */
+  taken: number;
+  given: number;
+  fences: number;
+  mines: number;
+};
+
+/** Przyznany medal. `n` to liczba, za którą jest. */
+export type Award = { medal: Medal; player: number; n: number };
 
 export type Country = {
   id: number;
   /** Tej prowincji nie da się zabrać, więc nikt nie odpada z gry. */
   capital: number;
   items: Item[];
+  service: Service;
 };
 
 export type CampaignPhase = 'minigame' | 'orders' | 'over';
@@ -48,7 +77,7 @@ export type CampaignEvent =
   | { type: 'over' };
 
 export type CampaignState = {
-  version: 1;
+  version: 2;
   /** Od 1. */
   round: number;
   phase: CampaignPhase;

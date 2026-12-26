@@ -1,4 +1,4 @@
-import { openRound, type Minigame, type OpenMinigame, type Party } from '../game/minigame.ts';
+import { openRound, resultOf, type MinigameResult, type Minigame, type OpenMinigame, type Party } from '../game/minigame.ts';
 import { BARRACKS_YARD } from '../data/arena.ts';
 import { BOT_SKILLS, type Difficulty } from '../data/bots.ts';
 import { GENERALS, OWN, rivals } from '../data/generals.ts';
@@ -59,7 +59,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
 
   let mode: 'off' | 'menu' | 'play' | 'paused' | 'results' = 'off';
   /** Partia zlecona przez resztę gry i miejsce, w które oddajemy jej wynik. Null, gdy minigra działa sama. */
-  let order: { party: Party; done: (places: number[] | null) => void } | null = null;
+  let order: { party: Party; done: (result: MinigameResult | null) => void } | null = null;
   let round: Round<MatchState, Input>;
   /** Numer gracza przy tym komputerze. */
   let human = 0;
@@ -83,7 +83,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
 
   const screens = new Screens(stage.querySelector('#ui')!, choice, { muted: sound.muted, sensitivity: saved.sensitivity }, portraits(world.art), {
     onPlay: startMatch,
-    onLeave: () => leave(mode === 'results' ? placesNow() : null),
+    onLeave: () => leave(mode === 'results' ? resultOf(ONE_BULLET, state) : null),
     onMenu: openMenu,
     onResume: resume,
     onMute: toggleMute,
@@ -190,14 +190,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
     wake();
   }
 
-  /** Miejsca kolejnych graczy, w układzie, którego oczekuje reszta gry. */
-  function placesNow(): number[] {
-    const places: number[] = [];
-    for (const row of standings(state)) places[row.player] = row.place;
-    return places;
-  }
-
-  function leave(places: number[] | null): void {
+  function leave(result: MinigameResult | null): void {
     mode = 'off';
     controls.release();
     voices.reset();
@@ -205,7 +198,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
     const done = order?.done;
     order = null;
     screens.linked = false;
-    done?.(places);
+    done?.(result);
   }
 
   function faceForward(): void {

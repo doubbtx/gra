@@ -1,4 +1,4 @@
-import { openRound, type Minigame, type OpenMinigame, type Party } from '../../game/minigame.ts';
+import { openRound, resultOf, type MinigameResult, type Minigame, type OpenMinigame, type Party } from '../../game/minigame.ts';
 import type { Round } from '../../net/round.ts';
 import { GENERALS, OWN, rivals } from '../../data/generals.ts';
 import { portraits } from '../../ui/figure.ts';
@@ -39,7 +39,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
 
   let mode: 'off' | 'menu' | 'play' | 'paused' | 'results' = 'off';
   /** Partia zlecona przez resztę gry i miejsce, w które oddajemy jej wynik. Null, gdy minigra działa sama. */
-  let order: { party: Party; done: (places: number[] | null) => void } | null = null;
+  let order: { party: Party; done: (result: MinigameResult | null) => void } | null = null;
   let round: Round<RunState, Input>;
   /** Numer gracza przy tym komputerze. */
   let human = 0;
@@ -56,7 +56,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
 
   const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, {
     onPlay: startGame,
-    onLeave: () => leave(mode === 'results' ? results(state).places : null),
+    onLeave: () => leave(mode === 'results' ? resultOf(TRAP_RUN, state) : null),
     onMenu: openMenu,
     onResume: resume,
     onChoice: saveChoice,
@@ -146,13 +146,13 @@ export const openTrapRun: OpenMinigame = (stage) => {
     wake();
   }
 
-  function leave(places: number[] | null): void {
+  function leave(result: MinigameResult | null): void {
     mode = 'off';
     controls.active = false;
     const done = order?.done;
     order = null;
     hud.linked = false;
-    done?.(places);
+    done?.(result);
   }
 
   function pause(): void {

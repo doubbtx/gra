@@ -3,11 +3,13 @@
 // --first 6 znaczy, że pierwszy gracz ma siłę 6, a reszta po 1. Wszystkie siły naraz: --strengths 4,3,2,2,1,1,1,1
 // --first-wits 0 daje pierwszemu graczowi mapę klikaną na oślep, więc widać, ile znaczą decyzje na mapie.
 import { parseArgs } from 'node:util';
+import { isGold, type Medal } from '../src/campaign/data/medals.ts';
 import { CAMPAIGN } from '../src/campaign/data/rules.ts';
 import { botOrders, createCampaignBot, remember } from '../src/campaign/sim/bots.ts';
-import { applyResult, createCampaign, ranking, resolve } from '../src/campaign/sim/campaign.ts';
+import { applyResult, createCampaign, medals, ranking, resolve } from '../src/campaign/sim/campaign.ts';
 import { PROVINCES } from '../src/campaign/sim/map.ts';
 import { randomResult } from '../src/campaign/sim/minigame.ts';
+import { nextRandom } from '../src/sim/rng.ts';
 
 const { values } = parseArgs({
   options: {
@@ -39,6 +41,10 @@ let lastWinShare = 0;
 let lastTopHalf = 0;
 let finalFlip = 0;
 let ties = 0;
+/** Medale: ile razy który, ile razy zmieniły zwycięzcę i ile razy jedna osoba zgarnęła wszystkie złote. */
+const given = new Map<Medal, number>();
+let flipped = 0;
+let swept = 0;
 let bounced = 0;
 /** Według miejsca w minigrze: ile prowincji zajął i ile z nich miał jeszcze na koniec rundy. */
 const kept = Array.from({ length: players }, () => ({ took: 0, kept: 0, gain: 0, rounds: 0 }));
@@ -52,7 +58,9 @@ for (let c = 0; c < campaigns; c++) {
   let earlyLast: number[] = [];
   let beforeFinal: number[] = [];
   while (state.phase !== 'over') {
-    applyResult(state, randomResult(luck, strengths));
+    // Lepszy gracz trafia częściej, ale trafianie i wygrywanie to nie to samo.
+    const tally = strengths.map((s) => ({ hits: Math.floor(nextRandom(luck) * 4 * Math.sqrt(s) + nextRandom(luck) * 3), falls: Math.floor(nextRandom(luck) * 6), hats: state.minigame ? 0 : Math.floor(nextRandom(luck) * 5) }));
+    applyResult(state, { ...randomResult(luck, strengths), tally });
     if (state.places[0] === 1) minigameWins++;
     const orders = bots.map((bot, id) => botOrders(bot, state, id));
     const round = state.round;
@@ -92,6 +100,10 @@ for (let c = 0; c < campaigns; c++) {
     if (round === CAMPAIGN.rounds - 1) beforeFinal = leaders;
   }
   const table = ranking(state);
+  const awards = medals(state);
+  for (const { medal } of awards) given.set(medal, (given.get(medal) ?? 0) + 1);
+  if (ranking(state, [])[0]!.player !== table[0]!.player) flipped++;
+  if (new Set(awards.filter((a) => isGold(a.medal)).map((a) => a.player)).size === 1) swept++;
   const winner = table[0]!;
   if (table[1]!.place === 1) ties++;
   wins[winner.player]!++;
@@ -131,3 +143,5 @@ console.log(`na rundę: tarcza zatrzymała ${(count.blocked / rounds).toFixed(2)
 console.log(`według miejsca w minigrze, zajęte i utrzymane do końca rundy: ${kept.map((k) => `${(k.took / k.rounds).toFixed(1)}→${(k.kept / k.rounds).toFixed(1)}`).join('  ')}`);
 console.log(`według miejsca w minigrze, zmiana wielkości państwa w rundzie: ${kept.map((k) => (k.gain / k.rounds).toFixed(1)).join('  ')}`);
 console.log(`wygrane według stolicy: ${[...winsByCapital].sort().map(([key, r]) => `${key} ${share(r.won, r.played)}`).join('  ')}`);
+console.log(`medale zmieniają zwycięzcę w ${share(flipped, campaigns)} wojen, a w ${share(swept, campaigns)} wszystkie złote bierze jedna osoba`);
+console.log(`medale na wojnę: ${[...given].map(([medal, n]) => `${medal} ${(n / campaigns).toFixed(2)}`).join(', ')}`);

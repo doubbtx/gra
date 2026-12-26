@@ -7,7 +7,7 @@ export const IDLE_INPUT: Input = { moveX: 0, moveY: 0, shove: false };
 export function createLoop(floor: Floor): LoopState {
   const state: LoopState = {
     version: 2, tick: 0, phase: 'countdown', phaseEndsAt: RULES.firstCountdownTicks, startedAt: 0, round: 0,
-    players: floor.docks.map((_, id) => ({ id, points: 0, copyPoints: 0, shoves: 0, steals: 0, robbedUntil: 0, rounds: [] })),
+    players: floor.docks.map((_, id) => ({ id, points: 0, copyPoints: 0, shoves: 0, steals: 0, falls: 0, robbedUntil: 0, rounds: [] })),
     actors: [], crates: [], flights: [], tapes: [], recording: [], events: [],
   };
   openRound(state, floor);
@@ -214,6 +214,7 @@ function fell(state: LoopState, by: Actor, victim: Actor, x: number, y: number, 
     victim.down = true;
     victim.vx = victim.vy = 0;
   } else {
+    state.players[victim.owner]!.falls++;
     victim.vx = x * RULES.shoveSpeed;
     victim.vy = y * RULES.shoveSpeed;
     victim.stunnedUntil = state.tick + RULES.shoveStunTicks;

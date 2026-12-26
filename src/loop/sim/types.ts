@@ -77,6 +77,8 @@ export type Player = {
   /** Ile razy przewrócił kogoś obcego, wszystko jedno czym, i ile skrzyń ukradł. */
   shoves: number;
   steals: number;
+  /** Ile razy sam leżał. */
+  falls: number;
   /** Do kiedy nikt nic nie weźmie z jego palety. */
   robbedUntil: number;
   rounds: number[];

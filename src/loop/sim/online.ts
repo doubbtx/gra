@@ -22,6 +22,7 @@ export const LOOP: Rules<LoopState, Input, BotMind> = {
   // Nagrań z zakończonych zmian nikt już nie zmienia, a jest ich najwięcej, więc kopie mają je wspólne.
   copy: (state) => ({ ...copy({ ...state, tapes: [] }), tapes: [...state.tapes] }),
   places: placesOf,
+  tally: (state) => state.players.map((p) => ({ hits: p.shoves, falls: p.falls })),
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),
   think: (mind, state, player) => botInput(mind, state, player, floorOf(state.players.length)),
   mine: (e, _, player) => (e.type === 'shove' || e.type === 'grab' || e.type === 'throw' || e.type === 'steal') && e.actor === player,

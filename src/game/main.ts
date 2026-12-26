@@ -11,7 +11,7 @@ import { TEXTS as WARDROBE } from '../wardrobe/data/texts.ts';
 import { openWardrobe, type Wardrobe } from '../wardrobe/ui/main.ts';
 import { loadOwn } from '../wardrobe/ui/save.ts';
 import { loadFont } from './font.ts';
-import type { Minigame, OpenMinigame, Party } from './minigame.ts';
+import type { Minigame, MinigameResult, OpenMinigame, Party } from './minigame.ts';
 import { Stages } from './stages.ts';
 
 const OPEN: Record<MinigameKey, OpenMinigame> = { 'one-bullet': openOneBullet, 'trap-run': openTrapRun, swap: openSwap, loop: openLoop, parade: openParade, rally: openRally };
@@ -50,7 +50,7 @@ async function visit<T>(title: string, back: string, enter: () => Promise<T>): P
 
 /** Minigra, która jest teraz na ekranie. */
 let playing: Minigame | null = null;
-function playMinigame(index: number, party: Party, back: string): Promise<number[] | null> {
+function playMinigame(index: number, party: Party, back: string): Promise<MinigameResult | null> {
   const { key, name } = MINIGAMES[index]!;
   return visit(name, back, () => {
     const part = minigame(key);

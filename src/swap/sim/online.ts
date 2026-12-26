@@ -19,6 +19,7 @@ export const SWAP: Rules<SwapState, Input, BotMind> = {
   create: (players, seed) => createBrawl(BALLROOM, players, seed),
   step: (state, inputs) => step(state, inputs, BALLROOM),
   places: (state) => results(state).places,
+  tally: (state) => state.players.map((p) => ({ hits: p.knockouts, falls: p.downs })),
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),
   think: (mind, state, player) => botInput(mind, state, player, BALLROOM),
   // Własny celny cios też czuć od razu. Czekanie na serwer zabrałoby mu cały ciężar.

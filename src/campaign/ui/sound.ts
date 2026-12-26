@@ -22,6 +22,13 @@ export class MapSound extends Synth {
     if (type === 'over' && !this.effect('jingle_win', 0.8, { wet: 0.2 })) this.fanfare([523, 659, 784, 1047], 0.13);
   }
 
+  /** Medal wbity w mundur. Złoty dzwoni. */
+  medal(gold: boolean): void {
+    this.clunk(gold ? 0.5 : 0.35);
+    this.tone({ from: gold ? 1760 : 940, to: gold ? 1740 : 880, time: gold ? 0.5 : 0.09, type: 'sine', volume: gold ? 0.22 : 0.16, delay: 0.05 });
+    if (gold) this.fanfare([659, 784, 1047], 0.09);
+  }
+
   /** Jedno stuknięcie bębna przy losowaniu minigry. */
   reel(last: boolean): void {
     if (this.effect(last ? 'reel_stop' : 'reel_tick', last ? 0.9 : 0.6)) return;

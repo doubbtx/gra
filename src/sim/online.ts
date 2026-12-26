@@ -23,6 +23,7 @@ export const ONE_BULLET: Rules<MatchState, Input, BotMind> = {
     for (const row of standings(state)) places[row.player] = row.place;
     return places;
   },
+  tally: (state) => state.players.map((p) => ({ hits: p.kills, falls: p.deaths, hats: p.deaths })),
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),
   think: (mind, state, player) => botInput(mind, state, player, grid),
   mine: (e, _state, player) => (e.type === 'shot' || e.type === 'click' || e.type === 'charge') && e.player === player,

@@ -10,11 +10,12 @@ import { CAMPAIGN } from '../data/rules.ts';
 import { attacksText, describe, generalName, ONLINE, placeName, TEXTS } from '../data/texts.ts';
 import { MAP_LINES, type MapMoment } from '../data/voices.ts';
 import { botOrders, createCampaignBot, remember, type CampaignBot } from '../sim/bots.ts';
-import { applyResult, canUse, createCampaign, isCapital, plannedLand, ranking, resolve, sizes, targets } from '../sim/campaign.ts';
+import { applyResult, canUse, createCampaign, isCapital, medals, plannedLand, ranking, resolve, sizes, targets } from '../sim/campaign.ts';
 import { PROVINCES } from '../sim/map.ts';
 import { randomResult } from '../sim/minigame.ts';
-import type { CampaignEvent, CampaignState, Item, ItemUse, Orders } from '../sim/types.ts';
+import type { CampaignEvent, CampaignState, Item, ItemUse, MinigameResult, Orders } from '../sim/types.ts';
 import { Board, type Arrow, type Glow } from './board.ts';
+import { Ceremony } from './ceremony.ts';
 import { Hud, type Setup } from './hud.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import { SHAPES } from './shape.ts';
@@ -29,7 +30,7 @@ const LEVELS: readonly Difficulty[] = ['easy', 'normal', 'hard'];
 type Move = { attacks: number[] } | { slot: number; use: ItemUse };
 
 /** Rozgrywa minigrę o tym numerze. Null, gdy człowiek się poddał. `back` to napis na zasłonie przy powrocie. */
-type PlayMinigame = (minigame: number, party: Party, back: string) => Promise<number[] | null>;
+type PlayMinigame = (minigame: number, party: Party, back: string) => Promise<MinigameResult | null>;
 /** Zamyka trwającą minigrę, gdy reszta pokoju poszła dalej. */
 type StopMinigame = () => void;
 /** Otwiera przebieralnię. Prawda, gdy gracz zapisał swojego generała. */
@@ -56,6 +57,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   const art = new Art();
   const board = new Board(canvas, art);
   const hud = new Hud(ui, portraits(art));
+  const ceremony = new Ceremony(ui);
   const sound = new MapSound();
   const announcer = new Announcer((line) => sound.announce(line));
   const setup = load();
@@ -109,6 +111,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   }
 
   function menu(problem = ''): void {
+    ceremony.stop();
     ordering = false;
     newCampaign();
     hud.menu(setup, sound.muted, Boolean(SERVER), problem);
@@ -131,7 +134,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   const party = (): Party => ({ cast, seed: Math.floor(Math.random() * 2 ** 31), difficulty: LEVELS[setup.level]! });
 
   /** Oddaje ekran minigrze i czeka na wynik. */
-  async function visit(minigame: number, back: string, given: Party = party()): Promise<number[] | null> {
+  async function visit(minigame: number, back: string, given: Party = party()): Promise<MinigameResult | null> {
     away = true;
     try {
       return await playMinigame(minigame, given, back);
@@ -144,9 +147,9 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   async function playRound(): Promise<void> {
     const campaign = state;
-    let places: number[] | null;
+    let result: MinigameResult | null;
     try {
-      places = await visit(state.minigame, TEXTS.backToMap);
+      result = await visit(state.minigame, TEXTS.backToMap);
     } catch (error) {
       // Minigra się nie otworzyła, np. zabrakło pamięci karty graficznej. Kampania idzie dalej na losowaniu.
       console.error(error);
@@ -154,8 +157,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     }
     if (state !== campaign) return;
     // Kto się poddał, jest ostatni. O resztę miejsc grają boty bez nas.
-    if (places) giveOrders(places);
-    else giveOrders(randomResult(luck, state.players.map((p) => (p.id === me ? 0 : 1))).places);
+    giveOrders(result ?? randomResult(luck, state.players.map((p) => (p.id === me ? 0 : 1))));
   }
 
   async function practice(minigame: number): Promise<void> {
@@ -194,11 +196,11 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   }
 
   function drawResult(): void {
-    giveOrders(randomResult(luck, state.players.map(() => 1)).places);
+    giveOrders(randomResult(luck, state.players.map(() => 1)));
   }
 
-  function giveOrders(places: number[]): void {
-    applyResult(state, { places });
+  function giveOrders(result: MinigameResult): void {
+    applyResult(state, result);
     takeOrders(state.round === 1 ? CAMPAIGN.firstOrderSeconds : CAMPAIGN.orderSeconds);
   }
 
@@ -382,7 +384,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     }
     await board.wait(0.3);
     board.show(state, cast);
-    if (state.phase === 'over') finish();
+    if (state.phase === 'over') await finish();
     else beforeMinigame();
   }
 
@@ -445,6 +447,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   function lobby(room: RoomInfo): void {
     if (away) return;
+    ceremony.stop();
     ordering = false;
     const seats = seat(room.guests.map((g) => g.look));
     // Na mapie za poczekalnią stoją już ci, którzy przyszli.
@@ -505,7 +508,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
         else if (step.stage === 'draw') beforeMinigame();
         else if (step.stage === 'orders') takeOrders(step.seconds);
         else if (step.stage === 'result') room.ready();
-        else if (step.stage === 'over') finish();
+        else if (step.stage === 'over') await finish(false);
       } else if (step.t === 'load') await playOnline(room, step.match);
       else if (step.t === 'result') {
         applyResult(state, step);
@@ -538,18 +541,29 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   }
 
 
-  function finish(): void {
-    sound.onEvent('over', true);
+  /** Apel z medalami, a po nim tabela. Kto wraca do pokoju po wojnie, widzi od razu tabelę. */
+  async function finish(parade = true): Promise<void> {
+    const war = state;
+    if (parade) {
+      hud.clear();
+      fit();
+      const done = await ceremony.play(state, cast, me, portraits(art), medals(state), fast, {
+        wait: (seconds) => board.wait(seconds),
+        onMedal: (gold) => sound.medal(gold),
+        onWinner: (won) => {
+          sound.onEvent('over', true);
+          quietUntil = 0;
+          say(won, 'win', true);
+        },
+      });
+      if (!done || state !== war) return;
+    }
     hud.over(state, cast, me, session?.room ?? null);
     fit();
     const table = ranking(state);
     quietUntil = 0;
-    const won = table[0]!.player;
-    const lost = table[table.length - 1]!.player;
-    say(won, 'win', true);
-    quietUntil = 0;
-    setTimeout(() => state.phase === 'over' && say(lost, 'last', true), 2000);
-    setTimeout(() => state.phase === 'over' && announcer.say('end'), 7000);
+    say(table[table.length - 1]!.player, 'last', true);
+    setTimeout(() => state === war && announcer.say('end'), 5000);
   }
 
   // Przeglądarka pozwala grać dopiero po kliknięciu, a skład generałów zmienia się z każdą kampanią.

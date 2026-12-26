@@ -5,8 +5,10 @@ import { ITEMS } from '../data/items.ts';
 import { MINIGAMES } from '../data/minigames.ts';
 import { CAMPAIGN } from '../data/rules.ts';
 import type { RoomInfo } from '../../online/session.ts';
-import { attacksText, landText, ONLINE, RULES_TEXT, TEXTS } from '../data/texts.ts';
-import { ranking } from '../sim/campaign.ts';
+import { MEDALS } from '../data/medals.ts';
+import { APEL, attacksText, landText, ONLINE, RULES_TEXT, TEXTS } from '../data/texts.ts';
+import { medals, ranking } from '../sim/campaign.ts';
+import { medalPicture } from './ceremony.ts';
 import type { CampaignState, Item } from '../sim/types.ts';
 
 export type Setup = { general: number; players: number; level: number };
@@ -238,20 +240,25 @@ export class Hud {
       <button type="button" class="second" data-act="faster" aria-pressed="${fast}">${TEXTS.faster}</button>`);
   }
 
+  /** Sama mapa, bez pasków: na apel i wyniki. */
+  clear(): void {
+    this.panel.hidden = true;
+    this.root.querySelector<HTMLElement>('.bar')!.hidden = true;
+  }
+
   /** `room` jest tylko w grze przez internet: następną wojnę zaczyna ten, kto założył pokój. */
   over(state: CampaignState, cast: readonly number[], human: number, room: RoomInfo | null = null): void {
     const table = ranking(state);
     const mine = table.find((row) => row.player === human)!;
     const winner = GENERALS[cast[table[0]!.player]!]!;
-    this.panel.hidden = true;
-    // Tabela mówi to samo co pasek, a pasek wystawałby spod panelu.
-    this.root.querySelector<HTMLElement>('.bar')!.hidden = true;
+    const awards = medals(state);
+    this.clear();
     this.open(`
-      <h1>${mine.place === 1 ? 'Wygrywasz wojnę' : `Wojnę wygrywa ${plain(winner.name)}`}</h1>
-      <p class="lead">${mine.place === 1 ? 'Twoje państwo' : 'Największe państwo'}: ${plain(winner.country)}, ${landText(table[0]!.land)}.</p>
-      <table><thead><tr><th></th><th></th><th>Prowincje</th></tr></thead><tbody>${table.map((row) => `
-        <tr class="${row.player === human ? 'me' : ''}"><td>${row.place}.</td><td><img src="${this.art.hats[cast[row.player]!]}" alt="" width="52" height="39">${plain(GENERALS[cast[row.player]!]!.name)}</td><td>${row.land}</td></tr>`).join('')}</tbody></table>
-      <p class="quiet">Przy remisie wyżej jest ten, komu lepiej poszła ostatnia minigra.</p>
+      <h1>${mine.place === 1 ? APEL.youWin : APEL.wins(plain(winner.name))}</h1>
+      <p class="lead">${plain(winner.country)}: ${APEL.score(table[0]!.land, table[0]!.gold)}.</p>
+      <table class="end"><thead><tr><th></th><th></th><th>${APEL.land}</th><th>${APEL.medals}</th><th>${APEL.total}</th></tr></thead><tbody>${table.map((row) => `
+        <tr class="${row.player === human ? 'me' : ''}"><td>${row.place}.</td><td><img src="${this.art.hats[cast[row.player]!]}" alt="" width="52" height="39">${plain(GENERALS[cast[row.player]!]!.name)}</td><td>${row.land}</td><td class="won">${awards.filter((a) => a.player === row.player).map((a) => `<span title="${MEDALS[a.medal].name}">${medalPicture(a.medal)}</span>`).join('')}</td><td><b>${row.total}</b></td></tr>`).join('')}</tbody></table>
+      <p class="quiet">${APEL.ties}</p>
       <div class="go">${room
         ? `${room.me === room.host ? `<button type="button" class="main" data-act="lobby">${ONLINE.again}</button>` : `<p>${ONLINE.hostStarts(plain(GENERALS[cast[room.host]!]!.name))}</p>`} <button type="button" class="second" data-act="exit">${ONLINE.leave}</button>`
         : `<button type="button" class="main" data-act="start">${TEXTS.again}</button> <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}</div>`);

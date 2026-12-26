@@ -19,6 +19,7 @@ export const RALLY: Rules<RallyState, Input, BotMind> = {
   create: (players, seed) => createRally(TRACK, players, seed),
   step: (state, inputs) => step(state, inputs, TRACK),
   places: placesOf,
+  tally: (state) => state.racers.map((r) => ({ hits: r.hits, falls: r.struck })),
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),
   think: (mind, state, player) => botInput(mind, state, player, TRACK),
   mine: (e, _, player) => 'player' in e && e.player === player && (OWN.has(e.type) || (e.type === 'spin' && e.cause === 'slide') || (e.type === 'lost' && e.by === player)),
@@ -26,8 +27,8 @@ export const RALLY: Rules<RallyState, Input, BotMind> = {
     ...ahead,
     // Metę, trafienia, urwane koła, wraki i zapisane punkty ogłasza serwer.
     racers: ahead.racers.map((r, i) => {
-      const { finishedAt, hits, score, health, part, chips, wreckedAt, wreckX, wreckY } = sure.racers[i]!;
-      return { ...r, finishedAt, hits, score, health, part, chips, wreckedAt, wreckX, wreckY };
+      const { finishedAt, hits, struck, score, health, part, chips, wreckedAt, wreckX, wreckY } = sure.racers[i]!;
+      return { ...r, finishedAt, hits, struck, score, health, part, chips, wreckedAt, wreckX, wreckY };
     }),
   }),
   movers: (state) => state.racers,

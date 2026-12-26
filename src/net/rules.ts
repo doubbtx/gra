@@ -1,3 +1,4 @@
+import type { MinigameResult, Tally } from '../campaign/sim/types.ts';
 import type { Difficulty } from '../data/bots.ts';
 
 /** Tyle o stanie partii musi wiedzieć sieć. Cały stan to zwykłe dane, które można skopiować i wysłać. */
@@ -20,6 +21,8 @@ export type Rules<S extends State, I extends Record<string, number | boolean>, M
   /** Własna kopia stanu, gdy zwykła byłaby za droga. Bez niej kopiuje się wszystko. */
   copy?(state: S): S;
   places(state: S): number[];
+  /** Trafienia i upadki kolejnych graczy, na medale. */
+  tally(state: S): Tally[];
   createBot(difficulty: Difficulty, seed: number): M;
   think(mind: M, state: S, player: number): I;
   /** Skutki własnych klawiszy, które gracz ma zobaczyć i usłyszeć od razu, zanim potwierdzi je serwer. */
@@ -104,3 +107,6 @@ export function fingerprint(state: State): number {
   for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
   return hash >>> 0;
 }
+
+/** Wszystko, co mapa chce wiedzieć o skończonej partii. */
+export const resultOf = <S extends State>(rules: { places(state: S): number[]; tally(state: S): Tally[] }, state: S): MinigameResult => ({ places: rules.places(state), tally: rules.tally(state) });

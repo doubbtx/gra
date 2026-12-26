@@ -761,3 +761,172 @@ tr.me td:last-child {
     transition: none;
   }
 }
+
+/* Apel z medalami na koniec wojny */
+.medal .white { fill: var(--paper); }
+.medal .red { fill: var(--red); }
+.medal .rim { fill: #8d959c; }
+.medal .face { fill: #cfd5d9; }
+.medal .sign { fill: var(--ink); font: 900 21px Rubik, system-ui, sans-serif; }
+.medal .hole { fill: #cfd5d9; }
+.medal.gold .rim { fill: #d98b12; }
+.medal.gold .face,
+.medal.gold .hole { fill: var(--gold); }
+.apel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  gap: 8px;
+  padding: 18px 20px 62px;
+  overflow: hidden;
+  /* Ściana sali, pod nią deski, a na styku próg w paski. */
+  background:
+    repeating-linear-gradient(-45deg, var(--red) 0 12px, var(--paper) 12px 24px) 0 calc(100% - 118px) / 100% 12px no-repeat,
+    linear-gradient(#5d4636, #5d4636) 0 100% / 100% 118px no-repeat,
+    var(--wall);
+  pointer-events: auto;
+}
+.apel .award {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 150px;
+}
+.apel .award .medal {
+  flex: none;
+  height: 150px;
+  animation: hang 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.apel .words {
+  flex: none;
+  max-width: min(780px, 72vw);
+  font-size: 18px;
+}
+.apel h2 {
+  color: var(--gold);
+  font: 900 clamp(28px, 4.4vw, 52px) / 1.05 Rubik, system-ui, sans-serif;
+}
+.apel .given {
+  min-height: 27px;
+}
+.apel .given b {
+  font-size: 22px;
+}
+.line {
+  --slab: min(34px, calc((100vh - 440px) / var(--tallest)));
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(4px, 1.4vw, 22px);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.line li {
+  flex: 0 1 132px;
+}
+.line .figure {
+  position: relative;
+  transition: transform 0.3s;
+}
+.line img {
+  display: block;
+  width: 78%;
+  height: auto;
+  margin: 0 auto -5px;
+}
+.line .now .figure {
+  transform: translateY(-8px) scale(1.08);
+}
+.line .won .figure {
+  animation: cheer 0.55s ease-in-out infinite alternate;
+}
+.chest {
+  position: absolute;
+  inset: 46% 0 auto;
+  display: flex;
+  justify-content: center;
+}
+.chest .medal {
+  height: clamp(36px, 4.6vw, 58px);
+  margin: 0 -4px;
+  filter: drop-shadow(0 2px 0 rgb(36 31 43 / 0.55));
+  animation: pin 0.42s cubic-bezier(0.4, 0, 0.7, 1) both;
+}
+.stack {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.stack i {
+  height: var(--slab);
+  border: solid var(--ink);
+  border-width: 0 2px 2px;
+  background: linear-gradient(var(--trim) 0 22%, var(--uniform) 22%);
+  animation: slab 0.3s cubic-bezier(0.3, 1.4, 0.6, 1) both;
+  animation-delay: calc(var(--i, 0) * 0.13s + 0.3s);
+}
+.stack i.gold {
+  background: linear-gradient(#ffe08a 0 22%, var(--gold) 22%);
+  animation-delay: 0.3s;
+}
+.line p {
+  display: grid;
+  justify-items: center;
+  padding: 16px 0 0;
+  line-height: 1.15;
+}
+.line p b {
+  font-size: 28px;
+  font-weight: 900;
+}
+.line p span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.line .me p,
+.line .me p b {
+  color: var(--gold);
+}
+.apel > .second {
+  position: absolute;
+  right: 24px;
+  bottom: 8px;
+}
+@keyframes hang {
+  from { transform: translateY(-60px) rotate(-14deg); opacity: 0; }
+}
+@keyframes pin {
+  from { transform: translateY(-190px) scale(2.6); opacity: 0; }
+  70% { transform: scale(0.86); opacity: 1; }
+}
+@keyframes slab {
+  from { height: 0; border-width: 0 2px; }
+}
+@keyframes cheer {
+  to { transform: translateY(-16px) rotate(4deg); }
+}
+.end .won {
+  white-space: nowrap;
+}
+.end .won .medal {
+  height: 38px;
+  margin: 0 -1px;
+  vertical-align: middle;
+}
+@media (max-height: 620px) {
+  .apel .award,
+  .apel .award .medal { min-height: 0; height: 92px; }
+}
+@media (max-width: 700px) {
+  .line p span { font-size: 11px; }
+  .apel .award { gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .apel * { animation: none !important; transition: none !important; }
+}

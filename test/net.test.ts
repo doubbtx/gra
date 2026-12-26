@@ -15,6 +15,10 @@ for (const key of Object.keys(RULES) as MinigameKey[]) {
     for (const g of guests) {
       assert.equal(fingerprint(g.round.state), fingerprint(referee.state));
       assert.deepEqual(rules.places(g.round.state), rules.places(referee.state));
+      const tally = rules.tally(referee.state);
+      assert.deepEqual(rules.tally(g.round.state), tally);
+      assert.equal(tally.length, rules.places(referee.state).length);
+      assert.ok(tally.some((t) => t.hits > 0) && tally.some((t) => t.falls > 0), 'nikt nikogo nie trafił');
       // Zdarzenia, które rozstrzygają o meczu, pokazują się co do jednego.
       for (const [type, count] of real) {
         const got = g.events.get(type) ?? 0;
