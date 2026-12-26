@@ -1,6 +1,7 @@
 import { GENERALS } from '../../data/generals.ts';
 import type { Difficulty } from '../data/bots.ts';
 import { RULES } from '../data/rules.ts';
+import { TEXTS as COMMON } from '../../data/texts.ts';
 import { TEXTS } from '../data/texts.ts';
 import { plain } from '../../ui/plain.ts';
 import { results } from '../sim/race.ts';
@@ -110,8 +111,9 @@ export class Hud {
     return muted ? TEXTS.soundOff : TEXTS.soundOn;
   }
 
-  showPause(): void {
-    this.open(`<h1>${TEXTS.paused}</h1>
+  /** `live` mówi, że to partia przez internet, która trwa dalej. */
+  showPause(live = false): void {
+    this.open(`<h1>${live ? COMMON.live : TEXTS.paused}</h1>${live ? `<p>${COMMON.liveLead}</p>` : ''}
       <button type="button" class="main" data-act="resume">${TEXTS.resume}</button>
       <button type="button" class="second" data-act="mute">${this.soundLabel(this.muted)}</button>
       ${this.linked ? `<button type="button" class="second" data-act="leave">${TEXTS.giveUp}</button>` : `<button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}`);

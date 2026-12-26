@@ -141,7 +141,7 @@ export const openSwap: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.active = false;
-    hud.showPause();
+    hud.showPause(round.live);
   }
 
   function resume(): void {
@@ -283,6 +283,7 @@ export const openSwap: OpenMinigame = (stage) => {
 
   const game: Minigame = {
     menu: openMenu,
+    stop: () => order && leave(null),
     play: (party) =>
       new Promise((done) => {
         order = { party, done };

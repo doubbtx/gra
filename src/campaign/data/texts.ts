@@ -52,6 +52,38 @@ export const TEXTS = {
   broken: 'Mapa potrzebuje grafiki 3D (WebGL), a ta przeglądarka jej nie włączyła. Spróbuj w innej przeglądarce.',
 } as const;
 
+/** Granie ze znajomymi. */
+export const ONLINE = {
+  open: 'Zagraj ze znajomymi',
+  connecting: 'Łączymy się z serwerem',
+  title: 'Poczekalnia',
+  lead: 'Wyślij znajomym link. Kto go otworzy, ten jest w pokoju.',
+  copy: 'Kopiuj link',
+  copied: 'Skopiowane',
+  people: (n: number) => `W pokoju: ${count(n, 'osoba', 'osoby', 'osób')}`,
+  bots: (n: number) => (n > 0 ? `Do składu dołączy ${count(n, 'bot', 'boty', 'botów')}.` : 'Komplet, bez botów.'),
+  you: 'Ty',
+  host: 'zakłada',
+  changed: 'Ten kolor już ktoś ma, więc dostajesz inny.',
+  hostStarts: (name: string) => `Zaczyna ten, kto założył pokój: ${name}.`,
+  leave: 'Wyjdź z pokoju',
+  ready: 'Gotowe',
+  waitFor: (ready: number, all: number) => `Gotowi: ${ready} z ${all}`,
+  waiting: 'Czekamy na resztę',
+  ordersSent: 'Rozkazy wysłane.',
+  stillPlaying: 'Reszta jeszcze gra.',
+  lost: 'Zgubiliśmy połączenie. Wracamy na Twoje miejsce.',
+  again: 'Jeszcze raz w tym składzie',
+  refused: {
+    missing: 'Nie ma takiego pokoju. Może wszyscy już wyszli? Poproś o nowy link albo załóż własny pokój.',
+    full: 'Pokój jest pełny. Mieści osiem osób.',
+    playing: 'W tym pokoju wojna już trwa. Poczekaj, aż skończą, i otwórz link jeszcze raz.',
+    version: 'Masz inną wersję gry niż serwer. Odśwież stronę.',
+    busy: 'Na serwerze nie ma już miejsca. Spróbuj za kilka minut.',
+    offline: 'Serwer nie odpowiada. Z botami zagrasz bez niego.',
+  },
+} as const;
+
 type Names = { player: (id: number) => string; victim: (id: number) => string; place: (id: number) => string };
 
 /** Jedno zdanie o tym, co właśnie widać na mapie. */

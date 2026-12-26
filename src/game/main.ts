@@ -45,12 +45,15 @@ async function visit<T>(title: string, back: string, enter: () => Promise<T>): P
   }
 }
 
+/** Minigra, która jest teraz na ekranie. */
+let playing: Minigame | null = null;
 function playMinigame(index: number, party: Party, back: string): Promise<number[] | null> {
   const { key, name } = MINIGAMES[index]!;
   return visit(name, back, () => {
     const part = minigame(key);
     stages.put(part.stage);
-    return part.game.play(party);
+    playing = part.game;
+    return part.game.play(party).finally(() => (playing = null));
   });
 }
 
@@ -67,4 +70,4 @@ function dress(): Promise<boolean> {
   });
 }
 
-openCampaign(home, playMinigame, dress);
+openCampaign(home, playMinigame, () => playing?.stop(), dress);

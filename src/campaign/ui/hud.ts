@@ -4,7 +4,8 @@ import { plain } from '../../ui/plain.ts';
 import { ITEMS } from '../data/items.ts';
 import { MINIGAMES } from '../data/minigames.ts';
 import { CAMPAIGN } from '../data/rules.ts';
-import { attacksText, landText, RULES_TEXT, TEXTS } from '../data/texts.ts';
+import type { RoomInfo } from '../../online/session.ts';
+import { attacksText, landText, ONLINE, RULES_TEXT, TEXTS } from '../data/texts.ts';
 import { ranking } from '../sim/campaign.ts';
 import type { CampaignState, Item } from '../sim/types.ts';
 
@@ -29,12 +30,13 @@ export class Hud {
     this.root = root;
     this.art = art;
     root.innerHTML = `
-      <header class="bar" hidden><strong class="round"></strong><ol class="chips"></ol></header>
+      <header class="bar" hidden><strong class="round"></strong><ol class="chips"></ol><button type="button" class="second exit" data-act="exit" hidden>${ONLINE.leave}</button></header>
       <div class="badges" aria-hidden="true"></div>
       <div class="bubbles"></div>
       <p class="label" hidden></p>
       <section class="panel" hidden aria-live="polite"></section>
-      <section class="curtain away"><div class="inside"></div></section>`;
+      <section class="curtain away"><div class="inside"></div></section>
+      <p class="lost" role="status" hidden>${ONLINE.lost}</p>`;
     const find = (name: string) => root.querySelector<HTMLElement>(name)!;
     this.chips = find('.chips');
     this.round = find('.round');
@@ -55,28 +57,89 @@ export class Hud {
     return { top: bar.offsetHeight, bottom: this.panel.offsetHeight };
   }
 
-  menu(setup: Setup, muted: boolean): void {
+  private options(act: string, list: readonly (readonly [string, string])[], now: string): string {
+    return `<div class="levels">${list.map(([value, name]) => `<button type="button" data-act="${act}" value="${value}" aria-pressed="${value === now}">${name}</button>`).join('')}</div>`;
+  }
+
+  /** Portrety do wyboru. `last` to numer ostatniego, bo goście z pokoju też są na liście generałów. */
+  private generals(chosen: number, last: number): string {
+    const buttons = GENERALS.slice(0, last + 1).map((g, i) => `<button type="button" data-act="general" value="${i}" aria-pressed="${i === chosen}" aria-label="${plain(g.name)}"><img src="${this.art.generals[i]}" alt="" width="85" height="116"></button>`);
+    return `<div class="generals" style="--n:${buttons.length}">${buttons.join('')}</div>`;
+  }
+
+  /** Ilu graczy i jak mocne boty. */
+  private table(players: number, level: number, least: number = CAMPAIGN.minPlayers): string {
+    const sizes = Array.from({ length: CAMPAIGN.maxPlayers - least + 1 }, (_, i) => String(least + i));
+    return `<div class="pair">
+        <div><h2>${TEXTS.howMany}</h2>${this.options('players', sizes.map((n) => [n, n] as const), String(players))}</div>
+        <div><h2>${TEXTS.rivals}</h2>${this.options('level', Object.values(COMMON.difficulty).map((name, i) => [String(i), name] as const), String(level))}</div>
+      </div>`;
+  }
+
+  /** `online` mówi, czy jest serwer, a `problem` to powód, dla którego nie udało się wejść do pokoju. */
+  menu(setup: Setup, muted: boolean, online: boolean, problem = ''): void {
     this.root.querySelector<HTMLElement>('.bar')!.hidden = true;
     this.panel.hidden = true;
     const general = GENERALS[setup.general]!;
-    const options = (act: string, list: readonly (readonly [string, string])[], now: string) =>
-      `<div class="levels">${list.map(([value, name]) => `<button type="button" data-act="${act}" value="${value}" aria-pressed="${value === now}">${name}</button>`).join('')}</div>`;
-    const sizes = Array.from({ length: CAMPAIGN.maxPlayers - CAMPAIGN.minPlayers + 1 }, (_, i) => String(CAMPAIGN.minPlayers + i));
     this.open(`
       <h1>${TEXTS.title}</h1>
       <p class="lead">${TEXTS.lead}</p>
+      ${problem ? `<p class="problem" role="alert">${problem}</p>` : ''}
       <div class="who"><h2>${TEXTS.whoAreYou}</h2><div class="levels"><button type="button" data-act="dress">${OWN in GENERALS ? TEXTS.redress : TEXTS.dress}</button></div></div>
-      <div class="generals" style="--n:${GENERALS.length}">${GENERALS.map((g, i) => `<button type="button" data-act="general" value="${i}" aria-pressed="${i === setup.general}" aria-label="${plain(g.name)}"><img src="${this.art.generals[i]}" alt="" width="85" height="116"></button>`).join('')}</div>
+      ${this.generals(setup.general, OWN)}
       <p>gen. ${plain(general.name)}, ${plain(general.country)}. ${general.role}</p>
-      <div class="pair">
-        <div><h2>${TEXTS.howMany}</h2>${options('players', sizes.map((n) => [n, n] as const), String(setup.players))}</div>
-        <div><h2>${TEXTS.rivals}</h2>${options('level', Object.values(COMMON.difficulty).map((name, i) => [String(i), name] as const), String(setup.level))}</div>
-      </div>
+      ${this.table(setup.players, setup.level)}
       <h2 class="keyboard">${TEXTS.practice}</h2>
       <div class="levels keyboard">${MINIGAMES.map(({ name }, i) => `<button type="button" data-act="practice" value="${i}">${name}</button>`).join('')}</div>
       <h2>${TEXTS.rules}</h2>
       <ul class="rules">${RULES_TEXT.map((line) => `<li>${line}</li>`).join('')}</ul>
-      <div class="go"><button type="button" class="main" data-act="start">${TEXTS.start}</button> <button type="button" class="second" data-act="mute">${muted ? COMMON.soundOff : COMMON.soundOn}</button></div>`);
+      <div class="go"><button type="button" class="main" data-act="start">${TEXTS.start}</button> ${online ? `<button type="button" class="main other" data-act="online">${ONLINE.open}</button>` : ''} <button type="button" class="second" data-act="mute">${muted ? COMMON.soundOff : COMMON.soundOn}</button></div>`);
+  }
+
+  /** Poczekalnia. `cast[gracz]` to numer generała, a `mine` ten, którego chciał gracz. */
+  lobby(room: RoomInfo, cast: readonly number[], mine: number, last: number, link: string): void {
+    const { guests, me, host, options } = room;
+    this.root.querySelector<HTMLElement>('.bar')!.hidden = true;
+    this.panel.hidden = true;
+    const names = cast.map((general) => plain(GENERALS[general]!.name));
+    const people = names.map((name, i) => `<li class="${i === me ? 'me' : ''}"><img src="${this.art.generals[cast[i]!]}" alt="" width="85" height="116"><b>${name}</b>${i === me ? `<span>${ONLINE.you}</span>` : i === host ? `<span>${ONLINE.host}</span>` : ''}</li>`);
+    this.open(`
+      <h1>${ONLINE.title}</h1>
+      <p class="lead">${ONLINE.lead}</p>
+      <div class="link"><input readonly value="${plain(link)}" aria-label="Link do pokoju"><button type="button" class="main" data-act="copy">${ONLINE.copy}</button></div>
+      <h2>${ONLINE.people(guests.length)}</h2>
+      <ul class="people">${people.join('')}</ul>
+      <p class="quiet">${ONLINE.bots(options.players - guests.length)}</p>
+      <div class="who"><h2>${TEXTS.whoAreYou}</h2><div class="levels"><button type="button" data-act="dress">${last >= OWN ? TEXTS.redress : TEXTS.dress}</button></div></div>
+      ${this.generals(mine, last)}
+      ${GENERALS[cast[me]!]!.uniform !== GENERALS[mine]!.uniform ? `<p>${ONLINE.changed}</p>` : ''}
+      ${me === host ? this.table(options.players, options.level, Math.max(CAMPAIGN.minPlayers, guests.length)) : ''}
+      <div class="go">${me === host ? `<button type="button" class="main" data-act="start">${TEXTS.start}</button>` : `<p>${ONLINE.hostStarts(names[host]!)}</p>`} <button type="button" class="second" data-act="exit">${ONLINE.leave}</button></div>`);
+  }
+
+  /** Sam napis na panelu, gdy trzeba na coś poczekać. */
+  wait(text: string): void {
+    this.root.querySelector<HTMLElement>('.bar')!.hidden = true;
+    this.panel.hidden = true;
+    this.open(`<h1>${TEXTS.title}</h1><p class="lead">${text}</p><div class="go"><button type="button" class="second" data-act="exit">${TEXTS.menu}</button></div>`);
+  }
+
+  /** Czekanie w trakcie kampanii: `ready` z `all` osób już kliknęło. */
+  waiting(title: string, ready: number, all: number): void {
+    this.say(`<div class="words"><h2>${title}</h2><p class="ready">${ONLINE.waitFor(ready, all)}</p></div>`);
+  }
+
+  /** Podmienia sam licznik gotowych, bez przerysowania panelu. */
+  count(ready: number, all: number): void {
+    const text = this.panel.querySelector('.ready');
+    if (text) text.textContent = ONLINE.waitFor(ready, all);
+  }
+
+  set lost(lost: boolean) {
+    this.root.querySelector<HTMLElement>('.lost')!.hidden = !lost;
+  }
+  set online(online: boolean) {
+    this.root.querySelector<HTMLElement>('.exit')!.hidden = !online;
   }
 
   private open(html: string): void {
@@ -117,7 +180,7 @@ export class Hud {
   }
 
   /** Losowanie na oczach gracza, a potem zasady wylosowanej minigry. `chooser` ma nazwisko, gdy ktoś wybrał ją rozkazem. */
-  async draw(state: CampaignState, chooser: string | null, calm: boolean): Promise<void> {
+  async draw(state: CampaignState, chooser: string | null, calm: boolean, online = false): Promise<void> {
     if (!chooser && !calm) {
       this.say(`<div class="words"><h2>${TEXTS.drawing}</h2><p class="reel" aria-hidden="true"></p></div>`);
       const reel = this.panel.querySelector<HTMLElement>('.reel')!;
@@ -136,8 +199,9 @@ export class Hud {
       <ul class="controls keyboard">${controls.map((c) => `<li><span>${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>${c.text}</li>`).join('')}</ul>
       <p class="need">${TEXTS.needKeyboard}</p>
       <div class="send">
-        <button type="button" class="second" data-act="draw">${TEXTS.draw}</button>
-        <button type="button" class="main keyboard" data-act="play">${TEXTS.play}</button>
+        ${online
+          ? `<p class="ready"></p><button type="button" class="main" data-act="seen">${ONLINE.ready}</button>`
+          : `<button type="button" class="second" data-act="draw">${TEXTS.draw}</button><button type="button" class="main keyboard" data-act="play">${TEXTS.play}</button>`}
       </div>`);
     this.panel.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true });
   }
@@ -177,7 +241,8 @@ export class Hud {
       <button type="button" class="second" data-act="faster" aria-pressed="${fast}">${TEXTS.faster}</button>`);
   }
 
-  over(state: CampaignState, cast: readonly number[], human: number): void {
+  /** `room` jest tylko w grze przez internet: następną wojnę zaczyna ten, kto założył pokój. */
+  over(state: CampaignState, cast: readonly number[], human: number, room: RoomInfo | null = null): void {
     const table = ranking(state);
     const mine = table.find((row) => row.player === human)!;
     const winner = GENERALS[cast[table[0]!.player]!]!;
@@ -190,7 +255,9 @@ export class Hud {
       <table><thead><tr><th></th><th></th><th>Prowincje</th></tr></thead><tbody>${table.map((row) => `
         <tr class="${row.player === human ? 'me' : ''}"><td>${row.place}.</td><td><img src="${this.art.hats[cast[row.player]!]}" alt="" width="52" height="39">${plain(GENERALS[cast[row.player]!]!.name)}</td><td>${row.land}</td></tr>`).join('')}</tbody></table>
       <p class="quiet">Przy remisie wyżej jest ten, komu lepiej poszła ostatnia minigra.</p>
-      <div class="go"><button type="button" class="main" data-act="start">${TEXTS.again}</button> <button type="button" class="second" data-act="menu">${TEXTS.menu}</button></div>`);
+      <div class="go">${room
+        ? `${room.me === room.host ? `<button type="button" class="main" data-act="lobby">${ONLINE.again}</button>` : `<p>${ONLINE.hostStarts(plain(GENERALS[cast[room.host]!]!.name))}</p>`} <button type="button" class="second" data-act="exit">${ONLINE.leave}</button>`
+        : `<button type="button" class="main" data-act="start">${TEXTS.again}</button> <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}</div>`);
   }
 
   /** Numery ataków nad prowincjami. */

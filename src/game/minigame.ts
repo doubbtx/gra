@@ -23,6 +23,8 @@ export interface Minigame {
    * Oddaje miejsca kolejnych graczy: 1 to najlepsze, remis daje to samo miejsce. Null, gdy człowiek się poddał.
    */
   play(party: Party): Promise<number[] | null>;
+  /** Zamyka minigrę, nawet na ekranie wyników, bo reszta pokoju gra już dalej. */
+  stop(): void;
   /** Własne menu. Widać je tylko wtedy, gdy minigra działa sama, na swojej stronie. */
   menu(): void;
 }

@@ -206,7 +206,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.release();
-    screens.showPause();
+    screens.showPause(round.live);
   }
 
   function resume(): void {
@@ -474,6 +474,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
 
   const game: Minigame = {
     menu: openMenu,
+    stop: () => order && leave(null),
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
