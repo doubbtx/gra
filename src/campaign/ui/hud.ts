@@ -90,7 +90,7 @@ export class Hud {
       <p>gen. ${plain(general.name)}, ${plain(general.country)}. ${general.role}</p>
       ${this.table(setup.players, setup.level)}
       <h2 class="keyboard">${TEXTS.practice}</h2>
-      <div class="levels keyboard">${MINIGAMES.map(({ name }, i) => `<button type="button" data-act="practice" value="${i}">${name}</button>`).join('')}</div>
+      <div class="levels small keyboard">${MINIGAMES.map(({ name }, i) => `<button type="button" data-act="practice" value="${i}">${name}</button>`).join('')}</div>
       <h2>${TEXTS.rules}</h2>
       <ul class="rules">${RULES_TEXT.map((line) => `<li>${line}</li>`).join('')}</ul>
       <div class="go"><button type="button" class="main" data-act="start">${TEXTS.start}</button> ${online ? `<button type="button" class="main other" data-act="online">${ONLINE.open}</button>` : ''} <button type="button" class="second" data-act="mute">${muted ? COMMON.soundOff : COMMON.soundOn}</button></div>`);
@@ -109,10 +109,10 @@ export class Hud {
       <div class="link"><input readonly value="${plain(link)}" aria-label="Link do pokoju"><button type="button" class="main" data-act="copy">${ONLINE.copy}</button></div>
       <h2>${ONLINE.people(guests.length)}</h2>
       <ul class="people">${people.join('')}</ul>
+      ${GENERALS[cast[me]!]!.uniform !== GENERALS[mine]!.uniform ? `<p class="problem">${ONLINE.changed}</p>` : ''}
       <p class="quiet">${ONLINE.bots(options.players - guests.length)}</p>
       <div class="who"><h2>${TEXTS.whoAreYou}</h2><div class="levels"><button type="button" data-act="dress">${last >= OWN ? TEXTS.redress : TEXTS.dress}</button></div></div>
       ${this.generals(mine, last)}
-      ${GENERALS[cast[me]!]!.uniform !== GENERALS[mine]!.uniform ? `<p>${ONLINE.changed}</p>` : ''}
       ${me === host ? this.table(options.players, options.level, Math.max(CAMPAIGN.minPlayers, guests.length)) : ''}
       <div class="go">${me === host ? `<button type="button" class="main" data-act="start">${TEXTS.start}</button>` : `<p>${ONLINE.hostStarts(names[host]!)}</p>`} <button type="button" class="second" data-act="exit">${ONLINE.leave}</button></div>`);
   }
@@ -251,7 +251,7 @@ export class Hud {
     this.root.querySelector<HTMLElement>('.bar')!.hidden = true;
     this.open(`
       <h1>${mine.place === 1 ? 'Wygrywasz wojnę' : `Wojnę wygrywa ${plain(winner.name)}`}</h1>
-      <p class="lead">${mine.place === 1 ? 'Twoje jest' : 'Największe jest'} ${plain(winner.country)}: ${landText(table[0]!.land)}.</p>
+      <p class="lead">${mine.place === 1 ? 'Twoje państwo' : 'Największe państwo'}: ${plain(winner.country)}, ${landText(table[0]!.land)}.</p>
       <table><thead><tr><th></th><th></th><th>Prowincje</th></tr></thead><tbody>${table.map((row) => `
         <tr class="${row.player === human ? 'me' : ''}"><td>${row.place}.</td><td><img src="${this.art.hats[cast[row.player]!]}" alt="" width="52" height="39">${plain(GENERALS[cast[row.player]!]!.name)}</td><td>${row.land}</td></tr>`).join('')}</tbody></table>
       <p class="quiet">Przy remisie wyżej jest ten, komu lepiej poszła ostatnia minigra.</p>

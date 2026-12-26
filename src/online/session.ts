@@ -1,7 +1,10 @@
 import type { Orders } from '../campaign/sim/types.ts';
-import { isCode, isKey, PROTOCOL, type FromClient, type FromServer, type Look, type Match, type Options, type Refusal } from '../net/messages.ts';
+import { isCode, isKey, type FromClient, type FromServer, type Look, type Match, type Options, type Refusal } from '../net/messages.ts';
 import { RemoteRound, type Frames, type Round } from '../net/round.ts';
 import type { Rules, State } from '../net/rules.ts';
+
+/** Numer zasad, wpisany przy budowaniu. Serwer wpuszcza tylko strony z takimi samymi zasadami jak jego. */
+declare const __RULES__: number;
 
 /** Adres serwera pokoi. Bez niego przycisku do grania ze znajomymi po prostu nie ma. */
 export const SERVER: string | undefined = import.meta.env.VITE_ROOMS || (import.meta.env.DEV ? 'ws://localhost:8787' : undefined);
@@ -13,6 +16,9 @@ type Order = Record<string, number | boolean>;
 
 const HASH = /^#pokoj=(\w+)$/;
 const RETRY_MS = [500, 1000, 2000, 4000, 4000, 8000, 8000, 15000, 15000, 30000];
+/** Darmowy serwer zasypia, gdy nikt nie gra. Tyle czekamy, aż wstanie, a po chwili mówimy, na co. */
+const WAKE_MS = 90_000;
+const DOZING_MS = 4000;
 
 /** Kod pokoju z adresu strony albo null. */
 export function codeInLink(hash: string): string | null {
@@ -86,6 +92,8 @@ export class Session {
   onRefused: (why: Refusal | 'offline') => void = () => {};
   /** Prawda, gdy straciliśmy połączenie i próbujemy wrócić. */
   onLost: (lost: boolean) => void = () => {};
+  /** Serwer długo nie odpowiada, bo pewnie dopiero wstaje. */
+  onDozing: () => void = () => {};
   /** Czeka następny krok, więc to, co trwa na ekranie, powinno się pospieszyć. */
   onQueued: (step: Step) => void = () => {};
   private socket: WebSocket | null = null;
@@ -93,6 +101,8 @@ export class Session {
   private code: string | null;
   private closed = false;
   private failures = 0;
+  private readonly since = performance.now();
+  private readonly dozing = setTimeout(() => !this.room && !this.closed && this.onDozing(), DOZING_MS);
   private timer: ReturnType<typeof setTimeout> | undefined;
   private players = 0;
   private me = 0;
@@ -112,7 +122,7 @@ export class Session {
     this.socket = socket;
     socket.onopen = () => {
       const key = this.code ? savedKey(this.code) : undefined;
-      this.say({ t: 'hello', version: PROTOCOL, look: this.look, ...(this.code ? { code: this.code } : {}), ...(key ? { key } : {}) });
+      this.say({ t: 'hello', version: __RULES__, look: this.look, ...(this.code ? { code: this.code } : {}), ...(key ? { key } : {}) });
       this.say({ t: 'ping', at: performance.now() });
     };
     socket.onmessage = (e) => this.hear(JSON.parse(String(e.data)) as FromServer | [number, number, number[][][]]);
@@ -120,8 +130,7 @@ export class Session {
       clearInterval(this.pinger);
       if (this.closed || this.socket !== socket) return;
       const wait = RETRY_MS[this.failures++];
-      // Kto jeszcze nie był w pokoju, temu od razu mówimy, że serwer milczy.
-      if (wait === undefined || (!this.room && this.failures > 2)) {
+      if (wait === undefined || (!this.room && performance.now() - this.since > WAKE_MS)) {
         this.closed = true;
         this.finish();
         return this.onRefused('offline');
@@ -222,6 +231,7 @@ export class Session {
   close(): void {
     this.closed = true;
     clearTimeout(this.timer);
+    clearTimeout(this.dozing);
     clearInterval(this.pinger);
     if (codeInLink(location.hash)) history.replaceState(null, '', location.pathname + location.search);
     this.socket?.close();

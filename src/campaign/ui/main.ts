@@ -411,6 +411,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     };
     session.onLost = (lost) => (hud.lost = lost);
     session.onRefused = (why) => leaveRoom(ONLINE.refused[why]);
+    session.onDozing = () => hud.wait(ONLINE.waking);
     session.onQueued = hurry;
     void follow(session);
   }

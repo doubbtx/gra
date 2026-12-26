@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
+import { Referee } from '../src/net/round.ts';
+import { pack } from '../src/net/rules.ts';
 import { BOT_SKILLS } from '../src/rally/data/bots.ts';
 import { RULES } from '../src/rally/data/rules.ts';
 import { COURSE } from '../src/rally/data/track.ts';
@@ -9,6 +11,7 @@ import { VEHICLES, type VehicleKey } from '../src/rally/data/vehicles.ts';
 import { COMMON_FIT, OWN_FIT } from '../src/rally/data/voices.ts';
 import { botInput, createBot } from '../src/rally/sim/bots.ts';
 import { createRally, IDLE_INPUT, placesOf, speedOf, step } from '../src/rally/sim/race.ts';
+import { RALLY } from '../src/rally/sim/online.ts';
 import { buildTrack, pointAt } from '../src/rally/sim/track.ts';
 import type { GameEvent, Input, RallyState } from '../src/rally/sim/types.ts';
 import { vehicleModel } from '../src/rally/ui/vehicles.ts';
@@ -74,11 +77,26 @@ test('trasa się zamyka, nigdzie się ze sobą nie styka i da się nią przejech
 test('każdy dostaje pojazd, który wybrał, a kto nie zdążył, jedzie oglądanym', () => {
   const state = createRally(TRACK, 5, 1);
   step(state, [{ ...IDLE_INPUT, pick: 3, use: true }, { ...IDLE_INPUT, pick: 5 }], TRACK);
-  step(state, [{ ...IDLE_INPUT, pick: 1, use: true }], TRACK);
+  step(state, [{ ...IDLE_INPUT, pick: 99, use: true }], TRACK);
   assert.equal(state.phase, 'garage');
   while (state.phase === 'garage') step(state, [], TRACK);
   assert.equal(state.tick, RULES.garageTicks);
   assert.deepEqual(state.racers.slice(0, 2).map((r) => r.vehicle), [3, 5]);
+});
+
+test('gdy „biorę” dojdzie na serwer za późno, gracz i tak dostaje swój pojazd', () => {
+  const referee = new Referee<RallyState, Input>(RALLY, [true, false, false, false, false], 1, 'normal');
+  const order = (use: boolean) => pack(RALLY.fields, { ...IDLE_INPUT, pick: kind('kitchen'), use });
+  for (let i = 0; i < 60; i++) referee.advance();
+  // Cały ten rozkaz jest spóźniony: naciśnięcie serwer dolicza później, a numer pojazdu przepada.
+  referee.receive(0, 40, order(true));
+  referee.advance();
+  assert.ok(referee.state.racers[0]!.ready);
+  for (let i = 0; i < 20; i++) {
+    referee.receive(0, referee.state.tick + 1, order(false));
+    referee.advance();
+  }
+  assert.equal(referee.state.racers[0]!.vehicle, kind('kitchen'));
 });
 
 test('gdy wszyscy wybrali, nikt nie czeka', () => {

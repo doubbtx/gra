@@ -85,9 +85,9 @@ export function step(state: RallyState, inputs: readonly Input[], track: Track):
 function garage(state: RallyState, inputs: readonly Input[]): void {
   for (const r of state.racers) {
     const input = inputs[r.id] ?? IDLE_INPUT;
-    if (r.ready) continue;
+    // Pojazd zmienia się także po „biorę”: na serwer sam klawisz może dojść wcześniej niż numer pojazdu. Zmiany zdania pilnuje garaż na ekranie.
     if (Number.isInteger(input.pick) && input.pick >= 0 && input.pick < VEHICLES.length) r.vehicle = input.pick;
-    if (!input.use) continue;
+    if (r.ready || !input.use) continue;
     r.ready = true;
     state.events.push({ type: 'ready', player: r.id });
   }

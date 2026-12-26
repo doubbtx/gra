@@ -1,0 +1,23 @@
+import { type Rules } from '../../net/rules.ts';
+import { BOT_SKILLS } from '../data/bots.ts';
+import { RULES, recruitsFor } from '../data/rules.ts';
+import { botInput, createBot, type BotMind } from './bots.ts';
+import { createParade, IDLE_INPUT, results, step } from './parade.ts';
+import type { Input, ParadeState } from './types.ts';
+
+/** Defilada dla sieci. */
+export const PARADE: Rules<ParadeState, Input, BotMind> = {
+  idle: IDLE_INPUT,
+  fields: { pose: { scale: 1, limit: 4 }, aim: { scale: 1, limit: recruitsFor(RULES.maxPlayers) }, point: 'press' },
+  create: createParade,
+  step,
+  places: (state) => results(state).places,
+  createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),
+  think: (mind, state, player) => botInput(mind, state, { player, seat: state.hidden.seats[player]! }),
+  // Tablica jest już ze stanu przewidzianego, więc jej dźwięk nie czeka na serwer.
+  mine: (e) => e.type === 'order',
+  // Cała kolumna jest ze stanu potwierdzonego. Prawdziwych rekrutów dałoby się pokazać wcześniej,
+  // ale wtedy ruszaliby się gładko, a gracze z poślizgiem i od razu byłoby widać, kto jest kim.
+  view: (ahead, sure) => ({ ...ahead, recruits: sure.recruits, players: sure.players, hidden: sure.hidden }),
+  movers: () => [],
+};

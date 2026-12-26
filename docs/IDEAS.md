@@ -8,7 +8,7 @@ Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md
 |---|---|---|---|
 | Jeden nabój | FPS. Jeden strzał, po pudle trzeba biec po nabój. Trafiasz, zabierasz czapkę, a stos na głowie zdradza Cię zza muru. | Jednostka wojskowa | Grywalna z botami |
 | Zamiana | Bijatyka z góry. Co 15 sekund czapki przeskakują na inne głowy, a rany zostają na ciele. Od początku tury widać, kim się zaraz będzie. Punkty za nokaut i za serca nowego ciała | Sala balowa w kasynie oficerskim | Grywalna z botami |
-| Kto tu jest człowiekiem | Znajdź żywego gracza w tłumie botów | Defilada | Pomysł |
+| Kto tu jest człowiekiem | Generałowie przebrani za rekrutów robią to, co pokazuje tablica. Kto się myli albo spóźnia, tego można wskazać. Prawdziwi rekruci też się czasem mylą, a po pudle dostaje się czkawkę, którą wszyscy widzą. | Defilada | Grywalna z botami |
 | Tor pułapek | Cztery biegi. Po każdym każdy stawia pułapkę, która zostaje do końca. Punkty za miejsce i za złapanych rywali. | Zimowy poligon | Grywalna z botami |
 | Pętla | Sześć zmian noszenia skrzyń. W każdej następnej Twoje tekturowe kopie powtarzają poprzednie. Cudzą kopię można przewrócić. | Magazyn sprzętu | Grywalna z botami |
 | Rajd | Dwa okrążenia wojskowymi pojazdami. Przed startem każdy wybiera jeden z sześciu, a każdy ma inny sprzęt i inną wadę: karabinek, wyciąg, rakieta, grochówka na drogę, taran albo sama prędkość. | Letni poligon o zachodzie słońca | Grywalna z botami |

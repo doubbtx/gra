@@ -3,9 +3,6 @@ import type { CampaignState, ItemUse, Orders } from '../campaign/sim/types.ts';
 import { OWN, type General } from '../data/generals.ts';
 import { checkOwn } from '../wardrobe/data/own.ts';
 
-/** Zmiana wiadomości albo zasad gry wymaga nowego numeru. Serwer nie wpuści przeglądarki ze starszą grą. */
-export const PROTOCOL = 1;
-
 /** Generał z gry to numer, a własny generał gracza przychodzi z całym opisem. */
 export type Look = number | General;
 export type Options = { players: number; level: number };
@@ -80,7 +77,7 @@ export function readClient(raw: unknown): FromClient | null {
   switch (m.t) {
     case 'hello': {
       const look = checkLook(m.look);
-      if (look === null || !whole(m.version, 0, 1e9)) return null;
+      if (look === null || !whole(m.version, 0, 2 ** 32)) return null;
       if ((m.code !== undefined && !isCode(m.code)) || (m.key !== undefined && !isKey(m.key))) return null;
       return { t: 'hello', version: m.version, look, ...(m.code ? { code: m.code as string } : {}), ...(m.key ? { key: m.key as string } : {}) };
     }

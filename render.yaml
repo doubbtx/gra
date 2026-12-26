@@ -1,0 +1,27 @@
+# Serwer pokoi na darmowym planie Render. Sam z siebie niczego nie uruchamia: trzeba go podłączyć na koncie Render.
+services:
+  - type: web
+    name: gra-pokoje
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: claude/practical-edison-0s1scz
+    buildCommand: npm ci --omit=dev
+    startCommand: node server/main.ts
+    healthCheckPath: /health
+    # Nowa wersja zrywa trwające gry, więc serwer odświeża się tylko po zmianie zasad albo samego serwera.
+    buildFilter:
+      paths:
+        - server/**
+        - src/**/net/**
+        - src/**/sim/**
+        - src/**/data/**
+        - package-lock.json
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ORIGINS
+        value: https://doubbtx.github.io
+      - key: BEHIND_PROXY
+        value: "1"

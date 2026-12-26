@@ -124,8 +124,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       }
       errors.sort((a, b) => a - b);
       work.sort((a, b) => a - b);
-      const mean = errors.reduce((a, b) => a + b, 0) / errors.length;
-      console.log(`${key.padEnd(11)} ${`${delay}+${jitter} ms`.padEnd(15)} ${mean.toFixed(1).padStart(5)} ${errors[Math.floor(errors.length * 0.99)]!.toFixed(0).padStart(5)}  ${(jumps / minutes).toFixed(1).padStart(24)}  ${((ahead / looks) * TICK).toFixed(0).padStart(20)} ms  ${((missed / orders) * 100).toFixed(1).padStart(10)}%  ${(work.reduce((a, b) => a + b, 0) / work.length).toFixed(2).padStart(15)} ${work[Math.floor(work.length * 0.99)]!.toFixed(2)} ms`);
+      // W Defiladzie nikt się nie przesuwa, więc nie ma błędu położenia.
+      const mean = errors.length ? (errors.reduce((a, b) => a + b, 0) / errors.length).toFixed(1) : '–';
+      const worst = errors.length ? errors[Math.floor(errors.length * 0.99)]!.toFixed(0) : '–';
+      console.log(`${key.padEnd(11)} ${`${delay}+${jitter} ms`.padEnd(15)} ${mean.padStart(5)} ${worst.padStart(5)}  ${(jumps / minutes).toFixed(1).padStart(24)}  ${((ahead / looks) * TICK).toFixed(0).padStart(20)} ms  ${((missed / orders) * 100).toFixed(1).padStart(10)}%  ${(work.reduce((a, b) => a + b, 0) / work.length).toFixed(2).padStart(15)} ${work[Math.floor(work.length * 0.99)]!.toFixed(2)} ms`);
     }
   }
 }
