@@ -1,0 +1,110 @@
+import { CAMPAIGN } from '../campaign/data/rules.ts';
+import type { CampaignState, ItemUse, Orders } from '../campaign/sim/types.ts';
+import { OWN, type General } from '../data/generals.ts';
+import { checkOwn } from '../wardrobe/data/own.ts';
+
+/** Zmiana wiadomości albo zasad gry wymaga nowego numeru. Serwer nie wpuści przeglądarki ze starszą grą. */
+export const PROTOCOL = 1;
+
+/** Generał z gry to numer, a własny generał gracza przychodzi z całym opisem. */
+export type Look = number | General;
+export type Options = { players: number; level: number };
+
+/** Wiadomości od gracza. Rozkazy w minigrze idą osobno, jako lista liczb: [tick, ...rozkaz]. */
+export type FromClient =
+  /** Bez kodu zakłada pokój. `key` pozwala wrócić na swoje miejsce. */
+  | { t: 'hello'; version: number; look: Look; code?: string; key?: string }
+  | { t: 'look'; look: Look }
+  | { t: 'options'; options: Options }
+  | { t: 'start' }
+  /** Gotowy na to, na co właśnie czeka pokój: minigrę, start meczu albo rozkazy. */
+  | { t: 'ready' }
+  | { t: 'orders'; orders: Orders }
+  /** Stan się rozjechał, proszę o cały. */
+  | { t: 'sync' }
+  | { t: 'lobby' }
+  | { t: 'ping'; at: number };
+
+/** Na co czeka pokój. */
+export type Stage = 'lobby' | 'draw' | 'load' | 'match' | 'result' | 'orders' | 'over';
+export type Refusal = 'missing' | 'full' | 'playing' | 'version' | 'busy';
+export type Guest = { look: Look; here: boolean; ready: boolean };
+export type Match = { minigame: number; seed: number };
+
+/** Wiadomości od serwera. Rozkazy wszystkich na kolejne ticki idą osobno, jako lista: [pierwszy tick, zapas, rozkazy]. */
+export type FromServer =
+  | { t: 'no'; why: Refusal }
+  | { t: 'room'; code: string; key: string; me: number; host: number; guests: Guest[]; options: Options; stage: Stage }
+  /** Początek kampanii albo powrót do niej. `looks` ma też boty. `seconds` zostało na to, na co czeka pokój. */
+  | { t: 'campaign'; me: number; looks: Look[]; state: CampaignState; stage: Stage; seconds: number; match: Match | null }
+  | { t: 'draw'; seconds: number }
+  | { t: 'load'; match: Match }
+  | { t: 'state'; state: unknown }
+  | { t: 'print'; tick: number; print: number }
+  | { t: 'result'; places: number[] }
+  | { t: 'orders'; seconds: number }
+  | { t: 'march'; orders: Orders[]; seconds: number }
+  | { t: 'pong'; at: number };
+
+const CODE = /^[A-HJ-NP-Z2-9]{6}$/;
+const KEY = /^[0-9a-f]{32}$/;
+export const isCode = (value: unknown): value is string => typeof value === 'string' && CODE.test(value);
+export const isKey = (value: unknown): value is string => typeof value === 'string' && KEY.test(value);
+
+const whole = (value: unknown, low: number, high: number): value is number => typeof value === 'number' && Number.isInteger(value) && value >= low && value <= high;
+const list = (value: unknown, most: number): unknown[] | null => (Array.isArray(value) && value.length <= most ? value : null);
+
+export function checkLook(value: unknown): Look | null {
+  return typeof value === 'number' ? (whole(value, 0, OWN - 1) ? value : null) : checkOwn(value);
+}
+
+/** Tylko kształt. Czy rozkaz jest zgodny z zasadami, sprawdza `legalOrders`. */
+export function checkOrders(value: unknown): Orders | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { attacks, items } = value as Record<string, unknown>;
+  const from = list(attacks, 40);
+  const uses = list(items, CAMPAIGN.maxItems);
+  if (!from?.every((id) => whole(id, 0, 999)) || !uses) return null;
+  const checked = uses.map((use): ItemUse | null => {
+    const { item, province, minigame } = (use ?? {}) as Record<string, unknown>;
+    if (item === 'choice') return whole(minigame, 0, 99) ? { item, minigame } : null;
+    return (item === 'shield' || item === 'trap' || item === 'drop') && whole(province, 0, 999) ? { item, province } : null;
+  });
+  return checked.includes(null) ? null : { attacks: from as number[], items: checked as ItemUse[] };
+}
+
+/** Składa wiadomość od nowa tylko ze znanych pól. Null, gdy coś się nie zgadza. */
+export function readClient(raw: unknown): FromClient | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const m = raw as Record<string, unknown>;
+  switch (m.t) {
+    case 'hello': {
+      const look = checkLook(m.look);
+      if (look === null || !whole(m.version, 0, 1e9)) return null;
+      if ((m.code !== undefined && !isCode(m.code)) || (m.key !== undefined && !isKey(m.key))) return null;
+      return { t: 'hello', version: m.version, look, ...(m.code ? { code: m.code as string } : {}), ...(m.key ? { key: m.key as string } : {}) };
+    }
+    case 'look': {
+      const look = checkLook(m.look);
+      return look === null ? null : { t: 'look', look };
+    }
+    case 'options': {
+      const { players, level } = (m.options ?? {}) as Record<string, unknown>;
+      if (!whole(players, CAMPAIGN.minPlayers, CAMPAIGN.maxPlayers) || !whole(level, 0, 2)) return null;
+      return { t: 'options', options: { players, level } };
+    }
+    case 'orders': {
+      const orders = checkOrders(m.orders);
+      return orders && { t: 'orders', orders };
+    }
+    case 'ping':
+      return typeof m.at === 'number' && Number.isFinite(m.at) ? { t: 'ping', at: m.at } : null;
+    case 'start':
+    case 'ready':
+    case 'sync':
+    case 'lobby':
+      return { t: m.t };
+    default:
+      return null;
+  }
+}
