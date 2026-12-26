@@ -17,7 +17,7 @@ const RESULTS_LOCK_MS = 1000;
 
 /** Od 1 do 5, w porównaniu z resztą pojazdów. */
 type Stat = keyof typeof TEXTS.stats;
-const STATS: Record<Stat, (v: Vehicle) => number> = { top: (v) => v.top, accel: (v) => v.accel, turn: (v) => v.turn, mass: (v) => v.mass, rough: (v) => v.verge + v.mud };
+const STATS: Record<Stat, (v: Vehicle) => number> = { top: (v) => v.top, accel: (v) => v.accel, slide: (v) => v.slide.power * v.slide.fill * v.slide.hold, steady: (v) => v.slide.limit - v.slide.rest, mass: (v) => v.mass, rough: (v) => v.verge + v.mud };
 export function pips(vehicle: Vehicle, stat: Stat): number {
   const all = VEHICLES.map(STATS[stat]);
   const [least, most] = [Math.min(...all), Math.max(...all)];
@@ -234,7 +234,7 @@ export class Hud {
     if (driving) {
       const { gadget } = vehicleOf(me);
       say(this.gear.querySelector('b')!, TEXTS.gadgets[gadget]);
-      const busy = me.left > 0 || me.hooked >= 0 || state.tick < me.ramUntil;
+      const busy = me.left > 0 || me.hooked >= 0;
       this.gear.classList.toggle('full', me.charge >= 1);
       this.gear.classList.toggle('busy', busy);
       this.gear.querySelector('u')!.style.transform = `scaleX(${busy ? 1 : me.charge.toFixed(3)})`;

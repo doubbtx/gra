@@ -31,7 +31,7 @@ export class Voices {
     this.speeches = this.speeches.filter((s) => s.until > now);
     for (const e of events) {
       if (e.type === 'go') this.anyone(state.racers.map((r) => [r.id, 'start']), cast, now, near);
-      if (e.type === 'spin' && placesOf(state)[e.player] === 1) this.anyone([[e.by, 'hit'], [e.player, 'spun']], cast, now, near);
+      if (e.type === 'spin' && placesOf(state)[e.player] === 1) this.anyone(e.by === e.player ? [[e.player, 'spun']] : [[e.by, 'hit'], [e.player, 'spun']], cast, now, near);
       if (e.type !== 'over') continue;
       this.reset();
       this.say(placesOf(state).indexOf(1), 'win', cast, now);

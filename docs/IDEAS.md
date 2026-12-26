@@ -11,7 +11,7 @@ Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md
 | Kto tu jest człowiekiem | Generałowie przebrani za rekrutów robią to, co pokazuje tablica. Kto się myli albo spóźnia, tego można wskazać. Prawdziwi rekruci też się czasem mylą, a po pudle dostaje się czkawkę, którą wszyscy widzą. | Defilada | Grywalna z botami |
 | Tor pułapek | Cztery biegi. Po każdym każdy stawia pułapkę, która zostaje do końca. Punkty za miejsce i za złapanych rywali. | Zimowy poligon | Grywalna z botami |
 | Pętla | Sześć zmian noszenia skrzyń. W każdej następnej Twoje tekturowe kopie powtarzają poprzednie. Cudzą kopię można przewrócić. | Magazyn sprzętu | Grywalna z botami |
-| Rajd | Dwa okrążenia wojskowymi pojazdami. Przed startem każdy wybiera jeden z sześciu, a każdy ma inny sprzęt i inną wadę: karabinek, wyciąg, rakieta, grochówka na drogę, taran albo sama prędkość. | Letni poligon o zachodzie słońca | Grywalna z botami |
+| Rajd | Trzy okrążenia wojskowymi pojazdami. W zakręty wchodzi się poślizgiem na spacji, a czyste wyjście daje dopalenie, tym dłuższe, im dłuższy był łuk. Każdy celuje myszką i nic nie naprowadza się samo. Sześć pojazdów różni się poślizgiem i sprzętem: karabinek, wyciąg, rakieta, grochówka, kartofle do rury wydechowej i armata. | Letni poligon o zachodzie słońca | Grywalna z botami |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
 
@@ -33,7 +33,7 @@ Kolumna „Ocena” to słowa autora. „Propozycja” to nasz pomysł, jak na n
 
 | Kolejność | Minigra | Ocena | Dziś | Propozycja |
 |---|---|---|---|---|
-| 1 | Rajd | Zamysł dobry, ale potrzeba więcej skilla i lepszej jazdy. Może drift. Strzelanie i celowanie myszką | Nie ma poślizgu, a sprzęt strzela przed siebie i sam łapie cel | Spacja to drift, a dobrze wyprowadzony daje przyspieszenie. Mysz celuje sprzętem każdego pojazdu, bez samonaprowadzania |
+| 1 | Rajd | Zamysł dobry, ale potrzeba więcej skilla i lepszej jazdy. Może drift. Strzelanie i celowanie myszką | Zrobione: spacja to drift, a dobrze wyprowadzony daje przyspieszenie. Mysz celuje sprzętem każdego pojazdu, bez samonaprowadzania | Czeka na ocenę nowej jazdy |
 | 2 | Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Cios raz na 0,8 s, a po trafieniu prawie sekunda ochrony | Zostaje zamiana ciał, a walka od nowa: szybkie ciosy, chwyt i rzut rywalem, wypychanie z areny, więcej rzeczy do rzucania |
 | 3 | Tor pułapek | Słaby | Cztery krótkie biegi, po każdym stawia się jedną pułapkę | Pułapki odpala się samemu w trakcie biegu, a kto odpadł, dalej psuje innym. Jeśli to nie pomoże, minigra wypada |
 | 4 | Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Przeszkadza tylko pchnięcie, i to z pustymi rękami | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi |

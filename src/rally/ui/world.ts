@@ -7,10 +7,13 @@ import { glow } from '../../ui/yard.ts';
 import { CHASE, LOOK } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
 import { VEHICLES } from '../data/vehicles.ts';
+import { inDraft, levelOf } from '../sim/race.ts';
+import { slipOf } from '../sim/drive.ts';
 import { groundAt, pointAt } from '../sim/track.ts';
-import type { GameEvent, Racer, RallyState, Track } from '../sim/types.ts';
+import type { Flying, GameEvent, Racer, RallyState, Track } from '../sim/types.ts';
 import { buildScenery, RAMP, skyTexture, type Scenery } from './scenery.ts';
-import { driverMesh, hookModel, rocketModel, soupModel, vehicleModel, type VehicleModel } from './vehicles.ts';
+import { SkidMarks } from './skids.ts';
+import { blobModel, driverMesh, hookModel, potatoModel, rocketModel, shellModel, soupModel, vehicleModel, type VehicleModel } from './vehicles.ts';
 
 type Spot3 = { x: number; y: number; hx: number; hy: number; z: number };
 export type Positions = { racers: Spot3[]; shells: Map<number, { x: number; y: number }> };
@@ -31,6 +34,10 @@ export type Frame = {
   winner: number;
   /** Jaka część ekranu z lewej jest zasłonięta panelem. */
   covered: number;
+  /** Celownik gracza w tej chwili, w metrach od jego pojazdu. Null, gdy nikt nie celuje. */
+  sight: { x: number; y: number } | null;
+  /** Kamera patrzy za siebie. */
+  back: boolean;
 };
 
 /** Punkt na ekranie w pikselach CSS. `shown` mówi, czy jest przed kamerą. */
@@ -41,6 +48,13 @@ type Car = {
   /** Kadłub i kierowca. Bujają się na zawieszeniu. */
   sprung: THREE.Group;
   driver: THREE.Mesh;
+  /** Broń na obrotnicy i jej odrzut od 1 do 0. */
+  turret: THREE.Group;
+  kick: number;
+  aimYaw: number;
+  sparks: number;
+  /** Pojazd stoi między kamerą a graczem, więc prześwituje. */
+  ghost: boolean;
   axles: { object: THREE.Object3D; r: number; turns: boolean }[];
   model: VehicleModel | null;
   vehicle: number;
@@ -55,10 +69,12 @@ type Car = {
   /** O ile sekund temu zaczął bączka i w którą stronę się kręci. */
   spin: number;
 };
-type Bit = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; total: number; size: number; grow: number; fall: number; color: THREE.Color };
+type Bit = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; total: number; size: number; grow: number; fall: number; color: THREE.Color; /** Iskra świeci sama i nie jest dymem. */ hot: boolean };
 type Tracer = { from: THREE.Vector3; to: THREE.Vector3; life: number };
 
-const MAX_BITS = 420;
+const MAX_BITS = 460;
+const MAX_RINGS = 40;
+const MAX_SHELLS = 24;
 const MAX_TRACERS = 24;
 const TRACER_LIFE = 0.09;
 const SUN_FROM = new THREE.Vector3(-30, 24, 16);
@@ -76,8 +92,10 @@ export class World {
   private readonly camera = new THREE.PerspectiveCamera(CHASE.fov, 1, 0.3, 700);
   private readonly sun = new THREE.DirectionalLight(LOOK.sun, 3.4);
   private readonly scenery: Scenery;
-  private readonly rockets: THREE.InstancedMesh;
-  private readonly hooks: THREE.InstancedMesh;
+  private readonly flying: Record<Flying, THREE.InstancedMesh>;
+  private readonly skids = new SkidMarks();
+  private readonly rings: THREE.InstancedMesh;
+  private readonly sparks: THREE.InstancedMesh;
   private readonly ropes: THREE.InstancedMesh;
   private readonly tracers: THREE.InstancedMesh;
   private readonly soup: THREE.InstancedMesh;
@@ -90,6 +108,9 @@ export class World {
   private shots: Tracer[] = [];
   private wild = 0;
   private yaw = NaN;
+  /** Od 0 do 1: ile pędu widać na brzegach ekranu. */
+  rush = 0;
+  private behind = false;
   private shake = 0;
   private covered = 0;
   private lift = 0;
@@ -121,7 +142,7 @@ export class World {
     this.scene.add(sun, sun.target, new THREE.HemisphereLight('#ffe0c8', '#6b6a4a', 1.75), disc);
 
     this.scenery = buildScenery(track);
-    this.scene.add(this.scenery.root, this.blast);
+    this.scene.add(this.scenery.root, this.blast, this.skids.mesh);
 
     const many = (source: THREE.Mesh, count: number) => {
       const mesh = new THREE.InstancedMesh(source.geometry as THREE.BufferGeometry, source.material as THREE.Material, count);
@@ -132,8 +153,9 @@ export class World {
       this.scene.add(mesh);
       return mesh;
     };
-    this.rockets = many(rocketModel(), 16);
-    this.hooks = many(hookModel(), 16);
+    this.flying = { rocket: many(rocketModel(), MAX_SHELLS), hook: many(hookModel(), MAX_SHELLS), soup: many(blobModel(), MAX_SHELLS), potato: many(potatoModel(), MAX_SHELLS), cannon: many(shellModel(), MAX_SHELLS) };
+    this.rings = many(new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false, fog: false })), MAX_RINGS);
+    this.rings.setColorAt(0, new THREE.Color());
     this.soup = many(soupModel(), 60);
     this.soup.castShadow = false;
     const rope = new THREE.CylinderGeometry(0.045, 0.045, 1, 5).rotateX(Math.PI / 2).translate(0, 0, 0.5);
@@ -142,6 +164,8 @@ export class World {
     this.tracers = many(new THREE.Mesh(streak, new THREE.MeshBasicMaterial({ color: '#ffe9a0', fog: false })), MAX_TRACERS);
     this.dust = many(new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ emissive: '#ffffff', emissiveIntensity: 0.1, transparent: true, opacity: 0.62, depthWrite: false })), MAX_BITS);
     this.dust.setColorAt(0, new THREE.Color());
+    this.sparks = many(new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ fog: false, toneMapped: false })), MAX_BITS);
+    this.sparks.setColorAt(0, new THREE.Color());
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -170,11 +194,19 @@ export class World {
     }));
   }
 
-  private dress(root: THREE.Group, model: VehicleModel, driver: THREE.Mesh): Pick<Car, 'sprung' | 'axles'> {
+  private dress(root: THREE.Group, model: VehicleModel, driver: THREE.Mesh): Pick<Car, 'sprung' | 'axles' | 'turret'> {
     const sprung = new THREE.Group();
+    const turret = new THREE.Group();
+    turret.rotation.order = 'YXZ';
+    turret.position.set(...model.turret.at);
+    turret.add(model.turret.mesh.clone());
     driver.position.set(...model.seat);
     driver.scale.setScalar(DRIVER_SCALE);
-    sprung.add(model.body.clone(), driver);
+    if (model.turret.crewed) {
+      driver.position.sub(turret.position);
+      turret.add(driver);
+    } else sprung.add(driver);
+    sprung.add(model.body.clone(), turret);
     const axles = model.axles.map(({ mesh, z, r, turns }) => {
       const object = mesh.clone();
       object.position.set(0, r, z);
@@ -182,7 +214,7 @@ export class World {
       return { object, r, turns };
     });
     root.add(sprung, ...axles.map((a) => a.object));
-    return { sprung, axles };
+    return { sprung, axles, turret };
   }
 
   reset(cast: readonly number[]): void {
@@ -196,12 +228,13 @@ export class World {
       const root = new THREE.Group();
       root.rotation.order = 'YXZ';
       this.scene.add(root);
-      return { root, sprung: new THREE.Group(), driver: driverMesh(this.art, general), axles: [], model: null, vehicle: -1, roll: 0, pitch: 0, bounce: 0, bounceSpeed: 0, wheel: 0, lastSpeed: 0, smoke: 0, dust: 0, spin: 1 };
+      return { root, sprung: new THREE.Group(), driver: driverMesh(this.art, general), turret: new THREE.Group(), kick: 0, aimYaw: 0, sparks: 0, ghost: false, axles: [], model: null, vehicle: -1, roll: 0, pitch: 0, bounce: 0, bounceSpeed: 0, wheel: 0, lastSpeed: 0, smoke: 0, dust: 0, spin: 1 };
     });
     this.bits.length = 0;
     this.shots = [];
     this.yaw = NaN;
-    this.shake = this.wild = this.lift = 0;
+    this.shake = this.wild = this.lift = this.rush = 0;
+    this.skids.clear();
   }
 
   private change(car: Car, vehicle: number, player: number): void {
@@ -209,6 +242,46 @@ export class World {
     car.model = this.modelOf(vehicle, this.cast[player]!);
     car.root.clear();
     Object.assign(car, this.dress(car.root, car.model, car.driver));
+    car.ghost = false;
+  }
+
+  private readonly solid = new Map<THREE.Material, THREE.Material>();
+  private readonly clear = new Map<THREE.Material, THREE.Material>();
+  private setGhost(car: Car, on: boolean): void {
+    if (car.ghost === on) return;
+    car.ghost = on;
+    car.root.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return;
+      const now = object.material as THREE.Material;
+      if (!on) object.material = this.solid.get(now) ?? now;
+      else {
+        let ghost = this.clear.get(now);
+        if (!ghost) {
+          ghost = Object.assign(now.clone(), { transparent: true, opacity: 0.2, depthWrite: false });
+          this.clear.set(now, ghost);
+          this.solid.set(ghost, now);
+        }
+        object.material = ghost;
+      }
+    });
+  }
+
+  /** Kto wjedzie między kamerę a pojazd gracza, ten robi się przezroczysty. Inaczej w tłoku nie widać własnych kół. */
+  private uncover(frame: Frame): void {
+    const chased = frame.human >= 0 && frame.winner < 0 && frame.state.phase === 'race' && frame.state.racers[frame.human]!.finishedAt < 0;
+    const eye = this.camera.position;
+    const own = this.cars[frame.human]?.root.position;
+    for (const [id, car] of this.cars.entries()) {
+      let covers = false;
+      if (chased && own && id !== frame.human) {
+        const [dx, dz] = [own.x - eye.x, own.z - eye.z];
+        const long = Math.hypot(dx, dz);
+        const [px, pz] = [car.root.position.x - eye.x, car.root.position.z - eye.z];
+        const along = (px * dx + pz * dz) / long;
+        covers = along > -2 && along < long - 1.2 && Math.abs(px * dz - pz * dx) / long < 2.3;
+      }
+      this.setGhost(car, covers);
+    }
   }
 
   private project(p: THREE.Vector3): Spot {
@@ -231,23 +304,62 @@ export class World {
     return new THREE.Vector3(...offset).applyMatrix4(this.cars[player]!.root.matrixWorld);
   }
 
+  /** Koniec lufy w układzie świata. */
+  private muzzle(player: number): THREE.Vector3 {
+    const { model, turret } = this.cars[player]!;
+    return new THREE.Vector3(...model!.muzzle).applyMatrix4(turret.matrixWorld);
+  }
+
+  /** Punkt na drodze pod kursorem, liczony od pojazdu gracza. Nad horyzontem zostaje sam kierunek. */
+  sightAt(x: number, y: number, from: { x: number; y: number }): { x: number; y: number } {
+    const eye = this.camera.position;
+    const ray = new THREE.Vector3((x / this.size.width) * 2 - 1, 1 - (y / this.size.height) * 2, 0.5).unproject(this.camera).sub(eye).normalize();
+    const flat = Math.hypot(ray.x, ray.z) || 1;
+    // Celuje na wysokość zderzaka, nie na ziemię, bo tam są rywale.
+    const far = ray.y < -0.001 ? Math.min(90, ((eye.y - 0.8) / -ray.y) * flat) : 90;
+    return { x: eye.x + (ray.x / flat) * far - from.x, y: eye.z + (ray.z / flat) * far - from.y };
+  }
+
   onEvents(events: readonly GameEvent[], state: RallyState, human: number): void {
     for (const e of events) {
+      if (e.type in this.flying && 'player' in e) {
+        const car = this.cars[e.player]!;
+        if (car.model) {
+          car.kick = 1;
+          const at = this.muzzle(e.player);
+          if (e.type === 'rocket' || e.type === 'cannon') for (let i = 0; i < 14; i++) this.puff(at, 5, i % 2 ? '#e8ddd0' : '#ffb347', 0.55, 0.32);
+          if (e.type === 'potato') for (let i = 0; i < 7; i++) this.puff(at, 3, '#f4efe6', 0.4, 0.2);
+          if (e.type === 'cannon' && e.player === human) this.shake = Math.max(this.shake, 0.28);
+        }
+      }
+      if (e.type === 'level') {
+        const color = LOOK.charge[e.level]!;
+        for (const side of [-0.85, 0.85]) for (let i = 0; i < 12; i++) this.spark(this.on(e.player, [side, 0.2, -1.3]), 7, color, 0.45, 0.1);
+      }
+      if (e.type === 'boost' && e.level) {
+        this.cars[e.player]!.bounceSpeed -= 1.2;
+        for (let i = 0; i < 10 + e.level * 6; i++) this.puff(this.on(e.player, [Math.random() - 0.5, 0.6, -2]), 6, i % 3 ? LOOK.charge[e.level]! : '#fff4d6', 0.45, 0.3);
+      }
+      if (e.type === 'choke') {
+        const at = this.on(e.player, this.cars[e.player]!.model!.exhaust);
+        for (let i = 0; i < 12; i++) this.puff(at, e.armour ? 6 : 2.5, e.armour ? '#c89a55' : '#37333b', e.armour ? 0.4 : 1, e.armour ? 0.12 : 0.34);
+        if (e.player === human && !e.armour) this.shake = Math.max(this.shake, 0.15);
+      }
+      if (e.type === 'splash') for (let i = 0; i < 16; i++) this.puff(new THREE.Vector3(e.x, 0.2, e.y), 6, i % 4 ? LOOK.soup : LOOK.pea, 0.5, 0.2);
       if (e.type === 'shot') {
         const car = this.cars[e.player]!;
         if (!car.model) continue;
-        const from = this.on(e.player, car.model.muzzle);
-        const r = state.racers[e.player]!;
-        const victim = state.racers[e.victim];
-        const wide = () => (Math.random() - 0.5) * 0.7;
-        const to = victim ? new THREE.Vector3(victim.x + wide(), 0.9 + wide(), victim.y + wide()) : new THREE.Vector3(r.x + r.hx * RULES.gun.range + wide() * 3, 0.5, r.y + r.hy * RULES.gun.range + wide() * 3);
+        car.kick = Math.max(car.kick, 0.5);
+        const from = this.muzzle(e.player);
+        const wide = () => (Math.random() - 0.5) * 0.6;
+        const to = new THREE.Vector3(e.x + wide(), e.victim < 0 ? 0.3 : 0.9 + wide(), e.y + wide());
         this.shots.push({ from, to, life: TRACER_LIFE });
         if (this.shots.length > MAX_TRACERS) this.shots.shift();
         this.puff(from, 1.4, '#ffd98a', 0.14, 0.2);
-        for (let i = 0; i < (e.armour ? 4 : 2); i++) this.puff(to, e.armour ? 7 : 3, e.armour ? '#ffe9a0' : '#8f8a92', 0.3, 0.09);
+        if (e.armour) for (let i = 0; i < 4; i++) this.spark(to, 8, '#ffe9a0', 0.3, 0.07);
+        else for (let i = 0; i < 2; i++) this.puff(to, 3, e.victim < 0 ? '#b7946a' : '#5a5560', 0.35, 0.12);
         if (e.victim === human) this.shake = Math.max(this.shake, 0.06);
       }
-      if (e.type === 'rocket') for (let i = 0; i < 12; i++) this.puff(this.on(e.player, this.cars[e.player]!.model!.muzzle), 4, i % 2 ? '#e8ddd0' : '#ffb347', 0.6, 0.35);
       if (e.type === 'boom') {
         const at = new THREE.Vector3(e.x, 0.8, e.y);
         const wide = () => (Math.random() - 0.5) * 2.4;
@@ -304,18 +416,22 @@ export class World {
     }
   }
 
-  private puff(at: THREE.Vector3, speed: number, color: string, life: number, size: number, grow = 0, fall = 5): void {
+  private puff(at: THREE.Vector3, speed: number, color: string, life: number, size: number, grow = 0, fall = 5, hot = false): void {
     if (this.bits.length >= MAX_BITS) return;
     const a = Math.random() * Math.PI * 2;
     const v = speed * (0.3 + Math.random() * 0.7);
     const total = life * (0.7 + Math.random() * 0.6);
-    this.bits.push({ x: at.x, y: at.y, z: at.z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: Math.random() * speed * 0.8, life: total, total, size: size * (0.7 + Math.random() * 0.6), grow, fall, color: new THREE.Color(color) });
+    this.bits.push({ x: at.x, y: at.y, z: at.z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: Math.random() * speed * 0.8, life: total, total, size: size * (0.7 + Math.random() * 0.6), grow, fall, color: new THREE.Color(color), hot });
+  }
+
+  private spark(at: THREE.Vector3, speed: number, color: string, life: number, size: number): void {
+    this.puff(at, speed, color, life, size, 0, 14, true);
   }
 
   private moveBits(dt: number): void {
     const { dummy } = this;
     dummy.rotation.order = 'XYZ';
-    let n = 0;
+    let [n, dust, sparks] = [0, 0, 0];
     for (const b of this.bits) {
       b.life -= dt;
       if (b.life <= 0) continue;
@@ -328,18 +444,29 @@ export class World {
       b.z += b.vz * dt;
       b.size += b.grow * dt;
       dummy.position.set(b.x, b.y, b.z);
-      dummy.rotation.set(b.total * 90 + b.life * 3, b.total * 50, 0);
-      // Tuż przy kamerze obłok zasłoniłby drogę.
-      const near = Math.min(1, Math.max(0, (dummy.position.distanceTo(this.camera.position) - 5) / 6));
-      dummy.scale.setScalar(near * b.size * Math.sin(Math.min(1, (b.life / b.total) * 1.5) * Math.PI * 0.5));
+      const size = b.size * Math.sin(Math.min(1, (b.life / b.total) * 1.5) * Math.PI * 0.5);
+      if (b.hot) {
+        // Iskra ciągnie się za swoim ruchem.
+        dummy.scale.set(size * 0.5, size * 0.5, size * 2.4);
+        dummy.lookAt(b.x + b.vx, b.y + b.vy, b.z + b.vz);
+      } else {
+        dummy.rotation.set(b.total * 90 + b.life * 3, b.total * 50, 0);
+        // Tuż przy kamerze obłok zasłoniłby drogę.
+        dummy.scale.setScalar(size * Math.min(1, Math.max(0, (dummy.position.distanceTo(this.camera.position) - 5) / 6)));
+      }
       dummy.updateMatrix();
-      this.dust.setMatrixAt(n, dummy.matrix);
-      this.dust.setColorAt(n, b.color);
+      const mesh = b.hot ? this.sparks : this.dust;
+      const i = b.hot ? sparks++ : dust++;
+      mesh.setMatrixAt(i, dummy.matrix);
+      mesh.setColorAt(i, b.color);
       this.bits[n++] = b;
     }
-    this.bits.length = this.dust.count = n;
-    this.dust.instanceMatrix.needsUpdate = true;
-    this.dust.instanceColor!.needsUpdate = true;
+    this.bits.length = n;
+    for (const [mesh, count] of [[this.dust, dust], [this.sparks, sparks]] as const) {
+      mesh.count = count;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor!.needsUpdate = true;
+    }
   }
 
   render(frame: Frame): void {
@@ -348,13 +475,16 @@ export class World {
     frame.state.racers.forEach((r) => this.poseCar(frame, r, dt));
     this.poseShells(frame);
     this.posePuddles(frame);
+    this.poseRings(frame);
     this.poseTracers(dt);
+    this.skids.update();
     this.moveBits(dt);
     this.wild *= Math.exp(-dt * 0.6);
     if (!this.calm && dt > 0) this.scenery.cheer(frame.time, Math.min(1, this.wild));
     this.blast.material.opacity *= Math.exp(-dt * 9);
     this.blast.visible = this.blast.material.opacity > 0.02;
     this.moveCamera(frame, dt);
+    this.uncover(frame);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -365,6 +495,7 @@ export class World {
     const from = frame.previous.racers[r.id] ?? r;
     const mix = (a: number, b: number) => a + (b - a) * alpha;
     let [x, y, hx, hy, z] = [mix(from.x, r.x), mix(from.y, r.y), mix(from.hx, r.hx), mix(from.hy, r.hy), mix(from.z, r.z)];
+    this.now = state.tick;
     const spun = state.tick < r.spunUntil;
     const speed = r.vx * r.hx + r.vy * r.hy;
 
@@ -409,6 +540,17 @@ export class World {
     const bike = VEHICLES[r.vehicle]!.key === 'bike';
     car.sprung.rotation.set(car.pitch, 0, bike ? 0 : -car.roll);
     car.root.rotation.z = bike ? car.roll * 3 : 0;
+    // Broń idzie za celownikiem, a po strzale odskakuje.
+    const own = r.id === frame.human ? frame.sight : null;
+    const ready = state.phase === 'race' && r.finishedAt < 0 && frame.winner < 0;
+    const wantAim = ready ? Math.atan2(own?.x ?? r.aimX, own?.y ?? r.aimY) - Math.atan2(hx, hy) : 0;
+    car.aimYaw += Math.atan2(Math.sin(wantAim - car.aimYaw), Math.cos(wantAim - car.aimYaw)) * (1 - Math.exp(-dt * 22));
+    car.kick *= Math.exp(-dt * 7);
+    const ladle = VEHICLES[r.vehicle]!.gadget === 'soup';
+    car.turret.rotation.set(ladle ? car.kick * 1.1 : 0, car.aimYaw, 0);
+    const [ax, ay, az] = car.model!.turret.at;
+    const back = ladle ? 0 : car.kick * 0.28;
+    car.turret.position.set(ax - Math.sin(car.aimYaw) * back, ay, az - Math.cos(car.aimYaw) * back);
     car.wheel += (speed * dt) / 0.46;
     for (const { object, r: radius, turns } of car.axles) {
       object.position.y = radius;
@@ -425,7 +567,31 @@ export class World {
     if (car.root.position.distanceToSquared(this.camera.position) > 3600) return;
     const back = car.model!.axles.at(-1);
     const slide = Math.abs(-r.vx * r.hy + r.vy * r.hx);
-    if (!flying && back) {
+    const drifting = r.drift !== 0 && !flying;
+    const rear = back ? 0.86 : 0.88;
+    // Czołg zostawia ślady gąsienic, a motocykl tylko dwa cienkie.
+    if (!flying && ground !== 'mud' && (drifting || spun || slide > 4)) {
+      const wide = VEHICLES[r.vehicle]!.key === 'tank' ? 0.5 : VEHICLES[r.vehicle]!.key === 'bike' ? 0.15 : 0.27;
+      for (const side of [-1, 1]) this.skids.touch(r.id * 2 + (side > 0 ? 1 : 0), this.on(r.id, [side * rear, 0, -1.1]), wide);
+    } else for (const side of [0, 1]) this.skids.lift(r.id * 2 + side);
+    if (drifting) {
+      const level = levelOf(r);
+      const deep = Math.abs(slipOf(r).sin);
+      // Kolor dymu i iskier mówi, ile dopalenia już się zebrało, więc nie trzeba patrzeć na żaden pasek.
+      car.dust += dt * (14 + deep * 34);
+      while (car.dust > 1) {
+        car.dust -= 1;
+        this.puff(this.on(r.id, [Math.random() > 0.5 ? rear : -rear, 0.2, -1.3]), 1.6, LOOK.charge[level]!, 0.7, 0.2, 0.9, 0.3);
+      }
+      if (level) car.sparks += dt * (24 + level * 22);
+      while (car.sparks > 1) {
+        car.sparks -= 1;
+        this.spark(this.on(r.id, [Math.random() > 0.5 ? rear : -rear, 0.12, -1.3]), 5 + level, LOOK.charge[level]!, 0.35, 0.07 + level * 0.018);
+      }
+    }
+    if (drifting) {
+      // Dym z poślizgu zastępuje zwykły kurz.
+    } else if (!flying && back) {
       car.dust += dt * (Math.abs(speed) * (ground === 'road' ? 0.5 : 1.3) + slide * 5 + (spun ? 40 : 0));
       while (car.dust > 1) {
         car.dust -= 1;
@@ -441,12 +607,12 @@ export class World {
       }
     }
     const cook = VEHICLES[r.vehicle]!.key === 'kitchen';
-    car.smoke += dt * (cook ? 7 : 3 + (r.holes > 0 ? r.holes * 2.5 : 0));
+    car.smoke += dt * (cook ? 7 : 3 + (r.holes > 0 ? r.holes * 2.5 : 0) + (this.now < r.chokedUntil ? 16 : 0));
     while (car.smoke > 1) {
       car.smoke -= 1;
-      this.puff(this.on(r.id, car.model!.exhaust), 0.6, r.holes > 3 ? '#3f3a42' : cook ? '#e9e2d6' : '#a79f9c', 0.9, 0.12, 0.35, -1.6);
+      this.puff(this.on(r.id, car.model!.exhaust), 0.6, r.holes > 3 || this.now < r.chokedUntil ? '#3f3a42' : cook ? '#e9e2d6' : '#a79f9c', 0.9, 0.12, 0.35, -1.6);
     }
-    if (this.isBoosted(r)) for (let i = 0; i < 2; i++) this.puff(this.on(r.id, [i ? 0.5 : -0.5, 0.6, -2]), 2, LOOK.fire[i]!, 0.3, 0.24);
+    if (this.isBoosted(r)) for (let i = 0; i < 2; i++) this.puff(this.on(r.id, [i ? 0.5 : -0.5, 0.6, -2]), 2, LOOK.fire[i]!, 0.3, 0.26);
   }
 
   private now = 0;
@@ -456,51 +622,97 @@ export class World {
 
   private poseShells(frame: Frame): void {
     const { state, alpha } = frame;
-    this.now = state.tick;
     const { dummy } = this;
     dummy.rotation.order = 'YXZ';
     dummy.scale.setScalar(1);
-    let [rockets, hooks, ropes] = [0, 0, 0];
+    const counts: Record<Flying, number> = { rocket: 0, hook: 0, soup: 0, potato: 0, cannon: 0 };
+    let ropes = 0;
     const rope = (player: number, to: THREE.Vector3) => {
-      const from = this.on(player, this.cars[player]!.model!.muzzle);
+      const from = this.muzzle(player);
       dummy.position.copy(from);
       dummy.scale.set(1, 1, from.distanceTo(to));
       dummy.lookAt(to);
       dummy.updateMatrix();
       this.ropes.setMatrixAt(ropes++, dummy.matrix);
       dummy.scale.setScalar(1);
+      dummy.rotation.order = 'YXZ';
     };
     for (const s of state.shells) {
+      if (counts[s.kind] >= MAX_SHELLS || (s.kind === 'hook' && ropes >= 16)) continue;
       const from = frame.previous.shells.get(s.id) ?? s;
-      const at = new THREE.Vector3(from.x + (s.x - from.x) * alpha, 1.05, from.y + (s.y - from.y) * alpha);
+      const t = Math.min(1, (state.tick - 1 + alpha - s.since) / Math.max(1, s.until - s.since));
+      // Dla zasad wszystko leci tuż nad drogą, a tu schodzi do niej od lufy. Grochówka leci łukiem.
+      const start = (this.cars[s.by]!.model?.turret.at[1] ?? 1) + (this.cars[s.by]!.model?.muzzle[1] ?? 0);
+      const low = s.kind === 'soup' || s.kind === 'rocket' ? 0.15 : 0.9;
+      const high = s.kind === 'soup' ? start * (1 - t) + 9 * t * (1 - t) : low + (start - low) * (1 - t) ** 2;
+      const at = new THREE.Vector3(from.x + (s.x - from.x) * alpha, high, from.y + (s.y - from.y) * alpha);
       dummy.position.copy(at);
-      dummy.rotation.set(0, Math.atan2(s.hx, s.hy), 0);
-      // Rakieta jest trochę większa niż na wyrzutni, żeby było ją widać z daleka.
-      dummy.scale.setScalar(s.kind === 'rocket' ? 1.5 : 1);
+      dummy.rotation.set(s.kind === 'potato' || s.kind === 'soup' ? frame.time / 70 : 0, Math.atan2(s.hx, s.hy), 0);
+      // Wszystko w locie jest trochę większe niż na pojeździe, żeby było to widać z daleka.
+      dummy.scale.setScalar(s.kind === 'hook' ? 1.1 : 1.45);
       dummy.updateMatrix();
       dummy.scale.setScalar(1);
-      if (s.kind === 'rocket') {
-        if (rockets < 16) this.rockets.setMatrixAt(rockets++, dummy.matrix);
-        if (frame.dt > 0) this.puff(at.clone().add(new THREE.Vector3(-s.hx * 1.2, 0, -s.hy * 1.2)), 0.8, Math.random() > 0.35 ? '#e8ddd0' : '#ffb347', 0.7, 0.22, 0.5, -0.4);
-      } else if (hooks < 16) {
-        this.hooks.setMatrixAt(hooks++, dummy.matrix);
-        rope(s.by, at);
-      }
+      this.flying[s.kind].setMatrixAt(counts[s.kind]++, dummy.matrix);
+      const tail = () => at.clone().add(new THREE.Vector3(-s.hx * 1.2, 0, -s.hy * 1.2));
+      if (frame.dt > 0 && s.kind === 'rocket') this.puff(tail(), 0.8, Math.random() > 0.35 ? '#e8ddd0' : '#ffb347', 0.7, 0.22, 0.5, -0.4);
+      if (frame.dt > 0 && s.kind === 'cannon') this.puff(tail(), 0.4, '#d8d0c8', 0.35, 0.14, 0.4, -0.2);
+      if (s.kind === 'hook') rope(s.by, at);
     }
     for (const r of state.racers) {
-      if (r.hooked < 0 || ropes >= 16 || hooks >= 16) continue;
+      if (r.hooked < 0 || ropes >= 16 || counts.hook >= MAX_SHELLS) continue;
       const at = this.on(r.hooked, [0, 1.0, -1.7]);
       dummy.position.copy(at);
       dummy.rotation.set(0, Math.atan2(at.x - this.cars[r.id]!.root.position.x, at.z - this.cars[r.id]!.root.position.z), 0);
       dummy.updateMatrix();
-      this.hooks.setMatrixAt(hooks++, dummy.matrix);
+      this.flying.hook.setMatrixAt(counts.hook++, dummy.matrix);
       rope(r.id, at);
     }
-    if (frame.winner >= 0) rockets = hooks = ropes = 0;
-    for (const [mesh, count] of [[this.rockets, rockets], [this.hooks, hooks], [this.ropes, ropes]] as const) {
-      mesh.count = count;
-      mesh.instanceMatrix.needsUpdate = true;
+    const gone = frame.winner >= 0;
+    for (const kind of Object.keys(counts) as Flying[]) {
+      this.flying[kind].count = gone ? 0 : counts[kind];
+      this.flying[kind].instanceMatrix.needsUpdate = true;
     }
+    this.ropes.count = gone ? 0 : ropes;
+    this.ropes.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Kręgi na drodze: gdzie zaraz spadnie rakieta albo grochówka i gdzie celuje gracz. */
+  private poseRings(frame: Frame): void {
+    const { state, human, sight } = frame;
+    const { dummy } = this;
+    let n = 0;
+    dummy.rotation.set(0, 0, 0);
+    const ring = (x: number, y: number, r: number, color: string) => {
+      if (n >= MAX_RINGS) return;
+      dummy.position.set(x, 0.07, y);
+      dummy.scale.set(r, 1, r);
+      dummy.updateMatrix();
+      this.rings.setMatrixAt(n, dummy.matrix);
+      this.rings.setColorAt(n++, new THREE.Color(color));
+    };
+    if (frame.winner < 0) {
+      for (const s of state.shells) {
+        if (s.kind !== 'rocket' && s.kind !== 'soup') continue;
+        const left = (s.until - state.tick) / 60;
+        const r = s.kind === 'rocket' ? RULES.rocket.blast : RULES.soup.r;
+        const [x, y] = [s.x + s.hx * s.speed * left, s.y + s.hy * s.speed * left];
+        const color = s.kind === 'rocket' ? (s.by === human ? '#ffbf3a' : '#ff2f3f') : '#cfe04a';
+        ring(x, y, r, color);
+        // Drugi krąg zbiega się do środka i pokazuje, ile zostało czasu.
+        ring(x, y, r * Math.max(0.05, Math.min(1, left * 1.4)), color);
+      }
+      const me = state.racers[human];
+      const gadget = me && VEHICLES[me.vehicle]!.gadget;
+      if (me && sight && (gadget === 'rocket' || gadget === 'soup')) {
+        const far = Math.hypot(sight.x, sight.y) || 1;
+        const k = Math.min(1, RULES.reach[gadget] / far);
+        const at = this.cars[human]!.root.position;
+        ring(at.x + sight.x * k, at.z + sight.y * k, gadget === 'rocket' ? RULES.rocket.blast : RULES.soup.r, me.charge >= 1 ? '#fff3cf' : '#9b93a3');
+      }
+    }
+    this.rings.count = n;
+    this.rings.instanceMatrix.needsUpdate = true;
+    this.rings.instanceColor!.needsUpdate = true;
   }
 
   private posePuddles(frame: Frame): void {
@@ -510,8 +722,8 @@ export class World {
     let n = 0;
     for (const p of state.puddles) {
       if (n >= 60 || frame.winner >= 0) break;
-      const age = state.tick + alpha - (p.armedAt - RULES.soup.armed);
-      const size = RULES.soup.r * Math.min(1, age / RULES.soup.armed) * Math.min(1, (p.until - state.tick) / 40);
+      const age = state.tick + alpha - p.since;
+      const size = RULES.soup.r * Math.min(1, 0.4 + age / 14) * Math.min(1, (p.until - state.tick) / 40);
       dummy.position.set(p.x, 0.02 + (p.id % 5) * 0.004, p.y);
       dummy.rotation.set(0, p.id * 1.7, 0);
       dummy.scale.set(Math.max(0.01, size), 1, Math.max(0.01, size));
@@ -549,7 +761,10 @@ export class World {
     const r = state.racers[player]!;
     const car = this.cars[player]!;
     const at = car.root.position;
-    const wantYaw = Math.atan2(r.hx, r.hy);
+    // W poślizgu kamera patrzy tam, dokąd pojazd jedzie, a nie tam, dokąd celuje maska. Widać wtedy i zakręt, i bok pojazdu.
+    const going = Math.hypot(r.vx, r.vy);
+    const sideways = going > 5 && r.vx * r.hx + r.vy * r.hy > 0 && state.tick >= r.spunUntil ? 0.72 : 0;
+    const wantYaw = Math.atan2(r.hx * (1 - sideways) + (r.vx / (going || 1)) * sideways, r.hy * (1 - sideways) + (r.vy / (going || 1)) * sideways);
     let fov: number = CHASE.fov;
     let cut = false;
     const eye = new THREE.Vector3();
@@ -581,13 +796,18 @@ export class World {
       }
       const turn = Math.atan2(Math.sin(wantYaw - this.yaw), Math.cos(wantYaw - this.yaw));
       this.yaw += turn * (1 - Math.exp(-dt * 6.5));
-      const speed = Math.hypot(r.vx, r.vy);
-      const [sx, sz] = [Math.sin(this.yaw), Math.cos(this.yaw)];
+      // Rzut oka za siebie jest natychmiastowy, w obie strony.
+      if (frame.back !== this.behind) cut = true;
+      const face = frame.back ? -1 : 1;
+      const [sx, sz] = [Math.sin(this.yaw) * face, Math.cos(this.yaw) * face];
       this.lift += (at.y - this.lift) * (1 - Math.exp(-dt * 5));
       eye.set(at.x - sx * CHASE.back, CHASE.up + this.lift * 0.7, at.z - sz * CHASE.back);
       aim.set(at.x + sx * CHASE.ahead, CHASE.aim + this.lift * 0.6, at.z + sz * CHASE.ahead);
-      fov += CHASE.fast * Math.min(1.25, speed / 24) * (this.calm ? 0 : 1);
+      fov += (CHASE.fast * Math.min(1.25, going / 24) + (this.isBoosted(r) ? CHASE.boost : 0)) * (this.calm ? 0 : 1);
     }
+    this.behind = frame.back && !garage;
+    const rushing = r.finishedAt < 0 && state.phase === 'race' ? (this.isBoosted(r) ? 1 : inDraft(state, r) ? 0.55 : 0) : 0;
+    this.rush += (rushing - this.rush) * (1 - Math.exp(-dt * 8));
     // Za pojazdem kamera jest przyklejona, a między widokami przelatuje.
     const chasing = frame.winner < 0 && !garage && r.finishedAt < 0;
     const pace = cut || this.calm || dt === 0 ? 1 : chasing ? 1 - Math.exp(-dt * 16) : 1 - Math.exp(-dt * 3.2);

@@ -1,11 +1,14 @@
+import { rotate } from './drive.ts';
 import type { Mark, Point, Track } from './types.ts';
 
+/** Prosta albo łuk: promień w metrach i kąt w stopniach. */
+export type Leg = { readonly straight: number } | { readonly right: number; readonly radius: number } | { readonly left: number; readonly radius: number };
 export type Course = {
-  points: readonly (readonly [x: number, y: number])[];
+  path: readonly Leg[];
   start: number;
   half: number;
   verge: number;
-  mud: readonly (readonly [at: number, side: number, r: number])[];
+  mud: readonly (readonly [meters: number, side: number, r: number])[];
   ramps: readonly number[];
 };
 
@@ -14,18 +17,30 @@ const SPACING = 2;
 /** Tyle miejsca od krawędzi zostawia sobie najlepszy tor jazdy. */
 const MARGIN = 1.9;
 
-/** Z kilkunastu punktów robi gładką, zamkniętą trasę z równymi odstępami. */
-export function buildTrack(course: Course): Track {
-  const rough: Point[] = [];
-  const at = (i: number) => course.points[(i + course.points.length) % course.points.length]!;
-  course.points.forEach((_, i) => {
-    const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
-    for (let k = 0; k < 24; k++) {
-      const t = k / 24;
-      const mix = (axis: 0 | 1) => 0.5 * (2 * b[axis] + (c[axis] - a[axis]) * t + (2 * a[axis] - 5 * b[axis] + 4 * c[axis] - d[axis]) * t * t + (3 * b[axis] - a[axis] - 3 * c[axis] + d[axis]) * t * t * t);
-      rough.push({ x: mix(0), y: mix(1) });
+/** Przejeżdża odcinki po kolei i zostawia za sobą punkty. */
+function walk(path: readonly Leg[]): Point[] {
+  const points: Point[] = [];
+  const way = { hx: 1, hy: 0 };
+  let [x, y] = [0, 0];
+  for (const leg of path) {
+    const angle = 'straight' in leg ? 0 : ((('right' in leg ? leg.right : -leg.left) * Math.PI) / 180);
+    const long = 'straight' in leg ? leg.straight : Math.abs(angle) * leg.radius;
+    const n = Math.max(1, Math.round(long * 2));
+    for (let i = 0; i < n; i++) {
+      points.push({ x, y });
+      rotate(way, angle / n / 2);
+      x += (way.hx * long) / n;
+      y += (way.hy * long) / n;
+      rotate(way, angle / n / 2);
     }
-  });
+  }
+  // Centymetry, o które koniec mija się z początkiem, rozkładają się po całej trasie.
+  return points.map((p, i) => ({ x: p.x - (x * i) / points.length, y: p.y - (y * i) / points.length }));
+}
+
+/** Z odcinków robi zamkniętą trasę z równymi odstępami. */
+export function buildTrack(course: Course): Track {
+  const rough = walk(course.path);
   const gaps = rough.map((p, i) => gap(p, rough[(i + 1) % rough.length]!));
   const length = gaps.reduce((sum, g) => sum + g, 0);
   const count = Math.round(length / SPACING);
@@ -53,8 +68,8 @@ export function buildTrack(course: Course): Track {
   const road = bestLine(points, ways, course.half - MARGIN);
   const wide = bestLine(points, ways, course.half + course.verge - MARGIN - 0.6);
   const marks: Mark[] = points.map((p, k) => ({ ...p, ...ways[k]!, line: road.side[k]!, bend: road.bend[k]!, cut: wide.side[k]!, cutBend: wide.bend[k]! }));
-  const track: Track = { marks, step, length, half: course.half, verge: course.verge, mud: [], ramps: course.ramps.map((part) => part * length) };
-  return { ...track, mud: course.mud.map(([part, side, r]) => ({ ...pointAt(track, part * length, side), r })) };
+  const track: Track = { marks, step, length, half: course.half, verge: course.verge, mud: [], ramps: course.ramps };
+  return { ...track, mud: course.mud.map(([meters, side, r]) => ({ ...pointAt(track, meters, side), r })) };
 }
 
 const gap = (a: Point, b: Point) => Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));

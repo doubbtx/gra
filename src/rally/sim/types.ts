@@ -30,8 +30,13 @@ export type Input = {
   steer: number;
   /** Od -1 (hamulec, potem wsteczny) do 1. */
   gas: number;
+  /** Trzymany klawisz poślizgu. */
+  drift: boolean;
   /** Na trasie sprzęt pojazdu, a w garażu „biorę ten”. */
   use: boolean;
+  /** Celownik: ile metrów od pojazdu leży punkt na drodze, w który wskazuje mysz. Kierunki są te same co na mapie. */
+  aimX: number;
+  aimY: number;
   /** Oglądany pojazd. Liczy się tylko w garażu. */
   pick: number;
 };
@@ -62,10 +67,19 @@ export type Racer = {
   charge: number;
   spunUntil: number;
   mercyUntil: number;
-  /** Do kiedy pojazd rozpędza się ponad swoje możliwości i do kiedy taranuje. */
+  /** W którą stronę idzie bokiem: 1 to zakręt w prawo, -1 w lewo, 0 to zwykła jazda. */
+  drift: number;
+  /** Zebrane dopalenie: ile radianów łuku przejechał czystym poślizgiem. */
+  turbo: number;
+  /** Do kiedy pojazd rozpędza się ponad swoje możliwości i czy to nagroda za poślizg. */
   boostUntil: number;
-  ramUntil: number;
-  /** Ile jeszcze strzałów z serii albo kałuż grochówki i kiedy następna. */
+  /** Do kiedy silnik krztusi się kartoflem i do kiedy następny kartofel nie zaszkodzi. */
+  chokedUntil: number;
+  chokeSafeUntil: number;
+  /** Celownik z ostatniego rozkazu, już w zasięgu sprzętu. */
+  aimX: number;
+  aimY: number;
+  /** Ile jeszcze strzałów z serii albo chochli grochówki i kiedy następna. */
   left: number;
   nextAt: number;
   /** Dziury po kulach i kiedy zaklei się jedna z nich. */
@@ -80,19 +94,26 @@ export type Racer = {
   hits: number;
 };
 
-/** Coś, co leci: rakieta albo hak. */
-export type Shell = { id: number; kind: 'rocket' | 'hook'; by: number; x: number; y: number; hx: number; hy: number; at: number; /** Kogo goni rakieta, albo -1. */ prey: number; until: number };
-export type Puddle = { id: number; by: number; x: number; y: number; armedAt: number; until: number };
+/** Coś, co leci. Rakieta i grochówka lecą do punktu, w który ktoś wycelował, a reszta prosto przed siebie. */
+export type Flying = 'rocket' | 'hook' | 'soup' | 'potato' | 'cannon';
+export type Shell = { id: number; kind: Flying; by: number; x: number; y: number; hx: number; hy: number; speed: number; at: number; since: number; until: number };
+export type Puddle = { id: number; by: number; x: number; y: number; since: number; until: number };
 
 export type Phase = 'garage' | 'countdown' | 'race' | 'over';
-export type Cause = 'gun' | 'rocket' | 'soup' | 'ram';
+/** `slide` to przesadzony własny poślizg. */
+export type Cause = 'gun' | 'rocket' | 'soup' | 'ram' | 'cannon' | 'slide';
 
 export type GameEvent =
   | { type: 'ready'; player: number }
   | { type: 'count' }
   | { type: 'go' }
-  | { type: 'shot'; player: number; /** Kogo trafił, albo -1. */ victim: number; /** Kula odbiła się od pancerza. */ armour: boolean }
-  | { type: 'rocket' | 'hook' | 'soup' | 'ram' | 'horn'; player: number }
+  | { type: 'shot'; player: number; /** Kogo trafił, albo -1. */ victim: number; /** Dokąd doleciała kula. */ x: number; y: number; /** Kula odbiła się od pancerza. */ armour: boolean }
+  | { type: Flying; player: number }
+  /** Początek poślizgu, nowy stopień dopalenia i dopalenie przy wyjściu. Stopień 0 to wyjście bez nagrody. */
+  | { type: 'drift'; player: number }
+  | { type: 'level' | 'boost'; player: number; level: number }
+  | { type: 'choke'; player: number; by: number; armour: boolean }
+  | { type: 'splash'; x: number; y: number }
   | { type: 'hooked'; player: number; victim: number }
   | { type: 'sling'; player: number }
   | { type: 'boom'; x: number; y: number }

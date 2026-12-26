@@ -4,12 +4,12 @@ export const TICKS_PER_SECOND = 60;
 export const RULES = {
   minPlayers: 5,
   maxPlayers: 8,
-  laps: 2,
+  laps: 3,
   /** Tyle jest na wybór pojazdu. Gdy wszyscy wybrali wcześniej, nikt nie czeka. */
   garageTicks: 15 * TICKS_PER_SECOND,
   countdownTicks: 3 * TICKS_PER_SECOND,
   /** Po zwycięzcy reszta ma jeszcze tyle na dojechanie. Potem liczy się, kto jest dalej. */
-  finishTicks: 20 * TICKS_PER_SECOND,
+  finishTicks: 14 * TICKS_PER_SECOND,
   /** Zabezpieczenie na wypadek, gdyby nikt nie dojechał. */
   raceTicks: 210 * TICKS_PER_SECOND,
 
@@ -23,7 +23,7 @@ export const RULES = {
   coast: 0.55,
   overspeed: 1.9,
   /** Przy tej prędkości pojazd skręca o połowę wolniej niż powoli. */
-  turnSpeed: 14,
+  turnSpeed: 10.5,
   /** Jak szybko kierownica idzie za klawiszem. */
   steering: 0.16,
   /** Poza asfaltem pojazd mniej trzyma się drogi. */
@@ -38,8 +38,38 @@ export const RULES = {
   jumpMost: 5.4,
   gravity: 15,
 
+  drift: {
+    /** Poślizg zaczyna się od tej prędkości i od takiego wychylenia kierownicy, a poniżej `stall` gaśnie. */
+    least: 10,
+    steer: 0.35,
+    stall: 6,
+    /** Kształt łuku: ile skręca samo zerwanie tyłu, ile dodaje kąt i ile od razu sama kierownica. */
+    bend: [0.35, 0.75, 0.3],
+    /** O ile mocniej działa kontra niż dokręcanie. */
+    counter: 1.6,
+    /** Czysty poślizg to sinus kąta w tych granicach. Tylko wtedy dopalenie zbiera się w pełni. */
+    clean: [0.3, 0.8],
+    /** Ile radianów łuku trzeba przejechać na każdy stopień i ile ticków dopala każdy z nich. */
+    levels: [0.5, 1.15, 2],
+    boost: [40, 72, 112],
+    /** Przy wyjściu do tego sinusa dopalenie jest pełne, a od drugiego nie ma go wcale. */
+    out: [0.4, 0.78],
+    /** Zderzenie szybsze od tego strąca część ładunku. */
+    knock: 3,
+    /** Obrót po przesadzonym poślizgu. */
+    spin: 42,
+    spinSpeed: 0.6,
+  },
+  /** Dopalenie po poślizgu: o ile szybciej jedzie i przyspiesza. */
+  boost: { top: 1.26, accel: 1.8 },
+  /** Dopalenie za celne trafienie. */
+  prize: 45,
+
+  /** W tunelu za kimś jedzie się szybciej: w takiej odległości w metrach, tak daleko od jego śladu i o tyle. */
+  draft: { from: 3, to: 18, wide: 1.8, least: 12, top: 1.07 },
+
   /** Po bączku tyle ticków nikt nie wykręci mu następnego. */
-  mercyTicks: 170,
+  mercyTicks: 260,
   spinSpeed: 0.45,
 
   /** Ostatniemu sprzęt ładuje się o tyle szybciej niż pierwszemu. */
@@ -47,10 +77,17 @@ export const RULES = {
   /** Im więcej graczy, tym wolniej ładuje się każdemu, żeby na drodze było tyle samo zamieszania. Czasy z tabeli pojazdów są dla tylu osób. */
   reloadPlayers: 6,
 
-  gun: { range: 34, aim: 0.13, shots: 12, every: 5, slow: 0.955, holes: 8, patch: 90, spin: 45 },
-  hook: { speed: 52, life: 38, reach: 2, pull: 17, drag: 9, ticks: 110, near: 4.4, top: 1.25, slowTop: 0.82, slingTicks: 70 },
-  rocket: { speed: 40, life: 95, aim: 0.38, range: 58, turn: 0.026, blast: 3, spin: 72, lift: 4.2 },
-  soup: { puddles: 3, every: 13, r: 1.7, life: 14 * TICKS_PER_SECOND, armed: 18, spin: 55 },
-  ram: { ticks: 95, top: 1.36, accel: 2.4, push: 7, spin: 62 },
-  horn: { ticks: 40 },
+  /** Jak daleko od pojazdu może leżeć punkt, w który się celuje. */
+  reach: { gun: 38, hook: 34, rocket: 46, soup: 27, potato: 34, cannon: 60 },
+  gun: { shots: 12, every: 5, wide: 0.35, slow: 0.955, holes: 7, patch: 90, spin: 45 },
+  hook: { speed: 56, wide: 0.5, pull: 17, drag: 9, ticks: 110, near: 4.4, top: 1.28, slowTop: 0.8, slingTicks: 90 },
+  /** Rakieta wybucha tam, gdzie był celownik. */
+  rocket: { speed: 44, blast: 3.2, spin: 72, lift: 4.2 },
+  /** Chochla rzuca łukiem. Plama leży tam, gdzie był celownik. */
+  soup: { throws: 2, every: 14, speed: 30, least: 14, r: 1.8, life: 11 * TICKS_PER_SECOND, spin: 55 },
+  /** Kartofel w rurze wydechowej: silnik gaśnie na tyle ticków. */
+  potato: { speed: 48, wide: 0.45, choke: 75, slow: 0.86, mercy: 150 },
+  /** Odrzut pcha czołg w przeciwną stronę, niż strzelił. */
+  cannon: { speed: 62, wide: 0.35, spin: 66, push: 8, kick: 5 },
+  ram: { push: 7, spin: 62 },
 };

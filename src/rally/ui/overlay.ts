@@ -1,23 +1,15 @@
 import { GENERALS } from '../../data/generals.ts';
 import { drawBubbles } from '../../ui/bubbles.ts';
 import { C } from '../../ui/palette.ts';
-import { RULES } from '../data/rules.ts';
-import { ahead, isSpun, vehicleOf } from '../sim/race.ts';
+import { inSight, isSpun, vehicleOf } from '../sim/race.ts';
 import type { Racer, RallyState, Track } from '../sim/types.ts';
 import type { Speech } from './speech.ts';
 import type { World } from './world.ts';
 
-export type OverlayFrame = { world: World; state: RallyState; cast: readonly number[]; human: number; winner: number; speeches: readonly Speech[]; time: number; calm: boolean };
+/** Tyle milisekund widać na celowniku, że strzał doszedł. */
+const HIT_MS = 320;
 
-/** Kogo trafi teraz sprzęt gracza, jeśli to sprzęt, który celuje. */
-export function targetOf(state: RallyState, r: Racer): Racer | null {
-  const { gadget } = vehicleOf(r);
-  if (state.phase !== 'race' || r.finishedAt >= 0 || isSpun(state, r) || (r.charge < 1 && r.left === 0)) return null;
-  if (gadget === 'gun') return ahead(state, r, RULES.gun.range, RULES.gun.aim);
-  if (gadget === 'rocket') return ahead(state, r, RULES.rocket.range, RULES.rocket.aim);
-  if (gadget === 'hook') return ahead(state, r, (RULES.hook.speed * RULES.hook.life) / 60, 0);
-  return null;
-}
+export type OverlayFrame = { world: World; state: RallyState; cast: readonly number[]; human: number; winner: number; speeches: readonly Speech[]; time: number; calm: boolean; /** Kursor i punkt pod nim, liczony od pojazdu. Null, gdy gracz nie celuje. */ mouse: { x: number; y: number }; sight: { x: number; y: number } | null };
 
 /** Płaska warstwa nad trasą: celownik, mapka i dymki. */
 export class Overlay {
@@ -27,6 +19,9 @@ export class Overlay {
   /** Prostokąt, w którym mieści się cała trasa. */
   private readonly box: { x: number; y: number; w: number; h: number };
   private size = { width: 1, height: 1, ratio: 1 };
+  /** Kiedy ostatnio gracz kogoś trafił i czy porządnie. */
+  private hitAt = -Infinity;
+  private solid = false;
 
   constructor(canvas: HTMLCanvasElement, track: Track) {
     this.canvas = canvas;
@@ -43,6 +38,13 @@ export class Overlay {
     this.canvas.height = Math.round(height * ratio);
   }
 
+  /** Gracz trafił: `solid` to bączek, a bez niego sama kula. */
+  hit(time: number, solid: boolean): void {
+    if (!solid && this.solid && time - this.hitAt < HIT_MS) return;
+    this.hitAt = time;
+    this.solid = solid;
+  }
+
   draw(f: OverlayFrame): void {
     const { ctx } = this;
     const { width, height, ratio } = this.size;
@@ -50,8 +52,9 @@ export class Overlay {
     ctx.clearRect(0, 0, width, height);
     const unit = Math.min(1.2, Math.max(0.75, height / 800));
     if (f.human >= 0 && f.winner < 0 && f.state.phase !== 'garage') {
-      this.target(f, unit);
+      if (!f.calm) this.wind(f);
       this.map(f, unit);
+      this.reticle(f, unit);
     }
     drawBubbles(ctx, f.speeches.map((s) => {
       const spot = f.world.overHead(s.player);
@@ -59,29 +62,79 @@ export class Overlay {
     }), { width, unit, calm: f.calm });
   }
 
-  /** Cztery rogi dookoła tego, w kogo teraz celuje sprzęt. */
-  private target({ world, state, human, calm, time }: OverlayFrame, unit: number): void {
-    const prey = targetOf(state, state.racers[human]!);
-    if (!prey) return;
-    const head = world.overHead(prey.id);
-    if (!head.shown) return;
+  /** Pęd na brzegach ekranu: na dopaleniu mocny, w tunelu za kimś słabszy. */
+  private wind({ world, time }: OverlayFrame): void {
+    if (world.rush < 0.05) return;
     const { ctx } = this;
-    const size = Math.min(130, Math.max(24, (900 / head.far) * unit)) * (calm ? 1 : 1 + Math.sin(time / 90) * 0.05);
-    const y = head.y + size * 0.75;
-    const corner = size * 0.32;
+    const { width, height } = this.size;
+    const reach = Math.hypot(width, height) / 2;
     ctx.beginPath();
-    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
-      const [cx, cy] = [head.x + (sx * size) / 2, y + (sy * size) / 2];
-      ctx.moveTo(cx - sx * corner, cy);
-      ctx.lineTo(cx, cy);
-      ctx.lineTo(cx, cy - sy * corner);
+    for (let i = 0; i < 22; i++) {
+      const a = i * 2.399 + Math.floor(time / 60 + i * 0.37) * 1.7;
+      const from = 0.7 + ((i * 7) % 5) * 0.05;
+      const [c, s] = [Math.cos(a) * reach, Math.sin(a) * reach];
+      ctx.moveTo(width / 2 + c * from, height / 2 + s * from);
+      ctx.lineTo(width / 2 + c * (from + 0.16), height / 2 + s * (from + 0.16));
     }
-    ctx.lineCap = ctx.lineJoin = 'round';
-    for (const [color, wide] of [[C.ink, 9], [C.gold, 4]] as const) {
-      ctx.strokeStyle = color;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = `rgb(255 250 235 / ${0.34 * world.rush})`;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  /** Celownik pod kursorem. Pierścień wypełnia się, gdy sprzęt się ładuje, a pełny jest złoty. */
+  private reticle({ state, human, mouse, sight, time }: OverlayFrame, unit: number): void {
+    if (!sight) return;
+    const { ctx } = this;
+    const me = state.racers[human]!;
+    const ready = me.charge >= 1 && !isSpun(state, me);
+    const far = Math.hypot(sight.x, sight.y) || 1;
+    // Kula leci od razu, więc od razu wiadomo, czy trafi. Reszta sprzętu wymaga wyprzedzenia i tego celownik nie zdradza.
+    const sure = vehicleOf(me).gadget === 'gun' && inSight(state, me, sight.x / far, sight.y / far).victim;
+    const color = sure ? '#ff5a4a' : ready || me.left > 0 ? C.gold : '#cfc6da';
+    const r = 17 * unit;
+    ctx.lineCap = 'butt';
+    const ring = (from: number, to: number, style: string, wide: number) => {
+      ctx.beginPath();
+      ctx.arc(mouse.x, mouse.y, r, from, to);
+      ctx.strokeStyle = style;
+      ctx.lineWidth = wide * unit;
+      ctx.stroke();
+    };
+    ring(0, Math.PI * 2, C.ink, 8);
+    ring(0, Math.PI * 2, '#6d6379', 3.5);
+    const full = me.left > 0 ? 1 : me.charge;
+    ring(-Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * full, color, 3.5);
+    ctx.beginPath();
+    for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      ctx.moveTo(mouse.x + x * r * 0.62, mouse.y + y * r * 0.62);
+      ctx.lineTo(mouse.x + x * r * 1.6, mouse.y + y * r * 1.6);
+    }
+    for (const [style, wide] of [[C.ink, 7], [color, 3]] as const) {
+      ctx.strokeStyle = style;
       ctx.lineWidth = wide * unit;
       ctx.stroke();
     }
+    ctx.beginPath();
+    ctx.arc(mouse.x, mouse.y, 2.6 * unit, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    const age = (time - this.hitAt) / HIT_MS;
+    if (age < 0 || age >= 1) return;
+    const out = r * (this.solid ? 1.5 + age * 0.7 : 1.2);
+    ctx.beginPath();
+    for (const [x, y] of [[1, 1], [-1, 1], [-1, -1], [1, -1]] as const) {
+      ctx.moveTo(mouse.x + x * out * 0.55, mouse.y + y * out * 0.55);
+      ctx.lineTo(mouse.x + x * out, mouse.y + y * out);
+    }
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = 1 - age * age;
+    for (const [style, wide] of [[C.ink, this.solid ? 11 : 7], ['#fff', this.solid ? 5.5 : 3]] as const) {
+      ctx.strokeStyle = style;
+      ctx.lineWidth = wide * unit;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
 
   private map({ state, cast, human }: OverlayFrame, unit: number): void {

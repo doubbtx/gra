@@ -14,7 +14,9 @@ export type VehicleModel = {
   axles: { mesh: THREE.Mesh; z: number; r: number; turns: boolean }[];
   /** Gdzie siedzi generał, to znaczy gdzie miałby stopy. */
   seat: readonly [x: number, y: number, z: number];
-  /** Skąd leci to, co pojazd wystrzeliwuje. */
+  /** Broń na obrotnicy. Kręci się za celownikiem, a `at` to jej oś. W czołgu kręci się razem z generałem. */
+  turret: { mesh: THREE.Mesh; at: readonly [x: number, y: number, z: number]; crewed?: true };
+  /** Skąd leci to, co pojazd wystrzeliwuje. Liczone od osi broni, gdy celuje do przodu. */
   muzzle: readonly [x: number, y: number, z: number];
   /** Skąd dymi. */
   exhaust: readonly [x: number, y: number, z: number];
@@ -65,12 +67,15 @@ const BUILD: Record<VehicleKey, (paint: string, trim: string) => VehicleModel> =
       lamp(0.52, 1.24, 1.6), lamp(-0.52, 1.24, 1.6),
       put(badge(0.34), 0.79, 0.86, 0, 0, Math.PI / 2), put(badge(0.34), -0.79, 0.86, 0, 0, -Math.PI / 2),
       put(tube(0.4, 0.4, 0.24, TYRE, 'matte', 12), 0, 1.22, -1.7, Math.PI / 2), put(tube(0.2, 0.2, 0.27, trim, 'matte', 8), 0, 1.22, -1.7, Math.PI / 2),
-      // Karabinek na masce
-      limb([0, 1.24, 0.95], [0, 1.62, 0.95], 0.07, dark), put(box(0.2, 0.22, 0.62, steel), 0, 1.68, 0.98), put(tube(0.06, 0.06, 0.95, dark, 'matte', 8), 0, 1.7, 1.7, Math.PI / 2), put(tube(0.095, 0.095, 0.2, dark, 'matte', 8), 0, 1.7, 2.12, Math.PI / 2),
-      put(box(0.28, 0.24, 0.24, '#6b7a3f'), 0.25, 1.62, 0.95),
+      put(tube(0.3, 0.34, 0.1, dark, 'matte', 10), 0, 1.28, 1.15),
+    );
+    // Karabinek na masce. Lufa jest krótka, żeby przy strzale za siebie nie sięgała generała.
+    const gun = group(
+      limb([0, 0, 0], [0, 0.36, 0], 0.08, dark), put(box(0.24, 0.26, 0.6, steel), 0, 0.42, -0.02), put(tube(0.075, 0.075, 0.6, dark, 'matte', 8), 0, 0.44, 0.55, Math.PI / 2), put(tube(0.12, 0.12, 0.2, dark, 'matte', 8), 0, 0.44, 0.84, Math.PI / 2),
+      put(box(0.3, 0.26, 0.26, '#6b7a3f'), 0.27, 0.36, 0), put(box(0.12, 0.05, 0.3, trim), 0, 0.57, -0.05),
     );
     const r = 0.44;
-    return { body: only(body), axles: [{ mesh: axle(r, 0.32, [-0.86, 0.86], trim), z: 1.02, r, turns: true }, { mesh: axle(r, 0.32, [-0.86, 0.86], trim), z: -1.02, r, turns: false }], seat: [0, 0.42, -0.45], muzzle: [0, 1.7, 2.2], exhaust: [0.6, 0.5, -1.75] };
+    return { body: only(body), axles: [{ mesh: axle(r, 0.32, [-0.86, 0.86], trim), z: 1.02, r, turns: true }, { mesh: axle(r, 0.32, [-0.86, 0.86], trim), z: -1.02, r, turns: false }], seat: [0, 0.42, -0.45], turret: { mesh: only(gun), at: [0, 1.28, 1.15] }, muzzle: [0, 0.44, 0.98], exhaust: [0.6, 0.5, -1.75] };
   },
 
   tow: (paint, trim) => {
@@ -80,17 +85,21 @@ const BUILD: Record<VehicleKey, (paint: string, trim: string) => VehicleModel> =
       put(box(1.7, 0.55, 1.05, paint), 0, 1.12, 0.25), put(box(1.7, 0.4, 0.1, GLASS), 0, 1.72, 0.76, -0.2), limb([-0.82, 1.4, 0.76], [-0.82, 1.98, 0.66], 0.05, trim), limb([0.82, 1.4, 0.76], [0.82, 1.98, 0.66], 0.05, trim),
       put(box(1.75, 0.2, 0.2, trim), 0, 0.7, 1.95), lamp(0.55, 1.36, 1.8), lamp(-0.55, 1.36, 1.8),
       put(box(1.7, 0.12, 1.6, '#8a6848'), 0, 0.96, -1.05),
-      // Kratownica dźwigu idzie nad głową do przodu.
-      ...[-0.42, 0.42].flatMap((x) => [limb([x, 1.0, -1.7], [x * 0.35, 2.95, 0.55], 0.075, gold), limb([x, 1.0, -0.7], [x * 0.55, 2.45, -0.05], 0.06, gold)]),
-      ...[0.25, 0.5, 0.75].map((t) => limb([-0.42 + 0.27 * t, 1.0 + 1.95 * t, -1.7 + 2.25 * t], [0.42 - 0.27 * t, 1.0 + 1.95 * t, -1.7 + 2.25 * t], 0.05, dark)),
-      put(tube(0.17, 0.17, 0.34, dark, 'matte', 10), 0, 2.95, 0.58, 0, 0, Math.PI / 2), limb([0, 2.9, 0.7], [0, 2.35, 1.1], 0.025, dark),
-      path([[0, 2.32, 1.1], [0.02, 2.12, 1.16], [0.14, 2.0, 1.1], [0.2, 2.1, 0.98]], 0.06, steel, 'matte', 8),
-      put(tube(0.3, 0.3, 0.7, '#5b4a3a', 'matte', 12), 0, 1.26, -1.55, 0, 0, Math.PI / 2), put(tube(0.36, 0.36, 0.08, trim, 'matte', 12), 0.4, 1.26, -1.55, 0, 0, Math.PI / 2), put(tube(0.36, 0.36, 0.08, trim, 'matte', 12), -0.4, 1.26, -1.55, 0, 0, Math.PI / 2),
+      put(tube(0.56, 0.6, 0.12, dark, 'matte', 14), 0, 1.06, -1.1),
       put(badge(0.38), 0.87, 1.14, 0.25, 0, Math.PI / 2), put(badge(0.38), -0.87, 1.14, 0.25, 0, -Math.PI / 2),
       fender(0.9, 1.1, 1.2, 0.75, trim), fender(-0.9, 1.1, 1.2, 0.75, trim),
     );
+    // Dźwig na obrotnicy. Stoi stromo, więc przechodzi nad głową generała.
+    const crane = group(
+      put(tube(0.44, 0.5, 0.14, trim, 'matte', 12), 0, 0.06, 0),
+      ...[-0.36, 0.36].flatMap((x) => [limb([x, 0.1, -0.4], [x * 0.35, 2.15, 0.95], 0.08, gold), limb([x, 0.1, 0.25], [x * 0.55, 1.5, 0.52], 0.06, gold)]),
+      ...[0.25, 0.5, 0.75].map((k) => limb([-0.36 + 0.24 * k, 0.1 + 2.05 * k, -0.4 + 1.35 * k], [0.36 - 0.24 * k, 0.1 + 2.05 * k, -0.4 + 1.35 * k], 0.05, dark)),
+      put(tube(0.2, 0.2, 0.36, dark, 'matte', 10), 0, 2.15, 0.98, 0, 0, Math.PI / 2),
+      limb([0, 2.05, 1.1], [0, 1.85, 1.3], 0.04, dark), path([[0, 1.85, 1.3], [0.02, 1.64, 1.38], [0.16, 1.52, 1.32], [0.24, 1.64, 1.18]], 0.08, steel, 'matte', 8),
+      put(tube(0.27, 0.27, 0.62, '#5b4a3a', 'matte', 12), 0, 0.42, -0.42, 0, 0, Math.PI / 2), put(tube(0.33, 0.33, 0.08, trim, 'matte', 12), 0.35, 0.42, -0.42, 0, 0, Math.PI / 2), put(tube(0.33, 0.33, 0.08, trim, 'matte', 12), -0.35, 0.42, -0.42, 0, 0, Math.PI / 2),
+    );
     const r = 0.5;
-    return { body: only(body), axles: [{ mesh: axle(r, 0.34, [-0.9, 0.9], gold), z: 1.2, r, turns: true }, { mesh: axle(r, 0.44, [-0.88, 0.88], gold), z: -1.15, r, turns: false }], seat: [0, 0.72, 0.1], muzzle: [0, 2.0, 1.3], exhaust: [0.75, 1.0, -0.3] };
+    return { body: only(body), axles: [{ mesh: axle(r, 0.34, [-0.9, 0.9], gold), z: 1.2, r, turns: true }, { mesh: axle(r, 0.44, [-0.88, 0.88], gold), z: -1.15, r, turns: false }], seat: [0, 0.72, 0.1], turret: { mesh: only(crane), at: [0, 1.1, -1.1] }, muzzle: [0, 1.75, 1.35], exhaust: [0.75, 1.0, -0.3] };
   },
 
   launcher: (paint, trim) => {
@@ -103,13 +112,17 @@ const BUILD: Record<VehicleKey, (paint: string, trim: string) => VehicleModel> =
       put(box(1.6, 0.6, 0.95, paint), 0, 1.15, 1.4), put(box(1.35, 0.42, 0.08, dark), 0, 1.14, 1.89), lamp(0.55, 1.42, 1.88), lamp(-0.55, 1.42, 1.88),
       put(box(1.72, 0.5, 1.05, paint), 0, 1.1, 0.45), limb([-0.8, 1.35, 0.95], [-0.8, 1.8, 0.88], 0.045, trim), limb([0.8, 1.35, 0.95], [0.8, 1.8, 0.88], 0.045, trim), limb([-0.8, 1.8, 0.88], [0.8, 1.8, 0.88], 0.045, trim),
       put(box(1.78, 0.18, 0.18, trim), 0, 0.72, 2.0), put(box(1.6, 0.14, 1.9, paint), 0, 0.98, -1.05),
-      limb([-0.5, 1.0, -1.7], [-0.5, 1.35, -1.55], 0.07, dark), limb([0.5, 1.0, -1.7], [0.5, 1.35, -1.55], 0.07, dark), limb([-0.5, 1.0, -0.5], [-0.5, 2.0, -0.45], 0.07, dark), limb([0.5, 1.0, -0.5], [0.5, 2.0, -0.45], 0.07, dark),
-      put(rack, 0, 1.82, -0.95, -0.38),
+      put(tube(0.6, 0.64, 0.12, dark, 'matte', 14), 0, 1.08, -1.0),
       put(badge(0.36), 0.88, 1.12, 0.45, 0, Math.PI / 2), put(badge(0.36), -0.88, 1.12, 0.45, 0, -Math.PI / 2),
       fender(0.9, 1.12, 1.25, 0.75, trim), fender(-0.9, 1.12, 1.25, 0.75, trim),
     );
+    const stand = group(
+      put(tube(0.48, 0.52, 0.12, trim, 'matte', 12), 0, 0.05, 0),
+      ...[-0.5, 0.5].flatMap((x) => [limb([x * 0.7, 0.1, -0.35], [x, 0.4, -0.55], 0.07, dark), limb([x * 0.7, 0.1, 0.25], [x, 0.95, 0.45], 0.07, dark)]),
+      put(rack, 0, 0.74, 0.05, -0.38),
+    );
     const r = 0.48;
-    return { body: only(body), axles: [{ mesh: axle(r, 0.34, [-0.9, 0.9], trim), z: 1.25, r, turns: true }, { mesh: axle(r, 0.44, [-0.88, 0.88], trim), z: -0.75, r, turns: false }, { mesh: axle(r, 0.44, [-0.88, 0.88], trim), z: -1.65, r, turns: false }], seat: [0, 0.66, 0.35], muzzle: [0, 2.6, 0.3], exhaust: [0.8, 0.6, -1.9] };
+    return { body: only(body), axles: [{ mesh: axle(r, 0.34, [-0.9, 0.9], trim), z: 1.25, r, turns: true }, { mesh: axle(r, 0.44, [-0.88, 0.88], trim), z: -0.75, r, turns: false }, { mesh: axle(r, 0.44, [-0.88, 0.88], trim), z: -1.65, r, turns: false }], seat: [0, 0.66, 0.35], turret: { mesh: only(stand), at: [0, 1.12, -1.0] }, muzzle: [0, 1.45, 1.2], exhaust: [0.8, 0.6, -1.9] };
   },
 
   bike: (paint, trim) => {
@@ -120,17 +133,20 @@ const BUILD: Record<VehicleKey, (paint: string, trim: string) => VehicleModel> =
       limb([x - 0.42, 1.46, 0.12], [x + 0.42, 1.46, 0.12], 0.05, dark), put(ball(0.09, trim), x - 0.42, 1.46, 0.12), put(ball(0.09, trim), x + 0.42, 1.46, 0.12), lamp(x, 1.22, 0.66),
       put(box(0.34, 0.07, 0.8, trim), x, 0.98, 1.1, 0.25), put(box(0.34, 0.07, 0.8, trim), x, 0.98, -1.15, -0.2),
       limb([x + 0.24, 0.42, -0.2], [x + 0.24, 0.5, -1.5], 0.08, steel),
-      // Klakson: trąba większa od silnika
-      put(lathe([[0.03, -0.45], [0.05, -0.1], [0.09, 0.15], [0.26, 0.42], [0.27, 0.45], [0.05, 0.3]], gold, 'matte', 10), x + 0.36, 1.32, 0.62, Math.PI / 2),
       // Kosz z workiem kartofli
       put(lathe([[0.0, -0.95], [0.26, -0.78], [0.42, -0.2], [0.42, 0.35], [0.3, 0.85], [0.0, 1.15]], paint, 'matte', 10), -0.55, 0.72, 0.1, Math.PI / 2),
-      put(tube(0.34, 0.34, 0.06, dark, 'matte', 10), -0.55, 1.08, -0.2), put(ball(0.33, '#b59a6a', 'matte', [1, 1.1, 0.95]), -0.55, 1.22, -0.22), put(tube(0.1, 0.16, 0.16, '#a08757', 'matte', 8), -0.55, 1.6, -0.22),
-      ...[[-0.45, 1.68, -0.15], [-0.62, 1.66, -0.26], [-0.53, 1.74, -0.28]].map(([a, b, c]) => put(ball(0.1, '#c89a55', 'matte', [1.15, 0.9, 1]), a!, b!, c!)),
+      put(tube(0.34, 0.34, 0.06, dark, 'matte', 10), -0.55, 1.08, 0.22), put(ball(0.31, '#b59a6a', 'matte', [1, 1.05, 0.9]), -0.55, 1.12, -0.5), put(tube(0.1, 0.16, 0.16, '#a08757', 'matte', 8), -0.55, 1.46, -0.5),
+      ...[[-0.45, 1.54, -0.43], [-0.62, 1.52, -0.54], [-0.53, 1.6, -0.56]].map(([a, b, c]) => put(ball(0.1, '#c89a55', 'matte', [1.15, 0.9, 1]), a!, b!, c!)),
       put(badge(0.3), -0.55, 0.86, 0.95, -0.7), limb([-0.3, 0.55, 0.3], [x, 0.6, 0.3], 0.05, dark), limb([-0.3, 0.55, -0.4], [x, 0.6, -0.4], 0.05, dark),
       put(box(0.32, 0.07, 0.75, trim), -1.02, 0.86, -0.1),
     );
+    // Działo na kartofle: rura, zbiornik na sprężone powietrze i kartofel w lufie.
+    const mortar = group(
+      limb([0, 0, 0], [0, 0.34, 0], 0.09, dark), put(tube(0.15, 0.13, 0.95, steel, 'matte', 10), 0, 0.5, 0.3, Math.PI / 2 - 0.22), put(tube(0.19, 0.19, 0.14, trim, 'matte', 10), 0, 0.6, 0.74, Math.PI / 2 - 0.22),
+      put(ball(0.12, '#c89a55', 'matte', [1, 0.9, 1.25]), 0, 0.63, 0.84), put(tube(0.17, 0.17, 0.5, red, 'matte', 10), 0, 0.28, -0.14, 0, 0, Math.PI / 2),
+    );
     const r = 0.46;
-    return { body: only(body), axles: [{ mesh: axle(r, 0.2, [x], paint), z: 1.12, r, turns: true }, { mesh: axle(r, 0.24, [x], paint), z: -1.05, r, turns: false }, { mesh: axle(0.38, 0.2, [-1.02], paint), z: -0.1, r: 0.38, turns: false }], seat: [x, 0.5, -0.55], muzzle: [x + 0.36, 1.32, 1.1], exhaust: [x + 0.24, 0.5, -1.55] };
+    return { body: only(body), axles: [{ mesh: axle(r, 0.2, [x], paint), z: 1.12, r, turns: true }, { mesh: axle(r, 0.24, [x], paint), z: -1.05, r, turns: false }, { mesh: axle(0.38, 0.2, [-1.02], paint), z: -0.1, r: 0.38, turns: false }], seat: [x, 0.5, -0.55], turret: { mesh: only(mortar), at: [-0.55, 1.08, 0.22] }, muzzle: [0, 0.64, 0.95], exhaust: [x + 0.24, 0.5, -1.55] };
   },
 
   kitchen: (paint, trim) => {
@@ -142,13 +158,18 @@ const BUILD: Record<VehicleKey, (paint: string, trim: string) => VehicleModel> =
       put(box(1.45, 0.45, 1.35, '#3f3a42'), 0, 1.06, -0.98), put(box(0.5, 0.24, 0.06, '#ff8a2a'), 0, 1.04, -1.67),
       put(lathe([[0.0, -0.35], [0.5, -0.25], [0.68, 0.1], [0.68, 0.5], [0.76, 0.54], [0.76, 0.62], [0.62, 0.62], [0.6, 0.5], [0, 0.5]], steel, 'matte', 14), 0, 1.45, -0.98), put(tube(0.61, 0.61, 0.06, LOOK.soup, 'matte', 14), 0, 1.99, -0.98),
       ...[[0.2, -0.8], [-0.25, -1.1], [0.05, -1.25], [-0.3, -0.75], [0.35, -1.1]].map(([a, b]) => put(ball(0.08, LOOK.pea), a!, 2.03, b!)),
-      limb([0.3, 2.0, -0.85], [0.75, 2.55, -0.5], 0.04, '#94714d'), put(tube(0.11, 0.13, 1.5, dark, 'matte', 8), -0.6, 1.95, -1.5), put(tube(0.02, 0.24, 0.16, dark, 'matte', 8), -0.6, 2.82, -1.5),
+      put(tube(0.11, 0.13, 1.5, dark, 'matte', 8), -0.6, 1.95, -1.5), put(tube(0.02, 0.24, 0.16, dark, 'matte', 8), -0.6, 2.82, -1.5),
       put(tube(0.09, 0.09, 0.5, steel, 'matte', 8), 0.3, 0.95, -1.85, 1.0),
       put(badge(0.36), 0.84, 1.06, 0.3, 0, Math.PI / 2), put(badge(0.36), -0.84, 1.06, 0.3, 0, -Math.PI / 2),
       fender(0.88, 1.08, 1.15, 0.72, trim), fender(-0.88, 1.08, 1.15, 0.72, trim), fender(0.88, 1.08, -1.0, 0.72, trim), fender(-0.88, 1.08, -1.0, 0.72, trim),
     );
+    // Chochla wielka jak wiosło. Obraca się w kotle i rzuca grochówką tam, gdzie celownik.
+    const ladle = group(
+      put(tube(0.1, 0.1, 0.3, dark, 'matte', 8), 0, 0.05, 0), limb([0, 0.05, -0.35], [0, 0.72, 0.95], 0.06, '#94714d'), put(ball(0.09, gold), 0, 0.03, -0.38),
+      put(lathe([[0, -0.2], [0.17, -0.15], [0.27, 0], [0.3, 0.1], [0.25, 0.1], [0.22, 0.02], [0, 0.02]], steel, 'matte', 12), 0, 0.84, 1.12), put(tube(0.24, 0.24, 0.05, LOOK.soup, 'matte', 12), 0, 0.92, 1.12), put(ball(0.08, LOOK.pea), 0.08, 0.96, 1.16), put(ball(0.08, LOOK.pea), -0.09, 0.96, 1.06),
+    );
     const r = 0.46;
-    return { body: only(body), axles: [{ mesh: axle(r, 0.32, [-0.88, 0.88], trim), z: 1.15, r, turns: true }, { mesh: axle(r, 0.32, [-0.88, 0.88], trim), z: -1.0, r, turns: false }], seat: [0, 0.6, 0.2], muzzle: [0, 0.6, -2.0], exhaust: [-0.6, 2.95, -1.5] };
+    return { body: only(body), axles: [{ mesh: axle(r, 0.32, [-0.88, 0.88], trim), z: 1.15, r, turns: true }, { mesh: axle(r, 0.32, [-0.88, 0.88], trim), z: -1.0, r, turns: false }], seat: [0, 0.6, 0.2], turret: { mesh: only(ladle), at: [0, 2.0, -0.98] }, muzzle: [0, 0.95, 1.15], exhaust: [-0.6, 2.95, -1.5] };
   },
 
   tank: (paint, trim) => {
@@ -164,12 +185,14 @@ const BUILD: Record<VehicleKey, (paint: string, trim: string) => VehicleModel> =
       track(0.88), track(-0.88),
       put(box(1.5, 0.55, 3.0, paint), 0, 0.88, -0.05), put(box(1.5, 0.12, 1.0, paint), 0, 1.08, 1.42, 0.5), put(box(2.3, 0.1, 2.9, trim), 0, 1.0, -0.05),
       put(plough, 0, 0.62, 2.0, -0.28), limb([-0.6, 0.7, 1.4], [-0.6, 0.6, 1.95], 0.09, dark), limb([0.6, 0.7, 1.4], [0.6, 0.6, 1.95], 0.09, dark),
-      put(lathe([[0.98, 0], [0.92, 0.4], [0.7, 0.62], [0.5, 0.64], [0.5, 0.5], [0, 0.5]], paint, 'matte', 10), 0, 1.1, -0.3), put(tube(0.62, 0.62, 0.1, trim, 'matte', 12), 0, 1.76, -0.3),
-      put(tube(0.13, 0.15, 1.5, paint, 'matte', 8), 0.0, 1.42, 1.25, Math.PI / 2), put(tube(0.19, 0.19, 0.26, dark, 'matte', 8), 0, 1.42, 2.0, Math.PI / 2),
-      put(badge(0.42), 0.93, 1.38, -0.3, 0, Math.PI / 2), put(badge(0.42), -0.93, 1.38, -0.3, 0, -Math.PI / 2),
       put(tube(0.24, 0.24, 1.3, '#6b7a3f', 'matte', 10), 0, 1.24, -1.65, 0, 0, Math.PI / 2), put(box(0.12, 0.3, 0.3, dark), 0.8, 1.1, -1.55), put(box(0.12, 0.3, 0.3, dark), -0.8, 1.1, -1.55),
     );
-    return { body: only(body), axles: [], seat: [0, 0.98, -0.3], muzzle: [0, 1.42, 2.1], exhaust: [0.8, 1.2, -1.75] };
+    const tower = group(
+      put(lathe([[0.98, 0], [0.92, 0.4], [0.7, 0.62], [0.5, 0.64], [0.5, 0.5], [0, 0.5]], paint, 'matte', 10), 0, 0, 0), put(tube(0.62, 0.62, 0.1, trim, 'matte', 12), 0, 0.66, 0),
+      put(tube(0.15, 0.18, 1.6, paint, 'matte', 8), 0, 0.34, 1.6, Math.PI / 2), put(tube(0.23, 0.23, 0.3, dark, 'matte', 8), 0, 0.34, 2.4, Math.PI / 2),
+      put(badge(0.42), 0.93, 0.28, 0, 0, Math.PI / 2), put(badge(0.42), -0.93, 0.28, 0, 0, -Math.PI / 2),
+    );
+    return { body: only(body), axles: [], seat: [0, 0.98, -0.3], turret: { mesh: only(tower), at: [0, 1.1, -0.3], crewed: true }, muzzle: [0, 0.34, 2.6], exhaust: [0.8, 1.2, -1.75] };
   },
 };
 
@@ -205,6 +228,11 @@ export const rocketModel = (): THREE.Mesh => only(group(
   put(tube(0.17, 0.17, 1.3, '#6b7a3f', 'matte', 8), 0, 0, 0, Math.PI / 2), put(tube(0, 0.17, 0.45, red, 'matte', 8), 0, 0, 0.87, Math.PI / 2),
   put(box(0.62, 0.06, 0.36, white), 0, 0, -0.55), put(box(0.06, 0.62, 0.36, white), 0, 0, -0.55), put(part(new THREE.ConeGeometry(0.15, 0.7, 7), '#ffb347'), 0, 0, -1.0, -Math.PI / 2),
 ));
+
+export const potatoModel = (): THREE.Mesh => only(group(put(ball(0.24, '#c89a55', 'matte', [1, 0.85, 1.35], 1), 0, 0, 0), put(ball(0.05, '#8a6848'), 0.14, 0.12, 0.1), put(ball(0.05, '#8a6848'), -0.1, 0.16, -0.08)));
+export const shellModel = (): THREE.Mesh => only(group(put(tube(0.16, 0.16, 0.5, gold, 'matte', 9), 0, 0, 0, Math.PI / 2), put(tube(0.02, 0.16, 0.32, dark, 'matte', 9), 0, 0, 0.4, Math.PI / 2)));
+/** Porcja grochówki w locie. */
+export const blobModel = (): THREE.Mesh => only(group(put(ball(0.34, LOOK.soup, 'matte', [1, 0.8, 1.2], 1), 0, 0, 0), ...[[0.3, 0.1, -0.2], [-0.28, 0.16, 0.05], [0.05, 0.3, -0.35], [-0.1, -0.2, -0.45]].map(([a, b, c]) => put(ball(0.1, LOOK.pea), a!, b!, c!))));
 
 export const hookModel = (): THREE.Mesh => only(group(
   limb([0, 0, -0.35], [0, 0, 0.1], 0.08, steel), path([[0, 0, 0.1], [0.05, 0, 0.42], [0.32, 0, 0.5], [0.42, 0, 0.22]], 0.09, steel, 'matte', 8), path([[0, 0, 0.1], [-0.05, 0, 0.42], [-0.32, 0, 0.5], [-0.42, 0, 0.22]], 0.09, steel, 'matte', 8), put(ball(0.12, gold), 0, 0, 0.1),

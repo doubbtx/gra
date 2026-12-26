@@ -23,6 +23,10 @@ const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'rajd:1';
 /** Tak długo po starcie widać podpowiedź. */
 const HINT_TICKS = 7 * TICKS_PER_SECOND;
+/** Tyle metrów od miejsca wybuchu robi się niebezpiecznie. */
+const DANGER = RULES.rocket.blast + 2.5;
+/** Dalej niż tyle metrów celownik podaje już sam kierunek. Tyle mieści się w rozkazie. */
+const SIGHT = 58;
 /** Po tylu tickach jazdy pod prąd gra każe zawrócić. */
 const WRONG_WAY_TICKS = 45;
 
@@ -56,6 +60,8 @@ export const openRally: OpenMinigame = (stage) => {
   let taking = false;
   let wrongWay = 0;
   let wasFull = false;
+  /** Czy gracz umie już wyjść z poślizgu z dopaleniem. Dopóki nie, gra podpowiada. */
+  let learned = false;
   let carry = 0;
   let lastFrame = 0;
   let awake = false;
@@ -183,7 +189,17 @@ export const openRally: OpenMinigame = (stage) => {
   function humanInput(): Input {
     if (state.phase === 'garage') return { ...IDLE_INPUT, pick, use: taking && !state.racers[human]!.ready };
     if (state.phase !== 'race') return IDLE_INPUT;
-    return { ...IDLE_INPUT, ...controls.drive(), use: controls.use() };
+    const sight = sightOf();
+    return { ...IDLE_INPUT, ...controls.drive(), use: controls.use(), aimX: sight?.x ?? 0, aimY: sight?.y ?? 0 };
+  }
+
+  /** Punkt na drodze pod kursorem, w metrach od pojazdu gracza. Null, gdy nie ma czego celować. */
+  function sightOf(): { x: number; y: number } | null {
+    const me = state.racers[human]!;
+    if (mode !== 'play' || (state.phase !== 'race' && state.phase !== 'countdown') || me.finishedAt >= 0) return null;
+    const { x, y } = world.sightAt(controls.mouse.x, controls.mouse.y, me);
+    const k = Math.min(1, SIGHT / (Math.hypot(x, y) || 1));
+    return { x: x * k, y: y * k };
   }
 
   function advance(now: number): void {
@@ -208,7 +224,7 @@ export const openRally: OpenMinigame = (stage) => {
       return spot.shown && spot.far < 45;
     });
     sound.onEvents(events, state, human, input?.gas ?? 0);
-    for (const event of events) onHumanEvent(event);
+    for (const event of events) onHumanEvent(event, now);
     watch();
     if (state.phase === 'over') {
       mode = 'results';
@@ -219,26 +235,40 @@ export const openRally: OpenMinigame = (stage) => {
 
   const nameOf = (player: number) => GENERALS[cast[player]!]!.name;
 
-  function onHumanEvent(e: GameEvent): void {
-    if (e.type === 'spin' && e.player === human) hud.tell(e.by === human ? '' : TEXTS.hitBy[e.cause](nameOf(e.by)));
+  function onHumanEvent(e: GameEvent, now: number): void {
+    if (e.type === 'spin' && e.player === human) hud.tell(e.by === human && e.cause !== 'slide' ? '' : TEXTS.hitBy[e.cause](nameOf(e.by)));
     if (e.type === 'spin' && e.by === human && e.player !== human) hud.tell(TEXTS.youHit(nameOf(e.player)));
+    if (e.type === 'choke' && !e.armour && e.player === human) hud.tell(TEXTS.chokedYou(nameOf(e.by)));
+    if (e.type === 'choke' && !e.armour && e.by === human) hud.tell(TEXTS.youChoked(nameOf(e.player)));
+    if (e.type === 'boost' && e.player === human && e.level > 0) learned = true;
+    if (e.type === 'shot' && e.player === human && e.victim >= 0 && !e.armour) overlay.hit(now, false);
+    const landed = (e.type === 'spin' && e.player !== human && e.by === human) || (e.type === 'choke' && !e.armour && e.by === human) || (e.type === 'hooked' && e.player === human);
+    if (landed) overlay.hit(now, true);
     if (e.type === 'hooked' && e.victim === human) hud.tell(TEXTS.hookedYou(nameOf(e.player)));
     if (e.type === 'lap' && e.player === human && lapOf(TRACK, state.racers[human]!) === RULES.laps) hud.tell(TEXTS.lastLap);
   }
 
-  /** Pilnuje rzeczy, których nie ma w zdarzeniach: pełnego ładunku, rakiety za plecami i jazdy pod prąd. */
+  /** Pilnuje rzeczy, których nie ma w zdarzeniach: pełnego ładunku, rakiety lecącej w gracza i jazdy pod prąd. */
   function watch(): void {
     const me = state.racers[human]!;
     if (state.phase !== 'race' || me.finishedAt >= 0) return;
     const full = me.charge >= 1;
-    if (full && !wasFull && VEHICLES[me.vehicle]!.gadget !== 'horn') sound.charged();
+    if (full && !wasFull) sound.charged();
     wasFull = full;
-    if (chased() && state.tick % 12 === 0) sound.alarm();
+    if (incoming() && state.tick % 8 === 0) sound.alarm();
     const m = TRACK.marks[me.at]!;
     wrongWay = me.hx * m.tx + me.hy * m.ty < -0.3 && speedOf(me) > 2 && state.tick > me.spunUntil ? wrongWay + 1 : 0;
   }
 
-  const chased = () => state.shells.some((s) => s.kind === 'rocket' && s.prey === human);
+  /** Czy rakieta rywala wybuchnie tuż obok gracza. */
+  const incoming = () => {
+    const me = state.racers[human]!;
+    return state.shells.some((s) => {
+      if (s.kind !== 'rocket' || s.by === human) return false;
+      const left = (s.until - state.tick) / TICKS_PER_SECOND;
+      return Math.hypot(s.x + s.hx * s.speed * left - me.x - me.vx * left, s.y + s.hy * s.speed * left - me.y - me.vy * left) < DANGER;
+    });
+  };
 
   function updateHud(): void {
     const me = state.racers[human]!;
@@ -249,8 +279,9 @@ export const openRally: OpenMinigame = (stage) => {
     else if (state.phase === 'race' && since < TICKS_PER_SECOND * 0.8) hud.announce(TEXTS.go);
     else hud.announce(me.finishedAt >= 0 && state.tick - me.finishedAt < 4 * TICKS_PER_SECOND ? TEXTS.finished(placesOf(state)[human]!) : '', true);
     const racing = state.phase === 'race' && me.finishedAt < 0;
-    if (racing && chased()) hud.hint(TEXTS.rocketComing, true);
+    if (racing && incoming()) hud.hint(TEXTS.rocketComing, true);
     else if (racing && wrongWay > WRONG_WAY_TICKS) hud.hint(TEXTS.turnBack, true);
+    else if (racing && !learned && me.drift) hud.hint(TEXTS.slideHint);
     else hud.hint(state.phase === 'countdown' || (racing && since < HINT_TICKS) ? TEXTS.hint : '');
     hud.update(state, TRACK, cast, human);
   }
@@ -272,6 +303,8 @@ export const openRally: OpenMinigame = (stage) => {
       }
     }
     if (mode === 'play') updateHud();
+    const sight = sightOf();
+    canvas.style.cursor = sight ? 'none' : '';
     const shown = mode === 'menu' ? NOBODY : human;
     const winner = mode === 'results' ? placesOf(state).indexOf(1) : NOBODY;
     const panel = mode !== 'play' ? 540 : state.phase === 'garage' ? 360 : 0;
@@ -284,8 +317,10 @@ export const openRally: OpenMinigame = (stage) => {
       human: shown,
       winner,
       covered: innerWidth > 900 ? panel / innerWidth : 0,
+      sight,
+      back: mode === 'play' && state.phase === 'race' && controls.back(),
     });
-    overlay.draw({ world, state, cast, human: shown, winner, speeches: mode === 'menu' ? [] : voices.speeches, time: now, calm: world.calm });
+    overlay.draw({ world, state, cast, human: shown, winner, speeches: mode === 'menu' ? [] : voices.speeches, time: now, calm: world.calm, mouse: controls.mouse, sight });
     requestAnimationFrame(frame);
   }
 
