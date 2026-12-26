@@ -245,7 +245,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (said.length > 12) said.shift();
     sound.say(line, cast[player]!, 0.8, 0, true);
     hud.bubble(board.project(province, 1.5), general.name, general.loud ? line.toUpperCase() : line, bubbleTime(general.name, line, 2600) / 1000);
-    quietUntil = now + 1900;
+    quietUntil = now + 5000;
   }
 
   async function march(): Promise<void> {

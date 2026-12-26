@@ -29,11 +29,13 @@ Styl jest wybrany: kanciaste bryły 3D (low poly), mocne światło i cień, prze
 
 ## Dźwięk
 
-- Efekty powstają w przeglądarce, bez plików (`synth.ts`). Słychać, z której strony i z jak daleka dobiegają, a plac ma pogłos.
+- Nagrania głosów, odgłosów i muzyki robi ktoś z zewnątrz na zamówienie z `docs/audio/`. Sami ich nie generujemy. Do tego czasu efekty powstają w przeglądarce (`synth.ts`), a generałowie mamroczą.
+- Słychać, z której strony i z jak daleka dobiegają, a plac ma pogłos.
 - Trafienie to dwa dźwięki: głuche uderzenie i metaliczne „bonk” hełmu. Ma śmieszyć, nie boleć.
-- Generałowie mówią nagranymi głosami, każdy swoim. Nagrania robi model VoxCPM2 (licencja Apache 2.0) na podstawie opisu postaci. Głosy są wymyślone i nie naśladują żadnej prawdziwej osoby, tego pilnujemy też przy nowych.
-- Naraz słychać najwyżej dwa cudze głosy. Własny generał ma pierwszeństwo.
-- Generał mówi tylko to, co ma nagrane, więc dymek i głos zawsze się zgadzają.
+- Generałowie odzywają się tylko w przełomowych chwilach: na starcie, gdy oberwie prowadzący, gdy ktoś straci wysoki stos albo załatwi sam siebie i gdy ktoś wygra. Między kwestiami jest co najmniej 8 sekund ciszy. Nie czeka tylko zwycięzca.
+- Resztę może kiedyś opowiadać narrator. Jego kwestie czekają na zgodę autora gry.
+- Głosy są wymyślone i nie naśladują żadnej prawdziwej osoby.
+- Generał wybiera najpierw kwestie, które ma nagrane, a dymek wisi tak długo, jak mówi.
 
 ## Obsługa
 

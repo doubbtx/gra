@@ -1,0 +1,402 @@
+file,stage,kind,who,when,text,direction,seconds
+klopsik_kill_1.wav,1,voice,Klopsik,Trafił rywala i zabiera mu czapkę,"O, buty zajebiste. To ja biorę.","delighted appraisal of the boots, whistle in the voice, then instant decision",1-4
+klopsik_kill_2.wav,1,voice,Klopsik,Trafił rywala i zabiera mu czapkę,Za tę czapkę to ze dwie stówki będą.,"mental arithmetic, licking his lips, greedy and quiet",1-4
+klopsik_kill_3.wav,1,voice,Klopsik,Trafił rywala i zabiera mu czapkę,"Nie wierzgaj, bo mi mundur pobrudzisz!","fussy annoyance, protecting merchandise, not anger",1-4
+klopsik_miss_1.wav,1,voice,Klopsik,Spudłował,"Kurwa, a już miałem na niego kupca.","pained whisper, a deal just fell through",1-4
+klopsik_miss_2.wav,1,voice,Klopsik,Spudłował,"Dobra, chuj, wpisze się, że nie było.","quick bureaucratic solution, shrugging",1-4
+klopsik_miss_3.wav,1,voice,Klopsik,Spudłował,"Dobra, wpiszę, że myszy zjadły.",very calm lie he has used a hundred times,1-4
+klopsik_die_1.wav,1,voice,Klopsik,Został trafiony,Tylko mi się nie wpierdalać do szafek!,"sudden panic with his last breath, only the lockers matter",1-4
+klopsik_die_2.wav,1,voice,Klopsik,Został trafiony,"Dobra, oddam. Połowę oddam.","grudging surrender, pause, then haggling even now",1-4
+klopsik_start_1.wav,1,voice,Klopsik,Początek meczu,"Dobra, kto komu i za co?","brisk and businesslike, as if splitting a bill",1-4
+klopsik_kill_4.wav,2,voice,Klopsik,Trafił rywala i zabiera mu czapkę,Tobie to już i tak niepotrzebna.,"friendly and reasonable, already taking the hat",1-4
+klopsik_miss_4.wav,2,voice,Klopsik,Spudłował,"Krzywe to jakieś, chuja się tym trafi.","examining the gun, blaming the equipment, muttering",1-4
+klopsik_die_3.wav,2,voice,Klopsik,Został trafiony,I po chuj ja się wychylałem.,"groan, regret, talking to himself",1-4
+klopsik_die_4.wav,2,voice,Klopsik,Został trafiony,"Starej powiedzcie, że delegacja.","whispered instruction to an accomplice, practical",1-4
+klopsik_self_1.wav,1,voice,Klopsik,Trafił sam siebie,"W raporcie piszcie, że wróg.","dictating a report, calm and experienced at this",1-4
+klopsik_tackle_1.wav,2,voice,Klopsik,Staranował kogoś,"I co? I chuja masz, nie nabój.","smug, short questions, enjoying it quietly",1-4
+klopsik_knocked_1.wav,1,voice,Klopsik,Ktoś strącił mu czapki,"Własnych, kurwa, nie masz?","hissed accusation, moral high ground of a thief",1-4
+klopsik_back_1.wav,2,voice,Klopsik,Wraca do gry po trafieniu,Żadne światełko. Kolejka była.,"disappointed report from the afterlife, dry",1-4
+klopsik_empty_1.wav,2,voice,Klopsik,"Strzela, a broń jest pusta","No i chuj, nie ma.","checking a shelf he emptied himself, shrugging",1-4
+klopsik_win_1.wav,1,voice,Klopsik,Wygrał,"Sam jestem, kurwa, w szoku.","honest, hushed, slowly starting to smile",1-4
+klopsik_map-steal_1.wav,1,voice,Klopsik,Mapa: zabiera komuś prowincję,No co? Trzeba było pilnować.,"innocent, hands spread, not sorry at all",1-4
+klopsik_map-robbed_1.wav,2,voice,Klopsik,Mapa: stracił prowincję,No i co ja teraz żonie powiem?,"small lost voice, real fear of his wife",1-4
+klopsik_map-breach_1.wav,2,voice,Klopsik,Mapa: rozwala płot,Nowy był? No to już nie jest.,"fake sympathy, inspecting the broken fence",1-4
+klopsik_map-trapper_1.wav,2,voice,Klopsik,Mapa: ktoś wpadł w jego pułapkę,"Ja pierdolę, to naprawdę zadziałało?",amazed that equipment from his store works,1-4
+klopsik_map-item_1.wav,2,voice,Klopsik,Mapa: dostał przedmiot,"Biorę, zanim się ktoś doliczy.","fast whisper, hiding it under his coat",1-4
+klopsik_map-win_1.wav,1,voice,Klopsik,Mapa: wygrał całą kampanię,Wszystko moje. I kto to teraz posprząta?,"proud for one second, then sees the mess",1-4
+klopsik_map-last_1.wav,2,voice,Klopsik,Mapa: ostatni w kampanii,"Małe, ale za to czynsz niski.","finding the bright side, estate agent optimism",1-4
+pompa_kill_1.wav,1,voice,Pompa,Trafił rywala i zabiera mu czapkę,"Nogi razem, jak już leżysz.","inspecting the fallen like a guard of honour, strict and tidy",1-4
+pompa_kill_2.wav,1,voice,Pompa,Trafił rywala i zabiera mu czapkę,"No i chuj, i nikt nie widział, jak ładnie.","proud, looks around for witnesses, crushed",1-4
+pompa_miss_1.wav,1,voice,Pompa,Spudłował,"Nikt mi nie mówił, że to trzeba umieć.","offended that nobody warned him, slightly whining",1-4
+pompa_miss_2.wav,1,voice,Pompa,Spudłował,Na defiladzie to nikt tak nie lata.,"watching the bullet fly off, professional parade criticism",1-4
+pompa_die_1.wav,1,voice,Pompa,Został trafiony,No i cały mundur w pizdu.,"heartbroken, not about himself but about the uniform",1-4
+pompa_start_1.wav,1,voice,Pompa,Początek meczu,"Dobra, kto ma mapę? Nikt? Zajebiście.","dignified question, waits for an answer, silence, then dry defeated ""zajebiście""",1-4
+pompa_kill_3.wav,2,voice,Pompa,Trafił rywala i zabiera mu czapkę,"O kurwa, trafiłem. No nie wierzę.","genuine shock, voice jumps up, then hushed disbelief",1-4
+pompa_kill_4.wav,2,voice,Pompa,Trafił rywala i zabiera mu czapkę,"Przepraszam. A nie, jednak nie.","automatic polite apology, short pause, changes his mind coldly",1-4
+pompa_miss_3.wav,2,voice,Pompa,Spudłował,To był ostrzegawczy.,"instant dignified lie, chin up, no hesitation",1-4
+pompa_die_2.wav,2,voice,Pompa,Został trafiony,O. To chyba we mnie.,"small surprised ""o"", pause, polite realisation",1-4
+pompa_die_3.wav,2,voice,Pompa,Został trafiony,"A szło tak dobrze. No, nie szło.","wistful and grand, pause, honest correction in a small voice",1-4
+pompa_self_1.wav,1,voice,Pompa,Trafił sam siebie,Kto mi to w ogóle dał do ręki?,"indignant, looking at the gun as if someone else is to blame",1-4
+pompa_tackle_1.wav,2,voice,Pompa,Staranował kogoś,"O, coś ci wypadło.","fake courtesy, light and airy, pointing with a glove",1-4
+pompa_knocked_1.wav,1,voice,Pompa,Ktoś strącił mu czapki,"No weź, no. Tak ładnie stały.","whining, hurt pride, almost a child",1-4
+pompa_back_1.wav,2,voice,Pompa,Wraca do gry po trafieniu,Dobra. To teraz ja.,"collects himself, short pause, tries to sound heroic",1-4
+pompa_empty_1.wav,2,voice,Pompa,"Strzela, a broń jest pusta","Pif. No co, może nie zauważy.","says the gunshot aloud with dignity, then whispers sideways",1-4
+pompa_win_1.wav,1,voice,Pompa,Wygrał,"I kto się, kurwa, nie nadaje? No kto?","triumph over everyone who ever doubted him, second question savoured",1-4
+pompa_map-take_1.wav,2,voice,Pompa,Mapa: zajmuje pustą prowincję,"Ładnie tu. Znaczy chujowo, ale moje.","admiring the view, then an honest correction",1-4
+pompa_map-robbed_1.wav,2,voice,Pompa,Mapa: stracił prowincję,No i co ja teraz żonie powiem?,"small lost voice, real fear of his wife",1-4
+pompa_map-trapped_1.wav,2,voice,Pompa,Mapa: wpadł w pułapkę,Halo? Wyciągnie mnie ktoś?,"polite call from the bottom of a hole, dignity gone",1-4
+pompa_map-item_1.wav,2,voice,Pompa,Mapa: dostał przedmiot,"O, dla mnie? No nie trzeba było.","theatrical modesty, already reaching for it",1-4
+pompa_map-win_1.wav,1,voice,Pompa,Mapa: wygrał całą kampanię,Wszystko moje. I kto to teraz posprząta?,"proud for one second, then sees the mess",1-4
+pompa_map-last_1.wav,2,voice,Pompa,Mapa: ostatni w kampanii,"Małe, ale za to czynsz niski.","finding the bright side, estate agent optimism",1-4
+kartofel_kill_1.wav,1,voice,Kartofel,Trafił rywala i zabiera mu czapkę,"No, jedna porcja mniej do wydania.","counting portions, satisfied, purely practical",1-4
+kartofel_kill_2.wav,1,voice,Kartofel,Trafił rywala i zabiera mu czapkę,Gorsze rzeczy w tej zupie pływały.,"low chuckle, comforting in the worst possible way",1-4
+kartofel_miss_1.wav,1,voice,Kartofel,Spudłował,"Kurwa, ręce mam całe w smalcu!","angry at his greasy hands, wiping them on the apron",1-4
+kartofel_miss_2.wav,1,voice,Kartofel,Spudłował,"No to chuj, obiadu dzisiaj nie będzie.","final verdict, threatening everybody at once",1-4
+kartofel_die_1.wav,1,voice,Kartofel,Został trafiony,"Dobra, sami se gotujcie.","insulted, throws the ladle down",1-4
+kartofel_die_2.wav,1,voice,Kartofel,Został trafiony,"Zupę zamieszajcie. Albo nie, chuj z nią.","last instruction, important, then gives up on it",1-4
+kartofel_start_1.wav,1,voice,Kartofel,Początek meczu,Ja tu tylko za kolegę.,"flat excuse, slightly out of breath, not his shift",1-4
+kartofel_kill_3.wav,2,voice,Kartofel,Trafił rywala i zabiera mu czapkę,I kto to teraz będzie sprzątał?,"annoyed housekeeper looking at a mess, heavy breath",1-4
+kartofel_miss_3.wav,2,voice,Kartofel,Spudłował,No i cały przydział poszedł.,"heavy sigh, as if the whole pot was spilled",1-4
+kartofel_die_3.wav,2,voice,Kartofel,Został trafiony,"Dobra, wygrałeś. Idź już.","slow, wheezing, waving someone away",1-4
+kartofel_self_1.wav,1,voice,Kartofel,Trafił sam siebie,Tylko żonie nie mówcie.,"sudden worry, lowered voice, the only thing he fears",1-4
+kartofel_tackle_1.wav,2,voice,Kartofel,Staranował kogoś,"Sto dwadzieścia kilo idzie, kurwa, uwaga.","out of breath and rolling, matter-of-fact warning that comes too late, short pauses before ""kurwa"" and ""uwaga""",1-4
+kartofel_knocked_1.wav,1,voice,Kartofel,Ktoś strącił mu czapki,"Kurwa, tyle to zbierałem!","real heartbreak, voice cracks on ""tyle""",1-4
+kartofel_back_1.wav,2,voice,Kartofel,Wraca do gry po trafieniu,Teraz to się wkurwiłem.,"quiet and dangerous, no shouting at all",1-4
+kartofel_empty_1.wav,2,voice,Kartofel,"Strzela, a broń jest pusta",No i po chuj ja to w ogóle noszę?,"philosophical complaint, heavy breath, to himself",1-4
+kartofel_win_1.wav,1,voice,Kartofel,Wygrał,I po chuj mi teraz tyle czapek?,"puzzled, arms full of hats, practical problem",1-4
+kartofel_map-steal_1.wav,1,voice,Kartofel,Mapa: zabiera komuś prowincję,"Nie płacz, i tak tu nic nie było.","comforting in a heavy, useless way",1-4
+kartofel_map-robbed_1.wav,2,voice,Kartofel,Mapa: stracił prowincję,Ale tam były moje kapcie!,"sudden pain, the only thing he really cared about",1-4
+kartofel_map-trapper_1.wav,2,voice,Kartofel,Mapa: ktoś wpadł w jego pułapkę,"Siedź tam, obiad ci zrzucimy.","kind host voice, looking down into the hole",1-4
+kartofel_map-item_1.wav,2,voice,Kartofel,Mapa: dostał przedmiot,Co to jest i czemu cieknie?,"suspicious sniff, short pause before the leak",1-4
+kartofel_map-win_1.wav,1,voice,Kartofel,Mapa: wygrał całą kampanię,Wszystko moje. I kto to teraz posprząta?,"proud for one second, then sees the mess",1-4
+kartofel_map-last_1.wav,2,voice,Kartofel,Mapa: ostatni w kampanii,"Dobra, pierdolę, idę na emeryturę.","final decision, takes off the hat",1-4
+ogorek_kill_1.wav,1,voice,Ogórek,Trafił rywala i zabiera mu czapkę,"O kurwa, to nabite było?","total shock, sobering up for one second",1-4
+ogorek_kill_2.wav,1,voice,Ogórek,Trafił rywala i zabiera mu czapkę,To ty nie jesteś ten drugi?,"squinting, honestly confused, apologetic",1-4
+ogorek_kill_3.wav,1,voice,Ogórek,Trafił rywala i zabiera mu czapkę,"No to po maluchu, za kolegę.","warm toast, raising a small glass",1-4
+ogorek_miss_1.wav,1,voice,Ogórek,Spudłował,"Dwóch was było, to jebnąłem w środek.","explains his logic proudly, it made sense to him",1-4
+ogorek_miss_2.wav,1,voice,Ogórek,Spudłował,Na trzeźwo to bym w ogóle nie trafił.,"thoughtful, defending his method",1-4
+ogorek_die_1.wav,1,voice,Ogórek,Został trafiony,"O, już zamykają?","fading out, thinks the bar is closing, a bit sad",1-4
+ogorek_start_1.wav,1,voice,Ogórek,Początek meczu,No i po chuj ja dzisiaj wstawałem.,"hungover, long sigh first, starts quietly, stress on ""po chuj"", trails off",1-4
+ogorek_kill_4.wav,2,voice,Ogórek,Trafił rywala i zabiera mu czapkę,"O, czapka. Ładna.","childlike delight, tiny pause, then sincere ""ładna""",1-4
+ogorek_miss_3.wav,2,voice,Ogórek,Spudłował,"Blisko. Kurwa, nawet dość blisko.","impressed with himself, nodding, second sentence proud",1-4
+ogorek_miss_4.wav,2,voice,Ogórek,Spudłował,"Dobra, wiem, gdzie leży. Chyba wiem.","confident start, pause, confidence disappears",1-4
+ogorek_die_2.wav,2,voice,Ogórek,Został trafiony,"No i chuj, no i cześć.","cheerful shrug, saying goodbye at a party",1-4
+ogorek_die_3.wav,2,voice,Ogórek,Został trafiony,Zajebiście. Przynajmniej se odpocznę.,"relieved exhale, sincerely happy about the rest",1-4
+ogorek_self_1.wav,1,voice,Ogórek,Trafił sam siebie,Ja to jednak głupi chuj jestem.,"quiet honest reflection, no self-pity, small chuckle",1-4
+ogorek_tackle_1.wav,2,voice,Ogórek,Staranował kogoś,Ja z rozpędu. Samo poszło.,"innocent, a bit proud, slightly slurred",1-4
+ogorek_knocked_1.wav,1,voice,Ogórek,Ktoś strącił mu czapki,"Kurwa, tyle to zbierałem!","real heartbreak, voice cracks on ""tyle""",1-4
+ogorek_back_1.wav,2,voice,Ogórek,Wraca do gry po trafieniu,"Dobra, na czym skończyliśmy?","chirpy, as if back from the toilet",1-4
+ogorek_empty_1.wav,2,voice,Ogórek,"Strzela, a broń jest pusta","A, no tak. Pusty.","gun just clicked, slow realisation, no surprise",1-4
+ogorek_win_1.wav,1,voice,Ogórek,Wygrał,"No, to kto dzisiaj stawia?","rubbing his hands, warm and hopeful",1-4
+ogorek_map-steal_1.wav,1,voice,Ogórek,Mapa: zabiera komuś prowincję,"Tylko na chwilę biorę. No, może dwie.","friendly, borrowing, then adds more time",1-4
+ogorek_map-robbed_1.wav,2,voice,Ogórek,Mapa: stracił prowincję,No i co ja teraz żonie powiem?,"small lost voice, real fear of his wife",1-4
+ogorek_map-breach_1.wav,2,voice,Ogórek,Mapa: rozwala płot,Ja tylko oglądam. Samo się urwało.,"innocent, with a plank in his hand",1-4
+ogorek_map-blocked_1.wav,2,voice,Ogórek,Mapa: atak odbity blachą,"No nie, blachę dał. No weź.","deflated, like a child cheated in a game",1-4
+ogorek_map-win_1.wav,1,voice,Ogórek,Mapa: wygrał całą kampanię,No i po wojnie. To ja idę spać.,"content yawn, the war was just a delay before bed",1-4
+ogorek_map-last_1.wav,2,voice,Ogórek,Mapa: ostatni w kampanii,"Małe, ale za to czynsz niski.","finding the bright side, estate agent optimism",1-4
+wasalski_kill_1.wav,1,voice,Wąsalski,Trafił rywala i zabiera mu czapkę,Kiedyś to by cię za to zamknęli.,"stern verdict, longing for the old days",1-4
+wasalski_kill_2.wav,1,voice,Wąsalski,Trafił rywala i zabiera mu czapkę,I na chuj ci była ta demokracja?,"contemptuous rhetorical question, slow, stress on ""demokracja""",1-4
+wasalski_kill_3.wav,1,voice,Wąsalski,Trafił rywala i zabiera mu czapkę,"Za moich czasów to się, kurwa, uciekało.","nostalgic pride, soft at first, hard on ""uciekało""",1-4
+wasalski_miss_1.wav,1,voice,Wąsalski,Spudłował,Czterdzieści lat służby i takie gówno.,bitter summary of an entire career,1-4
+wasalski_miss_2.wav,1,voice,Wąsalski,Spudłował,Wzrok już nie ten. Nabój też nie.,"melancholy, pause, blames the bullet too",1-4
+wasalski_die_1.wav,1,voice,Wąsalski,Został trafiony,Za komuny by mnie tak nie zajebali.,outraged that even dying has become worse,1-4
+wasalski_die_2.wav,1,voice,Wąsalski,Został trafiony,A legitymację to sobie zostawię!,"clutching his chest pocket, last stubborn point",1-4
+wasalski_start_1.wav,1,voice,Wąsalski,Początek meczu,Jeden? No chyba was pojebało.,"disbelief, looking at the single bullet in his palm, first word is a flat question",1-4
+wasalski_kill_4.wav,2,voice,Wąsalski,Trafił rywala i zabiera mu czapkę,"Dobra, następny.",bored clerk calling the next person in a queue,1-4
+wasalski_miss_3.wav,2,voice,Wąsalski,Spudłował,"Ja pierdolę, no obok samego łba.","through his teeth, bitter, stress on ""samego łba""",1-4
+wasalski_self_1.wav,1,voice,Wąsalski,Trafił sam siebie,Kto mi to w ogóle dał do ręki?,"indignant, looking at the gun as if someone else is to blame",1-4
+wasalski_tackle_1.wav,2,voice,Wąsalski,Staranował kogoś,"Gdzie się, kurwa, pchasz, jak ja idę?","offended old man in a narrow corridor, slow and heavy",1-4
+wasalski_knocked_1.wav,1,voice,Wąsalski,Ktoś strącił mu czapki,"Te z dołu były moje. Znaczy, moje moje.","arguing his claim, gets tangled, insists on the last word",1-4
+wasalski_back_1.wav,2,voice,Wąsalski,Wraca do gry po trafieniu,Teraz to się wkurwiłem.,"quiet and dangerous, no shouting at all",1-4
+wasalski_empty_1.wav,2,voice,Wąsalski,"Strzela, a broń jest pusta","Zacięło się, kurwa, czy jak?","shaking and hitting the gun, irritated",1-4
+wasalski_win_1.wav,1,voice,Wąsalski,Wygrał,"No i co, i to już? I chuj, i tyle?","underwhelmed, looking around, expected more from life",1-4
+wasalski_map-take_1.wav,2,voice,Wąsalski,Mapa: zajmuje pustą prowincję,"Dobra, biorę. Kto to będzie kosił?","takes it with a grunt, worried about the lawn",1-4
+wasalski_map-robbed_1.wav,2,voice,Wąsalski,Mapa: stracił prowincję,"Dobra. Dobra, kurwa. Zapamiętam.","swallowed anger, three steps, last word is a threat",1-4
+wasalski_map-breach_1.wav,2,voice,Wąsalski,Mapa: rozwala płot,Kto to stawiał? Bo chujowo.,"craftsman contempt, tapping the wood",1-4
+wasalski_map-cutoff_1.wav,2,voice,Wąsalski,Mapa: odcięty od swoich,No i którędy ja mam teraz iść?,"offended, turning around with a map",1-4
+wasalski_map-win_1.wav,1,voice,Wąsalski,Mapa: wygrał całą kampanię,No i po wojnie. To ja idę spać.,"content yawn, the war was just a delay before bed",1-4
+wasalski_map-last_1.wav,2,voice,Wąsalski,Mapa: ostatni w kampanii,"Dobra, pierdolę, idę na emeryturę.","final decision, takes off the hat",1-4
+guzik_kill_1.wav,1,voice,Guzik,Trafił rywala i zabiera mu czapkę,"Podpisz tu tylko, że nie masz uwag.","fast, hands over a paper, casual",1-4
+guzik_kill_2.wav,1,voice,Guzik,Trafił rywala i zabiera mu czapkę,Załatwione. Na fakturę czy bez?,"satisfied, clicks his pen, routine question",1-4
+guzik_miss_1.wav,1,voice,Guzik,Spudłował,"A dobra, weźmie się z innej kupki.","no problem at all, takes from another pile",1-4
+guzik_miss_2.wav,1,voice,Guzik,Spudłował,Reklamację się napisze.,cool promise of paperwork,1-4
+guzik_die_1.wav,1,voice,Guzik,Został trafiony,A kamizelki to miały przyjść w marcu…,"weak voice, trailing off, he really believed in March",1-4
+guzik_die_2.wav,1,voice,Guzik,Został trafiony,"Kurwa, a szwagrowi obiecałem ten most.","real regret, thinking about the bridge money",1-4
+guzik_die_3.wav,1,voice,Guzik,Został trafiony,"Dobra, ale to musi być na piśmie.",dying but insisting on a proper document,1-4
+guzik_start_1.wav,1,voice,Guzik,Początek meczu,"Gdzie tu się podpisuje, że się było?","quick and practical, already looking for a pen",1-4
+guzik_kill_3.wav,2,voice,Guzik,Trafił rywala i zabiera mu czapkę,"Nic osobistego. No, trochę.","polite business tone, pause, then honest ""no, trochę"" with a small smile",1-4
+guzik_miss_3.wav,2,voice,Guzik,Spudłował,"Nie no, zajebiście. Po prostu zajebiście.","sarcastic, quiet anger, second ""zajebiście"" slower than the first",1-4
+guzik_die_4.wav,2,voice,Guzik,Został trafiony,"Dobra, pierdolę, nie gram.","offended, leaving the table mid-negotiation",1-4
+guzik_self_1.wav,1,voice,Guzik,Trafił sam siebie,"Dobra, to zostaje między nami.","fast hush-hush agreement, closing the topic",1-4
+guzik_tackle_1.wav,2,voice,Guzik,Staranował kogoś,"Przepraszam, pan tu nie stał.",icy politeness of a man jumping a queue,1-4
+guzik_knocked_1.wav,1,voice,Guzik,Ktoś strącił mu czapki,"No i od nowa, ja pierdolę.","deflated, a long day just got longer",1-4
+guzik_back_1.wav,2,voice,Guzik,Wraca do gry po trafieniu,"Dobra, który to był?","rolling up his sleeves, looking for the culprit",1-4
+guzik_empty_1.wav,2,voice,Guzik,"Strzela, a broń jest pusta","Ty, poczekaj no chwilę, co?","nervous stalling, friendly to the man aiming at him",1-4
+guzik_win_1.wav,1,voice,Guzik,Wygrał,"No, to kto dzisiaj stawia?","rubbing his hands, warm and hopeful",1-4
+guzik_map-take_1.wav,2,voice,Guzik,Mapa: zajmuje pustą prowincję,Tu się postawi garaż i chuj.,"developer planning, points with a pen",1-4
+guzik_map-steal_1.wav,1,voice,Guzik,Mapa: zabiera komuś prowincję,Od dzisiaj moje. Pismo ci przyjdzie.,"smooth official tone, no emotion",1-4
+guzik_map-robbed_1.wav,2,voice,Guzik,Mapa: stracił prowincję,No i co ja teraz żonie powiem?,"small lost voice, real fear of his wife",1-4
+guzik_map-win_1.wav,1,voice,Guzik,Mapa: wygrał całą kampanię,Wszystko moje. I kto to teraz posprząta?,"proud for one second, then sees the mess",1-4
+guzik_map-last_1.wav,2,voice,Guzik,Mapa: ostatni w kampanii,"Małe, ale za to czynsz niski.","finding the bright side, estate agent optimism",1-4
+traba_kill_1.wav,1,voice,Trąba,Trafił rywala i zabiera mu czapkę,KTO CI POZWOLIŁ UMIERAĆ?!,furious at the man for dying without permission,1-4
+traba_miss_1.wav,1,voice,Trąba,Spudłował,"CO TO, KURWA, MA BYĆ?!","shouting at the gun, the wall and the weather",1-4
+traba_miss_2.wav,1,voice,Trąba,Spudłował,"KTO SIĘ ŚMIEJE?! KTO SIĘ, KURWA, ŚMIEJE?!","spinning around to catch who laughed, second time even angrier",1-4
+traba_die_1.wav,1,voice,Trąba,Został trafiony,"JA JESZCZE, KURWA, NIE SKOŃCZYŁEM!","interrupted mid-speech by his own death, outraged",1-4
+traba_die_2.wav,1,voice,Trąba,Został trafiony,"NO JA CI ZARAZ, GÓWNIARZU, DAM!","threatening from the ground, voice breaking but not giving up",1-4
+traba_start_1.wav,1,voice,Trąba,Początek meczu,"KTO TO, KURWA, W OGÓLE WYMYŚLIŁ?","outraged shout at nobody in particular, stress on ""kto""",1-4
+traba_kill_2.wav,2,voice,Trąba,Trafił rywala i zabiera mu czapkę,DAWAJ TĘ CZAPKĘ I NIE PIERDOL.,"impatient order, hand stretched out",1-4
+traba_kill_3.wav,2,voice,Trąba,Trafił rywala i zabiera mu czapkę,NO I PO CHUJ BYŁO SIĘ WYCHYLAĆ?,"scolding shout, rhetorical question",1-4
+traba_miss_3.wav,2,voice,Trąba,Spudłował,NO ŻESZ KURWA MAĆ!,"one explosive roar, stretched ""no żesz""",1-4
+traba_self_1.wav,1,voice,Trąba,Trafił sam siebie,"NIC NIE MÓWCIE. ANI, KURWA, SŁOWA.","shouting for silence, embarrassed, daring anyone to comment",1-4
+traba_tackle_1.wav,2,voice,Trąba,Staranował kogoś,SPIERDALAJ MI STĄD Z TYM!,"full-power shout, one breath, stress on the first word",1-4
+traba_knocked_1.wav,1,voice,Trąba,Ktoś strącił mu czapki,CO TY ODPIERDALASZ? TO MOJE!,"furious disbelief, second sentence louder",1-4
+traba_back_1.wav,2,voice,Trąba,Wraca do gry po trafieniu,"DOBRA, KTÓRY TO BYŁ?","rolling up his sleeves, looking for the culprit",1-4
+traba_empty_1.wav,2,voice,Trąba,"Strzela, a broń jest pusta","ZACIĘŁO SIĘ, KURWA, CZY JAK?","shaking and hitting the gun, irritated",1-4
+traba_win_1.wav,1,voice,Trąba,Wygrał,"I KTO SIĘ, KURWA, NIE NADAJE? NO KTO?","triumph over everyone who ever doubted him, second question savoured",1-4
+traba_map-steal_1.wav,1,voice,Trąba,Mapa: zabiera komuś prowincję,ZOSTAW KLUCZE I WYPIERDALAJ.,"short barked order, end of discussion",1-4
+traba_map-robbed_1.wav,2,voice,Trąba,Mapa: stracił prowincję,"DOBRA. DOBRA, KURWA. ZAPAMIĘTAM.","swallowed anger, three steps, last word is a threat",1-4
+traba_map-blocked_1.wav,2,voice,Trąba,Mapa: atak odbity blachą,O TY CHUJU. DOBRE. ALE CHUJU.,anger turns into respect and back,1-4
+traba_map-win_1.wav,1,voice,Trąba,Mapa: wygrał całą kampanię,WSZYSTKO MOJE. I KTO TO TERAZ POSPRZĄTA?,"proud for one second, then sees the mess",1-4
+traba_map-last_1.wav,2,voice,Trąba,Mapa: ostatni w kampanii,"DOBRA, PIERDOLĘ, IDĘ NA EMERYTURĘ.","final decision, takes off the hat",1-4
+kapec_kill_1.wav,1,voice,Kapeć,Trafił rywala i zabiera mu czapkę,"No widzisz, i masz już spokój.","gentle, almost envious",1-4
+kapec_kill_2.wav,1,voice,Kapeć,Trafił rywala i zabiera mu czapkę,"Mnie to się nawet, kurwa, nie chciało.","slow confession, he would rather have stayed seated",1-4
+kapec_miss_1.wav,1,voice,Kapeć,Spudłował,"Pierdolę, niech leży. Nie schylam się.","looks at the bullet on the ground, decides against it",1-4
+kapec_miss_2.wav,1,voice,Kapeć,Spudłował,"A chuj, młodszy niech strzela.","handing the job over, waving a hand",1-4
+kapec_miss_3.wav,1,voice,Kapeć,Spudłował,Za te pieniądze to i tak dobrze.,"content with mediocre work, small shrug",1-4
+kapec_die_1.wav,1,voice,Kapeć,Został trafiony,"Dwa lata mi, kurwa, zostały!","the only time he raises his voice, desperate about the two years",1-4
+kapec_die_2.wav,1,voice,Kapeć,Został trafiony,"I tyle z tej działki, ja pierdolę.","watching the garden plot disappear, quiet grief",1-4
+kapec_die_3.wav,1,voice,Kapeć,Został trafiony,To ja całe życie składki płaciłem i co?,baffled complaint at a counter window,1-4
+kapec_start_1.wav,1,voice,Kapeć,Początek meczu,"Dobra, chuj, miejmy to z głowy.","long sigh, getting up from a chair, wants it to be over",1-4
+kapec_kill_3.wav,2,voice,Kapeć,Trafił rywala i zabiera mu czapkę,No i po co żeś tu lazł?,"mild fatherly reproach, tired, no triumph",1-4
+kapec_miss_4.wav,2,voice,Kapeć,Spudłował,"No i teraz zapierdalaj po niego, człowieku.","talking to himself, deep tiredness at the thought of walking",1-4
+kapec_die_4.wav,2,voice,Kapeć,Został trafiony,"No dobra, to ja se poleżę.","almost pleased, settling down comfortably",1-4
+kapec_die_5.wav,2,voice,Kapeć,Został trafiony,Trudno. Obudźcie na obiad.,"yawning, resigned, already half asleep",1-4
+kapec_self_1.wav,1,voice,Kapeć,Trafił sam siebie,"Nie pytajcie. Sam, kurwa, nie wiem.","flat, exhausted, cutting off the question",1-4
+kapec_tackle_1.wav,2,voice,Kapeć,Staranował kogoś,No i czego leżysz? Wstawaj.,"mild impatience, like waking a child for school",1-4
+kapec_knocked_1.wav,1,voice,Kapeć,Ktoś strącił mu czapki,"No i od nowa, ja pierdolę.","deflated, a long day just got longer",1-4
+kapec_back_1.wav,2,voice,Kapeć,Wraca do gry po trafieniu,"I znowu to samo, ja pierdolę.","dragging himself up, endless routine",1-4
+kapec_empty_1.wav,2,voice,Kapeć,"Strzela, a broń jest pusta","A, no tak. Pusty.","gun just clicked, slow realisation, no surprise",1-4
+kapec_win_1.wav,1,voice,Kapeć,Wygrał,Zajebiście. To mogę już iść do domu?,"flat ""zajebiście"" with no joy, then real hope in the question",1-4
+kapec_map-take_1.wav,2,voice,Kapeć,Mapa: zajmuje pustą prowincję,"Stało puste, to wziąłem, nie?","mumbled excuse, shrug, already sitting down",1-4
+kapec_map-robbed_1.wav,2,voice,Kapeć,Mapa: stracił prowincję,Ale tam były moje kapcie!,"sudden pain, the only thing he really cared about",1-4
+kapec_map-blocked_1.wav,2,voice,Kapeć,Mapa: atak odbity blachą,"Dobra, to ja może jutro przyjdę.",relieved excuse to go home,1-4
+kapec_map-trapped_1.wav,2,voice,Kapeć,Mapa: wpadł w pułapkę,No i siedzę. No i zajebiście.,"flat acceptance, almost comfortable",1-4
+kapec_map-cutoff_1.wav,2,voice,Kapeć,Mapa: odcięty od swoich,"Dobra, to nigdzie nie idę. Też dobrze.","quick surrender, second sentence happier",1-4
+kapec_map-win_1.wav,1,voice,Kapeć,Mapa: wygrał całą kampanię,No i po wojnie. To ja idę spać.,"content yawn, the war was just a delay before bed",1-4
+kapec_map-last_1.wav,2,voice,Kapeć,Mapa: ostatni w kampanii,"Dobra, pierdolę, idę na emeryturę.","final decision, takes off the hat",1-4
+narrator_start_1.wav,1,narrator-draft,Halinka,Jeden nabój: początek,"Uwaga, uwaga. Starczyło po jednym naboju na osobę. Proszę się nie pchać.","reading a notice, bored",2-6
+narrator_start_2.wav,1,narrator-draft,Halinka,Jeden nabój: początek,"Ćwiczenia uznaje się za rozpoczęte. Kto nie podpisał listy, też bierze udział.","official, second sentence slightly satisfied",2-6
+narrator_start_3.wav,1,narrator-draft,Halinka,Jeden nabój: początek,"Kurwa, znowu oni. A, włączone. Dzień dobry.","private sigh, sudden freeze, then sweet official voice",2-6
+narrator_start-bal_1.wav,1,narrator-draft,Halinka,Zamiana: początek,Bal uznaje się za otwarty. Krzesła wydajemy do odwołania.,"festive by her standards, so almost not",2-6
+narrator_zamiana_1.wav,1,narrator-draft,Halinka,Zamiana: czapki przeskakują,Zamiana. Reklamacji ciał nie przyjmujemy.,"automatic, like a shop notice",2-6
+narrator_zamiana_2.wav,1,narrator-draft,Halinka,Zamiana: czapki przeskakują,Proszę zmienić głowę. Dziękuję.,like asking to change the queue,2-6
+narrator_zmiana_1.wav,1,narrator-draft,Halinka,Pętla: kolejna zmiana,Kopie zostają po godzinach. Nadgodzin nie płacimy.,reading a rule she finds perfectly fair,2-6
+narrator_lider_1.wav,1,narrator-draft,Halinka,Zmiana na prowadzeniu,Zmiana na prowadzeniu. Poprzedni proszony o zdanie czapki.,"dry, no emotion",2-6
+narrator_lider_2.wav,1,narrator-draft,Halinka,Zmiana na prowadzeniu,Mamy nowego lidera. Premii nie przewidziano.,"polite, tiny pause before the second sentence",2-6
+narrator_lider-lezy_1.wav,1,narrator-draft,Halinka,Prowadzący oberwał,Prowadzący leży. Proszę nie deptać.,"calm request, like about a wet floor",2-6
+narrator_lider-lezy_2.wav,1,narrator-draft,Halinka,Prowadzący oberwał,Lider odpadł. Zwolnienie do odbioru w pokoju osiem.,routine,2-6
+narrator_seria_1.wav,1,narrator-draft,Halinka,Ktoś trafia trzeci raz z rzędu,Trzeci pod rząd. Kończą mi się druki.,"mild reproach, paper rustling",2-6
+narrator_seria_2.wav,1,narrator-draft,Halinka,Ktoś trafia trzeci raz z rzędu,Proszę zwolnić. Nie nadążam z pieczątkami.,"tired, stamping",2-6
+narrator_sam_1.wav,1,narrator-draft,Halinka,Ktoś załatwił sam siebie,Postrzelił się sam. Wpisuję: wypadek przy pracy.,writing while speaking,2-6
+narrator_sam_2.wav,1,narrator-draft,Halinka,Ktoś załatwił sam siebie,Wpadł we własną pułapkę. Schodzi ze stanu.,completely neutral,2-6
+narrator_koniec-blisko_1.wav,1,narrator-draft,Halinka,Zostało 20 sekund,Zostało dwadzieścia sekund. Potem obiad.,"slightly livelier on ""obiad""",2-6
+narrator_koniec-blisko_2.wav,1,narrator-draft,Halinka,Zostało 20 sekund,"Kończymy. Kto coś jeszcze chce, to teraz.","jingling keys, ready to close the office",2-6
+narrator_bieg_1.wav,1,narrator-draft,Halinka,Tor pułapek: kolejny bieg,Tor przejezdny. Do wczoraj.,pause between the sentences,2-6
+narrator_bieg_2.wav,1,narrator-draft,Halinka,Tor pułapek: kolejny bieg,Ostatni bieg. Potem zamykam.,"final, tired",2-6
+narrator_pulapki_1.wav,1,narrator-draft,Halinka,Tor pułapek: stawianie pułapek,Proszę stawiać pułapki. Czytelnie i z podpisem.,like explaining a form,2-6
+narrator_nikt_1.wav,1,narrator-draft,Halinka,Tor pułapek: nikt nie dobiegł,"Nikt nie dobiegł. Napiszę, że tor był za długi.","protective, covering up for them",2-6
+narrator_mapa_1.wav,1,narrator-draft,Halinka,Mapa: prowincja zmienia właściciela,Prowincja przekazana. Klucze u portiera.,quick and routine,2-6
+narrator_mapa_2.wav,1,narrator-draft,Halinka,Mapa: prowincja zmienia właściciela,Losujemy następne zadanie. Reklamacji nie przyjmujemy.,polite but final,2-6
+narrator_wygrana_1.wav,1,narrator-draft,Halinka,Koniec gry,"Koniec. Wygrał ten, co jeszcze stoi.",plain statement of fact,2-6
+narrator_wygrana_2.wav,1,narrator-draft,Halinka,Koniec gry,"Dziękuję wszystkim. Mundury do prania, czapki do zwrotu.","warm for the first time, then practical",2-6
+step_yard_1.wav,1,effect,Kroki,Jeden nabój: plac jednostki,,"single footstep of a heavy man in army boots on gritty concrete slabs, dry, close, soft low thump with a little grit","0,15-0,3"
+step_yard_2.wav,1,effect,Kroki,Jeden nabój: plac jednostki,,"single footstep of a heavy man in army boots on gritty concrete slabs, dry, close, soft low thump with a little grit","0,15-0,3"
+step_yard_3.wav,1,effect,Kroki,Jeden nabój: plac jednostki,,"single footstep of a heavy man in army boots on gritty concrete slabs, dry, close, soft low thump with a little grit","0,15-0,3"
+step_yard_4.wav,1,effect,Kroki,Jeden nabój: plac jednostki,,"single footstep of a heavy man in army boots on gritty concrete slabs, dry, close, soft low thump with a little grit","0,15-0,3"
+step_yard_5.wav,1,effect,Kroki,Jeden nabój: plac jednostki,,"single footstep of a heavy man in army boots on gritty concrete slabs, dry, close, soft low thump with a little grit","0,15-0,3"
+step_yard_6.wav,1,effect,Kroki,Jeden nabój: plac jednostki,,"single footstep of a heavy man in army boots on gritty concrete slabs, dry, close, soft low thump with a little grit","0,15-0,3"
+step_snow_1.wav,1,effect,Kroki,Tor pułapek: ubity śnieg,,"single footstep of a heavy man in army boots on packed snow, crunchy squeak, dry, close","0,2-0,35"
+step_snow_2.wav,1,effect,Kroki,Tor pułapek: ubity śnieg,,"single footstep of a heavy man in army boots on packed snow, crunchy squeak, dry, close","0,2-0,35"
+step_snow_3.wav,1,effect,Kroki,Tor pułapek: ubity śnieg,,"single footstep of a heavy man in army boots on packed snow, crunchy squeak, dry, close","0,2-0,35"
+step_snow_4.wav,1,effect,Kroki,Tor pułapek: ubity śnieg,,"single footstep of a heavy man in army boots on packed snow, crunchy squeak, dry, close","0,2-0,35"
+step_snow_5.wav,1,effect,Kroki,Tor pułapek: ubity śnieg,,"single footstep of a heavy man in army boots on packed snow, crunchy squeak, dry, close","0,2-0,35"
+step_snow_6.wav,1,effect,Kroki,Tor pułapek: ubity śnieg,,"single footstep of a heavy man in army boots on packed snow, crunchy squeak, dry, close","0,2-0,35"
+step_parquet_1.wav,1,effect,Kroki,Zamiana: parkiet w sali balowej,,"single footstep of a heavy man in leather army boots on old wooden parquet, slight creak, dry, close","0,15-0,3"
+step_parquet_2.wav,1,effect,Kroki,Zamiana: parkiet w sali balowej,,"single footstep of a heavy man in leather army boots on old wooden parquet, slight creak, dry, close","0,15-0,3"
+step_parquet_3.wav,1,effect,Kroki,Zamiana: parkiet w sali balowej,,"single footstep of a heavy man in leather army boots on old wooden parquet, slight creak, dry, close","0,15-0,3"
+step_parquet_4.wav,1,effect,Kroki,Zamiana: parkiet w sali balowej,,"single footstep of a heavy man in leather army boots on old wooden parquet, slight creak, dry, close","0,15-0,3"
+step_parquet_5.wav,1,effect,Kroki,Zamiana: parkiet w sali balowej,,"single footstep of a heavy man in leather army boots on old wooden parquet, slight creak, dry, close","0,15-0,3"
+step_parquet_6.wav,1,effect,Kroki,Zamiana: parkiet w sali balowej,,"single footstep of a heavy man in leather army boots on old wooden parquet, slight creak, dry, close","0,15-0,3"
+step_concrete_1.wav,2,effect,Kroki,Pętla: hala magazynu,,"single footstep of army boots on smooth warehouse concrete floor, dry, close, no echo","0,15-0,3"
+step_concrete_2.wav,2,effect,Kroki,Pętla: hala magazynu,,"single footstep of army boots on smooth warehouse concrete floor, dry, close, no echo","0,15-0,3"
+step_concrete_3.wav,2,effect,Kroki,Pętla: hala magazynu,,"single footstep of army boots on smooth warehouse concrete floor, dry, close, no echo","0,15-0,3"
+step_concrete_4.wav,2,effect,Kroki,Pętla: hala magazynu,,"single footstep of army boots on smooth warehouse concrete floor, dry, close, no echo","0,15-0,3"
+step_concrete_5.wav,2,effect,Kroki,Pętla: hala magazynu,,"single footstep of army boots on smooth warehouse concrete floor, dry, close, no echo","0,15-0,3"
+step_concrete_6.wav,2,effect,Kroki,Pętla: hala magazynu,,"single footstep of army boots on smooth warehouse concrete floor, dry, close, no echo","0,15-0,3"
+step_slippers_1.wav,2,effect,Kroki,"Kapeć chodzi w kapciach, wszędzie",,"single lazy step in soft felt house slippers, quiet shuffle and flap, funny, dry, close","0,15-0,3"
+step_slippers_2.wav,2,effect,Kroki,"Kapeć chodzi w kapciach, wszędzie",,"single lazy step in soft felt house slippers, quiet shuffle and flap, funny, dry, close","0,15-0,3"
+step_slippers_3.wav,2,effect,Kroki,"Kapeć chodzi w kapciach, wszędzie",,"single lazy step in soft felt house slippers, quiet shuffle and flap, funny, dry, close","0,15-0,3"
+step_slippers_4.wav,2,effect,Kroki,"Kapeć chodzi w kapciach, wszędzie",,"single lazy step in soft felt house slippers, quiet shuffle and flap, funny, dry, close","0,15-0,3"
+body_thud_1.wav,1,effect,Ciało i ruch,"Zderzenie dwóch generałów, pchnięcie, trafienie",,"two heavy men in thick uniforms bumping into each other, dull padded thud like a sack of potatoes, comedic, no bones","0,2-0,5"
+body_thud_2.wav,1,effect,Ciało i ruch,"Zderzenie dwóch generałów, pchnięcie, trafienie",,"two heavy men in thick uniforms bumping into each other, dull padded thud like a sack of potatoes, comedic, no bones","0,2-0,5"
+body_thud_3.wav,1,effect,Ciało i ruch,"Zderzenie dwóch generałów, pchnięcie, trafienie",,"two heavy men in thick uniforms bumping into each other, dull padded thud like a sack of potatoes, comedic, no bones","0,2-0,5"
+body_thud_4.wav,1,effect,Ciało i ruch,"Zderzenie dwóch generałów, pchnięcie, trafienie",,"two heavy men in thick uniforms bumping into each other, dull padded thud like a sack of potatoes, comedic, no bones","0,2-0,5"
+helmet_bonk_1.wav,1,effect,Ciało i ruch,"Trafienie w głowę, zablokowany cios",,"comedic hollow metal bonk, wooden spoon hitting an empty army cooking pot, short ring","0,3-0,7"
+helmet_bonk_2.wav,1,effect,Ciało i ruch,"Trafienie w głowę, zablokowany cios",,"comedic hollow metal bonk, wooden spoon hitting an empty army cooking pot, short ring","0,3-0,7"
+helmet_bonk_3.wav,1,effect,Ciało i ruch,"Trafienie w głowę, zablokowany cios",,"comedic hollow metal bonk, wooden spoon hitting an empty army cooking pot, short ring","0,3-0,7"
+helmet_bonk_4.wav,1,effect,Ciało i ruch,"Trafienie w głowę, zablokowany cios",,"comedic hollow metal bonk, wooden spoon hitting an empty army cooking pot, short ring","0,3-0,7"
+body_fall_1.wav,1,effect,Ciało i ruch,Generał pada na ziemię,,"heavy man in full uniform falls flat on the ground, soft thump, medals and belt buckle jingle, comedic","0,4-0,8"
+body_fall_2.wav,1,effect,Ciało i ruch,Generał pada na ziemię,,"heavy man in full uniform falls flat on the ground, soft thump, medals and belt buckle jingle, comedic","0,4-0,8"
+body_fall_3.wav,1,effect,Ciało i ruch,Generał pada na ziemię,,"heavy man in full uniform falls flat on the ground, soft thump, medals and belt buckle jingle, comedic","0,4-0,8"
+body_fall_4.wav,1,effect,Ciało i ruch,Generał pada na ziemię,,"heavy man in full uniform falls flat on the ground, soft thump, medals and belt buckle jingle, comedic","0,4-0,8"
+whoosh_light_1.wav,1,effect,Ciało i ruch,"Zamach ręką, pchnięcie",,"quick light arm swing whoosh, cloth sleeve, dry","0,15-0,3"
+whoosh_light_2.wav,1,effect,Ciało i ruch,"Zamach ręką, pchnięcie",,"quick light arm swing whoosh, cloth sleeve, dry","0,15-0,3"
+whoosh_light_3.wav,1,effect,Ciało i ruch,"Zamach ręką, pchnięcie",,"quick light arm swing whoosh, cloth sleeve, dry","0,15-0,3"
+whoosh_heavy_1.wav,1,effect,Ciało i ruch,"Szarża, unik, rzut krzesłem",,"big heavy body rushing past, deep whoosh with flapping coat, dry","0,3-0,6"
+whoosh_heavy_2.wav,1,effect,Ciało i ruch,"Szarża, unik, rzut krzesłem",,"big heavy body rushing past, deep whoosh with flapping coat, dry","0,3-0,6"
+whoosh_heavy_3.wav,1,effect,Ciało i ruch,"Szarża, unik, rzut krzesłem",,"big heavy body rushing past, deep whoosh with flapping coat, dry","0,3-0,6"
+jump_1.wav,1,effect,Ciało i ruch,Skok na torze,,"heavy man jumps, short cloth rustle and boot push-off, tiny springy feel, no voice","0,2-0,4"
+jump_2.wav,1,effect,Ciało i ruch,Skok na torze,,"heavy man jumps, short cloth rustle and boot push-off, tiny springy feel, no voice","0,2-0,4"
+jump_3.wav,1,effect,Ciało i ruch,Skok na torze,,"heavy man jumps, short cloth rustle and boot push-off, tiny springy feel, no voice","0,2-0,4"
+land_1.wav,1,effect,Ciało i ruch,Lądowanie po skoku,,"heavy man lands on both boots in packed snow, soft low thump with crunch, medals jingle","0,2-0,4"
+land_2.wav,1,effect,Ciało i ruch,Lądowanie po skoku,,"heavy man lands on both boots in packed snow, soft low thump with crunch, medals jingle","0,2-0,4"
+land_3.wav,1,effect,Ciało i ruch,Lądowanie po skoku,,"heavy man lands on both boots in packed snow, soft low thump with crunch, medals jingle","0,2-0,4"
+effort_1.wav,2,effect,Ciało i ruch,"Wysiłek bez słów, wspólny dla wszystkich",,"middle-aged heavy man short grunt of effort, mouth closed, not painful, slightly comedic, dry close mic","0,2-0,5"
+effort_2.wav,2,effect,Ciało i ruch,"Wysiłek bez słów, wspólny dla wszystkich",,"middle-aged heavy man short grunt of effort, mouth closed, not painful, slightly comedic, dry close mic","0,2-0,5"
+effort_3.wav,2,effect,Ciało i ruch,"Wysiłek bez słów, wspólny dla wszystkich",,"middle-aged heavy man short grunt of effort, mouth closed, not painful, slightly comedic, dry close mic","0,2-0,5"
+effort_4.wav,2,effect,Ciało i ruch,"Wysiłek bez słów, wspólny dla wszystkich",,"middle-aged heavy man short grunt of effort, mouth closed, not painful, slightly comedic, dry close mic","0,2-0,5"
+shot_1.wav,1,effect,Jeden nabój,Własny strzał,,"single gunshot of an old wide-barrel blunderbuss, first person, punchy crack with deep round body, satisfying, short natural tail outdoors","0,8-1,5"
+shot_2.wav,1,effect,Jeden nabój,Własny strzał,,"single gunshot of an old wide-barrel blunderbuss, first person, punchy crack with deep round body, satisfying, short natural tail outdoors","0,8-1,5"
+shot_3.wav,1,effect,Jeden nabój,Własny strzał,,"single gunshot of an old wide-barrel blunderbuss, first person, punchy crack with deep round body, satisfying, short natural tail outdoors","0,8-1,5"
+shot_far_1.wav,1,effect,Jeden nabój,Cudzy strzał z daleka,,"single old blunderbuss gunshot heard from 60 meters away across a barracks yard, dull thump with short outdoor echo","0,8-1,5"
+shot_far_2.wav,1,effect,Jeden nabój,Cudzy strzał z daleka,,"single old blunderbuss gunshot heard from 60 meters away across a barracks yard, dull thump with short outdoor echo","0,8-1,5"
+shot_far_3.wav,1,effect,Jeden nabój,Cudzy strzał z daleka,,"single old blunderbuss gunshot heard from 60 meters away across a barracks yard, dull thump with short outdoor echo","0,8-1,5"
+ricochet_1.wav,1,effect,Jeden nabój,Nabój odbija się od muru,,"bullet ricochet off concrete, classic western pyiing whine, short, slightly comedic","0,3-0,8"
+ricochet_2.wav,1,effect,Jeden nabój,Nabój odbija się od muru,,"bullet ricochet off concrete, classic western pyiing whine, short, slightly comedic","0,3-0,8"
+ricochet_3.wav,1,effect,Jeden nabój,Nabój odbija się od muru,,"bullet ricochet off concrete, classic western pyiing whine, short, slightly comedic","0,3-0,8"
+ricochet_4.wav,1,effect,Jeden nabój,Nabój odbija się od muru,,"bullet ricochet off concrete, classic western pyiing whine, short, slightly comedic","0,3-0,8"
+gun_empty_1.wav,1,effect,Jeden nabój,"Spust, a naboju nie ma",,"dry metallic click of an empty old blunderbuss lock, disappointing, very close","0,1-0,2"
+gun_empty_2.wav,1,effect,Jeden nabój,"Spust, a naboju nie ma",,"dry metallic click of an empty old blunderbuss lock, disappointing, very close","0,1-0,2"
+bullet_load_1.wav,1,effect,Jeden nabój,Podniesiony nabój wchodzi do lufy,,"single fat cartridge slides into an old gun chamber and the metal lock snaps shut, crisp two-part metal clack, close","0,3-0,5"
+bullet_load_2.wav,1,effect,Jeden nabój,Podniesiony nabój wchodzi do lufy,,"single fat cartridge slides into an old gun chamber and the metal lock snaps shut, crisp two-part metal clack, close","0,3-0,5"
+bullet_load_3.wav,1,effect,Jeden nabój,Podniesiony nabój wchodzi do lufy,,"single fat cartridge slides into an old gun chamber and the metal lock snaps shut, crisp two-part metal clack, close","0,3-0,5"
+bullet_drop_1.wav,2,effect,Jeden nabój,Nabój spada na ziemię,,"single brass cartridge drops on concrete, bounces twice and rolls, close","0,3-0,8"
+bullet_drop_2.wav,2,effect,Jeden nabój,Nabój spada na ziemię,,"single brass cartridge drops on concrete, bounces twice and rolls, close","0,3-0,8"
+bullet_drop_3.wav,2,effect,Jeden nabój,Nabój spada na ziemię,,"single brass cartridge drops on concrete, bounces twice and rolls, close","0,3-0,8"
+hat_pick_1.wav,1,effect,Jeden nabój,Czapka ląduje na stosie na głowie,,"soft felt military cap plopped on top of a stack of hats, light satisfying pat, rising feeling, close","0,2-0,3"
+hat_pick_2.wav,1,effect,Jeden nabój,Czapka ląduje na stosie na głowie,,"soft felt military cap plopped on top of a stack of hats, light satisfying pat, rising feeling, close","0,2-0,3"
+hat_pick_3.wav,1,effect,Jeden nabój,Czapka ląduje na stosie na głowie,,"soft felt military cap plopped on top of a stack of hats, light satisfying pat, rising feeling, close","0,2-0,3"
+hats_fall_1.wav,1,effect,Jeden nabój,Ktoś strąca cały stos czapek,,"stack of several felt and leather hats tumbles to the ground one after another, soft pats, one metal helmet clank at the end, comedic","0,5-1"
+hats_fall_2.wav,1,effect,Jeden nabój,Ktoś strąca cały stos czapek,,"stack of several felt and leather hats tumbles to the ground one after another, soft pats, one metal helmet clank at the end, comedic","0,5-1"
+hats_fall_3.wav,1,effect,Jeden nabój,Ktoś strąca cały stos czapek,,"stack of several felt and leather hats tumbles to the ground one after another, soft pats, one metal helmet clank at the end, comedic","0,5-1"
+whistle_1.wav,1,effect,Tor pułapek,Start biegu,,"drill sergeant blows a pea whistle, one short sharp blast, outdoors, dry","0,5-0,9"
+whistle_2.wav,1,effect,Tor pułapek,Start biegu,,"drill sergeant blows a pea whistle, one short sharp blast, outdoors, dry","0,5-0,9"
+build_1.wav,1,effect,Tor pułapek,Pułapka postawiona,,"two quick hammer hits on a wooden stake in frozen ground, close","0,4-0,8"
+build_2.wav,1,effect,Tor pułapek,Pułapka postawiona,,"two quick hammer hits on a wooden stake in frozen ground, close","0,4-0,8"
+build_3.wav,1,effect,Tor pułapek,Pułapka postawiona,,"two quick hammer hits on a wooden stake in frozen ground, close","0,4-0,8"
+build_no_1.wav,1,effect,Tor pułapek,Tu nie wolno postawić,,"short dull wooden knock with a tiny negative buzz, polite refusal, not harsh","0,2-0,4"
+build_no_2.wav,1,effect,Tor pułapek,Tu nie wolno postawić,,"short dull wooden knock with a tiny negative buzz, polite refusal, not harsh","0,2-0,4"
+mine_blast_1.wav,1,effect,Tor pułapek,Wybuch miny,,"cartoonish landmine explosion in snow, deep boom, snow and dirt raining down, no screams, short tail",1-2
+mine_blast_2.wav,1,effect,Tor pułapek,Wybuch miny,,"cartoonish landmine explosion in snow, deep boom, snow and dirt raining down, no screams, short tail",1-2
+mine_blast_3.wav,1,effect,Tor pułapek,Wybuch miny,,"cartoonish landmine explosion in snow, deep boom, snow and dirt raining down, no screams, short tail",1-2
+mine_fly_1.wav,1,effect,Tor pułapek,Trafiony leci w górę,,"comedic slide whistle style rising whoosh of a heavy man flying up in the air, no voice","0,5-1"
+mine_fly_2.wav,1,effect,Tor pułapek,Trafiony leci w górę,,"comedic slide whistle style rising whoosh of a heavy man flying up in the air, no voice","0,5-1"
+wire_twang_1.wav,1,effect,Tor pułapek,Zaplątanie w drut kolczasty,,"barbed wire twangs like loose guitar strings and catches on cloth, metallic, comedic","0,5-0,9"
+wire_twang_2.wav,1,effect,Tor pułapek,Zaplątanie w drut kolczasty,,"barbed wire twangs like loose guitar strings and catches on cloth, metallic, comedic","0,5-0,9"
+wire_twang_3.wav,1,effect,Tor pułapek,Zaplątanie w drut kolczasty,,"barbed wire twangs like loose guitar strings and catches on cloth, metallic, comedic","0,5-0,9"
+cloth_rip_1.wav,1,effect,Tor pułapek,Drze się mundur,,"thick wool trousers rip along the seam, short, comedic, close","0,3-0,6"
+cloth_rip_2.wav,1,effect,Tor pułapek,Drze się mundur,,"thick wool trousers rip along the seam, short, comedic, close","0,3-0,6"
+cloth_rip_3.wav,1,effect,Tor pułapek,Drze się mundur,,"thick wool trousers rip along the seam, short, comedic, close","0,3-0,6"
+ice_slip_1.wav,1,effect,Tor pułapek,Poślizg na lodzie,,"boots lose grip and scrape fast across ice, frantic squeaky slide, no voice","0,4-0,8"
+ice_slip_2.wav,1,effect,Tor pułapek,Poślizg na lodzie,,"boots lose grip and scrape fast across ice, frantic squeaky slide, no voice","0,4-0,8"
+ice_slip_3.wav,1,effect,Tor pułapek,Poślizg na lodzie,,"boots lose grip and scrape fast across ice, frantic squeaky slide, no voice","0,4-0,8"
+kettle_bong_1.wav,1,effect,Tor pułapek,Uderzenie rozpędzoną kuchnią polową,,"huge army soup kettle on wheels hits a man, deep comedic gong with sloshing soup inside, ringing tail","0,8-1,5"
+kettle_bong_2.wav,1,effect,Tor pułapek,Uderzenie rozpędzoną kuchnią polową,,"huge army soup kettle on wheels hits a man, deep comedic gong with sloshing soup inside, ringing tail","0,8-1,5"
+kettle_bong_3.wav,1,effect,Tor pułapek,Uderzenie rozpędzoną kuchnią polową,,"huge army soup kettle on wheels hits a man, deep comedic gong with sloshing soup inside, ringing tail","0,8-1,5"
+kettle_roll_loop.wav,1,effect,Tor pułapek,Kuchnia polowa jeździ po torze,,"old iron field kitchen rolling on small squeaky wheels over packed snow, rattling lid, seamless loop","4-6, pętla"
+ditch_slide_1.wav,1,effect,Tor pułapek,Zjazd do rowu,,"heavy man slides down icy wooden planks into a ditch, scraping, no voice","0,4-0,7"
+ditch_slide_2.wav,1,effect,Tor pułapek,Zjazd do rowu,,"heavy man slides down icy wooden planks into a ditch, scraping, no voice","0,4-0,7"
+ditch_slide_3.wav,1,effect,Tor pułapek,Zjazd do rowu,,"heavy man slides down icy wooden planks into a ditch, scraping, no voice","0,4-0,7"
+ditch_land_1.wav,1,effect,Tor pułapek,Dno rowu,,"heavy man lands in deep snow at the bottom of a ditch, muffled whump, bits of ice falling","0,4-0,7"
+ditch_land_2.wav,1,effect,Tor pułapek,Dno rowu,,"heavy man lands in deep snow at the bottom of a ditch, muffled whump, bits of ice falling","0,4-0,7"
+ditch_land_3.wav,1,effect,Tor pułapek,Dno rowu,,"heavy man lands in deep snow at the bottom of a ditch, muffled whump, bits of ice falling","0,4-0,7"
+finish_1.wav,1,effect,Tor pułapek,Ktoś dobiega do mety,,"one ring of a small brass canteen bell, cheerful, close","0,4-0,8"
+finish_2.wav,1,effect,Tor pułapek,Ktoś dobiega do mety,,"one ring of a small brass canteen bell, cheerful, close","0,4-0,8"
+punch_1.wav,1,effect,Zamiana,Cios trafia,,"comedic punch with a leather glove into a padded wool uniform, short slap and low thump, no bones","0,15-0,35"
+punch_2.wav,1,effect,Zamiana,Cios trafia,,"comedic punch with a leather glove into a padded wool uniform, short slap and low thump, no bones","0,15-0,35"
+punch_3.wav,1,effect,Zamiana,Cios trafia,,"comedic punch with a leather glove into a padded wool uniform, short slap and low thump, no bones","0,15-0,35"
+punch_4.wav,1,effect,Zamiana,Cios trafia,,"comedic punch with a leather glove into a padded wool uniform, short slap and low thump, no bones","0,15-0,35"
+punch_5.wav,1,effect,Zamiana,Cios trafia,,"comedic punch with a leather glove into a padded wool uniform, short slap and low thump, no bones","0,15-0,35"
+fall_parquet_1.wav,1,effect,Zamiana,"Nokaut, ciało na parkiecie",,"heavy man in full uniform falls flat on old wooden parquet, hollow boom of floorboards, medals jingle","0,4-0,8"
+fall_parquet_2.wav,1,effect,Zamiana,"Nokaut, ciało na parkiecie",,"heavy man in full uniform falls flat on old wooden parquet, hollow boom of floorboards, medals jingle","0,4-0,8"
+fall_parquet_3.wav,1,effect,Zamiana,"Nokaut, ciało na parkiecie",,"heavy man in full uniform falls flat on old wooden parquet, hollow boom of floorboards, medals jingle","0,4-0,8"
+chair_lift_1.wav,1,effect,Zamiana,Podniesienie krzesła,,"wooden chair legs scrape parquet and chair is grabbed, short, close","0,2-0,4"
+chair_lift_2.wav,1,effect,Zamiana,Podniesienie krzesła,,"wooden chair legs scrape parquet and chair is grabbed, short, close","0,2-0,4"
+chair_crash_1.wav,1,effect,Zamiana,Krzesło rozpada się na kimś,,"wooden banquet chair smashes to pieces on impact, dry cracking planks scattering on parquet, comedic","0,5-1"
+chair_crash_2.wav,1,effect,Zamiana,Krzesło rozpada się na kimś,,"wooden banquet chair smashes to pieces on impact, dry cracking planks scattering on parquet, comedic","0,5-1"
+chair_crash_3.wav,1,effect,Zamiana,Krzesło rozpada się na kimś,,"wooden banquet chair smashes to pieces on impact, dry cracking planks scattering on parquet, comedic","0,5-1"
+chair_crash_4.wav,1,effect,Zamiana,Krzesło rozpada się na kimś,,"wooden banquet chair smashes to pieces on impact, dry cracking planks scattering on parquet, comedic","0,5-1"
+heal_1.wav,1,effect,Zamiana,Wraca serce zdrowia,,"warm short positive chime, one soft glass clink like a small toast","0,3-0,6"
+heal_2.wav,1,effect,Zamiana,Wraca serce zdrowia,,"warm short positive chime, one soft glass clink like a small toast","0,3-0,6"
+swap_1.wav,1,effect,Zamiana,Zamiana: czapki lecą nad salą,,"magical comedic swap, several hats whirl up through the air with rising swirl, short held breath at the top","1-1,4"
+swap_2.wav,1,effect,Zamiana,Zamiana: czapki lecą nad salą,,"magical comedic swap, several hats whirl up through the air with rising swirl, short held breath at the top","1-1,4"
+swap_land_1.wav,1,effect,Zamiana,Zamiana: czapki lądują na głowach,,"several felt hats land on heads almost at once, soft double pat with a low magical thump","0,3-0,6"
+swap_land_2.wav,1,effect,Zamiana,Zamiana: czapki lądują na głowach,,"several felt hats land on heads almost at once, soft double pat with a low magical thump","0,3-0,6"
+crate_pick_1.wav,2,effect,Pętla,Podniesienie skrzyni,,"heavy wooden ammunition crate lifted from concrete, rope handles creak, close","0,2-0,5"
+crate_pick_2.wav,2,effect,Pętla,Podniesienie skrzyni,,"heavy wooden ammunition crate lifted from concrete, rope handles creak, close","0,2-0,5"
+crate_pick_3.wav,2,effect,Pętla,Podniesienie skrzyni,,"heavy wooden ammunition crate lifted from concrete, rope handles creak, close","0,2-0,5"
+crate_drop_1.wav,2,effect,Pętla,Skrzynia na palecie,,"heavy wooden ammunition crate dropped on a wooden pallet, solid thump, contents rattle","0,3-0,6"
+crate_drop_2.wav,2,effect,Pętla,Skrzynia na palecie,,"heavy wooden ammunition crate dropped on a wooden pallet, solid thump, contents rattle","0,3-0,6"
+crate_drop_3.wav,2,effect,Pętla,Skrzynia na palecie,,"heavy wooden ammunition crate dropped on a wooden pallet, solid thump, contents rattle","0,3-0,6"
+crate_drop_4.wav,2,effect,Pętla,Skrzynia na palecie,,"heavy wooden ammunition crate dropped on a wooden pallet, solid thump, contents rattle","0,3-0,6"
+delivery_1.wav,2,effect,Pętla,Przyjeżdża dostawa,,"metal warehouse shutter rattles up and a load of crates slides in, short",1-2
+delivery_2.wav,2,effect,Pętla,Przyjeżdża dostawa,,"metal warehouse shutter rattles up and a load of crates slides in, short",1-2
+shift_bell.wav,2,effect,Pętla,Początek i koniec zmiany,,"old factory shift bell rings once, mechanical, dry","1-1,5"
+rewind_1.wav,2,effect,Pętla,Kopie wracają na początek,,"cassette tape rewinding fast, squeaky chatter, ends with a clunk of the button","0,8-1,3"
+rewind_2.wav,2,effect,Pętla,Kopie wracają na początek,,"cassette tape rewinding fast, squeaky chatter, ends with a clunk of the button","0,8-1,3"
+map_take_1.wav,1,effect,Mapa prowincji,Figurka staje na prowincji,,"solid wooden game piece placed firmly on a wooden table map, satisfying knock, close","0,2-0,5"
+map_take_2.wav,1,effect,Mapa prowincji,Figurka staje na prowincji,,"solid wooden game piece placed firmly on a wooden table map, satisfying knock, close","0,2-0,5"
+map_take_3.wav,1,effect,Mapa prowincji,Figurka staje na prowincji,,"solid wooden game piece placed firmly on a wooden table map, satisfying knock, close","0,2-0,5"
+map_take_4.wav,1,effect,Mapa prowincji,Figurka staje na prowincji,,"solid wooden game piece placed firmly on a wooden table map, satisfying knock, close","0,2-0,5"
+map_fence_1.wav,1,effect,Mapa prowincji,Rozwalony płotek,,"small wooden picket fence snaps, three thin planks crack one after another, close, miniature","0,4-0,8"
+map_fence_2.wav,1,effect,Mapa prowincji,Rozwalony płotek,,"small wooden picket fence snaps, three thin planks crack one after another, close, miniature","0,4-0,8"
+map_fence_3.wav,1,effect,Mapa prowincji,Rozwalony płotek,,"small wooden picket fence snaps, three thin planks crack one after another, close, miniature","0,4-0,8"
+map_block_1.wav,1,effect,Mapa prowincji,Atak odbity blachą,,"wooden piece hits a thin sheet of metal, wobbly comedic clang, miniature, close","0,3-0,7"
+map_block_2.wav,1,effect,Mapa prowincji,Atak odbity blachą,,"wooden piece hits a thin sheet of metal, wobbly comedic clang, miniature, close","0,3-0,7"
+map_trap_1.wav,1,effect,Mapa prowincji,Pułapka na mapie,,"mousetrap snaps shut on a wooden table, small object falls down a hole, comedic, close","0,3-0,7"
+map_trap_2.wav,1,effect,Mapa prowincji,Pułapka na mapie,,"mousetrap snaps shut on a wooden table, small object falls down a hole, comedic, close","0,3-0,7"
+map_item_1.wav,1,effect,Mapa prowincji,Zdobyty przedmiot,,"small wooden box opens and a trinket is taken out, pleasant light clink, close","0,3-0,6"
+map_item_2.wav,1,effect,Mapa prowincji,Zdobyty przedmiot,,"small wooden box opens and a trinket is taken out, pleasant light clink, close","0,3-0,6"
+map_item_3.wav,1,effect,Mapa prowincji,Zdobyty przedmiot,,"small wooden box opens and a trinket is taken out, pleasant light clink, close","0,3-0,6"
+reel_tick_1.wav,1,effect,Mapa prowincji,Bęben losuje grę,,"single tick of a small wooden prize wheel flapper, very short, close","0,03-0,08"
+reel_tick_2.wav,1,effect,Mapa prowincji,Bęben losuje grę,,"single tick of a small wooden prize wheel flapper, very short, close","0,03-0,08"
+reel_tick_3.wav,1,effect,Mapa prowincji,Bęben losuje grę,,"single tick of a small wooden prize wheel flapper, very short, close","0,03-0,08"
+reel_tick_4.wav,1,effect,Mapa prowincji,Bęben losuje grę,,"single tick of a small wooden prize wheel flapper, very short, close","0,03-0,08"
+reel_stop.wav,1,effect,Mapa prowincji,Gra wylosowana,,prize wheel stops with one final heavier click and a tiny bright bell,"0,5-0,9"
+ui_tap_1.wav,1,effect,Ekrany i sygnały,Klik w przycisk,,"soft click of an old bakelite switch, very short, quiet, close","0,03-0,1"
+ui_tap_2.wav,1,effect,Ekrany i sygnały,Klik w przycisk,,"soft click of an old bakelite switch, very short, quiet, close","0,03-0,1"
+ui_tap_3.wav,1,effect,Ekrany i sygnały,Klik w przycisk,,"soft click of an old bakelite switch, very short, quiet, close","0,03-0,1"
+ui_open.wav,1,effect,Ekrany i sygnały,Otwarcie ekranu albo pauza,,"cardboard office folder opened on a desk, short, soft","0,2-0,4"
+tick_1.wav,1,effect,Ekrany i sygnały,Odliczanie sekund,,"single dry tick of a large wall clock, close","0,05-0,12"
+tick_2.wav,1,effect,Ekrany i sygnały,Odliczanie sekund,,"single dry tick of a large wall clock, close","0,05-0,12"
+tick_last.wav,1,effect,Ekrany i sygnały,Ostatnia sekunda,,"single brighter tick of a wall clock with a small bell overtone, slightly urgent","0,1-0,2"
+stamp_1.wav,1,effect,Ekrany i sygnały,Przyznane punkty i wyniki,,"rubber office stamp slammed on paper on a wooden desk, satisfying, close","0,2-0,4"
+stamp_2.wav,1,effect,Ekrany i sygnały,Przyznane punkty i wyniki,,"rubber office stamp slammed on paper on a wooden desk, satisfying, close","0,2-0,4"
+stamp_3.wav,1,effect,Ekrany i sygnały,Przyznane punkty i wyniki,,"rubber office stamp slammed on paper on a wooden desk, satisfying, close","0,2-0,4"
+jingle_start.wav,1,effect,Ekrany i sygnały,Początek gry,,"very short pompous fanfare by a tired small military brass band, slightly out of tune, four notes, original melody","1-1,8"
+jingle_round.wav,1,effect,Ekrany i sygnały,Koniec rundy,,"two-note closing phrase by a tired small military brass band, slightly out of tune, original melody","0,7-1,2"
+jingle_win.wav,1,effect,Ekrany i sygnały,Wygrana,,"short triumphant fanfare by a small military brass band trying too hard, one trumpet cracks on the last note, cymbal, original melody",2-3
+jingle_lose.wav,1,effect,Ekrany i sygnały,Ostatnie miejsce,,"sad short phrase on a lone tuba and muted trumpet, comedic failure, original melody","1,5-2,5"
+pa_on_1.wav,1,effect,Szczekaczka narratorki,Przed komunikatem,,"old loudspeaker microphone switched on, click, faint hum and a very tiny feedback squeak","0,3-0,6"
+pa_on_2.wav,1,effect,Szczekaczka narratorki,Przed komunikatem,,"old loudspeaker microphone switched on, click, faint hum and a very tiny feedback squeak","0,3-0,6"
+pa_off_1.wav,1,effect,Szczekaczka narratorki,Po komunikacie,,"old loudspeaker microphone switched off, soft click and hum stops","0,2-0,4"
+pa_off_2.wav,1,effect,Szczekaczka narratorki,Po komunikacie,,"old loudspeaker microphone switched off, soft click and hum stops","0,2-0,4"
+pa_chime.wav,2,effect,Szczekaczka narratorki,Przed ważnym komunikatem,,"three-note railway station chime on an old worn speaker, slightly out of tune, original melody","1-1,5"
+amb_yard_loop.wav,1,ambience,Otoczenie,Jeden nabój: plac jednostki,,"quiet provincial army barracks yard at dusk, light wind, distant crow, far away generator hum, flag rope tapping a pole now and then, seamless loop","40-60, pętla"
+amb_snow_loop.wav,1,ambience,Otoczenie,Tor pułapek: zimowy las,,"winter wind in a snowy pine forest, soft and steady, tent canvas flapping gently far away, seamless loop","40-60, pętla"
+amb_ball_loop.wav,1,ambience,Otoczenie,Zamiana: sala balowa,,"large old ballroom at night, soft room tone, chandelier crystals faintly tinkling, muffled party behind a closed door, no music, no clear words, seamless loop","40-60, pętla"
+amb_store_loop.wav,2,ambience,Otoczenie,Pętla: magazyn,,"large cold warehouse, fluorescent lamp buzz, distant fan, far drip of water, seamless loop","40-60, pętla"
+amb_map_loop.wav,1,ambience,Otoczenie,Mapa i menu: pokój sztabu,,"small army staff office at night, slow wall clock, electric kettle far away, faint old radio static without words, seamless loop","40-60, pętla"
+music_menu_loop.wav,3,music,Muzyka,Menu i mapa,,"lazy comedic military march for tuba, clarinet, snare and a tired trumpet, small provincial brass band, 92 bpm, original melody, instrumental, seamless loop","60-90, pętla"
+music_ball_loop.wav,3,music,Muzyka,Zamiana,,"slightly drunk fast waltz for accordion, upright bass and violin, 168 bpm, original melody, instrumental, seamless loop","60-90, pętla"
+music_results.wav,3,music,Muzyka,Wyniki całej kampanii,,"pompous ending march by a small brass band, slowly falling apart at the end, original melody, instrumental",15-25

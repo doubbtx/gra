@@ -1,23 +1,27 @@
 import { bubbleTime, spoken } from '../../data/clips.ts';
 import { GENERALS } from '../../data/generals.ts';
 import { COMMON_LINES, OWN_LINES, type Moment, type OwnMoment } from '../../data/voices.ts';
-import type { GameEvent } from '../sim/types.ts';
+import type { GameEvent, SwapState } from '../sim/types.ts';
 
 export type Speech = { player: number; text: string; since: number; until: number };
 
 /** Kwestie są wspólne dla całej gry, a część mówi o strzelaniu i zbieraniu czapek. Tu by nie pasowały. */
 const ELSEWHERE = /nab[oó]j|nabite|trafi|czap|wychyl|mapę|światełko|do ręki|wróg|jebnąłem|^Jeden|niepotrzebna/i;
 const fits = (list: readonly string[] = []) => list.filter((line) => !ELSEWHERE.test(line));
-/** Jak często bot się odzywa. Człowiekowi jego generał odpowiada częściej. */
-const CHANCE: Partial<Record<Moment, number>> = { start: 0.25, kill: 0.45, die: 0.4, back: 0.3, tackle: 0.04, self: 1, win: 1 };
+/** Tyle milisekund ciszy mija między jedną kwestią a drugą, kogokolwiek. Nie czeka tylko zwycięzca. */
+const QUIET_MS = 8000;
 const REMEMBERED = 14;
-/** Więcej dymków naraz zasłoniłoby parkiet. */
-const AT_ONCE = 2;
 
-/** Decyduje, kto co i kiedy mówi. Mówi gracz, więc generał spod czapki, a nie z munduru. */
+/**
+ * Decyduje, kto co i kiedy mówi. Mówi gracz, więc generał spod czapki, a nie z munduru. Odzywają się tylko w przełomowych
+ * chwilach: jeden na starcie, potem gdy padnie prowadzący albo ktoś znokautuje sam siebie, i na koniec zwycięzca.
+ */
 export class Voices {
   speeches: Speech[] = [];
   private readonly recent: string[] = [];
+  private spokeAt = -Infinity;
+  /** Punkty sprzed ticku, bo po nokaucie są już inne. */
+  private points: number[] = [];
   private readonly onSay: (speech: Speech, general: number) => void;
 
   constructor(onSay: (speech: Speech, general: number) => void) {
@@ -26,25 +30,28 @@ export class Voices {
 
   reset(): void {
     this.speeches = [];
+    this.points = [];
+    this.spokeAt = -Infinity;
   }
 
-  onEvents(events: readonly GameEvent[], playerIn: (body: number) => number, cast: readonly number[], human: number, now: number): void {
+  /** Do wywołania po każdym ticku. */
+  onEvents(events: readonly GameEvent[], state: SwapState, cast: readonly number[], human: number, now: number): void {
     this.speeches = this.speeches.filter((s) => s.until > now);
-    const maybe = (player: number, moment: Moment) => {
-      const mine = player === human;
-      if (Math.random() < CHANCE[moment]! * (mine ? 2 : 1) && (mine || this.speeches.length < AT_ONCE)) this.say(player, moment, cast, now);
+    const say = (player: number, moment: Moment) => {
+      if (now - this.spokeAt >= QUIET_MS) this.say(player, moment, cast, now);
     };
+    const best = Math.max(1, ...this.points);
     for (const e of events) {
-      if (e.type === 'go') cast.forEach((_, id) => maybe(id, 'start'));
-      if (e.type === 'stand') maybe(playerIn(e.body), 'back');
-      if (e.type === 'hit' && e.player !== e.victim) maybe(e.player, 'tackle');
+      if (e.type === 'go') say(Math.floor(Math.random() * cast.length), 'start');
       if (e.type !== 'knockout') continue;
-      if (e.player === e.victim) maybe(e.victim, 'self');
-      else {
-        maybe(e.victim, 'die');
-        maybe(e.player, 'kill');
+      if (e.player === e.victim) say(e.victim, 'self');
+      else if (this.points[e.victim] === best) {
+        // Mówi jeden z dwóch. Człowiek ma pierwszeństwo, bo jego generał mówi do niego.
+        if (e.player === human || (e.victim !== human && Math.random() < 0.5)) say(e.player, 'kill');
+        else say(e.victim, 'die');
       }
     }
+    this.points = state.players.map((p) => p.points);
   }
 
   say(player: number, moment: Moment, cast: readonly number[], now: number): void {
@@ -61,6 +68,7 @@ export class Voices {
     const speech = { player, text, since: now, until: now + bubbleTime(general.name, line, 1300 + text.length * 32) };
     this.speeches = this.speeches.filter((s) => s.player !== player);
     this.speeches.push(speech);
+    this.spokeAt = now;
     this.onSay(speech, cast[player]!);
   }
 }

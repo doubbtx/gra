@@ -1,4 +1,4 @@
-import { bubbleTime } from '../../data/clips.ts';
+import { bubbleTime, spoken } from '../../data/clips.ts';
 import { GENERALS } from '../../data/generals.ts';
 import { drawBubbles } from '../../ui/bubbles.ts';
 import { linesFor, type Moment } from '../data/voices.ts';
@@ -10,9 +10,11 @@ type Box = { left: number; right: number; top: number; bottom: number };
 /** Gdzie na ekranie jest głowa gracza. Null, gdy go nie widać albo widok jest z góry. */
 export type HeadOf = (player: number) => { x: number; y: number; scale: number } | null;
 
-/** Jak często bot się odzywa. Człowiekowi jego generał odpowiada zawsze, poza przepychankami. */
-const chance = (moment: Moment): number =>
-  moment === 'own' || moment === 'win' ? 1 : moment === 'start' ? 0.3 : moment === 'again' || moment === 'shove' ? 0.2 : moment === 'ditch' ? 0.4 : 0.5;
+/**
+ * Generałowie odzywają się tylko w przełomowych chwilach: na starcie jeden, potem gdy wpadnie prowadzący, gdy ktoś wlezie
+ * we własną pułapkę albo gdy jedna pułapka łapie kolejnego. Tyle milisekund ciszy mija między jedną kwestią a drugą.
+ */
+const QUIET_MS = 8000;
 /** Więcej dymków naraz zasłoniłoby tor. */
 const MOST = 3;
 /** Jak często generał mówi coś swojego, a nie wspólnego dla wszystkich. */
@@ -32,6 +34,7 @@ export class Speech {
   private bubbles: Bubble[] = [];
   private size = { width: 1, height: 1, ratio: 1 };
   private drawn = false;
+  private spokeAt = -Infinity;
 
   constructor(onSay: (player: number, text: string) => void) {
     this.onSay = onSay;
@@ -40,6 +43,7 @@ export class Speech {
 
   reset(): void {
     this.bubbles = [];
+    this.spokeAt = -Infinity;
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -51,20 +55,19 @@ export class Speech {
   /** Do wywołania po każdym ticku, w którym coś się stało. `now` w milisekundach, jak w `draw`. */
   onEvents(events: readonly GameEvent[], state: RunState, cast: readonly number[], human: number, now: number, headOf: HeadOf): void {
     const say = (player: number, moment: Moment) => {
-      const always = player === human && moment !== 'shove';
       // Kogo nie widać, ten milczy.
-      if ((always || Math.random() < chance(moment)) && headOf(player)) this.say(player, moment, cast, human, now);
+      if (now - this.spokeAt < QUIET_MS || !headOf(player)) return;
+      this.say(player, moment, cast, human, now);
     };
     for (const e of events) {
-      if (e.type === 'go') for (const p of state.players) say(p.id, e.round ? 'again' : 'start');
-      if (e.type === 'shoved') say(e.player, 'shove');
-      if (e.type === 'ditch') say(e.player, 'ditch');
+      if (e.type === 'go' && e.round === 0) say(Math.floor(Math.random() * state.players.length), 'start');
       if (e.type === 'caught') {
+        const victim = state.players[e.victim]!;
+        const led = state.players.every((p) => p.finishedAt < 0 && p.x <= victim.x);
+        const catches = state.traps.find((trap) => trap.id === e.trap)!.caught.length;
         if (e.owner === e.victim) say(e.victim, 'own');
-        else {
-          say(e.victim, `caught-${e.kind}`);
-          say(e.owner, `got-${e.kind}`);
-        }
+        else if (led) say(e.victim, `caught-${e.kind}`);
+        else if (catches > 1) say(e.owner, `got-${e.kind}`);
       }
       if (e.type === 'over') {
         this.reset();
@@ -83,7 +86,7 @@ export class Speech {
     }
     const general = GENERALS[cast[player]!]!;
     const { own, common } = linesFor(general.name, moment);
-    const lists = [own, common].map((list) => list.filter((line) => !this.recent.includes(line)));
+    const lists = [own, common].map((list) => spoken(general.name, list).filter((line) => !this.recent.includes(line)));
     if (Math.random() >= OWN_CHANCE) lists.reverse();
     const fresh = lists.find((list) => list.length);
     if (!fresh) return;
@@ -93,6 +96,7 @@ export class Speech {
     const text = general.loud ? line.toUpperCase() : line;
     const time = moment === 'win' ? 6000 : bubbleTime(general.name, line, 1100 + text.length * 28);
     this.bubbles = [...others, { player, text, since: now, until: now + time }];
+    this.spokeAt = now;
     this.onSay(player, text);
   }
 

@@ -1,0 +1,44 @@
+/** Liczby, którymi stroi się grę. Odległości w jednostkach placu (44 to metr), czas w tickach (60 na sekundę). */
+export const TICKS_PER_SECOND = 60;
+export const UNITS = 44;
+
+export const RULES = {
+  minPlayers: 5,
+  maxPlayers: 8,
+  rounds: 6,
+  firstCountdownTicks: 3 * TICKS_PER_SECOND,
+  countdownTicks: 2 * TICKS_PER_SECOND,
+  workTicks: 15 * TICKS_PER_SECOND,
+  /** Kiedy w zmianie spadają kolejne dostawy. W każdej zmianie tak samo, więc da się ich nauczyć. */
+  deliveries: [0, 4.5 * TICKS_PER_SECOND, 9 * TICKS_PER_SECOND],
+  /** Po zmianie wszyscy stoją, żeby dało się zobaczyć, kto ile naniósł. */
+  breakTicks: 1.5 * TICKS_PER_SECOND,
+
+  /** Tyle ma brzuch na ekranie. Pilnuje tego test. */
+  playerRadius: 25,
+  runSpeed: 300 / TICKS_PER_SECOND,
+  runResponse: 0.24,
+  /** Zwykła skrzynia prawie nie przeszkadza, ciężka już tak. */
+  carrySpeed: 0.92,
+  heavySpeed: 0.7,
+
+  /** Połowa boku skrzyni. */
+  crateHalf: 14,
+  /** Ile brakuje do dotknięcia skrzyni, żeby ręce już sięgnęły. */
+  grabReach: 12,
+  /** Tyle ticków zgubionej skrzyni nie może wziąć nikt. Inaczej wracałaby od razu do rąk. */
+  dropTicks: 24,
+  dockRadius: 52,
+  points: { box: 1, heavy: 3 },
+
+  shoveReach: 30,
+  shoveSpeed: 430 / TICKS_PER_SECOND,
+  shoveStunTicks: 44,
+  shoveCooldownTicks: 110,
+  shoveLunge: 90 / TICKS_PER_SECOND,
+  /** Tyle po wstaniu nikt go nie przewróci. */
+  mercyTicks: 50,
+
+  /** Co ile ticków nagranie zapamiętuje miejsce. Pomiędzy kopia idzie prosto. */
+  tapeEvery: 4,
+};

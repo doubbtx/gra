@@ -53,7 +53,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     onLeave: () => leave(mode === 'results' ? results(state).places : null),
     onMenu: openMenu,
     onResume: resume,
-    onChoice: save,
+    onChoice: saveChoice,
     onMute: toggleMute,
   });
   hud.muted = sound.muted;
@@ -82,7 +82,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     return choice;
   }
 
-  function save(): void {
+  function saveChoice(): void {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(choice));
     } catch {
@@ -91,16 +91,18 @@ export const openTrapRun: OpenMinigame = (stage) => {
   }
 
   function toggleMute(): boolean {
-    hud.muted = sound.muted = !sound.muted;
+    sound.muted = !sound.muted;
+    hud.muted = sound.muted;
     return sound.muted;
   }
 
   /** Jedyne miejsce, w którym dymek zamienia się w głos. */
   function speak(player: number, text: string): void {
     const p = state.players[player]!;
-    const close = player === HUMAN || state.phase === 'over';
+    const own = player === HUMAN;
+    const close = own || state.phase === 'over';
     const { volume, pan } = close ? { volume: 0.75, pan: 0 } : sound.hear(state, HUMAN, p.x, p.y);
-    if (volume > 0.08) sound.say(text, cast[player]!, volume, pan, player === HUMAN);
+    if (volume > 0.08) sound.say(text, cast[player]!, volume, pan, own);
   }
 
   function ownParty(difficulty: Difficulty): Party {
@@ -131,6 +133,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     newGame(order?.party ?? ownParty(choice.difficulty));
     mode = 'play';
     sound.unlock(cast);
+    // Wyciszenie jest wspólne, więc mogło się zmienić w innej części gry.
     hud.muted = sound.muted;
     controls.clear();
     controls.active = true;

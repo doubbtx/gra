@@ -7,7 +7,7 @@ import { BALLROOM } from '../data/hall.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { botInput, createBot, type BotMind } from '../sim/bots.ts';
-import { createBrawl, IDLE_INPUT, playerIn, results, step } from '../sim/brawl.ts';
+import { createBrawl, IDLE_INPUT, results, step } from '../sim/brawl.ts';
 import type { GameEvent, Input, SwapState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { Hud, type Choice } from './hud.ts';
@@ -174,7 +174,7 @@ export const openSwap: OpenMinigame = (stage) => {
     previous = positionsOf(state);
     step(state, minds.map((mind, id) => (withHuman && id === HUMAN ? humanInput() : botInput(mind, state, id, BALLROOM))), BALLROOM);
     world.onEvents(state.events, state);
-    voices.onEvents(state.events, (body) => playerIn(state, body), cast, withHuman ? HUMAN : NOBODY, now);
+    voices.onEvents(state.events, state, cast, withHuman ? HUMAN : NOBODY, now);
     if (!withHuman) {
       if (state.phase === 'over' && mode === 'menu') newGame(ownParty('normal'));
       return;

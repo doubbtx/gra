@@ -12,23 +12,26 @@ export type Bubble = {
   at: { x: number; y: number } | null;
 };
 
-/** Jak często bot się odzywa. Człowiekowi jego generał odpowiada zawsze. */
-const CHANCE: Record<Moment, number> = {
-  start: 0.4, kill: 0.8, miss: 0.5, die: 0.8, self: 1, tackle: 0.35, knocked: 0.6, back: 0.35, empty: 0, win: 1,
-};
-/** Tyle czasu ma strzał, żeby w kogoś trafić, zanim strzelec zacznie kląć. */
-const MISS_AFTER = 700;
+/** Tyle milisekund ciszy mija między jedną kwestią a drugą, kogokolwiek. Nie czeka tylko zwycięzca. */
+export const QUIET_MS = 8000;
+/** Od tylu zdobytych czapek strata stosu jest wydarzeniem. */
+const TALL = 4;
 /** Jak często generał mówi coś swojego, a nie wspólnego dla wszystkich. */
 const OWN_CHANCE = 0.6;
 /** Tyle ostatnich kwestii, kogokolwiek, nie może się powtórzyć. */
 const REMEMBERED = 14;
 
-/** Decyduje, który generał co i kiedy wykrzykuje. */
+/**
+ * Decyduje, który generał co i kiedy wykrzykuje. Odzywają się tylko w przełomowych chwilach: jeden na starcie, potem gdy
+ * ktoś straci wysoki stos, gdy oberwie prowadzący, gdy ktoś załatwi sam siebie i na koniec zwycięzca.
+ */
 export class Voices {
   bubbles: Bubble[] = [];
-  private readonly pending = new Map<number, number>();
   private readonly recent: string[] = [];
   private readonly onSay: (bubble: Bubble) => void;
+  private spokeAt = -Infinity;
+  /** Ile kto miał czapek tick wcześniej, bo po trafieniu stos już leży na ziemi. */
+  private stacks: number[] = [];
 
   constructor(onSay: (bubble: Bubble) => void) {
     this.onSay = onSay;
@@ -36,39 +39,31 @@ export class Voices {
 
   reset(): void {
     this.bubbles = [];
-    this.pending.clear();
+    this.stacks = [];
+    this.spokeAt = -Infinity;
   }
 
+  /** Do wywołania po każdym ticku. */
   onEvents(events: readonly GameEvent[], state: MatchState, cast: readonly number[], human: number, now: number): void {
     const say = (player: number, moment: Moment, at: Bubble['at'] = null) => {
-      if (player === human || Math.random() < CHANCE[moment]) this.say(player, moment, cast, now, at);
+      if (now - this.spokeAt >= QUIET_MS) this.say(player, moment, cast, now, at);
     };
+    const tallest = Math.max(1, ...this.stacks);
     for (const e of events) {
-      if (e.type === 'start') for (const p of state.players) say(p.id, 'start');
-      if (e.type === 'shot') this.pending.set(e.player, now + MISS_AFTER);
-      if (e.type === 'click' && e.player === human) say(human, 'empty');
-      if (e.type === 'tackle') say(e.player, 'tackle');
-      if (e.type === 'spawn') say(e.player, 'back');
-      if (e.type === 'knock') {
-        this.pending.delete(e.shooter);
-        say(e.victim, 'knocked');
-      }
-      if (e.type === 'hit') {
-        this.pending.delete(e.shooter);
-        this.pending.delete(e.victim);
-        const at = { x: e.x, y: e.y };
-        if (e.shooter === e.victim) say(e.victim, 'self', at);
-        else {
-          say(e.victim, 'die', at);
-          if (state.players[e.shooter]!.alive) say(e.shooter, 'kill');
-        }
+      if (e.type === 'start') say(Math.floor(Math.random() * state.players.length), 'start');
+      if (e.type === 'knock' && e.count >= TALL) say(e.victim, 'knocked');
+      if (e.type !== 'hit') continue;
+      const at = { x: e.x, y: e.y };
+      const stack = this.stacks[e.victim] ?? 0;
+      if (e.shooter === e.victim) say(e.victim, 'self', at);
+      else if (stack >= TALL || stack === tallest) {
+        // Mówi jeden z dwóch. Człowiek ma pierwszeństwo, bo jego generał mówi do niego.
+        const gloat = state.players[e.shooter]!.alive && (e.shooter === human || (e.victim !== human && Math.random() < 0.5));
+        if (gloat) say(e.shooter, 'kill');
+        else say(e.victim, 'die', at);
       }
     }
-    for (const [player, when] of this.pending) {
-      if (now < when) continue;
-      this.pending.delete(player);
-      if (state.players[player]!.alive) say(player, 'miss');
-    }
+    this.stacks = state.players.map((p) => p.hats.length);
     this.bubbles = this.bubbles.filter((b) => b.until > now);
   }
 
@@ -88,6 +83,7 @@ export class Voices {
     const bubble = { player, text, since: now, until: now + bubbleTime(general.name, line, 1300 + text.length * 32), at };
     this.bubbles = this.bubbles.filter((b) => b.player !== player);
     this.bubbles.push(bubble);
+    this.spokeAt = now;
     this.onSay(bubble);
   }
 }

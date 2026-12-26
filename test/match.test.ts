@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { BARRACKS_YARD } from '../src/data/arena.ts';
 import { BOT_SKILLS } from '../src/data/bots.ts';
-import { RULES } from '../src/data/rules.ts';
+import { RULES, TICKS_PER_SECOND } from '../src/data/rules.ts';
 import { GENERALS } from '../src/data/generals.ts';
 import { hatsAccusative } from '../src/data/texts.ts';
 import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
@@ -12,7 +12,7 @@ import { isFree, solidAt } from '../src/sim/geometry.ts';
 import { bulletOf, createMatch, IDLE_INPUT, isLethal, stackHeight, standings, step } from '../src/sim/match.ts';
 import { buildGrid, nextWaypoint } from '../src/sim/navigation.ts';
 import type { Arena, Input, MatchState } from '../src/sim/types.ts';
-import { Voices } from '../src/ui/voices.ts';
+import { QUIET_MS, Voices } from '../src/ui/voices.ts';
 
 const grid = buildGrid(BARRACKS_YARD);
 const EMPTY: Arena = { ...BARRACKS_YARD, solids: [] };
@@ -307,4 +307,24 @@ test('kwestie nie powtarzają się pod rząd, a Trąba zawsze krzyczy', () => {
     assert.ok(!before.includes(text.toUpperCase()), text);
     if (GENERALS[player]!.loud) assert.equal(text, text.toUpperCase());
   });
+});
+
+test('generałowie nie gadają bez przerwy', () => {
+  const grid = buildGrid(BARRACKS_YARD);
+  const cast = GENERALS.map((_, i) => i);
+  let lines = 0;
+  for (let seed = 1; seed <= 3; seed++) {
+    const state = createMatch(BARRACKS_YARD, 8, seed);
+    const minds = state.players.map((p) => createBot(BOT_SKILLS.normal, seed + p.id * 31));
+    const times: number[] = [];
+    const voices = new Voices((bubble) => times.push(bubble.since));
+    while (state.phase !== 'over') {
+      step(state, minds.map((mind, id) => botInput(mind, state, id, grid)), BARRACKS_YARD);
+      voices.onEvents(state.events, state, cast, 0, (state.tick * 1000) / TICKS_PER_SECOND);
+    }
+    times.slice(1).forEach((at, i) => assert.ok(at - times[i]! >= QUIET_MS, `${at - times[i]!} ms ciszy`));
+    lines += times.length;
+  }
+  // Ale nie milczą: przez półtorej minuty pada przynajmniej kilka kwestii.
+  assert.ok(lines >= 9, `${lines} kwestii w trzech meczach`);
 });

@@ -44,8 +44,9 @@ export const openOneBullet: OpenMinigame = (stage) => {
     const d = Math.max(60, Math.hypot(dx, dy));
     const own = bubble.player === HUMAN;
     const side = own ? 0 : (-dx * Math.sin(controls.yaw) + dy * Math.cos(controls.yaw)) / d;
-    const volume = own ? 0.75 : 0.65 - d / 1500;
-    if (volume > 0.08) sound.say(bubble.text, cast[bubble.player]!, volume, side, own);
+    // Kwestii jest mało i są ważne, więc słychać je z całego placu.
+    const volume = own ? 0.75 : Math.max(0.3, 0.65 - d / 1500);
+    sound.say(bubble.text, cast[bubble.player]!, volume, side, own);
   });
   const saved = loadSettings();
   const choice: Choice = saved.choice;

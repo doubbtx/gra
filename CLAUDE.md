@@ -7,6 +7,7 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 - `docs/PRODUCT.md`: co robimy i co jest ustalone.
 - `docs/DESIGN.md`: wygląd i humor.
 - `docs/IDEAS.md`: lista minigier i odłożone pomysły.
+- `docs/audio/`: zamówienie na dźwięki dla osoby lub AI spoza projektu: polecenie, głosy, efekty i lista plików.
 - `docs/SECURITY.md`: obowiązuje, dopóki gra działa w całości w przeglądarce. Przed pierwszym kodem sieciowym trzeba go napisać od nowa.
 
 ## Polecenia
@@ -38,7 +39,7 @@ W szczegółach:
 - `src/sim/`: symulacja meczu i boty.
 - `src/ui/`: świat 3D (three.js), nakładka z celownikiem i dymkami, sterowanie, dźwięk i ekrany. `kit.ts` to klocki do budowania brył, `model.ts` generałowie, czapki i broń, `figure.ts` ruszający się generał ze stosem czapek, `bubbles.ts` dymki, `synth.ts` dźwięki, `speech.ts` nagrane głosy, `yard.ts` jednostka wojskowa, `world.ts` światło, ruch i kamera.
 
-Nagrania głosów leżą w `public/voices/`, a ich spis w `src/data/clips.json`. Robi je `scripts/voices/`, ręcznie się ich nie zmienia. Po zmianie kwestii trzeba ją nagrać od nowa, bo generał bez nagrania jej nie powie. Kolejność opisuje `scripts/voices/README.md`.
+Dźwięków nie generujemy sami. Zamówienie dla kogoś z zewnątrz leży w `docs/audio/`, a gotowe głosy wkłada do gry `node scripts/pack-voices.ts <katalog>`: robi pliki w `public/voices/` i spis `src/data/clips.json`, których ręcznie się nie zmienia. Kwestii bez nagrania generał nie mówi, tylko mamrocze.
 
 Każda następna minigra ma własny katalog z takim samym podziałem i własną stronę, np. `src/trap-run/{data,sim,ui}` i `trap-run/index.html`. Z `src/ui/` i `src/data/` bierze generałów, klocki i kroje pisma, ale ich nie zmienia przy okazji. Do gry wchodzi w trzech krokach: `ui/main.ts` eksportuje funkcję typu `OpenMinigame`, `src/campaign/data/minigames.ts` dostaje wpis, a `src/game/main.ts` ją otwiera.
 
