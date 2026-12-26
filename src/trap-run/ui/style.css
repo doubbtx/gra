@@ -108,6 +108,7 @@ tr.me td { background: var(--gold); color: var(--ink); }
 .clock { flex: none; width: 46px; font: 800 32px/1 Rubik, system-ui, sans-serif; color: var(--gold); font-variant-numeric: tabular-nums; }
 .clock.late { color: #ff8fa3; }
 .round { flex: none; width: 104px; font-weight: 700; }
+.keys { flex: none; font-size: 14px; }
 .chips { flex: 1; display: flex; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .chips li {
   display: flex;
@@ -151,6 +152,7 @@ tr.me td { background: var(--gold); color: var(--ink); }
   .chips li { gap: 0; padding: 0 7px 0 2px; font-size: 17px; }
   .chips img { width: 34px; height: auto; }
   .bar { gap: 6px; padding: 0 8px; }
+  .keys { display: none; }
 }
 @media (max-height: 760px) {
   .inside { gap: 6px; padding-block: 12px; }

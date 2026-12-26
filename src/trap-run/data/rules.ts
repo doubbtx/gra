@@ -14,7 +14,8 @@ export const RULES = {
   /** Czas na pułapkę po biegu. Kto dobiegł wcześniej, stawia ją już w trakcie. */
   buildTicks: 6 * TICKS_PER_SECOND,
 
-  playerRadius: 22,
+  /** Tyle ma brzuch na ekranie. Przez najwęższe przejście mieszczą się dwa, ledwo. */
+  playerRadius: 25,
   bodyHeight: 100,
   runSpeed: 345 / TICKS_PER_SECOND,
   runResponse: 0.24,
@@ -25,7 +26,7 @@ export const RULES = {
   landingTicks: 13,
   landingSpeed: 0.5,
 
-  shoveReach: 34,
+  shoveReach: 28,
   shoveSpeed: 520 / TICKS_PER_SECOND,
   shoveStunTicks: 16,
   shoveCooldownTicks: 180,
@@ -62,7 +63,7 @@ export const RULES = {
   kettleStunTicks: 46,
 
   /** Punkty za miejsce w jednym biegu, od pierwszego. */
-  racePoints: [12, 9, 7, 5, 4, 3, 2, 1],
+  racePoints: [15, 10, 7, 5, 4, 3, 2, 1],
   /** Punkty za każdego rywala złapanego we własną pułapkę, najwyżej raz na bieg. Mina i kuchnia łapią rzadziej, więc płacą więcej. */
   trapPoints: { mine: 2, wire: 1, ice: 1, kettle: 2 },
 } as const;
