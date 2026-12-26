@@ -10,16 +10,72 @@ Pomysły z 26 grudnia, zatwierdzone przez autora: mocniejsze działo w Rajdzie, 
 
 ## Co dalej
 
-Autor zatwierdził wszystko. Mocniejsze działo i losowy Tor pułapek są zrobione. Zostało:
+Autor zatwierdził wszystko. Mocniejsze działo, losowy Tor pułapek i nowe trasy Rajdu są zrobione. Zostało:
 
 | Kolejność | Co | Dlaczego wtedy |
 |---|---|---|
-| 1 | Nowe trasy w Rajdzie, z których można wypaść | Autor chce, żeby były trudne |
-| 2 | Zawody snajperskie | Najwięcej nowej zabawy. Dźwięki strzałów już są |
-| 3 | Losowa mapa prowincji | Próba działa, ale mapa jest wpisana na stałe w wielu miejscach i musi być taka sama u wszystkich w pokoju |
-| 4 | Dyktando | Czeka na nagrane słowa. Zamówienie jest w `docs/audio/DICTATION.md` |
+| 1 | Zawody snajperskie | Najwięcej nowej zabawy. Dźwięki strzałów już są |
+| 2 | Losowa mapa prowincji | Próba działa, ale mapa jest wpisana na stałe w wielu miejscach i musi być taka sama u wszystkich w pokoju |
+| 3 | Dyktando | Czeka na nagrane słowa. Zamówienie jest w `docs/audio/DICTATION.md` |
 
 Z dwiema nowymi minigrami będzie ich osiem, a wojna ma osiem rund. Każda minigra trafi się wtedy raz, chyba że ktoś zmieni kolejność rozkazem dziennym.
+
+## Czeka na decyzję autora
+
+Pomysły z 26 grudnia, tylko spisane i ocenione. Nic z tego nie jest zaczęte.
+
+### Rajd: góry i spadek na końcu
+
+**Pomysł autora:** górzyste tereny, a na końcu jakiś spadek.
+
+**Ocena: warto, ale to większa robota niż nowa trasa.** Dziś droga w Rajdzie jest płaska, a wysoko i nisko jest tylko dookoła niej. Prawdziwe górki trzeba dodać do samej jazdy.
+
+1. Pod górę pojazd zwalnia, z górki się rozpędza, a na szczycie za szybki wyskakuje w powietrze. Drift z górki trudniej utrzymać, więc płaci więcej.
+2. Piąta trasa, Zjazd: start na szczycie, meta na dole, bez okrążeń. Długa jazda w dół, serpentyny nad przepaścią i coraz większa prędkość.
+3. Na końcu skocznia nad doliną. Kto dalej poleci, ten dostaje więcej punktów, więc ostatnie sekundy mogą odwrócić wyniki.
+4. Serpentyna dostaje podjazd i zjazd, bo tam najbardziej pasują.
+
+| Kłopot | Propozycja |
+|---|---|
+| Kto odpadł wcześnie, na trasie bez okrążeń zostaje z tyłu i nie ma do kogo strzelać | Po rozbiciu siada do działa, które jest bliżej mety niż prowadzący |
+| Ciężki czołg z górki byłby najszybszy, a pod górę stałby w miejscu | Różnice między pojazdami na górkach mają być małe. Sprawdzą to boty |
+
+### Portret pamięciowy (z pomysłu „odwzorowanie tego, co się pojawi”)
+
+**Pomysł autora:** coś się pojawia, a gracze to odtwarzają. Budowanie z klocków jak w Minecrafcie raczej nie.
+
+**Ocena: pomysł dobry, klocki faktycznie nie.** Klocki stawia się wolno, a do tej gry nie pasują. Za to przebieralnia ma już czapki, wąsy, nosy, miny, brzuchy, mundury i buty, więc można odtwarzać generałów.
+
+1. Przez bramę przebiega szpieg przebrany za generała. Widać go trzy sekundy.
+2. Każdy składa z pamięci jego portret: czapka, wąsy, nos, mundur, buty.
+3. Punkt za każdą zgodną rzecz, a premia za szybkość tylko przy komplecie. Samo klikanie na czas nic nie da.
+4. Pięć rund, coraz trudniejszych: najpierw trzy rzeczy, potem osiem, a na końcu dwóch szpiegów naraz i pytanie o jednego z nich.
+5. Przeszkadzanie: kto odda portret, ten podmienia jedną rzecz komuś, kto jeszcze składa.
+6. Na koniec rundy wszystkie portrety wiszą obok szpiega. To powinno być najśmieszniejsze.
+
+**Zapasowy wariant:** szafka przed kontrolą. Kapral pokazuje wzorowo ułożoną szafkę, a potem każdy układa swoją tak samo. Też pasuje do wojska, ale wszystkie rzeczy trzeba zrobić od zera.
+
+### Musztra (z pomysłu „odwzorowywanie tego, co robi żołnierz”)
+
+**Pomysł autora:** żołnierz robi losowe, długie kombinacje ruchów, a gracze je powtarzają.
+
+**Ocena: dobre, ale nie w najprostszej wersji.** Zwykłe powtarzanie jest za blisko „Kto tu jest człowiekiem”, gdzie też robi się ruchy z tablicy. Poza tym przy długiej kombinacji wszyscy długo tylko patrzą.
+
+1. Kapral pokazuje krótką kombinację, a wszyscy powtarzają ją naraz, na czas.
+2. Kto pierwszy powtórzy bez błędu, ten dokłada następne ruchy. Kombinacja rośnie, a wymyślają ją gracze sobie nawzajem na złość.
+3. Pomyłka zabiera jedno z trzech żyć, a generał się przewraca. Kto odpadł, podpowiada reszcie, prawdę albo kłamstwo.
+4. Pod koniec tempo rośnie, a ostatni stojący wygrywa.
+
+| Kłopot | Propozycja |
+|---|---|
+| Wygrywa ten, kto ma lepszą pamięć | Liczy się też tempo, a fałszywe podpowiedzi psują szyki najlepszym |
+| Portret, Musztra i Dyktando to trzy gry na skupienie | Między nimi zostają Rajd, Zamiana i strzelanie. Gdyby było ich za dużo, najpierw odpada Musztra |
+
+**Dźwięki:** trąbki do czterech ruchów już są nagrane, z „Kto tu jest człowiekiem”.
+
+### Proponowana kolejność
+
+Zawody snajperskie, góry w Rajdzie, losowa mapa prowincji, Portret pamięciowy, Dyktando (gdy będą nagrania), Musztra.
 
 ## Minigry
 
@@ -173,7 +229,7 @@ Chodzi o działo przy torze, do którego siada ten, kto rozbił pojazd. Armaty w
 
 Próba na 60 wyścigach botów: celne jest 27% strzałów zamiast 11%, a trafień na wyścig jest 3 zamiast 0,8. Do mety dojeżdża 68% pojazdów zamiast 76%, a rozbici wygrywają 3% wyścigów zamiast żadnego. Jeszcze mocniejsze działo (wybuch 4,5 m, ładowanie 3 s) dawało już 3 wraki na wyścig i psuło jazdę reszcie.
 
-### Mapy, które robią się same (propozycja)
+### Mapy, które robią się same (zatwierdzone)
 
 **Odpowiedź: tak, i da się tak, żeby zawsze wyglądały dobrze.** Komputer nie rysuje wtedy od zera, tylko układa mapę z tych samych gotowych klocków co teraz, a potem sam ją sprawdza. Układ, który nie spełnia zasad, wyrzuca i losuje następny. Gracz tego nie widzi, bo trwa to pół sekundy.
 
@@ -204,7 +260,26 @@ Do tego dochodzą znane pułapki w losowej kolejności. Gdy na torze jest most i
 
 Zmierzone na 50 grach botów: do mety dobiega 75% zamiast 94%, a na najtrudniejszym torze 38%. Pierwszy jest na mecie po 31 sekundach zamiast 29. Lepszy gracz wygrywa 47% gier w osiem osób.
 
-### Zawody snajperskie (propozycja)
+### Rajd: nowe trasy, z których można wypaść (zrobione)
+
+**Uwaga autora:** nowe mapy do driftu, trudne i takie, z których można wypaść.
+
+Trasy są cztery, ułożone ręcznie, a na każdy wyścig losuje się jedna. Losowanie samych zakrętów odpadło, bo dobry drift potrzebuje dobrze dobranych łuków.
+
+| Trasa | Co w niej trudnego |
+|---|---|
+| Poligon | Stara trasa. Prawie wszędzie jest wał, a przepaść czeka na dwóch zakrętach |
+| Żwirownia | Droga po skarpie dookoła zalanego wyrobiska. Dwie agrafki pod rząd, z każdej wypada się w inną stronę |
+| Groble | Wąska droga po wodzie i wyrwa, którą trzeba przeskoczyć z rozpędu |
+| Serpentyna | Agrafka za agrafką nad skalnym wąwozem i jeszcze jedna wyrwa |
+
+Kto wypadnie, traci niezapisane punkty, trochę stanu pojazdu i kilka sekund, a potem wraca na drogę. Kto zepchnie rywala, bierze 500 punktów i połowę jego niezapisanych. Jazda bokiem nad samą przepaścią płaci więcej niż przy wale.
+
+Zmierzone na botach w osiem osób: na poligonie wypada co trzeci albo czwarty na wyścig, a na żwirowni i groblach każdy około półtora raza. Udawany początkujący spada do kilkunastu razy, ale dojeżdża do mety.
+
+Przy okazji wyszło, że mocniejsze działo robiło lawinę: pierwszy rozbity szybko rozbijał następnych i czasem do mety nie dojeżdżał nikt. Teraz im więcej osób przy działach, tym wolniej się ładują, a pocisk zabiera mniej stanu pojazdu. Trafia dalej co trzeci strzał.
+
+### Zawody snajperskie (zatwierdzone)
 
 **Pomysł autora:** konkurs snajperski jak w prawdziwym życiu, z wiatrem i opadającym pociskiem. Leży się na łące, widać dużo celów w różnych odległościach i strzela się, w który się chce.
 
@@ -233,7 +308,7 @@ Zmierzone na 50 grach botów: do mety dobiega 75% zamiast 94%, a na najtrudniejs
 
 **Dźwięki:** strzał, rykoszet i trafiony garnek już są. Do nagrania zostaje około 15 odgłosów: zamek, wiatr, dzwon, krowa i rodzaje celów.
 
-### Dyktando (propozycja)
+### Dyktando (zatwierdzone)
 
 **Pomysł autora:** pada słowo i trzeba je napisać. Liczy się czas i to, czy jest dobrze.
 
