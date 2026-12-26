@@ -66,6 +66,7 @@ export class RemoteRound<S extends State, I extends Order> implements Round<S, I
   waiting = false;
   rate = 1;
   private readonly rules: Rules<S, I>;
+  private readonly copy: (state: S) => S;
   private readonly send: (tick: number, order: number[]) => void;
   private readonly onDrift: () => void;
   private lead: number;
@@ -83,12 +84,13 @@ export class RemoteRound<S extends State, I extends Order> implements Round<S, I
 
   constructor(rules: Rules<S, I>, setup: { players: number; seed: number; me: number; lead: number }, send: (tick: number, order: number[]) => void, onDrift: () => void = () => {}) {
     this.rules = rules;
+    this.copy = rules.copy ?? copy;
     this.me = setup.me;
     this.lead = setup.lead + SPARE;
     this.send = send;
     this.onDrift = onDrift;
     this.sure = rules.create(setup.players, setup.seed);
-    this.ahead = copy(this.sure);
+    this.ahead = this.copy(this.sure);
     this.state = this.sure;
     this.last = this.sure ? Array.from({ length: setup.players }, () => rules.idle) : [];
     this.shift = rules.movers(this.sure).map(() => ({ x: 0, y: 0 }));
@@ -114,7 +116,7 @@ export class RemoteRound<S extends State, I extends Order> implements Round<S, I
     this.inbox = [];
     this.pending = [];
     this.prints.clear();
-    this.ahead = copy(state);
+    this.ahead = this.copy(state);
     this.shift = this.rules.movers(state).map(() => ({ x: 0, y: 0 }));
   }
 
@@ -136,7 +138,7 @@ export class RemoteRound<S extends State, I extends Order> implements Round<S, I
 
     const seen = rules.movers(this.ahead).map(({ x, y }) => ({ x, y }));
     if (fresh) {
-      this.ahead = copy(this.sure);
+      this.ahead = this.copy(this.sure);
       this.pending = this.pending.filter((p) => p.tick > this.sure.tick);
       for (const p of this.pending) this.predict(p.input);
       // Na początku i po powrocie z innej karty jesteśmy daleko z tyłu. Doganiamy jednym skokiem.

@@ -16,6 +16,8 @@ export type Rules<S extends State, I extends Record<string, number | boolean>, M
   fields: { readonly [K in keyof I]: Field };
   create(players: number, seed: number): S;
   step(state: S, inputs: readonly I[]): void;
+  /** Własna kopia stanu, gdy zwykła byłaby za droga. Bez niej kopiuje się wszystko. */
+  copy?(state: S): S;
   places(state: S): number[];
   createBot(difficulty: Difficulty, seed: number): M;
   think(mind: M, state: S, player: number): I;

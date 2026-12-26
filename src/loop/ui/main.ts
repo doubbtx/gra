@@ -1,13 +1,14 @@
 import type { Difficulty } from '../../data/bots.ts';
 import { GENERALS, OWN, rivals } from '../../data/generals.ts';
-import type { Minigame, OpenMinigame, Party } from '../../game/minigame.ts';
+import { openRound, type Minigame, type OpenMinigame, type Party } from '../../game/minigame.ts';
+import type { Round } from '../../net/round.ts';
 import { portraits } from '../../ui/figure.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
 import { floorFor } from '../data/floor.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { botInput, createBot, type BotMind } from '../sim/bots.ts';
-import { createLoop, IDLE_INPUT, placesOf, step } from '../sim/loop.ts';
+import { IDLE_INPUT, placesOf } from '../sim/loop.ts';
+import { LOOP } from '../sim/online.ts';
 import type { Floor, GameEvent, Input, LoopState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { Hud, type Choice } from './hud.ts';
@@ -17,7 +18,6 @@ import { Voices } from './speech.ts';
 import css from './style.css?inline';
 import { positionsOf, World, type Positions } from './world.ts';
 
-const HUMAN = 0;
 const NOBODY = -1;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'petla:1';
@@ -39,16 +39,18 @@ export const openLoop: OpenMinigame = (stage) => {
   const voices = new Voices(({ player, text }) => {
     if (mode === 'menu') return;
     // Jedyne miejsce, w którym dymek wywołuje głos.
-    sound.say(text, cast[player]!, player === HUMAN || state.phase === 'over' ? 0.75 : 0.5, state.phase === 'over' ? 0 : panOf(state.actors[player]!.x), player === HUMAN);
+    sound.say(text, cast[player]!, player === human || state.phase === 'over' ? 0.75 : 0.5, state.phase === 'over' ? 0 : panOf(state.actors[player]!.x), player === human);
   });
 
   let mode: 'off' | 'menu' | 'play' | 'paused' | 'results' = 'off';
   /** Partia zlecona przez resztę gry i miejsce, w które oddajemy jej wynik. Null, gdy minigra działa sama. */
   let order: { party: Party; done: (places: number[] | null) => void } | null = null;
+  let round: Round<LoopState, Input>;
+  /** Numer gracza przy tym komputerze. */
+  let human = 0;
   let state: LoopState;
   let previous: Positions;
-  let minds: BotMind[] = [];
-  /** cast[gracz] to numer generała. Człowiek jest zawsze graczem 0. */
+  /** cast[gracz] to numer generała. */
   let cast: number[] = [];
   let popups: Popup[] = [];
   /** Punkty kopii człowieka na początku zmiany. */
@@ -101,17 +103,17 @@ export const openLoop: OpenMinigame = (stage) => {
     return { cast: [choice.general, ...rivals(choice.general, OWN - 1)], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
   }
 
-  function newGame({ cast: generals, seed, difficulty }: Party): void {
-    cast = [...generals];
+  function newGame(party: Party): void {
+    cast = [...party.cast];
     floor = floorFor(cast.length);
-    state = createLoop(floor);
+    round = openRound(LOOP, party);
+    ({ state, me: human } = round);
     previous = positionsOf(state);
-    minds = state.players.map((p) => createBot(BOT_SKILLS[difficulty], seed + 31 * (p.id + 1)));
     popups = [];
-    copiesBefore = 0;
+    copiesBefore = state.players[human]!.copyPoints;
     carry = 0;
     voices.reset();
-    world.reset(floor, cast, mode === 'menu' ? NOBODY : HUMAN);
+    world.reset(floor, cast, mode === 'menu' ? NOBODY : human);
   }
 
   function openMenu(): void {
@@ -146,7 +148,7 @@ export const openLoop: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.active = false;
-    hud.showPause();
+    hud.showPause(round.live);
   }
 
   function resume(): void {
@@ -164,38 +166,39 @@ export const openLoop: OpenMinigame = (stage) => {
   }
 
   function advance(now: number): void {
-    const withHuman = mode === 'play';
+    const withHuman = mode !== 'menu';
     previous = positionsOf(state);
-    const { round } = state;
-    step(state, minds.map((mind, id) => (withHuman && id === HUMAN ? humanInput() : botInput(mind, state, id, floor))), floor);
-    world.onEvents(state.events, state);
+    const shift = state.round;
+    const events = round.advance(mode === 'play' ? humanInput() : null);
+    state = round.state;
+    world.onEvents(events, state);
     if (!withHuman) {
       if (state.phase === 'over' && mode === 'menu') newGame(ownParty('normal'));
       return;
     }
-    voices.onEvents(state.events, state, cast, now);
-    sound.onEvents(state.events, state, HUMAN, panOf);
-    if (state.round !== round) {
+    voices.onEvents(events, state, cast, now);
+    sound.onEvents(events, state, human, panOf);
+    if (state.round !== shift) {
       sound.rewind();
-      copiesBefore = state.players[HUMAN]!.copyPoints;
+      copiesBefore = state.players[human]!.copyPoints;
     }
     const left = state.phaseEndsAt - state.tick;
     if ((state.phase === 'work' || state.phase === 'countdown') && left > 0 && left <= LATE * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
-    for (const event of state.events) onHumanEvent(event, now);
+    for (const event of events) onHumanEvent(event, now);
     if (state.phase === 'over') {
       mode = 'results';
       controls.active = false;
-      hud.showResults(state, cast, HUMAN);
+      hud.showResults(state, cast, human);
     }
   }
 
   function onHumanEvent(e: GameEvent, now: number): void {
-    if (e.type === 'deliver' && state.actors[e.actor]!.owner === HUMAN) {
+    if (e.type === 'deliver' && state.actors[e.actor]!.owner === human) {
       const busy = popups.filter((p) => now - p.since < 350).length;
       popups.push({ text: `+${e.points}`, since: now, shift: busy % 4 });
     }
     if (e.type === 'roundOver' && e.round < RULES.rounds - 1) {
-      const me = state.players[HUMAN]!;
+      const me = state.players[human]!;
       hud.tell(TEXTS.roundOver(me.rounds[e.round]!, me.copyPoints - copiesBefore));
     }
   }
@@ -208,7 +211,7 @@ export const openLoop: OpenMinigame = (stage) => {
     else if (state.phase === 'work' && since < TICKS_PER_SECOND * 0.7) hud.announce(TEXTS.go);
     else hud.announce(state.phase === 'work' && left <= LATE ? String(left) : '', true);
     hud.hint((state.phase === 'countdown' || state.phase === 'work') && since < HINT_TICKS ? (TEXTS.hints[state.round] ?? '') : '');
-    hud.update(state, cast, HUMAN, state.phase === 'work' ? left : state.phase === 'countdown' ? RULES.workTicks / TICKS_PER_SECOND : 0);
+    hud.update(state, cast, human, state.phase === 'work' ? left : state.phase === 'countdown' ? RULES.workTicks / TICKS_PER_SECOND : 0);
   }
 
   function frame(now: number): void {
@@ -218,28 +221,29 @@ export const openLoop: OpenMinigame = (stage) => {
     }
     const elapsed = Math.min(100, now - lastFrame);
     lastFrame = now;
-    const running = () => mode === 'menu' || mode === 'play';
+    // Partia przez internet nie czeka, aż ktoś zamknie menu.
+    const running = () => mode === 'menu' || mode === 'play' || (mode === 'paused' && round.live);
     if (running()) {
-      carry += elapsed;
+      carry += elapsed * round.rate;
       while (carry >= TICK_MS && running()) {
         carry -= TICK_MS;
         advance(now);
       }
     }
     if (mode === 'play') updateHud(now);
-    const human = mode === 'menu' ? NOBODY : HUMAN;
+    const shown = mode === 'menu' ? NOBODY : human;
     const winner = mode === 'results' ? placesOf(state).indexOf(1) : NOBODY;
     world.render({
       state,
       previous,
       alpha: running() ? carry / TICK_MS : 1,
       time: now,
-      dt: mode === 'paused' ? 0 : elapsed / 1000,
-      human,
+      dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000,
+      human: shown,
       winner,
       covered: mode !== 'play' && innerWidth > 900 ? 540 / innerWidth : 0,
     });
-    overlay.draw({ world, state, human, winner, speeches: mode === 'menu' ? [] : voices.speeches, popups, time: now, calm: world.calm });
+    overlay.draw({ world, state, human: shown, winner, speeches: mode === 'menu' ? [] : voices.speeches, popups, time: now, calm: world.calm });
     requestAnimationFrame(frame);
   }
 
@@ -273,6 +277,7 @@ export const openLoop: OpenMinigame = (stage) => {
 
   const game: Minigame = {
     menu: openMenu,
+    stop: () => order && leave(null),
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
