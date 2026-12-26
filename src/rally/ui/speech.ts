@@ -4,7 +4,7 @@ import { linesFor, type Moment } from '../data/voices.ts';
 import { placesOf } from '../sim/race.ts';
 import type { GameEvent, RallyState } from '../sim/types.ts';
 
-/** Na starcie mówi jeden generał, w trakcie ten, kto wykręcił bączka prowadzącemu, albo sam prowadzący, a na końcu zwycięzca. */
+/** Na starcie mówi jeden generał, w trakcie ten, kto mocno trafił prowadzącego, albo sam prowadzący, a na końcu zwycięzca. */
 export class Voices {
   private readonly talk = new Talk();
   private readonly onSay: (player: number, text: string) => void;

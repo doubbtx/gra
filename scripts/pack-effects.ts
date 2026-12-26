@@ -1,4 +1,4 @@
-// Skleja nagrane odgłosy w jeden plik MP3, a każde tło zapisuje osobno, i robi ich spis w src/ui/effects.json.
+// Skleja nagrane odgłosy w jeden plik MP3, a każde tło i utwór zapisuje osobno, i robi ich spis w src/ui/effects.json.
 // Użycie: node scripts/pack-effects.ts <katalog z nagraniami WAV>. Nazwy plików są w docs/audio/files.csv.
 // Za każdym razem robi wszystko od nowa, więc katalog musi mieć komplet.
 import { execFileSync } from 'node:child_process';
@@ -14,7 +14,7 @@ const GAP = 0.06;
 const PEAK = 0.85;
 const PUNCH = 0.3;
 /** Nagrane, ale na razie niczego takiego w grze nie ma. */
-const UNUSED = ['build', 'build_no', 'wire_twang', 'kettle_roll', 'pa_on', 'pa_off', 'stamp', 'ui_open'];
+const UNUSED = ['build', 'build_no', 'wire_twang', 'kettle_roll', 'stamp', 'ui_open', 'pa_chime'];
 
 const from = resolve(process.argv[2]!);
 const out = resolve('public/sounds');
@@ -59,17 +59,18 @@ mkdirSync(out, { recursive: true });
 for (const old of readdirSync(out)) if (old.endsWith('.mp3')) rmSync(join(out, old));
 const sounds: Record<string, [number, number][]> = {};
 const loops: Record<string, string> = {};
+const music: Record<string, string> = {};
 const parts: Float32Array[] = [];
 let position = 0;
 for (const [file, , kind] of files) {
-  if ((kind !== 'effect' && kind !== 'ambience') || !existsSync(join(from, file))) continue;
+  if (!['effect', 'ambience', 'music'].includes(kind) || !existsSync(join(from, file))) continue;
   const name = file.replace('.wav', '').replace(/_(\d+|loop)$/, '');
   if (UNUSED.includes(name)) continue;
-  if (kind === 'ambience') {
+  if (kind !== 'effect') {
     const sound = read(file, 2);
     const loud = Math.sqrt(sound.reduce((sum, v) => sum + v * v, 0) / sound.length);
-    // Tła różnią się głośnością nawet trzykrotnie, a mają brzmieć podobnie cicho.
-    loops[name] = save(name, sound.map((v) => Math.max(-PEAK, Math.min(PEAK, (v * 0.045) / loud))), 2, '80k');
+    // Nagrania różnią się głośnością nawet trzykrotnie, a tła i utwory mają brzmieć podobnie cicho.
+    (kind === 'music' ? music : loops)[name] = save(name, sound.map((v) => Math.max(-PEAK, Math.min(PEAK, (v * 0.045) / loud))), 2, kind === 'music' ? '96k' : '80k');
     continue;
   }
   const sound = polish(read(file, 1));
@@ -85,5 +86,5 @@ for (const part of parts) {
 }
 const file = save('odglosy', whole, 1, '96k');
 if (existsSync(temp)) rmSync(temp);
-writeFileSync('src/ui/effects.json', `${JSON.stringify({ file, sounds, loops }, null, 1).replace(/\[\s+([\d.]+),\s+([\d.]+)\s+\]/g, '[$1, $2]')}\n`);
+writeFileSync('src/ui/effects.json', `${JSON.stringify({ file, sounds, loops, music }, null, 1).replace(/\[\s+([\d.]+),\s+([\d.]+)\s+\]/g, '[$1, $2]')}\n`);
 console.log(Object.keys(sounds).length, 'odgłosów,', parts.length / 2, 'nagrań,', Math.round(position / RATE), 's');

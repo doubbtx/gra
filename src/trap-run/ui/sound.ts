@@ -139,7 +139,7 @@ export class Sound extends Synth {
     if (me.z === 0 && state.tick % STEP_TICKS === 0 && !me.downUntil && Math.hypot(me.vx, me.vy) > RULES.runSpeed * 0.4) {
       // Na wieży tupie się po deskach.
       if (me.place === 'tower') return void this.effect('step_parquet', 0.3);
-      this.step(0.16);
+      this.step(0.16, 0, human);
       this.hiss({ time: 0.1, volume: 0.07, from: 2300 + (state.tick % 2) * 500, to: 1500, filter: 'bandpass', sharp: 1.6, attack: 0.03, wet: 0 });
     }
   }

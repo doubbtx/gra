@@ -84,6 +84,8 @@ export class Sound extends Synth {
         if (k > 0.6) this.whoosh(0.7 * k * k, e.player === human ? 0 : side(p.x, p.y));
       }
     }
+    // Nabój wytrącony komuś z ręki brzęka o beton i zdradza, gdzie leży.
+    for (const b of state.bullets) if (b.looseSince === state.tick && b.shooter < 0 && state.tick) this.effect('bullet_drop', 0.7 * near(b.x, b.y) ** 2, { pan: side(b.x, b.y), delay: 0.25 });
     this.steps(state, human, yaw);
   }
 
@@ -99,10 +101,10 @@ export class Sound extends Synth {
       const walked = (this.walked[p.id] ?? 0) + speed;
       this.walked[p.id] = walked % STRIDE;
       if (walked < STRIDE) continue;
-      if (p.id === human) this.step(0.1);
+      if (p.id === human) this.step(0.1, 0, human);
       else {
         const k = 1 - Math.hypot(p.x - me.x, p.y - me.y) / STEP_REACH;
-        if (k > 0) this.step(0.42 * k * k, this.side(state, human, yaw, p.x, p.y));
+        if (k > 0) this.step(0.42 * k * k, this.side(state, human, yaw, p.x, p.y), p.id);
         // Magnes ze sklepu dzwoni o guziki i słychać go z dwa razy dalej niż kroki.
         const far = 1 - Math.hypot(p.x - me.x, p.y - me.y) / (STEP_REACH * 2);
         if (far > 0 && p.magnet) this.tone({ from: 3100, to: 2900, time: 0.07, type: 'triangle', volume: 0.12 * far, pan: this.side(state, human, yaw, p.x, p.y) });

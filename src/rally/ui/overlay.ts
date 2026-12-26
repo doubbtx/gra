@@ -41,7 +41,7 @@ export class Overlay {
     this.canvas.height = Math.round(height * ratio);
   }
 
-  /** Gracz trafił: `solid` to bączek, a bez niego sama kula. */
+  /** Gracz trafił: `solid` to mocne trafienie, a bez niego sama kula. */
   hit(time: number, solid: boolean): void {
     if (!solid && this.solid && time - this.hitAt < HIT_MS) return;
     this.hitAt = time;

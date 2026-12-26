@@ -6,6 +6,7 @@ import type { GameEvent, SwapState } from '../sim/types.ts';
 /** Dźwięki Zamiany. `pan` mówi, z której strony sali słychać dane ciało. */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_ball';
+  protected override readonly music = 'music_ball';
   protected override readonly ground = 'step_parquet';
 
   onEvents(events: readonly GameEvent[], state: SwapState, human: number, pan: (body: number) => number): void {

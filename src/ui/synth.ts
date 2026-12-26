@@ -1,6 +1,6 @@
 import { GENERALS, voiceOf } from '../data/generals.ts';
 import { NARRATOR } from '../data/narrator.ts';
-import { Effects, type Effect, type Scene } from './effects.ts';
+import { Effects, type Effect, type Music, type Scene } from './effects.ts';
 import { Speech } from './speech.ts';
 
 type Tone = { from: number; to?: number; time: number; type?: OscillatorType; volume?: number; delay?: number; pan?: number; wet?: number };
@@ -24,12 +24,17 @@ type Noise = {
 /** Ile cudzych głosów naraz da się jeszcze zrozumieć. */
 const MAX_VOICES = 2;
 const SAVE_KEY = 'gra-dzwiek:1';
+const SLIPPERS = 'Kapeć';
 const LOUDNESS = 1.35;
 /** Tło ma być ledwo słyszalne. */
 const SCENE_VOLUME = 0.42;
+/** Muzyka gra pod spodem i nie zagłusza gadania. */
+const MUSIC_VOLUME = 0.55;
+/** Tyle sekund po włączeniu szczekaczki narratorka zaczyna mówić. */
+const PA_ON = 0.3;
 
 /** Jedna karta dźwiękowa, jedne nagrania i jedno wyciszenie na całą grę, choć każda część ma własny `Synth`. */
-const shared = { context: null as AudioContext | null, master: null as GainNode | null, echo: null as GainNode | null, noise: null as AudioBuffer | null, talking: 0, announcing: false, muted: wasMuted() };
+const shared = { context: null as AudioContext | null, master: null as GainNode | null, echo: null as GainNode | null, noise: null as AudioBuffer | null, talking: 0, announcing: false, cast: [] as readonly number[], muted: wasMuted() };
 const speech = new Speech();
 const effects = new Effects();
 /** Co kto teraz mówi. Kto zaczyna nową kwestię, urywa poprzednią. */
@@ -49,10 +54,11 @@ function wasMuted(): boolean {
  * Wszystko przechodzi przez pogłos i ogranicznik, więc kilka strzałów naraz nie trzeszczy.
  */
 export class Synth {
-  /** Tło miejsca, w którym toczy się ta część gry. `undefined` zostawia to, co już gra. */
+  /** Tło miejsca, w którym toczy się ta część gry. `undefined` zostawia to, co już gra, razem z muzyką. */
   protected readonly scene: Scene | null | undefined = undefined;
+  protected readonly music: Music | null = null;
   /** Po czym się tu chodzi. */
-  protected readonly ground: 'step_yard' | 'step_snow' | 'step_parquet' = 'step_yard';
+  protected readonly ground: 'step_yard' | 'step_snow' | 'step_parquet' | 'step_concrete' = 'step_yard';
 
   get muted(): boolean {
     return shared.muted;
@@ -74,6 +80,7 @@ export class Synth {
   unlock(cast: readonly number[] = []): void {
     try {
       if (!shared.context) this.build(new AudioContext());
+      shared.cast = cast;
       void shared.context!.resume();
       speech.load([NARRATOR, ...cast.map((general) => voiceOf(GENERALS[general]!))]);
       effects.load(shared.context!);
@@ -83,9 +90,16 @@ export class Synth {
     }
   }
 
-  /** Włącza tło tej części gry. Do wywołania też po powrocie z innej. */
+  /** Włącza tło i muzykę tej części gry. Do wywołania też po powrocie z innej. */
   settle(): void {
-    if (this.scene !== undefined && shared.context && shared.master) effects.setScene(this.scene, shared.context, shared.master, SCENE_VOLUME);
+    if (this.scene === undefined || !shared.context || !shared.master) return;
+    effects.setScene(this.scene, shared.context, shared.master, SCENE_VOLUME);
+    this.play(this.music);
+  }
+
+  /** Zmienia muzykę. Bez `loop` utwór gra raz. */
+  play(music: Music | null, loop = true): void {
+    if (shared.context && shared.master) effects.setMusic(music, shared.context, shared.master, MUSIC_VOLUME, loop);
   }
 
   private build(context: AudioContext): void {
@@ -241,8 +255,9 @@ export class Synth {
     this.hiss({ time: 0.02, volume: volume * 0.5, from: 2400, filter: 'bandpass', sharp: 2, pan });
   }
 
-  step(volume: number, pan = 0): void {
-    if (this.effect(this.ground, volume * 1.7, { pan, wet: 0.03, rate: 0.94 + Math.random() * 0.12 })) return;
+  /** Krok gracza numer `player`. Kapeć chodzi w kapciach. */
+  step(volume: number, pan = 0, player = -1): void {
+    if (this.effect(GENERALS[shared.cast[player] ?? -1]?.name === SLIPPERS ? 'step_slippers' : this.ground, volume * 1.7, { pan, wet: 0.03, rate: 0.94 + Math.random() * 0.12 })) return;
     this.tone({ from: 95 + Math.random() * 25, to: 55, time: 0.07, type: 'sine', volume: volume * 0.8, pan, wet: 0 });
     this.hiss({ time: 0.08, volume: volume * 1.6, from: 420 + Math.random() * 200, to: 180, pan, wet: 0.05 });
     this.hiss({ time: 0.05, volume: volume * 0.3, from: 1500, filter: 'bandpass', sharp: 0.8, delay: 0.018, attack: 0.008, pan, wet: 0 });
@@ -281,18 +296,20 @@ export class Synth {
       filter.gain.value = gain;
       return filter;
     });
-    return (shared.announcing = this.speak(text, NARRATOR, 0.62, speaker, this.output(0, 0.32)));
+    return (shared.announcing = this.speak(text, NARRATOR, 0.62, speaker, this.output(0, 0.32), PA_ON));
   }
 
   /** Puszcza nagranie przez filtry. False, gdy go nie ma. */
-  private speak(text: string, name: string, volume: number, filters: readonly AudioNode[], output: AudioNode): boolean {
+  private speak(text: string, name: string, volume: number, filters: readonly AudioNode[], output: AudioNode, wait = 0): boolean {
     const context = shared.context!;
     const clip = speech.find(text, name, context);
     if (!clip) return false;
     shared.talking++;
+    if (wait) this.effect('pa_on', 0.35);
     const done = () => {
       shared.talking--;
       if (name === NARRATOR) shared.announcing = false;
+      if (wait) this.effect('pa_off', 0.35);
     };
     void clip.then((buffer) => {
       if (!buffer || !this.ready) return done();
@@ -307,7 +324,7 @@ export class Synth {
       };
       speaking.get(name)?.stop();
       speaking.set(name, source);
-      source.start();
+      source.start(context.currentTime + wait);
     });
     return true;
   }

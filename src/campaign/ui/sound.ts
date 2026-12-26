@@ -4,6 +4,7 @@ import type { CampaignEvent } from '../sim/types.ts';
 /** Dźwięki makiety: figurki, płotki i skrzynie na drewnianym stole. */
 export class MapSound extends Synth {
   protected override readonly scene = 'amb_map';
+  protected override readonly music = 'music_menu';
 
   onEvent(type: CampaignEvent['type'], mine: boolean): void {
     const v = mine ? 1 : 0.6;
@@ -20,6 +21,11 @@ export class MapSound extends Synth {
     }
     if ((type === 'item' || type === 'crate') && !this.effect('map_item', 0.8)) this.tone({ from: 392, to: 588, time: 0.14, volume: 0.25 });
     if (type === 'over' && !this.effect('jingle_win', 0.8, { wet: 0.2 })) this.fanfare([523, 659, 784, 1047], 0.13);
+  }
+
+  /** Marsz na apel z medalami. Gra raz i cichnie, a w menu wraca zwykła muzyka. */
+  parade(): void {
+    this.play('music_results', false);
   }
 
   /** Medal wbity w mundur. Złoty dzwoni. */

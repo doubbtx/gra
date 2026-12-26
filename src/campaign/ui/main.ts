@@ -573,6 +573,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (parade) {
       hud.clear();
       fit();
+      sound.parade();
       const done = await ceremony.play(state, cast, me, portraits(art), medals(state), fast, {
         wait: (seconds) => board.wait(seconds),
         onMedal: (gold) => sound.medal(gold),
