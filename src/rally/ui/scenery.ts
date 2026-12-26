@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { bake, ball, box, group, limb, part, put, sign, tube } from '../../ui/kit.ts';
+import { bake, ball, box, group, limb, paintLast, part, put, sign, tube } from '../../ui/kit.ts';
 import { LOOK } from '../data/look.ts';
 import { pointAt } from '../sim/track.ts';
 import type { Track } from '../sim/types.ts';
@@ -236,7 +236,7 @@ export function buildScenery(track: Track): Scenery {
   const field = new THREE.Mesh(new THREE.CircleGeometry(520, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: LOOK.field }));
   field.position.set(middle.x, -0.03, middle.z);
   field.receiveShadow = true;
-  root.add(field, groundMesh(track), mudMesh(track), rampMesh(track), startGate(track), arrows(track));
+  root.add(paintLast(field, 2), paintLast(groundMesh(track)), mudMesh(track), rampMesh(track), startGate(track), arrows(track));
 
   // Łaty trawy, żeby pole nie było jednym kolorem.
   const patches = new Sheet();

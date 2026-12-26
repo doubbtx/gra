@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GENERALS } from '../../data/generals.ts';
 import { Art, Figure } from '../../ui/figure.ts';
+import { Quality } from '../../ui/quality.ts';
 import { UNITS } from '../../ui/yard.ts';
 import { BODY_SCALE, CENTRE, centreOf, tiltOf, type Fall } from './fall.ts';
 import { CHASE, LOOK, SUN } from '../data/look.ts';
@@ -53,6 +54,7 @@ export class World {
   readonly art = new Art();
   private readonly track: Track;
   private readonly renderer: THREE.WebGLRenderer;
+  private readonly quality: Quality;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(CHASE.fov, 1, 0.3, 700);
   private readonly sun = new THREE.DirectionalLight(LOOK.sun, 3.7);
@@ -83,8 +85,6 @@ export class World {
   /** Gracze na podium, od pierwszego miejsca. */
   private standing: number[] = [];
   private size = { width: 1, height: 1 };
-  private pixelRatio = 1;
-  private slowTime = 0;
   private smokeTime = 0;
   calm = false;
 
@@ -113,6 +113,7 @@ export class World {
     this.sun.shadow.normalBias = 0.05;
     this.sun.shadow.bias = -0.0005;
     this.sun.shadow.radius = 2.5;
+    this.quality = new Quality(this.renderer, [this.sun]);
 
     this.smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ emissive: '#ffffff', emissiveIntensity: 0.12 }), MAX_BITS);
     this.smoke.frustumCulled = false;
@@ -143,20 +144,9 @@ export class World {
 
   resize(width: number, height: number, ratio: number): void {
     this.size = { width, height };
-    this.pixelRatio = ratio;
-    this.renderer.setPixelRatio(ratio);
-    this.renderer.setSize(width, height, false);
+    this.quality.resize(width, height, ratio);
     this.camera.aspect = width / height;
-    this.snow.resize((height * ratio) / 2);
-  }
-
-  /** Na słabszym komputerze zmniejszamy rozdzielczość, bo płynność jest ważniejsza niż ostrość. */
-  private keepSmooth(dt: number): void {
-    this.slowTime = dt > 0.024 ? this.slowTime + dt : Math.max(0, this.slowTime - dt * 2);
-    if (this.slowTime > 1.2 && this.pixelRatio > 0.75) {
-      this.slowTime = 0;
-      this.resize(this.size.width, this.size.height, Math.max(0.75, this.pixelRatio - 0.35));
-    }
+    this.snow.resize((height * this.quality.ratio) / 2);
   }
 
   reset(): void {
@@ -267,7 +257,7 @@ export class World {
 
   render(frame: Frame): void {
     const dt = Math.min(frame.dt, 0.05);
-    this.keepSmooth(frame.dt);
+    if (this.quality.frame()) this.snow.resize((this.size.height * this.quality.ratio) / 2);
     this.marker.visible = false;
     if (frame.view.kind === 'finish') this.standing = this.ranking(frame.state, frame.view.player);
     for (const p of frame.state.players) this.poseFigure(frame, p.id, dt);

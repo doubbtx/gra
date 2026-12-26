@@ -6,6 +6,7 @@ import { bulletOf, isLethal, speedOf, stackHeight } from '../sim/match.ts';
 import type { Arena, GameEvent, MatchState } from '../sim/types.ts';
 import { Art, Figure, studio } from './figure.ts';
 import { handModel } from './model.ts';
+import { Quality } from './quality.ts';
 import { buildYard, glow, UNITS, type Yard } from './yard.ts';
 
 /** Skąd świeci zachodzące słońce. */
@@ -52,6 +53,7 @@ const additive = (color: string, opacity: number) =>
 export class World {
   readonly art = new Art();
   private readonly renderer: THREE.WebGLRenderer;
+  private readonly quality: Quality;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(64, 1, 0.06, 420);
   private readonly yard: Yard;
@@ -79,9 +81,6 @@ export class World {
   private step = 0;
 
   private size = { width: 1, height: 1 };
-  private pixelRatio = 1;
-  private slowTime = 0;
-  private frames = 0;
   calm = false;
 
   constructor(canvas: HTMLCanvasElement, arena: Arena) {
@@ -91,7 +90,6 @@ export class World {
     this.renderer.toneMappingExposure = 1.18;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.shadowMap.autoUpdate = false;
     this.camera.rotation.order = 'YXZ';
 
     this.arena = arena;
@@ -110,6 +108,7 @@ export class World {
     sun.shadow.bias = -0.0005;
     sun.shadow.radius = 2.5;
     Object.assign(sun.shadow.camera, { left: -21, right: 21, top: 15, bottom: -15, near: 1, far: 62 });
+    this.quality = new Quality(this.renderer, [sun], 2);
     const sunHalo = glow('#ffb066', 70, 0.95);
     sunHalo.position.copy(middle).add(new THREE.Vector3(-170, 26, 40));
     this.scene.add(sun, sun.target, sunHalo, new THREE.HemisphereLight('#a9acff', '#9a6a62', 2.35), this.flash, this.flashHalo);
@@ -140,20 +139,9 @@ export class World {
 
   resize(width: number, height: number, ratio: number): void {
     this.size = { width, height };
-    this.pixelRatio = ratio;
-    this.renderer.setPixelRatio(ratio);
-    this.renderer.setSize(width, height, false);
+    this.quality.resize(width, height, ratio);
     this.camera.aspect = this.handCamera.aspect = width / height;
     this.handCamera.updateProjectionMatrix();
-  }
-
-  /** Na słabszym komputerze zmniejszamy rozdzielczość, bo w tej grze płynność jest ważniejsza niż ostrość. */
-  private keepSmooth(dt: number): void {
-    this.slowTime = dt > 0.024 ? this.slowTime + dt : Math.max(0, this.slowTime - dt * 2);
-    if (this.slowTime > 1.2 && this.pixelRatio > 0.75) {
-      this.slowTime = 0;
-      this.resize(this.size.width, this.size.height, Math.max(0.75, this.pixelRatio - 0.35));
-    }
   }
 
   reset(): void {
@@ -255,7 +243,7 @@ export class World {
   render(frame: Frame): void {
     const dt = Math.min(frame.dt, 0.05);
     const { state, eye, time, cast } = frame;
-    this.keepSmooth(frame.dt);
+    this.quality.frame();
     this.camera.position.set(eye.x / UNITS, eye.z / UNITS, eye.y / UNITS);
     // W układzie sceny kamera domyślnie patrzy na północ, a obrót w lewo jest dodatni.
     this.camera.rotation.set(eye.pitch, -eye.yaw - Math.PI / 2, eye.roll);
@@ -273,7 +261,6 @@ export class World {
     this.animateYard(time, dt);
 
     // Cienie odświeżamy co drugą klatkę. Nie widać różnicy, a to spora część pracy.
-    this.renderer.shadowMap.needsUpdate = this.frames++ % 2 === 0;
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
     if (frame.viewer >= 0) this.renderHand(frame, dt);

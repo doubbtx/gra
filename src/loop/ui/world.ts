@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { GENERALS } from '../../data/generals.ts';
 import { Art, Figure } from '../../ui/figure.ts';
-import { bake, limb } from '../../ui/kit.ts';
+import { bake, limb, paintLast } from '../../ui/kit.ts';
 import { HEAD_TOP } from '../../ui/model.ts';
 import { C } from '../../ui/palette.ts';
+import { Quality } from '../../ui/quality.ts';
 import { RULES, UNITS } from '../data/rules.ts';
 import type { Actor, Floor, GameEvent, LoopState } from '../sim/types.ts';
 import { barrelModel, crateModel, cutoutGeometry, cutoutSheet, heavyLabel, markGeometry, PALLET, warehouseModel } from './models.ts';
@@ -55,6 +56,7 @@ export class World {
   readonly art = new Art();
   private floor: Floor;
   private readonly renderer: THREE.WebGLRenderer;
+  private readonly quality: Quality;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 1, 200);
   /** Arkusz z tekturowymi generałami. */
@@ -81,8 +83,6 @@ export class World {
   private distance = 0;
   private covered = 0;
   private size = { width: 1, height: 1 };
-  private pixelRatio = 1;
-  private slowTime = 0;
   private shake = 0;
   private readonly dummy = new THREE.Object3D();
   calm = false;
@@ -103,6 +103,7 @@ export class World {
     lamp.shadow.normalBias = 0.04;
     lamp.shadow.bias = -0.0005;
     Object.assign(lamp.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 48 });
+    this.quality = new Quality(this.renderer, [lamp]);
     const gate = new THREE.DirectionalLight('#ffb36b', 1.5);
     gate.position.set(14, 6, 6);
     this.scene.add(lamp, gate, new THREE.HemisphereLight('#cfdcff', '#5a4d52', 1.5));
@@ -140,26 +141,15 @@ export class World {
 
   resize(width: number, height: number, ratio: number): void {
     this.size = { width, height };
-    this.pixelRatio = ratio;
-    this.renderer.setPixelRatio(ratio);
-    this.renderer.setSize(width, height, false);
+    this.quality.resize(width, height, ratio);
     this.camera.aspect = width / height;
-  }
-
-  /** Na słabszym komputerze zmniejszamy rozdzielczość, bo płynność jest ważniejsza niż ostrość. */
-  private keepSmooth(dt: number): void {
-    this.slowTime = dt > 0.024 ? this.slowTime + dt : Math.max(0, this.slowTime - dt * 2);
-    if (this.slowTime > 1.2 && this.pixelRatio > 0.75) {
-      this.slowTime = 0;
-      this.resize(this.size.width, this.size.height, Math.max(0.75, this.pixelRatio - 0.35));
-    }
   }
 
   /** Magazyn zależy od liczby graczy, więc przy nowej grze stawiamy go od nowa. */
   reset(floor: Floor, cast: readonly number[], human: number): void {
     if (this.art.refresh()) {
       this.print();
-      this.resize(this.size.width, this.size.height, this.pixelRatio);
+      this.quality.restore();
     }
     this.floor = floor;
     for (const object of [...this.docks, ...this.barrels, ...this.copies, ...this.live.map((l) => l.figure.root)]) this.scene.remove(object);
@@ -167,7 +157,7 @@ export class World {
       mesh.geometry.dispose();
       mesh.dispose();
     }
-    const house = warehouseModel(floor);
+    const house = paintLast(warehouseModel(floor));
     this.docks = [house, ...cast.map((general, player) => this.dockModel(general, player))];
     this.barrels.length = 0;
     for (const p of floor.pillars) {
@@ -333,7 +323,7 @@ export class World {
 
   render(frame: Frame): void {
     const dt = Math.min(frame.dt, 0.05);
-    this.keepSmooth(frame.dt);
+    this.quality.frame();
     this.seen = frame.state.actors.map((a) => this.place(frame, a));
     for (const a of frame.state.actors) if (a.tape < 0) this.poseLive(frame, a, dt);
     this.poseCopies(frame);

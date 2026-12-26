@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { Art, Figure } from '../../ui/figure.ts';
+import { paintLast } from '../../ui/kit.ts';
 import { HEAD_TOP } from '../../ui/model.ts';
 import { C } from '../../ui/palette.ts';
+import { Quality } from '../../ui/quality.ts';
 import { UNITS } from '../../ui/yard.ts';
 import { RULES } from '../data/rules.ts';
 import { chairOf, isDown } from '../sim/brawl.ts';
@@ -52,6 +54,7 @@ export class World {
   readonly art = new Art();
   private readonly hall: Hall;
   private readonly renderer: THREE.WebGLRenderer;
+  private readonly quality: Quality;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 1, 200);
   private actors: Actor[] = [];
@@ -67,8 +70,6 @@ export class World {
   private distance = 0;
   private covered = 0;
   private size = { width: 1, height: 1 };
-  private pixelRatio = 1;
-  private slowTime = 0;
   private shake = 0;
   calm = false;
 
@@ -91,10 +92,11 @@ export class World {
     lamp.shadow.normalBias = 0.04;
     lamp.shadow.bias = -0.0005;
     Object.assign(lamp.shadow.camera, { left: -14, right: 14, top: 12, bottom: -12, near: 1, far: 45 });
+    this.quality = new Quality(this.renderer, [lamp]);
     const night = new THREE.DirectionalLight('#7a8dff', 1.7);
     night.position.set(W + 8, 7, -4);
     night.target.position.set(W / 2, 0, D / 2);
-    this.scene.add(hallModel(hall), lamp, lamp.target, night, night.target, new THREE.HemisphereLight('#ffe2c4', '#5b4a78', 1.5));
+    this.scene.add(paintLast(hallModel(hall)), lamp, lamp.target, night, night.target, new THREE.HemisphereLight('#ffe2c4', '#5b4a78', 1.5));
     for (const p of hall.pillars) {
       const bust = bustModel(p.r);
       bust.position.set(p.x / UNITS, 0, p.y / UNITS);
@@ -119,19 +121,8 @@ export class World {
 
   resize(width: number, height: number, ratio: number): void {
     this.size = { width, height };
-    this.pixelRatio = ratio;
-    this.renderer.setPixelRatio(ratio);
-    this.renderer.setSize(width, height, false);
+    this.quality.resize(width, height, ratio);
     this.camera.aspect = width / height;
-  }
-
-  /** Na słabszym komputerze zmniejszamy rozdzielczość, bo płynność jest ważniejsza niż ostrość. */
-  private keepSmooth(dt: number): void {
-    this.slowTime = dt > 0.024 ? this.slowTime + dt : Math.max(0, this.slowTime - dt * 2);
-    if (this.slowTime > 1.2 && this.pixelRatio > 0.75) {
-      this.slowTime = 0;
-      this.resize(this.size.width, this.size.height, Math.max(0.75, this.pixelRatio - 0.35));
-    }
   }
 
   reset(cast: readonly number[]): void {
@@ -260,7 +251,7 @@ export class World {
 
   render(frame: Frame): void {
     const dt = Math.min(frame.dt, 0.05);
-    this.keepSmooth(frame.dt);
+    this.quality.frame();
     for (const body of frame.state.bodies) this.poseBody(frame, body.id, dt);
     this.poseHats(frame);
     this.poseChairs(frame);

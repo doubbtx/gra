@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { bake, ball, box, group, lathe, limb, part, put, sign, tube } from '../../ui/kit.ts';
+import { bake, ball, box, group, lathe, limb, paintLast, part, put, sign, tube } from '../../ui/kit.ts';
 import { LOOK } from '../data/look.ts';
 import { TEXTS } from '../data/texts.ts';
 import type { Order, Pose } from '../sim/types.ts';
@@ -227,7 +227,7 @@ export function blockModel(): THREE.Group {
     const cloth = sign(8, 1.7, LOOK.red, '#fff3dc', [[TEXTS.banner[0], 0.42], [TEXTS.banner[1], 0.26]], false);
     root.add(put(cloth, s * (ROAD / 2 + 5.2), 5.1, s > 0 ? -27.5 : -49.5, 0, -s * Math.PI / 2));
   }
-  root.add(bake(flat, { vary: 0.03 }));
+  root.add(paintLast(bake(flat, { vary: 0.03 })));
   return root;
 }
 
