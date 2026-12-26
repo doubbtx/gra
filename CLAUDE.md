@@ -13,13 +13,14 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 
 | Polecenie | Co robi |
 |---|---|
-| `npm run dev` | Cała gra pod `http://localhost:5173/`, same minigry pod `/one-bullet/` i `/trap-run/` |
+| `npm run dev` | Cała gra pod `http://localhost:5173/`, same minigry pod `/one-bullet/`, `/trap-run/` i `/swap/` |
 | `npm test` | Testy symulacji |
 | `npm run check` | Sprawdzenie typów |
 | `npm run sim -- --matches 100 --first hard` | Rozgrywa mecze botów w terminalu i wypisuje statystyki |
 | `npm run sim:trap-run -- --games 200 --first hard` | To samo dla Toru pułapek |
+| `npm run sim:swap -- --games 400 --first hard` | To samo dla Zamiany |
 | `npm run sim:campaign -- --campaigns 1000 --players 8 --first 6` | To samo dla mapy. `--first` to siła pierwszego gracza, reszta ma 1 |
-| `npm run build` | Każda strona w jednym pliku: `dist/index.html` to cała gra, `dist/one-bullet/index.html` i `dist/trap-run/index.html` to same minigry. Listę stron ma `scripts/build.ts` |
+| `npm run build` | Każda strona w jednym pliku: `dist/index.html` to cała gra, `dist/one-bullet/index.html`, `dist/trap-run/index.html` i `dist/swap/index.html` to same minigry. Listę stron ma `scripts/build.ts` |
 
 Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https://doubbtx.github.io/gra/, a pod nim `one-bullet/` i `trap-run/`. Robi to `.github/workflows/pages.yml`, po testach. Strona i repo są publiczne.
 
@@ -28,6 +29,7 @@ Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https:/
 - `src/game/`: to, co spina części w jedną grę. `main.ts` otwiera mapę i minigry, `minigame.ts` opisuje, co minigra dostaje i oddaje, `stages.ts` przełącza widoki, `alone.ts` pokazuje samą minigrę.
 - `src/campaign/`: mapa prowincji, czyli dom gry. Lista minigier do wylosowania jest w `data/minigames.ts`.
 - `src/trap-run/`: Tor pułapek.
+- `src/swap/`: Zamiana, bijatyka z zamianą ciał.
 - `src/data/`, `src/sim/`, `src/ui/`: Jeden nabój i rzeczy wspólne dla całej gry.
 
 W szczegółach:

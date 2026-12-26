@@ -7,7 +7,7 @@ Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md
 | Minigra | Pomysł | Miejsce (propozycja) | Stan |
 |---|---|---|---|
 | Jeden nabój | FPS. Jeden strzał, po pudle trzeba biec po nabój. Trafiasz, zabierasz czapkę, a stos na głowie zdradza Cię zza muru. | Jednostka wojskowa | Grywalna z botami |
-| Zamiana | Co 15 sekund gracze zamieniają się postaciami, razem z ranami | Sala balowa w kasynie oficerskim | Pomysł |
+| Zamiana | Bijatyka z góry. Co 15 sekund czapki przeskakują na inne głowy, a rany zostają na ciele. Od początku tury widać, kim się zaraz będzie. Punkty za nokaut i za serca nowego ciała | Sala balowa w kasynie oficerskim | Grywalna z botami |
 | Kto tu jest człowiekiem | Znajdź żywego gracza w tłumie botów | Defilada | Pomysł |
 | Tor pułapek | Cztery biegi. Po każdym każdy stawia pułapkę, która zostaje do końca. Punkty za miejsce i za złapanych rywali. | Zimowy poligon | Grywalna z botami, na prostych klockach |
 | Pętla | Walczą obok Ciebie Twoje kopie z poprzednich rund | Magazyn sprzętu | Pomysł |

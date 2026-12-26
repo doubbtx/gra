@@ -2,6 +2,6 @@
 import { resolve } from 'node:path';
 import { build } from 'vite';
 
-for (const page of ['.', 'one-bullet', 'trap-run']) {
+for (const page of ['.', 'one-bullet', 'trap-run', 'swap']) {
   await build({ root: page, configFile: resolve('vite.config.ts'), build: { outDir: resolve('dist', page), emptyOutDir: true } });
 }
