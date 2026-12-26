@@ -4,7 +4,7 @@ import type { MinigameKey } from './minigames.ts';
 export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> = {
   'one-bullet': { name: 'Magnes na sznurku', how: 'Nabój z ziemi sam do Ciebie przyskakuje. Magnes dzwoni, więc słychać, gdzie idziesz.' },
   'trap-run': { name: 'Buty bez dziur', how: 'Biegasz szybciej, ale dłużej hamujesz.' },
-  swap: { name: 'Kastet', how: 'Co trzeci cios boli mocniej, ale bijesz wolniej. Zostaje z Tobą po zamianie ciał.' },
+  swap: { name: 'Druga czapka', how: 'Rzucasz czapką co 4 sekundy zamiast co 8, ale leci krócej.' },
   loop: { name: 'Buty bez dziur', how: 'Biegasz szybciej, ale dłużej hamujesz.' },
   parade: { name: 'Zaświadczenie od lekarza', how: 'Pierwsze złe wskazanie uchodzi Ci na sucho.' },
   rally: { name: 'Blachy z czołgu', how: 'Pojazd wytrzymuje więcej uderzeń, ale wolniej się rozpędza.' },

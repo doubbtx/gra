@@ -1,14 +1,30 @@
+import type { WeaponKey } from './weapons.ts';
+
+const WEAPON_WORDS: Record<WeaponKey, { name: string; how: string }> = {
+  pan: { name: 'Patelnia', how: 'Szeroki zamach, odrzuca przez pół sali. Krótka.' },
+  sabre: { name: 'Szabla', how: 'Dwa szybkie cięcia z jednego kliknięcia. Prawie nie odrzuca.' },
+  halberd: { name: 'Halabarda', how: 'Najdłuższa. Kto podejdzie blisko, tego nie trafisz.' },
+  hammer: { name: 'Młot', how: 'Zabiera 2 serca i przewraca wszystkich obok. Bardzo wolny.' },
+  champagne: { name: 'Szampan', how: 'Korek leci przez pół sali, ale najpierw trzeba wstrząsnąć.' },
+  lid: { name: 'Pokrywa od kotła', how: 'Zasłania przód, także przed czapką. Bije słabo.' },
+};
+
 /** Wszystkie teksty Zamiany. Kwestie generałów są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
   title: 'Zamiana',
-  lead: 'Bijatyka na balu oficerskim. Co 15 sekund Twoja czapka przeskakuje na inną głowę i od tej chwili jesteś tym kimś, razem z jego ranami.',
-  scoring: 'Nokaut albo wyrzucenie z sali to 2 punkty. Przy zamianie dostajesz punkt za każde serce nowego ciała. Od początku tury widać, które to będzie.',
+  lead: 'Bijatyka na balu oficerskim. Trafisz kogoś czapką i zamieniacie się ciałami: Ty bierzesz jego broń i jego serca, a on zostaje z Twoimi.',
+  scoring: 'Punkt jest za każdy nokaut i za wyrzucenie z sali. Każde ciało ma trzy serca. Zostało Ci jedno? Rzuć czapką w kogoś zdrowego i dobij swoje stare ciało.',
   controls: [
     { keys: ['W', 'A', 'S', 'D'], text: 'chodzenie' },
-    { keys: ['Lewy przycisk'], text: 'cios, a trzeci z rzędu jest mocny' },
-    { keys: ['Prawy przycisk'], text: 'chwyt rywala albo rzeczy, a potem rzut' },
-    { keys: ['Spacja'], text: 'unik, wyrywa też z cudzej serii' },
+    { keys: ['Lewy przycisk'], text: 'cios tym, co masz w ręce' },
+    { keys: ['Prawy przycisk'], text: 'rzut czapką, czyli zamiana' },
+    { keys: ['Spacja'], text: 'unik, mija też czapki' },
   ],
+  weapons: WEAPON_WORDS,
+  chooseWeapon: 'Z czym idziesz na bal?',
+  chooseLead: 'Tę samą broń mogą wziąć dwie osoby. Potem i tak zabierzesz komuś lepszą.',
+  taken: 'Zajęta',
+  gear: { hit: 'Lewy', hat: 'Prawy', dash: 'Spacja' },
   chooseGeneral: 'Twój generał',
   chooseRivals: 'Rywale',
   difficulty: { easy: 'Rezerwiści', normal: 'Zawodowi', hard: 'Komandosi' },
@@ -24,21 +40,15 @@ export const TEXTS = {
   soundOff: 'Dźwięk wyłączony',
   soundOn: 'Dźwięk włączony',
   you: 'Ty',
-  soonYou: 'Zaraz Ty',
-  /** Podpis nad ciałem, w które zaraz wejdzie prowadzący. Obok jest jego czapka. */
-  soonLeader: 'zaraz tu',
-  struggle: 'Wyrywaj się! Klikaj!',
   comeback: 'Wracasz',
   go: 'Na parkiet!',
-  turn: (turn: number, turns: number) => `Tura ${turn} z ${turns}`,
-  hintYou: 'Złota obwódka to Ty. Lewy przycisk bije, prawy łapie i rzuca, spacja robi unik.',
-  hintNext: 'Biała obwódka: zaraz nim będziesz. Nie bij go, jego serca to Twoje punkty.',
-  hintThrow: 'Złap kogoś prawym przyciskiem i wyrzuć przez okno albo do orkiestry. To 2 punkty.',
-  hintLeader: (name: string) => `Prowadzi ${name}. Zbij ciało z napisem „zaraz tu”, zanim w nie wejdzie.`,
+  hintYou: 'Złota obwódka to Ty. Jasna plama przed Tobą pokazuje, dokąd sięga Twoja broń.',
+  hintHat: 'Prawy przycisk rzuca czapką. Kogo trafisz, z tym zamieniasz się ciałem, bronią i sercami.',
+  hintLast: 'Ostatnie serce! Rzuć czapką w kogoś zdrowego, a potem dobij swoje stare ciało.',
   youWin: 'Wygrywasz!',
   someoneWins: (name: string) => `Wygrywa ${name}`,
   draw: 'Remis na szczycie',
   yourPlace: (place: number, points: number) => `Twoje miejsce: ${place}. Punkty: ${points}.`,
-  columns: { knockouts: 'Nokauty i wyrzucenia', hearts: 'Zamiany', points: 'Punkty' },
+  columns: { swaps: 'Zamiany', downs: 'Upadki', points: 'Punkty' },
   signs: { ball: 'BAL OFICERSKI', until: 'do 22:00', cloakroom: 'SZATNIA', cloakroomRule: 'wydajemy, co jest', buffet: 'BUFET', buffetRule: 'nieczynny' },
 } as const;

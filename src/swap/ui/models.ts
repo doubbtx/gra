@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ball, bake, box, group, lathe, limb, put, sign, slab, tube } from '../../ui/kit.ts';
 import { UNITS } from '../../ui/yard.ts';
 import { TEXTS } from '../data/texts.ts';
-import type { Hall, ItemKind } from '../sim/types.ts';
+import type { Hall } from '../sim/types.ts';
 
 // Sala balowa w kasynie oficerskim. Wymiary w metrach, podium jest po stronie -z, kamera po stronie +z.
 
@@ -123,7 +123,7 @@ export function wreckModel(radius: number): THREE.Group {
   ));
 }
 
-/** Popiersie zasłużonego generała na cokole. Stoi na środku drogi i zatrzymuje krzesła. */
+/** Popiersie zasłużonego generała na cokole. Stoi na środku drogi i zatrzymuje czapki. */
 export function bustModel(radius: number): THREE.Group {
   const r = m(radius);
   const stone = '#e6dcc8';
@@ -139,90 +139,9 @@ export function bustModel(radius: number): THREE.Group {
   ));
 }
 
-function chairModel(): THREE.Group {
-  const parts = group(put(box(0.6, 0.12, 0.58, VELVET), 0, 0.52, 0), put(box(0.66, 0.07, 0.64, GILT), 0, 0.44, 0), put(box(0.44, 0.34, 0.07, VELVET), 0, 0.98, -0.27));
-  for (const x of [-1, 1]) {
-    for (const z of [-1, 1]) parts.add(put(box(0.08, 0.46, 0.08, GILT), x * 0.27, 0.22, z * 0.26));
-    parts.add(put(box(0.08, 0.76, 0.08, GILT), x * 0.27, 0.86, -0.28));
-  }
-  parts.add(put(box(0.66, 0.1, 0.1, GILT), 0, 1.22, -0.28));
-  return parts;
-}
-
-/** Tort na trzy piętra, z wisienką. */
-function cakeModel(): THREE.Group {
-  const parts = group(put(tube(0.52, 0.46, 0.05, '#c9ced8', 'shiny', 12), 0, 0.05, 0));
-  for (const [r, y, color] of [[0.42, 0.2, '#fff3f0'], [0.3, 0.44, '#f7a8b8'], [0.19, 0.66, '#fff3f0']] as const) {
-    parts.add(put(tube(r, r, 0.25, color, 'matte', 12), 0, y, 0));
-    for (let i = 0; i < 8; i++) parts.add(put(ball(0.055, color === '#f7a8b8' ? '#ffffff' : '#f27f98'), Math.sin(i * 0.785) * r, y + 0.12, Math.cos(i * 0.785) * r));
-  }
-  parts.add(put(ball(0.09, '#d0303c', 'shiny'), 0, 0.86, 0));
-  return parts;
-}
-
-/** Waza z ponczem i chochlą. */
-function bowlModel(): THREE.Group {
-  return group(
-    put(tube(0.2, 0.3, 0.12, '#c9ced8', 'shiny', 12), 0, 0.06, 0), put(lathe([[0.1, 0], [0.42, 0.14], [0.52, 0.4], [0.5, 0.44]], '#dfe5ef', 'shiny', 14), 0, 0.1, 0),
-    put(tube(0.48, 0.46, 0.06, '#d8487f', 'matte', 14), 0, 0.47, 0), limb([0.15, 0.5, 0], [0.62, 0.95, 0.1], 0.035, GILT, 'shiny'),
-    put(ball(0.09, '#ffbf3a'), -0.18, 0.52, 0.12), put(ball(0.08, '#ffbf3a'), 0.08, 0.52, -0.2),
-  );
-}
-
-/** Beczka ogórków z bufetu, który jest nieczynny. */
-function barrelModel(): THREE.Group {
-  const parts = group(put(lathe([[0.02, 0], [0.36, 0], [0.47, 0.5], [0.36, 1], [0.02, 1]], '#9a6233', 'matte', 12), 0, 0, 0));
-  for (const [y, r] of [[0.12, 0.41], [0.5, 0.485], [0.88, 0.41]] as const) parts.add(put(tube(r, r, 0.09, '#4a4f5c', 'shiny', 12), 0, y, 0));
-  parts.add(put(tube(0.3, 0.3, 0.05, '#4f8a3c', 'matte', 10), 0, 1, 0));
-  for (const [x, z, turn] of [[0.08, 0.05, 0.4], [-0.1, -0.06, -0.7]] as const) parts.add(put(ball(0.09, '#6fae4a', 'matte', [1, 1, 2]), x, 1.05, z, 0, turn));
-  return parts;
-}
-
-const ITEM_MODELS: Record<ItemKind, { make: () => THREE.Group; rest: number }> = {
-  chair: { make: chairModel, rest: 0.55 },
-  cake: { make: cakeModel, rest: 0.42 },
-  bowl: { make: bowlModel, rest: 0.34 },
-  barrel: { make: barrelModel, rest: 0.5 },
-};
-
-/** Rzeczy do rzucania. Środek bryły jest w środku rzeczy, żeby w locie kręciła się wokół siebie. `rest` to jego wysokość, gdy rzecz stoi. */
-export function itemModel(kind: ItemKind): { model: THREE.Group; rest: number } {
-  const { make, rest } = ITEM_MODELS[kind];
-  return { model: bake(group(put(make(), 0, -rest, 0))), rest };
-}
-
 /** Pięść na wydłużającej się ręce. Zaczyna się w barku i sięga na jeden metr w przód. */
 export function fistModel(sleeve: string, cuff: string): THREE.Group {
   return bake(group(limb([0, 0, 0], [0, 0, 0.78], 0.11, sleeve), limb([0, 0, 0.72], [0, 0, 0.82], 0.14, cuff), put(ball(0.19, '#f7f1e4', 'matte', [1, 0.95, 1.1]), 0, 0, 0.98), put(ball(0.08, '#f7f1e4'), 0.12, 0.1, 0.92)));
-}
-
-/** Kastet ze sklepu, zakładany na pięść z `fistModel`. */
-export function brassModel(): THREE.Group {
-  const parts = group(put(box(0.36, 0.1, 0.1, '#ffbf3a', 'shiny'), 0, 0, 1.12));
-  for (let i = 0; i < 4; i++) parts.add(put(ball(0.075, '#ffbf3a', 'shiny'), (i - 1.5) * 0.1, 0.02, 1.2));
-  const brass = bake(parts);
-  brass.name = 'brass';
-  return brass;
-}
-
-/** Krem na twarzy. Środek układu to środek głowy. */
-export function creamModel(): THREE.Group {
-  const parts = group();
-  for (const [x, y, r] of [[0, 0.02, 0.24], [0.17, 0.12, 0.13], [-0.18, 0.1, 0.14], [0.1, -0.16, 0.14], [-0.12, -0.17, 0.12], [0, 0.2, 0.13]] as const) parts.add(put(ball(r, y > 0.1 ? '#f7a8b8' : '#fffaf2', 'matte', [1, 1, 0.55]), x, y, 0.3));
-  parts.add(put(ball(0.07, '#d0303c', 'shiny'), 0.05, 0.12, 0.45));
-  return bake(parts, { shadows: false });
-}
-
-/** Rozlany poncz: płaska plama o promieniu jednego metra. */
-export function puddleModel(): THREE.Mesh {
-  const shape = new THREE.Shape();
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
-    const r = 0.86 + ((i * 7) % 5) * 0.045;
-    if (i) shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    else shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  return new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#e2568d', emissive: '#7a1f48', transparent: true, opacity: 0.82, depthWrite: false }));
 }
 
 /** Komiksowa gwiazda w miejscu trafienia, w dwóch warstwach: ciemny brzeg i jasny środek. */

@@ -179,10 +179,12 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   run.update(race, cast, 1, 9);
   run.showResults(race, cast, 1);
 
-  const swap = new SwapHud(page, choice, art.hats, quiet);
+  const swap = new SwapHud(page, choice, art.hats, art.hats, quiet);
   const brawl = createBrawl(BALLROOM, 5, 1);
   brawl.players[0]!.points = 99;
+  brawl.players[1]!.pick = 0;
   swap.showMenu();
+  swap.updateArmoury(brawl, cast, 1, -1, 9);
   swap.update(brawl, cast, 1, 9);
   swap.showResults(brawl, cast, 1);
 

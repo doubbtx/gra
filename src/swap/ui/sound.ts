@@ -1,6 +1,8 @@
 import { Synth } from '../../ui/synth.ts';
 import { BALLROOM } from '../data/hall.ts';
-import { results } from '../sim/brawl.ts';
+import { WEAPONS } from '../data/weapons.ts';
+import { results, weaponOf } from '../sim/brawl.ts';
+import type { WeaponKey } from '../data/weapons.ts';
 import type { GameEvent, SwapState } from '../sim/types.ts';
 
 /** Dźwięki Zamiany. `pan` mówi, z której strony sali słychać dane ciało. */
@@ -14,39 +16,30 @@ export class Sound extends Synth {
     for (const e of events) {
       if (e.type === 'go') this.opening();
       if (e.type === 'over') this.finale(results(state).places[human]!, state.players.length);
-      if (e.type === 'swing') this.whoosh((e.body === myBody ? 0.4 : 0.08) * (e.strong ? 1.8 : 1), pan(e.body));
-      if (e.type === 'reach' && e.body === myBody) this.whoosh(0.35, pan(e.body));
-      if (e.type === 'grab') this.grab(e.body === myBody || e.held === myBody ? 0.8 : 0.2, pan(e.body));
-      if (e.type === 'hurl') this.heave(e.body === myBody || e.held === myBody ? 1 : 0.35, pan(e.body));
-      if (e.type === 'escape') this.bonk(e.body === myBody || e.held === myBody ? 0.6 : 0.15, pan(e.body));
-      if (e.type === 'slip') this.slide(e.body === myBody ? 0.7 : 0.25, pan(e.body));
-      if (e.type === 'self' && e.player === human) for (const [i, from] of [330, 247].entries()) this.tone({ from, time: 0.16, type: 'square', volume: 0.16, delay: i * 0.1 });
-      if (e.type === 'dash') this.whoosh(e.body === myBody ? 0.8 : 0.2, pan(e.body));
-      if (e.type === 'throw') this.whoosh(e.body === myBody ? 0.9 : 0.4, pan(e.body));
-      // Rzecz skrobie po parkiecie.
-      if (e.type === 'lift' && e.body === myBody && !this.effect('chair_lift', 0.7, { pan: pan(e.body) })) this.hiss({ time: 0.12, volume: 0.35, from: 900, to: 1500, filter: 'bandpass', sharp: 3, attack: 0.02 });
-      if (e.type === 'heal' && e.body === myBody && !this.effect('heal', 0.6)) this.tone({ from: 660, to: 880, time: 0.12, type: 'sine', volume: 0.16 });
-      if (e.type === 'hit') {
-        const near = e.player === human || e.victim === human ? 1 : 0.3;
-        if (e.how === 'jab') this.jab(near, pan(e.body), state.bodies[state.players[e.player]?.body ?? -1]?.combo ?? 0);
-        else if (e.how === 'cake' || e.how === 'bowl') this.splash(near, pan(e.body));
-        else this.smack(near, pan(e.body));
+      const at = 'body' in e ? pan(e.body) : 0;
+      const own = 'body' in e && e.body === myBody;
+      if (e.type === 'pick') this.pick(e.player === human ? 1 : 0.25);
+      if (e.type === 'swing') this.windUp(state, e.body, own ? 1 : 0.25, at);
+      if (e.type === 'strike') this.strike(state, e.body, own ? 1 : 0.3, at);
+      if (e.type === 'dash') this.whoosh(own ? 0.8 : 0.2, at);
+      if (e.type === 'toss') {
+        this.whoosh(own ? 0.75 : 0.35, at);
+        this.tone({ from: 420, to: 760, time: 0.22, type: 'sine', volume: own ? 0.2 : 0.08, pan: at });
       }
-      if (e.type === 'block') this.bonk(e.player === human || e.body === myBody ? 0.55 : 0.12, pan(e.body));
-      if (e.type === 'crash') {
-        const side = (e.x / BALLROOM.width) * 1.4 - 0.7;
-        if (e.kind === 'cake') this.splash(0.4, side);
-        else this.crash(side, e.kind === 'bowl' ? 2.6 : e.kind === 'barrel' ? 0.7 : 1);
-        if (e.kind === 'bowl') this.splash(0.5, side);
-      }
+      if (e.type === 'miss') this.hiss({ time: 0.1, volume: e.player === human ? 0.4 : 0.12, from: 520, to: 200, pan: (e.x / BALLROOM.width) * 1.4 - 0.7 });
+      if (e.type === 'hit') this.hurt(WEAPONS[e.weapon]!.key, e.player === human || e.victim === human ? 1 : 0.3, at);
+      if (e.type === 'bump') this.thud(own ? 1 : 0.35, at);
+      if (e.type === 'block') this.bonk(own ? 0.55 : 0.12, at);
+      if (e.type === 'parry') this.clang(own || e.from === myBody ? 1 : 0.3, at);
       if (e.type === 'table') {
         const side = (BALLROOM.tables[e.table]!.x / BALLROOM.width) * 1.4 - 0.7;
+        if (e.stands) continue;
         this.crash(side, 0.8);
         this.crash(side, 3);
         this.thud(0.8, side);
       }
       if (e.type === 'out') this.leave(e.player === human || e.victim === human ? 1 : 0.45, pan(e.body), BALLROOM.exits[e.exit]!.side === 'top');
-      if (e.type === 'back' && e.body === myBody) this.whoosh(0.6, pan(e.body))
+      if (e.type === 'back' && own) this.whoosh(0.6, at);
       if (e.type === 'knockout') {
         const near = e.player === human || e.victim === human ? 0.9 : 0.35;
         this.bonk(near, pan(e.body));
@@ -57,52 +50,70 @@ export class Sound extends Synth {
         this.hiss({ time: 0.16, volume: near * 0.8, from: 420, to: 120, delay: 0.23, pan: pan(e.body), wet: 0.3 });
       }
       if (e.type === 'swap') {
-        // Czapki lecą w górę, a lądują miękko na głowach.
-        if (this.effect('swap', 0.9, { wet: 0.25 }) && this.effect('swap_land', 0.9, { delay: 0.94 })) continue;
-        this.hiss({ time: 0.9, volume: 0.5, from: 300, to: 2200, filter: 'bandpass', sharp: 1.2, attack: 0.35, wet: 0.35 });
-        this.tone({ from: 260, to: 780, time: 0.6, type: 'sine', volume: 0.35, wet: 0.35 });
-        this.hiss({ time: 0.12, volume: 0.8, from: 520, to: 160, delay: 0.94 });
-        this.tone({ from: 660, to: 330, time: 0.3, type: 'sine', volume: 0.35, delay: 0.94, wet: 0.3 });
+        // Czapka plaska o głowę, a druga leci na zostawione ciało. Cudze zamiany słychać tylko z daleka.
+        const near = e.player === human || e.victim === human ? 0.9 : 0.25;
+        if (this.effect('swap', near, { wet: 0.25, rate: 1.5 }) && this.effect('swap_land', near, { delay: 0.45 })) continue;
+        this.hiss({ time: 0.5, volume: near * 0.5, from: 300, to: 2200, filter: 'bandpass', sharp: 1.2, attack: 0.2, wet: 0.35 });
+        this.tone({ from: 260, to: 780, time: 0.4, type: 'sine', volume: near * 0.38, wet: 0.35 });
+        this.hiss({ time: 0.12, volume: near * 0.8, from: 520, to: 160, delay: 0.45 });
       }
     }
   }
 
-  /** Szybki cios: plaśnięcie rękawicy. W serii każdy następny brzmi wyżej, więc słychać, że zbliża się mocny. */
-  private jab(near: number, pan: number, combo: number): void {
-    const pitch = 1 + combo * 0.22;
-    if (this.effect('punch', near * 0.9, { pan, rate: 1 + combo * 0.12 })) return;
-    this.hiss({ time: 0.05, volume: near * 0.75, from: 2300 * pitch, to: 800 * pitch, filter: 'bandpass', sharp: 0.8, pan });
-    this.tone({ from: 210 * pitch, to: 90, time: 0.08, type: 'sine', volume: near * 0.7, pan });
+  /** Broń zdjęta ze stojaka. */
+  pick(near = 1): void {
+    this.tone({ from: 1250, to: 1180, time: 0.09, type: 'triangle', volume: near * 0.16 });
+    this.hiss({ time: 0.06, volume: near * 0.3, from: 2400, filter: 'bandpass', sharp: 4 });
   }
 
-  /** Mocne uderzenie: trzask z góry i dół, który czuć w brzuchu. */
-  private smack(near: number, pan: number): void {
-    if (this.effect('punch', near * 1.4, { pan, rate: 0.78, wet: 0.15 })) return this.thud(near * 0.7, pan);
-    this.hiss({ time: 0.03, volume: near * 0.7, from: 3200, filter: 'highpass', pan, wet: 0.2 });
-    this.hiss({ time: 0.2, volume: near, from: 1500, to: 160, pan, wet: 0.25 });
-    this.tone({ from: 190, to: 34, time: 0.3, type: 'sine', volume: near, pan, wet: 0.2 });
-    this.tone({ from: 95, to: 48, time: 0.16, type: 'square', volume: near * 0.16, pan });
+  private windUp(state: SwapState, body: number, near: number, pan: number): void {
+    const { key, windup } = weaponOf(state.bodies[body]!);
+    if (key === 'champagne') {
+      // Bulgocze coraz szybciej, aż puści korek.
+      for (let i = 0; i < 6; i++) this.hiss({ time: 0.05, volume: near * (0.12 + i * 0.05), from: 500 + i * 130, filter: 'bandpass', sharp: 3, delay: (i * windup) / 60 / 6.5, pan });
+      return;
+    }
+    if (key === 'hammer') this.tone({ from: 70, to: 130, time: windup / 60, type: 'triangle', volume: near * 0.3, pan });
+    else if (key === 'sabre') this.hiss({ time: 0.16, volume: near * 0.45, from: 1600, to: 4600, filter: 'bandpass', sharp: 3, attack: 0.05, pan });
+    else this.whoosh(near * (key === 'pan' ? 0.75 : 0.5), pan);
   }
 
-  private splash(near: number, pan: number): void {
-    this.hiss({ time: 0.22, volume: near * 0.8, from: 1700, to: 350, filter: 'bandpass', sharp: 0.8, pan });
-    for (let i = 0; i < 4; i++) this.tone({ from: 420 + Math.random() * 500, to: 900 + Math.random() * 500, time: 0.06, type: 'sine', volume: near * 0.14, delay: 0.06 + i * 0.05, pan });
+  private strike(state: SwapState, body: number, near: number, pan: number): void {
+    const { key } = weaponOf(state.bodies[body]!);
+    if (key === 'hammer') {
+      this.clunk(near, pan);
+      this.tone({ from: 62, to: 30, time: 0.4, type: 'sine', volume: near, pan, wet: 0.4 });
+      this.hiss({ time: 0.25, volume: near * 0.5, from: 900, to: 120, pan, wet: 0.3 });
+    }
+    if (key !== 'champagne') return;
+    this.tone({ from: 240, to: 760, time: 0.07, type: 'sine', volume: near * 0.8, pan, wet: 0.35 });
+    this.hiss({ time: 0.4, volume: near * 0.4, from: 5200, to: 1800, filter: 'highpass', delay: 0.03, pan, wet: 0.3 });
   }
 
-  /** Chwyt za mundur: szarpnięcie materiału i stęknięcie. */
-  private grab(near: number, pan: number): void {
-    this.hiss({ time: 0.12, volume: near * 0.5, from: 700, to: 1900, filter: 'bandpass', sharp: 2, attack: 0.02, pan });
-    this.tone({ from: 130, to: 175, time: 0.18, type: 'triangle', volume: near * 0.4, delay: 0.03, pan });
+  /** Każda broń trafia innym głosem: patelnia dzwoni, szabla świszczy, a młot wgniata. */
+  private hurt(key: WeaponKey, near: number, pan: number): void {
+    if (key === 'pan' || key === 'lid') {
+      this.ring(near * (key === 'pan' ? 1 : 0.6), pan, key === 'pan' ? 392 : 520);
+      return this.thud(near * 0.8, pan);
+    }
+    if (key === 'sabre') {
+      this.hiss({ time: 0.08, volume: near * 0.5, from: 5200, to: 2200, filter: 'bandpass', sharp: 2, pan });
+      return void this.effect('punch', near * 0.9, { pan, rate: 1.2 });
+    }
+    if (!this.effect('punch', near * 1.4, { pan, rate: key === 'champagne' ? 1.05 : 0.78, wet: 0.15 })) this.hiss({ time: 0.2, volume: near, from: 1500, to: 160, pan, wet: 0.25 });
+    if (key !== 'champagne') this.thud(near * (key === 'hammer' ? 1 : 0.6), pan);
   }
 
-  private heave(near: number, pan: number): void {
-    this.whoosh(near, pan);
-    this.tone({ from: 520, to: 190, time: 0.42, type: 'sine', volume: near * 0.2, pan, wet: 0.3 });
+  /** Dzwoniąca blacha. */
+  private ring(near: number, pan: number, from: number): void {
+    for (const [part, level, time] of [[1, 0.5, 0.5], [2.76, 0.3, 0.32], [5.4, 0.16, 0.18]] as const) this.tone({ from: from * part, to: from * part * 0.985, time, type: 'sine', volume: near * level, pan, wet: 0.3 });
+    this.hiss({ time: 0.03, volume: near * 0.6, from: 2600, filter: 'bandpass', sharp: 1.5, pan });
   }
 
-  /** Poślizg na ponczu, jak na skórce od banana. */
-  private slide(near: number, pan: number): void {
-    this.tone({ from: 380, to: 1250, time: 0.28, type: 'sine', volume: near * 0.4, pan, wet: 0.2 });
+  /** Cios albo czapka odbija się od pokrywy. */
+  private clang(near: number, pan: number): void {
+    this.ring(near, pan, 660);
+    this.hiss({ time: 0.12, volume: near * 0.4, from: 6200, filter: 'highpass', pan, wet: 0.3 });
   }
 
   /** Wypadnięcie z sali. Przez okno leci resztka szyby, a w orkiestrze czeka bęben, talerz i tuba. */

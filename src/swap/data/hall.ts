@@ -17,12 +17,4 @@ export const BALLROOM: Hall = {
     { side: 'right', from: 205, to: 385 },
     { side: 'top', from: 325, to: 615 },
   ],
-  spots: [
-    { x: 470, y: 290 },
-    { x: 120, y: 110 },
-    { x: 820, y: 480 },
-    { x: 820, y: 110 },
-    { x: 120, y: 480 },
-    { x: 470, y: 500 },
-  ],
 };

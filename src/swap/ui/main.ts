@@ -7,7 +7,7 @@ import { BOT_SKILLS } from '../data/bots.ts';
 import { BALLROOM } from '../data/hall.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { IDLE_INPUT, results } from '../sim/brawl.ts';
+import { hatReady, IDLE_INPUT, results } from '../sim/brawl.ts';
 import { SWAP } from '../sim/online.ts';
 import type { GameEvent, Input, SwapState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
@@ -17,13 +17,17 @@ import { Sound } from './sound.ts';
 import css from './style.css?inline';
 import { Announcer } from '../../ui/announcer.ts';
 import { Voices } from './voices.ts';
+import { weaponPhotos } from './weapons.ts';
 import { positionsOf, World, type Positions } from './world.ts';
 
 const NOBODY = -1;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'zamiana:1';
-/** Tak długo na początku tury widać podpowiedź. Każda z pierwszych trzech tur uczy jednej rzeczy. */
-const HINT_TICKS = 8 * TICKS_PER_SECOND;
+/** Tyle na początku walki widać podpowiedź o czapce, a podpowiedź o ostatnim sercu pokazuje się najwyżej tyle razy. */
+const HINT_TICKS = 9 * TICKS_PER_SECOND;
+const LAST_HINTS = 3;
+/** Narratorka mówi o zamianie najwyżej raz na tyle ticków. */
+const SWAP_CALL_TICKS = 25 * TICKS_PER_SECOND;
 
 /** Zamiana jako część gry. */
 export const openSwap: OpenMinigame = (stage) => {
@@ -50,19 +54,31 @@ export const openSwap: OpenMinigame = (stage) => {
   let previous: Positions;
   /** cast[gracz] to numer generała, czyli czapki. */
   let cast: number[] = [];
-  let alarm = -Infinity;
+  /** Wybrana broń albo -1. */
+  let pick = -1;
+  /** Kiedy gracz przy tym komputerze ostatnio zmienił ciało i kiedy narratorka o tym mówiła. */
+  let swappedAt = -Infinity;
+  let calledAt = -Infinity;
+  /** Ile razy gracz został już z ostatnim sercem i czy właśnie ma tylko jedno. */
+  let lastHearts = 0;
+  let onLast = false;
   let carry = 0;
   let lastFrame = 0;
   let awake = false;
 
   const hats = portraits(world.art).hats;
   const icons = hats.map((src) => Object.assign(new Image(), { src }));
-  const hud = new Hud(stage.querySelector('#ui')!, choice, hats, {
+  const hud = new Hud(stage.querySelector('#ui')!, choice, hats, weaponPhotos(), {
     onPlay: startGame,
     onLeave: () => leave(mode === 'results' ? resultOf(SWAP, state) : null),
     onMenu: openMenu,
     onResume: resume,
     onChoice: saveChoice,
+    onPick: (weapon) => {
+      if (state.phase !== 'choose' || pick === weapon) return;
+      pick = weapon;
+      sound.pick();
+    },
   });
 
   function openWorld(): World {
@@ -105,8 +121,16 @@ export const openSwap: OpenMinigame = (stage) => {
     cast = [...party.cast];
     round = openRound(SWAP, party);
     ({ state, me: human } = round);
+    pick = -1;
+    swappedAt = calledAt = -Infinity;
+    lastHearts = 0;
+    onLast = false;
+    // W menu widać od razu bijatykę, a nie wybór broni.
+    if (mode === 'menu') while (state.phase !== 'play') {
+      round.advance(null);
+      state = round.state;
+    }
     previous = positionsOf(state);
-    alarm = -Infinity;
     carry = 0;
     voices.reset();
     announcer.reset();
@@ -122,10 +146,10 @@ export const openSwap: OpenMinigame = (stage) => {
   }
 
   function startGame(): void {
+    mode = 'play';
     newGame(order?.party ?? ownParty(choice.difficulty));
     sound.unlock(cast);
     announcer.say('start', 'ball');
-    mode = 'play';
     controls.clear();
     controls.active = true;
     hud.closePanel();
@@ -158,21 +182,22 @@ export const openSwap: OpenMinigame = (stage) => {
   }
 
   function humanInput(): Input {
+    if (state.phase === 'choose') return { ...IDLE_INPUT, pick };
     if (state.phase !== 'play') return IDLE_INPUT;
     const move = controls.move();
     const me = state.bodies[state.players[human]!.body]!;
     const target = world.pointAt(controls.cursor.x, controls.cursor.y);
     const look = target ? { x: target.x - me.x, y: target.y - me.y } : { x: 0, y: 0 };
     const far = Math.hypot(look.x, look.y) || 1;
-    const mashing = me.heldBy >= 0;
     return {
       moveX: move.x,
       moveY: move.y,
       lookX: look.x / far,
       lookY: look.y / far,
-      hit: controls.button('hit', mashing),
-      grab: controls.button('grab', mashing),
-      dash: controls.dash(mashing),
+      hit: controls.button('hit'),
+      hat: controls.button('hat'),
+      dash: controls.dash(),
+      pick,
     };
   }
 
@@ -192,9 +217,12 @@ export const openSwap: OpenMinigame = (stage) => {
     }
     sound.onEvents(events, state, human, pan);
     const left = state.phaseEndsAt - state.tick;
-    if (state.phase !== 'swap' && left > 0 && left <= RULES.warningTicks && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
-    // Trafiony jest ten, kim się zaraz będzie, więc jego oznaczenie mruga.
-    if (events.some((e) => e.type === 'hit' && e.body === state.players[human]!.next)) alarm = now;
+    if (state.phase === 'play' && left > 0 && left <= RULES.warningTicks && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
+    if (events.some((e) => e.type === 'swap' && (e.player === human || e.victim === human))) swappedAt = state.tick;
+    if (events.some((e) => e.type === 'ready')) controls.clear();
+    const last = state.bodies[state.players[human]!.body]!.health === 1;
+    if (last && !onLast) lastHearts++;
+    onLast = last;
     report(events);
     if (state.phase === 'over') {
       mode = 'results';
@@ -208,31 +236,31 @@ export const openSwap: OpenMinigame = (stage) => {
   /** Komunikaty narratorki. */
   function report(events: readonly GameEvent[]): void {
     for (const e of events) {
-      if (e.type === 'swap') announcer.say('swap');
+      if (e.type === 'swap' && (e.player === human || e.victim === human) && state.tick - calledAt > SWAP_CALL_TICKS) {
+        calledAt = state.tick;
+        announcer.say('swap');
+      }
       if ((e.type === 'knockout' || e.type === 'out') && announcer.leads(e.victim)) announcer.say('leadDown');
     }
     if (state.phase !== 'over') announcer.watch(state.players.map((p) => p.points));
   }
 
-  /** Podpowiedź na początku pierwszych trzech tur. */
-  function hint(sinceTurn: number): string {
+  function hint(since: number): string {
     if (state.phase === 'countdown') return TEXTS.hintYou;
-    if (state.phase !== 'play' || sinceTurn > HINT_TICKS) return '';
-    if (state.turn === 0) return TEXTS.hintNext;
-    if (state.turn === 1) return TEXTS.hintThrow;
-    const lead = results(state).places.indexOf(1);
-    return state.turn === 2 && lead !== human ? TEXTS.hintLeader(GENERALS[cast[lead]!]!.name) : '';
+    if (state.phase !== 'play') return '';
+    if (onLast && lastHearts <= LAST_HINTS && hatReady(state, human)) return TEXTS.hintLast;
+    return since < HINT_TICKS && !state.players[human]!.swaps ? TEXTS.hintHat : '';
   }
 
   function updateHud(): void {
-    const left = Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND);
-    const sinceTurn = RULES.turnTicks - (state.phaseEndsAt - state.tick);
-    const first = state.turn === 0;
+    const left = Math.max(0, Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND));
+    const since = state.phase === 'play' ? state.tick - state.startedAt : 0;
+    hud.updateArmoury(state, cast, human, pick, left);
     if (state.phase === 'countdown') hud.announce(String(left));
-    else if (state.phase === 'play' && first && sinceTurn < TICKS_PER_SECOND * 0.7) hud.announce(TEXTS.go);
+    else if (state.phase === 'play' && since < TICKS_PER_SECOND * 0.7) hud.announce(TEXTS.go);
     else hud.announce(state.phase === 'play' && left <= 3 ? String(left) : '', true);
-    hud.hint(hint(sinceTurn));
-    hud.update(state, cast, human, state.phase === 'play' ? left : state.phase === 'swap' ? 0 : RULES.turnTicks / TICKS_PER_SECOND);
+    hud.hint(hint(since));
+    hud.update(state, cast, human, state.phase === 'play' || state.phase === 'over' ? left : RULES.playTicks / TICKS_PER_SECOND);
   }
 
   function frame(now: number): void {
@@ -264,7 +292,7 @@ export const openSwap: OpenMinigame = (stage) => {
       winner: mode === 'results' ? state.players[results(state).places.indexOf(1)]!.body : NOBODY,
       covered: mode !== 'play' && innerWidth > 900 ? 540 / innerWidth : 0,
     });
-    overlay.draw({ world, state, human: shown, alarm, hats: cast.map((general) => icons[general]!), time: now, calm: world.calm });
+    overlay.draw({ world, state, human: shown, sinceSwap: state.tick - swappedAt, hats: cast.map((general) => icons[general]!), time: now, calm: world.calm });
     requestAnimationFrame(frame);
   }
 

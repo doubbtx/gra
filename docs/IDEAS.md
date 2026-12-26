@@ -4,14 +4,14 @@ Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md
 
 Kolejność zatwierdzona przez autora: koła i popsuta broń w Rajdzie (zrobione), przeszkadzanie w Pętli (zrobione), medale na koniec wojny (zrobione), sklepy na mapie (zrobione).
 
-Zatwierdzone 26 grudnia: Rajd bez bączków po trafieniu (zrobione), jeden nabój na każdy start (zrobione), przeróbka Zamiany (w robocie). Opisy są w „Uwagach autora po graniu”.
+Zatwierdzone 26 grudnia: Rajd bez bączków po trafieniu (zrobione), jeden nabój na każdy start (zrobione), przeróbka Zamiany (zrobiona). Opisy są w „Uwagach autora po graniu”.
 
 ## Minigry
 
 | Minigra | Pomysł | Miejsce (propozycja) | Stan |
 |---|---|---|---|
 | Jeden nabój | FPS. Jeden strzał, po pudle trzeba biec po nabój. Trafiasz, zabierasz czapkę, a stos na głowie zdradza Cię zza muru. | Jednostka wojskowa | Grywalna z botami |
-| Zamiana | Bijatyka z góry: serie ciosów, chwyt i rzut rywalem, okna i orkiestron, przez które się wylatuje, i cztery rzeczy do rzucania. Co 15 sekund czapki przeskakują na inne głowy, a rany zostają na ciele. Od początku tury widać, kim się zaraz będzie. Punkty za nokaut, wyrzucenie z sali i serca nowego ciała | Sala balowa w kasynie oficerskim | Grywalna z botami |
+| Zamiana | Bijatyka z góry. Każdy wybiera jedną z sześciu broni, a każde ciało ma trzy serca. Kogo trafisz czapką, z tym zamieniasz się ciałem, bronią i sercami, a potem możesz dobić swoje stare ciało. Punkty za nokaut i wyrzucenie przez okno albo do orkiestry | Sala balowa w kasynie oficerskim | Grywalna z botami |
 | Kto tu jest człowiekiem | Generałowie przebrani za rekrutów robią to, co pokazuje tablica. Kto się myli albo spóźnia, tego można wskazać. Prawdziwi rekruci też się czasem mylą, a po pudle dostaje się czkawkę, którą wszyscy widzą. | Defilada | Grywalna z botami |
 | Tor pułapek | W każdym biegu dwie osoby siedzą w wieży i odpalają pułapki, a reszta biegnie. Każdy raz trafia do wieży. Jedenaście pułapek, każda działa raz na bieg: pole minowe, lód, zapadnie, bale, most nad rozpadliną i kotły na dźwigu. Złapany wraca pod chorągiewkę. Pierwszy na mecie zaczyna szturm: pułapki gasną, a na wieży wszyscy zrzucają się nawzajem. Punkty za metę, złapanych i zrzuconych. | Zimowy poligon | Grywalna z botami |
 | Pętla | Sześć zmian noszenia skrzyń. W każdej następnej Twoje tekturowe kopie powtarzają poprzednie. Cudzą kopię można przewrócić pchnięciem, rzuconą skrzynią albo skrzynią zostawioną na jej drodze, a z cudzej palety można kraść. | Magazyn sprzętu | Grywalna z botami |
@@ -21,7 +21,7 @@ Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stą
 
 ## Sklepy na mapie
 
-**Status:** pomysł autora z 26 grudnia 2026, zrobiony tego samego dnia. Zamiast drugiego naboju jest już magnes na sznurku. Kastet zniknie razem z przeróbką Zamiany.
+**Status:** pomysł autora z 26 grudnia 2026, zrobiony tego samego dnia. Zamiast drugiego naboju jest już magnes na sznurku. Zamiast kastetu jest druga czapka, bo Zamiana ma teraz bronie.
 
 **Pomysł autora:** na mapie stoi kilka sklepów. Dochodzi się do nich, wygrywając minigry, i kupuje rzeczy, które pomagają w następnych minigrach i w zajmowaniu ziem: lepsze auto, wytrzymałość, mocniejsze ciosy, szybszy bieg.
 
@@ -48,7 +48,7 @@ Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stą
 | Minigra | Rzecz | Pomaga | Wada |
 |---|---|---|---|
 | Rajd | Blachy z czołgu | Pojazd wytrzymuje więcej uderzeń | Wolniej przyspiesza |
-| Zamiana | Kastet | Co trzeci cios zabiera więcej serc | Wolniejsze ciosy. Zostaje przy kupującym także po zamianie ciał |
+| Zamiana | Druga czapka | Rzuca się dwa razy częściej | Czapka leci krócej |
 | Tor pułapek, Pętla | Buty bez dziur | Szybszy bieg | Dłużej się zatrzymuje |
 | Jeden nabój | Magnes na sznurku | Nabój z ziemi sam przyskakuje | Dzwoni, więc słychać, gdzie jesteś |
 | Kto tu jest człowiekiem | Zaświadczenie od lekarza | Pierwsza pomyłka uchodzi na sucho | Tylko jedna |
@@ -63,7 +63,7 @@ Co wyszło na botach:
 - Kto prowadzi po trzeciej rundzie, wygrywa wojnę tak samo często jak bez sklepów: około 24% przy ośmiu osobach.
 - Do sklepu ma dojście 72–86% graczy, zależnie od ich liczby.
 - Rzecz do minigry poprawia średnie miejsce z 4,5 na około 4,0–4,3.
-- Kastet przechodzący razem z ciałem prawie nic nie dawał, bo po pierwszej zamianie miał go ktoś inny. Dlatego zostaje przy kupującym.
+- Druga czapka daje w Zamianie 15% wygranych zamiast 12,5%. Przy krótszym rzucie nie dawała nic.
 - Grochówka pogarsza miejsce we wszystkich minigrach poza Jednym nabojem. Tam boty nie korzystają z tego, że ktoś stoi, ale ludzie mogą.
 
 ## Medale na koniec wojny
@@ -127,10 +127,10 @@ Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie
 
 | Minigra | Pierwsza ocena | Druga ocena | Trzecia ocena | Czwarta ocena | Propozycja |
 |---|---|---|---|---|---|
-| Jeden nabój | Spoko, ale mapa musi być większa | Bez zmian | Mapa do poprawy, są na niej jakieś niewidzialne rzeczy | Zawsze startuje się z jedną amunicją | Uwagi z trzech pierwszych ocen zrobione. Nowa propozycja jest niżej |
-| Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Już jest lepiej | Usunąć powiadomienia przy biciu i w ogóle wszystkie dymki | Potrzebna przeróbka, nie ma frajdy. Zamiana jest prawie nieodczuwalna i nic nie zmienia. Może bronie i 3 życia albo więcej życia i zaawansowana walka wręcz | Uwagi z trzech pierwszych ocen zrobione. Nowa propozycja jest niżej |
-| Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie, a za drift mają być punkty | Teraz spoko. Punktacja do poprawy: można jechać bardzo wolno i zmieniać kierunek w kółko, a mnożnik rośnie. Dodać przepychanie, stopniowe psucie się pojazdu i całkowitą eliminację | Usunąć obracanie się pojazdu po trafieniu | Uwagi z trzech pierwszych ocen zrobione, razem z odpadającymi kołami. Nowa propozycja jest niżej |
-| Głosy generałów |  |  | To, co gadają, wydaje się trochę cringe, ale nie ma jeszcze wszystkich nagrań |  | Wracamy do tego, gdy dojdzie reszta: jest 97 ze 185 kwestii. Do tego czasu nic nie zmieniamy |
+| Jeden nabój | Spoko, ale mapa musi być większa | Bez zmian | Mapa do poprawy, są na niej jakieś niewidzialne rzeczy | Zawsze startuje się z jedną amunicją | Wszystkie uwagi zrobione, opis niżej |
+| Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Już jest lepiej | Usunąć powiadomienia przy biciu i w ogóle wszystkie dymki | Potrzebna przeróbka, nie ma frajdy. Zamiana jest prawie nieodczuwalna i nic nie zmienia. Może bronie i 3 życia albo więcej życia i zaawansowana walka wręcz | Zrobione od nowa, opis niżej. Czeka na ocenę |
+| Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie, a za drift mają być punkty | Teraz spoko. Punktacja do poprawy: można jechać bardzo wolno i zmieniać kierunek w kółko, a mnożnik rośnie. Dodać przepychanie, stopniowe psucie się pojazdu i całkowitą eliminację | Usunąć obracanie się pojazdu po trafieniu | Wszystkie uwagi zrobione, razem z odpadającymi kołami, opis niżej |
+| Głosy generałów |  |  | To, co gadają, wydaje się trochę cringe, ale nie ma jeszcze wszystkich nagrań |  | Są już wszystkie nagrania, 185 z 185. Teraz autor może ocenić całość |
 | Tor pułapek | Słaby | Dalej średni. Bardzo prosty koncept i nie ma frajdy, potrzebna całkowita przeróbka |  |  | Zrobione od nowa, opis niżej. Czeka na ocenę |
 | Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Też spoko |  |  | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi. Zrobione, czeka na ocenę |
 | Kto tu jest człowiekiem | Fajne | Spoko, wydaje się trudne, ale spoko |  |  | Zrobione: zasady bez zmian, ale pierwsze komendy są wolniejsze, a zmyłki zaczynają się po 21 sekundach zamiast po 14 |
@@ -161,7 +161,7 @@ Wspólne dla wszystkich: więcej umiejętności i więcej przeszkadzania sobie n
 - Drugi nabój wypada ze sklepu, bo psuje główny pomysł gry. Zamiast niego jest magnes na sznurku: nabój z ziemi sam przyskakuje z kilku kroków, ale magnes dzwoni i zdradza, gdzie się jest.
 - Bez naboju spędza się teraz 20% czasu zamiast 43%. Przez to szczęście ważyło za dużo, więc po trafieniu rozsypuje się trzecia część stosu czapek zamiast połowy. Lepszy gracz wygrywa dzięki temu tak samo często jak wcześniej, około 56% meczów.
 
-### Zamiana: bronie i rzut czapką (propozycja)
+### Zamiana: bronie i rzut czapką (zrobione)
 
 **Dlaczego zamiany nie czuć:**
 
@@ -210,7 +210,22 @@ Przykład: masz jedno serce i patelnię, a rywal trzy serca i halabardę. Trafia
 
 **Sklep:** kastet traci sens. Zamiast niego druga czapka: wraca szybciej, ale leci krócej.
 
-**Pierwszy krok:** trzy bronie (patelnia, halabarda, młot) i rzut czapką. Jeśli zamiana zacznie bawić, dochodzi reszta.
+**Co wyszło w próbach na botach (400–500 meczów na pomiar):**
+
+| Pytanie | Wynik |
+|---|---|
+| Czy zamiana coś znaczy? | Kto nigdy nie rzuca czapką, wygrywa 6% zamiast 12,5%. Dobry gracz bez czapki spada z 54% na 33% |
+| Czy ratuje? | Kogoś z ostatnim sercem ratuje około 10 razy na mecz |
+| Czy lepszy gracz wygrywa częściej? | 54–60% meczów |
+| Czy bronie są równe? | Średnie miejsce wychodzi 4,4–4,5 niezależnie od tego, z czym się zaczęło |
+
+**Co zmieniło się względem propozycji:**
+
+- Cała gra się nie zatrzymuje. Stoi tylko zamieniona dwójka, bo przy ośmiu osobach zamian jest prawie 30 na mecz.
+- Rzucający budzi się pierwszy, a jego stare ciało stoi jeszcze pół sekundy oszołomione. Bez tego rzut czapką prawie nic nie dawał, bo nokaut kosztuje tylko dwie sekundy leżenia.
+- Próbowaliśmy też zabierać punkt po nokaucie. Zamiana znaczyła wtedy dużo, ale lepszy gracz wygrywał 73% meczów, a ostatni kończył z zerem.
+- Krzesła, tort, poncz i beczka wypadły, bo prawy przycisk to teraz czapka.
+- Wszystkie sześć broni jest od razu.
 
 ### Jeden nabój: niewidzialne worki (zrobione)
 
@@ -222,7 +237,7 @@ Przykład: masz jedno serce i patelnię, a rywal trzy serca i halabardę. Trafia
 ### Zamiana: czysty ekran (zrobione)
 
 - Znikają słowa wyskakujące przy ciosach, napisy z punktami nad postaciami i dymki z kwestiami.
-- Zostaje to, bez czego nie da się grać: kim się zaraz będzie, ile zostało do zamiany i serca. Punkty widać na pasku u góry.
+- Zostaje to, bez czego nie da się grać: kim się jest, serca, zasięg własnej broni i korona nad prowadzącym. Punkty widać na pasku u góry.
 - Cios mają czuć ręce i uszy: odrzut, błysk i dźwięk, które już są.
 - Dymki zniknęły też we wszystkich innych minigrach.
 

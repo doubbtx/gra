@@ -108,7 +108,13 @@ tr.me td { background: var(--gold); color: var(--ink); }
 }
 .clock { flex: none; width: 46px; font: 800 32px/1 Rubik, system-ui, sans-serif; color: var(--gold); font-variant-numeric: tabular-nums; }
 .clock.late { color: #ff8fa3; }
-.turn { flex: none; width: 104px; font-weight: 700; }
+.slot { position: relative; flex: none; display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 8px 0 4px; border-radius: 12px; background: #463e54; overflow: hidden; }
+/* Pasek na dole rośnie, aż broń, czapka albo unik wrócą. */
+.slot::after { content: ''; position: absolute; inset: auto 0 0; height: 6px; background: #b6abc6; transform: scaleX(var(--full, 1)); transform-origin: left; }
+.slot.ready::after { background: var(--gold); }
+.slot span { display: grid; place-items: center; min-width: 30px; }
+.slot:not(.ready) span { opacity: 0.35; }
+.slot kbd { padding: 1px 6px; border-bottom-width: 3px; font-size: 12px; }
 .chips { flex: 1; display: flex; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .chips li {
   display: flex;
@@ -122,6 +128,28 @@ tr.me td { background: var(--gold); color: var(--ink); }
   font-variant-numeric: tabular-nums;
 }
 .chips li.me { background: var(--gold); color: var(--ink); }
+.armoury { position: absolute; inset: 60px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px 20px; background: rgb(36 31 43 / 0.72); text-align: center; pointer-events: auto; }
+.armoury h2 { display: flex; align-items: baseline; gap: 18px; font-size: clamp(28px, 3.6vw, 44px); font-weight: 900; line-height: 1.1; color: var(--gold); }
+.armoury h2 b { min-width: 1.4em; font-variant-numeric: tabular-nums; color: var(--paper); }
+.rack { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: min(980px, 100%); margin-top: 6px; }
+.rack button {
+  display: grid;
+  grid-template: auto 1fr 38px / 42% 1fr;
+  gap: 0 12px;
+  padding: 10px 14px 6px 8px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: #463e54;
+  text-align: left;
+}
+.rack button > img { grid-row: 1 / 4; align-self: center; width: 100%; height: auto; }
+.rack b { padding-top: 4px; font-size: 20px; line-height: 1.2; }
+.rack span { font-size: 15px; line-height: 1.35; }
+.rack i { display: flex; align-items: center; gap: 2px; font-style: normal; }
+.rack em { margin-left: 6px; font-style: normal; font-weight: 700; }
+.rack button:hover:not(:disabled, [aria-pressed='true']) { background: #5a5070; }
+.rack button[aria-pressed='true'] { background: var(--gold); color: var(--ink); }
+.rack button:disabled { cursor: default; opacity: 0.55; }
 .big, .note { position: absolute; inset: 26% 0 auto; text-align: center; paint-order: stroke fill; }
 .big { font: 900 clamp(64px, 12vw, 150px) / 1 Rubik, system-ui, sans-serif; color: var(--gold); -webkit-text-stroke: 14px var(--ink); }
 .big.pop { animation: pop 0.3s ease-out; }
@@ -150,6 +178,7 @@ tr.me td { background: var(--gold); color: var(--ink); }
 @keyframes pop { from { transform: scale(1.5); opacity: 0; } }
 
 @media (max-width: 1100px) {
+  .slot kbd { display: none; }
   .chips li { gap: 0; padding: 0 7px 0 2px; font-size: 17px; }
   .chips img { width: 34px; height: auto; }
   .bar { gap: 6px; padding: 0 8px; }
@@ -159,6 +188,9 @@ tr.me td { background: var(--gold); color: var(--ink); }
   .inside h1 { font-size: 40px; }
   .inside p { font-size: 15px; line-height: 1.35; }
   .generals img { width: 84%; }
+  .rack { gap: 8px; }
+  .rack button { padding-block: 4px; }
+  .rack span { font-size: 14px; line-height: 1.25; }
 }
 @media (max-height: 540px) {
   .tip { top: 62px; padding: 3px 12px; border-width: 2px; font-size: 12px; line-height: 1.3; }
