@@ -19,7 +19,7 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 | `npm run check` | Sprawdzenie typów |
 | `npm run sim -- --matches 100 --first hard` | Rozgrywa mecze botów w terminalu i wypisuje statystyki |
 | `npm run sim:trap-run -- --games 200 --first hard` | To samo dla Toru pułapek |
-| `npm run sim:swap -- --games 400 --first hard` | To samo dla Zamiany |
+| `npm run sim:swap -- --games 400 --first hard` | To samo dla Zamiany. `--first brute` bije najbliższego i nie patrzy na zamianę, więc ma wyraźnie przegrywać |
 | `npm run sim:loop -- --games 200 --players 8 --first hard` | To samo dla Pętli |
 | `npm run sim:parade -- --games 400 --first hard` | To samo dla „Kto tu jest człowiekiem”. `--first blind` wskazuje na oślep, a `frozen` nie maszeruje |
 | `npm run sim:rally -- --games 200 --players 8 --first hard` | To samo dla Rajdu, z podziałem na pojazdy |
@@ -36,7 +36,7 @@ Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https:/
 - `src/game/`: to, co spina części w jedną grę. `main.ts` otwiera mapę i minigry, `minigame.ts` opisuje, co minigra dostaje i oddaje, `stages.ts` przełącza widoki, `alone.ts` pokazuje samą minigrę.
 - `src/campaign/`: mapa prowincji, czyli dom gry. Lista minigier do wylosowania jest w `data/minigames.ts`.
 - `src/trap-run/`: Tor pułapek.
-- `src/swap/`: Zamiana, bijatyka z zamianą ciał.
+- `src/swap/`: Zamiana, bijatyka z zamianą ciał. Co robi każdy rodzaj trafienia, jest w `BLOWS` w `data/rules.ts`, a dziury w ścianach, przez które się wylatuje, w `exits` w `data/hall.ts`.
 - `src/loop/`: Pętla, noszenie skrzyń. Kopie odtwarzają zapisany ruch gracza z poprzednich zmian.
 - `src/rally/`: Rajd, wyścig pojazdów. Tu wszystko liczy się w metrach. Pojazdy i ich sprzęt są w `data/vehicles.ts`, a trasa w `data/track.ts`.
 - `src/parade/`: „Kto tu jest człowiekiem”, defilada. To, kto za kim się ukrywa, jest tylko w `state.hidden`. Boty, kolumna i napisy dostają `Show`, czyli stan bez tej części, więc nie mogą nikogo zdradzić.
