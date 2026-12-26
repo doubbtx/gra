@@ -33,6 +33,7 @@ export const TEXTS = {
   hintTrick: 'Przekreślona komenda to zmyłka. Nie ruszaj się.',
   caught: (by: string) => `Wpadka! Wskazuje Cię ${by}`,
   wrong: 'To był prawdziwy rekrut. Masz czkawkę!',
+  excused: 'To był prawdziwy rekrut. Ratuje Cię zaświadczenie od lekarza.',
   hiccup: 'hyk!',
   youWin: 'Wygrywasz!',
   someoneWins: (name: string) => `Wygrywa ${name}`,

@@ -34,6 +34,8 @@ export type Input = {
 /** Gracz przechodzi między ciałami razem ze swoją czapką i punktami. */
 export type Player = {
   id: number;
+  /** Ma ze sklepu kastet. Zostaje z nim po zamianie ciał. */
+  brass?: boolean;
   /** Numer ciała, którym teraz rusza. */
   body: number;
   /** Numer ciała po najbliższej zamianie. Poza turą -1. */

@@ -1,5 +1,5 @@
 import { CAMPAIGN } from '../campaign/data/rules.ts';
-import type { CampaignState, ItemUse, MinigameResult, Orders } from '../campaign/sim/types.ts';
+import type { Buy, CampaignState, ItemUse, MinigameResult, Orders } from '../campaign/sim/types.ts';
 import { OWN, type General } from '../data/generals.ts';
 import { checkOwn } from '../wardrobe/data/own.ts';
 
@@ -17,6 +17,8 @@ export type FromClient =
   /** Gotowy na to, na co właśnie czeka pokój: minigrę, start meczu albo rozkazy. */
   | { t: 'ready' }
   | { t: 'orders'; orders: Orders }
+  /** Zakup przed minigrą. Liczy się ostatni wysłany przed „Gotowe”. */
+  | { t: 'buy'; buy: Buy | null }
   /** Stan się rozjechał, proszę o cały. */
   | { t: 'sync' }
   | { t: 'lobby' }
@@ -35,7 +37,8 @@ export type FromServer =
   /** Początek kampanii albo powrót do niej. `looks` ma też boty. `seconds` zostało na to, na co czeka pokój. */
   | { t: 'campaign'; me: number; looks: Look[]; state: CampaignState; stage: Stage; seconds: number; match: Match | null }
   | { t: 'draw'; seconds: number }
-  | { t: 'load'; match: Match }
+  /** Sklepy zamknięte, minigra się otwiera. `buys` to zakupy kolejnych graczy. */
+  | { t: 'load'; match: Match; buys: (Buy | null)[] }
   | { t: 'state'; state: unknown }
   | { t: 'print'; tick: number; print: number }
   | ({ t: 'result' } & MinigameResult)
@@ -70,6 +73,13 @@ export function checkOrders(value: unknown): Orders | null {
   return checked.includes(null) ? null : { attacks: from as number[], items: checked as ItemUse[] };
 }
 
+/** Tylko kształt. Czy kogoś na to stać, sprawdza `canBuy`. */
+export function checkBuy(value: unknown): Buy | null {
+  const { what, player } = (value ?? {}) as Record<string, unknown>;
+  if (what === 'gear' || what === 'item') return { what };
+  return what === 'soup' && whole(player, 0, CAMPAIGN.maxPlayers - 1) ? { what, player } : null;
+}
+
 /** Składa wiadomość od nowa tylko ze znanych pól. Null, gdy coś się nie zgadza. */
 export function readClient(raw: unknown): FromClient | null {
   if (typeof raw !== 'object' || raw === null) return null;
@@ -93,6 +103,10 @@ export function readClient(raw: unknown): FromClient | null {
     case 'orders': {
       const orders = checkOrders(m.orders);
       return orders && { t: 'orders', orders };
+    }
+    case 'buy': {
+      const buy = checkBuy(m.buy);
+      return buy || m.buy === null ? { t: 'buy', buy } : null;
     }
     case 'ping':
       return typeof m.at === 'number' && Number.isFinite(m.at) ? { t: 'ping', at: m.at } : null;

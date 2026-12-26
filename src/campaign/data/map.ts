@@ -29,6 +29,18 @@ export const SEATS: Readonly<Record<number, string>> = {
   8: 'ABCRYF5H',
 };
 
+/**
+ * Gdzie mogą stać trzy sklepy. Zestaw losuje się na początku wojny. Przy pięciu i sześciu graczach żaden sklep
+ * nie styka się ze stolicą. Przy siedmiu i ośmiu tak się nie da, więc każda stolica ma sklep za płotem
+ * dokładnie w dwóch zestawach z czterech.
+ */
+export const SHOPS: Readonly<Record<number, readonly string[]>> = {
+  5: ['JLP', 'JPV', 'AJL', 'HJN'],
+  6: ['TVY', 'NTV', '2TV'],
+  7: ['03M', '1VW', '5DP', 'KLS'],
+  8: ['03D', '12Z', 'EGX', 'JPV'],
+};
+
 export const PROVINCE_NAMES: Readonly<Record<string, string>> = {
   A: 'Wzgórze Defiladowe',
   B: 'Trzy Szlabany',

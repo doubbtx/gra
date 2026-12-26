@@ -501,6 +501,7 @@ export class World {
       this.scene.add(slot.figure.root);
     }
     const p = state.players[id]!;
+    slot.figure.shod = Boolean(p.shod);
     const { root } = slot.figure;
     if (frame.view.kind === 'finish') {
       const step = PODIUM[this.standing.indexOf(id)];

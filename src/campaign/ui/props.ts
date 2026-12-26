@@ -105,6 +105,19 @@ export function crateMesh(item: Item): THREE.Group {
   return group(bake(wood), put(sign(1.22, 0.48, '#f7eedf', '#241f2b', text, false), 0, 0.74, 0.13, -0.75));
 }
 
+/** Kiosk z pasiastym daszkiem i szyldem pochylonym do gracza. */
+export function shopMesh(name: string): THREE.Group {
+  const root = group(
+    put(box(1.02, 0.62, 0.6, '#3f7f86'), 0, 0.31, 0),
+    put(box(0.78, 0.26, 0.03, '#2b2430'), 0, 0.4, 0.3),
+    put(box(0.94, 0.05, 0.2, WOOD), 0, 0.25, 0.37),
+    put(box(1.12, 0.06, 0.7, DARK_WOOD), 0, 0.65, 0),
+  );
+  for (let i = 0; i < 7; i++) root.add(put(box(0.16, 0.035, 0.36, i % 2 ? '#f7eedf' : '#c32633'), (i - 3) * 0.16, 0.6, 0.45, 0.5));
+  for (const [x, color] of [[-0.25, '#ffbf3a'], [0, '#7ea05a'], [0.24, '#d8cdb8']] as const) root.add(put(tube(0.05, 0.06, 0.13, color, 'shiny', 7), x, 0.33, 0.36));
+  return group(bake(root), put(sign(1.36, 0.42, '#ffbf3a', '#241f2b', [[name.split(' ')[0]!.toUpperCase(), 0.62]]), 0, 0.92, 0.02, -0.6));
+}
+
 export const chuteMesh = (): THREE.Group => bake(group(
   put(ball(0.62, '#f1e7d2', 'matte', [1, 0.55, 1], 1), 0, 1.35, 0),
   ...[-1, 1].flatMap((x) => [-1, 1].map((z) => limb([x * 0.45, 1.25, z * 0.4], [x * 0.3, 0.5, z * 0.2], 0.012, '#7d746a', 'matte', 4))),

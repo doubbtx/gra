@@ -71,6 +71,8 @@ export type Flight = { crate: number; by: number; vx: number; vy: number; until:
 
 export type Player = {
   id: number;
+  /** Ma ze sklepu buty bez dziur. */
+  shod?: boolean;
   points: number;
   /** Ile z tego przyniosły kopie. */
   copyPoints: number;

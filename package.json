@@ -17,6 +17,7 @@
     "sim:loop": "node scripts/simulate-loop.ts",
     "sim:rally": "node scripts/simulate-rally.ts",
     "sim:net": "node scripts/simulate-net.ts",
+    "sim:gear": "node scripts/simulate-gear.ts",
     "sim:campaign": "node scripts/simulate-campaign.ts",
     "sim:swap": "node scripts/simulate-swap.ts",
     "sim:parade": "node scripts/simulate-parade.ts"

@@ -2,6 +2,8 @@
 export const TICKS_PER_SECOND = 60;
 
 export const RULES = {
+  /** Kastet ze sklepu: ile serc więcej zabiera mocny cios i o ile ticków dłużej czeka się na następny. */
+  brass: { damage: 3, rest: 2 },
   countdownTicks: 3 * TICKS_PER_SECOND,
   /** Każda tura kończy się zamianą, ostatnia też. Razem 90 sekund. */
   turns: 6,

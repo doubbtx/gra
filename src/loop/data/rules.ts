@@ -3,6 +3,8 @@ export const TICKS_PER_SECOND = 60;
 export const UNITS = 44;
 
 export const RULES = {
+  /** Buty bez dziur ze sklepu: o ile szybciej się w nich biegnie i jak słabo hamują. */
+  shoes: { speed: 1.05, stop: 0.5 },
   minPlayers: 5,
   maxPlayers: 8,
   rounds: 6,

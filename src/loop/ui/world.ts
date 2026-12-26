@@ -425,6 +425,7 @@ export class World {
   private poseLive(frame: Frame, a: Actor, dt: number): void {
     const { state, time, alpha } = frame;
     const view = this.live[a.id]!;
+    view.figure.shod = Boolean(state.players[a.owner]!.shod);
     const { root } = view.figure;
     const now = state.tick + alpha;
     const { x, z } = this.seen[a.id]!;

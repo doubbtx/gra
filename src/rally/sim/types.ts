@@ -47,6 +47,8 @@ export type Input = {
 
 export type Racer = {
   id: number;
+  /** Pojazd ma ze sklepu blachy z czołgu. */
+  plated?: boolean;
   /** Numer w VEHICLES. */
   vehicle: number;
   /** Wybrał pojazd na dobre. */

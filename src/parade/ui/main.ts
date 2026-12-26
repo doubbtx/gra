@@ -223,7 +223,8 @@ export const openParade: OpenMinigame = (stage) => {
   function onHumanEvent(e: GameEvent, now: number, led: readonly boolean[]): void {
     const name = (player: number) => GENERALS[cast[player]!]!.name;
     if (e.type === 'order' && state.order.trick && !trickHint) trickHint = state.tick;
-    if (e.type === 'wrong' && e.player === human) {
+    if (e.type === 'wrong' && e.player === human && e.excused) hud.tell(TEXTS.excused);
+    else if (e.type === 'wrong' && e.player === human) {
       hud.tell(TEXTS.wrong);
       popups.push({ text: String(RULES.wrongPoints).replace('-', '−'), recruit: e.recruit, since: now, big: false });
     }

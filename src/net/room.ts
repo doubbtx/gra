@@ -1,11 +1,12 @@
 import { MINIGAMES } from '../campaign/data/minigames.ts';
 import { CAMPAIGN } from '../campaign/data/rules.ts';
-import { botOrders, createCampaignBot, remember, type CampaignBot } from '../campaign/sim/bots.ts';
-import { applyResult, createCampaign, legalOrders, NO_ORDERS, resolve } from '../campaign/sim/campaign.ts';
+import { botBuy, botOrders, createCampaignBot, remember, type CampaignBot } from '../campaign/sim/bots.ts';
+import { applyResult, createCampaign, legalOrders, NO_ORDERS, resolve, shop } from '../campaign/sim/campaign.ts';
 import { randomResult } from '../campaign/sim/minigame.ts';
-import type { CampaignState, MinigameResult, Orders } from '../campaign/sim/types.ts';
+import type { Buy, CampaignState, MinigameResult, Orders } from '../campaign/sim/types.ts';
 import type { Difficulty } from '../data/bots.ts';
 import { RULES } from './games.ts';
+import { equip } from './kits.ts';
 import { fitLook, freeGenerals } from './looks.ts';
 import type { FromClient, FromServer, Look, Match, Options, Stage } from './messages.ts';
 import { Referee } from './round.ts';
@@ -37,7 +38,7 @@ const STALE_MS = 3 * 3_600_000;
 
 type Send = (message: FromServer | number[] | unknown[]) => void;
 /** Człowiek w pokoju. Kto wyszedł w trakcie gry, ma `send` puste, a gra za niego bot. */
-export type Seat = { key: string; wish: Look; look: Look; send: Send | null; ready: boolean; orders: Orders | null };
+export type Seat = { key: string; wish: Look; look: Look; send: Send | null; ready: boolean; orders: Orders | null; buy: Buy | null };
 
 type Game = {
   state: CampaignState;
@@ -94,7 +95,7 @@ export class Room {
     }
     if (this.stage !== 'lobby') return 'playing';
     if (this.seats.length >= CAMPAIGN.maxPlayers) return 'full';
-    const seat: Seat = { key, wish: look, look: fitLook(look, this.seats.map((s) => s.look)), send, ready: false, orders: null };
+    const seat: Seat = { key, wish: look, look: fitLook(look, this.seats.map((s) => s.look)), send, ready: false, orders: null, buy: null };
     this.seats.push(seat);
     this.host ??= seat;
     this.options.players = Math.max(this.options.players, this.seats.length);
@@ -149,6 +150,9 @@ export class Room {
         seat.ready = true;
         this.update();
         return this.hurry();
+      case 'buy':
+        if (this.stage === 'draw' && !seat.ready) seat.buy = message.buy;
+        return;
       case 'sync':
         if (this.stage === 'match' && this.referee) seat.send?.({ t: 'state', state: this.referee.state });
         return;
@@ -225,14 +229,17 @@ export class Room {
   }
 
   private load(): void {
-    const { state, looks, level } = this.game!;
+    const { state, looks, bots, level } = this.game!;
+    const buys = bots.map((bot, id) => (this.seats[id]?.send ? this.seats[id]!.buy : botBuy(bot, state, id)));
+    for (const seat of this.seats) seat.buy = null;
+    shop(state, buys);
     this.match = { minigame: state.minigame, seed: this.seed() };
     const humans = looks.map((_, id) => Boolean(this.seats[id]?.send));
-    this.referee = new Referee(RULES[MINIGAMES[state.minigame]!.key], humans, this.match.seed, LEVELS[level]!);
+    this.referee = new Referee(equip(RULES[MINIGAMES[state.minigame]!.key], state.kits), humans, this.match.seed, LEVELS[level]!);
     this.batch = [];
     this.carry = 0;
     this.enter('load', WAITS.load);
-    this.all({ t: 'load', match: this.match });
+    this.all({ t: 'load', match: this.match, buys });
   }
 
   private play(passed: number): void {

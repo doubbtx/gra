@@ -567,6 +567,8 @@ function respawn(state: MatchState, player: Player, arena: Arena): void {
   player.aimY = facing.y;
   player.slope = 0;
   player.protectedUntil = state.tick + RULES.protectionTicks;
+  const spare = state.bullets[player.spare ?? -1];
+  if (spare && spare.holder < 0 && !isLethal(spare)) spare.holder = player.id;
   state.events.push({ type: 'spawn', player: player.id });
 }
 

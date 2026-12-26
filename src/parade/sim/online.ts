@@ -11,6 +11,7 @@ export const PARADE: Rules<ParadeState, Input, BotMind> = {
   fields: { pose: { scale: 1, limit: 4 }, aim: { scale: 1, limit: recruitsFor(RULES.maxPlayers), with: 'point' }, point: 'press' },
   create: createParade,
   step,
+  outfit: (state, player) => void (state.players[player]!.excused = true),
   places: (state) => results(state).places,
   tally: (state) => state.players.map((p) => ({ hits: p.catches, falls: p.caught })),
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),

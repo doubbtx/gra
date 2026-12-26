@@ -164,6 +164,12 @@ function accuse(state: ParadeState, inputs: readonly (Input | undefined)[]): voi
     const me = players[player]!;
     const victim = seats.indexOf(recruit);
     if (victim === -1) {
+      if (me.excused) {
+        me.excused = false;
+        me.readyAt = state.tick + RULES.againAfterCatch;
+        state.events.push({ type: 'wrong', player, recruit, excused: true });
+        continue;
+      }
       me.points += RULES.wrongPoints;
       me.wrong++;
       me.readyAt = state.tick + RULES.againAfterWrong;

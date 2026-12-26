@@ -196,6 +196,15 @@ export function fistModel(sleeve: string, cuff: string): THREE.Group {
   return bake(group(limb([0, 0, 0], [0, 0, 0.78], 0.11, sleeve), limb([0, 0, 0.72], [0, 0, 0.82], 0.14, cuff), put(ball(0.19, '#f7f1e4', 'matte', [1, 0.95, 1.1]), 0, 0, 0.98), put(ball(0.08, '#f7f1e4'), 0.12, 0.1, 0.92)));
 }
 
+/** Kastet ze sklepu, zakładany na pięść z `fistModel`. */
+export function brassModel(): THREE.Group {
+  const parts = group(put(box(0.36, 0.1, 0.1, '#ffbf3a', 'shiny'), 0, 0, 1.12));
+  for (let i = 0; i < 4; i++) parts.add(put(ball(0.075, '#ffbf3a', 'shiny'), (i - 1.5) * 0.1, 0.02, 1.2));
+  const brass = bake(parts);
+  brass.name = 'brass';
+  return brass;
+}
+
 /** Krem na twarzy. Środek układu to środek głowy. */
 export function creamModel(): THREE.Group {
   const parts = group();

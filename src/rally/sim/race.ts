@@ -307,7 +307,7 @@ function hurt(state: RallyState, r: Racer, by: number, amount: number): void {
   const before = stageOf(r);
   const players = Math.max(RULES.minPlayers, state.racers.length);
   const few = (RULES.damage.players + players) / (2 * players);
-  r.health = Math.max(0, r.health - (amount * few) / vehicleOf(r).tough);
+  r.health = Math.max(0, r.health - (amount * few * (r.plated ? RULES.plates.damage : 1)) / vehicleOf(r).tough);
   r.hurtBy = by;
   const stage = stageOf(r);
   if (stage > before && stage < 3) state.events.push({ type: 'broken', player: r.id, stage });
@@ -483,7 +483,7 @@ function drive(state: RallyState, r: Racer, raw: Input, track: Track): void {
   const worn = wearOf(r);
   const lame = !parade && isLame(r);
   const top = parade ? PARADE_SPEED : vehicle.top * factor * (1 - RULES.wear.top * worn) * (lame ? RULES.parts.top : 1);
-  const push = (isBoosted(state, r) ? RULES.boost.accel : 1) * (1 - RULES.wear.accel * worn);
+  const push = (isBoosted(state, r) ? RULES.boost.accel : 1) * (1 - RULES.wear.accel * worn) * (r.plated ? RULES.plates.accel : 1);
   const gas = state.tick < r.chokedUntil ? Math.min(0, input.gas) : Math.max(-1, Math.min(1, input.gas));
 
   if (!flying && !spun) {

@@ -1,11 +1,11 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { ITEM_KINDS } from '../data/items.ts';
-import { SEATS } from '../data/map.ts';
+import { SEATS, SHOPS } from '../data/map.ts';
 import { CONSOLATION, GOLD, isGold, type Medal } from '../data/medals.ts';
 import { MINIGAMES } from '../data/minigames.ts';
-import { attacksFor, CAMPAIGN } from '../data/rules.ts';
+import { attacksFor, CAMPAIGN, payFor } from '../data/rules.ts';
 import { PROVINCES, provinceByKey } from './map.ts';
-import type { Award, CampaignState, Country, Item, ItemUse, MinigameResult, Orders } from './types.ts';
+import type { Award, Buy, CampaignState, Country, Item, ItemUse, MinigameResult, Orders } from './types.ts';
 
 type Random = { rng: number };
 
@@ -26,7 +26,7 @@ export function createCampaign(players: number, seed: number): CampaignState {
   const seats = SEATS[players];
   if (!seats) throw new Error(`Kampania jest dla ${CAMPAIGN.minPlayers}–${CAMPAIGN.maxPlayers} graczy`);
   const state: CampaignState = {
-    version: 2,
+    version: 3,
     round: 1,
     phase: 'minigame',
     rng: seed | 0,
@@ -34,6 +34,9 @@ export function createCampaign(players: number, seed: number): CampaignState {
     owner: PROVINCES.map(() => -1),
     fence: PROVINCES.map(() => false),
     crates: [],
+    shops: [],
+    stock: 'shield',
+    kits: [],
     minigame: 0,
     bag: [],
     places: [],
@@ -43,10 +46,12 @@ export function createCampaign(players: number, seed: number): CampaignState {
   };
   shuffle(state, [...seats]).forEach((key, id) => {
     const capital = provinceByKey(key).id;
-    state.players.push({ id, capital, items: [], service: { minigames: 0, seconds: 0, lasts: 0, hits: 0, falls: 0, hats: 0, taken: 0, given: 0, fences: 0, mines: 0 } });
+    state.players.push({ id, capital, items: [], money: CAMPAIGN.startMoney, service: { minigames: 0, seconds: 0, lasts: 0, hits: 0, falls: 0, hats: 0, taken: 0, given: 0, fences: 0, mines: 0 } });
     state.owner[capital] = id;
   });
   state.minigame = drawMinigame(state);
+  state.shops = [...pick(state, SHOPS[players]!)].map((key) => provinceByKey(key).id);
+  state.stock = pick(state, ITEM_KINDS);
   dropCrates(state);
   return state;
 }
@@ -130,7 +135,7 @@ const podium = (values: readonly number[]): number[] => values.map((v) => (v > 0
 function dropCrates(state: CampaignState): void {
   const land = sizes(state);
   const smallest = Math.min(...land);
-  const free = (id: number) => !isCapital(state, id) && !state.crates.some((c) => c.province === id);
+  const free = (id: number) => !isCapital(state, id) && !state.shops.includes(id) && !state.crates.some((c) => c.province === id);
   for (let i = 0; i < CAMPAIGN.cratesFor(state.players.length); i++) {
     let places = PROVINCES.map((p) => p.id).filter(free);
     if (i === 0) {
@@ -146,7 +151,45 @@ function dropCrates(state: CampaignState): void {
   }
 }
 
-/** Wpisuje wynik minigry i rozdaje ataki. */
+/** Sklep, w którym ten gracz może kupować: na jego ziemi albo tuż za granicą. Najpierw taki, w którym nikt nie weźmie haraczu. Bez dojścia -1. */
+export function shopFor(state: CampaignState, player: number): number {
+  const open = state.shops.filter((id) => state.owner[id] === player || PROVINCES[id]!.next.some((n) => state.owner[n] === player));
+  return open.find((id) => state.owner[id] === player) ?? open.find((id) => state.owner[id]! < 0) ?? open[0] ?? -1;
+}
+
+/** Czy tego gracza stać na ten zakup i czy ma gdzie go zrobić. */
+export function canBuy(state: CampaignState, player: number, buy: Buy): boolean {
+  const country = state.players[player];
+  if (!country || state.phase !== 'minigame' || state.kits.length || shopFor(state, player) < 0) return false;
+  if (country.money < CAMPAIGN.prices[buy.what]) return false;
+  if (buy.what === 'item') return country.items.length < CAMPAIGN.maxItems;
+  return buy.what === 'gear' || (buy.player !== player && state.players[buy.player] !== undefined);
+}
+
+/** Zamyka sklepy przed minigrą: pobiera pieniądze, oddaje haracz i zapisuje, kto z czym wchodzi do gry. */
+export function shop(state: CampaignState, buys: readonly (Buy | null | undefined)[]): void {
+  if (state.phase !== 'minigame' || state.kits.length) throw new Error('Sklepy są już zamknięte');
+  // Każdy płaci tym, co miał przed zakupami. Haracz przyda się dopiero w następnej rundzie.
+  const legal = state.players.map((p) => {
+    const buy = buys[p.id];
+    return buy && canBuy(state, p.id, buy) ? buy : null;
+  });
+  state.kits = state.players.map(() => ({ gear: false, soup: 0 }));
+  state.events = [];
+  for (const [player, buy] of legal.entries()) {
+    if (!buy) continue;
+    const at = shopFor(state, player);
+    const owner = state.owner[at] === player ? -1 : state.owner[at]!;
+    state.players[player]!.money -= CAMPAIGN.prices[buy.what];
+    if (owner >= 0) state.players[owner]!.money += CAMPAIGN.tax;
+    if (buy.what === 'gear') state.kits[player]!.gear = true;
+    else if (buy.what === 'item') state.players[player]!.items.push(state.stock);
+    else state.kits[buy.player]!.soup = Math.min(CAMPAIGN.maxSoup, state.kits[buy.player]!.soup + 1);
+    state.events.push({ type: 'buy', player, buy, shop: at, owner });
+  }
+}
+
+/** Wpisuje wynik minigry, wypłaca żołd i rozdaje ataki. */
 export function applyResult(state: CampaignState, result: MinigameResult): void {
   if (state.phase !== 'minigame') throw new Error('Teraz nie pora na wynik minigry');
   const n = state.players.length;
@@ -158,8 +201,10 @@ export function applyResult(state: CampaignState, result: MinigameResult): void 
   const hits = podium(tally?.map((t) => t.hits) ?? []);
   const falls = podium(tally?.map((t) => t.falls) ?? []);
   const last = Math.max(...result.places);
-  for (const { id, service } of state.players) {
+  for (const country of state.players) {
+    const { id, service } = country;
     const place = result.places[id]!;
+    country.money += payFor(place, n);
     service.minigames += result.places.filter((p) => p > place).length;
     if (place === 2) service.seconds++;
     if (place === last && last > 1) service.lasts++;
@@ -169,6 +214,7 @@ export function applyResult(state: CampaignState, result: MinigameResult): void 
   }
   state.places = [...result.places];
   state.attacks = state.places.map((place) => attacksFor(place, n));
+  state.kits = [];
   state.events = [];
   state.phase = 'orders';
 }
@@ -288,8 +334,11 @@ export function resolve(state: CampaignState, all: readonly (Orders | undefined)
     state.bag = state.bag.filter((id) => id !== choice.minigame);
     state.events.push({ type: 'choice', ...choice });
   } else state.minigame = drawMinigame(state);
+  const last = state.round === CAMPAIGN.rounds;
+  // W ostatniej rundzie nie ma już następnej minigry do wybrania.
+  state.stock = pick(state, ITEM_KINDS.filter((item) => !last || item !== 'choice'));
   // Skrzynia z ostatniej rundy nie miałaby już zastosowania.
-  if (state.round < CAMPAIGN.rounds) dropCrates(state);
+  if (!last) dropCrates(state);
 }
 
 /** Skrzynię bierze ten, kto po wszystkich atakach trzyma prowincję, na której stoi. */

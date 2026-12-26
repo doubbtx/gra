@@ -256,7 +256,7 @@ function useHands(state: SwapState, body: Body, input: Input, pressed: number, i
     if (tick > body.comboUntil) body.combo = 0;
     body.strong = body.combo >= 2;
     body.punchAt = tick + (body.strong ? RULES.strongWindup : RULES.punchWindup);
-    body.punchReadyAt = tick + (body.strong ? RULES.strongRest : RULES.punchEvery);
+    body.punchReadyAt = tick + (body.strong ? RULES.strongRest : RULES.punchEvery) + (state.players[playerIn(state, body.id)]?.brass ? RULES.brass.rest : 0);
     if (body.strong) lunge = RULES.strongLunge;
     state.events.push({ type: 'swing', body: body.id, strong: body.strong });
   }
@@ -286,7 +286,7 @@ function land(state: SwapState, body: Body): void {
       continue;
     }
     landed = true;
-    hurt(state, player, other, body.strong ? 'strong' : 'jab', ...unit(other.x - body.x + body.aimX * 30, other.y - body.y + body.aimY * 30));
+    hurt(state, player, other, body.strong ? 'strong' : 'jab', ...unit(other.x - body.x + body.aimX * 30, other.y - body.y + body.aimY * 30), body.strong && state.players[player]?.brass ? RULES.brass.damage : 0);
   }
   body.combo = landed && !body.strong ? body.combo + 1 : 0;
   body.comboUntil = state.tick + RULES.comboTicks;
@@ -373,12 +373,12 @@ function dropAll(state: SwapState, body: Body): void {
   state.events.push({ type: 'drop', x: item.x, y: item.y });
 }
 
-function hurt(state: SwapState, by: number, body: Body, how: Blow, dirX: number, dirY: number): void {
+function hurt(state: SwapState, by: number, body: Body, how: Blow, dirX: number, dirY: number, extra = 0): void {
   const { tick } = state;
   const blow = BLOWS[how];
   const victim = playerIn(state, body.id);
   dropAll(state, body);
-  const damage = Math.min(blow.damage, body.health);
+  const damage = Math.min(blow.damage + extra, body.health);
   const before = hearts(body);
   body.health -= damage;
   body.healAt = tick + RULES.healAfter;

@@ -6,10 +6,11 @@ import { MINIGAMES } from '../data/minigames.ts';
 import { CAMPAIGN } from '../data/rules.ts';
 import type { RoomInfo } from '../../online/session.ts';
 import { MEDALS } from '../data/medals.ts';
-import { APEL, attacksText, landText, ONLINE, RULES_TEXT, TEXTS } from '../data/texts.ts';
-import { medals, ranking } from '../sim/campaign.ts';
+import { GEAR, SHOP_NAMES, SOUP } from '../data/shop.ts';
+import { APEL, attacksText, landText, ONLINE, RULES_TEXT, SHOP, TEXTS } from '../data/texts.ts';
+import { medals, ranking, shopFor } from '../sim/campaign.ts';
 import { medalPicture } from './ceremony.ts';
-import type { CampaignState, Item } from '../sim/types.ts';
+import type { Buy, CampaignState, Item } from '../sim/types.ts';
 
 export type Setup = { general: number; players: number; level: number };
 export type Portraits = { generals: string[]; hats: string[] };
@@ -159,7 +160,7 @@ export class Hud {
   bar(state: CampaignState, cast: readonly number[], land: readonly number[], human: number, active = -1): void {
     this.root.querySelector<HTMLElement>('.bar')!.hidden = false;
     const round = state.phase === 'over' ? CAMPAIGN.rounds : state.round;
-    this.round.textContent = `Runda ${round} z ${CAMPAIGN.rounds}`;
+    this.round.innerHTML = `Runda ${round} z ${CAMPAIGN.rounds}<small>${SHOP.money(state.players[human]!.money)}</small>`;
     const top = Math.max(...land);
     const order = state.players.map((p) => p.id).sort((a, b) => land[b]! - land[a]! || a - b);
     this.chips.innerHTML = order.map((id) => {
@@ -167,7 +168,7 @@ export class Hud {
       const items = state.players[id]!.items.map((item) => `<i class="item ${item}" title="${ITEMS[item].name}"></i>`).join('');
       const attacks = state.phase === 'orders' ? state.attacks[id]! : 0;
       const name = plain(GENERALS[general]!.name);
-      const label = `${name}: ${landText(land[id]!)}${attacks ? `, ${attacksText(attacks)} w tej rundzie` : ''}`;
+      const label = `${name}: ${landText(land[id]!)}${attacks ? `, ${attacksText(attacks)} w tej rundzie` : ''}, ${SHOP.money(state.players[id]!.money)}`;
       return `<li class="${id === human ? 'me' : ''}${id === active ? ' active' : ''}${land[id] === top ? ' top' : ''}" title="${label}" aria-label="${label}">
         <img src="${this.art.hats[general]}" alt="" width="52" height="39"><span>${name}</span><b>${land[id]}</b><div class="has">${items}</div>${attacks ? `<em class="pips">${'<i></i>'.repeat(attacks)}</em>` : ''}</li>`;
     }).join('');
@@ -180,6 +181,7 @@ export class Hud {
 
   /** Losowanie na oczach gracza, a potem zasady wylosowanej minigry. `chooser` ma nazwisko, gdy ktoś wybrał ją rozkazem. */
   async draw(state: CampaignState, chooser: string | null, calm: boolean, online = false): Promise<void> {
+    this.shelfHtml = '';
     if (!chooser && !calm) {
       this.say(`<div class="words"><h2>${TEXTS.drawing}</h2><p class="reel" aria-hidden="true"></p></div>`);
       const reel = this.panel.querySelector<HTMLElement>('.reel')!;
@@ -194,7 +196,7 @@ export class Hud {
       }
     }
     const { name, how, controls } = MINIGAMES[state.minigame]!;
-    this.say(`<div class="words"><h2>${chooser ? `${TEXTS.ordered}, wybiera ${plain(chooser)}: ` : ''}${name}</h2><p>${how}</p></div>
+    this.say(`<div class="shelf"></div><div class="words"><h2>${chooser ? `${TEXTS.ordered}, wybiera ${plain(chooser)}: ` : ''}${name}</h2><p>${how}</p></div>
       <ul class="controls keyboard">${controls.map((c) => `<li><span>${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>${c.text}</li>`).join('')}</ul>
       <p class="need">${TEXTS.needKeyboard}</p>
       <div class="send">
@@ -203,6 +205,31 @@ export class Hud {
           : `<button type="button" class="second" data-act="draw">${TEXTS.draw}</button><button type="button" class="main keyboard" data-act="play">${TEXTS.play}</button>`}
       </div>`);
     this.panel.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true });
+  }
+
+  private shelfHtml = '';
+  /** Półka w sklepie nad zasadami minigry. Pusta w pierwszej rundzie, gdy nikogo na nic nie stać. */
+  shelf(state: CampaignState, cast: readonly number[], me: number, chosen: Buy | null, asking: boolean): void {
+    const root = this.panel.querySelector<HTMLElement>('.shelf');
+    if (!root) return;
+    const { money, items } = state.players[me]!;
+    const at = shopFor(state, me);
+    const { gear, item, soup } = CAMPAIGN.prices;
+    const card = (what: Buy['what'], name: string, how: string, price: number) => {
+      const full = what === 'item' && items.length >= CAMPAIGN.maxItems;
+      return `<button type="button" class="card" data-act="buy" value="${what}" aria-pressed="${chosen?.what === what || (asking && what === 'soup')}" ${money < price || full ? 'disabled' : ''}><b>${what === 'item' ? `<i class="item ${state.stock}"></i>` : ''}${name}<em>${SHOP.money(price)}</em></b><span>${full ? SHOP.full : how}</span></button>`;
+    };
+    let html = '';
+    if (state.round > 1 && at < 0) html = `<p class="quiet">${SHOP.far(money)}</p>`;
+    else if (state.round > 1) {
+      const owner = state.owner[at]!;
+      const what = GEAR[MINIGAMES[state.minigame]!.key];
+      const victims = state.players.filter((p) => p.id !== me).map((p) => `<button type="button" data-act="victim" value="${p.id}" title="${plain(GENERALS[cast[p.id]!]!.name)}" aria-label="${plain(GENERALS[cast[p.id]!]!.name)}" aria-pressed="${chosen?.what === 'soup' && chosen.player === p.id}"><img src="${this.art.hats[cast[p.id]!]}" alt="" width="52" height="39"></button>`);
+      html = `<div class="till"><b>${SHOP_NAMES[state.shops.indexOf(at)]}</b><span>${money < Math.min(gear, item, soup) ? SHOP.poor(money) : SHOP.have(money)}${owner >= 0 && owner !== me ? ` ${SHOP.tax(plain(GENERALS[cast[owner]!]!.name))}` : ''}</span></div>
+        ${asking || chosen?.what === 'soup' ? `<div class="victims"><b>${SOUP.name}. ${SHOP.victim}</b><div>${victims.join('')}</div></div><button type="button" class="second" data-act="buy" value="soup">${TEXTS.cancel}</button>` : `${card('gear', what.name, what.how, gear)}${card('item', ITEMS[state.stock].name, ITEMS[state.stock].how, item)}${card('soup', SOUP.name, SOUP.how, soup)}`}`;
+    }
+    if (html === this.shelfHtml) return;
+    this.shelfHtml = root.innerHTML = html;
   }
 
   orders(o: { place: number; left: number; total: number; items: { item: Item; used: boolean; active: boolean }[]; hint: string; canUndo: boolean; choosing: boolean }): void {

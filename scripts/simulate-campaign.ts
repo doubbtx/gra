@@ -5,10 +5,10 @@
 import { parseArgs } from 'node:util';
 import { isGold, type Medal } from '../src/campaign/data/medals.ts';
 import { CAMPAIGN } from '../src/campaign/data/rules.ts';
-import { botOrders, createCampaignBot, remember } from '../src/campaign/sim/bots.ts';
-import { applyResult, createCampaign, medals, ranking, resolve } from '../src/campaign/sim/campaign.ts';
+import { botBuy, botOrders, createCampaignBot, remember } from '../src/campaign/sim/bots.ts';
+import { applyResult, createCampaign, medals, ranking, resolve, shop, shopFor } from '../src/campaign/sim/campaign.ts';
 import { PROVINCES } from '../src/campaign/sim/map.ts';
-import { randomResult } from '../src/campaign/sim/minigame.ts';
+import { oddsOf, randomResult } from '../src/campaign/sim/minigame.ts';
 import { nextRandom } from '../src/sim/rng.ts';
 
 const { values } = parseArgs({
@@ -43,6 +43,10 @@ let finalFlip = 0;
 let ties = 0;
 /** Medale: ile razy który, ile razy zmieniły zwycięzcę i ile razy jedna osoba zgarnęła wszystkie złote. */
 const given = new Map<Medal, number>();
+/** Zakupy: ile czego poszło i jaka część graczy ma dojście do sklepu od drugiej rundy. */
+const bought = new Map<string, number>();
+let shoppers = 0;
+let left = 0;
 let flipped = 0;
 let swept = 0;
 let bounced = 0;
@@ -59,8 +63,12 @@ for (let c = 0; c < campaigns; c++) {
   let beforeFinal: number[] = [];
   while (state.phase !== 'over') {
     // Lepszy gracz trafia częściej, ale trafianie i wygrywanie to nie to samo.
+    const buys = bots.map((bot, id) => botBuy(bot, state, id));
+    shop(state, buys);
+    for (const e of state.events) if (e.type === 'buy') bought.set(e.buy.what, (bought.get(e.buy.what) ?? 0) + 1);
+    if (state.round > 1) shoppers += state.players.filter((p) => shopFor(state, p.id) >= 0).length / players;
     const tally = strengths.map((s) => ({ hits: Math.floor(nextRandom(luck) * 4 * Math.sqrt(s) + nextRandom(luck) * 3), falls: Math.floor(nextRandom(luck) * 6), hats: state.minigame ? 0 : Math.floor(nextRandom(luck) * 5) }));
-    applyResult(state, { ...randomResult(luck, strengths), tally });
+    applyResult(state, { ...randomResult(luck, strengths.map((s, id) => s * oddsOf(state.kits[id]))), tally });
     if (state.places[0] === 1) minigameWins++;
     const orders = bots.map((bot, id) => botOrders(bot, state, id));
     const round = state.round;
@@ -105,6 +113,7 @@ for (let c = 0; c < campaigns; c++) {
   if (ranking(state, [])[0]!.player !== table[0]!.player) flipped++;
   if (new Set(awards.filter((a) => isGold(a.medal)).map((a) => a.player)).size === 1) swept++;
   const winner = table[0]!;
+  left += state.players.reduce((sum, p) => sum + p.money, 0) / players;
   if (table[1]!.place === 1) ties++;
   wins[winner.player]!++;
   sum.best += winner.land;
@@ -145,3 +154,4 @@ console.log(`według miejsca w minigrze, zmiana wielkości państwa w rundzie: $
 console.log(`wygrane według stolicy: ${[...winsByCapital].sort().map(([key, r]) => `${key} ${share(r.won, r.played)}`).join('  ')}`);
 console.log(`medale zmieniają zwycięzcę w ${share(flipped, campaigns)} wojen, a w ${share(swept, campaigns)} wszystkie złote bierze jedna osoba`);
 console.log(`medale na wojnę: ${[...given].map(([medal, n]) => `${medal} ${(n / campaigns).toFixed(2)}`).join(', ')}`);
+console.log(`sklepy: dojście ma ${share(shoppers, campaigns * (CAMPAIGN.rounds - 1))} graczy, zakupy na rundę: ${[...bought].map(([what, n]) => `${what} ${(n / rounds).toFixed(2)}`).join(', ')}, zostaje pieniędzy ${per(left)}`);

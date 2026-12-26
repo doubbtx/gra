@@ -46,6 +46,8 @@ export type Side = 'runner' | 'tower';
 
 export type Player = {
   id: number;
+  /** Ma ze sklepu buty bez dziur. */
+  shod?: boolean;
   x: number;
   y: number;
   z: number;

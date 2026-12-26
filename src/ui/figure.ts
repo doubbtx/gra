@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GENERALS, type General } from '../data/generals.ts';
 import { stackHeight } from '../sim/match.ts';
 import { bulletMesh, generalModel, HEAD_TOP, HIP, hatMesh, type GeneralModel } from './model.ts';
+import { bake, ball, group, put, tube } from './kit.ts';
 import { UNITS } from './yard.ts';
 
 const MAX_HATS = 40;
@@ -74,6 +75,19 @@ export class Figure {
     this.waist.position.y = HIP;
     this.waist.add(upper);
     this.root.add(...legs, this.waist);
+  }
+
+  private boots: THREE.Object3D[] | null = null;
+  /** Złote buty ze sklepu, żeby reszta widziała, kto biega szybciej. */
+  set shod(on: boolean) {
+    if (on && !this.boots) {
+      this.boots = this.model.legs.map((leg) => {
+        const boot = bake(group(put(ball(0.18, '#ffbf3a', 'shiny', [0.95, 0.68, 1.6], 1), 0, -HIP + 0.1, 0.09), put(tube(0.17, 0.15, 0.3, '#ffbf3a', 'shiny', 8), 0, -HIP + 0.27, 0)));
+        leg.add(boot);
+        return boot;
+      });
+    }
+    this.boots?.forEach((boot) => (boot.visible = on));
   }
 
   pose(p: Pose): void {

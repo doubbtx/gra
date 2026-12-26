@@ -18,6 +18,8 @@ export const RALLY: Rules<RallyState, Input, BotMind> = {
   fields: { steer: { scale: 100, limit: 100 }, gas: { scale: 100, limit: 100 }, hand: 'held', use: 'press', aimX: { scale: 10, limit: 800, with: 'use' }, aimY: { scale: 10, limit: 800, with: 'use' }, pick: { scale: 1, limit: 100 } },
   create: (players, seed) => createRally(TRACK, players, seed),
   step: (state, inputs) => step(state, inputs, TRACK),
+  outfit: (state, player) => void (state.racers[player]!.plated = true),
+  startedAt: (state) => (state.phase === 'garage' || state.phase === 'countdown' ? Infinity : state.startedAt),
   places: placesOf,
   tally: (state) => state.racers.map((r) => ({ hits: r.hits, falls: r.struck })),
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),

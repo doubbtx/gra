@@ -18,6 +18,11 @@ export const ONE_BULLET: Rules<MatchState, Input, BotMind> = {
   },
   create: (players, seed) => createMatch(BARRACKS_YARD, players, seed),
   step: (state, inputs) => step(state, inputs, BARRACKS_YARD),
+  // Drugi nabój leży w kieszeni, dopóki pierwszy jest w lufie.
+  outfit(state, player) {
+    state.players[player]!.spare = state.bullets.length;
+    state.bullets.push({ ...state.bullets[player]!, id: state.bullets.length });
+  },
   places(state) {
     const places: number[] = [];
     for (const row of standings(state)) places[row.player] = row.place;

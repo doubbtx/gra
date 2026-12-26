@@ -30,6 +30,8 @@ export type Input = {
 
 export type Player = {
   id: number;
+  /** Numer drugiego naboju, tego ze sklepu. Wraca do kieszeni po każdym odrodzeniu, chyba że ktoś go nosi. */
+  spare?: number;
   x: number;
   y: number;
   vx: number;

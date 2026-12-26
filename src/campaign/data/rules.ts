@@ -11,6 +11,15 @@ export const CAMPAIGN = {
   medalLand: 1,
   /** Punkty do medalu za obrażenia i za leżenie dla trzech osób, które w minigrze zebrały najwięcej. W każdej minigrze liczy się co innego, więc samych trafień nie da się dodać. */
   podium: [3, 2, 1],
+  /** Żołd w złotych: tyle ma każdy na początku. */
+  startMoney: 2,
+  /** Żołd po minigrze: zwycięzca, górna połowa, reszta. Różnice są małe, żeby ostatni też miał za co kupować. */
+  pay: [5, 4, 3],
+  prices: { gear: 6, item: 5, soup: 4 },
+  /** Tyle z ceny bierze właściciel sklepu, gdy kupuje ktoś inny. */
+  tax: 2,
+  /** Więcej grochówek nikt na raz nie zje. */
+  maxSoup: 2,
   /** Sekundy na wydanie rozkazów. Kończą się wcześniej, gdy wszyscy są gotowi. */
   orderSeconds: 20,
   /** W pierwszej rundzie wszyscy dopiero uczą się mapy. */
@@ -18,7 +27,8 @@ export const CAMPAIGN = {
 } as const;
 
 /** Ataki za miejsce w minigrze: zwycięzca 3, górna połowa 2, reszta 1. Każdy zawsze coś dostaje. */
-export function attacksFor(place: number, players: number): number {
-  if (place === 1) return 3;
-  return place <= Math.ceil(players / 2) ? 2 : 1;
-}
+export const attacksFor = (place: number, players: number): number => [3, 2, 1][tierOf(place, players)]!;
+
+export const payFor = (place: number, players: number): number => CAMPAIGN.pay[tierOf(place, players)]!;
+
+const tierOf = (place: number, players: number): number => (place === 1 ? 0 : place <= Math.ceil(players / 2) ? 1 : 2);

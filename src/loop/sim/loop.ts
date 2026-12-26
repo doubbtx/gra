@@ -95,8 +95,9 @@ export function speedOf(state: LoopState, a: Actor): number {
 function move(state: LoopState, a: Actor, input: Input): void {
   const stunned = state.tick < a.stunnedUntil;
   const long = stunned ? 0 : Math.sqrt(input.moveX * input.moveX + input.moveY * input.moveY);
-  const top = speedOf(state, a) / Math.max(1, long);
-  const response = stunned ? 0.07 : RULES.runResponse;
+  const shod = state.players[a.owner]!.shod;
+  const top = (speedOf(state, a) * (shod ? RULES.shoes.speed : 1)) / Math.max(1, long);
+  const response = stunned ? 0.07 : RULES.runResponse * (shod && !long ? RULES.shoes.stop : 1);
   a.vx += ((long ? input.moveX * top : 0) - a.vx) * response;
   a.vy += ((long ? input.moveY * top : 0) - a.vy) * response;
   a.x += a.vx;

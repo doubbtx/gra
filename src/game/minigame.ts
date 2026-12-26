@@ -1,6 +1,8 @@
 import type { MinigameResult } from '../campaign/sim/types.ts';
 import type { Difficulty } from '../data/bots.ts';
+import { equip, type Kit } from '../net/kits.ts';
 import { LocalRound, type Round } from '../net/round.ts';
+import { watchSoup } from '../ui/soup.ts';
 import { resultOf, type Rules, type State } from '../net/rules.ts';
 
 export { resultOf, type MinigameResult };
@@ -11,13 +13,19 @@ export type Party = {
   cast: readonly number[];
   seed: number;
   difficulty: Difficulty;
+  /** Co kto kupił przed tą partią. Bez tego nikt nic nie ma. */
+  kits?: readonly Kit[];
   /** Partia przez internet: tędy minigra dostaje mecz liczony przez serwer. */
   online?: { open<S extends State, I extends Record<string, number | boolean>>(rules: Rules<S, I>): Round<S, I> };
 };
 
 /** Własny mecz albo ten z serwera. Minigra używa obu tak samo. */
-export const openRound = <S extends State, I extends Record<string, number | boolean>>(rules: Rules<S, I>, { cast, seed, difficulty, online }: Party): Round<S, I> =>
-  online ? online.open(rules) : new LocalRound(rules, cast.length, seed, difficulty);
+export const openRound = <S extends State, I extends Record<string, number | boolean>>(rules: Rules<S, I>, { cast, seed, difficulty, kits, online }: Party): Round<S, I> => {
+  const equipped = equip(rules, kits);
+  const round = online ? online.open(equipped) : new LocalRound(equipped, cast.length, seed, difficulty);
+  if (kits?.[round.me]?.soup) watchSoup(() => (round.state.phase === 'over' ? 0 : equipped.stuck!(round.state, round.me)));
+  return round;
+};
 
 /** Minigra widziana z zewnątrz. Reszta gry nie wie o niej nic więcej. */
 export interface Minigame {

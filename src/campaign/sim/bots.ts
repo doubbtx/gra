@@ -1,9 +1,9 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { MINIGAMES } from '../data/minigames.ts';
 import { CAMPAIGN } from '../data/rules.ts';
-import { isCapital, landOf, sizes, targets } from './campaign.ts';
+import { canBuy, isCapital, landOf, shopFor, sizes, targets } from './campaign.ts';
 import { PROVINCES } from './map.ts';
-import type { CampaignState, Orders } from './types.ts';
+import type { Buy, CampaignState, Orders } from './types.ts';
 
 /** Głowa jednego bota. Osobna od stanu kampanii, bo gracz też nie zapisuje swoich myśli w grze. */
 export type CampaignBot = {
@@ -22,6 +22,22 @@ export function remember(bot: CampaignBot, state: CampaignState, player: number)
     state.events.filter((e) => e.type === 'take' && e.player === p.id && e.from === player).length);
 }
 
+/** Zakup bota przed minigrą. Grochówkę dostaje ten, kto jest największy albo ostatnio go okradł. */
+export function botBuy(bot: CampaignBot, state: CampaignState, player: number): Buy | null {
+  const land = sizes(state);
+  const options: Buy[] = [{ what: 'gear' }, { what: 'item' }, ...state.players.map((p): Buy => ({ what: 'soup', player: p.id }))];
+  let best: Buy | null = null;
+  // Poniżej tej wartości woli odłożyć pieniądze.
+  let score = 0.55;
+  for (const buy of options) {
+    if (!canBuy(state, player, buy)) continue;
+    const worth = buy.what === 'gear' ? 1.1 : buy.what === 'item' ? 0.7 : 0.25 + 0.12 * (land[buy.player]! - land[player]!) + 0.3 * (bot.grudge[buy.player] ?? 0);
+    const value = worth * bot.wits + nextRandom(bot) * (1.1 - 0.6 * bot.wits);
+    if (value > score) [best, score] = [buy, value];
+  }
+  return best;
+}
+
 export function botOrders(bot: CampaignBot, state: CampaignState, player: number): Orders {
   const land = sizes(state);
   const top = Math.max(...land);
@@ -37,6 +53,7 @@ export function botOrders(bot: CampaignBot, state: CampaignState, player: number
       value += 0.3 * (bot.grudge[owner] ?? 0);
     }
     if (state.crates.some((c) => c.province === id) && state.round < CAMPAIGN.rounds) value += 1;
+    if (state.shops.includes(id) && state.round < CAMPAIGN.rounds) value += shopFor(state, player) < 0 ? 0.6 : 0.3;
     // Płot kosztuje dodatkowy atak. Gdy został już tylko jeden, cudzy płot opłaca się tylko pośrednio.
     const left = state.attacks[player]! - orders.attacks.length;
     const started = orders.attacks.includes(id);

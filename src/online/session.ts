@@ -1,4 +1,4 @@
-import type { Orders } from '../campaign/sim/types.ts';
+import type { Buy, Orders } from '../campaign/sim/types.ts';
 import { isCode, isKey, type FromClient, type FromServer, type Look, type Match, type Options, type Refusal } from '../net/messages.ts';
 import { RemoteRound, type Frames, type Round } from '../net/round.ts';
 import type { Rules, State } from '../net/rules.ts';
@@ -217,6 +217,7 @@ export class Session {
   ready = (): void => this.say({ t: 'ready' });
   start = (): void => this.say({ t: 'start' });
   lobby = (): void => this.say({ t: 'lobby' });
+  buy = (buy: Buy | null): void => this.say({ t: 'buy', buy });
   orders = (orders: Orders): void => this.say({ t: 'orders', orders });
   options = (options: Options): void => this.say({ t: 'options', options });
   wear(look: Look): void {

@@ -4,13 +4,14 @@ import './stages.css';
 export class Stages {
   private readonly wipe = document.createElement('div');
   private readonly title = document.createElement('p');
+  private readonly news = document.createElement('ul');
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)');
   private current: HTMLElement | null = null;
 
   constructor() {
     this.wipe.className = 'wipe';
     this.wipe.setAttribute('role', 'status');
-    this.wipe.append(this.title);
+    this.wipe.append(this.title, this.news);
     document.body.append(this.wipe);
   }
 
@@ -25,10 +26,15 @@ export class Stages {
     document.body.prepend(stage);
   }
 
-  /** Zasłania ekran, wykonuje podmianę i odsłania. Budowanie nowej części może chwilę zablokować stronę, więc dzieje się pod zasłoną. */
-  async change(title: string, swap: () => void): Promise<void> {
+  /**
+   * Zasłania ekran, wykonuje podmianę i odsłania. Budowanie nowej części może chwilę zablokować stronę, więc dzieje się pod zasłoną.
+   * `news` to zakupy przed minigrą. Zasłona stoi tak długo, żeby dało się je przeczytać.
+   */
+  async change(title: string, swap: () => void, news: readonly string[] = []): Promise<void> {
     this.title.textContent = title;
+    this.news.replaceChildren(...news.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
     await this.slide('closed');
+    if (news.length) await new Promise((done) => setTimeout(done, 900 + 700 * Math.min(4, news.length)));
     try {
       swap();
       // Pierwsza klatka nowej części powstaje jeszcze pod zasłoną.

@@ -18,6 +18,12 @@ export type Rules<S extends State, I extends Record<string, number | boolean>, M
   fields: { readonly [K in keyof I]: Field };
   create(players: number, seed: number): S;
   step(state: S, inputs: readonly I[]): void;
+  /** Wkłada graczowi rzecz kupioną w sklepie do tej minigry. Wołane raz, zaraz po `create`. */
+  outfit(state: S, player: number): void;
+  /** Tick, w którym wolno się ruszyć. Potrzebny tylko wtedy, gdy przed odliczaniem jest jeszcze coś. */
+  startedAt?(state: S): number;
+  /** Ile ticków gracz jeszcze stoi, bo zjadł zepsutą grochówkę. Dokłada to `equip`. */
+  stuck?(state: S, player: number): number;
   /** Własna kopia stanu, gdy zwykła byłaby za droga. Bez niej kopiuje się wszystko. */
   copy?(state: S): S;
   places(state: S): number[];

@@ -20,6 +20,7 @@ export const RULES_TEXT: readonly string[] = [
   'Płot wyrasta na Twojej prowincji, gdy przez całą rundę nikt na nią nie wszedł.',
   'Wszyscy wydają rozkazy naraz. Potem rusza najpierw ostatni z minigry, a zwycięzca na końcu.',
   'Kto na koniec rundy trzyma prowincję ze skrzynią, dostaje z niej przedmiot.',
+  `Po minigrze każdy dostaje żołd. Kto ma ziemię przy sklepie, może przed następną kupić jedną rzecz. Właściciel sklepu bierze ${CAMPAIGN.tax} zł haraczu.`,
   `Po ${CAMPAIGN.rounds} rundach wygrywa największe państwo. Stolicy nie da się stracić.`,
   'Na koniec są trzy złote medale: za minigry, za podboje i za trafianie rywali. Każdy liczy się jak jedna prowincja.',
 ];
@@ -51,6 +52,19 @@ export const TEXTS = {
   cancel: 'Anuluj',
   pickMinigame: 'W co gracie w następnej rundzie?',
   broken: 'Mapa potrzebuje grafiki 3D (WebGL), a ta przeglądarka jej nie włączyła. Spróbuj w innej przeglądarce.',
+} as const;
+
+/** Sklepy przed minigrą. */
+export const SHOP = {
+  money: (n: number) => `${n} zł`,
+  have: (n: number) => `Masz ${n} zł. Możesz kupić jedną rzecz.`,
+  poor: (n: number) => `Masz ${n} zł. Na nic nie starczy.`,
+  far: (n: number) => `Masz ${n} zł. Do sklepu wejdziesz, gdy zajmiesz ziemię obok.`,
+  tax: (name: string) => `Haracz bierze ${name}.`,
+  victim: 'Kto ma ją zjeść?',
+  full: 'Masz pełne ręce.',
+  eats: (names: string) => `Zepsutą grochówkę je: ${names}`,
+  shop: (name: string) => `Sklep: ${name}`,
 } as const;
 
 /** Apel na koniec wojny. */

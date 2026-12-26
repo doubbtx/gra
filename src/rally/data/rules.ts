@@ -2,6 +2,8 @@
 export const TICKS_PER_SECOND = 60;
 
 export const RULES = {
+  /** Blachy z czołgu ze sklepu: jaka część uderzenia dochodzi do pojazdu i jak wolniej się rozpędza. */
+  plates: { damage: 0.7, accel: 0.96 },
   minPlayers: 5,
   maxPlayers: 8,
   laps: 3,

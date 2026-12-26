@@ -2,7 +2,7 @@
 
 Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md`.
 
-Kolejność zatwierdzona przez autora: koła i popsuta broń w Rajdzie (zrobione), przeszkadzanie w Pętli (zrobione), medale na koniec wojny (zrobione), sklepy na mapie.
+Kolejność zatwierdzona przez autora: koła i popsuta broń w Rajdzie (zrobione), przeszkadzanie w Pętli (zrobione), medale na koniec wojny (zrobione), sklepy na mapie (zrobione).
 
 ## Minigry
 
@@ -46,15 +46,23 @@ Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stą
 | Minigra | Rzecz | Pomaga | Wada |
 |---|---|---|---|
 | Rajd | Blachy z czołgu | Pojazd wytrzymuje więcej uderzeń | Wolniej przyspiesza |
-| Zamiana | Kastet | Mocniej odrzuca | Wolniejsze ciosy. Po zamianie dostaje go nowy właściciel ciała |
+| Zamiana | Kastet | Co trzeci cios zabiera więcej serc | Wolniejsze ciosy. Zostaje przy kupującym także po zamianie ciał |
 | Tor pułapek, Pętla | Buty bez dziur | Szybszy bieg | Dłużej się zatrzymuje |
 | Jeden nabój | Drugi nabój w kieszeni | Druga szansa po pudle | Brzęczy, więc słychać, gdzie jesteś |
 | Kto tu jest człowiekiem | Zaświadczenie od lekarza | Pierwsza pomyłka uchodzi na sucho | Tylko jedna |
 | Mapa | Tarcza, pułapka, desant, rozkaz dzienny | Te same przedmioty, które dziś są w skrzyniach | Zajmują miejsce w kieszeni |
 
-**Pomysł na dokładkę:** kupuje się nie tylko sobie, ale też rywalowi na złość, na przykład zepsutą grochówkę: wybrany generał zaczyna minigrę trzy sekundy później. To pasuje do gry lepiej niż same wzmocnienia, bo ma być dużo przeszkadzania.
+**Na złość rywalowi:** zepsuta grochówka. Wybrany generał zaczyna minigrę trzy sekundy później. Jedna osoba zje najwyżej dwie.
 
-**Pierwszy krok:** sklepy, żołd i po jednej rzeczy do Rajdu i Zamiany, sprawdzone na botach: kto prowadzi po trzeciej rundzie, nie może wygrywać częściej niż dziś.
+**Stan: zrobione.** Ceny: rzecz do minigry 6 zł, przedmiot na mapę 5 zł, grochówka 4 zł. Żołd to od 3 do 5 zł, haracz 2 zł. Zakupy widać na zasłonie przed minigrą, a sprzęt także na generale albo pojeździe. W „Kto tu jest człowiekiem” na placu nic nie widać, bo zdradziłoby to, kto jest kim.
+
+Co wyszło na botach:
+
+- Kto prowadzi po trzeciej rundzie, wygrywa wojnę tak samo często jak bez sklepów: około 24% przy ośmiu osobach.
+- Do sklepu ma dojście 72–86% graczy, zależnie od ich liczby.
+- Rzecz do minigry poprawia średnie miejsce z 4,5 na około 4,0–4,3.
+- Kastet przechodzący razem z ciałem prawie nic nie dawał, bo po pierwszej zamianie miał go ktoś inny. Dlatego zostaje przy kupującym.
+- Grochówka pogarsza miejsce we wszystkich minigrach poza Jednym nabojem. Tam boty nie korzystają z tego, że ktoś stoi, ale ludzie mogą.
 
 ## Medale na koniec wojny
 

@@ -18,6 +18,7 @@ export const SWAP: Rules<SwapState, Input, BotMind> = {
   },
   create: (players, seed) => createBrawl(BALLROOM, players, seed),
   step: (state, inputs) => step(state, inputs, BALLROOM),
+  outfit: (state, player) => void (state.players[player]!.brass = true),
   places: (state) => results(state).places,
   tally: (state) => state.players.map((p) => ({ hits: p.knockouts, falls: p.downs })),
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),

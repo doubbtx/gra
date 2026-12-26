@@ -35,6 +35,8 @@ export type Recruit = {
 };
 
 export type Player = {
+  /** Ma zaświadczenie od lekarza, więc następne złe wskazanie nic go nie kosztuje. */
+  excused?: boolean;
   points: number;
   catches: number;
   /** Ile razy ktoś go wskazał. */
@@ -73,7 +75,7 @@ export type GameEvent =
   | { type: 'order' }
   /** Ktoś trafnie wskazał ukrytego generała. Przy równym wskazaniu punkty dostają wszyscy z `by`. */
   | { type: 'caught'; by: number[]; victim: number; recruit: number }
-  | { type: 'wrong'; player: number; recruit: number }
+  | { type: 'wrong'; player: number; recruit: number; excused?: boolean }
   | { type: 'hiccup'; recruit: number }
   | { type: 'over' };
 

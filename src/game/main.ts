@@ -7,6 +7,7 @@ import { openRally } from '../rally/ui/main.ts';
 import { openSwap } from '../swap/ui/main.ts';
 import { openTrapRun } from '../trap-run/ui/main.ts';
 import { openOneBullet } from '../ui/main.ts';
+import { stopSoup } from '../ui/soup.ts';
 import { TEXTS as WARDROBE } from '../wardrobe/data/texts.ts';
 import { openWardrobe, type Wardrobe } from '../wardrobe/ui/main.ts';
 import { loadOwn } from '../wardrobe/ui/save.ts';
@@ -36,12 +37,12 @@ function minigame(key: MinigameKey): { stage: HTMLElement; game: Minigame } {
 }
 
 /** Zasłania ekran, wpuszcza inną część gry, czeka na jej wynik i wraca na mapę. */
-async function visit<T>(title: string, back: string, enter: () => Promise<T>): Promise<T> {
+async function visit<T>(title: string, back: string, enter: () => Promise<T>, news: readonly string[] = []): Promise<T> {
   let result: Promise<T> | null = null;
   try {
     await stages.change(title, () => {
       result = enter();
-    });
+    }, news);
     return await result!;
   } finally {
     await stages.change(back, () => stages.put(home));
@@ -50,14 +51,17 @@ async function visit<T>(title: string, back: string, enter: () => Promise<T>): P
 
 /** Minigra, która jest teraz na ekranie. */
 let playing: Minigame | null = null;
-function playMinigame(index: number, party: Party, back: string): Promise<MinigameResult | null> {
+function playMinigame(index: number, party: Party, back: string, news: readonly string[]): Promise<MinigameResult | null> {
   const { key, name } = MINIGAMES[index]!;
   return visit(name, back, () => {
     const part = minigame(key);
     stages.put(part.stage);
     playing = part.game;
-    return part.game.play(party).finally(() => (playing = null));
-  });
+    return part.game.play(party).finally(() => {
+      playing = null;
+      stopSoup();
+    });
+  }, news);
 }
 
 let wardrobe: { stage: HTMLElement; part: Wardrobe } | null = null;

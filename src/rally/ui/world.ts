@@ -14,7 +14,7 @@ import type { Flying, GameEvent, Racer, RallyState, Track } from '../sim/types.t
 import { LooseParts } from './loose.ts';
 import { buildScenery, POST_HIGH, RAMP, skyTexture, type Scenery } from './scenery.ts';
 import { SkidMarks } from './skids.ts';
-import { blobModel, cornerOf, dented, driverMesh, gunModel, hookModel, potatoModel, rocketModel, shellModel, soupModel, vehicleModel, type VehicleModel } from './vehicles.ts';
+import { blobModel, cornerOf, dented, driverMesh, gunModel, hookModel, platesModel, potatoModel, rocketModel, shellModel, soupModel, vehicleModel, type VehicleModel } from './vehicles.ts';
 
 type Spot3 = { x: number; y: number; hx: number; hy: number; z: number };
 export type Positions = { racers: Spot3[]; shells: Map<number, { x: number; y: number }> };
@@ -663,6 +663,7 @@ export class World {
     const { state, alpha } = frame;
     const car = this.cars[r.id]!;
     if (car.vehicle !== r.vehicle || !car.model) this.change(car, r.vehicle, r.id);
+    if (r.plated && !car.sprung.getObjectByName('plates')) car.sprung.add(platesModel(car.model!));
     if (r.wreckedAt >= 0) return this.poseWreck(frame, r, car, dt);
     if (car.stage !== stageOf(r)) this.bend(car, r.id, stageOf(r));
     if (car.part !== r.part) this.unfit(car, r);

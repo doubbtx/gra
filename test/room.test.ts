@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MINIGAMES } from '../src/campaign/data/minigames.ts';
-import { applyResult, resolve, targets } from '../src/campaign/sim/campaign.ts';
-import type { CampaignState, Orders } from '../src/campaign/sim/types.ts';
+import { applyResult, resolve, shop, targets } from '../src/campaign/sim/campaign.ts';
+import type { Buy, CampaignState, Orders } from '../src/campaign/sim/types.ts';
 import { colorGap, GENERALS, OWN } from '../src/data/generals.ts';
 import { RULES } from '../src/net/games.ts';
+import { equip } from '../src/net/kits.ts';
 import { fitLook, freeGenerals } from '../src/net/looks.ts';
 import { checkOrders, isCode, readClient, type FromServer, type Look, type Match, type Stage } from '../src/net/messages.ts';
 import { Room, WAITS, type Seat } from '../src/net/room.ts';
@@ -29,6 +30,7 @@ class Browser {
   round: AnyRound | null = null;
   match: Match | null = null;
   drifts = 0;
+  bought = 0;
   asleep = false;
   counts: Record<string, number> = {};
   private todo: (() => void)[] = [];
@@ -55,7 +57,7 @@ class Browser {
   }
   private open(match: Match): void {
     this.match = match;
-    const rules = RULES[MINIGAMES[match.minigame]!.key];
+    const rules = equip(RULES[MINIGAMES[match.minigame]!.key], this.campaign!.kits);
     this.round = new RemoteRound(rules, { players: this.looks.length, seed: match.seed, me: this.me, lead: 2 }, (tick, order) => this.room.order(this.seat as Seat, [tick, ...order]), () => this.drifts++);
   }
   private readonly hear = (raw: unknown): void => {
@@ -71,6 +73,8 @@ class Browser {
     if (m.t === 'state') this.round!.restore(m.state as State);
     if (m.t === 'print') this.round!.check(m.tick, m.print);
     if (m.t === 'load') {
+      shop(this.campaign!, m.buys);
+      this.bought += m.buys.filter(Boolean).length;
       this.open(m.match);
       this.todo.push(() => this.say({ t: 'ready' }));
     }
@@ -85,7 +89,12 @@ class Browser {
     }
     if (m.t === 'march') {
       resolve(this.campaign!, m.orders);
-      this.todo.push(() => this.say({ t: 'ready' }));
+      this.todo.push(() => {
+        // Raz prosi o sprzęt, raz częstuje grochówką. Czy go na to stać, sprawdza serwer.
+        const buy: Buy = this.campaign!.round % 2 ? { what: 'soup', player: (this.me + 1) % this.looks.length } : { what: 'gear' };
+        this.say({ t: 'buy', buy });
+        this.say({ t: 'ready' });
+      });
     }
   };
 }
@@ -123,6 +132,7 @@ test('cała kampania w trzy osoby kończy się u wszystkich tak samo', () => {
     assert.equal(print(b.campaign), print(browsers[0]!.campaign));
     assert.equal(b.drifts, 0);
     assert.equal(b.counts.march, 8);
+    assert.ok(b.bought > 5, 'prawie nikt nic nie kupił');
   }
   browsers[0]!.say({ t: 'lobby' });
   assert.equal(room.stage, 'lobby');
@@ -219,9 +229,12 @@ test('serwer odrzuca każdą dziwną wiadomość', () => {
     { t: 'options', options: { players: 9, level: 1 } }, { t: 'options' }, { t: 'ping', at: '1' },
     { t: 'orders', orders: { attacks: [1.5], items: [] } }, { t: 'orders', orders: { attacks: Array(99).fill(1), items: [] } },
     { t: 'orders', orders: { attacks: [], items: [{ item: 'bomb', province: 1 }] } }, { t: 'orders', orders: { attacks: [], items: [null] } },
+    { t: 'buy' }, { t: 'buy', buy: { what: 'tank' } }, { t: 'buy', buy: { what: 'soup' } }, { t: 'buy', buy: { what: 'soup', player: 8 } },
   ]) assert.equal(readClient(bad), null, JSON.stringify(bad));
   // Nieznane pola nie przechodzą dalej.
   assert.deepEqual(readClient({ t: 'start', x: 1 }), { t: 'start' });
+  assert.deepEqual(readClient({ t: 'buy', buy: { what: 'gear', price: 0 } }), { t: 'buy', buy: { what: 'gear' } });
+  assert.deepEqual(readClient({ t: 'buy', buy: null }), { t: 'buy', buy: null });
   assert.deepEqual(checkOrders({ attacks: [3], items: [{ item: 'trap', province: 4, minigame: 2 }], y: 1 }), { attacks: [3], items: [{ item: 'trap', province: 4 }] });
   // Wymyślone rozkazy w minigrze też nic nie psują.
   const { room, browsers, run, time } = start([0]);

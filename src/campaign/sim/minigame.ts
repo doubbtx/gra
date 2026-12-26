@@ -1,5 +1,9 @@
 import { nextRandom } from '../../sim/rng.ts';
+import type { Kit } from '../../net/kits.ts';
 import type { MinigameResult } from './types.ts';
+
+/** Ile razy zakupy zmieniają szansę na wygraną. Zmierzone na botach przez scripts/simulate-gear.ts. */
+export const oddsOf = (kit: Kit | undefined): number => (kit?.gear ? 1.3 : 1) * (kit?.soup ? 0.8 : 1);
 
 /**
  * Wynik bez grania. Losuje kolejność, w której siła gracza to jego szansa na każde kolejne miejsce:

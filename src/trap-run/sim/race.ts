@@ -253,9 +253,10 @@ function move(state: RunState, p: Player, input: Input, track: Track): void {
       p.faceY = input.moveY / length;
     }
     let speed = RULES.runSpeed;
+    if (p.shod) speed *= RULES.shoes.speed;
     if (snow) speed *= RULES.snowSpeed;
     if (tick - p.landedAt < RULES.landingTicks) speed *= RULES.landingSpeed;
-    const response = !grounded ? RULES.airResponse : ice ? RULES.iceResponse : RULES.runResponse;
+    const response = !grounded ? RULES.airResponse : ice ? RULES.iceResponse : p.shod && length <= 0.1 ? RULES.runResponse * RULES.shoes.stop : RULES.runResponse;
     p.vx += (wantX * speed - p.vx) * response;
     p.vy += (wantY * speed - p.vy) * response;
     if (input.jump && grounded && !snow && tick - p.landedAt >= RULES.landingTicks) {

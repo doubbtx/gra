@@ -1,3 +1,4 @@
+import { SHOP_NAMES } from '../data/shop.ts';
 import * as THREE from 'three';
 import { GENERALS, OWN } from '../../data/generals.ts';
 import { Figure, type Art } from '../../ui/figure.ts';
@@ -5,7 +6,7 @@ import { bake, group, part } from '../../ui/kit.ts';
 import { Quality } from '../../ui/quality.ts';
 import { PROVINCES } from '../sim/map.ts';
 import type { CampaignState, Item } from '../sim/types.ts';
-import { chuteMesh, crateMesh, fenceMesh, landMesh, pedestalMesh, poleMesh, shieldMesh, tableMesh, trapMesh } from './props.ts';
+import { chuteMesh, crateMesh, fenceMesh, landMesh, pedestalMesh, poleMesh, shieldMesh, shopMesh, tableMesh, trapMesh } from './props.ts';
 import { arrow, MAP_SIZE, outline, RIM, SHAPES, type Flat } from './shape.ts';
 
 const NEUTRAL = '#b9a67a';
@@ -23,6 +24,7 @@ type Tile = {
   owner: number;
   fence: THREE.Group | null;
   crate: THREE.Group | null;
+  shop: THREE.Group | null;
   hat: THREE.Mesh | null;
   pole: THREE.Group;
   figure: Figure | null;
@@ -49,6 +51,7 @@ export class Board {
   private readonly outlines = new Map<string, THREE.Group>();
   private readonly glows = new Map<number, THREE.Group>();
   private readonly arrows = new THREE.Group();
+  private readonly kiosks: THREE.Group[] = [];
   private readonly crates = {} as Record<Item, THREE.Group>;
   private readonly bits: { mesh: THREE.Mesh; vx: number; vy: number; vz: number; life: number }[] = [];
   private readonly plank = bake(part(new THREE.BoxGeometry(0.09, 0.32, 0.04), '#e9cf9c')).children[0] as THREE.Mesh;
@@ -95,7 +98,7 @@ export class Board {
       pole.visible = false;
       root.add(pole);
       this.scene.add(root);
-      return { root, land: group(), paint: -2, owner: -1, fence: null, crate: null, hat: null, pole, figure: null, marker: null, lift: 0, goal: 0 };
+      return { root, land: group(), paint: -2, owner: -1, fence: null, crate: null, shop: null, hat: null, pole, figure: null, marker: null, lift: 0, goal: 0 };
     });
     for (const item of ['shield', 'trap', 'drop', 'choice'] as const) this.crates[item] = crateMesh(item);
   }
@@ -124,8 +127,20 @@ export class Board {
       if (capital && !tile.figure) this.addFigure(tile, id, cast[capital.id]!);
       this.setFence(id, state.fence[id]!);
       this.setCrate(id, state.crates.find((c) => c.province === id)?.item ?? null);
+      this.setShop(id, state.shops.indexOf(id));
       this.setMarker(id, null);
     });
+  }
+
+  private setShop(id: number, index: number): void {
+    const tile = this.tiles[id]!;
+    if (tile.shop) tile.root.remove(tile.shop);
+    tile.shop = null;
+    if (index < 0) return;
+    const spot = SHAPES[id]!.spots[1]!;
+    tile.shop = this.kiosks[index] ??= shopMesh(SHOP_NAMES[index]!);
+    tile.shop.position.set(spot.x, RIM + 0.06, spot.z);
+    tile.root.add(tile.shop);
   }
 
   private addFigure(tile: Tile, id: number, general: number): void {

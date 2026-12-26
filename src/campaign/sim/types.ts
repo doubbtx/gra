@@ -1,3 +1,4 @@
+import type { Kit } from '../../net/kits.ts';
 import type { Medal } from '../data/medals.ts';
 
 export type Item = 'shield' | 'trap' | 'drop' | 'choice';
@@ -18,6 +19,9 @@ export type Orders = {
   attacks: number[];
   items: ItemUse[];
 };
+
+/** Zakup przed minigrą, najwyżej jeden na rundę. `gear` to sprzęt do wylosowanej minigry, `item` to przedmiot z półki, a `soup` częstuje rywala zepsutą grochówką. */
+export type Buy = { what: 'gear' } | { what: 'item' } | { what: 'soup'; player: number };
 
 /** Co gracz zrobił w minigrze, na potrzeby medali: ile razy trafił rywala, ile razy sam oberwał i ile stracił czapek. */
 export type Tally = { hits: number; falls: number; hats?: number };
@@ -53,6 +57,8 @@ export type Country = {
   /** Tej prowincji nie da się zabrać, więc nikt nie odpada z gry. */
   capital: number;
   items: Item[];
+  /** Żołd w złotych. */
+  money: number;
   service: Service;
 };
 
@@ -74,10 +80,12 @@ export type CampaignEvent =
   | { type: 'full'; player: number; province: number }
   | { type: 'crate'; province: number; item: Item }
   | { type: 'choice'; player: number; minigame: number }
+  /** Zakup w sklepie. `owner` to ten, kto wziął haracz, albo -1. */
+  | { type: 'buy'; player: number; buy: Buy; shop: number; owner: number }
   | { type: 'over' };
 
 export type CampaignState = {
-  version: 2;
+  version: 3;
   /** Od 1. */
   round: number;
   phase: CampaignPhase;
@@ -88,6 +96,12 @@ export type CampaignState = {
   /** Czy na prowincji stoi płot. Wyrasta, gdy właściciel utrzyma ją przez całą rundę. */
   fence: boolean[];
   crates: Crate[];
+  /** Prowincje, na których stoją sklepy. */
+  shops: number[];
+  /** Przedmiot, który w tej rundzie leży w sklepach na półce. */
+  stock: Item;
+  /** Z czym każdy wchodzi do minigry. Puste, dopóki sklepy są otwarte. */
+  kits: Kit[];
   /** Numer minigry, w którą gra się w tej rundzie. */
   minigame: number;
   /** Minigry, które jeszcze nie wypadły w tej kolejce losowania. */

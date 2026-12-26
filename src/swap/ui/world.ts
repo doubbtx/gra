@@ -9,7 +9,7 @@ import { UNITS } from '../../ui/yard.ts';
 import { RULES } from '../data/rules.ts';
 import { flies, isDown, isOut, itemOf, lies } from '../sim/brawl.ts';
 import type { Blow, Body, Exit, GameEvent, Hall, ItemKind, SwapState } from '../sim/types.ts';
-import { bandage, burstModel, bustModel, creamModel, fistModel, hallModel, itemModel, puddleModel, tableModel, wreckModel } from './models.ts';
+import { bandage, burstModel, bustModel, creamModel, brassModel, fistModel, hallModel, itemModel, puddleModel, tableModel, wreckModel } from './models.ts';
 
 type Point = { x: number; y: number };
 export type Positions = { bodies: Point[]; items: Point[] };
@@ -235,6 +235,7 @@ export class World {
       this.scene.add(figure.root);
       const { uniform, trim, girth } = GENERALS[general]!;
       const hands = [fistModel(uniform, trim), fistModel(uniform, trim)] as [THREE.Group, THREE.Group];
+      for (const hand of hands) hand.add(brassModel());
       const cream = creamModel();
       cream.position.set(0, 1.71, 0.1);
       const dizzy = dizzyStars();
@@ -621,6 +622,8 @@ export class World {
     const [right, left] = hands;
     const wide = 0.41 * girth;
     right.visible = left.visible = false;
+    const brass = Boolean(state.players.find((p) => p.body === b.id)?.brass);
+    for (const hand of hands) hand.getObjectByName('brass')!.visible = brass;
     arm.visible = true;
     const waist = figure.root.getObjectByName('hat')!.parent!.parent!;
     const stretch = (index: 0 | 1, x: number, y: number, z: number, size = 1) => {

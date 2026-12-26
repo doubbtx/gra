@@ -255,6 +255,25 @@ export function driverMesh(art: Models, general: number): THREE.Mesh {
   return mesh;
 }
 
+/** Blachy z czołgu ze sklepu, przyspawane z przodu i po bokach. Rozmiar bierze się z kadłuba, więc pasują do każdego pojazdu. */
+export function platesModel({ body }: VehicleModel): THREE.Mesh {
+  body.geometry.computeBoundingBox();
+  const { min, max } = body.geometry.boundingBox!;
+  const low = Math.max(0.35, min.y);
+  const high = Math.min(1.25, max.y * 0.7) - low;
+  const long = (max.z - min.z) * 0.62;
+  const wide = max.x - min.x;
+  const plate = (w: number, turn: number, x: number, z: number) => {
+    const sheet = group(put(box(w, high, 0.09, steel), 0, 0, 0));
+    for (const cx of [-1, 1]) for (const cy of [-1, 1]) sheet.add(put(ball(0.055, white), cx * (w / 2 - 0.13), cy * (high / 2 - 0.12), 0.06));
+    for (let i = 0; i < 4; i++) sheet.add(put(box(0.12, high * 0.94, 0.02, i % 2 ? dark : gold), (i - 1.5) * 0.17, 0, 0.055, 0, 0, 0.5));
+    return put(sheet, x, low + high / 2, z, 0, turn, 0);
+  };
+  const mesh = only(group(plate(wide * 0.86, 0, 0, max.z + 0.07), plate(long, Math.PI / 2, max.x + 0.07, 0), plate(long, -Math.PI / 2, min.x - 0.07, 0)));
+  mesh.name = 'plates';
+  return mesh;
+}
+
 export const rocketModel = (): THREE.Mesh => only(group(
   put(tube(0.17, 0.17, 1.3, '#6b7a3f', 'matte', 8), 0, 0, 0, Math.PI / 2), put(tube(0, 0.17, 0.45, red, 'matte', 8), 0, 0, 0.87, Math.PI / 2),
   put(box(0.62, 0.06, 0.36, white), 0, 0, -0.55), put(box(0.06, 0.62, 0.36, white), 0, 0, -0.55), put(part(new THREE.ConeGeometry(0.15, 0.7, 7), '#ffb347'), 0, 0, -1.0, -Math.PI / 2),
