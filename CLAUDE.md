@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a wyniki decydują, kto zajmuje prowincje na wspólnej mapie. Nazwa „gra" jest robocza.
 
-**Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Są dwie minigry. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to wyścig, na razie na prostych klockach. Gry przez internet nie ma.
+**Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Są trzy minigry. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to wyścig, na razie na prostych klockach, a Zamiana to bijatyka z góry. Gry przez internet nie ma.
 
 - `docs/PRODUCT.md`: co robimy i co jest ustalone.
 - `docs/DESIGN.md`: wygląd i humor.
@@ -22,7 +22,7 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 | `npm run sim:campaign -- --campaigns 1000 --players 8 --first 6` | To samo dla mapy. `--first` to siła pierwszego gracza, reszta ma 1 |
 | `npm run build` | Każda strona w jednym pliku: `dist/index.html` to cała gra, `dist/one-bullet/index.html`, `dist/trap-run/index.html` i `dist/swap/index.html` to same minigry. Listę stron ma `scripts/build.ts` |
 
-Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https://doubbtx.github.io/gra/, a pod nim `one-bullet/` i `trap-run/`. Robi to `.github/workflows/pages.yml`, po testach. Strona i repo są publiczne.
+Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https://doubbtx.github.io/gra/, a pod nim `one-bullet/`, `trap-run/` i `swap/`. Robi to `.github/workflows/pages.yml`, po testach. Strona i repo są publiczne.
 
 ## Budowa
 

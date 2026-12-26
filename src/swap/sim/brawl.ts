@@ -184,15 +184,32 @@ function act(state: SwapState, body: Body, input: Input): void {
   body.y += body.vy;
 }
 
+/** Czy wyciągnięte ręce dotykają kogoś. Liczy się odległość jego środka od linii od brzucha do pięści. */
+export function reaches(body: Body, other: { x: number; y: number }): boolean {
+  const dx = other.x - body.x;
+  const dy = other.y - body.y;
+  const along = Math.max(0, Math.min(RULES.punchReach, dx * body.aimX + dy * body.aimY));
+  const x = dx - body.aimX * along;
+  const y = dy - body.aimY * along;
+  const near = RULES.hitRadius + RULES.fistRadius;
+  return x * x + y * y <= near * near;
+}
+
 /** Cios dosięga każdego, kto stoi przed pięścią. */
 function land(state: SwapState, body: Body): void {
   for (const other of state.bodies) {
-    if (other === body || isSafe(state, other)) continue;
+    if (other === body || !reaches(body, other)) continue;
+    // Leżącego i robiącego unik cios mija, a od nietykalnego się odbija.
+    if (isDown(state, other) || other.dashUntil > state.tick) continue;
+    const player = playerIn(state, body.id);
+    if (isSafe(state, other)) {
+      state.events.push({ type: 'block', player, body: other.id });
+      continue;
+    }
     const dx = other.x - body.x;
     const dy = other.y - body.y;
     const d = Math.sqrt(dx * dx + dy * dy) || 1;
-    if (d > 2 * RULES.bodyRadius + RULES.punchReach || (dx * body.aimX + dy * body.aimY) / d < RULES.punchCone) continue;
-    hurt(state, playerIn(state, body.id), other, RULES.punchDamage, false, dx / d, dy / d);
+    hurt(state, player, other, RULES.punchDamage, false, dx / d, dy / d);
   }
 }
 
@@ -268,15 +285,16 @@ function moveChair(state: SwapState, chair: Chair, hall: Hall): void {
   chair.x += chair.vx;
   chair.y += chair.vy;
   chair.travelled += RULES.chairSpeed;
-  const reach = RULES.bodyRadius + RULES.chairRadius;
+  const reach = RULES.hitRadius + RULES.chairRadius;
   for (const b of state.bodies) {
-    if (b.id === chair.from || isSafe(state, b)) continue;
+    if (b.id === chair.from || isDown(state, b) || b.dashUntil > state.tick) continue;
     const dx = b.x - chair.x;
     const dy = b.y - chair.y;
     if (dx * dx + dy * dy > reach * reach) continue;
     const { thrower, vx, vy } = chair;
     smash(state, chair, hall);
-    hurt(state, thrower, b, RULES.chairDamage, true, vx / RULES.chairSpeed, vy / RULES.chairSpeed);
+    if (isSafe(state, b)) state.events.push({ type: 'block', player: thrower, body: b.id });
+    else hurt(state, thrower, b, RULES.chairDamage, true, vx / RULES.chairSpeed, vy / RULES.chairSpeed);
     return;
   }
   const r = RULES.chairRadius;
@@ -292,19 +310,18 @@ function separate(state: SwapState, hall: Hall): void {
   for (let i = 0; i < bodies.length; i++) {
     for (let j = i + 1; j < bodies.length; j++) {
       const [a, b] = [bodies[i]!, bodies[j]!];
-      // Przez leżącego można przejść, bo inaczej blokowałby pół sali.
-      if (isDown(state, a) || isDown(state, b)) continue;
+      const lying = [isDown(state, a), isDown(state, b)] as const;
+      if (lying[0] && lying[1]) continue;
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const d = Math.sqrt(dx * dx + dy * dy);
       if (d >= 2 * r) continue;
-      const push = (2 * r - d) / 2;
       const nx = d ? dx / d : 1;
       const ny = d ? dy / d : 0;
-      a.x -= nx * push;
-      a.y -= ny * push;
-      b.x += nx * push;
-      b.y += ny * push;
+      // Leżący się nie rusza, a omija się go łagodnie, żeby nie blokował pół sali.
+      const push = lying[0] || lying[1] ? (2 * r - d) * 0.25 : Math.min(RULES.pushSpeed, (2 * r - d) / 2);
+      if (!lying[0]) [a.x, a.y] = [a.x - nx * push, a.y - ny * push];
+      if (!lying[1]) [b.x, b.y] = [b.x + nx * push, b.y + ny * push];
     }
   }
   for (const b of bodies) {
@@ -314,7 +331,8 @@ function separate(state: SwapState, hall: Hall): void {
       const d = Math.sqrt(dx * dx + dy * dy) || 1;
       if (d < r + p.r) [b.x, b.y] = [p.x + (dx / d) * (r + p.r), p.y + (dy / d) * (r + p.r)];
     }
-    b.x = Math.min(hall.width - r, Math.max(r, b.x));
-    b.y = Math.min(hall.height - r, Math.max(r, b.y));
+    const wall = RULES.hitRadius;
+    b.x = Math.min(hall.width - wall, Math.max(wall, b.x));
+    b.y = Math.min(hall.height - wall, Math.max(wall, b.y));
   }
 }

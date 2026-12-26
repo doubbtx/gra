@@ -33,10 +33,10 @@ export const openSwap: OpenMinigame = (stage) => {
   const controls = new Controls(canvas);
   const choice = loadChoice();
   const sound = new Sound();
-  sound.muted = choice.muted;
   const voices = new Voices(({ player, text }, general) => {
     if (mode === 'menu') return;
-    sound.mumble(text, general, player === HUMAN ? 0.8 : 0.4, pan(state.players[player]!.body));
+    // Jedyne miejsce, w którym dymek wywołuje głos.
+    sound.say(text, general, player === HUMAN ? 0.75 : 0.45, pan(state.players[player]!.body), player === HUMAN);
   });
 
   let mode: 'off' | 'menu' | 'play' | 'paused' | 'results' = 'off';
@@ -73,12 +73,11 @@ export const openSwap: OpenMinigame = (stage) => {
   }
 
   function loadChoice(): Choice {
-    const choice: Choice = { general: 0, difficulty: 'normal', muted: false };
+    const choice: Choice = { general: 0, difficulty: 'normal' };
     try {
       const raw = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as Record<string, unknown> | null;
       if (raw && Number.isInteger(raw.general) && Number(raw.general) in GENERALS) choice.general = Number(raw.general);
       if (raw && Object.hasOwn(BOT_SKILLS, String(raw.difficulty))) choice.difficulty = raw.difficulty as Difficulty;
-      choice.muted = raw?.muted === true;
     } catch {
       // Uszkodzony zapis: zostaje wybór domyślny.
     }
@@ -118,8 +117,8 @@ export const openSwap: OpenMinigame = (stage) => {
   }
 
   function startGame(): void {
-    sound.unlock();
     newGame(order?.party ?? ownParty(choice.difficulty));
+    sound.unlock(cast);
     mode = 'play';
     controls.clear();
     controls.active = true;
@@ -264,9 +263,8 @@ export const openSwap: OpenMinigame = (stage) => {
   addEventListener('keydown', (e) => {
     if (e.code === 'Escape') mode === 'paused' ? resume() : pause();
     if (e.code !== 'KeyM' || e.repeat || mode !== 'play') return;
-    sound.muted = choice.muted = !choice.muted;
-    hud.tell(choice.muted ? TEXTS.soundOff : TEXTS.soundOn);
-    saveChoice();
+    sound.muted = !sound.muted;
+    hud.tell(sound.muted ? TEXTS.soundOff : TEXTS.soundOn);
   });
 
   /** Włącza rysowanie, jeśli stało. */

@@ -13,7 +13,12 @@ export const RULES = {
   /** Tyle po zamianie nikt nie obrywa, żeby każdy zdążył się odnaleźć. */
   graceTicks: 36,
 
-  bodyRadius: 24,
+  /** Miejsce, które generał zajmuje na parkiecie: jego brzuch. */
+  bodyRadius: 28,
+  /** Strefa trafienia zgodna z tym, co widać: brzuch z łokciami. Tyle samo zostaje do ściany. */
+  hitRadius: 34,
+  /** Najdalej na tyle na tick rozsuwają się brzuchy, żeby nikt nie przeskakiwał. */
+  pushSpeed: 5,
   walkSpeed: 235 / TICKS_PER_SECOND,
   walkResponse: 0.24,
   /** Z krzesłem biegnie się wolniej. */
@@ -24,16 +29,16 @@ export const RULES = {
    * nie zależałoby od tego, kogo się biło. */
   wakeHealth: 3,
   /** Kogo tak długo nikt nie trafi, ten odzyskuje jedno serce. */
-  healTicks: 160,
+  healTicks: 145,
   /** Po trafieniu przez chwilę nie da się oberwać drugi raz, więc trójka na jednego nie kończy sprawy w sekundę. */
-  hitSafeTicks: 48,
+  hitSafeTicks: 56,
 
   /** Cios trafia po tylu tickach od kliknięcia. */
   punchWindup: 6,
   punchCooldown: 48,
-  punchReach: 34,
-  /** Jak szeroko bije cios: najmniejszy cosinus kąta od kierunku patrzenia. */
-  punchCone: 0.55,
+  /** Wyciągnięte ręce: jak daleko od środka ciała są pięści i jaki mają promień. Tyle samo rysuje world.ts. */
+  punchReach: 52,
+  fistRadius: 20,
   punchLunge: 190 / TICKS_PER_SECOND,
   punchDamage: 1,
   punchKnockback: 400 / TICKS_PER_SECOND,

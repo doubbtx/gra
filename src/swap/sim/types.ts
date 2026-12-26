@@ -86,6 +86,8 @@ export type GameEvent =
   | { type: 'lift'; body: number }
   | { type: 'throw'; body: number }
   | { type: 'hit'; player: number; victim: number; body: number; damage: number; chair: boolean; dirX: number; dirY: number }
+  /** Cios albo krzesło w kogoś, kto jest akurat nietykalny. */
+  | { type: 'block'; player: number; body: number }
   | { type: 'knockout'; player: number; victim: number; body: number }
   | { type: 'stand'; body: number }
   | { type: 'heal'; body: number }

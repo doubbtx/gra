@@ -30,7 +30,7 @@ export type Frame = {
 
 /** Punkt na ekranie w pikselach CSS. */
 export type Spot = { x: number; y: number };
-type Actor = { figure: Figure; hat: THREE.Mesh; arm: THREE.Object3D; wounds: THREE.Object3D[] };
+type Actor = { figure: Figure; hat: THREE.Mesh; arm: THREE.Object3D; wounds: THREE.Object3D[]; shield: THREE.Mesh };
 type Bit = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; total: number; size: number; color: THREE.Color };
 
 const MAX_BITS = 240;
@@ -42,6 +42,11 @@ const UP = new THREE.Vector3(0, TILT.z, -TILT.y);
 const LOW = new THREE.Vector3(0, 0.2, 1).normalize();
 const PODIUM = { x: 6.5, y: 0.58, z: -1.4 };
 const FOV = 30;
+/** Środek stojącego i leżącego generała nad parkietem, w metrach. Wokół niego pada. */
+const CENTRE = 1;
+const LYING = 0.6;
+/** Bańka nietykalnego. Ten sam znak co w Jednym naboju. */
+const BUBBLE = new THREE.SphereGeometry(1.35, 20, 14);
 
 export class World {
   readonly art = new Art();
@@ -149,8 +154,11 @@ export class World {
         hat.parent!.add(dressing);
         return dressing;
       });
+      const shield = new THREE.Mesh(BUBBLE, new THREE.MeshBasicMaterial({ color: '#7fc8ff', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      shield.position.y = 1.15;
+      figure.root.add(shield);
       this.scene.add(figure.root);
-      return { figure, hat, arm: figure.root.getObjectByName('arm')!, wounds };
+      return { figure, hat, arm: figure.root.getObjectByName('arm')!, wounds, shield };
     });
     for (const general of cast) {
       const hat = new THREE.Mesh(this.art.hats[general]!.geometry, this.art.hats[general]!.material);
@@ -202,6 +210,11 @@ export class World {
         const b = state.bodies[e.body]!;
         this.shake = Math.max(this.shake, e.chair ? 0.16 : 0.07);
         for (let i = 0; i < 7; i++) this.puff(b.x - e.dirX * 20, b.y - e.dirY * 20, 62, 3.4, i % 2 ? '#fff4d6' : C.gold, 0.35, 0.17);
+      }
+      if (e.type === 'block') {
+        // Cios odbity od nietykalnego: widać, że doszedł, choć nic nie zabrał.
+        const b = state.bodies[e.body]!;
+        for (let i = 0; i < 6; i++) this.puff(b.x, b.y, 74, 3, '#a9dcff', 0.3, 0.13);
       }
       if (e.type === 'crash') for (let i = 0; i < 12; i++) this.puff(e.x, e.y, 40, 4.6, i % 3 ? '#d9a441' : '#8b2231', 0.7, 0.2);
       if (e.type === 'knockout' || e.type === 'dash' || e.type === 'stand') {
@@ -303,7 +316,7 @@ export class World {
   private poseBody(frame: Frame, id: number, dt: number): void {
     const { state, time, alpha } = frame;
     const b = state.bodies[id]!;
-    const { figure, hat, arm, wounds } = this.actors[id]!;
+    const { figure, hat, arm, wounds, shield } = this.actors[id]!;
     const { root } = figure;
     const still = state.phase === 'swap' || state.phase === 'over';
     const p = World.between(frame.previous.bodies[id], b, alpha);
@@ -313,28 +326,30 @@ export class World {
     root.rotation.set(0, Math.atan2(b.aimX, b.aimY), 0);
     // `pose` liczy prędkość w jednostkach na tick.
     const speed = still || down ? 0 : Math.sqrt(b.vx * b.vx + b.vy * b.vy);
-    figure.pose({ loaded: false, speed, sideSpeed: still ? 0 : -b.vx * b.aimY + b.vy * b.aimX, slope: 0, charging: now < b.dashUntil, stunned: b.stunnedUntil > state.tick && !down, stack: [], time: time + id * 300, dt });
+    figure.pose({ loaded: false, speed, sideSpeed: still ? 0 : -b.vx * b.aimY + b.vy * b.aimX, forward: still ? 0 : b.vx * b.aimX + b.vy * b.aimY, slope: 0, charging: now < b.dashUntil, stunned: b.stunnedUntil > state.tick && !down, stack: [], time: time + id * 300, dt });
 
-    // Ręka wydłuża się jak w kreskówce, żeby z góry było widać, dokąd sięga cios.
+    // Ręce wydłużają się jak w kreskówce i schodzą razem. Pięści sięgają dokładnie tam, gdzie symulacja szuka trafionych.
     const swing = b.punchAt < 0 || down ? 1 : (now - b.punchAt + RULES.punchWindup) / (RULES.punchWindup * 3);
     const out = swing < 0 || swing >= 1 ? 0 : swing < 1 / 3 ? swing * 3 : (1 - swing) * 1.5;
     const chair = chairOf(state, id);
     arm.rotation.x = chair ? -0.9 : -1.05 * out;
-    arm.scale.set(1, 1 + out * 1.1, 1 + out * 1.1);
+    arm.scale.set(1 - out * 0.4, 1 + out * 1.1, 1 + out * 1.1);
 
     if (down) {
       const since = b.downUntil - RULES.downTicks;
       const fall = Math.min(1, (now - since) / 14);
       const rise = Math.min(1, Math.max(0, b.downUntil - now) / 14);
       const lie = Math.min(fall, rise);
-      root.rotation.x = -1.5 * lie;
-      // Pada na plecy, więc całe ciało przesuwa się do przodu i zostaje w środku obwódki.
-      root.position.x += b.aimX * lie * 0.95;
-      root.position.z += b.aimY * lie * 0.95;
-      root.position.y = 0.42 * lie + (fall < 1 && !this.calm ? Math.sin(fall * Math.PI) * 0.9 : 0);
+      // Pada na plecy wokół środka ciała, a nie stóp, więc nie wpada pod parkiet i nie ucieka z obwódki.
+      root.rotation.x = (-lie * Math.PI) / 2;
+      const middle = LYING + (CENTRE - LYING) * Math.cos(root.rotation.x) + (fall < 1 && !this.calm ? Math.sin(fall * Math.PI) * 0.7 : 0);
+      root.position.set(0, -CENTRE, 0).applyEuler(root.rotation).add(new THREE.Vector3(p.x / UNITS, middle, p.y / UNITS));
     }
-    // Kto dopiero wstał, ten miga, bo nie da się go trafić.
-    root.visible = this.calm || still || down || b.safeUntil - state.tick < 1 || b.downUntil + RULES.standTicks < state.tick || b.downUntil === 0 || Math.floor(time / 70) % 3 > 0;
+    root.visible = true;
+    // Nietykalny stoi w bańce, a tuż po trafieniu w ledwo widocznej.
+    const stood = b.downUntil > 0 && state.tick < b.downUntil + RULES.standTicks;
+    shield.visible = !still && !down && frame.winner < 0 && b.safeUntil > state.tick;
+    (shield.material as THREE.MeshBasicMaterial).opacity = stood ? 0.2 : 0.09;
     if (frame.winner >= 0) {
       root.visible = id === frame.winner;
       root.position.set(PODIUM.x, PODIUM.y, PODIUM.z);

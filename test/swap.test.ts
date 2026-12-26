@@ -105,6 +105,89 @@ test('cios trafia tylko przed siebie i tylko z bliska', () => {
   }
 });
 
+/** Czy cios trafia kogoś, kto stoi tyle jednostek przed bijącym i tyle obok. */
+function hitsAt(ahead: number, aside: number): boolean {
+  const state = duel();
+  Object.assign(state.bodies[1]!, { x: 400 + ahead, y: 200 + aside });
+  // Bez doskoku i bez rozpychania, żeby liczyło się samo miejsce.
+  Object.assign(state.bodies[0]!, { punchAt: state.tick + 1 });
+  return run(state, 1).some((e) => e.type === 'hit');
+}
+
+test('cios trafia tam, gdzie na ekranie sięgają pięści', () => {
+  // Pięści kończą się 1,6 m przed środkiem ciała, a brzuch z łokciami ma do metra. Metr to 44 jednostki.
+  assert.ok(hitsAt(100, 0), 'pięść w brzuchu');
+  assert.ok(!hitsAt(118, 0), 'przed brzuchem');
+  assert.ok(hitsAt(70, 48), 'pięść w łokciu');
+  assert.ok(!hitsAt(70, 62), 'obok łokcia');
+  assert.ok(!hitsAt(0, 58), 'z boku');
+  assert.ok(!hitsAt(-57, 0), 'za plecami');
+});
+
+test('cios i krzesło odbijają się od nietykalnego, zamiast przez niego przelecieć', () => {
+  const state = duel();
+  state.bodies[1]!.safeUntil = state.tick + 60;
+  const punched = run(state, RULES.punchWindup + 2, HIT);
+  assert.ok(punched.some((e) => e.type === 'block' && e.body === 1));
+  assert.ok(!punched.some((e) => e.type === 'hit'));
+
+  const thrown = duel(5, 200);
+  thrown.bodies[1]!.safeUntil = thrown.tick + 60;
+  Object.assign(thrown.chairs[0]!, { goneUntil: 0, holder: 0 });
+  const flight = run(thrown, 20, HIT);
+  assert.deepEqual(flight.filter((e) => ['block', 'crash', 'hit'].includes(e.type)).map((e) => e.type), ['crash', 'block']);
+  assert.equal(thrown.bodies[1]!.health, RULES.health);
+});
+
+test('generałowie nie wchodzą w siebie brzuchami i nie przeskakują przy rozpychaniu', () => {
+  const state = duel(5, 100);
+  const walk = (moveX: number): Input => ({ ...IDLE_INPUT, moveX });
+  run(state, 60, walk(1), walk(-1));
+  assert.ok(state.bodies[1]!.x - state.bodies[0]!.x > 2 * RULES.bodyRadius - 6);
+
+  // Ktoś wstaje dokładnie tam, gdzie stoi inny.
+  const stacked = duel(5, 1);
+  const before = stacked.bodies.map((b) => b.x);
+  run(stacked, 1);
+  stacked.bodies.forEach((b, i) => assert.ok(Math.abs(b.x - before[i]!) <= RULES.pushSpeed + 0.01));
+  run(stacked, 30);
+  assert.ok(stacked.bodies[1]!.x - stacked.bodies[0]!.x > 2 * RULES.bodyRadius - 1);
+});
+
+test('boty obracają się płynnie i nie drepczą w miejscu', () => {
+  for (const level of ['easy', 'normal', 'hard'] as const) {
+    let jerks = 0;
+    let walked = 0;
+    for (let seed = 1; seed <= 4; seed++) {
+      const state = createBrawl(BALLROOM, 8, seed);
+      const minds = state.players.map((p) => createBot(BOT_SKILLS[level], seed * 50 + p.id));
+      const last = state.players.map(() => ({ x: 0, y: 0, turnedAt: -99 }));
+      while (state.turn < 3) {
+        const inputs = minds.map((mind, id) => botInput(mind, state, id, BALLROOM));
+        inputs.forEach((input, id) => {
+          if (state.phase !== 'play' || input.dash) return;
+          const body = state.bodies[state.players[id]!.body]!;
+          const look = Math.sqrt(input.lookX * input.lookX + input.lookY * input.lookY);
+          if (look) assert.ok((input.lookX * body.aimX + input.lookY * body.aimY) / look > 0.985, `${level}: obrót o więcej niż 10 stopni na tick`);
+          if (!input.moveX && !input.moveY) return;
+          walked++;
+          const go = last[id]!;
+          const same = input.moveX * go.x + input.moveY * go.y;
+          if (same < 0) {
+            // Zawrócenie raz na jakiś czas to odskok po ciosie. Dwa w ćwierć sekundy to szarpanie.
+            if (state.tick - go.turnedAt < 15) jerks++;
+            go.turnedAt = state.tick;
+          }
+          if (same <= 0) [go.x, go.y] = [input.moveX, input.moveY];
+        });
+        step(state, inputs, BALLROOM);
+      }
+    }
+    const perSecond = jerks / (walked / 60);
+    assert.ok(perSecond < 0.45, `${level}: ${perSecond.toFixed(2)} szarpnięć na sekundę`);
+  }
+});
+
 test('trzech na jednego nie zabiera trzech serc naraz', () => {
   const state = duel();
   Object.assign(state.bodies[2]!, { x: 460, y: 255 });

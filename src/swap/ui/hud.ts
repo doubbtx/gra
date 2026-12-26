@@ -5,7 +5,7 @@ import { TEXTS } from '../data/texts.ts';
 import { results } from '../sim/brawl.ts';
 import type { SwapState } from '../sim/types.ts';
 
-export type Choice = { general: number; difficulty: Difficulty; muted: boolean };
+export type Choice = { general: number; difficulty: Difficulty };
 type Handlers = { onPlay: () => void; onMenu: () => void; onLeave: () => void; onResume: () => void; onChoice: () => void };
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
