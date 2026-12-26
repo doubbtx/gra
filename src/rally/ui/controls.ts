@@ -49,6 +49,13 @@ export class Controls {
     this.lookingBack = false;
   }
 
+  /** Koniec wyboru pojazdu. Trzymany gaz zostaje, bo klawiatura nie zgłosi go drugi raz, gdy ktoś wciśnie też skręt. */
+  leaveGarage(): void {
+    this.garage = null;
+    this.held.delete('Space');
+    this.usedAt = -Infinity;
+  }
+
   /** Spojrzenie za siebie: prawy przycisk albo Q. */
   back(): boolean {
     return this.lookingBack || this.held.has('KeyQ');

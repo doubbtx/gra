@@ -215,8 +215,7 @@ export const openRally: OpenMinigame = (stage) => {
       return;
     }
     if (phase === 'garage' && state.phase !== 'garage') {
-      controls.garage = null;
-      controls.clear();
+      controls.leaveGarage();
       hud.closeGarage();
     }
     voices.onEvents(events, state, cast, now, (player) => {
