@@ -1,4 +1,4 @@
-export type TrapKind = 'mine' | 'wire' | 'ice' | 'kettle' | 'trapdoor';
+export type TrapKind = 'mine' | 'ice' | 'trapdoor' | 'ball' | 'logs' | 'bridge';
 
 /** Prostokąt na siatce toru. */
 export type Block = { col: number; row: number; cols: number; rows: number };
@@ -12,10 +12,20 @@ export type Track = {
   rows: number;
   startX: number;
   finishX: number;
+  /** Podłoga wieży, w jednostkach toru. Nie ma barierek, więc da się z niej spaść. */
+  tower: { x: number; y: number; w: number; h: number };
   /** Mury nie do przeskoczenia. */
   walls: readonly Block[];
   /** Kolumny z rowem przez całą szerokość. Trzeba skakać. */
   ditches: readonly number[];
+  /** Rozpadlina za szeroka na skok. Przechodzi się po moście, czyli po pułapce `bridge`, albo po kładce. */
+  chasm: { col: number; cols: number; beam: { row: number; rows: number } } | null;
+  /** Kopny śnieg: bezpiecznie, ale powoli. */
+  snow: readonly Block[];
+  /** Odśnieżone drogi obok śniegu. Czyta to tylko bot, gdy wybiera, którędy pobiec. */
+  shortcuts: readonly Block[];
+  /** Chorągiewki, od pierwszej. Kogo złapie pułapka, ten wraca pod ostatnią, którą minął. */
+  flags: readonly number[];
   traps: readonly Site[];
 };
 
@@ -27,9 +37,12 @@ export type Input = {
   shove: boolean;
   /** Numer pułapki pod kursorem. -1, gdy nie ma tam żadnej. */
   target: number;
-  /** Naciśnięcie detonatora: odpala pułapkę `target`. */
+  /** Naciśnięcie dźwigni w wieży: odpala pułapkę `target`. */
   fire: boolean;
 };
+
+/** Kim się jest w tym biegu. */
+export type Side = 'runner' | 'tower';
 
 export type Player = {
   id: number;
@@ -42,32 +55,36 @@ export type Player = {
   /** W którą stronę patrzy, wektor długości 1. */
   faceX: number;
   faceY: number;
-  /** Ile razy jeszcze może oberwać. Przy jednym biegnie już bez czapki, przy zerze odpadł. */
-  lives: number;
-  /** Tick, w którym odpadł w tym biegu, albo -1. */
-  outAt: number;
+  side: Side;
+  /** Gdzie jest: na torze, na wieży, czy już pod nią, bo go zrzucili. */
+  place: 'track' | 'tower' | 'below';
   landedAt: number;
   stunnedUntil: number;
-  /** Zaplątany w zasieki. */
-  stuckUntil: number;
+  /** Złapany leży do tego ticku, a potem wraca pod chorągiewkę. 0, gdy nikt go nie złapał. */
+  downUntil: number;
+  /** Numer ostatniej miniętej chorągiewki. */
+  flag: number;
   /** Ile ticków z rzędu stoi na lodzie. */
   iceTicks: number;
-  /** Gramoli się z rowu albo z zapadni. */
-  ditchUntil: number;
-  /** Tu wyłazi z rowu. */
-  climbX: number;
-  /** Do tego ticku nie łapią go pułapki. */
+  /** Na której pułapce się poślizgnął i dopóki leży, jedzie na jej konto. */
+  slidOn: number;
+  /** Do tego ticku nie łapią go pułapki, a na wieży nikt go nie pchnie. */
   mercyUntil: number;
   shoveReadyAt: number;
+  /** Kto go ostatnio pchnął i kiedy. */
+  pushedBy: number;
+  pushedAt: number;
   /** Od tego ticku może odpalić następną pułapkę. */
   triggerReadyAt: number;
   /** Tick, w którym dobiegł w tym biegu, albo -1. */
   finishedAt: number;
   points: number;
-  /** Miejsca w kolejnych biegach. */
+  /** Miejsca w kolejnych biegach. 0, gdy wtedy siedział w wieży. */
   places: number[];
-  /** Ile razy złapał rywala. */
+  /** Ile razy złapał rywala w pułapkę. */
   victims: number;
+  /** Ilu zrzucił z wieży. */
+  thrown: number;
   /** Ile razy sam dał się złapać. */
   caught: number;
 };
@@ -77,16 +94,16 @@ export type Trap = {
   kind: TrapKind;
   col: number;
   row: number;
-  /** Tick ostatniego odpalenia w tym biegu, albo -1. */
+  /** Tick odpalenia w tym biegu, albo -1. */
   firedAt: number;
-  /** Kto ją ostatnio odpalił. */
+  /** Kto ją odpalił. */
   by: number;
-  /** Kogo złapała od ostatniego odpalenia. */
+  /** Kogo złapała. */
   caught: number[];
 };
 
-/** Najpierw ostrzega, potem działa, a potem chwilę stygnie. */
-export type TrapPhase = 'idle' | 'warning' | 'active' | 'resting';
+/** Czeka, potem ostrzega, potem działa, a potem jest już zużyta do końca biegu. */
+export type TrapPhase = 'idle' | 'warning' | 'active' | 'spent';
 
 export type Phase = 'countdown' | 'race' | 'break' | 'over';
 
@@ -95,22 +112,34 @@ export type GameEvent =
   | { type: 'jump'; player: number }
   | { type: 'shove'; player: number }
   | { type: 'shoved'; player: number; victim: number }
+  /** Poślizgnął się na lodzie. */
+  | { type: 'slip'; player: number }
+  /** Wpadł do rowu albo w rozpadlinę bez niczyjej zasługi. */
   | { type: 'ditch'; player: number }
   /** Ktoś odpalił pułapkę. Zadziała dopiero po ostrzeżeniu. */
   | { type: 'fired'; trap: number; player: number }
-  /** Pułapka właśnie zadziałała. */
+  /** Pułapka właśnie zadziałała. Pole minowe robi to dwa razy. */
   | { type: 'sprung'; trap: number; kind: TrapKind }
-  /** `points` to nagroda dla tego, kto odpalił. Zero, gdy złapał sam siebie. `lives` to ile życia zostało. */
-  | { type: 'caught'; trap: number; kind: TrapKind; owner: number; victim: number; points: number; lives: number }
-  | { type: 'out'; player: number }
+  /** `points` to nagroda dla tego, kto odpalił. */
+  | { type: 'caught'; trap: number; kind: TrapKind; owner: number; victim: number; points: number }
+  /** Ktoś wepchnął rywala w pułapkę albo do rowu. */
+  | { type: 'pushedIn'; player: number; victim: number; points: number }
+  /** Złapany wrócił pod chorągiewkę. */
+  | { type: 'back'; player: number }
   | { type: 'finish'; player: number; place: number }
+  /** Pierwszy wpadł do wieży. Pułapki od tej chwili nie działają. */
+  | { type: 'storm'; player: number }
+  /** Ktoś spadł z wieży. `player` to ten, kto go zrzucił, albo -1. */
+  | { type: 'thrown'; player: number; victim: number; points: number }
+  /** Nikt nie dobiegł, więc wieża się obroniła. */
+  | { type: 'held'; points: number }
   | { type: 'raceOver'; round: number }
-  /** Detonator jeszcze się ładuje, pułapka stygnie albo jest za daleko. */
+  /** Dźwignia jeszcze nie wróciła albo pułapka jest już zużyta. */
   | { type: 'refused'; player: number }
   | { type: 'over' };
 
 export type RunState = {
-  version: 2;
+  version: 3;
   tick: number;
   phase: Phase;
   /** Tick, w którym najpóźniej kończy się bieżąca faza. */
@@ -118,6 +147,10 @@ export type RunState = {
   /** Numer biegu od zera. */
   round: number;
   rng: number;
+  /** Kolejność siadania w wieży, wylosowana na początku. */
+  order: number[];
+  /** Tick, w którym pierwszy biegnący wpadł do wieży, albo -1. */
+  stormAt: number;
   players: Player[];
   traps: Trap[];
   /** Co się stało w ostatnim ticku. Czyta to interfejs i dźwięk. */

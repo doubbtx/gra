@@ -3,7 +3,7 @@ import { GENERALS, voiceOf } from '../../data/generals.ts';
 import { drawBubbles } from '../../ui/bubbles.ts';
 import { linesFor, type Moment } from '../data/voices.ts';
 import { results } from '../sim/race.ts';
-import type { GameEvent, RunState } from '../sim/types.ts';
+import type { GameEvent, Player, RunState } from '../sim/types.ts';
 
 type Bubble = { player: number; text: string; since: number; until: number };
 type Box = { left: number; right: number; top: number; bottom: number };
@@ -11,8 +11,8 @@ type Box = { left: number; right: number; top: number; bottom: number };
 export type HeadOf = (player: number) => { x: number; y: number; scale: number } | null;
 
 /**
- * Generałowie odzywają się tylko w przełomowych chwilach: na starcie jeden, potem gdy wpadnie prowadzący, gdy ktoś wlezie
- * we własną pułapkę albo gdy jedna pułapka łapie kolejnego. Tyle milisekund ciszy mija między jedną kwestią a drugą.
+ * Generałowie odzywają się tylko w przełomowych chwilach: na starcie jeden, potem gdy wpadnie prowadzący, gdy jedna pułapka
+ * łapie kolejnego albo gdy ktoś leci z wieży. Tyle milisekund ciszy mija między jedną kwestią a drugą.
  */
 const QUIET_MS = 8000;
 /** Więcej dymków naraz zasłoniłoby tor. */
@@ -21,6 +21,9 @@ const MOST = 3;
 const OWN_CHANCE = 0.6;
 /** Tyle ostatnich kwestii, kogokolwiek, nie może się powtórzyć. */
 const REMEMBERED = 14;
+
+/** Czy biegnie pierwszy, a nikt jeszcze nie dobiegł. */
+const leads = (runner: Player, state: RunState) => state.stormAt < 0 && state.players.every((p) => p.side === 'tower' || p.x <= runner.x);
 
 const overlap = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
@@ -63,12 +66,12 @@ export class Speech {
       if (e.type === 'go' && e.round === 0) say(Math.floor(Math.random() * state.players.length), 'start');
       if (e.type === 'caught') {
         const victim = state.players[e.victim]!;
-        const led = state.players.every((p) => p.finishedAt < 0 && (p.outAt >= 0 || p.x <= victim.x));
         const catches = state.traps[e.trap]!.caught.length;
-        if (e.owner === e.victim) say(e.victim, 'own');
-        else if (led) say(e.victim, `caught-${e.kind}`);
+        if (leads(victim, state)) say(e.victim, `caught-${e.kind}`);
         else if (catches > 1) say(e.owner, `got-${e.kind}`);
       }
+      if (e.type === 'ditch' && leads(state.players[e.player]!, state)) say(e.player, 'own');
+      if (e.type === 'thrown' && e.player >= 0) say(e.player, 'threw');
       if (e.type === 'over') {
         this.reset();
         this.say(results(state).places.indexOf(1), 'win', cast, human, now);

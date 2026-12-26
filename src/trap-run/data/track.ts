@@ -1,45 +1,44 @@
 import type { Track } from '../sim/types.ts';
 
 /**
- * Zimowy poligon, 62 na 8 pól. Biegnie się w prawo, w stronę rosnących kolumn.
- * W każdym zwężeniu mieszczą się obok siebie najwyżej dwa brzuchy na pole.
- * Pułapki stoją parami: jedna na lewej połowie toru, druga na prawej.
+ * Zimowy poligon, 80 na 8 pól. Biegnie się w prawo, w stronę rosnących kolumn, a na końcu stoi wieża.
+ * W dwóch miejscach tor dzieli mur: po jednej stronie droga jest odśnieżona, ale z zapadniami, a po drugiej bezpieczna, ale w kopnym śniegu.
+ * Przez rozpadlinę prowadzi szeroki most, który wieża może zawalić, i wąska kładka, której nie ruszy.
  */
 export const WINTER_RANGE: Track = {
   cell: 100,
-  cols: 62,
+  cols: 80,
   rows: 8,
   startX: 90,
-  finishX: 6000,
+  finishX: 7100,
+  tower: { x: 7300, y: 50, w: 600, h: 700 },
   walls: [
-    { col: 9, row: 0, cols: 1, rows: 3 },
-    { col: 9, row: 5, cols: 1, rows: 3 },
-    { col: 22, row: 1, cols: 1, rows: 2 },
-    { col: 22, row: 5, cols: 1, rows: 2 },
-    { col: 25, row: 3, cols: 1, rows: 2 },
-    { col: 39, row: 0, cols: 1, rows: 2 },
-    { col: 39, row: 3, cols: 1, rows: 2 },
-    { col: 39, row: 6, cols: 1, rows: 2 },
-    { col: 46, row: 2, cols: 1, rows: 4 },
+    { col: 20, row: 4, cols: 8, rows: 1 },
+    { col: 57, row: 3, cols: 8, rows: 1 },
   ],
-  ditches: [16, 33, 53],
+  ditches: [16],
+  chasm: { col: 44, cols: 3, beam: { row: 6, rows: 1 } },
+  snow: [
+    { col: 20, row: 5, cols: 8, rows: 3 },
+    { col: 57, row: 0, cols: 8, rows: 3 },
+  ],
+  shortcuts: [
+    { col: 20, row: 0, cols: 8, rows: 4 },
+    { col: 57, row: 4, cols: 8, rows: 4 },
+  ],
+  flags: [90, 3000, 4900],
   traps: [
-    // Zaraz po starcie wszyscy biegną w kupie, więc pierwsza para zabiera tylko czas, a nie czapki.
-    { kind: 'wire', col: 6, row: 0 },
-    { kind: 'ice', col: 6, row: 4 },
-    { kind: 'mine', col: 11, row: 0 },
-    { kind: 'kettle', col: 12, row: 4 },
-    { kind: 'trapdoor', col: 19, row: 0 },
-    { kind: 'mine', col: 18, row: 4 },
-    { kind: 'kettle', col: 28, row: 0 },
-    { kind: 'trapdoor', col: 29, row: 4 },
-    { kind: 'ice', col: 36, row: 0 },
-    { kind: 'mine', col: 35, row: 4 },
-    { kind: 'trapdoor', col: 43, row: 0 },
-    { kind: 'wire', col: 43, row: 4 },
-    { kind: 'mine', col: 48, row: 0 },
-    { kind: 'trapdoor', col: 50, row: 4 },
-    { kind: 'wire', col: 57, row: 0 },
-    { kind: 'kettle', col: 57, row: 4 },
+    { kind: 'mine', col: 6, row: 0 },
+    // Tuż przed rowem, więc kto się poślizgnie, ten do niego wjedzie.
+    { kind: 'ice', col: 13, row: 0 },
+    { kind: 'trapdoor', col: 21, row: 0 },
+    { kind: 'trapdoor', col: 25, row: 0 },
+    { kind: 'logs', col: 32, row: 0 },
+    { kind: 'bridge', col: 44, row: 1 },
+    { kind: 'ball', col: 51, row: 0 },
+    { kind: 'ball', col: 54, row: 0 },
+    { kind: 'trapdoor', col: 58, row: 4 },
+    { kind: 'trapdoor', col: 62, row: 4 },
+    { kind: 'mine', col: 66, row: 0 },
   ],
 };

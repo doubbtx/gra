@@ -58,7 +58,7 @@ Strzelanka na placu jednostki. W całej grze jest po jednym naboju na osobę, wi
 
 ## Tor pułapek
 
-Zimowy wyścig między pułapkami, które gracze odpalają sobie nawzajem pod nogami. Pułapek już się nie stawia, więc `build_*` i `build_no_*` nie są potrzebne.
+Jedni biegną przez zimowy poligon, a drudzy odpalają im z wieży pułapki pod nogami. Pułapek się nie stawia i nie ma już drutu, więc `build_*`, `build_no_*` i `wire_twang_*` nie są potrzebne. Kocioł nie jeździ, tylko huśta się na dźwigu.
 
 | Pliki | Sekundy | Etap | Kiedy | Prompt |
 |---|---|---|---|---|

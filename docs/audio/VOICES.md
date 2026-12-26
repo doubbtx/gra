@@ -490,7 +490,7 @@ Polish woman, 59, army HR clerk reading announcements over the barracks loudspea
 | `narrator_koniec-blisko_2.wav` | Zostało 20 sekund | Kończymy. Kto coś jeszcze chce, to teraz. | jingling keys, ready to close the office |
 | `narrator_bieg_1.wav` | Tor pułapek: kolejny bieg | Tor przejezdny. Do wczoraj. | pause between the sentences |
 | `narrator_bieg_2.wav` | Tor pułapek: kolejny bieg | Ostatni bieg. Potem zamykam. | final, tired |
-| `narrator_pulapki_1.wav` | Tor pułapek: stawianie pułapek | Proszę stawiać pułapki. Czytelnie i z podpisem. | like explaining a form |
+| `narrator_pulapki_1.wav` | Tor pułapek: już niepotrzebne, pułapek się nie stawia | Proszę stawiać pułapki. Czytelnie i z podpisem. | like explaining a form |
 | `narrator_nikt_1.wav` | Tor pułapek: nikt nie dobiegł | Nikt nie dobiegł. Napiszę, że tor był za długi. | protective, covering up for them |
 | `narrator_mapa_1.wav` | Mapa: prowincja zmienia właściciela | Prowincja przekazana. Klucze u portiera. | quick and routine |
 | `narrator_mapa_2.wav` | Mapa: prowincja zmienia właściciela | Losujemy następne zadanie. Reklamacji nie przyjmujemy. | polite but final |

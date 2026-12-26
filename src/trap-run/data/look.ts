@@ -4,6 +4,8 @@ export const LOOK = {
   track: ['#d6dfeb', '#c2cfe0'],
   /** Świeży śnieg dookoła i czapy na wszystkim, co stoi. */
   snow: '#eef2f8',
+  /** Kopny śnieg na torze: bielszy i cieplejszy niż ubity, żeby wolniejszą drogę było widać z daleka. */
+  deep: '#fffaf2',
   bank: '#e8eef7',
   concrete: ['#8c8a92', '#989299', '#827f88', '#a09aa0'],
   /** Rów jest z ciemnej ziemi i desek, żeby odcinał się od śniegu. */
@@ -34,5 +36,8 @@ export const SUN = { x: -13, y: 17, z: -17 } as const;
 /** Kamera za plecami biegnącego: ile metrów za nim, jak wysoko i jak daleko przed niego patrzy. */
 export const CHASE = { back: 9, up: 8.7, ahead: 9.2, fov: 59 } as const;
 
-/** Kamera tego, kto już nie biegnie. Wyżej i dalej, więc widać też pułapki za plecami podglądanego. */
-export const WATCH = { back: 14, up: 15, ahead: 6 } as const;
+/** Kamera sterującego: z boku toru, więc na ekranie biegnie się w prawo i widać wszystko, co przed biegnącymi. */
+export const LEVER = { aside: 13.5, up: 20, ahead: 4.5, fov: 43 } as const;
+
+/** Kamera bójki na wieży: sprzed wieży i z góry, w metrach od przedniej krawędzi i od podłogi. */
+export const BRAWL = { back: 9.5, up: 11, fov: 49 } as const;

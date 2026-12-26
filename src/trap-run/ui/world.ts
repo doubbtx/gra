@@ -4,22 +4,24 @@ import { Art, Figure } from '../../ui/figure.ts';
 import { Quality } from '../../ui/quality.ts';
 import { UNITS } from '../../ui/yard.ts';
 import { BODY_SCALE, CENTRE, centreOf, tiltOf, type Fall } from './fall.ts';
-import { CHASE, LOOK, SUN, WATCH } from '../data/look.ts';
-import { HARD_TRAPS, RULES } from '../data/rules.ts';
-import { isRunning, results } from '../sim/race.ts';
-import { blockOf, middleOf } from '../sim/track.ts';
-import type { GameEvent, RunState, Track } from '../sim/types.ts';
-import { gateArm, PODIUM, podiumModel, trackModel } from './models.ts';
+import { BRAWL, CHASE, LEVER, LOOK, SUN } from '../data/look.ts';
+import { RULES } from '../data/rules.ts';
+import { results } from '../sim/race.ts';
+import { blockOf, middleOf, springsAt } from '../sim/track.ts';
+import type { GameEvent, Player, RunState, Track } from '../sim/types.ts';
+import { gateArm, PODIUM, podiumModel, TOWER_HEIGHT, towerModel, trackModel } from './models.ts';
 import { buildScenery, type Scenery } from './scenery.ts';
 import { Snowfall } from './snowfall.ts';
-import { TrapField } from './traps.ts';
+import { mineBlocks, TrapField } from './traps.ts';
+
+const m = (units: number) => units / UNITS;
 
 type Point = { x: number; y: number; z: number };
 export type Positions = Point[];
 export const positionsOf = (state: RunState): Positions => state.players.map((p) => ({ x: p.x, y: p.y, z: p.z }));
 
-/** `chase` biegnie za graczem, `watch` podgląda kogoś z większej wysokości, `finish` patrzy na podium. */
-export type View = { kind: 'chase' | 'watch' | 'finish'; player: number };
+/** `chase` biegnie za graczem, `lever` patrzy z boku na podglądanego, `tower` na bójkę na wieży, a `finish` na podium. */
+export type View = { kind: 'chase' | 'lever' | 'tower' | 'finish'; player: number };
 
 export type Frame = {
   state: RunState;
@@ -49,8 +51,8 @@ const SPRAY = '#eef2f8';
 const GATE_TICKS = 24;
 /** Tak daleko od pola pułapki kursor jeszcze ją łapie, w jednostkach toru. */
 const POINT_MARGIN = 130;
-/** Tyle ticków widać jeszcze tego, kto odpadł. */
-const GONE_TICKS = 75;
+/** Tyle ticków spada się z wieży. */
+const PLUNGE_TICKS = Math.round(Math.sqrt((2 * TOWER_HEIGHT * UNITS) / RULES.gravity));
 
 /** Czapka, która spadła komuś z głowy. */
 type Hat = { mesh: THREE.Mesh; vx: number; vy: number; vz: number; life: number };
@@ -98,7 +100,7 @@ export class World {
     this.scene.fog = new THREE.Fog(LOOK.haze, 70, 260);
     this.scenery = buildScenery(track);
     this.field = new TrapField(this.art, track);
-    this.scene.add(this.scenery.root, trackModel(track), this.field.root, this.snow.root, new THREE.HemisphereLight('#a3bcff', '#8f8799', 2.05), this.sun, this.sun.target);
+    this.scene.add(this.scenery.root, trackModel(track), towerModel(track), this.field.root, this.snow.root, new THREE.HemisphereLight('#a3bcff', '#8f8799', 2.05), this.sun, this.sun.target);
     const width = (track.rows * track.cell) / UNITS;
     for (const s of [-1, 1]) {
       const arm = gateArm(width / 2 + 0.7);
@@ -124,7 +126,7 @@ export class World {
     this.marker.renderOrder = 5;
     this.scene.add(this.smoke, this.marker);
     const reach = 3;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 8; i++) {
       const mesh = new THREE.Mesh(new THREE.RingGeometry(reach * 0.9, reach, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff8a2a', transparent: true, depthWrite: false }));
       mesh.visible = false;
       this.rings.push({ mesh, since: -Infinity });
@@ -176,55 +178,83 @@ export class World {
 
   onEvents(events: readonly GameEvent[], state: RunState, time: number): void {
     for (const e of events) {
-      if (e.type === 'go') this.falls.clear();
-      if (e.type === 'caught' && HARD_TRAPS.includes(e.kind) && e.lives === RULES.lives - 1) this.dropHat(state, e.victim);
-      if ((e.type === 'caught' && e.kind !== 'wire' && e.kind !== 'trapdoor') || e.type === 'shoved') {
+      if (e.type === 'go' || e.type === 'back') e.type === 'go' ? this.falls.clear() : this.falls.delete(e.player);
+      if (e.type === 'caught') {
         const p = state.players[e.victim]!;
-        this.falls.set(e.victim, { how: e.type === 'caught' ? e.kind : 'shove', since: state.tick, air: Math.max(0, (2 * p.vz) / RULES.gravity), until: p.stunnedUntil });
+        this.dropHat(state, e.victim);
+        if (p.z >= 0) this.falls.set(e.victim, { how: e.kind, since: state.tick, air: Math.max(0, (2 * p.vz) / RULES.gravity), until: p.downUntil });
       }
-      if (e.type === 'sprung' && e.kind === 'mine') {
-        const at = middleOf(this.track, state.traps[e.trap]!);
-        const ring = this.rings.reduce((a, b) => (b.since < a.since ? b : a));
-        ring.since = time;
-        ring.mesh.position.set(at.x / UNITS, 0.07, at.y / UNITS);
-        for (let i = 0; i < 36; i++) this.puff(at.x, at.y + ((i % 4) - 1.5) * 90, 20, 6.5, i % 3 ? '#4c4a52' : '#ffb347', 0.9, 0.55);
-        for (let i = 0; i < 16; i++) this.puff(at.x, at.y + ((i % 4) - 1.5) * 90, 10, 4, SPRAY, 0.8, 0.3);
+      if (e.type === 'slip' || e.type === 'shoved') {
+        const id = e.type === 'slip' ? e.player : e.victim;
+        const p = state.players[id]!;
+        if (p.downUntil === 0) this.falls.set(id, { how: e.type === 'slip' ? 'ice' : 'shove', since: state.tick, air: 0, until: p.stunnedUntil });
       }
+      if (e.type === 'thrown') this.falls.set(e.victim, { how: 'mine', since: state.tick, air: PLUNGE_TICKS, until: state.tick + 1e6 });
+      if (e.type === 'sprung') this.burst(state, e.trap, time);
       if (e.type === 'ditch') {
         const p = state.players[e.player]!;
         for (let i = 0; i < 8; i++) this.puff(p.x, p.y, -10, 2.6, SPRAY, 0.6, 0.28);
       }
-      if (e.type === 'sprung' && e.kind !== 'mine') {
-        const at = middleOf(this.track, state.traps[e.trap]!);
-        for (let i = 0; i < 16; i++) this.puff(at.x, at.y + ((i % 8) - 3.5) * 48, 10, 2.4, SPRAY, 0.5, 0.22);
-      }
       if (e.type === 'shove') {
         const at = state.players[e.player]!;
-        for (let i = 0; i < 5; i++) this.puff(at.x, at.y, 20, 1.8, SPRAY, 0.45, 0.2);
+        for (let i = 0; i < 5; i++) this.puff(at.x, at.y, 20 + this.under(at), 1.8, SPRAY, 0.45, 0.2);
       }
+      if (e.type === 'back') {
+        const at = state.players[e.player]!;
+        for (let i = 0; i < 14; i++) this.puff(at.x, at.y, 40, 2.6, i % 3 ? SPRAY : LOOK.gold, 0.6, 0.26);
+      }
+      if (e.type === 'storm') for (let i = 0; i < 26; i++) this.puff(this.track.tower.x + this.track.tower.w * 0.7, this.track.tower.y + this.track.tower.h / 2, TOWER_HEIGHT * UNITS, 5, i % 2 ? '#8a6848' : SPRAY, 0.8, 0.3);
     }
-    for (const p of state.players) if (p.outAt >= 0 && state.tick - p.outAt === GONE_TICKS && p.z > -50) for (let i = 0; i < 12; i++) this.puff(p.x, p.y, 30, 2.2, SPRAY, 0.6, 0.32);
-    for (const p of state.players) if (state.phase === 'race' && p.landedAt === state.tick) for (let i = 0; i < 4; i++) this.puff(p.x, p.y, 4, 1.6, SPRAY, 0.4, 0.17);
+    for (const p of state.players) {
+      if (state.phase === 'race' && p.landedAt === state.tick) for (let i = 0; i < 4; i++) this.puff(p.x, p.y, 4 + this.under(p), 1.6, SPRAY, 0.4, 0.17);
+      const fall = p.place === 'below' ? this.falls.get(p.id) : undefined;
+      if (fall && state.tick - fall.since === PLUNGE_TICKS) for (let i = 0; i < 22; i++) this.puff(p.x, p.y, 10, 4.5, SPRAY, 0.9, 0.4);
+    }
     this.trackJumps(state);
     if (this.calm || this.bits.length > MAX_IDLE_BITS) return;
     for (const p of state.players) {
-      if (p.outAt >= 0) continue;
+      if (p.downUntil || p.place === 'below') continue;
       // Śnieg spod butów i para z ust
-      const running = p.z === 0 && Math.hypot(p.vx, p.vy) > RULES.runSpeed * 0.6;
-      if (running && (state.tick + p.id * 5) % 13 === 0) this.puff(p.x - p.faceX * 14, p.y - p.faceY * 14, 3, 0.8, SPRAY, 0.3, 0.075);
-      if (!running && p.z === 0 && (state.tick + p.id * 23) % 100 === 0) this.puff(p.x + p.faceX * 24, p.y + p.faceY * 24, 72, 0.25, '#dfe6f2', 0.7, 0.085);
+      const running = p.z === 0 && Math.hypot(p.vx, p.vy) > RULES.runSpeed * 0.4;
+      if (running && p.place === 'track' && (state.tick + p.id * 5) % 13 === 0) this.puff(p.x - p.faceX * 14, p.y - p.faceY * 14, 3, 0.8, SPRAY, 0.3, 0.075);
+      if (!running && p.z === 0 && (state.tick + p.id * 23) % 100 === 0) this.puff(p.x + p.faceX * 24, p.y + p.faceY * 24, 72 + this.under(p), 0.25, '#dfe6f2', 0.7, 0.085);
     }
   }
 
-  /** Wyjście z rowu i miejsce za metą: gracz jest nagle gdzie indziej, więc pokazujemy, jak tam dochodzi. */
+  /** Na jakiej wysokości stoi gracz, w jednostkach toru. Zasady nie wiedzą, że wieża jest wyżej niż tor. */
+  private under(p: Player): number {
+    return p.place === 'track' ? 0 : TOWER_HEIGHT * UNITS;
+  }
+
+  /** Pułapka zadziałała: dym, śnieg i błysk. */
+  private burst(state: RunState, id: number, time: number): void {
+    const trap = state.traps[id]!;
+    if (trap.kind === 'mine') {
+      const wave = state.tick - springsAt(trap) < RULES.mineGapTicks ? 0 : 1;
+      for (const block of mineBlocks(this.track, trap)) {
+        if (block.wave !== wave) continue;
+        const ring = this.rings.reduce((a, b) => (b.since < a.since ? b : a));
+        ring.since = time;
+        ring.mesh.position.set(block.x, 0.07, block.z);
+        const [x, y] = [block.x * UNITS, block.z * UNITS];
+        for (let i = 0; i < 12; i++) this.puff(x, y, 20, 6.5, i % 3 ? '#4c4a52' : '#ffb347', 0.9, 0.55);
+        for (let i = 0; i < 5; i++) this.puff(x, y, 10, 4, SPRAY, 0.8, 0.3);
+      }
+      return;
+    }
+    if (trap.kind === 'ball' || trap.kind === 'logs') return;
+    const at = middleOf(this.track, trap);
+    const { cols, rows } = blockOf(trap);
+    for (let i = 0; i < 18; i++) this.puff(at.x + (Math.random() - 0.5) * cols * 100, at.y + (Math.random() - 0.5) * rows * 100, 10, 2.4, trap.kind === 'bridge' ? '#8a6848' : SPRAY, 0.6, 0.26);
+  }
+
+  /** Kto dobiegł, jest nagle na wieży, więc pokazujemy, jak tam wskakuje. */
   private trackJumps(state: RunState): void {
     for (const p of state.players) {
       const before = this.last[p.id];
-      if (!before || state.phase !== 'race' || Math.abs(before.x - p.x) + Math.abs(before.y - p.y) < 60) continue;
-      const climbs = p.finishedAt < 0;
-      this.drifts.set(p.id, { x: before.x - p.x, y: before.y - p.y, z: before.z - p.z, since: state.tick, ticks: climbs ? 15 : 34, hop: climbs ? 26 : 0 });
+      if (state.phase === 'race' && before && p.finishedAt === state.tick) this.drifts.set(p.id, { x: before.x - p.x, y: before.y - p.y, z: -TOWER_HEIGHT * UNITS, since: state.tick, ticks: 32, hop: 150 });
     }
-    if (state.phase !== 'race') this.drifts.clear();
+    if (state.phase === 'countdown') this.drifts.clear();
     this.last = positionsOf(state);
   }
 
@@ -307,13 +337,12 @@ export class World {
   }
 
   private moveCamera(frame: Frame, dt: number): void {
-    const { view, state } = frame;
+    const { view } = frame;
     const width = (this.track.rows * this.track.cell) / UNITS;
     const eye = new THREE.Vector3();
     const look = new THREE.Vector3();
     let fov: number = CHASE.fov;
     let reach = 30;
-    const p = state.players[view.player]!;
     const at = this.spot(frame, view.player);
     const x = at.x / UNITS;
     const z = at.y / UNITS;
@@ -324,20 +353,26 @@ export class World {
       const half = Math.tan((fov * Math.PI) / 360) * this.camera.aspect * (1 - frame.covered);
       eye.set(podium.x - Math.max(7.6, 3.3 / half), 2.5, podium.z + 1.5);
       look.set(podium.x, 1.95, podium.z);
-    } else if (view.kind === 'watch') {
-      // Kto już nie biegnie, patrzy z wysoka, żeby zobaczyć pułapki przed innymi i za nimi.
-      eye.set(x - WATCH.back, WATCH.up, width / 2);
-      look.set(x + WATCH.ahead, 0, width / 2);
+    } else if (view.kind === 'lever') {
+      const along = Math.min(m(this.track.finishX) - 4, Math.max(9, x + LEVER.ahead));
+      fov = LEVER.fov;
+      eye.set(along, LEVER.up, width + LEVER.aside);
+      look.set(along, 0, width / 2 - 0.4);
       reach = 34;
+    } else if (view.kind === 'tower') {
+      const { tower } = this.track;
+      const middle = m(tower.y + tower.h / 2);
+      fov = BRAWL.fov;
+      eye.set(m(tower.x) - BRAWL.back, TOWER_HEIGHT + BRAWL.up, middle);
+      look.set(m(tower.x + tower.w * 0.47), TOWER_HEIGHT, middle);
     } else {
       // Kamera tylko trochę jeździ na boki, żeby zawsze było widać całą szerokość toru.
       const side = width / 2 + (z - width / 2) * 0.72;
       eye.set(x - CHASE.back, CHASE.up, side);
       look.set(x + CHASE.ahead, 0.4, width / 2 + (z - width / 2) * 0.8);
-      if (p.finishedAt >= 0) look.x = x + CHASE.ahead / 2;
     }
     // Na drugi koniec toru kamera przeskakuje, zamiast lecieć przez cały poligon.
-    const pace = !this.settled || this.eye.distanceTo(eye) > 45 || (this.calm && view.kind === 'watch') ? 1 : 1 - Math.exp(-dt * (view.kind === 'chase' ? 9 : 5));
+    const pace = !this.settled || this.eye.distanceTo(eye) > 45 || (this.calm && view.kind !== 'chase') ? 1 : 1 - Math.exp(-dt * (view.kind === 'chase' ? 9 : 4));
     this.settled = true;
     this.eye.lerp(eye, pace);
     this.look.lerp(look, pace);
@@ -418,22 +453,27 @@ export class World {
   private between(frame: Frame, id: number): Point {
     const a = frame.previous[id]!;
     const b = frame.state.players[id]!;
-    // Po powrocie na start albo z rowu gracz jest nagle gdzie indziej. Wtedy nie ciągniemy go przez tor.
+    // Pod chorągiewką, na wieży i na starcie gracz jest nagle gdzie indziej. Wtedy nie ciągniemy go przez tor.
     if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) > 60) return { x: b.x, y: b.y, z: b.z };
     const t = frame.alpha;
     return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t };
   }
 
-  /** Gdzie gracza widać. Prawie zawsze tam, gdzie jest naprawdę. */
+  /** Gdzie gracza widać. `z` liczy się tu od ziemi, a nie od podłogi wieży. */
   private spot(frame: Frame, id: number): Point {
     const at = this.between(frame, id);
     const { state } = frame;
     const p = state.players[id]!;
-    if (state.tick < p.ditchUntil) {
-      // W rowie stoi na dnie i między ścianami, a nie w desce, o którą zawadził.
-      const edge = p.climbX + RULES.ditchRunUp;
+    if (p.place === 'below') return { ...at, z: Math.max(0, at.z + TOWER_HEIGHT * UNITS) };
+    at.z += this.under(p);
+    if (p.downUntil && at.z < 0) {
+      // W dziurze stoi na dnie i między ścianami, a nie w desce, o którą zawadził.
+      const { cell, chasm } = this.track;
+      const col = Math.floor(p.x / cell);
+      const wide = chasm && col >= chasm.col && col < chasm.col + chasm.cols;
+      const [from, to] = wide ? [chasm.col * cell, (chasm.col + chasm.cols) * cell] : [col * cell, (col + 1) * cell];
       const deep = Math.min(1, -at.z / 45);
-      if (deep > 0) at.x += (Math.min(edge + this.track.cell - 32, Math.max(edge + 32, at.x)) - at.x) * deep;
+      at.x += (Math.min(to - 32, Math.max(from + 32, at.x)) - at.x) * deep;
       at.z = Math.max(at.z, -78);
       return at;
     }
@@ -445,7 +485,7 @@ export class World {
       return at;
     }
     const left = 1 - t * t * (3 - 2 * t);
-    return { x: at.x + drift.x * left, y: at.y + drift.y * left, z: at.z + drift.z * left ** 2 + Math.sin(t * Math.PI) * drift.hop };
+    return { x: at.x + drift.x * left, y: at.y + drift.y * left, z: at.z + drift.z * left + Math.sin(t * Math.PI) * drift.hop };
   }
 
   /** Obraca się szybko, ale nie w jednej klatce. */
@@ -483,42 +523,44 @@ export class World {
       slot.figure.pose({ loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time, dt });
       return;
     }
-    root.visible = p.outAt < 0 || state.tick - p.outAt < GONE_TICKS;
-    if (!root.visible) return;
+    root.visible = true;
     const at = this.spot(frame, id);
     const drift = this.drifts.get(id);
     const stunned = state.tick < p.stunnedUntil;
-    const stuck = state.tick < p.stuckUntil;
+    const below = p.place === 'below';
     const speed = drift ? 5 : Math.hypot(p.vx, p.vy);
-    // Kto dochodzi na swoje miejsce, patrzy tam, dokąd idzie.
-    const face = drift && p.finishedAt >= 0 ? Math.atan2(-drift.x, -drift.y) : Math.atan2(p.faceX, p.faceY);
+    // Kto wskakuje na wieżę, patrzy tam, dokąd leci.
+    const face = drift ? Math.atan2(-drift.x, -drift.y) : Math.atan2(p.faceX, p.faceY);
     const yaw = this.turn(id, face, dt);
     const fall = this.falls.get(id);
-    const tilt = fall && stunned ? tiltOf(fall, state.tick + frame.alpha, this.calm) : 0;
+    const tilt = fall && (stunned || below) ? tiltOf(fall, state.tick + frame.alpha, this.calm) : 0;
     // Przewraca się wokół środka ciała, a nie wokół stóp, i zawsze leży na śniegu.
-    const centre = tilt ? centreOf(tilt, at.z / UNITS) : at.z / UNITS + CENTRE;
+    const floor = m(p.place === 'tower' ? TOWER_HEIGHT * UNITS : 0);
+    const centre = tilt ? floor + centreOf(tilt, m(at.z) - floor) : m(at.z) + CENTRE;
     const back = CENTRE * Math.sin(tilt);
-    root.position.set(at.x / UNITS - back * Math.sin(yaw), centre - CENTRE * Math.cos(tilt), at.y / UNITS - back * Math.cos(yaw));
+    root.position.set(m(at.x) - back * Math.sin(yaw), centre - CENTRE * Math.cos(tilt), m(at.y) - back * Math.cos(yaw));
     root.rotation.set(tilt, yaw, 0);
+    // Sterujący, dopóki nikt nie wpadł do wieży, stoi przy dźwigni.
+    const steers = p.side === 'tower' && p.place === 'tower' && state.stormAt < 0;
     slot.figure.pose({
       loaded: false,
-      // W powietrzu nogi stoją w rozkroku, a w zasiekach przebierają w miejscu.
-      speed: stuck ? 4 : p.z > 0 || tilt ? 0 : speed,
+      // W powietrzu nogi stoją w rozkroku.
+      speed: p.z > 0 || tilt || below ? 0 : speed,
       sideSpeed: drift ? 0 : -p.vx * p.faceY + p.vy * p.faceX,
-      ...(drift || stuck ? {} : { forward: p.vx * p.faceX + p.vy * p.faceY }),
+      ...(drift ? {} : { forward: p.vx * p.faceX + p.vy * p.faceY }),
       slope: 0,
-      charging: state.tick > 0 && p.shoveReadyAt - state.tick > RULES.shoveCooldownTicks - 14,
-      stunned: stuck || (stunned && Math.abs(tilt) > 1.2),
-      bare: p.lives < RULES.lives,
+      charging: (state.tick > 0 && p.shoveReadyAt - state.tick > (p.place === 'tower' ? RULES.towerShoveTicks : RULES.shoveCooldownTicks) - 14) || (steers && p.triggerReadyAt - state.tick > RULES.triggerTicks - 14),
+      stunned: below || (stunned && (Math.abs(tilt) > 1.2 || p.downUntil > 0 || (p.side === 'tower' && p.place === 'tower' && !fall))),
+      bare: p.downUntil > 0 || below,
       stack: [],
       time: time + id * 300,
       dt,
     });
-    // Strzałka wisi nad własnym generałem, a po biegu nad tym, na kogo się patrzy.
-    if (id !== (frame.view.kind === 'watch' ? frame.view.player : frame.human) || (!isRunning(p) && state.phase === 'race' && p.finishedAt < 0)) return;
+    // Strzałka wisi nad własnym generałem, a z wieży nad tym, na kogo się patrzy.
+    if (id !== (frame.view.kind === 'lever' ? frame.view.player : frame.human)) return;
     this.marker.visible = true;
-    this.marker.position.set(at.x / UNITS, Math.max(0, at.z / UNITS) + 2.85 + Math.sin(time / 220) * 0.08, at.y / UNITS);
-    this.marker.scale.setScalar(frame.view.kind === 'watch' ? 1.4 : 1);
+    this.marker.position.set(m(at.x), Math.max(0, m(at.z)) + 2.85 + Math.sin(time / 220) * 0.08, m(at.y));
+    this.marker.scale.setScalar(frame.view.kind === 'lever' ? 1.6 : 1);
   }
 }
 

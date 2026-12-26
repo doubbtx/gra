@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { bake, ball, box, group, limb, put, sign, tube } from '../../ui/kit.ts';
+import { bake, ball, box, group, limb, part, put, sign, tube } from '../../ui/kit.ts';
 import { UNITS } from '../../ui/yard.ts';
 import { LOOK } from '../data/look.ts';
 import { TRAP_SIZE } from '../data/rules.ts';
@@ -55,6 +55,31 @@ function wireFence(length: number, seed: number): THREE.Group {
   return g;
 }
 
+/** Kopny śnieg. Generał brodzi w nim po kolana, bo stoi na torze, a śnieg leży wyżej. */
+function deepSnow(long: number, wide: number, seed: number): THREE.Mesh {
+  const random = dice(seed);
+  const us = span(0, long, 0.75);
+  const vs = span(0, wide, 0.75);
+  const high = new Map<string, number>();
+  for (const u of us) for (const v of vs) {
+    const rim = Math.min(u, long - u, v, wide - v);
+    high.set(`${u}:${v}`, rim < 0.1 ? 0.01 : 0.2 + random() * 0.42);
+  }
+  return sheet(us, vs, (u, v) => [u, high.get(`${u}:${v}`)!, v], LOOK.deep);
+}
+
+/** Chorągiewki na zaspach i linia w poprzek toru. Tu wraca ten, kogo złapała pułapka. */
+function checkpoint(width: number): THREE.Group {
+  const g = group();
+  for (const z of [-0.7, width + 0.7]) {
+    g.add(put(striped(3.4, 0.13, 8), 0, 0.5, z), put(ball(0.13, LOOK.gold), 0, 3.95, z));
+    const cloth = new THREE.Shape([[0, 0], [1.5, 0.42], [0, 0.84]].map(([x, y]) => new THREE.Vector2(x, y)));
+    for (const turn of [0, Math.PI]) g.add(put(part(new THREE.ShapeGeometry(cloth), LOOK.gold), 0, 2.95, z, 0, Math.PI / 2 + turn));
+  }
+  for (let i = 0; i < 16; i++) if (i % 2) g.add(put(box(0.22, 0.02, width / 16, LOOK.gold), 0, 0.012, ((i + 0.5) * width) / 16));
+  return g;
+}
+
 /** Rów od krawędzi do krawędzi: deski, błoto i taśma na brzegu. */
 function ditch(cell: number, width: number, seed: number): THREE.Group {
   const random = dice(seed);
@@ -105,28 +130,6 @@ function bunker(w: number, d: number, h: number, seed: number): THREE.Group {
   return g.add(corners(d, h, -w / 2), roof(w, d, h));
 }
 
-/** Sterta bali ze słupkami. */
-function logs(w: number, d: number, h: number, seed: number): THREE.Group {
-  const random = dice(seed);
-  const g = group();
-  const r = 0.295;
-  const layers = Math.floor(h / (r * 1.78));
-  const across = 4;
-  for (let y = 0; y < layers; y++) for (let i = 0; i < across; i++) {
-    // Środka sterty nikt nie zobaczy.
-    if (i > 0 && i < across - 1 && y < layers - 1) {
-      if (y % 2) continue;
-    }
-    const x = (i - (across - 1) / 2) * ((w - 2 * r) / (across - 1));
-    const at = r + y * ((h - 2 * r) / (layers - 1));
-    const tone = LOOK.wood[Math.floor(random() * 4)]!;
-    g.add(put(tube(r, r, d - 0.06, tone, 'matte', 8), x, at, 0, Math.PI / 2, random() * 0.7));
-    for (const s of [-1, 1]) g.add(put(tube(r * 0.74, r * 0.74, 0.03, '#d9b98a', 'matte', 8), x, at, s * (d / 2 - 0.02), Math.PI / 2));
-  }
-  g.add(put(box(w - 0.7, h - 0.5, d - 0.3, '#3d2c22'), 0, h / 2, 0));
-  return g.add(corners(d, h, -w / 2 + 0.02), roof(w, d, h));
-}
-
 /** Skrzynie pod plandeką. */
 function crates(w: number, d: number, h: number, seed: number): THREE.Group {
   const random = dice(seed);
@@ -155,6 +158,11 @@ export function trackModel(track: Track): THREE.Group {
 
   for (let col = 0; col < track.cols; col++) {
     const x = (col + 0.5) * cell;
+    const { chasm } = track;
+    if (chasm && col >= chasm.col && col < chasm.col + chasm.cols) {
+      if (col === chasm.col) floor.add(put(ditch(chasm.cols * cell, width, 77), (col + chasm.cols / 2) * cell, 0, 0));
+      continue;
+    }
     if (track.ditches.includes(col)) {
       floor.add(put(ditch(cell, width, 31 + col), x, 0, 0));
       continue;
@@ -178,16 +186,25 @@ export function trackModel(track: Track): THREE.Group {
     }
   }
 
-  const kinds = [bunker, logs, crates];
-  // Bramy z dwóch murów w jednej kolumnie są z tego samego.
-  const columns = [...new Set(track.walls.map((w) => w.col))];
+  // Mur dzieli tor na dwie drogi: na czole schron, za nim skrzynie.
   track.walls.forEach((w, i) => {
-    // Mur jest z każdej strony o dłoń mniejszy niż w zasadach, żeby łokcie w nim nie znikały. Tylko do zaspy dochodzi na styk.
-    const from = w.row === 0 ? -0.5 : w.row * cell + 0.1;
-    const to = w.row + w.rows === track.rows ? width + 0.5 : (w.row + w.rows) * cell - 0.1;
-    const model = kinds[columns.indexOf(w.col) % kinds.length]!(w.cols * cell - 0.2, to - from, high, 11 + i * 7);
-    solid.add(put(model, (w.col + w.cols / 2) * cell, 0, (from + to) / 2));
+    // Z każdej strony jest o dłoń mniejszy niż w zasadach, żeby łokcie w nim nie znikały.
+    const pieces = Math.max(1, Math.round(w.cols / 2));
+    const long = (w.cols * cell) / pieces;
+    for (let k = 0; k < pieces; k++) solid.add(put((k ? crates : bunker)(long - 0.06, w.rows * cell - 0.2, high, 11 + i * 7 + k), w.col * cell + (k + 0.5) * long, 0, (w.row + w.rows / 2) * cell));
   });
+  track.snow.forEach((s, i) => solid.add(put(deepSnow(s.cols * cell, s.rows * cell, 51 + i), s.col * cell, 0, s.row * cell)));
+  for (const x of track.flags.slice(1)) solid.add(put(checkpoint(width), m(x), 0, 0));
+  if (track.chasm) {
+    // Kładka, której wieża nie ruszy: trzy bale i deski.
+    const { col, cols, beam } = track.chasm;
+    const [long, wide] = [cols * cell, beam.rows * cell - 0.16];
+    const x = (col + cols / 2) * cell;
+    const z = (beam.row + beam.rows / 2) * cell;
+    const planks = Math.round(long / 0.6);
+    for (let i = 0; i < planks; i++) solid.add(put(box(long / planks - 0.05, 0.12, wide - (i % 2) * 0.16, LOOK.concrete[i % 4]!), x + ((i + 0.5) / planks - 0.5) * long, -0.05, z));
+    for (const s of [-1, 1]) solid.add(put(box(long + 0.4, 0.3, 0.3, LOOK.steel), x, -0.24, z + s * wide * 0.4), put(box(long, 0.05, 0.12, LOOK.white), x, 0.035, z + s * (wide / 2 - 0.08)));
+  }
 
   // Zaspy zatrzymują tak samo, jak wyglądają. Na nich płot, żeby było wiadomo, że dalej to już nie tor.
   solid.add(
@@ -195,7 +212,7 @@ export function trackModel(track: Track): THREE.Group {
     put(bank(width + 2 * BANK, 14), 0, 0, width + BANK, 0, Math.PI / 2), put(bank(width + 2 * BANK, 19), length, 0, -BANK, 0, -Math.PI / 2),
     put(wireFence(length, 5), 0, 0, -1.7), put(wireFence(length, 9), 0, 0, width + 1.7),
   );
-  for (const z of [-1.7, width + 1.7]) for (const x of [length * 0.18, length * 0.44, length * 0.71]) solid.add(put(coil(5.2, 0.42, 14, 0.024), x, 1.5, z, 0, Math.PI / 2));
+  for (const z of [-1.7, width + 1.7]) for (const x of [0.12, 0.31, 0.47, 0.68, 0.86].map((at) => at * length)) solid.add(put(coil(5.2, 0.42, 14, 0.024), x, 1.5, z, 0, Math.PI / 2));
 
   const finish = m(track.finishX);
   for (let i = 0; i < track.rows * 4; i++) for (let k = 0; k < 2; k++) {
@@ -221,6 +238,52 @@ export function trackModel(track: Track): THREE.Group {
   // Płaska podłoga nie rzuca cienia na nic.
   root.children[0]!.traverse((o) => (o.castShadow = false));
   root.add(put(sign(8.6, 1.3, LOOK.red, '#f7eedf', [['META', 0.78]]), finish - 0.19, 5.7, width / 2, 0, -Math.PI / 2));
+  return root;
+}
+
+/** Na tej wysokości, w metrach, jest podłoga wieży. */
+export const TOWER_HEIGHT = 5;
+
+/** Wieża za metą: podłoga na palach, bez barierek. Dźwignie wiszą na zewnątrz krawędzi, więc nikt się o nie nie potyka. */
+export function towerModel(track: Track): THREE.Group {
+  const { tower } = track;
+  const [w, d, h] = [m(tower.w), m(tower.h), TOWER_HEIGHT];
+  const g = group();
+  const planks = Math.round(d / 0.62);
+  for (let i = 0; i < planks; i++) g.add(put(box(w, 0.16, d / planks - 0.04, LOOK.wood[(i * 5) % 4]!), 0, h - 0.08, ((i + 0.5) / planks - 0.5) * d));
+  for (const x of [-0.42, 0, 0.42]) g.add(put(box(0.36, 0.42, d, LOOK.planks[0]!), x * w, h - 0.36, 0));
+  // Pasy na krawędzi: dalej jest już tylko zaspa.
+  const edge = (long: number, x: number, z: number, turn: number) => {
+    const n = Math.round(long / 0.62);
+    for (let i = 0; i < n; i++) g.add(put(group(put(box(long / n, 0.05, 0.3, i % 2 ? LOOK.white : LOOK.red), ((i + 0.5) / n - 0.5) * long, 0, 0)), x, h + 0.015, z, 0, turn));
+  };
+  for (const s of [-1, 1]) {
+    edge(w, 0, s * (d / 2 - 0.15), 0);
+    edge(d - 0.6, s * (w / 2 - 0.15), 0, Math.PI / 2);
+  }
+  const legs = [-0.44, 0, 0.44];
+  for (const x of [-0.42, 0.42]) for (const z of legs) g.add(limb([x * w * 1.06, -0.3, z * d * 1.03], [x * w, h - 0.4, z * d], 0.24, LOOK.wood[0]!, 'matte', 7));
+  for (const x of [-0.43, 0.43]) for (const k of [0, 1]) for (const flip of [0, 1]) g.add(limb([x * w, flip ? 0.5 : h - 0.7, legs[k]! * d], [x * w, flip ? h - 0.7 : 0.5, legs[k + 1]! * d], 0.1, LOOK.wood[2]!, 'matte', 5));
+  // Klapa, którą wpadają biegnący, i drabina pod nią
+  const hatch = w * 0.2;
+  g.add(put(box(2.2, 0.05, 2.9, LOOK.steel), hatch, h + 0.01, 0), put(box(1.9, 0.06, 2.6, LOOK.ink), hatch, h + 0.015, 0));
+  for (const s of [-1, 1]) g.add(limb([hatch - 1, 0, s * 0.5], [hatch - 0.4, h, s * 0.5], 0.08, LOOK.wood[3]!, 'matte', 5));
+  for (let i = 1; i < 9; i++) g.add(put(box(0.09, 0.09, 1, LOOK.wood[1]!), hatch - 1 + i * 0.066, i * 0.56, 0));
+  // Dwa pulpity z dźwigniami
+  for (const z of [-0.18, 0.18]) {
+    g.add(put(box(0.5, 0.9, 2.6, LOOK.army[0]!), -w / 2 - 0.3, h + 0.1, z * d), put(box(0.56, 0.1, 2.7, LOOK.army[2]!), -w / 2 - 0.3, h + 0.58, z * d));
+    for (let i = 0; i < 5; i++) g.add(limb([-w / 2 - 0.3, h + 0.6, z * d + (i - 2) * 0.48], [-w / 2 - 0.3 - 0.18 + (i % 2) * 0.36, h + 1.15, z * d + (i - 2) * 0.48], 0.05, LOOK.steel, 'matte', 5), put(ball(0.12, i % 2 ? LOOK.gold : LOOK.red), -w / 2 - 0.48 + (i % 2) * 0.36, h + 1.2, z * d + (i - 2) * 0.48));
+  }
+  // Maszt za tylnym rogiem
+  g.add(limb([w / 2 + 0.4, 0, -d / 2 - 0.4], [w / 2 + 0.4, h + 6, -d / 2 - 0.4], 0.1, LOOK.steel, 'matte', 6), put(box(0.06, 0.8, 2.6, LOOK.white), w / 2 + 0.4, h + 5.4, -d / 2 + 0.95), put(box(0.06, 0.8, 2.6, LOOK.red), w / 2 + 0.4, h + 4.6, -d / 2 + 0.95));
+  // Zaspy dookoła, w które się spada
+  const random = dice(67);
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2;
+    g.add(put(ball(0.9 + random() * 0.6, LOOK.snow, 'matte', [1.4, 0.42, 1.2], 1), Math.cos(a) * (w / 2 + 1.1), 0.02, Math.sin(a) * (d / 2 - 0.4), 0, random() * 3));
+  }
+  const root = bake(g);
+  root.position.set(m(tower.x + tower.w / 2), 0, m(tower.y + tower.h / 2));
   return root;
 }
 

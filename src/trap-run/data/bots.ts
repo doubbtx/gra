@@ -4,7 +4,7 @@ export type Difficulty = 'easy' | 'normal' | 'hard';
 
 /** Boty różnią się tym, jak szybko zauważą ostrzeżenie, jak skaczą i jak celnie odpalają. Zasady mają takie same jak człowiek. */
 export const BOT_SKILLS: Record<Difficulty, BotSkill> = {
-  easy: { thinkTicks: 24, notice: 0.55, reactTicks: 26, sight: 230, jumpError: 90, shoveChance: 0.01, waitTicks: 200, aimError: 190 },
-  normal: { thinkTicks: 15, notice: 0.78, reactTicks: 18, sight: 280, jumpError: 62, shoveChance: 0.02, waitTicks: 90, aimError: 120 },
-  hard: { thinkTicks: 6, notice: 0.97, reactTicks: 11, sight: 360, jumpError: 32, shoveChance: 0.05, waitTicks: 40, aimError: 55 },
+  easy: { thinkTicks: 20, notice: 0.55, reactTicks: 24, sight: 44, jumpError: 12, bait: 0.1, shoveChance: 0.012, aimError: 34, patience: 0.8, waitTicks: 100 },
+  normal: { thinkTicks: 13, notice: 0.78, reactTicks: 17, sight: 52, jumpError: 9, bait: 0.2, shoveChance: 0.03, aimError: 20, patience: 1.2, waitTicks: 45 },
+  hard: { thinkTicks: 6, notice: 0.97, reactTicks: 11, sight: 60, jumpError: 5, bait: 0.25, shoveChance: 0.08, aimError: 9, patience: 1.4, waitTicks: 8 },
 };

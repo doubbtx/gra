@@ -4,50 +4,39 @@ import { bake, ball, box, group, limb, part, put, tube } from '../../ui/kit.ts';
 import { UNITS } from '../../ui/yard.ts';
 import { LOOK } from '../data/look.ts';
 import { RULES, TRAP_KINDS, TRAP_SIZE } from '../data/rules.ts';
-import { kettleAt, middleOf, phaseOf } from '../sim/track.ts';
-import type { RunState, Track, TrapKind } from '../sim/types.ts';
-import { coil, striped } from './shapes.ts';
+import { ballAt, logAt, middleOf, phaseOf, springsAt } from '../sim/track.ts';
+import type { RunState, Track, Trap, TrapKind } from '../sim/types.ts';
+import { striped } from './shapes.ts';
 
 const m = (units: number) => units / UNITS;
-/** Tyle jest pułapek na torze i zapas. */
+/** Tyle jednakowych brył zmieści się na torze naraz. */
 const CAPACITY = 32;
+/** Bok jednej kratki pola minowego, w metrach. */
+const BLOCK = m(200);
+/** Belka dźwigu wisi nad kamerą, więc nigdy nie zasłania biegnącego. */
+const BEAM = 9.7;
+/** Na tej wysokości wiszą bale, zanim ktoś je zrzuci. */
+const RACK = 11;
+/** Tyle ticków bal spada z dźwigu. */
+const DROP = 24;
+/** Promień bala w metrach. */
+const LOG = 0.44;
 
-/** Gdzie na polu minowym leżą miny, w polach toru od środka. */
-const MINES = [[-0.85, -1.4], [0.8, -1], [-0.1, -0.2], [-0.95, 0.75], [0.9, 0.6], [0.15, 1.45]] as const;
-
-/** Kula z rogami wkopana do połowy. */
-function mine(): THREE.Group {
+/** Kula z rogami wkopana do połowy. Czerwone wybuchają pierwsze, żółte po nich. */
+function mine(color: string): THREE.Group {
   const r = 1.05;
   const root = group(
-    put(tube(r, r, 0.05, LOOK.red, 'matte', 16), 0, 0.025, 0),
+    put(tube(r, r, 0.05, color, 'matte', 16), 0, 0.025, 0),
     put(tube(r * 0.8, r * 0.8, 0.06, LOOK.white, 'matte', 16), 0, 0.03, 0),
-    put(tube(r * 0.62, r * 0.62, 0.07, LOOK.red, 'matte', 16), 0, 0.035, 0),
+    put(tube(r * 0.62, r * 0.62, 0.07, color, 'matte', 16), 0, 0.035, 0),
     put(ball(0.52, LOOK.dark, 'matte', [1, 0.84, 1], 2), 0, 0.06, 0),
     put(tube(0.53, 0.53, 0.07, '#4a4d58', 'matte', 12), 0, 0.12, 0),
   );
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
     const [x, z] = [Math.cos(a), Math.sin(a)];
-    root.add(limb([x * 0.4, 0.3, z * 0.4], [x * 0.58, 0.42, z * 0.58], 0.05, '#4a4d58', 'matte', 5), put(ball(0.085, LOOK.gold), x * 0.62, 0.45, z * 0.62));
+    root.add(limb([x * 0.4, 0.3, z * 0.4], [x * 0.58, 0.42, z * 0.58], 0.05, '#4a4d58', 'matte', 5), put(ball(0.085, color), x * 0.62, 0.45, z * 0.62));
   }
-  return root;
-}
-
-/** Kozły z krzyżaków i dwa zwoje drutu. */
-function wire(long: number, wide: number): THREE.Group {
-  const high = m(RULES.wireHeight);
-  const deep = Math.min(long / 2 - 0.1, m(RULES.wireDepth) / 2 + 0.12);
-  const root = group();
-  for (let i = 0; i < 4; i++) {
-    const z = -wide / 2 + 0.2 + (i / 3) * (wide - 0.4);
-    for (const s of [-1, 1]) {
-      root.add(limb([-s * deep, 0.05, z], [s * deep, high - 0.06, z], 0.065, LOOK.wood[i % 2]!, 'matte', 5));
-      // Końce kołków są pomalowane na czerwono, żeby zasieki było widać z daleka.
-      root.add(put(ball(0.095, LOOK.red), s * deep, high - 0.06, z));
-    }
-  }
-  root.add(put(limb([0, 0, -wide / 2 + 0.1], [0, 0, wide / 2 - 0.1], 0.05, LOOK.wood[2]!, 'matte', 5), 0, high * 0.58, 0));
-  for (const s of [-1, 1]) root.add(put(coil(wide - 0.2, high * 0.46, 11, 0.026), s * deep * 0.42, high * 0.5, 0, 0, 0, s));
   return root;
 }
 
@@ -75,27 +64,6 @@ function ice(long: number, wide: number): THREE.Group {
   return root;
 }
 
-/** Kocioł z grochówką na szynach. Pasy na zderzakach pokazują, w którą stronę jeździ. */
-function kettle(): THREE.Group {
-  const r = m(RULES.kettleRadius);
-  const root = group(
-    put(tube(r * 0.94, r * 0.8, 0.86, LOOK.army[0], 'matte', 12), 0, 0.92, 0),
-    put(tube(r, r, 0.12, LOOK.gold, 'matte', 12), 0, 1.38, 0),
-    put(tube(r * 0.42, r * 0.95, 0.24, '#8f97a5', 'matte', 12), 0, 1.55, 0),
-    put(box(1.3, 0.16, 1.7, LOOK.dark), 0, 0.44, 0),
-    // Palenisko od strony biegnących
-    put(box(0.1, 0.42, 0.66, LOOK.dark), -r * 0.88, 0.8, 0, 0, 0, -0.06), put(box(0.1, 0.26, 0.46, LOOK.fire[0], 'glow'), -r * 0.92, 0.8, 0, 0, 0, -0.06),
-    // Komin i chochla
-    put(tube(0.13, 0.13, 1.35, LOOK.dark, 'matte', 7), 0.46, 1.9, 0.5), put(tube(0.24, 0.16, 0.14, LOOK.dark, 'matte', 7), 0.46, 2.6, 0.5),
-    limb([-0.2, 1.5, -0.5], [-0.5, 2.15, -0.95], 0.045, '#8f97a5', 'matte', 5),
-  );
-  for (const s of [-1, 1]) {
-    for (const x of [-0.5, 0.5]) root.add(put(tube(0.27, 0.27, 0.14, LOOK.ink, 'matte', 10), x, 0.27, s * 0.5, 0, 0, Math.PI / 2), put(tube(0.1, 0.1, 0.17, LOOK.red, 'matte', 6), x, 0.27, s * 0.5, 0, 0, Math.PI / 2));
-    root.add(put(striped(1.1, 0.2, 5), 0.55, 0.5, s * (r - 0.1), 0, 0, Math.PI / 2));
-  }
-  return root;
-}
-
 /** Rozdeptana kałuża: tak wygląda lód, zanim ktoś odpali mróz. */
 function puddle(long: number, wide: number): THREE.Group {
   const root = group();
@@ -117,37 +85,67 @@ function flap(long: number, wide: number): THREE.Group {
   return root;
 }
 
-/** Bryła pułapki ze środkiem pola w (0, 0, 0). Z zapadni jest to jedno skrzydło klapy. */
-export function trapModel(kind: TrapKind): THREE.Group {
-  const long = m(TRAP_SIZE[kind].cols * 100);
-  const wide = m(TRAP_SIZE[kind].rows * 100);
-  const model = {
-    mine: () => group(...MINES.map(([x, z], i) => put(mine(), x * m(100), 0, z * m(100), 0, i))),
-    wire: () => wire(long, wide),
-    ice: () => ice(long, wide),
-    kettle,
-    trapdoor: () => flap(long / 2, wide),
-  }[kind]();
-  const root = bake(model, kind === 'ice' ? { only: 'shiny' } : {});
+/** Kocioł z grochówką na łańcuchu. Środek kotła w (0, 0, 0). */
+function kettle(): THREE.Group {
+  const r = m(RULES.ballRadius);
+  const root = group(
+    put(ball(r, '#3f4038', 'matte', [1, 0.86, 1], 2), 0, -0.1, 0),
+    put(tube(r * 1.02, r * 1.02, 0.2, LOOK.gold, 'matte', 14), 0, 0.42, 0),
+    put(tube(r * 0.9, r * 0.98, 0.16, '#8f97a5', 'matte', 14), 0, 0.58, 0),
+    put(tube(r * 0.3, r * 0.86, 0.36, '#a5adba', 'matte', 14), 0, 0.82, 0), put(ball(0.2, LOOK.red), 0, 1.08, 0),
+    // Para bucha spod pokrywki, a grochówka już wykipiała.
+    put(box(0.5, 0.7, 0.08, '#b7a84a'), 0.3, 0.12, r * 0.97, 0.1), put(box(0.3, 0.46, 0.08, '#b7a84a'), -0.42, 0.22, -r * 0.97, -0.1),
+  );
+  for (const s of [-1, 1]) root.add(limb([0, 0.42, s * r], [0, 1.9, 0], 0.07, LOOK.steel, 'matte', 5));
+  return root;
+}
+
+/** Łańcuch od kotła do wózka na belce, o długości 1. */
+function chain(): THREE.Group {
+  return group(put(box(0.12, 1, 0.12, LOOK.steel), 0, 0.5, 0));
+}
+
+/** Suwnica nad torem: słupy za zaspami i belka w pasy. */
+function gantry(width: number, high: number): THREE.Group {
+  const out = 3.9;
+  const root = group();
+  for (const z of [-out, width + out]) {
+    for (const s of [-1, 1]) root.add(limb([s * 1.1, -0.4, z], [0, high, z], 0.15, LOOK.steel, 'matte', 6));
+    root.add(put(box(1.5, 0.12, 0.12, LOOK.steel), 0, high * 0.4, z), put(box(0.9, 0.12, 0.12, LOOK.steel), 0, high * 0.62, z));
+  }
+  return root.add(put(striped(width + 2 * out, 0.24, 17), 0, high, -out, Math.PI / 2));
+}
+
+/** Bal na pół toru. Leży wzdłuż osi z, środek w (0, 0, 0). */
+function log(long: number): THREE.Group {
+  const root = group(put(tube(LOG, LOG, long, LOOK.wood[1]!, 'matte', 10), 0, 0, 0, Math.PI / 2));
+  for (const s of [-1, 0, 1]) root.add(put(tube(LOG + 0.03, LOG + 0.03, 0.4, LOOK.red, 'matte', 10), 0, 0, s * (long / 2 - 0.7), Math.PI / 2));
+  for (const s of [-1, 1]) root.add(put(tube(LOG * 0.72, LOG * 0.72, 0.03, '#d9b98a', 'matte', 8), 0, 0, s * (long / 2 + 0.01), Math.PI / 2));
+  // Sęki, po których widać, że się toczy
+  for (let i = 0; i < 9; i++) root.add(put(box(0.16, 0.16, 0.2, LOOK.wood[2]!), Math.cos(i * 2.2) * LOG, Math.sin(i * 2.2) * LOG, ((i + 0.5) / 9 - 0.5) * long * 0.8, 0, 0, i * 2.2));
+  return root;
+}
+
+/** Most z desek na trzech belkach. Wierzch na wysokości toru. */
+function bridge(long: number, wide: number): THREE.Group {
+  const root = group();
+  const planks = Math.round(long / 0.52);
+  for (let i = 0; i < planks; i++) root.add(put(box(long / planks - 0.05, 0.12, wide - (i % 3) * 0.14, LOOK.wood[(i * 5) % 4]!), ((i + 0.5) / planks - 0.5) * long, -0.05, 0));
+  for (const z of [-0.36, 0, 0.36]) root.add(put(box(long, 0.24, 0.22, LOOK.planks[0]!), 0, -0.24, z * wide));
+  for (const s of [-1, 1]) root.add(put(box(long, 0.05, 0.16, LOOK.red), 0, 0.035, s * (wide / 2 - 0.12)));
+  return root;
+}
+
+/** Bryła pułapki ze środkiem pola w (0, 0, 0). Z zapadni jest to jedno skrzydło klapy, z lodu połowa tafli. */
+function trapModel(kind: Exclude<TrapKind, 'mine'>, cell: number): THREE.Group {
+  const long = m(TRAP_SIZE[kind].cols * cell);
+  const wide = m(TRAP_SIZE[kind].rows * cell);
+  const root = bake({ ice: () => ice(long, wide / 2), trapdoor: () => flap(long / 2, wide), ball: kettle, logs: () => log(m(RULES.logRows * cell) - 0.1), bridge: () => bridge(long, wide) }[kind](), kind === 'ice' ? { only: 'shiny' } : {});
   if (kind === 'ice') root.traverse((o) => (o.castShadow = false));
   return root;
 }
 
-/** Szyny pod kuchnią. Leżą płasko i pokazują, dokąd dojeżdża. */
-export function railsModel(): THREE.Group {
-  // Wystają pod zaspę, za którą kuchnia czeka.
-  const wide = m(TRAP_SIZE.kettle.rows * 100);
-  const root = group(...[-1, 1].map((s) => put(box(0.1, 0.06, wide, LOOK.steel), s * 0.5, 0.03, 0)));
-  for (let z = -wide / 2 + 0.4; z < wide / 2; z += 0.8) root.add(put(box(1.5, 0.03, 0.24, LOOK.planks[0]), 0, 0.015, z));
-  const baked = bake(root);
-  baked.traverse((o) => (o.castShadow = false));
-  return baked;
-}
-
-/** Płat na całe pole pułapki. */
-function plateShape(kind: TrapKind, cell: number): THREE.BufferGeometry {
-  return new THREE.PlaneGeometry(m(TRAP_SIZE[kind].cols * cell), m(TRAP_SIZE[kind].rows * cell)).rotateX(-Math.PI / 2).translate(0, 0.045, 0);
-}
+const flat = (w: number, d: number) => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(0, 0.045, 0);
 
 /** Ramka pola, które zajmuje pułapka. */
 export function outlineShape(kind: TrapKind, cell: number): THREE.BufferGeometry {
@@ -198,43 +196,65 @@ class Stamp {
   }
 }
 
-/** Ramka pod kursorem, gotowa, odpalona i stygnąca. */
+/** Ramka pod kursorem, gotowa, odpalona i zużyta. */
 const POINTED = new THREE.Color(LOOK.gold);
 const READY = new THREE.Color('#c32633');
 const HOT = new THREE.Color('#ff3b30');
-const COLD = new THREE.Color('#8e98a8');
+const SPENT = new THREE.Color('#8e98a8');
 const FLASH = [new THREE.Color('#ff3b30'), new THREE.Color('#ffb347')] as const;
-/** Tyle ticków trwa wyskoczenie zasieków, zamarznięcie i otwarcie klapy. */
+/** Tyle ticków trwa zamarznięcie i otwarcie klapy. */
 const POP = 6;
 
 const up = new THREE.Vector3(0, 1, 0);
 const along = new THREE.Vector3(0, 0, 1);
 
+/** Środki kratek pola minowego w metrach, razem z falą, w której wybuchają. */
+export function mineBlocks(track: Track, trap: Trap): { x: number; z: number; wave: number }[] {
+  const list = [];
+  for (let i = 0; i < TRAP_SIZE.mine.cols / 2; i++) for (let k = 0; k < TRAP_SIZE.mine.rows / 2; k++) {
+    list.push({ x: m(trap.col * track.cell) + (i + 0.5) * BLOCK, z: m(trap.row * track.cell) + (k + 0.5) * BLOCK, wave: (i + k) % 2 });
+  }
+  return list;
+}
+
 /** Wszystkie pułapki na torze. Liczba wywołań rysowania nie zależy od tego, ile ich stoi. */
 export class TrapField {
   readonly root = new THREE.Group();
-  /** Kuchnie, które teraz jeżdżą: miejsce wylotu komina w metrach. */
+  /** Kotły, które teraz jeżdżą: miejsce nad pokrywką w metrach. */
   readonly chimneys: THREE.Vector3[] = [];
   private readonly track: Track;
-  private readonly bodies: Record<TrapKind, Stamp>;
+  private readonly bodies: Record<Exclude<TrapKind, 'mine'>, Stamp>;
   private readonly frames: Record<TrapKind, Stamp>;
   private readonly plates: Record<TrapKind, Stamp>;
   private hats: Stamp[] = [];
-  private readonly rails = new Stamp(railsModel());
+  private readonly mines = [new Stamp(bake(mine(LOOK.red))), new Stamp(bake(mine(LOOK.gold)))] as const;
+  private readonly chains = new Stamp(bake(chain()));
   private readonly puddles: Stamp;
   private readonly scorch: Stamp;
 
   constructor(art: Art, track: Track) {
     this.track = track;
-    const each = <T>(make: (kind: TrapKind) => T) => Object.fromEntries(TRAP_KINDS.map((kind) => [kind, make(kind)])) as Record<TrapKind, T>;
-    this.bodies = each((kind) => new Stamp(trapModel(kind)));
-    this.frames = each((kind) => new Stamp(new THREE.Mesh(outlineShape(kind, track.cell), new THREE.MeshBasicMaterial())));
-    this.plates = each((kind) => new Stamp(new THREE.Mesh(plateShape(kind, track.cell), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.62, depthWrite: false }))));
-    const wet = bake(puddle(m(TRAP_SIZE.ice.cols * 100), m(TRAP_SIZE.ice.rows * 100)));
+    const { cell } = track;
+    const each = <K extends TrapKind, T>(kinds: readonly K[], make: (kind: K) => T) => Object.fromEntries(kinds.map((kind) => [kind, make(kind)])) as Record<K, T>;
+    this.bodies = each(TRAP_KINDS.filter((kind) => kind !== 'mine'), (kind) => new Stamp(trapModel(kind, cell)));
+    this.frames = each(TRAP_KINDS, (kind) => new Stamp(new THREE.Mesh(outlineShape(kind, cell), new THREE.MeshBasicMaterial())));
+    this.plates = each(TRAP_KINDS, (kind) => {
+      const shape = kind === 'mine' ? flat(BLOCK - 0.1, BLOCK - 0.1) : flat(m(TRAP_SIZE[kind].cols * cell), m(TRAP_SIZE[kind].rows * cell));
+      return new Stamp(new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.62, depthWrite: false })));
+    });
+    const wet = bake(puddle(m(TRAP_SIZE.ice.cols * cell), m(TRAP_SIZE.ice.rows * cell)));
     wet.traverse((o) => (o.castShadow = false));
     this.puddles = new Stamp(wet);
-    this.scorch = new Stamp(new THREE.Mesh(new THREE.CircleGeometry(1.05, 9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#4c4a52' })));
+    this.scorch = new Stamp(new THREE.Mesh(new THREE.CircleGeometry(1.5, 9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#4c4a52' })));
     for (const stamp of this.all()) this.root.add(...stamp.meshes);
+    // Suwnice stoją zawsze, tylko to, co na nich wisi, się rusza.
+    const width = m(track.rows * cell);
+    const cranes = group();
+    for (const site of track.traps) {
+      if (site.kind === 'ball') cranes.add(put(gantry(width, BEAM), m((site.col + 0.5) * cell), 0, 0));
+      if (site.kind === 'logs') cranes.add(put(gantry(width, RACK + 1.1), m((site.col + TRAP_SIZE.logs.cols) * cell), 0, 0));
+    }
+    this.root.add(bake(cranes));
     this.wear(art);
   }
 
@@ -250,7 +270,7 @@ export class TrapField {
   }
 
   private all(): Stamp[] {
-    return [...Object.values(this.bodies), ...Object.values(this.frames), ...Object.values(this.plates), ...this.hats, this.rails, this.puddles, this.scorch];
+    return [...Object.values(this.bodies), ...Object.values(this.frames), ...Object.values(this.plates), ...this.hats, ...this.mines, this.chains, this.puddles, this.scorch];
   }
 
   /** `pointed` to pułapka pod kursorem, którą da się teraz odpalić, albo -1. */
@@ -263,52 +283,61 @@ export class TrapField {
     const turn = new THREE.Quaternion();
     const size = new THREE.Vector3();
     const now = state.tick + alpha;
+    const flash = FLASH[calm ? 0 : Math.floor(state.tick / 5) % 2]!;
+    const plate = (kind: TrapKind, x: number, z: number, t: number) => this.plates[kind].add(at.compose(place.set(x, 0, z), turn.identity(), size.set(t, 1, t)), flash);
     for (const trap of state.traps) {
       const { kind } = trap;
       const middle = middleOf(this.track, trap);
       const x = m(middle.x);
       const z = m(middle.y);
       const phase = phaseOf(trap, state.tick);
-      const since = trap.firedAt < 0 ? 0 : now - trap.firedAt - RULES.warnTicks;
-      const stamp = (into: Stamp, high = 0, grow = 1, tall = grow) => into.add(at.compose(place.set(x, high, z), turn.identity(), size.set(grow, tall, grow)));
-
-      at.makeTranslation(x, 0, z);
+      const since = trap.firedAt < 0 ? 0 : now - springsAt(trap);
       const hot = phase === 'warning' || phase === 'active';
-      this.frames[kind].add(at, trap.id === pointed ? POINTED : hot ? HOT : phase === 'resting' ? COLD : READY);
-      if (phase === 'warning') {
-        // Płat rośnie od środka. Gdy dojdzie do ramki, pułapka działa.
-        const t = Math.min(1, 1 + since / RULES.warnTicks);
-        this.plates[kind].add(at.compose(place.set(x, 0, z), turn.identity(), size.set(t, 1, t)), FLASH[calm ? 0 : Math.floor(state.tick / 5) % 2]);
-      }
+      // Zawalony most zostaje w dole do końca biegu, więc nikogo już nie straszy na czerwono.
+      const done = phase === 'spent' || (kind === 'bridge' && phase === 'active');
+      this.frames[kind].add(at.makeTranslation(x, 0, z), trap.id === pointed ? POINTED : done ? SPENT : hot ? HOT : READY);
+      // Płat rośnie od środka. Gdy dojdzie do ramki, pułapka działa. Bale widać w powietrzu, więc płata nie potrzebują.
+      if (phase === 'warning' && kind !== 'mine' && kind !== 'logs') plate(kind, x, z, Math.min(1, 1 + since / RULES.warnTicks[kind]));
       // Czapka nad pułapką mówi, czyja to robota.
-      if (hot && trap.by >= 0) {
+      if (hot && !done && trap.by >= 0) {
         const bob = calm ? 0 : Math.sin(now / 9) * 0.1;
-        this.hats[cast[trap.by]!]!.add(at.compose(place.set(x, 2.3 + bob, z), turn.setFromAxisAngle(up, -Math.PI / 2), size.setScalar(1.7)));
+        this.hats[cast[trap.by]!]!.add(at.compose(place.set(x, 2.6 + bob, z), turn.setFromAxisAngle(up, -Math.PI / 2), size.setScalar(1.7)));
       }
 
       const live = phase === 'active' ? Math.min(1, since / POP) : 0;
       const shake = phase === 'warning' && !calm ? Math.abs(Math.sin(now * 0.9)) * 0.07 : 0;
       if (kind === 'mine') {
-        // Po wybuchu zostają leje, a pod koniec stygnięcia wyrastają nowe miny.
-        const spent = phase === 'active' || phase === 'resting';
-        const left = RULES.activeTicks.mine + RULES.restTicks - since;
-        if (spent) for (const [dx, dz] of MINES) this.scorch.add(at.makeTranslation(x + dx * m(100), 0.025, z + dz * m(100)));
-        if (!spent || left < 20) stamp(this.bodies.mine, shake, spent ? Math.max(0.05, 1 - left / 20) : 1);
-      } else if (kind === 'wire') {
-        // Złożone zasieki leżą w śniegu.
-        const sink = phase === 'resting' ? Math.max(0, 1 - (since - RULES.activeTicks.wire) / 14) : 0;
-        stamp(this.bodies.wire, shake, 1, 0.16 + 0.84 * Math.max(live, sink));
+        for (const block of mineBlocks(this.track, trap)) {
+          const left = trap.firedAt < 0 ? Infinity : block.wave * RULES.mineGapTicks - since;
+          // Druga fala mruga dopiero po pierwszej, więc zawsze wiadomo, skąd uciekać teraz.
+          const warn = block.wave ? RULES.mineGapTicks : RULES.warnTicks.mine;
+          if (left > 0 && left <= warn) plate('mine', block.x, block.z, 1 - left / warn);
+          if (left > 0) this.mines[block.wave as 0 | 1].add(at.makeTranslation(block.x, left <= warn ? shake : 0, block.z));
+          else this.scorch.add(at.makeTranslation(block.x, 0.025, block.z));
+        }
       } else if (kind === 'ice') {
-        stamp(this.puddles);
-        if (live) stamp(this.bodies.ice, 0.01, 0.4 + 0.6 * live, 1);
-      } else if (kind === 'kettle') {
-        this.rails.add(at.makeTranslation(x, 0, z));
-        const before = kettleAt(this.track, trap, state.tick - 1).y;
-        const spot = m(before + (kettleAt(this.track, trap, state.tick).y - before) * alpha);
-        if (hot) this.chimneys.push(new THREE.Vector3(x + 0.46, 2.75, spot + 0.5));
-        this.bodies.kettle.add(at.makeTranslation(x, shake * 2, spot));
+        this.puddles.add(at.makeTranslation(x, 0, z));
+        const half = m(TRAP_SIZE.ice.rows * this.track.cell) / 4;
+        const grow = 0.4 + 0.6 * live;
+        if (live) for (const s of [-1, 1]) this.bodies.ice.add(at.compose(place.set(x, 0.01, z + s * half), turn.identity(), size.set(grow, 1, grow)));
+      } else if (kind === 'ball') {
+        const before = ballAt(this.track, trap, state.tick - 1).y;
+        const spot = m(before + (ballAt(this.track, trap, state.tick).y - before) * alpha);
+        // Nad zaspą, na której czeka, kocioł wisi wyżej.
+        const out = Math.max(0, -spot, spot - m(this.track.rows * this.track.cell));
+        const high = m(RULES.ballRadius) * 0.86 + 0.22 + Math.min(1, out / 1.6) * 1.5;
+        if (hot) this.chimneys.push(new THREE.Vector3(x, high + 1.3, spot));
+        this.bodies.ball.add(at.makeTranslation(x, high + shake, spot));
+        this.chains.add(at.compose(place.set(x, high + 1.85, spot), turn.identity(), size.set(1, BEAM - high - 1.85, 1)));
+      } else if (kind === 'logs') {
+        this.placeLogs(trap, now, at, place, turn, size);
+      } else if (kind === 'bridge') {
+        // Najpierw się trzęsie, a potem leci na dno i tam zostaje.
+        const fallen = Math.min(1.62, 0.5 * 0.006 * Math.max(0, phase === 'active' ? since : 0) ** 2);
+        turn.setFromAxisAngle(along, fallen * 0.09).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), fallen * -0.05));
+        this.bodies.bridge.add(at.compose(place.set(x, shake - fallen, z), turn, size.setScalar(1)));
       } else {
-        const closing = phase === 'resting' ? Math.max(0, 1 - (since - RULES.activeTicks.trapdoor) / 12) : 0;
+        const closing = phase === 'spent' ? Math.max(0, 1 - (since - RULES.activeTicks.trapdoor) / 12) : 0;
         const open = Math.max(live, closing) * 1.5;
         const half = m(this.track.cell) / 2;
         for (const s of [-1, 1]) {
@@ -318,5 +347,24 @@ export class TrapField {
       }
     }
     for (const stamp of stamps) stamp.end();
+  }
+
+  /** Bale wiszą na suwnicy, spadają jeden po drugim i toczą się w stronę startu. */
+  private placeLogs(trap: Trap, now: number, at: THREE.Matrix4, place: THREE.Vector3, turn: THREE.Quaternion, size: THREE.Vector3): void {
+    const { cell, rows } = this.track;
+    const wide = RULES.logRows * cell;
+    const top = m((trap.col + TRAP_SIZE.logs.cols) * cell);
+    for (let i = 0; i < RULES.logCount; i++) {
+      const falls = trap.firedAt < 0 ? -Infinity : now - springsAt(trap) - i * RULES.logGapTicks + DROP;
+      const z = m((i % 2 ? rows * cell - wide : 0) + wide / 2);
+      const rolling = falls >= DROP ? logAt(this.track, trap, i, now) : null;
+      if (falls >= DROP && !rolling) continue;
+      const x = rolling ? m(rolling.x) : top + (i === 2 ? 0.9 : 0);
+      const t = Math.min(1, Math.max(0, falls / DROP));
+      // Pod koniec drogi bal zapada się w śnieg.
+      const left = rolling ? Math.min(1, (x - m(trap.col * cell)) / 1.2) : 1;
+      turn.setFromAxisAngle(along, rolling ? (top - x) / LOG : 0);
+      this.bodies.logs.add(at.compose(place.set(x, LOG * left + (RACK - LOG) * (1 - t * t), z), turn, size.set(left, left, 1)));
+    }
   }
 }

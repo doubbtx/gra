@@ -1,8 +1,8 @@
-import { distance, isFree } from '../../sim/geometry.ts';
+import { isFree } from '../../sim/geometry.ts';
 import { nextRandom } from '../../sim/rng.ts';
-import { RULES } from '../data/rules.ts';
-import { canFire, canShove, IDLE_INPUT, isRunning } from './race.ts';
-import { arenaOf, blockOf, distanceToFinish, ditchAt, isOn, kettleAt, phaseOf, type Way } from './track.ts';
+import { RULES, TRAP_SIZE } from '../data/rules.ts';
+import { canFire, canShove, IDLE_INPUT } from './race.ts';
+import { arenaOf, buildWay, distanceToFinish, holeAt, isOn, isSnow, phaseOf, SOLID, springsAt, strikes, type Way } from './track.ts';
 import type { Input, Player, RunState, Track, Trap } from './types.ts';
 
 export type BotSkill = {
@@ -12,16 +12,20 @@ export type BotSkill = {
   notice: number;
   /** Po tylu tickach od odpalenia dociera do niego, że coś mruga. */
   reactTicks: number;
-  /** Jak daleko patrzy przed siebie. */
+  /** Na ile ticków naprzód układa sobie bieg. */
   sight: number;
-  /** O ile najwyżej myli się w miejscu wybicia. */
+  /** O ile ticków najwyżej myli się w chwili wybicia. */
   jumpError: number;
+  /** Szansa, że przed gotową pułapką stanie i poczeka, aż wieża się nabierze. */
+  bait: number;
   /** Szansa na pchnięcie w każdym ticku, w którym ma kogo pchnąć. */
   shoveChance: number;
-  /** Tyle najwyżej zwleka z następnym odpaleniem, gdy detonator jest już gotowy. */
-  waitTicks: number;
-  /** O ile najwyżej myli się, zgadując, dokąd dobiegnie rywal. */
+  /** W wieży: o ile najwyżej myli się, zgadując, gdzie będzie biegnący. */
   aimError: number;
+  /** W wieży: na ilu złapanych naraz czeka, zanim odpali. */
+  patience: number;
+  /** W wieży: tyle najwyżej zwleka z następnym odpaleniem. */
+  waitTicks: number;
 };
 
 /** Pamięć bota. Leży poza stanem gry, bo tak samo poza nim leży głowa człowieka. */
@@ -31,15 +35,30 @@ export type BotMind = {
   round: number;
   heading: number;
   thinkAt: number;
-  /** Czy zauważył dane odpalenie. Klucz to pułapka. */
-  noticed: Record<number, { firedAt: number; yes: boolean }>;
+  /** Czy zauważył daną pułapkę. Klucz to jej numer. */
+  noticed: Record<number, boolean>;
+  /** Do kiedy czeka przed daną pułapką. */
+  waits: Record<number, number>;
   jumpError: number;
-  /** Od tego ticku rozgląda się, co odpalić. -1, gdy detonator się ładuje. */
+  /** Czy omija dany skrót. Klucz to numer skrótu. */
+  avoid: Record<number, boolean>;
+  /** Od tego ticku rozgląda się, co odpalić. */
   fireAt: number;
 };
 
 export function createBot(skill: BotSkill, seed: number): BotMind {
-  return { skill, rng: seed | 0, round: -1, heading: 0, thinkAt: 0, noticed: {}, jumpError: 0, fireAt: -1 };
+  return { skill, rng: seed | 0, round: -1, heading: 0, thinkAt: 0, noticed: {}, waits: {}, jumpError: 0, avoid: {}, fireAt: 0 };
+}
+
+/** Mapy toru dla każdego układu: czy most stoi i które skróty bot omija. Liczą się raz, gdy są potrzebne. */
+const maps = new WeakMap<Track, Map<string, Way>>();
+function wayFor(track: Track, noBridge: boolean, avoid: readonly number[]): Way {
+  let known = maps.get(track);
+  if (!known) maps.set(track, (known = new Map()));
+  const key = `${noBridge}:${avoid.join()}`;
+  let way = known.get(key);
+  if (!way) known.set(key, (way = buildWay(track, noBridge, avoid)));
+  return way;
 }
 
 /** Kierunki, w które bot potrafi biec: prosto, coraz bardziej w bok i trochę do tyłu. */
@@ -50,41 +69,32 @@ const HEADINGS = [0, 0.2, -0.2, 0.45, -0.45, 0.8, -0.8, 1.4, -1.4, 3, -3, 40, -4
 // Na końcu stanie w miejscu: czasem najlepiej poczekać, aż wybuchnie.
 HEADINGS.push({ x: -0.5, y: Math.sqrt(0.75) }, { x: -0.5, y: -Math.sqrt(0.75) }, { x: -1, y: 0 }, { x: 0, y: 0 });
 
-const SAMPLE = 22;
-/** Tyle drogi po lodzie mija, zanim ktoś się wywróci, z małym zapasem. */
-const ICE_EDGE = (RULES.iceSlipTicks - 1) * RULES.runSpeed;
-const JUMP_LENGTH = ((2 * RULES.jumpSpeed) / RULES.gravity) * RULES.runSpeed;
+/** Gdzie bot widzi siebie po kilku krokach. */
+type Mark = { x: number; y: number; vx: number; vy: number; hit: number };
 
-export function botInput(mind: BotMind, state: RunState, id: number, track: Track, way: Way): Input {
+/** Tyle ticków mija między kolejnymi punktami, w których bot wyobraża sobie siebie. */
+const STRIDE = 3;
+const KEPT = 1 - RULES.runResponse;
+const TURN = 1 - KEPT * KEPT * KEPT;
+
+export function botInput(mind: BotMind, state: RunState, id: number, track: Track): Input {
   const me = state.players[id]!;
   if (state.round !== mind.round) {
     mind.round = state.round;
     mind.noticed = {};
-    mind.thinkAt = 0;
-    mind.fireAt = -1;
+    mind.waits = {};
+    mind.avoid = {};
+    mind.thinkAt = mind.fireAt = 0;
     mind.jumpError = roll(mind) * mind.skill.jumpError;
   }
-  if (state.phase !== 'race') return IDLE_INPUT;
-  const target = chooseTrap(mind, state, me, track);
-  const shot = target < 0 ? {} : { target, fire: true };
-  if (!isRunning(me)) return { ...IDLE_INPUT, ...shot };
-  if (state.tick < me.ditchUntil) {
-    // Następnym razem wybije się inaczej. Bez tego powtarzałby tę samą pomyłkę.
-    mind.jumpError = roll(mind) * mind.skill.jumpError;
+  if (state.phase !== 'race' || me.place === 'below') return IDLE_INPUT;
+  if (me.place === 'tower') return state.stormAt < 0 ? pullLever(mind, state, me, track) : brawl(mind, state, me, track);
+  if (me.downUntil > 0) {
     mind.thinkAt = 0;
-    return { ...IDLE_INPUT, ...shot };
+    mind.jumpError = roll(mind) * mind.skill.jumpError;
+    return IDLE_INPUT;
   }
-
-  if (state.tick >= mind.thinkAt) {
-    mind.thinkAt = state.tick + mind.skill.thinkTicks;
-    mind.heading = bestHeading(mind, state, me, track, way);
-  }
-  if (needsRunUp(state, me, track)) return { ...IDLE_INPUT, moveX: -1, ...shot };
-  const dir = HEADINGS[mind.heading]!;
-  const jump = wantsJump(mind, state, me, dir, track);
-  if (jump) mind.jumpError = roll(mind) * mind.skill.jumpError;
-  const near = state.tick >= me.shoveReadyAt && state.players.some((p) => p !== me && isRunning(p) && canShove(state, me, p));
-  return { ...IDLE_INPUT, moveX: dir.x, moveY: dir.y, jump, shove: near && nextRandom(mind) < mind.skill.shoveChance, ...shot };
+  return run(mind, state, me, track);
 }
 
 /** Losowa liczba od -1 do 1. */
@@ -92,76 +102,127 @@ function roll(mind: BotMind): number {
   return nextRandom(mind) * 2 - 1;
 }
 
-/** Czy bot wie, że ta pułapka zaraz zadziała albo już działa. */
-function sees(mind: BotMind, state: RunState, trap: Trap, me: Player): boolean {
-  const phase = phaseOf(trap, state.tick);
-  if (phase !== 'warning' && phase !== 'active') return false;
-  if (trap.by === me.id) return true;
-  if (state.tick - trap.firedAt < mind.skill.reactTicks) return false;
-  let seen = mind.noticed[trap.id];
-  if (seen?.firedAt !== trap.firedAt) seen = mind.noticed[trap.id] = { firedAt: trap.firedAt, yes: nextRandom(mind) < mind.skill.notice };
-  return seen.yes;
+// Bieg
+
+function run(mind: BotMind, state: RunState, me: Player, track: Track): Input {
+  if (state.tick >= mind.thinkAt) {
+    mind.thinkAt = state.tick + mind.skill.thinkTicks;
+    mind.heading = bestHeading(mind, state, me, track);
+  }
+  if (isBaiting(mind, state, me, track)) return { ...IDLE_INPUT, moveX: me.vx > 1 ? -1 : 0 };
+  if (needsRunUp(state, me, track)) return { ...IDLE_INPUT, moveX: -1 };
+  const dir = HEADINGS[mind.heading]!;
+  const jump = wantsJump(mind, state, me, dir, track);
+  if (jump) mind.jumpError = roll(mind) * mind.skill.jumpError;
+  const near = state.tick >= me.shoveReadyAt && state.players.some((p) => p !== me && canShove(state, me, p));
+  return { ...IDLE_INPUT, moveX: dir.x, moveY: dir.y, jump, shove: near && nextRandom(mind) < mind.skill.shoveChance };
 }
 
-function bestHeading(mind: BotMind, state: RunState, me: Player, track: Track, way: Way): number {
-  const arena = arenaOf(track);
-  const traps = state.traps.filter((t) => {
-    const x = (t.col + 0.5) * track.cell;
-    return x > me.x - 250 && x < me.x + mind.skill.sight + 150 && sees(mind, state, t, me);
+/** Czy bot wie, że ta pułapka zaraz zadziała albo już działa. */
+function sees(mind: BotMind, state: RunState, trap: Trap): boolean {
+  const phase = phaseOf(trap, state.tick);
+  if (phase !== 'warning' && phase !== 'active') return false;
+  if (state.tick - trap.firedAt < mind.skill.reactTicks) return false;
+  return (mind.noticed[trap.id] ??= nextRandom(mind) < mind.skill.notice);
+}
+
+/** Staje przed gotową pułapką i udaje, że zaraz wbiegnie. Każdą próbuje tak najwyżej raz. */
+function isBaiting(mind: BotMind, state: RunState, me: Player, track: Track): boolean {
+  if (state.stormAt >= 0 || state.phaseEndsAt - state.tick < 700) return false;
+  for (const trap of state.traps) {
+    if (trap.firedAt >= 0) continue;
+    const before = trap.col * track.cell - me.x;
+    if (before < 15 || before > 130 || me.y < trap.row * track.cell || me.y > (trap.row + TRAP_SIZE[trap.kind].rows) * track.cell) continue;
+    const until = (mind.waits[trap.id] ??= nextRandom(mind) < mind.skill.bait ? state.tick + 20 + Math.floor(nextRandom(mind) * 45) : 0);
+    if (state.tick < until) return true;
+  }
+  return false;
+}
+
+/** Których skrótów bot nie chce. Decyduje raz, przed wejściem, według tego, ile zapadni jest tam jeszcze gotowych. */
+function avoided(mind: BotMind, state: RunState, me: Player, track: Track): number[] {
+  const list: number[] = [];
+  track.shortcuts.forEach((s, n) => {
+    const before = s.col * track.cell - me.x;
+    if (before < 0 && n in mind.avoid) return mind.avoid[n] && list.push(n);
+    if (before > 600) return delete mind.avoid[n];
+    const armed = state.traps.filter((t) => t.firedAt < 0 && t.col >= s.col && t.col < s.col + s.cols && t.row === s.row).length;
+    if (!armed || state.stormAt >= 0) mind.avoid[n] = false;
+    else mind.avoid[n] ??= nextRandom(mind) < armed * 0.25;
+    return mind.avoid[n] && list.push(n);
   });
+  return list;
+}
+
+/** Co bot potrafi zrobić po pierwszych krokach: biec dalej tak samo, prosto, stanąć albo się cofnąć. */
+const STRAIGHT = 0;
+const BACK = HEADINGS.length - 2;
+const STAND = HEADINGS.length - 1;
+/** Bot nie przechodzi na styk: sprawdza też miejsca i chwile tuż obok. */
+const MARGIN = [[0, 0, 0], [16, 16, 1], [-16, -16, 2], [16, -16, 1], [-16, 16, 2]] as const;
+/** Tyle ticków biegnie w wybranym kierunku, zanim w wyobraźni zmieni zdanie. */
+const COMMIT = 12;
+
+function bestHeading(mind: BotMind, state: RunState, me: Player, track: Track): number {
+  const arena = arenaOf(track);
+  const { sight } = mind.skill;
+  const traps = state.traps.filter((t) => {
+    const x = t.col * track.cell;
+    return x < me.x + sight * 6 && x + TRAP_SIZE[t.kind].cols * track.cell > me.x - 250 && sees(mind, state, t);
+  });
+  const fallen = traps.some((t) => t.kind === 'bridge');
+  const way = wayFor(track, fallen, avoided(mind, state, me, track));
   const start = distanceToFinish(way, me.x, me.y);
+  const safe = state.tick >= me.mercyUntil;
+  const deadly = (x: number, y: number, then: number) => {
+    // Przez rów i zapadnię da się skoczyć, więc tu liczy się tylko to, co trzeba ominąć.
+    if (isChasm(track, x) && holeAt(track, state.traps, x, y, then) !== SOLID) return true;
+    return traps.some((t) => {
+      if (t.kind === 'ice') return phaseOf(t, then) === 'active' && isOn(track, t, x, y, -20) && !isOn(track, t, me.x, me.y);
+      return safe && phaseOf(t, then) === 'active' && MARGIN.some(([dx, dy, dt]) => strikes(track, t, x + dx, y + dy, 0, then - dt));
+    });
+  };
+  /** Biegnie w wyobraźni od `from` do `to` ticków naprzód. `hit` to tick, w którym by oberwał, albo -1. */
+  const imagine = (at: Mark, dir: { x: number; y: number }, from: number, to: number): Mark => {
+    let { x, y, vx, vy } = at;
+    for (let ahead = from + STRIDE; ahead <= to; ahead += STRIDE) {
+      const speed = RULES.runSpeed * (isSnow(track, x, y) ? RULES.snowSpeed : 1);
+      vx += (dir.x * speed - vx) * TURN;
+      vy += (dir.y * speed - vy) * TURN;
+      const nextX = x + vx * STRIDE;
+      const nextY = y + vy * STRIDE;
+      if (!isFree(arena, nextX, nextY, RULES.playerRadius - 2)) return { x, y, vx: 0, vy: 0, hit: deadly(x, y, state.tick + ahead) ? ahead : -1 };
+      x = nextX;
+      y = nextY;
+      if (deadly(x, y, state.tick + ahead)) return { x, y, vx, vy, hit: ahead };
+    }
+    return { x, y, vx, vy, hit: -1 };
+  };
+  const scoreOf = (end: Mark) => start - distanceToFinish(way, end.x, end.y) - (end.hit < 0 ? 0 : 900 - 6 * end.hit);
   let best = mind.heading;
   let bestScore = -Infinity;
   HEADINGS.forEach((dir, i) => {
-    let danger = 0;
-    let x = me.x;
-    let y = me.y;
-    const met = new Set<number>();
-    for (let far = SAMPLE; far <= mind.skill.sight; far += SAMPLE) {
-      const nextX = me.x + dir.x * far;
-      const nextY = me.y + dir.y * far;
-      if (!isFree(arena, nextX, nextY, RULES.playerRadius - 2)) break;
-      x = nextX;
-      y = nextY;
-      for (const trap of traps) {
-        if (met.has(trap.id)) continue;
-        const cost = trapCost(state, trap, x, y, far / RULES.runSpeed, track);
-        if (!cost) continue;
-        met.add(trap.id);
-        // Dalsze zagrożenie zdąży jeszcze ominąć.
-        danger += cost * (1 - (0.4 * far) / mind.skill.sight);
-      }
-    }
-    // Przez rów skacze się prosto, bo na ukos jest szerszy.
-    const crosses = track.ditches.some((col) => col * track.cell > me.x && col * track.cell < me.x + 150);
-    if (crosses && dir.x < 0.85) danger += 60;
-    const score = start - distanceToFinish(way, x, y) - danger + (i === mind.heading ? 12 : 0) + nextRandom(mind) * 4;
-    if (score > bestScore) {
-      best = i;
-      bestScore = score;
-    }
+    const near = imagine({ ...me, hit: -1 }, dir, 0, COMMIT);
+    let score = -Infinity;
+    if (near.hit >= 0) score = scoreOf(near);
+    else for (const next of new Set([i, STRAIGHT, BACK, STAND])) score = Math.max(score, scoreOf(imagine(near, HEADINGS[next]!, COMMIT, sight)));
+    // Rów trzeba przeskoczyć na wprost i z rozpędu.
+    if (dir.x < 0.85 && track.ditches.some((col) => col * track.cell > me.x && col * track.cell < me.x + 150)) score -= 60;
+    score += (i === mind.heading ? 12 : 0) + nextRandom(mind) * 4;
+    if (score <= bestScore) return;
+    best = i;
+    bestScore = score;
   });
   return best;
 }
 
-/** Ile drogi warto nadłożyć, żeby nie być w tym punkcie za tyle ticków. */
-function trapCost(state: RunState, trap: Trap, x: number, y: number, ticks: number, track: Track): number {
-  const then = state.tick + Math.round(ticks);
-  if (trap.kind === 'mine') {
-    const left = trap.firedAt + RULES.warnTicks - then;
-    return left > -7 && left < 9 && isOn(track, trap, x, y, 14) ? 480 : 0;
-  }
-  if (phaseOf(trap, then) !== 'active') return 0;
-  if (trap.kind === 'kettle') return distance({ x, y }, kettleAt(track, trap, then)) < RULES.kettleRadius + RULES.playerRadius + 24 ? 420 : 0;
-  if (!isOn(track, trap, x, y, 10)) return 0;
-  // Pułapka tuż przed rowem zabiera rozbieg, więc jest dużo gorsza.
-  const { col, cols } = blockOf(trap);
-  return { wire: 80, ice: 130, trapdoor: 150 }[trap.kind] + (track.ditches.includes(col + cols) ? 200 : 0);
+function isChasm({ chasm, cell }: Track, x: number): boolean {
+  return chasm !== null && x > chasm.col * cell && x < (chasm.col + chasm.cols) * cell;
 }
 
 /** Tuż przed rowem i bez rozpędu: skok się nie uda, więc trzeba się cofnąć. */
 function needsRunUp(state: RunState, me: Player, track: Track): boolean {
-  if (me.z > 0 || state.tick < Math.max(me.stunnedUntil, me.stuckUntil)) return false;
+  if (me.z > 0 || state.tick < me.stunnedUntil) return false;
   return track.ditches.some((col) => {
     const before = col * track.cell - me.x;
     // Kto już się cofa, cofa się dalej, aż będzie miał miejsce.
@@ -169,67 +230,100 @@ function needsRunUp(state: RunState, me: Player, track: Track): boolean {
   });
 }
 
+/** Skacze, gdy za chwilę wpadłby do dziury albo pod bal. Im gorszy bot, tym bardziej nie w porę. */
 function wantsJump(mind: BotMind, state: RunState, me: Player, dir: { x: number; y: number }, track: Track): boolean {
-  if (me.z > 0 || dir.x < 0.3 || state.tick < me.stunnedUntil) return false;
-  // Skok sięga tak daleko, jak szybko się biegnie. Bez rozpędu lepiej podbiec, choćby do samej krawędzi.
-  const reach = JUMP_LENGTH * Math.min(1, Math.max(0, me.vx) / RULES.runSpeed);
-  const due = (near: number, width: number) => {
-    const before = near - me.x;
-    const spare = (reach - width) / 2;
-    return before > 0 && before <= spare + mind.jumpError * Math.min(1, Math.max(0.1, spare / 50));
-  };
-  if (track.ditches.some((col) => due(col * track.cell, track.cell))) return true;
-  // Skok przez pułapkę prosto do rowu niczego nie daje.
-  if (ditchAt(track, me.x + reach) >= 0) return false;
-  return state.traps.some((trap) => {
-    if (trap.kind === 'mine' || trap.kind === 'kettle' || !sees(mind, state, trap, me)) return false;
-    const { col, cols, row, rows } = blockOf(trap);
-    if (me.y < row * track.cell - 20 || me.y > (row + rows) * track.cell + 20) return false;
-    if (phaseOf(trap, state.tick + 14) !== 'active') return false;
-    if (trap.kind === 'trapdoor') return due(col * track.cell, track.cell);
-    if (trap.kind === 'wire') return due((col + 0.5) * track.cell - RULES.wireDepth / 2, RULES.wireDepth);
-    // Lód jest szerszy niż skok, ale na obu brzegach da się chwilę ustać.
-    return due(col * track.cell + ICE_EDGE, cols * track.cell - 2 * ICE_EDGE);
-  });
+  if (me.z > 0 || state.tick < me.stunnedUntil || dir.x < 0.3 && dir.x > -0.4) return false;
+  const known = state.traps.filter((t) => (t.kind === 'trapdoor' || t.kind === 'logs') && sees(mind, state, t));
+  for (let ahead = 1; ahead <= 26; ahead += 2) {
+    const x = me.x + me.vx * ahead;
+    const y = me.y + me.vy * ahead;
+    const then = state.tick + ahead;
+    if (known.some((t) => t.kind === 'logs' && strikes(track, t, x, y, 0, then))) return ahead <= 15 + mind.jumpError * 0.6;
+    if (isChasm(track, x)) return false;
+    const hole = holeAt(track, known, x, y, then);
+    if (hole === SOLID) continue;
+    // Bez rozpędu skok jest krótki, więc lepiej podbiec do samej krawędzi.
+    return ahead <= 9 * Math.min(1, Math.max(0.2, me.vx / RULES.runSpeed)) + mind.jumpError;
+  }
+  return false;
 }
 
-/** Która pułapka złapie teraz najwięcej rywali. -1, gdy lepiej poczekać. */
-function chooseTrap(mind: BotMind, state: RunState, me: Player, track: Track): number {
+// Wieża
+
+/** Która pułapka złapie teraz najwięcej osób, jeśli nikt nie zareaguje. Bot czeka na grupę, ale nie w nieskończoność. */
+function pullLever(mind: BotMind, state: RunState, me: Player, track: Track): Input {
   if (state.tick < me.triggerReadyAt) {
-    mind.fireAt = -1;
-    return -1;
+    mind.fireAt = me.triggerReadyAt + Math.floor(nextRandom(mind) * mind.skill.waitTicks);
+    return IDLE_INPUT;
   }
-  if (mind.fireAt < 0) mind.fireAt = state.tick + Math.floor(nextRandom(mind) * mind.skill.waitTicks);
-  // Rozgląda się co kilka ticków, a nie bez przerwy.
-  if (state.tick < mind.fireAt || (state.tick + me.id) % 5) return -1;
-  const top = Math.max(...state.players.map((p) => p.points));
+  if (state.tick < mind.fireAt || (state.tick + me.id * 3) % 6) return IDLE_INPUT;
+  const runners = state.players.filter((p) => p.place === 'track' && p.downUntil === 0);
+  const error = roll(mind) * mind.skill.aimError;
   let best = -1;
-  let bestWorth = 0.9;
+  let bestWorth = 0;
   for (const trap of state.traps) {
-    if (!canFire(state, me, trap, track)) continue;
-    let worth = 0;
-    for (const p of state.players) {
-      if (!isRunning(p) || state.tick < p.ditchUntil) continue;
-      const error = p === me ? 0 : roll(mind) * mind.skill.aimError;
-      if (!willCatch(trap, p, error, track)) continue;
-      // Kto prowadzi, tego łapie się najchętniej.
-      const prize = RULES.trapPoints[trap.kind] * (p.points === top ? 1.5 : 1);
-      worth += p === me ? -4 : prize;
-    }
-    if (worth <= bestWorth) continue;
+    if (!canFire(state, me, trap)) continue;
+    const end = (trap.col + TRAP_SIZE[trap.kind].cols) * track.cell;
+    const worth = runners.reduce((sum, p) => sum + chance(state, trap, p, error, track), 0);
+    // Gdy przed pułapką zostało mało osób, nie ma na co czekać.
+    const left = state.players.filter((p) => p.place === 'track' && p.x < end).length;
+    if (worth < Math.min(mind.skill.patience, left * 0.45) || worth <= bestWorth) continue;
     best = trap.id;
     bestWorth = worth;
   }
-  return best;
+  return best < 0 ? IDLE_INPUT : { ...IDLE_INPUT, target: best, fire: true };
 }
 
-/** Czy ten gracz będzie przy pułapce, gdy ta zadziała. Lód, drut i zapadnia czekają na niego jeszcze chwilę. */
-function willCatch(trap: Trap, p: Player, error: number, track: Track): boolean {
-  const { cell } = track;
-  const { col, row, cols, rows } = blockOf(trap);
-  const x = p.x + p.vx * RULES.warnTicks + error;
-  const y = p.y + p.vy * RULES.warnTicks;
-  if (y < row * cell || y > (row + rows) * cell) return false;
-  const wait = trap.kind === 'mine' ? 0 : trap.kind === 'kettle' ? 170 : 190;
-  return x > col * cell - wait && x < (col + cols) * cell - (wait ? 40 : 0);
+/** Szansa, że ten biegnący da się złapać, jeśli pobiegnie dalej tak jak teraz. */
+function chance(state: RunState, trap: Trap, p: Player, error: number, track: Track): number {
+  const from = trap.col * track.cell - p.x;
+  if (from > 420 || p.x > (trap.col + TRAP_SIZE[trap.kind].cols) * track.cell || p.x > track.finishX) return 0;
+  const fired = { ...trap, firedAt: state.tick };
+  const springs = springsAt(fired);
+  const wait = springs - state.tick;
+  const window = { mine: RULES.activeTicks.mine, ice: 40, trapdoor: 22, ball: 60, logs: 90, bridge: 6 }[trap.kind];
+  for (let t = 0; t <= window; t += trap.kind === 'mine' || trap.kind === 'bridge' ? 2 : 4) {
+    const x = p.x + p.vx * (wait + t) + error * 4;
+    const y = p.y + p.vy * (wait + t) * 0.6;
+    if (trap.kind === 'ice') {
+      if (isOn(track, trap, x, y) && p.vx > 3) return 0.7;
+    } else if (trap.kind === 'trapdoor' || trap.kind === 'bridge') {
+      if (holeAt(track, [fired], x, y, springs + t) === trap.id) return trap.kind === 'bridge' ? 0.95 : 0.8;
+    } else if (strikes(track, fired, x, y, 0, springs + t)) return trap.kind === 'logs' ? 0.6 : 0.75;
+  }
+  return 0;
+}
+
+/** Bójka na wieży: zajść kogoś od środka podłogi i pchnąć na zewnątrz. */
+function brawl(mind: BotMind, state: RunState, me: Player, track: Track): Input {
+  const { tower } = track;
+  const middle = { x: tower.x + tower.w / 2, y: tower.y + tower.h / 2 };
+  let target: Player | null = null;
+  let bestScore = Infinity;
+  for (const p of state.players) {
+    if (p === me || p.place !== 'tower') continue;
+    const dx = p.x - me.x;
+    const dy = p.y - me.y;
+    // Za sterującego jest więcej, więc po niego warto pójść dalej.
+    const score = Math.sqrt(dx * dx + dy * dy) - (p.side === 'tower' ? 160 : 0) + (state.tick < p.mercyUntil ? 200 : 0);
+    if (score >= bestScore) continue;
+    target = p;
+    bestScore = score;
+  }
+  const edge = Math.min(me.x - tower.x, me.y - tower.y, tower.x + tower.w - me.x, tower.y + tower.h - me.y);
+  const go = (x: number, y: number, shove = false): Input => {
+    const d = Math.max(1, Math.sqrt((x - me.x) * (x - me.x) + (y - me.y) * (y - me.y)));
+    return { ...IDLE_INPUT, moveX: (x - me.x) / d, moveY: (y - me.y) / d, shove };
+  };
+  if (!target || edge < 55) return go(middle.x, middle.y, target !== null && canShove(state, me, target) && nextRandom(mind) < mind.skill.shoveChance);
+  const outX = target.x - middle.x;
+  const outY = target.y - middle.y;
+  const out = Math.max(1, Math.sqrt(outX * outX + outY * outY));
+  const facing = ((target.x - me.x) * outX + (target.y - me.y) * outY) / out;
+  if (canShove(state, me, target) && state.tick >= me.shoveReadyAt) {
+    return go(target.x, target.y, nextRandom(mind) < mind.skill.shoveChance * (facing > 0 ? 3 : 1));
+  }
+  // Najpierw staje między celem a środkiem, żeby pchnąć go na zewnątrz.
+  if (facing < 0 && out > 60) return go(target.x - (outX / out) * 70, target.y - (outY / out) * 70);
+  return go(target.x, target.y);
 }

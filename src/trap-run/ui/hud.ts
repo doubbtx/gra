@@ -1,14 +1,14 @@
 import { GENERALS } from '../../data/generals.ts';
 import type { Difficulty } from '../data/bots.ts';
-import { HARD_TRAPS, RULES } from '../data/rules.ts';
+import { roundsFor } from '../data/rules.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import { TEXTS } from '../data/texts.ts';
 import { plain } from '../../ui/plain.ts';
 import { results } from '../sim/race.ts';
-import type { RunState, TrapKind } from '../sim/types.ts';
+import type { RunState } from '../sim/types.ts';
 
-/** `charge` od 0 do 1. `idle`, gdy gracz już nie biegnie. */
-type Trigger = { kind: TrapKind | null; charge: number; idle: boolean };
+/** Karta na dole: kim się jest i co teraz robić. `charge` od 0 do 1 mówi, ile brakuje dźwigni. */
+export type Card = { name?: string; how: string; charge?: number };
 export type Choice = { general: number; difficulty: Difficulty };
 type Handlers = { onPlay: () => void; onMenu: () => void; onLeave: () => void; onResume: () => void; onChoice: () => void; onMute: () => boolean };
 
@@ -130,7 +130,7 @@ export class Hud {
       const general = cast[id]!;
       return `<tr${id === human ? ' class="me"' : ''}><td>${places[id]}</td>
         <td><img src="${this.hats[general]}" alt="" width="40" height="30">${plain(GENERALS[general]!.name)}${id === human ? ` (${TEXTS.you})` : ''}</td>
-        <td class="races">${p.places.join(' ')}</td><td>${p.victims}</td><td><b>${p.points}</b></td></tr>`;
+        <td>${p.victims}</td><td>${p.thrown}</td><td><b>${p.points}</b></td></tr>`;
     };
     this.setPlaying(false);
     this.open(`<h1>${plain(title)}</h1>
@@ -139,7 +139,7 @@ export class Hud {
         ? `<button type="button" class="main" data-act="leave">${TEXTS.next}</button>`
         : `<button type="button" class="main" data-act="play">${TEXTS.again}</button>
       <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}</div>
-      <table><thead><tr><th></th><th></th><th>${TEXTS.columns.races}</th><th>${TEXTS.columns.victims}</th><th>${TEXTS.columns.points}</th></tr></thead>
+      <table><thead><tr><th></th><th></th><th>${TEXTS.columns.victims}</th><th>${TEXTS.columns.thrown}</th><th>${TEXTS.columns.points}</th></tr></thead>
       <tbody>${order.map(row).join('')}</tbody></table>`);
     const again = this.panel.querySelector<HTMLButtonElement>('.main')!;
     again.disabled = true;
@@ -153,7 +153,7 @@ export class Hud {
     this.bar.hidden = !on;
     this.announce('');
     this.tell('');
-    this.showTrigger(null);
+    this.showCard(null);
     this.chipsKey = '';
   }
 
@@ -161,39 +161,35 @@ export class Hud {
     const clock = String(Math.max(0, seconds));
     if (this.clock.textContent !== clock) this.clock.textContent = clock;
     this.clock.classList.toggle('late', state.phase === 'race' && seconds <= 5);
-    const round = state.phase === 'break' ? TEXTS.break : TEXTS.round(state.round + 1, RULES.rounds);
+    const round = state.phase === 'break' ? TEXTS.break : TEXTS.round(state.round + 1, roundsFor(state.players.length));
     if (this.round.textContent !== round) this.round.textContent = round;
 
     const { places } = results(state);
     const order = state.players.map((p) => p.id).sort((a, b) => places[a]! - places[b]! || a - b);
-    const key = order.map((id) => `${id}:${state.players[id]!.points}:${state.players[id]!.outAt >= 0}`).join();
+    const key = order.map((id) => `${id}:${state.players[id]!.points}:${state.players[id]!.side}:${state.players[id]!.place}`).join();
     if (key === this.chipsKey) return;
     this.chipsKey = key;
     this.chips.innerHTML = order.map((id) => {
       const name = plain(GENERALS[cast[id]!]!.name);
-      const look = [id === human && 'me', state.players[id]!.outAt >= 0 && 'out'].filter(Boolean).join(' ');
+      const look = [id === human && 'me', state.players[id]!.place === 'below' && 'out', state.players[id]!.side === 'tower' && 'tower'].filter(Boolean).join(' ');
       return `<li${look ? ` class="${look}"` : ''} title="${name}"><img src="${this.hats[cast[id]!]}" alt="${name}" width="44" height="33"><b>${state.players[id]!.points}</b></li>`;
     }).join('');
   }
 
-  /** Karta detonatora: ile brakuje do odpalenia i co robi pułapka pod kursorem. */
-  showTrigger(trigger: Trigger | null): void {
-    const charge = trigger ? Math.round(Math.min(1, trigger.charge) * 40) / 40 : 0;
-    const key = trigger ? `${trigger.kind}:${trigger.idle}:${charge >= 1}` : '';
+  showCard(card: Card | null): void {
+    const charge = card ? Math.round(Math.min(1, card.charge ?? 1) * 40) / 40 : 0;
+    const key = card ? `${card.name}:${card.how}:${charge >= 1}:${card.charge === undefined}` : '';
     if (charge !== this.charge) {
       this.charge = charge;
       this.hand.style.setProperty('--charge', String(charge));
     }
     if (key === this.handKey) return;
     this.handKey = key;
-    this.hand.hidden = !trigger;
-    if (!trigger) return;
+    this.hand.hidden = !card;
+    if (!card) return;
+    this.hand.classList.toggle('plain', card.charge === undefined);
     this.hand.classList.toggle('ready', charge >= 1);
-    const { kind } = trigger;
-    const trap = kind && TEXTS.traps[kind];
-    this.hand.innerHTML = trap
-      ? `<b>${trap.name}</b><span>${trap.how} ${TEXTS.prize(RULES.trapPoints[kind], HARD_TRAPS.includes(kind))}</span>`
-      : `<span>${charge < 1 ? TEXTS.loading : trigger.idle ? TEXTS.pointAtIdle : TEXTS.pointAt}</span>`;
+    this.hand.innerHTML = `${card.name ? `<b>${card.name}</b>` : ''}<span>${card.how}</span>`;
   }
 
   tell(text: string, more = ''): void {

@@ -3,15 +3,14 @@ import type { Round } from '../../net/round.ts';
 import { GENERALS, OWN, rivals } from '../../data/generals.ts';
 import { portraits } from '../../ui/figure.ts';
 import { BOT_SKILLS, type Difficulty } from '../data/bots.ts';
-import { HARD_TRAPS, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { WINTER_RANGE } from '../data/track.ts';
 import { TRAP_RUN } from '../sim/online.ts';
-import { phaseOf } from '../sim/track.ts';
-import { canFire, IDLE_INPUT, isRunning, reloadTicks, results } from '../sim/race.ts';
+import { canFire, IDLE_INPUT, isRunning, results } from '../sim/race.ts';
 import type { GameEvent, Input, RunState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
-import { Hud, type Choice } from './hud.ts';
+import { Hud, type Card, type Choice } from './hud.ts';
 import { Sound } from './sound.ts';
 import { Speech } from './speech.ts';
 import css from './style.css?inline';
@@ -20,8 +19,8 @@ import { generalOf, positionsOf, World, type Positions, type View } from './worl
 const NOBODY = -1;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'tor-pulapek:1';
-/** Po dobiegnięciu albo odpadnięciu kamera jeszcze chwilę zostaje przy swoim. */
-const LAST_LOOK_TICKS = 60;
+/** Kto dobiegł, przez tyle ticków jeszcze widzi, jak wskakuje na wieżę, zanim zmieni się kamera. */
+const LAST_LOOK_TICKS = 6;
 
 /** Tor pułapek jako część gry. */
 export const openTrapRun: OpenMinigame = (stage) => {
@@ -49,7 +48,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
   let carry = 0;
   let lastFrame = 0;
   let awake = false;
-  /** Kogo podgląda człowiek, który już nie biegnie. */
+  /** Kogo podgląda człowiek, który siedzi w wieży. */
   let watched = NOBODY;
 
   const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, {
@@ -105,7 +104,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     const p = state.players[player]!;
     const own = player === human;
     const close = own || state.phase === 'over';
-    const { volume, pan } = close ? { volume: 0.75, pan: 0 } : sound.hear(state, human, p.x, p.y);
+    const { volume, pan } = close ? { volume: 0.75, pan: 0 } : sound.hear(p.x, p.y);
     if (volume > 0.08) sound.say(text, cast[player]!, volume, pan, own);
   }
 
@@ -170,36 +169,33 @@ export const openTrapRun: OpenMinigame = (stage) => {
     hud.closePanel();
   }
 
-  /** Na kogo patrzy kamera: na siebie, dopóki się biegnie, a potem na wybranego z tych, którzy jeszcze biegną. */
+  /** Czy człowiek siedzi teraz przy dźwigniach. */
+  const steers = () => state.players[human]!.side === 'tower' && state.stormAt < 0;
+
+  /** Na kogo patrzy kamera z wieży: na prowadzącego albo na wybranego z tych, którzy jeszcze biegną. */
   function follow(): number {
-    const me = state.players[human]!;
-    const { players } = state;
-    if (state.phase === 'break') return players.find((p) => p.places.at(-1) === 1)!.id;
-    if (mode === 'menu') return players.filter(isRunning).reduce((a, b) => (b.x > a.x ? b : a), players.find(isRunning) ?? me).id;
-    if (state.phase !== 'race' || isRunning(me) || state.tick - Math.max(me.finishedAt, me.outAt) < LAST_LOOK_TICKS) {
-      watched = NOBODY;
-      return human;
-    }
-    // Od pierwszego do ostatniego. Kiedy podglądany odpadnie, kamera idzie do tego, kto prowadzi.
-    const runners = players.filter(isRunning).sort((a, b) => b.x - a.x);
-    if (!runners.length) return watched === NOBODY ? human : watched;
+    const runners = state.players.filter(isRunning).sort((a, b) => b.x - a.x);
+    const steps = controls.takeSteps();
+    if (!runners.length) return human;
     const at = runners.findIndex((p) => p.id === watched);
-    const next = at < 0 ? 0 : Math.max(0, Math.min(runners.length - 1, at - Math.sign(controls.takeSteps())));
-    return (watched = runners[next]!.id);
+    const next = Math.max(0, Math.min(runners.length - 1, Math.max(0, at) - Math.sign(steps)));
+    // Dopóki ktoś nie wybierze sam, kamera trzyma się prowadzącego.
+    if (steps) watched = next === 0 ? NOBODY : runners[next]!.id;
+    return watched === NOBODY || at < 0 ? runners[0]!.id : watched;
   }
 
   /** Pułapka pod kursorem albo -1. */
   function pointed(): number {
-    return mode === 'play' && state.phase === 'race' ? world.trapAt(controls.cursor.x, controls.cursor.y) : NOBODY;
+    return mode === 'play' && state.phase === 'race' && steers() ? world.trapAt(controls.cursor.x, controls.cursor.y) : NOBODY;
   }
 
   function humanInput(): Input {
     const click = controls.takeClick();
     const shove = controls.takeShove();
     if (state.phase !== 'race') return IDLE_INPUT;
-    const target = pointed();
+    if (steers()) return { ...IDLE_INPUT, target: pointed(), fire: click && pointed() >= 0 };
     const move = controls.move();
-    return { moveX: move.x, moveY: move.y, jump: controls.jump(), shove, target, fire: click && target >= 0 };
+    return { ...IDLE_INPUT, moveX: move.x, moveY: move.y, jump: controls.jump(), shove: shove || click };
   }
 
   function advance(now: number): void {
@@ -219,34 +215,39 @@ export const openTrapRun: OpenMinigame = (stage) => {
     if (state.phase === 'over') {
       mode = 'results';
       controls.active = false;
+      hud.showCard(null);
       hud.showResults(state, cast, human);
     }
   }
 
-  function whyNot(): string {
-    if (state.tick < state.players[human]!.triggerReadyAt) return TEXTS.loading;
-    const trap = state.traps[pointed()];
-    return trap && phaseOf(trap, state.tick) !== 'idle' ? TEXTS.cooling : TEXTS.tooFar;
+  function onHumanEvent(e: GameEvent): void {
+    const { side } = state.players[human]!;
+    const name = (player: number) => generalOf(cast, player).name;
+    const acc = (player: number) => generalOf(cast, player).nameAcc;
+    if (e.type === 'refused' && e.player === human) hud.tell(state.tick < state.players[human]!.triggerReadyAt ? TEXTS.loading : TEXTS.used);
+    if (e.type === 'finish' && e.player === human) hud.tell(TEXTS.finished(e.place));
+    if (e.type === 'storm' && e.player !== human) side === 'tower' ? hud.tell(TEXTS.storm(name(e.player)), TEXTS.stormHow) : hud.tell(TEXTS.taken(name(e.player)), TEXTS.takenHow);
+    if (e.type === 'held') hud.tell(TEXTS.held, TEXTS.heldHow(e.points));
+    if (e.type === 'raceOver' && side === 'runner' && isRunning(state.players[human]!)) hud.tell(TEXTS.outOfTime);
+    if (e.type === 'ditch' && e.player === human) hud.tell(TEXTS.ditch);
+    if (e.type === 'caught' && e.victim === human) hud.tell(TEXTS.caughtBy(TEXTS.traps[e.kind].name, name(e.owner)));
+    if (e.type === 'caught' && e.owner === human) hud.tell(TEXTS.scored(acc(e.victim), e.points));
+    if (e.type === 'pushedIn' && e.victim === human) hud.tell(TEXTS.pushedBy(name(e.player)));
+    if (e.type === 'pushedIn' && e.player === human) hud.tell(TEXTS.pushed(acc(e.victim), e.points));
+    if (e.type === 'thrown' && e.victim === human) hud.tell(e.player < 0 ? TEXTS.fellOff : TEXTS.thrownBy(name(e.player)));
+    if (e.type === 'thrown' && e.player === human) hud.tell(TEXTS.threw(acc(e.victim), e.points));
   }
 
-  function onHumanEvent(e: GameEvent): void {
-    if (e.type === 'finish' && e.player === human) hud.tell(TEXTS.finished(e.place));
-    if (e.type === 'raceOver') {
-      const me = state.players[human]!;
-      if (me.outAt >= 0) hud.tell(TEXTS.finished(me.places.at(-1)!));
-      else if (me.finishedAt < 0) hud.tell(TEXTS.outOfTime);
-    }
-    if (e.type === 'refused' && e.player === human) hud.tell(whyNot());
-    if (e.type === 'out' && e.player === human) controls.takeSteps();
-    if (e.type === 'ditch' && e.player === human) hud.tell(TEXTS.ditch);
-    if (e.type !== 'caught') return;
-    if (e.victim === human) {
-      const { name } = TEXTS.traps[e.kind];
-      const culprit = generalOf(cast, e.owner).name;
-      const own = e.owner === human;
-      if (e.lives === 0) hud.tell(own ? TEXTS.outByOwn : TEXTS.out(culprit));
-      else hud.tell(own ? TEXTS.caughtByOwn(name) : TEXTS.caughtBy(name, culprit), HARD_TRAPS.includes(e.kind) ? TEXTS.bare : '');
-    } else if (e.owner === human) hud.tell(TEXTS.scored(generalOf(cast, e.victim).nameAcc, e.points));
+  /** Co napisać na karcie na dole. */
+  function card(): Card | null {
+    const me = state.players[human]!;
+    if (state.phase === 'countdown') return TEXTS.roles[me.side];
+    if (state.phase !== 'race') return null;
+    if (!steers()) return me.place === 'tower' ? TEXTS.brawl : null;
+    const target = state.traps[pointed()];
+    const charge = 1 - Math.max(0, me.triggerReadyAt - state.tick) / RULES.triggerTicks;
+    if (target && target.firedAt < 0) return { ...TEXTS.traps[target.kind], charge };
+    return { how: target ? TEXTS.used : TEXTS.left(state.traps.filter((t) => t.firedAt < 0).length), charge };
   }
 
   function updateHud(): void {
@@ -254,21 +255,22 @@ export const openTrapRun: OpenMinigame = (stage) => {
     // Koniec biegu może się przybliżyć, więc od startu liczymy inaczej niż do końca.
     const sinceGo = state.phase === 'race' ? state.tick - startedAt : 0;
     if (state.phase === 'countdown') hud.announce(String(Math.max(1, left)));
-    else hud.announce(state.phase === 'race' && sinceGo < TICKS_PER_SECOND * 0.7 ? TEXTS.go : '');
+    else hud.announce(state.phase === 'race' && sinceGo < TICKS_PER_SECOND * 0.7 && !steers() ? TEXTS.go : '');
     hud.update(state, cast, human, state.phase === 'countdown' ? RULES.raceTicks / TICKS_PER_SECOND : left);
-    const me = state.players[human]!;
-    const target = pointed();
-    hud.showTrigger(state.phase !== 'race' && state.phase !== 'countdown' ? null : {
-      kind: target >= 0 ? state.traps[target]!.kind : null,
-      charge: state.phase === 'race' ? 1 - Math.max(0, me.triggerReadyAt - state.tick) / reloadTicks(state, me) : 1,
-      idle: state.phase === 'race' && !isRunning(me),
-    });
+    hud.showCard(card());
   }
 
   function currentView(): View {
     if (mode === 'results') return { kind: 'finish', player: results(state).places.indexOf(1) };
-    const player = follow();
-    return { kind: mode !== 'menu' && player !== human ? 'watch' : 'chase', player };
+    if (mode === 'menu') {
+      const lead = state.players.filter(isRunning).reduce<number>((a, p) => (a < 0 || p.x > state.players[a]!.x ? p.id : a), NOBODY);
+      return lead < 0 ? { kind: 'tower', player: 0 } : { kind: 'chase', player: lead };
+    }
+    const me = state.players[human]!;
+    if (state.phase === 'break') return { kind: 'tower', player: human };
+    if (steers()) return { kind: 'lever', player: follow() };
+    const arriving = me.finishedAt >= 0 && state.tick - me.finishedAt < LAST_LOOK_TICKS;
+    return { kind: me.place === 'track' || arriving ? 'chase' : 'tower', player: human };
   }
 
   function frame(now: number): void {
@@ -289,7 +291,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     }
     if (mode === 'play') updateHud();
     const view = currentView();
-    sound.listener = view.player;
+    sound.listen(state, view);
     const target = pointed();
     world.render({
       state,
@@ -300,7 +302,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
       cast,
       human: mode === 'menu' ? NOBODY : human,
       view,
-      pointed: target >= 0 && canFire(state, state.players[human]!, state.traps[target]!, WINTER_RANGE) ? target : NOBODY,
+      pointed: target >= 0 && canFire(state, state.players[human]!, state.traps[target]!) ? target : NOBODY,
       covered: mode !== 'play' && innerWidth > 700 ? 540 / innerWidth : 0,
     });
     speech.draw(now, human, headOf);

@@ -5,21 +5,18 @@ export const TICKS_PER_SECOND = 60;
 
 export const RULES = {
   maxPlayers: 8,
-  rounds: 3,
-  /** Odliczanie przed pierwszym biegiem i krótsze przed następnymi. */
-  firstCountdownTicks: 3 * TICKS_PER_SECOND,
-  countdownTicks: 2 * TICKS_PER_SECOND,
-  /** Najdłuższy możliwy bieg. Kończy się wcześniej, gdy nikt już nie biegnie. */
-  raceTicks: 32 * TICKS_PER_SECOND,
-  /** Tyle zostaje reszcie, gdy pierwszy jest już na mecie. */
-  closingTicks: 8 * TICKS_PER_SECOND,
+  /** Od tylu graczy w wieży siedzą dwie osoby. Przy mniejszej grupie jedna, żeby miał kto biec. */
+  pairFrom: 5,
+  /** Odliczanie przed pierwszym biegiem i krótsze przed następnymi. Trzeba zdążyć zobaczyć, czy się biegnie, czy steruje. */
+  firstCountdownTicks: 4 * TICKS_PER_SECOND,
+  countdownTicks: 3 * TICKS_PER_SECOND,
+  /** Najdłuższy możliwy bieg. Jeśli do tej pory nikt nie dobiegnie, wieża się obroniła. */
+  raceTicks: 42 * TICKS_PER_SECOND,
+  /** Tyle trwa szturm: od pierwszego, który dobiegł, do końca biegu. */
+  stormTicks: 11 * TICKS_PER_SECOND,
   /** Przerwa na obejrzenie wyników biegu. */
   breakTicks: 3 * TICKS_PER_SECOND,
 
-  /** Pierwsze trafienie zabiera czapkę, drugie wyrzuca z biegu. */
-  lives: 2,
-
-  /** Tyle ma brzuch na ekranie. Przez najwęższe przejście mieszczą się dwa, ledwo. */
   playerRadius: 25,
   bodyHeight: 100,
   runSpeed: 345 / TICKS_PER_SECOND,
@@ -30,76 +27,91 @@ export const RULES = {
   /** Po lądowaniu generał przez chwilę sapie. Bez tego opłacałoby się cały czas skakać. */
   landingTicks: 13,
   landingSpeed: 0.5,
+  /** W kopnym śniegu biegnie się tyle razy wolniej i nie da się skakać. */
+  snowSpeed: 0.5,
 
   shoveReach: 28,
-  shoveSpeed: 520 / TICKS_PER_SECOND,
-  shoveStunTicks: 16,
+  shoveSpeed: 640 / TICKS_PER_SECOND,
+  shoveStunTicks: 18,
   shoveCooldownTicks: 150,
   /** Rozpęd, który sam pchający dostaje w stronę, w którą biegnie. */
   shoveLunge: 80 / TICKS_PER_SECOND,
+  /** Na wieży pcha się mocniej i częściej, bo po to się tam wchodzi. */
+  towerShoveSpeed: 990 / TICKS_PER_SECOND,
+  towerShoveTicks: 48,
+  /** Kto wpadnie w pułapkę albo z wieży tak krótko po pchnięciu, ten jest zasługą pchającego. */
+  pushTicks: 80,
 
-  /** Detonator ładuje się po każdym odpaleniu, tym dłużej, im więcej jest graczy. Dzięki temu w piątkę dzieje się tyle samo co w ósemkę. */
-  triggerTicks: 30,
-  triggerTicksPerPlayer: 10,
-  /** Kto już nie biegnie, ładuje tyle razy krócej. */
-  idleTriggerShare: 0.5,
+  /** Tyle po odpaleniu pułapki trzeba odczekać z następną. */
+  triggerTicks: 40,
   /** Tyle po starcie biegu nikt jeszcze niczego nie odpali. */
-  triggerDelay: 50,
-  /** Tak daleko w obie strony sięga detonator biegnącego. */
-  triggerReach: 1500,
+  triggerDelay: 40,
 
   /** Od odpalenia do zadziałania pułapka ostrzega. W tym czasie da się zahamować, skręcić albo przebiec. */
-  warnTicks: 34,
-  /** Jak długo potem działa. */
-  activeTicks: { mine: 6, wire: 150, ice: 210, kettle: 124, trapdoor: 80 } satisfies Record<TrapKind, number>,
-  /** I jak długo stygnie, zanim da się ją odpalić znowu. */
-  restTicks: 90,
+  warnTicks: { mine: 38, ice: 26, trapdoor: 25, ball: 26, logs: 26, bridge: 22 } satisfies Record<TrapKind, number>,
+  /** Jak długo potem działa. Każda pułapka działa raz na bieg, a most nie wraca aż do następnego. */
+  activeTicks: { mine: 58, ice: 260, trapdoor: 120, ball: 208, logs: 230, bridge: 1e6 } satisfies Record<TrapKind, number>,
 
-  /** Wpadnięcie do rowu: tyle trwa gramolenie się z powrotem na brzeg. */
-  ditchTicks: 55,
-  /** Tak daleko przed rowem staje z powrotem. Musi starczyć na rozbieg do następnego skoku. */
-  ditchRunUp: 120,
-  /** Tyle po pozbieraniu się żadna pułapka nie działa, żeby nikt nie utknął w łańcuszku. */
-  mercyTicks: 55,
+  /** Kogo złapie pułapka, ten tyle leży, a potem wraca pod ostatnią chorągiewkę. */
+  downTicks: 78,
+  /** Tyle po powrocie żadna pułapka nie działa. */
+  mercyTicks: 50,
 
-  /** Wyżej nad polem minowym wybuch już nie sięga, ale skok i tak nie wystarczy. */
+  /** Pole minowe wybucha na dwa razy: najpierw jedne pola szachownicy, a po tylu tickach drugie. */
+  mineGapTicks: 48,
+  mineBlastTicks: 6,
+  /** Wyżej wybuch już nie sięga, ale skok i tak nie wystarczy. */
   mineHeight: 90,
   mineKnockback: 330 / TICKS_PER_SECOND,
-  mineLift: 8.5,
-  mineStunTicks: 62,
-
-  wireHeight: 32,
-  wireDepth: 40,
-  wireTicks: 62,
-  wireSpeed: 0.16,
+  mineLift: 9,
 
   iceResponse: 0.012,
-  /** Tyle da się ustać na lodzie. Kto zahaczy tylko o róg, temu się upiecze. */
-  iceSlipTicks: 13,
-  iceStunTicks: 50,
+  /** Tyle da się ustać na lodzie. Potem się leży i jedzie na brzuchu prosto do rowu. */
+  iceSlipTicks: 15,
+  iceStunTicks: 52,
+  iceDrag: 0.992,
 
-  kettleRadius: 44,
-  /** Tak daleko za brzegiem toru czeka kuchnia polowa. */
-  kettlePark: 62,
-  kettleKnockback: 470 / TICKS_PER_SECOND,
-  kettleStunTicks: 46,
+  /** Ciężar na dźwigu: promień i to, jak daleko za brzegiem toru zawraca. */
+  ballRadius: 62,
+  ballPark: 100,
+  ballKnockback: 760 / TICKS_PER_SECOND,
 
-  /** Punkty za miejsce w jednym biegu, od pierwszego. */
-  racePoints: [13, 10, 8, 6, 4, 3, 2, 1],
-  /** Punkty za rywala złapanego w odpaloną pułapkę. Ta, która zabiera czapkę, płaci więcej. */
-  trapPoints: { mine: 3, wire: 1, ice: 1, kettle: 3, trapdoor: 3 } satisfies Record<TrapKind, number>,
+  /** Bale: ile ich jest, co ile spadają, jak szybko się toczą i jak wysoko trzeba skoczyć. */
+  logCount: 3,
+  logGapTicks: 36,
+  logSpeed: 440 / TICKS_PER_SECOND,
+  logReach: 34,
+  logHeight: 40,
+  /** Tyle rzędów toru zajmuje jeden bal. Lecą na przemian lewą i prawą połową, więc da się je przeskoczyć albo ominąć slalomem. */
+  logRows: 4,
+
+  /** Tyle sterujący stoją jak wryci, gdy pierwszy biegnący wpada do wieży. */
+  startleTicks: 48,
+
+  /** Punkty za miejsce na mecie, od pierwszego. Kto nie dobiegł, nie dostaje nic. */
+  finishPoints: [8, 5, 3, 2, 1, 1, 1],
+  /** Za złapanego, dla tego, kto odpalił. */
+  catchPoints: 2,
+  /** Za wepchnięcie rywala w pułapkę albo do rowu. */
+  pushPoints: 1,
+  /** Za zrzucenie z wieży: sterującego i biegnącego. */
+  throwPoints: { tower: 3, runner: 2 },
+  /** Dla każdego z wieży, gdy nikt nie dobiegł. */
+  holdPoints: 5,
 } as const;
 
-/** Te pułapki zabierają czapkę. Pozostałe tylko czas. */
-export const HARD_TRAPS: readonly TrapKind[] = ['mine', 'kettle', 'trapdoor'];
-
-/** Ile pól zajmuje pułapka: wzdłuż toru i w poprzek. Zawsze połowę szerokości, więc obok jest druga droga. */
+/** Ile pól zajmuje pułapka: wzdłuż toru i w poprzek. */
 export const TRAP_SIZE: Record<TrapKind, { cols: number; rows: number }> = {
-  mine: { cols: 3, rows: 4 },
-  wire: { cols: 1, rows: 4 },
-  ice: { cols: 2, rows: 4 },
-  kettle: { cols: 1, rows: 4 },
+  mine: { cols: 4, rows: 8 },
+  ice: { cols: 3, rows: 8 },
   trapdoor: { cols: 1, rows: 4 },
+  ball: { cols: 1, rows: 8 },
+  logs: { cols: 10, rows: 8 },
+  bridge: { cols: 3, rows: 3 },
 };
 
-export const TRAP_KINDS: readonly TrapKind[] = ['mine', 'wire', 'ice', 'kettle', 'trapdoor'];
+export const TRAP_KINDS: readonly TrapKind[] = ['mine', 'ice', 'trapdoor', 'ball', 'logs', 'bridge'];
+
+/** Ile osób siedzi w wieży i ile jest biegów. Każdy siedzi w niej dokładnie raz. */
+export const towerSize = (players: number) => (players >= RULES.pairFrom ? 2 : 1);
+export const roundsFor = (players: number) => Math.ceil(players / towerSize(players));

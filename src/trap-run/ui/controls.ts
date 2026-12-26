@@ -13,7 +13,7 @@ export class Controls {
   private jumpAt = -Infinity;
   private clicked = false;
   private shoved = false;
-  /** Ile razy od ostatniego pytania naciśnięto przód, minus ile razy tył. */
+  /** Ile razy od ostatniego pytania naciśnięto przód albo prawo, minus ile razy tył albo lewo. */
   private steps = 0;
   readonly cursor = { x: 0, y: 0 };
   active = false;
@@ -26,7 +26,7 @@ export class Controls {
       } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
         if (!e.repeat) this.shoved = true;
       } else if (!(e.code in MOVE_KEYS)) return;
-      else if (!e.repeat) this.steps += MOVE_KEYS[e.code]![0];
+      else if (!e.repeat) this.steps += MOVE_KEYS[e.code]![0] + MOVE_KEYS[e.code]![1];
       this.held.add(e.code);
       e.preventDefault();
     });

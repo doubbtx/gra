@@ -5,15 +5,13 @@ import type { TrapKind } from '../sim/types.ts';
  * Które z zatwierdzonych kwestii pasują do Toru pułapek i kiedy. Nowych kwestii tu nie ma i nie wolno ich dopisywać:
  * tekst, którego nie ma w src/data/voices.ts, i tak nie pojawi się w grze. Pilnuje tego też test.
  */
-export type Moment = 'start' | 'own' | 'win' | `caught-${TrapKind}` | `got-${TrapKind}`;
+export type Moment = 'start' | 'own' | 'win' | 'threw' | `caught-${TrapKind}` | `got-${TrapKind}`;
 type Fit = readonly [line: string, ...moments: Moment[]];
 
 /** Wpadł w cudzą pułapkę. */
-const CAUGHT = ['caught-mine', 'caught-wire', 'caught-ice', 'caught-kettle', 'caught-trapdoor'] as const;
-/** Leży, a nie tylko się zaplątał. */
-const LYING = ['caught-mine', 'caught-ice', 'caught-kettle', 'caught-trapdoor'] as const;
+const CAUGHT = ['caught-mine', 'caught-ice', 'caught-trapdoor', 'caught-ball', 'caught-logs', 'caught-bridge'] as const;
 /** Ktoś wpadł w jego pułapkę. */
-const GOT = ['got-mine', 'got-wire', 'got-ice', 'got-kettle', 'got-trapdoor'] as const;
+const GOT = ['got-mine', 'got-ice', 'got-trapdoor', 'got-ball', 'got-logs', 'got-bridge'] as const;
 
 export const COMMON_FIT: readonly Fit[] = [
   ['Dobra, chuj, miejmy to z głowy.', 'start'],
@@ -27,10 +25,10 @@ export const COMMON_FIT: readonly Fit[] = [
   ['Dobra, który to był?', ...CAUGHT],
   ['A szło tak dobrze. No, nie szło.', ...CAUGHT],
   ['No i chuj, no i cześć.', ...CAUGHT],
-  ['Dobra, pierdolę, nie gram.', ...LYING],
-  ['No dobra, to ja se poleżę.', ...LYING],
-  ['Trudno. Obudźcie na obiad.', ...LYING],
-  ['Zajebiście. Przynajmniej se odpocznę.', ...LYING],
+  ['Dobra, pierdolę, nie gram.', ...CAUGHT],
+  ['No dobra, to ja se poleżę.', ...CAUGHT],
+  ['Trudno. Obudźcie na obiad.', ...CAUGHT],
+  ['Zajebiście. Przynajmniej se odpocznę.', ...CAUGHT],
   ['Starej powiedzcie, że delegacja.', 'caught-mine'],
   ['Nic nie mówcie. Ani, kurwa, słowa.', 'own'],
   ['Ja to jednak głupi chuj jestem.', 'own'],
@@ -39,11 +37,11 @@ export const COMMON_FIT: readonly Fit[] = [
   ['Kto mi to w ogóle dał do ręki?', 'own'],
   ['W raporcie piszcie, że wróg.', 'own'],
   ['Nie pytajcie. Sam, kurwa, nie wiem.', 'own'],
-  ['No i po co żeś tu lazł?', ...GOT],
-  ['Nic osobistego. No, trochę.', ...GOT],
-  ['Dobra, następny.', ...GOT],
-  ['Przepraszam. A nie, jednak nie.', ...GOT],
-  ['I kto to teraz będzie sprzątał?', 'got-mine', 'got-kettle'],
+  ['No i po co żeś tu lazł?', 'threw', ...GOT],
+  ['Nic osobistego. No, trochę.', 'threw', ...GOT],
+  ['Dobra, następny.', 'threw', ...GOT],
+  ['Przepraszam. A nie, jednak nie.', 'threw', ...GOT],
+  ['I kto to teraz będzie sprzątał?', 'got-mine', 'got-ball'],
   ['No i co, i to już? I chuj, i tyle?', 'win'],
   ['I kto się, kurwa, nie nadaje? No kto?', 'win'],
   ['No, to kto dzisiaj stawia?', 'win'],
@@ -53,31 +51,31 @@ export const COMMON_FIT: readonly Fit[] = [
 
 /** Klucz to nazwisko z GENERALS. Kogo tu nie ma, ten mówi tylko kwestie wspólne. */
 export const OWN_FIT: Readonly<Record<string, readonly Fit[]>> = {
-  Klopsik: [['Nie wierzgaj, bo mi mundur pobrudzisz!', 'got-wire']],
+  Klopsik: [['Nie wierzgaj, bo mi mundur pobrudzisz!', 'threw']],
   Pompa: [
-    ['Nogi razem, jak już leżysz.', 'got-mine', 'got-ice', 'got-kettle'],
+    ['Nogi razem, jak już leżysz.', 'got-mine', 'got-ice', 'got-ball'],
     ['No i chuj, i nikt nie widział, jak ładnie.', ...GOT],
-    ['No i cały mundur w pizdu.', 'caught-mine', 'caught-wire', 'caught-kettle'],
+    ['No i cały mundur w pizdu.', 'caught-mine', 'caught-ball'],
     ['Nikt mi nie mówił, że to trzeba umieć.', 'caught-ice'],
     ['Na defiladzie to nikt tak nie lata.', 'caught-mine'],
   ],
   Kartofel: [
     ['No, jedna porcja mniej do wydania.', ...GOT],
-    ['Gorsze rzeczy w tej zupie pływały.', 'got-kettle'],
-    ['Dobra, sami se gotujcie.', 'caught-kettle'],
-    ['Zupę zamieszajcie. Albo nie, chuj z nią.', 'caught-kettle'],
-    ['No to chuj, obiadu dzisiaj nie będzie.', ...LYING],
+    ['Gorsze rzeczy w tej zupie pływały.', 'got-ball'],
+    ['Dobra, sami se gotujcie.', 'caught-ball'],
+    ['Zupę zamieszajcie. Albo nie, chuj z nią.', 'caught-ball'],
+    ['No to chuj, obiadu dzisiaj nie będzie.', ...CAUGHT],
   ],
   Ogórek: [
     ['To ty nie jesteś ten drugi?', ...GOT],
     ['No to po maluchu, za kolegę.', ...GOT],
     ['O kurwa, to nabite było?', 'got-mine'],
-    ['O, już zamykają?', ...LYING],
+    ['O, już zamykają?', ...CAUGHT],
   ],
   Wąsalski: [
     ['Kiedyś to by cię za to zamknęli.', ...GOT],
     ['Za moich czasów to się, kurwa, uciekało.', ...GOT],
-    ['Za komuny by mnie tak nie zajebali.', ...LYING],
+    ['Za komuny by mnie tak nie zajebali.', ...CAUGHT],
     ['Czterdzieści lat służby i takie gówno.', ...CAUGHT],
   ],
   Guzik: [
@@ -89,14 +87,14 @@ export const OWN_FIT: Readonly<Record<string, readonly Fit[]>> = {
     ['KTO CI POZWOLIŁ UMIERAĆ?!', 'got-mine'],
     ['CO TO, KURWA, MA BYĆ?!', ...CAUGHT],
     ['KTO SIĘ ŚMIEJE?! KTO SIĘ, KURWA, ŚMIEJE?!', 'own'],
-    ['JA JESZCZE, KURWA, NIE SKOŃCZYŁEM!', ...LYING],
+    ['JA JESZCZE, KURWA, NIE SKOŃCZYŁEM!', ...CAUGHT],
     ['NO JA CI ZARAZ, GÓWNIARZU, DAM!', ...CAUGHT],
   ],
   Kapeć: [
     ['No widzisz, i masz już spokój.', ...GOT],
     ['Mnie to się nawet, kurwa, nie chciało.', ...GOT],
-    ['Dwa lata mi, kurwa, zostały!', ...LYING],
-    ['I tyle z tej działki, ja pierdolę.', 'caught-mine', 'caught-kettle'],
+    ['Dwa lata mi, kurwa, zostały!', ...CAUGHT],
+    ['I tyle z tej działki, ja pierdolę.', 'caught-mine', 'caught-ball'],
   ],
 };
 
