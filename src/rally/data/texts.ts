@@ -1,0 +1,71 @@
+import type { Cause } from '../sim/types.ts';
+import type { Gadget, VehicleKey } from './vehicles.ts';
+
+/** Wszystkie teksty Rajdu. Kwestie w dymkach są wspólne dla całej gry, w src/data/voices.ts. */
+export const TEXTS = {
+  title: 'Rajd',
+  lead: 'Trzy okrążenia po poligonie. Najpierw wybierasz wojskowy pojazd, a każdy umie co innego.',
+  scoring: 'Liczy się miejsce na mecie. Kto jedzie z tyłu, temu sprzęt ładuje się szybciej.',
+  controls: [
+    { keys: ['W', 'S'], text: 'gaz i hamulec' },
+    { keys: ['A', 'D'], text: 'skręt' },
+    { keys: ['Spacja', 'Klik'], text: 'sprzęt pojazdu' },
+  ],
+  chooseGeneral: 'Twój generał',
+  chooseRivals: 'Rywale',
+  difficulty: { easy: 'Rezerwiści', normal: 'Zawodowi', hard: 'Komandosi' },
+  play: 'Graj',
+  again: 'Jeszcze raz',
+  menu: 'Zmień generała',
+  next: 'Dalej',
+  giveUp: 'Poddaję się',
+  paused: 'Pauza',
+  resume: 'Graj dalej',
+  needKeyboard: 'Ta gra potrzebuje klawiatury. Otwórz ją na komputerze.',
+  no3d: 'Ta przeglądarka nie pokazuje grafiki 3D. Włącz akcelerację sprzętową w jej ustawieniach albo użyj innej.',
+  soundOff: 'Dźwięk wyłączony',
+  soundOn: 'Dźwięk włączony',
+  you: 'Ty',
+
+  garage: 'Wybierz pojazd',
+  take: 'Biorę',
+  taken: 'Wydany. Czekamy na resztę.',
+  garageKeys: 'Strzałki wybierają, Enter bierze',
+  stats: { top: 'Prędkość', accel: 'Zryw', turn: 'Skręt', mass: 'Masa', rough: 'Teren' },
+  vehicles: {
+    jeep: { name: 'Łazik', plus: 'Seria z karabinka zwalnia rywala, a w końcu przebija mu gumę.', minus: 'Od czołgu kule się odbijają.' },
+    tow: { name: 'Holownik', plus: 'Wyciąg łapie rywala z przodu. Ciebie rozpędza, a jego hamuje.', minus: 'Hak leci prosto, więc trzeba wycelować.' },
+    launcher: { name: 'Wyrzutnia', plus: 'Rakieta sama skręca za rywalem i wyrzuca go w powietrze.', minus: 'Najdłużej się ładuje.' },
+    bike: { name: 'Motocykl', plus: 'Po prostu najszybszy.', minus: 'Zamiast broni ma klakson. Lekki, więc każdy go przepchnie.' },
+    kitchen: { name: 'Kuchnia polowa', plus: 'Wylewa za sobą grochówkę, a rywale robią na niej bączki.', minus: 'Nic nie zrobi temu, kto jedzie z przodu.' },
+    tank: { name: 'Czołg', plus: 'Ma taran i gruby pancerz. Pobocze i błoto go nie zwalniają.', minus: 'Najwolniejszy na drodze.' },
+  } satisfies Record<VehicleKey, { name: string; plus: string; minus: string }>,
+  gadgets: { gun: 'Karabinek', hook: 'Wyciąg', rocket: 'Rakieta', soup: 'Grochówka', ram: 'Taran', horn: 'Klakson' } satisfies Record<Gadget, string>,
+  gadgetKey: 'Spacja',
+  speed: 'km/h',
+
+  go: 'Gazu!',
+  lap: (lap: number, laps: number) => `Okrążenie ${lap} z ${laps}`,
+  lastLap: 'Ostatnie okrążenie!',
+  place: (place: number) => `${place}.`,
+  finished: (place: number) => `Meta! Miejsce ${place}`,
+  turnBack: 'Zawróć!',
+  rocketComing: 'Leci na Ciebie rakieta!',
+  hint: 'Gaz to W. Pasek przy sprzęcie pokazuje, kiedy znów można go użyć.',
+  /** Kto Ci to zrobił. Bez czasowników w rodzaju, bo własny generał może mieć każde nazwisko. */
+  hitBy: {
+    gun: (name: string) => `Guma przebita. Podpisano: ${name}`,
+    rocket: (name: string) => `Rakieta. Nadawca: ${name}`,
+    soup: (name: string) => `Grochówka na drodze. Kucharz: ${name}`,
+    ram: (name: string) => `Staranowany pojazd. Sprawca: ${name}`,
+  } satisfies Record<Cause, (name: string) => string>,
+  youHit: (name: string) => `${name} kręci bączka!`,
+  hookedYou: (name: string) => `${name} trzyma Cię na haku!`,
+
+  youWin: 'Wygrywasz!',
+  someoneWins: (name: string) => `Wygrywa ${name}`,
+  draw: 'Remis na szczycie',
+  yourPlace: (place: number) => `Twoje miejsce: ${place}.`,
+  columns: { vehicle: 'Pojazd', hits: 'Bączki', time: 'Czas' },
+  noTime: 'na trasie',
+} as const;
