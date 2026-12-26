@@ -2,10 +2,11 @@ import type { Difficulty } from '../../data/bots.ts';
 import { GENERALS } from '../../data/generals.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import { plain } from '../../ui/plain.ts';
-import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { VEHICLES, type Vehicle } from '../data/vehicles.ts';
-import { lapOf, placesOf, speedOf, vehicleOf } from '../sim/race.ts';
+import { LOOK } from '../data/look.ts';
+import { atStake, lapOf, placesOf, speedOf, totalsOf, vehicleOf } from '../sim/race.ts';
 import type { RallyState, Track } from '../sim/types.ts';
 
 export type Choice = { general: number; difficulty: Difficulty; vehicle: number };
@@ -17,24 +18,22 @@ const RESULTS_LOCK_MS = 1000;
 
 /** Od 1 do 5, w porównaniu z resztą pojazdów. */
 type Stat = keyof typeof TEXTS.stats;
-const STATS: Record<Stat, (v: Vehicle) => number> = { top: (v) => v.top, accel: (v) => v.accel, slide: (v) => v.slide.power * v.slide.fill * v.slide.hold, steady: ({ slide: s }) => ((s.limit - s.rest) * s.settle) / s.swing, mass: (v) => v.mass, rough: (v) => v.verge + v.mud };
+const STATS: Record<Stat, (v: Vehicle) => number> = { top: (v) => v.top, accel: (v) => v.accel, points: (v) => v.handling.style, steady: ({ handling: h }) => (h.tail * h.heavy) / h.rest, mass: (v) => v.mass, rough: (v) => v.verge + v.mud };
 export function pips(vehicle: Vehicle, stat: Stat): number {
   const all = VEHICLES.map(STATS[stat]);
   const [least, most] = [Math.min(...all), Math.max(...all)];
   return 1 + Math.round(((STATS[stat](vehicle) - least) / (most - least)) * 4);
 }
 
-/** 83,4 s to 1:23,4. */
-export const clockOf = (ticks: number): string => {
-  const tenths = Math.round((ticks / TICKS_PER_SECOND) * 10);
-  return `${Math.floor(tenths / 600)}:${String(Math.floor(tenths / 10) % 60).padStart(2, '0')},${tenths % 10}`;
-};
+/** 12345 to 12 345. Spacja się nie łamie. */
+export const pointsOf = (points: number): string => String(Math.round(points)).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
 
 /** Panel menu, garaż, pasek z miejscami, wskaźnik sprzętu i napisy w grze. */
 export class Hud {
   private readonly panel: HTMLElement;
   private readonly bar: HTMLElement;
   private readonly place: HTMLElement;
+  private readonly score: HTMLElement;
   private readonly lap: HTMLElement;
   private readonly chips: HTMLElement;
   private readonly big: HTMLElement;
@@ -43,6 +42,11 @@ export class Hud {
   private readonly garage: HTMLElement;
   private readonly gear: HTMLElement;
   private readonly speed: HTMLElement;
+  private readonly drift: HTMLElement;
+  private readonly stake: HTMLElement;
+  private readonly mult: HTMLElement;
+  private readonly news: HTMLElement;
+  private newsTimer = 0;
   private readonly choice: Choice;
   private readonly hats: readonly string[];
   private noteTimer = 0;
@@ -55,10 +59,12 @@ export class Hud {
     this.choice = choice;
     this.hats = hats;
     root.innerHTML = `
-      <header class="bar" hidden><span class="place"></span><span class="lap"></span><ol class="chips"></ol></header>
+      <header class="bar" hidden><span class="place"></span><span class="score"></span><span class="lap"></span><ol class="chips"></ol></header>
       <div class="big" aria-live="assertive"></div>
       <p class="note"></p>
       <p class="tip" hidden></p>
+      <div class="drift" hidden><p><b></b><span></span></p><i><u></u></i><em></em></div>
+      <p class="news"></p>
       <section class="garage" hidden>
         <div class="card"></div>
         <div class="fleet"></div>
@@ -70,7 +76,12 @@ export class Hud {
     this.panel = find('.panel');
     this.bar = find('.bar');
     this.place = find('.place');
+    this.score = find('.score');
     this.lap = find('.lap');
+    this.drift = find('.drift');
+    this.stake = find('.drift b');
+    this.mult = find('.drift span');
+    this.news = find('.news');
     this.chips = find('.chips');
     this.big = find('.big');
     this.note = find('.note');
@@ -148,14 +159,15 @@ export class Hud {
 
   showResults(state: RallyState, cast: readonly number[], human: number): void {
     const { places, order } = Hud.ranking(state);
+    const totals = totalsOf(state);
     const winners = order.filter((id) => places[id] === 1);
     const title = winners.length > 1 ? TEXTS.draw : winners[0] === human ? TEXTS.youWin : TEXTS.someoneWins(GENERALS[cast[winners[0]!]!]!.name);
     const row = (id: number) => {
       const r = state.racers[id]!;
       const general = cast[id]!;
       return `<tr${id === human ? ' class="me"' : ''}><td>${places[id]}</td>
-        <td><img src="${this.hats[general]}" alt="" width="40" height="30">${plain(GENERALS[general]!.name)}${id === human ? ` (${TEXTS.you})` : ''}</td>
-        <td>${TEXTS.vehicles[vehicleOf(r).key].name}</td><td>${r.hits}</td><td><b>${r.finishedAt < 0 ? TEXTS.noTime : clockOf(r.finishedAt - state.startedAt)}</b></td></tr>`;
+        <td><img src="${this.hats[general]}" alt="" width="40" height="30">${plain(GENERALS[general]!.name)}</td>
+        <td>${TEXTS.vehicles[vehicleOf(r).key].name}</td><td>${pointsOf(r.score)}</td><td>${pointsOf(totals[id]! - Math.round(r.score))}</td><td><b>${pointsOf(totals[id]!)}</b></td></tr>`;
     };
     this.setPlaying(false);
     this.open(`<h1>${plain(title)}</h1>
@@ -164,7 +176,7 @@ export class Hud {
         ? `<button type="button" class="main" data-act="leave">${TEXTS.next}</button>`
         : `<button type="button" class="main" data-act="play">${TEXTS.again}</button>
       <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}</div>
-      <table><thead><tr><th></th><th></th><th>${TEXTS.columns.vehicle}</th><th>${TEXTS.columns.hits}</th><th>${TEXTS.columns.time}</th></tr></thead>
+      <table><thead><tr><th></th><th></th><th>${TEXTS.columns.vehicle}</th><th>${TEXTS.columns.drift}</th><th>${TEXTS.columns.finish}</th><th>${TEXTS.columns.total}</th></tr></thead>
       <tbody>${order.map(row).join('')}</tbody></table>`);
     const again = this.panel.querySelector<HTMLButtonElement>('.main')!;
     again.disabled = true;
@@ -176,7 +188,8 @@ export class Hud {
 
   setPlaying(on: boolean): void {
     this.bar.hidden = !on;
-    this.garage.hidden = this.gear.hidden = this.speed.hidden = true;
+    this.garage.hidden = this.gear.hidden = this.speed.hidden = this.drift.hidden = true;
+    this.news.textContent = '';
     this.announce('');
     this.tell('');
     this.hint('');
@@ -227,6 +240,7 @@ export class Hud {
     const { places, order } = Hud.ranking(state);
     const say = (element: HTMLElement, text: string) => element.textContent !== text && (element.textContent = text);
     say(this.place, garage ? '' : TEXTS.place(places[human]!));
+    say(this.score, garage ? '' : TEXTS.points(pointsOf(me.score)));
     say(this.lap, garage ? TEXTS.title : TEXTS.lap(lapOf(track, me), RULES.laps));
 
     const driving = !garage && me.finishedAt < 0;
@@ -239,6 +253,16 @@ export class Hud {
       this.gear.classList.toggle('busy', busy);
       this.gear.querySelector('u')!.style.transform = `scaleX(${busy ? 1 : me.charge.toFixed(3)})`;
       say(this.speed.querySelector('b')!, String(Math.round(speedOf(me) * 3.6)));
+    }
+    const points = atStake(me);
+    this.drift.hidden = !driving || points < 20;
+    if (!this.drift.hidden) {
+      say(this.stake, pointsOf(points));
+      say(this.mult, me.mult > 1 ? `×${me.mult}` : '');
+      say(this.drift.querySelector('em')!, me.near ? TEXTS.nearWall : '');
+      this.drift.style.setProperty('--tint', LOOK.combo[me.mult - 1]!);
+      // Pasek to czas na następny drift. Gdy się skończy, punkty się zapisują, a mnożnik wraca do jedynki.
+      this.drift.querySelector<HTMLElement>('u')!.style.transform = `scaleX(${me.drift ? 1 : Math.max(0, (me.linkUntil - state.tick) / RULES.points.grace).toFixed(3)})`;
     }
 
     const row = garage ? state.racers.map((r) => r.id) : order;
@@ -256,6 +280,16 @@ export class Hud {
     this.note.textContent = text;
     clearTimeout(this.noteTimer);
     if (text) this.noteTimer = window.setTimeout(() => this.tell(''), 2400);
+  }
+
+  /** Co się stało z punktami. */
+  points(text: string, kind: 'good' | 'bad'): void {
+    this.news.textContent = text;
+    this.news.className = `news ${kind}`;
+    void this.news.offsetWidth;
+    this.news.classList.add('pop');
+    clearTimeout(this.newsTimer);
+    this.newsTimer = window.setTimeout(() => (this.news.textContent = ''), 1500);
   }
 
   hint(text: string, alarm = false): void {

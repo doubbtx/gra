@@ -8,7 +8,7 @@ import { RULES, TICKS_PER_SECOND } from '../src/rally/data/rules.ts';
 import { COURSE } from '../src/rally/data/track.ts';
 import { VEHICLES } from '../src/rally/data/vehicles.ts';
 import { botInput, createBot, type BotSkill } from '../src/rally/sim/bots.ts';
-import { createRally, placesOf, step } from '../src/rally/sim/race.ts';
+import { createRally, placesOf, roadOf, step } from '../src/rally/sim/race.ts';
 import { buildTrack } from '../src/rally/sim/track.ts';
 
 const { values } = parseArgs({
@@ -29,9 +29,10 @@ for (const name of [values.skill, firstSkill]) if (!(name in SKILLS)) throw new 
 
 const track = buildTrack(COURSE);
 const wins = new Array<number>(players).fill(0);
-const perVehicle = VEHICLES.map(() => ({ starts: 0, wins: 0, places: 0, lap: 0, done: 0, used: 0, spins: 0, spun: 0 }));
+const perVehicle = VEHICLES.map(() => ({ starts: 0, wins: 0, places: 0, lap: 0, score: 0, done: 0, used: 0, spins: 0, spun: 0 }));
 const causes: Record<string, number> = {};
 let [ticks, firstPlaces, finished, gapSecond, gapLast, leads, crashes, bumps] = [0, 0, 0, 0, 0, 0, 0, 0];
+const drift = { scores: 0, best: 0, last: 0, banks: 0, banked: 0, lostSelf: 0, lostOther: 0, taken: 0, mult: 0, slides: 0, meters: 0, driven: 0, roadWins: 0, meta: 0 };
 
 for (let g = 0; g < games; g++) {
   const state = createRally(track, players, seed + g * 7919);
@@ -49,8 +50,15 @@ for (let g = 0; g < games; g++) {
       if (e.type === 'shot') perVehicle[state.racers[e.player]!.vehicle]!.used += 1 / RULES.gun.shots;
       if (e.type === 'hooked') causes.hak = (causes.hak ?? 0) + 1;
       if (e.type === 'choke' && !e.armour) causes.kartofel = (causes.kartofel ?? 0) + 1;
+      if (e.type === 'bank') { drift.banks++; drift.banked += e.points; }
+      if (e.type === 'drift') { drift.slides++; drift.mult += e.mult; }
+      if (e.type === 'lost') { drift[e.by === e.player ? 'lostSelf' : 'lostOther'] += e.points; drift.taken += e.taken; }
       if (e.type === 'crash') crashes++;
       if (e.type === 'bump') bumps++;
+    }
+    if (state.phase === 'race') for (const r of state.racers) if (r.finishedAt < 0 && r.vx * r.vx + r.vy * r.vy > 1) {
+      drift.driven++;
+      if (r.drift) drift.meters++;
     }
     if (state.phase === 'race' && state.tick % 30 === 0) {
       const now = state.racers.reduce((a, b) => (b.travel > a.travel ? b : a)).id;
@@ -65,6 +73,8 @@ for (let g = 0; g < games; g++) {
   for (const r of state.racers) {
     const v = perVehicle[r.vehicle]!;
     v.starts++;
+    v.score += r.score;
+    drift.scores += r.score;
     v.places += places[r.id]!;
     if (r === winner) v.wins++;
     if (r.finishedAt >= 0) {
@@ -73,8 +83,13 @@ for (let g = 0; g < games; g++) {
       v.lap += (r.finishedAt - state.startedAt) / RULES.laps / TICKS_PER_SECOND;
     }
   }
-  gapSecond += (order[1]!.finishedAt - winner.finishedAt) / TICKS_PER_SECOND;
-  gapLast += winner.travel - order.at(-1)!.travel;
+  const road = roadOf(state);
+  const line = [...state.racers].sort((a, b) => road[a.id]! - road[b.id]!);
+  if (line[0] === winner) drift.roadWins++;
+  drift.best += winner.score;
+  drift.last += order.at(-1)!.score;
+  if (line[1]!.finishedAt >= 0) gapSecond += (line[1]!.finishedAt - line[0]!.finishedAt) / TICKS_PER_SECOND;
+  gapLast += line[0]!.travel - line.at(-1)!.travel;
   firstPlaces += places[0]!;
   ticks += state.tick;
 }
@@ -84,12 +99,16 @@ console.log(`${games} wyścigów, ${players} graczy, poziom ${values.skill}, pie
 console.log(`długość gry:                 średnio ${(ticks / games / TICKS_PER_SECOND).toFixed(0)} s`);
 console.log(`do mety dojeżdża:            ${share(finished, games * players)}, drugi traci ${(gapSecond / games).toFixed(1)} s, ostatni ${(gapLast / games).toFixed(0)} m`);
 console.log(`zmiany prowadzącego:         ${(leads / games).toFixed(1)}, zderzenia: ${(bumps / games).toFixed(0)}, w wał: ${(crashes / games).toFixed(0)}`);
+console.log(`bokiem:                      ${share(drift.meters, drift.driven)} czasu, poślizgów na gracza ${(drift.slides / games / players).toFixed(0)}, średni mnożnik ${(drift.mult / drift.slides).toFixed(1)}`);
+console.log(`punkty za drift:             średnio ${(drift.scores / games / players).toFixed(0)}, zwycięzca ${(drift.best / games).toFixed(0)}, ostatni ${(drift.last / games).toFixed(0)}, zapis po ${(drift.banked / drift.banks).toFixed(0)}`);
+console.log(`stracone na gracza:          przez siebie ${(drift.lostSelf / games / players).toFixed(0)}, przez rywali ${(drift.lostOther / games / players).toFixed(0)}, w tym zabrane ${(drift.taken / games / players).toFixed(0)}`);
+console.log(`pierwszy na mecie wygrywa:   ${share(drift.roadWins, games)}`);
 console.log(`trafienia na wyścig:         ${Object.entries(causes).map(([cause, n]) => `${cause} ${(n / games).toFixed(1)}`).join(', ')}`);
-console.log('pojazd      wygrane (równo: ' + share(1, players) + ')  średnie miejsce  okrążenie  użycia  bączki zadane/dostane');
+console.log('pojazd      wygrane (równo: ' + share(1, players) + ')  średnie miejsce  okrążenie  drift  użycia  bączki zadane/dostane');
 VEHICLES.forEach((vehicle, i) => {
   const v = perVehicle[i]!;
   const n = Math.max(1, v.starts);
-  console.log(`${vehicle.key.padEnd(10)}  ${share(v.wins, n).padStart(4)}  ${(v.places / n).toFixed(1).padStart(18)}  ${(v.lap / v.done).toFixed(1).padStart(16)} s  ${(v.used / n).toFixed(1).padStart(5)}  ${(v.spins / n).toFixed(1).padStart(8)} / ${(v.spun / n).toFixed(1)}`);
+  console.log(`${vehicle.key.padEnd(10)}  ${share(v.wins, n).padStart(4)}  ${(v.places / n).toFixed(1).padStart(18)}  ${(v.lap / v.done).toFixed(1).padStart(16)} s  ${(v.score / n).toFixed(0).padStart(5)}  ${(v.used / n).toFixed(1).padStart(5)}  ${(v.spins / n).toFixed(1).padStart(8)} / ${(v.spun / n).toFixed(1)}`);
 });
 console.log(`wygrane według numeru gracza: ${wins.map((w) => share(w, games)).join(' ')}`);
 console.log(`pierwszy gracz: wygrywa ${share(wins[0]!, games)}, średnie miejsce ${(firstPlaces / games).toFixed(1)}`);

@@ -11,7 +11,7 @@ Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md
 | Kto tu jest człowiekiem | Generałowie przebrani za rekrutów robią to, co pokazuje tablica. Kto się myli albo spóźnia, tego można wskazać. Prawdziwi rekruci też się czasem mylą, a po pudle dostaje się czkawkę, którą wszyscy widzą. | Defilada | Grywalna z botami |
 | Tor pułapek | Trzy biegi. Szesnaście pułapek stoi na torze od początku, a odpala je każdy, wskazując je myszką. Pierwsze trafienie zabiera czapkę, drugie wyrzuca z biegu, a kto odpadł albo dobiegł, dalej odpala i ładuje się dwa razy szybciej. Punkty za miejsce i za złapanych rywali. | Zimowy poligon | Grywalna z botami |
 | Pętla | Sześć zmian noszenia skrzyń. W każdej następnej Twoje tekturowe kopie powtarzają poprzednie. Cudzą kopię można przewrócić. | Magazyn sprzętu | Grywalna z botami |
-| Rajd | Trzy okrążenia wojskowymi pojazdami. W zakręty wchodzi się poślizgiem na spacji, a czyste wyjście daje dopalenie, tym dłuższe, im dłuższy był łuk. Każdy celuje myszką i nic nie naprowadza się samo. Sześć pojazdów różni się poślizgiem i sprzętem: karabinek, wyciąg, rakieta, grochówka, kartofle do rury wydechowej i armata. | Letni poligon o zachodzie słońca | Grywalna z botami |
+| Rajd | Trzy okrążenia wojskowymi pojazdami. Tył zrywa się od puszczonego gazu, za szybkiego wejścia albo ręcznego, a trzyma się go gazem i kontrą. Za drift lecą punkty, kolejny bez przerwy podbija mnożnik, a wał, bączek albo trafienie kasuje niezapisane. O miejscu decyduje suma punktów i premii za metę. Każdy celuje myszką i nic nie naprowadza się samo. Sześć pojazdów różni się prowadzeniem, przelicznikiem punktów i sprzętem: karabinek, wyciąg, rakieta, grochówka, kartofle do rury wydechowej i armata. | Letni poligon o zachodzie słońca | Grywalna z botami |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
 
@@ -33,8 +33,8 @@ Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie
 
 | Kolejność | Minigra | Pierwsza ocena | Druga ocena | Propozycja |
 |---|---|---|---|---|
-| 1 | Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie. Drift tylko na spacji jest bez sensu, a za drift mają być punkty, jak w innych grach | Nowa jazda i punkty za drift, opis niżej. Czeka na zgodę |
-| 2 | Tor pułapek | Słaby | Dalej średni. Bardzo prosty koncept i nie ma frajdy, potrzebna całkowita przeróbka | Zupełnie nowe zasady, opis niżej. Czeka na zgodę |
+| 1 | Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie. Drift tylko na spacji jest bez sensu, a za drift mają być punkty, jak w innych grach | Zrobione: nowa jazda i punkty za drift, opis niżej. Czeka na ocenę |
+| 2 | Tor pułapek | Słaby | Dalej średni. Bardzo prosty koncept i nie ma frajdy, potrzebna całkowita przeróbka | Zupełnie nowe zasady, opis niżej. Zatwierdzone, następne w kolejce |
 | 3 | Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Też spoko | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi. Uzgodnione, jeszcze niezrobione |
 | 4 | Kto tu jest człowiekiem | Fajne | Spoko, wydaje się trudne, ale spoko | Zasady bez zmian. Można złagodzić sam początek: wolniejsze pierwsze komendy i późniejsze zmyłki |
 | – | Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Już jest lepiej | Nowa walka zostaje. Następne zmiany dopiero po konkretnej uwadze |

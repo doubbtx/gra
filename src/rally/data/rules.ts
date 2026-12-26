@@ -9,7 +9,7 @@ export const RULES = {
   garageTicks: 15 * TICKS_PER_SECOND,
   countdownTicks: 3 * TICKS_PER_SECOND,
   /** Po zwycięzcy reszta ma jeszcze tyle na dojechanie. Potem liczy się, kto jest dalej. */
-  finishTicks: 14 * TICKS_PER_SECOND,
+  finishTicks: 20 * TICKS_PER_SECOND,
   /** Zabezpieczenie na wypadek, gdyby nikt nie dojechał. */
   raceTicks: 210 * TICKS_PER_SECOND,
 
@@ -17,19 +17,83 @@ export const RULES = {
   gridRow: 4.6,
   gridSide: 2.4,
 
-  brake: 22,
+  brake: 15,
   reverseTop: 6,
   /** Ile prędkości na sekundę gubi pojazd bez gazu i jak szybko zwalnia do tego, na co pozwala podłoże. */
   coast: 0.55,
   overspeed: 1.9,
-  /** Przy tej prędkości pojazd skręca o połowę wolniej niż powoli. */
-  turnSpeed: 10.5,
   /** Jak szybko kierownica idzie za klawiszem. */
-  steering: 0.16,
-  /** Poza asfaltem pojazd mniej trzyma się drogi. */
-  looseGrip: 0.55,
+  steering: 0.13,
+  /** Wolniej niż tyle pojazd toczy się jak wózek, bez liczenia opon, i skręca najwyżej tyle radianów na sekundę. */
+  crawl: { speed: 5, turn: 1.2, grip: 9 },
+
+  /** Opony. Każda trzyma tylko do pewnej siły, więc hamowanie albo gaz zabierają z tego, co zostaje na zakręt. */
+  tyres: {
+    /** Od osi do środka ciężkości, w metrach, i jak trudno obrócić pojazd. */
+    axle: 1.25,
+    inertia: 1.5,
+    /** Jak ostro opona łapie i ile traci, gdy już się ślizga. */
+    bite: 8,
+    fade: 0.16,
+    /** Najmocniejszy skręt kół klawiszem. Do kontry skręcają dalej. */
+    steer: 0.38,
+    /** Od jakiej prędkości gaz potrafi zerwać tył. */
+    spinFrom: 7,
+    /** Jaką część swojej siły zrywa gaz, gdy pojazd jedzie jeszcze prosto. */
+    calmGas: 0.75,
+    /** Ile ciężaru przechodzi na przód przy hamowaniu i na tył przy ruszaniu, i jak szybko. */
+    shift: 0.24,
+    settle: 0.16,
+    /** Ręczny: ile trzymania na bok zostaje zablokowanym tylnym kołom i jak mocno hamują. */
+    lockedSide: 0.3,
+    lockedDrag: 0.6,
+    /** Jaką częścią przyczepności pchają buksujące koła. */
+    thrust: 0.6,
+    /** Hamowanie silnikiem po puszczeniu gazu. */
+    lift: 2.2,
+    /** Jaka część przyczepności zostaje na trawie i w błocie pojazdowi, który nie jest do tego zrobiony. */
+    loose: 0.58,
+    /** Kierowca sam trochę kontruje: od jakiego kąta, jak mocno wraca do swojego i jak tłumi bujanie. */
+    aidFrom: 0.1,
+    aidFull: 0.28,
+    hold: 0.35,
+    calm: 0.2,
+    /** O ile kąta opony zmienia pełny skręt klawiszem. */
+    keys: 0.2,
+    /** Kosinus kąta, przy którym nie ma już czego ratować. */
+    lost: 0.24,
+  },
+  /** Obrót po przesadzonym poślizgu. */
+  spinOut: { ticks: 50, speed: 0.55 },
+
+  /** Punkty za jazdę bokiem. Liczą się metry trasy, więc kręcenie się w miejscu nic nie daje. */
+  points: {
+    /** Sinus kąta, od którego poślizg się zaczyna i na którym kończy, i najmniejsza prędkość. */
+    start: 0.26,
+    end: 0.17,
+    least: 8,
+    perMetre: 10,
+    /** Płytki poślizg płaci tyle razy mniej, a najgłębszy tyle razy więcej, i przy jakim sinusie. */
+    angle: [0.4, 1.7],
+    deepest: 0.78,
+    /** Przy tej prędkości punkty liczą się raz. */
+    pace: 15,
+    /** Bliżej niż tyle metrów od wału jest premia. */
+    near: 1.9,
+    wall: 1.6,
+    /** Kolejny poślizg podbija mnożnik, jeśli poprzedni miał tyle metrów. Po tylu tickach jazdy prosto punkty się zapisują. */
+    link: 9,
+    most: 5,
+    grace: 60,
+    /** Tyle z cudzych niezapisanych punktów bierze ten, kto trafił. */
+    steal: 0.5,
+    /** Premia za kolejność na mecie. */
+    finish: [6000, 4800, 3800, 2900, 2100, 1400, 700, 0],
+  },
   wallBounce: 0.25,
-  wallScrub: 0.985,
+  wallScrub: 0.993,
+  /** O tyle radianów na tick wał obraca maskę wzdłuż drogi. */
+  wallTurn: 0.06,
   bounce: 0.35,
 
   /** Hopka wyrzuca od tej prędkości. */
@@ -38,32 +102,8 @@ export const RULES = {
   jumpMost: 5.4,
   gravity: 15,
 
-  drift: {
-    /** Poślizg zaczyna się od tej prędkości i od takiego wychylenia kierownicy, a poniżej `stall` gaśnie. */
-    least: 10,
-    steer: 0.35,
-    stall: 6,
-    /** Kształt łuku: ile skręca samo zerwanie tyłu, ile dodaje kąt i ile od razu sama kierownica. */
-    bend: [0.35, 0.75, 0.3],
-    /** O ile mocniej działa kontra niż dokręcanie. */
-    counter: 1.6,
-    /** Czysty poślizg to sinus kąta w tych granicach. Tylko wtedy dopalenie zbiera się w pełni. */
-    clean: [0.3, 0.8],
-    /** Ile radianów łuku trzeba przejechać na każdy stopień i ile ticków dopala każdy z nich. */
-    levels: [0.5, 1.15, 2],
-    boost: [40, 72, 112],
-    /** Przy wyjściu do tego sinusa dopalenie jest pełne, a od drugiego nie ma go wcale. */
-    out: [0.4, 0.78],
-    /** Zderzenie szybsze od tego strąca część ładunku. */
-    knock: 3,
-    /** Obrót po przesadzonym poślizgu. */
-    spin: 42,
-    spinSpeed: 0.6,
-  },
-  /** Dopalenie po poślizgu: o ile szybciej jedzie i przyspiesza. */
+  /** Rozpęd po dociągnięciu się na haku. */
   boost: { top: 1.26, accel: 1.8 },
-  /** Dopalenie za celne trafienie. */
-  prize: 45,
 
   /** W tunelu za kimś jedzie się szybciej: w takiej odległości w metrach, tak daleko od jego śladu i o tyle. */
   draft: { from: 3, to: 18, wide: 1.8, least: 12, top: 1.07 },
@@ -89,5 +129,6 @@ export const RULES = {
   potato: { speed: 48, wide: 0.45, choke: 75, slow: 0.86, mercy: 150 },
   /** Odrzut pcha czołg w przeciwną stronę, niż strzelił. */
   cannon: { speed: 62, wide: 0.35, spin: 66, push: 8, kick: 5 },
-  ram: { push: 7, spin: 62 },
+  /** Czołg taranuje od takiej prędkości zderzenia. */
+  ram: { least: 5, push: 7, spin: 62 },
 };

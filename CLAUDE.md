@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a wyniki decydują, kto zajmuje prowincje na wspólnej mapie. Nazwa „gra" jest robocza.
 
-**Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Jest sześć minigier. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to wyścig na zimowym poligonie, w którym każdy odpala pułapki pod nogami innych, Zamiana to bijatyka z góry, w Pętli nosi się skrzynie razem z własnymi kopiami, w „Kto tu jest człowiekiem” generałowie chowają się wśród rekrutów na defiladzie, a Rajd to wyścig wojskowych pojazdów do wyboru. Ze znajomymi gra się w pokoju z linkiem, przez serwer na darmowym planie Render. Po kwadransie bez gry serwer zasypia i budzi się około minuty.
+**Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Jest sześć minigier. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to wyścig na zimowym poligonie, w którym każdy odpala pułapki pod nogami innych, Zamiana to bijatyka z góry, w Pętli nosi się skrzynie razem z własnymi kopiami, w „Kto tu jest człowiekiem” generałowie chowają się wśród rekrutów na defiladzie, a Rajd to wyścig wojskowych pojazdów do wyboru, w którym liczą się punkty za drift. Ze znajomymi gra się w pokoju z linkiem, przez serwer na darmowym planie Render. Po kwadransie bez gry serwer zasypia i budzi się około minuty.
 
 - `docs/PRODUCT.md`: co robimy i co jest ustalone.
 - `docs/DESIGN.md`: wygląd i humor.
@@ -37,7 +37,7 @@ Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https:/
 - `src/trap-run/`: Tor pułapek. Gdzie stoją mury, rowy i pułapki, mówi `data/track.ts`. Pułapka odpalona ostrzega, działa i stygnie, a liczy to `phaseOf` w `sim/track.ts`.
 - `src/swap/`: Zamiana, bijatyka z zamianą ciał. Co robi każdy rodzaj trafienia, jest w `BLOWS` w `data/rules.ts`, a dziury w ścianach, przez które się wylatuje, w `exits` w `data/hall.ts`.
 - `src/loop/`: Pętla, noszenie skrzyń. Kopie odtwarzają zapisany ruch gracza z poprzednich zmian.
-- `src/rally/`: Rajd, wyścig pojazdów. Tu wszystko liczy się w metrach. Pojazdy, ich poślizg i sprzęt są w `data/vehicles.ts`, a trasa w `data/track.ts`. Bez poślizgu ma się przegrywać, więc po zmianie jazdy albo trasy sprawdź też `--first grip`.
+- `src/rally/`: Rajd, wyścig pojazdów. Tu wszystko liczy się w metrach. Pojazdy, ich prowadzenie i sprzęt są w `data/vehicles.ts`, a trasa w `data/track.ts`. Jazdę liczy `sim/tyres.ts`: osobno przednią i tylną oś, każdą z własną przyczepnością. Drift nie jest trybem, tylko tym, co wychodzi, gdy tył puści, a punkty za niego liczy `judge` w `sim/race.ts`. Bez driftu ma się przegrywać, więc po zmianie jazdy albo trasy sprawdź też `--first grip`. `style` przy pojeździe wyrównuje szanse: to przelicznik punktów.
 - `src/parade/`: „Kto tu jest człowiekiem”, defilada. To, kto za kim się ukrywa, jest tylko w `state.hidden`. Boty, kolumna i napisy dostają `Show`, czyli stan bez tej części, więc nie mogą nikogo zdradzić.
 - `src/net/`: granie przez internet: zasady minigier dla serwera, pokój, wiadomości i mecz liczony w dwóch miejscach naraz. Nie zna przeglądarki.
 - `src/online/`: połączenie z pokojem po stronie przeglądarki.

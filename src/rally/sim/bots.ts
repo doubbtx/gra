@@ -2,8 +2,9 @@ import { nextRandom } from '../../sim/rng.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { VEHICLES, type Vehicle } from '../data/vehicles.ts';
 import { slipOf, steerTo } from './drive.ts';
-import { IDLE_INPUT, isSpun, speedOf, turnAt, vehicleOf } from './race.ts';
+import { IDLE_INPUT, isSpun, speedOf, vehicleOf } from './race.ts';
 import { pointAt } from './track.ts';
+import { cornerSpeed } from './tyres.ts';
 import type { Input, Point, Racer, RallyState, Track } from './types.ts';
 
 export type BotSkill = {
@@ -17,8 +18,9 @@ export type BotSkill = {
   wander: number;
   /** Jak często zauważa kałuże i błoto. */
   care: number;
-  /** Na ilu zakrętach w ogóle próbuje poślizgu i o ile myli się co do kąta. */
+  /** Na ilu zakrętach w ogóle idzie bokiem, jak głęboko (sinus kąta) i o ile się przy tym myli. */
   slide: number;
+  deep: number;
   slip: number;
   /** Co ile ticków potrafi zmienić klawisz. */
   react: number;
@@ -41,8 +43,8 @@ export type BotMind = {
   dodge: number;
   stuck: number;
   backUntil: number;
-  /** Trzyma klawisz poślizgu, ten zakręt odpuszcza i o tyle myli się co do kąta. */
-  sliding: boolean;
+  /** W którą stronę chce iść bokiem, do kiedy odpuszcza i o tyle myli się co do kąta. */
+  way: number;
   skipUntil: number;
   slipError: number;
   key: number;
@@ -56,7 +58,7 @@ export type BotMind = {
 export function createBot(skill: BotSkill, seed: number): BotMind {
   const mind: BotMind = {
     skill, rng: seed | 0, pick: 0, readyAt: 0, drift: 0, driftAt: 0, dodge: 0, stuck: 0, backUntil: 0,
-    sliding: false, skipUntil: 0, slipError: 0, key: 0, keyAt: 0, prey: -1, errorX: 0, errorY: 0,
+    way: 0, skipUntil: 0, slipError: 0, key: 0, keyAt: 0, prey: -1, errorX: 0, errorY: 0,
   };
   // Pierwsze losowania po podobnych ziarnach też są podobne.
   for (let i = 0; i < 4; i++) nextRandom(mind);
@@ -65,17 +67,12 @@ export function createBot(skill: BotSkill, seed: number): BotMind {
   return mind;
 }
 
-/** Największa prędkość, z jaką pojazd zmieści się w zakręcie o tej krzywiźnie. */
-function cornerSpeed(vehicle: Vehicle, bend: number): number {
-  let slow = 5;
-  let fast = 34;
-  for (let i = 0; i < 9; i++) {
-    const v = (slow + fast) / 2;
-    if (turnAt(vehicle, v) > v * bend) slow = v;
-    else fast = v;
-  }
-  return slow;
-}
+/** Taką część przyczepności ma na zakręt pojazd idący bokiem na gazie. */
+const SIDEWAYS = 0.62;
+/** Jak prowadzi poślizg: na ile sekund naprzód patrzy, jak mocno wraca do toru i jak to tłumi, najmniejsza część swojego kąta, jak goni kąt i od jakiego braku siły odejmuje gaz. */
+const PLAN = { lead: 0.35, back: 0.8, damp: 1.8, least: 0.3, push: 4, calm: 0.9, lift: 1.3 };
+/** Bokiem zakręt przejeżdża się wolniej niż na przyczepnych oponach. */
+const slideSpeed = (vehicle: Vehicle, bend: number): number => cornerSpeed(vehicle, bend / SIDEWAYS);
 
 /** O ile radianów skręca droga na tym kawałku. W prawo dodatnie. */
 function arc(track: Track, from: number, meters: number): number {
@@ -96,7 +93,7 @@ export function botInput(mind: BotMind, state: RallyState, id: number, track: Tr
   if (state.phase !== 'race') return IDLE_INPUT;
   const me = state.racers[id]!;
   if (me.finishedAt >= 0 || isSpun(state, me)) {
-    mind.sliding = false;
+    mind.way = 0;
     return IDLE_INPUT;
   }
   const { skill } = mind;
@@ -124,7 +121,8 @@ export function botInput(mind: BotMind, state: RallyState, id: number, track: Tr
   const look = 6 + speed * 0.5;
   const mark = (meters: number) => marks[(me.at + Math.round(meters / step)) % marks.length]!;
   const target = mark(look);
-  let side = (wide ? target.cut : target.line) * skill.line + mind.drift;
+  // Bokiem trzyma się środka drogi, bo nie zdąży za każdym ruchem najlepszego toru.
+  let side = (mind.way ? 0 : wide ? target.cut : target.line) * skill.line + mind.drift;
   if (mind.dodge) side = around(state, me, track, look, side, vehicle);
   const most = track.half + (wide ? track.verge : 0) - 1.4;
   side = Math.max(-most, Math.min(most, side));
@@ -132,78 +130,79 @@ export function botInput(mind: BotMind, state: RallyState, id: number, track: Tr
   const shot = aimed(mind, state, me, track);
   if (state.tick < mind.backUntil) return { ...IDLE_INPUT, ...shot, steer: -steerTo(me, goal), gas: -1 };
 
-  if (me.drift) return { ...IDLE_INPUT, ...shot, ...hold(mind, state, me, track, goal, look) };
-  if (mind.sliding && speed < RULES.drift.least) mind.sliding = false;
-  const start = enter(mind, state, me, track, speed);
-  if (start) return { ...IDLE_INPUT, ...shot, steer: start, gas: skill.gas, drift: true };
+  const slides = skill.slide > 0 && state.tick >= mind.skipUntil;
+  if (!mind.way && slides) enter(mind, state, me, track, speed);
+  if (mind.way) return { ...IDLE_INPUT, ...shot, ...sideways(mind, state, me, track, goal, side) };
 
+  // Tył uciekł sam: kontra i bez gazu, aż koła złapią.
+  const { sin } = slipOf(me);
+  if (Math.abs(sin) > 0.2 && speed > RULES.crawl.speed) return { ...IDLE_INPUT, ...shot, steer: -Math.sign(sin), gas: 0 };
   const steer = steerTo(me, goal);
   let allowed = 60;
-  for (let d = 0; d < 34; d += 4) {
+  for (let d = 0; d < 44; d += 4) {
     const m = mark(d);
     const bend = (wide ? m.cutBend : m.bend) * skill.line + bendOf(track, me.at + Math.round(d / step)) * (1 - skill.line);
-    // Bokiem zmieści się w ciaśniejszym zakręcie, więc nie musi tak hamować.
-    const slow = state.tick < mind.skipUntil || skill.slide === 0;
-    const corner = (slow ? cornerSpeed(vehicle, bend) : Math.sqrt((vehicle.slide.hold * 0.85) / Math.max(bend, 0.01))) * skill.nerve;
+    const corner = (slides ? slideSpeed(vehicle, bend) * 1.12 : cornerSpeed(vehicle, bend) * 0.9) * skill.nerve;
     allowed = Math.min(allowed, Math.sqrt(corner * corner + 2 * RULES.brake * 0.6 * d));
   }
-  const gas = speed > allowed + 1.5 ? -1 : speed > allowed ? 0 : skill.gas;
+  // Pełny gaz na skręconych kołach zrywa tył, a tu ma trzymać.
+  const gas = speed > allowed + 1.5 ? -1 : speed > allowed ? 0 : skill.gas * (Math.abs(steer) > 0.45 ? 0.5 : 1);
   return { ...IDLE_INPUT, ...shot, steer, gas };
 }
 
 /** Tyle punktów trasy przed sobą patrzy, czy pora wejść w poślizg. */
-const leadOf = (track: Track, speed: number): number => Math.round((2 + speed * 0.32) / track.step);
+const leadOf = (track: Track, speed: number): number => Math.round((1 + speed * 0.34) / track.step);
 
-/** Czy pora zerwać tył: przed zakrętem, w którym zwykłe skręcanie nie wystarczy. Zwraca stronę albo 0. */
-function enter(mind: BotMind, state: RallyState, me: Racer, track: Track, speed: number): number {
-  if (state.tick < mind.skipUntil || speed < RULES.drift.least + 1 || me.z > 0) return 0;
+/** Czy pora zerwać tył: tuż przed zakrętem, który jest wart poślizgu. */
+function enter(mind: BotMind, state: RallyState, me: Racer, track: Track, speed: number): void {
+  if (speed < RULES.points.least + 1.5 || me.z > 0) return;
   const lead = leadOf(track, speed);
-  const near = arc(track, me.at + lead, 10);
-  const whole = arc(track, me.at + lead, 24);
-  if (Math.abs(near) < 0.2 || Math.abs(whole) < 0.5) {
-    mind.sliding = false;
-    return 0;
-  }
-  if (!mind.sliding && nextRandom(mind) >= mind.skill.slide) {
-    // Ten zakręt przejedzie po staremu.
-    mind.skipUntil = state.tick + 110;
-    return 0;
-  }
-  mind.sliding = true;
-  return Math.sign(near);
+  const near = arc(track, me.at + lead, 9);
+  if (Math.abs(near) < 0.2 || Math.abs(arc(track, me.at + lead, 24)) < 0.5) return;
+  // Za szybko na poślizg: najpierw hamuje.
+  const vehicle = vehicleOf(me);
+  if (speed > slideSpeed(vehicle, bendOf(track, me.at + lead + 3)) * 1.45) return;
+  if (nextRandom(mind) < mind.skill.slide) mind.way = Math.sign(near);
+  // Ten zakręt przejedzie po staremu.
+  else mind.skipUntil = state.tick + 110;
 }
 
-/** Prowadzi poślizg: kątem trafia w tor jazdy, kontruje klawiszem, a za zakrętem prostuje i puszcza. */
-function hold(mind: BotMind, state: RallyState, me: Racer, track: Track, goal: Point, look: number): Partial<Input> {
+/** Jedzie bokiem: ręcznym zrywa tył, klawiszem pilnuje kąta, a gazem tego, jak ciasno idzie tor. Za zakrętem prostuje albo przerzuca się na drugą stronę. */
+function sideways(mind: BotMind, state: RallyState, me: Racer, track: Track, goal: Point, side: number): Partial<Input> {
   const { skill } = mind;
-  const { hold: tight, swing, rest, settle, limit } = vehicleOf(me).slide;
+  const { grip, rest } = vehicleOf(me).handling;
   const speed = speedOf(me);
-  const d = me.drift;
+  let d = mind.way;
+  const ahead = arc(track, me.at + 1, 6 + speed * 0.5) * d;
+  const coming = arc(track, me.at + leadOf(track, speed), 9) * d > 0.16;
+  const over = ahead < 0.24 && !coming;
+  if (over && arc(track, me.at + 1, 10 + speed * 0.7) * d < -0.3) {
+    d = mind.way = -d;
+    mind.keyAt = 0;
+  }
   const deep = slipOf(me).sin * d;
-  const [dx, dy] = [goal.x - me.x, goal.y - me.y];
-  const cross = (me.vx * dy - me.vy * dx) / (speed * look || 1);
-  // Ile musi skręcać tor, żeby trafić w cel, i jaki kąt to daje.
-  const need = (2 * speed * speed * cross * d) / look / tight;
-  const [base, more] = RULES.drift.bend;
-  let want = Math.min(limit - 0.14, (need - base!) / more!) + mind.slipError;
-  const ahead = arc(track, me.at + 1, 6 + speed * 0.45) * d;
-  // Zakręt, przed którym właśnie zerwał tył, jeszcze się nie zaczął.
-  const coming = arc(track, me.at + leadOf(track, speed), 10) * d > 0.16;
-  const over = ahead < 0.22 && cross * d < 0.12 && !coming;
-  // Tuż za zakrętem jest następny, w drugą stronę: nie puszcza, tylko przerzuca tył.
-  const flip = over && arc(track, me.at + 1, 10 + speed * 0.6) * d < -0.3;
-  if (flip) want = -0.4;
-  else if (over) want = 0.1;
+  if (speed < RULES.points.least - 1 || (over && Math.abs(deep) < 0.16)) {
+    mind.way = 0;
+    return { steer: steerTo(me, goal), gas: skill.gas };
+  }
+  // Ile z dostępnej siły trzeba na zakręt za chwilę i na powrót do swojego toru. Powyżej 1 pojazd wynosi na zewnątrz.
+  const { marks, step } = track;
+  const m = marks[me.at]!;
+  const drifting = -me.vx * m.ty + me.vy * m.tx;
+  const road = arc(track, me.at + Math.round((speed * PLAN.lead) / step), 8) / 8;
+  const need = ((speed * speed * road + PLAN.back * (side - me.side) - PLAN.damp * drifting) * d) / (grip * SIDEWAYS);
+  if (!over && deep < 0.3 && deep > -0.2 && need > 0.2) return { steer: d, gas: 1, hand: true };
+
+  const base = Math.min(skill.deep, vehicleOf(me).handling.lock * 0.66);
+  const want = over ? 0 : base * Math.max(PLAN.least, Math.min(1.15, PLAN.least + (1.1 - PLAN.least) * need)) + mind.slipError;
   if (state.tick >= mind.keyAt) {
     mind.keyAt = state.tick + skill.react;
-    const push = ((want - deep) * 5 - settle * (rest - deep)) / swing;
-    mind.key = push > 0.45 ? d : push < -0.45 ? -d : 0;
+    const rate = me.yaw * d - (grip * SIDEWAYS * Math.max(0, Math.min(1.1, need))) / Math.max(speed, 6);
+    const push = (want - deep) * PLAN.push - rate * PLAN.calm + (over ? 0 : (want - rest) * 0.4);
+    mind.key = push > 0.3 ? d : push < -0.3 ? -d : 0;
   }
-  const release = over && !flip && deep < 0.36 + mind.slipError * 0.5;
-  if (release) mind.sliding = false;
-  // Za szybko na ten zakręt: odpuszcza gaz, a gdy to nie wystarcza, hamuje.
-  const gas = need > 1.3 ? -0.6 : need > 1.08 ? 0 : skill.gas;
-  return { steer: mind.key, gas, drift: !release };
+  const gas = over ? skill.gas : need > 1.9 ? -0.5 : need > PLAN.lift ? 0 : skill.gas;
+  return { steer: mind.key, gas, hand: need > 1.6 && deep < 0.5 };
 }
 
 /** Krzywizna środka drogi. */

@@ -8,10 +8,10 @@ import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { VEHICLES } from '../data/vehicles.ts';
 import { RALLY, TRACK } from '../sim/online.ts';
-import { IDLE_INPUT, lapOf, placesOf, speedOf } from '../sim/race.ts';
+import { IDLE_INPUT, lapOf, placesOf, roadOf, speedOf } from '../sim/race.ts';
 import type { GameEvent, Input, RallyState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
-import { Hud, type Choice } from './hud.ts';
+import { Hud, pointsOf, type Choice } from './hud.ts';
 import { Overlay } from './overlay.ts';
 import { Sound } from './sound.ts';
 import { Voices } from './speech.ts';
@@ -27,6 +27,8 @@ const HINT_TICKS = 7 * TICKS_PER_SECOND;
 const DANGER = RULES.rocket.blast + 2.5;
 /** Dalej niż tyle metrów celownik podaje już sam kierunek. Tyle mieści się w rozkazie. */
 const SIGHT = 58;
+/** Kto zapisał tyle punktów za jednym razem, umie już driftować. */
+const LEARNED = 700;
 /** Po tylu tickach jazdy pod prąd gra każe zawrócić. */
 const WRONG_WAY_TICKS = 45;
 
@@ -60,7 +62,7 @@ export const openRally: OpenMinigame = (stage) => {
   let taking = false;
   let wrongWay = 0;
   let wasFull = false;
-  /** Czy gracz umie już wyjść z poślizgu z dopaleniem. Dopóki nie, gra podpowiada. */
+  /** Czy gracz zapisał już porządny drift. Dopóki nie, gra podpowiada. */
   let learned = false;
   let carry = 0;
   let lastFrame = 0;
@@ -239,7 +241,12 @@ export const openRally: OpenMinigame = (stage) => {
     if (e.type === 'spin' && e.by === human && e.player !== human) hud.tell(TEXTS.youHit(nameOf(e.player)));
     if (e.type === 'choke' && !e.armour && e.player === human) hud.tell(TEXTS.chokedYou(nameOf(e.by)));
     if (e.type === 'choke' && !e.armour && e.by === human) hud.tell(TEXTS.youChoked(nameOf(e.player)));
-    if (e.type === 'boost' && e.player === human && e.level > 0) learned = true;
+    if (e.type === 'bank' && e.player === human && e.points > 100) {
+      hud.points(TEXTS.banked(pointsOf(e.points)), 'good');
+      if (e.points >= LEARNED) learned = true;
+    }
+    if (e.type === 'lost' && e.player === human && e.points > 100) hud.points(TEXTS.lost(pointsOf(e.points)), 'bad');
+    if (e.type === 'lost' && e.by === human && e.taken > 0) hud.points(TEXTS.stolen(pointsOf(e.taken)), 'good');
     if (e.type === 'shot' && e.player === human && e.victim >= 0 && !e.armour) overlay.hit(now, false);
     const landed = (e.type === 'spin' && e.player !== human && e.by === human) || (e.type === 'choke' && !e.armour && e.by === human) || (e.type === 'hooked' && e.player === human);
     if (landed) overlay.hit(now, true);
@@ -276,7 +283,7 @@ export const openRally: OpenMinigame = (stage) => {
     if (state.phase === 'garage') hud.updateGarage(pick, me.ready || taking, left);
     if (state.phase === 'countdown') hud.announce(String(left));
     else if (state.phase === 'race' && since < TICKS_PER_SECOND * 0.8) hud.announce(TEXTS.go);
-    else hud.announce(me.finishedAt >= 0 && state.tick - me.finishedAt < 4 * TICKS_PER_SECOND ? TEXTS.finished(placesOf(state)[human]!) : '', true);
+    else hud.announce(me.finishedAt >= 0 && state.tick - me.finishedAt < 4 * TICKS_PER_SECOND ? TEXTS.finished(roadOf(state)[human]!, pointsOf(RULES.points.finish[roadOf(state)[human]! - 1]!)) : '', true);
     const racing = state.phase === 'race' && me.finishedAt < 0;
     if (racing && incoming()) hud.hint(TEXTS.rocketComing, true);
     else if (racing && wrongWay > WRONG_WAY_TICKS) hud.hint(TEXTS.turnBack, true);

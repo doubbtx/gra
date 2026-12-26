@@ -1,13 +1,17 @@
 import { GENERALS } from '../../data/generals.ts';
 import { drawBubbles } from '../../ui/bubbles.ts';
 import { C } from '../../ui/palette.ts';
-import { inSight, isSpun, vehicleOf } from '../sim/race.ts';
+import { LOOK } from '../data/look.ts';
+import { atStake, inSight, isSpun, vehicleOf } from '../sim/race.ts';
 import type { Racer, RallyState, Track } from '../sim/types.ts';
+import { pointsOf } from './hud.ts';
 import type { Speech } from './speech.ts';
 import type { World } from './world.ts';
 
 /** Tyle milisekund widać na celowniku, że strzał doszedł. */
 const HIT_MS = 320;
+/** Od tylu niezapisanych punktów widać je nad rywalem. Warto wtedy w niego trafić, bo połowę bierze strzelec. */
+const WORTH = 400;
 
 export type OverlayFrame = { world: World; state: RallyState; cast: readonly number[]; human: number; winner: number; speeches: readonly Speech[]; time: number; calm: boolean; /** Kursor i punkt pod nim, liczony od pojazdu. Null, gdy gracz nie celuje. */ mouse: { x: number; y: number }; sight: { x: number; y: number } | null };
 
@@ -53,6 +57,7 @@ export class Overlay {
     const unit = Math.min(1.2, Math.max(0.75, height / 800));
     if (f.human >= 0 && f.winner < 0 && f.state.phase !== 'garage') {
       if (!f.calm) this.wind(f);
+      this.stakes(f, unit);
       this.map(f, unit);
       this.reticle(f, unit);
     }
@@ -62,7 +67,28 @@ export class Overlay {
     }), { width, unit, calm: f.calm });
   }
 
-  /** Pęd na brzegach ekranu: na dopaleniu mocny, w tunelu za kimś słabszy. */
+  /** Ile rywale mają do stracenia. */
+  private stakes({ state, world, human }: OverlayFrame, unit: number): void {
+    const { ctx } = this;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.lineJoin = 'round';
+    for (const r of state.racers) {
+      const points = atStake(r);
+      if (r.id === human || points < WORTH) continue;
+      const spot = world.overHead(r.id);
+      if (!spot.shown || spot.far > 48) continue;
+      const size = Math.max(14, 25 - spot.far * 0.22) * unit;
+      ctx.font = `900 ${size}px Rubik, system-ui, sans-serif`;
+      ctx.strokeStyle = C.ink;
+      ctx.lineWidth = size * 0.3;
+      ctx.strokeText(pointsOf(points), spot.x, spot.y - 4);
+      ctx.fillStyle = LOOK.combo[r.mult - 1]!;
+      ctx.fillText(pointsOf(points), spot.x, spot.y - 4);
+    }
+  }
+
+  /** Pęd na brzegach ekranu: po haku mocny, w tunelu za kimś słabszy. */
   private wind({ world, time }: OverlayFrame): void {
     if (world.rush < 0.05) return;
     const { ctx } = this;

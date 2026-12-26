@@ -7,7 +7,7 @@ import { glow } from '../../ui/yard.ts';
 import { CHASE, LOOK } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
 import { VEHICLES } from '../data/vehicles.ts';
-import { inDraft, levelOf } from '../sim/race.ts';
+import { inDraft } from '../sim/race.ts';
 import { slipOf } from '../sim/drive.ts';
 import { groundAt, pointAt } from '../sim/track.ts';
 import type { Flying, GameEvent, Racer, RallyState, Track } from '../sim/types.ts';
@@ -332,14 +332,10 @@ export class World {
           if (e.type === 'cannon' && e.player === human) this.shake = Math.max(this.shake, 0.28);
         }
       }
-      if (e.type === 'level') {
-        const color = LOOK.charge[e.level]!;
-        for (const side of [-0.85, 0.85]) for (let i = 0; i < 12; i++) this.spark(this.on(e.player, [side, 0.2, -1.3]), 7, color, 0.45, 0.1);
-      }
-      if (e.type === 'boost' && e.level) {
-        this.cars[e.player]!.bounceSpeed -= 1.2;
-        for (let i = 0; i < 10 + e.level * 6; i++) this.puff(this.on(e.player, [Math.random() - 0.5, 0.6, -2]), 6, i % 3 ? LOOK.charge[e.level]! : '#fff4d6', 0.45, 0.3);
-      }
+      // Kolejny drift podbił mnożnik.
+      if (e.type === 'drift' && e.mult > 1) for (const side of [-0.85, 0.85]) for (let i = 0; i < 10; i++) this.spark(this.on(e.player, [side, 0.2, -1.3]), 7, LOOK.combo[e.mult - 1]!, 0.45, 0.1);
+      // Niezapisane punkty sypią się z pojazdu.
+      if (e.type === 'lost' && e.points > 200) for (let i = 0; i < 18; i++) this.spark(this.on(e.player, [Math.random() - 0.5, 1.3, 0]), 8, LOOK.gold, 0.8, 0.13);
       if (e.type === 'choke') {
         const at = this.on(e.player, this.cars[e.player]!.model!.exhaust);
         for (let i = 0; i < 12; i++) this.puff(at, e.armour ? 6 : 2.5, e.armour ? '#c89a55' : '#37333b', e.armour ? 0.4 : 1, e.armour ? 0.12 : 0.34);
@@ -528,8 +524,9 @@ export class World {
     car.lastSpeed = speed;
     const soft = 1 - Math.exp(-dt * 9);
     const moving = Math.min(1, Math.abs(speed) / 12);
-    car.roll += (r.steer * moving * 0.13 - car.roll) * soft;
-    car.pitch += (THREE.MathUtils.clamp(-push * 0.006, -0.09, 0.09) - car.pitch) * soft;
+    // Przechył idzie za siłą, która naprawdę ciągnie na bok, a nurkowanie za przeniesionym ciężarem.
+    car.roll += (THREE.MathUtils.clamp((r.yaw * speed) / 22, -1.1, 1.1) * 0.14 - car.roll) * soft;
+    car.pitch += (THREE.MathUtils.clamp(-r.load * 0.42 - push * 0.0015, -0.11, 0.11) - car.pitch) * soft;
     car.bounceSpeed += (-car.bounce * 190 - car.bounceSpeed * 13) * dt;
     car.bounce = THREE.MathUtils.clamp(car.bounce + car.bounceSpeed * dt, -0.22, 0.25);
     const ground = z > 0 ? 'road' : groundAt(this.track, r, r.side);
@@ -554,14 +551,14 @@ export class World {
     car.wheel += (speed * dt) / 0.46;
     for (const { object, r: radius, turns } of car.axles) {
       object.position.y = radius;
-      object.rotation.set((car.wheel * 0.46) / radius, turns ? -r.steer * 0.42 : 0, 0);
+      object.rotation.set((car.wheel * 0.46) / radius, turns ? -r.wheel : 0, 0);
     }
     if (frame.winner >= 0 || dt === 0) return;
     car.root.updateMatrixWorld(true);
     this.trail(car, r, ground, speed, spun, z > 0, dt);
   }
 
-  /** Kurz spod kół, błoto, dym z rury i z przebitych opon. */
+  /** Dym z poślizgu, kurz spod kół, błoto, dym z rury i z przebitych opon. */
   private trail(car: Car, r: Racer, ground: 'road' | 'verge' | 'mud', speed: number, spun: boolean, flying: boolean, dt: number): void {
     // Z daleka i tak nie widać, a drobinek jest skończona liczba.
     if (car.root.position.distanceToSquared(this.camera.position) > 3600) return;
@@ -575,18 +572,18 @@ export class World {
       for (const side of [-1, 1]) this.skids.touch(r.id * 2 + (side > 0 ? 1 : 0), this.on(r.id, [side * rear, 0, -1.1]), wide);
     } else for (const side of [0, 1]) this.skids.lift(r.id * 2 + side);
     if (drifting) {
-      const level = levelOf(r);
+      const color = LOOK.combo[r.mult - 1]!;
       const deep = Math.abs(slipOf(r).sin);
-      // Kolor dymu i iskier mówi, ile dopalenia już się zebrało, więc nie trzeba patrzeć na żaden pasek.
       car.dust += dt * (14 + deep * 34);
       while (car.dust > 1) {
         car.dust -= 1;
-        this.puff(this.on(r.id, [Math.random() > 0.5 ? rear : -rear, 0.2, -1.3]), 1.6, LOOK.charge[level]!, 0.7, 0.2, 0.9, 0.3);
+        this.puff(this.on(r.id, [Math.random() > 0.5 ? rear : -rear, 0.2, -1.3]), 1.6, color, 0.7 + deep * 0.5, 0.2, 0.9 + deep * 0.6, 0.3);
       }
-      if (level) car.sparks += dt * (24 + level * 22);
+      // Tuż przy wale lecą iskry i premia.
+      if (r.near) car.sparks += dt * 60;
       while (car.sparks > 1) {
         car.sparks -= 1;
-        this.spark(this.on(r.id, [Math.random() > 0.5 ? rear : -rear, 0.12, -1.3]), 5 + level, LOOK.charge[level]!, 0.35, 0.07 + level * 0.018);
+        this.spark(this.on(r.id, [r.side > 0 === r.drift > 0 ? rear : -rear, 0.4, -1.8]), 7, LOOK.gold, 0.4, 0.1);
       }
     }
     if (drifting) {

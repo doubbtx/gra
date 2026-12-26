@@ -30,8 +30,8 @@ export type Input = {
   steer: number;
   /** Od -1 (hamulec, potem wsteczny) do 1. */
   gas: number;
-  /** Trzymany klawisz poślizgu. */
-  drift: boolean;
+  /** Hamulec ręczny. */
+  hand: boolean;
   /** Na trasie sprzęt pojazdu, a w garażu „biorę ten”. */
   use: boolean;
   /** Celownik: ile metrów od pojazdu leży punkt na drodze, w który wskazuje mysz. Kierunki są te same co na mapie. */
@@ -67,11 +67,24 @@ export type Racer = {
   charge: number;
   spunUntil: number;
   mercyUntil: number;
+  /** Jak szybko obraca się maska, w radianach na sekundę. W prawo dodatnie. */
+  yaw: number;
+  /** Ile ciężaru przeszło na tył. Ujemne, gdy pojazd nurkuje na przód. */
+  load: number;
+  /** Tangens kąta przednich kół. */
+  wheel: number;
   /** W którą stronę idzie bokiem: 1 to zakręt w prawo, -1 w lewo, 0 to zwykła jazda. */
   drift: number;
-  /** Zebrane dopalenie: ile radianów łuku przejechał czystym poślizgiem. */
-  turbo: number;
-  /** Do kiedy pojazd rozpędza się ponad swoje możliwości i czy to nagroda za poślizg. */
+  /** Ile metrów ma bieżący poślizg i czy idzie tuż przy wale. */
+  run: number;
+  near: boolean;
+  /** Punkty, które można jeszcze stracić, ich mnożnik i do kiedy czekają na następny poślizg. */
+  pot: number;
+  mult: number;
+  linkUntil: number;
+  /** Punkty zapisane na dobre. */
+  score: number;
+  /** Do kiedy pojazd rozpędza się ponad swoje możliwości. */
   boostUntil: number;
   /** Do kiedy silnik krztusi się kartoflem i do kiedy następny kartofel nie zaszkodzi. */
   chokedUntil: number;
@@ -109,9 +122,12 @@ export type GameEvent =
   | { type: 'go' }
   | { type: 'shot'; player: number; /** Kogo trafił, albo -1. */ victim: number; /** Dokąd doleciała kula. */ x: number; y: number; /** Kula odbiła się od pancerza. */ armour: boolean }
   | { type: Flying; player: number }
-  /** Początek poślizgu, nowy stopień dopalenia i dopalenie przy wyjściu. Stopień 0 to wyjście bez nagrody. */
-  | { type: 'drift'; player: number }
-  | { type: 'level' | 'boost'; player: number; level: number }
+  /** Początek poślizgu i mnożnik, z jakim się liczy. */
+  | { type: 'drift'; player: number; mult: number }
+  /** Punkty zapisane, już pomnożone. */
+  | { type: 'bank'; player: number; points: number }
+  /** Punkty stracone i ile z nich wziął ten, kto trafił. Kto zepsuł sobie sam, ten jest swoim `by`. */
+  | { type: 'lost'; player: number; by: number; points: number; taken: number }
   | { type: 'choke'; player: number; by: number; armour: boolean }
   | { type: 'splash'; x: number; y: number }
   | { type: 'hooked'; player: number; victim: number }
@@ -126,7 +142,7 @@ export type GameEvent =
   | { type: 'over' };
 
 export type RallyState = {
-  version: 1;
+  version: 2;
   tick: number;
   phase: Phase;
   phaseEndsAt: number;

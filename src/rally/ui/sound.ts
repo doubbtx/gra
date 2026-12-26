@@ -82,15 +82,15 @@ export class Sound extends Synth {
         // Silnik krztusi się trzy razy.
         else for (let i = 0; i < 3; i++) this.tone({ from: 120 - i * 18, to: 48, time: 0.13, type: 'sawtooth', volume: loud * 0.4, delay: i * 0.2, pan });
       }
-      if (e.type === 'level' && mine) {
-        // Każdy stopień brzmi wyżej, więc dopalenie słychać bez patrzenia.
-        this.tone({ from: [587, 784, 1047][e.level - 1]!, time: 0.09, volume: 0.3 });
-        this.tone({ from: [784, 1047, 1397][e.level - 1]!, time: 0.14, volume: 0.3, delay: 0.07 });
+      if (e.type === 'drift' && mine && e.mult > 1) {
+        // Każdy stopień mnożnika brzmi wyżej, więc słychać go bez patrzenia.
+        const from = [587, 698, 784, 1047][e.mult - 2]!;
+        this.tone({ from, time: 0.08, volume: 0.28 });
+        this.tone({ from: from * 1.335, time: 0.12, volume: 0.28, delay: 0.06 });
       }
-      if (e.type === 'boost' && e.level > 0) {
-        this.whoosh(mine ? 0.5 + e.level * 0.12 : v * 0.3, pan);
-        if (mine) this.tone({ from: 150, to: 320 + e.level * 90, time: 0.35, type: 'sawtooth', volume: 0.12 });
-      }
+      if (e.type === 'bank' && mine && e.points > 150) this.fanfare(e.points > 3000 ? [784, 988, 1175, 1568] : e.points > 1000 ? [784, 988, 1175] : [784, 988], 0.07);
+      if (e.type === 'lost' && mine && e.points > 150) this.tone({ from: 392, to: 130, time: 0.4, type: 'sawtooth', volume: 0.2 });
+      if (e.type === 'lost' && e.by === human && e.taken > 0) for (let i = 0; i < 4; i++) this.tone({ from: 1320 + i * 220, time: 0.05, volume: 0.22, delay: 0.05 + i * 0.05 });
       if (e.type === 'spin') {
         // Pisk opon.
         const loud = mine ? 0.7 : v * 0.5;
@@ -116,10 +116,11 @@ export class Sound extends Synth {
   private tyres(state: RallyState, human: number): void {
     const r = state.racers[human]!;
     this.squeal++;
-    if (!r.drift || r.z > 0 || this.squeal < 6) return;
-    this.squeal = 0;
     const deep = Math.abs(slipOf(r).sin);
-    this.hiss({ time: 0.16, volume: 0.1 + deep * 0.16, from: 1250 + deep * 900, to: 1150 + deep * 800, filter: 'bandpass', sharp: 6, attack: 0.03 });
+    // Opony piszczą chwilę przed tym, jak puszczą.
+    if (r.z > 0 || deep < 0.1 || speedOf(r) < 7 || r.finishedAt >= 0 || this.squeal < 6) return;
+    this.squeal = 0;
+    this.hiss({ time: 0.16, volume: Math.min(0.24, deep * 0.45), from: 1250 + deep * 900, to: 1150 + deep * 800, filter: 'bandpass', sharp: 6, attack: 0.03 });
   }
 
   /** Silnik to seria pyknięć, tym gęstszych i wyższych, im szybciej jedzie pojazd. */

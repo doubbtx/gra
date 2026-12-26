@@ -20,8 +20,8 @@ export const LOOK = {
   white: '#f1e8d8',
   gold: '#ffbf3a',
   fire: ['#ff7a2a', '#ffb347', '#ff5722'],
-  /** Dym i iskry spod kół w poślizgu: bez ładunku i na każdym z trzech stopni. */
-  charge: ['#efe6da', '#4fc8ff', '#ffa51f', '#ff4bd0'],
+  /** Dym spod kół i licznik punktów, dla każdego mnożnika od 1 do 5. Po kolorze dymu widać, kto ma dużo do stracenia. */
+  combo: ['#f3ece0', '#62cdff', '#ffb02e', '#ff6bd6', '#ff5240'],
   leaf: ['#4f6b34', '#5b7a3a', '#6c8238', '#a5803a'],
   sun: '#ffc98a',
   skyTop: '#5a6fae',
@@ -30,5 +30,5 @@ export const LOOK = {
   haze: '#f0b28a',
 } as const;
 
-/** Kamera za pojazdem: ile metrów za nim, jak wysoko i jak daleko przed niego patrzy. Kąt widzenia rośnie z prędkością i na dopaleniu. */
+/** Kamera za pojazdem: ile metrów za nim, jak wysoko i jak daleko przed niego patrzy. Kąt widzenia rośnie z prędkością i z rozpędem po haku. */
 export const CHASE = { back: 8.6, up: 5.1, ahead: 7, aim: 0.8, fov: 62, fast: 9, boost: 9 } as const;

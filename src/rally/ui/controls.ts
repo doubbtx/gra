@@ -61,14 +61,14 @@ export class Controls {
     return this.lookingBack || this.held.has('KeyQ');
   }
 
-  drive(): { steer: number; gas: number; drift: boolean } {
+  drive(): { steer: number; gas: number; hand: boolean } {
     let steer = 0;
     let gas = 0;
     for (const code of this.held) {
       steer += KEYS[code]?.[0] ?? 0;
       gas += KEYS[code]?.[1] ?? 0;
     }
-    return { steer: Math.sign(steer), gas: Math.sign(gas), drift: this.held.has('Space') };
+    return { steer: Math.sign(steer), gas: Math.sign(gas), hand: this.held.has('Space') };
   }
 
   use(): boolean {
