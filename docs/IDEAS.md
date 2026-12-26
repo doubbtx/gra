@@ -78,7 +78,7 @@ Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie
 | Głosy generałów | | | To, co gadają, wydaje się trochę cringe, ale nie ma jeszcze wszystkich nagrań | Wracamy do tego, gdy dojdzie reszta: jest 97 ze 185 kwestii. Do tego czasu nic nie zmieniamy |
 | Tor pułapek | Słaby | Dalej średni. Bardzo prosty koncept i nie ma frajdy, potrzebna całkowita przeróbka | | Zrobione od nowa, opis niżej. Czeka na ocenę |
 | Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Też spoko | | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi. Uzgodnione, jeszcze niezrobione |
-| Kto tu jest człowiekiem | Fajne | Spoko, wydaje się trudne, ale spoko | | Zasady bez zmian. Można złagodzić sam początek: wolniejsze pierwsze komendy i późniejsze zmyłki |
+| Kto tu jest człowiekiem | Fajne | Spoko, wydaje się trudne, ale spoko | | Zrobione: zasady bez zmian, ale pierwsze komendy są wolniejsze, a zmyłki zaczynają się po 21 sekundach zamiast po 14 |
 | Minigra w duchu Vampire Survivors | Można przemyśleć | | | Pierwsza wersja, Nocna warta, jest gotowa na osobnej gałęzi. Nie wchodzi do gry, dopóki autor jej nie obejrzy |
 
 Wspólne dla wszystkich: więcej umiejętności i więcej przeszkadzania sobie nawzajem.

@@ -58,10 +58,17 @@ export function roadOf(state: RallyState): number[] {
   return state.racers.map((me) => 1 + state.racers.filter((other) => ahead(other, me)).length);
 }
 
-/** Wynik, jaki każdy miałby, gdyby wyścig skończył się teraz: zapisane punkty i premia za miejsce na drodze. Wrak premii nie dostaje. */
+/**
+ * Wynik, jaki każdy miałby, gdyby wyścig skończył się teraz: zapisane punkty i premia za miejsce na drodze.
+ * Wrak premii nie dostaje, a kto nie dojechał, ten tylko taką jej część, jaką część drogi prowadzącego przejechał. Stanie w miejscu nie daje więc nic.
+ */
 export function totalsOf(state: RallyState): number[] {
   const road = roadOf(state);
-  return state.racers.map((r) => Math.round(r.score) + (r.wreckedAt < 0 ? RULES.points.finish[road[r.id]! - 1]! : 0));
+  const lead = Math.max(1, ...state.racers.map((r) => r.travel));
+  return state.racers.map((r) => {
+    const share = r.wreckedAt >= 0 ? 0 : r.finishedAt >= 0 ? 1 : Math.min(1, Math.max(0, r.travel / lead));
+    return Math.round(r.score) + Math.round(RULES.points.finish[road[r.id]! - 1]! * share);
+  });
 }
 
 /** Miejsca w grze. O nich decydują punkty, a nie sama meta. */

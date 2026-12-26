@@ -13,10 +13,10 @@ export const RULES = {
   extraColumns: 2,
 
   /** Przerwa między komendami skraca się od pierwszej do drugiej liczby. */
-  gapFirst: 144,
-  gapLast: 92,
+  gapFirst: 166,
+  gapLast: 88,
   /** Od tej chwili trafiają się zmyłki, czyli przekreślone komendy. Nigdy dwie z rzędu. */
-  tricksFrom: 14 * TICKS_PER_SECOND,
+  tricksFrom: 21 * TICKS_PER_SECOND,
   trickChance: 0.26,
 
   /** Prawdziwy rekrut rusza się tyle ticków po komendzie. Człowiek, który patrzy na tablicę, mieści się w tym samym. */

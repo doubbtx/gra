@@ -297,6 +297,7 @@ test('miejsca daje suma punktów za drift i premii za kolejność na drodze', ()
   const state = onStraight(['jeep', 'tank', 'bike'], 12, 0);
   assert.deepEqual(roadOf(state), [3, 2, 1]);
   assert.deepEqual(placesOf(state), [3, 2, 1]);
+  state.racers.forEach((r) => (r.finishedAt = state.tick - r.id));
   state.racers[0]!.score = 5000;
   assert.deepEqual(totalsOf(state), [5000 + RULES.points.finish[2]!, RULES.points.finish[1], RULES.points.finish[0]]);
   assert.deepEqual(placesOf(state), [1, 3, 2]);
@@ -491,6 +492,15 @@ test('z wraka zostają zapisane punkty, ale nie ma premii za metę', () => {
   const [x, y] = [r.x, r.y];
   run(state, 30, () => [{ gas: 1, steer: 1 }]);
   assert.deepEqual([r.x, r.y], [x, y]);
+});
+
+test('kto nie dojechał do mety, dostaje tylko taką część premii, jaką część drogi przejechał', () => {
+  const state = onStraight(['jeep', 'tank', 'bike'], 0, 0);
+  const all = RULES.laps * TRACK.length;
+  Object.assign(state.racers[0]!, { travel: all, finishedAt: state.tick });
+  state.racers[1]!.travel = all / 2;
+  state.racers[2]!.travel = 0;
+  assert.deepEqual(totalsOf(state), [RULES.points.finish[0], Math.round(RULES.points.finish[1]! / 2), 0]);
 });
 
 test('gdy wszyscy dojechali albo się rozbili, wyścig się kończy', () => {
