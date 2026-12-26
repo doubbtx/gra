@@ -1,0 +1,118 @@
+export type Point = { x: number; y: number };
+
+/** Punkt trasy. Punkty są co `Track.step` metrów, a pierwszy leży na linii startu. */
+export type Mark = Point & {
+  /** Kierunek jazdy. W prawo od niego jest (-ty, tx). */
+  tx: number;
+  ty: number;
+  /** O ile w prawo od środka drogi biegnie najlepszy tor jazdy po drodze i po całym korytarzu, i jak ciasno tam skręca. */
+  line: number;
+  bend: number;
+  cut: number;
+  cutBend: number;
+};
+
+export type Track = {
+  marks: readonly Mark[];
+  step: number;
+  /** Długość okrążenia. */
+  length: number;
+  half: number;
+  verge: number;
+  mud: readonly (Point & { r: number })[];
+  /** Na którym metrze okrążenia są hopki. */
+  ramps: readonly number[];
+};
+
+/** Rozkaz jednego gracza na jeden tick. Tylko tyle będzie kiedyś szło przez sieć. */
+export type Input = {
+  /** Od -1 w lewo do 1 w prawo. */
+  steer: number;
+  /** Od -1 (hamulec, potem wsteczny) do 1. */
+  gas: number;
+  /** Na trasie sprzęt pojazdu, a w garażu „biorę ten”. */
+  use: boolean;
+  /** Oglądany pojazd. Liczy się tylko w garażu. */
+  pick: number;
+};
+
+export type Racer = {
+  id: number;
+  /** Numer w VEHICLES. */
+  vehicle: number;
+  /** Wybrał pojazd na dobre. */
+  ready: boolean;
+  x: number;
+  y: number;
+  /** Dokąd patrzy maska. */
+  hx: number;
+  hy: number;
+  vx: number;
+  vy: number;
+  steer: number;
+  /** Wysokość nad drogą, gdy leci z hopki. */
+  z: number;
+  vz: number;
+  /** Najbliższy punkt trasy i odległość od środka drogi, w prawo dodatnia. */
+  at: number;
+  side: number;
+  /** Metry od linii startu przez wszystkie okrążenia. */
+  travel: number;
+  /** Od 0 do 1. Pełny ładunek można zużyć. */
+  charge: number;
+  spunUntil: number;
+  mercyUntil: number;
+  /** Do kiedy pojazd rozpędza się ponad swoje możliwości i do kiedy taranuje. */
+  boostUntil: number;
+  ramUntil: number;
+  /** Ile jeszcze strzałów z serii albo kałuż grochówki i kiedy następna. */
+  left: number;
+  nextAt: number;
+  /** Dziury po kulach i kiedy zaklei się jedna z nich. */
+  holes: number;
+  patchAt: number;
+  /** Kogo trzyma na haku, albo -1. */
+  hooked: number;
+  hookUntil: number;
+  /** Tick przejazdu przez metę albo -1. */
+  finishedAt: number;
+  /** Ilu rywalom wykręcił bączka. */
+  hits: number;
+};
+
+/** Coś, co leci: rakieta albo hak. */
+export type Shell = { id: number; kind: 'rocket' | 'hook'; by: number; x: number; y: number; hx: number; hy: number; at: number; /** Kogo goni rakieta, albo -1. */ prey: number; until: number };
+export type Puddle = { id: number; by: number; x: number; y: number; armedAt: number; until: number };
+
+export type Phase = 'garage' | 'countdown' | 'race' | 'over';
+export type Cause = 'gun' | 'rocket' | 'soup' | 'ram';
+
+export type GameEvent =
+  | { type: 'ready'; player: number }
+  | { type: 'count' }
+  | { type: 'go' }
+  | { type: 'shot'; player: number; /** Kogo trafił, albo -1. */ victim: number; /** Kula odbiła się od pancerza. */ armour: boolean }
+  | { type: 'rocket' | 'hook' | 'soup' | 'ram' | 'horn'; player: number }
+  | { type: 'hooked'; player: number; victim: number }
+  | { type: 'sling'; player: number }
+  | { type: 'boom'; x: number; y: number }
+  | { type: 'spin'; player: number; by: number; cause: Cause }
+  | { type: 'crash' | 'land'; player: number; speed: number }
+  | { type: 'bump'; player: number; other: number; speed: number }
+  | { type: 'jump'; player: number }
+  | { type: 'lap'; player: number; lap: number }
+  | { type: 'finish'; player: number; place: number }
+  | { type: 'over' };
+
+export type RallyState = {
+  version: 1;
+  tick: number;
+  phase: Phase;
+  phaseEndsAt: number;
+  startedAt: number;
+  racers: Racer[];
+  shells: Shell[];
+  puddles: Puddle[];
+  nextId: number;
+  events: GameEvent[];
+};

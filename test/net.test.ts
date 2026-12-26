@@ -77,3 +77,31 @@ test('zły rozkaz jest odrzucany, a spóźnione naciśnięcie nie przepada', () 
   assert.equal(hold(fields, { ...idle, fire: true }).fire, false);
   assert.equal(addPresses(fields, idle, { ...idle, fire: true }).fire, true);
 });
+
+for (const [key, press, there, elsewhere] of [
+  ['trap-run', 'place', { col: 7, row: 3 }, { col: 20, row: 5 }],
+  ['parade', 'point', { aim: 4 }, { aim: 11 }],
+  ['one-bullet', 'fire', { lookX: 0, lookY: 1, slope: 0.5 }, { lookX: 1, lookY: 0, slope: 0 }],
+] as const) {
+  test(`${key}: spóźnione kliknięcie działa tam, gdzie gracz wtedy celował`, () => {
+    const { fields, idle } = RULES[key];
+    const referee = new Referee<State, Record<string, number | boolean>>(RULES[key], [true, false, false, false, false], 1, 'normal');
+    const now = { ...idle, ...elsewhere };
+    const advance = () => unpack(fields, referee.advance()[0]);
+    for (let tick = 1; tick <= 5; tick++) {
+      referee.receive(0, tick, pack(fields, now));
+      advance();
+    }
+    // Kliknięcie z ticku 5 dochodzi, gdy serwer liczy już szósty, a celownik jest gdzie indziej.
+    referee.receive(0, 5, pack(fields, { ...idle, ...there, [press]: true }));
+    referee.receive(0, 6, pack(fields, now));
+    assert.deepEqual(advance(), { ...now, ...there, [press]: true });
+    // Następny rozkaz się zgubił, więc celownik wraca tam, gdzie był naprawdę.
+    assert.deepEqual(advance(), now);
+  });
+}
+
+test('gdy w jednym ticku zejdą się dwa kliknięcia, liczy się cel tego na czas', () => {
+  const { fields, idle } = RULES['trap-run'];
+  assert.deepEqual(addPresses(fields, { ...idle, col: 1, row: 1, place: true }, { ...idle, col: 9, row: 9, place: true }), { ...idle, col: 1, row: 1, place: true });
+});

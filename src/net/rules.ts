@@ -7,8 +7,9 @@ export type EventOf<S extends State> = S['events'][number];
 /**
  * Jak wysłać jedno pole rozkazu. Liczby idą jako całkowite, pomnożone przez `scale` i ograniczone do `limit`.
  * `press` to jedno naciśnięcie, które nie może się zgubić ani powtórzyć, a `held` trwa tak długo, jak klawisz.
+ * `with` to nazwa naciśnięcia, dla którego ta liczba jest celem. Gdy naciśnięcie się spóźni, liczba idzie razem z nim.
  */
-export type Field = { scale: number; limit: number } | 'press' | 'held';
+export type Field = { scale: number; limit: number; with?: string } | 'press' | 'held';
 
 /** Minigra widziana przez sieć. Każda daje taki opis w `sim/online.ts`. */
 export type Rules<S extends State, I extends Record<string, number | boolean>, M = unknown> = {
@@ -85,10 +86,14 @@ export function hold<I extends Input>(fields: { readonly [K in keyof I]: Field }
   return result as I;
 }
 
-/** Dokłada naciśnięcia ze spóźnionego rozkazu, żeby strzał nie przepadł przez jedno czknięcie sieci. */
+/** Dokłada naciśnięcia ze spóźnionego rozkazu, razem z ich celem, żeby strzał nie przepadł przez jedno czknięcie sieci. */
 export function addPresses<I extends Input>(fields: { readonly [K in keyof I]: Field }, input: I, late: I): I {
   const result: Input = { ...input };
-  for (const name in fields) if (fields[name] === 'press' && late[name]) result[name] = true;
+  for (const name in fields) {
+    const field: Field = fields[name];
+    if (field === 'press') result[name] ||= late[name]!;
+    else if (field !== 'held' && field.with && late[field.with] && !input[field.with]) result[name] = late[name]!;
+  }
   return result as I;
 }
 
