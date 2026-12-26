@@ -2,6 +2,7 @@ import { GENERALS } from '../../data/generals.ts';
 import type { Difficulty } from '../data/bots.ts';
 import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
+import { plain } from '../../ui/plain.ts';
 import { results } from '../sim/race.ts';
 import type { RunState, TrapKind } from '../sim/types.ts';
 
@@ -89,7 +90,7 @@ export class Hud {
 
   showMenu(): void {
     this.setPlaying(false);
-    const generals = GENERALS.map((g, i) => `<button type="button" data-act="general" value="${i}" aria-pressed="${i === this.choice.general}" aria-label="${g.name}"><img src="${this.hats[i]}" alt="" width="72" height="54"></button>`).join('');
+    const generals = GENERALS.map((g, i) => `<button type="button" data-act="general" value="${i}" aria-pressed="${i === this.choice.general}" aria-label="${plain(g.name)}"><img src="${this.hats[i]}" alt="" width="72" height="54"></button>`).join('');
     const levels = DIFFICULTIES.map((d) => `<button type="button" data-act="difficulty" value="${d}" aria-pressed="${d === this.choice.difficulty}">${TEXTS.difficulty[d]}</button>`).join('');
     this.open(`<h1>${TEXTS.title}</h1>
       <p class="lead">${TEXTS.lead}</p>
@@ -97,7 +98,7 @@ export class Hud {
       <p class="need">${TEXTS.needKeyboard}</p>
       <ul class="controls">${TEXTS.controls.map((c) => `<li><span>${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>${c.text}</li>`).join('')}</ul>
       <h2>${TEXTS.chooseGeneral}</h2>
-      <div class="generals">${generals}</div>
+      <div class="generals" style="--n:${GENERALS.length}">${generals}</div>
       <p class="chosen"></p>
       <h2>${TEXTS.chooseRivals}</h2>
       <div class="levels">${levels}</div>
@@ -125,11 +126,11 @@ export class Hud {
       const p = state.players[id]!;
       const general = cast[id]!;
       return `<tr${id === human ? ' class="me"' : ''}><td>${places[id]}</td>
-        <td><img src="${this.hats[general]}" alt="" width="40" height="30">${GENERALS[general]!.name}${id === human ? ` (${TEXTS.you})` : ''}</td>
+        <td><img src="${this.hats[general]}" alt="" width="40" height="30">${plain(GENERALS[general]!.name)}${id === human ? ` (${TEXTS.you})` : ''}</td>
         <td class="races">${p.places.join(' ')}</td><td>${p.victims}</td><td><b>${p.points}</b></td></tr>`;
     };
     this.setPlaying(false);
-    this.open(`<h1>${title}</h1>
+    this.open(`<h1>${plain(title)}</h1>
       <p class="lead">${TEXTS.yourPlace(places[human]!, state.players[human]!.points)}</p>
       <div class="row">${this.linked
         ? `<button type="button" class="main" data-act="leave">${TEXTS.next}</button>`
@@ -166,7 +167,7 @@ export class Hud {
     if (key === this.chipsKey) return;
     this.chipsKey = key;
     this.chips.innerHTML = order.map((id) => {
-      const { name } = GENERALS[cast[id]!]!;
+      const name = plain(GENERALS[cast[id]!]!.name);
       return `<li${id === human ? ' class="me"' : ''} title="${name}"><img src="${this.hats[cast[id]!]}" alt="${name}" width="44" height="33"><b>${state.players[id]!.points}</b></li>`;
     }).join('');
   }

@@ -1,0 +1,188 @@
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
+import { Hud as CampaignHud } from '../src/campaign/ui/hud.ts';
+import { createCampaign } from '../src/campaign/sim/campaign.ts';
+import { colorGap, GENERALS, OWN, rivals, setOwn, voiceOf, type General } from '../src/data/generals.ts';
+import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
+import { BARRACKS_YARD } from '../src/data/arena.ts';
+import { createMatch } from '../src/sim/match.ts';
+import { BALLROOM } from '../src/swap/data/hall.ts';
+import { createBrawl } from '../src/swap/sim/brawl.ts';
+import { Hud as SwapHud } from '../src/swap/ui/hud.ts';
+import { linesFor } from '../src/trap-run/data/voices.ts';
+import { WINTER_RANGE } from '../src/trap-run/data/track.ts';
+import { createRun } from '../src/trap-run/sim/race.ts';
+import { Hud as TrapHud } from '../src/trap-run/ui/hud.ts';
+import { Screens } from '../src/ui/screens.ts';
+import { HATS, NAMES, UNIFORMS } from '../src/wardrobe/data/options.ts';
+import { checkOwn, cleanText, guessAccusative, LIMITS, randomOwn, VOICES } from '../src/wardrobe/data/own.ts';
+
+/** Powtarzalne „losowe” liczby. */
+function dice(seed: number): () => number {
+  let s = seed;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+}
+const sample = (): General => randomOwn(dice(77));
+
+afterEach(() => setOwn(null));
+
+test('wylosowany generał przechodzi zapis i odczyt bez zmian', () => {
+  for (let seed = 1; seed <= 400; seed++) {
+    const own = randomOwn(dice(seed * 7919));
+    assert.deepEqual(checkOwn(JSON.parse(JSON.stringify(own))), own);
+  }
+});
+
+test('uszkodzony zapis generała jest odrzucany', () => {
+  const good = sample();
+  for (const bad of [null, undefined, 7, 'x', [], {}, [good]]) assert.equal(checkOwn(bad), null);
+  for (const field of Object.keys(good)) {
+    // Opis i krzyk gra ustala sama, więc nie liczy się, co jest w zapisie.
+    if (field === 'role' || field === 'loud') continue;
+    const text = field === 'name' || field === 'nameAcc' || field === 'country';
+    for (const value of [undefined, null, 5, '', {}, [], '__proto__', '<b>', 'x'.repeat(5000), ...(text ? [] : ['toString', 'Kotlet'])]) {
+      assert.equal(checkOwn({ ...good, [field]: value }), null, `${field}: ${String(value).slice(0, 20)}`);
+    }
+  }
+  assert.equal(checkOwn({ ...good, girth: 40 }), null);
+  assert.equal(checkOwn({ ...good, uniform: 'red;background:url(//x)' }), null);
+});
+
+test('zapis nie przemyca niczego poza znanymi polami', () => {
+  const own = checkOwn({ ...sample(), role: '<img src=x>', loud: 'tak', dodatek: 1 })!;
+  assert.ok(!JSON.stringify(own).includes('<img'));
+  assert.ok(!('dodatek' in own));
+  assert.ok(own.loud === undefined || own.loud === true);
+});
+
+test('nazwisko ma tylko bezpieczne znaki i mieści się w limicie', () => {
+  assert.equal(cleanText('name', "  O'Kapeć   2. "), 'O’Kapeć 2.');
+  for (const bad of ['', '   ', '<b>x</b>', 'a&b', 'a"b', 'a`b', '-x', 'a\nb<', 'x'.repeat(LIMITS.name + 1), '\u202Eabc', 5, null]) assert.equal(cleanText('name', bad), null, String(bad));
+  assert.equal(cleanText('name', 'x'.repeat(LIMITS.name)), 'x'.repeat(LIMITS.name));
+});
+
+test('gra zgaduje odmianę nazwiska', () => {
+  // Na generałach z gry, bo ich odmianę ktoś sprawdził.
+  for (const { name, nameAcc } of GENERALS) assert.equal(guessAccusative(name), nameAcc, name);
+  const more = { Maciek: 'Maćka', Walonek: 'Walonka', Pierożek: 'Pierożka', Szufla: 'Szuflę', Bek: 'Beka', Długi: 'Długiego', 'Gruby Zenek': 'Grubego Zenka', Marzec: 'Marzca', Łoś: 'Łosia', Gnu: 'Gnu', 'Bolo 2': 'Bolę 2', '': '' };
+  for (const [name, acc] of Object.entries(more)) assert.equal(guessAccusative(name), acc);
+  for (const [name] of NAMES) assert.ok(cleanText('nameAcc', guessAccusative(name)), name);
+});
+
+test('własny generał dochodzi jako dziewiąty, a ósemka się nie zmienia', () => {
+  assert.equal(OWN, 8);
+  const before = [...GENERALS];
+  setOwn(sample());
+  assert.equal(GENERALS.length, 9);
+  setOwn({ ...sample(), name: 'Drugi' });
+  assert.equal(GENERALS.length, 9);
+  assert.equal(GENERALS[OWN]!.name, 'Drugi');
+  setOwn(null);
+  assert.deepEqual([...GENERALS], before);
+});
+
+test('rywale to zawsze generałowie z gry, bez powtórek i w dobrej liczbie', () => {
+  for (const [uniform] of UNIFORMS) for (const hat of Object.keys(HATS) as General['hat'][]) {
+    setOwn({ ...sample(), uniform, hat });
+    for (let general = 0; general <= OWN; general++) for (let count = 4; count <= 7; count++) {
+      const list = rivals(general, count, dice(general * 31 + count));
+      assert.equal(new Set(list).size, count);
+      assert.ok(!list.includes(general) && !list.includes(OWN));
+    }
+  }
+});
+
+test('rywal w tym samym kolorze co własny generał nie przychodzi', () => {
+  for (const { uniform } of GENERALS.slice(0, OWN)) {
+    setOwn({ ...sample(), uniform, hat: 'cone' });
+    for (let count = 4; count <= 7; count++) {
+      for (const i of rivals(OWN, count, dice(5))) assert.ok(colorGap(GENERALS[i]!.uniform, uniform) > 40, `${GENERALS[i]!.name} obok ${uniform}`);
+    }
+  }
+});
+
+test('własny generał ma co powiedzieć w każdej minigrze', () => {
+  for (const voice of VOICES) {
+    const own: General = { ...sample(), name: 'Nikt', voice };
+    assert.equal(voiceOf(own), voice);
+    assert.ok(OWN_LINES[voiceOf(own)] && Object.values(COMMON_LINES).every((lines) => lines.length));
+    const { own: mine, common } = linesFor(voiceOf(own), 'win');
+    assert.ok(mine.length + common.length > 0);
+  }
+  assert.deepEqual(VOICES, GENERALS.slice(0, OWN).map((g) => g.name));
+});
+
+// Panele składają się z HTML, a nazwisko i państwo wpisuje gracz. Udajemy stronę i zapisujemy każdy HTML, jaki na nią trafia.
+
+const written: string[] = [];
+function fakePage(): HTMLElement {
+  const element = (): unknown => {
+    const values: Record<string | symbol, unknown> = { children: [], offsetWidth: 100, offsetHeight: 40, scrollTop: 0, isConnected: false, textContent: '' };
+    return new Proxy(() => {}, {
+      get: (_, key) => {
+        if (key in values) return values[key];
+        if (key === 'querySelectorAll') return () => [];
+        if (key === 'querySelector' || key === 'createElement') return () => element();
+        return element();
+      },
+      set: (_, key, value) => {
+        values[key] = value;
+        if (key === 'innerHTML') written.push(String(value));
+        return true;
+      },
+      apply: () => undefined,
+    });
+  };
+  return element() as HTMLElement;
+}
+
+test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
+  const evil = '<img src=x onerror=alert(1)>"\'&';
+  // Takiego zapisu gra nie wczyta. Tutaj omijamy sprawdzanie, żeby panele obroniły się same.
+  setOwn({ ...sample(), name: evil, nameAcc: evil, country: evil });
+  const page = fakePage();
+  Object.assign(globalThis, { document: page, innerWidth: 1000, innerHeight: 700 });
+  const cast = [OWN, 1, 2, 3, 4];
+  const art = { generals: GENERALS.map(() => ''), hats: GENERALS.map(() => '') };
+  const quiet = new Proxy({}, { get: () => () => {} }) as never;
+  const choice = { general: OWN, difficulty: 'normal' as const };
+
+  const campaign = new CampaignHud(page, art);
+  const war = createCampaign(5, 1);
+  campaign.menu({ general: OWN, players: 5, level: 1 }, false);
+  campaign.bar(war, cast, [9, 1, 1, 1, 1], 0);
+  void campaign.draw(war, evil, true);
+  campaign.story(`Rusza ${evil}`, evil, false);
+  campaign.hint({ x: 1, y: 1 }, evil, evil);
+  campaign.bubble({ x: 1, y: 1 }, evil, evil, 0);
+  const capital = war.players[0]!.capital;
+  war.owner.fill(-1);
+  war.owner[capital] = 0;
+  campaign.over(war, cast, 1);
+
+  const screens = new Screens(page, choice, { muted: false, sensitivity: 1 }, art, quiet);
+  const match = createMatch(BARRACKS_YARD, 5, 1);
+  match.players[0]!.deaths = match.players[0]!.unarmedTicks = 9999;
+  match.players[0]!.hats.push(1, 2, 3, 4);
+  screens.showMenu();
+  screens.update(match, cast, 1, 60, false);
+  screens.showResults(match, cast, 1);
+
+  const run = new TrapHud(page, choice, art.hats, quiet);
+  const race = createRun(WINTER_RANGE, 5, 1);
+  race.players[0]!.points = 99;
+  run.showMenu();
+  run.update(race, cast, 1, 9);
+  run.showResults(race, cast, 1);
+
+  const swap = new SwapHud(page, choice, art.hats, quiet);
+  const brawl = createBrawl(BALLROOM, 5, 1);
+  brawl.players[0]!.points = 99;
+  swap.showMenu();
+  swap.update(brawl, cast, 1, 9);
+  swap.showResults(brawl, cast, 1);
+
+  const shown = written.filter((html) => html.includes('onerror=alert(1)'));
+  assert.ok(shown.length >= 15, `nazwisko jest tylko w ${shown.length} miejscach`);
+  for (const html of shown) assert.ok(!html.includes('<img src=x') && !html.includes(evil.slice(-3)), html.slice(0, 300));
+});

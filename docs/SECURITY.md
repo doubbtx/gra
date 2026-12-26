@@ -22,7 +22,7 @@ Zasady dla danych z zewnątrz:
 
 1. Sprawdzamy schemat i rozmiar przed użyciem. Przy plikach skompresowanych limit dotyczy też rozmiaru po rozpakowaniu.
 2. Zły plik odrzucamy w całości, ze zrozumiałym komunikatem. Nie zgadujemy i nie nadpisujemy nim działającego zapisu.
-3. Teksty z pliku, na przykład nazwy armii, wstawiamy jako zwykły tekst, nigdy jako HTML.
+3. Teksty od gracza i z pliku, na przykład nazwisko i państwo własnego generała, wstawiamy jako zwykły tekst, nigdy jako HTML. W szablonach HTML służy do tego `plain` z `src/ui/plain.ts`.
 4. Dane nigdy nie są wykonywane. Nie używamy `eval` ani `new Function`, a scenariusze nie zawierają skryptów.
 
 ## Czego nie chronimy

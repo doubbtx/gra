@@ -1,5 +1,5 @@
 import { bubbleTime, spoken } from '../data/clips.ts';
-import { GENERALS } from '../data/generals.ts';
+import { GENERALS, voiceOf } from '../data/generals.ts';
 import { COMMON_LINES, OWN_LINES, type Moment, type OwnMoment } from '../data/voices.ts';
 import type { GameEvent, MatchState } from '../sim/types.ts';
 
@@ -69,9 +69,10 @@ export class Voices {
 
   say(player: number, moment: Moment, cast: readonly number[], now: number, at: Bubble['at'] = null): void {
     const general = GENERALS[cast[player]!]!;
-    const own = OWN_LINES[general.name]![moment as OwnMoment];
+    const voice = voiceOf(general);
+    const own = OWN_LINES[voice]![moment as OwnMoment];
     // Mówi tylko to, co ma nagrane swoim głosem.
-    const lists = [own ?? [], COMMON_LINES[moment]].map((list) => spoken(general.name, list).filter((line) => !this.recent.includes(line)));
+    const lists = [own ?? [], COMMON_LINES[moment]].map((list) => spoken(voice, list).filter((line) => !this.recent.includes(line)));
     if (Math.random() >= OWN_CHANCE) lists.reverse();
     const fresh = lists.find((list) => list.length);
     // Lepiej zmilczeć niż powtórzyć żart sprzed chwili.
@@ -80,7 +81,7 @@ export class Voices {
     this.recent.push(line);
     if (this.recent.length > REMEMBERED) this.recent.shift();
     const text = general.loud ? line.toUpperCase() : line;
-    const bubble = { player, text, since: now, until: now + bubbleTime(general.name, line, 1300 + text.length * 32), at };
+    const bubble = { player, text, since: now, until: now + bubbleTime(voice, line, 1300 + text.length * 32), at };
     this.bubbles = this.bubbles.filter((b) => b.player !== player);
     this.bubbles.push(bubble);
     this.spokeAt = now;

@@ -107,11 +107,6 @@ export class World {
       this.chairs.push(copy);
       this.scene.add(copy);
     }
-    // Czapka i ręka muszą dać się znaleźć w gotowej figurce, bo tu się zmieniają.
-    for (const general of this.art.generals) {
-      general.hat.name = 'hat';
-      general.free.name = 'arm';
-    }
     this.dust = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ emissive: '#ffffff', emissiveIntensity: 0.1 }), MAX_BITS);
     this.dust.frustumCulled = false;
     this.dust.count = 0;
@@ -144,6 +139,7 @@ export class World {
     for (const hat of this.flying) this.scene.remove(hat);
     this.flying.length = this.bits.length = 0;
     this.distance = this.shake = 0;
+    this.art.refresh();
     this.actors = cast.map((general) => {
       const figure = new Figure(this.art, general, false);
       figure.root.rotation.order = 'YXZ';

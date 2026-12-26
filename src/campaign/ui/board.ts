@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GENERALS } from '../../data/generals.ts';
+import { GENERALS, OWN } from '../../data/generals.ts';
 import { Figure, type Art } from '../../ui/figure.ts';
 import { bake, group, part } from '../../ui/kit.ts';
 import { PROVINCES } from '../sim/map.ts';
@@ -95,6 +95,13 @@ export class Board {
       return { root, land: group(), paint: -2, owner: -1, fence: null, crate: null, hat: null, pole, figure: null, marker: null, lift: 0, goal: 0 };
     });
     for (const item of ['shield', 'trap', 'drop', 'choice'] as const) this.crates[item] = crateMesh(item);
+  }
+
+  /** Własny generał się przebrał: zdejmuje z makiety wszystko, co zrobiono po staremu. Potem trzeba zawołać `show`. */
+  refresh(): void {
+    if (!this.art.refresh()) return;
+    for (const key of [...this.lands.keys()]) if (key.split(':')[1] === String(OWN)) this.lands.delete(key);
+    for (const tile of this.tiles) if (tile.paint === OWN) tile.paint = -2;
   }
 
   /** Ustawia makietę dokładnie tak, jak mówi stan. Bez animacji. */

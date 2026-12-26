@@ -10,7 +10,10 @@ export const VOICE_CLIPS = spis as unknown as Record<string, VoiceClips | undefi
 /** Trąba krzyczy wielkimi literami, a nagranie jest jedno. */
 export const clipKey = (line: string): string => line.toLowerCase();
 
-/** Kwestie, które dany generał ma nagrane. Gdy nie ma żadnej z nich, zostają wszystkie, a zamiast głosu słychać mamrotanie. */
+/**
+ * Kwestie nagrane danym głosem. `general` to wynik `voiceOf`, bo własny generał gracza głos tylko pożycza.
+ * Gdy nie ma żadnej z nich, zostają wszystkie, a zamiast głosu słychać mamrotanie.
+ */
 export function spoken(general: string, lines: readonly string[]): readonly string[] {
   const voice = VOICE_CLIPS[general];
   const recorded = voice ? lines.filter((line) => clipKey(line) in voice.lines) : [];

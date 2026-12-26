@@ -1,5 +1,5 @@
 import { bubbleTime, spoken } from '../../data/clips.ts';
-import { GENERALS } from '../../data/generals.ts';
+import { GENERALS, voiceOf } from '../../data/generals.ts';
 import { drawBubbles } from '../../ui/bubbles.ts';
 import { linesFor, type Moment } from '../data/voices.ts';
 import { results } from '../sim/race.ts';
@@ -85,8 +85,9 @@ export class Speech {
       others.shift();
     }
     const general = GENERALS[cast[player]!]!;
-    const { own, common } = linesFor(general.name, moment);
-    const lists = [own, common].map((list) => spoken(general.name, list).filter((line) => !this.recent.includes(line)));
+    const voice = voiceOf(general);
+    const { own, common } = linesFor(voice, moment);
+    const lists = [own, common].map((list) => spoken(voice, list).filter((line) => !this.recent.includes(line)));
     if (Math.random() >= OWN_CHANCE) lists.reverse();
     const fresh = lists.find((list) => list.length);
     if (!fresh) return;
@@ -94,7 +95,7 @@ export class Speech {
     this.recent.push(line);
     if (this.recent.length > REMEMBERED) this.recent.shift();
     const text = general.loud ? line.toUpperCase() : line;
-    const time = moment === 'win' ? 6000 : bubbleTime(general.name, line, 1100 + text.length * 28);
+    const time = moment === 'win' ? 6000 : bubbleTime(voice, line, 1100 + text.length * 28);
     this.bubbles = [...others, { player, text, since: now, until: now + time }];
     this.spokeAt = now;
     this.onSay(player, text);

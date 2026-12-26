@@ -1,5 +1,6 @@
-import { GENERALS } from '../../data/generals.ts';
+import { GENERALS, OWN } from '../../data/generals.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
+import { plain } from '../../ui/plain.ts';
 import { ITEMS } from '../data/items.ts';
 import { MINIGAMES } from '../data/minigames.ts';
 import { CAMPAIGN } from '../data/rules.ts';
@@ -10,7 +11,7 @@ import type { CampaignState, Item } from '../sim/types.ts';
 export type Setup = { general: number; players: number; level: number };
 export type Portraits = { generals: string[]; hats: string[] };
 
-/** Paski, przyciski i dymki nad makietą. Teksty pochodzą wyłącznie z danych gry, nie od graczy. */
+/** Paski, przyciski i dymki nad makietą. Nazwisko i państwo własnego generała wpisuje gracz, więc w HTML zawsze przez `plain`. */
 export class Hud {
   private readonly root: HTMLElement;
   private readonly chips: HTMLElement;
@@ -64,9 +65,9 @@ export class Hud {
     this.open(`
       <h1>${TEXTS.title}</h1>
       <p class="lead">${TEXTS.lead}</p>
-      <h2>${TEXTS.whoAreYou}</h2>
-      <div class="generals">${GENERALS.map((g, i) => `<button type="button" data-act="general" value="${i}" aria-pressed="${i === setup.general}" aria-label="${g.name}"><img src="${this.art.generals[i]}" alt="" width="85" height="116"></button>`).join('')}</div>
-      <p>gen. ${general.name}, ${general.country}. ${general.role}</p>
+      <div class="who"><h2>${TEXTS.whoAreYou}</h2><div class="levels"><button type="button" data-act="dress">${OWN in GENERALS ? TEXTS.redress : TEXTS.dress}</button></div></div>
+      <div class="generals" style="--n:${GENERALS.length}">${GENERALS.map((g, i) => `<button type="button" data-act="general" value="${i}" aria-pressed="${i === setup.general}" aria-label="${plain(g.name)}"><img src="${this.art.generals[i]}" alt="" width="85" height="116"></button>`).join('')}</div>
+      <p>gen. ${plain(general.name)}, ${plain(general.country)}. ${general.role}</p>
       <div class="pair">
         <div><h2>${TEXTS.howMany}</h2>${options('players', sizes.map((n) => [n, n] as const), String(setup.players))}</div>
         <div><h2>${TEXTS.rivals}</h2>${options('level', Object.values(COMMON.difficulty).map((name, i) => [String(i), name] as const), String(setup.level))}</div>
@@ -103,9 +104,10 @@ export class Hud {
       const general = cast[id]!;
       const items = state.players[id]!.items.map((item) => `<i class="item ${item}" title="${ITEMS[item].name}"></i>`).join('');
       const attacks = state.phase === 'orders' ? state.attacks[id]! : 0;
-      const label = `${GENERALS[general]!.name}: ${landText(land[id]!)}${attacks ? `, ${attacksText(attacks)} w tej rundzie` : ''}`;
+      const name = plain(GENERALS[general]!.name);
+      const label = `${name}: ${landText(land[id]!)}${attacks ? `, ${attacksText(attacks)} w tej rundzie` : ''}`;
       return `<li class="${id === human ? 'me' : ''}${id === active ? ' active' : ''}${land[id] === top ? ' top' : ''}" title="${label}" aria-label="${label}">
-        <img src="${this.art.hats[general]}" alt="" width="52" height="39"><span>${GENERALS[general]!.name}</span><b>${land[id]}</b><div class="has">${items}</div>${attacks ? `<em class="pips">${'<i></i>'.repeat(attacks)}</em>` : ''}</li>`;
+        <img src="${this.art.hats[general]}" alt="" width="52" height="39"><span>${name}</span><b>${land[id]}</b><div class="has">${items}</div>${attacks ? `<em class="pips">${'<i></i>'.repeat(attacks)}</em>` : ''}</li>`;
     }).join('');
   }
 
@@ -130,7 +132,7 @@ export class Hud {
       }
     }
     const { name, how, controls } = MINIGAMES[state.minigame]!;
-    this.say(`<div class="words"><h2>${chooser ? `${TEXTS.ordered}, wybiera ${chooser}: ` : ''}${name}</h2><p>${how}</p></div>
+    this.say(`<div class="words"><h2>${chooser ? `${TEXTS.ordered}, wybiera ${plain(chooser)}: ` : ''}${name}</h2><p>${how}</p></div>
       <ul class="controls keyboard">${controls.map((c) => `<li><span>${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>${c.text}</li>`).join('')}</ul>
       <p class="need">${TEXTS.needKeyboard}</p>
       <div class="send">
@@ -171,7 +173,7 @@ export class Hud {
   }
 
   story(title: string, text: string, fast: boolean): void {
-    this.say(`<div class="words"><h2>${title}</h2><p>${text}</p></div>
+    this.say(`<div class="words"><h2>${plain(title)}</h2><p>${plain(text)}</p></div>
       <button type="button" class="second" data-act="faster" aria-pressed="${fast}">${TEXTS.faster}</button>`);
   }
 
@@ -183,10 +185,10 @@ export class Hud {
     // Tabela mówi to samo co pasek, a pasek wystawałby spod panelu.
     this.root.querySelector<HTMLElement>('.bar')!.hidden = true;
     this.open(`
-      <h1>${mine.place === 1 ? 'Wygrywasz wojnę' : `Wojnę wygrywa ${winner.name}`}</h1>
-      <p class="lead">${mine.place === 1 ? 'Twoje jest' : 'Największe jest'} ${winner.country}: ${landText(table[0]!.land)}.</p>
+      <h1>${mine.place === 1 ? 'Wygrywasz wojnę' : `Wojnę wygrywa ${plain(winner.name)}`}</h1>
+      <p class="lead">${mine.place === 1 ? 'Twoje jest' : 'Największe jest'} ${plain(winner.country)}: ${landText(table[0]!.land)}.</p>
       <table><thead><tr><th></th><th></th><th>Prowincje</th></tr></thead><tbody>${table.map((row) => `
-        <tr class="${row.player === human ? 'me' : ''}"><td>${row.place}.</td><td><img src="${this.art.hats[cast[row.player]!]}" alt="" width="52" height="39">${GENERALS[cast[row.player]!]!.name}</td><td>${row.land}</td></tr>`).join('')}</tbody></table>
+        <tr class="${row.player === human ? 'me' : ''}"><td>${row.place}.</td><td><img src="${this.art.hats[cast[row.player]!]}" alt="" width="52" height="39">${plain(GENERALS[cast[row.player]!]!.name)}</td><td>${row.land}</td></tr>`).join('')}</tbody></table>
       <p class="quiet">Przy remisie wyżej jest ten, komu lepiej poszła ostatnia minigra.</p>
       <div class="go"><button type="button" class="main" data-act="start">${TEXTS.again}</button> <button type="button" class="second" data-act="menu">${TEXTS.menu}</button></div>`);
   }
@@ -205,7 +207,7 @@ export class Hud {
   hint(at: { x: number; y: number } | null, title = '', text = ''): void {
     this.label.hidden = !at;
     if (!at) return;
-    const html = `<b>${title}</b>${text}`;
+    const html = `<b>${plain(title)}</b>${plain(text)}`;
     if (this.label.innerHTML !== html) this.label.innerHTML = html;
     const half = this.label.offsetWidth / 2 + 8;
     const x = Math.min(innerWidth - half, Math.max(half, at.x));
@@ -215,7 +217,7 @@ export class Hud {
 
   bubble(at: { x: number; y: number }, name: string, text: string, seconds: number): void {
     const bubble = document.createElement('p');
-    bubble.innerHTML = `<b>${name}</b>${text}`;
+    bubble.innerHTML = `<b>${plain(name)}</b>${plain(text)}`;
     this.bubbles.append(bubble);
     while (this.bubbles.children.length > 2) this.bubbles.firstChild!.remove();
     const half = bubble.offsetWidth / 2 + 8;

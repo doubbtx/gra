@@ -1,5 +1,5 @@
 import { clipKey, VOICE_CLIPS } from '../data/clips.ts';
-import { GENERALS } from '../data/generals.ts';
+import { GENERALS, voiceOf } from '../data/generals.ts';
 
 const FOLDER = import.meta.env.DEV ? '/voices/' : './voices/';
 
@@ -8,28 +8,31 @@ const FOLDER = import.meta.env.DEV ? '/voices/' : './voices/';
  * gdy ktoś ją mówi, bo wszystkie naraz zajęłyby w pamięci prawie 100 MB.
  */
 export class Speech {
-  private readonly files = new Map<number, ArrayBuffer | null>();
+  /** Klucz to nazwisko tego, czyj to głos. Własny generał go tylko pożycza. */
+  private readonly files = new Map<string, ArrayBuffer | null>();
   private readonly ready = new Map<string, AudioBuffer>();
 
   load(cast: readonly number[]): void {
     for (const general of cast) {
-      const voice = VOICE_CLIPS[GENERALS[general]!.name];
-      if (!voice || this.files.has(general)) continue;
-      this.files.set(general, null);
+      const name = voiceOf(GENERALS[general]!);
+      const voice = VOICE_CLIPS[name];
+      if (!voice || this.files.has(name)) continue;
+      this.files.set(name, null);
       fetch(FOLDER + voice.file)
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-        .then((data) => this.files.set(general, data))
+        .then((data) => this.files.set(name, data))
         // Bez pliku gra działa dalej, tylko generałowie mamroczą. Przy następnej partii spróbujemy jeszcze raz.
-        .catch(() => this.files.delete(general));
+        .catch(() => this.files.delete(name));
     }
   }
 
   /** Null, gdy nie ma takiego nagrania albo jeszcze się pobiera. */
   find(text: string, general: number, context: BaseAudioContext): Promise<AudioBuffer | null> | null {
-    const at = VOICE_CLIPS[GENERALS[general]!.name]?.lines[clipKey(text)];
-    const file = this.files.get(general);
+    const name = voiceOf(GENERALS[general]!);
+    const at = VOICE_CLIPS[name]?.lines[clipKey(text)];
+    const file = this.files.get(name);
     if (!at || !file) return null;
-    const id = `${general}:${at[0]}`;
+    const id = `${name}:${at[0]}`;
     const known = this.ready.get(id);
     if (known) return Promise.resolve(known);
     return context.decodeAudioData(file.slice(at[0], at[0] + at[1])).then(

@@ -18,14 +18,15 @@ Status: prototyp. Cała pętla działa z botami: trzy minigry i mapa.
 - Komputer, klawiatura i mysz.
 - 5–8 osób. Wolne miejsca zajmują boty.
 - Pół na pół: minigrę zwykle wygrywa lepszy, a przedmioty, mapa i rozsypane łupy pozwalają wrócić do gry.
-- Przed meczem jest poczekalnia. Tam każdy wybiera i szeroko konfiguruje swojego generała. Robimy ją później, na razie generała wybiera się w menu minigry.
+- Generała wybiera się w menu albo składa własnego w przebieralni: czapka, wąsy, włosy, nos, coś na twarz, kolory, przód, plecy, buty, kształt, tusza, broń, głos, nazwisko i państwo. Wygląd nie daje przewagi. Własny generał gra na mapie i w każdej minigrze. Boty to zawsze generałowie z gry.
+- Przed meczem przez internet ma być poczekalnia, w której każdy przychodzi ze swoim generałem.
 - Każda minigra ma własne miejsce i sposób grania. Jeden nabój jest strzelanką z pierwszej osoby.
 - Grafika to kanciaste bryły 3D o zachodzie słońca. Zasady są w `DESIGN.md`.
 - Humor jest czarny i wulgarny, zbudowany na stereotypach polskiego wojska.
 
 ## Otwarte
 
-- Co dokładnie da się ustawić w generale, np. czapkę, wąsy, mundur, tuszę, dodatki, kwestie. Kształt czapki musi dalej odróżniać graczy.
+- Co zrobić, gdy dwie osoby przyjdą w tej samej czapce albo w tym samym kolorze. Kształt czapki musi dalej odróżniać graczy.
 - Przedmioty z prowincji i zasady zajmowania cudzych ziem.
 - Granie przez internet. Pokoje z linkiem wymagają serwera i nowego `SECURITY.md`.
 - Nazwa. „Za dużo generałów” na ekranie tytułowym i „gra" w repo są robocze.

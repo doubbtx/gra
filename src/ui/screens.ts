@@ -1,6 +1,7 @@
 import type { Difficulty } from '../data/bots.ts';
 import { GENERALS } from '../data/generals.ts';
 import { hatsAccusative, TEXTS } from '../data/texts.ts';
+import { plain } from './plain.ts';
 import { standings, type Standing } from '../sim/match.ts';
 import { TICKS_PER_SECOND } from '../data/rules.ts';
 import type { GameEvent, MatchState, Player } from '../sim/types.ts';
@@ -136,7 +137,7 @@ export class Screens {
   showMenu(): void {
     this.setPlaying(false);
     const generals = GENERALS.map(
-      (g, i) => `<button type="button" data-act="general" value="${i}" aria-pressed="${i === this.choice.general}" aria-label="${g.name}"><img src="${this.art.generals[i]}" alt="" width="76" height="104"></button>`,
+      (g, i) => `<button type="button" data-act="general" value="${i}" aria-pressed="${i === this.choice.general}" aria-label="${plain(g.name)}"><img src="${this.art.generals[i]}" alt="" width="76" height="104"></button>`,
     ).join('');
     const levels = DIFFICULTIES.map(
       (d) => `<button type="button" data-act="difficulty" value="${d}" aria-pressed="${d === this.choice.difficulty}">${TEXTS.difficulty[d]}</button>`,
@@ -151,7 +152,7 @@ export class Screens {
       <ul class="controls">${controls}</ul>
       <p>${TEXTS.hint}</p>
       <h2>${TEXTS.chooseGeneral}</h2>
-      <div class="generals">${generals}</div>
+      <div class="generals" style="--n:${GENERALS.length}">${generals}</div>
       <p class="chosen"></p>
       <h2>${TEXTS.chooseRivals}</h2>
       <div class="levels">${levels}</div>
@@ -184,12 +185,12 @@ export class Screens {
       const who = cast[r.player]!;
       return `<tr${r.player === human ? ' class="me"' : ''}>
         <td>${r.place}</td>
-        <td><img src="${this.art.hats[who]}" alt="" width="48" height="36">${GENERALS[who]!.name}${r.player === human ? ` (${TEXTS.you})` : ''}</td>
+        <td><img src="${this.art.hats[who]}" alt="" width="48" height="36">${plain(GENERALS[who]!.name)}${r.player === human ? ` (${TEXTS.you})` : ''}</td>
         <td>${r.hats}</td><td>${r.kills}</td></tr>`;
     };
     this.setPlaying(false);
     this.open(
-      `<h1>${title}</h1>
+      `<h1>${plain(title)}</h1>
       <p class="lead">${TEXTS.yourPlace(mine.place, hatsAccusative(mine.hats))}</p>
       <div class="row">
         ${this.linked
@@ -224,7 +225,7 @@ export class Screens {
     const seconds = Math.round(unarmed.unarmedTicks / TICKS_PER_SECOND);
     if (seconds > 0) list.push([unarmed, TEXTS.medals.unarmed(seconds)]);
     return list
-      .map(([p, medal]) => `<li><b>${medal.name}</b> ${GENERALS[cast[p.id]!]!.name}, ${medal.why}</li>`)
+      .map(([p, medal]) => `<li><b>${medal.name}</b> ${plain(GENERALS[cast[p.id]!]!.name)}, ${medal.why}</li>`)
       .join('');
   }
 
@@ -251,7 +252,7 @@ export class Screens {
     this.chips.innerHTML = table
       .map((r) => {
         const who = cast[r.player]!;
-        const name = GENERALS[who]!.name;
+        const name = plain(GENERALS[who]!.name);
         return `<li${r.player === human ? ' class="me"' : ''} title="${name}"><img src="${this.art.hats[who]}" alt="${name}" width="44" height="33"><b>${r.hats}</b></li>`;
       })
       .join('');

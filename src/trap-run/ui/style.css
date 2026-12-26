@@ -64,7 +64,7 @@ kbd {
   color: var(--ink);
   font: 600 14px/1.3 Rubik, system-ui, sans-serif;
 }
-.generals { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; width: 100%; }
+.generals { display: grid; grid-template-columns: repeat(var(--n, 8), 1fr); gap: 4px; width: 100%; }
 .generals button { padding: 4px 0; border: 0; border-radius: 10px; background: none; line-height: 0; }
 .generals img { width: 100%; height: auto; }
 .generals button[aria-pressed='true'] { background: var(--gold); box-shadow: 0 0 0 3px var(--ink); }
