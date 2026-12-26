@@ -8,7 +8,7 @@ import type { Input, ParadeState } from './types.ts';
 /** Defilada dla sieci. */
 export const PARADE: Rules<ParadeState, Input, BotMind> = {
   idle: IDLE_INPUT,
-  fields: { pose: { scale: 1, limit: 4 }, aim: { scale: 1, limit: recruitsFor(RULES.maxPlayers) }, point: 'press' },
+  fields: { pose: { scale: 1, limit: 4 }, aim: { scale: 1, limit: recruitsFor(RULES.maxPlayers), with: 'point' }, point: 'press' },
   create: createParade,
   step,
   places: (state) => results(state).places,

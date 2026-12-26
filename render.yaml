@@ -1,4 +1,4 @@
-# Serwer pokoi na darmowym planie Render. Sam z siebie niczego nie uruchamia: trzeba go podłączyć na koncie Render.
+# Serwer pokoi na darmowym planie Render. Ustawienia zmieniają się dopiero po synchronizacji Blueprintu na Renderze.
 services:
   - type: web
     name: gra-pokoje
@@ -9,7 +9,8 @@ services:
     buildCommand: npm ci --omit=dev
     startCommand: node server/main.ts
     healthCheckPath: /health
-    # Nowa wersja zrywa trwające gry, więc serwer odświeża się tylko po zmianie zasad albo samego serwera.
+    # Nowa wersja zrywa trwające gry, więc serwer ma się odświeżać tylko po zmianie zasad albo samego serwera.
+    # Działa to dopiero, gdy Render ma dostęp do repo na GitHubie. Na razie wdrożenia uruchamia się ręcznie.
     buildFilter:
       paths:
         - server/**

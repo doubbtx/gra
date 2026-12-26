@@ -1,0 +1,115 @@
+import { Synth } from '../../ui/synth.ts';
+import { TICKS_PER_SECOND } from '../data/rules.ts';
+import { VEHICLES, type VehicleKey } from '../data/vehicles.ts';
+import { speedOf } from '../sim/race.ts';
+import type { GameEvent, RallyState } from '../sim/types.ts';
+
+/** Jak nisko i jak gęsto pyka silnik na postoju i na pełnym gazie. */
+const ENGINES: Record<VehicleKey, { low: number; high: number; volume: number }> = {
+  jeep: { low: 62, high: 118, volume: 0.1 },
+  tow: { low: 52, high: 98, volume: 0.12 },
+  launcher: { low: 48, high: 90, volume: 0.12 },
+  bike: { low: 92, high: 205, volume: 0.08 },
+  kitchen: { low: 58, high: 110, volume: 0.1 },
+  tank: { low: 38, high: 66, volume: 0.17 },
+};
+/** Tyle metrów dalej nic już nie słychać. */
+const FAR = 65;
+
+/** Dźwięki Rajdu. Wszystko słychać z miejsca kierowcy: z której strony i jak daleko. */
+export class Sound extends Synth {
+  private putt = 0;
+
+  onEvents(events: readonly GameEvent[], state: RallyState, human: number, gas: number): void {
+    const place = (x: number, y: number) => {
+      const me = state.racers[human]!;
+      const [dx, dy] = [x - me.x, y - me.y];
+      const far = Math.sqrt(dx * dx + dy * dy);
+      return { v: Math.max(0, 1 - far / FAR) ** 1.5, pan: (dy * me.hx - dx * me.hy) / (far + 7), far };
+    };
+    for (const e of events) {
+      if (e.type === 'count') this.tone({ from: 523, time: 0.12, volume: 0.4 });
+      if (e.type === 'go') this.fanfare([1047], 0.35);
+      if (e.type === 'over') this.fanfare([784, 659, 784, 1047], 0.14);
+      if (e.type === 'boom') {
+        const { v, pan } = place(e.x, e.y);
+        this.hiss({ time: 0.7, volume: v, from: 1800, to: 90, pan, wet: 0.6 });
+        this.tone({ from: 110, to: 28, time: 0.5, type: 'sine', volume: v, pan, wet: 0.4 });
+      }
+      if (!('player' in e)) continue;
+      const r = state.racers[e.player]!;
+      const mine = e.player === human;
+      const { v, pan, far } = place(r.x, r.y);
+      if (e.type === 'ready') {
+        this.hiss({ time: 0.04, volume: mine ? 0.5 : 0.15, from: 1800, filter: 'bandpass', sharp: 2 });
+        this.tone({ from: mine ? 660 : 440, to: mine ? 880 : 440, time: 0.1, volume: mine ? 0.35 : 0.1, delay: 0.03 });
+      }
+      if (e.type === 'shot') {
+        this.hiss({ time: 0.07, volume: v * 0.4, from: 2600, to: 500, pan, wet: 0.35 });
+        this.tone({ from: 190, to: 60, time: 0.07, type: 'sine', volume: v * 0.4, pan });
+        if (e.victim === human) e.armour ? this.ricochet(0.3) : this.hiss({ time: 0.05, volume: 0.35, from: 1500, to: 400, filter: 'bandpass', sharp: 2 });
+      }
+      if (e.type === 'rocket') this.hiss({ time: 0.8, volume: v * 0.8, from: 700, to: 2600, filter: 'bandpass', sharp: 0.8, attack: 0.04, pan, wet: 0.4 });
+      if (e.type === 'hook') {
+        this.whoosh(v * 0.7, pan);
+        // Terkocze lina na bębnie.
+        for (let i = 0; i < 7; i++) this.hiss({ time: 0.015, volume: v * 0.3, from: 2400, filter: 'bandpass', sharp: 4, delay: i * 0.045, pan });
+      }
+      if (e.type === 'hooked') {
+        const loud = mine || e.victim === human ? 0.9 : v * 0.5;
+        this.bonk(loud * 0.8, pan);
+        this.tone({ from: 130, to: 175, time: 0.35, type: 'sawtooth', volume: loud * 0.12, delay: 0.05, pan });
+      }
+      if (e.type === 'sling') this.whoosh(v * 0.8, pan);
+      if (e.type === 'soup') for (let i = 0; i < 3; i++) this.hiss({ time: 0.16, volume: v * 0.55, from: 900 - i * 160, to: 220, filter: 'bandpass', sharp: 1.2, attack: 0.02, delay: i * 0.2, pan });
+      if (e.type === 'ram') this.tone({ from: 60, to: 130, time: 0.7, type: 'sawtooth', volume: v * 0.35, pan });
+      if (e.type === 'horn') for (const from of [392, 494]) this.tone({ from, to: from * 0.985, time: 0.42, type: 'sawtooth', volume: v * 0.13, pan, wet: 0.3 });
+      if (e.type === 'spin') {
+        // Pisk opon.
+        const loud = mine ? 0.7 : v * 0.5;
+        this.hiss({ time: 0.6, volume: loud, from: 2300, to: 1500, filter: 'bandpass', sharp: 7, attack: 0.03, pan });
+        this.thud(loud, pan);
+      }
+      if (e.type === 'crash' && e.speed > 1.5) this.thud(Math.min(1, e.speed / 9) * (mine ? 0.8 : v * 0.35), pan);
+      if (e.type === 'bump' && e.speed > 1) {
+        const loud = Math.min(1, e.speed / 8) * (mine || e.other === human ? 0.7 : v * 0.3);
+        this.thud(loud, pan);
+        this.bonk(loud * 0.4, pan);
+      }
+      if (e.type === 'jump' && mine) this.whoosh(0.4);
+      if (e.type === 'land' && (mine || far < 25)) this.thud(mine ? 0.7 : v * 0.3, pan);
+      if (e.type === 'lap' && mine) this.fanfare([659, 880], 0.1);
+      if (e.type === 'finish') mine ? this.fanfare([659, 784, 1047], 0.12) : this.tone({ from: 700, time: 0.08, volume: 0.12 });
+    }
+    this.engine(state, human, gas);
+  }
+
+  /** Silnik to seria pyknięć, tym gęstszych i wyższych, im szybciej jedzie pojazd. */
+  private engine(state: RallyState, human: number, gas: number): void {
+    const r = state.racers[human]!;
+    const { key, top } = VEHICLES[r.vehicle]!;
+    if (state.phase === 'garage' || state.phase === 'over' || r.finishedAt >= 0) return;
+    const { low, high, volume } = ENGINES[key];
+    const revs = Math.min(1.25, speedOf(r) / top) * 0.85 + (gas > 0 ? 0.15 : 0);
+    this.putt += (9 + revs * 13) / TICKS_PER_SECOND;
+    if (this.putt < 1) return;
+    this.putt %= 1;
+    const from = low + (high - low) * revs;
+    this.tone({ from: from * (0.97 + Math.random() * 0.06), to: from * 0.72, time: 0.075, type: 'sawtooth', volume: volume * (gas > 0 ? 1 : 0.6), wet: 0.03 });
+  }
+
+  /** Karta w garażu. */
+  flip(): void {
+    this.hiss({ time: 0.03, volume: 0.25, from: 1500, filter: 'bandpass', sharp: 1.5 });
+  }
+
+  /** Sprzęt znów gotowy. */
+  charged(): void {
+    this.tone({ from: 740, time: 0.05, volume: 0.22 });
+    this.tone({ from: 988, time: 0.08, volume: 0.22, delay: 0.05 });
+  }
+
+  alarm(): void {
+    this.tone({ from: 1320, time: 0.06, type: 'square', volume: 0.12 });
+  }
+}

@@ -2,7 +2,7 @@
 
 Model zagrożeń: co chronimy, przed kim i czego świadomie nie chronimy. Druga część jest równie ważna, bo zabezpieczenia przed nieistniejącym zagrożeniem kosztują czas i komplikują kod.
 
-Status: obowiązuje dla gry **dla jednego gracza w przeglądarce i dla pokoi ze znajomymi przez własny serwer, bez kont i bez zapisów na serwerze**. Serwer działa na razie tylko na komputerze, na którym się nad nim pracuje. Wystawienie go w internecie wymaga zgody autora gry.
+Status: obowiązuje dla gry **dla jednego gracza w przeglądarce i dla pokoi ze znajomymi przez własny serwer, bez kont i bez zapisów na serwerze**. Serwer stoi na darmowym planie Render, za zgodą autora gry z 26 grudnia 2026. Wpuszcza tylko ze strony `https://doubbtx.github.io`.
 
 ## Jak to działa
 
@@ -65,7 +65,7 @@ Liczby są w `server/limits.ts`, a testy pilnują, że działają.
 
 **Można robić bez pytania:** wszystko w symulacji, interfejsie, danych gry i na serwerze uruchamianym lokalnie, o ile trzyma się zasad powyżej.
 
-**Najpierw trzeba zapytać:** o wystawienie serwera, hosting i jego koszt, zbieranie danych, konta, płatności, wczytywanie kodu z zewnątrz i zmiany w procesie publikacji.
+**Najpierw trzeba zapytać:** o zmianę hostingu, planu albo limitów na Renderze, każdy koszt, zbieranie danych, konta, płatności, wczytywanie kodu z zewnątrz i zmiany w procesie publikacji.
 
 **Jeśli zagrożenia nie ma w tym pliku:** nie dodawaj zabezpieczeń po cichu. Zaproponuj dopisanie go tutaj.
 

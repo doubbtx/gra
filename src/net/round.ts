@@ -284,8 +284,8 @@ export class Referee<S extends State, I extends Order> {
         if (!sent) this.misses++;
         seat.silent = sent ? 0 : seat.silent + 1;
         input = sent ?? (seat.silent > SILENT ? this.rules.idle : hold(this.rules.fields, seat.last));
-        input = addPresses(this.rules.fields, input, seat.late);
         seat.last = input;
+        input = addPresses(this.rules.fields, input, seat.late);
         seat.late = this.rules.idle;
         seat.queue.delete(tick);
       }

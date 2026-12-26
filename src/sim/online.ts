@@ -13,7 +13,7 @@ export const ONE_BULLET: Rules<MatchState, Input, BotMind> = {
   idle: IDLE_INPUT,
   fields: {
     moveX: { scale: 100, limit: 100 }, moveY: { scale: 100, limit: 100 },
-    lookX: { scale: 10000, limit: 10000 }, lookY: { scale: 10000, limit: 10000 }, slope: { scale: 10000, limit: 20000 },
+    lookX: { scale: 10000, limit: 10000, with: 'fire' }, lookY: { scale: 10000, limit: 10000, with: 'fire' }, slope: { scale: 10000, limit: 20000, with: 'fire' },
     fire: 'press', charge: 'press',
   },
   create: (players, seed) => createMatch(BARRACKS_YARD, players, seed),

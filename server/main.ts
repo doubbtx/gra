@@ -1,4 +1,4 @@
-// Serwer pokoi. Na razie tylko do uruchamiania u siebie: npm run server
+// Serwer pokoi. U siebie: npm run server. W internecie stoi na Renderze, ustawienia są w render.yaml.
 // Ustawienia: PORT (domyślnie 8787), ORIGINS, czyli adresy stron po przecinku, z których wolno się łączyć,
 // i BEHIND_PROXY=1, gdy przed serwerem stoi pośrednik hostingu.
 import { randomBytes, randomInt } from 'node:crypto';
