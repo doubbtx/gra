@@ -4,6 +4,8 @@ Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md
 
 Kolejność zatwierdzona przez autora: koła i popsuta broń w Rajdzie (zrobione), przeszkadzanie w Pętli (zrobione), medale na koniec wojny (zrobione), sklepy na mapie (zrobione).
 
+Czeka na zgodę autora: Rajd bez bączków po trafieniu, jeden nabój na każdy start, przeróbka Zamiany. Opisy są w „Uwagach autora po graniu”.
+
 ## Minigry
 
 | Minigra | Pomysł | Miejsce (propozycja) | Stan |
@@ -19,7 +21,7 @@ Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stą
 
 ## Sklepy na mapie
 
-**Status:** pomysł autora z 26 grudnia 2026. Poniższa wersja mu się podoba. W kodzie nic nie ma.
+**Status:** pomysł autora z 26 grudnia 2026, zrobiony tego samego dnia. Drugi nabój prawdopodobnie wypada, a kastet zniknie, jeśli przerobimy Zamianę. Zamienniki są w „Uwagach autora po graniu”.
 
 **Pomysł autora:** na mapie stoi kilka sklepów. Dochodzi się do nich, wygrywając minigry, i kupuje rzeczy, które pomagają w następnych minigrach i w zajmowaniu ziem: lepsze auto, wytrzymałość, mocniejsze ciosy, szybszy bieg.
 
@@ -121,20 +123,93 @@ Co wyszło na botach:
 
 ## Uwagi autora po graniu
 
-Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie odpowiedzieć. Wszystkie oceny są z 26 grudnia 2026: pierwsza z rana, druga z popołudnia, trzecia z wieczora, po nowym Rajdzie i nagranych głosach.
+Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie odpowiedzieć. Wszystkie oceny są z 26 grudnia 2026: pierwsza z rana, druga z popołudnia, trzecia z wieczora, po nowym Rajdzie i nagranych głosach, a czwarta jeszcze późniejsza, po sklepach.
 
-| Minigra | Pierwsza ocena | Druga ocena | Trzecia ocena | Propozycja |
-|---|---|---|---|---|
-| Jeden nabój | Spoko, ale mapa musi być większa | Bez zmian | Mapa do poprawy, są na niej jakieś niewidzialne rzeczy | Zrobione, opis niżej |
-| Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Już jest lepiej | Usunąć powiadomienia przy biciu i w ogóle wszystkie dymki | Zrobione we wszystkich minigrach, opis niżej |
-| Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie, a za drift mają być punkty | Teraz spoko. Punktacja do poprawy: można jechać bardzo wolno i zmieniać kierunek w kółko, a mnożnik rośnie. Dodać przepychanie, stopniowe psucie się pojazdu i całkowitą eliminację | Zrobione, opis niżej. Odpadające koła i popsuta broń też są już w grze |
-| Głosy generałów | | | To, co gadają, wydaje się trochę cringe, ale nie ma jeszcze wszystkich nagrań | Wracamy do tego, gdy dojdzie reszta: jest 97 ze 185 kwestii. Do tego czasu nic nie zmieniamy |
-| Tor pułapek | Słaby | Dalej średni. Bardzo prosty koncept i nie ma frajdy, potrzebna całkowita przeróbka | | Zrobione od nowa, opis niżej. Czeka na ocenę |
-| Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Też spoko | | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi. Zrobione, czeka na ocenę |
-| Kto tu jest człowiekiem | Fajne | Spoko, wydaje się trudne, ale spoko | | Zrobione: zasady bez zmian, ale pierwsze komendy są wolniejsze, a zmyłki zaczynają się po 21 sekundach zamiast po 14 |
-| Minigra w duchu Vampire Survivors | Można przemyśleć | | | Pierwsza wersja, Nocna warta, jest gotowa na osobnej gałęzi. Nie wchodzi do gry, dopóki autor jej nie obejrzy |
+| Minigra | Pierwsza ocena | Druga ocena | Trzecia ocena | Czwarta ocena | Propozycja |
+|---|---|---|---|---|---|
+| Jeden nabój | Spoko, ale mapa musi być większa | Bez zmian | Mapa do poprawy, są na niej jakieś niewidzialne rzeczy | Zawsze startuje się z jedną amunicją | Uwagi z trzech pierwszych ocen zrobione. Nowa propozycja jest niżej |
+| Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Już jest lepiej | Usunąć powiadomienia przy biciu i w ogóle wszystkie dymki | Potrzebna przeróbka, nie ma frajdy. Zamiana jest prawie nieodczuwalna i nic nie zmienia. Może bronie i 3 życia albo więcej życia i zaawansowana walka wręcz | Uwagi z trzech pierwszych ocen zrobione. Nowa propozycja jest niżej |
+| Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie, a za drift mają być punkty | Teraz spoko. Punktacja do poprawy: można jechać bardzo wolno i zmieniać kierunek w kółko, a mnożnik rośnie. Dodać przepychanie, stopniowe psucie się pojazdu i całkowitą eliminację | Usunąć obracanie się pojazdu po trafieniu | Uwagi z trzech pierwszych ocen zrobione, razem z odpadającymi kołami. Nowa propozycja jest niżej |
+| Głosy generałów |  |  | To, co gadają, wydaje się trochę cringe, ale nie ma jeszcze wszystkich nagrań |  | Wracamy do tego, gdy dojdzie reszta: jest 97 ze 185 kwestii. Do tego czasu nic nie zmieniamy |
+| Tor pułapek | Słaby | Dalej średni. Bardzo prosty koncept i nie ma frajdy, potrzebna całkowita przeróbka |  |  | Zrobione od nowa, opis niżej. Czeka na ocenę |
+| Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Też spoko |  |  | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi. Zrobione, czeka na ocenę |
+| Kto tu jest człowiekiem | Fajne | Spoko, wydaje się trudne, ale spoko |  |  | Zrobione: zasady bez zmian, ale pierwsze komendy są wolniejsze, a zmyłki zaczynają się po 21 sekundach zamiast po 14 |
+| Minigra w duchu Vampire Survivors | Można przemyśleć |  |  |  | Pierwsza wersja, Nocna warta, jest gotowa na osobnej gałęzi. Nie wchodzi do gry, dopóki autor jej nie obejrzy |
 
 Wspólne dla wszystkich: więcej umiejętności i więcej przeszkadzania sobie nawzajem.
+
+### Rajd: trafienie bez bączka (propozycja)
+
+**Dziś:** każde mocne trafienie i każde staranowanie obraca pojazd dwa razy dookoła. Przez 0,75–1,2 sekundy nie da się kierować, a prędkość spada do 45%.
+
+**Propozycja:**
+
+- Trafiony pojazd nie obraca się i cały czas da się nim kierować. Szarpie go w bok, buja się i traci około jednej czwartej prędkości.
+- Uszkodzenia, odpadające koła i utrata niezapisanych punktów zostają, żeby dalej opłacało się strzelać.
+- Własny bączek zostaje. Kto przesadzi z poślizgiem, ten sam traci panowanie, bo to część driftu.
+- Po zmianie trzeba sprawdzić szanse pojazdów. Bez bączka słabnie broń, więc może zyskać ten, kto tylko jedzie.
+
+### Jeden nabój: jeden nabój na każdy start (propozycja)
+
+**Dziś:** na początku każdy ma jeden nabój, a kupujący ma dwa. Po śmierci wraca się z pustą bronią. W próbie na botach po powrocie szuka się naboju średnio 4,2 sekundy, a powrotów jest ponad sześć na osobę w meczu.
+
+**Propozycja:**
+
+- Każdy start jest taki sam: jeden nabój, na początku i po każdym powrocie. Nigdy dwa i nigdy zero.
+- Naboi na mapie dalej jest tyle, ilu graczy. Gdy ktoś wraca z nabojem, znika ten, który najdłużej leży na ziemi. Inaczej pod koniec leżałyby wszędzie i pudło nic by nie kosztowało.
+- Po pudle bez zmian: trzeba biec po nabój.
+- Drugi nabój wypada ze sklepu, bo psuje główny pomysł gry. Zamiast niego magnes na sznurku: nabój z ziemi sam przyskakuje z kilku kroków, ale magnes dzwoni i zdradza, gdzie się jest.
+
+### Zamiana: bronie i rzut czapką (propozycja)
+
+**Dlaczego zamiany nie czuć:**
+
+- Wszystkie ciała robią to samo. Po zamianie bije się tak samo, tylko w innym mundurze.
+- Nowe ciało ma prawie zawsze podobny stan. W próbie na botach siedem na dziesięć zamian daje ciało z 1–3 sercami.
+- Zamianę robi zegar, a nie gracz. Nikt nikomu niczego nie robi, więc nie ma zemsty ani śmiechu.
+- Większość trafień to szybkie ciosy, które zabierają ćwierć serca.
+
+**Ocena pomysłów autora:**
+
+| Pomysł | Za | Przeciw | Wniosek |
+|---|---|---|---|
+| Bronie, każda robi dużo, najwyżej 3 życia | Ciała zaczynają się różnić, a każde trafienie coś znaczy | Gdyby po trzech życiach się odpadało, część osób patrzyłaby na resztę. Sama broń nie wystarczy, jeśli zamianę dalej robi zegar | Bierzemy, ale jako 3 serca, a po nokaucie się wraca |
+| Więcej życia i zaawansowana walka wręcz | Więcej umiejętności | Przy ośmiu osobach i widoku z góry nie widać bloków ani serii, a ktoś trzeci i tak bije w plecy. Przez internet blok na czas zależy od łącza. Więcej życia sprawia, że zamiana znaczy jeszcze mniej. Serie, chwyty i uniki już są i nie dały frajdy | Odpuszczamy |
+
+**Propozycja:**
+
+1. Przed walką każdy wybiera broń. Tej samej mogą używać najwyżej dwie osoby. Broń należy do ciała, a nie do gracza.
+2. Zamianę robi gracz: rzuca swoją czapką. Kogo trafi, z tym od razu zamienia się ciałem, bronią i sercami. Punkty zostają przy graczu.
+3. Każdy ma 3 serca. Zwykłe trafienie zabiera jedno, ciężkie dwa. Po nokaucie wraca się po dwóch sekundach z pełnym zdrowiem.
+4. Zegar co 15 sekund znika.
+
+Przykład: masz jedno serce i patelnię, a rywal trzy serca i halabardę. Trafiasz go czapką i nagle to on stoi z patelnią i jednym sercem, a Ty go dobijasz.
+
+| Broń | Co robi | Słabość |
+|---|---|---|
+| Patelnia | Szeroki zamach, daleko odrzuca, dobra przy oknach | Krótki zasięg |
+| Szabla paradna | Dwa szybkie cięcia | Prawie nie odrzuca |
+| Halabarda | Najdłuższy zasięg | Z bliska nie trafia |
+| Młot | Zabiera dwa serca i przewraca wszystkich obok | Bardzo wolny zamach |
+| Szampan | Korek strzela przez pół sali | Długo się go wstrząsa |
+| Pokrywa od kotła | Zasłania przód, także przed czapką | Słabo bije |
+
+**Sterowanie:** lewy przycisk to broń, prawy to rzut czapką, a spacja to unik. Chwyt i seria trzech ciosów wypadają. Sala, okna i orkiestron zostają, a przez okno wypycha się bronią.
+
+**Co może popsuć grę i jak to obejść:**
+
+| Kłopot | Propozycja |
+|---|---|
+| Po zamianie nie wiadomo, kim się jest | Gra staje na pół sekundy, czapki przelatują, a po zamianie obie osoby są przez chwilę nietykalne |
+| Zamieniony od razu oddaje czapką i tak w kółko | Czapka wraca po 8 sekundach, a świeżo zamieniony przez 3 sekundy nie może rzucić |
+| Wszyscy uciekają i czekają na czapkę | Punkty są tylko za nokaut i wyrzucenie z sali. Za samą zamianę nic nie ma |
+| Jedna broń jest najlepsza | Najlepsza broń przyciąga najwięcej czapek. Szanse i tak trzeba zmierzyć na botach |
+
+**Skąd wiadomo, że się udało:** bot, który nigdy nie rzuca czapką, ma wyraźnie przegrywać, a zamiana ma co najmniej raz na mecz uratować kogoś, kto ma ostatnie serce.
+
+**Sklep:** kastet traci sens. Zamiast niego druga czapka: wraca szybciej, ale leci krócej.
+
+**Pierwszy krok:** trzy bronie (patelnia, halabarda, młot) i rzut czapką. Jeśli zamiana zacznie bawić, dochodzi reszta.
 
 ### Jeden nabój: niewidzialne worki (zrobione)
 
