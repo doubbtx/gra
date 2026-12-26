@@ -4,7 +4,7 @@ import type { Gadget, VehicleKey } from './vehicles.ts';
 /** Wszystkie teksty Rajdu. Kwestie w dymkach są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
   title: 'Rajd',
-  lead: 'Trzy okrążenia po poligonie. Najpierw wybierasz wojskowy pojazd, a każdy umie co innego.',
+  lead: 'Dwa okrążenia po poligonie. Najpierw wybierasz wojskowy pojazd, a każdy umie co innego.',
   scoring: 'Liczy się miejsce na mecie. Kto jedzie z tyłu, temu sprzęt ładuje się szybciej.',
   controls: [
     { keys: ['W', 'S'], text: 'gaz i hamulec' },

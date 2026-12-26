@@ -4,7 +4,7 @@ export const TICKS_PER_SECOND = 60;
 export const RULES = {
   minPlayers: 5,
   maxPlayers: 8,
-  laps: 3,
+  laps: 2,
   /** Tyle jest na wybór pojazdu. Gdy wszyscy wybrali wcześniej, nikt nie czeka. */
   garageTicks: 15 * TICKS_PER_SECOND,
   countdownTicks: 3 * TICKS_PER_SECOND,

@@ -11,6 +11,7 @@ Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md
 | Kto tu jest człowiekiem | Znajdź żywego gracza w tłumie botów | Defilada | Pomysł |
 | Tor pułapek | Cztery biegi. Po każdym każdy stawia pułapkę, która zostaje do końca. Punkty za miejsce i za złapanych rywali. | Zimowy poligon | Grywalna z botami |
 | Pętla | Sześć zmian noszenia skrzyń. W każdej następnej Twoje tekturowe kopie powtarzają poprzednie. Cudzą kopię można przewrócić. | Magazyn sprzętu | Grywalna z botami |
+| Rajd | Dwa okrążenia wojskowymi pojazdami. Przed startem każdy wybiera jeden z sześciu, a każdy ma inny sprzęt i inną wadę: karabinek, wyciąg, rakieta, grochówka na drogę, taran albo sama prędkość. | Letni poligon o zachodzie słońca | Grywalna z botami |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
 

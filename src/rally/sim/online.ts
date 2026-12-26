@@ -1,0 +1,31 @@
+import type { Rules } from '../../net/rules.ts';
+import { BOT_SKILLS } from '../data/bots.ts';
+import { COURSE } from '../data/track.ts';
+import { botInput, createBot, type BotMind } from './bots.ts';
+import { createRally, IDLE_INPUT, placesOf, step } from './race.ts';
+import { buildTrack } from './track.ts';
+import type { Input, RallyState } from './types.ts';
+
+/** Trasa jest jedna i nigdy się nie zmienia, więc nie wchodzi w skład stanu. */
+export const TRACK = buildTrack(COURSE);
+
+/** Własny sprzęt i własne wpadki słychać od razu. */
+const OWN = new Set(['ready', 'shot', 'rocket', 'hook', 'soup', 'ram', 'horn', 'jump', 'land', 'crash']);
+
+/** Rajd dla sieci. */
+export const RALLY: Rules<RallyState, Input, BotMind> = {
+  idle: IDLE_INPUT,
+  fields: { steer: { scale: 100, limit: 100 }, gas: { scale: 100, limit: 100 }, use: 'press', pick: { scale: 1, limit: 100 } },
+  create: (players, seed) => createRally(TRACK, players, seed),
+  step: (state, inputs) => step(state, inputs, TRACK),
+  places: placesOf,
+  createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),
+  think: (mind, state, player) => botInput(mind, state, player, TRACK),
+  mine: (e, _, player) => OWN.has(e.type) && 'player' in e && e.player === player,
+  view: (ahead, sure) => ({
+    ...ahead,
+    // Metę i trafienia ogłasza serwer.
+    racers: ahead.racers.map((r, i) => ({ ...r, finishedAt: sure.racers[i]!.finishedAt, hits: sure.racers[i]!.hits })),
+  }),
+  movers: (state) => state.racers,
+};

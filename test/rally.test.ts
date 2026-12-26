@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import * as THREE from 'three';
+import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
 import { BOT_SKILLS } from '../src/rally/data/bots.ts';
 import { RULES } from '../src/rally/data/rules.ts';
 import { COURSE } from '../src/rally/data/track.ts';
 import { VEHICLES, type VehicleKey } from '../src/rally/data/vehicles.ts';
+import { COMMON_FIT, OWN_FIT } from '../src/rally/data/voices.ts';
 import { botInput, createBot } from '../src/rally/sim/bots.ts';
 import { createRally, IDLE_INPUT, placesOf, speedOf, step } from '../src/rally/sim/race.ts';
 import { buildTrack, pointAt } from '../src/rally/sim/track.ts';
 import type { GameEvent, Input, RallyState } from '../src/rally/sim/types.ts';
+import { vehicleModel } from '../src/rally/ui/vehicles.ts';
 
 const TRACK = buildTrack(COURSE);
 const kind = (key: VehicleKey) => VEHICLES.findIndex((v) => v.key === key);
@@ -172,4 +176,27 @@ test('wyścig kończy się dla wszystkich najpóźniej po czasie na dojazd', () 
   assert.ok(state.tick <= first + RULES.finishTicks);
   const winner = state.racers[placesOf(state).indexOf(1)]!;
   assert.equal(winner.finishedAt, first);
+});
+
+test('pojazd zajmuje na ekranie tyle miejsca, ile w zasadach', () => {
+  for (const { key, radius } of VEHICLES) {
+    const model = vehicleModel(key, '#445566', '#ffbf3a');
+    const size = new THREE.Box3().setFromObject(model.body).getSize(new THREE.Vector3());
+    for (const { mesh, z } of model.axles) {
+      const axle = new THREE.Box3().setFromObject(mesh).getSize(new THREE.Vector3());
+      size.x = Math.max(size.x, axle.x);
+      size.z = Math.max(size.z, 2 * Math.abs(z) + axle.z);
+    }
+    // Koło z zasad jest czymś pomiędzy połową szerokości a połową długości.
+    assert.ok(radius >= size.x / 2 - 0.1 && radius <= size.z / 2 + 0.1, `${key}: promień ${radius}, bryła ${size.x.toFixed(2)} na ${size.z.toFixed(2)} m`);
+  }
+});
+
+test('w Rajdzie padają tylko zatwierdzone kwestie, a własne tylko od ich właściciela', () => {
+  const common = Object.values(COMMON_LINES).flat();
+  for (const line of Object.values(COMMON_FIT).flat()) assert.ok(common.includes(line), `Nie ma już w src/data/voices.ts, usuń też z rally: ${line}`);
+  for (const [name, fits] of Object.entries(OWN_FIT)) {
+    const own = Object.values(OWN_LINES[name] ?? {}).flat();
+    for (const line of Object.values(fits).flat()) assert.ok(own.includes(line), `${name} nie ma już takiej kwestii, usuń też z rally: ${line}`);
+  }
 });
