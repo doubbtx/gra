@@ -455,7 +455,7 @@ kbd {
 .pair {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 28px;
+  gap: 4px 18px;
 }
 .levels {
   display: flex;
@@ -474,6 +474,24 @@ kbd {
 .levels button[aria-pressed='true'] {
   background: var(--paper);
   color: var(--ink);
+}
+.pair .levels {
+  gap: 6px;
+}
+.pair .levels button {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 10px;
+  font-size: 15px;
+}
+.levels.small {
+  gap: 6px;
+  margin-top: 2px;
+}
+.levels.small button {
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 14px;
 }
 .go button {
   flex: none;

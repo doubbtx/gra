@@ -90,7 +90,7 @@ export class Hud {
       <p>gen. ${plain(general.name)}, ${plain(general.country)}. ${general.role}</p>
       ${this.table(setup.players, setup.level)}
       <h2 class="keyboard">${TEXTS.practice}</h2>
-      <div class="levels keyboard">${MINIGAMES.map(({ name }, i) => `<button type="button" data-act="practice" value="${i}">${name}</button>`).join('')}</div>
+      <div class="levels small keyboard">${MINIGAMES.map(({ name }, i) => `<button type="button" data-act="practice" value="${i}">${name}</button>`).join('')}</div>
       <h2>${TEXTS.rules}</h2>
       <ul class="rules">${RULES_TEXT.map((line) => `<li>${line}</li>`).join('')}</ul>
       <div class="go"><button type="button" class="main" data-act="start">${TEXTS.start}</button> ${online ? `<button type="button" class="main other" data-act="online">${ONLINE.open}</button>` : ''} <button type="button" class="second" data-act="mute">${muted ? COMMON.soundOff : COMMON.soundOn}</button></div>`);

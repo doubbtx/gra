@@ -22,7 +22,7 @@ export const TEXTS = {
   soundOff: 'Dźwięk wyłączony',
   soundOn: 'Dźwięk włączony',
   /** Napisy na tablicy, po kolei dla postaw z sim/types.ts. Zero to zwykły marsz. */
-  board: ['Równaj krok', 'Patrz', 'Patrz', 'Czapka', 'Przysiad'],
+  board: ['Równaj krok', 'Przechył', 'Przechył', 'Czapka', 'Przysiad'],
   trick: 'Bez zmian',
   you: 'Ty',
   fix: 'Źle stoisz!',

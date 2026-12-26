@@ -6,7 +6,7 @@ import { ARM, HIP, recruitParts, SHOULDER } from './models.ts';
 type Shape = {
   /** Obrót tułowia i głowy w bok. */
   turn: number;
-  /** Pochylenie w bok. Dzięki niemu lewo i prawo widać z daleka jako dwa różne ukosy. */
+  /** Pochylenie w bok. To po nim widać z daleka, czy ktoś jest w lewo, czy w prawo. */
   lean: number;
   crouch: number;
   /** Lewa i prawa ręka, licząc od lewej strony ekranu: kąt w bok od pionu i długość. */
@@ -20,10 +20,11 @@ type Shape = {
   swing: number;
 };
 
+// W przechyle obie ręce są nisko. Wyciągnięta przed siebie ręka na defiladzie kojarzy się z hitlerowskim pozdrowieniem.
 const SHAPES: Record<Pose, Shape> = {
   0: { turn: 0, lean: 0, crouch: 0, a: -0.12, aLong: 1, b: 0.12, bLong: 1, lift: 0, swing: 1 },
-  1: { turn: -1.1, lean: 0.3, crouch: 0, a: -2.05, aLong: 1.45, b: 0.35, bLong: 0.85, lift: 0, swing: 0 },
-  2: { turn: 1.1, lean: -0.3, crouch: 0, a: -0.35, aLong: 0.85, b: 2.05, bLong: 1.45, lift: 0, swing: 0 },
+  1: { turn: -0.7, lean: 0.62, crouch: 0, a: -0.1, aLong: 0.95, b: 1.15, bLong: 1, lift: 0, swing: 0 },
+  2: { turn: 0.7, lean: -0.62, crouch: 0, a: -1.15, aLong: 1, b: 0.1, bLong: 0.95, lift: 0, swing: 0 },
   3: { turn: 0, lean: 0, crouch: 0, a: -0.12, aLong: 1, b: 2.95, bLong: 1.75, lift: 1, swing: 0.4 },
   4: { turn: 0, lean: 0, crouch: 1, a: -0.95, aLong: 0.95, b: 0.95, bLong: 0.95, lift: 0, swing: 0 },
 };
