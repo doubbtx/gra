@@ -27,18 +27,37 @@ Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stą
 - Możliwe dodatki: draft broni przed meczem, wyzwanie dnia ze wspólnym rankingiem, tryb 2 na 2 (jeden walczy, drugi prowadzi fabryki).
 - Pierwszy krok: prototyp bez serwera. Jedna arena, kilka broni, fabryki, rywal sterowany przez komputer.
 
-## Uwagi autora po graniu, 26 grudnia 2026
+## Uwagi autora po graniu
 
-Kolumna „Ocena” to słowa autora. „Propozycja” to nasz pomysł, jak na nie odpowiedzieć. Autor się na nie zgodził, poza Nocną wartą, o której jeszcze nie zdecydował.
+Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie odpowiedzieć. Pierwsza ocena jest z rana, a druga z popołudnia 26 grudnia 2026, już po przeróbkach.
 
-| Kolejność | Minigra | Ocena | Dziś | Propozycja |
+| Kolejność | Minigra | Pierwsza ocena | Druga ocena | Propozycja |
 |---|---|---|---|---|
-| 1 | Rajd | Zamysł dobry, ale potrzeba więcej skilla i lepszej jazdy. Może drift. Strzelanie i celowanie myszką | Zrobione: spacja to drift, a dobrze wyprowadzony daje przyspieszenie. Mysz celuje sprzętem każdego pojazdu, bez samonaprowadzania | Czeka na ocenę nowej jazdy |
-| 2 | Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Walka zrobiona od nowa: serie ciosów, chwyt i rzut rywalem, wyrzucanie przez okna i do orkiestronu, cztery rzeczy do rzucania | Czeka na ocenę |
-| 3 | Tor pułapek | Słaby | Zrobione od nowa: pułapki odpala się myszką w trakcie biegu, a kto odpadł, dalej psuje innym | Czeka na ocenę. Jeśli to nie pomoże, minigra wypada |
-| 4 | Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Przeszkadza tylko pchnięcie, i to z pustymi rękami | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi |
-| 5 | Jeden nabój | Spoko, ale mapa musi być większa | Zrobione: plac ma 55 na 30 metrów zamiast 36 na 20, a na nim stołówka, magazyn i dwie ciężarówki | Czeka na ocenę nowej mapy |
-| – | Kto tu jest człowiekiem | Fajne | | Zostaje bez zmian |
-| – | Minigra w duchu Vampire Survivors | Można przemyśleć | Pierwsza wersja, Nocna warta, jest gotowa na osobnej gałęzi | Nie wchodzi do gry, dopóki autor jej nie obejrzy |
+| 1 | Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie. Drift tylko na spacji jest bez sensu, a za drift mają być punkty, jak w innych grach | Nowa jazda i punkty za drift, opis niżej. Czeka na zgodę |
+| 2 | Tor pułapek | Słaby | Dalej średni. Bardzo prosty koncept i nie ma frajdy, potrzebna całkowita przeróbka | Zupełnie nowe zasady, opis niżej. Czeka na zgodę |
+| 3 | Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Też spoko | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi. Uzgodnione, jeszcze niezrobione |
+| 4 | Kto tu jest człowiekiem | Fajne | Spoko, wydaje się trudne, ale spoko | Zasady bez zmian. Można złagodzić sam początek: wolniejsze pierwsze komendy i późniejsze zmyłki |
+| – | Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Już jest lepiej | Nowa walka zostaje. Następne zmiany dopiero po konkretnej uwadze |
+| – | Jeden nabój | Spoko, ale mapa musi być większa | Bez zmian | Większa mapa zostaje, nic nie ruszamy |
+| – | Minigra w duchu Vampire Survivors | Można przemyśleć | | Pierwsza wersja, Nocna warta, jest gotowa na osobnej gałęzi. Nie wchodzi do gry, dopóki autor jej nie obejrzy |
 
 Wspólne dla wszystkich: więcej umiejętności i więcej przeszkadzania sobie nawzajem.
+
+### Rajd: prawdziwy poślizg i punkty
+
+- Poślizg bierze się z jazdy, a nie z klawisza. Tył ucieka, gdy ktoś wejdzie w zakręt za szybko, odejmie gaz albo mocno go doda. Utrzymuje się go gazem i kontrą.
+- Spacja to hamulec ręczny. Pomaga zerwać przyczepność w ciasnym zakręcie, ale trzymana cały czas tylko hamuje.
+- Czuć ciężar: pojazd nurkuje przy hamowaniu i przechyla się w łuku, a droga, trawa i błoto trzymają inaczej.
+- Punkty lecą w trakcie poślizgu: im większy kąt, prędkość i długość, tym więcej. Kolejne poślizgi bez przerwy podbijają mnożnik, a jazda tuż przy bandzie daje premię.
+- Bączek albo uderzenie w bandę kasuje punkty, które jeszcze nie są zapisane. Trafienie rywala w trakcie poślizgu kasuje jego punkty, więc strzelanie ma sens.
+- O miejscu decyduje suma punktów za drift i premii za kolejność na mecie. Dopalenie po poślizgu znika.
+
+### Tor pułapek: jedni biegną, drudzy sterują torem
+
+- W każdym biegu dwie osoby siedzą w wieży i sterują pułapkami, a reszta biegnie. Potem jest zmiana, aż każdy raz posiedzi w wieży. To trzy albo cztery krótkie biegi.
+- Każda pułapka działa tylko raz na bieg. Wieża czeka, aż wbiegnie jak najwięcej osób, a biegnący udają, że wchodzą, cofają się i wypychają kogoś przodem.
+- Pułapki są duże i widowiskowe: toczące się bale, ciężar na dźwigu, zapadający się most, pole minowe. Każdą da się przeżyć, jeśli ktoś dobrze zareaguje.
+- W kilku miejscach jest wybór: droga krótka i groźna albo długa i bezpieczniejsza.
+- Kto dobiegnie, wpada do wieży i wyrzuca z niej sterujących za dodatkowe punkty.
+- Wieża dostaje punkty za każdego złapanego, a biegnący za dotarcie do końca i kolejność.
+- Zostaje zimowy poligon, modele i część pułapek. Zasady, tor i boty są od nowa.
