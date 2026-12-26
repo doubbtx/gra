@@ -483,7 +483,8 @@ export class World {
       loaded: false,
       // W powietrzu nogi stoją w rozkroku, a w zasiekach przebierają w miejscu.
       speed: stuck ? 4 : p.z > 0 || tilt ? 0 : speed,
-      sideSpeed: -p.vx * p.faceY + p.vy * p.faceX,
+      sideSpeed: drift ? 0 : -p.vx * p.faceY + p.vy * p.faceX,
+      ...(drift || stuck ? {} : { forward: p.vx * p.faceX + p.vy * p.faceY }),
       slope: 0,
       charging: state.tick > 0 && p.shoveReadyAt - state.tick > RULES.shoveCooldownTicks - 14,
       stunned: stuck || (stunned && Math.abs(tilt) > 1.2),

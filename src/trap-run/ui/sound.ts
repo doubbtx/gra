@@ -42,26 +42,32 @@ export class Sound extends Synth {
         const { volume, pan } = at(e.player);
         if (volume > 0.2) this.tone({ from: 220, to: 430, time: 0.13, type: 'sine', volume: volume * 0.45, pan });
       }
-      if (e.type === 'shove' && e.player === human) this.burst(0.1, 0.3, 1400);
+      if (e.type === 'shove') {
+        const { volume, pan } = at(e.player);
+        if (volume) this.whoosh(volume * 0.5, pan);
+      }
       if (e.type === 'shoved') {
         const { volume: v, pan } = e.victim === human ? { volume: 1, pan: 0 } : at(e.player);
         if (!v) continue;
-        this.burst(0.12, v * 0.8, 700, pan);
-        this.tone({ from: 140, to: 60, time: 0.12, type: 'square', volume: v * 0.4, pan });
+        this.thud(v * 0.9, pan);
       }
       if (e.type === 'ditch') {
         const { volume: v, pan } = at(e.player);
         if (!v) continue;
-        // Zjazd i plask o dno
-        this.tone({ from: 760, to: 130, time: 0.42, type: 'sine', volume: v * 0.5, pan });
-        this.tone({ from: 95, to: 40, time: 0.16, volume: v * 0.9, delay: 0.38, pan });
+        // Zjazd po deskach i łupnięcie o dno
+        this.hiss({ time: 0.34, volume: v * 0.45, from: 1500, to: 380, filter: 'bandpass', sharp: 1.2, attack: 0.05, pan });
+        this.tone({ from: 110, to: 42, time: 0.2, type: 'sine', volume: v, delay: 0.3, pan });
+        this.hiss({ time: 0.12, volume: v * 0.8, from: 700, to: 180, delay: 0.3, pan });
       }
       if (e.type === 'blast') {
         const { volume, pan } = this.hear(state, human, e.x, e.y);
         const v = Math.min(1, volume * 1.7);
         if (!v) continue;
-        this.burst(0.38, v, 1100, pan);
-        this.tone({ from: 130, to: 32, time: 0.4, volume: v, pan });
+        this.hiss({ time: 0.05, volume: v * 0.5, from: 1500, filter: 'highpass', pan, wet: 0.5 });
+        this.hiss({ time: 0.7, volume: v, from: 2600, to: 110, pan, wet: 0.8 });
+        this.tone({ from: 130, to: 30, time: 0.5, type: 'sine', volume: v, pan, wet: 0.3 });
+        // Spada to, co wyleciało w powietrze.
+        for (let i = 0; i < 5; i++) this.hiss({ time: 0.05, volume: v * 0.16, from: 900 + i * 240, filter: 'bandpass', sharp: 2, delay: 0.45 + i * 0.09, pan });
       }
       if (e.type === 'caught') {
         const heard = at(e.victim);
@@ -83,9 +89,12 @@ export class Sound extends Synth {
     if (state.phase === 'countdown' && left > 0 && left % TICKS_PER_SECOND === 0) this.tone({ from: 587, time: 0.09, type: 'square', volume: 0.3 });
     if (state.phase === 'build' && me.hand && left > 0 && left <= 3 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) this.tone({ from: 880, time: 0.07, type: 'square', volume: 0.22 });
     if (state.phase !== 'race' || me.finishedAt >= 0) return;
-    if (me.landedAt === state.tick) this.burst(0.1, 0.45, 520);
+    if (me.landedAt === state.tick) this.thud(0.35);
     // Skrzypienie śniegu pod butami
-    if (me.z === 0 && state.tick % STEP_TICKS === 0 && Math.hypot(me.vx, me.vy) > RULES.runSpeed * 0.5) this.burst(0.055, 0.13, 1500 + (state.tick % 2) * 500);
+    if (me.z === 0 && state.tick % STEP_TICKS === 0 && Math.hypot(me.vx, me.vy) > RULES.runSpeed * 0.5) {
+      this.step(0.16);
+      this.hiss({ time: 0.1, volume: 0.07, from: 2300 + (state.tick % 2) * 500, to: 1500, filter: 'bandpass', sharp: 1.6, attack: 0.03, wet: 0 });
+    }
     if (state.tick % RATTLE_TICKS) return;
     for (const trap of state.traps) {
       if (trap.kind !== 'kettle' || trap.round > state.round) continue;
@@ -97,16 +106,25 @@ export class Sound extends Synth {
 
   private caught(kind: TrapKind, volume: number, pan: number): void {
     // Wyrzucony w powietrze odlatuje z gwizdem.
-    if (kind === 'mine') this.tone({ from: 420, to: 1500, time: 0.5, type: 'sine', volume: volume * 0.6, pan });
-    if (kind === 'wire') for (let i = 0; i < 4; i++) this.tone({ from: 1900 - i * 260 + (i % 2) * 400, to: 800, time: 0.09, type: 'sawtooth', volume: volume * 0.22, delay: i * 0.05, pan });
+    if (kind === 'mine') {
+      this.hiss({ time: 0.5, volume: volume * 0.35, from: 500, to: 1900, filter: 'bandpass', sharp: 5, attack: 0.1, pan });
+      this.thud(volume * 0.9, pan);
+    }
+    // Drut brzęczy, a mundur się drze.
+    if (kind === 'wire') {
+      for (let i = 0; i < 4; i++) this.tone({ from: 1900 - i * 260 + (i % 2) * 400, to: 1300 - i * 120, time: 0.14, type: 'triangle', volume: volume * 0.2, delay: i * 0.05, pan });
+      this.hiss({ time: 0.22, volume: volume * 0.4, from: 2600, to: 1400, filter: 'bandpass', sharp: 1.5, attack: 0.02, delay: 0.05, pan });
+    }
     if (kind === 'ice') {
-      this.tone({ from: 1050, to: 330, time: 0.28, type: 'sine', volume: volume * 0.5, pan });
-      this.tone({ from: 120, to: 45, time: 0.15, volume: volume * 0.8, delay: 0.24, pan });
+      this.hiss({ time: 0.26, volume: volume * 0.45, from: 3200, to: 1700, filter: 'bandpass', sharp: 4, attack: 0.04, pan });
+      this.tone({ from: 120, to: 45, time: 0.18, type: 'sine', volume, delay: 0.24, pan });
+      this.hiss({ time: 0.1, volume: volume * 0.7, from: 700, to: 200, delay: 0.24, pan });
     }
     if (kind === 'kettle') {
       // Gar dzwoni kilkoma tonami naraz.
       for (const [i, from] of [294, 441, 703].entries()) this.tone({ from, to: from * 0.985, time: 0.7 - i * 0.15, volume: volume * (0.5 - i * 0.12), pan });
-      this.burst(0.08, volume * 0.6, 1800, pan);
+      this.bonk(volume * 0.8, pan);
+      this.thud(volume * 0.7, pan);
     }
   }
 

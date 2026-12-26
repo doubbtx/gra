@@ -30,10 +30,8 @@ export const openTrapRun: OpenMinigame = (stage) => {
   const world = openWorld();
   const way = buildWay(WINTER_RANGE);
   const controls = new Controls(canvas);
-  const saved = loadSettings();
-  const { choice } = saved;
+  const choice = loadChoice();
   const sound = new Sound(WINTER_RANGE);
-  sound.muted = saved.muted;
   const speech = new Speech(speak);
   canvas.after(speech.canvas);
   const headOf = (player: number) => world.headOf(player);
@@ -55,10 +53,10 @@ export const openTrapRun: OpenMinigame = (stage) => {
     onLeave: () => leave(mode === 'results' ? results(state).places : null),
     onMenu: openMenu,
     onResume: resume,
-    onChoice: save,
+    onChoice: saveChoice,
     onMute: toggleMute,
   });
-  hud.muted = saved.muted;
+  hud.muted = sound.muted;
 
   function openWorld(): World {
     try {
@@ -72,40 +70,39 @@ export const openTrapRun: OpenMinigame = (stage) => {
     }
   }
 
-  function loadSettings(): { choice: Choice; muted: boolean } {
+  function loadChoice(): Choice {
     const choice: Choice = { general: 0, difficulty: 'normal' };
-    let muted = false;
     try {
       const raw = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as Record<string, unknown> | null;
       if (raw && Number.isInteger(raw.general) && Number(raw.general) in GENERALS) choice.general = Number(raw.general);
       if (raw && Object.hasOwn(BOT_SKILLS, String(raw.difficulty))) choice.difficulty = raw.difficulty as Difficulty;
-      muted = raw?.muted === true;
     } catch {
       // Uszkodzony zapis: zostaje wybór domyślny.
     }
-    return { choice, muted };
+    return choice;
   }
 
-  function save(): void {
+  function saveChoice(): void {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ ...choice, muted: sound.muted }));
+      localStorage.setItem(SAVE_KEY, JSON.stringify(choice));
     } catch {
       // Bez pamięci przeglądarki gra działa tak samo, tylko nie pamięta wyboru.
     }
   }
 
   function toggleMute(): boolean {
-    hud.muted = sound.muted = !sound.muted;
-    save();
+    sound.muted = !sound.muted;
+    hud.muted = sound.muted;
     return sound.muted;
   }
 
   /** Jedyne miejsce, w którym dymek zamienia się w głos. */
   function speak(player: number, text: string): void {
     const p = state.players[player]!;
-    const close = player === HUMAN || state.phase === 'over';
+    const own = player === HUMAN;
+    const close = own || state.phase === 'over';
     const { volume, pan } = close ? { volume: 0.75, pan: 0 } : sound.hear(state, HUMAN, p.x, p.y);
-    if (volume > 0.08) sound.mumble(text, cast[player]!, volume, pan);
+    if (volume > 0.08) sound.say(text, cast[player]!, volume, pan, own);
   }
 
   function ownParty(difficulty: Difficulty): Party {
@@ -135,7 +132,9 @@ export const openTrapRun: OpenMinigame = (stage) => {
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
     mode = 'play';
-    sound.unlock();
+    sound.unlock(cast);
+    // Wyciszenie jest wspólne, więc mogło się zmienić w innej części gry.
+    hud.muted = sound.muted;
     controls.clear();
     controls.active = true;
     hud.closePanel();
