@@ -125,8 +125,8 @@ tr.me td { background: var(--gold); color: var(--ink); }
 .big, .note { position: absolute; inset: 26% 0 auto; text-align: center; paint-order: stroke fill; }
 .big { font: 900 clamp(64px, 12vw, 150px) / 1 Rubik, system-ui, sans-serif; color: var(--gold); -webkit-text-stroke: 14px var(--ink); }
 .big.pop { animation: pop 0.3s ease-out; }
-/* W trakcie bijatyki odliczanie nie może zasłaniać parkietu. */
-.big.small { font-size: clamp(48px, 7vw, 84px); -webkit-text-stroke-width: 10px; }
+/* W trakcie bijatyki odliczanie nie może zasłaniać parkietu, więc stoi w rogu pod zegarem. */
+.big.small { inset: 68px auto auto 16px; font-size: clamp(48px, 7vw, 84px); -webkit-text-stroke-width: 10px; }
 .note { top: 84px; font: 800 28px/1.2 Rubik, system-ui, sans-serif; color: #fff; -webkit-text-stroke: 7px var(--ink); }
 /* Podpowiedź i wiadomość mają jedno miejsce, nad podium. Parkietu nic nie zasłania. */
 .note:not(:empty) + .tip { display: none; }

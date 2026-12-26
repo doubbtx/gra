@@ -1,7 +1,8 @@
 import { Synth } from '../../ui/synth.ts';
 import { UNITS } from '../../ui/yard.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
-import { kettleAt } from '../sim/track.ts';
+import { kettleAt, middleOf, phaseOf } from '../sim/track.ts';
+import { isRunning } from '../sim/race.ts';
 import type { GameEvent, RunState, Track, TrapKind } from '../sim/types.ts';
 
 /** Dalej niż tyle metrów nic nie słychać. */
@@ -14,6 +15,8 @@ const RATTLE_TICKS = 16;
 /** Dźwięki Toru pułapek. Własne zdarzenia słychać wyraźnie, cudze tym ciszej, im dalej. */
 export class Sound extends Synth {
   private readonly track: Track;
+  /** Przy kim stoi kamera, więc skąd się słucha. Null, gdy przy własnym generale. */
+  listener: number | null = null;
 
   constructor(track: Track) {
     super();
@@ -22,7 +25,7 @@ export class Sound extends Synth {
 
   /** Głośność i strona, z której dobiega dźwięk. Kamera zawsze patrzy w stronę mety, więc prawa ręka to rosnące y. */
   hear(state: RunState, human: number, x: number, y: number): { volume: number; pan: number } {
-    const me = state.players[human]!;
+    const me = state.players[this.listener ?? human]!;
     const far = Math.hypot(x - me.x, y - me.y) / UNITS;
     return { volume: far > EARSHOT ? 0 : 0.6 * (1 - far / EARSHOT) ** 1.5, pan: (y - me.y) / UNITS / Math.max(4, far) };
   }
@@ -59,8 +62,13 @@ export class Sound extends Synth {
         this.tone({ from: 110, to: 42, time: 0.2, type: 'sine', volume: v, delay: 0.3, pan });
         this.hiss({ time: 0.12, volume: v * 0.8, from: 700, to: 180, delay: 0.3, pan });
       }
-      if (e.type === 'blast') {
-        const { volume, pan } = this.hear(state, human, e.x, e.y);
+      if (e.type === 'sprung') {
+        const middle = middleOf(this.track, state.traps[e.trap]!);
+        const { volume, pan } = this.hear(state, human, middle.x, middle.y);
+        if (e.kind !== 'mine') {
+          if (volume) this.sprung(e.kind, volume, pan);
+          continue;
+        }
         const v = Math.min(1, volume * 1.7);
         if (!v) continue;
         this.hiss({ time: 0.05, volume: v * 0.5, from: 1500, filter: 'highpass', pan, wet: 0.5 });
@@ -78,30 +86,48 @@ export class Sound extends Synth {
         if (e.player === human) this.fanfare(e.place === 1 ? [523, 659, 784, 1047] : [523, 659], 0.09);
         else this.tone({ from: 1180, to: 1100, time: 0.07, type: 'sine', volume: 0.14 });
       }
-      if (e.type === 'built') {
-        const v = e.player === human ? 0.55 : 0.12;
-        for (let i = 0; i < 2; i++) this.tone({ from: 330 - i * 60, to: 120, time: 0.07, type: 'square', volume: v, delay: i * 0.12 });
+      if (e.type === 'fired') {
+        // Pstryk detonatora u tego, kto odpala, i alarm przy samej pułapce.
+        if (e.player === human) for (let i = 0; i < 2; i++) this.tone({ from: 330 - i * 60, to: 120, time: 0.05, type: 'square', volume: 0.5, delay: i * 0.06 });
+        const middle = middleOf(this.track, state.traps[e.trap]!);
+        const { volume, pan } = this.hear(state, human, middle.x, middle.y);
+        if (volume) for (let i = 0; i < 3; i++) this.tone({ from: 1240, to: 1180, time: 0.07, type: 'square', volume: volume * 0.45, delay: i * 0.15, pan });
       }
       if (e.type === 'refused' && e.player === human) this.tone({ from: 190, to: 140, time: 0.16, type: 'square', volume: 0.3 });
     }
 
     const left = state.phaseEndsAt - state.tick;
     if (state.phase === 'countdown' && left > 0 && left % TICKS_PER_SECOND === 0) this.tone({ from: 587, time: 0.09, type: 'square', volume: 0.3 });
-    if (state.phase === 'build' && me.hand && left > 0 && left <= 3 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) this.tone({ from: 880, time: 0.07, type: 'square', volume: 0.22 });
-    if (state.phase !== 'race' || me.finishedAt >= 0) return;
+    if (state.phase !== 'race') return;
+    this.rattle(state, human);
+    if (!isRunning(me)) return;
     if (me.landedAt === state.tick) this.thud(0.35);
     // Skrzypienie śniegu pod butami
     if (me.z === 0 && state.tick % STEP_TICKS === 0 && Math.hypot(me.vx, me.vy) > RULES.runSpeed * 0.5) {
       this.step(0.16);
       this.hiss({ time: 0.1, volume: 0.07, from: 2300 + (state.tick % 2) * 500, to: 1500, filter: 'bandpass', sharp: 1.6, attack: 0.03, wet: 0 });
     }
+  }
+
+  private rattle(state: RunState, human: number): void {
     if (state.tick % RATTLE_TICKS) return;
     for (const trap of state.traps) {
-      if (trap.kind !== 'kettle' || trap.round > state.round) continue;
+      if (trap.kind !== 'kettle' || phaseOf(trap, state.tick) !== 'active') continue;
       const spot = kettleAt(this.track, trap, state.tick);
       const { volume, pan } = this.hear(state, human, (trap.col + 0.5) * this.track.cell, spot.y);
       if (volume > 0.3) this.tone({ from: 430, to: 300, time: 0.05, type: 'square', volume: (volume - 0.3) * 0.5, pan });
     }
+  }
+
+  /** Pułapka właśnie zadziałała, choć jeszcze nikogo nie złapała. */
+  private sprung(kind: TrapKind, v: number, pan: number): void {
+    if (kind === 'trapdoor') {
+      for (let i = 0; i < 2; i++) this.tone({ from: 190, to: 70, time: 0.12, type: 'square', volume: v * 0.8, delay: i * 0.07, pan });
+      this.hiss({ time: 0.2, volume: v * 0.8, from: 900, to: 200, pan });
+    }
+    if (kind === 'wire') for (let i = 0; i < 3; i++) this.tone({ from: 900 + i * 420, to: 1500 + i * 300, time: 0.09, type: 'triangle', volume: v * 0.35, delay: i * 0.03, pan });
+    if (kind === 'ice') this.hiss({ time: 0.4, volume: v * 0.6, from: 1800, to: 4200, filter: 'bandpass', sharp: 3, attack: 0.08, pan });
+    if (kind === 'kettle') this.tone({ from: 294, to: 280, time: 0.4, volume: v * 0.5, pan });
   }
 
   private caught(kind: TrapKind, volume: number, pan: number): void {

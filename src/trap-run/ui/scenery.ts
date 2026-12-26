@@ -241,6 +241,12 @@ export function buildScenery(track: Track): Scenery {
   stand(truck(random), 43, -8.4, 0.16);
   for (let i = 0; i < 4; i++) stand(hedgehog(), 53 + i * 2.7, -5.4 - (i % 2) * 1.1, i * 0.9);
   stand(outhouse(), 69, -8.6, 0.25);
+  stand(tent(8), 82, -9.4, 0.1);
+  stand(campfire(random), 93, -7.6);
+  stand(snowGun(), 102, -7.6, -0.3);
+  stand(tower(), 113, -7.6);
+  stand(laundry(), 122, -7.2, -0.1);
+  for (let i = 0; i < 4; i++) stand(hedgehog(), 131 + i * 2.6, -5.6 - (i % 2) * 1.1, i * 1.1);
   // Po prawej
   stand(booth(random), 8.6, south + 1.3, -2.1);
   stand(sled(), 14.5, south + 2, 0.3);
@@ -249,6 +255,12 @@ export function buildScenery(track: Track): Scenery {
   for (let i = 0; i < 4; i++) stand(hedgehog(), 41 + i * 2.6, south + 1.8 + (i % 2) * 1.3, i * 1.3);
   stand(snowGun(), 57, south + 3.4, 0.35);
   for (let i = 0; i < 3; i++) stand(put(group(put(coil(1.3, 0.6, 9, 0.03), 0, 0.6, 0)), 0, 0, 0), 66 + i * 1.9, south + 1.9 + (i % 2) * 0.8, i);
+  stand(tent(7), 78, south + 7, -0.1);
+  stand(truck(random), 89, south + 4.6, 0.1);
+  stand(outhouse(), 99, south + 3, 2.9);
+  for (let i = 0; i < 4; i++) stand(hedgehog(), 106 + i * 2.6, south + 1.8 + (i % 2) * 1.3, i * 0.7);
+  stand(sled(), 119, south + 2.2, -0.3);
+  stand(booth(random), 127, south + 1.5, -2);
   // Szlaban: słupki po obu stronach startu
   const start = track.startX / UNITS + 0.75;
   for (const z of [-0.95, W + 0.95]) near.add(put(box(0.5, 2.1, 0.5, LOOK.white), start, 1, z), put(box(0.54, 0.3, 0.54, LOOK.red), start, 1.75, z), put(cap(0.5, 0.5, 0.16), start, 2.05, z));
@@ -274,8 +286,8 @@ export function buildScenery(track: Track): Scenery {
       wood.add(put(pine(random, 5 + random() * 4.5), x, ground(x, z) - 0.1, z));
     }
   };
-  trees(46, () => [-8 + random() * (L + 16), -15.5 - random() ** 1.6 * 32]);
-  trees(34, () => [-8 + random() * (L + 16), south + 14 + random() ** 1.6 * 28]);
+  trees(74, () => [-8 + random() * (L + 16), -15.5 - random() ** 1.6 * 32]);
+  trees(56, () => [-8 + random() * (L + 16), south + 14 + random() ** 1.6 * 28]);
   trees(20, () => [-14 - random() * 26, -12 + random() * 44]);
   trees(58, () => {
     const z = -34 + random() * 86;

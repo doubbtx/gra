@@ -16,7 +16,7 @@ body {
   color: var(--paper);
   font: 500 16px/1.45 Rubik, system-ui, sans-serif;
 }
-#track { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#track { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 #ui { position: fixed; inset: 0; pointer-events: none; user-select: none; }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -122,6 +122,10 @@ tr.me td { background: var(--gold); color: var(--ink); }
   font-variant-numeric: tabular-nums;
 }
 .chips li.me { background: var(--gold); color: var(--ink); }
+/* Kto odpadł, tego kratka gaśnie, ale punkty dalej mu rosną. */
+.chips li.out { background: #2f2938; color: #a79fb5; }
+.chips li.out.me { color: var(--gold); }
+.chips li.out img { opacity: 0.45; }
 .big, .note { position: absolute; inset: 22% 0 auto; text-align: center; paint-order: stroke fill; }
 .big { font: 900 clamp(64px, 12vw, 150px) / 1 Rubik, system-ui, sans-serif; color: var(--gold); -webkit-text-stroke: 14px var(--ink); }
 .big.pop { animation: pop 0.3s ease-out; }
@@ -137,14 +141,26 @@ tr.me td { background: var(--gold); color: var(--ink); }
   justify-content: center;
   align-items: baseline;
   gap: 2px 16px;
+  overflow: hidden;
+  text-align: center;
   transform: translateX(-50%);
   border: 3px solid var(--ink);
   border-radius: 14px;
   background: var(--paper);
   color: var(--ink);
 }
+/* Pasek na dole karty pokazuje, ile brakuje detonatorowi. */
+.hand::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 7px;
+  background: var(--red);
+  transform: scaleX(var(--charge, 1));
+  transform-origin: left;
+}
+.hand.ready::after { background: var(--gold); }
 .hand b { font-size: 24px; font-weight: 800; }
-.hand strong { width: 100%; font-weight: 700; text-align: center; }
 .broken { position: fixed; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; background: var(--ink); font-size: 20px; text-align: center; }
 @keyframes pop { from { transform: scale(1.5); opacity: 0; } }
 

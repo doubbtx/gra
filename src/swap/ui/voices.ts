@@ -14,7 +14,7 @@ const REMEMBERED = 14;
 
 /**
  * Decyduje, kto co i kiedy mówi. Mówi gracz, więc generał spod czapki, a nie z munduru. Odzywają się tylko w przełomowych
- * chwilach: jeden na starcie, potem gdy padnie prowadzący albo ktoś znokautuje sam siebie, i na koniec zwycięzca.
+ * chwilach: jeden na starcie, potem gdy padnie albo wyleci prowadzący albo ktoś załatwi się sam, i na koniec zwycięzca.
  */
 export class Voices {
   speeches: Speech[] = [];
@@ -43,8 +43,9 @@ export class Voices {
     const best = Math.max(1, ...this.points);
     for (const e of events) {
       if (e.type === 'go') say(Math.floor(Math.random() * cast.length), 'start');
-      if (e.type !== 'knockout') continue;
-      if (e.player === e.victim) say(e.victim, 'self');
+      if (e.type !== 'knockout' && e.type !== 'out') continue;
+      // Kto wyskoczył sam, nie ma winnego.
+      if (e.player < 0 || e.player === e.victim) say(e.victim, 'self');
       else if (this.points[e.victim] === best) {
         // Mówi jeden z dwóch. Człowiek ma pierwszeństwo, bo jego generał mówi do niego.
         if (e.player === human || (e.victim !== human && Math.random() < 0.5)) say(e.player, 'kill');

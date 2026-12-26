@@ -33,3 +33,6 @@ export const SUN = { x: -13, y: 17, z: -17 } as const;
 
 /** Kamera za plecami biegnącego: ile metrów za nim, jak wysoko i jak daleko przed niego patrzy. */
 export const CHASE = { back: 9, up: 8.7, ahead: 9.2, fov: 59 } as const;
+
+/** Kamera tego, kto już nie biegnie. Wyżej i dalej, więc widać też pułapki za plecami podglądanego. */
+export const WATCH = { back: 14, up: 15, ahead: 6 } as const;

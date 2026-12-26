@@ -1,12 +1,14 @@
 import { GENERALS } from '../../data/generals.ts';
 import type { Difficulty } from '../data/bots.ts';
-import { RULES } from '../data/rules.ts';
+import { HARD_TRAPS, RULES } from '../data/rules.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import { TEXTS } from '../data/texts.ts';
 import { plain } from '../../ui/plain.ts';
 import { results } from '../sim/race.ts';
 import type { RunState, TrapKind } from '../sim/types.ts';
 
+/** `charge` od 0 do 1. `idle`, gdy gracz już nie biegnie. */
+type Trigger = { kind: TrapKind | null; charge: number; idle: boolean };
 export type Choice = { general: number; difficulty: Difficulty };
 type Handlers = { onPlay: () => void; onMenu: () => void; onLeave: () => void; onResume: () => void; onChoice: () => void; onMute: () => boolean };
 
@@ -29,8 +31,7 @@ export class Hud {
   private noteTimer = 0;
   private chipsKey = '';
   private handKey = '';
-  /** O ile środek wolnego miejsca między paskiem a kartą pułapki jest wyżej niż środek okna. */
-  lift = 0;
+  private charge = -1;
   /** Partia jest częścią kampanii, więc zamiast menu i powtórki jest powrót na mapę. */
   linked = false;
   muted = false;
@@ -152,7 +153,7 @@ export class Hud {
     this.bar.hidden = !on;
     this.announce('');
     this.tell('');
-    this.showHand(null, false);
+    this.showTrigger(null);
     this.chipsKey = '';
   }
 
@@ -160,40 +161,45 @@ export class Hud {
     const clock = String(Math.max(0, seconds));
     if (this.clock.textContent !== clock) this.clock.textContent = clock;
     this.clock.classList.toggle('late', state.phase === 'race' && seconds <= 5);
-    const round = state.phase === 'build' ? TEXTS.building : TEXTS.round(state.round + 1, RULES.rounds);
+    const round = state.phase === 'break' ? TEXTS.break : TEXTS.round(state.round + 1, RULES.rounds);
     if (this.round.textContent !== round) this.round.textContent = round;
 
     const { places } = results(state);
     const order = state.players.map((p) => p.id).sort((a, b) => places[a]! - places[b]! || a - b);
-    const key = order.map((id) => `${id}:${state.players[id]!.points}`).join();
+    const key = order.map((id) => `${id}:${state.players[id]!.points}:${state.players[id]!.outAt >= 0}`).join();
     if (key === this.chipsKey) return;
     this.chipsKey = key;
     this.chips.innerHTML = order.map((id) => {
       const name = plain(GENERALS[cast[id]!]!.name);
-      return `<li${id === human ? ' class="me"' : ''} title="${name}"><img src="${this.hats[cast[id]!]}" alt="${name}" width="44" height="33"><b>${state.players[id]!.points}</b></li>`;
+      const look = [id === human && 'me', state.players[id]!.outAt >= 0 && 'out'].filter(Boolean).join(' ');
+      return `<li${look ? ` class="${look}"` : ''} title="${name}"><img src="${this.hats[cast[id]!]}" alt="${name}" width="44" height="33"><b>${state.players[id]!.points}</b></li>`;
     }).join('');
   }
 
-  /** Karta z pułapką do postawienia albo informacja, że już stoi. */
-  showHand(kind: TrapKind | null, waiting: boolean): void {
-    const key = `${kind}${waiting}`;
+  /** Karta detonatora: ile brakuje do odpalenia i co robi pułapka pod kursorem. */
+  showTrigger(trigger: Trigger | null): void {
+    const charge = trigger ? Math.round(Math.min(1, trigger.charge) * 40) / 40 : 0;
+    const key = trigger ? `${trigger.kind}:${trigger.idle}:${charge >= 1}` : '';
+    if (charge !== this.charge) {
+      this.charge = charge;
+      this.hand.style.setProperty('--charge', String(charge));
+    }
     if (key === this.handKey) return;
     this.handKey = key;
-    this.hand.hidden = !kind && !waiting;
-    if (kind) this.hand.innerHTML = `<b>${TEXTS.traps[kind].name}</b><span>${TEXTS.traps[kind].how}</span><strong>${TEXTS.place}</strong>`;
-    else if (waiting) this.hand.innerHTML = `<span>${TEXTS.placed}</span>`;
-    this.measure();
+    this.hand.hidden = !trigger;
+    if (!trigger) return;
+    this.hand.classList.toggle('ready', charge >= 1);
+    const { kind } = trigger;
+    const trap = kind && TEXTS.traps[kind];
+    this.hand.innerHTML = trap
+      ? `<b>${trap.name}</b><span>${trap.how} ${TEXTS.prize(RULES.trapPoints[kind], HARD_TRAPS.includes(kind))}</span>`
+      : `<span>${charge < 1 ? TEXTS.loading : trigger.idle ? TEXTS.pointAtIdle : TEXTS.pointAt}</span>`;
   }
 
-  /** Wołać po zmianie karty i rozmiaru okna. Mierzenie w każdej klatce spowalniałoby grę. */
-  measure(): void {
-    this.lift = this.hand.hidden ? 0 : Math.max(0, (innerHeight - this.hand.offsetTop - this.bar.offsetHeight) / 2);
-  }
-
-  tell(text: string): void {
-    this.note.textContent = text;
+  tell(text: string, more = ''): void {
+    this.note.replaceChildren(text, ...(more ? [document.createElement('br'), more] : []));
     clearTimeout(this.noteTimer);
-    if (text) this.noteTimer = window.setTimeout(() => this.tell(''), 1700);
+    if (text) this.noteTimer = window.setTimeout(() => this.tell(''), more ? 2600 : 1700);
   }
 
   announce(text: string): void {

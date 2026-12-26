@@ -6,7 +6,7 @@ import { BOT_SKILLS, type Difficulty } from '../src/trap-run/data/bots.ts';
 import { RULES, TICKS_PER_SECOND, TRAP_KINDS } from '../src/trap-run/data/rules.ts';
 import { WINTER_RANGE } from '../src/trap-run/data/track.ts';
 import { botInput, createBot } from '../src/trap-run/sim/bots.ts';
-import { createRun, results, step } from '../src/trap-run/sim/race.ts';
+import { createRun, isRunning, results, step } from '../src/trap-run/sim/race.ts';
 import { buildWay } from '../src/trap-run/sim/track.ts';
 
 const { values } = parseArgs({
@@ -27,16 +27,20 @@ for (const name of [values.skill, firstSkill]) if (!(name in BOT_SKILLS)) throw 
 const way = buildWay(WINTER_RANGE);
 const zeros = (n: number) => new Array<number>(n).fill(0);
 const wins = zeros(players);
-const finished = zeros(RULES.rounds);
-const bestTime = zeros(RULES.rounds);
-const meanTime = zeros(RULES.rounds);
-const catches = zeros(RULES.rounds);
-const ditches = zeros(RULES.rounds);
-const caughtBy: Record<string, number> = Object.fromEntries(TRAP_KINDS.map((k) => [k, 0]));
-const builtOf: Record<string, number> = Object.fromEntries(TRAP_KINDS.map((k) => [k, 0]));
+const byKind = () => Object.fromEntries(TRAP_KINDS.map((k) => [k, 0])) as Record<string, number>;
+const caughtBy = byKind();
+const firedOf = byKind();
 let ticks = 0;
 let longest = 0;
 let shoved = 0;
+let ditches = 0;
+let finished = 0;
+let out = 0;
+let own = 0;
+let bestTime = 0;
+let nobody = 0;
+let firedIdle = 0;
+let caughtByIdle = 0;
 let winnerPoints = 0;
 let lastPoints = 0;
 let trapPoints = 0;
@@ -56,19 +60,25 @@ for (let g = 0; g < games; g++) {
     for (const e of state.events) {
       if (e.type === 'go') startedAt = state.tick;
       if (e.type === 'shoved') shoved++;
-      if (e.type === 'ditch') ditches[state.round]!++;
-      if (e.type === 'built') builtOf[state.traps.find((t) => t.id === e.trap)!.kind]!++;
+      if (e.type === 'ditch') ditches++;
+      if (e.type === 'out') out++;
+      if (e.type === 'fired') {
+        firedOf[state.traps[e.trap]!.kind]!++;
+        if (!isRunning(state.players[e.player]!)) firedIdle++;
+      }
       if (e.type === 'caught') {
-        catches[state.round]!++;
         caughtBy[e.kind]!++;
         trapPoints += e.points;
+        if (e.owner === e.victim) own++;
+        else if (!isRunning(state.players[e.owner]!)) caughtByIdle++;
       }
       if (e.type === 'finish') {
-        finished[state.round]!++;
-        meanTime[state.round]! += state.tick - startedAt;
-        if (e.place === 1) bestTime[state.round]! += state.tick - startedAt;
+        finished++;
+        if (e.place === 1) bestTime += state.tick - startedAt;
       }
-      if (e.type === 'raceOver' && e.round === RULES.rounds - 2) {
+      if (e.type === 'raceOver') {
+        if (state.players.every((p) => p.finishedAt < 0)) nobody++;
+        if (e.round !== RULES.rounds - 2) continue;
         const top = Math.max(...state.players.map((p) => p.points));
         leaders = state.players.filter((p) => p.points === top).map((p) => p.id);
       }
@@ -91,16 +101,16 @@ for (let g = 0; g < games; g++) {
 
 const share = (part: number, whole: number) => `${((100 * part) / Math.max(1, whole)).toFixed(0)}%`;
 const seconds = (t: number) => (t / TICKS_PER_SECOND).toFixed(1);
-const perRound = (f: (r: number) => string) => Array.from({ length: RULES.rounds }, (_, r) => f(r)).join('  ');
+const races = games * RULES.rounds;
+const total = (of: Record<string, number>) => Object.values(of).reduce((a, b) => a + b, 0);
 console.log(`${games} gier, ${players} graczy, poziom ${values.skill}, pierwszy gracz ${firstSkill}`);
 console.log(`długość gry:                  średnio ${seconds(ticks / games)} s, najdłuższa ${seconds(longest)} s`);
-console.log(`dobiega w kolejnych biegach:  ${perRound((r) => share(finished[r]!, games * players))}`);
-console.log(`czas zwycięzcy biegu [s]:     ${perRound((r) => seconds(bestTime[r]! / games))}`);
-console.log(`średni czas na mecie [s]:     ${perRound((r) => seconds(meanTime[r]! / Math.max(1, finished[r]!)))}`);
-console.log(`złapani na gracza:            ${perRound((r) => (catches[r]! / games / players).toFixed(2))}`);
-console.log(`wpadnięcia do rowu na gracza: ${perRound((r) => (ditches[r]! / games / players).toFixed(2))}`);
-console.log(`ofiary na postawioną pułapkę: ${TRAP_KINDS.map((k) => `${k} ${(caughtBy[k]! / Math.max(1, builtOf[k]!)).toFixed(1)}`).join('  ')}`);
-console.log(`pchnięcia na grę:             ${(shoved / games).toFixed(1)}`);
+console.log(`dobiega ${share(finished, races * players)}, odpada ${share(out, races * players)}, biegi bez nikogo na mecie ${share(nobody, races)}`);
+console.log(`czas zwycięzcy biegu:         ${seconds(bestTime / Math.max(1, races - nobody))} s`);
+console.log(`odpalenia na gracza w biegu:  ${(total(firedOf) / races / players).toFixed(1)}, z tego po biegu ${share(firedIdle, total(firedOf))}`);
+console.log(`złapani na gracza w biegu:    ${(total(caughtBy) / races / players).toFixed(2)}, przez tych, którzy już nie biegną ${share(caughtByIdle, total(caughtBy))}, we własną ${share(own, total(caughtBy))}`);
+console.log(`ofiary na odpalenie:          ${TRAP_KINDS.map((k) => `${k} ${(caughtBy[k]! / Math.max(1, firedOf[k]!)).toFixed(2)} (${(firedOf[k]! / races).toFixed(1)} na bieg)`).join('  ')}`);
+console.log(`na gracza w biegu:            rów ${(ditches / races / players).toFixed(2)}, pchnięcia ${(shoved / races / players).toFixed(2)}`);
 console.log(`punkty zwycięzcy / ostatniego: ${(winnerPoints / games).toFixed(1)} / ${(lastPoints / games).toFixed(1)}, z pułapek ${share(trapPoints, allPoints)} wszystkich`);
 console.log(`lider przed ostatnim biegiem przegrywa: ${share(leaderLost, games)}`);
 console.log(`wygrywa ktoś bez wygranego biegu: ${share(winnerWonNoRace, games)}, wspólne pierwsze miejsce: ${share(shared, games)}`);

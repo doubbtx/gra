@@ -1,23 +1,27 @@
 import { distance, isFree } from '../../sim/geometry.ts';
 import { nextRandom } from '../../sim/rng.ts';
 import { RULES } from '../data/rules.ts';
-import { canShove, IDLE_INPUT, isArmed, mayBuild } from './race.ts';
-import { arenaOf, blockOf, canBuild, ditchAt, footprint, kettleAt, distanceToFinish, type Way } from './track.ts';
-import type { Block, Input, Player, RunState, Track, Trap } from './types.ts';
+import { canFire, canShove, IDLE_INPUT, isRunning } from './race.ts';
+import { arenaOf, blockOf, distanceToFinish, ditchAt, isOn, kettleAt, phaseOf, type Way } from './track.ts';
+import type { Input, Player, RunState, Track, Trap } from './types.ts';
 
 export type BotSkill = {
   /** Co ile ticków wybiera kierunek na nowo. */
   thinkTicks: number;
-  /** Szansa, że w ogóle zauważy daną pułapkę w danym biegu. */
+  /** Szansa, że w ogóle zauważy, że pułapka została odpalona. */
   notice: number;
+  /** Po tylu tickach od odpalenia dociera do niego, że coś mruga. */
+  reactTicks: number;
   /** Jak daleko patrzy przed siebie. */
   sight: number;
   /** O ile najwyżej myli się w miejscu wybicia. */
   jumpError: number;
   /** Szansa na pchnięcie w każdym ticku, w którym ma kogo pchnąć. */
   shoveChance: number;
-  /** Ile miejsc na pułapkę rozważa. */
-  buildTries: number;
+  /** Tyle najwyżej zwleka z następnym odpaleniem, gdy detonator jest już gotowy. */
+  waitTicks: number;
+  /** O ile najwyżej myli się, zgadując, dokąd dobiegnie rywal. */
+  aimError: number;
 };
 
 /** Pamięć bota. Leży poza stanem gry, bo tak samo poza nim leży głowa człowieka. */
@@ -27,15 +31,15 @@ export type BotMind = {
   round: number;
   heading: number;
   thinkAt: number;
-  noticed: Record<number, boolean>;
+  /** Czy zauważył dane odpalenie. Klucz to pułapka. */
+  noticed: Record<number, { firedAt: number; yes: boolean }>;
   jumpError: number;
-  buildAt: number;
-  /** Ile razy ktoś był na danym polu. Tam warto stawiać. */
-  traffic: number[];
+  /** Od tego ticku rozgląda się, co odpalić. -1, gdy detonator się ładuje. */
+  fireAt: number;
 };
 
 export function createBot(skill: BotSkill, seed: number): BotMind {
-  return { skill, rng: seed | 0, round: -1, heading: 0, thinkAt: 0, noticed: {}, jumpError: 0, buildAt: -1, traffic: [] };
+  return { skill, rng: seed | 0, round: -1, heading: 0, thinkAt: 0, noticed: {}, jumpError: 0, fireAt: -1 };
 }
 
 /** Kierunki, w które bot potrafi biec: prosto, coraz bardziej w bok i trochę do tyłu. */
@@ -43,7 +47,8 @@ const HEADINGS = [0, 0.2, -0.2, 0.45, -0.45, 0.8, -0.8, 1.4, -1.4, 3, -3, 40, -4
   const d = Math.sqrt(1 + side * side);
   return { x: 1 / d, y: side / d };
 });
-HEADINGS.push({ x: -0.5, y: Math.sqrt(0.75) }, { x: -0.5, y: -Math.sqrt(0.75) });
+// Na końcu stanie w miejscu: czasem najlepiej poczekać, aż wybuchnie.
+HEADINGS.push({ x: -0.5, y: Math.sqrt(0.75) }, { x: -0.5, y: -Math.sqrt(0.75) }, { x: -1, y: 0 }, { x: 0, y: 0 });
 
 const SAMPLE = 22;
 /** Tyle drogi po lodzie mija, zanim ktoś się wywróci, z małym zapasem. */
@@ -55,46 +60,54 @@ export function botInput(mind: BotMind, state: RunState, id: number, track: Trac
   if (state.round !== mind.round) {
     mind.round = state.round;
     mind.noticed = {};
-    mind.buildAt = -1;
     mind.thinkAt = 0;
-    mind.jumpError = roll(mind);
+    mind.fireAt = -1;
+    mind.jumpError = roll(mind) * mind.skill.jumpError;
   }
-  if (state.phase === 'race' && state.tick % 6 === 0) watch(mind, state, track);
-  if (mayBuild(state, me)) return chooseSpot(mind, state, me, track);
-  if (state.phase !== 'race' || me.finishedAt >= 0) return IDLE_INPUT;
+  if (state.phase !== 'race') return IDLE_INPUT;
+  const target = chooseTrap(mind, state, me, track);
+  const shot = target < 0 ? {} : { target, fire: true };
+  if (!isRunning(me)) return { ...IDLE_INPUT, ...shot };
   if (state.tick < me.ditchUntil) {
     // Następnym razem wybije się inaczej. Bez tego powtarzałby tę samą pomyłkę.
-    mind.jumpError = roll(mind);
+    mind.jumpError = roll(mind) * mind.skill.jumpError;
     mind.thinkAt = 0;
-    return IDLE_INPUT;
+    return { ...IDLE_INPUT, ...shot };
   }
 
   if (state.tick >= mind.thinkAt) {
     mind.thinkAt = state.tick + mind.skill.thinkTicks;
     mind.heading = bestHeading(mind, state, me, track, way);
   }
-  if (needsRunUp(state, me, track)) return { ...IDLE_INPUT, moveX: -1 };
+  if (needsRunUp(state, me, track)) return { ...IDLE_INPUT, moveX: -1, ...shot };
   const dir = HEADINGS[mind.heading]!;
   const jump = wantsJump(mind, state, me, dir, track);
-  if (jump) mind.jumpError = roll(mind);
-  const target = state.tick >= me.shoveReadyAt && state.players.some((p) => p !== me && p.finishedAt < 0 && canShove(state, me, p));
-  return { ...IDLE_INPUT, moveX: dir.x, moveY: dir.y, jump, shove: target && nextRandom(mind) < mind.skill.shoveChance };
+  if (jump) mind.jumpError = roll(mind) * mind.skill.jumpError;
+  const near = state.tick >= me.shoveReadyAt && state.players.some((p) => p !== me && isRunning(p) && canShove(state, me, p));
+  return { ...IDLE_INPUT, moveX: dir.x, moveY: dir.y, jump, shove: near && nextRandom(mind) < mind.skill.shoveChance, ...shot };
 }
 
+/** Losowa liczba od -1 do 1. */
 function roll(mind: BotMind): number {
-  return (nextRandom(mind) * 2 - 1) * mind.skill.jumpError;
+  return nextRandom(mind) * 2 - 1;
 }
 
-function notices(mind: BotMind, trap: Trap, me: Player): boolean {
-  if (trap.owner === me.id) return true;
-  return (mind.noticed[trap.id] ??= nextRandom(mind) < mind.skill.notice);
+/** Czy bot wie, że ta pułapka zaraz zadziała albo już działa. */
+function sees(mind: BotMind, state: RunState, trap: Trap, me: Player): boolean {
+  const phase = phaseOf(trap, state.tick);
+  if (phase !== 'warning' && phase !== 'active') return false;
+  if (trap.by === me.id) return true;
+  if (state.tick - trap.firedAt < mind.skill.reactTicks) return false;
+  let seen = mind.noticed[trap.id];
+  if (seen?.firedAt !== trap.firedAt) seen = mind.noticed[trap.id] = { firedAt: trap.firedAt, yes: nextRandom(mind) < mind.skill.notice };
+  return seen.yes;
 }
 
 function bestHeading(mind: BotMind, state: RunState, me: Player, track: Track, way: Way): number {
   const arena = arenaOf(track);
   const traps = state.traps.filter((t) => {
     const x = (t.col + 0.5) * track.cell;
-    return isArmed(state, t) && x > me.x - 150 && x < me.x + mind.skill.sight + 150 && notices(mind, t, me);
+    return x > me.x - 250 && x < me.x + mind.skill.sight + 150 && sees(mind, state, t, me);
   });
   const start = distanceToFinish(way, me.x, me.y);
   let best = mind.heading;
@@ -116,7 +129,7 @@ function bestHeading(mind: BotMind, state: RunState, me: Player, track: Track, w
         if (!cost) continue;
         met.add(trap.id);
         // Dalsze zagrożenie zdąży jeszcze ominąć.
-        danger += cost * (1 - (0.5 * far) / mind.skill.sight);
+        danger += cost * (1 - (0.4 * far) / mind.skill.sight);
       }
     }
     // Przez rów skacze się prosto, bo na ukos jest szerszy.
@@ -131,20 +144,19 @@ function bestHeading(mind: BotMind, state: RunState, me: Player, track: Track, w
   return best;
 }
 
-/** Ile drogi warto nadłożyć, żeby ominąć pułapkę w tym punkcie. */
+/** Ile drogi warto nadłożyć, żeby nie być w tym punkcie za tyle ticków. */
 function trapCost(state: RunState, trap: Trap, x: number, y: number, ticks: number, track: Track): number {
-  const { cell } = track;
+  const then = state.tick + Math.round(ticks);
   if (trap.kind === 'mine') {
-    return distance({ x, y }, { x: (trap.col + 0.5) * cell, y: (trap.row + 0.5) * cell }) < RULES.mineTrigger + 14 ? 420 : 0;
+    const left = trap.firedAt + RULES.warnTicks - then;
+    return left > -7 && left < 9 && isOn(track, trap, x, y, 14) ? 480 : 0;
   }
-  if (trap.kind === 'kettle') {
-    return distance({ x, y }, kettleAt(track, trap, state.tick + Math.round(ticks))) < RULES.kettleRadius + RULES.playerRadius + 24 ? 320 : 0;
-  }
-  const { col, row, cols, rows } = blockOf(trap);
-  const inside = x > col * cell - 8 && y > row * cell - 12 && x < (col + cols) * cell + 8 && y < (row + rows) * cell + 12;
-  if (!inside) return 0;
+  if (phaseOf(trap, then) !== 'active') return 0;
+  if (trap.kind === 'kettle') return distance({ x, y }, kettleAt(track, trap, then)) < RULES.kettleRadius + RULES.playerRadius + 24 ? 420 : 0;
+  if (!isOn(track, trap, x, y, 10)) return 0;
   // Pułapka tuż przed rowem zabiera rozbieg, więc jest dużo gorsza.
-  return (trap.kind === 'wire' ? 80 : 130) + (track.ditches.includes(col + cols) ? 200 : 0);
+  const { col, cols } = blockOf(trap);
+  return { wire: 80, ice: 130, trapdoor: 150 }[trap.kind] + (track.ditches.includes(col + cols) ? 200 : 0);
 }
 
 /** Tuż przed rowem i bez rozpędu: skok się nie uda, więc trzeba się cofnąć. */
@@ -170,48 +182,54 @@ function wantsJump(mind: BotMind, state: RunState, me: Player, dir: { x: number;
   // Skok przez pułapkę prosto do rowu niczego nie daje.
   if (ditchAt(track, me.x + reach) >= 0) return false;
   return state.traps.some((trap) => {
-    if ((trap.kind !== 'wire' && trap.kind !== 'ice') || !isArmed(state, trap) || !notices(mind, trap, me)) return false;
+    if (trap.kind === 'mine' || trap.kind === 'kettle' || !sees(mind, state, trap, me)) return false;
     const { col, cols, row, rows } = blockOf(trap);
     if (me.y < row * track.cell - 20 || me.y > (row + rows) * track.cell + 20) return false;
-    if (trap.kind === 'wire') return due((trap.col + 0.5) * track.cell - RULES.wireDepth / 2, RULES.wireDepth);
+    if (phaseOf(trap, state.tick + 14) !== 'active') return false;
+    if (trap.kind === 'trapdoor') return due(col * track.cell, track.cell);
+    if (trap.kind === 'wire') return due((col + 0.5) * track.cell - RULES.wireDepth / 2, RULES.wireDepth);
     // Lód jest szerszy niż skok, ale na obu brzegach da się chwilę ustać.
     return due(col * track.cell + ICE_EDGE, cols * track.cell - 2 * ICE_EDGE);
   });
 }
 
-function watch(mind: BotMind, state: RunState, track: Track): void {
-  if (!mind.traffic.length) mind.traffic = new Array<number>(track.cols * track.rows).fill(0);
-  for (const p of state.players) {
-    if (p.finishedAt >= 0) continue;
-    const i = Math.floor(p.y / track.cell) * track.cols + Math.floor(p.x / track.cell);
-    if (i >= 0 && i < mind.traffic.length) mind.traffic[i]!++;
+/** Która pułapka złapie teraz najwięcej rywali. -1, gdy lepiej poczekać. */
+function chooseTrap(mind: BotMind, state: RunState, me: Player, track: Track): number {
+  if (state.tick < me.triggerReadyAt) {
+    mind.fireAt = -1;
+    return -1;
   }
+  if (mind.fireAt < 0) mind.fireAt = state.tick + Math.floor(nextRandom(mind) * mind.skill.waitTicks);
+  // Rozgląda się co kilka ticków, a nie bez przerwy.
+  if (state.tick < mind.fireAt || (state.tick + me.id) % 5) return -1;
+  const top = Math.max(...state.players.map((p) => p.points));
+  let best = -1;
+  let bestWorth = 0.9;
+  for (const trap of state.traps) {
+    if (!canFire(state, me, trap, track)) continue;
+    let worth = 0;
+    for (const p of state.players) {
+      if (!isRunning(p) || state.tick < p.ditchUntil) continue;
+      const error = p === me ? 0 : roll(mind) * mind.skill.aimError;
+      if (!willCatch(trap, p, error, track)) continue;
+      // Kto prowadzi, tego łapie się najchętniej.
+      const prize = RULES.trapPoints[trap.kind] * (p.points === top ? 1.5 : 1);
+      worth += p === me ? -4 : prize;
+    }
+    if (worth <= bestWorth) continue;
+    best = trap.id;
+    bestWorth = worth;
+  }
+  return best;
 }
 
-function crowd(mind: BotMind, track: Track, block: Block): number {
-  let sum = 0;
-  for (let r = block.row; r < block.row + block.rows; r++) for (let c = block.col; c < block.col + block.cols; c++) {
-    sum += mind.traffic[r * track.cols + c] ?? 0;
-  }
-  return sum;
-}
-
-function chooseSpot(mind: BotMind, state: RunState, me: Player, track: Track): Input {
-  if (mind.buildAt < 0) mind.buildAt = state.tick + 40 + Math.floor(nextRandom(mind) * 150);
-  if (state.tick < mind.buildAt) return IDLE_INPUT;
-  let best = { col: me.aimCol, row: me.aimRow };
-  let bestScore = -1;
-  for (let i = 0; i < mind.skill.buildTries; i++) {
-    const col = track.firstTrapCol + Math.floor(nextRandom(mind) * (track.lastTrapCol - track.firstTrapCol + 1));
-    const row = Math.floor(nextRandom(mind) * track.rows);
-    const block = footprint(track, me.hand!, col, row);
-    if (!canBuild(track, state.traps, block)) continue;
-    const score = crowd(mind, track, block);
-    if (score <= bestScore) continue;
-    best = { col, row };
-    bestScore = score;
-  }
-  // Gdy pole jest zajęte, próbuje za chwilę jeszcze raz.
-  mind.buildAt = state.tick + 20;
-  return { ...IDLE_INPUT, ...best, place: bestScore >= 0 };
+/** Czy ten gracz będzie przy pułapce, gdy ta zadziała. Lód, drut i zapadnia czekają na niego jeszcze chwilę. */
+function willCatch(trap: Trap, p: Player, error: number, track: Track): boolean {
+  const { cell } = track;
+  const { col, row, cols, rows } = blockOf(trap);
+  const x = p.x + p.vx * RULES.warnTicks + error;
+  const y = p.y + p.vy * RULES.warnTicks;
+  if (y < row * cell || y > (row + rows) * cell) return false;
+  const wait = trap.kind === 'mine' ? 0 : trap.kind === 'kettle' ? 170 : 190;
+  return x > col * cell - wait && x < (col + cols) * cell - (wait ? 40 : 0);
 }

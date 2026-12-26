@@ -1,12 +1,27 @@
+import type { Blow } from '../sim/types.ts';
+
+/** Napisy przy uderzeniach, jak w komiksie. Szybki cios nie ma własnego, bo jest ich za dużo. */
+const WORDS: Partial<Record<Blow, readonly string[]>> = {
+  strong: ['ŁUP!', 'BUCH!', 'TRZASK!'],
+  body: ['BĘC!', 'KRĘGLE!'],
+  wall: ['PLASK!', 'GLEBA!'],
+  table: ['ŁUBUDU!'],
+  chair: ['TRACH!'],
+  cake: ['CHLAP!'],
+  bowl: ['CHLUP!'],
+  barrel: ['BUM!'],
+};
+
 /** Wszystkie teksty Zamiany. Kwestie w dymkach są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
   title: 'Zamiana',
   lead: 'Bijatyka na balu oficerskim. Co 15 sekund Twoja czapka przeskakuje na inną głowę i od tej chwili jesteś tym kimś, razem z jego ranami.',
-  scoring: 'Nokaut to 3 punkty. Przy zamianie dostajesz punkt za każde serce nowego ciała. Od początku tury widać, które to będzie, więc jego lepiej nie bij.',
+  scoring: 'Nokaut albo wyrzucenie z sali to 2 punkty. Przy zamianie dostajesz punkt za każde serce nowego ciała. Od początku tury widać, które to będzie.',
   controls: [
     { keys: ['W', 'A', 'S', 'D'], text: 'chodzenie' },
-    { keys: ['Klik'], text: 'cios w stronę kursora, a z krzesłem w rękach rzut' },
-    { keys: ['Spacja'], text: 'unik' },
+    { keys: ['Lewy przycisk'], text: 'cios, a trzeci z rzędu jest mocny' },
+    { keys: ['Prawy przycisk'], text: 'chwyt rywala albo rzeczy, a potem rzut' },
+    { keys: ['Spacja'], text: 'unik, wyrywa też z cudzej serii' },
   ],
   chooseGeneral: 'Twój generał',
   chooseRivals: 'Rywale',
@@ -24,17 +39,28 @@ export const TEXTS = {
   soundOn: 'Dźwięk włączony',
   you: 'Ty',
   soonYou: 'Zaraz Ty',
+  /** Podpis nad ciałem, w które zaraz wejdzie prowadzący. Obok jest jego czapka. */
+  soonLeader: 'zaraz tu',
+  struggle: 'Wyrywaj się! Klikaj!',
+  comeback: 'Wracasz',
+  words: WORDS,
   go: 'Na parkiet!',
   turn: (turn: number, turns: number) => `Tura ${turn} z ${turns}`,
-  hintYou: 'Złota obwódka to Ty. Klik bije, spacja robi unik.',
+  hintYou: 'Złota obwódka to Ty. Lewy przycisk bije, prawy łapie i rzuca, spacja robi unik.',
   hintNext: 'Biała obwódka: zaraz nim będziesz. Nie bij go, jego serca to Twoje punkty.',
+  hintThrow: 'Złap kogoś prawym przyciskiem i wyrzuć przez okno albo do orkiestry. To 2 punkty.',
+  hintLeader: (name: string) => `Prowadzi ${name}. Zbij ciało z napisem „zaraz tu”, zanim w nie wejdzie.`,
   knockedOut: (by: string) => `Leżysz. Winny: ${by}`,
-  ownChair: 'Trafia Cię własne krzesło',
+  thrownOut: (by: string) => `Wylatujesz z balu. Winny: ${by}`,
+  ownFault: 'Tym razem na własne życzenie',
+  notHim: 'To zaraz Ty!',
+  framedYou: (by: string) => `${by} podkłada Ci leżące ciało. Zero punktów`,
+  framed: 'Wrobiony!',
   hearts: (points: number) => (points ? `Zamiana! +${points} za serca nowego ciała` : 'Zamiana! Nowe ciało leży, więc zero punktów'),
   youWin: 'Wygrywasz!',
   someoneWins: (name: string) => `Wygrywa ${name}`,
   draw: 'Remis na szczycie',
   yourPlace: (place: number, points: number) => `Twoje miejsce: ${place}. Punkty: ${points}.`,
-  columns: { knockouts: 'Nokauty', hearts: 'Serca', points: 'Punkty' },
+  columns: { knockouts: 'Nokauty i wyrzucenia', hearts: 'Zamiany', points: 'Punkty' },
   signs: { ball: 'BAL OFICERSKI', until: 'do 22:00', cloakroom: 'SZATNIA', cloakroomRule: 'wydajemy, co jest', buffet: 'BUFET', buffetRule: 'nieczynny' },
 } as const;

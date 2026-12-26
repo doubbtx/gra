@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { bake, ball, box, group, limb, put, sign, tube } from '../../ui/kit.ts';
 import { UNITS } from '../../ui/yard.ts';
 import { LOOK } from '../data/look.ts';
+import { TRAP_SIZE } from '../data/rules.ts';
 import { WALL_HEIGHT } from '../sim/track.ts';
 import type { Track } from '../sim/types.ts';
 import { cap, coil, dice, sheet, striped } from './shapes.ts';
@@ -71,7 +72,7 @@ function ditch(cell: number, width: number, seed: number): THREE.Group {
   // Zamknięte końce, żeby spod zaspy nie prześwitywała pustka
   for (const z of [0.02, width - 0.02]) g.add(put(box(cell, 1.95, 0.06, LOOK.earth), 0, -0.98, z));
   // Na dnie zamarznięta woda i zgubiony but
-  for (let i = 0; i < 4; i++) g.add(put(tube(0.5, 0.5, 0.02, '#46586f', 'shiny', 7), (random() - 0.5) * 0.9, -1.835, 1.5 + i * 4.6 + random() * 2, 0, random() * 3));
+  for (let i = 0; i < Math.round(width / 4.6); i++) g.add(put(tube(0.5, 0.5, 0.02, '#46586f', 'shiny', 7), (random() - 0.5) * 0.9, -1.835, 1.5 + i * 4.6 + random() * 2, 0, random() * 3));
   g.add(put(box(0.16, 0.34, 0.16, LOOK.ink), 0.2, -1.68, width * 0.3, 0, 0.6, 0.2), put(box(0.17, 0.13, 0.34, LOOK.ink), 0.2, -1.78, width * 0.3 + 0.1, 0, 0.6));
   return g;
 }
@@ -158,13 +159,20 @@ export function trackModel(track: Track): THREE.Group {
       floor.add(put(ditch(cell, width, 31 + col), x, 0, 0));
       continue;
     }
-    floor.add(put(box(cell, 2, width, '#8a93a6'), x, -1.03, width / 2));
+    // Pod klapą zapadni jest prawdziwa dziura.
+    const pits = track.traps.filter((t) => t.kind === 'trapdoor' && t.col === col);
+    const isPit = (row: number) => pits.some((t) => row >= t.row && row < t.row + TRAP_SIZE.trapdoor.rows);
+    for (const t of pits) floor.add(put(ditch(cell, TRAP_SIZE.trapdoor.rows * cell, 90 + col), x, 0, t.row * cell));
+    if (!pits.length) floor.add(put(box(cell, 2, width, '#8a93a6'), x, -1.03, width / 2));
     for (let row = 0; row < track.rows; row++) {
+      if (isPit(row)) continue;
+      if (pits.length) floor.add(put(box(cell, 2, cell, '#8a93a6'), x, -1.03, (row + 0.5) * cell));
       floor.add(put(box(cell, 0.06, cell, LOOK.track[(col + row) % 2]!), x, -0.03, (row + 0.5) * cell));
     }
     // Ślady butów prowadzą tam, gdzie się biegnie.
     for (let i = 0; i < 5; i++) {
       const z = 1 + random() * (width - 2);
+      if (isPit(Math.floor(z / cell))) continue;
       const turn = (random() - 0.5) * 0.7;
       for (const s of [-1, 1]) floor.add(put(box(0.3, 0.006, 0.13, '#aeb9cc'), x + s * 0.28 + (random() - 0.5) * 0.6, 0.004, z + s * 0.13, 0, turn));
     }

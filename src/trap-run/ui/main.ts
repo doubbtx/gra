@@ -3,12 +3,13 @@ import type { Round } from '../../net/round.ts';
 import { GENERALS, OWN, rivals } from '../../data/generals.ts';
 import { portraits } from '../../ui/figure.ts';
 import { BOT_SKILLS, type Difficulty } from '../data/bots.ts';
-import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { HARD_TRAPS, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { WINTER_RANGE } from '../data/track.ts';
 import { TRAP_RUN } from '../sim/online.ts';
-import { IDLE_INPUT, mayBuild, results } from '../sim/race.ts';
-import type { GameEvent, Input, RunState, TrapKind } from '../sim/types.ts';
+import { phaseOf } from '../sim/track.ts';
+import { canFire, IDLE_INPUT, isRunning, reloadTicks, results } from '../sim/race.ts';
+import type { GameEvent, Input, RunState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { Hud, type Choice } from './hud.ts';
 import { Sound } from './sound.ts';
@@ -19,8 +20,8 @@ import { generalOf, positionsOf, World, type Positions, type View } from './worl
 const NOBODY = -1;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'tor-pulapek:1';
-/** Po biegu kamera jeszcze chwilę stoi na mecie, żeby było widać, które to miejsce. */
-const FINISH_LOOK_TICKS = 45;
+/** Po dobiegnięciu albo odpadnięciu kamera jeszcze chwilę zostaje przy swoim. */
+const LAST_LOOK_TICKS = 60;
 
 /** Tor pułapek jako część gry. */
 export const openTrapRun: OpenMinigame = (stage) => {
@@ -44,9 +45,12 @@ export const openTrapRun: OpenMinigame = (stage) => {
   let previous: Positions;
   /** cast[gracz] to numer generała. */
   let cast: number[] = [];
+  let startedAt = 0;
   let carry = 0;
   let lastFrame = 0;
   let awake = false;
+  /** Kogo podgląda człowiek, który już nie biegnie. */
+  let watched = NOBODY;
 
   const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, {
     onPlay: startGame,
@@ -115,6 +119,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     ({ state, me: human } = round);
     previous = positionsOf(state);
     carry = 0;
+    watched = NOBODY;
     world.reset();
     speech.reset();
   }
@@ -165,28 +170,36 @@ export const openTrapRun: OpenMinigame = (stage) => {
     hud.closePanel();
   }
 
-  /** Kamera pokazuje cały tor, gdy gracz ma co stawiać albo czeka na resztę. */
-  function planning(): boolean {
+  /** Na kogo patrzy kamera: na siebie, dopóki się biegnie, a potem na wybranego z tych, którzy jeszcze biegną. */
+  function follow(): number {
     const me = state.players[human]!;
-    if (mode !== 'play') return false;
-    if (state.phase === 'build') return true;
-    return state.phase === 'race' && me.finishedAt >= 0 && state.tick - me.finishedAt > FINISH_LOOK_TICKS && state.round < RULES.rounds - 1;
+    const { players } = state;
+    if (state.phase === 'break') return players.find((p) => p.places.at(-1) === 1)!.id;
+    if (mode === 'menu') return players.filter(isRunning).reduce((a, b) => (b.x > a.x ? b : a), players.find(isRunning) ?? me).id;
+    if (state.phase !== 'race' || isRunning(me) || state.tick - Math.max(me.finishedAt, me.outAt) < LAST_LOOK_TICKS) {
+      watched = NOBODY;
+      return human;
+    }
+    // Od pierwszego do ostatniego. Kiedy podglądany odpadnie, kamera idzie do tego, kto prowadzi.
+    const runners = players.filter(isRunning).sort((a, b) => b.x - a.x);
+    if (!runners.length) return watched === NOBODY ? human : watched;
+    const at = runners.findIndex((p) => p.id === watched);
+    const next = at < 0 ? 0 : Math.max(0, Math.min(runners.length - 1, at - Math.sign(controls.takeSteps())));
+    return (watched = runners[next]!.id);
   }
 
-  function aim(): { kind: TrapKind; col: number; row: number } | null {
-    const me = state.players[human]!;
-    if (!planning() || !me.hand || !mayBuild(state, me)) return null;
-    const cell = world.cellAt(controls.cursor.x, controls.cursor.y);
-    return cell ? { kind: me.hand, ...cell } : { kind: me.hand, col: me.aimCol, row: me.aimRow };
+  /** Pułapka pod kursorem albo -1. */
+  function pointed(): number {
+    return mode === 'play' && state.phase === 'race' ? world.trapAt(controls.cursor.x, controls.cursor.y) : NOBODY;
   }
 
   function humanInput(): Input {
     const click = controls.takeClick();
-    const target = aim();
-    if (target) return { ...IDLE_INPUT, col: target.col, row: target.row, place: click };
+    const shove = controls.takeShove();
     if (state.phase !== 'race') return IDLE_INPUT;
+    const target = pointed();
     const move = controls.move();
-    return { ...IDLE_INPUT, moveX: move.x, moveY: move.y, jump: controls.jump(), shove: click };
+    return { moveX: move.x, moveY: move.y, jump: controls.jump(), shove, target, fire: click && target >= 0 };
   }
 
   function advance(now: number): void {
@@ -194,6 +207,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     previous = positionsOf(state);
     const events = round.advance(mode === 'play' ? humanInput() : null);
     state = round.state;
+    if (events.some((e) => e.type === 'go')) startedAt = state.tick;
     world.onEvents(events, state, now);
     if (!withHuman) {
       if (state.phase === 'over' && mode === 'menu') newGame(ownParty('normal'));
@@ -209,40 +223,52 @@ export const openTrapRun: OpenMinigame = (stage) => {
     }
   }
 
+  function whyNot(): string {
+    if (state.tick < state.players[human]!.triggerReadyAt) return TEXTS.loading;
+    const trap = state.traps[pointed()];
+    return trap && phaseOf(trap, state.tick) !== 'idle' ? TEXTS.cooling : TEXTS.tooFar;
+  }
+
   function onHumanEvent(e: GameEvent): void {
     if (e.type === 'finish' && e.player === human) hud.tell(TEXTS.finished(e.place));
-    if (e.type === 'raceOver' && state.players[human]!.finishedAt < 0) hud.tell(TEXTS.outOfTime);
-    if (e.type === 'refused' && e.player === human) hud.tell(TEXTS.refused);
+    if (e.type === 'raceOver') {
+      const me = state.players[human]!;
+      if (me.outAt >= 0) hud.tell(TEXTS.finished(me.places.at(-1)!));
+      else if (me.finishedAt < 0) hud.tell(TEXTS.outOfTime);
+    }
+    if (e.type === 'refused' && e.player === human) hud.tell(whyNot());
+    if (e.type === 'out' && e.player === human) controls.takeSteps();
     if (e.type === 'ditch' && e.player === human) hud.tell(TEXTS.ditch);
     if (e.type !== 'caught') return;
     if (e.victim === human) {
       const { name } = TEXTS.traps[e.kind];
-      const owner = generalOf(cast, e.owner).name;
-      const line = e.kind === 'ice' ? TEXTS.caughtByIce : e.kind === 'wire' ? TEXTS.caughtByWire : TEXTS.caughtBy;
-      hud.tell(e.owner === human ? TEXTS.caughtByOwn(name) : line(name, owner));
+      const culprit = generalOf(cast, e.owner).name;
+      const own = e.owner === human;
+      if (e.lives === 0) hud.tell(own ? TEXTS.outByOwn : TEXTS.out(culprit));
+      else hud.tell(own ? TEXTS.caughtByOwn(name) : TEXTS.caughtBy(name, culprit), HARD_TRAPS.includes(e.kind) ? TEXTS.bare : '');
     } else if (e.owner === human) hud.tell(TEXTS.scored(generalOf(cast, e.victim).nameAcc, e.points));
   }
 
   function updateHud(): void {
     const left = Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND);
-    const sinceGo = RULES.raceTicks - (state.phaseEndsAt - state.tick);
-    if (state.phase === 'countdown') hud.announce(String(left));
+    // Koniec biegu może się przybliżyć, więc od startu liczymy inaczej niż do końca.
+    const sinceGo = state.phase === 'race' ? state.tick - startedAt : 0;
+    if (state.phase === 'countdown') hud.announce(String(Math.max(1, left)));
     else hud.announce(state.phase === 'race' && sinceGo < TICKS_PER_SECOND * 0.7 ? TEXTS.go : '');
     hud.update(state, cast, human, state.phase === 'countdown' ? RULES.raceTicks / TICKS_PER_SECOND : left);
     const me = state.players[human]!;
-    const plan = planning();
-    hud.showHand(plan ? me.hand : null, plan && !me.hand);
+    const target = pointed();
+    hud.showTrigger(state.phase !== 'race' && state.phase !== 'countdown' ? null : {
+      kind: target >= 0 ? state.traps[target]!.kind : null,
+      charge: state.phase === 'race' ? 1 - Math.max(0, me.triggerReadyAt - state.tick) / reloadTicks(state, me) : 1,
+      idle: state.phase === 'race' && !isRunning(me),
+    });
   }
 
   function currentView(): View {
     if (mode === 'results') return { kind: 'finish', player: results(state).places.indexOf(1) };
-    if (mode === 'menu') {
-      // W menu kamera biegnie za tym, kto prowadzi, ale jeszcze nie dobiegł.
-      const runners = state.players.filter((p) => p.finishedAt < 0);
-      if (state.phase === 'build' || !runners.length) return { kind: 'plan' };
-      return { kind: 'chase', player: runners.reduce((a, b) => (b.x > a.x ? b : a)).id };
-    }
-    return planning() ? { kind: 'plan' } : { kind: 'chase', player: human };
+    const player = follow();
+    return { kind: mode !== 'menu' && player !== human ? 'watch' : 'chase', player };
   }
 
   function frame(now: number): void {
@@ -262,6 +288,9 @@ export const openTrapRun: OpenMinigame = (stage) => {
       }
     }
     if (mode === 'play') updateHud();
+    const view = currentView();
+    sound.listener = view.player;
+    const target = pointed();
     world.render({
       state,
       previous,
@@ -270,10 +299,9 @@ export const openTrapRun: OpenMinigame = (stage) => {
       dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000,
       cast,
       human: mode === 'menu' ? NOBODY : human,
-      view: currentView(),
-      aim: aim(),
+      view,
+      pointed: target >= 0 && canFire(state, state.players[human]!, state.traps[target]!, WINTER_RANGE) ? target : NOBODY,
       covered: mode !== 'play' && innerWidth > 700 ? 540 / innerWidth : 0,
-      lift: hud.lift,
     });
     speech.draw(now, human, headOf);
     requestAnimationFrame(frame);
@@ -287,7 +315,6 @@ export const openTrapRun: OpenMinigame = (stage) => {
     const ratio = Math.min(2, devicePixelRatio || 1);
     world.resize(innerWidth, innerHeight, ratio);
     speech.resize(innerWidth, innerHeight, ratio);
-    hud.measure();
   };
   addEventListener('resize', () => mode !== 'off' && resize());
   addEventListener('blur', pause);

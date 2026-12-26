@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a wyniki decydują, kto zajmuje prowincje na wspólnej mapie. Nazwa „gra" jest robocza.
 
-**Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Jest sześć minigier. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to wyścig na zimowym poligonie, Zamiana to bijatyka z góry, w Pętli nosi się skrzynie razem z własnymi kopiami, w „Kto tu jest człowiekiem” generałowie chowają się wśród rekrutów na defiladzie, a Rajd to wyścig wojskowych pojazdów do wyboru. Ze znajomymi gra się w pokoju z linkiem, przez serwer na darmowym planie Render. Po kwadransie bez gry serwer zasypia i budzi się około minuty.
+**Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Jest sześć minigier. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to wyścig na zimowym poligonie, w którym każdy odpala pułapki pod nogami innych, Zamiana to bijatyka z góry, w Pętli nosi się skrzynie razem z własnymi kopiami, w „Kto tu jest człowiekiem” generałowie chowają się wśród rekrutów na defiladzie, a Rajd to wyścig wojskowych pojazdów do wyboru. Ze znajomymi gra się w pokoju z linkiem, przez serwer na darmowym planie Render. Po kwadransie bez gry serwer zasypia i budzi się około minuty.
 
 - `docs/PRODUCT.md`: co robimy i co jest ustalone.
 - `docs/DESIGN.md`: wygląd i humor.
@@ -19,7 +19,7 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 | `npm run check` | Sprawdzenie typów |
 | `npm run sim -- --matches 100 --first hard` | Rozgrywa mecze botów w terminalu i wypisuje statystyki |
 | `npm run sim:trap-run -- --games 200 --first hard` | To samo dla Toru pułapek |
-| `npm run sim:swap -- --games 400 --first hard` | To samo dla Zamiany |
+| `npm run sim:swap -- --games 400 --first hard` | To samo dla Zamiany. `--first brute` bije najbliższego i nie patrzy na zamianę, więc ma wyraźnie przegrywać |
 | `npm run sim:loop -- --games 200 --players 8 --first hard` | To samo dla Pętli |
 | `npm run sim:parade -- --games 400 --first hard` | To samo dla „Kto tu jest człowiekiem”. `--first blind` wskazuje na oślep, a `frozen` nie maszeruje |
 | `npm run sim:rally -- --games 200 --players 8 --first hard` | To samo dla Rajdu, z podziałem na pojazdy. `--first grip` nigdy nie wchodzi w poślizg, a `centre` strzela prosto przed siebie |
@@ -34,8 +34,8 @@ Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https:/
 
 - `src/game/`: to, co spina części w jedną grę. `main.ts` otwiera mapę i minigry, `minigame.ts` opisuje, co minigra dostaje i oddaje, `stages.ts` przełącza widoki, `alone.ts` pokazuje samą minigrę.
 - `src/campaign/`: mapa prowincji, czyli dom gry. Lista minigier do wylosowania jest w `data/minigames.ts`.
-- `src/trap-run/`: Tor pułapek.
-- `src/swap/`: Zamiana, bijatyka z zamianą ciał.
+- `src/trap-run/`: Tor pułapek. Gdzie stoją mury, rowy i pułapki, mówi `data/track.ts`. Pułapka odpalona ostrzega, działa i stygnie, a liczy to `phaseOf` w `sim/track.ts`.
+- `src/swap/`: Zamiana, bijatyka z zamianą ciał. Co robi każdy rodzaj trafienia, jest w `BLOWS` w `data/rules.ts`, a dziury w ścianach, przez które się wylatuje, w `exits` w `data/hall.ts`.
 - `src/loop/`: Pętla, noszenie skrzyń. Kopie odtwarzają zapisany ruch gracza z poprzednich zmian.
 - `src/rally/`: Rajd, wyścig pojazdów. Tu wszystko liczy się w metrach. Pojazdy, ich poślizg i sprzęt są w `data/vehicles.ts`, a trasa w `data/track.ts`. Bez poślizgu ma się przegrywać, więc po zmianie jazdy albo trasy sprawdź też `--first grip`.
 - `src/parade/`: „Kto tu jest człowiekiem”, defilada. To, kto za kim się ukrywa, jest tylko w `state.hidden`. Boty, kolumna i napisy dostają `Show`, czyli stan bez tej części, więc nie mogą nikogo zdradzić.

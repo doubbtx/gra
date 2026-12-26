@@ -79,7 +79,7 @@ test('zły rozkaz jest odrzucany, a spóźnione naciśnięcie nie przepada', () 
 });
 
 for (const [key, press, there, elsewhere] of [
-  ['trap-run', 'place', { col: 7, row: 3 }, { col: 20, row: 5 }],
+  ['trap-run', 'fire', { target: 7 }, { target: 11 }],
   ['parade', 'point', { aim: 4 }, { aim: 11 }],
   ['one-bullet', 'fire', { lookX: 0, lookY: 1, slope: 0.5 }, { lookX: 1, lookY: 0, slope: 0 }],
 ] as const) {
@@ -103,5 +103,5 @@ for (const [key, press, there, elsewhere] of [
 
 test('gdy w jednym ticku zejdą się dwa kliknięcia, liczy się cel tego na czas', () => {
   const { fields, idle } = RULES['trap-run'];
-  assert.deepEqual(addPresses(fields, { ...idle, col: 1, row: 1, place: true }, { ...idle, col: 9, row: 9, place: true }), { ...idle, col: 1, row: 1, place: true });
+  assert.deepEqual(addPresses(fields, { ...idle, target: 1, fire: true }, { ...idle, target: 9, fire: true }), { ...idle, target: 1, fire: true });
 });
