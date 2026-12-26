@@ -29,13 +29,13 @@ Styl jest wybrany: kanciaste bryły 3D (low poly), mocne światło i cień, prze
 
 ## Dźwięk
 
-- Nagrania głosów, odgłosów i muzyki robi ktoś z zewnątrz na zamówienie z `docs/audio/`. Sami ich nie generujemy. Do tego czasu efekty powstają w przeglądarce (`synth.ts`), a generałowie mamroczą.
+- Nagrania głosów, odgłosów i muzyki robi ktoś z zewnątrz na zamówienie z `docs/audio/`. Sami ich nie generujemy. Drobne sygnały, na przykład punkty i mnożnik, powstają w przeglądarce (`synth.ts`).
 - Słychać, z której strony i z jak daleka dobiegają, a plac ma pogłos.
 - Trafienie to dwa dźwięki: głuche uderzenie i metaliczne „bonk” hełmu. Ma śmieszyć, nie boleć.
 - Generałowie odzywają się tylko w przełomowych chwilach: na starcie, gdy oberwie prowadzący, gdy ktoś straci wysoki stos albo załatwi sam siebie i gdy ktoś wygra. Między kwestiami jest co najmniej 8 sekund ciszy. Nie czeka tylko zwycięzca.
-- Resztę może kiedyś opowiadać narrator. Jego kwestie czekają na zgodę autora gry.
+- Resztę ogłasza przez szczekaczkę pani Halinka z kadr. Nikomu nie wchodzi w słowo.
 - Głosy są wymyślone i nie naśladują żadnej prawdziwej osoby.
-- Generał wybiera najpierw kwestie, które ma nagrane, a dymek wisi tak długo, jak mówi.
+- Kwestii nie widać na ekranie. Nie ma dymków ani napisów z tym, co kto mówi.
 
 ## Obsługa
 

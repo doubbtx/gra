@@ -1,11 +1,14 @@
 import { GENERALS, voiceOf } from '../data/generals.ts';
 import { NARRATOR } from '../data/narrator.ts';
-import { Effects, type Effect, type Music, type Scene } from './effects.ts';
+import { Effects, type Effect, type Hum, type Music, type Scene } from './effects.ts';
 import { Speech } from './speech.ts';
 
 type Tone = { from: number; to?: number; time: number; type?: OscillatorType; volume?: number; delay?: number; pan?: number; wet?: number };
-/** Skąd i jak słychać nagrany odgłos. `rate` powyżej 1 to szybciej i wyżej. */
-type Placed = { pan?: number; delay?: number; wet?: number; rate?: number };
+/**
+ * Skąd i jak słychać nagrany odgłos. `rate` powyżej 1 to szybciej i wyżej.
+ * `ends` mówi, po ilu sekundach ma się skończyć, na przykład gdy pocisk spada. Za długiemu brakuje wtedy początku.
+ */
+type Placed = { pan?: number; delay?: number; ends?: number; wet?: number; rate?: number };
 type Noise = {
   time: number;
   volume: number;
@@ -39,6 +42,10 @@ const speech = new Speech();
 const effects = new Effects();
 /** Co kto teraz mówi. Kto zaczyna nową kwestię, urywa poprzednią. */
 const speaking = new Map<string, AudioBufferSourceNode>();
+/** Pętle, które teraz grają, według tego, kto je wydaje. */
+const humming = new Map<string, { name: Hum; source: AudioBufferSourceNode; gain: GainNode; panner: StereoPannerNode }>();
+/** Po tylu sekundach bez `hum` pętla sama cichnie: w pauzie, po wraku i po wyjściu z minigry. */
+const HUM_STAYS = 0.25;
 
 function wasMuted(): boolean {
   try {
@@ -162,7 +169,7 @@ export class Synth {
   }
 
   /** Nagrany odgłos, za każdym razem w innej wersji. False, gdy jeszcze go nie ma: wtedy trzeba zagrać zastępstwo. */
-  effect(name: Effect, volume = 1, { pan = 0, delay = 0, wet = 0.08, rate = 1 }: Placed = {}): boolean {
+  effect(name: Effect, volume = 1, { pan = 0, delay = 0, ends, wet = 0.08, rate = 1 }: Placed = {}): boolean {
     if (!this.ready) return true;
     const take = effects.pick(name);
     if (!take) return false;
@@ -173,7 +180,47 @@ export class Synth {
     source.playbackRate.value = rate;
     gain.gain.value = volume;
     source.connect(gain).connect(this.output(pan, wet));
-    source.start(context.currentTime + delay, take.start, take.length);
+    const wait = ends === undefined ? delay : ends - take.length / rate;
+    const skip = Math.max(0, -wait) * rate;
+    if (skip < take.length) source.start(context.currentTime + Math.max(0, wait), take.start + skip, take.length - skip);
+    return true;
+  }
+
+  /**
+   * Równy dźwięk bez końca, na przykład silnik. Trzeba go podtrzymywać częściej niż co ćwierć sekundy, a potem sam cichnie.
+   * `who` odróżnia dwa takie same silniki. False, gdy nagrania jeszcze nie ma.
+   */
+  hum(who: string, name: Hum, volume: number, rate = 1, pan = 0): boolean {
+    if (!this.ready) return true;
+    const context = shared.context!;
+    const now = context.currentTime;
+    let playing = humming.get(who);
+    if (playing?.name !== name) {
+      const loop = effects.hum(name);
+      if (!loop) return false;
+      playing?.source.stop();
+      const source = context.createBufferSource();
+      const gain = context.createGain();
+      const panner = context.createStereoPanner();
+      source.buffer = loop.buffer;
+      source.loop = true;
+      source.loopStart = loop.start;
+      source.loopEnd = loop.start + loop.length;
+      source.playbackRate.value = rate;
+      gain.gain.value = 0;
+      source.connect(gain).connect(panner).connect(shared.master!);
+      const mine = (playing = { name, source, gain, panner });
+      source.onended = () => humming.get(who) === mine && humming.delete(who);
+      source.start(now, loop.start + Math.random() * loop.length);
+      humming.set(who, playing);
+    }
+    const { source, gain, panner } = playing!;
+    source.playbackRate.setTargetAtTime(rate, now, 0.06);
+    panner.pan.setTargetAtTime(Math.max(-0.85, Math.min(0.85, pan)), now, 0.06);
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setTargetAtTime(volume, now, 0.05);
+    gain.gain.setTargetAtTime(0, now + HUM_STAYS, 0.06);
+    source.stop(now + HUM_STAYS + 0.5);
     return true;
   }
 

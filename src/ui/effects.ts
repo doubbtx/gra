@@ -2,11 +2,14 @@ import index from './effects.json' with { type: 'json' };
 
 /** Nagrane odgłosy i tła. Spis i pliki robi scripts/pack-effects.ts, ręcznie się ich nie zmienia. */
 export type Effect = keyof typeof index.sounds;
+/** Równy dźwięk bez końca: silnik, pisk opon. */
+export type Hum = keyof typeof index.hums;
 export type Scene = keyof typeof index.loops;
 export type Music = keyof typeof index.music;
 
 const FOLDER = import.meta.env.DEV ? '/sounds/' : './sounds/';
 const SOUNDS = index.sounds as unknown as Record<Effect, readonly (readonly [start: number, length: number])[]>;
+const HUMS = index.hums as unknown as Record<Hum, readonly [start: number, length: number]>;
 const FADE = 1.2;
 
 const fetchSound = (file: string, context: BaseAudioContext): Promise<AudioBuffer> =>
@@ -76,6 +79,12 @@ export class Effects {
     this.last.set(name, i);
     const [start, length] = takes[i]!;
     return { buffer: this.buffer, start, length };
+  }
+
+  /** Miejsce pętli w nagraniu. Null, gdy nagrania się jeszcze pobierają. */
+  hum(name: Hum): { buffer: AudioBuffer; start: number; length: number } | null {
+    const [start, length] = HUMS[name];
+    return this.buffer && { buffer: this.buffer, start, length };
   }
 
   setScene(scene: Scene | null, context: AudioContext, output: AudioNode, volume: number): void {

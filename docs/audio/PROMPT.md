@@ -44,16 +44,9 @@ Nad grą cały czas pracują inni, więc trzymaj się tych granic:
 
 ## Co jest zrobione, a co teraz
 
-Etapy 1, 2 i 3 są oddane w całości: 401 plików z 401, żadnego nie brakuje. Nie nagrywaj ich od nowa.
+Oddane jest wszystko: 534 pliki z 534, razem z Etapem 4 i trzema dogrywkami. Wszystkie potrzebne nagrania są już w grze. Nie nagrywaj ich od nowa.
 
-Teraz, w tej kolejności:
-
-1. **Uzupełnij papiery do Etapów 2 i 3.** W `gotowe.csv` jest 279 plików z Etapu 1, a brakuje 122 wierszy z późniejszych: 88 głosów, 30 efektów, `amb_store_loop.wav` i 3 utworów. Dopisz je z narzędziem, licencją i tym, co sprawdzone. `NOTATKI.md` też mówi jeszcze tylko o Etapie 1.
-2. **Sprawdź 88 głosów z Etapu 2** tak jak te z Etapu 1: zamień nagranie na tekst, porównaj z listą i wypisz różnice.
-3. **Trzy głosy do poprawki.** Według Twoich notatek zapis różni się od tekstu. Nagraj je jeszcze raz, tak żeby słowo było wyraźne: `klopsik_miss_2.wav` („wpisze się”, nie „wpiszę”), `guzik_miss_2.wav` („Reklamację”) i `narrator_nikt_1.wav` („dobiegł”).
-4. **Etap 4: 133 nowe odgłosy.** Lista jest na dole `EFFECTS.md` i w `files.csv` (kolumna `stage` równa 4). To same odgłosy, bez głosów i bez muzyki. Zacznij od grupy „Zamiana: bronie”, potem „Rajd”, a potem reszta w dowolnej kolejności.
-
-W grupie „Rajd” silniki i pisk opon to pętle, które gra sama przyspiesza i zwalnia. Mają mieć równe obroty od początku do końca.
+Teraz nie ma nic do zrobienia. Nowe zamówienie pojawi się tutaj, gdy do gry dojdą nowe rzeczy albo gdy autor po odsłuchu poprosi o poprawki.
 
 Nowych kwestii nie nagrywaj, dopóki nie pojawią się na liście.
 

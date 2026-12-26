@@ -2,7 +2,7 @@
 
 Lista wszystkich dźwięków poza głosami. Zasady pracy są w [PROMPT.md](PROMPT.md), głosy w [VOICES.md](VOICES.md), a wszystkie nazwy plików naraz w [files.csv](files.csv).
 
-Etapy 1, 2 i 3 (157, 31 i 3 pliki) są nagrane w całości. Do zrobienia jest [Etap 4](#etap-4-nowe-zamówienie) na samym dole: 133 pliki.
+Wszystkie cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości.
 
 ## Jak to ma brzmieć
 
@@ -78,7 +78,7 @@ Jedni biegną przez zimowy poligon, a drudzy odpalają im z wieży pułapki pod 
 
 ## Zamiana
 
-Bijatyka na balu oficerskim, w której zamienia się ciałami. Ta gra jest przerabiana, a dźwięki nowych broni są w Etapie 4.
+Bijatyka na balu oficerskim, w której zamienia się ciałami. Dźwięki broni są w Etapie 4.
 
 | Pliki | Sekundy | Etap | Kiedy | Prompt |
 |---|---|---|---|---|
@@ -164,7 +164,7 @@ Tylko jeśli Twoje narzędzie umie muzykę i licencja na to pozwala. Melodie maj
 | `music_ball_loop.wav` | 60–90, pętla | 3 | Zamiana | slightly drunk fast waltz for accordion, upright bass and violin, 168 bpm, original melody, instrumental, seamless loop |
 | `music_results.wav` | 15–25 | 3 | Wyniki całej kampanii | pompous ending march by a small brass band, slowly falling apart at the end, original melody, instrumental |
 
-## Etap 4: nowe zamówienie
+## Etap 4: drugie zamówienie (nagrane)
 
 To doszło do gry, gdy powstawały pierwsze nagrania. Razem 133 pliki, same odgłosy, bez głosów i bez muzyki. Zasady są te same co wyżej: prawdziwe przedmioty, suche nagranie, uderzenie od pierwszej chwili, mono.
 

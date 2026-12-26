@@ -60,7 +60,7 @@ export class Sound extends Synth {
         const a = state.actors[e.actor]!;
         const v = a.id === human || e.victim === human ? 1 : a.owner === human ? 0.4 : 0.08;
         // Skrzynia szura po stosie, a okradziony słyszy, jak punkty zjeżdżają w dół.
-        this.hiss({ time: 0.16, volume: v * 0.4, from: 700, to: 1700, filter: 'bandpass', sharp: 1.5, pan: pan(a.x) });
+        if (!this.effect('crate_steal', v, { pan: pan(a.x) })) this.hiss({ time: 0.16, volume: v * 0.4, from: 700, to: 1700, filter: 'bandpass', sharp: 1.5, pan: pan(a.x) });
         if (e.victim === human) for (let i = 0; i < 3; i++) this.tone({ from: 520 * (1 - i * 0.2), to: 470 * (1 - i * 0.2), time: 0.12, type: 'square', volume: 0.16, delay: 0.06 + i * 0.1, pan: pan(a.x) });
       }
       if (e.type === 'shoved') {
@@ -70,7 +70,7 @@ export class Sound extends Synth {
         if (e.how === 'crate') this.clunk(v * 0.8, pan(victim.x));
         if (victim.tape < 0) this.thud(v, pan(victim.x));
         // Tektura klapie o beton.
-        else {
+        else if (!this.effect('cardboard_fall', v, { pan: pan(victim.x) })) {
           this.hiss({ time: 0.09, volume: v * 0.7, from: 2200, to: 500, filter: 'bandpass', sharp: 0.8, pan: pan(victim.x) });
           this.hiss({ time: 0.12, volume: v * 0.6, from: 700, to: 160, delay: 0.16, pan: pan(victim.x) });
         }

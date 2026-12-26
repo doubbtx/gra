@@ -14,7 +14,11 @@ const GAP = 0.06;
 const PEAK = 0.85;
 const PUNCH = 0.3;
 /** Nagrane, ale na razie niczego takiego w grze nie ma. */
-const UNUSED = ['build', 'build_no', 'wire_twang', 'kettle_roll', 'stamp', 'ui_open', 'pa_chime'];
+const UNUSED = ['build', 'build_no', 'wire_twang', 'kettle_roll', 'stamp', 'ui_open', 'pa_chime', 'chair_lift', 'heal'];
+/** Tak głośny jest równy szum w pętli, na przykład silnik. */
+const HUM = 0.16;
+/** MP3 przesuwa dźwięk o ułamek chwili, więc pętla ma z obu stron kawałek siebie samej. Wtedy przesunięcie nie robi w niej dziury. */
+const SPARE = RATE * 0.05;
 
 const from = resolve(process.argv[2]!);
 const out = resolve('public/sounds');
@@ -55,9 +59,18 @@ function polish(sound: Float32Array): Float32Array {
   return cut.map((v, i) => v * gain * Math.min(1, (cut.length - i) / fade));
 }
 
+/** Pętli się nie przycina, bo zniknąłby szew, który do siebie pasuje. */
+function steady(sound: Float32Array): Float32Array {
+  const loud = Math.sqrt(sound.reduce((sum, v) => sum + v * v, 0) / sound.length);
+  const whole = new Float32Array(sound.length + SPARE * 2);
+  for (let i = 0; i < whole.length; i++) whole[i] = Math.max(-PEAK, Math.min(PEAK, (sound[(i - SPARE + sound.length) % sound.length]! * HUM) / loud));
+  return whole;
+}
+
 mkdirSync(out, { recursive: true });
 for (const old of readdirSync(out)) if (old.endsWith('.mp3')) rmSync(join(out, old));
 const sounds: Record<string, [number, number][]> = {};
+const hums: Record<string, [number, number]> = {};
 const loops: Record<string, string> = {};
 const music: Record<string, string> = {};
 const parts: Float32Array[] = [];
@@ -73,8 +86,11 @@ for (const [file, , kind] of files) {
     (kind === 'music' ? music : loops)[name] = save(name, sound.map((v) => Math.max(-PEAK, Math.min(PEAK, (v * 0.045) / loud))), 2, kind === 'music' ? '96k' : '80k');
     continue;
   }
-  const sound = polish(read(file, 1));
-  (sounds[name] ??= []).push([Number((position / RATE).toFixed(4)), Number((sound.length / RATE).toFixed(4))]);
+  const seconds = (samples: number) => Number((samples / RATE).toFixed(5));
+  const loop = file.endsWith('_loop.wav');
+  const sound = loop ? steady(read(file, 1)) : polish(read(file, 1));
+  if (loop) hums[name] = [seconds(position + SPARE), seconds(sound.length - SPARE * 2)];
+  else (sounds[name] ??= []).push([seconds(position), seconds(sound.length)]);
   parts.push(sound, new Float32Array(RATE * GAP));
   position += sound.length + RATE * GAP;
 }
@@ -86,5 +102,5 @@ for (const part of parts) {
 }
 const file = save('odglosy', whole, 1, '96k');
 if (existsSync(temp)) rmSync(temp);
-writeFileSync('src/ui/effects.json', `${JSON.stringify({ file, sounds, loops, music }, null, 1).replace(/\[\s+([\d.]+),\s+([\d.]+)\s+\]/g, '[$1, $2]')}\n`);
-console.log(Object.keys(sounds).length, 'odgłosów,', parts.length / 2, 'nagrań,', Math.round(position / RATE), 's');
+writeFileSync('src/ui/effects.json', `${JSON.stringify({ file, sounds, hums, loops, music }, null, 1).replace(/\[\s+([\d.]+),\s+([\d.]+)\s+\]/g, '[$1, $2]')}\n`);
+console.log(Object.keys(sounds).length, 'odgłosów,', Object.keys(hums).length, 'pętli,', parts.length / 2, 'nagrań,', Math.round(position / RATE), 's');

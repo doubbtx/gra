@@ -40,6 +40,8 @@ export const medalPicture = (medal: Medal): string => `<svg class="medal ${isGol
 type Stage = {
   /** Czeka tyle sekund, a przy przyspieszeniu krócej. */
   wait: (seconds: number) => Promise<void>;
+  /** Za tyle sekund będzie wiadomo, kto dostaje złoty medal. */
+  onDrum: (seconds: number) => void;
   onMedal: (gold: boolean) => void;
   onWinner: (player: number) => void;
 };
@@ -59,7 +61,7 @@ export class Ceremony {
   }
 
   /** Oddaje fałsz, gdy ktoś przerwał apel. */
-  async play(state: CampaignState, cast: readonly number[], me: number, art: Portraits, awards: readonly Award[], fast: boolean, { wait, onMedal, onWinner }: Stage): Promise<boolean> {
+  async play(state: CampaignState, cast: readonly number[], me: number, art: Portraits, awards: readonly Award[], fast: boolean, { wait, onDrum, onMedal, onWinner }: Stage): Promise<boolean> {
     this.stop();
     const table = ranking(state, awards);
     const name = (player: number) => plain(GENERALS[cast[player]!]!.name);
@@ -94,6 +96,7 @@ export class Ceremony {
       // Przy złotym najpierw wiadomo tylko, za co jest.
       if (gold) {
         card(`<p class="given">${APEL.goesTo}</p>`);
+        onDrum(1.5);
         await wait(1.5);
         if (!running()) return false;
       }

@@ -64,7 +64,9 @@ export class Sound extends Synth {
         if (this.effect('hats_fall', v * 1.5, { pan: side(e.x, e.y) })) continue;
         for (let i = 0; i < Math.min(4, e.count); i++) this.tone({ from: 330 - i * 30, to: 210, time: 0.07, type: 'sine', volume: v, delay: i * 0.06, pan: side(e.x, e.y) });
       }
-      if (e.type === 'bullet' && e.player === human && !this.effect('bullet_load', 1)) {
+      // Najpierw nabój stuka o magnes, a potem wchodzi do lufy.
+      const magnet = e.type === 'bullet' && e.player === human && state.players[human]!.magnet && this.effect('magnet_catch', 0.9);
+      if (e.type === 'bullet' && e.player === human && !this.effect('bullet_load', 1, { delay: magnet ? 0.12 : 0 })) {
         // Metal o metal: nabój wchodzi do lufy, zamek się domyka.
         this.hiss({ time: 0.05, volume: 0.35, from: 2600, filter: 'bandpass', sharp: 5 });
         this.tone({ from: 1450, to: 1300, time: 0.05, type: 'triangle', volume: 0.16 });
@@ -101,13 +103,15 @@ export class Sound extends Synth {
       const walked = (this.walked[p.id] ?? 0) + speed;
       this.walked[p.id] = walked % STRIDE;
       if (walked < STRIDE) continue;
-      if (p.id === human) this.step(0.1, 0, human);
-      else {
+      if (p.id === human) {
+        this.step(0.1, 0, human);
+        if (p.magnet) this.effect('magnet_clink', 0.14);
+      } else {
         const k = 1 - Math.hypot(p.x - me.x, p.y - me.y) / STEP_REACH;
         if (k > 0) this.step(0.42 * k * k, this.side(state, human, yaw, p.x, p.y), p.id);
         // Magnes ze sklepu dzwoni o guziki i słychać go z dwa razy dalej niż kroki.
         const far = 1 - Math.hypot(p.x - me.x, p.y - me.y) / (STEP_REACH * 2);
-        if (far > 0 && p.magnet) this.tone({ from: 3100, to: 2900, time: 0.07, type: 'triangle', volume: 0.12 * far, pan: this.side(state, human, yaw, p.x, p.y) });
+        if (far > 0 && p.magnet) this.effect('magnet_clink', 0.6 * far, { pan: this.side(state, human, yaw, p.x, p.y) });
       }
     }
   }

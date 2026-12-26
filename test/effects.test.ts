@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-const { file, sounds, loops, music } = JSON.parse(readFileSync(new URL('../src/ui/effects.json', import.meta.url), 'utf8')) as {
+const { file, sounds, hums, loops, music } = JSON.parse(readFileSync(new URL('../src/ui/effects.json', import.meta.url), 'utf8')) as {
   file: string;
   sounds: Record<string, [number, number][]>;
+  hums: Record<string, [number, number]>;
   loops: Record<string, string>;
   music: Record<string, string>;
 };
@@ -21,5 +22,14 @@ test('spis odgłosów zgadza się z plikami', () => {
       end = start + length;
       assert.ok(length > 0.01 && end <= long + 0.05, `${name} wystaje poza plik`);
     }
+  }
+});
+
+test('pętla silnika ma z obu stron zapas i nie zachodzi na odgłosy', () => {
+  const takes = Object.values(sounds).flat();
+  for (const [name, [start, length]] of Object.entries(hums)) {
+    assert.ok(length > 1, `${name} jest za krótka`);
+    // Bez zapasu MP3 zostawia w miejscu szwu dziurę, którą słychać co kilka sekund.
+    for (const [from, long] of takes) assert.ok(from + long <= start - 0.05 || from >= start + length + 0.05, `${name} nie ma zapasu`);
   }
 });

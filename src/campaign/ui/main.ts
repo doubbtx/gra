@@ -134,6 +134,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     void hud.draw(state, choice ? names.player(choice.player) : null, board.calm, Boolean(session)).then(() => {
       if (session) counted(session.room!);
       hud.shelf(state, cast, me, buying, asking);
+      sound.open();
       fit();
     });
     fit();
@@ -576,6 +577,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       sound.parade();
       const done = await ceremony.play(state, cast, me, portraits(art), medals(state), fast, {
         wait: (seconds) => board.wait(seconds),
+        onDrum: (seconds) => sound.roll(seconds / board.speed),
         onMedal: (gold) => sound.medal(gold),
         onWinner: (won) => {
           sound.onEvent('over', true);
@@ -634,7 +636,8 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       if (act === 'victim') buying = { what: 'soup', player: Number(value) };
       else buying = again || asking ? null : { what: value as 'gear' | 'item' };
       session?.buy(buying);
-      sound.tap();
+      if (buying) sound.pay();
+      else sound.tap();
       hud.shelf(state, cast, me, buying, asking);
       return fit();
     }

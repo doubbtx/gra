@@ -28,8 +28,24 @@ export class MapSound extends Synth {
     this.play('music_results', false);
   }
 
+  /** Werbel, który kończy się za `seconds`, w chwili ogłoszenia złotego medalu. */
+  roll(seconds: number): void {
+    this.effect('drum_roll', 0.6, { ends: seconds });
+  }
+
+  /** Podnosi się żaluzja sklepu. */
+  open(): void {
+    this.effect('shop_open', 0.6);
+  }
+
+  /** Zapłacone. */
+  pay(): void {
+    if (!this.effect('coins', 0.9)) this.tap();
+  }
+
   /** Medal wbity w mundur. Złoty dzwoni. */
   medal(gold: boolean): void {
+    if (this.effect(gold ? 'medal_gold' : 'medal', 0.9)) return;
     this.clunk(gold ? 0.5 : 0.35);
     this.tone({ from: gold ? 1760 : 940, to: gold ? 1740 : 880, time: gold ? 0.5 : 0.09, type: 'sine', volume: gold ? 0.22 : 0.16, delay: 0.05 });
     if (gold) this.fanfare([659, 784, 1047], 0.09);

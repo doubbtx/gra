@@ -83,8 +83,8 @@ export class Sound extends Synth {
       if (e.type === 'storm') {
         const { tower } = this.track;
         const { volume } = this.hear(tower.x, tower.y + tower.h / 2);
-        // Trąbka na alarm słychać na całym poligonie, a wyważoną klapę tylko z bliska.
-        this.fanfare([784, 784, 1047], 0.11);
+        // Trąbkę na alarm słychać na całym poligonie, a wyważoną klapę tylko z bliska.
+        if (!this.effect('storm_horn', 0.8, { wet: 0.25 })) this.fanfare([784, 784, 1047], 0.11);
         if (volume) this.effect('chair_crash', volume * 1.4);
       }
       if (e.type === 'thrown') {
@@ -121,10 +121,10 @@ export class Sound extends Synth {
       }
       if (e.type === 'fired') {
         // Pstryk detonatora u tego, kto odpala, i alarm przy samej pułapce.
-        if (e.player === human) for (let i = 0; i < 2; i++) this.tone({ from: 330 - i * 60, to: 120, time: 0.05, type: 'square', volume: 0.5, delay: i * 0.06 });
+        if (e.player === human && !this.effect('detonator', 0.9)) for (let i = 0; i < 2; i++) this.tone({ from: 330 - i * 60, to: 120, time: 0.05, type: 'square', volume: 0.5, delay: i * 0.06 });
         const middle = middleOf(this.track, state.traps[e.trap]!);
         const { volume, pan } = this.hear(middle.x, middle.y);
-        if (volume) for (let i = 0; i < 3; i++) this.tone({ from: 1240, to: 1180, time: 0.07, type: 'square', volume: volume * 0.45, delay: i * 0.15, pan });
+        if (volume && !this.effect('trap_alarm', volume * 1.2, { pan })) for (let i = 0; i < 3; i++) this.tone({ from: 1240, to: 1180, time: 0.07, type: 'square', volume: volume * 0.45, delay: i * 0.15, pan });
       }
       if (e.type === 'refused' && e.player === human) this.tone({ from: 190, to: 140, time: 0.16, type: 'square', volume: 0.3 });
     }
@@ -151,21 +151,24 @@ export class Sound extends Synth {
       const spot = ballAt(this.track, trap, state.tick);
       const { volume, pan } = this.hear(spot.x, spot.y);
       if (volume > 0.2) this.tone({ from: 430, to: 300, time: 0.05, type: 'square', volume: (volume - 0.2) * 0.5, pan });
-      if (volume > 0.2 && state.tick % 48 === 0) this.whoosh(volume * 0.8, pan);
+      if (volume > 0.2 && state.tick % 48 === 0 && !this.effect('kettle_swing', volume, { pan })) this.whoosh(volume * 0.8, pan);
     }
   }
 
   /** Pułapka właśnie zadziałała, choć jeszcze nikogo nie złapała. */
   private sprung(kind: TrapKind, v: number, pan: number): void {
-    if (kind === 'trapdoor') {
+    if (kind === 'trapdoor' && !this.effect('trapdoor', v * 1.2, { pan })) {
       for (let i = 0; i < 2; i++) this.tone({ from: 190, to: 70, time: 0.12, type: 'square', volume: v * 0.8, delay: i * 0.07, pan });
       this.hiss({ time: 0.2, volume: v * 0.8, from: 900, to: 200, pan });
     }
-    if (kind === 'ice') this.hiss({ time: 0.4, volume: v * 0.6, from: 1800, to: 4200, filter: 'bandpass', sharp: 3, attack: 0.08, pan });
-    if (kind === 'ball') this.tone({ from: 294, to: 280, time: 0.4, volume: v * 0.5, pan });
-    if (kind === 'bridge' && !this.effect('chair_crash', v * 1.4, { pan, wet: 0.2, rate: 0.75 })) this.clunk(v, pan);
+    if (kind === 'ice' && !this.effect('ice_freeze', v * 1.2, { pan })) this.hiss({ time: 0.4, volume: v * 0.6, from: 1800, to: 4200, filter: 'bandpass', sharp: 3, attack: 0.08, pan });
+    if (kind === 'ball' && !this.effect('kettle_swing', v * 1.2, { pan })) this.tone({ from: 294, to: 280, time: 0.4, volume: v * 0.5, pan });
+    if (kind === 'bridge' && !this.effect('bridge_break', v * 1.4, { pan, wet: 0.2 })) this.clunk(v, pan);
     // Trzy bale spadają jeden po drugim.
-    if (kind === 'logs') for (let i = 0; i < RULES.logCount; i++) this.tone({ from: 150, to: 52, time: 0.22, type: 'sine', volume: v * 1.2, delay: (i * RULES.logGapTicks) / TICKS_PER_SECOND, pan });
+    if (kind === 'logs') for (let i = 0; i < RULES.logCount; i++) {
+      const delay = (i * RULES.logGapTicks) / TICKS_PER_SECOND;
+      if (!this.effect('log_roll', v * 1.2, { pan, delay })) this.tone({ from: 150, to: 52, time: 0.22, type: 'sine', volume: v * 1.2, delay, pan });
+    }
   }
 
   private slip(volume: number, pan: number): void {
@@ -178,7 +181,7 @@ export class Sound extends Synth {
   private caught(kind: TrapKind, volume: number, pan: number): void {
     // Wyrzucony w powietrze odlatuje z gwizdem.
     if (kind === 'mine') {
-      if (this.effect('mine_fly', volume * 0.7, { pan })) return;
+      if (this.effect('mine_fly', volume * 0.7, { pan }) && this.effect('cloth_rip', volume * 0.5, { pan, delay: 0.1 })) return;
       this.hiss({ time: 0.5, volume: volume * 0.35, from: 500, to: 1900, filter: 'bandpass', sharp: 5, attack: 0.1, pan });
       this.thud(volume * 0.9, pan);
     } else if (kind === 'ball') {
