@@ -8,12 +8,14 @@
   },
   "scripts": {
     "dev": "vite",
+    "server": "node server/main.ts",
     "build": "npm run check && node scripts/build.ts",
     "check": "tsc -p tsconfig.json && tsc -p tsconfig.sim.json",
     "test": "node --test \"test/**/*.test.ts\"",
     "sim": "node scripts/simulate.ts",
     "sim:trap-run": "node scripts/simulate-trap-run.ts",
     "sim:loop": "node scripts/simulate-loop.ts",
+    "sim:net": "node scripts/simulate-net.ts",
     "sim:campaign": "node scripts/simulate-campaign.ts",
     "sim:swap": "node scripts/simulate-swap.ts",
     "sim:parade": "node scripts/simulate-parade.ts"
@@ -22,8 +24,12 @@
     "@fontsource-variable/rubik": "^6.0.0",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
+    "@types/ws": "^8.18.2",
     "three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
   }
 }

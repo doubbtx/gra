@@ -4,6 +4,7 @@ export const TICKS_PER_SECOND = 60;
 export const recruitsFor = (players: number): number => (players + RULES.extraColumns) * RULES.rows;
 
 export const RULES = {
+  maxPlayers: 8,
   countdownTicks: 3 * TICKS_PER_SECOND,
   marchTicks: 75 * TICKS_PER_SECOND,
 

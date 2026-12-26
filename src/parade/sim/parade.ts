@@ -2,7 +2,7 @@ import { nextRandom } from '../../sim/rng.ts';
 import { RULES, recruitsFor } from '../data/rules.ts';
 import type { Input, ParadeState, Plan, Pose, Show } from './types.ts';
 
-export const IDLE_INPUT: Input = { pose: 0, accuse: -1 };
+export const IDLE_INPUT: Input = { pose: 0, aim: -1, point: false };
 export const NOWHERE = -1;
 
 export function createParade(players: number, seed: number): ParadeState {
@@ -11,7 +11,7 @@ export function createParade(players: number, seed: number): ParadeState {
     version: 1,
     tick: 0,
     phase: 'countdown',
-    endsAt: RULES.countdownTicks,
+    phaseEndsAt: RULES.countdownTicks,
     order: { number: 0, pose: 0, trick: false, at: 0, right: 0 },
     recruits: Array.from({ length: count }, () => ({ pose: 0, before: 0, since: 0, hiccupUntil: 0, shownUntil: 0 })),
     players: Array.from({ length: players }, () => ({ points: 0, catches: 0, caught: 0, wrong: 0, readyAt: 0 })),
@@ -54,9 +54,9 @@ export function step(state: ParadeState, inputs: readonly (Input | undefined)[])
   const { hidden } = state;
   state.tick++;
   if (state.phase === 'countdown') {
-    if (state.tick < state.endsAt) return;
+    if (state.tick < state.phaseEndsAt) return;
     state.phase = 'march';
-    state.endsAt = state.tick + RULES.marchTicks;
+    state.phaseEndsAt = state.tick + RULES.marchTicks;
     hidden.nextOrderAt = state.tick + 30;
     hidden.nextHiccupAt = state.tick + RULES.ownHiccupEvery;
     state.events.push({ type: 'go' });
@@ -81,11 +81,13 @@ export function step(state: ParadeState, inputs: readonly (Input | undefined)[])
   });
   hidden.seats.forEach((seat, player) => {
     const want = inputs[player]?.pose;
-    if (seat !== NOWHERE && (want === 1 || want === 2 || want === 3 || want === 4)) pose(state, seat, want);
+    if (seat === NOWHERE || (want !== 1 && want !== 2 && want !== 3 && want !== 4)) return;
+    pose(state, seat, want);
+    hidden.joinedAt[player] = NOWHERE;
   });
   accuse(state, inputs);
 
-  if (state.tick < state.endsAt) return;
+  if (state.tick < state.phaseEndsAt) return;
   // Na koniec każdy gdzieś stoi, żeby było z czego wyskoczyć.
   hidden.seats.forEach((seat, player) => seat === NOWHERE && hideAgain(state, player));
   state.phase = 'over';
@@ -94,7 +96,7 @@ export function step(state: ParadeState, inputs: readonly (Input | undefined)[])
 
 function giveOrder(state: ParadeState): void {
   const { hidden, order } = state;
-  const gone = 1 - (state.endsAt - state.tick) / RULES.marchTicks;
+  const gone = 1 - (state.phaseEndsAt - state.tick) / RULES.marchTicks;
   const trick = !order.trick && order.number > 0 && gone * RULES.marchTicks >= RULES.tricksFrom && nextRandom(hidden) < RULES.trickChance;
   // Zawsze coś innego niż to, w czym kolumna już stoi. Inaczej nie byłoby czego wykonać.
   const choices = ([1, 2, 3, 4] as const).filter((p) => p !== order.right);
@@ -102,7 +104,7 @@ function giveOrder(state: ParadeState): void {
   state.order = { number: order.number + 1, pose: next, trick, at: state.tick, right: trick ? order.right : next };
   hidden.nextOrderAt = state.tick + Math.round(RULES.gapFirst + (RULES.gapLast - RULES.gapFirst) * gone);
   // Ostatnia komenda ma się jeszcze zmieścić w czasie gry.
-  if (hidden.nextOrderAt > state.endsAt - RULES.gapLast / 2) hidden.nextOrderAt = state.endsAt + 1;
+  if (hidden.nextOrderAt > state.phaseEndsAt - RULES.gapLast / 2) hidden.nextOrderAt = state.phaseEndsAt + 1;
   for (const [i, plan] of hidden.plans.entries()) planMove(state, plan, i);
   state.events.push({ type: 'order' });
 }
@@ -150,7 +152,8 @@ function hideAgain(state: ParadeState, player: number): void {
 function accuse(state: ParadeState, inputs: readonly (Input | undefined)[]): void {
   const { players, hidden } = state;
   const aimed = players.flatMap((p, player) => {
-    const recruit = inputs[player]?.accuse ?? NOWHERE;
+    const input = inputs[player];
+    const recruit = input?.point ? input.aim : NOWHERE;
     const seat = hidden.seats[player]!;
     const target = Number.isInteger(recruit) ? state.recruits[recruit] : undefined;
     return target && target.shownUntil <= state.tick && seat !== NOWHERE && seat !== recruit && state.tick >= p.readyAt ? [{ player, recruit }] : [];

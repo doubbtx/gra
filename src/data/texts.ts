@@ -19,6 +19,8 @@ export const TEXTS = {
   resume: 'Graj dalej',
   paused: 'Pauza',
   pausedLead: 'Przerwa na papierosa. Wojna poczeka.',
+  live: 'Menu',
+  liveLead: 'Reszta gra dalej, a Twój generał stoi jak kołek.',
   keysHint: 'Esc: pauza, M: dźwięk',
   sensitivity: 'Czułość myszy',
   no3d: 'Ta przeglądarka nie pokazuje grafiki 3D. Włącz akcelerację sprzętową w jej ustawieniach albo użyj innej.',

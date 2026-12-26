@@ -2,28 +2,31 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a wyniki decydują, kto zajmuje prowincje na wspólnej mapie. Nazwa „gra" jest robocza.
 
-**Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Są trzy minigry. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to wyścig na zimowym poligonie, a Zamiana to bijatyka z góry. Gry przez internet nie ma.
+**Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Są cztery minigry. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to wyścig na zimowym poligonie, Zamiana to bijatyka z góry, a w Pętli nosi się skrzynie razem z własnymi kopiami. Ze znajomymi gra się w pokoju z linkiem, ale na razie tylko z serwerem uruchomionym u siebie. Na wystawionej stronie przycisku nie ma, dopóki nie ma serwera.
 
 - `docs/PRODUCT.md`: co robimy i co jest ustalone.
 - `docs/DESIGN.md`: wygląd i humor.
 - `docs/IDEAS.md`: lista minigier i odłożone pomysły.
 - `docs/audio/`: zamówienie na dźwięki dla osoby lub AI spoza projektu: polecenie, głosy, efekty i lista plików.
-- `docs/SECURITY.md`: obowiązuje, dopóki gra działa w całości w przeglądarce. Przed pierwszym kodem sieciowym trzeba go napisać od nowa.
+- `docs/SECURITY.md`: zasady grania przez internet i lista rzeczy, o które najpierw trzeba zapytać.
 
 ## Polecenia
 
 | Polecenie | Co robi |
 |---|---|
-| `npm run dev` | Cała gra pod `http://localhost:5173/`, same minigry pod `/one-bullet/`, `/trap-run/` i `/swap/` |
+| `npm run dev` | Cała gra pod `http://localhost:5173/`, same minigry pod `/one-bullet/`, `/trap-run/`, `/swap/` i `/loop/` |
 | `npm test` | Testy symulacji |
 | `npm run check` | Sprawdzenie typów |
 | `npm run sim -- --matches 100 --first hard` | Rozgrywa mecze botów w terminalu i wypisuje statystyki |
 | `npm run sim:trap-run -- --games 200 --first hard` | To samo dla Toru pułapek |
 | `npm run sim:swap -- --games 400 --first hard` | To samo dla Zamiany |
+| `npm run sim:loop -- --games 200 --players 8 --first hard` | To samo dla Pętli |
 | `npm run sim:campaign -- --campaigns 1000 --players 8 --first 6` | To samo dla mapy. `--first` to siła pierwszego gracza, reszta ma 1 |
-| `npm run build` | Każda strona w jednym pliku: `dist/index.html` to cała gra, `dist/one-bullet/index.html`, `dist/trap-run/index.html` i `dist/swap/index.html` to same minigry. Listę stron ma `scripts/build.ts` |
+| `npm run server` | Serwer pokoi na porcie 8787. Z nim i z `npm run dev` w menu działa „Zagraj ze znajomymi” |
+| `npm run sim:net` | Rozgrywa każdą minigrę przez udawane łącze i wypisuje szarpnięcia i opóźnienia |
+| `npm run build` | Każda strona w jednym pliku: `dist/index.html` to cała gra, a `dist/one-bullet/`, `dist/trap-run/`, `dist/swap/` i `dist/loop/` to same minigry. Listę stron ma `scripts/build.ts` |
 
-Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https://doubbtx.github.io/gra/, a pod nim `one-bullet/`, `trap-run/` i `swap/`. Robi to `.github/workflows/pages.yml`, po testach. Strona i repo są publiczne.
+Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https://doubbtx.github.io/gra/, a pod nim `one-bullet/`, `trap-run/`, `swap/` i `loop/`. Robi to `.github/workflows/pages.yml`, po testach. Strona i repo są publiczne.
 
 ## Budowa
 
@@ -31,6 +34,10 @@ Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https:/
 - `src/campaign/`: mapa prowincji, czyli dom gry. Lista minigier do wylosowania jest w `data/minigames.ts`.
 - `src/trap-run/`: Tor pułapek.
 - `src/swap/`: Zamiana, bijatyka z zamianą ciał.
+- `src/loop/`: Pętla, noszenie skrzyń. Kopie odtwarzają zapisany ruch gracza z poprzednich zmian.
+- `src/net/`: granie przez internet: zasady minigier dla serwera, pokój, wiadomości i mecz liczony w dwóch miejscach naraz. Nie zna przeglądarki.
+- `src/online/`: połączenie z pokojem po stronie przeglądarki.
+- `server/`: serwer pokoi. Trzyma je tylko w pamięci. Adres dla gry podaje się przy budowaniu w `VITE_ROOMS`, a strony, które wpuszcza, w `ORIGINS`.
 - `src/wardrobe/`: przebieralnia, w której gracz składa własnego generała. Co można wybrać, jest w `data/options.ts`, a zapis sprawdza `data/own.ts`.
 - `src/data/`, `src/sim/`, `src/ui/`: Jeden nabój i rzeczy wspólne dla całej gry.
 
@@ -42,7 +49,15 @@ W szczegółach:
 
 Dźwięków nie generujemy sami. Zamówienie dla kogoś z zewnątrz leży w `docs/audio/`, a gotowe głosy wkłada do gry `node scripts/pack-voices.ts <katalog>`: robi pliki w `public/voices/` i spis `src/data/clips.json`, których ręcznie się nie zmienia. Kwestii bez nagrania generał nie mówi, tylko mamrocze.
 
-Każda następna minigra ma własny katalog z takim samym podziałem i własną stronę, np. `src/trap-run/{data,sim,ui}` i `trap-run/index.html`. Z `src/ui/` i `src/data/` bierze generałów, klocki i kroje pisma, ale ich nie zmienia przy okazji. Do gry wchodzi w trzech krokach: `ui/main.ts` eksportuje funkcję typu `OpenMinigame`, `src/campaign/data/minigames.ts` dostaje wpis, a `src/game/main.ts` ją otwiera.
+Każda następna minigra ma własny katalog z takim samym podziałem i własną stronę, np. `src/trap-run/{data,sim,ui}` i `trap-run/index.html`. Z `src/ui/` i `src/data/` bierze generałów, klocki i kroje pisma, ale ich nie zmienia przy okazji. Do gry wchodzi w czterech krokach: `ui/main.ts` eksportuje funkcję typu `OpenMinigame`, `sim/online.ts` opisuje jej zasady dla sieci i trafia do `src/net/games.ts`, `src/campaign/data/minigames.ts` dostaje wpis, a `src/game/main.ts` ją otwiera.
+
+Minigra nie liczy meczu sama. Bierze go z `openRound(ZASADY, party)`, a potem w każdym ticku woła `round.advance(rozkaz)` i czyta `round.state`. Dzięki temu to samo okno gra z botami i ze znajomymi. Dlatego:
+
+- człowiek przy tym komputerze to `round.me`, a nie gracz 0,
+- zdarzenia bierze się z tego, co oddaje `advance`, a nie z `state.events`,
+- stan to zwykłe dane, które przeżywają JSON, a rozkaz to kilka liczb i klawiszy opisanych w `fields`,
+- partia przez internet (`round.live`) nie staje, gdy ktoś otworzy menu,
+- `stop()` zamyka minigrę od razu, bo reszta pokoju gra już dalej.
 
 Własny generał gracza ma numer `OWN`, za ósemką z gry, i pojawia się w `GENERALS` dopiero, gdy ktoś go zrobi. Dlatego w każdej minigrze:
 

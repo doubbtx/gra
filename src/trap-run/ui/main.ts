@@ -1,13 +1,13 @@
-import type { Minigame, OpenMinigame, Party } from '../../game/minigame.ts';
+import { openRound, type Minigame, type OpenMinigame, type Party } from '../../game/minigame.ts';
+import type { Round } from '../../net/round.ts';
 import { GENERALS, OWN, rivals } from '../../data/generals.ts';
 import { portraits } from '../../ui/figure.ts';
 import { BOT_SKILLS, type Difficulty } from '../data/bots.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { WINTER_RANGE } from '../data/track.ts';
-import { botInput, createBot, type BotMind } from '../sim/bots.ts';
-import { createRun, IDLE_INPUT, mayBuild, results, step } from '../sim/race.ts';
-import { buildWay } from '../sim/track.ts';
+import { TRAP_RUN } from '../sim/online.ts';
+import { IDLE_INPUT, mayBuild, results } from '../sim/race.ts';
 import type { GameEvent, Input, RunState, TrapKind } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { Hud, type Choice } from './hud.ts';
@@ -16,7 +16,6 @@ import { Speech } from './speech.ts';
 import css from './style.css?inline';
 import { generalOf, positionsOf, World, type Positions, type View } from './world.ts';
 
-const HUMAN = 0;
 const NOBODY = -1;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'tor-pulapek:1';
@@ -28,7 +27,6 @@ export const openTrapRun: OpenMinigame = (stage) => {
   stage.innerHTML = `<style>${css}</style><canvas id="track"></canvas><div id="ui"></div>`;
   const canvas = stage.querySelector<HTMLCanvasElement>('#track')!;
   const world = openWorld();
-  const way = buildWay(WINTER_RANGE);
   const controls = new Controls(canvas);
   const choice = loadChoice();
   const sound = new Sound(WINTER_RANGE);
@@ -39,10 +37,12 @@ export const openTrapRun: OpenMinigame = (stage) => {
   let mode: 'off' | 'menu' | 'play' | 'paused' | 'results' = 'off';
   /** Partia zlecona przez resztę gry i miejsce, w które oddajemy jej wynik. Null, gdy minigra działa sama. */
   let order: { party: Party; done: (places: number[] | null) => void } | null = null;
+  let round: Round<RunState, Input>;
+  /** Numer gracza przy tym komputerze. */
+  let human = 0;
   let state: RunState;
   let previous: Positions;
-  let minds: BotMind[] = [];
-  /** cast[gracz] to numer generała. Człowiek jest zawsze graczem 0. */
+  /** cast[gracz] to numer generała. */
   let cast: number[] = [];
   let carry = 0;
   let lastFrame = 0;
@@ -99,9 +99,9 @@ export const openTrapRun: OpenMinigame = (stage) => {
   /** Jedyne miejsce, w którym dymek zamienia się w głos. */
   function speak(player: number, text: string): void {
     const p = state.players[player]!;
-    const own = player === HUMAN;
+    const own = player === human;
     const close = own || state.phase === 'over';
-    const { volume, pan } = close ? { volume: 0.75, pan: 0 } : sound.hear(state, HUMAN, p.x, p.y);
+    const { volume, pan } = close ? { volume: 0.75, pan: 0 } : sound.hear(state, human, p.x, p.y);
     if (volume > 0.08) sound.say(text, cast[player]!, volume, pan, own);
   }
 
@@ -110,11 +110,10 @@ export const openTrapRun: OpenMinigame = (stage) => {
   }
 
   function newGame(party: Party): void {
-    const { seed, difficulty } = party;
     cast = [...party.cast];
-    state = createRun(WINTER_RANGE, cast.length, seed);
+    round = openRound(TRAP_RUN, party);
+    ({ state, me: human } = round);
     previous = positionsOf(state);
-    minds = state.players.map((p) => createBot(BOT_SKILLS[difficulty], seed + 31 * (p.id + 1)));
     carry = 0;
     world.reset();
     speech.reset();
@@ -155,7 +154,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.active = false;
-    hud.showPause();
+    hud.showPause(round.live);
   }
 
   function resume(): void {
@@ -168,14 +167,14 @@ export const openTrapRun: OpenMinigame = (stage) => {
 
   /** Kamera pokazuje cały tor, gdy gracz ma co stawiać albo czeka na resztę. */
   function planning(): boolean {
-    const me = state.players[HUMAN]!;
+    const me = state.players[human]!;
     if (mode !== 'play') return false;
     if (state.phase === 'build') return true;
     return state.phase === 'race' && me.finishedAt >= 0 && state.tick - me.finishedAt > FINISH_LOOK_TICKS && state.round < RULES.rounds - 1;
   }
 
   function aim(): { kind: TrapKind; col: number; row: number } | null {
-    const me = state.players[HUMAN]!;
+    const me = state.players[human]!;
     if (!planning() || !me.hand || !mayBuild(state, me)) return null;
     const cell = world.cellAt(controls.cursor.x, controls.cursor.y);
     return cell ? { kind: me.hand, ...cell } : { kind: me.hand, col: me.aimCol, row: me.aimRow };
@@ -191,36 +190,37 @@ export const openTrapRun: OpenMinigame = (stage) => {
   }
 
   function advance(now: number): void {
-    const withHuman = mode === 'play';
+    const withHuman = mode !== 'menu';
     previous = positionsOf(state);
-    step(state, minds.map((mind, id) => (withHuman && id === HUMAN ? humanInput() : botInput(mind, state, id, WINTER_RANGE, way))), WINTER_RANGE);
-    world.onEvents(state.events, state, now);
+    const events = round.advance(mode === 'play' ? humanInput() : null);
+    state = round.state;
+    world.onEvents(events, state, now);
     if (!withHuman) {
       if (state.phase === 'over' && mode === 'menu') newGame(ownParty('normal'));
       return;
     }
-    for (const event of state.events) onHumanEvent(event);
-    sound.onEvents(state.events, state, HUMAN);
-    speech.onEvents(state.events, state, cast, HUMAN, now, headOf);
+    for (const event of events) onHumanEvent(event);
+    sound.onEvents(events, state, human);
+    speech.onEvents(events, state, cast, human, now, headOf);
     if (state.phase === 'over') {
       mode = 'results';
       controls.active = false;
-      hud.showResults(state, cast, HUMAN);
+      hud.showResults(state, cast, human);
     }
   }
 
   function onHumanEvent(e: GameEvent): void {
-    if (e.type === 'finish' && e.player === HUMAN) hud.tell(TEXTS.finished(e.place));
-    if (e.type === 'raceOver' && state.players[HUMAN]!.finishedAt < 0) hud.tell(TEXTS.outOfTime);
-    if (e.type === 'refused' && e.player === HUMAN) hud.tell(TEXTS.refused);
-    if (e.type === 'ditch' && e.player === HUMAN) hud.tell(TEXTS.ditch);
+    if (e.type === 'finish' && e.player === human) hud.tell(TEXTS.finished(e.place));
+    if (e.type === 'raceOver' && state.players[human]!.finishedAt < 0) hud.tell(TEXTS.outOfTime);
+    if (e.type === 'refused' && e.player === human) hud.tell(TEXTS.refused);
+    if (e.type === 'ditch' && e.player === human) hud.tell(TEXTS.ditch);
     if (e.type !== 'caught') return;
-    if (e.victim === HUMAN) {
+    if (e.victim === human) {
       const { name } = TEXTS.traps[e.kind];
       const owner = generalOf(cast, e.owner).name;
       const line = e.kind === 'ice' ? TEXTS.caughtByIce : e.kind === 'wire' ? TEXTS.caughtByWire : TEXTS.caughtBy;
-      hud.tell(e.owner === HUMAN ? TEXTS.caughtByOwn(name) : line(name, owner));
-    } else if (e.owner === HUMAN) hud.tell(TEXTS.scored(generalOf(cast, e.victim).nameAcc, e.points));
+      hud.tell(e.owner === human ? TEXTS.caughtByOwn(name) : line(name, owner));
+    } else if (e.owner === human) hud.tell(TEXTS.scored(generalOf(cast, e.victim).nameAcc, e.points));
   }
 
   function updateHud(): void {
@@ -228,8 +228,8 @@ export const openTrapRun: OpenMinigame = (stage) => {
     const sinceGo = RULES.raceTicks - (state.phaseEndsAt - state.tick);
     if (state.phase === 'countdown') hud.announce(String(left));
     else hud.announce(state.phase === 'race' && sinceGo < TICKS_PER_SECOND * 0.7 ? TEXTS.go : '');
-    hud.update(state, cast, HUMAN, state.phase === 'countdown' ? RULES.raceTicks / TICKS_PER_SECOND : left);
-    const me = state.players[HUMAN]!;
+    hud.update(state, cast, human, state.phase === 'countdown' ? RULES.raceTicks / TICKS_PER_SECOND : left);
+    const me = state.players[human]!;
     const plan = planning();
     hud.showHand(plan ? me.hand : null, plan && !me.hand);
   }
@@ -242,7 +242,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
       if (state.phase === 'build' || !runners.length) return { kind: 'plan' };
       return { kind: 'chase', player: runners.reduce((a, b) => (b.x > a.x ? b : a)).id };
     }
-    return planning() ? { kind: 'plan' } : { kind: 'chase', player: HUMAN };
+    return planning() ? { kind: 'plan' } : { kind: 'chase', player: human };
   }
 
   function frame(now: number): void {
@@ -252,9 +252,10 @@ export const openTrapRun: OpenMinigame = (stage) => {
     }
     const elapsed = Math.min(100, now - lastFrame);
     lastFrame = now;
-    const running = () => mode === 'menu' || mode === 'play';
+    // Partia przez internet nie czeka, aż ktoś zamknie menu.
+    const running = () => mode === 'menu' || mode === 'play' || (mode === 'paused' && round.live);
     if (running()) {
-      carry += elapsed;
+      carry += elapsed * round.rate;
       while (carry >= TICK_MS && running()) {
         carry -= TICK_MS;
         advance(now);
@@ -266,15 +267,15 @@ export const openTrapRun: OpenMinigame = (stage) => {
       previous,
       alpha: running() ? carry / TICK_MS : 1,
       time: now,
-      dt: mode === 'paused' ? 0 : elapsed / 1000,
+      dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000,
       cast,
-      human: mode === 'menu' ? NOBODY : HUMAN,
+      human: mode === 'menu' ? NOBODY : human,
       view: currentView(),
       aim: aim(),
       covered: mode !== 'play' && innerWidth > 700 ? 540 / innerWidth : 0,
       lift: hud.lift,
     });
-    speech.draw(now, HUMAN, headOf);
+    speech.draw(now, human, headOf);
     requestAnimationFrame(frame);
   }
 
@@ -307,6 +308,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
 
   const game: Minigame = {
     menu: openMenu,
+    stop: () => order && leave(null),
     play: (party) =>
       new Promise((done) => {
         order = { party, done };

@@ -1,23 +1,24 @@
 import type { Difficulty } from '../../data/bots.ts';
 import { GENERALS, OWN, rivals } from '../../data/generals.ts';
-import type { Minigame, OpenMinigame, Party } from '../../game/minigame.ts';
+import { openRound, type Minigame, type OpenMinigame, type Party } from '../../game/minigame.ts';
+import type { Round } from '../../net/round.ts';
 import { portraits } from '../../ui/figure.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { botInput, createBot, type BotMind } from '../sim/bots.ts';
-import { createParade, NOWHERE, results, step } from '../sim/parade.ts';
-import type { GameEvent, Input, ParadeState } from '../sim/types.ts';
+import { PARADE } from '../sim/online.ts';
+import { IDLE_INPUT, NOWHERE, results } from '../sim/parade.ts';
+import type { GameEvent, Input, ParadeState, Show } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { BEAT } from './crowd.ts';
 import { Hud, type Choice } from './hud.ts';
 import { Overlay, POPUP_MS, type Popup } from './overlay.ts';
+import { Sight } from './sight.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
 import { Voices } from './voices.ts';
 import { World } from './world.ts';
 
-const HUMAN = 0;
 const NOBODY = -1;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'defilada:1';
@@ -35,15 +36,22 @@ export const openParade: OpenMinigame = (stage) => {
   const sound = new Sound();
   const voices = new Voices((text, general, recruit) => {
     // Jedyne miejsce, w którym dymek wywołuje głos.
-    if (mode !== 'menu') sound.say(text, general, 0.7, pan(recruit), general === cast[HUMAN]);
+    if (mode !== 'menu') sound.say(text, general, 0.7, pan(recruit), general === cast[human]);
   });
 
   let mode: 'off' | 'menu' | 'play' | 'paused' | 'results' = 'off';
   /** Partia zlecona przez resztę gry i miejsce, w które oddajemy jej wynik. Null, gdy minigra działa sama. */
   let order: { party: Party; done: (places: number[] | null) => void } | null = null;
+  let round: Round<ParadeState, Input>;
+  /** Numer gracza przy tym komputerze. */
+  let human = 0;
   let state: ParadeState;
-  let minds: BotMind[] = [];
-  /** cast[gracz] to numer generała. Człowiek jest zawsze graczem 0. */
+  /** To samo co `state`, ale tak, jak ma to wyglądać na tym ekranie. */
+  let show: Show;
+  const sight = new Sight();
+  /** Ostatnio kliknięty rekrut. */
+  let aim = NOWHERE;
+  /** cast[gracz] to numer generała. */
   let cast: number[] = [];
   let popups: Popup[] = [];
   /** Tick, w którym człowiek wskoczył w nowego rekruta. 0 to miejsce z początku gry. */
@@ -98,10 +106,13 @@ export const openParade: OpenMinigame = (stage) => {
     return { cast: [choice.general, ...rivals(choice.general, OWN - 1)], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
   }
 
-  function newGame({ cast: generals, seed, difficulty }: Party): void {
-    cast = [...generals];
-    state = createParade(cast.length, seed);
-    minds = cast.map((_, id) => createBot(BOT_SKILLS[difficulty], seed + 31 * (id + 1)));
+  function newGame(party: Party): void {
+    cast = [...party.cast];
+    round = openRound(PARADE, party);
+    ({ state, me: human } = round);
+    sight.reset(state);
+    show = state;
+    aim = NOWHERE;
     popups = [];
     joined = trickHint = 0;
     carry = 0;
@@ -141,7 +152,7 @@ export const openParade: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.active = false;
-    hud.showPause();
+    hud.showPause(round.live);
   }
 
   function resume(): void {
@@ -155,34 +166,44 @@ export const openParade: OpenMinigame = (stage) => {
   const seatOf = (player: number): number => state.hidden.seats[player] ?? NOWHERE;
 
   function humanInput(): Input {
+    // Przed startem i bez przebrania klawisze nic nie robią. Inaczej nowy rekrut od razu powtórzyłby ruch poprzedniego.
+    if (state.phase !== 'march' || seatOf(human) === NOWHERE) {
+      controls.clear();
+      return IDLE_INPUT;
+    }
     const click = controls.click();
-    return { pose: controls.pose(), accuse: click ? world.recruitAt(click.x, click.y) : NOWHERE };
+    if (click) aim = world.recruitAt(click.x, click.y);
+    return { pose: controls.held, aim, point: click !== null && aim !== NOWHERE };
   }
 
   /** Z której strony ekranu słychać rekruta. */
   const pan = (recruit: number) => Math.max(-0.7, Math.min(0.7, (world.middle(recruit).x / innerWidth) * 1.4 - 0.7));
 
   function advance(now: number): void {
-    const withHuman = mode === 'play';
-    const before = seatOf(HUMAN);
+    const before = seatOf(human);
     const best = Math.max(1, ...state.players.map((p) => p.points));
     const led = state.players.map((p) => p.points === best);
-    step(state, minds.map((mind, id) => (withHuman && id === HUMAN ? humanInput() : botInput(mind, state, { player: id, seat: seatOf(id) }))));
-    if (before === NOWHERE && seatOf(HUMAN) !== NOWHERE) joined = state.tick;
-    world.onEvents(state.events, state);
-    if (!withHuman) {
-      if (state.phase === 'over' && mode === 'menu') newGame(ownParty('easy'));
+    // W menu gra sam bot. Kto otworzył pauzę w partii ze znajomymi, ten stoi bez ruchu.
+    const input = mode === 'play' ? humanInput() : null;
+    const events = round.advance(input);
+    state = round.state;
+    if (seatOf(human) !== before) controls.clear();
+    if (before === NOWHERE && seatOf(human) !== NOWHERE) joined = state.tick;
+    show = sight.follow(state, events, seatOf(human), state.phase === 'march' && mode === 'play' ? controls.held : 0);
+    world.onEvents(events, show);
+    if (mode === 'menu') {
+      if (state.phase === 'over') newGame(ownParty('easy'));
       return;
     }
-    sound.onEvents(state.events, HUMAN, state.order, pan);
+    sound.onEvents(events, human, state.order, pan);
     if (state.phase === 'march' && state.tick % BEAT === 0) sound.beat(state.tick % (2 * BEAT) === 0);
-    const left = state.endsAt - state.tick;
+    const left = state.phaseEndsAt - state.tick;
     if (left > 0 && left <= 3 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
-    for (const event of state.events) onHumanEvent(event, now, led);
+    for (const event of events) onHumanEvent(event, now, led);
     if (state.phase === 'over') {
       mode = 'results';
       controls.active = false;
-      hud.showResults(state, cast, HUMAN);
+      hud.showResults(state, cast, human);
       popups = [];
       voices.reset();
       const winner = results(state).places.indexOf(1);
@@ -195,27 +216,27 @@ export const openParade: OpenMinigame = (stage) => {
   function onHumanEvent(e: GameEvent, now: number, led: readonly boolean[]): void {
     const name = (player: number) => GENERALS[cast[player]!]!.name;
     if (e.type === 'order' && state.order.trick && !trickHint) trickHint = state.tick;
-    if (e.type === 'wrong' && e.player === HUMAN) {
+    if (e.type === 'wrong' && e.player === human) {
       hud.tell(TEXTS.wrong);
       popups.push({ text: String(RULES.wrongPoints).replace('-', '−'), recruit: e.recruit, since: now, big: false });
     }
     if (e.type !== 'caught') return;
-    const mine = e.by.includes(HUMAN);
+    const mine = e.by.includes(human);
     popups.push({ text: mine ? `${name(e.victim)} +${RULES.catchPoints}` : name(e.victim), recruit: e.recruit, since: now, big: mine });
-    if (e.victim === HUMAN) hud.tell(TEXTS.caught(name(e.by[0]!)));
+    if (e.victim === human) hud.tell(TEXTS.caught(name(e.by[0]!)));
     voices.caught(cast[e.victim]!, e.recruit, led[e.victim]!, now);
   }
 
   function updateHud(now: number): void {
     popups = popups.filter((p) => now - p.since < POPUP_MS);
-    const left = Math.ceil((state.endsAt - state.tick) / TICKS_PER_SECOND);
+    const left = Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND);
     const gone = RULES.marchTicks / TICKS_PER_SECOND - left;
     if (state.phase === 'countdown') hud.announce(String(left));
     else hud.announce(gone < 1 ? TEXTS.go : '');
     const hint = [...HINTS].reverse().find(([from]) => gone >= from)![1];
     const trick = trickHint > 0 && state.tick - trickHint < 5 * TICKS_PER_SECOND;
     hud.hint(state.phase === 'countdown' ? TEXTS.hintYou : trick ? TEXTS.hintTrick : hint);
-    hud.update(state, cast, HUMAN);
+    hud.update(state, cast, human);
   }
 
   function frame(now: number): void {
@@ -225,9 +246,10 @@ export const openParade: OpenMinigame = (stage) => {
     }
     const elapsed = Math.min(100, now - lastFrame);
     lastFrame = now;
-    const running = () => mode === 'menu' || mode === 'play';
+    // Partia przez internet nie czeka, aż ktoś zamknie menu.
+    const running = () => mode === 'menu' || mode === 'play' || (mode === 'paused' && round.live);
     if (running()) {
-      carry += elapsed;
+      carry += elapsed * round.rate;
       while (carry >= TICK_MS && running()) {
         carry -= TICK_MS;
         advance(now);
@@ -235,19 +257,19 @@ export const openParade: OpenMinigame = (stage) => {
     }
     if (mode === 'play') updateHud(now);
     const playing = mode === 'play' || mode === 'paused';
-    const mine = playing ? seatOf(HUMAN) : NOWHERE;
+    const mine = playing ? seatOf(human) : NOWHERE;
     world.render({
-      show: state,
+      show,
       alpha: running() ? carry / TICK_MS : 1,
       time: now,
-      dt: mode === 'paused' ? 0 : elapsed / 1000,
+      dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000,
       mine,
       reveal: mode === 'results' ? state.hidden.seats : null,
       winner: mode === 'results' ? winnerSeat() : NOBODY,
       covered: mode !== 'play' && innerWidth > 900 ? 540 / innerWidth : 0,
     });
     const aimed = mode === 'play' ? world.recruitAt(controls.cursor.x, controls.cursor.y) : NOWHERE;
-    overlay.draw({ world, show: state, human: playing ? HUMAN : NOBODY, mine, joined, aimed, cursor: controls.cursor, speeches: mode === 'menu' ? [] : voices.speeches, popups, time: now, calm: world.calm });
+    overlay.draw({ world, show, human: playing ? human : NOBODY, mine, joined, aimed, cursor: controls.cursor, speeches: mode === 'menu' ? [] : voices.speeches, popups, time: now, calm: world.calm });
     requestAnimationFrame(frame);
   }
 
@@ -281,6 +303,7 @@ export const openParade: OpenMinigame = (stage) => {
 
   const game: Minigame = {
     menu: openMenu,
+    stop: () => order && leave(null),
     play: (party) =>
       new Promise((done) => {
         order = { party, done };

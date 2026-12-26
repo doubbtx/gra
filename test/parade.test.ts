@@ -5,8 +5,11 @@ import type { Difficulty } from '../src/data/bots.ts';
 import { BOT_SKILLS } from '../src/parade/data/bots.ts';
 import { recruitsFor, RULES } from '../src/parade/data/rules.ts';
 import { botInput, createBot, type BotMind } from '../src/parade/sim/bots.ts';
+import { PARADE } from '../src/parade/sim/online.ts';
 import { createParade, IDLE_INPUT, NOWHERE, results, step } from '../src/parade/sim/parade.ts';
 import type { GameEvent, Input, ParadeState, Pose, Show } from '../src/parade/sim/types.ts';
+import { Sight } from '../src/parade/ui/sight.ts';
+import { Referee, RemoteRound } from '../src/net/round.ts';
 
 const crew = (state: ParadeState, seed: number, levels: Difficulty[] = []): BotMind[] => state.players.map((_, id) => createBot(BOT_SKILLS[levels[id] ?? 'normal'], seed + id * 31));
 const orders = (state: ParadeState, minds: BotMind[], show: Show = state): Input[] => minds.map((mind, id) => botInput(mind, show, { player: id, seat: state.hidden.seats[id]! }));
@@ -26,7 +29,7 @@ function marching(players = 5, seed = 3): ParadeState {
   while (state.order.number < 1) step(state, []);
   return state;
 }
-const point = (recruit: number): Input => ({ pose: 0, accuse: recruit });
+const point = (recruit: number): Input => ({ pose: 0, aim: recruit, point: true });
 /** Rekrut, za którym nikt się nie ukrywa. */
 const real = (state: ParadeState): number => state.recruits.findIndex((_, i) => !state.hidden.seats.includes(i));
 
@@ -60,7 +63,7 @@ test('ukryty gracz i prawdziwy rekrut zostawiają na ekranie taki sam ślad', ()
   const [mine, other] = [state.hidden.seats[0]!, real(state)];
   const plan = state.hidden.plans[other]!;
   Object.assign(plan, { pose: 4, at: state.tick + 1, fixAt: -1 });
-  step(state, [{ pose: 4, accuse: -1 }]);
+  step(state, [{ ...IDLE_INPUT, pose: 4 }]);
   assert.deepEqual(state.recruits[mine], state.recruits[other]);
   // Czkawka po pudle i czkawka prawdziwego rekruta też są takie same.
   state.hidden.nextHiccupAt = state.tick + 1;
@@ -102,7 +105,7 @@ test('każda komenda zmienia postawę, a zmyłki zaczynają się później i nig
       assert.ok(!(trick && before.trick), 'dwie zmyłki z rzędu');
       if (trick) assert.ok(state.tick >= RULES.countdownTicks + RULES.tricksFrom);
       if (trick) tricks++;
-      assert.ok(state.endsAt - state.tick >= RULES.gapLast / 2, 'ostatnia komenda jest za późno');
+      assert.ok(state.phaseEndsAt - state.tick >= RULES.gapLast / 2, 'ostatnia komenda jest za późno');
       before = state.order;
     }
     assert.ok(count >= 30 && count <= 50, `${count} komend`);
@@ -172,7 +175,7 @@ test('bzdurne rozkazy nic nie robią', () => {
   const state = marching();
   const mine = state.hidden.seats[0]!;
   const before = structuredClone(state.recruits[mine]);
-  for (const accuse of [mine, -5, 999, 1.5, NaN, Infinity]) step(state, [{ pose: 9 as Pose, accuse }]);
+  for (const aim of [mine, -5, 999, 1.5, NaN, Infinity]) step(state, [{ pose: 9 as Pose, aim, point: true }]);
   assert.deepEqual(state.players[0], { points: 0, catches: 0, caught: 0, wrong: 0, readyAt: 0 });
   assert.equal(state.recruits[mine]!.pose, before!.pose);
 });
@@ -203,7 +206,7 @@ test('wskazywanie na oślep przegrywa, a lepszy gracz wygrywa częściej, niż w
     const minds = crew(blind, g * 97);
     while (blind.phase !== 'over') {
       const inputs = orders(blind, minds);
-      inputs[0]!.accuse = (blind.tick * 7 + g) % blind.recruits.length;
+      inputs[0] = { ...inputs[0]!, aim: (blind.tick * 7 + g) % blind.recruits.length, point: true };
       step(blind, inputs);
     }
     blindPlaces += results(blind).places[0]!;
@@ -214,6 +217,72 @@ test('wskazywanie na oślep przegrywa, a lepszy gracz wygrywa częściej, niż w
   }
   assert.ok(blindPlaces / 40 > 7.5, `na oślep średnie miejsce ${blindPlaces / 40}`);
   assert.ok(wins >= 14 && wins <= 32, `lepszy wygrał ${wins} z 40`);
+});
+
+test('przez internet gracza nie zdradza opóźnienie: ruchy graczy i prawdziwych rekrutów widać tak samo późno', () => {
+  const players = 8;
+  const referee = new Referee(PARADE, Array.from({ length: players }, (_, i) => i < 2), 11, 'normal');
+  const sent: { at: number; from: number; tick: number; order: number[] }[] = [];
+  const frames: { at: number; first: number; orders: number[][][]; margin: number }[] = [];
+  let now = 0;
+  // Trzy razy dłuższa droga niż zwykle, żeby różnica była wyraźna.
+  const way = 20;
+  const guests = [0, 1].map((me) => new RemoteRound(PARADE, { players, seed: 11, me, lead: way * 2 }, (tick, order) => sent.push({ at: now + way, from: me, tick, order })));
+  const minds = [0, 1].map((me) => PARADE.createBot('normal', 70 + me));
+  // Rekrut może ruszyć się drugi raz, zanim dojdzie wieść o pierwszym.
+  const changed = referee.state.recruits.map(() => [] as number[]);
+  const waits = { player: new Set<number>(), recruit: new Set<number>() };
+  const moves = { player: 0, recruit: 0 };
+  let before = structuredClone(referee.state.recruits);
+  let seen = structuredClone(referee.state.recruits);
+  while (referee.state.phase !== 'over') {
+    now++;
+    for (const s of sent.filter((s) => s.at === now)) referee.receive(s.from, s.tick, s.order);
+    frames.push({ at: now + way, first: referee.state.tick + 1, orders: [referee.advance()], margin: Math.min(referee.margin(0), referee.margin(1)) });
+    referee.state.recruits.forEach((r, i) => r.pose !== before[i]!.pose && changed[i]!.push(now));
+    before = structuredClone(referee.state.recruits);
+    for (const f of frames.filter((f) => f.at === now)) for (const g of guests) g.receive(f);
+    guests.forEach((g, me) => g.advance(PARADE.think(minds[me]!, g.state, me)));
+    const { recruits, hidden } = guests[0]!.state;
+    recruits.forEach((r, i) => {
+      if (r.pose === seen[i]!.pose) return;
+      const wait = now - changed[i]!.shift()!;
+      if (i === hidden.seats[0]) return;
+      const kind = hidden.seats.includes(i) ? 'player' : 'recruit';
+      waits[kind].add(wait);
+      moves[kind]++;
+    });
+    seen = structuredClone(recruits);
+  }
+  assert.ok(moves.player > 100 && moves.recruit > 500, JSON.stringify(moves));
+  assert.deepEqual([...waits.player], [way]);
+  assert.deepEqual([...waits.recruit], [way]);
+});
+
+test('na ekranie własny rekrut rusza się od razu, a cudzy ruch zaczyna się od początku, nawet gdy wieść przyszła późno', () => {
+  const state = marching();
+  const [mine, other] = [state.hidden.seats[0]!, real(state)];
+  const sight = new Sight();
+  sight.reset(state);
+  const late = structuredClone(state);
+  late.tick += 15;
+  Object.assign(late.recruits[other]!, { pose: 4, since: state.tick });
+  const show = sight.follow(late, [{ type: 'hiccup', recruit: other }], mine, 3);
+  assert.deepEqual([show.recruits[mine]!.pose, show.recruits[mine]!.since], [3, late.tick]);
+  assert.deepEqual([show.recruits[other]!.pose, show.recruits[other]!.since], [4, late.tick]);
+  assert.equal(show.recruits[other]!.hiccupUntil, late.tick + RULES.hiccupTicks);
+  // Stan, na którym liczy się partia, zostaje nietknięty.
+  assert.equal(late.recruits[mine]!.pose, 0);
+});
+
+test('rekrut słucha gracza, odkąd ten coś wciśnie, a powtarzany rozkaz niczego nie zmienia', () => {
+  const state = marching();
+  const seat = state.hidden.seats[0]!;
+  state.hidden.joinedAt[0] = state.order.number;
+  Object.assign(state.hidden.plans[seat]!, { pose: 4, at: state.tick + 5, fixAt: -1 });
+  for (let i = 0; i < 20; i++) step(state, [{ ...IDLE_INPUT, pose: 3 }]);
+  assert.equal(state.recruits[seat]!.pose, 3);
+  assert.equal(state.recruits[seat]!.since, state.tick - 19);
 });
 
 test('gra trwa 60–90 sekund, a przy równych punktach wyżej jest ten, kto rzadziej wpadł', () => {

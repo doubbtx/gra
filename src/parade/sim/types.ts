@@ -3,10 +3,12 @@ export type Pose = 0 | 1 | 2 | 3 | 4;
 
 /** Rozkaz jednego gracza na jeden tick. Człowiek i bot dają takie same. */
 export type Input = {
-  /** Nowa postawa albo 0, czyli „bez zmian”. */
+  /** Postawa, w której gracz chce stać, albo 0, czyli „bez zmian”. Powtarza się co tick, więc zgubiony rozkaz niczego nie psuje. */
   pose: Pose;
-  /** Numer wskazanego rekruta albo -1. */
-  accuse: number;
+  /** Numer ostatnio klikniętego rekruta albo -1. */
+  aim: number;
+  /** Prawda tylko w ticku, w którym gracz go wskazuje. */
+  point: boolean;
 };
 
 /** Komenda na tablicy. */
@@ -52,14 +54,14 @@ export type Plan = {
   clumsy: boolean;
 };
 
-/** Tego nie widać na ekranie. Przy grze przez internet nikt poza gospodarzem nie może tego dostać. */
+/** Tego nie widać na ekranie i nie dostają tego boty. */
 export type Hidden = {
   rng: number;
   /** seats[gracz] to numer jego rekruta albo -1, gdy właśnie jest bez przebrania. */
   seats: number[];
   /** Tick, w którym złapany gracz wskoczy w nowego rekruta. */
   returnsAt: number[];
-  /** Przy której komendzie gracz wskoczył w rekruta. Tę komendę rekrut kończy za niego. */
+  /** Przy której komendzie gracz wskoczył w rekruta. Dopóki sam nic nie wciśnie, tę komendę rekrut kończy za niego. */
   joinedAt: number[];
   plans: Plan[];
   nextOrderAt: number;
@@ -79,7 +81,7 @@ export type GameEvent =
 export type Show = {
   tick: number;
   phase: 'countdown' | 'march' | 'over';
-  endsAt: number;
+  phaseEndsAt: number;
   order: Order;
   recruits: Recruit[];
   players: Player[];

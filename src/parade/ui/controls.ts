@@ -9,7 +9,8 @@ const KEYS: Record<string, Pose> = {
 
 /** Klawisze zmieniają postawę, mysz wskazuje. */
 export class Controls {
-  private pressed: Pose = 0;
+  /** Postawa z ostatniego klawisza. Trwa, aż gracz wciśnie następny. */
+  held: Pose = 0;
   private clicked: { x: number; y: number } | null = null;
   readonly cursor = { x: -1, y: -1 };
   active = false;
@@ -19,7 +20,7 @@ export class Controls {
       const pose = KEYS[e.code];
       if (!this.active || !pose || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
-      if (!e.repeat) this.pressed = pose;
+      if (!e.repeat) this.held = pose;
     });
     addEventListener('pointermove', (e) => Object.assign(this.cursor, { x: e.clientX, y: e.clientY }));
     surface.addEventListener('pointerdown', (e) => {
@@ -29,15 +30,8 @@ export class Controls {
   }
 
   clear(): void {
-    this.pressed = 0;
+    this.held = 0;
     this.clicked = null;
-  }
-
-  /** Ostatnio wciśnięta postawa. Każde wciśnięcie liczy się raz. */
-  pose(): Pose {
-    const { pressed } = this;
-    this.pressed = 0;
-    return pressed;
   }
 
   /** Miejsce ostatniego kliknięcia. Każde liczy się raz. */

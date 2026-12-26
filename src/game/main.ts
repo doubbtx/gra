@@ -1,6 +1,7 @@
 import '../ui/fonts.css';
 import { MINIGAMES, type MinigameKey } from '../campaign/data/minigames.ts';
 import { openCampaign } from '../campaign/ui/main.ts';
+import { openLoop } from '../loop/ui/main.ts';
 import { openParade } from '../parade/ui/main.ts';
 import { openSwap } from '../swap/ui/main.ts';
 import { openTrapRun } from '../trap-run/ui/main.ts';
@@ -12,7 +13,7 @@ import { loadFont } from './font.ts';
 import type { Minigame, OpenMinigame, Party } from './minigame.ts';
 import { Stages } from './stages.ts';
 
-const OPEN: Record<MinigameKey, OpenMinigame> = { 'one-bullet': openOneBullet, 'trap-run': openTrapRun, swap: openSwap, parade: openParade };
+const OPEN: Record<MinigameKey, OpenMinigame> = { 'one-bullet': openOneBullet, 'trap-run': openTrapRun, swap: openSwap, loop: openLoop, parade: openParade };
 
 await loadFont();
 loadOwn();
@@ -46,12 +47,15 @@ async function visit<T>(title: string, back: string, enter: () => Promise<T>): P
   }
 }
 
+/** Minigra, która jest teraz na ekranie. */
+let playing: Minigame | null = null;
 function playMinigame(index: number, party: Party, back: string): Promise<number[] | null> {
   const { key, name } = MINIGAMES[index]!;
   return visit(name, back, () => {
     const part = minigame(key);
     stages.put(part.stage);
-    return part.game.play(party);
+    playing = part.game;
+    return part.game.play(party).finally(() => (playing = null));
   });
 }
 
@@ -68,4 +72,4 @@ function dress(): Promise<boolean> {
   });
 }
 
-openCampaign(home, playMinigame, dress);
+openCampaign(home, playMinigame, () => playing?.stop(), dress);

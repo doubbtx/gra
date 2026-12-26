@@ -64,10 +64,23 @@ const list: General[] = [
 export const GENERALS: readonly General[] = list;
 export const OWN = list.length;
 
+let own: General | null = null;
 /** Wstawia własnego generała, zmienia go albo usuwa. */
 export function setOwn(general: General | null): void {
+  own = general;
   if (general) list[OWN] = general;
   else list.length = OWN;
+}
+
+/**
+ * Własni generałowie wszystkich z pokoju, razem z naszym. Oddaje numer pierwszego z nich.
+ * Pusta lista przywraca stan sprzed wejścia do pokoju.
+ */
+export function setGuests(guests: readonly General[]): number {
+  list.length = OWN;
+  if (guests.length) list.push(own ?? guests[0]!, ...guests);
+  else if (own) list.push(own);
+  return OWN + 1;
 }
 
 /** Pod tym nazwiskiem są jego kwestie i nagrania. */

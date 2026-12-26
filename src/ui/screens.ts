@@ -162,9 +162,10 @@ export class Screens {
     this.nameGeneral();
   }
 
-  showPause(): void {
+  /** `live` mówi, że to partia przez internet, która trwa dalej. */
+  showPause(live = false): void {
     this.open(
-      `<h1>${TEXTS.paused}</h1><p class="lead">${TEXTS.pausedLead}</p>
+      `<h1>${live ? TEXTS.live : TEXTS.paused}</h1><p class="lead">${live ? TEXTS.liveLead : TEXTS.pausedLead}</p>
       ${this.settings()}
       <button type="button" class="main" data-act="resume">${TEXTS.resume}</button>
       ${this.linked ? `<button type="button" class="second" data-act="leave">${TEXTS.giveUp}</button>` : `<button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}`,

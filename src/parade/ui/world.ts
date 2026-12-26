@@ -41,7 +41,7 @@ const PACE = 1.25;
 /** Rekrut jest trochę mniejszy od generała, więc generał wyskakuje ponad szereg. */
 const RECRUIT = 0.95;
 
-const MOST_RECRUITS = recruitsFor(8);
+const MOST_RECRUITS = recruitsFor(RULES.maxPlayers);
 const columnsOf = (recruits: number): number => recruits / RULES.rows;
 function standing(index: number, recruits: number): { x: number; z: number } {
   const columns = columnsOf(recruits);

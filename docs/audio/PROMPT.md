@@ -10,7 +10,10 @@ Twoje zadanie: wygenerować wszystkie dźwięki do tej gry, czyli głosy genera�
 
 ## Materiały
 
-Przeczytaj całe, zanim zaczniesz:
+Wszystko leży na publicznym GitHubie, w repozytorium `doubbtx/gra`, na gałęzi `claude/blissful-mayer-rmgtid`, w katalogu `docs/audio`:
+https://github.com/doubbtx/gra/tree/claude/blissful-mayer-rmgtid/docs/audio
+
+Przeczytaj całe trzy pliki, zanim zaczniesz:
 
 1. Głosy: https://raw.githubusercontent.com/doubbtx/gra/claude/blissful-mayer-rmgtid/docs/audio/VOICES.md
 2. Odgłosy, otoczenie, muzyka: https://raw.githubusercontent.com/doubbtx/gra/claude/blissful-mayer-rmgtid/docs/audio/EFFECTS.md

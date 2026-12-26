@@ -44,15 +44,15 @@ for (let g = 0; g < games; g++) {
   let leaders: number[] = [];
   while (state.phase !== 'over') {
     const inputs = minds.map((mind, id) => botInput(mind, state, { player: id, seat: state.hidden.seats[id]! }));
-    if (first === 'blind' && state.phase === 'march' && state.tick >= state.players[0]!.readyAt) inputs[0]!.accuse = (state.tick * 7 + g) % state.recruits.length;
-    if (first === 'frozen') inputs[0]!.pose = 0;
+    if (first === 'blind' && state.phase === 'march' && state.tick >= state.players[0]!.readyAt) inputs[0] = { ...inputs[0]!, aim: (state.tick * 7 + g) % state.recruits.length, point: true };
+    if (first === 'frozen') inputs[0] = { ...inputs[0]!, pose: 0 };
     step(state, inputs);
     if (state.phase === 'march' && state.tick === state.order.at + 58) {
       state.recruits.forEach((r, i) => {
         if (r.pose !== state.order.right) odd[state.hidden.seats.includes(i) ? 'player' : 'recruit']++;
       });
     }
-    if (state.endsAt - state.tick === 10 * TICKS_PER_SECOND) {
+    if (state.phaseEndsAt - state.tick === 10 * TICKS_PER_SECOND) {
       const { places } = results(state);
       leaders = places.flatMap((p, id) => (p === 1 ? [id] : []));
     }

@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Generałowie wojska, w którym jest więcej generałów niż naboi, grają w krótkie minigry i zajmują za to prowincje.
 
-Status: prototyp. Cała pętla działa z botami: trzy minigry i mapa.
+Status: prototyp. Cała pętla działa z botami: cztery minigry i mapa.
 
 ## Pętla gry
 
@@ -19,16 +19,16 @@ Status: prototyp. Cała pętla działa z botami: trzy minigry i mapa.
 - 5–8 osób. Wolne miejsca zajmują boty.
 - Pół na pół: minigrę zwykle wygrywa lepszy, a przedmioty, mapa i rozsypane łupy pozwalają wrócić do gry.
 - Generała wybiera się w menu albo składa własnego w przebieralni: czapka, wąsy, włosy, nos, coś na twarz, kolory, przód, plecy, buty, kształt, tusza, broń, głos, nazwisko i państwo. Wygląd nie daje przewagi. Własny generał gra na mapie i w każdej minigrze. Boty to zawsze generałowie z gry.
-- Przed meczem przez internet ma być poczekalnia, w której każdy przychodzi ze swoim generałem.
+- Ze znajomymi gra się w pokoju z linkiem. W poczekalni każdy ma swojego generała, a wolne miejsca zajmują boty. Gdy ktoś wypadnie, gra za niego bot, aż wróci.
+- W pokoju kolory się nie powtarzają. Kto przyszedł drugi w tym samym, dostaje inny mundur albo innego generała.
 - Każda minigra ma własne miejsce i sposób grania. Jeden nabój jest strzelanką z pierwszej osoby.
 - Grafika to kanciaste bryły 3D o zachodzie słońca. Zasady są w `DESIGN.md`.
 - Humor jest czarny i wulgarny, zbudowany na stereotypach polskiego wojska.
 
 ## Otwarte
 
-- Co zrobić, gdy dwie osoby przyjdą w tej samej czapce albo w tym samym kolorze. Kształt czapki musi dalej odróżniać graczy.
 - Przedmioty z prowincji i zasady zajmowania cudzych ziem.
-- Granie przez internet. Pokoje z linkiem wymagają serwera i nowego `SECURITY.md`.
+- Gdzie postawić serwer pokoi. Kod jest gotowy, ale bez serwera w internecie ze znajomymi się nie zagra.
 - Nazwa. „Za dużo generałów” na ekranie tytułowym i „gra" w repo są robocze.
 
 Lista minigier i odłożone pomysły są w `IDEAS.md`.

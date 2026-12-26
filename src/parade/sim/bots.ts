@@ -1,4 +1,5 @@
 import { nextRandom } from '../../sim/rng.ts';
+import { IDLE_INPUT } from './parade.ts';
 import type { Input, Pose, Show } from './types.ts';
 
 export type BotSkill = {
@@ -27,10 +28,17 @@ export type BotMind = {
   pose: Pose;
   poseAt: number;
   fixAt: number;
+  /** Postawa, w której teraz trzyma swojego rekruta. 0, dopóki w nowym nic nie zrobił. */
+  held: Pose;
+  seat: number;
   /** Podejrzenia wobec każdego rekruta. */
   doubts: number[];
   /** Kogo już dziś przyłapał przy tej komendzie, żeby jednej wpadki nie liczyć dwa razy. */
   counted: number[];
+  /** Kiedy każdy rekrut ostatnio zmienił postawę. Po tym bot poznaje, że ktoś się właśnie ruszył. */
+  moves: number[];
+  /** Czy przy tej komendzie już rozejrzał się za spóźnionymi. */
+  looked: boolean;
   target: number;
   aimAt: number;
 };
@@ -44,7 +52,7 @@ const LATE = 58;
 const FADE = 0.94;
 
 export function createBot(skill: BotSkill, seed: number): BotMind {
-  return { rng: seed | 0, skill, order: 0, pose: 0, poseAt: -1, fixAt: -1, doubts: [], counted: [], target: -1, aimAt: 0 };
+  return { rng: seed | 0, skill, order: 0, pose: 0, poseAt: -1, fixAt: -1, held: 0, seat: -1, doubts: [], counted: [], moves: [], looked: false, target: -1, aimAt: 0 };
 }
 
 /**
@@ -52,12 +60,15 @@ export function createBot(skill: BotSkill, seed: number): BotMind {
  * Zgaduje tak jak człowiek: kto się spóźnia, myli i ma czkawkę, ten jest podejrzany.
  */
 export function botInput(mind: BotMind, show: Show, self: Self): Input {
-  if (show.phase !== 'march') return { pose: 0, accuse: -1 };
-  if (mind.doubts.length !== show.recruits.length) mind.doubts = show.recruits.map(() => 0);
+  if (show.phase !== 'march') return IDLE_INPUT;
+  if (mind.doubts.length !== show.recruits.length) {
+    mind.doubts = show.recruits.map(() => 0);
+    mind.moves = show.recruits.map((r) => r.since);
+  }
   learn(mind, show);
   watch(mind, show, self);
-  const accuse = decide(mind, show, self);
-  return { pose: march(mind, show), accuse };
+  const aim = decide(mind, show, self);
+  return { pose: march(mind, show, self), aim, point: aim >= 0 };
 }
 
 /** Co wyszło na jaw, tego nie trzeba już zgadywać. */
@@ -78,17 +89,21 @@ function suspect(mind: BotMind, show: Show, recruit: number, weight: number): vo
 
 function watch(mind: BotMind, show: Show, self: Self): void {
   const { order, tick } = show;
+  const moved = show.recruits.map((r, i) => r.since !== mind.moves[i]);
+  mind.moves = show.recruits.map((r) => r.since);
   if (mind.order !== order.number) {
+    mind.looked = false;
     mind.counted = [];
     mind.doubts = mind.doubts.map((d) => d * FADE);
     return;
   }
-  const since = tick - order.at;
+  const late = !mind.looked && tick - order.at >= LATE;
+  if (late) mind.looked = true;
   for (const [i, r] of show.recruits.entries()) {
     if (i === self.seat || mind.counted.includes(i)) continue;
     // Zła postawa rzuca się w oczy od razu, a stanie w starej dopiero, gdy reszta już się ruszyła.
-    const moved = r.since === tick && r.since > order.at;
-    const odd = moved && r.pose !== order.right ? 1 : since === LATE && r.pose !== order.right ? 0.75 : 0;
+    if (r.pose === order.right) continue;
+    const odd = moved[i] && r.since > order.at ? 1 : late ? 0.75 : 0;
     if (!odd) continue;
     mind.counted.push(i);
     if (nextRandom(mind) < mind.skill.notice) suspect(mind, show, i, odd);
@@ -119,9 +134,13 @@ function decide(mind: BotMind, show: Show, self: Self): number {
 }
 
 /** Maszeruje jak człowiek: raz szybciej, raz wolniej, a gdy właśnie celuje, to jeszcze wolniej. */
-function march(mind: BotMind, show: Show): Pose {
+function march(mind: BotMind, show: Show, self: Self): Pose {
   const { order, tick } = show;
   const { skill } = mind;
+  if (mind.seat !== self.seat) {
+    mind.seat = self.seat;
+    mind.held = 0;
+  }
   if (mind.order !== order.number) {
     mind.order = order.number;
     const busy = mind.target >= 0 ? 14 : 0;
@@ -143,7 +162,13 @@ function march(mind: BotMind, show: Show): Pose {
       mind.fixAt = mind.poseAt + fix;
     } else if (slips) mind.poseAt += fix;
   }
-  if (tick === mind.poseAt) return mind.pose;
-  if (tick === mind.fixAt) return order.right;
-  return 0;
+  if (mind.poseAt >= 0 && tick >= mind.poseAt) {
+    mind.held = mind.pose;
+    mind.poseAt = -1;
+  }
+  if (mind.fixAt >= 0 && tick >= mind.fixAt) {
+    mind.held = order.right;
+    mind.fixAt = -1;
+  }
+  return mind.held;
 }

@@ -3,6 +3,6 @@
 import { resolve } from 'node:path';
 import { build } from 'vite';
 
-for (const page of ['.', 'one-bullet', 'trap-run', 'swap', 'parade']) {
+for (const page of ['.', 'one-bullet', 'trap-run', 'swap', 'loop', 'parade']) {
   await build({ root: page, publicDir: resolve('public'), configFile: resolve('vite.config.ts'), build: { outDir: resolve('dist', page), emptyOutDir: true } });
 }

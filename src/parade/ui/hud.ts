@@ -1,5 +1,6 @@
 import type { Difficulty } from '../../data/bots.ts';
 import { GENERALS } from '../../data/generals.ts';
+import { TEXTS as COMMON } from '../../data/texts.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { plain } from '../../ui/plain.ts';
@@ -103,8 +104,9 @@ export class Hud {
     this.nameGeneral();
   }
 
-  showPause(): void {
-    this.open(`<h1>${TEXTS.paused}</h1>
+  /** `live` mówi, że to partia przez internet, która trwa dalej. */
+  showPause(live = false): void {
+    this.open(`<h1>${live ? COMMON.live : TEXTS.paused}</h1>${live ? `<p>${COMMON.liveLead}</p>` : ''}
       <button type="button" class="main" data-act="resume">${TEXTS.resume}</button>
       ${this.linked ? `<button type="button" class="second" data-act="leave">${TEXTS.giveUp}</button>` : `<button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}`);
   }
@@ -151,7 +153,7 @@ export class Hud {
   }
 
   update(state: Show, cast: readonly number[], human: number): void {
-    const seconds = state.phase === 'march' ? Math.ceil((state.endsAt - state.tick) / TICKS_PER_SECOND) : RULES.marchTicks / TICKS_PER_SECOND;
+    const seconds = state.phase === 'march' ? Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND) : RULES.marchTicks / TICKS_PER_SECOND;
     const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
     if (this.clock.textContent !== clock) this.clock.textContent = clock;
     this.clock.classList.toggle('late', state.phase === 'march' && seconds <= 10);
