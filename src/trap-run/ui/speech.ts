@@ -1,4 +1,4 @@
-import { spoken } from '../../data/clips.ts';
+import { bubbleTime, spoken } from '../../data/clips.ts';
 import { GENERALS } from '../../data/generals.ts';
 import { drawBubbles } from '../../ui/bubbles.ts';
 import { linesFor, type Moment } from '../data/voices.ts';
@@ -94,7 +94,7 @@ export class Speech {
     this.recent.push(line);
     if (this.recent.length > REMEMBERED) this.recent.shift();
     const text = general.loud ? line.toUpperCase() : line;
-    const time = moment === 'win' ? 6000 : 1100 + text.length * 28;
+    const time = moment === 'win' ? 6000 : bubbleTime(general.name, line, 1100 + text.length * 28);
     this.bubbles = [...others, { player, text, since: now, until: now + time }];
     this.spokeAt = now;
     this.onSay(player, text);

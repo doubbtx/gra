@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import * as THREE from 'three';
+import { GENERALS } from '../src/data/generals.ts';
+import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
 import { BOT_SKILLS } from '../src/loop/data/bots.ts';
 import { floorFor } from '../src/loop/data/floor.ts';
-import { RULES } from '../src/loop/data/rules.ts';
+import { RULES, UNITS } from '../src/loop/data/rules.ts';
+import { COMMON_FIT, OWN_FIT } from '../src/loop/data/voices.ts';
 import { botInput, createBot } from '../src/loop/sim/bots.ts';
-import { createLoop, IDLE_INPUT, placesOf, step } from '../src/loop/sim/loop.ts';
+import { createLoop, GRAB_DISTANCE, IDLE_INPUT, placesOf, step } from '../src/loop/sim/loop.ts';
 import type { Input, LoopState } from '../src/loop/sim/types.ts';
+import { BODY_SCALE, CRATE, DOCK, handReach } from '../src/loop/ui/shapes.ts';
+import { generalModel } from '../src/ui/model.ts';
 
 const FLOOR = floorFor(5);
 const far = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
@@ -106,3 +112,31 @@ for (const players of [5, 6, 7, 8]) {
     }
   });
 }
+
+test('to, co widać, zgadza się z tym, co się liczy', () => {
+  // Brzuch: największa odległość od osi ciała na wysokości pasa, bez rąk, które ma tylko z boków.
+  for (const general of GENERALS) {
+    const { root } = generalModel(general);
+    root.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster(new THREE.Vector3(0.3, 0.86, 5), new THREE.Vector3(0, 0, -1));
+    const hit = ray.intersectObject(root, true)[0]!.point;
+    const belly = Math.sqrt(hit.x * hit.x + hit.z * hit.z) * BODY_SCALE * UNITS;
+    assert.ok(Math.abs(belly - RULES.playerRadius) < 5, `${general.name}: brzuch ${belly.toFixed(1)}, w zasadach ${RULES.playerRadius}`);
+  }
+  // Ręka kończy się tam, gdzie brzuch najdalszego, kogo da się pchnąć.
+  const reach = RULES.playerRadius + RULES.shoveReach;
+  assert.ok(Math.abs(handReach() * UNITS - reach) < 5, `ręka ${(handReach() * UNITS).toFixed(1)}, w zasadach ${reach}`);
+  // Skrzynię bierze się z tak bliska, że prawie dotyka brzucha.
+  const gap = GRAB_DISTANCE - RULES.playerRadius - (CRATE / 2) * UNITS;
+  assert.ok(gap >= 0 && gap < 15, `przerwa ${gap}`);
+  assert.equal(Math.round(DOCK * UNITS), RULES.dockRadius);
+});
+
+test('w Pętli padają tylko zatwierdzone kwestie, a własne tylko od ich właściciela', () => {
+  const common = Object.values(COMMON_LINES).flat();
+  for (const line of Object.values(COMMON_FIT).flat()) assert.ok(common.includes(line), `Nie ma już w src/data/voices.ts, usuń też z loop: ${line}`);
+  for (const [name, fits] of Object.entries(OWN_FIT)) {
+    const own = Object.values(OWN_LINES[name] ?? {}).flat();
+    for (const line of Object.values(fits).flat()) assert.ok(own.includes(line), `${name} nie ma już takiej kwestii, usuń też z loop: ${line}`);
+  }
+});

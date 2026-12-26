@@ -24,6 +24,8 @@ const LOUDNESS = 1.35;
 /** Jedna karta dźwiękowa, jedne nagrania i jedno wyciszenie na całą grę, choć każda część ma własny `Synth`. */
 const shared = { context: null as AudioContext | null, master: null as GainNode | null, echo: null as GainNode | null, noise: null as AudioBuffer | null, talking: 0, muted: wasMuted() };
 const speech = new Speech();
+/** Co kto teraz mówi. Kto zaczyna nową kwestię, urywa poprzednią. */
+const speaking = new Map<number, AudioBufferSourceNode>();
 
 function wasMuted(): boolean {
   try {
@@ -224,7 +226,12 @@ export class Synth {
       distance.frequency.value = 1400 + 14000 * near * near;
       gain.gain.value = volume * 0.95;
       source.connect(distance).connect(gain).connect(this.output(pan, own ? 0.05 : 0.45 - 0.3 * near));
-      source.onended = () => shared.talking--;
+      source.onended = () => {
+        shared.talking--;
+        if (speaking.get(general) === source) speaking.delete(general);
+      };
+      speaking.get(general)?.stop();
+      speaking.set(general, source);
       return source.start();
     });
   }

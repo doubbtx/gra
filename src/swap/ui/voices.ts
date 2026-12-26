@@ -1,4 +1,4 @@
-import { spoken } from '../../data/clips.ts';
+import { bubbleTime, spoken } from '../../data/clips.ts';
 import { GENERALS } from '../../data/generals.ts';
 import { COMMON_LINES, OWN_LINES, type Moment, type OwnMoment } from '../../data/voices.ts';
 import type { GameEvent } from '../sim/types.ts';
@@ -58,7 +58,7 @@ export class Voices {
     this.recent.push(line);
     if (this.recent.length > REMEMBERED) this.recent.shift();
     const text = general.loud ? line.toUpperCase() : line;
-    const speech = { player, text, since: now, until: now + 1300 + text.length * 32 };
+    const speech = { player, text, since: now, until: now + bubbleTime(general.name, line, 1300 + text.length * 32) };
     this.speeches = this.speeches.filter((s) => s.player !== player);
     this.speeches.push(speech);
     this.onSay(speech, cast[player]!);
