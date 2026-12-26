@@ -97,11 +97,11 @@ export class Board {
     for (const item of ['shield', 'trap', 'drop', 'choice'] as const) this.crates[item] = crateMesh(item);
   }
 
-  /** Własny generał się przebrał: zdejmuje z makiety wszystko, co zrobiono po staremu. Potem trzeba zawołać `show`. */
+  /** Własny generał się przebrał albo weszli goście z własnymi: zdejmuje z makiety wszystko, co zrobiono po staremu. Potem trzeba zawołać `show`. */
   refresh(): void {
     if (!this.art.refresh()) return;
-    for (const key of [...this.lands.keys()]) if (key.split(':')[1] === String(OWN)) this.lands.delete(key);
-    for (const tile of this.tiles) if (tile.paint === OWN) tile.paint = -2;
+    for (const key of [...this.lands.keys()]) if (Number(key.split(':')[1]) >= OWN) this.lands.delete(key);
+    for (const tile of this.tiles) if (tile.paint >= OWN) tile.paint = -2;
   }
 
   /** Ustawia makietę dokładnie tak, jak mówi stan. Bez animacji. */

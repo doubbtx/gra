@@ -475,6 +475,81 @@ kbd {
   background: var(--paper);
   color: var(--ink);
 }
+.go button {
+  flex: none;
+}
+.go .main {
+  padding: 0 20px;
+  font-size: 20px;
+}
+.main.other {
+  background: var(--paper);
+}
+.problem {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Poczekalnia */
+.link {
+  display: flex;
+  gap: 12px;
+}
+.link input {
+  flex: 1;
+  padding: 0 14px;
+  border: 2px solid var(--paper);
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 500 16px/1 Rubik, system-ui, sans-serif;
+  user-select: text;
+}
+.people {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.people li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: 4px 4px 8px;
+  border-radius: 12px;
+  background: #28382f;
+  line-height: 1.2;
+}
+.people li.me {
+  background: var(--gold);
+  color: var(--ink);
+}
+.people b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.people span {
+  font-size: 14px;
+}
+.lost {
+  position: fixed;
+  inset: 74px 0 auto;
+  z-index: 5;
+  width: max-content;
+  max-width: 90vw;
+  margin: 0 auto;
+  padding: 10px 18px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+}
 .rules {
   display: grid;
   gap: 4px;
@@ -490,7 +565,8 @@ kbd {
   bottom: 0;
   display: flex;
   align-items: center;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 10px 20px;
   margin: 0 -8px -24px;
   padding: 8px 8px 22px;
   background: var(--wall);

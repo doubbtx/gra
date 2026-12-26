@@ -1,13 +1,14 @@
 import type { Difficulty } from '../../data/bots.ts';
 import { GENERALS, OWN, rivals } from '../../data/generals.ts';
-import type { Minigame, OpenMinigame, Party } from '../../game/minigame.ts';
+import { openRound, type Minigame, type OpenMinigame, type Party } from '../../game/minigame.ts';
+import type { Round } from '../../net/round.ts';
 import { portraits } from '../../ui/figure.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
 import { BALLROOM } from '../data/hall.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { botInput, createBot, type BotMind } from '../sim/bots.ts';
-import { createBrawl, IDLE_INPUT, results, step } from '../sim/brawl.ts';
+import { IDLE_INPUT, results } from '../sim/brawl.ts';
+import { SWAP } from '../sim/online.ts';
 import type { GameEvent, Input, SwapState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { Hud, type Choice } from './hud.ts';
@@ -17,7 +18,6 @@ import css from './style.css?inline';
 import { Voices } from './voices.ts';
 import { positionsOf, World, type Positions } from './world.ts';
 
-const HUMAN = 0;
 const NOBODY = -1;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'zamiana:1';
@@ -36,16 +36,18 @@ export const openSwap: OpenMinigame = (stage) => {
   const voices = new Voices(({ player, text }, general) => {
     if (mode === 'menu') return;
     // Jedyne miejsce, w którym dymek wywołuje głos.
-    sound.say(text, general, player === HUMAN ? 0.75 : 0.45, pan(state.players[player]!.body), player === HUMAN);
+    sound.say(text, general, player === human ? 0.75 : 0.45, pan(state.players[player]!.body), player === human);
   });
 
   let mode: 'off' | 'menu' | 'play' | 'paused' | 'results' = 'off';
   /** Partia zlecona przez resztę gry i miejsce, w które oddajemy jej wynik. Null, gdy minigra działa sama. */
   let order: { party: Party; done: (places: number[] | null) => void } | null = null;
+  let round: Round<SwapState, Input>;
+  /** Numer gracza przy tym komputerze. */
+  let human = 0;
   let state: SwapState;
   let previous: Positions;
-  let minds: BotMind[] = [];
-  /** cast[gracz] to numer generała, czyli czapki. Człowiek jest zawsze graczem 0. */
+  /** cast[gracz] to numer generała, czyli czapki. */
   let cast: number[] = [];
   let popups: Popup[] = [];
   let carry = 0;
@@ -96,11 +98,11 @@ export const openSwap: OpenMinigame = (stage) => {
     return { cast: [choice.general, ...rivals(choice.general, OWN - 1)], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
   }
 
-  function newGame({ cast: generals, seed, difficulty }: Party): void {
-    cast = [...generals];
-    state = createBrawl(BALLROOM, cast.length, seed);
+  function newGame(party: Party): void {
+    cast = [...party.cast];
+    round = openRound(SWAP, party);
+    ({ state, me: human } = round);
     previous = positionsOf(state);
-    minds = state.players.map((p) => createBot(BOT_SKILLS[difficulty], seed + 31 * (p.id + 1)));
     popups = [];
     carry = 0;
     voices.reset();
@@ -139,7 +141,7 @@ export const openSwap: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.active = false;
-    hud.showPause();
+    hud.showPause(round.live);
   }
 
   function resume(): void {
@@ -153,13 +155,15 @@ export const openSwap: OpenMinigame = (stage) => {
   function humanInput(): Input {
     if (state.phase !== 'play') return IDLE_INPUT;
     const move = controls.move();
-    const me = state.bodies[state.players[HUMAN]!.body]!;
+    const me = state.bodies[state.players[human]!.body]!;
     const target = world.pointAt(controls.cursor.x, controls.cursor.y);
+    const look = target ? { x: target.x - me.x, y: target.y - me.y } : { x: 0, y: 0 };
+    const far = Math.hypot(look.x, look.y) || 1;
     return {
       moveX: move.x,
       moveY: move.y,
-      lookX: target ? target.x - me.x : 0,
-      lookY: target ? target.y - me.y : 0,
+      lookX: look.x / far,
+      lookY: look.y / far,
       hit: controls.hit(),
       dash: controls.dash(),
     };
@@ -169,23 +173,24 @@ export const openSwap: OpenMinigame = (stage) => {
   const pan = (body: number) => (state.bodies[body]!.x / BALLROOM.width) * 1.4 - 0.7;
 
   function advance(now: number): void {
-    const withHuman = mode === 'play';
+    const withHuman = mode !== 'menu';
     previous = positionsOf(state);
-    step(state, minds.map((mind, id) => (withHuman && id === HUMAN ? humanInput() : botInput(mind, state, id, BALLROOM))), BALLROOM);
-    world.onEvents(state.events, state);
-    voices.onEvents(state.events, state, cast, withHuman ? HUMAN : NOBODY, now);
+    const events = round.advance(mode === 'play' ? humanInput() : null);
+    state = round.state;
+    world.onEvents(events, state);
+    voices.onEvents(events, state, cast, withHuman ? human : NOBODY, now);
     if (!withHuman) {
       if (state.phase === 'over' && mode === 'menu') newGame(ownParty('normal'));
       return;
     }
-    sound.onEvents(state.events, HUMAN, state.players[HUMAN]!.body, pan);
+    sound.onEvents(events, human, state.players[human]!.body, pan);
     const left = state.phaseEndsAt - state.tick;
     if (state.phase !== 'swap' && left > 0 && left <= RULES.warningTicks && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
-    for (const event of state.events) onHumanEvent(event, now);
+    for (const event of events) onHumanEvent(event, now);
     if (state.phase === 'over') {
       mode = 'results';
       controls.active = false;
-      hud.showResults(state, cast, HUMAN);
+      hud.showResults(state, cast, human);
       voices.reset();
       voices.say(results(state).places.indexOf(1), 'win', cast, now);
     }
@@ -193,14 +198,14 @@ export const openSwap: OpenMinigame = (stage) => {
 
   function onHumanEvent(e: GameEvent, now: number): void {
     if (e.type === 'swap') {
-      const points = e.points[HUMAN]!;
+      const points = e.points[human]!;
       hud.tell(TEXTS.hearts(points));
       // Punkty wyskakują dopiero, gdy czapka wyląduje.
-      if (points) popups.push({ text: `+${points}`, body: state.players[HUMAN]!.body, since: now + (RULES.swapTicks / TICKS_PER_SECOND) * 850 });
+      if (points) popups.push({ text: `+${points}`, body: state.players[human]!.body, since: now + (RULES.swapTicks / TICKS_PER_SECOND) * 850 });
     }
     if (e.type !== 'knockout') return;
-    if (e.victim === HUMAN) hud.tell(e.player === HUMAN ? TEXTS.ownChair : TEXTS.knockedOut(GENERALS[cast[e.player]!]!.name));
-    else if (e.player === HUMAN) popups.push({ text: `+${RULES.knockoutPoints}`, body: e.body, since: now });
+    if (e.victim === human) hud.tell(e.player === human ? TEXTS.ownChair : TEXTS.knockedOut(GENERALS[cast[e.player]!]!.name));
+    else if (e.player === human) popups.push({ text: `+${RULES.knockoutPoints}`, body: e.body, since: now });
   }
 
   function updateHud(now: number): void {
@@ -212,7 +217,7 @@ export const openSwap: OpenMinigame = (stage) => {
     else if (state.phase === 'play' && first && sinceTurn < TICKS_PER_SECOND * 0.7) hud.announce(TEXTS.go);
     else hud.announce(state.phase === 'play' && left <= 3 ? String(left) : '', true);
     hud.hint(!first ? '' : state.phase === 'countdown' ? TEXTS.hintYou : state.phase === 'play' && sinceTurn < HINT_TICKS ? TEXTS.hintNext : '');
-    hud.update(state, cast, HUMAN, state.phase === 'play' ? left : state.phase === 'swap' ? 0 : RULES.turnTicks / TICKS_PER_SECOND);
+    hud.update(state, cast, human, state.phase === 'play' ? left : state.phase === 'swap' ? 0 : RULES.turnTicks / TICKS_PER_SECOND);
   }
 
   function frame(now: number): void {
@@ -222,28 +227,29 @@ export const openSwap: OpenMinigame = (stage) => {
     }
     const elapsed = Math.min(100, now - lastFrame);
     lastFrame = now;
-    const running = () => mode === 'menu' || mode === 'play';
+    // Partia przez internet nie czeka, aż ktoś zamknie menu.
+    const running = () => mode === 'menu' || mode === 'play' || (mode === 'paused' && round.live);
     if (running()) {
-      carry += elapsed;
+      carry += elapsed * round.rate;
       while (carry >= TICK_MS && running()) {
         carry -= TICK_MS;
         advance(now);
       }
     }
     if (mode === 'play') updateHud(now);
-    const human = mode === 'menu' ? NOBODY : HUMAN;
+    const shown = mode === 'menu' ? NOBODY : human;
     world.render({
       state,
       previous,
       alpha: running() ? carry / TICK_MS : 1,
       time: now,
-      dt: mode === 'paused' ? 0 : elapsed / 1000,
+      dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000,
       cast,
-      human,
+      human: shown,
       winner: mode === 'results' ? state.players[results(state).places.indexOf(1)]!.body : NOBODY,
       covered: mode !== 'play' && innerWidth > 900 ? 540 / innerWidth : 0,
     });
-    overlay.draw({ world, state, human, speeches: mode === 'menu' ? [] : voices.speeches, popups, time: now, calm: world.calm });
+    overlay.draw({ world, state, human: shown, speeches: mode === 'menu' ? [] : voices.speeches, popups, time: now, calm: world.calm });
     requestAnimationFrame(frame);
   }
 
@@ -277,6 +283,7 @@ export const openSwap: OpenMinigame = (stage) => {
 
   const game: Minigame = {
     menu: openMenu,
+    stop: () => order && leave(null),
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
