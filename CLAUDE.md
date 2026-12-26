@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a wyniki decydują, kto zajmuje prowincje na wspólnej mapie. Nazwa „gra" jest robocza.
 
-**Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Są trzy minigry. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to wyścig na zimowym poligonie, a Zamiana to bijatyka z góry. Gry przez internet nie ma.
+**Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Są cztery minigry. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to wyścig na zimowym poligonie, Zamiana to bijatyka z góry, a w Pętli nosi się skrzynie razem z własnymi kopiami. Gry przez internet nie ma.
 
 - `docs/PRODUCT.md`: co robimy i co jest ustalone.
 - `docs/DESIGN.md`: wygląd i humor.
@@ -14,16 +14,17 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 
 | Polecenie | Co robi |
 |---|---|
-| `npm run dev` | Cała gra pod `http://localhost:5173/`, same minigry pod `/one-bullet/`, `/trap-run/` i `/swap/` |
+| `npm run dev` | Cała gra pod `http://localhost:5173/`, same minigry pod `/one-bullet/`, `/trap-run/`, `/swap/` i `/loop/` |
 | `npm test` | Testy symulacji |
 | `npm run check` | Sprawdzenie typów |
 | `npm run sim -- --matches 100 --first hard` | Rozgrywa mecze botów w terminalu i wypisuje statystyki |
 | `npm run sim:trap-run -- --games 200 --first hard` | To samo dla Toru pułapek |
 | `npm run sim:swap -- --games 400 --first hard` | To samo dla Zamiany |
+| `npm run sim:loop -- --games 200 --players 8 --first hard` | To samo dla Pętli |
 | `npm run sim:campaign -- --campaigns 1000 --players 8 --first 6` | To samo dla mapy. `--first` to siła pierwszego gracza, reszta ma 1 |
-| `npm run build` | Każda strona w jednym pliku: `dist/index.html` to cała gra, `dist/one-bullet/index.html`, `dist/trap-run/index.html` i `dist/swap/index.html` to same minigry. Listę stron ma `scripts/build.ts` |
+| `npm run build` | Każda strona w jednym pliku: `dist/index.html` to cała gra, a `dist/one-bullet/`, `dist/trap-run/`, `dist/swap/` i `dist/loop/` to same minigry. Listę stron ma `scripts/build.ts` |
 
-Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https://doubbtx.github.io/gra/, a pod nim `one-bullet/`, `trap-run/` i `swap/`. Robi to `.github/workflows/pages.yml`, po testach. Strona i repo są publiczne.
+Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https://doubbtx.github.io/gra/, a pod nim `one-bullet/`, `trap-run/`, `swap/` i `loop/`. Robi to `.github/workflows/pages.yml`, po testach. Strona i repo są publiczne.
 
 ## Budowa
 
@@ -31,6 +32,7 @@ Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https:/
 - `src/campaign/`: mapa prowincji, czyli dom gry. Lista minigier do wylosowania jest w `data/minigames.ts`.
 - `src/trap-run/`: Tor pułapek.
 - `src/swap/`: Zamiana, bijatyka z zamianą ciał.
+- `src/loop/`: Pętla, noszenie skrzyń. Kopie odtwarzają zapisany ruch gracza z poprzednich zmian.
 - `src/wardrobe/`: przebieralnia, w której gracz składa własnego generała. Co można wybrać, jest w `data/options.ts`, a zapis sprawdza `data/own.ts`.
 - `src/data/`, `src/sim/`, `src/ui/`: Jeden nabój i rzeczy wspólne dla całej gry.
 
