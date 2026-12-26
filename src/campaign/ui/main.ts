@@ -1,5 +1,5 @@
 import type { Difficulty } from '../../data/bots.ts';
-import { spoken } from '../../data/clips.ts';
+import { bubbleTime, spoken } from '../../data/clips.ts';
 import { GENERALS } from '../../data/generals.ts';
 import type { Party } from '../../game/minigame.ts';
 import { Art, portraits } from '../../ui/figure.ts';
@@ -244,7 +244,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     said.push(line);
     if (said.length > 12) said.shift();
     sound.say(line, cast[player]!, 0.8, 0, true);
-    hud.bubble(board.project(province, 1.5), general.name, general.loud ? line.toUpperCase() : line, 2.6);
+    hud.bubble(board.project(province, 1.5), general.name, general.loud ? line.toUpperCase() : line, bubbleTime(general.name, line, 2600) / 1000);
     quietUntil = now + 1900;
   }
 
