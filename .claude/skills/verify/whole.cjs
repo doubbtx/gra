@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   const shot = (n) => p.screenshot({ path: `${out}/${id}-${n}.png` });
   await p.goto(url); await p.waitForSelector('[data-act=start]'); await p.waitForTimeout(800); await shot('1menu');
   await p.click('[data-act=general][value="4"]'); await p.click('[data-act=players][value="6"]'); await p.click('[data-act=start]'); await p.waitForTimeout(500); await shot('2reel');
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 8; i++) {
     await p.waitForSelector('[data-act=draw]'); const name = await p.textContent('.panel h2'); log('wylosowano', name);
     if (name.includes(want)) break;
     await p.click('[data-act=draw]'); await p.waitForSelector('[data-act=ready]'); await p.click('[data-act=ready]'); await p.click('[data-act=faster]', { timeout: 3000 }).catch(() => {});
