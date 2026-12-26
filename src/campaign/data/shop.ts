@@ -8,6 +8,7 @@ export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> 
   loop: { name: 'Buty bez dziur', how: 'Biegasz szybciej, ale dłużej hamujesz.' },
   parade: { name: 'Zaświadczenie od lekarza', how: 'Pierwsze złe wskazanie uchodzi Ci na sucho.' },
   rally: { name: 'Blachy z czołgu', how: 'Pojazd wytrzymuje więcej uderzeń, ale wolniej się rozpędza.' },
+  snipers: { name: 'Wiatromierz', how: 'Pokazuje siłę wiatru liczbą, ale dłużej się przeładowuje.' },
 };
 
 export const SOUP = { name: 'Zepsuta grochówka', how: 'Wybierz rywala. Po starcie postoi 3 sekundy.' } as const;

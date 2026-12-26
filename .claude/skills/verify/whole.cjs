@@ -4,18 +4,18 @@ const { chromium } = require('playwright');
 (async () => {
   const [out, url, want, how] = process.argv.slice(2), id = want.split(' ')[0].toLowerCase() + (how || ''), t0 = Date.now();
   const log = (...x) => console.log(Math.round((Date.now() - t0) / 1000) + 's', ...x);
+  // Ziarno wojny, w której szukana minigra wypada od razu. Liczą je te same zasady, których używa gra.
+  const { createCampaign } = await import('../../../src/campaign/sim/campaign.ts'), { MINIGAMES } = await import('../../../src/campaign/data/minigames.ts');
+  const index = MINIGAMES.findIndex((m) => m.name.includes(want)); if (index < 0) throw new Error(`nie ma minigry „${want}”`);
+  let seed = 1 + Math.floor(Math.random() * 1e6); while (createCampaign(6, seed).minigame !== index) seed++;
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1100, height: 680 } }); const errors = [];
   p.on('pageerror', (e) => errors.push(e.stack.slice(0, 400))); p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   const shot = (n) => p.screenshot({ path: `${out}/${id}-${n}.png` });
   await p.goto(url); await p.waitForSelector('[data-act=start]'); await p.waitForTimeout(800); await shot('1menu');
-  await p.click('[data-act=general][value="4"]'); await p.click('[data-act=players][value="6"]'); await p.click('[data-act=start]'); await p.waitForTimeout(500); await shot('2reel');
-  // Kampania ma osiem rund, a minigry wychodzą z worka, więc każda musi się w nich trafić.
-  for (let i = 0; ; i++) {
-    await p.waitForSelector('[data-act=draw]'); const name = await p.textContent('.panel h2'); log('wylosowano', name);
-    if (name.includes(want)) break;
-    if (i === 6) throw new Error(`w siedmiu rundach nie trafiła się minigra „${want}”`);
-    await p.click('[data-act=draw]'); await p.waitForSelector('[data-act=ready]'); await p.click('[data-act=ready]'); await p.click('[data-act=faster]', { timeout: 3000 }).catch(() => {});
-  }
+  // Wojna losuje się przy każdej zmianie w menu.
+  await p.evaluate((value) => { window.luck = Math.random; Math.random = () => value; }, (seed + 0.5) / 2 ** 31);
+  await p.click('[data-act=general][value="4"]'); await p.click('[data-act=players][value="6"]');  await p.click('[data-act=start]'); await p.waitForTimeout(500); await p.evaluate(() => { Math.random = window.luck; }); await shot('2reel');
+  await p.waitForSelector('[data-act=draw]'); const name = await p.textContent('.panel h2'); log('wylosowano', name); if (!name.includes(want)) throw new Error(`miała wypaść minigra „${want}”`);
   await shot('3zasady'); await p.click('[data-act=play]'); await p.waitForTimeout(430); await shot('4zaslona');
   await p.waitForFunction(() => !document.querySelector('.wipe.closed') && !document.querySelector('.wipe.open'), null, { timeout: 40000 }); await p.waitForTimeout(500); await shot('5start');
   log('gra', await p.evaluate(() => ({ canvases: [...document.querySelectorAll('canvas')].map((c) => c.id), chips: document.querySelectorAll('.chips li').length, styles: document.querySelectorAll('body style').length })));

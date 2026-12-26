@@ -12,6 +12,9 @@ const SOUNDS = index.sounds as unknown as Record<Effect, readonly (readonly [sta
 const HUMS = index.hums as unknown as Record<Hum, readonly [start: number, length: number]>;
 const FADE = 1.2;
 
+/** Czy ten odgłos jest już nagrany. Nowa minigra może pytać o nazwy z zamówienia, zanim przyjdą pliki. */
+export const isRecorded = (name: string): name is Effect => name in SOUNDS;
+
 const fetchSound = (file: string, context: BaseAudioContext): Promise<AudioBuffer> =>
   fetch(FOLDER + file)
     .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))

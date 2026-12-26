@@ -1,0 +1,300 @@
+import type { Difficulty } from '../../data/bots.ts';
+import { GENERALS, OWN, rivals } from '../../data/generals.ts';
+import { openRound, resultOf, type MinigameResult, type Minigame, type OpenMinigame, type Party } from '../../game/minigame.ts';
+import type { Round } from '../../net/round.ts';
+import { portraits } from '../../ui/figure.ts';
+import { BOT_SKILLS } from '../data/bots.ts';
+import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { TEXTS } from '../data/texts.ts';
+import { swayOf } from '../sim/flight.ts';
+import { SNIPERS } from '../sim/online.ts';
+import { IDLE_INPUT, placesOf } from '../sim/snipers.ts';
+import type { GameEvent, Input, SniperState } from '../sim/types.ts';
+import { Controls } from './controls.ts';
+import { Hud, type Choice } from './hud.ts';
+import { at } from './meadow.ts';
+import { Overlay, POPUP_MS, type Popup } from './overlay.ts';
+import { Sound } from './sound.ts';
+import css from './style.css?inline';
+import { Announcer } from '../../ui/announcer.ts';
+import { Voices } from './voices.ts';
+import { World } from './world.ts';
+
+const NOBODY = -1;
+const TICK_MS = 1000 / TICKS_PER_SECOND;
+const SAVE_KEY = 'snajperzy:1';
+/** Podpowiedzi zmieniają się o tych sekundach strzelania. Potem znikają. */
+const HINTS = [[0, TEXTS.hintDrop], [9, TEXTS.hintWind], [18, TEXTS.hintBreath], [25, '']] as const;
+
+/** Zawody snajperskie jako część gry. */
+export const openSnipers: OpenMinigame = (stage) => {
+  stage.innerHTML = `<style>${css}</style><canvas id="meadow"></canvas><canvas id="above"></canvas><div id="ui"></div>`;
+  const canvas = stage.querySelector<HTMLCanvasElement>('#meadow')!;
+  const world = openWorld();
+  const overlay = new Overlay(stage.querySelector<HTMLCanvasElement>('#above')!);
+  const controls = new Controls(canvas);
+  const choice = loadChoice();
+  const sound = new Sound();
+  const voices = new Voices((text, general) => {
+    if (mode !== 'menu') sound.say(text, general, 0.7, 0, general === cast[human]);
+  });
+  controls.onRelease = pause;
+  const announcer = new Announcer((line) => sound.announce(line));
+
+  let mode: 'off' | 'menu' | 'play' | 'paused' | 'results' = 'off';
+  /** Partia zlecona przez resztę gry i miejsce, w które oddajemy jej wynik. Null, gdy minigra działa sama. */
+  let order: { party: Party; done: (result: MinigameResult | null) => void } | null = null;
+  let round: Round<SniperState, Input>;
+  /** Numer gracza przy tym komputerze. */
+  let human = 0;
+  let state: SniperState;
+  /** cast[gracz] to numer generała. */
+  let cast: number[] = [];
+  let popups: Popup[] = [];
+  let carry = 0;
+  let lastFrame = 0;
+  let awake = false;
+
+  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, {
+    onPlay: startGame,
+    onLeave: () => leave(mode === 'results' ? resultOf(SNIPERS, state) : null),
+    onMenu: openMenu,
+    onResume: resume,
+    onChoice: saveChoice,
+  });
+
+  function openWorld(): World {
+    try {
+      return new World(canvas);
+    } catch (error) {
+      const message = document.createElement('p');
+      message.className = 'broken';
+      message.textContent = TEXTS.no3d;
+      stage.append(message);
+      throw error;
+    }
+  }
+
+  function loadChoice(): Choice {
+    const choice: Choice = { general: 0, difficulty: 'normal' };
+    try {
+      const raw = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as Record<string, unknown> | null;
+      if (raw && Number.isInteger(raw.general) && Number(raw.general) in GENERALS) choice.general = Number(raw.general);
+      if (raw && Object.hasOwn(BOT_SKILLS, String(raw.difficulty))) choice.difficulty = raw.difficulty as Difficulty;
+    } catch {
+      // Uszkodzony zapis: zostaje wybór domyślny.
+    }
+    return choice;
+  }
+
+  function saveChoice(): void {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(choice));
+    } catch {
+      // Bez pamięci przeglądarki gra działa tak samo, tylko nie pamięta wyboru.
+    }
+  }
+
+  function ownParty(difficulty: Difficulty): Party {
+    return { cast: [choice.general, ...rivals(choice.general, OWN - 1)], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
+  }
+
+  function newGame(party: Party): void {
+    cast = [...party.cast];
+    round = openRound(SNIPERS, party);
+    ({ state, me: human } = round);
+    controls.reset();
+    popups = [];
+    carry = 0;
+    voices.reset();
+    announcer.reset();
+    world.reset(cast, state, human);
+  }
+
+  function openMenu(): void {
+    mode = 'menu';
+    controls.release();
+    newGame(ownParty('easy'));
+    hud.showMenu();
+    wake();
+  }
+
+  function startGame(): void {
+    newGame(order?.party ?? ownParty(choice.difficulty));
+    sound.unlock(cast);
+    announcer.say('start');
+    mode = 'play';
+    controls.active = true;
+    controls.capture();
+    hud.closePanel();
+    hud.setPlaying(true);
+    wake();
+  }
+
+  function leave(result: MinigameResult | null): void {
+    mode = 'off';
+    controls.release();
+    const done = order?.done;
+    order = null;
+    hud.linked = false;
+    done?.(result);
+  }
+
+  function pause(): void {
+    if (mode !== 'play') return;
+    mode = 'paused';
+    controls.release();
+    hud.showPause(round.live);
+  }
+
+  function resume(): void {
+    if (mode !== 'paused') return;
+    mode = 'play';
+    controls.clear();
+    controls.active = true;
+    controls.capture();
+    hud.closePanel();
+  }
+
+  function humanInput(): Input {
+    const { x, z } = controls.aim;
+    // Kliknięcie sprzed startu nie może wystrzelić po nim.
+    const fire = controls.shot() && state.phase === 'shoot';
+    return { x, z, hold: controls.hold && state.phase === 'shoot', fire };
+  }
+
+  /** Z której strony słychać miejsce na łące, względem tego, dokąd patrzy gracz. */
+  const pan = (x: number, y: number) => Math.max(-0.7, Math.min(0.7, (x / Math.max(40, y) - controls.aim.x) * 5));
+
+  function advance(now: number): void {
+    // W menu gra sam bot. Kto otworzył pauzę w partii ze znajomymi, ten tylko leży.
+    const input = mode === 'play' ? humanInput() : mode === 'paused' ? { ...IDLE_INPUT, ...controls.aim } : null;
+    const events = round.advance(input);
+    state = round.state;
+    world.track(state, now);
+    world.onEvents(events, state, mode === 'menu' ? NOBODY : human, now);
+    if (mode === 'menu') {
+      if (state.phase === 'over') newGame(ownParty('easy'));
+      return;
+    }
+    sound.onEvents(events, human, state, pan);
+    if (state.phase === 'shoot') {
+      announcer.watch(state.players.map((p) => p.points));
+      if (state.phaseEndsAt - state.tick === 20 * TICKS_PER_SECOND) announcer.say('lastSeconds');
+    }
+    const left = state.phaseEndsAt - state.tick;
+    if (left > 0 && left <= 3 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
+    for (const event of events) onHumanEvent(event, now);
+    if (state.phase === 'over') {
+      mode = 'results';
+      controls.release();
+      hud.showResults(state, cast, human);
+      popups = [];
+      voices.reset();
+      voices.win(cast[winner()]!, now);
+    }
+  }
+
+  const winner = (): number => placesOf(state).indexOf(1);
+
+  function onHumanEvent(e: GameEvent, now: number): void {
+    const name = (player: number) => GENERALS[cast[player]!]!.name;
+    if (e.type === 'hit') {
+      const mine = e.player === human;
+      popups.push({ text: mine ? `+${e.points}` : `${name(e.player)} +${e.points}`, at: at(e.x, e.y, e.z), since: now, mine });
+      if (e.kind === 'gold') hud.tell(mine ? `+${e.points}` : TEXTS.goldTaken(name(e.player)));
+    }
+    if (e.type === 'smoke') hud.tell(e.by === human ? TEXTS.youSmoked : TEXTS.smoked(name(e.by)));
+    if (e.type === 'cows') hud.tell(e.by === human ? TEXTS.youRang : TEXTS.cows(name(e.by)));
+    if (e.type === 'cow' && e.player === human) hud.tell(`${TEXTS.cowHit} ${String(RULES.cows.points).replace('-', '−')}`);
+    if (e.type === 'gold') hud.tell(TEXTS.gold);
+  }
+
+  function updateHud(now: number): void {
+    popups = popups.filter((p) => now - p.since < POPUP_MS);
+    const left = Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND);
+    const gone = RULES.shootTicks / TICKS_PER_SECOND - left;
+    if (state.phase === 'countdown') hud.announce(String(left));
+    else hud.announce(gone < 1 ? TEXTS.go : '');
+    const hint = [...HINTS].reverse().find(([from]) => gone >= from)![1];
+    hud.hint(state.phase === 'countdown' || !controls.scoped ? TEXTS.hintScope : hint);
+    hud.update(state, cast, human);
+  }
+
+  function frame(now: number): void {
+    if (mode === 'off') {
+      awake = false;
+      return;
+    }
+    const elapsed = Math.min(100, now - lastFrame);
+    lastFrame = now;
+    // Partia przez internet nie czeka, aż ktoś zamknie menu.
+    const running = () => mode === 'menu' || mode === 'play' || (mode === 'paused' && round.live);
+    if (running()) {
+      carry += elapsed * round.rate;
+      while (carry >= TICK_MS && running()) {
+        carry -= TICK_MS;
+        advance(now);
+      }
+    }
+    if (mode === 'play') updateHud(now);
+    const playing = mode === 'play' || mode === 'paused';
+    const alpha = running() ? carry / TICK_MS : 1;
+    const eye = playing ? human : NOBODY;
+    const sway = playing && state.phase === 'shoot' ? swayOf({ ...state, tick: state.tick - 1 + alpha }, human) : { x: 0, z: 0 };
+    world.render({
+      state,
+      alpha,
+      time: now,
+      dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000,
+      eye,
+      aim: { x: controls.aim.x + sway.x, z: controls.aim.z + sway.z },
+      scoped: controls.scoped && state.phase === 'shoot',
+      winner: mode === 'results' ? winner() : NOBODY,
+      // Zwycięzca ma być widoczny obok panelu także w węższym oknie.
+      covered: mode !== 'play' && innerWidth > (mode === 'results' ? 760 : 900) ? 540 / innerWidth : 0,
+    });
+    overlay.draw({ world, state, alpha, human: eye, cast, popups, time: now });
+    requestAnimationFrame(frame);
+  }
+
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const applyCalm = () => (world.calm = calm.matches);
+  applyCalm();
+  calm.addEventListener('change', applyCalm);
+  const resize = () => {
+    const ratio = Math.min(2, devicePixelRatio || 1);
+    world.resize(innerWidth, innerHeight, ratio);
+    overlay.resize(innerWidth, innerHeight, ratio);
+  };
+  addEventListener('resize', () => mode !== 'off' && resize());
+  addEventListener('blur', pause);
+  document.addEventListener('visibilitychange', () => document.hidden && pause());
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') mode === 'paused' ? resume() : pause();
+    if (e.code !== 'KeyM' || e.repeat || mode !== 'play') return;
+    sound.muted = !sound.muted;
+    hud.tell(sound.muted ? TEXTS.soundOff : TEXTS.soundOn);
+  });
+
+  /** Włącza rysowanie, jeśli stało. */
+  function wake(): void {
+    resize();
+    if (awake) return;
+    awake = true;
+    lastFrame = performance.now();
+    requestAnimationFrame(frame);
+  }
+
+  const game: Minigame = {
+    menu: openMenu,
+    stop: () => order && leave(null),
+    play: (party) =>
+      new Promise((done) => {
+        order = { party, done };
+        hud.linked = true;
+        startGame();
+      }),
+  };
+  return game;
+};

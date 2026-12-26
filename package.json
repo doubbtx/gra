@@ -20,7 +20,8 @@
     "sim:gear": "node scripts/simulate-gear.ts",
     "sim:campaign": "node scripts/simulate-campaign.ts",
     "sim:swap": "node scripts/simulate-swap.ts",
-    "sim:parade": "node scripts/simulate-parade.ts"
+    "sim:parade": "node scripts/simulate-parade.ts",
+    "sim:snipers": "node scripts/simulate-snipers.ts"
   },
   "devDependencies": {
     "@fontsource-variable/rubik": "^6.0.0",

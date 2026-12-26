@@ -7,7 +7,7 @@ description: Sprawdza grę w prawdziwej przeglądarce. Użyj po każdej zmianie 
 
 1. Uruchom `npm run check` i `npm test`.
 2. Zbuduj grę (`npm run build`) i uruchom w tle `npx vite preview --port 5199 --strictPort`. Serwer deweloperski przeładowałby stronę po każdej edycji i przerwał mecz.
-3. Sprawdź całą pętlę, osobno dla każdej minigry. Z `quit` na końcu poddaje się po chwili i trwa to około minuty, bez niego gra do końca. `błędy` mają być puste, a po powrocie ma ruszyć następna runda:
+3. Sprawdź całą pętlę, osobno dla każdej minigry. Skrypt sam dobiera wojnę, w której ta minigra wypada pierwsza. Z `quit` na końcu poddaje się po chwili i trwa to około pół minuty, bez niego gra do końca. `błędy` mają być puste, a po powrocie ma ruszyć następna runda:
 
    ```
    node .claude/skills/verify/whole.cjs <katalog-na-zrzuty> http://localhost:5199/ "Tor pułapek" quit

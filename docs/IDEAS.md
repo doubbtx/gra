@@ -10,19 +10,21 @@ Pomysły z 26 grudnia, zatwierdzone przez autora: mocniejsze działo w Rajdzie, 
 
 ## Co dalej
 
-Autor zatwierdził wszystko. Mocniejsze działo, losowy Tor pułapek i nowe trasy Rajdu są zrobione. Zostało:
+Autor zatwierdził wszystko. Mocniejsze działo, losowy Tor pułapek, nowe trasy Rajdu i Zawody snajperskie są zrobione. Zostało:
 
 | Kolejność | Co | Dlaczego wtedy |
 |---|---|---|
-| 1 | Zawody snajperskie | Najwięcej nowej zabawy. Dźwięki strzałów już są |
+| 1 | Rajd: góry i trasa Zjazd | Dotyczy samej jazdy, więc najlepiej zrobić to, póki Rajd jest świeży |
 | 2 | Losowa mapa prowincji | Próba działa, ale mapa jest wpisana na stałe w wielu miejscach i musi być taka sama u wszystkich w pokoju |
-| 3 | Dyktando | Czeka na nagrane słowa. Zamówienie jest w `docs/audio/DICTATION.md` |
+| 3 | Portret pamięciowy | Nie czeka na żadne nagrania |
+| 4 | Dyktando | Czeka na nagrane słowa. Zamówienie jest w `docs/audio/DICTATION.md` |
+| 5 | Musztra | Trzecia gra na skupienie, więc na końcu |
 
-Z dwiema nowymi minigrami będzie ich osiem, a wojna ma osiem rund. Każda minigra trafi się wtedy raz, chyba że ktoś zmieni kolejność rozkazem dziennym.
+Dziś minigier jest siedem, a wojna ma osiem rund. Gdy będzie ich więcej niż rund, w każdej wojnie którejś zabraknie i dzięki temu wojny będą się różnić.
 
-## Czeka na decyzję autora
+## Zatwierdzone 26 grudnia
 
-Pomysły z 26 grudnia, tylko spisane i ocenione. Nic z tego nie jest zaczęte.
+Autor zatwierdził te trzy pomysły w wersji opisanej niżej. Nic z nich nie jest jeszcze zaczęte.
 
 ### Rajd: góry i spadek na końcu
 
@@ -72,10 +74,6 @@ Pomysły z 26 grudnia, tylko spisane i ocenione. Nic z tego nie jest zaczęte.
 | Portret, Musztra i Dyktando to trzy gry na skupienie | Między nimi zostają Rajd, Zamiana i strzelanie. Gdyby było ich za dużo, najpierw odpada Musztra |
 
 **Dźwięki:** trąbki do czterech ruchów już są nagrane, z „Kto tu jest człowiekiem”.
-
-### Proponowana kolejność
-
-Zawody snajperskie, góry w Rajdzie, losowa mapa prowincji, Portret pamięciowy, Dyktando (gdy będą nagrania), Musztra.
 
 ## Minigry
 
@@ -279,19 +277,19 @@ Zmierzone na botach w osiem osób: na poligonie wypada co trzeci albo czwarty na
 
 Przy okazji wyszło, że mocniejsze działo robiło lawinę: pierwszy rozbity szybko rozbijał następnych i czasem do mety nie dojeżdżał nikt. Teraz im więcej osób przy działach, tym wolniej się ładują, a pocisk zabiera mniej stanu pojazdu. Trafia dalej co trzeci strzał.
 
-### Zawody snajperskie (zatwierdzone)
+### Zawody snajperskie (zrobione 26 grudnia)
 
 **Pomysł autora:** konkurs snajperski jak w prawdziwym życiu, z wiatrem i opadającym pociskiem. Leży się na łące, widać dużo celów w różnych odległościach i strzela się, w który się chce.
 
 **Ocena: bierzemy.** Każdy sam wybiera, ile ryzykuje: pewny punkt z bliska albo osiem z daleka. Z Jednym nabojem się nie pokrywa, bo tam się biega i strzela do siebie, a tu się leży i liczy.
 
-**Jak by to działało:**
+**Jak to działa:**
 
-1. Runda trwa 90 sekund. Wszyscy leżą w rzędzie na skraju łąki i widzą te same cele: garnki, hełmy, krasnale, tarcze i kukły.
-2. Punkty rosną z odległością: 100 m to 1 punkt, 200 m to 2, 350 m to 3, 500 m to 5, a 700 m to 8.
+1. Runda trwa 90 sekund. Wszyscy leżą w rzędzie na skraju łąki i widzą te same cele: garnki, krasnale, blachy, kukły w czapkach graczy i tarcze.
+2. Punkty rosną z odległością: około 100 m to 1 punkt, 200 m to 2, 350 m to 3, 500 m to 5, a 700 m to 8. Dalekie cele wracają wolniej.
 3. Cel jest wspólny. Kto trafi pierwszy, ten bierze punkty, a cel po chwili wstaje gdzie indziej.
-4. Wiatr widać po trawie, dymie i chorągiewkach. Zmienia się co kilkanaście sekund. Nie ma strzałki, która mówi, gdzie celować.
-5. Pocisk zostawia smugę, więc po pudle widać, o ile poprawić. Luneta ma kreski do odmierzania poprawki.
+4. Wiatr widać po trawie, dymie i rękawach przy każdym rzędzie. Ile pasków rękawa stoi poziomo, tyle metrów na sekundę wieje. Zmienia się co kilkanaście sekund. Nie ma strzałki, która mówi, gdzie celować.
+5. Pocisk zostawia smugę, więc po pudle widać, o ile poprawić. Luneta ma kreski z cyframi: 5 to pięćset metrów.
 6. Luneta się buja. Shift wstrzymuje oddech na trzy sekundy. Po strzale trzeba przeładować.
 7. W ostatnich 20 sekundach na końcu łąki pojawia się złoty krasnal za podwójne punkty.
 
@@ -299,14 +297,16 @@ Przy okazji wyszło, że mocniejsze działo robiło lawinę: pierwszy rozbity sz
 
 | Kłopot | Propozycja |
 |---|---|
-| Prawdziwy pocisk leci tak szybko, że na 500 metrów opada niewiele i nic nie widać | Pocisk jest około trzy razy wolniejszy. Opadanie i wiatr działają jak w życiu, tylko wyraźniej |
+| Prawdziwy pocisk leci tak szybko, że na 500 metrów opada niewiele i nic nie widać | Pocisk leci 400 metrów na sekundę, około dwa razy wolniej niż z prawdziwego karabinu. Opadanie i wiatr działają jak w życiu, tylko wyraźniej |
 | Łąkę da się nauczyć na pamięć | Cele i odległości losują się za każdym razem |
-| Wygrywa zawsze ten, kto ma lepszą rękę | Dalekie cele kuszą, żeby ryzykować, a dym i krowy przeszkadzają prowadzącym najbardziej |
+| Wygrywa zawsze ten, kto ma lepszą rękę | Dalekie cele kuszą, żeby ryzykować, a dym trzyma się prowadzącego ponad dwa razy dłużej niż ostatniego. Kto strzeli do krowy, traci 2 punkty |
 | Dwie osoby trafiają w ten sam cel | Pocisk leci około sekundy, więc serwer zdąży policzyć, kto był pierwszy |
 
-**Sklep:** wiatromierz pokazuje siłę wiatru liczbą, ale broń dłużej się przeładowuje.
+**Sklep:** wiatromierz pokazuje siłę wiatru liczbą, ale broń przeładowuje się o jedną trzecią dłużej.
 
-**Dźwięki:** strzał, rykoszet i trafiony garnek już są. Do nagrania zostaje około 15 odgłosów: zamek, wiatr, dzwon, krowa i rodzaje celów.
+Zmierzone na botach w osiem osób: lepszy gracz wygrywa 58% partii. Kto strzela tylko do najbliższych celów, nie wygrywa nigdy, a kto tylko do najdalszych, wygrywa rzadziej niż ten, kto wybiera. Z wiatromierzem wygrywa się 15% partii zamiast 13%. Zwycięzca ma około 65 punktów, ostatni około 30, a złoty krasnal pada po pięciu sekundach.
+
+**Dźwięki:** na razie grają te, które już były, i zastępstwa z syntezatora. Piętnaście właściwych odgłosów jest zamówionych w Etapie 5 i włączy się samo, gdy trafią do gry.
 
 ### Dyktando (zatwierdzone)
 

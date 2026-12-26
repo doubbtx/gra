@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a wyniki decydują, kto zajmuje prowincje na wspólnej mapie. Nazwa „gra" jest robocza.
 
-**Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Jest sześć minigier. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to zimowy poligon, przez który jedni biegną, a drudzy z wieży odpalają im pułapki pod nogami, Zamiana to bijatyka z góry, w której każdy ma inną broń, a rzut czapką zamienia ciałami, w Pętli nosi się skrzynie razem z własnymi kopiami i kradnie cudze, w „Kto tu jest człowiekiem” generałowie chowają się wśród rekrutów na defiladzie, a Rajd to wyścig wojskowych pojazdów na jednej z czterech tras, z których można wypaść. Liczą się w nim punkty za drift, a kto rozbije pojazd, strzela do reszty z działa. Ze znajomymi gra się w pokoju z linkiem, przez serwer na darmowym planie Render. Po kwadransie bez gry serwer zasypia i budzi się około minuty.
+**Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Jest siedem minigier. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to zimowy poligon, przez który jedni biegną, a drudzy z wieży odpalają im pułapki pod nogami, Zamiana to bijatyka z góry, w której każdy ma inną broń, a rzut czapką zamienia ciałami, w Pętli nosi się skrzynie razem z własnymi kopiami i kradnie cudze, w „Kto tu jest człowiekiem” generałowie chowają się wśród rekrutów na defiladzie, a Rajd to wyścig wojskowych pojazdów na jednej z czterech tras, z których można wypaść. Liczą się w nim punkty za drift, a kto rozbije pojazd, strzela do reszty z działa. W Zawodach snajperskich leży się na skraju łąki i strzela przez lunetę do wspólnych celów, a pocisk opada i znosi go wiatr. Ze znajomymi gra się w pokoju z linkiem, przez serwer na darmowym planie Render. Po kwadransie bez gry serwer zasypia i budzi się około minuty.
 
 - `docs/PRODUCT.md`: co robimy i co jest ustalone.
 - `docs/DESIGN.md`: wygląd i humor.
@@ -14,7 +14,7 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 
 | Polecenie | Co robi |
 |---|---|
-| `npm run dev` | Cała gra pod `http://localhost:5173/`, same minigry pod `/one-bullet/`, `/trap-run/`, `/swap/`, `/loop/`, `/parade/` i `/rally/` |
+| `npm run dev` | Cała gra pod `http://localhost:5173/`, same minigry pod `/one-bullet/`, `/trap-run/`, `/swap/`, `/loop/`, `/parade/`, `/rally/` i `/snipers/` |
 | `npm test` | Testy symulacji |
 | `npm run check` | Sprawdzenie typów |
 | `npm run sim -- --matches 100 --first hard` | Rozgrywa mecze botów w terminalu i wypisuje statystyki |
@@ -23,13 +23,14 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 | `npm run sim:loop -- --games 200 --players 8 --first hard` | To samo dla Pętli |
 | `npm run sim:parade -- --games 400 --first hard` | To samo dla „Kto tu jest człowiekiem”. `--first blind` wskazuje na oślep, a `frozen` nie maszeruje |
 | `npm run sim:rally -- --games 200 --players 8 --first hard` | To samo dla Rajdu, z podziałem na pojazdy. `--first grip` nigdy nie wchodzi w poślizg, `slow` się wlecze, a `centre` strzela prosto przed siebie |
+| `npm run sim:snipers -- --games 400 --players 8 --first hard` | To samo dla Zawodów snajperskich. `--first near` i `far` strzelają tylko do najbliższych albo najdalszych celów, `calm` nie patrzy na wiatr, a `spite` woli beczki i dzwony |
 | `npm run sim:campaign -- --campaigns 1000 --players 8 --first 6` | To samo dla mapy. `--first` to siła pierwszego gracza, reszta ma 1 |
 | `npm run sim:gear -- --only swap --games 400 --kit gear` | Ile daje rzecz ze sklepu. `--kit soup` mierzy zepsutą grochówkę, a `none` pokazuje, jak jest bez zakupów |
 | `npm run server` | Serwer pokoi na porcie 8787. Z nim i z `npm run dev` w menu działa „Zagraj ze znajomymi” |
 | `npm run sim:net` | Rozgrywa każdą minigrę przez udawane łącze i wypisuje szarpnięcia i opóźnienia |
-| `npm run build` | Każda strona w jednym pliku: `dist/index.html` to cała gra, a `dist/one-bullet/`, `dist/trap-run/`, `dist/swap/`, `dist/loop/`, `dist/parade/` i `dist/rally/` to same minigry. Listę stron ma `scripts/build.ts` |
+| `npm run build` | Każda strona w jednym pliku: `dist/index.html` to cała gra, a `dist/one-bullet/`, `dist/trap-run/`, `dist/swap/`, `dist/loop/`, `dist/parade/`, `dist/rally/` i `dist/snipers/` to same minigry. Listę stron ma `scripts/build.ts` |
 
-Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https://doubbtx.github.io/gra/, a pod nim `one-bullet/`, `trap-run/`, `swap/`, `loop/`, `parade/` i `rally/`. Robi to `.github/workflows/pages.yml`, po testach. Strona i repo są publiczne.
+Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https://doubbtx.github.io/gra/, a pod nim `one-bullet/`, `trap-run/`, `swap/`, `loop/`, `parade/`, `rally/` i `snipers/`. Robi to `.github/workflows/pages.yml`, po testach. Strona i repo są publiczne.
 
 ## Budowa
 
@@ -40,6 +41,7 @@ Każde wypchnięcie na główną gałąź wystawia grę na GitHub Pages: https:/
 - `src/loop/`: Pętla, noszenie skrzyń. Kopie odtwarzają zapisany ruch gracza z poprzednich zmian. Jeden klawisz robi trzy rzeczy (`act` w `sim/loop.ts`): ze skrzynią rzuca, przy cudzej palecie kradnie, a poza tym pcha. `of` przy skrzyni to właściciel palety, na której leży, albo ten, kto nią rzucił. O taką leżącą na podłodze potyka się każda cudza kopia. Punkty są zawsze sumą tego, co leży na palecie, więc kradzież od razu je odejmuje.
 - `src/rally/`: Rajd, wyścig pojazdów. Tu wszystko liczy się w metrach. Pojazdy, ich prowadzenie i sprzęt są w `data/vehicles.ts`, a cztery trasy w `COURSES` w `data/track.ts`. Która się trafi, wybiera ziarno (`courseOf`), a stan pamięta tylko jej numer (`course`). Tam, gdzie jest `cliffs`, zamiast wału jest przepaść, a `gaps` to wyrwa, którą trzeba przeskoczyć. Kto wypadnie, przez chwilę ma `z` poniżej zera (`isDown`) i wraca na drogę z `sink`. Wygląd okolicy jest w `PLACES` w `data/look.ts`, w tej samej kolejności co trasy, a skarpy i wodę liczy `ui/terrain.ts`. Jazdę liczy `sim/tyres.ts`: osobno przednią i tylną oś, każdą z własną przyczepnością. Drift nie jest trybem, tylko tym, co wychodzi, gdy tył puści, a punkty za niego liczy `judge` w `sim/race.ts`. Mnożnik rośnie za metry bokiem w zakręcie, a poniżej połowy prędkości drift nie płaci. Bez driftu i powoli ma się przegrywać, więc po zmianie jazdy albo trasy sprawdź też `--first grip` i `slow`. `--course 2` mierzy jedną trasę, a wiersz „gdzie spadają” mówi, na którym metrze. `health` spada od uderzeń aż do wraka. Kto odpadł, siada do działa (`post`): wtedy `x` i `y` to miejsce działa, a wrak leży w `wreckX` i `wreckY`. O to, czy ktoś jeszcze jedzie, pytaj `inRace`. `part` to urwane koło (0–3) albo popsuta broń (`WEAPON`), a które pole ktoś trafił, mówi `partAt`. Naprawia przejazd przez punkt z `pits` w `data/track.ts`. To, co odpadło, toczy się w `ui/loose.ts`. `style` przy pojeździe wyrównuje szanse: to przelicznik punktów.
 - `src/parade/`: „Kto tu jest człowiekiem”, defilada. To, kto za kim się ukrywa, jest tylko w `state.hidden`. Boty, kolumna i napisy dostają `Show`, czyli stan bez tej części, więc nie mogą nikogo zdradzić.
+- `src/snipers/`: Zawody snajperskie. Wszystko jest w metrach: `x` w bok, `y` w głąb łąki, `z` w górę, a celowanie w metrach na metr. Lot pocisku, wiatr, bujanie lunety i krowy liczy `sim/flight.ts`, a `ui/overlay.ts` rysuje kreski lunety z tych samych liczb, więc zawsze się zgadzają. Lunetę podnosi tylko interfejs, symulacja o niej nie wie. Dalekie rzędy łatwo robią się zbyt opłacalne: po zmianie punktów albo powrotów celów sprawdź `--first near` i `far`. Nazwy zamówionych dźwięków są w `ui/sound.ts` i odezwą się same, gdy nagrania trafią do gry (`isRecorded`).
 - `src/net/`: granie przez internet: zasady minigier dla serwera, pokój, wiadomości i mecz liczony w dwóch miejscach naraz. Nie zna przeglądarki.
 - `src/net/kits.ts`: zakupy na jedną minigrę. `equip(ZASADY, kits)` oddaje te same zasady ze sprzętem i grochówką. Serwer i przeglądarka muszą dostać te same zakupy. Sprzęt wkłada `outfit` z `sim/online.ts` minigry, a widać go na generale albo pojeździe.
 - `src/online/`: połączenie z pokojem po stronie przeglądarki.

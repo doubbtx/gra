@@ -7,6 +7,8 @@ import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
 import { BARRACKS_YARD } from '../src/data/arena.ts';
 import { createMatch } from '../src/sim/match.ts';
 import { createParade } from '../src/parade/sim/parade.ts';
+import { createSnipers } from '../src/snipers/sim/snipers.ts';
+import { Hud as SnipersHud } from '../src/snipers/ui/hud.ts';
 import { Hud as ParadeHud } from '../src/parade/ui/hud.ts';
 import { BALLROOM } from '../src/swap/data/hall.ts';
 import { createBrawl } from '../src/swap/sim/brawl.ts';
@@ -194,6 +196,13 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   parade.showMenu();
   parade.update(march, cast, 1);
   parade.showResults(march, cast, 1);
+
+  const snipers = new SnipersHud(page, choice, art.hats, quiet);
+  const range = createSnipers(5, 1);
+  range.players[0]!.points = 99;
+  snipers.showMenu();
+  snipers.update(range, cast, 1);
+  snipers.showResults(range, cast, 1);
 
   const shown = written.filter((html) => html.includes('onerror=alert(1)'));
   assert.ok(shown.length >= 15, `nazwisko jest tylko w ${shown.length} miejscach`);

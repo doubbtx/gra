@@ -85,6 +85,7 @@ test('zły rozkaz jest odrzucany, a spóźnione naciśnięcie nie przepada', () 
 for (const [key, press, there, elsewhere] of [
   ['trap-run', 'fire', { target: 7 }, { target: 11 }],
   ['parade', 'point', { aim: 4 }, { aim: 11 }],
+  ['snipers', 'fire', { x: 0.1, z: -0.02 }, { x: -0.05, z: 0.03 }],
   ['one-bullet', 'fire', { lookX: 0, lookY: 1, slope: 0.5 }, { lookX: 1, lookY: 0, slope: 0 }],
 ] as const) {
   test(`${key}: spóźnione kliknięcie działa tam, gdzie gracz wtedy celował`, () => {
