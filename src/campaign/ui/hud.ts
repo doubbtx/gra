@@ -22,6 +22,7 @@ export class Hud {
   private readonly curtain: HTMLElement;
   private readonly art: Portraits;
   onAct: (act: string, value: string) => void = () => {};
+  onReel: (last: boolean) => void = () => {};
 
   constructor(root: HTMLElement, art: Portraits) {
     this.root = root;
@@ -53,7 +54,7 @@ export class Hud {
     return { top: bar.offsetHeight, bottom: this.panel.offsetHeight };
   }
 
-  menu(setup: Setup): void {
+  menu(setup: Setup, muted: boolean): void {
     this.root.querySelector<HTMLElement>('.bar')!.hidden = true;
     this.panel.hidden = true;
     const general = GENERALS[setup.general]!;
@@ -74,7 +75,7 @@ export class Hud {
       <div class="levels keyboard">${MINIGAMES.map(({ name }, i) => `<button type="button" data-act="practice" value="${i}">${name}</button>`).join('')}</div>
       <h2>${TEXTS.rules}</h2>
       <ul class="rules">${RULES_TEXT.map((line) => `<li>${line}</li>`).join('')}</ul>
-      <div class="go"><button type="button" class="main" data-act="start">${TEXTS.start}</button></div>`);
+      <div class="go"><button type="button" class="main" data-act="start">${TEXTS.start}</button> <button type="button" class="second" data-act="mute">${muted ? COMMON.soundOff : COMMON.soundOn}</button></div>`);
   }
 
   private open(html: string): void {
@@ -123,6 +124,7 @@ export class Hud {
         // Liczone od końca, żeby zatrzymało się na tej wylosowanej.
         const shown = (((state.minigame - turns + i) % MINIGAMES.length) + MINIGAMES.length) % MINIGAMES.length;
         reel.textContent = MINIGAMES[shown]!.name;
+        this.onReel(i === turns);
         await new Promise((done) => setTimeout(done, i === turns ? 700 : 50 + i * i * 1.6));
         if (!reel.isConnected) return;
       }
