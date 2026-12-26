@@ -1,6 +1,24 @@
-# Za dużo generałów — komplet 401 nagrań
+# Za dużo generałów — 534 nagrania
 
-Etap 2 obejmuje 88 kwestii, 30 efektów i tło magazynu. Etap 3 zawiera marsz do menu, walc i finał. Wszystkie nazwy z listy są obecne.
+Komplet zgodny z files.csv z gałęzi claude/practical-edison-0s1scz. Pozostawiono wcześniejsze efekty, także te wycofane z rozgrywki.
+
+## Etap 4
+
+133 efekty mono z ElevenLabs. Broń 36, Rajd 46, Tor pułapek 16, Defilada 12, Pętla 5, Jeden nabój 5, Mapa 13. Pięć silników po 3 s i pisk opon 2 s. Sprawdzono cyfrowo trzy powtórzenia, poziomy i widmo. Pozostaje odsłuch obrotów, szwów, zgodności brzmień z akcją i rozróżnialności komend.
+
+## Trzy dogrywki etapu 1
+
+- `guzik_miss_2.wav` — transkrypcja pojedynczego ujęcia „Reklamację się napisze.” jest zgodna z listą. W zestawie z innymi głosami Whisper zapisał „Reklamacje”.
+- `klopsik_miss_2.wav` — w zestawie Whisper odczytał „wpisze się”, osobno „wpiszę się”. Końcówka wymaga odsłuchu.
+- `narrator_nikt_1.wav` — połączono dwa nowe ujęcia w przerwie między zdaniami. Przed montażem odczyt pierwszego zdania brzmiał „Nikt nie dobiegł.”, a po montażu „Nikt nie dobiegu.”. Drugie zdanie zgodne. Do potwierdzenia na słuch.
+
+Sygnały kierunkowe Defilady zmontowano z nagrań trąbki ElevenLabs, zmieniając wysokość i liczbę dźwięków. Zmyłka to dwa krótkie sygnały brzęczyka.
+
+Halinka bez dodanego pogłosu i ściszania. Gra kolejkuje kwestie i ustawia poziom tła. Brak otwartych pytań do programisty.
+
+## Etapy 1–3
+
+279 plików etapu 1, 119 etapu 2 i 3 utwory. Ponownie porównano 88 zapisanych transkrypcji Whisper z listą po sprawdzeniu identyczności WAV. 77 zgodnych po normalizacji pisowni liczb, odstępów, wielkości liter i interpunkcji. Pozostałe 11 poniżej.
 
 ## Dogrywki i kontrola etapu 2
 
@@ -22,24 +40,3 @@ Odczyty Whisper odbiegające od tekstu po dogrywkach podano poniżej. Różnice 
 
 Eleven Music v2.5, plan Starter dla użytkownika indywidualnego. Przyjęto, że gra spełnia warunki gry niezależnej. Limity przychodu po wskazanych w umowie odliczeniach wynoszą poniżej 500 tys. USD dla gry od premiery i poniżej 1 mln USD dla wszystkich gier twórcy lub wydawcy w ostatnim zakończonym roku finansowym. Utwory są przeznaczone do tej gry. Plan nie pozwala na dystrybucję w serwisach streamingowych ani tworzenie biblioteki muzycznej. https://elevenlabs.io/music-terms
 
-Czy programista przewiduje wyciszenie marsza przed wejściem na bal?
-
-# Za dużo generałów — etap 1
-
-279 plików WAV zgodnych z listą. 97 kwestii generałów, 25 Halinki, 153 efekty i 4 tła. 
-
-Wszystkie źródła z ElevenLabs. Pliki źródłowe MP3 przekonwertowano na PCM 48 kHz. Warianty efektów pochodzą z osobnych generacji. Tła połączono z dwóch ujęć z przenikaniem. Warunki planu Starter obowiązują także przy publikacji. Nie udzielamy odrębnej licencji na redystrybucję.
-
-## Do odsłuchu
-
-Whisper sprawdził tekst po polsku. Porównanie pomija interpunkcję, wielkość liter, odstępy i zapis liczb cyframi. Poniższe odczyty różnią się od tekstu mimo dogrywek. Mogą to być błędy rozpoznawania. Przed podłączeniem warto potwierdzić słowa.
-
-- `klopsik_miss_2.wav` — w tekście „wpisze”, w transkrypcji „wpiszę”.
-- `guzik_miss_2.wav` — w tekście „Reklamację”, w transkrypcji „Reklamacje”.
-- `narrator_nikt_1.wav` — w tekście „dobiegł”, w transkrypcji „dobiegu”.
-
-Nie potwierdzono na słuch akcentu, gry aktorskiej, zgodności każdego efektu z akcją ani braku słyszalnych szwów. Sprawdzono sygnał na obu łączeniach trzech kolejnych powtórzeń każdej pętli.
-
-## Do programisty
-
-Czy gra przerywa poprzednią kwestię przy kolejnym zdarzeniu? Czy komunikaty Halinki mają automatycznie ściszać tło?
