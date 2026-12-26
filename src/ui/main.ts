@@ -45,11 +45,10 @@ export const openOneBullet: OpenMinigame = (stage) => {
     const own = bubble.player === HUMAN;
     const side = own ? 0 : (-dx * Math.sin(controls.yaw) + dy * Math.cos(controls.yaw)) / d;
     const volume = own ? 0.75 : 0.65 - d / 1500;
-    if (volume > 0.08) sound.mumble(bubble.text, cast[bubble.player]!, volume, side);
+    if (volume > 0.08) sound.say(bubble.text, cast[bubble.player]!, volume, side, own);
   });
   const saved = loadSettings();
   const choice: Choice = saved.choice;
-  sound.muted = saved.muted;
   controls.sensitivity = saved.sensitivity;
 
   let mode: 'off' | 'menu' | 'play' | 'paused' | 'results' = 'off';
@@ -72,7 +71,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
   /** Lot kamery po trafieniu: skąd wystartowała, kiedy i kto trafił. */
   let flight: { x: number; y: number; since: number; killer: number } | null = null;
 
-  const screens = new Screens(stage.querySelector('#ui')!, choice, saved, portraits(world.art), {
+  const screens = new Screens(stage.querySelector('#ui')!, choice, { muted: sound.muted, sensitivity: saved.sensitivity }, portraits(world.art), {
     onPlay: startMatch,
     onLeave: () => leave(mode === 'results' ? placesNow() : null),
     onMenu: openMenu,
@@ -97,8 +96,8 @@ export const openOneBullet: OpenMinigame = (stage) => {
     }
   }
 
-  function loadSettings(): { choice: Choice; muted: boolean; sensitivity: number } {
-    const fallback = { choice: { general: 0, difficulty: 'normal' as Difficulty }, muted: false, sensitivity: 1 };
+  function loadSettings(): { choice: Choice; sensitivity: number } {
+    const fallback = { choice: { general: 0, difficulty: 'normal' as Difficulty }, sensitivity: 1 };
     try {
       const raw = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as Record<string, unknown> | null;
       if (!raw) return fallback;
@@ -110,7 +109,6 @@ export const openOneBullet: OpenMinigame = (stage) => {
           general: Number.isInteger(general) && general in GENERALS ? general : 0,
           difficulty: Object.hasOwn(BOT_SKILLS, difficulty) ? (difficulty as Difficulty) : 'normal',
         },
-        muted: raw.muted === true,
         sensitivity: sensitivity >= 0.2 && sensitivity <= 3 ? sensitivity : 1,
       };
     } catch {
@@ -120,7 +118,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
 
   function saveSettings(): void {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ ...choice, muted: sound.muted, sensitivity: controls.sensitivity }));
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ ...choice, sensitivity: controls.sensitivity }));
     } catch {
       // Bez pamięci przeglądarki gra działa tak samo, tylko nie pamięta wyboru.
     }
@@ -168,8 +166,9 @@ export const openOneBullet: OpenMinigame = (stage) => {
   }
 
   function startMatch(): void {
-    sound.unlock();
     newMatch(order?.party ?? ownParty(choice.difficulty));
+    sound.unlock(cast);
+    screens.setMuted(sound.muted);
     mode = 'play';
     controls.clear();
     controls.active = true;

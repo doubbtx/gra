@@ -1,22 +1,49 @@
 import * as THREE from 'three';
 import { GENERALS } from '../data/generals.ts';
 import { stackHeight } from '../sim/match.ts';
-import { bulletMesh, generalModel, HEAD_TOP, hatMesh, type GeneralModel } from './model.ts';
+import { bulletMesh, generalModel, HEAD_TOP, HIP, hatMesh, type GeneralModel } from './model.ts';
 import { UNITS } from './yard.ts';
 
 const MAX_HATS = 40;
 const HAT_SCALE = 1.12;
 
-type Flight = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number };
+/** Lot trafionego. Współrzędne to środek ciała, nie stopy. */
+type Flight = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; tilt: number; spin: number; down: boolean };
+
+export type Pose = {
+  loaded: boolean;
+  speed: number;
+  /** Ruch w bok, w prawo dodatni. */
+  sideSpeed: number;
+  /** Ruch w stronę, w którą generał patrzy, ujemny to tyłem. Bez tego zakładamy, że idzie przodem. */
+  forward?: number;
+  slope: number;
+  charging: boolean;
+  stunned: boolean;
+  stack: readonly number[];
+  time: number;
+  dt: number;
+};
+
+/** Środek ciała nad podeszwami i grubość leżącego generała, w metrach. */
+const CENTRE = 1;
+const LYING = 0.6;
+const HALF_TURN = Math.PI / 2;
 
 /** Generał ze stosem czapek. Ten sam kod rysuje rywali na placu i Twoją figurkę w rogu. */
 export class Figure {
   readonly root = new THREE.Group();
+  private readonly waist = new THREE.Group();
   private readonly model: GeneralModel;
   private readonly hats: THREE.Mesh[] = [];
   private readonly art: Art;
   private readonly gun: boolean;
   private walk = 0;
+  /** Wygładzone: rozmach kroku, skręt nóg i pochylenie tułowia. Dzięki temu nic nie przeskakuje z klatki na klatkę. */
+  private gait = 0;
+  private hips = 0;
+  private leanX = 0;
+  private leanZ = 0;
   private swayX = 0;
   private swayV = 0;
   private lastSide = 0;
@@ -28,7 +55,9 @@ export class Figure {
     this.gun = gun;
     const source = art.generals[general]!;
     const legs = source.legs.map((l) => l.clone()) as GeneralModel['legs'];
+    // Tułów wisi na biodrach, więc przy pochyleniu nie odjeżdża od nóg.
     const upper = new THREE.Group();
+    upper.position.y = -HIP;
     const armed = source.armed.clone();
     const empty = source.empty.clone();
     const free = source.free.clone();
@@ -39,22 +68,40 @@ export class Figure {
     upper.add(hat);
     this.model = { root: this.root, upper, legs, armed, empty, free, hat };
     this.model.hat.position.set(0, HEAD_TOP, 0);
-    this.root.add(...legs, upper);
+    for (const leg of legs) leg.rotation.order = 'YXZ';
+    this.waist.position.y = HIP;
+    this.waist.add(upper);
+    this.root.add(...legs, this.waist);
   }
 
-  pose(p: { loaded: boolean; speed: number; sideSpeed: number; slope: number; charging: boolean; stunned: boolean; stack: readonly number[]; time: number; dt: number }): void {
-    const { upper, legs, armed, empty, free } = this.model;
+  pose(p: Pose): void {
+    const { legs, armed, empty, free } = this.model;
+    this.model.hat.visible = true;
     armed.visible = this.gun && p.loaded;
     empty.visible = this.gun && !p.loaded;
     free.visible = !this.gun;
     armed.rotation.x = -Math.atan(p.slope) * 0.8;
-    this.walk = p.speed > 0.6 ? this.walk + p.dt * (5 + p.speed * 2.1) : 0;
-    const stride = Math.sin(this.walk) * Math.min(0.85, p.speed * 0.17);
-    legs[0].rotation.x = stride;
-    legs[1].rotation.x = -stride;
-    upper.position.y = this.walk ? Math.abs(Math.cos(this.walk)) * 0.07 : Math.sin(p.time / 420) * 0.008;
-    upper.rotation.x = p.charging ? 0.55 : Math.min(0.12, p.speed * 0.024);
-    upper.rotation.z = p.stunned ? Math.sin(p.time / 90) * 0.16 : Math.sin(this.walk) * 0.05;
+
+    const forward = p.forward ?? p.speed;
+    const walking = p.speed > 0.6 && !p.stunned;
+    const soft = 1 - Math.exp(-p.dt * 14);
+    this.gait += ((walking ? Math.min(0.85, p.speed * 0.17) : 0) - this.gait) * soft;
+    this.walk = this.gait > 0.02 ? this.walk + p.dt * (5 + p.speed * 2.1) : 0;
+    // Nogi idą tam, dokąd idzie generał, a nie tam, gdzie patrzy. Do tyłu stawia te same kroki na odwrót.
+    const back = forward < -0.3 * p.speed ? -1 : 1;
+    const turn = walking ? Math.atan2(-p.sideSpeed * back, Math.max(0.01, forward * back)) : 0;
+    this.hips += (THREE.MathUtils.clamp(turn, -1.25, 1.25) - this.hips) * soft;
+    const stride = Math.sin(this.walk) * this.gait * back;
+    legs[0].rotation.set(stride, this.hips, 0);
+    legs[1].rotation.set(-stride, this.hips, 0);
+
+    // Pochyla się w stronę ruchu, a przy szarży rzuca się tam całym ciałem.
+    const lean = p.stunned || p.speed < 0.6 ? 0 : (p.charging ? 0.5 : Math.min(0.12, p.speed * 0.024)) / p.speed;
+    this.leanX += (lean * forward - this.leanX) * soft;
+    this.leanZ += (lean * p.sideSpeed - this.leanZ) * soft;
+    const bounce = this.gait / 0.85;
+    this.waist.position.y = HIP + Math.abs(Math.cos(this.walk)) * 0.07 * bounce + Math.sin(p.time / 420) * 0.008 * (1 - bounce);
+    this.waist.rotation.set(this.leanX, this.hips * 0.25, this.leanZ + (p.stunned ? Math.sin(p.time / 90) * 0.16 : Math.sin(this.walk) * 0.05 * bounce));
 
     // Stos buja się z opóźnieniem względem nóg.
     this.swayV += (p.sideSpeed - this.lastSide) * -1.0 + (-this.swayX * 90 - this.swayV * 6) * p.dt;
@@ -82,7 +129,17 @@ export class Figure {
     });
   }
 
-  tumble(dt: number): boolean {
+  /** Wyrzuca trafionego w powietrze. Czapkę ma już strzelec, więc leci z gołą głową. */
+  launch(x: number, y: number, vx: number, vy: number): void {
+    this.flight = { x, y, z: CENTRE + 0.1, vx, vy, vz: 9.5, life: 2.4, tilt: 0, spin: 9, down: false };
+    this.model.hat.visible = false;
+    this.root.rotation.order = 'YXZ';
+    // Leci plecami naprzód, więc przodem do tego, kto trafił.
+    this.root.rotation.set(0, Math.atan2(-vx, -vy), 0);
+  }
+
+  /** Lot, upadek na plecy i leżenie. `wall` wypycha ciało z murów. Zwraca, czy jest jeszcze co rysować. */
+  tumble(dt: number, wall?: (body: { x: number; y: number; z: number }) => void): boolean {
     const f = this.flight;
     if (!f) return false;
     f.life -= dt;
@@ -90,13 +147,41 @@ export class Figure {
       this.flight = null;
       return false;
     }
-    f.vz -= 11 * dt;
+    if (f.down) {
+      const stop = Math.exp(-dt * 5);
+      f.vx *= stop;
+      f.vy *= stop;
+    } else {
+      f.vz -= 15 * dt;
+      f.tilt += f.spin * dt;
+    }
     f.x += f.vx * dt;
     f.y += f.vy * dt;
     f.z += f.vz * dt;
-    this.root.position.set(f.x, f.z, f.y);
-    this.root.rotation.x -= dt * 9;
-    this.root.rotation.z += dt * 3;
+    wall?.(f);
+    // Im bardziej leży, tym bliżej ziemi może być środek ciała.
+    const lowest = LYING + (CENTRE - LYING) * Math.abs(Math.cos(f.tilt));
+    if (f.z < lowest && f.vz < 0) {
+      f.z = lowest;
+      if (f.vz < -4) {
+        f.vz *= -0.35;
+        f.vx *= 0.6;
+        f.vy *= 0.6;
+        f.spin *= 0.35;
+      } else {
+        f.vz = 0;
+        f.down = true;
+      }
+    }
+    if (f.down) {
+      // Dociąga do najbliższego leżenia na plecach.
+      const flat = Math.round((f.tilt - HALF_TURN) / (Math.PI * 2)) * Math.PI * 2 + HALF_TURN;
+      f.tilt += (flat - f.tilt) * (1 - Math.exp(-dt * 10));
+      f.z = LYING + (CENTRE - LYING) * Math.abs(Math.cos(f.tilt));
+    }
+    this.root.rotation.x = -f.tilt;
+    // Obrót jest wokół środka ciała, a punkt zaczepienia modelu to stopy.
+    this.root.position.set(0, -CENTRE, 0).applyEuler(this.root.rotation).add(new THREE.Vector3(f.x, f.z, f.y));
     return true;
   }
 }

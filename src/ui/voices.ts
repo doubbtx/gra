@@ -1,3 +1,4 @@
+import { spoken } from '../data/clips.ts';
 import { GENERALS } from '../data/generals.ts';
 import { COMMON_LINES, OWN_LINES, type Moment, type OwnMoment } from '../data/voices.ts';
 import type { GameEvent, MatchState } from '../sim/types.ts';
@@ -74,7 +75,8 @@ export class Voices {
   say(player: number, moment: Moment, cast: readonly number[], now: number, at: Bubble['at'] = null): void {
     const general = GENERALS[cast[player]!]!;
     const own = OWN_LINES[general.name]![moment as OwnMoment];
-    const lists = [own ?? [], COMMON_LINES[moment]].map((list) => list.filter((line) => !this.recent.includes(line)));
+    // Mówi tylko to, co ma nagrane swoim głosem.
+    const lists = [own ?? [], COMMON_LINES[moment]].map((list) => spoken(general.name, list).filter((line) => !this.recent.includes(line)));
     if (Math.random() >= OWN_CHANCE) lists.reverse();
     const fresh = lists.find((list) => list.length);
     // Lepiej zmilczeć niż powtórzyć żart sprzed chwili.

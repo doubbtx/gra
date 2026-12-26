@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { GENERALS } from '../data/generals.ts';
+import { RULES } from '../data/rules.ts';
+import { resolveContacts } from '../sim/geometry.ts';
 import { bulletOf, isLethal, speedOf, stackHeight } from '../sim/match.ts';
 import type { Arena, GameEvent, MatchState } from '../sim/types.ts';
 import { Art, Figure, studio } from './figure.ts';
@@ -41,6 +43,9 @@ export type Frame = {
 type BulletView = { model: THREE.Object3D; mark: THREE.Group; ring: THREE.Mesh; beam: THREE.Mesh; shine: THREE.Sprite; trail: THREE.Mesh };
 type Bit = { x: number; y: number; z: number; vx: number; vy: number; vz: number; spin: number; life: number; total: number; size: number; heavy: boolean; color: THREE.Color };
 
+/** Bańka świeżo odrodzonego, w metrach: mieści brzuch, łokcie i czapkę. */
+const BUBBLE = new THREE.SphereGeometry(1.35, 20, 14);
+
 const additive = (color: string, opacity: number) =>
   new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
 
@@ -50,8 +55,9 @@ export class World {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(64, 1, 0.06, 420);
   private readonly yard: Yard;
+  private readonly arena: Arena;
   private readonly flagBase: Float32Array;
-  private figures: { figure: Figure; general: number }[] = [];
+  private figures: { figure: Figure; general: number; shield: THREE.Mesh }[] = [];
   private readonly bullets: BulletView[] = [];
   private readonly groundHats = new Map<number, THREE.Mesh>();
   private readonly stars: THREE.InstancedMesh;
@@ -88,6 +94,7 @@ export class World {
     this.renderer.shadowMap.autoUpdate = false;
     this.camera.rotation.order = 'YXZ';
 
+    this.arena = arena;
     this.yard = buildYard(arena);
     this.scene.add(this.yard.root);
     this.scene.fog = new THREE.Fog('#8a4a5c', 34, 190);
@@ -186,10 +193,18 @@ export class World {
         for (let i = 0; i < 24; i++) this.emit(1, x, y, 1.4, 4.4, i % 3 ? general.uniform : general.trim, 1.4, 0.16);
         for (let i = 0; i < 8; i++) this.emit(0, x, y, 1.2, 2, '#fff4ea', 0.6, 0.32);
         const slot = this.figures[e.victim];
-        if (slot && e.victim !== viewer) slot.figure.flight = { x, y, z: 0.2, vx: e.dirX * 4.5, vy: e.dirY * 4.5, vz: 11.5, life: 1.9 };
+        if (slot && e.victim !== viewer) slot.figure.launch(x, y, e.dirX * 4.5, e.dirY * 4.5);
       }
     }
   }
+
+  /** Lecące ciało zatrzymuje się na murach tak samo jak żywy generał. */
+  private readonly keepOut = (body: { x: number; y: number; z: number }): void => {
+    const at = { x: body.x * UNITS, y: body.y * UNITS };
+    resolveContacts(this.arena, at, RULES.playerRadius, body.z * UNITS);
+    body.x = at.x / UNITS;
+    body.y = at.y / UNITS;
+  };
 
   private emit(kind: 0 | 1, x: number, y: number, z: number, speed: number, color: string, life: number, size: number): void {
     const list = this.bits[kind]!;
@@ -288,19 +303,22 @@ export class World {
     let slot = this.figures[id];
     if (!slot || slot.general !== general) {
       if (slot) this.scene.remove(slot.figure.root);
-      slot = this.figures[id] = { figure: new Figure(this.art, general), general };
+      slot = this.figures[id] = { figure: new Figure(this.art, general), general, shield: new THREE.Mesh(BUBBLE, additive('#7fc8ff', 0.3)) };
+      slot.shield.position.y = 1.15;
+      slot.figure.root.add(slot.shield);
       this.scene.add(slot.figure.root);
     }
     const { figure } = slot;
     const player = state.players[id]!;
     const won = id === frame.winner;
     if (!player.alive && !won && figure.flight) {
-      figure.root.visible = figure.tumble(dt);
+      figure.root.visible = figure.tumble(dt, this.keepOut);
+      slot.shield.visible = false;
       return;
     }
-    // Świeżo odrodzony mruga, dopóki nie da się go trafić.
-    const blink = !won && state.tick < player.protectedUntil && Math.floor(time / 90) % 3 === 0;
-    figure.root.visible = (player.alive || won) && id !== frame.viewer && !blink;
+    figure.root.visible = (player.alive || won) && id !== frame.viewer;
+    // Świeżo odrodzony stoi w bańce, dopóki nie da się go trafić. Naboje się od niej odbijają.
+    slot.shield.visible = figure.root.visible && !won && state.tick < player.protectedUntil;
     if ((!player.alive && !won) || id === frame.viewer) return;
     figure.flight = null;
     // Kamera z zewnątrz krąży nisko. Kto stoi tuż przed nią, zasłoniłby cały ekran.
@@ -309,11 +327,13 @@ export class World {
     const at = mix(frame.previous.players[id]!, { x: player.x, y: player.y, z: 0 }, frame.alpha);
     figure.root.position.set(at.x / UNITS, 0, at.y / UNITS);
     figure.root.rotation.set(0, Math.atan2(player.aimX, player.aimY), 0);
+    slot.shield.scale.setScalar(1 + Math.sin(time / 110) * 0.03);
     const stunned = state.tick < player.stunnedUntil;
     figure.pose({
       loaded: bulletOf(state, id) !== undefined,
       speed: speedOf(player),
       sideSpeed: -player.vx * player.aimY + player.vy * player.aimX,
+      forward: player.vx * player.aimX + player.vy * player.aimY,
       slope: player.slope,
       charging: state.tick < player.chargeUntil,
       stunned,

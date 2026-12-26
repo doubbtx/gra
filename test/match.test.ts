@@ -199,6 +199,47 @@ test('szarża czołowa ogłusza obu, bez względu na numer gracza', () => {
   for (const p of state.players) assert.ok(p.stunnedUntil > state.tick);
 });
 
+/** Czy strzał, który mija środek przeciwnika o tyle jednostek, w niego trafia. */
+function hitsBeside(aside: number, slope = 0): boolean {
+  const state = duel([400, 400], [700, 400 + aside]);
+  return [...run(state, 1, [input({ lookX: 1, slope, fire: true })]), ...run(state, 20)].includes('hit');
+}
+
+test('nabój trafia tam, gdzie widać generała', () => {
+  // Brzuch z łokciami ma na ekranie prawie metr w każdą stronę, czyli około 38 jednostek. Głowa jest węższa.
+  const atBelly = -30 / 300;
+  assert.ok(hitsBeside(36, atBelly), 'łokieć');
+  assert.ok(!hitsBeside(50, atBelly), 'obok łokcia');
+  assert.ok(hitsBeside(28), 'ucho');
+  assert.ok(!hitsBeside(40), 'obok głowy');
+});
+
+test('generałowie nie wchodzą w siebie brzuchami', () => {
+  const state = duel([400, 400], [470, 400]);
+  run(state, 60, [input({ moveX: 1 }), input({ moveX: -1 })]);
+  const [a, b] = state.players as [MatchState['players'][0], MatchState['players'][0]];
+  // Najgrubszy ma na ekranie 0,65 m od środka do guzika.
+  assert.ok((b.x - a.x) / 44 > 1.25, `${(b.x - a.x) / 44} m`);
+});
+
+test('biegnącego w poprzek z 8 metrów da się trafić, celując prosto w niego', () => {
+  const state = duel([400, 100], [750, 100]);
+  run(state, 30, [IDLE_INPUT, input({ moveY: 1 })]);
+  const target = state.players[1]!;
+  Object.assign(state.players[0]!, { x: target.x - 350, y: target.y });
+  const events = run(state, 1, [input({ lookX: 1, slope: -0.05, fire: true }), input({ moveY: 1 })]);
+  events.push(...run(state, 20, [IDLE_INPUT, input({ moveY: 1 })]));
+  assert.ok(events.includes('hit'));
+});
+
+test('nabój odbija się od świeżo odrodzonego, zamiast przez niego przelecieć', () => {
+  const state = duel([400, 400], [700, 400]);
+  state.players[1]!.protectedUntil = state.tick + 60;
+  const events = [...run(state, 1, [input({ lookX: 1, fire: true })]), ...run(state, 30)];
+  assert.ok(events.includes('bounce'));
+  assert.ok(state.bullets[0]!.x < 700);
+});
+
 test('świeżo odrodzonego nie da się trafić', () => {
   const state = duel([400, 400], [700, 400]);
   state.players[1]!.protectedUntil = state.tick + 60;

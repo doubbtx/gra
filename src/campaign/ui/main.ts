@@ -1,4 +1,5 @@
 import type { Difficulty } from '../../data/bots.ts';
+import { spoken } from '../../data/clips.ts';
 import { GENERALS } from '../../data/generals.ts';
 import type { Party } from '../../game/minigame.ts';
 import { Art, portraits } from '../../ui/figure.ts';
@@ -13,7 +14,9 @@ import { randomResult } from '../sim/minigame.ts';
 import type { CampaignEvent, CampaignState, Item, ItemUse, Orders } from '../sim/types.ts';
 import { Board, type Arrow, type Glow } from './board.ts';
 import { Hud, type Setup } from './hud.ts';
+import { TEXTS as COMMON } from '../../data/texts.ts';
 import { SHAPES } from './shape.ts';
+import { MapSound } from './sound.ts';
 import css from './style.css?inline';
 
 const HUMAN = 0;
@@ -47,6 +50,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   const art = new Art();
   const board = new Board(canvas, art);
   const hud = new Hud(ui, portraits(art));
+  const sound = new MapSound();
   const setup = load();
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   board.calm = calm.matches;
@@ -89,7 +93,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     ordering = false;
     newCampaign();
     hud.clearBubbles();
-    hud.menu(setup);
+    hud.menu(setup, sound.muted);
     refresh();
     fit();
   }
@@ -232,13 +236,14 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   function say(player: number, moment: MapMoment, province: number, important: boolean): void {
     const now = performance.now();
     if (fast || now < quietUntil || (!important && Math.random() > 0.45)) return;
-    // Lepiej zmilczeć niż powtórzyć żart sprzed chwili.
-    const fresh = MAP_LINES[moment].filter((line) => !said.includes(line));
+    const general = GENERALS[cast[player]!]!;
+    // Mówi tylko to, co ma nagrane. Lepiej zmilczeć niż powtórzyć żart sprzed chwili.
+    const fresh = spoken(general.name, MAP_LINES[moment]).filter((line) => !said.includes(line));
     if (!fresh.length) return;
     const line = fresh[Math.floor(Math.random() * fresh.length)]!;
     said.push(line);
     if (said.length > 12) said.shift();
-    const general = GENERALS[cast[player]!]!;
+    sound.say(line, cast[player]!, 0.8, 0, true);
     hud.bubble(board.project(province, 1.5), general.name, general.loud ? line.toUpperCase() : line, 2.6);
     quietUntil = now + 1900;
   }
@@ -273,6 +278,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       }
       tell(e);
       const mine = e.player === HUMAN;
+      sound.onEvent(e.type, mine || ('from' in e && e.from === HUMAN));
       if (e.type === 'take') {
         await board.take(e.player, e.province, step);
         land[e.player]!++;
@@ -305,6 +311,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (opened.length) {
       const first = opened.find((e) => e.player === HUMAN) ?? opened[0]!;
       tell(first);
+      sound.onEvent('item', true);
       say(first.player, 'item', first.province, true);
       await Promise.all(opened.map((e) => board.openCrate(e.province, 0.8)));
     }
@@ -325,6 +332,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   }
 
   function finish(): void {
+    sound.onEvent('over', true);
     hud.over(state, cast, HUMAN);
     fit();
     const table = ranking(state);
@@ -336,6 +344,10 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     quietUntil = 0;
     setTimeout(() => state.phase === 'over' && say(lost, 'last', capital(lost), true), 2000);
   }
+
+  // Przeglądarka pozwala grać dopiero po kliknięciu, a skład generałów zmienia się z każdą kampanią.
+  addEventListener('pointerdown', () => !away && sound.unlock(cast));
+  hud.onReel = (last) => sound.reel(last);
 
   hud.onAct = (act, value) => {
     if (act === 'general' || act === 'players' || act === 'level') {
@@ -353,6 +365,10 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       beforeMinigame();
     }
     if (act === 'menu') menu();
+    if (act === 'mute') {
+      sound.muted = !sound.muted;
+      ui.querySelector('button[data-act=mute]')!.textContent = sound.muted ? COMMON.soundOff : COMMON.soundOn;
+    }
     if (away) return;
     if (act === 'practice') void practice(Number(value));
     if (act === 'draw' && state.phase === 'minigame') drawResult();
@@ -382,6 +398,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (!move) return;
     moves.push(move);
     holding = -1;
+    sound.tap();
     refresh();
   }
 
