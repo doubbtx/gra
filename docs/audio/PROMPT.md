@@ -10,14 +10,14 @@ Twoje zadanie: wygenerować wszystkie dźwięki do tej gry, czyli głosy genera�
 
 ## Materiały
 
-Wszystko leży na publicznym GitHubie, w repozytorium `doubbtx/gra`, na gałęzi `claude/blissful-mayer-rmgtid`, w katalogu `docs/audio`:
-https://github.com/doubbtx/gra/tree/claude/blissful-mayer-rmgtid/docs/audio
+Wszystko leży na publicznym GitHubie, w repozytorium `doubbtx/gra`, na gałęzi `claude/practical-edison-0s1scz`, w katalogu `docs/audio`:
+https://github.com/doubbtx/gra/tree/claude/practical-edison-0s1scz/docs/audio
 
 Przeczytaj całe trzy pliki, zanim zaczniesz:
 
-1. Głosy: https://raw.githubusercontent.com/doubbtx/gra/claude/blissful-mayer-rmgtid/docs/audio/VOICES.md
-2. Odgłosy, otoczenie, muzyka: https://raw.githubusercontent.com/doubbtx/gra/claude/blissful-mayer-rmgtid/docs/audio/EFFECTS.md
-3. Lista wszystkich plików: https://raw.githubusercontent.com/doubbtx/gra/claude/blissful-mayer-rmgtid/docs/audio/files.csv
+1. Głosy: https://raw.githubusercontent.com/doubbtx/gra/claude/practical-edison-0s1scz/docs/audio/VOICES.md
+2. Odgłosy, otoczenie, muzyka: https://raw.githubusercontent.com/doubbtx/gra/claude/practical-edison-0s1scz/docs/audio/EFFECTS.md
+3. Lista wszystkich plików: https://raw.githubusercontent.com/doubbtx/gra/claude/practical-edison-0s1scz/docs/audio/files.csv
 
 Jeśli nie możesz otworzyć linków, poproś mnie o te trzy pliki i nic nie zgaduj.
 
@@ -25,9 +25,9 @@ Jeśli nie możesz otworzyć linków, poproś mnie o te trzy pliki i nic nie zga
 
 Nad grą cały czas pracują inni, więc trzymaj się tych granic:
 
-- Nie zmieniaj żadnego istniejącego pliku: kodu, stron, dokumentacji, ustawień, nawet gdy widzisz błąd. Napisz mi o nim i pracuj dalej.
+- Poza własnymi plikami w `audio/` nie zmieniaj żadnego istniejącego: kodu, stron, dokumentacji, ustawień, nawet gdy widzisz błąd. Napisz mi o nim i pracuj dalej.
 - Nie podłączaj dźwięków do gry, nie buduj jej, nie instaluj w niej niczego i nie „poprawiaj przy okazji”.
-- Jeśli masz dostęp do repozytorium `doubbtx/gra`, używaj wyłącznie nowej gałęzi `dzwieki` i dodawaj pliki tylko do nowego katalogu `audio/`. Nie dotykaj innych gałęzi, nie łącz ich, nie otwieraj pull requestów i nie wypychaj na siłę.
+- Jeśli masz dostęp do repozytorium `doubbtx/gra`, używaj wyłącznie gałęzi `dzwieki` i pracuj tylko w katalogu `audio/`. Nie dotykaj innych gałęzi, nie łącz ich, nie otwieraj pull requestów i nie wypychaj na siłę.
 - Jeśli nie masz takiego dostępu, oddaj ZIP z katalogiem `audio/`. To w zupełności wystarczy.
 - Repozytorium jest publiczne. Nie wpisuj tam moich danych, haseł ani kluczy.
 
@@ -42,13 +42,25 @@ Nad grą cały czas pracują inni, więc trzymaj się tych granic:
 - Nie bierz cudzych nagrań ani melodii. Licencja każdego narzędzia musi pozwalać na użycie w publicznej grze. Nie wiesz, czy pozwala? Zapytaj mnie, zanim nagrasz całość.
 - Głosy około -16 LUFS, szczyt każdego pliku najwyżej -1,5 dB. Na początku efektu żadnej ciszy, w głosie najwyżej 0,1 s.
 
-## Kolejność
+## Co jest zrobione, a co teraz
 
-1. **Sprawdź narzędzia.** Napisz krótko, czym zrobisz głosy, czym efekty i czym muzykę oraz na jakiej licencji. Jeśli czegoś nie umiesz wygenerować, powiedz to od razu. Nie podstawiaj ciszy, pisków ani atrap.
-2. **Próbki.** Po jednej kwestii próbnej na generała, dwie kwestie narratorki i pięć efektów: `step_snow_1`, `helmet_bonk_1`, `shot_1`, `kettle_bong_1`, `amb_yard_loop`. Pokaż mi je i zaczekaj na zgodę.
-3. **Narratorka.** Jej 25 kwestii jest zatwierdzonych i nagranych.
-4. **Etap 1.** Głosy: 97 plików. Efekty i otoczenie: 157. Rób po jednym generale i po jednej grupie efektów, po każdej daj mi posłuchać dwóch lub trzech.
-5. **Etap 2**, dopiero gdy powiem: 88 głosów i 31 efektów. **Etap 3** to 3 utwory, tylko jeśli masz do nich dobre narzędzie.
+Etapy 1, 2 i 3 są oddane w całości: 401 plików z 401, żadnego nie brakuje. Nie nagrywaj ich od nowa.
+
+Teraz, w tej kolejności:
+
+1. **Uzupełnij papiery do Etapów 2 i 3.** W `gotowe.csv` jest 279 plików z Etapu 1, a brakuje 122 wierszy z późniejszych: 88 głosów, 30 efektów, `amb_store_loop.wav` i 3 utworów. Dopisz je z narzędziem, licencją i tym, co sprawdzone. `NOTATKI.md` też mówi jeszcze tylko o Etapie 1.
+2. **Sprawdź 88 głosów z Etapu 2** tak jak te z Etapu 1: zamień nagranie na tekst, porównaj z listą i wypisz różnice.
+3. **Trzy głosy do poprawki.** Według Twoich notatek zapis różni się od tekstu. Nagraj je jeszcze raz, tak żeby słowo było wyraźne: `klopsik_miss_2.wav` („wpisze się”, nie „wpiszę”), `guzik_miss_2.wav` („Reklamację”) i `narrator_nikt_1.wav` („dobiegł”).
+4. **Etap 4: 133 nowe odgłosy.** Lista jest na dole `EFFECTS.md` i w `files.csv` (kolumna `stage` równa 4). To same odgłosy, bez głosów i bez muzyki. Zacznij od grupy „Zamiana: bronie”, potem „Rajd”, a potem reszta w dowolnej kolejności.
+
+W grupie „Rajd” silniki i pisk opon to pętle, które gra sama przyspiesza i zwalnia. Mają mieć równe obroty od początku do końca.
+
+Nowych kwestii nie nagrywaj, dopóki nie pojawią się na liście.
+
+## Odpowiedzi na Twoje pytania
+
+- Gra nie przerywa trwającej kwestii. Gdy ktoś mówi, następny czeka albo nie mówi wcale.
+- Nagrania Halinki oddawaj bez żadnego ściszania i bez pogłosu. Głośność tła ustawia gra.
 
 ## Sprawdź, zanim oddasz
 

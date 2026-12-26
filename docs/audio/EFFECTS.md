@@ -2,7 +2,7 @@
 
 Lista wszystkich dźwięków poza głosami. Zasady pracy są w [PROMPT.md](PROMPT.md), głosy w [VOICES.md](VOICES.md), a wszystkie nazwy plików naraz w [files.csv](files.csv).
 
-Etap 1 to 157 plików i on wystarczy, żeby gra brzmiała. Etap 2 to 31 plików, Etap 3 (muzyka) to 3.
+Etapy 1, 2 i 3 (157, 31 i 3 pliki) są nagrane w całości. Do zrobienia jest [Etap 4](#etap-4-nowe-zamówienie) na samym dole: 133 pliki.
 
 ## Jak to ma brzmieć
 
@@ -78,7 +78,7 @@ Jedni biegną przez zimowy poligon, a drudzy odpalają im z wieży pułapki pod 
 
 ## Zamiana
 
-Bijatyka na pięści i krzesła na balu oficerskim. Co 15 sekund czapki przeskakują na inne głowy, a gracz razem z czapką.
+Bijatyka na balu oficerskim, w której zamienia się ciałami. Ta gra jest przerabiana, a dźwięki nowych broni są w Etapie 4.
 
 | Pliki | Sekundy | Etap | Kiedy | Prompt |
 |---|---|---|---|---|
@@ -92,7 +92,7 @@ Bijatyka na pięści i krzesła na balu oficerskim. Co 15 sekund czapki przeskak
 
 ## Pętla
 
-Magazyn, w którym obok gracza pracują kopie jego poprzednich zmian. Ta gra jest w budowie, więc dźwięki mogą poczekać.
+Magazyn, w którym obok gracza pracują kopie jego poprzednich zmian. Dwa brakujące dźwięki są w Etapie 4.
 
 | Pliki | Sekundy | Etap | Kiedy | Prompt |
 |---|---|---|---|---|
@@ -163,3 +163,116 @@ Tylko jeśli Twoje narzędzie umie muzykę i licencja na to pozwala. Melodie maj
 | `music_menu_loop.wav` | 60–90, pętla | 3 | Menu i mapa | lazy comedic military march for tuba, clarinet, snare and a tired trumpet, small provincial brass band, 92 bpm, original melody, instrumental, seamless loop |
 | `music_ball_loop.wav` | 60–90, pętla | 3 | Zamiana | slightly drunk fast waltz for accordion, upright bass and violin, 168 bpm, original melody, instrumental, seamless loop |
 | `music_results.wav` | 15–25 | 3 | Wyniki całej kampanii | pompous ending march by a small brass band, slowly falling apart at the end, original melody, instrumental |
+
+## Etap 4: nowe zamówienie
+
+To doszło do gry, gdy powstawały pierwsze nagrania. Razem 133 pliki, same odgłosy, bez głosów i bez muzyki. Zasady są te same co wyżej: prawdziwe przedmioty, suche nagranie, uderzenie od pierwszej chwili, mono.
+
+### Rajd
+
+Wyścig wojskowych pojazdów z driftem i strzelaniem. Silniki i pisk opon to pętle: gra sama je przyspiesza i zwalnia, więc mają mieć równe obroty, bez dodawania gazu i bez zmiany biegów.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `engine_jeep_loop.wav` | 2–4, pętla | Łazik jedzie | small old army jeep petrol engine at steady medium revs, loose rattling bonnet, slightly comedic, constant pitch, seamless loop |
+| `engine_truck_loop.wav` | 2–4, pętla | Holownik i wyrzutnia | heavy old army truck diesel engine at steady medium revs, deep clatter, constant pitch, seamless loop |
+| `engine_bike_loop.wav` | 2–4, pętla | Motocykl z koszem | old single cylinder army motorcycle with sidecar at steady medium revs, putt-putt, constant pitch, seamless loop |
+| `engine_kitchen_loop.wav` | 2–4, pętla | Kuchnia polowa | tiny wheezing engine pulling a field kitchen, pots and ladles rattling, steady revs, comedic, constant pitch, seamless loop |
+| `engine_tank_loop.wav` | 2–4, pętla | Czołg | old tank engine with squeaking steel tracks at steady speed, deep and heavy, constant pitch, seamless loop |
+| `tyre_squeal_loop.wav` | 1,5–3, pętla | Drift | rubber tyres sliding sideways on dry asphalt, steady squeal without a start or an end, constant pitch, seamless loop |
+| `car_crash_1.wav` do `_4` | 0,3–0,7 | Pojazd wpada na bandę albo na rywala | heavy metal vehicle bumps into another one, dull metal crunch, loose parts rattle, comedic, no glass, no voices |
+| `car_land_1.wav` do `_2` | 0,3–0,6 | Pojazd spada po hopce | heavy army vehicle lands on all wheels after a jump, suspension squeaks, tools rattle in the back |
+| `rifle_1.wav` do `_4` | 0,15–0,35 | Karabinek łazika, pojedynczy strzał z serii | single light machine gun shot mounted on a vehicle, short dry snap, no echo |
+| `rocket_1.wav` do `_2` | 0,6–1,1 | Start rakiety | small old rocket launches from a truck, spark, fizz and rising whoosh, comedic |
+| `blast_1.wav` do `_3` | 0,8–1,5 | Wybuch rakiety albo pocisku | cartoonish explosion on a dirt road, deep boom, gravel raining down, no screams, short tail |
+| `hook_1.wav` do `_2` | 0,4–0,8 | Holownik strzela hakiem | heavy hook shot from a winch, steel cable unwinding fast with a rattle |
+| `hook_hit_1.wav` do `_2` | 0,2–0,5 | Hak łapie pojazd | heavy steel hook clanks onto a car body and the cable snaps tight |
+| `potato_1.wav` do `_3` | 0,15–0,35 | Kartofel trafia w pojazd | raw potato hits a metal car door at high speed, wet thud with a small metal knock, comedic |
+| `soup_splash_1.wav` do `_3` | 0,3–0,7 | Grochówka ląduje na drodze | big ladle of thick pea soup splashes on a road, wet and heavy, comedic |
+| `cannon_1.wav` do `_3` | 0,8–1,5 | Armata czołgu i działo | big old field cannon fires nearby, very deep punchy boom with metal recoil clank, short outdoor tail |
+| `shell_whistle_1.wav` do `_2` | 0,8–1,1 | Pocisk z działa zaraz spadnie | falling artillery shell whistle, pitch going down, ends abruptly without an explosion, comedic |
+| `wheel_off_1.wav` do `_2` | 0,8–1,5 | Odpada koło albo gąsienica | car wheel breaks off with a metal snap, bounces and rolls away wobbling on the road, comedic |
+| `gun_broken_1.wav` do `_2` | 0,3–0,7 | Popsuta broń | mounted gun jams, spring pops out, sad metal clunk, comedic |
+| `repair_1.wav` do `_2` | 0,5–0,9 | Naprawa w punkcie przy trasie | pneumatic wrench tightens wheel nuts, two short bursts, one satisfied metal tap at the end |
+| `engine_choke_1.wav` do `_2` | 0,5–0,9 | Zapchany silnik | engine coughs three times and almost stalls, comedic, close |
+| `wreck_1.wav` do `_2` | 1,2–2,2 | Pojazd rozpada się na kawałki | army vehicle falls apart completely, boom, then hood, wheels and pots land one after another, last hubcap spins down, comedic |
+
+### Zamiana: bronie
+
+Zamiana jest przerabiana. Zamiast pięści i krzeseł każdy ma jedną z sześciu broni, a ciałem zamienia się, rzucając w kogoś czapką. Stare `chair_lift_*` i `heal_*` nie będą potrzebne, reszta zostaje.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `pan_hit_1.wav` do `_4` | 0,4–0,9 | Patelnia trafia w głowę | cast iron frying pan hits a head in a cap, big round comedic gong, short ring |
+| `sabre_swing_1.wav` do `_3` | 0,15–0,3 | Cięcie szablą | thin parade sabre cuts the air, light fast metallic swish |
+| `sabre_hit_1.wav` do `_3` | 0,2–0,4 | Szabla trafia | blunt parade sabre slaps a thick wool uniform, medals jingle, buttons fall on parquet, no blood sounds |
+| `halberd_hit_1.wav` do `_3` | 0,25–0,5 | Halabarda trafia | long wooden pole weapon pokes a padded uniform hard, dull wooden knock and cloth thump, comedic |
+| `hammer_slam_1.wav` do `_3` | 0,5–1 | Młot uderza w parkiet | huge sledgehammer slams into an old wooden ballroom floor, deep boom, planks crack, glasses clink far away |
+| `bottle_shake_1.wav` do `_2` | 0,8–1 | Wstrząsanie szampana | champagne bottle shaken hard, liquid sloshing faster and faster, pressure building, ends before the pop |
+| `cork_pop_1.wav` do `_3` | 0,3–0,8 | Korek strzela | champagne cork shoots out with a loud pop, foam sprays, comedic |
+| `lid_block_1.wav` do `_4` | 0,3–0,7 | Pokrywa od kotła odbija cios | weapon bounces off a big metal pot lid used as a shield, bright clang with a short wobble, comedic |
+| `hat_throw_1.wav` do `_3` | 0,3–0,6 | Rzut czapką | stiff military cap thrown like a frisbee, soft spinning whoosh, close |
+| `hat_miss_1.wav` do `_2` | 0,2–0,5 | Czapka spada na parkiet | stiff military cap lands on parquet and slides a little, soft and disappointing |
+| `table_break_1.wav` do `_2` | 0,7–1,3 | Ktoś wpada na zastawiony stół | heavy man crashes onto a set banquet table, wood cracks, plates and cutlery scatter, comedic |
+| `window_out_1.wav` do `_2` | 0,7–1,4 | Ktoś wylatuje przez okno | heavy man flies out through an already broken window, last pieces of glass fall, distant thump in bushes outside, no voice |
+| `pit_out_1.wav` do `_2` | 0,8–1,5 | Ktoś wpada do orkiestry | heavy man falls into an orchestra pit, bass drum, cymbal crash and one surprised tuba note, comedic, no voice |
+
+### Tor pułapek: nowe pułapki
+
+Pułapki odpala się z wieży, a na koniec wszyscy, którzy na niej siedzą, muszą uciekać.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `detonator_1.wav` do `_2` | 0,15–0,35 | Odpalenie pułapki z wieży | old field detonator handle pushed down, two-part metal click, close |
+| `trap_alarm_1.wav` do `_2` | 0,4–0,6 | Pułapka zaraz zadziała | old army buzzer, three very short beeps, warning, slightly rusty |
+| `trapdoor_1.wav` do `_2` | 0,3–0,6 | Otwiera się zapadnia | heavy wooden trapdoor falls open on squeaky hinges, hollow bang |
+| `ice_freeze_1.wav` do `_2` | 0,4–0,8 | Tor zamarza | water freezing very fast, crackling ice spreading across the ground |
+| `kettle_swing_1.wav` do `_2` | 0,5–0,9 | Kocioł przelatuje nad torem | big iron kettle swinging on a chain, low whoosh and chain creak |
+| `log_roll_1.wav` do `_3` | 0,6–1,2 | Bal spada i toczy się | heavy wooden log drops on snow and rolls past, deep rumble |
+| `bridge_break_1.wav` do `_2` | 0,6–1,2 | Most się wali | small wooden bridge collapses, planks crack and fall into a snowy gap, no voices |
+| `storm_horn.wav` | 1–1,6 | Pierwszy na mecie zaczyna szturm na wieżę | tired army bugle plays a short attack call, slightly out of tune, original melody |
+
+### Defilada
+
+„Kto tu jest człowiekiem”: kolumna rekrutów maszeruje i robi to, co każe trąbka. Każda komenda musi być do poznania z zamkniętymi oczami.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `march_1.wav` do `_4` | 0,15–0,35 | Krok całej kolumny | single step of forty soldiers marching in sync on concrete, one tight heavy stomp, dry |
+| `call_left.wav` | 0,3–0,6 | Komenda: w lewo | army bugle, two notes going down, short, dry, original melody |
+| `call_right.wav` | 0,3–0,6 | Komenda: w prawo | army bugle, two notes going up, short, dry, original melody |
+| `call_up.wav` | 0,4–0,7 | Komenda: do góry | army bugle, three notes going up high, short, dry, original melody |
+| `call_down.wav` | 0,4–0,7 | Komenda: w dół | army bugle, three notes going down low, short, dry, original melody |
+| `call_trick.wav` | 0,3–0,5 | Zmyłka: tej komendy się nie wykonuje | rude low buzzer, two short honks, clearly not a bugle |
+| `hiccup_1.wav` do `_3` | 0,12–0,3 | Czkawka rekruta | one short comedic hiccup of a man with his mouth closed, no words |
+
+### Pętla: przeszkadzanie
+
+Reszta dźwięków Pętli już jest.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `crate_steal_1.wav` do `_2` | 0,3–0,6 | Skrzynia znika z cudzej palety | wooden ammunition crate dragged quickly off a stack of crates, sneaky scrape |
+| `cardboard_fall_1.wav` do `_3` | 0,3–0,6 | Kopia z tektury przewraca się | life-size cardboard man slaps flat onto concrete, light hollow flap, comedic |
+
+### Jeden nabój: magnes
+
+Magnes na sznurku ze sklepu: nabój sam przyskakuje, ale magnes zdradza, gdzie się jest.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `magnet_clink_1.wav` do `_3` | 0,1–0,3 | Magnes dynda przy każdym kroku | small horseshoe magnet on a string tapping a metal belt buckle, light clink, close |
+| `magnet_catch_1.wav` do `_2` | 0,15–0,35 | Nabój przyskakuje do magnesu | brass cartridge snaps onto a magnet, quick satisfying metal click |
+
+### Mapa: sklepy i medale
+
+Między grami kupuje się rzeczy w kiosku, kantynie i magazynie, a na koniec wojny jest apel z medalami.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `shop_open_1.wav` do `_2` | 0,4–0,8 | Otwiera się sklep | small wooden kiosk shutter slides up, one tiny counter bell |
+| `coins_1.wav` do `_3` | 0,2–0,5 | Zakup | a few old coins dropped on a wooden counter and swept away, close |
+| `tummy_1.wav` do `_3` | 0,5–1 | Zepsuta grochówka: gracz stoi i nie może się ruszyć | loud comedic stomach rumble after bad pea soup, no voice, no toilet sounds |
+| `medal_1.wav` do `_3` | 0,2–0,5 | Medal przypięty do munduru | small metal medal pinned hard onto a thick wool uniform, thump and light jingle, close |
+| `medal_gold.wav` | 0,8–1,4 | Złoty medal | heavier medal pinned to a uniform, then one proud bright bell note |
+| `drum_roll.wav` | 1,5–2,5 | Tuż przed medalem | tired military snare drum roll that ends with one hit, slightly uneven, comedic |
