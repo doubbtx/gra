@@ -26,3 +26,19 @@ Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stą
 - Główne ryzyko: jeśli wysyłanie wrogów będzie za słabe, zostaną dwie osobne gry obok siebie.
 - Możliwe dodatki: draft broni przed meczem, wyzwanie dnia ze wspólnym rankingiem, tryb 2 na 2 (jeden walczy, drugi prowadzi fabryki).
 - Pierwszy krok: prototyp bez serwera. Jedna arena, kilka broni, fabryki, rywal sterowany przez komputer.
+
+## Uwagi autora po graniu, 26 grudnia 2026
+
+Kolumna „Ocena” to słowa autora. „Propozycja” to nasz pomysł, jak na nie odpowiedzieć, i czeka na zgodę.
+
+| Kolejność | Minigra | Ocena | Dziś | Propozycja |
+|---|---|---|---|---|
+| 1 | Rajd | Zamysł dobry, ale potrzeba więcej skilla i lepszej jazdy. Może drift. Strzelanie i celowanie myszką | Nie ma poślizgu, a sprzęt strzela przed siebie i sam łapie cel | Spacja to drift, a dobrze wyprowadzony daje przyspieszenie. Mysz celuje sprzętem każdego pojazdu, bez samonaprowadzania |
+| 2 | Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Cios raz na 0,8 s, a po trafieniu prawie sekunda ochrony | Zostaje zamiana ciał, a walka od nowa: szybkie ciosy, chwyt i rzut rywalem, wypychanie z areny, więcej rzeczy do rzucania |
+| 3 | Tor pułapek | Słaby | Cztery krótkie biegi, po każdym stawia się jedną pułapkę | Pułapki odpala się samemu w trakcie biegu, a kto odpadł, dalej psuje innym. Jeśli to nie pomoże, minigra wypada |
+| 4 | Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Przeszkadza tylko pchnięcie, i to z pustymi rękami | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi |
+| 5 | Jeden nabój | Spoko, ale mapa musi być większa | Plac ma 36 na 20 metrów, przebiega się go w niecałe 6 sekund | Mapa około dwa razy większa, z budynkami, do których się wchodzi |
+| – | Kto tu jest człowiekiem | Fajne | | Zostaje bez zmian |
+| – | Minigra w duchu Vampire Survivors | Można przemyśleć | Pierwsza wersja, Nocna warta, jest gotowa na osobnej gałęzi | Nie wchodzi do gry, dopóki autor jej nie obejrzy |
+
+Wspólne dla wszystkich: więcej umiejętności i więcej przeszkadzania sobie nawzajem.
