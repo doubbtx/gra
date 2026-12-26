@@ -122,7 +122,7 @@ export const openSnipers: OpenMinigame = (stage) => {
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
     sound.unlock(cast);
-    announcer.say('start');
+    announcer.say('start', 'range');
     mode = 'play';
     controls.active = true;
     controls.capture();
@@ -178,6 +178,7 @@ export const openSnipers: OpenMinigame = (stage) => {
       return;
     }
     sound.onEvents(events, human, state, pan);
+    if (events.some((e) => e.type === 'gold')) announcer.say('gnome');
     if (state.phase === 'shoot') {
       announcer.watch(state.players.map((p) => p.points));
       if (state.phaseEndsAt - state.tick === 20 * TICKS_PER_SECOND) announcer.say('lastSeconds');

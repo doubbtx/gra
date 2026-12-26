@@ -2,7 +2,7 @@
 
 Lista wszystkich dźwięków poza głosami. Zasady pracy są w [PROMPT.md](PROMPT.md), głosy w [VOICES.md](VOICES.md), a wszystkie nazwy plików naraz w [files.csv](files.csv).
 
-Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Do nagrania jest Etap 5 na końcu: 45 plików.
+Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, z czego 13 do Dyktanda trafi do gry razem z nim.
 
 ## Jak to ma brzmieć
 
@@ -277,7 +277,7 @@ Między grami kupuje się rzeczy w kiosku, kantynie i magazynie, a na koniec woj
 | `medal_gold.wav` | 0,8–1,4 | Złoty medal | heavier medal pinned to a uniform, then one proud bright bell note |
 | `drum_roll.wav` | 1,5–2,5 | Tuż przed medalem | tired military snare drum roll that ends with one hit, slightly uneven, comedic |
 
-## Etap 5: Zawody snajperskie i Dyktando (do nagrania)
+## Etap 5: Zawody snajperskie i Dyktando (nagrany)
 
 Dwie nowe minigry. Strzelnica to łąka o zachodzie słońca, a dyktando pisze się na starych maszynach w kancelarii.
 

@@ -17,7 +17,7 @@ Autor zatwierdził wszystko. Mocniejsze działo, losowy Tor pułapek, nowe trasy
 | 1 | Rajd: góry i trasa Zjazd | Dotyczy samej jazdy, więc najlepiej zrobić to, póki Rajd jest świeży |
 | 2 | Losowa mapa prowincji | Próba działa, ale mapa jest wpisana na stałe w wielu miejscach i musi być taka sama u wszystkich w pokoju |
 | 3 | Portret pamięciowy | Nie czeka na żadne nagrania |
-| 4 | Dyktando | Czeka na nagrane słowa. Zamówienie jest w `docs/audio/DICTATION.md` |
+| 4 | Dyktando | Słowa są już nagrane, na gałęzi `dzwieki`. Lista jest w `docs/audio/DICTATION.md` |
 | 5 | Musztra | Trzecia gra na skupienie, więc na końcu |
 
 Dziś minigier jest siedem, a wojna ma osiem rund. Gdy będzie ich więcej niż rund, w każdej wojnie którejś zabraknie i dzięki temu wojny będą się różnić.
@@ -306,7 +306,7 @@ Przy okazji wyszło, że mocniejsze działo robiło lawinę: pierwszy rozbity sz
 
 Zmierzone na botach w osiem osób: lepszy gracz wygrywa 58% partii. Kto strzela tylko do najbliższych celów, nie wygrywa nigdy, a kto tylko do najdalszych, wygrywa rzadziej niż ten, kto wybiera. Z wiatromierzem wygrywa się 15% partii zamiast 13%. Zwycięzca ma około 65 punktów, ostatni około 30, a złoty krasnal pada po pięciu sekundach.
 
-**Dźwięki:** na razie grają te, które już były, i zastępstwa z syntezatora. Piętnaście właściwych odgłosów jest zamówionych w Etapie 5 i włączy się samo, gdy trafią do gry.
+**Dźwięki:** nagrane w całości: strzał, zamek, oddech, każdy rodzaj celu, krowy, łąka i dwie kwestie Halinki.
 
 ### Dyktando (zatwierdzone)
 

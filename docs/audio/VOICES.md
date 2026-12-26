@@ -497,7 +497,7 @@ Polish woman, 59, army HR clerk reading announcements over the barracks loudspea
 | `narrator_wygrana_1.wav` | Koniec gry | Koniec. Wygrał ten, co jeszcze stoi. | plain statement of fact |
 | `narrator_wygrana_2.wav` | Koniec gry | Dziękuję wszystkim. Mundury do prania, czapki do zwrotu. | warm for the first time, then practical |
 
-### Etap 5: nowe kwestie narratorki (do nagrania)
+### Etap 5: nowe kwestie narratorki (nagrane)
 
 Ten sam głos co wyżej. Słowa do dyktanda są osobno, w [DICTATION.md](DICTATION.md).
 

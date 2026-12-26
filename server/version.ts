@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const SOURCE = fileURLToPath(new URL('../src', import.meta.url));
 /** Od tych plików nie zależy przebieg meczu. */
-const WORDS = new Set(['texts.ts', 'voices.ts']);
+const WORDS = new Set(['texts.ts', 'voices.ts', 'narrator.ts']);
 
 /**
  * Numer zasad, liczony z plików, które decydują o meczu. Strona dostaje go przy budowaniu, a serwer liczy go sobie

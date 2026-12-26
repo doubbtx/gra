@@ -685,7 +685,7 @@ cow_bell.wav,5,effect,Zawody snajperskie,"Dzwon, który sprowadza krowy",,"old v
 cow_1.wav,5,effect,Zawody snajperskie,Krowa wchodzi w lunetę,,"single bored real dairy cow moo in a meadow, medium distance, comedic timing","0,9-1,8"
 cow_2.wav,5,effect,Zawody snajperskie,Krowa wchodzi w lunetę,,"single bored real dairy cow moo in a meadow, medium distance, comedic timing","0,9-1,8"
 cow_3.wav,5,effect,Zawody snajperskie,Krowa wchodzi w lunetę,,"single bored real dairy cow moo in a meadow, medium distance, comedic timing","0,9-1,8"
-amb_meadow.wav,5,effect,Zawody snajperskie,Tło: łąka,,"calm summer meadow at sunset, light wind in tall grass, crickets, very distant village dog, seamless loop, stereo",25-35
+amb_meadow.wav,5,ambience,Zawody snajperskie,Tło: łąka,,"calm summer meadow at sunset, light wind in tall grass, crickets, very distant village dog, seamless loop, stereo",25-35
 wind_gust_1.wav,5,effect,Zawody snajperskie,Wiatr się zmienia,,"single gust of wind sweeping across tall dry grass from one side to the other, soft","1,5-2,5"
 wind_gust_2.wav,5,effect,Zawody snajperskie,Wiatr się zmienia,,"single gust of wind sweeping across tall dry grass from one side to the other, soft","1,5-2,5"
 typewriter_1.wav,5,effect,Dyktando,Uderzenie w klawisz,,"single key strike of an old heavy mechanical typewriter, close, dry","0,06-0,15"
@@ -702,4 +702,4 @@ ink_splat_1.wav,5,effect,Dyktando,Kleks na kartce,,"big wet ink blot splashing o
 ink_splat_2.wav,5,effect,Dyktando,Kleks na kartce,,"big wet ink blot splashing onto paper, comedic thick splat","0,3-0,6"
 paper_pull_1.wav,5,effect,Dyktando,Nowa kartka,,"sheet of paper pulled fast out of a typewriter roller, ratchet purr","0,3-0,6"
 paper_pull_2.wav,5,effect,Dyktando,Nowa kartka,,"sheet of paper pulled fast out of a typewriter roller, ratchet purr","0,3-0,6"
-amb_office.wav,5,effect,Dyktando,Tło: kancelaria,,"old military office, buzzing fluorescent lamp, wall clock ticking, quiet radiator, seamless loop, stereo",25-35
+amb_office.wav,5,ambience,Dyktando,Tło: kancelaria,,"old military office, buzzing fluorescent lamp, wall clock ticking, quiet radiator, seamless loop, stereo",25-35

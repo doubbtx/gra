@@ -10,6 +10,9 @@ export const NARRATOR_LINES = {
   start: ['Ćwiczenia uznaje się za rozpoczęte. Kto nie podpisał listy, też bierze udział.', 'Kurwa, znowu oni. A, włączone. Dzień dobry.'],
   oneBullet: ['Uwaga, uwaga. Starczyło po jednym naboju na osobę. Proszę się nie pchać.'],
   ball: ['Bal uznaje się za otwarty. Krzesła wydajemy do odwołania.'],
+  /** Zawody snajperskie: początek i złoty krasnal na łące. */
+  range: ['Strzelamy do celów. Krowa nie jest celem.'],
+  gnome: ['Wystawiono złotego krasnala. Proszę go nie oszczędzać.'],
   /** Zamiana: czapki przeskakują. */
   swap: ['Zamiana. Reklamacji ciał nie przyjmujemy.', 'Proszę zmienić głowę. Dziękuję.'],
   /** Pętla: następna zmiana. */

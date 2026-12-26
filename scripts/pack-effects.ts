@@ -14,7 +14,7 @@ const GAP = 0.06;
 const PEAK = 0.85;
 const PUNCH = 0.3;
 /** Nagrane, ale na razie niczego takiego w grze nie ma. */
-const UNUSED = ['build', 'build_no', 'wire_twang', 'kettle_roll', 'stamp', 'ui_open', 'pa_chime', 'chair_lift', 'heal'];
+const UNUSED = ['build', 'build_no', 'wire_twang', 'kettle_roll', 'stamp', 'ui_open', 'pa_chime', 'chair_lift', 'heal', 'amb_office', 'typewriter', 'typewriter_return', 'typewriter_jam', 'typewriter_fix', 'ink_splat', 'paper_pull'];
 /** Tak głośny jest równy szum w pętli, na przykład silnik. */
 const HUM = 0.16;
 /** MP3 przesuwa dźwięk o ułamek chwili, więc pętla ma z obu stron kawałek siebie samej. Wtedy przesunięcie nie robi w niej dziury. */
