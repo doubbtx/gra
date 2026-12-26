@@ -2,6 +2,8 @@
 
 Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md`.
 
+Proponowana kolejność: koła i popsuta broń w Rajdzie, przeszkadzanie w Pętli, medale na koniec wojny, sklepy na mapie.
+
 ## Minigry
 
 | Minigra | Pomysł | Miejsce (propozycja) | Stan |
@@ -17,7 +19,7 @@ Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stą
 
 ## Sklepy na mapie
 
-**Status:** pomysł autora z 26 grudnia 2026. Zapisany, czeka na decyzję. W kodzie nic nie ma.
+**Status:** pomysł autora z 26 grudnia 2026. Poniższa wersja mu się podoba. W kodzie nic nie ma.
 
 **Pomysł autora:** na mapie stoi kilka sklepów. Dochodzi się do nich, wygrywając minigry, i kupuje rzeczy, które pomagają w następnych minigrach i w zajmowaniu ziem: lepsze auto, wytrzymałość, mocniejsze ciosy, szybszy bieg.
 
@@ -53,6 +55,46 @@ Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stą
 **Pomysł na dokładkę:** kupuje się nie tylko sobie, ale też rywalowi na złość, na przykład zepsutą grochówkę: wybrany generał zaczyna minigrę trzy sekundy później. To pasuje do gry lepiej niż same wzmocnienia, bo ma być dużo przeszkadzania.
 
 **Pierwszy krok:** sklepy, żołd i po jednej rzeczy do Rajdu i Zamiany, sprawdzone na botach: kto prowadzi po trzeciej rundzie, nie może wygrywać częściej niż dziś.
+
+## Medale na koniec wojny
+
+**Status:** pomysł autora z 26 grudnia 2026. Zapisany, czeka na decyzję. W kodzie nic nie ma.
+
+**Pomysł autora:** osiągnięcia zbierane przez całą grę, a na końcu podsumowanie jak w Pummel Party, tylko z medalami zamiast pucharków. Medale są za różne rzeczy, na przykład za pola, minigry i obrażenia, żeby każdy mógł wygrać.
+
+**Co w tym dobre:** dziś o zwycięstwie decyduje sama liczba prowincji po ósmej rundzie, a w próbach na botach ostatnia runda zmienia zwycięzcę w 61% wojen. Medale nagradzają całą grę, a nie jej końcówkę, i dają powód do walki komuś, kto na mapie już nie wygra.
+
+**Jak by to działało:**
+
+1. Trzy złote medale liczą się do wyniku. Każdy daje tyle, co jedna prowincja. Za co są, wiadomo od początku, ale kto prowadzi, okazuje się dopiero na końcu.
+2. Każdy, kto nie dostał złotego, dostaje medal pocieszenia. Jest śmieszny i nic nie daje. Nikt nie kończy z pustą piersią.
+3. Wynik to prowincje i złote medale razem. Przy remisie o medal dostaje go ten, kto ma mniej prowincji.
+
+| Złoty medal | Za co |
+|---|---|
+| Za Minigry | Najlepsze miejsca w minigrach przez całą wojnę |
+| Za Podboje | Najwięcej prowincji odebranych innym |
+| Za Obrażenia | Najwięcej trafionych rywali |
+
+| Medal pocieszenia | Za co |
+|---|---|
+| Zasłużony dla Szpitala | Najczęściej leżał |
+| Za Hojność | Oddał rywalom najwięcej prowincji |
+| Honorowy Dawca Czapek | Stracił najwięcej czapek w Jednym naboju |
+| Wieczny Zastępca | Najwięcej drugich miejsc |
+| Za Kopanie Się po Kostkach | Najwięcej razy trafił sam siebie |
+| Za Obecność | Nic innego się nie znalazło |
+
+**Zakończenie:** po ostatniej rundzie generałowie stają w szeregu przy mapie, a ordery przypina się po jednym. Najpierw pocieszenia, potem trzy złote. Po każdym złotym tabela się przestawia, więc zwycięzcę widać dopiero po ostatnim. Trwa to około 20 sekund i da się przyspieszyć.
+
+**Co może popsuć grę i jak to obejść:**
+
+- Za drogie medale robią z mapy ozdobę. Próba na botach (1500 wojen, ośmiu graczy): medal wart jedną prowincję zmienia zwycięzcę mniej więcej w co czwartej wojnie, a wart dwie prawie w co drugiej. Zostaje jedna prowincja.
+- Medale nie robią z gry loterii. W tej samej próbie wyraźnie lepszy gracz wygrywał bez medali 26% wojen, a z nimi 37%.
+- Obrażeń z różnych minigier nie da się zsumować wprost, bo w jednej liczą się serca, a w innej wgniecenia. Dlatego po każdej minigrze trzej, którzy trafili najwięcej razy, dostają 3, 2 i 1 punkt do tego medalu.
+- Minigra oddaje dziś mapie tylko miejsca. Trzeba dodać do tego liczbę trafień i upadków.
+
+**Na później:** osiągnięcia na stałe, zapisywane między grami, na przykład „wygraj Rajd bez wgniecenia”. Mogłyby odblokowywać czapki w przebieralni.
 
 ## Survivors na dwóch arenach
 
@@ -109,24 +151,34 @@ Wspólne dla wszystkich: więcej umiejętności i więcej przeszkadzania sobie n
 
 ### Rajd: odpadające koła i popsuta broń (pomysł)
 
-**Status:** pomysł autora z 26 grudnia 2026, czeka na decyzję. W kodzie nic nie ma.
+**Status:** pomysł autora z 26 grudnia 2026. Zasady mu się podobają, z dwiema uwagami: pola trafienia mają być duże, a odpadnięcie koła ma być widać. Uwagi są już wpisane niżej. W kodzie nic nie ma.
 
 **Pomysł autora:** po trafieniu w koło odpada koło, a po trafieniu w armatę psuje się armata.
 
 **Co w tym dobre:** dziś każde trafienie robi to samo, czyli zabiera kawałek paska. Tu widać od razu, co się stało, i jest powód, żeby celować w konkretne miejsce.
 
-| Trafienie | Co się psuje | Jak się jedzie dalej |
-|---|---|---|
-| Z boku | Odpada koło, a czołgowi spada gąsienica | Pojazd ściąga w jedną stronę i iskrzy. Da się jechać, ale trzeba ciągle kontrować |
-| Od tyłu | Sprzęt: armata, karabinek, rakieta | Ładuje się dwa razy dłużej i strzela trochę krzywo |
-| Od przodu | Silnik | Słabiej przyspiesza i dymi na szybę, więc gorzej widać |
+**Trafianie:** dziś cały pojazd to jedno koło, w które się trafia albo nie. Dzielimy go na pięć dużych pól, bez przerw między nimi, więc każde trafienie w pojazd w coś trafia.
+
+| Pole | Jak duże | Co się psuje | Jak się jedzie dalej |
+|---|---|---|---|
+| Cztery rogi | Cały róg pojazdu, około dwa razy większy niż samo koło | Koło, a czołgowi gąsienica | Pojazd ściąga w stronę brakującego koła i trochę zwalnia. Trzeba ciągle kontrować |
+| Środek | Reszta pojazdu | Broń | Ładuje się dwa razy dłużej i strzela trochę krzywo |
+
+- Celownik pokazuje, w które pole się celuje: obok niego zapala się znak koła albo broni. Jadąc za kimś, wystarczy celować w lewo, w prawo albo w środek.
+- Karabinek odstrzeliwuje koło po kilku kulach w ten sam róg. Rakieta, armata i działo przy torze urywają od razu najbliższe koło. Kartofle i grochówka niczego nie urywają.
+
+**Co widać, gdy odpada koło:**
+
+- Koło wyskakuje w górę, odbija się od drogi, toczy się dalej samo i zostaje na poboczu do końca wyścigu. Czołg gubi gąsienicę, która rozwija się za nim na drodze.
+- Pojazd siada na tym rogu, trze osią o drogę, sypie iskrami i zostawia za sobą rowek. Widać to z daleka, więc wiadomo, kogo dobić.
+- Popsuta broń zwisa, dymi i przy każdym strzale sypie iskrami.
+- U gracza obok paska stanu pojawia się znak tego, co jest zepsute.
 
 **Co może popsuć grę i jak to obejść:**
 
-- Przy 70 km/h nikt nie wyceluje w samo koło. Liczy się więc strona, z której przyszło trafienie, a nie dokładny punkt.
 - Broń, która nie strzela wcale, to nuda do końca wyścigu. Popsuta ma działać gorzej, a nie zniknąć.
 - Kto raz oberwie, ten obrywa dalej. Dlatego naraz psuje się jedna rzecz, a naprawia ją przejazd przez punkt naprawy przy drodze. Jest poza najlepszym torem jazdy, więc kosztuje trochę czasu.
-- Motor z jednym kołem zamiast ściągać jedzie na tylnym i gorzej skręca.
+- Motor bez koła zamiast ściągać jedzie na tylnym i gorzej skręca.
 
 ### Rajd: prawdziwy poślizg i punkty (zrobione)
 
