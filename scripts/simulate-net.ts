@@ -1,5 +1,5 @@
 // Rozgrywa partie przez udawane łącze i wypisuje, jak bardzo obraz różni się od prawdy.
-// Użycie: node scripts/simulate-net.ts [--games 3]
+// Użycie: node scripts/simulate-net.ts [--games 3] [--only trap-run]
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { RULES } from '../src/net/games.ts';
@@ -93,8 +93,11 @@ export function play(rules: AnyRules, { players = 8, humans = 3, seed = 5, delay
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const games = Number(process.argv[process.argv.indexOf('--games') + 1]) || 3;
+  const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
+  if (only && !(only in RULES)) throw new Error(`Nieznana minigra: ${only}`);
   console.log('gra         w jedną stronę  własna postać: średni i 99% błąd  szarpnięcia na minutę  opóźnienie rywali  przegapione rozkazy  liczenie ticku: średnio i 99%');
   for (const [key, rules] of Object.entries(RULES)) {
+    if (only && key !== only) continue;
     for (const [delay, jitter] of [[10, 5], [25, 15], [50, 25], [90, 40]] as const) {
       const errors: number[] = [];
       const work: number[] = [];

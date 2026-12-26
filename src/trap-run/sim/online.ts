@@ -11,7 +11,7 @@ const way = buildWay(WINTER_RANGE);
 /** Tor pułapek dla sieci. */
 export const TRAP_RUN: Rules<RunState, Input, BotMind> = {
   idle: IDLE_INPUT,
-  fields: { moveX: { scale: 100, limit: 100 }, moveY: { scale: 100, limit: 100 }, jump: 'held', shove: 'press', col: { scale: 1, limit: 100, with: 'place' }, row: { scale: 1, limit: 100, with: 'place' }, place: 'press' },
+  fields: { moveX: { scale: 100, limit: 100 }, moveY: { scale: 100, limit: 100 }, jump: 'held', shove: 'press', target: { scale: 1, limit: 100, with: 'fire' }, fire: 'press' },
   create: (players, seed) => createRun(WINTER_RANGE, players, seed),
   step: (state, inputs) => step(state, inputs, WINTER_RANGE),
   places: (state) => results(state).places,
@@ -21,10 +21,10 @@ export const TRAP_RUN: Rules<RunState, Input, BotMind> = {
   view: (ahead, sure) => ({
     ...ahead,
     round: sure.round,
-    traps: sure.traps,
+    // Pułapki zostają z przewidywania: ostrzegają na długo przed tym, zanim zadziałają, więc własny klik widać od razu.
     players: ahead.players.map((p, i) => {
-      const { finishedAt, points, places, victims, caught } = sure.players[i]!;
-      return { ...p, finishedAt, points, places, victims, caught };
+      const { lives, outAt, finishedAt, points, places, victims, caught } = sure.players[i]!;
+      return { ...p, lives, outAt, finishedAt, points, places, victims, caught };
     }),
   }),
   movers: (state) => state.players,

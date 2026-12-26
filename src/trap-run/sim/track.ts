@@ -1,7 +1,7 @@
 import type { Arena } from '../../sim/types.ts';
 import { isFree } from '../../sim/geometry.ts';
 import { RULES, TRAP_SIZE } from '../data/rules.ts';
-import type { Block, Track, Trap, TrapKind } from './types.ts';
+import type { Block, Site, Track, Trap, TrapPhase } from './types.ts';
 
 /** Wysokość muru. Żaden skok jej nie przekracza. */
 export const WALL_HEIGHT = 130;
@@ -31,43 +31,44 @@ export function ditchAt(track: Track, x: number): number {
   return track.ditches.findIndex((col) => x > col * track.cell && x < (col + 1) * track.cell);
 }
 
-function overlaps(a: Block, b: Block): boolean {
-  return a.col < b.col + b.cols && b.col < a.col + a.cols && a.row < b.row + b.rows && b.row < a.row + a.rows;
+export function blockOf(site: Site): Block {
+  return { col: site.col, row: site.row, ...TRAP_SIZE[site.kind] };
 }
 
-/** Pole, w które celuje gracz, jest środkiem pułapki. Przy brzegu pułapka sama się przesuwa, żeby się zmieścić. */
-export function footprint(track: Track, kind: TrapKind, col: number, row: number): Block {
-  const { cols, rows } = TRAP_SIZE[kind];
-  const fit = (at: number, size: number, min: number, max: number) =>
-    Math.max(min, Math.min(max - size + 1, Math.floor(at) - Math.floor((size - 1) / 2)));
-  return {
-    col: fit(col, cols, track.firstTrapCol, track.lastTrapCol),
-    row: fit(row, rows, 0, track.rows - 1),
-    cols,
-    rows,
-  };
+/** Środek pola pułapki. */
+export function middleOf(track: Track, site: Site): { x: number; y: number } {
+  const { col, row, cols, rows } = blockOf(site);
+  return { x: (col + cols / 2) * track.cell, y: (row + rows / 2) * track.cell };
 }
 
-export function blockOf(trap: Trap): Block {
-  return { col: trap.col, row: trap.row, ...TRAP_SIZE[trap.kind] };
+/** Czy punkt leży na polu pułapki. `margin` je poszerza. */
+export function isOn(track: Track, site: Site, x: number, y: number, margin = 0): boolean {
+  const { col, row, cols, rows } = blockOf(site);
+  const { cell } = track;
+  return x > col * cell - margin && y > row * cell - margin && x < (col + cols) * cell + margin && y < (row + rows) * cell + margin;
 }
 
-export function canBuild(track: Track, traps: readonly Trap[], block: Block): boolean {
-  if (track.walls.some((wall) => overlaps(wall, block))) return false;
-  if (track.ditches.some((col) => col >= block.col && col < block.col + block.cols)) return false;
-  return !traps.some((trap) => overlaps(blockOf(trap), block));
+/** Co pułapka robi w danym ticku. Pole minowe w chwili odpalenia mruga, a dopiero potem wybucha. */
+export function phaseOf(trap: Trap, tick: number): TrapPhase {
+  if (trap.firedAt < 0) return 'idle';
+  const since = tick - trap.firedAt - RULES.warnTicks;
+  if (since < 0) return 'warning';
+  if (since < RULES.activeTicks[trap.kind]) return 'active';
+  return since < RULES.activeTicks[trap.kind] + RULES.restTicks ? 'resting' : 'idle';
 }
 
-/** Gdzie w danym ticku jest kuchnia polowa. Zwalnia przy końcach szyn. `dir` to kierunek jazdy. */
+/** Gdzie w danym ticku jest kuchnia polowa. Stoi za brzegiem toru, a odpalona jedzie do środka i wraca. `dir` to kierunek jazdy. */
 export function kettleAt(track: Track, trap: Trap, tick: number): { x: number; y: number; dir: number } {
-  const half = RULES.kettlePeriod / 2;
-  // Każda kuchnia rusza w innej chwili, żeby nie jeździły równo.
-  const phase = (tick + trap.id * 47) % RULES.kettlePeriod;
-  const t = phase < half ? phase / half : 2 - phase / half;
-  const eased = t * t * (3 - 2 * t);
-  const from = trap.row * track.cell + RULES.kettleRadius + 4;
-  const to = (trap.row + TRAP_SIZE.kettle.rows) * track.cell - RULES.kettleRadius - 4;
-  return { x: (trap.col + 0.5) * track.cell, y: from + (to - from) * eased, dir: phase < half ? 1 : -1 };
+  const { cell, rows } = track;
+  const inward = trap.row === 0 ? 1 : -1;
+  const parked = inward > 0 ? -RULES.kettlePark : rows * cell + RULES.kettlePark;
+  const far = inward > 0 ? (trap.row + TRAP_SIZE.kettle.rows) * cell - RULES.kettleRadius - 4 : trap.row * cell + RULES.kettleRadius + 4;
+  const x = (trap.col + 0.5) * cell;
+  if (phaseOf(trap, tick) !== 'active') return { x, y: parked, dir: 0 };
+  const t = (2 * (tick - trap.firedAt - RULES.warnTicks)) / RULES.activeTicks.kettle;
+  const way = t < 1 ? t : 2 - t;
+  const eased = way * way * (3 - 2 * way);
+  return { x, y: parked + (far - parked) * eased, dir: t < 1 ? inward : -inward };
 }
 
 /** Mapa odległości do mety z omijaniem murów. Bot pyta ją, w którą stronę jest dalej. */

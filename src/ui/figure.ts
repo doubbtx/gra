@@ -20,6 +20,8 @@ export type Pose = {
   slope: number;
   charging: boolean;
   stunned: boolean;
+  /** Bez czapki na głowie. */
+  bare?: boolean;
   stack: readonly number[];
   time: number;
   dt: number;
@@ -76,7 +78,7 @@ export class Figure {
 
   pose(p: Pose): void {
     const { legs, armed, empty, free } = this.model;
-    this.model.hat.visible = true;
+    this.model.hat.visible = !p.bare;
     armed.visible = this.gun && p.loaded;
     empty.visible = this.gun && !p.loaded;
     free.visible = !this.gun;

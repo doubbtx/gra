@@ -63,8 +63,8 @@ export class Speech {
       if (e.type === 'go' && e.round === 0) say(Math.floor(Math.random() * state.players.length), 'start');
       if (e.type === 'caught') {
         const victim = state.players[e.victim]!;
-        const led = state.players.every((p) => p.finishedAt < 0 && p.x <= victim.x);
-        const catches = state.traps.find((trap) => trap.id === e.trap)!.caught.length;
+        const led = state.players.every((p) => p.finishedAt < 0 && (p.outAt >= 0 || p.x <= victim.x));
+        const catches = state.traps[e.trap]!.caught.length;
         if (e.owner === e.victim) say(e.victim, 'own');
         else if (led) say(e.victim, `caught-${e.kind}`);
         else if (catches > 1) say(e.owner, `got-${e.kind}`);

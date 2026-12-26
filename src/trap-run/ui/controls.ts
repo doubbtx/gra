@@ -12,6 +12,9 @@ export class Controls {
   private readonly held = new Set<string>();
   private jumpAt = -Infinity;
   private clicked = false;
+  private shoved = false;
+  /** Ile razy od ostatniego pytania naciśnięto przód, minus ile razy tył. */
+  private steps = 0;
   readonly cursor = { x: 0, y: 0 };
   active = false;
 
@@ -21,8 +24,9 @@ export class Controls {
       if (e.code === 'Space') {
         if (!e.repeat) this.jumpAt = performance.now();
       } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-        if (!e.repeat) this.clicked = true;
+        if (!e.repeat) this.shoved = true;
       } else if (!(e.code in MOVE_KEYS)) return;
+      else if (!e.repeat) this.steps += MOVE_KEYS[e.code]![0];
       this.held.add(e.code);
       e.preventDefault();
     });
@@ -30,13 +34,18 @@ export class Controls {
     addEventListener('pointermove', (e) => Object.assign(this.cursor, { x: e.clientX, y: e.clientY }));
     surface.addEventListener('pointerdown', (e) => {
       Object.assign(this.cursor, { x: e.clientX, y: e.clientY });
-      if (this.active && e.button === 0) this.clicked = true;
+      if (!this.active) return;
+      if (e.button === 0) this.clicked = true;
+      if (e.button === 2) this.shoved = true;
     });
+    // Prawy przycisk to pchnięcie, więc nie otwiera menu przeglądarki.
+    surface.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
   clear(): void {
     this.held.clear();
-    this.clicked = false;
+    this.clicked = this.shoved = false;
+    this.steps = 0;
     this.jumpAt = -Infinity;
   }
 
@@ -60,6 +69,18 @@ export class Controls {
   takeClick(): boolean {
     const was = this.clicked;
     this.clicked = false;
+    return was;
+  }
+
+  takeShove(): boolean {
+    const was = this.shoved;
+    this.shoved = false;
+    return was;
+  }
+
+  takeSteps(): number {
+    const was = this.steps;
+    this.steps = 0;
     return was;
   }
 }
