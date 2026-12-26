@@ -1,6 +1,28 @@
-# Za dużo generałów — 534 nagrania
+# Za dużo generałów — 704 nagrania
 
-Komplet zgodny z files.csv z gałęzi claude/practical-edison-0s1scz. Pozostawiono wcześniejsze efekty, także te wycofane z rozgrywki.
+## Etap 5
+
+Komplet 170 plików. Halinka B czyta 108 słów, 12 rozkazów i 5 komunikatów. Pięć zaakceptowanych próbek zachowano bez zmian. Wśród 45 efektów są dwie pętle stereo, amb_meadow.wav i amb_office.wav. Pozostałe efekty są mono.
+
+Whisper PL sprawdzał partie nagrań po polsku, z pominięciem interpunkcji, wielkości liter, odstępów i zapisu liczby 600. Rozbieżności po dogrywkach wymagają odsłuchu. W tabeli podano tekst docelowy i odczyt. Przy pojedynczych słowach możliwa jest pomyłka rozpoznawania lub przypisania słowa do pliku.
+
+| Plik | Lista | Odczyt |
+|---|---|---|
+| dictation_033.wav | łabędź | łabęć. |
+| dictation_038.wav | menażka | męnażka, |
+| dictation_066.wav | wyżymaczka | wyrzymaczka, |
+| dictation_071.wav | niedźwiedź | niedźwieć, |
+| dictation_073.wav | gżegżółka | grzech żółka, |
+| dictation_076.wav | źdźbło | z dźdź bło, |
+| dictation_077.wav | piegża | Piegrza, |
+| dictation_078.wav | żółtodziób | Żółtodziup. |
+| dictation_079.wav | rozżarzony | rozrzażony, |
+| dictation_087.wav | hochsztapler | Hochschtapler. |
+| dictation_101.wav | zhańbić | Żańbić. |
+| dictation_105.wav | pięćdziesięciogroszówka | pięćdziesięciogrożówka, |
+| narrator_dyktando-nikt_1.wav | Nikt nie napisał. Wpiszę, że wszyscy byli na przepustce. | Nikt nie napisał. Wpisze, że wszyscy byli na przepustce. |
+
+Pętle sprawdzono numerycznie w trzech powtórzeniach. Nie sprawdzono na słuch akcentu, równości tempa, szwów ani zgodności każdego efektu z akcją.
 
 ## Etap 4
 
