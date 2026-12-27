@@ -237,17 +237,42 @@ Autor poprosił o pomysły na kolejne minigry. Wybrane tak, żeby zapełnić to,
 
 **Ocena: warto, i to bardzo, bo autor gra ze znajomymi na Discordzie, a ta gra żyje z gadania.** Słaby punkt to boty: skojarzenia wezmą z przygotowanej listy, ale nie zrozumieją, co wpisał człowiek. Dlatego powinna się losować tylko w pokoju, gdy jest co najmniej czterech ludzi. Od „Kto tu jest człowiekiem” różni się tym, że podejrzewa się słowa, a nie ruchy. Pisanie można wziąć z Egzaminu, a hasła trzeba napisać od nowa, każde z podpowiedzią i kilkunastoma skojarzeniami.
 
-### Co się może szybko znudzić (ocena z 27 grudnia, czeka na decyzję)
+### Odświeżenie minigier, które szybko się znudzą (plan z 27 grudnia, czeka na zgodę)
 
-Autor zapytał, które minigry znudzi powtarzalność. To ocena z kodu, czyli z tego, co losuje się co partię, a nie z grania.
+Autor zapytał, które minigry znudzi powtarzalność, a potem przeszedł listę po kolei. Ocena jest z kodu, czyli z tego, co losuje się co partię.
 
-| Minigra | Co jest zawsze takie samo | Najtańszy sposób na odświeżenie |
-|---|---|---|
-| Pętla | Wszystko: magazyn, palety i kolejność skrzyń. Nie ma w niej ani jednego losowania. | Losowe ustawienie beczek i palet oraz jedna niespodzianka na zmianę, na przykład ruchoma taśma albo zgaszone światło |
-| Zamiana | Sala i filary. Losuje się tylko, kto gdzie zaczyna. | Trzy inne miejsca z innymi dziurami w ścianach: kantyna, pociąg, dach |
-| Jeden nabój | Plac. Ratuje go to, że gra się przeciw ludziom. | Druga i trzecia arena |
-| Dyktando | 120 słów po siedem na partię, więc po około 17 partiach wszystkie już były. | Kolejne nagrania słów |
-| Kto tu jest człowiekiem | Plac i rozkazy z tej samej listy. | Nowe rozkazy i podchwytliwe komendy |
+| Kolejność | Minigra | Decyzja autora | Plan |
+|---|---|---|---|
+| 1 | Dyktando | Więcej słów i trochę trudniejsze | 100 nowych nagrań i brak powtórek |
+| 2 | Jeden nabój | Dwie nowe areny | Dworzec i Magazyn |
+| 3 | Kto tu jest człowiekiem | „No i co z tym zrobimy?” | Co partię inna defilada i fałszywa komenda |
+| 4 | Zamiana | „Czy nowa sala coś da?” | Dach i Wagon, każde z własnym zagrożeniem |
+| – | Pętla | Zostaje bez zmian, bo można sobie przeszkadzać | Nic |
+
+**Dyktando.**
+- Dziś losowanie nie pamięta poprzednich partii, więc już w drugiej jest około 40% szans, że jakieś słowo wróci. Najpierw trzeba dodać pamięć zużytych słów: w pokoju i w przeglądarce. Do tego nie trzeba nagrań.
+- W partii jest jedno łatwe słowo, dwa średnie, trzy trudne i rozkaz. Po zmianie: dwa średnie, cztery trudne i rozkaz. Łatwe wypadają.
+- Do nagrania 100: 20 średnich, 60 trudnych i 20 rozkazów. Razem z pamięcią starcza to na 24 partie bez powtórki.
+- Nowy rodzaj pułapki, czyli razem czy osobno: „na pewno”, „naprawdę”, „w ogóle”, „z powrotem”, „na razie”, „od razu”.
+- Przykłady trudnych: „zżółknąć”, „rzężenie”, „ohydny”, „wszcząć”, „bezzębny”, „oddźwięk”, „mżawka”, „huncwot”, „skądinąd”.
+- Przykłady rozkazów: „Nie wiem, kto rządzi, ale żąda kawy.”, „Proszę z powrotem przykręcić lufę.”, „Na pewno nie strzelał nikt od nas.”, „Zwłoki w magazynie to śpiący magazynier.”
+- Odpadają słowa, które brzmią tak samo jak inne, na przykład „może” i „morze” albo „hart” i „chart”, bo ze słuchu nie da się ich odróżnić.
+- Numer słowa to numer nagrania, więc nowe idą na koniec listy, a poziomy trzeba zapisać listami zamiast zakresami.
+
+**Jeden nabój.** Arenę losuje ziarno, obecny plac zostaje. Nowe mają grać inaczej, a nie tylko inaczej wyglądać:
+- **Dworzec:** długie perony i wagony, przez które można przejść drzwiami. Długie strzały, a stos czapek wystaje i zdradza lidera.
+- **Magazyn:** ciasny labirynt regałów z lukami do strzelania. Krótkie dystanse, zasadzki i szybkie spotkania.
+- Boty liczą drogę z siatki areny, więc każda arena potrzebuje tylko własnej siatki i pomiaru `--first hard`.
+
+**Kto tu jest człowiekiem.** Dziś są cztery komendy i jedna zmyłka, zawsze te same. Dwie rzeczy:
+- **Co partię inna defilada.** Zwykła; „Lustro”, czyli wszystko w przeciwną stronę; „Inspekcja”, gdy oficer chodzi między rekrutami i kolumna, przy której stoi, ma salutować zamiast słuchać tablicy; „Dwa naraz”, czyli dwie komendy po kolei.
+- **Fałszywa komenda.** Każdy raz na partię podrzuca na tablicę własną komendę, napisaną kredą. Rekruci jej nie słuchają, więc rusza się tylko człowiek, który się zagapił, i wtedy wszyscy ścigają się, kto go pierwszy wskaże. To przeszkadzanie, którego tej minigrze brakuje.
+
+**Zamiana.** Sama nowa dekoracja nic nie da, bo biłoby się tak samo. Sala ma sens tylko wtedy, gdy zmienia bójkę:
+- **Dach koszar:** nie ma ścian, więc spada się z każdej strony. Liczy się odpychanie, a nie serca.
+- **Wagon restauracyjny:** długi i wąski, a na zakrętach wszystkich znosi na jedną stronę, prosto na drzwi.
+- Kantyna odpadła, bo grałaby się tak samo jak sala balowa.
+- Dach wzmacnia patelnię, a wagon halabardę i szampana, więc po zmianie trzeba zmierzyć bronie osobno w każdej sali.
 
 Najdłużej wytrzymają Przetarg, Enigma, Przemyt, Rajd i Tor pułapek: tam co partię jest inna zagadka albo trasa.
 

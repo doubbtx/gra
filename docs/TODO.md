@@ -25,6 +25,8 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia”. Po wydaniu zmian w pokojach autor zatwierdził kolejno Desant, Przetarg i Kapral patrzy. Wszystkie trzy są już w grze. Nasłuch, Kuchnia polowa i Kret w sztabie czekają na decyzję.
 
+Odświeżenie Dyktanda, Jednego naboju, „Kto tu jest człowiekiem” i Zamiany jest rozpisane w `IDEAS.md`, w „Odświeżenie minigier, które szybko się znudzą”. Czeka na zgodę autora. Pętla zostaje bez zmian.
+
 Do obejrzenia przez autora czeka też Nocna warta z gałęzi `claude/bold-dirac-2gpsam`. Powstała dawno, więc przed włączeniem trzeba ją dopasować do dzisiejszych zasad: pokoju, sklepów, medali i nicków.
 
 ## 3. Decyzje autora
