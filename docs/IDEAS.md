@@ -19,6 +19,7 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Tego samego dnia zagr
 | 3 | Przemyt | Zatwierdzony, opis niżej |
 | 4 | Enigma | Zatwierdzona, opis niżej |
 | ? | Zawody snajperskie: co partię inna broń | Do oceny |
+| ? | Warsztat (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę |
 | ? | VIP (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę. Proponujemy zaraz po Załodze |
 
 Dziś minigier jest dziesięć, a rund w wojnie osiem, więc za każdym razem dwóch brakuje. Losowanie pilnuje, żeby były to drugie z tego samego rodzaju, na przykład jedna z dwóch strzelanek.
@@ -103,6 +104,30 @@ Zasady mieszczą się w jednym zdaniu, a do polskiego wojska pasuje jak mało co
 | Obrona powala wszystkich po kolei | Każda pomyłka kosztuje punkt i kilka sekund |
 | Nieparzysta liczba osób | O jedną osobę więcej jest w ataku, bo obronę widać, a atak trzeba znaleźć |
 | Tłum przez internet | Tłum chodzi według tych samych reguł na każdym komputerze, więc nie trzeba go wysyłać |
+
+**6. Warsztat (pomysł autora z 27 grudnia).** Naprawianie pojazdu na czas, z pierwszej osoby. Każdemu brakuje czego innego: jednemu tłoka w silniku, drugiemu jednej śrubki. Części można sobie kraść.
+
+**Ocena: bierzemy.** Składanie z części to coś, czego w grze jeszcze nie ma, a kradzież od razu daje przeszkadzanie. Widok z pierwszej osoby pasuje, bo nie widać, kto stoi za plecami. Trochę przypomina Pętlę (nosi się i kradnie), ale tam liczy się planowanie trasy, a tu patrzenie, czego brakuje, i pilnowanie swojego.
+
+**Cel jednym zdaniem:** jako pierwszy odpal silnik i wyjedź z hali.
+
+**Jak to może działać:**
+
+1. Hala remontowa, dookoła stanowiska, a na środku sterta złomu. Każdy ma ten sam model pojazdu, ale co innego popsute. Partia to dwie rundy po około 75 sekund, każda z innym pojazdem: łazik, kuchnia polowa, czołg.
+2. Każdemu brakuje pięciu części z około piętnastu: tłok, świeca, koło, pasek klinowy, akumulator, kierownica, chłodnica, jedna śrubka. Brakujące miejsce widać na pojeździe, bo jest puste i miga.
+3. Części leżą na stercie, na półkach i pod stołami. Duże widać z daleka, ale niesie się je wolno. Małe są szybkie, tylko trzeba je znaleźć. Niesie się jedną rzecz naraz.
+4. **Wkładanie to małe zadanie, inne dla każdej części:** śrubę dokręca się kółkami myszy, tłok trzeba wbić w dobrym momencie, a kable połączyć kolorami. Po dwie, trzy sekundy.
+5. **Kradzież:** włożoną, ale niedokręconą część można komuś wyjąć. Dokręcenie trwa, więc wybiera się między szybko a bezpiecznie. Złodzieja można walnąć kluczem: upuszcza to, co niesie.
+6. Kto ma komplet, kręci korbą i wyjeżdża przez bramę. Od tej chwili reszta ma 20 sekund.
+7. Punkty: za każdą działającą część 1, za odpalony silnik 5, 3 i 2 dla kolejnych, a za ukradzioną część 1.
+
+| Kłopot | Propozycja |
+|---|---|
+| Jeden szuka śrubki, a drugi od razu widzi koło, więc jest niesprawiedliwie | Każdy dostaje tyle samo małych i dużych części, tylko innych |
+| Najlepiej tylko kraść | Skradziona część pasuje tylko temu, komu jej brakuje. Reszta może ją najwyżej wyrzucić przez okno |
+| Wszyscy okradają prowadzącego i nikt nie kończy | Dokręconej części nie da się już zabrać |
+| Bieganie z myszą i klawiszami, a do tego łamigłówki | Zadania są proste, na jeden ruch, a trudność jest w pośpiechu |
+| Pracy jest dużo: pojazdy z wyjmowanymi częściami i hala | Zaczynamy od jednego pojazdu i ośmiu części, a resztę dokładamy, gdy będzie frajda |
 
 **Odpadła: Zawleczka.** Autor ma rację, że to zwykły berek z granatem. Ryzyko i nerwy są już w Przemycie.
 
