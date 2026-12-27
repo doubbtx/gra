@@ -73,6 +73,7 @@ export const APEL = {
   comfort: 'Na pocieszenie',
   gold: 'Złoty medal i jedna prowincja',
   goesTo: 'Dostaje go...',
+  finale: 'Wojnę wygrywa...',
   youWin: 'Wygrywasz wojnę',
   wins: (name: string) => `Wojnę wygrywa ${name}`,
   score: (land: number, gold: number) => (gold ? `${landText(land)} i ${count(gold, 'złoty medal', 'złote medale', 'złotych medali')}` : landText(land)),

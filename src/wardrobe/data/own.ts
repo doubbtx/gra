@@ -1,5 +1,5 @@
 import { GENERALS, type General } from '../../data/generals.ts';
-import { BACKS, BUILDS, FACES, FEET, FRONTS, GIRTHS, HAIRS, HATS, MOUSTACHES, NAMES, NOSES, TRIMS, UNIFORMS, WEAPONS } from './options.ts';
+import { BACKS, BUILDS, FACES, FEET, FRONTS, GIRTHS, GLOVES, HAIRS, HATS, MOUSTACHES, NAMES, NOSES, PATTERNS, SKINS, TRIMS, TROUSERS, UNIFORMS, WEAPONS } from './options.ts';
 
 /** Najdłuższe napisy, jakie mieszczą się na pasku z wynikami i w dzienniku. */
 export const LIMITS = { name: 12, nameAcc: 15, country: 24 } as const;
@@ -30,6 +30,8 @@ export function checkOwn(raw: unknown): General | null {
     return typeof value === 'string' && Object.hasOwn(names, value) ? (value as T) : null;
   };
   const paint = (field: string, colors: readonly (readonly [string, string])[]) => colors.find(([color]) => color === from[field])?.[0] ?? null;
+  /** Tych pól nie ma w starszych zapisach. Brak nie psuje zapisu, ale zła wartość już tak. */
+  const added = <T>(field: string, first: T, value: () => T | null): T | null => (Object.hasOwn(from, field) ? value() : first);
   const parts = {
     name: cleanText('name', from.name),
     nameAcc: cleanText('nameAcc', from.nameAcc),
@@ -47,6 +49,10 @@ export function checkOwn(raw: unknown): General | null {
     back: pick('back', BACKS),
     feet: pick('feet', FEET),
     weapon: pick('weapon', WEAPONS),
+    pattern: added('pattern', 'none' as const, () => pick('pattern', PATTERNS)),
+    skin: added('skin', SKINS[0]![0], () => paint('skin', SKINS)),
+    gloves: added('gloves', GLOVES[0]![0], () => paint('gloves', GLOVES)),
+    trousers: added('trousers', TROUSERS[0]![0], () => paint('trousers', TROUSERS)),
     voice: VOICES.find((name) => name === from.voice) ?? null,
   };
   if (Object.values(parts).includes(null)) return null;
@@ -68,6 +74,7 @@ export function randomOwn(random: () => number): General {
     uniform: any(UNIFORMS)[0], trim: any(TRIMS)[0], hair: any(HAIRS)[0],
     hat: key(HATS), moustache: key(MOUSTACHES), girth: any(GIRTHS)[0], nose: key(NOSES), face: key(FACES),
     build: key(BUILDS), front: key(FRONTS), back: key(BACKS), feet: key(FEET), weapon: key(WEAPONS), voice: any(VOICES),
+    pattern: key(PATTERNS), skin: any(SKINS)[0], gloves: any(GLOVES)[0], trousers: any(TROUSERS)[0],
   });
 }
 

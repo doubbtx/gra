@@ -30,8 +30,8 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Projekty są w „Uwa
 | 14 | Warsztat: strzałka i cień, gdzie idzie część, i większe pole wkładania | Zrobione 27 grudnia |
 | 15 | Nick przed wejściem do pokoju, a przy punktach nick na tle koloru munduru | Zrobione 27 grudnia |
 | 16 | Składanie broni: lista części z własnym postępem, zielony cień, nazwy pod myszą i odkładanie prawym przyciskiem | Zrobione 27 grudnia |
-| 17 | Apel z medalami: ładniejsze animacje i wolniejsze przedstawienie | Zatwierdzone, w kolejce |
-| 18 | Przebieralnia: więcej do wyboru | Zatwierdzone, w kolejce |
+| 17 | Apel z medalami: ładniejsze animacje i wolniejsze przedstawienie | Zrobione |
+| 18 | Przebieralnia: więcej do wyboru | Zrobione |
 
 Punkty 1–9 są zrobione. Punkty 10–13 to uwagi autora po graniu z 27 grudnia, a ich projekty są w „Uwagach z 27 grudnia: Enigma, Tor pułapek i VIP”. Dziś minigier jest szesnaście, a rund w wojnie osiem, więc za każdym razem ośmiu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
 

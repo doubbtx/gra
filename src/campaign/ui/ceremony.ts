@@ -46,9 +46,17 @@ type Stage = {
   onWinner: (player: number) => void;
 };
 
-/** Apel na koniec wojny. Każdy stoi na tylu płytach, ile ma prowincji, a złoty medal dokłada jedną. Zwycięzcę widać dopiero po ostatnim. */
+/** Ile sekund światło stoi na kolejnych osobach, zanim wskaże tę właściwą. Coraz dłużej, tak jak werbel. */
+const HOPS = { medal: [0.26, 0.26, 0.3, 0.34, 0.42, 0.54, 0.78], winner: [0.4, 0.4, 0.5, 0.6, 0.8, 1.1] };
+const sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
+
+/**
+ * Apel na koniec wojny. Każdy stoi na tylu płytach, ile ma prowincji, a złoty medal dokłada jedną.
+ * Przy złotym gaśnie światło, a reflektor szuka tego, kto go dostał. Zwycięzcę widać dopiero na samym końcu.
+ */
 export class Ceremony {
   private readonly root: HTMLElement;
+  private readonly calm = matchMedia('(prefers-reduced-motion: reduce)');
   private section: HTMLElement | null = null;
 
   constructor(root: HTMLElement) {
@@ -65,6 +73,7 @@ export class Ceremony {
     this.stop();
     const table = ranking(state, awards);
     const name = (player: number) => plain(GENERALS[cast[player]!]!.name);
+    const paint = (player: number) => [GENERALS[cast[player]!]!.uniform, GENERALS[cast[player]!]!.trim];
     const tallest = Math.max(...table.map((row) => row.total));
     const section = document.createElement('section');
     section.className = 'apel';
@@ -73,56 +82,147 @@ export class Ceremony {
       <div class="award" aria-live="polite"><div class="words"><h2>${APEL.title}</h2><p>${APEL.lead}</p></div></div>
       <ol class="line">${state.players.map(({ id }) => {
         const { land } = table.find((row) => row.player === id)!;
-        const { uniform, trim } = GENERALS[cast[id]!]!;
-        return `<li class="${id === me ? 'me' : ''}" style="--uniform:${uniform};--trim:${trim}">
+        const [uniform, trim] = paint(id);
+        return `<li class="${id === me ? 'me' : ''}" style="--uniform:${uniform};--trim:${trim};--n:${id}">
           <div class="figure"><img src="${art.generals[cast[id]!]}" alt="" width="85" height="116"><div class="chest"></div></div>
           <div class="stack">${Array.from({ length: land }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
           <p><b>${land}</b><span>${name(id)}</span></p></li>`;
       }).join('')}</ol>
+      <div class="light"></div>
+      <div class="drape"></div><div class="drape right"></div>
       <button type="button" class="second" data-act="faster" aria-pressed="${fast}">${TEXTS.faster}</button>`;
     this.root.append(section);
     this.section = section;
     const running = () => this.section === section;
     const board = section.querySelector<HTMLElement>('.award')!;
+    const light = section.querySelector<HTMLElement>('.light')!;
     const people = [...section.querySelectorAll<HTMLElement>('.line li')];
     const show = (html: string) => (board.innerHTML = html);
     const totals = state.players.map(({ id }) => table.find((row) => row.player === id)!.land);
+    const point = (player: number) => {
+      const box = people[player]!.querySelector('.figure')!.getBoundingClientRect();
+      const wall = section.getBoundingClientRect();
+      light.style.transform = `translate(${box.left + box.width / 2 - wall.left}px, ${box.top + box.height * 0.5 - wall.top}px)`;
+    };
+    /** Światło skacze po ludziach i staje na tym, na kogo padło. Oddaje fałsz, gdy ktoś przerwał apel. */
+    const search = async (among: readonly number[], found: number, hops: readonly number[]) => {
+      section.classList.add('dark');
+      onDrum(sum(hops));
+      let last = -1;
+      for (const [i, seconds] of hops.entries()) {
+        // Przedostatni przystanek to zawsze ktoś inny, żeby do końca nie było pewne.
+        const others = among.filter((id) => id !== last && (i < hops.length - 1 || id !== found));
+        last = others[Math.floor(Math.random() * others.length)] ?? found;
+        point(last);
+        await wait(seconds);
+        if (!running()) return false;
+      }
+      point(found);
+      return true;
+    };
 
-    await wait(2.4);
+    // Szereg wchodzi po kolei, a pod każdym rosną płyty.
+    await wait(3.4 + people.length * 0.12);
     for (const { medal, player, n } of awards) {
       if (!running()) return false;
       const gold = isGold(medal);
-      const card = (who: string) => show(`${medalPicture(medal)}<div class="words"><p>${gold ? APEL.gold : APEL.comfort}</p><h2>${MEDALS[medal].name}</h2>${who}</div>`);
-      // Przy złotym najpierw wiadomo tylko, za co jest.
-      if (gold) {
-        card(`<p class="given">${APEL.goesTo}</p>`);
-        onDrum(1.5);
-        await wait(1.5);
-        if (!running()) return false;
-      }
-      card(`<p class="given"><b>${name(player)}</b> ${MEDALS[medal].why(n)}</p>`);
+      for (const other of people) other.classList.remove('now');
+      show(`<div class="hung ${gold ? 'rays' : ''}">${medalPicture(medal)}</div>
+        <div class="words"><p>${gold ? APEL.gold : APEL.comfort}</p><h2>${MEDALS[medal].name}</h2><p class="given">${APEL.goesTo}</p></div>`);
+      // Najpierw wiadomo tylko, za co jest medal.
+      await wait(gold ? 1.1 : 0.9);
+      if (!running() || (gold && !(await search(state.players.map((p) => p.id), player, HOPS.medal)))) return false;
+      board.querySelector('.given')!.innerHTML = `<b>${name(player)}</b> ${MEDALS[medal].why(n)}`;
       const person = people[player]!;
-      for (const other of people) other.classList.toggle('now', other === person);
-      person.querySelector('.chest')!.insertAdjacentHTML('beforeend', medalPicture(medal));
+      person.classList.add('now');
+      this.pin(board.querySelector<HTMLElement>('.medal')!, person.querySelector<HTMLElement>('.chest')!, medal);
+      onMedal(gold);
+      await wait(0.6);
+      if (!running()) return false;
+      section.classList.remove('dark');
       if (gold) {
         person.querySelector('.stack')!.insertAdjacentHTML('beforeend', '<i class="gold"></i>'.repeat(CAMPAIGN.medalLand));
         totals[player]! += CAMPAIGN.medalLand;
-        person.querySelector('p b')!.textContent = String(totals[player]);
+        const count = person.querySelector<HTMLElement>('p b')!;
+        count.textContent = String(totals[player]);
+        count.classList.add('grown');
+        setTimeout(() => count.classList.remove('grown'), 700);
+        this.confetti(section, person, [...paint(player), '#ffbf3a'], 46);
       }
-      onMedal(gold);
-      await wait(gold ? 1.9 : 1.6);
+      await wait(gold ? 2.7 : 2.1);
     }
     if (!running()) return false;
     const winner = table[0]!.player;
-    people.forEach((person, id) => {
-      person.classList.remove('now');
-      person.classList.toggle('won', id === winner);
-    });
+    for (const person of people) person.classList.remove('now');
+    show(`<div class="words"><h2>${APEL.finale}</h2></div>`);
+    if (!(await search(table.slice(0, 3).map((row) => row.player), winner, HOPS.winner))) return false;
+    await wait(0.5);
+    if (!running()) return false;
+    section.classList.remove('dark');
+    people.forEach((person, id) => person.classList.add(id === winner ? 'won' : 'beaten'));
     show(`<div class="words"><h2>${winner === me ? APEL.youWin : APEL.wins(name(winner))}</h2><p>${APEL.score(table[0]!.land, table[0]!.gold)}</p></div>`);
     onWinner(winner);
-    await wait(4);
+    this.rain(section, [...paint(winner), '#ffbf3a', '#f6efdf', '#c32633']);
+    await wait(7);
     if (!running()) return false;
     this.stop();
     return true;
+  }
+
+  /** Medal schodzi z tablicy i ląduje na piersi. Na tablicy zostaje po nim puste miejsce, żeby napis nie skoczył. */
+  private pin(hung: HTMLElement, chest: HTMLElement, medal: Medal): void {
+    const from = hung.getBoundingClientRect();
+    chest.insertAdjacentHTML('beforeend', medalPicture(medal));
+    hung.classList.add('gone');
+    if (this.calm.matches) return;
+    const pinned = chest.lastElementChild!;
+    const to = pinned.getBoundingClientRect();
+    const [dx, dy, size] = [from.left + from.width / 2 - to.left - to.width / 2, from.top + from.height / 2 - to.top - to.height / 2, from.height / to.height];
+    pinned.animate(
+      [
+        { transform: `translate(${dx}px, ${dy}px) scale(${size})`, easing: 'cubic-bezier(0.3, 0, 0.5, 1)' },
+        { transform: `translate(${dx * 0.55}px, ${dy * 0.75 - 40}px) scale(${size * 1.05}) rotate(${dx > 0 ? -14 : 14}deg)`, offset: 0.4, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
+        { transform: 'scale(0.8)', offset: 0.82, easing: 'ease-out' },
+        { transform: 'scale(1.12)', offset: 0.92 },
+        { transform: 'none' },
+      ],
+      { duration: 720 },
+    );
+  }
+
+  /** Garść papierków z miejsca, w którym ktoś stoi. */
+  private confetti(section: HTMLElement, person: HTMLElement, colours: readonly (string | undefined)[], count: number): void {
+    const [box, wall] = [person.querySelector('.figure')!.getBoundingClientRect(), section.getBoundingClientRect()];
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.random() - 0.5) * 2.4;
+      const speed = 130 + Math.random() * 260;
+      const [dx, up] = [Math.sin(angle) * speed, -Math.cos(angle) * speed];
+      this.paper(section, box.left + box.width / 2 - wall.left, box.top + box.height * 0.4 - wall.top, colours[i % colours.length]!, [
+        { transform: 'translate(0, 0) rotate(0) scale(0.4)', easing: 'cubic-bezier(0.1, 0.7, 0.4, 1)' },
+        { transform: `translate(${dx}px, ${up}px) rotate(${dx * 2}deg)`, offset: 0.35, easing: 'cubic-bezier(0.5, 0, 0.9, 0.7)' },
+        { transform: `translate(${dx * 1.35}px, ${up + 460}px) rotate(${dx * 5}deg) rotateX(720deg)`, opacity: 0.2 },
+      ], { duration: 1700 + Math.random() * 900 });
+    }
+  }
+
+  /** Papierki sypią się z sufitu do końca apelu. */
+  private rain(section: HTMLElement, colours: readonly (string | undefined)[]): void {
+    const { width, height } = section.getBoundingClientRect();
+    for (let i = 0; i < 90; i++) {
+      const drift = (Math.random() - 0.5) * 160;
+      this.paper(section, Math.random() * width, -24, colours[i % colours.length]!, [
+        { transform: 'translate(0, 0) rotate(0)' },
+        { transform: `translate(${drift}px, ${height * 0.5}px) rotate(${drift * 3}deg) rotateX(540deg)` },
+        { transform: `translate(${drift * 0.3}px, ${height + 60}px) rotate(${drift * 6}deg) rotateX(1080deg)` },
+      ], { duration: 2600 + Math.random() * 1900, delay: Math.random() * 2600, iterations: 2 });
+    }
+  }
+
+  private paper(section: HTMLElement, x: number, y: number, colour: string, moves: Keyframe[], timing: KeyframeAnimationOptions): void {
+    if (this.calm.matches) return;
+    const bit = document.createElement('s');
+    Object.assign(bit.style, { left: `${x}px`, top: `${y}px`, background: colour, width: `${7 + Math.random() * 7}px` });
+    section.append(bit);
+    void bit.animate(moves, { ...timing, fill: 'both' }).finished.then(() => bit.remove(), () => {});
   }
 }

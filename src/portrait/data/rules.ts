@@ -10,14 +10,14 @@ export type Part = (typeof PARTS)[number];
  * Numer na liście trafia do stanu.
  */
 export const THINGS: Readonly<Record<Part, readonly string[]>> = {
-  hat: ['ushanka', 'hussar', 'chef', 'beret', 'garrison', 'hardhat', 'sidecap', 'rogatywka', 'pot', 'newspaper', 'cone'],
-  moustache: ['handlebar', 'walrus', 'pencil', 'sideburns', 'beard', 'none'],
-  nose: ['bulb', 'long', 'snub', 'red'],
-  face: ['none', 'glasses', 'monocle', 'patch', 'cigar'],
+  hat: ['ushanka', 'hussar', 'chef', 'beret', 'garrison', 'hardhat', 'sidecap', 'rogatywka', 'pot', 'newspaper', 'cone', 'tophat', 'crown', 'propeller', 'highland', 'viking', 'duck'],
+  moustache: ['handlebar', 'walrus', 'pencil', 'sideburns', 'beard', 'goatee', 'dangling', 'none'],
+  nose: ['bulb', 'long', 'snub', 'red', 'hook', 'carrot'],
+  face: ['none', 'glasses', 'monocle', 'patch', 'cigar', 'shades', 'pipe', 'plaster', 'rose'],
   uniform: ['#b23a34', '#e8862a', '#e3c12f', '#2f8f50', '#1c97a3', '#2f5fc4', '#7d55a6', '#dd5f9d', '#a06c35', '#2b2a33'],
-  front: ['sash', 'medals', 'apron', 'plain'],
-  back: ['none', 'wings', 'cape', 'pack'],
-  feet: ['boots', 'slippers', 'wellies', 'sandals'],
+  front: ['sash', 'medals', 'apron', 'vest', 'ammo', 'tie', 'plain'],
+  back: ['none', 'wings', 'cape', 'pack', 'radio', 'guitar', 'rug', 'jet'],
+  feet: ['boots', 'slippers', 'wellies', 'sandals', 'flippers', 'skates', 'barefoot'],
 };
 
 type Round = {

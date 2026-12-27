@@ -9,17 +9,24 @@ export type HatShape =
   | 'rogatywka'
   | 'pot'
   | 'newspaper'
-  | 'cone';
+  | 'cone'
+  | 'tophat'
+  | 'crown'
+  | 'propeller'
+  | 'highland'
+  | 'viking'
+  | 'duck';
 
-export type Moustache = 'handlebar' | 'walrus' | 'pencil' | 'sideburns' | 'beard' | 'none';
-export type Nose = 'bulb' | 'long' | 'snub' | 'red';
-export type FaceExtra = 'none' | 'glasses' | 'monocle' | 'patch' | 'cigar';
-/** Sylwetka: jajko, beczka z szeroką klatką albo gruszka z szerokim dołem. */
-export type Build = 'egg' | 'barrel' | 'pear';
-export type Front = 'sash' | 'medals' | 'apron' | 'plain';
-export type Back = 'none' | 'wings' | 'cape' | 'pack';
-export type Feet = 'boots' | 'slippers' | 'wellies' | 'sandals';
-export type Weapon = 'blunderbuss' | 'trumpet' | 'pipe' | 'umbrella';
+export type Moustache = 'handlebar' | 'walrus' | 'pencil' | 'sideburns' | 'beard' | 'goatee' | 'dangling' | 'none';
+export type Nose = 'bulb' | 'long' | 'snub' | 'red' | 'hook' | 'carrot';
+export type FaceExtra = 'none' | 'glasses' | 'monocle' | 'patch' | 'cigar' | 'shades' | 'pipe' | 'plaster' | 'rose';
+/** Sylwetka: jajko, beczka z szeroką klatką, gruszka z szerokim dołem albo szafa bez żadnej talii. */
+export type Build = 'egg' | 'barrel' | 'pear' | 'closet';
+export type Front = 'sash' | 'medals' | 'apron' | 'vest' | 'ammo' | 'tie' | 'plain';
+export type Pattern = 'none' | 'stripes' | 'dots' | 'camo';
+export type Back = 'none' | 'wings' | 'cape' | 'pack' | 'radio' | 'guitar' | 'rug' | 'jet';
+export type Feet = 'boots' | 'slippers' | 'wellies' | 'sandals' | 'flippers' | 'skates' | 'barefoot';
+export type Weapon = 'blunderbuss' | 'trumpet' | 'pipe' | 'umbrella' | 'leek' | 'vacuum';
 
 export type General = {
   /** Nazwisko w mianowniku i bierniku, bo dziennik pisze „Klopsik trafił Pompę”. */
@@ -40,9 +47,15 @@ export type General = {
   face?: FaceExtra;
   build?: Build;
   front?: Front;
+  /** Wzór na mundurze. */
+  pattern?: Pattern;
   back?: Back;
   feet?: Feet;
   weapon?: Weapon;
+  /** Kolory skóry, rękawiczek i spodni. */
+  skin?: string;
+  gloves?: string;
+  trousers?: string;
   /** Nazwisko generała, którego głosem i kwestiami mówi. Bez tego mówi swoim. */
   voice?: string;
 };

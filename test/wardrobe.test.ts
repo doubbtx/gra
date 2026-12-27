@@ -72,6 +72,16 @@ test('uszkodzony zapis generała jest odrzucany', () => {
   assert.equal(checkOwn({ ...good, uniform: 'red;background:url(//x)' }), null);
 });
 
+test('starszy zapis, bez cery, wzoru, rękawiczek i spodni, dalej działa', () => {
+  const { pattern, skin, gloves, trousers, ...old } = randomOwn(dice(5));
+  assert.ok(pattern && skin && gloves && trousers);
+  const back = checkOwn(JSON.parse(JSON.stringify(old)));
+  assert.equal(back?.name, old.name);
+  assert.equal(back?.pattern, 'none');
+  assert.equal(checkOwn({ ...old, skin: 'red;}' }), null);
+  assert.equal(checkOwn({ ...old, pattern: null }), null);
+});
+
 test('zapis nie przemyca niczego poza znanymi polami', () => {
   const own = checkOwn({ ...sample(), role: '<img src=x>', dodatek: 1 })!;
   assert.ok(!JSON.stringify(own).includes('<img'));
