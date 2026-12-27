@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { bake, ball, box, group, lathe, limb, put, tube } from '../../ui/kit.ts';
-import { HEADS, LOOK, PROPS, styleOf, type Head, type Prop } from '../data/look.ts';
+import { FACES, HEADS, LOOK, PROPS, styleOf, type Face, type Head, type Prop } from '../data/look.ts';
 
 const HIP = 0.74;
 const SHOULDER = 1.33;
@@ -10,8 +10,15 @@ const WHITE = '#ffffff';
 
 const one = (root: THREE.Object3D): THREE.BufferGeometry => (bake(root, { only: 'matte' }).children[0] as THREE.Mesh).geometry;
 
+/** O tyle tort jest większy niż prawdziwy. Z drugiego końca placu ma być widać, że ktoś go wyjął. */
+const HUGE = 1.6;
 /** Tort na dłoni albo w locie. Środek jest na spodzie. */
-export const cakeParts = (): THREE.Group => group(
+export function cakeParts(): THREE.Group {
+  const cake = plainCake();
+  cake.scale.setScalar(HUGE);
+  return group(cake);
+}
+const plainCake = (): THREE.Group => group(
   put(tube(0.24, 0.2, 0.05, '#e9e4da', 'matte', 12), 0, 0.02, 0),
   put(tube(0.2, 0.2, 0.13, LOOK.sponge, 'matte', 12), 0, 0.1, 0),
   put(ball(0.21, LOOK.cream, 'matte', [1, 0.42, 1], 1), 0, 0.17, 0),
@@ -46,14 +53,21 @@ const parts = () => ({
   cake: one(cakeParts()),
 });
 
-const TOPS: Record<Head, () => THREE.Object3D> = {
-  short: () => group(put(ball(0.215, WHITE, 'matte', [1, 0.8, 1], 1), 0, 0.33, -0.035)),
-  long: () => group(put(ball(0.22, WHITE, 'matte', [1.02, 0.85, 1], 1), 0, 0.33, -0.035), put(ball(0.2, WHITE, 'matte', [1.1, 1.3, 0.6], 1), 0, 0.15, -0.13)),
-  beret: () => group(put(ball(0.27, WHITE, 'matte', [1, 0.42, 1], 1), 0.03, 0.44, -0.02), put(ball(0.035, WHITE), 0.03, 0.57, -0.02)),
-  cap: () => group(put(ball(0.225, WHITE, 'matte', [1, 0.55, 1.05], 1), 0, 0.4, 0), put(box(0.26, 0.025, 0.16, WHITE), 0, 0.37, 0.22, 0.2)),
-  bobble: () => group(put(ball(0.228, WHITE, 'matte', [1, 0.95, 1], 1), 0, 0.36, -0.02), put(tube(0.225, 0.225, 0.07, '#e6e1da', 'matte', 9), 0, 0.34, -0.01), put(ball(0.07, '#f4f0ea', 'matte', [1, 1, 1], 1), 0, 0.61, -0.02)),
-  bald: () => group(...[-1, 1].map((s) => put(ball(0.09, WHITE, 'matte', [0.6, 0.9, 1.4], 1), s * 0.185, 0.28, -0.06)), put(box(0.2, 0.045, 0.05, WHITE), 0, 0.17, 0.2)),
+type Hat = Exclude<Head, 'bare'>;
+// Każde nakrycie głowy ma inny zarys, żeby dało się je poznać z daleka, nawet pod słońce.
+const TOPS: Record<Hat, () => THREE.Object3D> = {
+  beret: () => group(put(ball(0.33, WHITE, 'matte', [1, 0.42, 1], 1), 0.04, 0.47, -0.02), put(ball(0.045, WHITE), 0.04, 0.62, -0.02)),
+  cap: () => group(put(ball(0.24, WHITE, 'matte', [1, 0.6, 1.05], 1), 0, 0.41, 0), put(box(0.32, 0.035, 0.24, WHITE), 0, 0.38, 0.26, 0.16)),
+  bobble: () => group(put(ball(0.24, WHITE, 'matte', [1, 1.05, 1], 1), 0, 0.38, -0.02), put(tube(0.245, 0.245, 0.09, '#f4f0ea', 'matte', 9), 0, 0.34, -0.01), put(ball(0.115, '#f4f0ea', 'matte', [1, 1, 1], 1), 0, 0.7, -0.02)),
+  bowler: () => group(put(tube(0.37, 0.37, 0.035, WHITE, 'matte', 12), 0, 0.38, 0), put(ball(0.235, WHITE, 'matte', [1, 1.05, 1], 2), 0, 0.45, 0), put(tube(0.24, 0.24, 0.05, '#c9c4ba', 'matte', 12), 0, 0.42, 0)),
+  straw: () => group(put(tube(0.5, 0.52, 0.035, WHITE, 'matte', 14), 0, 0.385, 0), put(tube(0.2, 0.24, 0.17, WHITE, 'matte', 12), 0, 0.47, 0), put(tube(0.243, 0.246, 0.055, '#cf2f3b', 'matte', 12), 0, 0.42, 0)),
 };
+const MASKS: Record<Exclude<Face, 'plain'>, () => THREE.Object3D> = {
+  moustache: () => group(...[-1, 1].map((s) => put(ball(0.07, WHITE, 'matte', [1.5, 0.62, 0.6], 1), s * 0.075, 0.175, 0.205, 0, 0, s * -0.3)), ...[-1, 1].map((s) => put(ball(0.035, WHITE, 'matte', [1, 1.2, 0.8], 1), s * 0.18, 0.2, 0.17))),
+  shades: () => group(...[-1, 1].map((s) => put(ball(0.078, LOOK.dark, 'matte', [1.1, 0.85, 0.45], 1), s * 0.09, 0.285, 0.19)), put(box(0.4, 0.03, 0.03, LOOK.dark), 0, 0.31, 0.17)),
+  beard: () => group(put(ball(0.19, WHITE, 'matte', [0.95, 1.05, 0.75], 1), 0, 0.09, 0.09), put(ball(0.1, WHITE, 'matte', [1, 1.3, 0.8], 1), 0, -0.05, 0.13)),
+};
+const HAIR = () => group(put(ball(0.215, WHITE, 'matte', [1, 0.8, 1], 1), 0, 0.33, -0.035));
 // Rzecz w dłoni, liczona od dłoni w górę.
 const THINGS: Record<Exclude<Prop, 'none'>, () => THREE.Object3D> = {
   flag: () => group(limb([0, -0.05, 0], [0, 0.5, 0], 0.012, LOOK.wood, 'matte', 5), put(box(0.3, 0.1, 0.012, LOOK.white), 0.15, 0.44, 0), put(box(0.3, 0.1, 0.012, LOOK.red), 0.15, 0.34, 0)),
@@ -76,14 +90,17 @@ export type Shape = {
   cake: number;
   /** Macha ręką albo chorągiewką, od 0 do 1. */
   wave: number;
+  /** Szarpie się z rękawami przy zamianie ubrań, od 0 do 1. */
+  fuss: number;
   time: number;
 };
 
 /** Cały tłum razem z ukrytymi zamachowcami. Rysuje jedną bryłą na część ciała, więc nikt nie wyróżnia się niczym poza tym, co robi. */
 export class People {
   readonly root = new THREE.Group();
-  private readonly limbs: Record<'leg' | 'torso' | 'face' | 'arm' | 'hand' | 'cake', THREE.InstancedMesh>;
-  private readonly tops: Record<Head, THREE.InstancedMesh>;
+  private readonly limbs: Record<'leg' | 'torso' | 'face' | 'hair' | 'arm' | 'hand' | 'cake', THREE.InstancedMesh>;
+  private readonly tops: Record<Hat, THREE.InstancedMesh>;
+  private readonly masks: Record<Exclude<Face, 'plain'>, THREE.InstancedMesh>;
   private readonly things: Record<Exclude<Prop, 'none'>, THREE.InstancedMesh>;
   private readonly all: THREE.InstancedMesh[] = [];
   private readonly bone = new THREE.Object3D();
@@ -104,8 +121,9 @@ export class People {
       return mesh;
     };
     const p = parts();
-    this.limbs = { leg: many(p.leg, most * 2, true), torso: many(p.torso, most, true), face: many(p.face, most, false), arm: many(p.arm, most * 2, true), hand: many(p.hand, most * 2, false), cake: many(p.cake, 24, false) };
-    this.tops = Object.fromEntries(HEADS.map((head) => [head, many(one(TOPS[head]()), most, true)])) as typeof this.tops;
+    this.limbs = { leg: many(p.leg, most * 2, true), torso: many(p.torso, most, true), face: many(p.face, most, false), hair: many(one(HAIR()), most, true), arm: many(p.arm, most * 2, true), hand: many(p.hand, most * 2, false), cake: many(p.cake, 24, false) };
+    this.tops = Object.fromEntries(HEADS.filter((x) => x !== 'bare').map((head) => [head, many(one(TOPS[head]()), most, true)])) as typeof this.tops;
+    this.masks = Object.fromEntries(FACES.filter((x) => x !== 'plain').map((face) => [face, many(one(MASKS[face]()), most, true)])) as typeof this.masks;
     this.things = Object.fromEntries(PROPS.filter((x) => x !== 'none').map((prop) => [prop, many(one(THINGS[prop]()), most, false)])) as typeof this.things;
     this.frame.rotation.order = 'YXZ';
   }
@@ -131,7 +149,8 @@ export class People {
     const step = Math.sin(s.walk) * s.gait;
     const bob = Math.abs(Math.cos(s.walk)) * 0.045 * Math.min(1, s.gait);
     frame.position.set(s.x, s.lie * 0.16, s.z);
-    frame.rotation.set(-s.lie * 1.5, s.turn, 0);
+    const tug = Math.sin(s.time / 55 + s.look) * s.fuss;
+    frame.rotation.set(-s.lie * 1.5, s.turn + tug * 0.35, tug * 0.12);
     frame.scale.set(style.wide, style.tall, style.wide);
     frame.updateMatrix();
     const kick = s.lie > 0.5 ? Math.sin(s.time / 90 + s.look) * 0.35 : 0;
@@ -141,15 +160,17 @@ export class People {
     this.place(limbs.torso, style.coat, 0, HIP - 0.04 + bob, 0, lean);
     const [ny, nz] = [NECK + bob, lean * 0.66];
     this.place(limbs.face, null, 0, ny, nz, lean * 0.4);
-    this.place(this.tops[style.head], style.top, 0, ny, nz, lean * 0.4);
+    this.place(limbs.hair, style.hair, 0, ny, nz, lean * 0.4);
+    if (style.head !== 'bare') this.place(this.tops[style.head], style.top, 0, ny + s.fuss * (0.18 + 0.12 * Math.sin(s.time / 90 + s.look)), nz, lean * 0.4);
+    if (style.face !== 'plain') this.place(this.masks[style.face], style.face === 'shades' ? WHITE : style.hair, 0, ny, nz, lean * 0.4);
     const [sy, sz] = [SHOULDER + bob, lean * 0.56];
     // Lewa ręka tylko macha w marszu. Prawa trzyma to, co ktoś przyniósł, albo tort.
-    const left = -step * 0.55 + (s.lie > 0.5 ? kick * 2 - 2 : 0);
+    const left = -step * 0.55 + (s.lie > 0.5 ? kick * 2 - 2 : 0) - s.fuss * (2.1 + 0.6 * Math.sin(s.time / 70 + s.look));
     this.place(limbs.arm, style.coat, -0.29, sy, sz, left, -0.14);
     this.place(limbs.hand, null, -0.29, sy, sz, left, -0.14);
     const flutter = Math.sin(s.time / 130 + s.look) * 0.32 * s.wave;
     const raise = Math.max(s.cake * 2.75, s.wave * 2.5);
-    const right = step * 0.55 * (1 - s.cake) - raise + (s.lie > 0.5 ? -2 : 0);
+    const right = step * 0.55 * (1 - s.cake) - raise + (s.lie > 0.5 ? -2 : 0) - s.fuss * (2.1 - 0.6 * Math.sin(s.time / 70 + s.look));
     const out = 0.14 + flutter - s.cake * 0.2;
     this.place(limbs.arm, style.coat, 0.29, sy, sz, right, out);
     this.place(limbs.hand, null, 0.29, sy, sz, right, out);

@@ -1,15 +1,16 @@
 import { nextRandom } from '../../sim/rng.ts';
 import type { Vec } from '../../sim/types.ts';
+import { fits, inClothesOf, LOOKS, traitsOf, TRAITS } from '../data/look.ts';
 import { CROWD, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { BAKERIES, POSTS, SQUARE } from '../data/square.ts';
-import { along, dist, hasCake, isDown, isFree, ministerAt, peopleAt, ROUTE_COUNT, routeOf, type Person } from './crowd.ts';
+import { along, dist, hasCake, isDown, isFree, lookOf, ministerAt, peopleAt, ROUTE_COUNT, routeOf, type Person } from './crowd.ts';
 import type { Bystander, Input, Player, VipState } from './types.ts';
 
-export const IDLE_INPUT: Input = { moveX: 0, moveY: 0, x: 0, y: 0, run: false, act: false, trick: false };
+export const IDLE_INPUT: Input = { moveX: 0, moveY: 0, x: 0, y: 0, run: false, act: false, trick: false, dress: false };
 
 const freshPlayer = (): Player => ({
-  x: 0, y: 0, vx: 0, vy: 0, dirX: 1, dirY: 0, guard: false, look: 0, cakes: 0, outAt: -1, readyAt: 0, refillAt: -1, lungeAt: -1, lungeWho: -1, lungeX: 0, lungeY: 0,
-  stuckUntil: 0, sorryUntil: 0, jailUntil: 0, dirtyAt: -1, mark: -1, markUntil: 0, held: false, tricked: false, placed: false,
+  x: 0, y: 0, vx: 0, vy: 0, dirX: 1, dirY: 0, guard: false, look: 0, seen: 0, known: 0, clueAt: 0, hunt: -1, dressAt: -1, dressWho: -1, dressAgain: 0, cakes: 0, outAt: -1, readyAt: 0, refillAt: -1, lungeAt: -1, lungeWho: -1, lungeX: 0, lungeY: 0,
+  stuckUntil: 0, sorryUntil: 0, jailUntil: 0, dirtyAt: -1, mark: -1, markUntil: 0, held: false, tricked: false, dressed: false, placed: false,
   points: 0, gained: 0, guards: 0, splats: 0, caught: 0, saved: 0, fooled: 0, wrong: 0, jailed: 0, fizz: false, sick: 0,
 });
 
@@ -85,15 +86,23 @@ function setUp(state: VipState): void {
   state.players.forEach((p, i) => {
     const guard = guards[i]!;
     const at = free(state, (x, y) => (guard ? dist(x, y, start.x, start.y) < 9 : dist(x, y, start.x, start.y) >= RULES.startGap));
+    const look = disguise(state);
     Object.assign(p, {
-      ...at, vx: 0, vy: 0, dirX: at.x > 0 ? -1 : 1, dirY: 0, guard, look: disguise(state), cakes: guard ? 0 : RULES.cake.count, outAt: -1, readyAt: 0, refillAt: -1, lungeAt: -1,
+      ...at, vx: 0, vy: 0, dirX: at.x > 0 ? -1 : 1, dirY: 0, guard, look, seen: look, known: 0, hunt: -1, dressAt: -1, dressAgain: 0, cakes: guard ? 0 : RULES.cake.count, outAt: -1, readyAt: 0, refillAt: -1, lungeAt: -1,
       stuckUntil: 0, sorryUntil: 0, jailUntil: 0, dirtyAt: -1, mark: -1, markUntil: 0, placed: false, gained: 0,
     });
     if (guard) p.guards++;
   });
+  const foes = shuffled(state, state.players.map((_, i) => i).filter((i) => !guards[i]));
+  state.players.filter((p) => p.guard).forEach((p, i) => (p.hunt = foes[i % foes.length] ?? -1));
 }
 
-const disguise = (state: VipState): number => Math.floor(nextRandom(state) * 4096);
+/** Czy ktoś z obstawy ma list na tego zamachowca. */
+export const isHunted = (state: VipState, player: number): boolean => state.players.some((p) => p.guard && p.hunt === player);
+/** Czy sztab szuka go jeszcze w starym ubraniu. */
+export const isChanged = (p: Player): boolean => p.known > 0 && !fits(p.look, p.seen, TRAITS);
+
+const disguise = (state: VipState): number => Math.floor(nextRandom(state) * LOOKS);
 
 export const isJailed = (state: VipState, p: Player): boolean => state.tick < p.jailUntil;
 export const isLunging = (state: VipState, p: Player): boolean => p.lungeAt >= 0 && state.tick < p.lungeAt + RULES.lunge.ticks;
@@ -122,14 +131,16 @@ const pay = (p: Player, points: number): void => {
 };
 
 /** Zapisuje, że ktoś z tłumu leży albo stoi z cudzym tortem. Potem rusza dalej tą samą drogą, tylko spóźniony. */
-function disturb(state: VipState, who: number, what: 'fell' | 'cake', by: number): void {
+function disturb(state: VipState, who: number, what: 'fell' | 'cake' | 'dress' | 'free', by: number): Bystander {
   let b = state.bystanders.find((x) => x.who === who);
-  if (!b) state.bystanders.push((b = { who, delay: 0, fellAt: -1, cakeAt: -1, by: -1 }));
+  if (!b) state.bystanders.push((b = { who, delay: 0, fellAt: -1, cakeAt: -1, dressAt: -1, by: -1, look: -1 }));
   const passed = (from: number, ticks: number) => (from < 0 ? 0 : Math.min(ticks, state.tick - from));
-  b.delay += passed(b.fellAt, RULES.lunge.lieTicks) + passed(b.cakeAt, RULES.plant.ticks);
+  b.delay += passed(b.fellAt, RULES.lunge.lieTicks) + passed(b.cakeAt, RULES.plant.ticks) + passed(b.dressAt, RULES.dress.ticks);
   b.fellAt = what === 'fell' ? state.tick : -1;
   b.cakeAt = what === 'cake' ? state.tick : -1;
+  b.dressAt = what === 'dress' ? state.tick : -1;
   b.by = by;
+  return b;
 }
 
 const holds = (state: VipState, who: number): Bystander | undefined => state.bystanders.find((b) => b.who === who && hasCake(b, state.tick));
@@ -146,6 +157,7 @@ export function step(state: VipState, inputs: readonly Input[]): void {
   state.players.forEach((p, i) => {
     p.held = inputs[i]!.act;
     p.tricked = inputs[i]!.trick;
+    p.dressed = inputs[i]!.dress;
   });
   if (state.tick >= state.phaseEndsAt) next(state);
 }
@@ -163,7 +175,7 @@ function next(state: VipState): void {
     events.push({ type: 'go' }, { type: 'plan', round: state.round });
   } else if (state.phase === 'plan') {
     go(state, 'play', RULES.playTicks);
-    for (const p of state.players) p.stuckUntil = state.tick + p.sick * RULES.soupTicks;
+    for (const p of state.players) Object.assign(p, { stuckUntil: state.tick + p.sick * RULES.soupTicks, clueAt: state.tick + RULES.clue.firstTicks });
     events.push({ type: 'arrive' });
   } else if (state.phase === 'play') {
     finish(state);
@@ -180,7 +192,7 @@ function next(state: VipState): void {
 
 /** Koniec spaceru: wstęga przecięta albo minister ma dość. */
 function finish(state: VipState): void {
-  for (const p of state.players) Object.assign(p, { outAt: -1, lungeAt: -1 });
+  for (const p of state.players) Object.assign(p, { outAt: -1, lungeAt: -1, dressAt: -1 });
   state.cakes = [];
   go(state, 'tally', RULES.tallyTicks);
   state.events.push({ type: 'tally' });
@@ -205,7 +217,10 @@ function play(state: VipState, inputs: readonly Input[]): void {
     if (isJailed(state, p)) return;
     const input = inputs[i]!;
     if (p.guard) guardActs(state, p, i, input, people);
-    else attackActs(state, p, i, input, people);
+    else {
+      attackActs(state, p, i, input, people);
+      report(state, p, i);
+    }
     move(state, p, input, people, minister);
     if (isLunging(state, p)) tackle(state, p, i, people);
   });
@@ -238,7 +253,8 @@ function comeBack(state: VipState, p: Player, player: number): void {
   if (state.tick !== p.jailUntil) return;
   const m = ministerAt(state);
   Object.assign(p, free(state, (x, y) => dist(x, y, m.x, m.y) > 11 && !state.players.some((o) => o.guard && dist(x, y, o.x, o.y) < 5)));
-  Object.assign(p, { vx: 0, vy: 0, look: disguise(state), cakes: 1, outAt: -1, readyAt: state.tick, refillAt: -1 });
+  const look = disguise(state);
+  Object.assign(p, { vx: 0, vy: 0, look, seen: look, known: 0, clueAt: state.tick + RULES.clue.firstTicks, dressAt: -1, dressAgain: 0, cakes: 1, outAt: -1, readyAt: state.tick, refillAt: -1 });
   state.events.push({ type: 'back', player });
 }
 
@@ -254,11 +270,64 @@ function nearest(people: readonly Person[], x: number, y: number, reach: number,
 
 /** Kto z tłumu stoi pod ręką, żeby podrzucić mu tort, albo -1. */
 export const plantTarget = (state: VipState, p: Player, people: readonly Person[]): number =>
-  p.cakes > 0 && p.outAt < 0 ? nearest(people, p.x + p.dirX * 0.5, p.y + p.dirY * 0.5, RULES.plant.reach, (who) => !holds(state, who) && !lies(state, who)) : -1;
+  p.cakes > 0 && p.outAt < 0 && p.dressAt < 0 ? nearest(people, p.x + p.dirX * 0.5, p.y + p.dirY * 0.5, RULES.plant.reach, (who) => isIdle(state, who)) : -1;
+
+/** Czy ktoś z tłumu po prostu sobie idzie: nie leży, nie trzyma tortu i nikt go nie rozbiera. */
+const isIdle = (state: VipState, who: number): boolean => !holds(state, who) && !lies(state, who) && !state.players.some((p) => p.dressAt >= 0 && p.dressWho === who);
+
+/** Z kim zamieni się ubraniem: z najbliższym, który ma inny płaszcz i inną czapkę. -1, gdy nie ma z kim. */
+export const dressTarget = (state: VipState, p: Player, people: readonly Person[]): number =>
+  p.outAt >= 0 || state.tick < p.dressAgain ? -1 : nearest(people, p.x + p.dirX * 0.5, p.y + p.dirY * 0.5, RULES.dress.reach, (who) => isIdle(state, who) && areOther(p.look, lookOf(state, who)));
+const areOther = (a: number, b: number): boolean => {
+  const [mine, his] = [traitsOf(a), traitsOf(b)];
+  return mine[0] !== his[0] && mine[1] !== his[1];
+};
+
+/** Zamiana ubrań. Obaj stoją i szarpią się z rękawami, a kto puści klawisz albo oberwie, ten zostaje w swoim. */
+function changes(state: VipState, p: Player, player: number, input: Input, people: readonly Person[]): void {
+  if (p.dressAt < 0) {
+    if (!input.dress || p.dressed || p.outAt >= 0) return;
+    const who = dressTarget(state, p, people);
+    if (who < 0) return void state.events.push({ type: 'alone', player });
+    Object.assign(p, { dressAt: state.tick, dressWho: who });
+    disturb(state, who, 'dress', -1);
+    state.events.push({ type: 'dress', player, who });
+    return;
+  }
+  const who = p.dressWho;
+  const done = state.tick >= p.dressAt + RULES.dress.ticks;
+  if (input.dress && !done && !lies(state, who)) return;
+  p.dressAt = -1;
+  if (lies(state, who)) return;
+  const b = disturb(state, who, 'free', done ? player : -1);
+  if (!done) return;
+  const his = lookOf(state, who);
+  b.look = inClothesOf(his, p.look);
+  p.look = inClothesOf(p.look, his);
+  p.dressAgain = state.tick + RULES.dress.againTicks;
+  state.events.push({ type: 'dressed', player, who });
+}
+
+/** Meldunek sztabu: następna cecha albo list od nowa, gdy ten ktoś chodzi już w czym innym. */
+function report(state: VipState, p: Player, player: number): void {
+  if (state.tick < p.clueAt) return;
+  p.clueAt = state.tick + RULES.clue.everyTicks;
+  if (!isHunted(state, player)) return;
+  const fresh = isChanged(p);
+  if (!fresh && p.known >= TRAITS) return;
+  p.known = fresh ? 1 : p.known + 1;
+  p.seen = p.look;
+  state.events.push({ type: 'clue', player, known: p.known, fresh });
+}
 
 function attackActs(state: VipState, p: Player, player: number, input: Input, people: readonly Person[]): void {
   if (!canAct(state, p)) {
-    p.outAt = -1;
+    p.outAt = p.dressAt = -1;
+    return;
+  }
+  changes(state, p, player, input, people);
+  if (p.dressAt >= 0) {
+    p.refillAt = -1;
     return;
   }
   if (input.act && p.outAt < 0 && !p.held && p.cakes > 0 && state.tick >= p.readyAt) {
@@ -337,15 +406,18 @@ function tackle(state: VipState, p: Player, player: number, people: readonly Per
   if (whom >= 0) {
     const o = state.players[whom]!;
     if (isJailed(state, o)) return;
-    state.events.push({ type: 'caught', player, whom, x: o.x, y: o.y });
+    state.events.push({ type: 'caught', player, whom, wanted: p.hunt === whom, x: o.x, y: o.y });
     Object.assign(o, { jailUntil: state.tick + RULES.jailTicks, outAt: -1, vx: 0, vy: 0, jailed: o.jailed + 1 });
+    if (o.dressAt >= 0) disturb(state, o.dressWho, 'free', -1);
+    o.dressAt = -1;
+    pay(p, p.hunt === whom ? RULES.points.wanted : RULES.points.caught);
     p.caught++;
-    pay(p, RULES.points.caught);
+    handOver(state, whom);
     p.lungeAt = -1;
     p.stuckUntil = state.tick + standUp(p);
   } else if (!lies(state, who)) {
-    const planted = holds(state, who);
-    const by = planted ? planted.by : -1;
+    // Ktoś podrzucił mu tort albo ubrał go w swój płaszcz: tak czy inaczej obstawa dała się nabrać.
+    const by = state.bystanders.find((b) => b.who === who && (hasCake(b, state.tick) || b.look >= 0))?.by ?? -1;
     state.events.push({ type: 'wrong', player, who, by, x: people[who]!.x, y: people[who]!.y });
     disturb(state, who, 'fell', -1);
     p.wrong++;
@@ -359,13 +431,25 @@ function tackle(state: VipState, p: Player, player: number, people: readonly Per
   }
 }
 
+/** Złapany znika z listów. Kto go szukał, dostaje tego, którego szuka najmniej osób. */
+function handOver(state: VipState, whom: number): void {
+  const wanted = (i: number) => state.players.filter((p) => p.guard && p.hunt === i).length;
+  for (const p of state.players) {
+    if (!p.guard || p.hunt !== whom) continue;
+    p.hunt = -1;
+    const foes = state.players.map((_, i) => i).filter((i) => !state.players[i]!.guard && i !== whom);
+    const next = foes.sort((a, b) => wanted(a) - wanted(b) || a - b)[0] ?? -1;
+    p.hunt = next >= 0 && wanted(next) === 0 ? next : whom;
+  }
+}
+
 function move(state: VipState, p: Player, input: Input, people: readonly Person[], minister: Vec): void {
   if (isLunging(state, p)) {
     p.vx = p.lungeX * lungeReach(p);
     p.vy = p.lungeY * lungeReach(p);
   } else {
     const long = Math.sqrt(input.moveX * input.moveX + input.moveY * input.moveY);
-    const speed = !canAct(state, p) || long < 0.1 ? 0 : p.outAt >= 0 || !input.run ? RULES.walk : p.guard ? RULES.guardRun : RULES.run;
+    const speed = !canAct(state, p) || p.dressAt >= 0 || long < 0.1 ? 0 : p.outAt >= 0 || !input.run ? RULES.walk : p.guard ? RULES.guardRun : RULES.run;
     const [wx, wy] = long < 0.1 ? [0, 0] : [(input.moveX / long) * speed, (input.moveY / long) * speed];
     const soft = RULES.grip / TICKS_PER_SECOND;
     p.vx += (wx - p.vx) * soft;

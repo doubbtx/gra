@@ -7,7 +7,7 @@ import { CROWD, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { BAKERIES, BAND, GRILL, SQUARE, type Post } from '../data/square.ts';
 import { along, hasCake, isDown, lookOf, ministerAt, personAt, roundTick, routeOf, type Person } from '../sim/crowd.ts';
 import type { GameEvent, Player, VipState } from '../sim/types.ts';
-import { isJailed, isLunging, landing, lungeTarget, plantTarget, pointed, raiseTicks } from '../sim/vip.ts';
+import { dressTarget, isJailed, isLunging, landing, lungeTarget, plantTarget, pointed, raiseTicks } from '../sim/vip.ts';
 import { agentKit, cakeModel, canModel, limoModel, Minister, Ribbon, stainModel } from './models.ts';
 import { People } from './people.ts';
 import { buildSquare } from './square.ts';
@@ -166,6 +166,10 @@ export class World {
   overHead(who: number): (Spot & { behind: boolean }) | null {
     const at = who < CROWD ? this.spots[who] : this.seats[who - CROWD];
     return at ? this.project(at.x, 2.25, at.y) : null;
+  }
+  /** Gdzie na placu stoi ktoś z tłumu albo gracz. */
+  spotOf(who: number): Spot | undefined {
+    return who < CROWD ? this.spots[who] : this.seats[who - CROWD];
   }
   ministerHead(): Spot & { behind: boolean } {
     return this.project(this.minister.root.position.x, 2.75, this.minister.root.position.z);
@@ -339,7 +343,7 @@ export class World {
     people.begin();
     const soft = 1 - Math.exp(-dt * 9);
     const near = (x: number, y: number) => out && (x - m.x) ** 2 + (y - m.y) ** 2 < 81;
-    const draw = (id: number, x: number, z: number, look: number, walking: boolean, running: boolean, dirX: number, dirY: number, lie: number, cake: number, faces: boolean) => {
+    const draw = (id: number, x: number, z: number, look: number, walking: boolean, running: boolean, dirX: number, dirY: number, lie: number, cake: number, faces: boolean, fuss: number) => {
       const b = bodies[id]!;
       const close = near(x, z);
       const watching = !walking && close && !faces;
@@ -348,25 +352,27 @@ export class World {
       b.gait += ((walking ? (running ? 1.5 : 0.8) : 0) - b.gait) * soft;
       b.walk += dt * (running ? 12.5 : 7.6);
       // Kto stoi blisko ministra, czasem mu macha. Zamachowiec w przebraniu robi to samo.
-      const cheers = watching && lie === 0 && cake === 0 && Math.sin(time / 1900 + id * 2.4) > 0.25;
+      const cheers = watching && lie === 0 && cake === 0 && !fuss && Math.sin(time / 1900 + id * 2.4) > 0.25;
       b.wave += ((cheers ? 1 : 0) - b.wave) * soft;
       // Kogoś, kto stoi tuż przed kamerą, nie rysujemy, bo zasłoniłby cały ekran.
       if (id !== me && (x - camera.position.x) ** 2 + (z - camera.position.z) ** 2 < blind) return;
-      people.add({ x, z, turn: b.turn, look, walk: b.walk + id * 1.7, gait: b.gait, lie, cake, wave: b.wave, time });
+      people.add({ x, z, turn: b.turn, look, walk: b.walk + id * 1.7, gait: b.gait, lie, cake, wave: b.wave, fuss, time });
     };
     this.spots.forEach((s, who) => {
       const b = state.bystanders.find((o) => o.who === who);
       let lie = 0;
       if (b && isDown(b, now)) lie = Math.min(1, (now - b.fellAt) / 12, (b.fellAt + RULES.lunge.lieTicks - now) / 26);
       const held = !!b && hasCake(b, now);
-      draw(who, s.x, s.y, lookOf(state, who), s.walking && !lie && !held, s.running, s.dirX, s.dirY, Math.max(0, lie), held ? Math.min(1, (now - b.cakeAt) / RULES.plant.raiseTicks) : 0, false);
+      const partner = state.players.find((p) => p.dressAt >= 0 && p.dressWho === who);
+      draw(who, s.x, s.y, lookOf(state, who), s.walking && !lie && !held && !partner, s.running, partner ? partner.x - s.x : s.dirX, partner ? partner.y - s.y : s.dirY, Math.max(0, lie), held ? Math.min(1, (now - b.cakeAt) / RULES.plant.raiseTicks) : 0, !!partner, partner ? 1 : 0);
     });
     state.players.forEach((p, i) => {
       if (p.guard || (isJailed(state, p) && state.phase === 'play')) return;
       const speed = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
       const { x, y } = this.seats[i]!;
       const cake = p.outAt >= 0 ? Math.min(1, Math.max(0, now - p.outAt) / raiseTicks(p)) : 0;
-      draw(CROWD + i, x, y, p.look, speed > 0.45, speed > RULES.walk * 1.4, p.dirX, p.dirY, 0, cake, p.outAt >= 0);
+      const other = p.dressAt >= 0 ? this.spots[p.dressWho] : null;
+      draw(CROWD + i, x, y, p.look, speed > 0.45, speed > RULES.walk * 1.4, other ? other.x - x : p.dirX, other ? other.y - y : p.dirY, 0, cake, p.outAt >= 0 || !!other, other ? 1 : 0);
     });
     people.end();
   }
@@ -449,7 +455,7 @@ export class World {
       return;
     }
     const inReach = p.guard ? lungeTarget(state, p, at.x, at.y, this.spots) : -1;
-    const who = p.guard ? (inReach >= 0 ? inReach : pointed(state, p, at.x, at.y, RULES.mark.far, this.spots)) : plantTarget(state, p, this.spots);
+    const who = p.guard ? (inReach >= 0 ? inReach : pointed(state, p, at.x, at.y, RULES.mark.far, this.spots)) : p.cakes ? plantTarget(state, p, this.spots) : dressTarget(state, p, this.spots);
     const spot = who < 0 ? null : who < CROWD ? this.spots[who] : this.seats[who - CROWD];
     if (!spot) return;
     target.visible = true;

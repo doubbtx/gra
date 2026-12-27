@@ -1,12 +1,13 @@
 import { nextRandom } from '../../sim/rng.ts';
 import type { Vec } from '../../sim/types.ts';
+import { fits } from '../data/look.ts';
 import { CROWD, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { BAKERIES, POSTS, SQUARE } from '../data/square.ts';
-import { along, dist, hasCake, isDown, isFree, ministerAt, peopleAt, routeOf, type Person } from './crowd.ts';
+import { along, dist, hasCake, isDown, isFree, lookOf, ministerAt, peopleAt, routeOf, type Person } from './crowd.ts';
 import type { Input, Player, VipState } from './types.ts';
-import { canAct, canStart, IDLE_INPUT, isJailed, isLunging, isRaised, LOW, lungeTarget, plantTarget, rangeOf } from './vip.ts';
+import { canAct, canStart, dressTarget, IDLE_INPUT, isChanged, isJailed, isLunging, isRaised, LOW, lungeTarget, plantTarget, rangeOf } from './vip.ts';
 
-export type BotSkill = { calm: number; aim: number; react: readonly [low: number, high: number]; eyes: number; doubt: number; sly: number };
+export type BotSkill = { calm: number; aim: number; react: readonly [low: number, high: number]; eyes: number; doubt: number; sly: number; read: number };
 
 export type BotMind = {
   rng: number;
@@ -28,10 +29,13 @@ export type BotMind = {
   ignored: { who: number; until: number }[];
   trickAt: number;
   jump: boolean;
+  /** Kiedy znowu zajrzy do listu albo pomyśli o przebraniu, i kogo już sprawdził skokiem. */
+  listAt: number;
+  cleared: number[];
 };
 
 export function createBot(skill: BotSkill, seed: number): BotMind {
-  const mind: BotMind = { rng: seed | 0, skill, round: -1, placeAt: 0, goal: { x: 0, y: 0 }, thinkAt: 0, running: false, throwAt: 0, suspect: -1, chaseAt: 0, quitAt: 0, ignored: [], trickAt: 0, jump: false };
+  const mind: BotMind = { rng: seed | 0, skill, round: -1, placeAt: 0, goal: { x: 0, y: 0 }, thinkAt: 0, running: false, throwAt: 0, suspect: -1, chaseAt: 0, quitAt: 0, ignored: [], trickAt: 0, jump: false, listAt: 0, cleared: [] };
   for (let i = 0; i < 4; i++) nextRandom(mind);
   return mind;
 }
@@ -80,7 +84,7 @@ export function botInput(mind: BotMind, state: VipState, player: number): Input 
 }
 
 function place(mind: BotMind, state: VipState, p: Player): Input {
-  if (mind.round !== state.round) Object.assign(mind, { round: state.round, placeAt: state.phaseAt + s(between(mind, 1, 5)), suspect: -1, thinkAt: 0, throwAt: 0, ignored: [], trickAt: 0 });
+  if (mind.round !== state.round) Object.assign(mind, { round: state.round, placeAt: state.phaseAt + s(between(mind, 1, 5)), suspect: -1, thinkAt: 0, throwAt: 0, ignored: [], trickAt: 0, listAt: 0, cleared: [] });
   if (state.tick < mind.placeAt || p.placed) return IDLE_INPUT;
   const route = routeOf(state);
   // Obstawa staje przy limuzynie i kawałek dalej. Atak wmieszany w tłum po drodze, ale skąd idzie minister, tylko zgaduje.
@@ -138,6 +142,13 @@ function attack(mind: BotMind, state: VipState, p: Player): Input {
     return { ...IDLE_INPUT, ...(far > 4.5 ? step : {}), x: aim.x, y: aim.y, act: true };
   }
 
+  // Zaczętą zamianę ubrań kończy, chyba że obstawa stoi już obok.
+  if (p.dressAt >= 0) return { ...IDLE_INPUT, x: m.x, y: m.y, dress: close > 2.6 };
+  if (state.tick >= mind.listAt) {
+    mind.listAt = state.tick + s(between(mind, 0.7, 1.6));
+    if (p.known >= 1 && !isChanged(p) && close > 4 && nextRandom(mind) < skill.read && dressTarget(state, p, people) >= 0) return { ...IDLE_INPUT, x: m.x, y: m.y, dress: !p.dressed };
+  }
+
   if (p.cakes === 0) {
     const shop = [...BAKERIES].sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y))[0]!;
     const near = dist(shop.x, shop.y, p.x, p.y) < shop.r + 1.1;
@@ -177,6 +188,9 @@ function whereIs(state: VipState, who: number, people: readonly Person[]): (Vec 
   const o = state.players[who - CROWD]!;
   return isJailed(state, o) ? null : o;
 }
+
+/** Z tak daleka bot rozpoznaje płaszcz i czapkę z listu. */
+const LOOKOUT = 11;
 
 /** Jak łatwo wziąć biegnącego za zamachowca. Mnoży to `doubt`. */
 const RUNNER = 0.32;
@@ -221,6 +235,23 @@ function guard(mind: BotMind, state: VipState, p: Player): Input {
       const at = whereIs(state, o.mark, people);
       if (at) notice(o.mark, at.x, at.y, 0.8 * skill.doubt, 12);
     }
+    // Zamiana ubrań też wygląda podejrzanie.
+    state.players.forEach((o, i) => o.dressAt >= 0 && !o.guard && notice(CROWD + i, o.x, o.y, 0.5, 10));
+    // List gończy: z dwiema cechami warto się już rozejrzeć. Kogo raz niesłusznie powalił, tego zostawia w spokoju.
+    const wanted = p.hunt >= 0 ? state.players[p.hunt]! : null;
+    if (mind.suspect < 0 && wanted && wanted.known >= 2 && state.tick >= mind.listAt) {
+      mind.listAt = state.tick + s(between(mind, 0.6, 1.5));
+      if (nextRandom(mind) < skill.read) {
+        let [best, least] = [-1, LOOKOUT];
+        const check = (who: number, o: Vec, look: number) => {
+          const far = dist(p.x, p.y, o.x, o.y);
+          if (far < least && fits(look, wanted.seen, wanted.known) && !mind.cleared.includes(who)) [best, least] = [who, far];
+        };
+        people.forEach((o, who) => check(who, o, lookOf(state, who)));
+        state.players.forEach((o, i) => !o.guard && !isJailed(state, o) && check(CROWD + i, o, o.look));
+        if (best >= 0) Object.assign(mind, { suspect: best, chaseAt: state.tick + s(between(mind, skill.react[0], skill.react[1])), quitAt: state.tick + s(5) });
+      }
+    }
     // Komuś z tłumu też nie zawsze się wierzy.
     if (mind.suspect < 0 && nextRandom(mind) < 0.0006 * skill.doubt) {
       const who = people.findIndex((o) => dist(o.x, o.y, p.x, p.y) < 3.4);
@@ -242,6 +273,7 @@ function guard(mind: BotMind, state: VipState, p: Player): Input {
       // Widzi, na kogo skoczy. Gdy to ktoś inny, zwykle się wstrzymuje.
       if (far < 3 && !p.held && (lungeTarget(state, p, goal.x, goal.y, people) === who || nextRandom(mind) < 0.03 * (1 - skill.aim))) {
         mind.suspect = -1;
+        if (who < CROWD) mind.cleared.push(who);
         return { ...input, ...goal, act: true };
       }
       const trick = hot && far > 5 && state.tick >= mind.trickAt;

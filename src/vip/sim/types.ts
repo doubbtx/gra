@@ -11,6 +11,8 @@ export type Input = {
   act: boolean;
   /** Atak: podrzuć tort komuś z tłumu. Obstawa: wskaż podejrzanego kolegom. */
   trick: boolean;
+  /** Atak: trzymaj, żeby zamienić się ubraniem z kimś obok. */
+  dress: boolean;
 };
 
 export type Player = {
@@ -24,6 +26,16 @@ export type Player = {
   guard: boolean;
   /** Przebranie zamachowca: numer wyglądu z tłumu. Po aresztowaniu jest nowe. */
   look: number;
+  /** Atak: wygląd, który zapisał sztab, ile cech z niego już zna obstawa i kiedy będzie następny meldunek. */
+  seen: number;
+  known: number;
+  clueAt: number;
+  /** Obrona: kogo szuka, albo -1. */
+  hunt: number;
+  /** Od kiedy zamienia się ubraniem, z kim i kiedy znowu wolno. */
+  dressAt: number;
+  dressWho: number;
+  dressAgain: number;
   cakes: number;
   /** Od kiedy wyjmuje i trzyma tort, albo -1. */
   outAt: number;
@@ -49,6 +61,7 @@ export type Player = {
   /** Czy w poprzednim ticku trzymał przyciski. */
   held: boolean;
   tricked: boolean;
+  dressed: boolean;
   /** Czy wybrał już miejsce przed rundą. */
   placed: boolean;
   points: number;
@@ -68,8 +81,8 @@ export type Player = {
 /** Lecący tort. */
 export type Cake = { by: number; x: number; y: number; toX: number; toY: number; at: number; lands: number };
 
-/** Ktoś z tłumu, komu coś się stało. `delay` to ticki, o które spóźnia się potem na swojej drodze. */
-export type Bystander = { who: number; delay: number; fellAt: number; cakeAt: number; by: number };
+/** Ktoś z tłumu, komu coś się stało. `delay` to ticki, o które spóźnia się potem na swojej drodze, a `look` to nowy wygląd po zamianie ubrań albo -1. */
+export type Bystander = { who: number; delay: number; fellAt: number; cakeAt: number; dressAt: number; by: number; look: number };
 
 export type Minister = {
   /** Ile metrów trasy przeszedł. */
@@ -97,10 +110,17 @@ export type GameEvent =
   | { type: 'miss'; player: number; x: number; y: number; who: number }
   | { type: 'saved'; player: number; by: number }
   | { type: 'lunge'; player: number }
-  | { type: 'caught'; player: number; whom: number; x: number; y: number }
+  /** `wanted` mówi, że złapany był tym z listu gończego. */
+  | { type: 'caught'; player: number; whom: number; wanted: boolean; x: number; y: number }
   | { type: 'wrong'; player: number; who: number; by: number; x: number; y: number }
   | { type: 'plant'; player: number; who: number }
   | { type: 'mark'; player: number; who: number }
+  /** Sztab dopisuje cechę do listu za tym zamachowcem. `fresh` to list pisany od nowa, bo się przebrał. */
+  | { type: 'clue'; player: number; known: number; fresh: boolean }
+  | { type: 'dress'; player: number; who: number }
+  | { type: 'dressed'; player: number; who: number }
+  /** Chciał się przebrać, ale nie ma z kim albo jeszcze nie wolno. */
+  | { type: 'alone'; player: number }
   | { type: 'back'; player: number }
   | { type: 'refill'; player: number }
   | { type: 'ribbon'; clean: boolean }

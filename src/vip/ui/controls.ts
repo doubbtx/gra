@@ -19,6 +19,7 @@ export class Controls {
   private readonly held = new Set<string>();
   private readonly act: Button = { down: false, at: -Infinity };
   private readonly trick: Button = { down: false, at: -Infinity };
+  private readonly dress: Button = { down: false, at: -Infinity };
   private locked = false;
   yaw = 0;
   pitch = -0.12;
@@ -33,6 +34,8 @@ export class Controls {
       if (!this.active || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'KeyE') {
         if (!e.repeat) this.press(this.trick);
+      } else if (e.code === 'KeyQ') {
+        if (!e.repeat) this.press(this.dress);
       } else if (e.code === 'Space') {
         if (!e.repeat) this.press(this.act);
       } else if (!(e.code in MOVE_KEYS) && e.code !== 'ShiftLeft' && e.code !== 'ShiftRight') return;
@@ -42,6 +45,7 @@ export class Controls {
     addEventListener('keyup', (e) => {
       this.held.delete(e.code);
       if (e.code === 'KeyE') this.trick.down = false;
+      if (e.code === 'KeyQ') this.dress.down = false;
       if (e.code === 'Space') this.act.down = false;
     });
     addEventListener('pointermove', (e) => {
@@ -99,7 +103,7 @@ export class Controls {
 
   clear(): void {
     this.held.clear();
-    for (const button of [this.act, this.trick]) Object.assign(button, { down: false, at: -Infinity });
+    for (const button of [this.act, this.trick, this.dress]) Object.assign(button, { down: false, at: -Infinity });
   }
 
   /** Kursor na środku ekranu, żeby po zmianie widoku nie uciekł na brzeg. */
@@ -128,6 +132,7 @@ export class Controls {
       run: this.held.has('ShiftLeft') || this.held.has('ShiftRight'),
       act: on(this.act),
       trick: on(this.trick),
+      dress: on(this.dress),
     };
   }
 }

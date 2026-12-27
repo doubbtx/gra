@@ -3,11 +3,13 @@ import { GENERALS } from '../../data/generals.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
+import { FACES, HEADS, TRAITS, traitsOf } from '../data/look.ts';
 import { CROWD, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { routeOf } from '../sim/crowd.ts';
 import type { GameEvent, VipState } from '../sim/types.ts';
-import { isJailed, isRaised, placesOf, raiseTicks, rangeOf } from '../sim/vip.ts';
+import { isChanged, isHunted, isJailed, isRaised, placesOf, raiseTicks, rangeOf } from '../sim/vip.ts';
+import { mugshot } from './poster.ts';
 import type { Spot } from './world.ts';
 
 export type Choice = { general: number; difficulty: Difficulty };
@@ -21,6 +23,12 @@ const NEWS_TICKS = 170;
 const RING = 2 * Math.PI * 26;
 const CAKE = '<svg viewBox="0 0 32 28" aria-hidden="true"><ellipse cx="16" cy="24" rx="14" ry="3.4" class="plate" /><path d="M5 13h22v9a11 3 0 0 1-22 0z" class="sponge" /><path d="M4 13c0-9 24-9 24 0c0 5-3 1-4 4c-1 3-3-2-5 0c-2 3-4-1-6 1c-2 1-3-3-5-1c-2 1-4 1-4-4z" class="cream" /><circle cx="16" cy="5" r="3.4" class="cherry" /></svg>';
 
+/** Trzy cechy z listu gończego, słowami i w tej kolejności, w jakiej dopisuje je sztab. */
+const namesOf = (look: number): string[] => {
+  const [coat, head, face] = traitsOf(look);
+  return [TEXTS.coats[coat]!, TEXTS.heads[HEADS[head]!], TEXTS.faces[FACES[face]!]];
+};
+
 /** Panel menu, pasek z punktami, droga ministra, karta przed rundą, podpisy i wiadomości. */
 export class Hud {
   private readonly panel: HTMLElement;
@@ -31,6 +39,8 @@ export class Hud {
   private readonly road: HTMLElement;
   private readonly card: HTMLElement;
   private readonly keys: HTMLElement;
+  private readonly poster: HTMLElement;
+  private readonly alarms: HTMLElement;
   private readonly cross: HTMLElement;
   private readonly pointer: HTMLElement;
   private readonly arc: SVGElement;
@@ -47,6 +57,7 @@ export class Hud {
   private cardKey = '';
   private keysKey = '';
   private roadKey = '';
+  private posterKey = '';
   private news = { text: '', until: 0, good: true };
   private jailer = '';
   /** Partia jest częścią kampanii, więc zamiast menu i powtórki jest powrót na mapę. */
@@ -61,6 +72,8 @@ export class Hud {
       <div class="cross" hidden><svg viewBox="-30 -30 60 60" aria-hidden="true"><circle r="26" class="back" /><circle r="26" class="arc" /><circle r="4.5" class="dot" /></svg></div>
       <div class="road" hidden><i><b></b></i><span class="flag" aria-hidden="true"></span><p></p></div>
       <section class="card" hidden></section>
+      <aside class="poster" hidden></aside>
+      <div class="alarms"></div>
       <div class="keys" hidden></div>
       <p class="hint" aria-live="polite"></p>
       <div class="jail" hidden><div><h2>${TEXTS.jail.title}</h2><p class="who"></p><p class="left"></p></div></div>
@@ -78,6 +91,8 @@ export class Hud {
     this.road = find('.road');
     this.card = find('.card');
     this.keys = find('.keys');
+    this.poster = find('.poster');
+    this.alarms = find('.alarms');
     this.cross = find('.cross');
     this.pointer = find('.pointer');
     this.arc = root.querySelector<SVGElement>('.arc')!;
@@ -178,12 +193,12 @@ export class Hud {
 
   setPlaying(on: boolean): void {
     this.bar.hidden = !on;
-    for (const element of [this.road, this.card, this.keys, this.cross, this.pointer, this.jail, this.complaint]) element.hidden = true;
-    this.tags.innerHTML = '';
+    for (const element of [this.road, this.card, this.keys, this.poster, this.cross, this.pointer, this.jail, this.complaint]) element.hidden = true;
+    this.tags.innerHTML = this.alarms.innerHTML = '';
     this.hint.textContent = '';
     this.announce('');
     this.tell('');
-    this.chipsKey = this.tagsKey = this.cardKey = this.keysKey = this.roadKey = '';
+    this.chipsKey = this.tagsKey = this.cardKey = this.keysKey = this.roadKey = this.posterKey = '';
     this.news = { text: '', until: 0, good: true };
   }
 
@@ -200,12 +215,19 @@ export class Hud {
         if (e.by === human) say(TEXTS.savedYou, points.saved);
         else if (e.player === human) say(TEXTS.savedFrom(name(e.by)), 0, false);
       }
-      if (e.type === 'caught' && e.player === human) say(TEXTS.caughtYou(name(e.whom)), points.caught);
+      if (e.type === 'caught' && e.player === human) say(TEXTS.caughtYou(name(e.whom)), e.wanted ? points.wanted : points.caught);
       if (e.type === 'caught' && e.whom === human) this.jailer = name(e.player);
       if (e.type === 'wrong' && e.player === human) say(TEXTS.wrongYou, points.wrong);
       if (e.type === 'wrong' && e.by === human) say(TEXTS.fooledYou(name(e.player)), points.fooled);
       if (e.type === 'miss' && e.player === human && e.who >= 0) say(TEXTS.missCrowd, 0, false);
       if (e.type === 'back' && e.player === human) say(TEXTS.hints.back);
+      if (e.type === 'alone' && e.player === human) say(state.tick < state.players[human]!.dressAgain ? TEXTS.hints.tired : TEXTS.hints.lonely, 0, false);
+      if (e.type === 'dressed' && e.player === human) say(TEXTS.dressed);
+      if (e.type === 'clue') {
+        const trait = namesOf(state.players[e.player]!.seen)[e.known - 1]!;
+        if (e.player === human) say(e.fresh ? TEXTS.clueYouFresh : TEXTS.clueYou(trait), 0, false);
+        else if (guard && state.players[human]!.hunt === e.player) say(e.fresh ? TEXTS.clueFresh(trait) : TEXTS.clue(trait));
+      }
     }
   }
 
@@ -226,6 +248,7 @@ export class Hud {
     this.updateCard(state, human, at);
     this.updateRoad(state);
     this.updateKeys(state, human);
+    this.updatePoster(state, cast, human);
     this.updateCross(state, human, at, alpha);
     this.updateChips(state, cast, human);
 
@@ -279,6 +302,44 @@ export class Hud {
     this.road.querySelector('p')!.innerHTML = `<span>${meters} m ${TEXTS.ribbon}</span><span class="hits">${Array.from({ length: RULES.minister.most }, (_, i) => `<i class="${i < state.minister.splats ? 'full' : ''}">${CAKE}</i>`).join('')}</span>`;
   }
 
+  /** List gończy. Obstawa widzi, kogo szuka, a zamachowiec, co już o nim wiedzą. */
+  private updatePoster(state: VipState, cast: readonly number[], human: number): void {
+    const p = state.players[human]!;
+    const on = state.phase === 'play' && !isJailed(state, p) && (!p.guard || p.hunt >= 0);
+    this.poster.hidden = !on;
+    if (!on) return;
+    const wanted = p.guard ? state.players[p.hunt]! : p;
+    const { poster } = TEXTS;
+    const hunted = p.guard || isHunted(state, human);
+    const changed = !p.guard && isChanged(p);
+    const away = p.guard && isJailed(state, wanted);
+    const key = `${p.guard}${p.hunt}|${wanted.seen}|${wanted.known}|${hunted}${changed}${away}`;
+    if (key === this.posterKey) return;
+    // Nowa cecha to pieczątka na papierze, więc widać ją kątem oka.
+    this.poster.className = 'poster';
+    void this.poster.offsetWidth;
+    this.poster.className = `poster ${p.guard ? 'guard' : 'attack'}${changed || !hunted ? ' calm' : ''}${this.posterKey && wanted.known ? ' stamp' : ''}`;
+    this.posterKey = key;
+    const name = (id: number) => plain(GENERALS[cast[id]!]!.name);
+    const known = away ? 0 : wanted.known;
+    const names = namesOf(wanted.seen);
+    const rows = Array.from({ length: TRAITS }, (_, i) => `<li${i < known ? '' : ' class="unknown"'}>${i < known ? names[i] : i === known ? poster.waiting : ''}</li>`).join('');
+    const title = p.guard ? poster.guard : !hunted ? poster.free : changed ? poster.changed : poster.attack;
+    const hunters = state.players.flatMap((o, i) => (o.guard && o.hunt === human ? [name(i)] : [])).join(', ');
+    this.poster.innerHTML = `<h2>${title}</h2>${hunted ? `${mugshot(wanted.seen, known)}<p class="who">${p.guard ? name(p.hunt) : poster.by(hunters)}</p><ul>${rows}</ul>` : ''}${p.guard ? `<small>${poster.pay(RULES.points.wanted, RULES.points.caught)}</small>` : ''}`;
+  }
+
+  /** Strzałki wokół celownika: w tę stronę ktoś właśnie wyjął tort. Kąt to radiany w prawo od środka ekranu, a `near` od 0 do 1 mówi, jak blisko. */
+  alarm(list: readonly { angle: number; near: number }[]): void {
+    while (this.alarms.children.length < list.length) this.alarms.insertAdjacentHTML('beforeend', `<div><svg viewBox="-20 -26 40 40" aria-hidden="true"><path d="M0-22L16 8H-16z" /></svg><b>${TEXTS.alarm}</b></div>`);
+    while (this.alarms.children.length > list.length) this.alarms.lastElementChild!.remove();
+    list.forEach(({ angle, near }, i) => {
+      const element = this.alarms.children[i] as HTMLElement;
+      element.style.transform = `rotate(${angle.toFixed(3)}rad) translateY(-150px) scale(${(0.8 + near * 0.6).toFixed(2)})`;
+      element.querySelector('b')!.style.transform = `rotate(${(-angle).toFixed(3)}rad)`;
+    });
+  }
+
   /** Klawisze swojej strony, a w ataku także torty. */
   private updateKeys(state: VipState, human: number): void {
     const p = state.players[human]!;
@@ -289,6 +350,7 @@ export class Hud {
     if (on) {
       if (state.tick < this.news.until) text = this.news.text;
       else if (p.sick && state.tick - state.phaseAt < p.sick * RULES.soupTicks) text = hints.sick;
+      else if (p.dressAt >= 0) text = hints.dress;
       else if (p.refillAt >= 0) text = hints.refill;
       else if (!p.guard && !p.cakes) text = hints.empty;
       else if (p.outAt >= 0) text = isRaised(state, p) ? hints.release : hints.hold;
@@ -300,9 +362,9 @@ export class Hud {
     const key = `${side}${p.cakes}`;
     if (key === this.keysKey) return;
     this.keysKey = key;
-    const [left, right] = TEXTS.keys[side];
+    const [left, right, third] = TEXTS.keys[side] as readonly [string, string, string?];
     const cakes = p.guard ? '' : `<p class="cakes" aria-label="${TEXTS.cakes}: ${p.cakes}">${Array.from({ length: RULES.cake.count }, (_, i) => `<i class="${i < p.cakes ? 'full' : ''}">${CAKE}</i>`).join('')}</p>`;
-    this.keys.innerHTML = `${cakes}<p><svg viewBox="0 0 20 26" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="23" rx="8.5" /><path d="M10 2v9H2V9a8 8 0 0 1 8-7z" class="on" /></svg>${left}</p><p><svg viewBox="0 0 20 26" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="23" rx="8.5" /><path d="M10 2v9h8V9a8 8 0 0 0-8-7z" class="on" /></svg>${right}</p>`;
+    this.keys.innerHTML = `${cakes}<p><svg viewBox="0 0 20 26" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="23" rx="8.5" /><path d="M10 2v9H2V9a8 8 0 0 1 8-7z" class="on" /></svg>${left}</p><p><svg viewBox="0 0 20 26" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="23" rx="8.5" /><path d="M10 2v9h8V9a8 8 0 0 0-8-7z" class="on" /></svg>${right}</p>${third ? `<p><kbd>Q</kbd>${third}</p>` : ''}`;
   }
 
   private updateCross(state: VipState, human: number, at: Spot | null, alpha: number): void {
@@ -310,10 +372,11 @@ export class Hud {
     const on = state.phase === 'play' && !isJailed(state, p) && state.tick >= p.sorryUntil;
     this.cross.hidden = !on;
     if (!on) return;
-    const part = p.outAt < 0 ? 0 : Math.min(1, (state.tick + alpha - p.outAt) / raiseTicks(p));
+    const dressing = p.dressAt >= 0;
+    const part = dressing ? Math.min(1, (state.tick + alpha - p.dressAt) / RULES.dress.ticks) : p.outAt < 0 ? 0 : Math.min(1, (state.tick + alpha - p.outAt) / raiseTicks(p));
     this.arc.setAttribute('stroke-dasharray', `${(part * RING).toFixed(1)} ${RING.toFixed(1)}`);
     this.cross.classList.toggle('ready', part >= 1);
-    this.cross.classList.toggle('far', part > 0 && !!at && Math.hypot(at.x - p.x, at.y - p.y) > rangeOf(p) + 0.6);
+    this.cross.classList.toggle('far', part > 0 && !dressing && !!at && Math.hypot(at.x - p.x, at.y - p.y) > rangeOf(p) + 0.6);
   }
 
   private updateChips(state: VipState, cast: readonly number[], human: number): void {

@@ -312,7 +312,7 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   const vip = new VipHud(page, choice, art.hats, quiet);
   const square = createVip(5, 1);
   vip.showMenu();
-  vip.onEvents([0, 1, 2, 3, 4].flatMap((id) => [{ type: 'splat', player: id, splats: 1 }, { type: 'caught', player: id, whom: 1, x: 0, y: 0 }] as const), square, cast, 1);
+  vip.onEvents([0, 1, 2, 3, 4].flatMap((id) => [{ type: 'splat', player: id, splats: 1 }, { type: 'caught', player: id, whom: 1, wanted: false, x: 0, y: 0 }] as const), square, cast, 1);
   for (const phase of ['plan', 'play', 'tally'] as const) {
     Object.assign(square, { phase, phaseAt: -900, phaseEndsAt: 999 });
     vip.update(square, cast, 1, { x: 0, y: 0 }, 0);

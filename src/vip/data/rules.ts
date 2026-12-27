@@ -38,7 +38,7 @@ export const RULES = {
     /** Z tyloma tortami się zaczyna i tyle najwyżej się mieści pod płaszczem. */
     count: 2,
     /** Wyjmowanie trwa tyle i wszyscy to widzą. */
-    raiseTicks: s(0.8),
+    raiseTicks: s(1.1),
     speed: 12,
     range: [1.4, 9],
     /** Po rzucie tyle trzeba odczekać, zanim wyjmie się następny. */
@@ -53,6 +53,16 @@ export const RULES = {
   },
   /** Podrzucony tort: do kogo sięga ręka i jak długo stoi z nim ktoś z tłumu. */
   plant: { reach: 2.4, ticks: s(6), raiseTicks: s(0.5) },
+
+  /**
+   * List gończy. Każdy z obstawy szuka jednego zamachowca, a sztab co chwilę dopisuje cechę: płaszcz, nakrycie głowy, twarz.
+   * Gdy ktoś się przebierze, sztab orientuje się dopiero przy następnym meldunku i zaczyna list od nowa.
+   */
+  clue: { firstTicks: s(5), everyTicks: s(7) },
+  /** Zamiana płaszcza i czapki z kimś z tłumu: jak blisko, jak długo i po ilu tickach znowu wolno. */
+  dress: { reach: 3, ticks: s(2), againTicks: s(5) },
+  /** Z tak daleka obstawa słyszy, że ktoś wyjmuje tort, i widzi strzałkę. */
+  alarm: 13,
 
   lunge: {
     ticks: s(0.42),
@@ -75,8 +85,9 @@ export const RULES = {
   /** Zepsuta grochówka: tyle stoi się na początku każdej rundy. */
   soupTicks: s(8),
 
-  points: { splat: 4, team: 1, caught: 2, saved: 3, clean: 3, fooled: 1, wrong: -1 },
+  /** `wanted` to złapanie tego z własnego listu, a `caught` kogokolwiek innego. */
+  points: { splat: 6, team: 2, wanted: 3, caught: 1, saved: 3, clean: 2, fooled: 1, wrong: -1 },
 } as const;
 
 /** Ilu osób jest w tłumie. */
-export const CROWD = 116;
+export const CROWD = 60;

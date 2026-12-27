@@ -1,5 +1,6 @@
 import { nextRandom } from '../../sim/rng.ts';
 import type { Vec } from '../../sim/types.ts';
+import { LOOKS } from '../data/look.ts';
 import { CROWD, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { POSTS, ROUTES, SQUARE } from '../data/square.ts';
 import type { VipState } from './types.ts';
@@ -115,7 +116,7 @@ function makeCrowd(seed: number, round: number, route: Route): Way[] {
       return { x: SQUARE.w - 1, y: 0 };
     };
     const first = spot(0);
-    const way: Way = { at: [], to: [], x: [first.x], y: [first.y], look: Math.floor(random() * 4096) };
+    const way: Way = { at: [], to: [], x: [first.x], y: [first.y], look: Math.floor(random() * LOOKS) };
     let tick = Math.round(between(0, 3) * TICKS_PER_SECOND);
     while (tick < LONGEST) {
       const [x, y] = [way.x.at(-1)!, way.y.at(-1)!];
@@ -192,11 +193,14 @@ export function personAt(state: VipState, who: number, clock: number, minister: 
 function bystanderClock(state: VipState, b: VipState['bystanders'][number], clock: number): number {
   const now = clock - roundTick(state) + state.tick;
   const pause = (from: number, ticks: number) => (from < 0 ? 0 : clamp(now - from, 0, ticks));
-  return clock - b.delay - pause(b.fellAt, RULES.lunge.lieTicks) - pause(b.cakeAt, RULES.plant.ticks);
+  return clock - b.delay - pause(b.fellAt, RULES.lunge.lieTicks) - pause(b.cakeAt, RULES.plant.ticks) - pause(b.dressAt, RULES.dress.ticks);
 }
 
-/** Wygląd kogoś z tłumu. */
-export const lookOf = (state: Pick<VipState, 'seed' | 'round' | 'routes'>, who: number): number => crowdOf(state)[who]!.look;
+/** Wygląd kogoś z tłumu. Kto zamienił się ubraniem, chodzi już w cudzym. */
+export function lookOf(state: Pick<VipState, 'seed' | 'round' | 'routes' | 'bystanders'>, who: number): number {
+  const changed = state.bystanders.find((b) => b.who === who)?.look ?? -1;
+  return changed < 0 ? crowdOf(state)[who]!.look : changed;
+}
 
 export const isDown = (b: VipState['bystanders'][number], tick: number): boolean => b.fellAt >= 0 && tick < b.fellAt + RULES.lunge.lieTicks;
 export const hasCake = (b: VipState['bystanders'][number], tick: number): boolean => b.cakeAt >= 0 && tick < b.cakeAt + RULES.plant.ticks && !isDown(b, tick);

@@ -29,7 +29,10 @@ export class Sound extends Synth {
         case 'placed': if (own) this.effect('ui_tap', 0.6); break;
         case 'arrive': this.effect('minister_brass', 0.75); break;
         case 'greet': this.effect('crowd_laugh', 0.3 * near, { pan }); break;
-        case 'raise': this.effect('cake_out', (own ? 0.8 : 0.9) * near, { pan }); break;
+        case 'raise':
+          this.effect('cake_out', (own ? 0.8 : 0.9) * near, { pan });
+          if (ear.guard && Math.hypot(at.x - ear.x, at.y - ear.y) < RULES.alarm) this.effect('crowd_gasp', 0.5, { pan });
+          break;
         case 'throw': this.effect('cake_throw', 0.8 * near, { pan }); break;
         case 'splat': this.effect('cake_splat', own ? 1 : 0.55 + 0.4 * near, { pan }); this.effect('crowd_gasp', 0.7, { delay: 0.12 }); this.effect('crowd_laugh', 0.55, { delay: 1.1 }); break;
         case 'miss': this.effect('cake_splat', 0.8 * near, { pan }); if (e.who >= 0) this.effect('crowd_laugh', 0.4 * near, { pan, delay: 0.4 }); break;
@@ -37,7 +40,14 @@ export class Sound extends Synth {
         case 'lunge': this.whoosh(0.7 * near, pan); break;
         case 'caught': this.effect('guard_tackle', (e.whom === human ? 1 : 0.9) * near, { pan }); break;
         case 'wrong': this.effect('guard_tackle', 0.7 * near, { pan }); this.effect('crowd_gasp', 0.45 * near, { pan, delay: 0.25 }); break;
-        case 'plant': if (own) this.effect('cake_out', 0.6); break;
+        case 'plant':
+          if (own) this.effect('cake_out', 0.6);
+          // Podrzucony tort brzmi dla obstawy tak samo jak prawdziwy.
+          if (ear.guard && Math.hypot(at.x - ear.x, at.y - ear.y) < RULES.alarm) this.effect('crowd_gasp', 0.5, { pan });
+          break;
+        case 'dress': if (own) this.effect('cloth_rip', 0.35); break;
+        case 'dressed': if (own) this.effect('hat_pick', 0.7); break;
+        case 'clue': if (ear.guard && ear.hunt === e.player) this.effect('guard_radio', 0.6); break;
         case 'mark': if (ear.guard) this.effect('guard_radio', own ? 0.55 : 0.4); break;
         case 'back': if (own) this.effect('whistle', 0.35); break;
         case 'refill': if (own) this.effect('cake_out', 0.5, { rate: 0.85 }); break;

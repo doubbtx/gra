@@ -6,9 +6,9 @@ import { portraits } from '../../ui/figure.ts';
 import { Announcer } from '../../ui/announcer.ts';
 import { Voices } from '../../portrait/ui/voices.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
-import { TICKS_PER_SECOND } from '../data/rules.ts';
+import { CROWD, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { ministerAt } from '../sim/crowd.ts';
+import { hasCake, ministerAt } from '../sim/crowd.ts';
 import { VIP } from '../sim/online.ts';
 import type { Input, VipState } from '../sim/types.ts';
 import { IDLE_INPUT, placesOf } from '../sim/vip.ts';
@@ -188,12 +188,27 @@ export const openVip: OpenMinigame = (stage) => {
     }
   }
 
+  /** Skąd obstawa słyszy wyjmowany tort. Podrzucony komuś brzmi tak samo jak prawdziwy. */
+  function alarms(): { angle: number; near: number }[] {
+    const p = state.players[human]!;
+    if (state.phase !== 'play' || !p.guard || state.tick < p.sorryUntil) return [];
+    const holders = [...state.players.flatMap((o, i) => (!o.guard && o.outAt >= 0 ? [CROWD + i] : [])), ...state.bystanders.flatMap((b) => (hasCake(b, state.tick) ? [b.who] : []))];
+    const [sin, cos] = [Math.sin(controls.yaw), Math.cos(controls.yaw)];
+    return holders.flatMap((who) => {
+      const at = world.spotOf(who);
+      const [dx, dy] = at ? [at.x - p.x, at.y - p.y] : [99, 99];
+      const far = Math.hypot(dx, dy);
+      return far > RULES.alarm ? [] : [{ angle: Math.atan2(dy * sin - dx * cos, dx * sin + dy * cos), near: 1 - far / RULES.alarm }];
+    });
+  }
+
   const winner = (): number => placesOf(state).indexOf(1);
 
   function show(alpha: number): void {
     const plan = state.phase === 'plan';
     if (mode === 'play') hud.update(state, cast, human, state.phase === 'plan' || state.phase === 'play' ? aim() : null, alpha);
     hud.label(state, cast, human, (who) => world.overHead(who));
+    hud.alarm(mode === 'play' ? alarms() : []);
     hud.point(plan && mode === 'play' ? controls.cursor : null);
     canvas.classList.toggle('hands', mode === 'play');
   }

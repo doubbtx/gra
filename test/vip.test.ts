@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { equip } from '../src/net/kits.ts';
 import { BOT_SKILLS } from '../src/vip/data/bots.ts';
+import { COATS, fits, inClothesOf, LOOKS, traitsOf } from '../src/vip/data/look.ts';
 import { CROWD, RULES, TICKS_PER_SECOND } from '../src/vip/data/rules.ts';
 import { POSTS, SQUARE } from '../src/vip/data/square.ts';
 import { botInput, createBot } from '../src/vip/sim/bots.ts';
-import { along, dist, hasCake, isDown, ministerAt, peopleAt, personAt, planned, roundTick, ROUTE_COUNT, routeOf } from '../src/vip/sim/crowd.ts';
+import { along, dist, hasCake, isDown, lookOf, ministerAt, peopleAt, personAt, planned, roundTick, ROUTE_COUNT, routeOf } from '../src/vip/sim/crowd.ts';
 import { VIP } from '../src/vip/sim/online.ts';
 import type { GameEvent, Input, VipState } from '../src/vip/sim/types.ts';
-import { bakeryAt, canStart, createVip, guardsIn, IDLE_INPUT, isJailed, isRaised, landing, placesOf, raiseTicks, step } from '../src/vip/sim/vip.ts';
+import { bakeryAt, canStart, createVip, dressTarget, guardsIn, IDLE_INPUT, isChanged, isHunted, isJailed, isRaised, landing, placesOf, raiseTicks, step } from '../src/vip/sim/vip.ts';
 
 /** Jeden tick, w którym coś robi tylko `player`. Oddaje zdarzenia. */
 const tick = (state: VipState, player = 0, input: Partial<Input> = {}): GameEvent[] => {
@@ -186,6 +187,77 @@ test('złapany zamachowiec siedzi, a potem wraca w innym przebraniu z jednym tor
   const back = wait(state, RULES.jailTicks + 2, foe, { moveX: 1 });
   assert.ok(back.some((e) => e.type === 'back' && e.player === foe));
   assert.ok(!isJailed(state, p) && p.look !== look && p.cakes === 1);
+});
+
+test('wygląd to trzy cechy, a zamiana ubrań zostawia twarz', () => {
+  for (const look of [0, 5, 77, 1234, LOOKS - 1]) {
+    for (const other of [3, 40, 2001]) {
+      const [now, mine, his] = [traitsOf(inClothesOf(look, other)), traitsOf(look), traitsOf(other)];
+      assert.deepEqual(now, [his[0], his[1], mine[2]]);
+      assert.ok(inClothesOf(look, other) < LOOKS);
+    }
+    assert.ok(fits(look, look, 3) && fits(look, look + 1, 0) && !fits(look, (look + 1) % COATS.length, 1));
+  }
+});
+
+test('sztab dopisuje po jednej cesze temu, kogo ktoś szuka', () => {
+  const state = playing(6, 5);
+  clear(state);
+  const foe = state.players[guardOf(state)]!.hunt;
+  const p = state.players[foe]!;
+  assert.ok(isHunted(state, foe) && !p.guard && p.known === 0);
+  const clues = wait(state, RULES.clue.firstTicks + 5 * RULES.clue.everyTicks).filter((e) => e.type === 'clue' && e.player === foe);
+  assert.deepEqual(clues.map((e) => e.type === 'clue' && [e.known, e.fresh]), [[1, false], [2, false], [3, false]]);
+  assert.equal(p.seen, p.look);
+});
+
+test('zamiana ubrań trwa dwie sekundy, psuje list, a sztab orientuje się dopiero przy następnym meldunku', () => {
+  let state!: VipState;
+  let foe = -1;
+  let who = -1;
+  for (let seed = 1; who < 0 && seed < 40; seed++) {
+    state = playing(6, seed);
+    clear(state);
+    foe = state.players[guardOf(state)]!.hunt;
+    wait(state, RULES.clue.firstTicks + RULES.clue.everyTicks + 5);
+    const near = peopleAt(state).find((o) => !o.walking && dist(o.x, o.y, 0, 0) > 4)!;
+    if (near) Object.assign(state.players[foe]!, { x: near.x + 0.7, y: near.y });
+    who = dressTarget(state, state.players[foe]!, peopleAt(state));
+  }
+  const p = state.players[foe]!;
+  const [mine, his] = [p.look, lookOf(state, who)];
+  assert.equal(p.known, 2);
+  // Puszczony klawisz zostawia każdego w swoim.
+  assert.ok(wait(state, 30, foe, { dress: true }).some((e) => e.type === 'dress' && e.who === who));
+  tick(state, foe);
+  assert.ok(p.dressAt < 0 && p.look === mine && lookOf(state, who) === his);
+  const at = p.x;
+  const events = wait(state, RULES.dress.ticks + 2, foe, { dress: true, moveX: 1 });
+  const swapped = events.find((e) => e.type === 'dressed');
+  assert.ok(swapped && swapped.type === 'dressed');
+  assert.ok(Math.abs(p.x - at) < 1.2, 'nie da się iść, gdy zdejmuje się płaszcz');
+  assert.ok(isChanged(p) && fits(lookOf(state, swapped.who), p.seen, 2), 'ktoś z tłumu ma teraz to, czego szuka obstawa');
+  assert.ok(tick(state, foe, {}) && tick(state, foe, { dress: true }).some((e) => e.type === 'alone'), 'od razu drugi raz nie wolno');
+  const clue = wait(state, RULES.clue.everyTicks).find((e) => e.type === 'clue' && e.player === foe);
+  assert.ok(clue && clue.type === 'clue' && clue.fresh && clue.known === 1 && !isChanged(p));
+});
+
+test('złapanie tego z własnego listu płaci więcej, a list przechodzi na kogoś, kogo nikt nie szuka', () => {
+  for (const own of [true, false]) {
+    const state = playing(6, 9);
+    clear(state);
+    const guard = guardOf(state);
+    const p = state.players[guard]!;
+    const whom = own ? p.hunt : state.players.findIndex((o, i) => !o.guard && i !== p.hunt);
+    const foe = state.players[whom]!;
+    Object.assign(p, { x: SQUARE.w - 6, y: SQUARE.h - 2 });
+    Object.assign(foe, { x: SQUARE.w - 4, y: SQUARE.h - 2 });
+    const events = [...tick(state, guard, { act: true, x: foe.x, y: foe.y }), ...wait(state, 30, guard)];
+    if (!events.some((e) => e.type === 'caught')) continue;
+    assert.ok(events.some((e) => e.type === 'caught' && e.whom === whom && e.wanted === own));
+    assert.equal(p.gained, own ? RULES.points.wanted : RULES.points.caught);
+    assert.ok(state.players.every((o) => !o.guard || (o.hunt >= 0 && !state.players[o.hunt]!.guard)));
+  }
 });
 
 test('skok pod lecący tort nikogo nie powala', () => {

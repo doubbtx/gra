@@ -25,7 +25,7 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Projekty są w „Uwa
 | 9 | Warsztat (pomysł autora) | Zrobiony 27 grudnia, ocena: zajebisty |
 | 10 | Enigma: kolory na własnych próbach, pięć liter w trzecim szyfrze | Zrobione 27 grudnia |
 | 11 | Tor pułapek: co bieg inny tor i skoki w rytmie | Zrobione |
-| 12 | VIP: list gończy | Zatwierdzony, w kolejce |
+| 12 | VIP: list gończy | Zrobione 27 grudnia |
 | 13 | Tor pułapek: naboje i strzał do wieży | Zatwierdzone, w kolejce |
 | 14 | Warsztat: strzałka i cień, gdzie idzie część, i większe pole wkładania | Zrobione 27 grudnia |
 | 15 | Nick przed wejściem do pokoju, a przy punktach nick na tle koloru munduru | Zrobione 27 grudnia |
@@ -412,7 +412,7 @@ Policzone, ile osób łamie szyfr w pięciu próbach, gdy pamięta tylko dwie os
 4. Trafiony spada z wieży i do końca biegu niczego nie odpali. Wraca dopiero na szturm. Za trafienie są trzy punkty, tyle co za zrzucenie.
 5. Cel: udaje się raz na cztery albo pięć biegów.
 
-#### VIP: list gończy
+#### VIP: list gończy (zrobione)
 
 **Problem:** w tłumie jest 116 osób, a tort wyjmuje się 0,8 sekundy. Boty to widzą, bo znają liczby. Człowiek patrzy przez plecy przechodniów i dowiaduje się, gdy jest już po wszystkim.
 
