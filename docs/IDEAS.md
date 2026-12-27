@@ -19,6 +19,7 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Tego samego dnia zagr
 | 3 | Przemyt | Zatwierdzony, opis niżej |
 | 4 | Enigma | Zatwierdzona, opis niżej |
 | ? | Zawody snajperskie: co partię inna broń | Do oceny |
+| ? | VIP (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę. Proponujemy zaraz po Załodze |
 
 Dziś minigier jest dziesięć, a rund w wojnie osiem, więc za każdym razem dwóch brakuje. Losowanie pilnuje, żeby były to drugie z tego samego rodzaju, na przykład jedna z dwóch strzelanek.
 
@@ -79,6 +80,29 @@ Boty mają swoje nawyki, na przykład jeden ryzykuje, gdy przegrywa, a drugi lub
 4. Trzy szyfry, każdy trudniejszy.
 
 Zasady mieszczą się w jednym zdaniu, a do polskiego wojska pasuje jak mało co.
+
+**5. VIP (pomysł autora z 27 grudnia).** Jedna ekipa chroni VIP-a, druga atakuje. Obrona wybiera, gdzie stoi, a atak, skąd zaczyna. Atakujący wyglądają jak każdy inny w wielkim tłumie, a obrońcy jak tajna służba.
+
+**Ocena: bierzemy, to jeden z najlepszych pomysłów.** Każda strona bawi się w co innego: atak udaje przechodnia, a obrona wypatruje, kto idzie za prosto. Do tego są drużyny, których prawie nie mamy. Trochę przypomina „Kto tu jest człowiekiem”, ale tam wszyscy robią to samo, a tu są strony, droga przez tłum i wyścig z czasem.
+
+**Podważamy jedno: zamiast broni torty.** Minister przecina wstęgę na nowym rondzie, a zamachowcy chcą mu wsadzić tort w twarz. Jest śmieszniej, pasuje do gry i nie robi się z tego zamach na człowieka.
+
+**Jak to może działać:**
+
+1. Cztery rundy po około 50 sekund. Drużyny są po połowie i zmieniają się tak, żeby każdy dwa razy bronił i dwa razy atakował.
+2. Przed rundą, po cichu: obrona ustawia się na placu, a atak wybiera miejsce w tłumie. Nikt nie widzi, co wybrała druga strona.
+3. Minister sam idzie przez tłum do wstęgi, przystaje i ściska ręce. Tłumu jest około 120 osób i też się rusza.
+4. **Atak:** każdy ma dwa torty. Żeby rzucić, trzeba podejść na kilka metrów i wyjąć tort, a to trwa sekundę i widać. Kto biegnie, też się zdradza, bo tłum chodzi.
+5. **Obrona:** może powalić podejrzanego. Trafiony zamachowiec wypada na kilka sekund, a powalony niewinny pisze skargę: minus punkt i chwila tłumaczenia się. Może też rzucić się przed ministra i przyjąć tort na garnitur, w zwolnionym tempie.
+6. Punkty: tort w twarz 4 dla rzucającego i 1 dla reszty ataku, złapany zamachowiec 2, tort przyjęty na garnitur 3, a czysty minister przy wstędze 3 dla całej obrony.
+
+| Kłopot | Propozycja |
+|---|---|
+| Kto patrzy z góry, widzi wszystko | Kamera zza pleców, więc tłum naprawdę zasłania |
+| Atak po prostu biegnie i rzuca | Bieg i wyjmowanie tortu widać z daleka, a obrońca jest odrobinę szybszy |
+| Obrona powala wszystkich po kolei | Każda pomyłka kosztuje punkt i kilka sekund |
+| Nieparzysta liczba osób | O jedną osobę więcej jest w ataku, bo obronę widać, a atak trzeba znaleźć |
+| Tłum przez internet | Tłum chodzi według tych samych reguł na każdym komputerze, więc nie trzeba go wysyłać |
 
 **Odpadła: Zawleczka.** Autor ma rację, że to zwykły berek z granatem. Ryzyko i nerwy są już w Przemycie.
 
