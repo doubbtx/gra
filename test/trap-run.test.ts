@@ -7,6 +7,7 @@ import { LAYOUT, RANGE } from '../src/trap-run/data/track.ts';
 import { COMMON_FIT, linesFor, OWN_FIT } from '../src/trap-run/data/voices.ts';
 import { botInput, createBot } from '../src/trap-run/sim/bots.ts';
 import { buildTrack, nextTrack, trackOf } from '../src/trap-run/sim/build.ts';
+import { bulletOf, canKneel, gunnerOf, LYING, sightOf, SPENT } from '../src/trap-run/sim/gun.ts';
 import { airTime, createRun, IDLE_INPUT, isRunning, results, sitters, step } from '../src/trap-run/sim/race.ts';
 import { ballAt, blockOf, buildWay, distanceToFinish, gapAt, holeAt, isStone, logAt, middleOf, phaseOf, PIT, SOLID, strikes, WALL_HEIGHT } from '../src/trap-run/sim/track.ts';
 import type { Block, GameEvent, Gap, Input, Player, RunState, Track, TrapKind } from '../src/trap-run/sim/types.ts';
@@ -14,7 +15,7 @@ import { BODY_SCALE, CENTRE, centreOf, reach, tiltOf, type Fall } from '../src/t
 
 /** Prawdziwy tor, taki jak w grze. */
 const TRACK = trackOf(7);
-const EMPTY: Track = { ...RANGE, walls: [], gaps: [], snow: [], shortcuts: [], traps: [], flags: [90, 3000, 4900] };
+const EMPTY: Track = { ...RANGE, walls: [], gaps: [], snow: [], shortcuts: [], traps: [], flags: [90, 3000, 4900], bullets: [{ x: 1500, y: 450 }, { x: 2500, y: 450 }], gun: { x: 4000, y: 30 } };
 const DITCH = (col: number): Gap => ({ col, cols: 1, stones: [], hop: false });
 /** Pusty tor z jedną pułapką. */
 const withTrap = (kind: TrapKind, col = 8): Track => ({ ...EMPTY, traps: [{ kind, col, row: 0 }] });
@@ -486,4 +487,124 @@ test('skok wciśnięty równo z lądowaniem idzie od razu i przyspiesza, a trzym
     assert.ok(flows.length > 3 && flows.every((flow) => flow === 0), `${name}: ${flows}`);
     assert.ok(far < still.far, `${name} ${far}, bieg ${still.far}`);
   }
+});
+
+test('nabój: podnosi go ten, kto po niego wejdzie, w pułapce wraca na miejsce, a pchnięcie go zabiera', () => {
+  const scene = racing(EMPTY);
+  const { state, runner, other } = scene;
+  runner.x = 1450;
+  assert.ok(run(scene, EMPTY, 2, IDLE_INPUT).some((e) => e.type === 'picked' && e.player === runner.id));
+  assert.equal(bulletOf(state, runner), 0);
+  // Drugiego już nie uniesie.
+  runner.x = 2500;
+  run(scene, EMPTY, 2, IDLE_INPUT);
+  assert.deepEqual(state.bullets, [runner.id, LYING]);
+  // Kto go pchnie, ten zabiera nabój.
+  Object.assign(other, { x: runner.x - 55, y: runner.y, faceX: 1, faceY: 0 });
+  const inputs: Input[] = [];
+  inputs[other.id] = { ...IDLE_INPUT, shove: true };
+  step(state, inputs, EMPTY);
+  assert.ok(state.events.some((e) => e.type === 'lost' && e.player === runner.id && e.thief === other.id));
+  assert.equal(bulletOf(state, other), 0);
+  // W dziurze nabój przepada i wraca na swoje miejsce.
+  const pit: Track = { ...EMPTY, gaps: [DITCH(20)] };
+  Object.assign(other, { x: 2050, y: 300, vx: 0, vy: 0 });
+  step(state, [], pit);
+  assert.deepEqual([other.downUntil > 0, state.bullets[0]], [true, LYING]);
+});
+
+test('nabój doniesiony na metę daje punkty', () => {
+  const scene = racing(EMPTY);
+  const { state, runner } = scene;
+  state.bullets[1] = runner.id;
+  runner.x = EMPTY.finishX - 3;
+  const seen = run(scene, EMPTY, 3);
+  assert.ok(seen.some((e) => e.type === 'delivered' && e.player === runner.id));
+  assert.deepEqual([runner.points, state.bullets[1]], [RULES.bulletPoints, SPENT]);
+});
+
+/** Biegnący leży przy karabinie, a lufa patrzy dokładnie w sterującego. */
+function aimed(): Scene {
+  const scene = racing(EMPTY);
+  const { state, runner, lever } = scene;
+  state.bullets[0] = runner.id;
+  Object.assign(runner, { x: EMPTY.gun.x - 20, y: 60 });
+  assert.ok(canKneel(state, runner, EMPTY));
+  run(scene, EMPTY, 1, { ...IDLE_INPUT, fire: true });
+  assert.equal(gunnerOf(state), runner);
+  run(scene, EMPTY, RULES.gun.waitTicks, IDLE_INPUT);
+  point(scene, lever.y, 50);
+  return scene;
+}
+
+/** Ustawia celownik tak, żeby w następnym ticku, razem z bujaniem, trafił w to miejsce. */
+function point({ state, runner }: Scene, y: number, z: number): void {
+  const sight = sightOf({ tick: state.tick + 1 }, runner);
+  runner.aimY += y - sight.y;
+  runner.aimZ += z - sight.z;
+}
+
+test('strzał z karabinu zrzuca sterującego, a ten wraca dopiero na szturm', () => {
+  const scene = aimed();
+  const { state, runner, lever } = scene;
+  assert.ok(run(scene, EMPTY, 1, { ...IDLE_INPUT, fire: true }).some((e) => e.type === 'downed' && e.victim === lever.id));
+  assert.deepEqual([lever.place, runner.points, runner.kneelAt, state.bullets[0]], ['below', RULES.shotPoints, -1, SPENT]);
+  // Z zaspy niczego nie odpali.
+  const armed: Track = { ...EMPTY, traps: [{ kind: 'ice', col: 60, row: 0 }] };
+  state.traps = [{ id: 0, kind: 'ice', col: 60, row: 0, firedAt: -1, by: -1, caught: [] }];
+  const inputs: Input[] = [];
+  inputs[lever.id] = { ...IDLE_INPUT, target: 0, fire: true };
+  for (let i = 0; i < 60; i++) step(state, inputs, armed);
+  assert.equal(state.traps[0]!.firedAt, -1);
+  runner.x = EMPTY.finishX + 1;
+  step(state, [], armed);
+  assert.deepEqual([lever.place, lever.z], ['tower', 0]);
+});
+
+test('kto kuca za pulpitem, tego nie da się trafić, ale nic wtedy nie odpali', () => {
+  const scene = aimed();
+  const { state, runner, lever } = scene;
+  const track = withTrap('ice', 60);
+  state.traps = [{ id: 0, kind: 'ice', col: 60, row: 0, firedAt: -1, by: -1, caught: [] }];
+  const inputs: Input[] = [];
+  inputs[lever.id] = { ...IDLE_INPUT, jump: true, target: 0 };
+  for (let i = 0; i < RULES.duck.hidden + 1; i++) step(state, inputs, track);
+  point(scene, lever.y, 50);
+  inputs[lever.id] = { ...IDLE_INPUT, jump: true, target: 0, fire: true };
+  inputs[runner.id] = { ...IDLE_INPUT, fire: true };
+  step(state, inputs, track);
+  assert.ok(state.events.some((e) => e.type === 'shot') && !state.events.some((e) => e.type === 'downed'));
+  assert.deepEqual([lever.place, state.traps[0]!.firedAt, state.bullets[0]], ['tower', -1, SPENT]);
+});
+
+test('przy karabinie buja, a pchnięty wstaje i traci nabój', () => {
+  const scene = aimed();
+  const { state, runner, other } = scene;
+  const seen: number[] = [];
+  for (let i = 0; i < 180; i++) {
+    run(scene, EMPTY, 1, IDLE_INPUT);
+    seen.push(sightOf(state, runner).y);
+  }
+  assert.ok(Math.max(...seen) - Math.min(...seen) > 60, 'celownik stoi w miejscu');
+  Object.assign(other, { x: runner.x - 50, y: runner.y, faceX: 1, faceY: 0 });
+  const inputs: Input[] = [];
+  inputs[other.id] = { ...IDLE_INPUT, shove: true };
+  step(state, inputs, EMPTY);
+  assert.deepEqual([runner.kneelAt, bulletOf(state, other)], [-1, 0]);
+});
+
+test('na każdym torze leżą trzy naboje, da się po nie wejść, a karabin stoi za połową', () => {
+  let two = 0;
+  for (const track of MANY) {
+    assert.equal(track.bullets.length, 3);
+    for (const b of track.bullets) assert.equal(holeAt(track, [], b.x, b.y, 0), SOLID);
+    const { gun } = track;
+    assert.ok(gun.x > 3000 && gun.x < 6700, `karabin na ${gun.x}`);
+    for (const dx of [-60, 0, 60]) assert.equal(gapAt(track, gun.x + dx), undefined, 'karabin nad dziurą');
+    assert.ok(!track.walls.some((w) => gun.x > w.col * 100 - 30 && gun.x < (w.col + w.cols) * 100 + 30), 'karabin w murze');
+    const before = track.bullets.filter((b) => b.x < gun.x).length;
+    assert.ok(before >= 1);
+    if (before >= 2) two++;
+  }
+  assert.ok(two > MANY.length * 0.8, `tylko na ${two} torach są dwa naboje przed karabinem`);
 });

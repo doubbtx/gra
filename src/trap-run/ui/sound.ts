@@ -31,7 +31,7 @@ export class Sound extends Synth {
   listen(state: RunState, view: View): void {
     const at = state.players[view.player]!;
     const side = view.kind === 'lever';
-    if (view.kind === 'tower' || view.kind === 'finish') {
+    if (view.kind === 'tower' || view.kind === 'aim' || view.kind === 'finish') {
       const { tower } = this.track;
       this.ear = { x: tower.x + tower.w / 2, y: tower.y + tower.h / 2, side: false, reach: EARSHOT };
     } else this.ear = { x: at.x, y: at.y, side, reach: side ? EARSHOT * 1.5 : EARSHOT };
@@ -95,6 +95,26 @@ export class Sound extends Synth {
         this.whoosh(Math.max(0.3, v), pan);
         if (!this.effect('body_fall', v, { pan, delay: 0.55 })) this.thud(v, pan);
         if (e.player === human) for (const [i, from] of [660, 990].entries()) this.tone({ from, time: 0.12, volume: 0.42, delay: 0.12 + i * 0.08 });
+      }
+      if (e.type === 'picked') {
+        const { volume, pan } = at(e.player);
+        if (volume) this.effect('bullet_load', volume * 0.9, { pan });
+        if (e.player === human) for (const [i, from] of [780, 1170].entries()) this.tone({ from, time: 0.1, volume: 0.34, delay: 0.1 + i * 0.08 });
+      }
+      if (e.type === 'lost') {
+        const { volume, pan } = at(e.player);
+        if (volume) this.effect('bullet_drop', volume, { pan });
+      }
+      if (e.type === 'delivered' && e.player === human) this.tone({ from: 990, time: 0.16, volume: 0.4, delay: 0.3 });
+      if (e.type === 'kneel') {
+        const { volume, pan } = at(e.player);
+        if (volume) this.effect('sniper_bolt', volume * 0.8, { pan });
+      }
+      // Strzał słychać na całym poligonie, a upadek obok wieży z daleka.
+      if (e.type === 'shot') this.effect(e.player === human ? 'sniper_old_shot' : 'shot_far', e.player === human ? 1 : 0.7, { wet: 0.3 });
+      if (e.type === 'downed') {
+        this.effect('body_fall', e.victim === human || e.player === human ? 1 : 0.4, { delay: 0.5 });
+        if (e.player === human) for (const [i, from] of [660, 990, 1320].entries()) this.tone({ from, time: 0.12, volume: 0.42, delay: 0.2 + i * 0.08 });
       }
       if (e.type === 'back' && e.player === human) this.whoosh(0.4);
       if (e.type === 'held') this.fanfare([392, 523, 659], 0.13);

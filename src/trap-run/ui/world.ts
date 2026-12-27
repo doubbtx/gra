@@ -4,12 +4,15 @@ import { Art, Figure } from '../../ui/figure.ts';
 import { Quality } from '../../ui/quality.ts';
 import { UNITS } from '../../ui/yard.ts';
 import { BODY_SCALE, CENTRE, centreOf, tiltOf, type Fall } from './fall.ts';
-import { BRAWL, CHASE, LEVER, LOOK, SUN, TIMES, TOUR } from '../data/look.ts';
+import { bake } from '../../ui/kit.ts';
+import { bulletMesh } from '../../ui/model.ts';
+import { AIM, BRAWL, CHASE, LEVER, LOOK, SUN, TIMES, TOUR } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
+import { bulletOf, gunnerOf, LYING, sightOf } from '../sim/gun.ts';
 import { results } from '../sim/race.ts';
 import { blockOf, gapAt, middleOf, springsAt } from '../sim/track.ts';
 import type { GameEvent, Player, RunState, Track } from '../sim/types.ts';
-import { gateArm, PODIUM, podiumModel, TOWER_HEIGHT, towerModel, trackModel } from './models.ts';
+import { bulletFlag, gateArm, oldRifle, PODIUM, podiumModel, rifleRest, TOWER_HEIGHT, towerModel, trackModel } from './models.ts';
 import { buildScenery, type Scenery } from './scenery.ts';
 import { Snowfall } from './snowfall.ts';
 import { loose, mineBlocks, TrapField } from './traps.ts';
@@ -20,8 +23,8 @@ type Point = { x: number; y: number; z: number };
 export type Positions = Point[];
 export const positionsOf = (state: RunState): Positions => state.players.map((p) => ({ x: p.x, y: p.y, z: p.z }));
 
-/** `chase` biegnie za graczem, `lever` patrzy z boku na podglądanego, `tower` na bójkę na wieży, a `finish` na podium. `tour` od 0 do 1 to przelot nad torem od wieży do startu, który kończy się w tym widoku. */
-export type View = { kind: 'chase' | 'lever' | 'tower' | 'finish'; player: number; tour?: number };
+/** `chase` biegnie za graczem, `lever` patrzy z boku na podglądanego, `tower` na bójkę na wieży, `aim` znad karabinu na wieżę, a `finish` na podium. `tour` od 0 do 1 to przelot nad torem od wieży do startu, który kończy się w tym widoku. */
+export type View = { kind: 'chase' | 'lever' | 'tower' | 'aim' | 'finish'; player: number; tour?: number };
 
 export type Frame = {
   state: RunState;
@@ -83,6 +86,14 @@ export class World {
   private readonly smoke: THREE.InstancedMesh;
   private readonly marker: THREE.Mesh;
   private hats: Hat[] = [];
+  /** Naboje po kolei, każdy z chorągiewką w miejscu, w którym leży. */
+  private readonly bullets = [0, 1, 2].map(() => ({ mesh: bulletMesh(), flag: bulletFlag() }));
+  private readonly rest = rifleRest();
+  /** Karabin przed kamerą, gdy to człowiek celuje, i celownik na wieży. */
+  private readonly held = bake(oldRifle());
+  private readonly cross = crosshair();
+  /** Strzałka nad karabinem, gdy człowiek ma nabój. */
+  private readonly hint: THREE.Mesh;
   private readonly eye = new THREE.Vector3(-10, 8, 9);
   private readonly look = new THREE.Vector3(5, 0, 9);
   private fov: number = CHASE.fov;
@@ -129,7 +140,10 @@ export class World {
 
     this.marker = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.6, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: LOOK.gold, depthTest: false, toneMapped: false }));
     this.marker.renderOrder = 5;
-    this.scene.add(this.smoke, this.marker);
+    this.hint = this.marker.clone();
+    this.scene.add(this.smoke, this.marker, this.hint, this.rest, this.held, this.cross);
+    for (const { mesh, flag } of this.bullets) this.scene.add(mesh, flag);
+    this.placeGun();
     const reach = 3;
     for (let i = 0; i < 8; i++) {
       const mesh = new THREE.Mesh(new THREE.RingGeometry(reach * 0.9, reach, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff8a2a', transparent: true, depthWrite: false }));
@@ -168,7 +182,27 @@ export class World {
       this.ground = trackModel(track);
       this.scene.add(this.ground);
       this.field.lay(track);
+      this.placeGun();
     }
+  }
+
+  private placeGun(): void {
+    const { gun } = this.track;
+    this.rest.position.set(m(gun.x), 0, m(gun.y));
+    this.hint.position.set(m(gun.x), 2.6, m(gun.y));
+  }
+
+  /** W którym miejscu płaszczyzny, w której siedzą sterujący, jest ten punkt ekranu. `z` liczy się od podłogi wieży. */
+  aimAt(x: number, y: number): { y: number; z: number } | null {
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2((x / this.size.width) * 2 - 1, 1 - (y / this.size.height) * 2), this.camera);
+    const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(-1, 0, 0), this.seats), new THREE.Vector3());
+    return hit && { y: hit.z * UNITS, z: (hit.y - TOWER_HEIGHT) * UNITS };
+  }
+
+  /** Jak daleko stoją krzesła sterujących, w metrach. */
+  private get seats(): number {
+    return m(this.track.tower.x + RULES.gun.seat);
   }
 
   /** Zaczyna nową partię na danym torze. */
@@ -240,10 +274,33 @@ export class World {
         const at = state.players[e.player]!;
         for (let i = 0; i < 3 + e.flow * 3; i++) this.puff(at.x, at.y, 6 + this.under(at), 1.6 + e.flow * 0.5, i % 3 ? LOOK.gold : SPRAY, 0.5, 0.12 + e.flow * 0.03);
       }
+      if (e.type === 'picked') {
+        const at = state.players[e.player]!;
+        for (let i = 0; i < 12; i++) this.puff(at.x, at.y, 60, 2.6, i % 3 ? LOOK.gold : '#fff3c4', 0.6, 0.16);
+      }
+      if (e.type === 'shot') {
+        // Dym przy lufie i drzazgi tam, gdzie poszła kula.
+        const { gun, tower } = this.track;
+        for (let i = 0; i < 12; i++) this.puff(gun.x + 90, gun.y, 40, 2.4, i % 3 ? '#cfd2da' : LOOK.gold, 0.7, 0.2);
+        for (let i = 0; i < 16; i++) this.puff(tower.x + RULES.gun.seat, e.y, TOWER_HEIGHT * UNITS + e.z, 3.6, i % 3 ? LOOK.wood[i % 4]! : LOOK.gold, 0.6, 0.24);
+      }
+      if (e.type === 'downed') {
+        this.dropHat(state, e.victim);
+        const p = state.players[e.victim]!;
+        const from = this.last[e.victim];
+        this.falls.set(e.victim, { how: 'mine', since: state.tick, air: PLUNGE_TICKS, until: state.tick + 1e6 });
+        if (from) this.drifts.set(e.victim, { x: 0, y: from.y - p.y, z: 0, since: state.tick, ticks: PLUNGE_TICKS, hop: 120 });
+      }
       if (e.type === 'storm') for (let i = 0; i < 26; i++) this.puff(this.track.tower.x + this.track.tower.w * 0.7, this.track.tower.y + this.track.tower.h / 2, TOWER_HEIGHT * UNITS, 5, i % 2 ? '#8a6848' : SPRAY, 0.8, 0.3);
     }
     for (const p of state.players) {
       if (state.phase === 'race' && p.landedAt === state.tick) for (let i = 0; i < 4; i++) this.puff(p.x, p.y, 4 + this.under(p), 1.6, SPRAY, 0.4, 0.17);
+      // Kto dostał z karabinu, wskakuje z powrotem na wieżę.
+      const before = this.last[p.id];
+      if (state.stormAt === state.tick && p.side === 'tower' && before && Math.abs(before.y - p.y) > 60) {
+        this.falls.delete(p.id);
+        this.drifts.set(p.id, { x: before.x - p.x, y: before.y - p.y, z: -TOWER_HEIGHT * UNITS, since: state.tick, ticks: 32, hop: 150 });
+      }
       const fall = p.place === 'below' ? this.falls.get(p.id) : undefined;
       if (fall && state.tick - fall.since === PLUNGE_TICKS) for (let i = 0; i < 22; i++) this.puff(p.x, p.y, 10, 4.5, SPRAY, 0.9, 0.4);
     }
@@ -371,6 +428,7 @@ export class World {
     for (const p of frame.state.players) this.poseFigure(frame, p.id, dt);
     this.field.update(frame.state, frame.cast, frame.pointed, frame.alpha, this.calm);
     this.moveHats(dt);
+    this.poseBullets(frame);
     this.poseScenery(frame, dt);
     this.moveBits(dt);
     this.moveCamera(frame, dt);
@@ -400,6 +458,14 @@ export class World {
       eye.set(along, LEVER.up, width + LEVER.aside);
       look.set(along, 0, width / 2 - 0.4);
       reach = 34;
+    } else if (view.kind === 'aim') {
+      // Przybliżenie zależy od odległości, więc wieża jest zawsze tej samej wielkości i z każdego miejsca celuje się tak samo trudno.
+      const { gun, tower } = this.track;
+      const middle = m(tower.y + tower.h / 2);
+      eye.set(m(gun.x) - AIM.back, AIM.up, (m(gun.y) + middle) / 2);
+      look.set(this.seats, TOWER_HEIGHT + AIM.middle, middle);
+      const wide = Math.max(AIM.high, (m(tower.h) + 3) / this.camera.aspect);
+      fov = (Math.atan(wide / 2 / eye.distanceTo(look)) * 360) / Math.PI;
     } else if (view.kind === 'tower') {
       const { tower } = this.track;
       const middle = m(tower.y + tower.h / 2);
@@ -430,7 +496,7 @@ export class World {
       this.settled = false;
     }
     // Na drugi koniec toru kamera przeskakuje, zamiast lecieć przez cały poligon.
-    const pace = !this.settled || this.eye.distanceTo(eye) > 45 || (this.calm && view.kind !== 'chase') ? 1 : 1 - Math.exp(-dt * (view.kind === 'chase' ? 9 : 4));
+    const pace = !this.settled || this.eye.distanceTo(eye) > 45 || (this.calm && view.kind !== 'chase') ? 1 : 1 - Math.exp(-dt * (view.kind === 'chase' || view.kind === 'aim' ? 9 : 4));
     this.settled = true;
     this.eye.lerp(eye, pace);
     this.look.lerp(look, pace);
@@ -443,6 +509,7 @@ export class World {
     this.camera.setViewOffset(w, h, (-frame.covered * w) / 2, 0, w, h);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
+    this.poseAim(frame);
 
     this.sun.target.position.set(this.look.x, 0, width / 2);
     this.sun.position.set(this.look.x + SUN.x, SUN.y, width / 2 + SUN.z);
@@ -451,6 +518,57 @@ export class World {
       Object.assign(box, { left: -reach, right: reach, top: Math.min(reach, 34), bottom: -Math.min(reach, 34), near: 1, far: 90 });
       box.updateProjectionMatrix();
     }
+  }
+
+  /** Naboje leżą, kręcąc się nad swoim miejscem, albo jadą na plecach tego, kto je niesie. */
+  private poseBullets(frame: Frame): void {
+    const { state, time } = frame;
+    this.bullets.forEach(({ mesh, flag }, i) => {
+      const at = this.track.bullets[i];
+      const owner = state.bullets[i];
+      const lying = at !== undefined && owner === LYING;
+      flag.visible = lying && frame.view.kind !== 'finish';
+      if (lying) {
+        flag.position.set(m(at.x), 0, m(at.y));
+        mesh.position.set(m(at.x), 0.75 + (this.calm ? 0 : Math.sin(time / 300 + i) * 0.1), m(at.y));
+        mesh.rotation.set(-Math.PI / 2, 0, this.calm ? 0 : time / 700);
+        mesh.scale.setScalar(2.1);
+      }
+      const root = owner !== undefined && owner >= 0 ? this.figures[owner]?.figure.root : undefined;
+      if (root) {
+        mesh.position.set(0, 1.3, -0.62).applyEuler(root.rotation).multiplyScalar(BODY_SCALE).add(root.position);
+        mesh.rotation.set(-Math.PI / 2 + 0.5, root.rotation.y, 0, 'YXZ');
+        mesh.scale.setScalar(1.9);
+      }
+      mesh.visible = frame.view.kind !== 'finish' && (lying || (root?.visible ?? false));
+    });
+    const me = state.players[frame.human];
+    const gunner = gunnerOf(state);
+    this.hint.visible = frame.view.kind !== 'aim' && me !== undefined && bulletOf(state, me) >= 0 && state.stormAt < 0 && me.x < this.track.gun.x + 150 && !gunner;
+    if (!this.calm) this.hint.position.y = 2.6 + Math.sin(time / 180) * 0.16;
+    this.hint.scale.setScalar(1.5);
+    this.rest.visible = frame.view.kind !== 'aim' && frame.view.kind !== 'finish';
+    this.rest.rotation.y = gunner ? Math.sin(time / 260) * 0.02 : 0;
+  }
+
+  /** Celownik na wieży i karabin przed kamerą, który na niego patrzy. */
+  private poseAim(frame: Frame): void {
+    const on = frame.view.kind === 'aim';
+    this.held.visible = on;
+    this.cross.visible = on && frame.state.players[frame.view.player]!.kneelAt >= 0;
+    const top = this.ground.getObjectByName('szyld');
+    if (top) top.visible = !on;
+    if (!on) return;
+    const { state } = frame;
+    const sight = sightOf({ tick: state.tick + frame.alpha }, state.players[frame.view.player]!);
+    const at = new THREE.Vector3(this.seats, TOWER_HEIGHT + m(sight.z), m(sight.y));
+    this.cross.position.copy(at);
+    // Karabin ma na ekranie stałą wielkość, choć przybliżenie jest za każdym razem inne.
+    const size = Math.tan((this.camera.fov * Math.PI) / 360) * 1.5;
+    this.held.scale.setScalar(size);
+    this.held.position.set(0.26 * size, -0.62 * size, -1.6).applyMatrix4(this.camera.matrixWorld);
+    this.held.lookAt(at);
+    this.held.rotateY(-Math.PI / 2);
   }
 
   private ranking(state: RunState, winner: number): number[] {
@@ -510,7 +628,11 @@ export class World {
     const at = this.between(frame, id);
     const { state } = frame;
     const p = state.players[id]!;
-    if (p.place === 'below') return { ...at, z: Math.max(0, at.z + TOWER_HEIGHT * UNITS) };
+    if (p.place === 'below') {
+      const slide = this.drifts.get(id);
+      const t = slide ? Math.min(1, (state.tick + frame.alpha - slide.since) / slide.ticks) : 1;
+      return { x: at.x, y: at.y + (slide?.y ?? 0) * (1 - t), z: Math.max(0, at.z + TOWER_HEIGHT * UNITS + Math.sin(t * Math.PI) * (slide?.hop ?? 0)) };
+    }
     at.z += this.under(p);
     if (p.downUntil && at.z < 0) {
       // W dziurze stoi na dnie i między ścianami, a nie w desce, o którą zawadził.
@@ -569,10 +691,12 @@ export class World {
       if (!step) return;
       root.position.copy(this.podium()).add(new THREE.Vector3(0, step.y, step.z));
       root.rotation.set(0, -Math.PI / 2, 0);
+      root.scale.setScalar(BODY_SCALE);
       slot.figure.pose({ loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time, dt });
       return;
     }
-    root.visible = true;
+    // Znad karabinu nie widać tego, kto celuje, bo zasłaniałby wieżę.
+    root.visible = frame.view.kind !== 'aim' || id !== frame.view.player;
     const at = this.spot(frame, id);
     const drift = this.drifts.get(id);
     const stunned = state.tick < p.stunnedUntil;
@@ -585,6 +709,9 @@ export class World {
     const tilt = fall && (stunned || below) ? tiltOf(fall, state.tick + frame.alpha, this.calm) : 0;
     // Przewraca się wokół środka ciała, a nie wokół stóp, i zawsze leży na śniegu.
     const floor = m(p.place === 'tower' ? TOWER_HEIGHT * UNITS : 0);
+    // Kto kuca za pulpitem albo leży przy karabinie, jest o połowę niższy.
+    const low = p.kneelAt >= 0 ? 0.55 : 1 - 0.5 * Math.min(1, p.duck / RULES.duck.hidden);
+    root.scale.set(BODY_SCALE * (2 - low) ** 0.3, BODY_SCALE * low, BODY_SCALE * (2 - low) ** 0.3);
     const centre = tilt ? floor + centreOf(tilt, m(at.z) - floor) : m(at.z) + CENTRE;
     const back = CENTRE * Math.sin(tilt);
     root.position.set(m(at.x) - back * Math.sin(yaw), centre - CENTRE * Math.cos(tilt), m(at.y) - back * Math.cos(yaw));
@@ -614,3 +741,21 @@ export class World {
 }
 
 export const generalOf = (cast: readonly number[], player: number) => GENERALS[cast[player]!]!;
+
+/** Celownik: kółko z krzyżem. Leży w płaszczyźnie wieży, więc jest zawsze tam, gdzie poleci kula. */
+function crosshair(): THREE.Group {
+  const material = (color: string) => new THREE.MeshBasicMaterial({ color, depthTest: false, toneMapped: false, fog: false, side: THREE.DoubleSide, transparent: true });
+  const root = new THREE.Group();
+  const add = (geometry: THREE.BufferGeometry, color: string, order: number) => {
+    const mesh = new THREE.Mesh(geometry, material(color));
+    mesh.renderOrder = order;
+    root.add(mesh);
+  };
+  for (const [color, more, order] of [[LOOK.ink, 0.05, 8], [LOOK.white, 0, 9]] as const) {
+    add(new THREE.RingGeometry(0.72 - more, 0.8 + more, 40), color, order);
+    for (const turn of [0, 1, 2, 3]) add(new THREE.PlaneGeometry(0.34 + more * 2, 0.07 + more * 2).translate(0.47, 0, 0).rotateZ((turn * Math.PI) / 2), color, order);
+  }
+  add(new THREE.CircleGeometry(0.07, 12), LOOK.red, 10);
+  root.rotation.y = -Math.PI / 2;
+  return root;
+}

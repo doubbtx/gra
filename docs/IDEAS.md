@@ -26,7 +26,7 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Projekty są w „Uwa
 | 10 | Enigma: kolory na własnych próbach, pięć liter w trzecim szyfrze | Zrobione 27 grudnia |
 | 11 | Tor pułapek: co bieg inny tor i skoki w rytmie | Zrobione |
 | 12 | VIP: list gończy | Zrobione 27 grudnia |
-| 13 | Tor pułapek: naboje i strzał do wieży | Zatwierdzone, w kolejce |
+| 13 | Tor pułapek: naboje i strzał do wieży | Zrobione |
 | 14 | Warsztat: strzałka i cień, gdzie idzie część, i większe pole wkładania | Zrobione 27 grudnia |
 | 15 | Nick przed wejściem do pokoju, a przy punktach nick na tle koloru munduru | Zrobione 27 grudnia |
 | 16 | Składanie broni: lista części z własnym postępem, zielony cień, nazwy pod myszą i odkładanie prawym przyciskiem | Zrobione 27 grudnia |
@@ -272,7 +272,7 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 | Jeden nabój | FPS. Jeden strzał, po pudle trzeba biec po nabój. Trafiasz, zabierasz czapkę, a stos na głowie zdradza Cię zza muru. | Jednostka wojskowa | Grywalna z botami |
 | Zamiana | Bijatyka z góry. Każdy wybiera jedną z sześciu broni, a każde ciało ma trzy serca. Kogo trafisz czapką, z tym zamieniasz się ciałem, bronią i sercami, a potem możesz dobić swoje stare ciało. Punkty za nokaut i wyrzucenie przez okno albo do orkiestry | Sala balowa w kasynie oficerskim | Grywalna z botami |
 | Kto tu jest człowiekiem | Generałowie przebrani za rekrutów robią to, co pokazuje tablica. Kto się myli albo spóźnia, tego można wskazać. Prawdziwi rekruci też się czasem mylą, a po pudle dostaje się czkawkę, którą wszyscy widzą. | Defilada | Grywalna z botami |
-| Tor pułapek | W każdym biegu dwie osoby siedzą w wieży i odpalają pułapki, a reszta biegnie. Każdy raz trafia do wieży. Jedenaście pułapek, każda działa raz na bieg: pole minowe, lód, zapadnie, bale, most nad rozpadliną i kotły na dźwigu. Złapany wraca pod chorągiewkę. Pierwszy na mecie zaczyna szturm: pułapki gasną, a na wieży wszyscy zrzucają się nawzajem. Punkty za metę, złapanych i zrzuconych. | Zimowy poligon | Grywalna z botami |
+| Tor pułapek | W każdym biegu dwie osoby siedzą w wieży i odpalają pułapki, a reszta biegnie. Na torze leżą trzy naboje: jeden można zanieść na metę albo strzelić nim z karabinu do wieży. Każdy raz trafia do wieży. Jedenaście pułapek, każda działa raz na bieg: pole minowe, lód, zapadnie, bale, most nad rozpadliną i kotły na dźwigu. Złapany wraca pod chorągiewkę. Pierwszy na mecie zaczyna szturm: pułapki gasną, a na wieży wszyscy zrzucają się nawzajem. Punkty za metę, złapanych i zrzuconych. | Zimowy poligon | Grywalna z botami |
 | Pętla | Sześć zmian noszenia skrzyń. W każdej następnej Twoje tekturowe kopie powtarzają poprzednie. Cudzą kopię można przewrócić pchnięciem, rzuconą skrzynią albo skrzynią zostawioną na jej drodze, a z cudzej palety można kraść. | Magazyn sprzętu | Grywalna z botami |
 | Rajd | Trzy okrążenia wojskowymi pojazdami albo jeden długi zjazd ze skocznią na mecie. Tył zrywa się od puszczonego gazu, za szybkiego wejścia albo ręcznego, a trzyma się go gazem i kontrą. Za drift lecą punkty, długi drift przez zakręt podbija mnożnik, a wał, bączek albo trafienie kasuje niezapisane. Rywali można spychać. Pojazd psuje się aż do wraka, a kto odpadł, strzela do reszty z działa przy torze. O miejscu decyduje suma punktów i premii za metę. Każdy celuje myszką i nic nie naprowadza się samo. Sześć pojazdów różni się prowadzeniem, przelicznikiem punktów i sprzętem: karabinek, wyciąg, rakieta, grochówka, kartofle do rury wydechowej i armata. | Letni poligon o zachodzie słońca | Grywalna z botami |
 | Zawody snajperskie | Leży się na skraju łąki i strzela przez lunetę do celów w różnych odległościach. Wiatr znosi pocisk, a z daleka pocisk opada. Broń jest co partię inna, a w połowie wydają następną. Im dalszy cel, tym więcej punktów. | Łąka | Grywalna z botami |
@@ -448,7 +448,7 @@ Policzone, ile osób łamie szyfr w pięciu próbach, gdy pamięta tylko dwie os
 
 **Ocena: bierzemy, ale jako umiejętność, a nie za darmo.** Kto wciśnie spację dokładnie przy lądowaniu, skacze od razu i nie zwalnia, a kilka takich skoków z rzędu trochę rozpędza. Kto się pomyli albo trzyma spację, ma tak jak dziś. Do zmierzenia: bot, który tylko skacze, nie może wygrywać częściej od tego, który biega.
 
-#### Tor pułapek: naboje i strzał do wieży
+#### Tor pułapek: naboje i strzał do wieży (zrobione)
 
 **Ocena: bierzemy oba pomysły jako jeden.** Zwykłe monety byłyby tylko dodatkiem, a naboje od razu do czegoś służą.
 
@@ -457,6 +457,8 @@ Policzone, ile osób łamie szyfr w pięciu próbach, gdy pamięta tylko dwie os
 3. Za połową toru stoi stary karabin na worku. Kto ma nabój, może oddać jeden strzał do wieży zamiast zanieść go na metę. Karabin buja, wieża jest daleko, a ci na górze mogą kucnąć za workami, ale wtedy nie odpalają pułapek.
 4. Trafiony spada z wieży i do końca biegu niczego nie odpali. Wraca dopiero na szturm. Za trafienie są trzy punkty, tyle co za zrzucenie.
 5. Cel: udaje się raz na cztery albo pięć biegów.
+
+**Co wyszło inaczej:** nabój doniesiony na metę daje 2 punkty, a trafienie 8, tyle co pierwsze miejsce. Przy jednym i trzech strzelanie się nie opłacało, bo traci się na nim kilka sekund biegu. Naboje boty podnoszą cztery razy na bieg, a donoszą półtora. Trafienie zdarza się w jednym biegu na cztery. Kto zawsze strzela, kto zawsze nosi i kto w ogóle nie rusza naboi, wygrywa po około 10% partii w osiem osób, więc każdy sposób jest tak samo dobry. Zgubiony nabój wraca na swoje miejsce, a pchnięcie zabiera go do ręki.
 
 #### VIP: list gończy (zrobione)
 

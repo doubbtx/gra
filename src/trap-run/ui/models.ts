@@ -267,14 +267,41 @@ export function trackModel(track: Track): THREE.Group {
     );
     for (const dx of [-0.65, 0.65]) for (const dz of [-0.65, 0.65]) solid.add(put(box(0.1, 1.1, 0.1, LOOK.wood[2]!), finish + dx, 6.5, z + dz));
   }
-  solid.add(put(box(0.34, 1.5, width + 0.3, LOOK.red), finish, 5.7, width / 2), put(cap(0.4, width + 0.2, 0.2), finish, 6.45, width / 2));
-  for (let i = 0; i < 26; i++) solid.add(put(box(0.36, 0.2, width / 26, i % 2 ? LOOK.white : LOOK.red), finish, 4.88, ((i + 0.5) * width) / 26));
+  const banner = group(put(box(0.34, 1.5, width + 0.3, LOOK.red), finish, 5.7, width / 2), put(cap(0.4, width + 0.2, 0.2), finish, 6.45, width / 2));
+  for (let i = 0; i < 26; i++) banner.add(put(box(0.36, 0.2, width / 26, i % 2 ? LOOK.white : LOOK.red), finish, 4.88, ((i + 0.5) * width) / 26));
 
   const root = group(bake(floor, { vary: 0.022 }), bake(solid, { vary: 0.05 }));
   // Płaska podłoga nie rzuca cienia na nic.
   root.children[0]!.traverse((o) => (o.castShadow = false));
-  root.add(put(sign(8.6, 1.3, LOOK.red, '#f7eedf', [['META', 0.78]]), finish - 0.19, 5.7, width / 2, 0, -Math.PI / 2));
+  // Szyld jest osobno, bo znad karabinu zasłaniałby wieżę.
+  const top = group(bake(banner, { vary: 0.05 }), put(sign(8.6, 1.3, LOOK.red, '#f7eedf', [['META', 0.78]]), finish - 0.19, 5.7, width / 2, 0, -Math.PI / 2));
+  top.name = 'szyld';
+  root.add(top);
   return root;
+}
+
+/** Stary karabin na dwóch workach, lufą w stronę wieży, czyli w +x. */
+export function rifleRest(): THREE.Group {
+  const g = group();
+  for (const [x, y, z, turn] of [[0.1, 0.2, -0.36, 0.1], [0.1, 0.2, 0.36, -0.08], [0.1, 0.52, 0, 0.05]] as const) g.add(put(ball(0.42, LOOK.wood[3]!, 'matte', [0.8, 0.5, 1], 1), x, y, z, 0, turn));
+  g.add(put(oldRifle(), 0.1, 0.86, 0));
+  return bake(g);
+}
+
+/** Sam karabin: długa lufa, drewno owinięte taśmą i dzwonek od roweru zamiast muszki. */
+export function oldRifle(): THREE.Group {
+  const steel = LOOK.dark;
+  return group(
+    limb([0.1, 0.05, 0], [1.75, 0.07, 0], 0.045, steel, 'shiny', 8), limb([1.62, 0.07, 0], [1.8, 0.07, 0], 0.065, steel, 'shiny', 8),
+    put(box(1.25, 0.13, 0.13, LOOK.wood[0]!), 0.35, -0.02, 0), put(box(0.55, 0.26, 0.12, LOOK.wood[2]!), -0.55, -0.12, 0, 0, 0, 0.2),
+    put(box(0.5, 0.12, 0.12, steel, 'shiny'), 0.05, 0.09, 0), limb([-0.05, 0.12, 0], [-0.1, 0.02, 0.24], 0.03, LOOK.steel, 'shiny', 6), put(ball(0.05, LOOK.steel, 'shiny'), -0.1, 0.02, 0.26),
+    ...[0.5, 0.62, 0.74].map((x) => put(box(0.07, 0.17, 0.17, LOOK.white), x, -0.01, 0)), put(ball(0.07, LOOK.gold, 'shiny'), 1.5, 0.15, 0),
+  );
+}
+
+/** Podstawka pod nabój: czerwona chorągiewka, żeby widać było z daleka, że coś tam leży. */
+export function bulletFlag(): THREE.Group {
+  return bake(group(limb([0, 0, 0.42], [0, 1.5, 0.42], 0.035, LOOK.wood[1]!, 'matte', 5), put(box(0.03, 0.3, 0.46, LOOK.gold), 0, 1.33, 0.2)));
 }
 
 /** Na tej wysokości, w metrach, jest podłoga wieży. */

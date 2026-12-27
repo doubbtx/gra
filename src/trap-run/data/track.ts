@@ -38,6 +38,8 @@ export const LAYOUT = {
   hard: { mine: 5, ice: 15, balls: 3, doors: 9, logs: 7, bridge: 14, stones: 0, hops: 0, beams: 0 },
   /** Suma z całego toru ma się zmieścić między tymi liczbami, żeby każdy tor był podobnie trudny. */
   hardness: [29, 42],
+  /** Karabin stoi między tymi miejscami, w jednostkach toru. */
+  gun: [3500, 6600],
   /** Bok pojedynczego klocka i szerokość belki, w polach. */
   stone: 0.8,
   beam: 0.7,

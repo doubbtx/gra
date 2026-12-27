@@ -1,6 +1,7 @@
 import { distance, resolveContacts } from '../../sim/geometry.ts';
 import { nextRandom } from '../../sim/rng.ts';
 import { roundsFor, RULES, towerSize } from '../data/rules.ts';
+import { bulletOf, canKneel, isExposed, LYING, seatAt, sightOf, SPENT } from './gun.ts';
 import { arenaOf, ballAt, holeAt, isOn, isSnow, phaseOf, PIT, SOLID, springsAt, strikes } from './track.ts';
 import type { Input, Player, RunState, Track, Trap } from './types.ts';
 
@@ -9,7 +10,7 @@ export const IDLE_INPUT: Input = { moveX: 0, moveY: 0, jump: false, shove: false
 export function createRun(track: Track, playerCount: number, seed: number): RunState {
   if (playerCount < 2 || playerCount > RULES.maxPlayers) throw new Error(`Nieobsługiwana liczba graczy: ${playerCount}`);
   const state: RunState = {
-    version: 5,
+    version: 6,
     seed,
     track: seed,
     tick: 0,
@@ -21,12 +22,13 @@ export function createRun(track: Track, playerCount: number, seed: number): RunS
     stormAt: -1,
     players: [],
     traps: [],
+    bullets: [],
     events: [],
   };
   for (let id = 0; id < playerCount; id++) {
     state.players.push({
       id, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, faceX: 1, faceY: 0, side: 'runner', place: 'track', landedAt: -1000, held: false, beat: 'none', flow: 0, stunnedUntil: 0, downUntil: 0,
-      flag: 0, iceTicks: 0, slidOn: -1, mercyUntil: 0, shoveReadyAt: 0, pushedBy: -1, pushedAt: -1000, triggerReadyAt: 0,
+      flag: 0, iceTicks: 0, slidOn: -1, mercyUntil: 0, shoveReadyAt: 0, pushedBy: -1, pushedAt: -1000, triggerReadyAt: 0, kneelAt: -1, aimY: 0, aimZ: 0, duck: 0,
       finishedAt: -1, points: 0, places: [], victims: 0, thrown: 0, caught: 0,
     });
   }
@@ -58,16 +60,18 @@ function lineUp(state: RunState, track: Track): void {
     const seat = tower.indexOf(p.id);
     p.side = seat < 0 ? 'runner' : 'tower';
     p.place = seat < 0 ? 'track' : 'tower';
-    p.x = seat < 0 ? track.startX : track.tower.x + 190;
-    p.y = seat < 0 ? ((lanes.indexOf(p.id) + 0.5) * track.rows * track.cell) / lanes.length : track.tower.y + track.tower.h * (tower.length > 1 ? 0.32 + seat * 0.36 : 0.5);
+    const { x, y } = seat < 0 ? { x: track.startX, y: ((lanes.indexOf(p.id) + 0.5) * track.rows * track.cell) / lanes.length } : seatAt(track, seat, tower.length);
+    p.x = x;
+    p.y = y;
     p.z = p.vx = p.vy = p.vz = 0;
     p.faceX = seat < 0 ? 1 : -1;
     p.faceY = 0;
-    p.stunnedUntil = p.downUntil = p.iceTicks = p.mercyUntil = p.shoveReadyAt = p.flag = p.flow = 0;
+    p.stunnedUntil = p.downUntil = p.iceTicks = p.mercyUntil = p.shoveReadyAt = p.flag = p.flow = p.duck = 0;
     p.beat = 'none';
     p.landedAt = p.pushedAt = -1000;
-    p.finishedAt = p.pushedBy = p.slidOn = -1;
+    p.finishedAt = p.pushedBy = p.slidOn = p.kneelAt = -1;
   }
+  state.bullets = track.bullets.map(() => LYING);
   state.traps = track.traps.map((site, id) => ({ id, ...site, firedAt: -1, by: -1, caught: [] }));
   state.stormAt = -1;
 }
@@ -84,7 +88,7 @@ function isUp(p: Player): boolean {
 
 /** Czy gracz może teraz odpalić tę pułapkę. */
 export function canFire(state: RunState, p: Player, trap: Trap): boolean {
-  return state.phase === 'race' && p.side === 'tower' && state.stormAt < 0 && state.tick >= p.triggerReadyAt && trap.firedAt < 0;
+  return state.phase === 'race' && p.side === 'tower' && p.place === 'tower' && p.duck === 0 && state.stormAt < 0 && state.tick >= p.triggerReadyAt && trap.firedAt < 0;
 }
 
 /** Przesuwa grę o jeden tick. Zmienia przekazany stan. `inputs[i]` to rozkaz gracza numer i, a `next` daje tor na następny bieg. Bez niego tor zostaje ten sam. */
@@ -134,14 +138,17 @@ function nextPhase(state: RunState, next: (state: RunState) => Track): void {
 
 function race(state: RunState, inputs: readonly Input[], track: Track): void {
   triggers(state, inputs);
+  ducks(state, inputs);
+  rifle(state, inputs, track);
   for (const p of state.players) {
     if (!isUp(p)) tumble(p);
     if (p.downUntil > 0 && state.tick >= p.downUntil) comeBack(state, p, track);
     // Sterujący siedzą przy dźwigniach, dopóki nikt nie wpadnie do wieży.
-    else if (isUp(p) && (p.place === 'track' || state.stormAt >= 0)) move(state, p, inputs[p.id] ?? IDLE_INPUT, track);
+    else if (isUp(p) && p.kneelAt < 0 && (p.place === 'track' || state.stormAt >= 0)) move(state, p, inputs[p.id] ?? IDLE_INPUT, track);
   }
   separate(state, track);
   shoves(state, inputs);
+  pickUp(state, track);
   for (const trap of state.traps) spring(state, trap, track);
   for (const p of state.players) {
     if (!isUp(p)) continue;
@@ -168,6 +175,85 @@ function triggers(state: RunState, inputs: readonly Input[]): void {
     p.triggerReadyAt = state.tick + RULES.triggerTicks;
     state.events.push({ type: 'fired', trap: trap.id, player: p.id });
   }
+}
+
+/** Sterujący kucają za pulpitem, dopóki trzymają skok. */
+function ducks(state: RunState, inputs: readonly Input[]): void {
+  for (const p of state.players) {
+    if (p.side !== 'tower') continue;
+    const down = state.stormAt < 0 && p.place === 'tower' && inputs[p.id]?.jump;
+    p.duck = Math.max(0, Math.min(RULES.duck.most, p.duck + (down ? 1 : -1)));
+  }
+}
+
+// Naboje i karabin
+
+/** Podnosi nabój ten, kto na niego wejdzie albo przeskoczy tuż nad nim. */
+function pickUp(state: RunState, track: Track): void {
+  const { reach, height } = RULES.bullet;
+  const n = state.players.length;
+  track.bullets.forEach((at, b) => {
+    for (let i = 0; i < n && state.bullets[b] === LYING; i++) {
+      const p = state.players[(i + state.tick) % n]!;
+      if (p.place !== 'track' || !isUp(p) || p.z < 0 || p.z > height || distance(p, at) > reach || bulletOf(state, p) >= 0) continue;
+      state.bullets[b] = p.id;
+      state.events.push({ type: 'picked', player: p.id });
+    }
+  });
+}
+
+/** Kto wpada w pułapkę, ten gubi nabój i nabój wraca na swoje miejsce. Pchniętemu zabiera go ten, kto pchnął. */
+function drop(state: RunState, p: Player, thief?: Player): void {
+  p.kneelAt = -1;
+  const bullet = bulletOf(state, p);
+  if (bullet < 0) return;
+  const takes = thief !== undefined && bulletOf(state, thief) < 0;
+  state.bullets[bullet] = takes ? thief.id : LYING;
+  state.events.push({ type: 'lost', player: p.id, thief: takes ? thief.id : -1 });
+}
+
+function rifle(state: RunState, inputs: readonly Input[], track: Track): void {
+  const n = state.players.length;
+  const { gun } = RULES;
+  for (let i = 0; i < n; i++) {
+    const p = state.players[(i + state.tick) % n]!;
+    const input = inputs[p.id] ?? IDLE_INPUT;
+    if (p.kneelAt < 0) {
+      if (!input.fire || !canKneel(state, p, track)) continue;
+      Object.assign(p, { x: track.gun.x - 38, y: Math.min(track.rows * track.cell - 30, Math.max(30, track.gun.y)), vx: 0, vy: 0, faceX: 1, faceY: 0, kneelAt: state.tick, aimY: track.tower.y + track.tower.h / 2, aimZ: 50 });
+      state.events.push({ type: 'kneel', player: p.id });
+      continue;
+    }
+    // Gdy zaczyna się szturm, pułapki już nie działają, więc nie ma do kogo strzelać.
+    if (state.stormAt >= 0 || (input.jump && !p.held) || distance(p, track.gun) > gun.reach) {
+      p.kneelAt = -1;
+      continue;
+    }
+    p.held = input.jump;
+    p.vx = p.vy = 0;
+    const { tower } = track;
+    p.aimY = Math.min(tower.y + tower.h + 100, Math.max(tower.y - 100, p.aimY + Math.max(-1, Math.min(1, input.moveY)) * gun.speed));
+    p.aimZ = Math.min(260, Math.max(-140, p.aimZ + Math.max(-1, Math.min(1, input.moveX)) * gun.speed));
+    if (input.fire && state.tick - p.kneelAt >= gun.waitTicks) shoot(state, p, track);
+  }
+}
+
+function shoot(state: RunState, p: Player, track: Track): void {
+  const { half, low, high } = RULES.gun;
+  const at = sightOf(state, p);
+  state.bullets[bulletOf(state, p)] = SPENT;
+  p.kneelAt = -1;
+  state.events.push({ type: 'shot', player: p.id, y: at.y, z: at.z });
+  const victim = state.players.find((v) => isExposed(v) && Math.abs(v.y - at.y) < half && at.z > low && at.z < high);
+  if (!victim) return;
+  // Leci bokiem, przez bliższą krawędź, i ląduje w zaspie obok wieży.
+  const { tower } = track;
+  victim.place = 'below';
+  victim.y = victim.y < tower.y + tower.h / 2 || (victim.y === tower.y + tower.h / 2 && at.y > victim.y) ? tower.y - 70 : tower.y + tower.h + 70;
+  victim.z = victim.vx = victim.vy = victim.vz = victim.duck = 0;
+  p.points += RULES.shotPoints;
+  p.thrown++;
+  state.events.push({ type: 'downed', player: p.id, victim: victim.id, points: RULES.shotPoints });
 }
 
 function iceUnder(state: RunState, p: Player, track: Track): Trap | undefined {
@@ -330,7 +416,7 @@ function shoves(state: RunState, inputs: readonly Input[]): void {
   // Najpierw zbieramy wszystkie pchnięcia, dopiero potem je liczymy, żeby niższy numer nie miał lepiej.
   const hits: { by: Player; victim: Player }[] = [];
   for (const by of state.players) {
-    if (!inputs[by.id]?.shove || !isUp(by) || state.tick < Math.max(by.shoveReadyAt, by.stunnedUntil)) continue;
+    if (!inputs[by.id]?.shove || !isUp(by) || by.kneelAt >= 0 || state.tick < Math.max(by.shoveReadyAt, by.stunnedUntil)) continue;
     if (by.place === 'tower' && state.stormAt < 0) continue;
     by.shoveReadyAt = state.tick + (by.place === 'tower' ? RULES.towerShoveTicks : RULES.shoveCooldownTicks);
     by.vx += by.faceX * RULES.shoveLunge;
@@ -346,6 +432,7 @@ function shoves(state: RunState, inputs: readonly Input[]): void {
     victim.pushedBy = by.id;
     victim.pushedAt = state.tick;
     state.events.push({ type: 'shoved', player: by.id, victim: victim.id });
+    drop(state, victim, by);
   }
 }
 
@@ -405,6 +492,7 @@ function fallIn(state: RunState, p: Player, track: Track): void {
 /** Ktoś wypada z biegu do chorągiewki. Punkty dostaje wieża, jeśli to jej pułapka, i ten, kto go pchnął. */
 function down(state: RunState, victim: Player, hit: number): void {
   victim.downUntil = victim.stunnedUntil = state.tick + RULES.downTicks;
+  drop(state, victim);
   const trap = state.traps[hit];
   if (trap && !trap.caught.includes(victim.id)) {
     trap.caught.push(victim.id);
@@ -444,11 +532,24 @@ function passFlags(state: RunState, track: Track): void {
     p.pushedBy = -1;
     p.mercyUntil = state.tick + RULES.mercyTicks;
     state.events.push({ type: 'finish', player: p.id, place: before + 1 });
+    p.kneelAt = -1;
+    const bullet = bulletOf(state, p);
+    if (bullet < 0) return;
+    state.bullets[bullet] = SPENT;
+    p.points += RULES.bulletPoints;
+    state.events.push({ type: 'delivered', player: p.id, points: RULES.bulletPoints });
   });
   if (before) return;
   state.stormAt = state.tick;
   state.phaseEndsAt = Math.min(state.phaseEndsAt, state.tick + RULES.stormTicks);
-  for (const p of state.players) if (p.side === 'tower') p.stunnedUntil = state.tick + RULES.startleTicks;
+  const seats = sitters(state);
+  for (const p of state.players) {
+    if (p.side !== 'tower') continue;
+    p.stunnedUntil = state.tick + RULES.startleTicks;
+    if (p.place !== 'below') continue;
+    // Kto dostał z karabinu, wraca na szturm.
+    Object.assign(p, seatAt(track, seats.indexOf(p.id), seats.length), { place: 'tower', z: 0, vx: 0, vy: 0, vz: 0 });
+  }
   state.events.push({ type: 'storm', player: now[0]!.id });
 }
 
@@ -487,7 +588,7 @@ function scoreRace(state: RunState): void {
   for (const p of state.players) {
     if (p.side !== 'tower') continue;
     p.places.push(0);
-    if (state.stormAt < 0) p.points += RULES.holdPoints;
+    if (state.stormAt < 0 && p.place === 'tower') p.points += RULES.holdPoints;
   }
   if (state.stormAt < 0) state.events.push({ type: 'held', points: RULES.holdPoints });
 }

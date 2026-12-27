@@ -166,13 +166,13 @@ export class Hud {
 
     const { places } = results(state);
     const order = state.players.map((p) => p.id).sort((a, b) => places[a]! - places[b]! || a - b);
-    const key = order.map((id) => `${id}:${state.players[id]!.points}:${state.players[id]!.side}:${state.players[id]!.place}`).join();
+    const key = order.map((id) => `${id}:${state.players[id]!.points}:${state.players[id]!.side}:${state.players[id]!.place}:${state.bullets.includes(id)}`).join();
     if (key === this.chipsKey) return;
     this.chipsKey = key;
     this.chips.innerHTML = order.map((id) => {
       const { place, side, points } = state.players[id]!;
       const kind = [place === 'below' && 'out', side === 'tower' && 'tower'].filter(Boolean).join(' ');
-      return chip(cast[id]!, this.hats[cast[id]!]!, points, id === human, kind);
+      return chip(cast[id]!, this.hats[cast[id]!]!, points, id === human, kind, state.bullets.includes(id) ? '<i class="round-in" title="Ma nabój"></i>' : '');
     }).join('');
   }
 

@@ -51,5 +51,8 @@ export const LEVER = { aside: 13.5, up: 20, ahead: 4.5, fov: 43 } as const;
 /** Przelot nad torem w czasie odliczania: od wieży do startu. Wysokość i odległość w metrach, a `land` to część przelotu, po której kamera siada za plecami. */
 export const TOUR = { up: 15, back: 13, ahead: 9, fov: 56, land: 0.72 } as const;
 
+/** Widok znad karabinu: ile metrów za nim i jak wysoko, ile metrów ma mieć w kadrze wieża i jak wysoko nad jej podłogą jest środek obrazu. */
+export const AIM = { back: 1.5, up: 5.6, high: 10.5, middle: 0.9 } as const;
+
 /** Kamera bójki na wieży: sprzed wieży i z góry, w metrach od przedniej krawędzi i od podłogi. */
 export const BRAWL = { back: 9.5, up: 11, fov: 49 } as const;

@@ -99,6 +99,17 @@ export const RULES = {
   /** Tyle sterujący stoją jak wryci, gdy pierwszy biegnący wpada do wieży. */
   startleTicks: 48,
 
+  /** Nabój podnosi się z tak bliska i najwyżej z takiej wysokości, w skoku. Każdy niesie najwyżej jeden. */
+  bullet: { reach: 55, height: 75 },
+  /**
+   * Stary karabin na worku. Celuje się w płaszczyznę, w której siedzą sterujący, więc odległość nie zmienia trudności.
+   * `sway` to bujanie, przez `settle` ticków po położeniu się mocniejsze (`shaky`), a po `tired` tickach znów rośnie, aż do `worst`.
+   * `half`, `low` i `high` to sylwetka, w którą trzeba trafić, a `speed` to najszybszy ruch lufy na tick.
+   */
+  gun: { reach: 80, seat: 190, speed: 2.6, settle: 60, shaky: 1.9, tired: 270, worst: 2.6, sway: { y: 46, z: 32 }, half: 21, low: 4, high: 96, waitTicks: 24 },
+  /** Kucanie za pulpitem: od `hidden` ticków trzymania nie da się dostać, a pułapki odpala się dopiero, gdy się wstanie. */
+  duck: { hidden: 7, most: 12 },
+
   /** Punkty za miejsce na mecie, od pierwszego. Kto nie dobiegł, nie dostaje nic. */
   finishPoints: [8, 5, 3, 2, 1, 1, 1],
   /** Za złapanego, dla tego, kto odpalił. */
@@ -107,7 +118,10 @@ export const RULES = {
   pushPoints: 1,
   /** Za zrzucenie z wieży: sterującego i biegnącego. */
   throwPoints: { tower: 3, runner: 2 },
-  /** Dla każdego z wieży, gdy nikt nie dobiegł. */
+  /** Za nabój doniesiony na metę i za sterującego trafionego z karabinu. */
+  bulletPoints: 2,
+  shotPoints: 8,
+  /** Dla każdego z wieży, gdy nikt nie dobiegł. Kto dostał z karabinu, ten niczego nie obronił. */
   holdPoints: 5,
 } as const;
 

@@ -2,7 +2,8 @@
 // Użycie: node scripts/shots.cjs <adres> <katalog> "<kroki>" [--size 1280x720] [--seed 11]
 // Krok to sekunda gry i czynność, a kroki dzieli średnik:
 //   node scripts/shots.cjs http://localhost:5173/trap-run/ /tmp/tor "0 snap start; 6 down KeyW; 9 snap bieg; 9 up KeyW; 9.5 move 640 300; 10 click; 10.2 snap strzal"
-// Czynności: snap <nazwa>, down <klawisz>, up <klawisz>, press <klawisz>, move <x> <y>, click, right, log <wyrażenie w stronie>.
+// Czynności: snap <nazwa>, down <klawisz>, up <klawisz>, press <klawisz>, move <x> <y>, click, right, log <wyrażenie w stronie>, set <kod w stronie>.
+// Na serwerze `npm run dev` strona ma window.game, czyli partię: `set game.state.players[game.me].x = 4000` ustawia scenę, którą trudno wygrać ręcznie.
 const { chromium } = require('playwright');
 const fs = require('fs');
 (async () => {
@@ -32,13 +33,17 @@ const fs = require('fs');
     }
     window.tickTo = (end) => { while (now < end - 0.01) { now += 1000 / 60; for (const f of queue.splice(0)) f(now); } };
   }, Number(option('--seed', 11)));
+  await page.route('**/src/game/minigame.ts*', async (route) => {
+    const answer = await route.fetch();
+    route.fulfill({ response: answer, body: (await answer.text()).replace('return round;', 'return (window.game = round);') });
+  });
   await page.goto(url);
   await page.waitForSelector('[data-act=play]', { timeout: 60000 });
   await page.click('[data-act=play]');
   const zero = await page.evaluate(() => performance.now());
   const run = (seconds) => page.evaluate((end) => { window.dry = true; window.tickTo(end - 70); window.dry = false; window.tickTo(end); }, zero + seconds * 1000);
   const button = (n) => page.evaluate((n) => { for (const c of document.querySelectorAll('canvas')) c.dispatchEvent(new PointerEvent('pointerdown', { button: n, bubbles: true, clientX: window.at?.[0] ?? 0, clientY: window.at?.[1] ?? 0 })); }, n);
-  for (const step of steps.split(';').map((s) => s.trim()).filter(Boolean)) {
+  for (const step of steps.split(/;(?=\s*[\d.]+ )/).map((s) => s.trim()).filter(Boolean)) {
     const [at, what, ...args] = step.split(' ');
     await run(Number(at));
     if (what === 'snap') await page.screenshot({ path: `${out}/${args[0]}.png`, animations: 'disabled' });
@@ -49,6 +54,7 @@ const fs = require('fs');
     else if (what === 'click') await button(0);
     else if (what === 'right') await button(2);
     else if (what === 'log') console.log(at, await page.evaluate(args.join(' ')));
+    else if (what === 'set') await page.evaluate(`{ ${args.join(' ')} }`);
     else throw new Error(`Nieznana czynność: ${what}`);
   }
   console.log('błędy', JSON.stringify(errors));

@@ -2,6 +2,8 @@ import { nextRandom } from '../../sim/rng.ts';
 import { LAYOUT, RANGE, SECTION_COLS, type Section } from '../data/track.ts';
 import type { Block, Gap, RunState, Site, Stone, Track } from './types.ts';
 
+/** Gdzie leżą odcinki na gotowym torze. */
+type Laid = { section: Section; col: number; end: number };
 type Parts = { walls: Block[]; gaps: Gap[]; snow: Block[]; shortcuts: Block[]; traps: Site[] };
 type Dice = {
   /** Liczba całkowita od 0 do `n - 1`. */
@@ -86,6 +88,37 @@ const LAY: Record<Section, (col: number, parts: Parts, dice: Dice) => void> = {
   },
 };
 
+/** Nabój na każdym ze skaczących odcinków, zawsze trochę nie po drodze. Na belkach leży na końcu ślepej, którą trzeba dopiero dobudować. */
+function hideBullet({ section, col }: Laid, parts: Parts, { roll }: Dice): { x: number; y: number } | null {
+  const at = parts.gaps.findIndex((g) => g.col === col);
+  const gap = parts.gaps[at]!;
+  const { cell, rows } = RANGE;
+  if (section === 'stones') {
+    // Na środkowym klocku skrajnej drogi. Tej z palet nie bierze, bo tam i tak wszyscy biegną.
+    const middle = gap.stones.filter((s) => !s.loose && Math.floor(s.col) === col + 3 && (s.row < 2 || s.row > 6));
+    const stone = middle[roll(middle.length)]!;
+    return { x: (stone.col + stone.cols / 2) * cell, y: (stone.row + stone.rows / 2) * cell };
+  }
+  // Za drugim rowem, przy samym brzegu toru.
+  if (section === 'hops') return { x: (col + 3.5) * cell, y: roll(2) ? 40 : rows * cell - 40 };
+  if (section !== 'beams') return null;
+  const { beam } = LAYOUT;
+  const inset = (1 - beam) / 2;
+  const [, corner] = gap.paths![roll(2)]!;
+  const [x, y] = corner!;
+  const row = y - 0.5;
+  parts.gaps[at] = { ...gap, stones: [...gap.stones, { col: x + 0.5 - inset, row: row + inset, cols: 1.5 + inset, rows: beam }] };
+  return { x: (x + 1.7) * cell, y: y * cell };
+}
+
+/** Karabin stoi na skraju równego toru zaraz za odcinkiem: za połową, i to tak, żeby przed nim były najlepiej dwa naboje. */
+function placeGun(laid: readonly Laid[], bullets: readonly { x: number }[], { roll }: Dice): { x: number; y: number } {
+  const spots = laid.map(({ end }) => (end + 0.9) * RANGE.cell).filter((x) => x <= LAYOUT.gun[1]);
+  const before = (x: number) => bullets.filter((b) => b.x < x).length;
+  const x = spots.find((x) => x >= LAYOUT.gun[0] && before(x) >= 2) ?? spots.filter((x) => before(x) >= 1).at(-1)!;
+  return { x, y: roll(2) ? 30 : RANGE.rows * RANGE.cell - 30 };
+}
+
 function shuffle<T>(list: readonly T[], { roll }: Dice): T[] {
   const mixed = [...list];
   for (let i = mixed.length - 1; i > 0; i--) {
@@ -137,14 +170,18 @@ export function buildTrack(seed: number): Track {
 
   const parts: Parts = { walls: [], gaps: [], snow: [], shortcuts: [], traps: [] };
   const flags: number[] = [RANGE.startX];
+  const laid: Laid[] = [];
   let col: number = LAYOUT.from;
   order.forEach((section, i) => {
     col += rests[i]!;
     if (isJump(section)) flags.push((col - 1) * RANGE.cell);
     LAY[section](col, parts, dice);
+    laid.push({ section, col, end: col + SECTION_COLS[section] });
     col += SECTION_COLS[section];
   });
-  return { ...RANGE, ...parts, flags };
+  // Naboje losuje na końcu, żeby nie zmieniały samego toru.
+  const bullets = laid.flatMap((l) => hideBullet(l, parts, dice) ?? []);
+  return { ...RANGE, ...parts, flags, bullets, gun: placeGun(laid, bullets, dice) };
 }
 
 /** Ostatnio używane tory. Serwer prowadzi wiele pokojów naraz, a każda partia ma ich do czterech. */

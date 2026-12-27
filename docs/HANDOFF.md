@@ -52,8 +52,8 @@ Na telefonie da się grać w poziomie, ale autor powiedział: **nie zajmować si
 3. Zmierz stan przed zmianą, na przykład `npm run sim:trap-run -- --games 100 --first hard`.
 4. Zmień zasady i dane, potem widok, a na końcu teksty. Błąd najpierw odtwórz testem.
 5. Zmierz jeszcze raz.
-6. Obejrzyj zrzuty. Serwer do pracy to `npm run dev`, a zrzuty z wybranych sekund robi `scripts/shots.cjs` (opis jest w pliku).
-7. `bash scripts/check-all.sh`. Ma być 0 błędów w typach i 0 niezdanych testów. Dziś testów jest około 520.
+6. Obejrzyj zrzuty. Serwer do pracy to `npm run dev`, a zrzuty z wybranych sekund robi `scripts/shots.cjs` (opis jest w pliku). Umie też ustawić scenę, na przykład postawić gracza przy karabinie.
+7. `bash scripts/check-all.sh`. Ma być 0 błędów w typach i 0 niezdanych testów. Dziś testów jest 521.
 8. Przejdź całą pętlę według `.claude/skills/verify/SKILL.md`: `npm run build`, `npx vite preview --port 5199 --strictPort`, a potem `node .claude/skills/verify/whole.cjs /tmp/zrzuty http://localhost:5199/ "Tor pułapek" quit`. Lista `błędy` ma być pusta.
 9. Popraw dokumentację: akapit w `CLAUDE.md`, stan w `IDEAS.md` i `TODO.md`.
 10. Zapisz zmianę po polsku. Pierwsza linia mówi, co się zmieniło dla gracza.
@@ -104,7 +104,7 @@ Procent partii, które wygrywa lepszy bot (`--first hard`) z siedmioma zwykłymi
 | Enigma | 59% | |
 | Przemyt | 49% | nagroda za kontrolę musi być niższa od kary |
 | Zawody snajperskie | 49% (58% w pięć osób) | |
-| Tor pułapek | 41% | dużo zależy od tego, kto kiedy siedzi w wieży |
+| Tor pułapek | 36% | dużo zależy od tego, kto kiedy siedzi w wieży. Trafienie z karabinu w jednym biegu na cztery |
 | Zamiana | 54–60% | kto nie rzuca czapką, wygrywa 6% |
 | Rajd | 52–60% w pięć i sześć osób | |
 

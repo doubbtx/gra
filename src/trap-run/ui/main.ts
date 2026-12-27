@@ -6,6 +6,7 @@ import { BOT_SKILLS, type Difficulty } from '../data/bots.ts';
 import { roundsFor, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { trackOf } from '../sim/build.ts';
+import { bulletOf, canKneel, gunnerOf } from '../sim/gun.ts';
 import { TRAP_RUN } from '../sim/online.ts';
 import { canFire, IDLE_INPUT, isRunning, results } from '../sim/race.ts';
 import type { GameEvent, Input, RunState } from '../sim/types.ts';
@@ -22,6 +23,8 @@ const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'tor-pulapek:1';
 /** Kto dobiegł, przez tyle ticków jeszcze widzi, jak wskakuje na wieżę, zanim zmieni się kamera. */
 const LAST_LOOK_TICKS = 6;
+/** Tyle ticków po strzale z karabinu widać jeszcze wieżę, żeby zobaczyć, czy ktoś spada. Ruch przerywa to od razu. */
+const AFTER_SHOT_TICKS = 70;
 /** Przelot nad torem kończy się tyle ticków przed startem, żeby zdążyć zobaczyć, gdzie się stoi. */
 const TOUR_SPARE = 45;
 
@@ -200,8 +203,21 @@ export const openTrapRun: OpenMinigame = (stage) => {
     const click = controls.takeClick();
     const shove = controls.takeShove();
     if (state.phase !== 'race') return IDLE_INPUT;
-    if (steers()) return { ...IDLE_INPUT, target: pointed(), fire: click && pointed() >= 0 };
+    const me = state.players[human]!;
+    if (steers()) {
+      if (me.place !== 'tower') return IDLE_INPUT;
+      const jump = controls.jump();
+      return { ...IDLE_INPUT, target: pointed(), fire: click && !jump && pointed() >= 0, jump };
+    }
     const move = controls.move();
+    if (me.kneelAt >= 0) {
+      const want = world.aimAt(controls.cursor.x, controls.cursor.y);
+      const steer = (d: number) => Math.max(-1, Math.min(1, d / 14));
+      // Kto woli klawisze, celuje klawiszami.
+      const [up, right] = move.x || move.y || !want ? [move.x, move.y] : [steer(want.z - me.aimZ), steer(want.y - me.aimY)];
+      return { ...IDLE_INPUT, moveX: up, moveY: right, jump: controls.jump(), fire: click };
+    }
+    if (click && canKneel(state, me, sound.track)) return { ...IDLE_INPUT, fire: true };
     return { ...IDLE_INPUT, moveX: move.x, moveY: move.y, jump: controls.jump(), shove: shove || click };
   }
 
@@ -257,6 +273,16 @@ export const openTrapRun: OpenMinigame = (stage) => {
     if (e.type === 'pushedIn' && e.player === human) hud.tell(TEXTS.pushed(acc(e.victim), e.points));
     if (e.type === 'thrown' && e.victim === human) hud.tell(e.player < 0 ? TEXTS.fellOff : TEXTS.thrownBy(name(e.player)));
     if (e.type === 'thrown' && e.player === human) hud.tell(TEXTS.threw(acc(e.victim), e.points));
+    if (e.type === 'picked' && e.player === human) hud.tell(TEXTS.picked);
+    if (e.type === 'lost' && e.player === human) hud.tell(e.thief < 0 ? TEXTS.lost : TEXTS.robbed(name(e.thief)));
+    if (e.type === 'lost' && e.thief === human) hud.tell(TEXTS.robs(name(e.player)));
+    if (e.type === 'delivered' && e.player === human) hud.tell(TEXTS.finished(state.players[human]!.finishedAt >= 0 ? state.players.filter((p) => p.finishedAt >= 0).length : 1), TEXTS.delivered(e.points));
+    if (e.type === 'shot' && e.player === human) {
+      shotAt = state.tick;
+      hud.tell(TEXTS.missed);
+    }
+    if (e.type === 'downed' && e.player === human) hud.tell(TEXTS.downed(acc(e.victim), e.points));
+    if (e.type === 'downed' && e.victim === human) hud.tell(TEXTS.downedBy(name(e.player)));
   }
 
   /** Co napisać na karcie na dole. */
@@ -264,7 +290,19 @@ export const openTrapRun: OpenMinigame = (stage) => {
     const me = state.players[human]!;
     if (state.phase === 'countdown') return TEXTS.roles[me.side];
     if (state.phase !== 'race') return null;
-    if (!steers()) return me.place === 'tower' ? TEXTS.brawl : null;
+    const gunner = gunnerOf(state);
+    if (!steers()) {
+      if (me.place === 'tower') return TEXTS.brawl;
+      if (me.kneelAt >= 0) return TEXTS.aim;
+      if (bulletOf(state, me) < 0) return null;
+      const { gun } = sound.track;
+      if (state.stormAt >= 0 || me.x > gun.x + 150) return TEXTS.bulletOnly;
+      if (Math.hypot(me.x - gun.x, me.y - gun.y) > RULES.gun.reach) return TEXTS.bullet;
+      return gunner ? TEXTS.gunTaken : TEXTS.gun;
+    }
+    if (me.place !== 'tower') return TEXTS.lying;
+    if (me.duck > 0) return TEXTS.ducking;
+    if (gunner) return TEXTS.aimed(generalOf(cast, gunner.id).name);
     const target = state.traps[pointed()];
     const charge = 1 - Math.max(0, me.triggerReadyAt - state.tick) / RULES.triggerTicks;
     if (target && target.firedAt < 0) return { ...TEXTS.traps[target.kind], charge };
@@ -281,6 +319,8 @@ export const openTrapRun: OpenMinigame = (stage) => {
     hud.showCard(card());
   }
 
+  let shotAt = -AFTER_SHOT_TICKS;
+
   function currentView(): View {
     if (mode === 'results') return { kind: 'finish', player: results(state).places.indexOf(1) };
     if (mode === 'menu') {
@@ -294,6 +334,9 @@ export const openTrapRun: OpenMinigame = (stage) => {
       return { ...(steers() ? { kind: 'lever', player: follow() } : { kind: 'chase', player: human }), tour: passed / (RULES.countdownTicks - TOUR_SPARE) };
     }
     if (steers()) return { kind: 'lever', player: follow() };
+    const { x, y } = controls.move();
+    if (x || y) shotAt = -AFTER_SHOT_TICKS;
+    if (me.kneelAt >= 0 || (me.place === 'track' && state.tick - shotAt < AFTER_SHOT_TICKS)) return { kind: 'aim', player: human };
     const arriving = me.finishedAt >= 0 && state.tick - me.finishedAt < LAST_LOOK_TICKS;
     return { kind: me.place === 'track' || arriving ? 'chase' : 'tower', player: human };
   }

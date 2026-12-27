@@ -149,6 +149,8 @@ tr.me td { background: var(--gold); color: var(--ink); }
 .hand.ready::after { background: var(--gold); }
 .hand.plain::after { display: none; }
 .hand b { font-size: 24px; font-weight: 800; }
+/* Nabój przy punktach tego, kto go niesie */
+.round-in { width: 9px; height: 24px; margin-left: 4px; border: 2px solid var(--ink); border-radius: 6px 6px 2px 2px; background: linear-gradient(var(--gold) 72%, #b5651d 72%); }
 .broken { position: fixed; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; background: var(--ink); font-size: 20px; text-align: center; }
 @keyframes pop { from { transform: scale(1.5); opacity: 0; } }
 

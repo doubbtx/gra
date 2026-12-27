@@ -1,6 +1,7 @@
 import { isFree } from '../../sim/geometry.ts';
 import { nextRandom } from '../../sim/rng.ts';
 import { RULES, TRAP_SIZE } from '../data/rules.ts';
+import { bulletOf, canKneel, gunnerOf, isExposed, LYING, sightOf } from './gun.ts';
 import { airTime, canFire, canShove, IDLE_INPUT } from './race.ts';
 import { arenaOf, buildWay, distanceToFinish, gapAt, holeAt, isOn, isSnow, phaseOf, SOLID, springsAt, strikes, type Way } from './track.ts';
 import type { Gap, Input, Player, RunState, Track, Trap } from './types.ts';
@@ -30,6 +31,14 @@ export type BotSkill = {
   patience: number;
   /** W wieży: tyle najwyżej zwleka z następnym odpaleniem. */
   waitTicks: number;
+  /** Szansa, że zboczy po nabój, który leży na następnym odcinku. */
+  greed: number;
+  /** Szansa, że z nabojem położy się przy karabinie, zamiast nieść go na metę. */
+  snipe: number;
+  /** O ile najwyżej myli się, celując z karabinu. */
+  aimDrift: number;
+  /** W wieży: szansa, że w danej chwili woli kucać, gdy ktoś do niej celuje. */
+  nerves: number;
 };
 
 /** Pamięć bota. Leży poza stanem gry, bo tak samo poza nim leży głowa człowieka. */
@@ -56,10 +65,18 @@ export type BotMind = {
   queueUntil: number;
   /** Od tego ticku rozgląda się, co odpalić. */
   fireAt: number;
+  /** Czy idzie po dany nabój. Klucz to jego numer. */
+  wants: Record<number, boolean>;
+  /** Czy chce strzelić z karabinu, jeśli będzie miał czym. */
+  snipes: boolean;
+  miss: { y: number; z: number };
+  /** Do kiedy trzyma się tego, że kuca albo stoi. */
+  duckAt: number;
+  ducks: boolean;
 };
 
 export function createBot(skill: BotSkill, seed: number): BotMind {
-  return { skill, rng: seed | 0, round: -1, heading: 0, thinkAt: 0, noticed: {}, waits: {}, jumpError: 0, avoid: {}, leap: null, bounce: false, wobble: 0, queueUntil: 0, fireAt: 0 };
+  return { skill, rng: seed | 0, round: -1, heading: 0, thinkAt: 0, noticed: {}, waits: {}, jumpError: 0, avoid: {}, leap: null, bounce: false, wobble: 0, queueUntil: 0, fireAt: 0, wants: {}, snipes: false, miss: { y: 0, z: 0 }, duckAt: 0, ducks: false };
 }
 
 /** Mapy toru dla każdego układu: czy most stoi i które skróty bot omija. Liczą się raz, gdy są potrzebne. */
@@ -98,7 +115,9 @@ export function botInput(mind: BotMind, state: RunState, id: number, track: Trac
     mind.avoid = {};
     mind.leap = null;
     mind.bounce = false;
-    mind.thinkAt = mind.fireAt = mind.queueUntil = 0;
+    mind.wants = {};
+    mind.snipes = nextRandom(mind) < mind.skill.snipe;
+    mind.thinkAt = mind.fireAt = mind.queueUntil = mind.duckAt = 0;
     mind.jumpError = roll(mind) * mind.skill.jumpError;
   }
   if (state.phase !== 'race' || me.place === 'below') return IDLE_INPUT;
@@ -120,11 +139,15 @@ function roll(mind: BotMind): number {
 // Bieg
 
 function run(mind: BotMind, state: RunState, me: Player, track: Track): Input {
+  if (me.kneelAt >= 0) return takeAim(mind, state, me);
   const gap = hopNear(mind, state, me, track);
   if (gap) return hop(mind, state, me, gap, track);
   const beams = track.gaps.find((g) => g.paths && me.x > g.col * track.cell - 150 && me.x < (g.col + g.cols) * track.cell + 20);
   if (beams) return balance(mind, state, me, beams, track);
   mind.leap = null;
+  if (mind.snipes && state.stormAt < 0 && bulletOf(state, me) >= 0 && !gunnerOf(state) && Math.abs(me.x - track.gun.x) < 88 && state.players.some(isExposed)) {
+    return { ...goTo(me, track.gun.x - 38, track.gun.y), fire: canKneel(state, me, track) };
+  }
   if (state.tick >= mind.thinkAt) {
     mind.thinkAt = state.tick + mind.skill.thinkTicks;
     mind.heading = bestHeading(mind, state, me, track);
@@ -139,6 +162,40 @@ function run(mind: BotMind, state: RunState, me: Player, track: Track): Input {
 
 function wantsShove(mind: BotMind, state: RunState, me: Player): boolean {
   return state.tick >= me.shoveReadyAt && state.players.some((p) => p !== me && canShove(state, me, p)) && nextRandom(mind) < mind.skill.shoveChance;
+}
+
+/** Nabój nad tą przepaścią, po który bot chce zboczyć. Decyduje raz, przed wejściem. */
+function bulletIn(mind: BotMind, state: RunState, me: Player, gap: Gap, track: Track): { x: number; y: number } | undefined {
+  const { cell } = track;
+  const n = track.bullets.findIndex((b) => b.x > gap.col * cell && b.x < (gap.col + gap.cols) * cell);
+  if (n < 0 || state.bullets[n] !== LYING || me.x > track.bullets[n]!.x + 25 || bulletOf(state, me) >= 0) return undefined;
+  return (mind.wants[n] ??= nextRandom(mind) < mind.skill.greed) ? track.bullets[n] : undefined;
+}
+
+/** Tyle ticków bot leży przy karabinie, zanim uzna, że się nie opłaca. */
+const PATIENCE = 150;
+
+/** Przy karabinie: prowadzi lufę na sterującego i strzela, gdy celownik akurat na niego najedzie. */
+function takeAim(mind: BotMind, state: RunState, me: Player): Input {
+  const { gun } = RULES;
+  const since = state.tick - me.kneelAt;
+  const sight = sightOf(state, me);
+  const up = state.players.filter((p) => p.side === 'tower' && p.place === 'tower');
+  // Gdy w wieży wszyscy tylko kucają, szkoda czasu: lepiej donieść nabój na metę.
+  if (!up.length || (since > PATIENCE && !up.some(isExposed))) {
+    mind.snipes = false;
+    return { ...IDLE_INPUT, jump: true };
+  }
+  if (state.tick >= mind.thinkAt) {
+    mind.thinkAt = state.tick + 40;
+    mind.miss = { y: roll(mind) * mind.skill.aimDrift, z: roll(mind) * mind.skill.aimDrift };
+  }
+  const cost = (p: Player) => Math.abs(p.y - me.aimY) + (isExposed(p) ? 0 : 200);
+  const to = up.reduce((a, b) => (cost(b) < cost(a) ? b : a));
+  const [y, z] = [to.y + mind.miss.y, (gun.low + gun.high) / 2 + mind.miss.z];
+  const on = isExposed(to) && Math.abs(sight.y - y) < gun.half && Math.abs(sight.z - z) < (gun.high - gun.low) / 2;
+  const steer = (d: number) => Math.max(-1, Math.min(1, d / 12));
+  return { ...IDLE_INPUT, moveX: steer(z - me.aimZ), moveY: steer(y - me.aimY), fire: since > gun.settle * 0.7 && ((on && nextRandom(mind) < 0.2) || since > PATIENCE + 60) };
 }
 
 // Klocki
@@ -225,8 +282,9 @@ function hop(mind: BotMind, state: RunState, me: Player, gap: Gap, track: Track)
   const start = gap.col * cell;
   const here = me.x < start ? null : gap.stones.find((s) => me.x > s.col * cell - RULES.stoneEdge && me.x < (s.col + s.cols) * cell + RULES.stoneEdge && me.y > s.row * cell - RULES.stoneEdge && me.y < (s.row + s.rows) * cell + RULES.stoneEdge);
   const edge = here ? (here.col + here.cols) * cell : start;
-  const spot = nextSpot(mind, state, me, gap, track);
-  const y = within(me.y, spot.top, spot.bottom);
+  const toward = bulletIn(mind, state, me, gap, track)?.y ?? me.y;
+  const spot = nextSpot(mind, state, { ...me, y: toward }, gap, track);
+  const y = within(toward, spot.top, spot.bottom);
   // Na klocku nie zejdzie się dalej w bok niż do jego brzegu.
   const lane = here ? within(y, here.row * cell, (here.row + here.rows) * cell) : y;
   const kettle = state.traps.find((t) => t.kind === 'ball' && t.col >= gap.col && t.col < gap.col + gap.cols && sees(mind, state, t));
@@ -289,8 +347,14 @@ function balance(mind: BotMind, state: RunState, me: Player, gap: Gap, track: Tr
   const { cell } = track;
   const paths = gap.paths!.map((path) => path.map(([col, row]) => ({ x: col * cell, y: row * cell })));
   const start = gap.col * cell;
-  const path = paths.reduce((a, b) => (Math.abs(b[0]!.y - me.y) < Math.abs(a[0]!.y - me.y) && me.x < start ? b : me.x >= start && along(b, me).off < along(a, me).off ? b : a));
+  const bullet = bulletIn(mind, state, me, gap, track);
+  const own = paths.reduce((a, b) => (Math.abs(b[0]!.y - me.y) < Math.abs(a[0]!.y - me.y) && me.x < start ? b : me.x >= start && along(b, me).off < along(a, me).off ? b : a));
   const shove = wantsShove(mind, state, me);
+  // Nabój leży na przedłużeniu pierwszego odcinka belki, za zakrętem.
+  const spur = bullet && (me.x < start - 40 ? paths : [own]).find((p) => Math.abs(p[1]!.y - bullet.y) < 5);
+  const path = spur ? [spur[0]!, spur[1]!, bullet] : own;
+  const [, corner] = own;
+  if (!spur && me.x > corner!.x + 14 && Math.abs(me.y - corner!.y) < 40 && Math.abs(own[2]!.y - corner!.y) > 60) return { ...goTo(me, corner!.x, corner!.y), shove };
   if (me.x < start && start - me.x < 55 && Math.abs(me.y - path[0]!.y) > 16) return { ...goTo(me, start - 60, path[0]!.y), shove };
   const { at } = along(path, me);
   if (state.tick >= mind.thinkAt) {
@@ -460,6 +524,15 @@ function wantsJump(mind: BotMind, state: RunState, me: Player, dir: { x: number;
 
 /** Która pułapka złapie teraz najwięcej osób, jeśli nikt nie zareaguje. Bot czeka na grupę, ale nie w nieskończoność. */
 function pullLever(mind: BotMind, state: RunState, me: Player, track: Track): Input {
+  if (me.place !== 'tower') return IDLE_INPUT;
+  const gunner = gunnerOf(state);
+  if (gunner && state.tick - gunner.kneelAt > mind.skill.reactTicks) {
+    if (state.tick >= mind.duckAt) {
+      mind.duckAt = state.tick + 30 + Math.floor(nextRandom(mind) * 45);
+      mind.ducks = nextRandom(mind) < mind.skill.nerves;
+    }
+    if (mind.ducks) return { ...IDLE_INPUT, jump: true };
+  }
   if (state.tick < me.triggerReadyAt) {
     mind.fireAt = me.triggerReadyAt + Math.floor(nextRandom(mind) * mind.skill.waitTicks);
     return IDLE_INPUT;

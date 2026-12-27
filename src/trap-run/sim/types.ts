@@ -33,17 +33,23 @@ export type Track = {
   /** Chorągiewki, od pierwszej. Kogo złapie pułapka, ten wraca pod ostatnią, którą minął. */
   flags: readonly number[];
   traps: readonly Site[];
+  /** Gdzie leżą naboje: zawsze tam, gdzie nikt rozsądny nie wchodzi. */
+  bullets: readonly { x: number; y: number }[];
+  /** Stary karabin na worku. Kto ma nabój, może z niego strzelić do wieży. */
+  gun: { x: number; y: number };
 };
 
 /** Rozkaz jednego gracza na jeden tick. Tylko tyle idzie przez sieć. */
 export type Input = {
+  /** Bieg, a przy karabinie celowanie: `moveX` w górę, `moveY` w prawo. */
   moveX: number;
   moveY: number;
+  /** Skok. W wieży kucanie za pulpitem, a przy karabinie wstawanie. */
   jump: boolean;
   shove: boolean;
   /** Numer pułapki pod kursorem. -1, gdy nie ma tam żadnej. */
   target: number;
-  /** Naciśnięcie dźwigni w wieży: odpala pułapkę `target`. */
+  /** Naciśnięcie dźwigni w wieży: odpala pułapkę `target`. Na torze kładzie przy karabinie, a potem strzela. */
   fire: boolean;
 };
 
@@ -90,6 +96,13 @@ export type Player = {
   pushedAt: number;
   /** Od tego ticku może odpalić następną pułapkę. */
   triggerReadyAt: number;
+  /** Od tego ticku leży przy karabinie, albo -1. */
+  kneelAt: number;
+  /** W co celuje: w poprzek toru i nad podłogą wieży. Bujanie dolicza `sightOf`. */
+  aimY: number;
+  aimZ: number;
+  /** Jak nisko kuca za pulpitem, od 0 do `RULES.duck.most`. */
+  duck: number;
   /** Tick, w którym dobiegł w tym biegu, albo -1. */
   finishedAt: number;
   points: number;
@@ -97,7 +110,7 @@ export type Player = {
   places: number[];
   /** Ile razy złapał rywala w pułapkę. */
   victims: number;
-  /** Ilu zrzucił z wieży. */
+  /** Ilu zrzucił i zestrzelił z wieży. */
   thrown: number;
   /** Ile razy sam dał się złapać. */
   caught: number;
@@ -146,6 +159,17 @@ export type GameEvent =
   | { type: 'storm'; player: number }
   /** Ktoś spadł z wieży. `player` to ten, kto go zrzucił, albo -1. */
   | { type: 'thrown'; player: number; victim: number; points: number }
+  /** Ktoś znalazł nabój. */
+  | { type: 'picked'; player: number }
+  /** Stracił nabój. `thief` to ten, kto go wypchnął i zabrał, albo -1, gdy nabój wrócił na swoje miejsce. */
+  | { type: 'lost'; player: number; thief: number }
+  /** Doniósł nabój na metę. */
+  | { type: 'delivered'; player: number; points: number }
+  | { type: 'kneel'; player: number }
+  /** Strzał z karabinu. `y` i `z` to miejsce, w które poszedł. */
+  | { type: 'shot'; player: number; y: number; z: number }
+  /** Sterujący dostał i leci z wieży. */
+  | { type: 'downed'; player: number; victim: number; points: number }
   /** Nikt nie dobiegł, więc wieża się obroniła. */
   | { type: 'held'; points: number }
   | { type: 'raceOver'; round: number }
@@ -154,7 +178,7 @@ export type GameEvent =
   | { type: 'over' };
 
 export type RunState = {
-  version: 5;
+  version: 6;
   /** Ziarno całej partii. */
   seed: number;
   /** Z tego ziarna `trackOf` układa tor na ten bieg. Co bieg jest inne. */
@@ -172,6 +196,8 @@ export type RunState = {
   stormAt: number;
   players: Player[];
   traps: Trap[];
+  /** Kto niesie dany nabój. `LYING`, gdy leży na swoim miejscu, a `SPENT`, gdy już go nie ma. */
+  bullets: number[];
   /** Co się stało w ostatnim ticku. Czyta to interfejs i dźwięk. */
   events: GameEvent[];
 };

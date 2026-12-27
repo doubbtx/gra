@@ -16,7 +16,7 @@ export const TRAP_RUN: Rules<RunState, Input, BotMind> = {
   tally: (state) => state.players.map((p) => ({ hits: p.victims + p.thrown, falls: p.caught })),
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),
   think: (mind, state, player) => botInput(mind, state, player, trackOf(state.track)),
-  mine: (e, _state, player) => (e.type === 'jump' || e.type === 'shove' || e.type === 'refused') && e.player === player,
+  mine: (e, _state, player) => (e.type === 'jump' || e.type === 'shove' || e.type === 'refused' || e.type === 'kneel' || e.type === 'shot') && e.player === player,
   view: (ahead, sure) => ({
     ...ahead,
     round: sure.round,

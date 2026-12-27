@@ -37,7 +37,7 @@ export class Voices {
         else if (catches > 1) say(e.owner, `got-${e.kind}`);
       }
       if (e.type === 'ditch' && leads(state.players[e.player]!, state)) say(e.player, 'own');
-      if (e.type === 'thrown' && e.player >= 0) say(e.player, 'threw');
+      if ((e.type === 'thrown' && e.player >= 0) || e.type === 'downed') say(e.player, 'threw');
       if (e.type === 'over') this.say(results(state).places.indexOf(1), 'win', cast, now);
     }
   }
