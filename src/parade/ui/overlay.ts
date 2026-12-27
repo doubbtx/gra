@@ -1,6 +1,7 @@
 import { C } from '../../ui/palette.ts';
 import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
+import { dutyOf } from '../sim/parade.ts';
 import type { Show } from '../sim/types.ts';
 import type { Spot, World } from './world.ts';
 
@@ -61,7 +62,8 @@ export class Overlay {
         if (left > 0 && left % 50 > 26) this.label(world.overHead(i), TEXTS.hiccup, '#ffffff', C.ink, unit * 0.8, 15);
       });
       if (f.mine >= 0) {
-        const wrong = show.phase === 'march' && show.order.number > 0 && show.tick - show.order.at > LATE && since > LATE && show.recruits[f.mine]!.pose !== show.order.right;
+        const duty = dutyOf(show, f.mine);
+        const wrong = show.phase === 'march' && show.order.number > 0 && show.tick - duty.since > LATE && since > LATE && show.recruits[f.mine]!.pose !== duty.right;
         const grow = show.phase === 'countdown' ? 1.5 : 1.05 + 0.75 * Math.max(0, 1 - since / SPOTLIGHT) * (f.joined > 0 ? 1 : 0);
         this.tag(world.overHead(f.mine), wrong ? TEXTS.fix : TEXTS.you, wrong ? '#ffffff' : C.gold, unit * grow);
       }

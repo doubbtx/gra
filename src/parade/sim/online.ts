@@ -2,14 +2,16 @@ import { type Rules } from '../../net/rules.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
 import { RULES, recruitsFor } from '../data/rules.ts';
 import { botInput, createBot, type BotMind } from './bots.ts';
-import { createParade, IDLE_INPUT, results, step } from './parade.ts';
+import { createParade, IDLE_INPUT, kindOf, results, step } from './parade.ts';
 import type { Input, ParadeState } from './types.ts';
 
 /** Defilada dla sieci. */
 export const PARADE: Rules<ParadeState, Input, BotMind> = {
   idle: IDLE_INPUT,
-  fields: { pose: { scale: 1, limit: 4 }, aim: { scale: 1, limit: recruitsFor(RULES.maxPlayers), with: 'point' }, point: 'press' },
-  create: createParade,
+  fields: { pose: { scale: 1, limit: 4 }, aim: { scale: 1, limit: recruitsFor(RULES.maxPlayers), with: 'point' }, point: 'press', chalk: { scale: 1, limit: 4, with: 'write' }, write: 'press' },
+  create: (players, seed) => createParade(players, seed, kindOf(seed)),
+  // Dwie ostatnie defilady nie wracają.
+  fresh: { key: 'parade', memory: 2, topics: ({ kind }) => [kind] },
   step,
   outfit: (state, player) => void (state.players[player]!.excused = true),
   places: (state) => results(state).places,

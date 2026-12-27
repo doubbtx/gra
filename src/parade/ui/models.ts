@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { bake, ball, box, group, lathe, limb, paintLast, part, put, sign, tube } from '../../ui/kit.ts';
 import { LOOK } from '../data/look.ts';
 import { TEXTS } from '../data/texts.ts';
-import type { Order, Pose } from '../sim/types.ts';
+import type { Pose, Show } from '../sim/types.ts';
 
 // Wymiary w metrach. Kolumna maszeruje w stronę kamery, czyli w stronę rosnącego z.
 
@@ -60,48 +60,146 @@ export function recruitParts(): { leg: THREE.Mesh; torso: THREE.Mesh; head: THRE
 
 const BOARD = { w: 6.6, h: 2.5 };
 
+const W = 1056;
+const H = 400;
+/** W którą stronę obraca się strzałkę narysowaną w prawo. */
+const TURN: Record<Pose, number> = { 0: 0, 1: Math.PI, 2: 0, 3: -Math.PI / 2, 4: Math.PI / 2 };
+
+function arrow(ctx: CanvasRenderingContext2D, pose: Pose, x: number, y: number, size: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(TURN[pose]);
+  ctx.scale(size, size);
+  ctx.beginPath();
+  for (const [px, py] of [[-118, -44], [8, -44], [8, -112], [132, 0], [8, 112], [8, 44], [-118, 44]] as const) ctx.lineTo(px, py);
+  ctx.closePath();
+  ctx.restore();
+}
+
+/** Co jest na tablicy. Z tych pól wynika cały rysunek, więc taki sam rysuje się raz. */
+type Sheet = { pose: Pose; trick: boolean; next: Pose; done: Pose; chalk: boolean; kind: number; title: boolean };
+
+function sheetOf({ order, chalk, kind, phase }: Show): Sheet {
+  if (chalk) return { pose: chalk.pose, trick: false, next: 0, done: 0, chalk: true, kind: 0, title: false };
+  return { pose: order.pose, trick: order.trick, next: order.next, done: order.done, chalk: false, kind, title: phase === 'countdown' };
+}
+
 /** Rysunek na tablicy: strzałka i jedno słowo. Zmyłkę zdradza krzyż i inne słowo, nie kolor. */
-function drawBoard(pose: Pose, trick: boolean): THREE.CanvasTexture {
+function drawBoard(sheet: Sheet): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 1056;
-  canvas.height = 400;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = trick ? '#3a3342' : LOOK.white;
-  ctx.fillRect(0, 0, 1056, 400);
-  ctx.strokeStyle = trick ? LOOK.white : LOOK.ink;
-  ctx.lineWidth = 16;
-  ctx.strokeRect(20, 20, 1016, 360);
-  ctx.fillStyle = ctx.strokeStyle;
-  const word = trick ? TEXTS.trick : TEXTS.board[pose]!;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  if (pose) {
-    ctx.save();
-    // Strzałka stoi po tej stronie, w którą pokazuje.
-    ctx.translate(pose === 2 ? 846 : 210, 200);
-    ctx.rotate({ 1: Math.PI, 2: 0, 3: -Math.PI / 2, 4: Math.PI / 2 }[pose]);
-    ctx.beginPath();
-    for (const [x, y] of [[-118, -44], [8, -44], [8, -112], [132, 0], [8, 112], [8, 44], [-118, 44]] as const) ctx.lineTo(x, y);
-    ctx.fill();
-    ctx.restore();
-  }
-  ctx.font = '900 150px Rubik, sans-serif';
-  ctx.fillText(word, pose === 2 ? 390 : pose ? 660 : 528, 210, pose ? 610 : 940);
-  if (trick) {
-    ctx.strokeStyle = '#ff6a5c';
-    ctx.lineWidth = 34;
-    ctx.beginPath();
-    const x = pose === 2 ? 846 : 210;
-    ctx.moveTo(x - 120, 80);
-    ctx.lineTo(x + 120, 320);
-    ctx.moveTo(x + 120, 80);
-    ctx.lineTo(x - 120, 320);
-    ctx.stroke();
-  }
+  if (sheet.chalk) drawChalk(ctx, sheet.pose);
+  else drawOrder(ctx, sheet);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
   return map;
+}
+
+function drawOrder(ctx: CanvasRenderingContext2D, { pose, trick, next, done, kind, title }: Sheet): void {
+  const { name, rule, strip } = TEXTS.kinds[kind]!;
+  ctx.fillStyle = trick ? '#3a3342' : LOOK.white;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = trick ? LOOK.white : LOOK.ink;
+  ctx.lineWidth = 16;
+  ctx.strokeRect(20, 20, W - 40, H - 40);
+  ctx.fillStyle = ctx.strokeStyle;
+  if (title) {
+    ctx.font = '900 138px Rubik, sans-serif';
+    ctx.fillText(name, W / 2, 152, 940);
+    ctx.font = '700 62px Rubik, sans-serif';
+    ctx.fillText(rule, W / 2, 288, 950);
+    return;
+  }
+  if (next || done) {
+    // Para: jedynka z lewej, dwójka z prawej. Świeci ta, która teraz obowiązuje.
+    for (const [i, one] of [done || pose, next || pose].entries()) {
+      const left = 28 + i * (W / 2 - 28);
+      const now = done ? i === 1 : i === 0;
+      ctx.fillStyle = now ? LOOK.ink : LOOK.white;
+      if (now) ctx.fillRect(left, 28, W / 2 - 28, H - 56);
+      ctx.fillStyle = now ? '#ffbf3a' : '#b7ab9d';
+      ctx.font = '900 92px Rubik, sans-serif';
+      ctx.fillText(String(i + 1), left + 60, 108);
+      ctx.fillStyle = now ? LOOK.white : '#b7ab9d';
+      arrow(ctx, one, left + 270, 158, 0.86);
+      ctx.fill();
+      ctx.font = '900 78px Rubik, sans-serif';
+      ctx.fillText(TEXTS.board[one]!, left + 250, 318, 440);
+    }
+    return;
+  }
+  // Pasek z zasadą zabiera dół tablicy, więc komenda jest wtedy trochę mniejsza.
+  const y = strip ? 164 : 200;
+  const size = strip ? 0.84 : 1;
+  const at = pose === 2 ? 846 : 210;
+  if (pose) {
+    // Strzałka stoi po tej stronie, w którą pokazuje.
+    arrow(ctx, pose, at, y, size);
+    ctx.fill();
+  }
+  ctx.font = `900 ${Math.round(150 * size)}px Rubik, sans-serif`;
+  ctx.fillText(trick ? TEXTS.trick : TEXTS.board[pose]!, pose === 2 ? 390 : pose ? 660 : W / 2, y + 10, pose ? 610 : 940);
+  if (trick) {
+    ctx.strokeStyle = '#ff6a5c';
+    ctx.lineWidth = 34;
+    ctx.beginPath();
+    for (const s of [-1, 1]) {
+      ctx.moveTo(at - s * 120 * size, y - 120 * size);
+      ctx.lineTo(at + s * 120 * size, y + 120 * size);
+    }
+    ctx.stroke();
+  }
+  if (!strip) return;
+  ctx.fillStyle = LOOK.red;
+  ctx.fillRect(28, 296, W - 56, 76);
+  ctx.fillStyle = LOOK.white;
+  ctx.font = '800 56px Rubik, sans-serif';
+  ctx.fillText(strip, W / 2, 336, 960);
+}
+
+/** Napis kredą na szkolnej tablicy: krzywo, cienką kreską, z błędem. */
+function drawChalk(ctx: CanvasRenderingContext2D, pose: Pose): void {
+  const random = dice(31 + pose);
+  ctx.fillStyle = '#2f4a3f';
+  ctx.fillRect(0, 0, W, H);
+  // Ślady po gąbce
+  for (let i = 0; i < 16; i++) {
+    ctx.fillStyle = `rgba(233, 240, 226, ${0.02 + random() * 0.035})`;
+    ctx.beginPath();
+    ctx.ellipse(random() * W, random() * H, 120 + random() * 170, 22 + random() * 34, (random() - 0.5) * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const at = pose === 2 ? 836 : 214;
+  ctx.lineJoin = ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(244, 246, 236, 0.62)';
+  ctx.font = '700 132px Rubik, sans-serif';
+  // Każda kreska idzie kilka razy, za każdym trochę obok.
+  for (let i = 0; i < 5; i++) {
+    const [dx, dy] = [(random() - 0.5) * 9, (random() - 0.5) * 9];
+    ctx.save();
+    ctx.translate(at + dx, 200 + dy);
+    ctx.rotate((random() - 0.5) * 0.05 - 0.06);
+    arrow(ctx, pose, 0, 0, 0.98);
+    ctx.lineWidth = 5 + random() * 3;
+    ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.translate((pose === 2 ? 392 : 662) + dx * 0.7, 214 + dy * 0.7);
+    ctx.rotate(-0.06);
+    ctx.lineWidth = 4;
+    ctx.strokeText(TEXTS.chalk[pose]!, 0, 0, 600);
+    ctx.fillStyle = 'rgba(244, 246, 236, 0.17)';
+    ctx.fillText(TEXTS.chalk[pose]!, 0, 0, 600);
+    ctx.restore();
+  }
+  // Kreda się sypie
+  ctx.fillStyle = '#2f4a3f';
+  for (let i = 0; i < 900; i++) ctx.fillRect(random() * W, random() * H, 2 + random() * 4, 2 + random() * 3);
 }
 
 /** Ciężarówka, która jedzie za kolumną i trzyma tablicę na zderzaku. Kierowca nic nie widzi. */
@@ -135,17 +233,20 @@ export class Truck {
   }
 
   /** `now` to tick z ułamkiem. Tablica przekręca się tak szybko, żeby nie zabierać czasu na czytanie. */
-  show(order: Order, now: number, calm: boolean): void {
-    const key = `${order.pose}${order.trick}`;
+  show(show: Show, now: number, calm: boolean): void {
+    const { order, chalk } = show;
+    const sheet = sheetOf(show);
+    const key = Object.values(sheet).join();
     let map = this.pictures.get(key);
-    if (!map) this.pictures.set(key, (map = drawBoard(order.pose, order.trick)));
+    if (!map) this.pictures.set(key, (map = drawBoard(sheet)));
     if (this.face.map !== map) {
       this.face.map = map;
       this.face.needsUpdate = true;
     }
-    const t = Math.min(1, Math.max(0, (now - order.at) / 8));
+    const since = now - (chalk?.at ?? order.at);
+    const t = Math.min(1, Math.max(0, since / 8));
     this.board.rotation.x = calm || !order.number ? 0 : (1 - t) * (1 - t) * -1.3;
-    const pop = calm || !order.number ? 0 : Math.max(0, 1 - (now - order.at) / 16);
+    const pop = calm || !order.number ? 0 : Math.max(0, 1 - since / 16);
     this.board.scale.setScalar(1 + pop * 0.12);
   }
 
@@ -229,6 +330,63 @@ export function blockModel(): THREE.Group {
   }
   root.add(paintLast(bake(flat, { vary: 0.03 })));
   return root;
+}
+
+/** Oficer na inspekcji: brzuch, wąsy, białe rękawiczki i tabliczka, żeby nikt nie zapomniał o czapce. */
+export class Inspector {
+  readonly root: THREE.Group;
+  /** Dywan zaczyna się przy oficerze i idzie w głąb. Długość ustawia się skalą. */
+  readonly carpet: THREE.Group;
+  private readonly body: THREE.Group;
+  private readonly legs: THREE.Group[];
+
+  constructor() {
+    const coat = '#8f2430';
+    const gold = '#e0b04a';
+    const leg = () => bake(group(put(tube(0.13, 0.11, 0.5, '#2f3a55', 'matte', 8), 0, -0.25, 0), put(tube(0.12, 0.11, 0.3, LOOK.ink, 'shiny', 8), 0, -0.6, 0), put(ball(0.15, LOOK.ink, 'shiny', [0.9, 0.6, 1.6], 1), 0, -0.74, 0.08)));
+    this.legs = [-1, 1].map((s) => put(group(leg()), s * 0.17, 0.82, 0));
+    const torso = bake(group(
+      lathe([[0.26, 0], [0.48, 0.1], [0.52, 0.34], [0.42, 0.62], [0.34, 0.78], [0.14, 0.9]], coat, 'matte', 12),
+      put(lathe([[0.5, 0], [0.53, 0.05], [0.5, 0.1]], LOOK.white, 'matte', 12), 0, 0.26, 0),
+      put(box(0.16, 0.13, 0.05, gold, 'shiny'), 0, 0.31, 0.52),
+      ...[-1, 1].flatMap((s) => [
+        put(box(0.3, 0.07, 0.2, gold, 'shiny'), s * 0.36, 0.78, 0, 0, 0, -s * 0.25),
+        put(ball(0.035, gold, 'shiny'), s * 0.12, 0.6, 0.41), put(ball(0.035, gold, 'shiny'), s * 0.13, 0.46, 0.49),
+      ]),
+      ...[0, 1, 2].map((i) => put(box(0.08, 0.11, 0.03, [gold, LOOK.red, '#5b8bd0'][i]!), 0.16 + i * 0.09, 0.64, 0.36 - i * 0.05)),
+      put(ball(0.27, LOOK.skin, 'matte', [1, 1.05, 0.95], 2), 0, 1.14, 0),
+      put(ball(0.09, '#e07a5c', 'matte', [1, 0.9, 1], 1), 0, 1.12, 0.27),
+      ...[-1, 1].flatMap((s) => [
+        put(ball(0.05, LOOK.ink, 'matte', [1, 1.2, 0.5], 1), s * 0.1, 1.22, 0.23),
+        put(ball(0.13, '#6b5a56', 'matte', [1.5, 0.45, 0.6], 1), s * 0.14, 1.03, 0.24, 0, 0, -s * 0.35),
+      ]),
+      // Czapka z wielkim denkiem
+      put(tube(0.29, 0.28, 0.16, coat, 'matte', 14), 0, 1.38, 0), put(tube(0.46, 0.32, 0.14, coat, 'matte', 14), 0, 1.52, 0), put(tube(0.44, 0.46, 0.04, '#a5303d', 'matte', 14), 0, 1.6, 0),
+      put(ball(0.27, LOOK.ink, 'shiny', [1.05, 0.12, 0.8], 1), 0, 1.31, 0.2), put(ball(0.07, gold, 'shiny', [1, 1.2, 0.6], 1), 0, 1.42, 0.3),
+      // Ręce za plecami, jak to na inspekcji
+      limb([-0.4, 0.72, 0], [-0.5, 0.34, -0.24], 0.1, coat), limb([-0.5, 0.34, -0.24], [-0.08, 0.24, -0.5], 0.09, coat), put(ball(0.11, LOOK.glove, 'matte', [1, 1, 1], 1), -0.04, 0.24, -0.52),
+      limb([0.4, 0.72, 0], [0.62, 0.98, 0.1], 0.1, coat), put(ball(0.12, LOOK.glove, 'matte', [1, 1, 1], 1), 0.66, 1.06, 0.12),
+    ));
+    this.body = group(put(torso, 0, 0.78, 0), ...this.legs);
+    // Tabliczka zawsze patrzy w kamerę, choćby oficer stał do niej tyłem.
+    const plate = group(bake(group(limb([0, -0.75, 0], [0, 0.4, 0], 0.035, LOOK.trunk), put(box(1.5, 0.56, 0.06, LOOK.trunk), 0, 0.62, -0.01))), put(sign(1.42, 0.48, LOOK.white, LOOK.red, [[TEXTS.hats, 0.62]], false), 0, 0.62, 0.03));
+    this.root = group(this.body, put(plate, 0.68, 2.05, 0));
+    this.root.scale.setScalar(0.92);
+    this.carpet = group();
+    for (const [w, color, y] of [[1.5, '#e0b04a', 0], [1.32, '#b3202c', 0.006]] as const) {
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(w, 1).rotateX(-Math.PI / 2).translate(0, y, -0.5), new THREE.MeshLambertMaterial({ color }));
+      strip.receiveShadow = true;
+      this.carpet.add(strip);
+    }
+  }
+
+  /** `way` to −1 w lewo, 1 w prawo, a 0, gdy stoi przodem do kolumny. */
+  pose(way: number, now: number, calm: boolean): void {
+    this.body.rotation.y = way ? (way * Math.PI) / 2 : Math.PI;
+    const step = way && !calm ? Math.sin(now / 4.6) : 0;
+    this.legs.forEach((leg, i) => (leg.rotation.x = (i ? 1 : -1) * step * 0.6));
+    this.root.position.y = way && !calm ? Math.abs(Math.cos(now / 4.6)) * 0.05 : 0;
+  }
 }
 
 /** Obwódka na jezdni pod Twoim rekrutem. */

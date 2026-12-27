@@ -9,7 +9,14 @@ export type Input = {
   aim: number;
   /** Prawda tylko w ticku, w którym gracz go wskazuje. */
   point: boolean;
+  /** Postawa, którą gracz pisze kredą na tablicy. */
+  chalk: Pose;
+  /** Prawda tylko w ticku, w którym ją pisze. */
+  write: boolean;
 };
+
+/** Rodzaj defilady: 0 to zwykła, 1 lustro, 2 inspekcja, a 3 dwa naraz. */
+export type Kind = 0 | 1 | 2 | 3;
 
 /** Komenda na tablicy. */
 export type Order = {
@@ -19,9 +26,19 @@ export type Order = {
   /** Przekreślona: nikt ma się nie ruszyć. */
   trick: boolean;
   at: number;
-  /** W tej postawie ma teraz stać cała kolumna. */
+  /** W tej postawie ma teraz stać cała kolumna. O oficerze wie dopiero `dutyOf`. */
   right: Pose;
+  /** Druga komenda z pary, którą już widać na tablicy, albo 0. */
+  next: Pose;
+  /** Pierwsza komenda z pary, już wykonana, albo 0. */
+  done: Pose;
 };
+
+/** Komenda napisana kredą. Nikt nie ma jej wykonać. */
+export type Chalk = { pose: Pose; at: number };
+
+/** Oficer na inspekcji. Od `leftAt` idzie, od `at` stoi przy kolumnie, a o `until` rusza dalej. */
+export type Officer = { from: number; column: number; leftAt: number; at: number; until: number };
 
 /** Rekrut tak, jak go widać. Nic tu nie mówi, czy ktoś się za nim ukrywa. */
 export type Recruit = {
@@ -44,6 +61,8 @@ export type Player = {
   wrong: number;
   /** Od tego ticku może znowu wskazywać. */
   readyAt: number;
+  /** Czy już zużył swoją kredę. */
+  wrote: boolean;
 };
 
 /** Co prawdziwy rekrut zrobi po ostatniej komendzie. */
@@ -68,11 +87,18 @@ export type Hidden = {
   plans: Plan[];
   nextOrderAt: number;
   nextHiccupAt: number;
+  /** Napisy kredą, które czekają na swoją chwilę. */
+  chalks: Pose[];
+  /** Przy której komendzie ostatnio coś napisano. Między dwoma napisami zawsze jest prawdziwa komenda. */
+  chalkedAt: number;
 };
 
 export type GameEvent =
   | { type: 'go' }
   | { type: 'order' }
+  | { type: 'chalk' }
+  /** Oficer stanął przy kolumnie. */
+  | { type: 'stop'; column: number }
   /** Ktoś trafnie wskazał ukrytego generała. Przy równym wskazaniu punkty dostają wszyscy z `by`. */
   | { type: 'caught'; by: number[]; victim: number; recruit: number }
   | { type: 'wrong'; player: number; recruit: number; excused?: boolean }
@@ -84,10 +110,14 @@ export type Show = {
   tick: number;
   phase: 'countdown' | 'march' | 'over';
   phaseEndsAt: number;
+  kind: Kind;
   order: Order;
+  /** Napis kredą, dopóki nie zetrze go następna komenda. */
+  chalk: Chalk | null;
+  officer: Officer | null;
   recruits: Recruit[];
   players: Player[];
   events: GameEvent[];
 };
 
-export type ParadeState = Show & { version: 1; hidden: Hidden };
+export type ParadeState = Show & { version: 2; hidden: Hidden };

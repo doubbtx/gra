@@ -16,6 +16,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Apel z medalami: kurtyna, reflektor, wolniejsze tempo.
 - Przebieralnia: nowe czapki, wąsy, nosy, buty, wzory munduru i bronie.
 - Tor pułapek: co bieg inny tor, skoki w rytmie, naboje i strzał z karabinu do wieży.
+- Kto tu jest człowiekiem: Lustro, Inspekcja, Dwa naraz i fałszywa komenda kredą.
 - Enigma: kolory na własnych próbach.
 - Składanie broni: zielony cień, lista części, odkładanie prawym przyciskiem.
 - Przemyt po przeróbce na prześwietlenie.
@@ -31,13 +32,12 @@ Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia�
 
 Odpadły: Wyścig zbrojeń, cała druga piątka i Kret w sztabie (impostor).
 
-Odświeżenie Dyktanda, Jednego naboju, „Kto tu jest człowiekiem” i Zamiany jest rozpisane w `IDEAS.md`, w „Odświeżenie minigier, które szybko się znudzą”. Autor zatwierdził je 27 grudnia. Pętla zostaje bez zmian.
+Odświeżenie minigier jest rozpisane w `IDEAS.md`, w „Odświeżenie minigier, które szybko się znudzą”. Autor zatwierdził je 27 grudnia. Zrobione są Dyktando, Jeden nabój i „Kto tu jest człowiekiem”. Została Zamiana: dach koszar. Pętla zostaje bez zmian.
 
 Do obejrzenia przez autora czeka też Nocna warta z gałęzi `claude/bold-dirac-2gpsam`. Powstała dawno, więc przed włączeniem trzeba ją dopasować do dzisiejszych zasad: pokoju, sklepów, medali i nicków.
 
 ## 3. Decyzje autora
 
-- **Easter eggi.** Dziesięć pomysłów czeka w `IDEAS.md`, w „Easter eggi”.
 - **Nazwa gry.** „Za dużo generałów” jest robocza.
 - **Długość wojny w pokoju.** Zrobione. Do wyboru 5, 8, 10, 12 i 16 rund. Gra solo nadal ma 8 rund.
 - **Wywiad i artyleria w Wielkiej wojnie.** W projekcie miały dojść po pierwszej wersji. Najpierw niech autor zagra.

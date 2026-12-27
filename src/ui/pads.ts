@@ -43,8 +43,8 @@ export const PADS: Record<MinigameKey, Pad> = {
     how: [{ keys: ['Gałka'], text: 'chodzenie. Skrzynię bierzesz, wchodząc w nią' }, { keys: ['Pchnij'], text: 'ze skrzynią w rękach rzut, a przy cudzej palecie kradzież' }],
   },
   parade: {
-    stick: 'cross', drag: 'tap',
-    how: [{ keys: ['Gałka'], text: 'postawa z tablicy, chyba że jest przekreślona' }, { keys: ['Stuknięcie'], text: 'wskazanie podejrzanego' }],
+    stick: 'cross', drag: 'tap', buttons: [{ label: 'Kreda', key: 'Space' }],
+    how: [{ keys: ['Gałka'], text: 'postawa z tablicy, chyba że jest przekreślona' }, { keys: ['Stuknięcie'], text: 'wskazanie podejrzanego' }, { keys: ['Kreda'], text: 'i kierunek: raz na partię fałszywa komenda' }],
   },
   rally: {
     stick: 'drive', drag: 'tap', chooser: '.garage', buttons: [{ label: 'Ręczny', key: 'Space' }, { label: 'W tył', key: 'KeyQ' }],

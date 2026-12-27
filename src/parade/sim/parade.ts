@@ -1,22 +1,46 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { RULES, recruitsFor } from '../data/rules.ts';
-import type { Input, ParadeState, Plan, Pose, Show } from './types.ts';
+import type { Input, Kind, ParadeState, Plan, Pose, Show } from './types.ts';
 
-export const IDLE_INPUT: Input = { pose: 0, aim: -1, point: false };
+export const IDLE_INPUT: Input = { pose: 0, aim: -1, point: false, chalk: 0, write: false };
 export const NOWHERE = -1;
+export const KINDS = 4;
+export const [PLAIN, MIRROR, INSPECTION, PAIRS] = [0, 1, 2, 3] as const;
+/** Przy oficerze zdejmuje się czapkę. */
+const HATS_OFF: Pose = 3;
 
-export function createParade(players: number, seed: number): ParadeState {
+/** Którą defiladę wybiera to ziarno. */
+export const kindOf = (seed: number): Kind => Math.floor(nextRandom({ rng: seed ^ 0x51ed270b }) * KINDS) as Kind;
+
+/** Co znaczy rysunek na tablicy. W lustrze odwrotnie: lewo to prawo, a czapka to przysiad. */
+export const meaning = (kind: Kind, shown: Pose): Pose => (kind === MIRROR && shown ? ([0, 2, 1, 4, 3] as const)[shown] : shown);
+
+export const columnOf = (show: Pick<Show, 'recruits'>, recruit: number): number => recruit % (show.recruits.length / RULES.rows);
+
+/** Jak ma teraz stać ten rekrut i od którego ticku to obowiązuje. */
+export function dutyOf(show: Pick<Show, 'recruits' | 'order' | 'chalk' | 'officer' | 'tick'>, recruit: number): { right: Pose; since: number } {
+  const { order, officer, chalk } = show;
+  const column = columnOf(show, recruit);
+  if (officer && officer.column === column && show.tick >= officer.at) return { right: HATS_OFF, since: officer.at };
+  const freed = officer && officer.from === column ? officer.leftAt : 0;
+  return { right: order.right, since: Math.max(order.at, chalk?.at ?? 0, freed) };
+}
+
+export function createParade(players: number, seed: number, kind: Kind = PLAIN): ParadeState {
   const count = recruitsFor(players);
   const state: ParadeState = {
-    version: 1,
+    version: 2,
     tick: 0,
     phase: 'countdown',
     phaseEndsAt: RULES.countdownTicks,
-    order: { number: 0, pose: 0, trick: false, at: 0, right: 0 },
+    kind,
+    order: { number: 0, pose: 0, trick: false, at: 0, right: 0, next: 0, done: 0 },
+    chalk: null,
+    officer: null,
     recruits: Array.from({ length: count }, () => ({ pose: 0, before: 0, since: 0, hiccupUntil: 0, shownUntil: 0 })),
-    players: Array.from({ length: players }, () => ({ points: 0, catches: 0, caught: 0, wrong: 0, readyAt: 0 })),
+    players: Array.from({ length: players }, () => ({ points: 0, catches: 0, caught: 0, wrong: 0, readyAt: 0, wrote: false })),
     events: [],
-    hidden: { rng: seed | 0, seats: [], returnsAt: new Array<number>(players).fill(0), joinedAt: new Array<number>(players).fill(0), plans: [], nextOrderAt: 0, nextHiccupAt: 0 },
+    hidden: { rng: seed | 0, seats: [], returnsAt: new Array<number>(players).fill(0), joinedAt: new Array<number>(players).fill(0), plans: [], nextOrderAt: 0, nextHiccupAt: 0, chalks: [], chalkedAt: 0 },
   };
   const { hidden } = state;
   const shuffled = Array.from({ length: count }, (_, i) => i);
@@ -59,6 +83,8 @@ export function step(state: ParadeState, inputs: readonly (Input | undefined)[])
     state.phaseEndsAt = state.tick + RULES.marchTicks;
     hidden.nextOrderAt = state.tick + 30;
     hidden.nextHiccupAt = state.tick + RULES.ownHiccupEvery;
+    // Oficer wchodzi zza kadru.
+    if (state.kind === INSPECTION) state.officer = { from: NOWHERE, column: NOWHERE, leftAt: 0, at: 0, until: state.tick + RULES.officerFrom };
     state.events.push({ type: 'go' });
     return;
   }
@@ -67,6 +93,8 @@ export function step(state: ParadeState, inputs: readonly (Input | undefined)[])
     if (seat === NOWHERE && state.tick >= hidden.returnsAt[player]!) hideAgain(state, player);
   });
   if (state.tick >= hidden.nextOrderAt) giveOrder(state);
+  writeChalk(state, inputs);
+  if (state.officer) inspect(state);
   if (state.tick >= hidden.nextHiccupAt) {
     hidden.nextHiccupAt = state.tick + between(state, RULES.ownHiccupEvery / 2, RULES.ownHiccupEvery * 1.5);
     hiccup(state, freeRecruit(state));
@@ -77,7 +105,7 @@ export function step(state: ParadeState, inputs: readonly (Input | undefined)[])
   hidden.plans.forEach((plan, i) => {
     if (taken.has(i)) return;
     if (plan.at === state.tick) pose(state, i, plan.pose);
-    if (plan.fixAt === state.tick) pose(state, i, state.order.right);
+    if (plan.fixAt === state.tick) pose(state, i, dutyOf(state, i).right);
   });
   hidden.seats.forEach((seat, player) => {
     const want = inputs[player]?.pose;
@@ -95,41 +123,106 @@ export function step(state: ParadeState, inputs: readonly (Input | undefined)[])
 }
 
 function giveOrder(state: ParadeState): void {
-  const { hidden, order } = state;
+  const { hidden, order, kind } = state;
   const gone = 1 - (state.phaseEndsAt - state.tick) / RULES.marchTicks;
-  const trick = !order.trick && order.number > 0 && gone * RULES.marchTicks >= RULES.tricksFrom && nextRandom(hidden) < RULES.trickChance;
+  const gap = Math.round(RULES.gapFirst + (RULES.gapLast - RULES.gapFirst) * gone);
   // Zawsze coś innego niż to, w czym kolumna już stoi. Inaczej nie byłoby czego wykonać.
-  const choices = ([1, 2, 3, 4] as const).filter((p) => p !== order.right);
-  const next = choices[below(state, choices.length)]!;
-  state.order = { number: order.number + 1, pose: next, trick, at: state.tick, right: trick ? order.right : next };
-  hidden.nextOrderAt = state.tick + Math.round(RULES.gapFirst + (RULES.gapLast - RULES.gapFirst) * gone);
+  // Na inspekcji czapkę zdejmuje się tylko przed oficerem, więc tablica o niej nie mówi.
+  const other = (than: Pose): Pose => {
+    const choices = ([1, 2, 3, 4] as const).filter((p) => p !== than && (kind !== INSPECTION || p !== HATS_OFF));
+    return choices[below(state, choices.length)]!;
+  };
+  state.chalk = null;
+  if (order.next) {
+    // Druga z pary. Wszyscy widzieli ją już wcześniej.
+    state.order = { number: order.number + 1, pose: order.next, trick: false, at: state.tick, right: order.next, next: 0, done: order.pose };
+    hidden.nextOrderAt = state.tick + gap;
+  } else {
+    const trick = !order.trick && order.number > 0 && gone * RULES.marchTicks >= RULES.tricksFrom && nextRandom(hidden) < RULES.trickChance;
+    const next = other(order.right);
+    const wait = Math.round(Math.max(RULES.pairLeast, gap * RULES.pairShare));
+    const pair = kind === PAIRS && !trick && state.tick + wait < state.phaseEndsAt - RULES.gapLast / 2;
+    state.order = { number: order.number + 1, pose: meaning(kind, next), trick, at: state.tick, right: trick ? order.right : next, next: pair ? other(next) : 0, done: 0 };
+    hidden.nextOrderAt = state.tick + (pair ? wait : gap);
+  }
   // Ostatnia komenda ma się jeszcze zmieścić w czasie gry.
   if (hidden.nextOrderAt > state.phaseEndsAt - RULES.gapLast / 2) hidden.nextOrderAt = state.phaseEndsAt + 1;
   for (const [i, plan] of hidden.plans.entries()) planMove(state, plan, i);
   state.events.push({ type: 'order' });
 }
 
+/** Czy ten gracz może teraz napisać coś kredą. */
+export function canWrite(show: Pick<Show, 'phase' | 'phaseEndsAt' | 'tick' | 'players'>, player: number): boolean {
+  const left = show.phaseEndsAt - show.tick;
+  return show.phase === 'march' && !show.players[player]!.wrote && RULES.marchTicks - left >= RULES.chalkFrom && left >= RULES.chalkUntil;
+}
+
+/** Każdy raz na partię pisze kredą własną komendę. Pojawia się w przerwie między prawdziwymi, a rekruci jej nie słuchają. */
+function writeChalk(state: ParadeState, inputs: readonly (Input | undefined)[]): void {
+  const { hidden, order, players } = state;
+  players.forEach((p, player) => {
+    const input = inputs[player];
+    if (!input?.write || !canWrite(state, player)) return;
+    const pose = ([1, 2, 3, 4] as const).find((known) => known === input.chalk);
+    if (!pose) return;
+    p.wrote = true;
+    hidden.chalks.push(pose);
+  });
+  if (!hidden.chalks.length || !order.number || order.next || order.trick || hidden.chalkedAt === order.number || state.tick < order.at + RULES.chalkAfter) return;
+  if (state.phaseEndsAt - state.tick < RULES.chalkStay) return;
+  const wish = hidden.chalks.shift()!;
+  hidden.chalkedAt = order.number;
+  // Kto pisze to, w czym kolumna już stoi, ten nikogo by nie nabrał.
+  const pose = meaning(state.kind, wish) !== order.right ? wish : ([1, 2, 3, 4] as const).find((p) => p !== wish)!;
+  state.chalk = { pose, at: state.tick };
+  if (hidden.nextOrderAt < state.tick + RULES.chalkStay) hidden.nextOrderAt = state.tick + RULES.chalkStay;
+  state.events.push({ type: 'chalk' });
+}
+
+/** Oficer chodzi od kolumny do kolumny. Ta, przy której stanął, zdejmuje czapki, a potem wraca do komendy z tablicy. */
+function inspect(state: ParadeState): void {
+  const officer = state.officer!;
+  const columns = state.recruits.length / RULES.rows;
+  const move = (column: number) => state.hidden.plans.forEach((plan, i) => columnOf(state, i) === column && planMove(state, plan, i));
+  if (state.tick === officer.at) {
+    state.events.push({ type: 'stop', column: officer.column });
+    move(officer.column);
+  }
+  if (state.tick < officer.until) return;
+  const left = officer.column;
+  let column = below(state, left === NOWHERE ? columns : columns - 1);
+  if (left !== NOWHERE && column >= left) column++;
+  const far = Math.abs(column - left);
+  const at = state.tick + Math.min(RULES.officerLongest, 24 + far * RULES.officerPace);
+  state.officer = { from: left, column, leftAt: state.tick, at, until: at + between(state, RULES.officerStay[0], RULES.officerStay[1]) };
+  if (left !== NOWHERE) move(left);
+}
+
 /** Prawdziwy rekrut: zwykle robi, co trzeba, czasem myli kierunek, zaśpi albo nabiera się na zmyłkę. */
 function planMove(state: ParadeState, plan: Plan, recruit: number): void {
-  const { order } = state;
+  const { order, kind } = state;
+  const { right } = dutyOf(state, recruit);
+  const now = state.recruits[recruit]!.pose;
   const react = between(state, RULES.reactFrom, RULES.reactTo) + plan.slow;
-  const slips = nextRandom(state.hidden) < (plan.clumsy ? RULES.clumsySlip : RULES.slip);
-  const kind = nextRandom(state.hidden);
+  const slips = nextRandom(state.hidden) < (plan.clumsy ? RULES.clumsySlip : RULES.slip) * RULES.slipIn[kind];
+  const chance = nextRandom(state.hidden);
   const fix = between(state, RULES.fixFrom, RULES.fixTo);
   plan.at = state.tick + react;
   plan.fixAt = -1;
-  if (order.trick) {
-    plan.pose = slips ? order.pose : order.right;
+  // Zmyłka albo komenda z tablicy, gdy obok stoi oficer: ma się nie ruszyć.
+  const bait = meaning(kind, order.pose);
+  if (order.trick || (right !== order.right && now === right)) {
+    plan.pose = slips ? bait : right;
     if (slips) plan.fixAt = plan.at + fix;
     // Kto jeszcze poprawia poprzedni błąd, ten i tak wraca do szeregu.
-    else if (state.recruits[recruit]!.pose === order.right) plan.at = -1;
+    else if (now === right) plan.at = -1;
     return;
   }
-  plan.pose = order.pose;
+  plan.pose = right;
   if (!slips) return;
-  if (kind < 0.55) {
-    const others = ([1, 2, 3, 4] as const).filter((p) => p !== order.pose && p !== state.recruits[recruit]!.pose);
-    plan.pose = others[Math.floor((kind / 0.55) * others.length)]!;
+  if (chance < 0.55) {
+    const others = ([1, 2, 3, 4] as const).filter((p) => p !== right && p !== now);
+    plan.pose = others[Math.floor((chance / 0.55) * others.length)]!;
     plan.fixAt = plan.at + fix;
   } else plan.at += fix;
 }
@@ -191,7 +284,7 @@ function accuse(state: ParadeState, inputs: readonly (Input | undefined)[]): voi
     hidden.seats[victim] = NOWHERE;
     hidden.returnsAt[victim] = state.tick + RULES.unmaskedTicks;
     // Prawdziwy rekrut wraca na miejsce i od razu wie, co robić.
-    Object.assign(hidden.plans[recruit]!, { at: state.tick + 1, pose: state.order.right, fixAt: -1 });
+    Object.assign(hidden.plans[recruit]!, { at: state.tick + 1, pose: dutyOf(state, recruit).right, fixAt: -1 });
     Object.assign(state.recruits[recruit]!, { hiccupUntil: 0, shownUntil: state.tick + RULES.unmaskedTicks });
     state.events.push({ type: 'caught', by: [player], victim, recruit });
   }

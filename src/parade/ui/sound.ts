@@ -14,12 +14,15 @@ const CALLS = {
 export class Sound extends Synth {
   protected override readonly scene = 'amb_yard';
 
-  onEvents(events: readonly GameEvent[], human: number, state: Pick<Show, 'players' | 'order'>, pan: (recruit: number) => number): void {
+  onEvents(events: readonly GameEvent[], human: number, state: Pick<Show, 'players' | 'order' | 'chalk'>, pan: (recruit: number) => number): void {
     const { order } = state;
     for (const e of events) {
       if (e.type === 'go') this.opening();
       if (e.type === 'over') this.finale(results(state).places[human]!, state.players.length);
       if (e.type === 'order' && order.pose) this.call(order.pose, order.trick);
+      // Fałszywą komendę trąbi się tak samo jak prawdziwą. Zdradza ją tylko tablica.
+      if (e.type === 'chalk' && state.chalk?.pose) this.call(state.chalk.pose, false);
+      if (e.type === 'stop') this.effect('land', 0.5, { pan: pan(e.column) });
       // Czkawka nie jest głośniejsza, gdy to Ty. Wszyscy słyszą ją tak samo.
       if (e.type === 'hiccup') for (const delay of [0.05, 0.88, 1.71]) if (!this.effect('hiccup', 0.55, { pan: pan(e.recruit), delay, wet: 0.2 })) this.tone({ from: 330, to: 760, time: 0.09, type: 'sine', volume: 0.3, pan: pan(e.recruit), delay, wet: 0.2 });
       if (e.type === 'wrong') {

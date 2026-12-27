@@ -6,6 +6,7 @@ export const TEXTS = {
   controls: [
     { keys: ['W', 'A', 'S', 'D'], text: 'postawa z tablicy, chyba że jest przekreślona' },
     { keys: ['Klik'], text: 'wskazanie podejrzanego' },
+    { keys: ['Spacja'], text: 'i kierunek: raz na partię piszesz kredą fałszywą komendę' },
   ],
   chooseGeneral: 'Twój generał',
   chooseRivals: 'Rywale',
@@ -23,6 +24,23 @@ export const TEXTS = {
   /** Napisy na tablicy, po kolei dla postaw z sim/types.ts. Zero to zwykły marsz. */
   board: ['Równaj krok', 'Przechył', 'Przechył', 'Czapka', 'Przysiad'],
   trick: 'Bez zmian',
+  /** Kreda robi błędy. Po tym też można ją poznać. */
+  chalk: ['', 'Pszechył', 'Pszechył', 'Czabka', 'Pszysiat'],
+  /** Rodzaje defilady, po kolei z sim/types.ts: nazwa, zasada i pasek pod komendą. */
+  kinds: [
+    { name: 'Defilada', rule: 'Rób to, co na tablicy', strip: '' },
+    { name: 'Lustro', rule: 'Rób odwrotnie niż na tablicy', strip: 'Lustro: rób odwrotnie' },
+    { name: 'Inspekcja', rule: 'Przy oficerze zdejmij czapkę', strip: 'Oficer obok? Zdejmij czapkę' },
+    { name: 'Dwa naraz', rule: 'Najpierw jedynka, potem dwójka', strip: '' },
+  ],
+  hats: 'CZAPKA!',
+  hintMirror: 'Lustro: w lewo znaczy w prawo, a czapka to przysiad.',
+  hintInspection: 'Oficer stanął przy Twojej kolumnie? Wciśnij W, a potem wróć do tablicy.',
+  hintPairs: 'Dwie komendy naraz. Drugą zrób dopiero, gdy się zaświeci.',
+  hintChalk: 'Napis kredą to czyjś żart. Kto się ruszy, ten jest generałem.',
+  chalkReady: 'kreda: fałszywa komenda',
+  chalkPick: 'Co piszesz? Wciśnij kierunek',
+  chalkDone: 'Napisane. Zaraz trafi na tablicę, więc patrz, kto się nabierze.',
   you: 'Ty',
   fix: 'Źle stoisz!',
   go: 'Marsz!',

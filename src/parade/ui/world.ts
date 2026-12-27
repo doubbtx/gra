@@ -4,9 +4,10 @@ import { C } from '../../ui/palette.ts';
 import { Quality } from '../../ui/quality.ts';
 import { LOOK } from '../data/look.ts';
 import { recruitsFor, RULES } from '../data/rules.ts';
-import type { GameEvent, Show } from '../sim/types.ts';
+import { INSPECTION } from '../sim/parade.ts';
+import type { GameEvent, Kind, Show } from '../sim/types.ts';
 import { Crowd, hop } from './crowd.ts';
-import { BLOCK, blockModel, ringModel, Truck } from './models.ts';
+import { BLOCK, blockModel, Inspector, ringModel, Truck } from './models.ts';
 
 export type Frame = {
   show: Show;
@@ -37,6 +38,8 @@ const LOW = new THREE.Vector3(0, 0.4, 1).normalize();
 const FOV = 30;
 const GAP_X = 1.62;
 const GAP_Z = 1.95;
+/** Oficer chodzi tyle metrów przed pierwszym szeregiem. Bliżej zasłaniałby rekrutów. */
+const PATROL = 2.7;
 /** Kolumna idzie tyle metrów na sekundę, czyli dwa kroki. */
 const PACE = 1.25;
 /** Rekrut jest trochę mniejszy od generała, więc generał wyskakuje ponad szereg. */
@@ -60,6 +63,7 @@ export class World {
   private readonly truck = new Truck();
   private readonly blocks: THREE.Group[] = [];
   private readonly ring = ringModel(C.gold);
+  private readonly inspector = new Inspector();
   private figures: Figure[] = [];
   /** Kto stoi bez przebrania: numer rekruta i odkąd. */
   private readonly shown = new Map<number, { player: number; since: number }>();
@@ -72,6 +76,8 @@ export class World {
   private readonly tilt = TILT.clone();
   private recruits = MOST_RECRUITS;
   private distance = 0;
+  /** Tyle metrów jezdni ma być widać przed pierwszym szeregiem. */
+  private front = 2.1;
   private covered = 0;
   private way = 0;
   private size = { width: 1, height: 1 };
@@ -109,7 +115,7 @@ export class World {
     this.dust.frustumCulled = false;
     this.dust.count = 0;
     this.dust.setColorAt(0, new THREE.Color());
-    this.scene.add(this.crowd.root, this.truck.root, this.ring, this.dust);
+    this.scene.add(this.crowd.root, this.truck.root, this.ring, this.inspector.root, this.inspector.carpet, this.dust);
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -118,7 +124,8 @@ export class World {
     this.camera.aspect = width / height;
   }
 
-  reset(cast: readonly number[], recruits: number): void {
+  reset(cast: readonly number[], recruits: number, kind: Kind): void {
+    this.front = kind === INSPECTION ? PATROL + 0.9 : 2.1;
     for (const figure of this.figures) this.scene.remove(figure.root);
     this.art.refresh();
     this.figures = cast.map((general) => {
@@ -236,7 +243,8 @@ export class World {
     const marching = show.phase !== 'over';
     if (marching && !this.calm) this.way = (this.way + dt * PACE) % BLOCK;
     this.blocks.forEach((block, i) => (block.position.z = BLOCK * (1 - i) - this.way + 14));
-    this.truck.show(show.order, now, this.calm);
+    this.truck.show(show, now, this.calm);
+    this.patrol(show, now);
     if (!this.calm && marching) this.truck.root.position.y = Math.abs(Math.sin(now / 7)) * 0.02;
 
     if (frame.reveal && !this.revealed) {
@@ -266,6 +274,30 @@ export class World {
     this.moveBits(dt);
     this.moveCamera(frame, dt);
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Oficer i czerwony dywan, który rozwija się pod wizytowaną kolumną. */
+  private patrol(show: Show, now: number): void {
+    const { officer } = show;
+    const { root, carpet } = this.inspector;
+    root.visible = officer !== null && show.phase === 'march';
+    carpet.visible = false;
+    if (!officer || !root.visible) return;
+    const columns = columnsOf(this.recruits);
+    const place = (column: number) => (column < 0 ? -columns / 2 - 4 : column - (columns - 1) / 2) * GAP_X;
+    const way = Math.min(1, Math.max(0, (now - officer.leftAt) / Math.max(1, officer.at - officer.leftAt)));
+    const from = place(officer.from);
+    const to = place(officer.column);
+    const walking = way < 1 && to !== from;
+    root.position.set(from + (to - from) * way, 0, PATROL);
+    this.inspector.pose(walking ? Math.sign(to - from) : 0, now, this.calm);
+    // Stary dywan zwija się, gdy oficer odchodzi, a nowy rozwija, gdy staje.
+    const rolled = walking ? 1 - (now - officer.leftAt) / 14 : (now - officer.at) / 10;
+    const column = walking ? officer.from : officer.column;
+    if (column < 0 || rolled <= 0) return;
+    carpet.visible = true;
+    carpet.position.set(place(column), 0.035, PATROL - 0.7);
+    carpet.scale.z = (PATROL - 0.7 - this.back + 0.9) * Math.min(1, rolled);
   }
 
   private poseGenerals(frame: Frame, now: number, dt: number): void {
@@ -307,7 +339,7 @@ export class World {
     } else {
       const sideRoom = tall * this.camera.aspect * (1 - frame.covered) * 0.985;
       const upRoom = tall * ((height - BAR) / height) * 0.985;
-      const corners = [[side, 0, 2.1], [side, 2, back], [Truck.half, Truck.top + 0.12, back - 1.45]] as const;
+      const corners = [[side, 0, this.front], [side, 2, back], [Truck.half, Truck.top + 0.12, back - 1.45]] as const;
       // Szukamy też wysokości, na której nad tablicą i pod pierwszym szeregiem zostaje tyle samo.
       for (let i = 0; i < 3; i++) {
         want = 0;

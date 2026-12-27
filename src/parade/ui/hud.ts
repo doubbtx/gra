@@ -27,6 +27,7 @@ export class Hud {
   private readonly big: HTMLElement;
   private readonly note: HTMLElement;
   private readonly tip: HTMLElement;
+  private readonly write: HTMLElement;
   private readonly choice: Choice;
   private readonly hats: readonly string[];
   private noteTimer = 0;
@@ -42,6 +43,7 @@ export class Hud {
       <div class="big" aria-live="assertive"></div>
       <p class="note"></p>
       <p class="tip" hidden></p>
+      <p class="write" hidden><kbd></kbd><span></span></p>
       <section class="panel"><div class="inside"></div></section>`;
     const find = (name: string) => root.querySelector<HTMLElement>(name)!;
     this.panel = find('.panel');
@@ -51,6 +53,7 @@ export class Hud {
     this.big = find('.big');
     this.note = find('.note');
     this.tip = find('.tip');
+    this.write = find('.write');
     root.addEventListener('click', (e) => {
       const button = (e.target as Element).closest<HTMLButtonElement>('button[data-act]');
       const act = button?.dataset.act;
@@ -149,6 +152,7 @@ export class Hud {
     this.announce('');
     this.tell('');
     this.hint('');
+    this.chalk('off');
     this.chipsKey = '';
   }
 
@@ -174,6 +178,15 @@ export class Hud {
     if (this.tip.textContent === text) return;
     this.tip.textContent = text;
     this.tip.hidden = !text;
+  }
+
+  /** Przypomina o kredzie: `ready` to można ją wziąć, a `held`, że czeka na kierunek. */
+  chalk(how: 'off' | 'ready' | 'held'): void {
+    this.write.hidden = how === 'off';
+    if (this.write.dataset.how === how) return;
+    this.write.dataset.how = how;
+    this.write.querySelector('kbd')!.textContent = how === 'held' ? 'W A S D' : 'Spacja';
+    this.write.querySelector('span')!.textContent = how === 'held' ? TEXTS.chalkPick : TEXTS.chalkReady;
   }
 
   announce(text: string, small = false): void {

@@ -6,9 +6,10 @@ import { BOT_SKILLS } from '../src/parade/data/bots.ts';
 import { recruitsFor, RULES } from '../src/parade/data/rules.ts';
 import { botInput, createBot, type BotMind } from '../src/parade/sim/bots.ts';
 import { PARADE } from '../src/parade/sim/online.ts';
-import { createParade, IDLE_INPUT, NOWHERE, results, step } from '../src/parade/sim/parade.ts';
+import { canWrite, columnOf, createParade, dutyOf, IDLE_INPUT, INSPECTION, kindOf, meaning, MIRROR, NOWHERE, PAIRS, results, step } from '../src/parade/sim/parade.ts';
 import type { GameEvent, Input, ParadeState, Pose, Show } from '../src/parade/sim/types.ts';
 import { Sight } from '../src/parade/ui/sight.ts';
+import { freshSeed } from '../src/net/fresh.ts';
 import { Referee, RemoteRound } from '../src/net/round.ts';
 
 const crew = (state: ParadeState, seed: number, levels: Difficulty[] = []): BotMind[] => state.players.map((_, id) => createBot(BOT_SKILLS[levels[id] ?? 'normal'], seed + id * 31));
@@ -29,7 +30,7 @@ function marching(players = 5, seed = 3): ParadeState {
   while (state.order.number < 1) step(state, []);
   return state;
 }
-const point = (recruit: number): Input => ({ pose: 0, aim: recruit, point: true });
+const point = (recruit: number): Input => ({ ...IDLE_INPUT, aim: recruit, point: true });
 /** Rekrut, za którym nikt się nie ukrywa. */
 const real = (state: ParadeState): number => state.recruits.findIndex((_, i) => !state.hidden.seats.includes(i));
 
@@ -175,8 +176,8 @@ test('bzdurne rozkazy nic nie robią', () => {
   const state = marching();
   const mine = state.hidden.seats[0]!;
   const before = structuredClone(state.recruits[mine]);
-  for (const aim of [mine, -5, 999, 1.5, NaN, Infinity]) step(state, [{ pose: 9 as Pose, aim, point: true }]);
-  assert.deepEqual(state.players[0], { points: 0, catches: 0, caught: 0, wrong: 0, readyAt: 0 });
+  for (const aim of [mine, -5, 999, 1.5, NaN, Infinity]) step(state, [{ pose: 9 as Pose, aim, point: true, chalk: 9 as Pose, write: true }]);
+  assert.deepEqual(state.players[0], { points: 0, catches: 0, caught: 0, wrong: 0, readyAt: 0, wrote: false });
   assert.equal(state.recruits[mine]!.pose, before!.pose);
 });
 
@@ -287,8 +288,105 @@ test('rekrut słucha gracza, odkąd ten coś wciśnie, a powtarzany rozkaz nicze
 
 test('gra trwa 60–90 sekund, a przy równych punktach wyżej jest ten, kto rzadziej wpadł', () => {
   assert.ok(RULES.marchTicks / 60 >= 60 && RULES.marchTicks / 60 <= 90);
-  const player = { points: 3, catches: 0, caught: 1, wrong: 0, readyAt: 0 };
+  const player = { points: 3, catches: 0, caught: 1, wrong: 0, readyAt: 0, wrote: false };
   assert.deepEqual(results({ players: [player, { ...player, caught: 0 }, player, { ...player, points: -2 }] }).places, [2, 1, 2, 4]);
+});
+
+/** Przechodzi całą defiladę tego rodzaju i zagląda do stanu po każdym ticku. */
+function parade(kind: 0 | 1 | 2 | 3, look: (state: ParadeState) => void, seed = 6): void {
+  const state = createParade(8, seed, kind);
+  const minds = crew(state, seed);
+  while (state.phase !== 'over') {
+    step(state, orders(state, minds));
+    look(state);
+  }
+}
+
+test('ziarno trafia na każdą defiladę, a dwie ostatnie nie wracają', () => {
+  const seen = [0, 0, 0, 0];
+  for (let seed = 0; seed < 800; seed++) seen[kindOf(seed)]!++;
+  for (const count of seen) assert.ok(count > 140, String(seen));
+  const past = {};
+  const kinds: number[] = [];
+  let roll = 1;
+  for (let i = 0; i < 12; i++) kinds.push(PARADE.create(5, freshSeed(PARADE, 5, past, () => (roll += 17))).kind);
+  for (let i = 2; i < kinds.length; i++) assert.equal(new Set(kinds.slice(i - 2, i + 1)).size, 3, String(kinds));
+});
+
+test('w lustrze kolumna robi odwrotnie, niż pokazuje tablica', () => {
+  let checked = 0;
+  parade(MIRROR, ({ order, events }) => {
+    if (!events.some((e) => e.type === 'order') || order.trick) return;
+    assert.equal(order.right, [0, 2, 1, 4, 3][order.pose]);
+    checked++;
+  });
+  assert.ok(checked > 15);
+});
+
+test('na inspekcji kolumna przy oficerze zdejmuje czapki, a reszta słucha tablicy', () => {
+  const visited = new Set<number>();
+  let hats = 0;
+  let due = 0;
+  parade(INSPECTION, (state) => {
+    const { officer, order, tick } = state;
+    if (order.number) assert.notEqual(order.pose, 3, 'tablica też każe zdjąć czapkę');
+    if (!officer || tick < officer.at || officer.column < 0) return;
+    visited.add(officer.column);
+    state.recruits.forEach((r, i) => {
+      const here = columnOf(state, i) === officer.column;
+      assert.equal(dutyOf(state, i).right, here ? 3 : order.right);
+      if (!here || tick !== officer.at + 70 || state.hidden.seats.includes(i)) return;
+      due++;
+      if (r.pose === 3) hats++;
+    });
+  });
+  assert.ok(visited.size >= 6, `oficer był tylko przy ${visited.size} kolumnach`);
+  assert.ok(hats / due > 0.8, `czapki zdjęło ${hats} z ${due}`);
+});
+
+test('w dwóch naraz druga komenda jest tą, którą było już widać, i nic się między nie nie wciska', () => {
+  let waiting: { pose: Pose; number: number; at: number } | null = null;
+  let pairs = 0;
+  parade(PAIRS, ({ order, chalk, tick, events }) => {
+    if (order.next) assert.equal(chalk, null);
+    if (!events.some((e) => e.type === 'order')) return;
+    if (waiting) {
+      assert.deepEqual([order.pose, order.right, order.number, order.trick, order.next], [waiting.pose, waiting.pose, waiting.number + 1, false, 0]);
+      assert.ok(tick - waiting.at >= RULES.pairLeast);
+      pairs++;
+    }
+    waiting = order.next ? { pose: order.next, number: order.number, at: tick } : null;
+    if (order.next) assert.notEqual(order.next, order.pose);
+  });
+  assert.ok(pairs >= 10, `par było ${pairs}`);
+});
+
+test('kredy każdy używa raz, rekruci jej nie słuchają, a następna komenda czeka, aż ktoś się nabierze', () => {
+  const state = createParade(5, 12);
+  const write = (chalk: Pose): Input => ({ ...IDLE_INPUT, chalk, write: true });
+  while (state.phase !== 'march' || state.tick < state.phaseEndsAt - RULES.marchTicks + RULES.chalkFrom - 1) {
+    step(state, [write(1)]);
+    assert.equal(state.players[0]!.wrote, false, 'za wcześnie na kredę');
+  }
+  let written = 0;
+  let chalkAt = 0;
+  while ((state.phase as ParadeState['phase']) !== 'over') {
+    const before = state.chalk;
+    step(state, state.players.map((_, id) => write(((id % 4) + 1) as Pose)));
+    if (state.events.some((e) => e.type === 'chalk')) {
+      written++;
+      chalkAt = state.tick;
+      assert.notEqual(state.chalk!.pose, state.order.right);
+    }
+    if (before && !state.chalk) assert.ok(state.tick - chalkAt >= RULES.chalkStay);
+    if (state.chalk && state.tick === chalkAt + 90) {
+      const wrong = state.recruits.filter((r, i) => !state.hidden.seats.includes(i) && r.pose === state.chalk!.pose);
+      assert.equal(wrong.length, 0, 'rekrut posłuchał kredy');
+    }
+  }
+  assert.equal(written, 5);
+  assert.ok(state.players.every((p, id) => p.wrote && !canWrite(state, id)));
+  assert.equal(meaning(MIRROR, meaning(MIRROR, 3)), 3);
 });
 
 test('symulacja nie używa niczego, co mogłoby dać inny wynik w innej przeglądarce', () => {

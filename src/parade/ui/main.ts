@@ -7,7 +7,7 @@ import { BOT_SKILLS } from '../data/bots.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { PARADE } from '../sim/online.ts';
-import { IDLE_INPUT, NOWHERE, results } from '../sim/parade.ts';
+import { canWrite, IDLE_INPUT, INSPECTION, MIRROR, NOWHERE, PAIRS, results } from '../sim/parade.ts';
 import type { GameEvent, Input, ParadeState, Show } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { BEAT } from './crowd.ts';
@@ -25,6 +25,8 @@ const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'defilada:1';
 /** Podpowiedzi zmieniają się o tych sekundach marszu. Potem znikają. */
 const HINTS = [[0, TEXTS.hintMarch], [8, TEXTS.hintFind], [16, '']] as const;
+/** Przy innych defiladach najpierw przypominamy ich zasadę. */
+const KIND_HINTS: Partial<Record<number, string>> = { [MIRROR]: TEXTS.hintMirror, [INSPECTION]: TEXTS.hintInspection, [PAIRS]: TEXTS.hintPairs };
 
 /** Defilada jako część gry. */
 export const openParade: OpenMinigame = (stage) => {
@@ -59,6 +61,8 @@ export const openParade: OpenMinigame = (stage) => {
   let joined = 0;
   /** Czy człowiek widział już zmyłkę. Podpowiedź o niej pokazuje się raz. */
   let trickHint = 0;
+  /** To samo o napisie kredą. */
+  let chalkHint = 0;
   let carry = 0;
   let lastFrame = 0;
   let awake = false;
@@ -115,11 +119,11 @@ export const openParade: OpenMinigame = (stage) => {
     show = state;
     aim = NOWHERE;
     popups = [];
-    joined = trickHint = 0;
+    joined = trickHint = chalkHint = 0;
     carry = 0;
     voices.reset();
     announcer.reset();
-    world.reset(cast, state.recruits.length);
+    world.reset(cast, state.recruits.length, state.kind);
   }
 
   function openMenu(): void {
@@ -176,7 +180,10 @@ export const openParade: OpenMinigame = (stage) => {
     }
     const click = controls.click();
     if (click) aim = world.recruitAt(click.x, click.y);
-    return { pose: controls.held, aim, point: click !== null && aim !== NOWHERE };
+    controls.mayWrite = canWrite(state, human);
+    const chalk = controls.writing();
+    if (chalk) hud.tell(TEXTS.chalkDone);
+    return { pose: controls.held, aim, point: click !== null && aim !== NOWHERE, chalk, write: chalk !== 0 };
   }
 
   /** Z której strony ekranu słychać rekruta. */
@@ -223,6 +230,7 @@ export const openParade: OpenMinigame = (stage) => {
   function onHumanEvent(e: GameEvent, now: number, led: readonly boolean[]): void {
     const name = (player: number) => GENERALS[cast[player]!]!.name;
     if (e.type === 'order' && state.order.trick && !trickHint) trickHint = state.tick;
+    if (e.type === 'chalk' && !chalkHint) chalkHint = state.tick;
     if (e.type === 'wrong' && e.player === human && e.excused) hud.tell(TEXTS.excused);
     else if (e.type === 'wrong' && e.player === human) {
       hud.tell(TEXTS.wrong);
@@ -242,8 +250,9 @@ export const openParade: OpenMinigame = (stage) => {
     if (state.phase === 'countdown') hud.announce(String(left));
     else hud.announce(gone < 1 ? TEXTS.go : '');
     const hint = [...HINTS].reverse().find(([from]) => gone >= from)![1];
-    const trick = trickHint > 0 && state.tick - trickHint < 5 * TICKS_PER_SECOND;
-    hud.hint(state.phase === 'countdown' ? TEXTS.hintYou : trick ? TEXTS.hintTrick : hint);
+    const fresh = (since: number) => since > 0 && state.tick - since < 5 * TICKS_PER_SECOND;
+    hud.hint(state.phase === 'countdown' ? TEXTS.hintYou : fresh(chalkHint) ? TEXTS.hintChalk : fresh(trickHint) ? TEXTS.hintTrick : (hint === TEXTS.hintMarch && KIND_HINTS[state.kind]) || hint);
+    hud.chalk(!canWrite(state, human) || seatOf(human) === NOWHERE ? 'off' : controls.chalk ? 'held' : 'ready');
     hud.update(state, cast, human);
   }
 
