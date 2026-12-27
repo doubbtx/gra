@@ -1,4 +1,18 @@
-# Za dużo generałów — 704 nagrania
+# Za dużo generałów — 877 nagrań
+
+## Etap 6
+
+173 nagrania z ElevenLabs do ośmiu minigier. 151 efektów mono, siedem teł stereo oraz 15 komunikatów Halinki B bez dodanego pogłosu. Przemyt według wersji z 27 grudnia, bez psa. Źródła MP3 po konwersji do WAV 48 kHz. Wcześniejsze pliki audio bez zmian.
+
+### Porównanie z tekstem
+
+Whisper PL sprawdzał partie nagrań. Porównanie pomija wielkość liter, interpunkcję i odstępy oraz normalizuje zapis liczby 20. Poniżej rozbieżności po dogrywkach, do oceny na słuch.
+
+| Plik | Lista | Odczyt |
+|---|---|---|
+| narrator_vip-zmiana_1.wav | Zmiana stron. Kto pilnował, ten teraz rzuca. | Zmiana strom. Kto pilnował, ten teraz rzuca. |
+
+Pętle sprawdzono numerycznie w trzech powtórzeniach. Nie sprawdzono na słuch akcentu, równości tempa, szwów ani zgodności każdego efektu z akcją.
 
 ## Etap 5
 
