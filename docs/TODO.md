@@ -23,7 +23,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 ## 2. Nowe minigry
 
-Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia”. Po wydaniu zmian w pokojach autor zatwierdził kolejno Desant, Przetarg i Kapral patrzy. Wszystkie trzy są już w grze. Nasłuch i Kuchnia polowa czekają na decyzję, tak samo jak druga piątka: Bomba na boisku, Pole minowe, Pogrzeb z honorami, Latryna i Powrót z przepustki. Kret w sztabie (impostor) odpadł.
+Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia”. Po wydaniu zmian w pokojach autor zatwierdził kolejno Desant, Przetarg i Kapral patrzy. Wszystkie trzy są już w grze. Nasłuch i Kuchnia polowa czekają na decyzję, tak samo jak trzecia piątka: Kłamca, Chowany w graty, Wyścig zbrojeń, Rozbrajanie bomby i Dwupłatowce. Druga piątka odpadła w całości. Kret w sztabie (impostor) odpadł.
 
 Odświeżenie Dyktanda, Jednego naboju, „Kto tu jest człowiekiem” i Zamiany jest rozpisane w `IDEAS.md`, w „Odświeżenie minigier, które szybko się znudzą”. Autor zatwierdził je 27 grudnia. Pętla zostaje bez zmian.
 

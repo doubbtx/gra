@@ -237,7 +237,9 @@ Autor poprosił o pomysły na kolejne minigry. Wybrane tak, żeby zapełnić to,
 
 **Ocena: warto, i to bardzo, bo autor gra ze znajomymi na Discordzie, a ta gra żyje z gadania.** Słaby punkt to boty: skojarzenia wezmą z przygotowanej listy, ale nie zrozumieją, co wpisał człowiek. Dlatego powinna się losować tylko w pokoju, gdy jest co najmniej czterech ludzi. Od „Kto tu jest człowiekiem” różni się tym, że podejrzewa się słowa, a nie ruchy. Pisanie można wziąć z Egzaminu, a hasła trzeba napisać od nowa, każde z podpowiedzią i kilkunastoma skojarzeniami.
 
-### Druga piątka z 27 grudnia (do decyzji autora)
+### Druga piątka z 27 grudnia (odrzucona w całości)
+
+Autorowi nie spodobała się żadna, więc nie wracaj do nich bez pytania.
 
 Autor poprosił o nowe pomysły zamiast impostora. Kolejność jest zalecana.
 
@@ -250,6 +252,18 @@ Autor poprosił o nowe pomysły zamiast impostora. Kolejność jest zalecana.
 **4. Latryna (budowanie i artyleria).** Przez 20 sekund buduje się mur z worków i mebli wokół własnej latryny, a potem wszyscy naraz strzelają z moździerzy, z wiatrem i łukiem. **Ocena: dobre, ale blisko Zawodów snajperskich i działa z Rajdu.**
 
 **5. Powrót z przepustki (sterowanie nogami).** Pijani generałowie wracają do koszar, a każdą nogą steruje się osobno. Można się kogoś złapać i przewrócić razem z nim. **Ocena: śmieszne na krótko.** Ryzyko, że po pięciu minutach męczy.
+
+### Trzecia piątka z 28 grudnia (do decyzji autora)
+
+Wybrane pod to, co autor już polubił: tryby z CS-a i Garry's Moda, granie z pierwszej osoby, zadania dla rąk i psucie sprzętu.
+
+1. **Kłamca.** Wszyscy przy jednym stole, z pierwszej osoby. Karty kładzie się zakryte i mówi, co to jest, a następny wierzy albo sprawdza. Kto przegra, pociąga za spust rewolweru z jednym nabojem. Ostatni żywy wygrywa.
+2. **Chowany w graty (Prop Hunt).** Połowa zamienia się w beczki, skrzynie i kible w magazynie, a połowa ich szuka ze śrutówką. Za strzał w prawdziwą beczkę traci się zdrowie. Co jakiś czas schowany musi wydać dźwięk. Potem zamiana stron.
+3. **Wyścig zbrojeń (Gun Game).** Na arenach Jednego naboju. Każde trafienie zmienia broń na głupszą: karabin, śrutówka, proca, rzucany but, a na końcu łyżka. Kto trafi łyżką, wygrywa, a oberwanie łyżką cofa o jedną broń. Tanie, bo strzelanie i areny są gotowe.
+4. **Rozbrajanie bomby.** Każdy ma przed sobą taką samą bombę: kable, zegary, guziki, i instrukcję, którą trzeba dobrze przeczytać. Co partię inne zagadki. Za rozbrojony kawałek można komuś przyspieszyć zegar.
+5. **Dwupłatowce.** Walka powietrzna nad poligonem: odpadają skrzydła i ogon, a kto spada, może jeszcze celować wrakiem w innych. Nie ma dziś minigry z lataniem.
+
+**Ocena:** najpierw Chowany w graty albo Kłamca. Wyścig zbrojeń jest najtańszy.
 
 ### Odświeżenie minigier, które szybko się znudzą (zatwierdzone 27 grudnia, w pracy)
 
