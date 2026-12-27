@@ -519,7 +519,14 @@ Ten sam głos co wyżej.
 | `narrator_egzamin-koniec_1.wav` | Egzamin: ostatnie pytanie | Ostatnie pytanie, za podwójne punkty. Komisja chce do domu. | one foot already out of the office |
 | `narrator_zaloga_1.wav` | Załoga: początek | Załogi do czołgów. Działkowców przeproszono z góry. | flat, as if apologising is a separate form |
 | `narrator_zaloga-zmiana_1.wav` | Załoga: zmiana par | Zmiana załóg. Proszę wytrzeć siedzenie po koledze. | tired mother of eight |
-| `narrator_przemyt_1.wav` | Przemyt: początek | Odprawa celna. Skarpety na lewo, butelki do mnie. | matter-of-fact, the second part a bit too quickly |
-| `narrator_przemyt-koniec_1.wav` | Przemyt: ostatni kurs | Ostatni kurs, podwójne stawki. Pies idzie do domu. | end of shift, already putting her coat on |
+| `narrator_przemyt_1.wav` | Przemyt: początek | Odprawa celna. Kto wiezie butelkę, ten ją u mnie zostawia. | matter-of-fact, the second part a bit too quickly |
+| `narrator_przemyt-koniec_1.wav` | Przemyt: ostatnia taśma | Ostatnia taśma, butelki liczą się podwójnie. Ja też liczę. | end of shift, the last sentence dry and personal |
 | `narrator_enigma_1.wav` | Enigma: początek | Łamiemy szyfry. Kto złamie maszynę, ten za nią płaci. | reading a rule that already cost someone a salary |
 | `narrator_enigma-koniec_1.wav` | Enigma: ostatni szyfr | Ostatni szyfr. Litery się powtarzają, tak jak zebrania. | bored, she sat through all of those meetings |
+| `narrator_strzelnica-bron_1.wav` | Zawody snajperskie: zmiana broni | Zmiana broni. Poprzednią proszę odłożyć, a nie rzucić w kolegę. | tired, she has seen it happen |
+| `narrator_skladanie_1.wav` | Składanie broni: początek | Części są na stole, instrukcja pod grochówką. Kto pierwszy, ten strzela. | flat, like reading a lunch menu |
+| `narrator_skladanie-koniec_1.wav` | Składanie broni: ostatnia broń | Ostatnia broń. Jak komuś zostaną części, to ja nic nie widziałam. | quieter, almost a favour |
+| `narrator_vip_1.wav` | VIP: początek | Pan minister otwiera rondo. Osoby z tortem proszone są o cofnięcie się. | official, without any belief that it will work |
+| `narrator_vip-zmiana_1.wav` | VIP: zmiana stron | Zmiana stron. Kto pilnował, ten teraz rzuca. | matter-of-fact, tiny satisfaction at the end |
+| `narrator_warsztat_1.wav` | Warsztat: początek | Pojazdy są prawie sprawne. Czego brakuje, tego szukamy u kolegi. | reading a rule she wrote herself |
+| `narrator_warsztat-koniec_1.wav` | Warsztat: ktoś wyjechał | Pierwszy wyjechał. Reszta ma dwadzieścia sekund i klucz francuski. | dry, slightly hurried |

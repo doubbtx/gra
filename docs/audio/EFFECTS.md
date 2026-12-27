@@ -2,7 +2,7 @@
 
 Lista wszystkich dźwięków poza głosami. Zasady pracy są w [PROMPT.md](PROMPT.md), głosy w [VOICES.md](VOICES.md), a wszystkie nazwy plików naraz w [files.csv](files.csv).
 
-Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, w tym 13 do Dyktanda. Do nagrania jest Etap 6, 64 plików, na samym końcu.
+Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, w tym 13 do Dyktanda. Do nagrania jest Etap 6, 158 plików, na samym końcu.
 
 ## Jak to ma brzmieć
 
@@ -313,9 +313,9 @@ Dwie nowe minigry. Strzelnica to łąka o zachodzie słońca, a dyktando pisze s
 | `paper_pull_1.wav` do `_2` | 0,3–0,6 | Nowa kartka | sheet of paper pulled fast out of a typewriter roller, ratchet purr |
 | `amb_office.wav` | 25–35 | Tło: kancelaria | old military office, buzzing fluorescent lamp, wall clock ticking, quiet radiator, seamless loop, stereo |
 
-## Etap 6: Załoga, Egzamin na generała, Enigma i Przemyt (do nagrania)
+## Etap 6: osiem minigier (do nagrania)
 
-Cztery nowe minigry. **Przemyt na razie pomiń**, bo ta minigra się jeszcze zmieni. W Załodze czołgi rozjeżdżają ogródki działkowe między blokami, Egzamin odbywa się w auli akademii, Przemyt w hali odpraw na granicy, a Enigma w betonowym schronie. Do czasu nagrań grają w nich podobne dźwięki z innych minigier.
+158 plików. W Załodze czołgi rozjeżdżają ogródki działkowe między blokami, Egzamin odbywa się w auli akademii, Enigma w betonowym schronie, a Przemyt w hali odpraw na granicy. Zawody snajperskie dostają nową broń, a na końcu są trzy minigry, które dopiero powstają: Składanie broni, VIP i Warsztat.
 
 ### Załoga
 
@@ -344,17 +344,22 @@ Cztery nowe minigry. **Przemyt na razie pomiń**, bo ta minigra się jeszcze zmi
 
 ### Przemyt
 
+Przeróbka: każdy pakuje walizkę i chowa w niej butelki, a potem walizki jadą po kolei przez rentgen i kto pierwszy, ten robi kontrolę.
+
 | Pliki | Sekundy | Kiedy | Prompt |
 |---|---|---|---|
+| `pack_hard_1.wav` do `_3` | 0,2–0,4 | Do walizki trafia coś twardego | hard household object dropped into an open leather suitcase, dull knock against the lining, close |
+| `pack_soft_1.wav` do `_2` | 0,2–0,4 | Do walizki trafia coś miękkiego | rolled clothes pushed into an open leather suitcase, soft thump and cloth rustle, close |
+| `pack_bottle_1.wav` do `_2` | 0,3–0,5 | Schowana butelka | full glass bottle carefully hidden between things in a suitcase, soft clink and a small slosh, close |
+| `xray_scan_1.wav` do `_2` | 0,8–1,2 | Walizka wjeżdża w rentgen | old airport x-ray scanner hums louder as a suitcase passes through, rubber curtain flaps, ends with one tired beep |
+| `control_bell_1.wav` do `_2` | 0,5–0,9 | Ktoś woła kontrolę | big red button slapped with an open palm, harsh short customs alarm bell, comedic |
+| `bottles_found_1.wav` do `_2` | 0,8–1,3 | W walizce był bimber | three glass bottles pulled out of a suitcase one after another and put down on a metal table, triumphant clinks |
 | `case_close_1.wav` do `_2` | 0,4–0,7 | Spakowana walizka | old leather suitcase slammed shut, two brass latches click |
-| `belt_start_1.wav` | 1,4–1,8 | Walizki wjeżdżają po taśmie | old airport conveyor belt starts with a jerk, rubber squeak, rolls for a second and stops |
-| `case_rattle_1.wav` do `_3` | 0,6–1 | Walizka, która brzęczy | glass bottles clinking inside a closed leather suitcase, suspicious, comedic |
+| `belt_start_1.wav` | 1,4–1,8 | Taśma rusza | old airport conveyor belt starts with a jerk, rubber squeak, rolls for a second and stops |
+| `case_rattle_1.wav` do `_3` | 0,6–1 | Walizka podskakuje na taśmie | glass bottles clinking inside a closed leather suitcase, suspicious, comedic |
 | `case_open_1.wav` do `_2` | 0,4–0,7 | Otwarta walizka | suitcase latches snap open and the lid is thrown back |
-| `dog_run_1.wav` | 0,8–1,2 | Pies biegnie do walizki | small dog runs across a tiled hall, claws clicking, jumps on a suitcase |
-| `dog_sniff_1.wav` do `_2` | 0,6–1 | Pies wącha walizkę | small dog sniffs a suitcase quickly and intensely, comedic |
-| `dog_bark_1.wav` do `_2` | 0,3–0,6 | Pies coś znalazł | single proud bark of a small mongrel in a tiled hall |
-| `glove_spring_1.wav` do `_2` | 0,5–0,9 | Z podpuchy wyskakuje rękawica | big metal spring releases, boxing glove smacks a face, spring keeps wobbling, comedic, no voice |
-| `customs_stamp_1.wav` do `_2` | 0,3–0,6 | Koniec wybierania | heavy customs rubber stamp slammed twice on a passport |
+| `glove_spring_1.wav` do `_2` | 0,5–0,9 | W walizce nie było butelek: kontroler dostaje rękawicą | big metal spring releases, boxing glove smacks a face, spring keeps wobbling, comedic, no voice |
+| `customs_stamp_1.wav` do `_2` | 0,3–0,6 | Walizka przepuszczona | heavy customs rubber stamp slammed twice on a passport |
 | `amb_customs.wav` | 25–35 | Tło: hala odpraw | small border customs hall at night, buzzing fluorescent lights, distant idling old cars, someone shuffles papers, seamless loop, stereo |
 
 ### Enigma
@@ -368,3 +373,75 @@ Cztery nowe minigry. **Przemyt na razie pomiń**, bo ta minigra się jeszcze zmi
 | `enigma_nose_1.wav` do `_2` | 0,6–1 | Wychodzi kłamstwo: rośnie nos | wooden puppet nose grows fast with a creaking rubbery stretch, small pop at the end, comedic, no voice |
 | `enigma_smoke_1.wav` do `_2` | 0,7–1,1 | Maszyna dymi w twarz temu, kto uwierzył | overheated machine burps a big puff of black smoke, sizzling, comedic, no voice |
 | `amb_bunker.wav` | 25–35 | Tło: schron szyfrantów | underground concrete bunker with cipher machines, low ventilation hum, distant morse code, a dripping pipe, seamless loop, stereo |
+
+### Zawody snajperskie: nowa broń
+
+Co partię jest inna broń. Zwykły karabin już ma swoje dźwięki, tu są cztery pozostałe.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `sniper_old_shot_1.wav` do `_2` | 0,9–1,6 | Strzał: dziadek z 1891 | very old worn bolt-action rifle fired in an open meadow, big round boom with a loose metallic rattle right after, long soft echo |
+| `sniper_air_shot_1.wav` do `_2` | 0,2–0,4 | Strzał: wiatrówka z festynu | cheap fairground air rifle shot, dry little pop of compressed air and a spring twang, close |
+| `sniper_air_reload_1.wav` | 0,3–0,5 | Przeładowanie wiatrówki | air rifle barrel broken open and snapped shut again, light click-clack, close |
+| `sniper_heavy_shot_1.wav` do `_2` | 1,3–2 | Strzał: przeciwpancerna | huge anti-tank rifle fired in an open meadow, massive dry blast, grass shaken by the shockwave, long rolling echo |
+| `sniper_heavy_reload_1.wav` | 1,5–2,2 | Przeładowanie przeciwpancernej | very heavy rifle bolt pulled with effort, big casing falls in the grass, huge cartridge pushed in, bolt slams shut |
+| `sniper_crooked_shot_1.wav` do `_2` | 0,8–1,4 | Strzał: broń z przetargu | badly made cheap rifle fired outdoors, thin crack, squeaky wobbling barrel and something small falling off, comedic |
+| `target_cart_loop.wav` | 4–6, pętla | Cel jeździ na wózku | small wooden cart with a target rolling on a rusty rail in a meadow, medium distance, regular squeak, seamless loop |
+
+### Składanie broni
+
+Wszyscy siedzą przy okrągłym stole w magazynie broni i składają broń z rozsypanych części. Kto skończy, ten strzela.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `gun_part_pick_1.wav` do `_3` | 0,15–0,3 | Podniesiona część | small steel gun part picked up from a canvas sheet on a wooden table, short clink, close |
+| `gun_part_drop_1.wav` do `_2` | 0,2–0,4 | Odłożona część | small steel gun part dropped back on a canvas sheet on a wooden table, dull clink, close |
+| `gun_screw_1.wav` do `_3` | 0,15–0,3 | Jeden obrót śruby | one quick turn of a screwdriver on a stiff steel screw, short ratcheting squeak, close |
+| `gun_spring_1.wav` do `_2` | 0,3–0,6 | Wciśnięta sprężyna | stiff steel spring pressed down slowly and locked, rising creak and a click, close |
+| `gun_spring_fly_1.wav` do `_2` | 0,6–1 | Sprężyna leci w twarz | strong spring slips and shoots out, comedic boing, hits something soft and lands on a table, no voice |
+| `gun_slide_1.wav` do `_2` | 0,3–0,5 | Zasunięty zamek | steel rifle bolt slides home and locks, crisp clack, close |
+| `gun_fist_1.wav` do `_3` | 0,2–0,4 | Kolba dobita pięścią | fist hammers a wooden rifle stock onto a steel frame, solid knock, table shakes, close |
+| `gun_wrong_1.wav` do `_2` | 0,2–0,4 | Część nie pasuje | two steel parts scrape against each other and refuse to fit, short ugly metallic grind, close |
+| `gun_done_1.wav` do `_2` | 0,6–1 | Broń gotowa i nabita | finished old gun snapped together, one cartridge slides in and the lock closes, proud heavy clack, close |
+| `table_slam_1.wav` do `_2` | 0,5–0,9 | Walnięcie w stół: części się mieszają | big fist slams a wooden table, dozens of small steel parts jump and scatter with a clatter |
+| `table_shot_1.wav` do `_3` | 0,7–1,2 | Strzał nad stołem | single old pistol shot in a low brick storage room, loud and round, very short ring, a hanging lamp rattles |
+| `gun_burst_1.wav` do `_2` | 0,9–1,5 | Broń wybucha w rękach | badly assembled gun bursts apart when fired, comedic bang, springs and screws rain down on a wooden table, no voice |
+| `lamp_off_1.wav` | 0,4–0,8 | Gaśnie światło | old hanging tin lamp switched off with a heavy lever, buzz dies down |
+| `amb_armory.wav` | 25–35 | Tło: magazyn broni | low brick army storage room at night, one buzzing hanging lamp, slow drip, faint clink of steel parts, seamless loop, stereo |
+
+### VIP
+
+Minister idzie przez tłum przeciąć wstęgę na nowym rondzie. Jedni chcą mu wsadzić tort w twarz, drudzy go pilnują.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `cake_out_1.wav` do `_2` | 0,4–0,7 | Ktoś wyjmuje tort | cardboard cake box flicked open under a coat, soft rustle, suspicious, close |
+| `cake_throw_1.wav` do `_2` | 0,3–0,5 | Rzucony tort | big cream cake thrown by hand, wet wobbling whoosh, comedic |
+| `cake_splat_1.wav` do `_3` | 0,4–0,8 | Tort trafia | big cream cake splats on a face, thick wet slap, blobs of cream falling on the pavement, comedic, no voice |
+| `guard_tackle_1.wav` do `_2` | 0,5–0,9 | Ochroniarz kogoś powala | heavy man in a suit tackles another man to the pavement, cloth, soft thud, shoes scraping, comedic, no voice |
+| `guard_radio_1.wav` do `_3` | 0,2–0,5 | Trzask słuchawki ochroniarza | short crackle and click of a cheap security earpiece radio, no words, very close |
+| `crowd_gasp_1.wav` do `_2` | 0,8–1,4 | Tłum wzdycha | outdoor crowd of about a hundred people gasps in surprise at once, no words |
+| `crowd_laugh_1.wav` do `_2` | 1,2–2 | Minister ma tort na twarzy | outdoor crowd of about a hundred people bursts out laughing for a moment, no words |
+| `ribbon_cut_1.wav` | 0,6–1 | Przecięta wstęga | huge ceremonial scissors cut a wide silk ribbon, slow metallic snip, ribbon falls |
+| `minister_brass_1.wav` | 2–3 | Minister wchodzi | tired small-town brass band plays a short pompous original fanfare, slightly out of tune, outdoors |
+| `amb_square.wav` | 25–35 | Tło: tłum na rondzie | busy outdoor ceremony on a new roundabout, murmuring crowd without clear words, flags flapping, distant cars, seamless loop, stereo |
+
+### Warsztat
+
+Hala remontowa. Każdemu brakuje innych części w pojeździe, więc szuka ich na stercie złomu albo kradnie sąsiadowi.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `scrap_dig_1.wav` do `_3` | 0,4–0,8 | Szukanie w stercie złomu | hands digging through a pile of scrap metal, car parts shifting and clanking, close |
+| `part_heavy_1.wav` do `_2` | 0,3–0,6 | Podniesiona ciężka część | heavy car part lifted from a concrete floor with a metallic scrape, close |
+| `part_small_1.wav` do `_2` | 0,1–0,3 | Podniesiona śrubka | single steel bolt picked up from a tin tray, tiny clink, close |
+| `part_fit_1.wav` do `_2` | 0,3–0,6 | Część wskoczyła na miejsce | car engine part pushed into place, solid clunk and click, close |
+| `wrench_turn_1.wav` do `_3` | 0,2–0,4 | Dokręcanie kluczem | one pull of a ratchet wrench on a car bolt, quick clicking, close |
+| `piston_hit_1.wav` do `_2` | 0,3–0,5 | Tłok wbity młotkiem | rubber mallet hits a piston into an engine block, dull heavy knock with short ring |
+| `wires_spark_1.wav` do `_2` | 0,2–0,5 | Źle połączone kable | two car wires touch, short electric spark and fizz, comedic |
+| `part_steal_1.wav` do `_2` | 0,4–0,7 | Ktoś wykręca cudzą część | car part quietly unscrewed and pulled out in a hurry, sneaky squeak and clunk |
+| `wrench_bonk_1.wav` do `_2` | 0,3–0,6 | Klucz ląduje na złodzieju | big wrench bonks a helmeted head, comedic hollow clang, something heavy drops on the floor, no voice |
+| `crank_turn_1.wav` do `_2` | 0,5–0,8 | Kręcenie korbą | old truck engine cranked by hand, one heavy turn, coughs but does not start |
+| `engine_alive_1.wav` do `_2` | 1,5–2,5 | Silnik odpalił | old army truck engine coughs, bangs once from the exhaust and starts running proudly |
+| `garage_gate_1.wav` | 1,2–2 | Ktoś wyjeżdża z hali | truck crashes through a wooden garage gate and drives away, planks falling, comedic |
+| `amb_garage.wav` | 25–35 | Tło: hala remontowa | large army repair hall, distant hammering, humming compressor, chain hoist creaking, rain on a tin roof, seamless loop, stereo |

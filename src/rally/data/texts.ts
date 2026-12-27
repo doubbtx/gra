@@ -41,7 +41,7 @@ export const TEXTS = {
     launcher: { name: 'Wyrzutnia', plus: 'Rakieta wybucha tam, gdzie wskażesz, i urywa najbliższe koło. Za drift dostaje najwięcej.', minus: 'Tył trzyma mocno i trudno go zerwać, a rakieta długo się ładuje.' },
     bike: { name: 'Motocykl', plus: 'Najszybszy. Kartofel w rurze wydechowej gasi rywalowi silnik i kasuje mu punkty.', minus: 'Za drift dostaje najmniej, a przepchnie go każdy.' },
     kitchen: { name: 'Kuchnia polowa', plus: 'Chochla rzuca grochówkę, gdzie wskażesz, a rywale się na niej ślizgają. Najłatwiej idzie głęboko bokiem.', minus: 'Tył ucieka jej pierwszy, więc łatwo o bączka.' },
-    tank: { name: 'Czołg', plus: 'Armata, która urywa koła, gruby pancerz i taran z rozpędu. Pobocze i błoto go nie zwalniają.', minus: 'Najwolniejszy, a za drift dostaje mało.' },
+    tank: { name: 'Czołg', plus: 'Armata, która urywa koła, gruby pancerz i taran z rozpędu. Pobocze i błoto prawie go nie zwalniają.', minus: 'Wyraźnie najwolniejszy i długo się rozpędza. Bez driftu dojedzie na końcu.' },
   } satisfies Record<VehicleKey, { name: string; plus: string; minus: string }>,
   gadgets: { gun: 'Karabinek', hook: 'Wyciąg', rocket: 'Rakieta', soup: 'Grochówka', potato: 'Kartofle', cannon: 'Armata' } satisfies Record<Gadget, string>,
   gun: 'Działo przy torze',
@@ -51,6 +51,8 @@ export const TEXTS = {
 
   go: 'Gazu!',
   lap: (lap: number, laps: number) => `Okrążenie ${lap} z ${laps}`,
+  /** Gdy ktoś już dojechał, zastępuje numer okrążenia. `home` ma ten, kto sam jest na mecie. */
+  ending: (seconds: number, home: boolean) => (home ? `Meta, koniec za ${seconds} s` : `Koniec za ${seconds} s`),
   lastLap: 'Ostatnie okrążenie!',
   toGoal: (meters: number) => `Do mety ${meters} m`,
   leapHint: 'Zaraz skocznia. Im szybciej, tym dalej, a za metry są punkty.',

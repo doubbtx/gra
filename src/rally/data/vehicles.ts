@@ -56,6 +56,6 @@ export const VEHICLES: readonly Vehicle[] = [
   { key: 'bike', top: 23.6, accel: 14, handling: { grip: 19.6, tail: 1.05, power: 0.84, rest: 0.52, lock: 0.85, heavy: 0.8, style: 0.89 }, mass: 0.5, tough: 1.3, radius: 1.15, verge: 0.55, mud: 0.42, gadget: 'potato', reload: 8, fragile: 1.3, sides: true },
   // Kocioł chlupie, więc tył ucieka najgłębiej.
   { key: 'kitchen', top: 22.4, accel: 14, handling: { grip: 20.8, tail: 1.04, power: 0.86, rest: 0.6, lock: 1, heavy: 1.1, style: 1.07 }, mass: 1.3, tough: 1.05, radius: 1.5, verge: 0.62, mud: 0.5, gadget: 'soup', reload: 14.5 },
-  // Gąsienice: najwolniejszy, ale nic go nie obróci.
-  { key: 'tank', top: 20.2, accel: 13, handling: { grip: 21.0, tail: 1.09, power: 0.86, rest: 0.5, lock: 1.5, heavy: 1.15, style: 0.64 }, mass: 3.5, tough: 1.3, radius: 1.75, verge: 0.97, mud: 0.95, gadget: 'cannon', reload: 19, armour: true, sides: true },
+  // Gąsienice: wyraźnie najwolniejszy, ale nic go nie obróci. Musi zarobić driftem i armatą, bo na drodze dojeżdża z tyłu.
+  { key: 'tank', top: 18.6, accel: 10, handling: { grip: 21.0, tail: 1.09, power: 0.86, rest: 0.5, lock: 1.5, heavy: 1.15, style: 1.45 }, mass: 3.5, tough: 1.15, radius: 1.75, verge: 0.92, mud: 0.9, gadget: 'cannon', reload: 19, armour: true, sides: true },
 ];

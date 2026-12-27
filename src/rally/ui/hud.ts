@@ -2,7 +2,7 @@ import type { Difficulty } from '../../data/bots.ts';
 import { GENERALS } from '../../data/generals.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import { plain } from '../../ui/plain.ts';
-import { RULES } from '../data/rules.ts';
+import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { VEHICLES, type Vehicle } from '../data/vehicles.ts';
 import { LOOK } from '../data/look.ts';
@@ -245,7 +245,10 @@ export class Hud {
     const say = (element: HTMLElement, text: string) => element.textContent !== text && (element.textContent = text);
     say(this.place, garage ? '' : TEXTS.place(places[human]!));
     say(this.score, garage ? '' : TEXTS.points(pointsOf(me.score)));
-    say(this.lap, garage ? TEXTS.courses[state.course]! : me.wreckedAt >= 0 ? TEXTS.gunLap : track.end ? (me.finishedAt >= 0 ? '' : TEXTS.toGoal(Math.max(0, Math.ceil((track.goal - me.travel) / 10) * 10))) : TEXTS.lap(lapOf(track, me), track.laps));
+const first = state.racers.some((r) => r.finishedAt >= 0);
+    const ending = state.phase === 'race' && first ? TEXTS.ending(Math.max(0, Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND)), me.finishedAt >= 0) : '';
+    const lap = me.wreckedAt >= 0 ? TEXTS.gunLap : track.end ? TEXTS.toGoal(Math.max(0, Math.ceil((track.goal - me.travel) / 10) * 10)) : TEXTS.lap(lapOf(track, me), track.laps);
+    say(this.lap, garage ? TEXTS.courses[state.course]! : ending || lap);
 
     const driving = !garage && inRace(me);
     this.speed.hidden = this.hull.hidden = !driving;

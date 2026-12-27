@@ -140,6 +140,39 @@ test('cofanie przez linię startu nie dodaje okrążenia', () => {
   assert.deepEqual(events.filter((e) => e.type === 'lap'), []);
 });
 
+test('na pętli jedzie się dokładnie trzy okrążenia, a za metą każdy zaraz staje', () => {
+  const track = trackOf(0);
+  const state = createRally(track, 8, 13, 0);
+  const minds = state.racers.map((r) => createBot(BOT_SKILLS.normal, 40 + r.id));
+  const laps = state.racers.map(() => 0);
+  const metres = state.racers.map(() => 0);
+  while (state.phase !== 'over') {
+    step(state, minds.map((mind, id) => botInput(mind, state, id, track)), track);
+    for (const e of state.events) {
+      if (e.type === 'lap') laps[e.player]!++;
+      if (e.type === 'finish') metres[e.player] = state.racers[e.player]!.travel;
+    }
+  }
+  const home = state.racers.filter((r) => r.finishedAt >= 0);
+  assert.ok(home.length >= 2);
+  for (const r of home) {
+    assert.equal(laps[r.id], 2, 'linię między okrążeniami mija się dwa razy');
+    assert.ok(Math.abs(metres[r.id]! - 3 * track.length) < 1);
+    assert.ok(r.travel - 3 * track.length < 80, `${r.id} przejechał za metą ${Math.round(r.travel - 3 * track.length)} m`);
+  }
+for (const r of home) if (state.tick - r.finishedAt > 5 * 60) assert.ok(speedOf(r) < 1, `${r.id} dalej jedzie`);
+});
+
+test('czołg rozpędza się i jedzie wolniej niż każdy inny pojazd', () => {
+  const far = (key: VehicleKey, seconds: number) => {
+    const state = onStraight([key, 'jeep'], 300);
+    const { x, y } = state.racers[0]!;
+    run(state, seconds * 60, () => [{ gas: 1 }, {}], YARD);
+    return Math.hypot(state.racers[0]!.x - x, state.racers[0]!.y - y);
+  };
+  for (const { key } of VEHICLES) if (key !== 'tank') for (const seconds of [2, 5]) assert.ok(far('tank', seconds) < far(key, seconds) * 0.93, `${key}: ${far(key, seconds)}, czołg: ${far('tank', seconds)}`);
+});
+
 test('nikt nie wyjeżdża za wał, nawet z gazem do dechy i kierownicą w bok', () => {
   for (const steer of [-1, 0, 1]) {
     const state = onStraight(['bike', 'tank', 'jeep']);

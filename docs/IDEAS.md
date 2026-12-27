@@ -16,12 +16,13 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Tego samego dnia zagr
 |---|---|---|
 | 1 | Losowanie, które pilnuje rodzajów, i Egzamin na generała (quiz) | Zrobione |
 | 2 | Załoga | Zrobiona |
-| 3 | Przemyt | Zrobiony, ale autorowi się nudzi. Przeróbka opisana niżej, czeka na zgodę |
+| 3 | Przemyt | Zrobiony, ale autorowi się nudzi, więc idzie do przeróbki |
 | 4 | Enigma | Zrobiona |
-| ? | Zawody snajperskie: co partię inna broń | Do oceny |
-| ? | Warsztat (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę |
-| ? | Składanie broni (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę |
-| ? | VIP (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę. Proponujemy jako następną |
+| 5 | Przemyt: przeróbka na prześwietlenie | Zatwierdzona 27 grudnia |
+| 6 | Zawody snajperskie: co partię inna broń | Zatwierdzone 27 grudnia |
+| 7 | Składanie broni (pomysł autora) | Zatwierdzone 27 grudnia |
+| 8 | VIP (pomysł autora) | Zatwierdzony 27 grudnia |
+| 9 | Warsztat (pomysł autora) | Zatwierdzony 27 grudnia |
 
 Dziś minigier jest trzynaście, a rund w wojnie osiem, więc za każdym razem pięciu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
 
@@ -347,6 +348,13 @@ Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie
 
 Wspólne dla wszystkich: więcej umiejętności i więcej przeszkadzania sobie nawzajem.
 
+### Rajd: wolniejszy czołg i koniec po trzech okrążeniach (zrobione)
+
+**Uwaga autora (27 grudnia):** czołg jest za szybki i zbyt dobry, a do tego podobno robi się cztery okrążenia.
+
+- **Czołg** miał być najwolniejszy, a w próbach na pięć osób dojeżdżał średnio najwyżej na drodze i wygrywał 30% wyścigów, choć po równo byłoby 20%. Boty nie pokazywały tego przy ośmiu osobach, bo tam przegrywał driftem. Teraz jedzie najwyżej 67 km/h zamiast 73, wolniej się rozpędza, zwalnia na poboczu i w błocie i łatwiej go rozbić. Okrążenie zajmuje mu 52–53 sekundy, a reszcie 46–51. Za drift płaci więcej niż przedtem, więc zostaje w grze, ale musi umieć jechać bokiem. Wygrywa 7% wyścigów w osiem osób i 13% w pięć.
+- **Okrążenia** są zawsze trzy i tak samo jest w pokoju. Tyle że za metą pojazd sam jechał dalej, nawet jedną trzecią okrążenia, a na ekranie wciąż było „Okrążenie 3 z 3”, więc wyglądało to jak czwarte. Teraz każdy zaraz za metą zjeżdża na brzeg i staje. Gdy pierwszy dojedzie, wszyscy widzą „Koniec za 20 s”, a ten, kto sam jest na mecie, „Meta, koniec za 20 s”.
+
 ### Rajd: mocniejsze działo (zrobione)
 
 Chodzi o działo przy torze, do którego siada ten, kto rozbił pojazd. Armaty w czołgu nie wzmacniamy, bo czołg i tak jest w czołówce: wygrywa 19% wyścigów, a po równo byłoby około 13%.
@@ -450,7 +458,7 @@ Zmierzone na botach w osiem osób: lepszy gracz wygrywa 55% partii. Kto strzela 
 
 **Dźwięki:** nagrane w całości: strzał, zamek, oddech, każdy rodzaj celu, krowy, łąka i dwie kwestie Halinki.
 
-### Zawody snajperskie: co partię inna broń (do oceny)
+### Zawody snajperskie: co partię inna broń (zatwierdzone 27 grudnia)
 
 **Uwaga autora:** gdy się już wie, na ile strzelać, wygrywa się bardzo łatwo. Może za każdym razem inna broń, żeby trzeba było ją wyczuć. Pocisk ma lecieć trochę szybciej.
 
@@ -510,7 +518,7 @@ Zmierzone na botach w osiem osób: lepszy gracz wygrywa 60% partii. Kto strzela 
 
 **Dlaczego nudzi:** w całym kursie klika się dwa razy, a potem patrzy. Ręce nie mają nic do roboty, wybór jest zawsze z tych samych trzech rzeczy, a wskazówki to liczby kilogramów, więc zamiast czytać kolegów czyta się wagę. Dokładanie rozkazów dnia tego nie naprawi.
 
-**Propozycja przeróbki: Prześwietlenie (czeka na zgodę).** Ta sama granica i te same walizki, ale każdy naprawdę coś chowa, a reszta naprawdę tego szuka.
+**Przeróbka: Prześwietlenie (zatwierdzona 27 grudnia).** Ta sama granica i te same walizki, ale każdy naprawdę coś chowa, a reszta naprawdę tego szuka.
 
 1. **Pakowanie, 20 sekund.** Widać otwartą walizkę z góry i stos rzeczy, za każdym razem innych: patelnia, sedes, gumowa kaczka, trąbka, kiełbasa, żelazko. Układa się je i obraca myszą. Między nimi chowa się od zera do trzech butelek bimbru, a za każdą przewiezioną jest 30 zł.
 2. **Prześwietlenie.** Walizki jadą po kolei przez rentgen, każda około pięciu sekund. Wszyscy widzą na ekranie same cienie. Metal zasłania to, co pod nim, a rzeczy, które na siebie zachodzą, zlewają się w jedną plamę.

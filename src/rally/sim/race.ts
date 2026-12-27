@@ -483,9 +483,10 @@ function drive(state: RallyState, r: Racer, raw: Input, track: Track): void {
     r.patchAt = state.tick + RULES.gun.patch / 3;
   }
   const parade = r.finishedAt >= 0;
-  // Za metą każdy jedzie powoli dalej. Tam, gdzie droga się kończy, stają jeden za drugim.
-  const parked = track.end > 0 && r.travel > track.end - 16 - 6 * r.id;
-  const input = parade ? { steer: steerTo(r, pointAt(track, r.travel + 9, 0)), gas: parked ? 0 : 1, hand: parked } : raw;
+  // Za metą każdy od razu zwalnia i staje: tam, gdzie droga się kończy, jeden za drugim, a na pętli przy brzegach, żeby reszta miała którędy jechać.
+  const parked = parade && r.travel > (track.end ? track.end - 16 - 6 * r.id : track.goal + 12 + 6 * (r.id >> 1));
+  const aside = track.end ? 0 : (r.id % 2 ? 1 : -1) * (track.half - 1.2);
+  const input = parade ? { steer: steerTo(r, pointAt(track, r.travel + 9, aside)), gas: parked ? 0 : 1, hand: parked } : raw;
   const spun = isSpun(state, r);
   const flying = r.z > 0;
   const ground = flying ? 'road' : groundAt(track, r, r.side);
