@@ -1,45 +1,26 @@
 /**
- * Mapa jako rysunek z sześciokątów. Każda litera to jeden sześciokąt, a te same litery tworzą prowincję.
- * Wiersze nieparzyste są przesunięte o pół pola w prawo. Kropka to woda, ta w środku to jezioro.
- * Kształt ułożył skrypt, który pilnował, żeby prowincje były podobnej wielkości.
+ * Jak losuje się mapa. Woda i ziemia to pola sześciokątnej siatki, wiersze nieparzyste są przesunięte o pół pola w prawo.
+ * Z ziarna robi z tego mapę `draw` w `sim/map.ts`, a które ziarna wchodzą do gry, mówi `data/maps.ts`.
  */
-export const MAP_ROWS: readonly string[] = [
-  '....Q00AANNWWWI....',
-  '..QQQ0AAANNWWIIG...',
-  '..FQQ00APNN22II5GG.',
-  '.FFKKK0PPYY22I55GG.',
-  '.FFFKKKPPPYY2OO55S.',
-  'JJ11KEEE..YLOOO3SS.',
-  'JJJ11UEE...LLLO33SS',
-  'JTB1UURR..LLLVV33CC',
-  'TTBBUURR444XHHVVZCC',
-  'TTBBUMRD444XHHVZZCC',
-  '...BMMMDDDXXXHVZZ..',
-  '....MMMDDDXXH......',
-];
+export const LAND = {
+  cols: 19,
+  rows: 12,
+  /** Tyle pól jest ziemią i na tyle prowincji się dzieli. */
+  cells: 164,
+  provinces: 32,
+  /** Najmniejsza i największa prowincja, w polach. */
+  least: 4,
+  most: 7,
+  /** Ile zatok i półwyspów, jak szerokie i jak głębokie. */
+  coast: { bumps: [6, 10], radius: [1.8, 4.2], depth: 1.3, rough: 0.16 },
+  /** Najwyżej tyle jezior i taki mają promień. */
+  lakes: { most: 2, radius: [0.9, 1.7] },
+  /** Jak często mapę przecina cieśnina, w połowie jak szeroka i ile ma mostów. */
+  strait: { chance: 0.4, half: 0.6, bridges: [2, 3] },
+} as const;
 
-/**
- * Które prowincje są stolicami przy danej liczbie graczy. Reszta to zwykła ziemia do wzięcia.
- * Zestawy znalazło szukanie po symulacjach, tak żeby żadna stolica nie dawała dużej przewagi.
- */
-export const SEATS: Readonly<Record<number, string>> = {
-  5: 'QUDCI',
-  6: '0CFU5X',
-  7: 'ABCRFGH',
-  8: 'ABCRYF5H',
-};
-
-/**
- * Gdzie mogą stać trzy sklepy. Zestaw losuje się na początku wojny. Przy pięciu i sześciu graczach żaden sklep
- * nie styka się ze stolicą. Przy siedmiu i ośmiu tak się nie da, więc każda stolica ma sklep za płotem
- * dokładnie w dwóch zestawach z czterech.
- */
-export const SHOPS: Readonly<Record<number, readonly string[]>> = {
-  5: ['JLP', 'JPV', 'AJL', 'HJN'],
-  6: ['TVY', 'NTV', '2TV'],
-  7: ['03M', '1VW', '5DP', 'KLS'],
-  8: ['03D', '12Z', 'EGX', 'JPV'],
-};
+/** Nazwy, które muszą pasować do miejsca: na samej północy, na samym zachodzie, przy wodzie z kajakiem i dwie wsie, z których jedna leży wyżej. */
+export const FITTING = { north: 'I', west: 'J', harbour: 'E', upper: 'L', lower: 'K' } as const;
 
 export const PROVINCE_NAMES: Readonly<Record<string, string>> = {
   A: 'Wzgórze Defiladowe',

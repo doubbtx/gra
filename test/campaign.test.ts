@@ -2,15 +2,16 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { ITEM_KINDS, ITEMS } from '../src/campaign/data/items.ts';
-import { PROVINCE_NAMES, SEATS } from '../src/campaign/data/map.ts';
+import { FITTING, LAND, PROVINCE_NAMES } from '../src/campaign/data/map.ts';
+import { MAPS } from '../src/campaign/data/maps.ts';
 import { MINIGAMES } from '../src/campaign/data/minigames.ts';
 import { isGold } from '../src/campaign/data/medals.ts';
 import { attacksFor, CAMPAIGN } from '../src/campaign/data/rules.ts';
 import { attacksText, landText } from '../src/campaign/data/texts.ts';
 import { MAP_LINES } from '../src/campaign/data/voices.ts';
 import { botOrders, createCampaignBot, remember } from '../src/campaign/sim/bots.ts';
-import { applyResult, createCampaign, isCapital, legalOrders, medals, NO_ORDERS, plannedLand, ranking, resolve, sizes, targets } from '../src/campaign/sim/campaign.ts';
-import { PROVINCES, provinceByKey } from '../src/campaign/sim/map.ts';
+import { applyResult, createCampaign, isCapital, legalOrders, medals, NO_ORDERS, plannedLand, provincesOf, ranking, resolve, sizes, targets } from '../src/campaign/sim/campaign.ts';
+import { around, mapCount, mapOf, seatsOf, shopsOf } from '../src/campaign/sim/map.ts';
 import { randomResult } from '../src/campaign/sim/minigame.ts';
 import type { CampaignState, Orders } from '../src/campaign/sim/types.ts';
 
@@ -52,32 +53,100 @@ function borderOf(state: CampaignState, player: number): number {
 
 /** Oddaje graczowi drugą prowincję, z której sięgnie do podanej. */
 function giveAccess(state: CampaignState, player: number, province: number): void {
-  const step = PROVINCES[province]!.next.find((id) => state.owner[id] === -1 && !isCapital(state, id))!;
+  const step = provincesOf(state)[province]!.next.find((id) => state.owner[id] === -1 && !isCapital(state, id))!;
   state.owner[step] = player;
 }
 
-test('mapa: każda prowincja jest w jednym kawałku, ma nazwę i sąsiadów w obie strony', () => {
-  assert.equal(PROVINCES.length, 32);
-  assert.deepEqual(PROVINCES.map((p) => p.key).sort(), Object.keys(PROVINCE_NAMES).sort());
-  assert.equal(new Set(Object.values(PROVINCE_NAMES)).size, 32);
-  for (const p of PROVINCES) {
-    assert.ok(p.next.length >= 2, p.key);
-    for (const id of p.next) assert.ok(PROVINCES[id]!.next.includes(p.id));
+/** Każda mapa z gry, a co kilka także jej odbicia. */
+const EVERY = [...MAPS.keys()].map((i) => i * 4 + (i % 4));
+
+test('mapa: każda prowincja jest w jednym kawałku, bez dziur, ma nazwę i sąsiadów w obie strony', () => {
+  assert.ok(MAPS.length >= 60 && new Set(MAPS.map(([seed]) => seed)).size === MAPS.length);
+  for (const id of EVERY) {
+    const { provinces } = mapOf(id);
+    assert.equal(provinces.length, LAND.provinces);
+    assert.deepEqual(provinces.map((p) => p.key).sort(), Object.keys(PROVINCE_NAMES).sort(), `mapa ${id}`);
+    const cells = provinces.flatMap((p) => p.cells.map(({ c, r }) => `${c},${r}`));
+    assert.ok(cells.length === LAND.cells && new Set(cells).size === LAND.cells);
+    for (const p of provinces) {
+      assert.ok(p.next.length >= 2, `mapa ${id}, ${p.key}`);
+      for (const n of p.next) assert.ok(provinces[n]!.next.includes(p.id));
+      assert.ok(p.cells.length >= LAND.least && p.cells.length <= LAND.most);
+      const mine = new Set(p.cells.map(({ c, r }) => `${c},${r}`));
+      const reached = new Set([`${p.cells[0]!.c},${p.cells[0]!.r}`]);
+      for (const key of reached) for (const n of around(...(key.split(',').map(Number) as [number, number]))) if (mine.has(`${n.c},${n.r}`)) reached.add(`${n.c},${n.r}`);
+      assert.equal(reached.size, mine.size, `mapa ${id}, ${p.key} w kawałkach`);
+      for (const { c, r } of p.cells) {
+        assert.ok(c >= 0 && r >= 0 && c < LAND.cols && r < LAND.rows);
+        for (const n of around(c, r)) assert.ok(mine.has(`${n.c},${n.r}`) || !around(n.c, n.r).every((o) => mine.has(`${o.c},${o.r}`)), `mapa ${id}, ${p.key} ma dziurę`);
+      }
+    }
+    const seen = new Set([0]);
+    for (const n of seen) for (const next of provinces[n]!.next) seen.add(next);
+    assert.equal(seen.size, LAND.provinces, `mapa ${id} jest w kawałkach`);
   }
-  const seen = new Set([0]);
-  for (const id of seen) for (const next of PROVINCES[id]!.next) seen.add(next);
-  assert.equal(seen.size, 32);
+  assert.equal(new Set(Object.values(PROVINCE_NAMES)).size, LAND.provinces);
 });
 
-test('stolice nie stykają się ze sobą i każda ma dokąd wyjść', () => {
-  for (let n = CAMPAIGN.minPlayers; n <= CAMPAIGN.maxPlayers; n++) {
-    const seats = [...SEATS[n]!].map((key) => provinceByKey(key));
-    assert.equal(new Set(seats).size, n);
-    for (const seat of seats) {
-      assert.ok(seat.next.length >= 3);
-      for (const other of seats) assert.ok(!seat.next.includes(other.id), `${n}: ${seat.key}${other.key}`);
+test('mosty łączą brzegi przez jedno pole wody, a kajak pływa po wodzie', () => {
+  let bridges = 0;
+  for (const id of EVERY) {
+    const map = mapOf(id);
+    const owner = new Map(map.provinces.flatMap((p) => p.cells.map(({ c, r }) => [`${c},${r}`, p] as const)));
+    assert.ok(!owner.has(`${map.kayak.c},${map.kayak.r}`));
+    for (const { from, to } of map.bridges) {
+      bridges++;
+      const [a, b] = [owner.get(`${from.c},${from.r}`)!, owner.get(`${to.c},${to.r}`)!];
+      assert.ok(a.next.includes(b.id) && a !== b);
+      const shared = around(from.c, from.r).filter((n) => around(to.c, to.r).some((o) => o.c === n.c && o.r === n.r));
+      assert.ok(shared.length === 1 && !owner.has(`${shared[0]!.c},${shared[0]!.r}`), `mapa ${id}`);
     }
   }
+  assert.ok(bridges > 0);
+});
+
+test('odbita i obrócona mapa to ta sama mapa: te same granice, stolice i sklepy, ale inne miejsca', () => {
+  for (const i of [0, 7, MAPS.length - 1]) {
+    const sides = [0, 1, 2, 3].map((side) => mapOf(i * 4 + side));
+    for (const side of sides) assert.deepEqual(side.provinces.map((p) => p.next), sides[0]!.provinces.map((p) => p.next));
+    assert.equal(new Set(sides.map((side) => JSON.stringify(side.provinces.map((p) => p.cells)))).size, 4);
+  }
+});
+
+test('nazwy pasują do miejsca: północ na północy, zachód na zachodzie, Górna Grochówka nad Dolną', () => {
+  for (const id of EVERY) {
+    const { provinces } = mapOf(id);
+    const mean = (key: string, by: 'c' | 'r') => {
+      const { cells } = provinces.find((p) => p.key === key)!;
+      return cells.reduce((sum, cell) => sum + cell[by], 0) / cells.length;
+    };
+    assert.ok(provinces.every((p) => mean(p.key, 'r') >= mean(FITTING.north, 'r') - 1e-9), `mapa ${id}`);
+    assert.ok(mean(FITTING.west, 'c') < LAND.cols / 3, `mapa ${id}`);
+    assert.ok(mean(FITTING.upper, 'r') < mean(FITTING.lower, 'r'), `mapa ${id}`);
+  }
+});
+
+test('stolice nie stykają się ze sobą, każda ma dokąd wyjść, a sklepy stoją osobno', () => {
+  for (const id of EVERY) {
+    const { provinces } = mapOf(id);
+    for (let n = CAMPAIGN.minPlayers; n <= CAMPAIGN.maxPlayers; n++) {
+      const seats = seatsOf(id, n);
+      const shops = shopsOf(id, n);
+      assert.ok(new Set([...seats, ...shops]).size === n + 3 && [...seats, ...shops].every((p) => provinces[p]), `mapa ${id}, ${n} graczy`);
+      for (const seat of seats) {
+        assert.ok(provinces[seat]!.next.length >= 3);
+        for (const other of seats) assert.ok(!provinces[seat]!.next.includes(other), `mapa ${id}, ${n} graczy`);
+      }
+      for (const shop of shops) for (const other of shops) assert.ok(!provinces[shop]!.next.includes(other));
+    }
+  }
+});
+
+test('każda wojna losuje mapę, a liczba graczy jej nie zmienia', () => {
+  const drawn = Array.from({ length: 300 }, (_, i) => createCampaign(8, i * 7919 + 1).map);
+  assert.ok(drawn.every((id) => id >= 0 && id < mapCount()) && new Set(drawn).size > Math.min(120, mapCount() * 0.6), `${new Set(drawn).size}`);
+  assert.equal(createCampaign(5, 77).map, createCampaign(8, 77).map);
+  assert.equal(createCampaign(6, 77, 9).map, 9);
 });
 
 test('to samo ziarno daje dokładnie tę samą kampanię', () => {
@@ -138,9 +207,10 @@ test('zły wynik minigry jest odrzucany', () => {
 
 test('pusta prowincja kosztuje jeden atak, a można iść dalej z tej właśnie zajętej', () => {
   const state = ready();
-  const first = borderOf(state, 0);
-  const second = targets(state, 0, order({ attacks: [first] })).find((id) => !targets(state, 0, NO_ORDERS).includes(id))!;
-  assert.notEqual(second, undefined);
+  const near = targets(state, 0, NO_ORDERS);
+  const beyond = (first: number) => targets(state, 0, order({ attacks: [first] })).find((id) => !near.includes(id));
+  const first = near.find((id) => beyond(id) !== undefined)!;
+  const second = beyond(first)!;
   resolve(state, [order({ attacks: [first, second] })]);
   assert.equal(state.owner[first], 0);
   assert.equal(state.owner[second], 0);
@@ -169,6 +239,8 @@ test('płot pochłania jeden atak, drugi zajmuje prowincję', () => {
   assert.equal(state.fence[goal], false);
   assert.deepEqual(kinds(state, 0), ['breach']);
 
+  // Po rundzie spadła nowa skrzynia, a na niektórych mapach akurat tutaj.
+  state.crates = [];
   applyResult(state, IN_ORDER);
   state.fence[goal] = true;
   resolve(state, [order({ attacks: [goal, goal] })]);
@@ -205,7 +277,7 @@ test('tarcza zatrzymuje wszystkie ataki, pułapka zabiera też resztę ataków',
 test('desant trafia w dowolne miejsce, ale nie w stolicę', () => {
   const state = ready();
   const reachable = targets(state, 0, NO_ORDERS);
-  const far = PROVINCES.find((p) => state.owner[p.id] === -1 && !reachable.includes(p.id))!.id;
+  const far = provincesOf(state).find((p) => state.owner[p.id] === -1 && !reachable.includes(p.id))!.id;
   state.players[0]!.items = ['drop'];
   const capital = state.players[1]!.capital;
   assert.deepEqual(legalOrders(state, 0, order({ items: [{ item: 'drop', province: capital }] })).items, []);

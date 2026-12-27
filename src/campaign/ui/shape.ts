@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { part } from '../../ui/kit.ts';
-import { MAP_ROWS } from '../data/map.ts';
-import { around, PROVINCES, type Province } from '../sim/map.ts';
+import { LAND } from '../data/map.ts';
+import { around, mapOf, type Cell, type Province } from '../sim/map.ts';
 
 // Kształt prowincji w przestrzeni. Jedno pole siatki ma szerokość 1, a mapa leży na płaszczyźnie y = 0.
 
@@ -13,7 +13,8 @@ const ROW = Math.sqrt(3) / 2;
 const RADIUS = 1 / Math.sqrt(3);
 const GAP = 0.055;
 
-export const MAP_SIZE = { width: MAP_ROWS[0]!.length + 0.5, depth: (MAP_ROWS.length - 1) * ROW + 2 * RADIUS };
+/** Tyle miejsca zajmuje największa możliwa mapa. Stół jest zawsze taki sam. */
+export const MAP_SIZE = { width: LAND.cols, depth: (LAND.rows - 1) * ROW + 2 * RADIUS };
 
 /** Stała „losowość” z numeru, żeby mapa zawsze wyglądała tak samo. */
 export function noise(a: number, b: number, salt = 0): number {
@@ -22,7 +23,7 @@ export function noise(a: number, b: number, salt = 0): number {
   return ((t ^ (t >>> 16)) >>> 0) / 4294967296;
 }
 
-const center = (c: number, r: number): Flat => ({
+export const center = ({ c, r }: Cell): Flat => ({
   x: c + (r % 2 ? 0.5 : 0) + 0.5 - MAP_SIZE.width / 2,
   z: r * ROW + RADIUS - MAP_SIZE.depth / 2,
 });
@@ -31,7 +32,7 @@ type Corner = Flat & { key: string };
 
 /** Rogi pola. Sąsiednie pola liczą ten sam róg tak samo, więc po przesunięciu dalej do siebie pasują. */
 function corners(c: number, r: number): Corner[] {
-  const mid = center(c, r);
+  const mid = center({ c, r });
   return Array.from({ length: 6 }, (_, k) => {
     const angle = ((k * 60 - 30) * Math.PI) / 180;
     const x = mid.x + Math.cos(angle) * RADIUS;
@@ -68,7 +69,7 @@ function shapeOf(province: Province): Shape {
   const moved = new Map(loop.map((corner, i) => [corner.key, rim[i]!]));
 
   const cells = province.cells.map(({ c, r }) => ({
-    mid: center(c, r),
+    mid: center({ c, r }),
     high: RIM + 0.05 + noise(c, r, 2) * 0.2,
     ring: corners(c, r).map((corner) => moved.get(corner.key) ?? corner),
   }));
@@ -96,7 +97,8 @@ export function inset(loop: readonly Flat[], by: number): Flat[] {
   });
 }
 
-export const SHAPES: readonly Shape[] = PROVINCES.map(shapeOf);
+/** Kształty wszystkich prowincji na mapie o tym numerze. */
+export const shapesOf = (map: number): readonly Shape[] => mapOf(map).provinces.map(shapeOf);
 
 function mesh(points: number[], color: string, finish?: 'glow'): THREE.Mesh {
   const geometry = new THREE.BufferGeometry();

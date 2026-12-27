@@ -10,14 +10,13 @@ Pomysły z 26 grudnia, zatwierdzone przez autora: mocniejsze działo w Rajdzie, 
 
 ## Co dalej
 
-Autor zatwierdził wszystko. Mocniejsze działo, losowy Tor pułapek, nowe trasy Rajdu, Zawody snajperskie i góry w Rajdzie są zrobione. Zostało:
+Autor zatwierdził wszystko. Mocniejsze działo, losowy Tor pułapek, nowe trasy Rajdu, Zawody snajperskie, góry w Rajdzie i losowa mapa prowincji są zrobione. Zostało:
 
 | Kolejność | Co | Dlaczego wtedy |
 |---|---|---|
-| 1 | Losowa mapa prowincji | Próba działa, ale mapa jest wpisana na stałe w wielu miejscach i musi być taka sama u wszystkich w pokoju |
-| 2 | Portret pamięciowy | Nie czeka na żadne nagrania |
-| 3 | Dyktando | Słowa są już nagrane, na gałęzi `dzwieki`. Lista jest w `docs/audio/DICTATION.md` |
-| 4 | Musztra | Trzecia gra na skupienie, więc na końcu |
+| 1 | Portret pamięciowy | Nie czeka na żadne nagrania |
+| 2 | Dyktando | Słowa są już nagrane, na gałęzi `dzwieki`. Lista jest w `docs/audio/DICTATION.md` |
+| 3 | Musztra | Trzecia gra na skupienie, więc na końcu |
 
 Dziś minigier jest siedem, a wojna ma osiem rund. Gdy będzie ich więcej niż rund, w każdej wojnie którejś zabraknie i dzięki temu wojny będą się różnić.
 
@@ -230,7 +229,7 @@ Chodzi o działo przy torze, do którego siada ten, kto rozbił pojazd. Armaty w
 
 Próba na 60 wyścigach botów: celne jest 27% strzałów zamiast 11%, a trafień na wyścig jest 3 zamiast 0,8. Do mety dojeżdża 68% pojazdów zamiast 76%, a rozbici wygrywają 3% wyścigów zamiast żadnego. Jeszcze mocniejsze działo (wybuch 4,5 m, ładowanie 3 s) dawało już 3 wraki na wyścig i psuło jazdę reszcie.
 
-### Mapy, które robią się same (zatwierdzone)
+### Mapy, które robią się same (zrobione)
 
 **Odpowiedź: tak, i da się tak, żeby zawsze wyglądały dobrze.** Komputer nie rysuje wtedy od zera, tylko układa mapę z tych samych gotowych klocków co teraz, a potem sam ją sprawdza. Układ, który nie spełnia zasad, wyrzuca i losuje następny. Gracz tego nie widzi, bo trwa to pół sekundy.
 
@@ -246,6 +245,8 @@ Próba na 60 wyścigach botów: celne jest 27% strzałów zamiast 11%, a trafie�
 **Zasady dla Toru pułapek:** jeden nowy tor na całą partię. Gdyby zmieniał się w trakcie, jedni biegliby po łatwym, a drudzy po trudnym. Te same pułapki nie stoją obok siebie, a między nimi jest miejsce na rozbieg.
 
 **Przez internet:** serwer wysyła tylko numer mapy, a każdy komputer układa z niego dokładnie taką samą.
+
+**Co wyszło na mapie prowincji:** są 94 układy, a każdy wychodzi na cztery sposoby (odbity i obrócony), więc razem 376 map. Są zatoki, półwyspy, jeziora, a co czwarta mapa ma cieśninę z mostami i kajak na wodzie. Układ trafia na listę dopiero wtedy, gdy w 1400 wojnach botów na każdą liczbę graczy żadna stolica nie wygrywa dużo częściej od innych. Wojny są tak samo wyrównane jak na starej mapie: przy ośmiu graczach ostatnia runda zmienia zwycięzcę w 58% wojen (było 56%), a do sklepu ma dojście 76% graczy (było 80%). W menu widać mapę, na której się zagra.
 
 ### Tor pułapek: co partię inny i trudniejszy (zrobione)
 

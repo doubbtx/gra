@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { bake, ball, box, group, limb, path, put, sign, slab, tube } from '../../ui/kit.ts';
 import { ITEMS } from '../data/items.ts';
 import type { Item } from '../sim/types.ts';
-import { cliff, ground, inset, MAP_SIZE, noise, RIM, type Shape } from './shape.ts';
+import { cliff, ground, inset, MAP_SIZE, noise, RIM, type Flat, type Shape } from './shape.ts';
 
 const WOOD = '#c99a5b';
 const DARK_WOOD = '#6f4527';
@@ -146,6 +146,35 @@ export function trapMesh(): THREE.Group {
   return bake(root);
 }
 
+/** Kajak z przetargu. */
+export const kayakMesh = (): THREE.Group => bake(group(
+  slab((s) => {
+    s.moveTo(-0.62, 0);
+    s.quadraticCurveTo(0, 0.24, 0.62, 0);
+    s.quadraticCurveTo(0, -0.24, -0.62, 0);
+  }, 0.1, 0.03, '#e2572b').rotateX(-Math.PI / 2),
+  put(tube(0.1, 0.1, 0.03, '#3b2620', 'matte', 8), 0, 0.09, 0),
+  limb([-0.1, 0.16, -0.32], [0.12, 0.16, 0.34], 0.018, '#e9cf9c', 'matte', 5),
+));
+
+/** Most pontonowy przez cieśninę, od brzegu do brzegu. */
+export function bridgeMesh(from: Flat, to: Flat): THREE.Group {
+  const root = group();
+  // Tyle z drogi między środkami pól zajmuje woda, z zakładką na obu brzegach.
+  const long = 1.36;
+  const planks = 9;
+  for (let i = 0; i < planks; i++) root.add(put(box(long / planks - 0.025, 0.05, 0.5, i % 2 ? WOOD : '#b98a55'), ((i + 0.5) / planks - 0.5) * long, 0, (noise(i, 5) - 0.5) * 0.05));
+  for (const side of [-0.24, 0.24]) {
+    root.add(put(box(long, 0.035, 0.04, DARK_WOOD), 0, 0.2, side));
+    for (const x of [-0.6, -0.2, 0.2, 0.6]) root.add(put(box(0.05, 0.24, 0.05, DARK_WOOD), x, 0.1, side));
+  }
+  for (const x of [-0.27, 0.27]) root.add(put(tube(0.13, 0.13, 0.66, STEEL, 'shiny', 8), x, -0.2, 0, Math.PI / 2));
+  const mesh = bake(root);
+  mesh.position.set((from.x + to.x) / 2, RIM + 0.05, (from.z + to.z) / 2);
+  mesh.rotation.y = -Math.atan2(to.z - from.z, to.x - from.x);
+  return mesh;
+}
+
 /** Stół w sztabie: taca z wodą, sukno i to, co zwykle leży obok mapy. */
 export function tableMesh(): THREE.Group {
   const { width, depth } = MAP_SIZE;
@@ -166,17 +195,6 @@ export function tableMesh(): THREE.Group {
     for (const t of [-1, 1]) root.add(put(box(0.6, 0.5, 0.6, '#d9a441', 'shiny'), s * (w / 2 + 0.17), 0.03, t * (d / 2 + 0.17)));
   }
   root.add(put(box(w + 60, 0.4, d + 60, '#33503f'), 0, -0.42, 0));
-
-  // Kajak z przetargu pływa po jeziorze.
-  root.add(put(group(
-    slab((s) => {
-      s.moveTo(-0.62, 0);
-      s.quadraticCurveTo(0, 0.24, 0.62, 0);
-      s.quadraticCurveTo(0, -0.24, -0.62, 0);
-    }, 0.1, 0.03, '#e2572b').rotateX(-Math.PI / 2),
-    put(tube(0.1, 0.1, 0.03, '#3b2620', 'matte', 8), 0, 0.09, 0),
-    limb([-0.1, 0.16, -0.32], [0.12, 0.16, 0.34], 0.018, '#e9cf9c', 'matte', 5),
-  ), -0.15, 0.13, -0.42, 0, 0.5, 0));
 
   const edge = w / 2 + 1.9;
   // Kubek po kawie, który nikt nie umył od zeszłej wojny.

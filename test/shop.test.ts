@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { play } from '../scripts/simulate-net.ts';
-import { SEATS, SHOPS } from '../src/campaign/data/map.ts';
 import type { MinigameKey } from '../src/campaign/data/minigames.ts';
 import { CAMPAIGN } from '../src/campaign/data/rules.ts';
 import { botBuy, botOrders, createCampaignBot, remember } from '../src/campaign/sim/bots.ts';
-import { applyResult, canBuy, createCampaign, resolve, shop, shopFor } from '../src/campaign/sim/campaign.ts';
-import { PROVINCES, provinceByKey } from '../src/campaign/sim/map.ts';
+import { applyResult, canBuy, createCampaign, provincesOf, resolve, shop, shopFor } from '../src/campaign/sim/campaign.ts';
 import { randomResult } from '../src/campaign/sim/minigame.ts';
 import type { CampaignState } from '../src/campaign/sim/types.ts';
 import { RULES } from '../src/net/games.ts';
@@ -20,22 +18,13 @@ function market(owner = -1): { state: CampaignState; at: number } {
   const state = createCampaign(8, 5);
   const at = state.shops[0]!;
   state.owner = state.owner.map((o, id) => (state.players.some((p) => p.capital === id) ? o : -1));
-  state.owner[PROVINCES[at]!.next.find((id) => state.owner[id] === -1)!] = 0;
+  state.owner[provincesOf(state)[at]!.next.find((id) => state.owner[id] === -1)!] = 0;
   state.owner[at] = owner;
   for (const p of state.players) p.money = 10;
   return { state, at };
 }
 
-test('sklepy: trzy na wojnę, tak samo daleko od każdej stolicy i bez skrzyń', () => {
-  for (const [players, sets] of Object.entries(SHOPS)) {
-    // Ile zestawów stawia sklep tuż za granicą każdej ze stolic. Wszystkim ma wypaść tyle samo.
-    const beside = [...SEATS[Number(players)]!].map((key) => {
-      const capital = provinceByKey(key);
-      return sets.filter((set) => [...set].some((k) => capital.next.includes(provinceByKey(k).id))).length;
-    });
-    assert.equal(new Set(beside).size, 1, `${players} graczy: ${beside}`);
-    for (const set of sets) assert.ok(new Set(set).size === 3 && ![...set].some((key) => SEATS[Number(players)]!.includes(key)));
-  }
+test('sklepy: trzy na wojnę i bez skrzyń', () => {
   for (let seed = 1; seed < 40; seed++) {
     const state = createCampaign(5 + (seed % 4), seed);
     assert.equal(state.shops.length, 3);
@@ -82,8 +71,8 @@ test('sklepy: przedmiot trafia do rąk, a zakupy znikają po minigrze', () => {
 
 test('sklepy: grochówka się sumuje, ale tylko do dwóch', () => {
   const { state } = market();
-  for (const p of state.players) state.owner[PROVINCES[p.capital]!.next[0]!] = p.id;
-  state.shops = state.players.slice(0, 3).map((p) => PROVINCES[p.capital]!.next[0]!);
+  for (const p of state.players) state.owner[provincesOf(state)[p.capital]!.next[0]!] = p.id;
+  state.shops = state.players.slice(0, 3).map((p) => provincesOf(state)[p.capital]!.next[0]!);
   shop(state, [1, 2, 3].map(() => ({ what: 'soup' as const, player: 7 })));
   assert.equal(state.kits[7]!.soup, CAMPAIGN.maxSoup);
 });

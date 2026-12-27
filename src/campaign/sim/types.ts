@@ -85,7 +85,9 @@ export type CampaignEvent =
   | { type: 'over' };
 
 export type CampaignState = {
-  version: 3;
+  version: 4;
+  /** Numer mapy. Układa ją z niego `mapOf`, więc przez sieć idzie tylko numer. */
+  map: number;
   /** Od 1. */
   round: number;
   phase: CampaignPhase;

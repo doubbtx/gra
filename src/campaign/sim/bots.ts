@@ -1,8 +1,7 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { MINIGAMES } from '../data/minigames.ts';
 import { CAMPAIGN } from '../data/rules.ts';
-import { canBuy, isCapital, landOf, shopFor, sizes, targets } from './campaign.ts';
-import { PROVINCES } from './map.ts';
+import { canBuy, isCapital, landOf, provincesOf, shopFor, sizes, targets } from './campaign.ts';
 import type { Buy, CampaignState, Orders } from './types.ts';
 
 /** Głowa jednego bota. Osobna od stanu kampanii, bo gracz też nie zapisuje swoich myśli w grze. */
@@ -39,6 +38,7 @@ export function botBuy(bot: CampaignBot, state: CampaignState, player: number): 
 }
 
 export function botOrders(bot: CampaignBot, state: CampaignState, player: number): Orders {
+  const provinces = provincesOf(state);
   const land = sizes(state);
   const top = Math.max(...land);
   const orders: Orders = { attacks: [], items: [] };
@@ -73,13 +73,13 @@ export function botOrders(bot: CampaignBot, state: CampaignState, player: number
 
   const last = state.round === CAMPAIGN.rounds;
   const own = landOf(state, player).filter((id) => !isCapital(state, id));
-  const exposed = own.filter((id) => PROVINCES[id]!.next.some((n) => state.owner[n]! >= 0 && state.owner[n] !== player));
+  const exposed = own.filter((id) => provinces[id]!.next.some((n) => state.owner[n]! >= 0 && state.owner[n] !== player));
   for (const item of state.players[player]!.items) {
     const used = orders.items.flatMap((u) => (u.item === 'choice' ? [] : [u.province]));
     if (item === 'choice') {
       if (!last) orders.items.push({ item, minigame: Math.floor(nextRandom(bot) * MINIGAMES.length) });
     } else if (item === 'drop') {
-      const goal = best(PROVINCES.map((p) => p.id).filter((id) => state.owner[id] !== player && !isCapital(state, id)));
+      const goal = best(provinces.map((p) => p.id).filter((id) => state.owner[id] !== player && !isCapital(state, id)));
       if (goal !== undefined) orders.items.push({ item, province: goal });
     } else if (last || nextRandom(bot) < 0.7) {
       const goal = best(exposed.filter((id) => !used.includes(id)));

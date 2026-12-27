@@ -1,13 +1,14 @@
 // Rozgrywa całe kampanie samych botów bez przeglądarki. Zamiast minigier losuje wyniki według siły graczy.
 // Użycie: node scripts/simulate-campaign.ts --campaigns 2000 --players 8 --first 6
 // --first 6 znaczy, że pierwszy gracz ma siłę 6, a reszta po 1. Wszystkie siły naraz: --strengths 4,3,2,2,1,1,1,1
+// --map 12 rozgrywa wszystkie wojny na jednej mapie i mówi, jak często wygrywa która stolica.
 // --first-wits 0 daje pierwszemu graczowi mapę klikaną na oślep, więc widać, ile znaczą decyzje na mapie.
 import { parseArgs } from 'node:util';
 import { isGold, type Medal } from '../src/campaign/data/medals.ts';
 import { CAMPAIGN } from '../src/campaign/data/rules.ts';
 import { botBuy, botOrders, createCampaignBot, remember } from '../src/campaign/sim/bots.ts';
 import { applyResult, createCampaign, medals, ranking, resolve, shop, shopFor } from '../src/campaign/sim/campaign.ts';
-import { PROVINCES } from '../src/campaign/sim/map.ts';
+import { mapCount } from '../src/campaign/sim/map.ts';
 import { oddsOf, randomResult } from '../src/campaign/sim/minigame.ts';
 import { nextRandom } from '../src/sim/rng.ts';
 
@@ -19,6 +20,7 @@ const { values } = parseArgs({
     strengths: { type: 'string' },
     'first-wits': { type: 'string', default: '1' },
     seed: { type: 'string', default: '1' },
+    map: { type: 'string' },
   },
 });
 const campaigns = Number(values.campaigns);
@@ -30,7 +32,7 @@ if (!(campaigns > 0) || strengths.some((s) => !(s > 0))) throw new Error('Liczba
 
 const EARLY = 3;
 const wins = new Array<number>(players).fill(0);
-const winsByCapital = new Map<string, { played: number; won: number }>();
+const winsByCapital = new Map<number, { played: number; won: number }>();
 const count = { take: 0, steal: 0, blocked: 0, trapped: 0, cutoff: 0, breach: 0, spare: 0, item: 0, full: 0 };
 const sum = { best: 0, worst: 0, steps: 0, leadChanges: 0, neutral: 0 };
 let minigameWins = 0;
@@ -54,7 +56,7 @@ let bounced = 0;
 const kept = Array.from({ length: players }, () => ({ took: 0, kept: 0, gain: 0, rounds: 0 }));
 
 for (let c = 0; c < campaigns; c++) {
-  const state = createCampaign(players, seed + c * 7919);
+  const state = values.map ? createCampaign(players, seed + c * 7919, Number(values.map)) : createCampaign(players, seed + c * 7919);
   const luck = { rng: seed + c * 104729 };
   const bots = state.players.map((p) => createCampaignBot(seed + c * 15485863 + p.id * 31, p.id === 0 ? Number(values['first-wits']) : 1));
   let leader = -1;
@@ -127,7 +129,7 @@ for (let c = 0; c < campaigns; c++) {
   lastTopHalf += earlyLast.filter((id) => table.findIndex((row) => row.player === id) < players / 2).length / earlyLast.length;
   if (!beforeFinal.includes(winner.player)) finalFlip++;
   for (const p of state.players) {
-    const key = PROVINCES[p.capital]!.key;
+    const key = p.capital;
     const row = winsByCapital.get(key) ?? { played: 0, won: 0 };
     row.played++;
     if (p.id === winner.player) row.won++;
@@ -151,7 +153,8 @@ console.log(`na rundę: ruchów do pokazania ${(sum.steps / rounds).toFixed(1)},
 console.log(`na rundę: tarcza zatrzymała ${(count.blocked / rounds).toFixed(2)}, pułapka ${(count.trapped / rounds).toFixed(2)}, odcięte ${(count.cutoff / rounds).toFixed(2)}, zbędne ${(count.spare / rounds).toFixed(2)}, zniszczone płoty ${(count.breach / rounds).toFixed(2)}, przedmiotów ${(count.item / rounds).toFixed(2)}`);
 console.log(`według miejsca w minigrze, zajęte i utrzymane do końca rundy: ${kept.map((k) => `${(k.took / k.rounds).toFixed(1)}→${(k.kept / k.rounds).toFixed(1)}`).join('  ')}`);
 console.log(`według miejsca w minigrze, zmiana wielkości państwa w rundzie: ${kept.map((k) => (k.gain / k.rounds).toFixed(1)).join('  ')}`);
-console.log(`wygrane według stolicy: ${[...winsByCapital].sort().map(([key, r]) => `${key} ${share(r.won, r.played)}`).join('  ')}`);
+if (values.map) console.log(`wygrane według stolicy: ${[...winsByCapital].sort((a, b) => a[0] - b[0]).map(([key, r]) => `${key} ${share(r.won, r.played)}`).join('  ')}`);
+else console.log(`mapy: ${mapCount()}, po jednej sprawdza --map`);
 console.log(`medale zmieniają zwycięzcę w ${share(flipped, campaigns)} wojen, a w ${share(swept, campaigns)} wszystkie złote bierze jedna osoba`);
 console.log(`medale na wojnę: ${[...given].map(([medal, n]) => `${medal} ${(n / campaigns).toFixed(2)}`).join(', ')}`);
 console.log(`sklepy: dojście ma ${share(shoppers, campaigns * (CAMPAIGN.rounds - 1))} graczy, zakupy na rundę: ${[...bought].map(([what, n]) => `${what} ${(n / rounds).toFixed(2)}`).join(', ')}, zostaje pieniędzy ${per(left)}`);

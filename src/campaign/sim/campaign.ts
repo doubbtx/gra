@@ -1,10 +1,9 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { ITEM_KINDS } from '../data/items.ts';
-import { SEATS, SHOPS } from '../data/map.ts';
 import { CONSOLATION, GOLD, isGold, type Medal } from '../data/medals.ts';
 import { MINIGAMES } from '../data/minigames.ts';
 import { attacksFor, CAMPAIGN, payFor } from '../data/rules.ts';
-import { PROVINCES, provinceByKey } from './map.ts';
+import { mapCount, mapOf, seatsOf, shopsOf, type Province } from './map.ts';
 import type { Award, Buy, CampaignState, Country, Item, ItemUse, MinigameResult, Orders } from './types.ts';
 
 type Random = { rng: number };
@@ -22,17 +21,22 @@ export function shuffle<T>(random: Random, list: readonly T[]): T[] {
   return copy;
 }
 
-export function createCampaign(players: number, seed: number): CampaignState {
-  const seats = SEATS[players];
-  if (!seats) throw new Error(`Kampania jest dla ${CAMPAIGN.minPlayers}–${CAMPAIGN.maxPlayers} graczy`);
+/** Prowincje na mapie tej wojny. */
+export const provincesOf = (state: CampaignState): readonly Province[] => mapOf(state.map).provinces;
+
+/** Mapę losuje samo ziarno, więc przy innej liczbie graczy jest ta sama. */
+export function createCampaign(players: number, seed: number, map = Math.floor(nextRandom({ rng: seed ^ 0x2f6b1d }) * mapCount())): CampaignState {
+  if (!(players >= CAMPAIGN.minPlayers && players <= CAMPAIGN.maxPlayers)) throw new Error(`Kampania jest dla ${CAMPAIGN.minPlayers}–${CAMPAIGN.maxPlayers} graczy`);
+  const { provinces } = mapOf(map);
   const state: CampaignState = {
-    version: 3,
+    version: 4,
+    map,
     round: 1,
     phase: 'minigame',
     rng: seed | 0,
     players: [],
-    owner: PROVINCES.map(() => -1),
-    fence: PROVINCES.map(() => false),
+    owner: provinces.map(() => -1),
+    fence: provinces.map(() => false),
     crates: [],
     shops: [],
     stock: 'shield',
@@ -44,13 +48,12 @@ export function createCampaign(players: number, seed: number): CampaignState {
     history: [],
     events: [],
   };
-  shuffle(state, [...seats]).forEach((key, id) => {
-    const capital = provinceByKey(key).id;
+  shuffle(state, seatsOf(map, players)).forEach((capital, id) => {
     state.players.push({ id, capital, items: [], money: CAMPAIGN.startMoney, service: { minigames: 0, seconds: 0, lasts: 0, hits: 0, falls: 0, hats: 0, taken: 0, given: 0, fences: 0, mines: 0 } });
     state.owner[capital] = id;
   });
   state.minigame = drawMinigame(state);
-  state.shops = [...pick(state, SHOPS[players]!)].map((key) => provinceByKey(key).id);
+  state.shops = shopsOf(map, players);
   state.stock = pick(state, ITEM_KINDS);
   dropCrates(state);
   return state;
@@ -63,7 +66,7 @@ function drawMinigame(state: CampaignState): number {
 }
 
 export const landOf = (state: CampaignState, player: number): number[] =>
-  PROVINCES.filter((p) => state.owner[p.id] === player).map((p) => p.id);
+  state.owner.flatMap((owner, id) => (owner === player ? [id] : []));
 
 export const sizes = (state: CampaignState): number[] =>
   state.players.map((p) => state.owner.reduce((sum, o) => sum + (o === p.id ? 1 : 0), 0));
@@ -133,15 +136,16 @@ export function medals(state: CampaignState): Award[] {
 const podium = (values: readonly number[]): number[] => values.map((v) => (v > 0 ? CAMPAIGN.podium[values.filter((o) => o > v).length] ?? 0 : 0));
 
 function dropCrates(state: CampaignState): void {
+  const provinces = provincesOf(state);
   const land = sizes(state);
   const smallest = Math.min(...land);
   const free = (id: number) => !isCapital(state, id) && !state.shops.includes(id) && !state.crates.some((c) => c.province === id);
   for (let i = 0; i < CAMPAIGN.cratesFor(state.players.length); i++) {
-    let places = PROVINCES.map((p) => p.id).filter(free);
+    let places = provinces.map((p) => p.id).filter(free);
     if (i === 0) {
       // Pierwsza skrzynia ląduje pod nosem kogoś, komu idzie najgorzej.
       const poor = pick(state, state.players.filter((p) => land[p.id] === smallest));
-      const near = places.filter((id) => state.owner[id] !== poor.id && PROVINCES[id]!.next.some((n) => state.owner[n] === poor.id));
+      const near = places.filter((id) => state.owner[id] !== poor.id && provinces[id]!.next.some((n) => state.owner[n] === poor.id));
       if (near.length) places = near;
     }
     if (!places.length) return;
@@ -153,7 +157,7 @@ function dropCrates(state: CampaignState): void {
 
 /** Sklep, w którym ten gracz może kupować: na jego ziemi albo tuż za granicą. Najpierw taki, w którym nikt nie weźmie haraczu. Bez dojścia -1. */
 export function shopFor(state: CampaignState, player: number): number {
-  const open = state.shops.filter((id) => state.owner[id] === player || PROVINCES[id]!.next.some((n) => state.owner[n] === player));
+  const open = state.shops.filter((id) => state.owner[id] === player || provincesOf(state)[id]!.next.some((n) => state.owner[n] === player));
   return open.find((id) => state.owner[id] === player) ?? open.find((id) => state.owner[id]! < 0) ?? open[0] ?? -1;
 }
 
@@ -233,7 +237,7 @@ export function targets(state: CampaignState, player: number, orders: Orders): n
   if (orders.attacks.length >= (state.attacks[player] ?? 0)) return [];
   const taken = plannedLand(state, orders);
   const reach = (id: number) => state.owner[id] === player || taken.includes(id);
-  return PROVINCES.filter((p) => !reach(p.id) && !isCapital(state, p.id) && p.next.some(reach)).map((p) => p.id);
+  return provincesOf(state).filter((p) => !reach(p.id) && !isCapital(state, p.id) && p.next.some(reach)).map((p) => p.id);
 }
 
 /** Prowincje, które te rozkazy zajmą, jeśli nikt nie przeszkodzi. */
@@ -267,6 +271,7 @@ export function marchOrder(state: CampaignState): number[] {
 export function resolve(state: CampaignState, all: readonly (Orders | undefined)[]): void {
   if (state.phase !== 'orders') throw new Error('Teraz nie pora na rozkazy');
   state.events = [];
+  const provinces = provincesOf(state);
   const orders = state.players.map((p) => legalOrders(state, p.id, all[p.id] ?? NO_ORDERS));
   const shields = new Set<number>();
   const traps = new Set<number>();
@@ -291,7 +296,7 @@ export function resolve(state: CampaignState, all: readonly (Orders | undefined)
       const owner = state.owner[province]!;
       if (owner === player) {
         state.events.push({ type: 'spare', player, province });
-      } else if (!dropped && !PROVINCES[province]!.next.some((id) => state.owner[id] === player)) {
+      } else if (!dropped && !provinces[province]!.next.some((id) => state.owner[id] === player)) {
         state.events.push({ type: 'cutoff', player, province });
       } else if (shields.has(province)) {
         state.events.push({ type: 'blocked', player, province, owner });
@@ -317,7 +322,7 @@ export function resolve(state: CampaignState, all: readonly (Orders | undefined)
   }
 
   // Płot staje tam, gdzie przez całą rundę nikt nie wszedł. Stolica go nie potrzebuje.
-  state.fence = PROVINCES.map(({ id }) => state.owner[id]! >= 0 && !touched.has(id) && !isCapital(state, id));
+  state.fence = provinces.map(({ id }) => state.owner[id]! >= 0 && !touched.has(id) && !isCapital(state, id));
   openCrates(state);
   state.history.push(sizes(state));
   if (state.round === CAMPAIGN.rounds) {

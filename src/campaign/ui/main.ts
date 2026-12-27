@@ -12,15 +12,13 @@ import { GEAR, SHOP_NAMES } from '../data/shop.ts';
 import { attacksText, describe, generalName, ONLINE, placeName, SHOP, TEXTS } from '../data/texts.ts';
 import { MAP_LINES, type MapMoment } from '../data/voices.ts';
 import { botBuy, botOrders, createCampaignBot, remember, type CampaignBot } from '../sim/bots.ts';
-import { applyResult, canUse, createCampaign, isCapital, medals, plannedLand, ranking, resolve, shop, sizes, targets } from '../sim/campaign.ts';
-import { PROVINCES } from '../sim/map.ts';
+import { applyResult, canUse, createCampaign, isCapital, medals, plannedLand, provincesOf, ranking, resolve, shop, sizes, targets } from '../sim/campaign.ts';
 import { oddsOf, randomResult } from '../sim/minigame.ts';
 import type { Buy, CampaignEvent, CampaignState, Item, ItemUse, MinigameResult, Orders } from '../sim/types.ts';
 import { Board, type Arrow, type Glow } from './board.ts';
 import { Ceremony } from './ceremony.ts';
 import { Hud, type Setup } from './hud.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
-import { SHAPES } from './shape.ts';
 import { Announcer } from '../../ui/announcer.ts';
 import { MapSound } from './sound.ts';
 import css from './style.css?inline';
@@ -94,12 +92,13 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   const names = {
     player: (id: number) => generalName(cast[id]!),
     victim: (id: number) => GENERALS[cast[id]!]!.nameAcc,
-    place: (id: number) => placeName(PROVINCES[id]!.key),
+    place: (id: number) => placeName(provincesOf(state)[id]!.key),
   };
 
-  function newCampaign(): void {
+  /** Nowa wojna to nowa mapa, chyba że `map` każe zostawić tę ze stołu. */
+  function newCampaign(map?: number): void {
     const seed = Math.floor(Math.random() * 2 ** 31);
-    state = createCampaign(setup.players, seed);
+    state = createCampaign(setup.players, seed, map);
     luck = { rng: seed ^ 0x5bd1e995 };
     me = 0;
     cast = [setup.general, ...rivals(setup.general, setup.players - 1, Math.random)];
@@ -115,10 +114,10 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     }
   }
 
-  function menu(problem = ''): void {
+  function menu(problem = '', map?: number): void {
     ceremony.stop();
     ordering = false;
-    newCampaign();
+    newCampaign(map);
     hud.menu(setup, sound.muted, Boolean(SERVER), problem);
     refresh();
     fit();
@@ -264,10 +263,10 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   function refresh(): void {
     const glow = new Map<number, Glow>();
     const arrows: Arrow[] = [];
-    PROVINCES.forEach((_, id) => board.setMarker(id, null));
+    provincesOf(state).forEach((_, id) => board.setMarker(id, null));
     if (ordering) {
       const orders = myOrders();
-      PROVINCES.forEach((_, id) => moveFor(id) && glow.set(id, 'open'));
+      provincesOf(state).forEach((_, id) => moveFor(id) && glow.set(id, 'open'));
       for (const id of orders.attacks) glow.set(id, 'chosen');
       const taken = new Set<number>();
       for (const use of orders.items) {
@@ -278,11 +277,11 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       }
       for (const id of new Set(orders.attacks)) {
         const distance = (from: number) => {
-          const a = SHAPES[from]!.spots[0]!;
-          const b = SHAPES[id]!.spots[0]!;
+          const a = board.spot(from);
+          const b = board.spot(id);
           return Math.hypot(a.x - b.x, a.z - b.z);
         };
-        const from = PROVINCES[id]!.next.filter((n) => state.owner[n] === me || taken.has(n)).sort((a, b) => distance(a) - distance(b))[0];
+        const from = provincesOf(state)[id]!.next.filter((n) => state.owner[n] === me || taken.has(n)).sort((a, b) => distance(a) - distance(b))[0];
         if (from !== undefined) arrows.push({ from, to: id });
         taken.add(id);
       }
@@ -299,7 +298,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     const held: Item | undefined = items[holding];
     let hint = left ? 'Klikaj uniesione prowincje, żeby je zająć.' : 'Wszystko wydane. Wyślij rozkazy.';
     if (held) hint = held === 'drop' ? 'Desant: wskaż dowolną uniesioną prowincję.' : `${ITEMS[held].name}: wskaż swoją prowincję.`;
-    if (held && ![...PROVINCES.keys()].some((id) => moveFor(id))) hint = `${ITEMS[held].name}: nie masz jeszcze gdzie jej położyć. Stolicy nie trzeba bronić.`;
+    if (held && ![...provincesOf(state).keys()].some((id) => moveFor(id))) hint = `${ITEMS[held].name}: nie masz jeszcze gdzie jej położyć. Stolicy nie trzeba bronić.`;
     hud.orders({
       place: state.places[me]!,
       left,
@@ -385,9 +384,9 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     }
 
     mover = -1;
-    PROVINCES.forEach((_, id) => board.setMarker(id, null));
+    provincesOf(state).forEach((_, id) => board.setMarker(id, null));
     hud.bar(past, cast, land, me);
-    await board.growFences(PROVINCES.map((p) => p.id).filter((id) => state.fence[id] && !before[id]), 0.4);
+    await board.growFences(provincesOf(state).map((p) => p.id).filter((id) => state.fence[id] && !before[id]), 0.4);
     const opened = state.events.filter((e) => e.type === 'item');
     if (opened.length) {
       const first = opened.find((e) => e.player === me) ?? opened[0]!;
@@ -613,7 +612,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       setup[act] = Number(value);
       saveSetup();
       if (session) return session.wear(myLook());
-      menu();
+      menu('', state.map);
       ui.querySelector<HTMLElement>(`button[data-act="${act}"][value="${value}"]`)?.focus();
     }
     if (act === 'start') {
