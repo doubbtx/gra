@@ -13,6 +13,7 @@ export const EXAM: Rules<ExamState, Input, BotMind> = {
   idle: IDLE_INPUT,
   fields: { turn: sent(32), value: sent(MAX_VALUE), send: 'press', slot: sent(16), letters: sent(MAX_CHUNK), sum: sent(MAX_SUM), show: { scale: 1, limit: 4, with: 'hold' }, hold: 'press' },
   create: createExam,
+  fresh: { key: 'exam', memory: 12 * RULES.tasks.length, topics: ({ asked }) => asked.map((id, i) => id + 1000 * ['choice', 'number', 'lie'].indexOf(RULES.tasks[i]!.kind)) },
   step,
   startedAt: () => RULES.countdownTicks + RULES.readyTicks,
   outfit: (state, player) => {

@@ -31,6 +31,7 @@ export const TEXTS = {
   /** Dla tych, którzy grają bez dźwięku. Słowo jest zapisane tak, jak je słychać. */
   heard: (word: string) => `Słychać: „${word}”`,
   crib: 'Na ściądze:',
+  apart: 'pisze się osobno',
   ink: (count: number) => (count > 1 ? 'Masz 2 kleksy' : 'Masz kleks'),
   inkHint: 'Rzuć: cyfra albo kliknięcie w rywala',
   jammed: 'Zacięta. Szukaj byka',

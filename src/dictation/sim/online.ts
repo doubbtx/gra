@@ -2,7 +2,7 @@ import type { Rules } from '../../net/rules.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
 import { RULES } from '../data/rules.ts';
 import { botInput, createBot, type BotMind } from './bots.ts';
-import { createDictation, IDLE_INPUT, MAX_CHUNK, MAX_SUM, placesOf, step } from './dictation.ts';
+import { createDictation, IDLE_INPUT, MAX_CHUNK, MAX_SUM, PAGES_APART, placesOf, step } from './dictation.ts';
 import type { DictationState, Input } from './types.ts';
 
 const small = { scale: 1, limit: 16, with: 'send' } as const;
@@ -13,6 +13,7 @@ export const DICTATION: Rules<DictationState, Input, BotMind> = {
   // Spóźniony Enter niesie ze sobą cały swój rozkaz, więc nie gubi ostatniej litery.
   fields: { sheet: small, slot: small, letters: { scale: 1, limit: MAX_CHUNK, with: 'send' }, send: 'press', sum: { scale: 1, limit: MAX_SUM, with: 'send' }, whom: { scale: 1, limit: 16, with: 'toss' }, toss: 'press' },
   create: createDictation,
+  fresh: { key: 'dictation', memory: (PAGES_APART - 1) * RULES.tasks.length, topics: (state) => state.words },
   step,
   // Kto zjadł grochówkę, ten stoi, gdy inni już piszą.
   startedAt: () => RULES.countdownTicks + RULES.readyTicks,

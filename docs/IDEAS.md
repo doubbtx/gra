@@ -263,8 +263,8 @@ Autor zapytał, które minigry znudzi powtarzalność, a potem przeszedł listę
 | 4 | Zamiana | „Czy nowa sala coś da?”, potem: jedna wystarczy | Dach koszar |
 | – | Pętla | Zostaje bez zmian, bo można sobie przeszkadzać | Nic |
 
-**Dyktando.**
-- Dziś losowanie nie pamięta poprzednich partii, więc już w drugiej jest około 40% szans, że jakieś słowo wróci. Najpierw trzeba dodać pamięć zużytych słów: w pokoju i w przeglądarce. Do tego nie trzeba nagrań.
+**Dyktando (zrobione, czeka na nagrania).**
+- Losowanie nie pamiętało poprzednich partii, więc już w drugiej było około 40% szans, że jakieś słowo wróci. Teraz pamięta je pokój i przeglądarka, a przy okazji także pytania Egzaminu, bronie w Zawodach i trasy Rajdu.
 - W partii jest jedno łatwe słowo, dwa średnie, trzy trudne i rozkaz. Po zmianie: dwa średnie, cztery trudne i rozkaz. Łatwe wypadają.
 - Do nagrania 100: 20 średnich, 60 trudnych i 20 rozkazów. Razem z pamięcią starcza to na 24 partie bez powtórki.
 - Nowy rodzaj pułapki, czyli razem czy osobno: „na pewno”, „naprawdę”, „w ogóle”, „z powrotem”, „na razie”, „od razu”.

@@ -44,7 +44,7 @@ Nad grą cały czas pracują inni, więc trzymaj się tych granic:
 
 ## Co jest zrobione, a co teraz
 
-877 plików, czyli Etapy 1–6, jest nagranych. Nie nagrywaj ich od nowa. **Do nagrania jest Etap 7**: 74 odgłosy i 6 kwestii narratorki, razem 80 plików. W `files.csv` mają w drugiej kolumnie cyfrę 7.
+877 plików, czyli Etapy 1–6, jest nagranych. Nie nagrywaj ich od nowa. **Do nagrania jest Etap 7**: 74 odgłosy i 6 kwestii narratorki, razem 80 plików, **oraz Etap 8**: 100 nowych słów do Dyktanda, na końcu `DICTATION.md`. W `files.csv` mają w drugiej kolumnie cyfrę 7 albo 8.
 
 Nowych kwestii nie nagrywaj, dopóki nie pojawią się na liście.
 

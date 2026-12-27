@@ -22,6 +22,7 @@ export const RALLY: Rules<RallyState, Input, BotMind> = {
   idle: IDLE_INPUT,
   fields: { steer: { scale: 100, limit: 100 }, gas: { scale: 100, limit: 100 }, hand: 'held', use: 'press', aimX: { scale: 10, limit: 800, with: 'use' }, aimY: { scale: 10, limit: 800, with: 'use' }, pick: { scale: 1, limit: 100 } },
   create: (players, seed) => createRally(trackOf(courseOf(seed)), players, seed, courseOf(seed)),
+  fresh: { key: 'rally', memory: 2, topics: ({ course }) => [course] },
   step: (state, inputs) => step(state, inputs, trackOf(state.course)),
   outfit: (state, player) => void (state.racers[player]!.plated = true),
   startedAt: (state) => (state.phase === 'garage' || state.phase === 'countdown' ? Infinity : state.startedAt),

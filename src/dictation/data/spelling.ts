@@ -30,11 +30,17 @@ const SLIPS: readonly (readonly [right: string, wrong: readonly string[]])[] = [
   ['ń', ['n']],
 ];
 
+/** Dwa słowa, o których wielu myśli, że to jedno. */
+const isPair = (text: string): boolean => text.split(' ').length === 2;
+
 /** Wszystkie trudne miejsca słowa po kolei: gdzie, ile liter i jakie byki tam pasują. */
 export function trapsOf(word: string): { at: number; length: number; wrong: readonly string[] }[] {
   const found: { at: number; length: number; wrong: readonly string[] }[] = [];
   const text = word.toLowerCase();
+  // W „na pewno” i „w ogóle” trudna jest sama przerwa. W całym rozkazie już nie.
+  const gap = isPair(text) ? text.indexOf(' ') : -1;
   for (let at = 0; at < text.length; at++) {
+    if (at === gap) found.push({ at, length: 1, wrong: [''] });
     const slip = SLIPS.find(([right]) => text.startsWith(right, at));
     if (!slip) continue;
     found.push({ at, length: slip[0].length, wrong: slip[1] });
@@ -46,6 +52,7 @@ export function trapsOf(word: string): { at: number; length: number; wrong: read
 /** Najtrudniejsze miejsce, czyli to ze ściągi. Przed resztą są te, których nie słychać. */
 export function cribOf(word: string): { at: number; length: number } {
   const traps = trapsOf(word);
+  if (isPair(word)) return { at: word.indexOf(' '), length: 1 };
   for (const unheard of ['rz', 'ch', 'ż', 'ó', 'h', 'ą', 'ę']) {
     const trap = traps.find(({ at, length }) => word.toLowerCase().slice(at, at + length) === unheard);
     if (trap) return trap;
@@ -54,4 +61,4 @@ export function cribOf(word: string): { at: number; length: number } {
 }
 
 /** Słowo tak, jak je słychać. Dla tych, którzy grają bez dźwięku: nie zdradza, jak się je pisze. */
-export const heard = (word: string): string => word.toLowerCase().replaceAll('ó', 'u').replaceAll('rz', 'ż').replaceAll('ch', 'h');
+export const heard = (word: string): string => (isPair(word) ? word.replace(' ', '') : word).toLowerCase().replaceAll('ó', 'u').replaceAll('rz', 'ż').replaceAll('ch', 'h');

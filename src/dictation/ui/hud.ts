@@ -266,6 +266,7 @@ export class Hud {
   private static crib(state: DictationState): string {
     const word = wordOf(state);
     const { at, length } = cribOf(word);
+    if (word[at] === ' ') return TEXTS.apart;
     return `${at ? '…' : ''}${word.slice(at, at + length)}${at + length < word.length ? '…' : ''}`;
   }
 

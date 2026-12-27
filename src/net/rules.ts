@@ -17,6 +17,8 @@ export type Rules<S extends State, I extends Record<string, number | boolean>, M
   idle: I;
   fields: { readonly [K in keyof I]: Field };
   create(players: number, seed: number): S;
+  /** Czego ta partia używa: numery słów, pytań albo aren. Tyle ostatnich pamięta pokój i przeglądarka, żeby się nie powtarzały. */
+  fresh?: { key: string; memory: number; topics(state: S): number[] };
   step(state: S, inputs: readonly I[]): void;
   /** Wkłada graczowi rzecz kupioną w sklepie do tej minigry. Wołane raz, zaraz po `create`. */
   outfit(state: S, player: number): void;

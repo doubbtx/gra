@@ -6,10 +6,16 @@ import { RemoteRound, Referee } from '../src/net/round.ts';
 import { BOT_SKILLS } from '../src/dictation/data/bots.ts';
 import { RULES } from '../src/dictation/data/rules.ts';
 import { ALPHABET, cribOf, heard, plainOf, trapsOf } from '../src/dictation/data/spelling.ts';
-import { LEVELS, WORDS } from '../src/dictation/data/words.ts';
+import { poolOf, RECORDED, WORDS } from '../src/dictation/data/words.ts';
 import { botInput, createBot, misspell } from '../src/dictation/sim/bots.ts';
-import { answerOf, canBlot, createDictation, encode, IDLE_INPUT, MAX_CHUNK, MAX_LENGTH, missing, placesOf, step, sumOf, textOf } from '../src/dictation/sim/dictation.ts';
+import { answerOf, canBlot, createDictation, PAGES_APART, encode, IDLE_INPUT, MAX_CHUNK, MAX_LENGTH, missing, placesOf, step, sumOf, textOf, wordsOf } from '../src/dictation/sim/dictation.ts';
 import { DICTATION } from '../src/dictation/sim/online.ts';
+import { EXAM } from '../src/exam/sim/online.ts';
+import { freshSeed, type Past } from '../src/net/fresh.ts';
+import type { AnyRules } from '../src/net/rules.ts';
+import { RALLY } from '../src/rally/sim/online.ts';
+import { nextRandom } from '../src/sim/rng.ts';
+import { SNIPERS } from '../src/snipers/sim/online.ts';
 import type { DictationState, Input } from '../src/dictation/sim/types.ts';
 
 /** Każdy trzyma swoją kartkę: rozkaz, który dopisuje na niej to, czego brakuje do `texts[gracz]`. */
@@ -30,18 +36,21 @@ function hand(state: DictationState, player: number, text: string): void {
   step(state, orders(state, texts, { [player]: { send: true, sum: sumOf(encode(text)) } }));
 }
 
-test('każde słowo da się napisać, mieści się na kartce i ma nagranie', () => {
-  assert.equal(WORDS.length, 120);
-  assert.equal(new Set(WORDS).size, 120);
+test('każde słowo da się napisać i mieści się na kartce, a losują się tylko nagrane', () => {
+  assert.equal(WORDS.length, 220);
+  assert.equal(new Set(WORDS).size, 220);
+  assert.equal(new Set(WORDS.map(heard)).size, 220);
+  assert.equal(readdirSync('public/words').length, RECORDED, 'są nowe nagrania: popraw RECORDED');
   WORDS.forEach((word, i) => {
     const plain = plainOf(word);
     assert.ok(plain.length <= MAX_LENGTH, word);
     assert.ok([...plain].every((letter) => ALPHABET.includes(letter)), word);
     assert.equal(textOf({ chunks: encode(plain) }), plain);
     assert.ok(encode(plain).every((chunk) => chunk <= MAX_CHUNK));
-    assert.ok(existsSync(`public/words/${String(i + 1).padStart(3, '0')}.mp3`), word);
+    if (i < RECORDED) assert.ok(existsSync(`public/words/${String(i + 1).padStart(3, '0')}.mp3`), word);
   });
-  assert.equal(LEVELS.sentence[1], WORDS.length);
+  assert.deepEqual([poolOf('medium', 220).length, poolOf('hard', 220).length, poolOf('sentence', 220).length], [56, 96, 32]);
+  for (const level of ['medium', 'hard', 'sentence'] as const) for (const word of poolOf(level, 220)) assert.equal(WORDS[word]!.endsWith('.'), level === 'sentence');
 });
 
 test('lista słów w grze jest ta sama co w zamówieniu na nagrania', () => {
@@ -69,8 +78,41 @@ test('słowa się nie powtarzają i są coraz trudniejsze', () => {
   for (let seed = 1; seed <= 60; seed++) {
     const { words } = createDictation(5, seed);
     assert.equal(new Set(words).size, RULES.tasks.length);
-    RULES.tasks.forEach(({ level }, i) => assert.ok(words[i]! >= LEVELS[level][0] && words[i]! < LEVELS[level][1]));
+    RULES.tasks.forEach(({ level }, i) => assert.ok(poolOf(level).includes(words[i]!)));
   }
+});
+
+test('słowa nie wracają, dopóki nie skończą się wszystkie', () => {
+  const past: Past = {};
+  const luck = { rng: 9 };
+  const seen = new Set<number>();
+  for (let game = 0; game < PAGES_APART; game++) {
+    const seed = freshSeed(DICTATION, 6, past, () => Math.floor(nextRandom(luck) * 2 ** 31));
+    for (const word of createDictation(6, seed).words) assert.ok(!seen.has(word), `${WORDS[word]} wraca w partii ${game + 1}`), seen.add(word);
+  }
+  // Po włożeniu wszystkich nagrań starczy ich na 24 partie.
+  const decks = { medium: poolOf('medium', 220), hard: poolOf('hard', 220), sentence: poolOf('sentence', 220) };
+  const all = Array.from({ length: 24 }, (_, page) => wordsOf(page, decks)).flat();
+  assert.equal(new Set(all).size, all.length);
+});
+
+test('pytania w Egzaminie, bronie i trasy też nie wracają od razu', () => {
+  for (const rules of [EXAM, SNIPERS, RALLY] as AnyRules[]) {
+    const past: Past = {};
+    const luck = { rng: 4 };
+    let before: number[] = [];
+    for (let game = 0; game < 10; game++) {
+      const now: number[] = rules.fresh!.topics(rules.create(6, freshSeed(rules, 6, past, () => Math.floor(nextRandom(luck) * 2 ** 31))));
+      assert.ok(!now.some((topic) => before.includes(topic)));
+      before = now;
+    }
+  }
+});
+
+test('przy „na pewno” trudna jest przerwa, a w całym rozkazie nie', () => {
+  assert.deepEqual(cribOf('na pewno'), { at: 2, length: 1 });
+  assert.equal(heard('na pewno'), 'napewno');
+  assert.ok(!trapsOf('warta śpi proszę').some(({ at }) => at === 5));
 });
 
 test('punkty są za dobre słowo, za brak byka i za szybkość', () => {
@@ -178,7 +220,7 @@ test('ściąga wydłuża zacięcie, a po zepsutej grochówce nie da się pisać'
   rules.step(state, orders(state, [answer]));
   assert.equal(state.players[0]!.away, true);
   assert.equal(textOf(state.players[0]!), '');
-  for (let i = 0; i < 180; i++) rules.step(state, orders(state, [answer]));
+  for (let i = 0; i < 190; i++) rules.step(state, orders(state, [answer]));
   assert.equal(state.players[0]!.away, false);
   assert.equal(textOf(state.players[0]!), answer);
   const wrong = encode('byk');

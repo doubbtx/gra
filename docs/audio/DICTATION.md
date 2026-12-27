@@ -150,3 +150,122 @@ Po nagraniu zamień każde słowo z powrotem na tekst. Jeśli wychodzi inne sło
 | `dictation_118.wav` | Czołg nie mieści się w garażu. |
 | `dictation_119.wav` | Próżniaków proszę o powrót z łazienki. |
 | `dictation_120.wav` | Warta śpi, proszę nie hałasować. |
+
+# Etap 8: 100 nowych słów (do nagrania)
+
+Pliki od 121 do 220. Zasady są te same co na górze. Dwa słowa obok siebie, na przykład „na pewno”, czytaj jednym ciągiem, bez przerwy w środku: gracz ma sam wiedzieć, czy pisze się je razem.
+
+## Średnie, Etap 8
+
+| Plik | Co powiedzieć |
+|---|---|
+| `dictation_121.wav` | żyrandol |
+| `dictation_122.wav` | przekąska |
+| `dictation_123.wav` | mżawka |
+| `dictation_124.wav` | korzeń |
+| `dictation_125.wav` | przyjaźń |
+| `dictation_126.wav` | skrzynka |
+| `dictation_127.wav` | chmura |
+| `dictation_128.wav` | wieczór |
+| `dictation_129.wav` | żarówka |
+| `dictation_130.wav` | równowaga |
+| `dictation_131.wav` | pieróg |
+| `dictation_132.wav` | chudzielec |
+| `dictation_133.wav` | kiełbasa |
+| `dictation_134.wav` | drzazga |
+| `dictation_135.wav` | zmierzch |
+| `dictation_136.wav` | tchórz |
+| `dictation_137.wav` | ochrzan |
+| `dictation_138.wav` | hołota |
+| `dictation_139.wav` | naprawdę |
+| `dictation_140.wav` | na pewno |
+
+## Trudne, Etap 8
+
+| Plik | Co powiedzieć |
+|---|---|
+| `dictation_141.wav` | zżółknąć |
+| `dictation_142.wav` | rzężenie |
+| `dictation_143.wav` | ohydny |
+| `dictation_144.wav` | wszcząć |
+| `dictation_145.wav` | bezzębny |
+| `dictation_146.wav` | oddźwięk |
+| `dictation_147.wav` | huncwot |
+| `dictation_148.wav` | skądinąd |
+| `dictation_149.wav` | poniekąd |
+| `dictation_150.wav` | w ogóle |
+| `dictation_151.wav` | z powrotem |
+| `dictation_152.wav` | na razie |
+| `dictation_153.wav` | od razu |
+| `dictation_154.wav` | przede wszystkim |
+| `dictation_155.wav` | niechlujny |
+| `dictation_156.wav` | żongler |
+| `dictation_157.wav` | hołubiec |
+| `dictation_158.wav` | rozstrzelać |
+| `dictation_159.wav` | chyży |
+| `dictation_160.wav` | harmider |
+| `dictation_161.wav` | bezwzględny |
+| `dictation_162.wav` | zwierzchnik |
+| `dictation_163.wav` | żandarmeria |
+| `dictation_164.wav` | wyżłobić |
+| `dictation_165.wav` | półksiężyc |
+| `dictation_166.wav` | jeździectwo |
+| `dictation_167.wav` | chybotliwy |
+| `dictation_168.wav` | podchorąży |
+| `dictation_169.wav` | rzeżączka |
+| `dictation_170.wav` | hemoroidy |
+| `dictation_171.wav` | zachrypnięty |
+| `dictation_172.wav` | wichrzyciel |
+| `dictation_173.wav` | warchoł |
+| `dictation_174.wav` | hultaj |
+| `dictation_175.wav` | różdżka |
+| `dictation_176.wav` | móżdżek |
+| `dictation_177.wav` | zmiażdżyć |
+| `dictation_178.wav` | gwiżdżący |
+| `dictation_179.wav` | obrzęk |
+| `dictation_180.wav` | wytchnienie |
+| `dictation_181.wav` | niedołężny |
+| `dictation_182.wav` | niedorzeczność |
+| `dictation_183.wav` | przewyższać |
+| `dictation_184.wav` | wybrzuszenie |
+| `dictation_185.wav` | zadośćuczynienie |
+| `dictation_186.wav` | spośród |
+| `dictation_187.wav` | błahostka |
+| `dictation_188.wav` | wataha |
+| `dictation_189.wav` | zawierucha |
+| `dictation_190.wav` | orzeźwiający |
+| `dictation_191.wav` | przejażdżka |
+| `dictation_192.wav` | siedemdziesięciolatek |
+| `dictation_193.wav` | wynaleźć |
+| `dictation_194.wav` | pójść |
+| `dictation_195.wav` | oprzyrządowanie |
+| `dictation_196.wav` | chałupnictwo |
+| `dictation_197.wav` | strzemię |
+| `dictation_198.wav` | mężczyzna |
+| `dictation_199.wav` | tężyzna |
+| `dictation_200.wav` | drożdżówka |
+
+## Całe rozkazy, Etap 8
+
+| Plik | Co powiedzieć |
+|---|---|
+| `dictation_201.wav` | Nie wiem, kto rządzi, ale żąda kawy. |
+| `dictation_202.wav` | Proszę z powrotem przykręcić lufę. |
+| `dictation_203.wav` | Na pewno nie strzelał nikt od nas. |
+| `dictation_204.wav` | Zwłoki w magazynie to śpiący magazynier. |
+| `dictation_205.wav` | Kucharz przeżył własną zupę. |
+| `dictation_206.wav` | Proszę zwrócić pożyczony czołg. |
+| `dictation_207.wav` | Generał nie chrapie, tylko rozważa. |
+| `dictation_208.wav` | Trzeźwość sprawdzamy wyłącznie rano. |
+| `dictation_209.wav` | Kto rzucił butem, niech przyjdzie w kapciach. |
+| `dictation_210.wav` | Hałas w nocy to mysz, nie pobudka. |
+| `dictation_211.wav` | Żadnych urodzin w czasie ostrzału. |
+| `dictation_212.wav` | Wróg uprzejmie prosi o ciszę. |
+| `dictation_213.wav` | Skarżący się na obiad dostaną dokładkę. |
+| `dictation_214.wav` | Łóżko nie jest miejscem pracy, generale. |
+| `dictation_215.wav` | Książę przyjechał, proszę schować wódkę. |
+| `dictation_216.wav` | W ogóle nie było tu żadnej kozy. |
+| `dictation_217.wav` | Rzeźnik nie zastąpi lekarza. |
+| `dictation_218.wav` | Przegraliśmy, ale w równym szeregu. |
+| `dictation_219.wav` | Spadochrony są wypożyczone, proszę skakać. |
+| `dictation_220.wav` | Pogrzeb przełożono, nieboszczyk na przepustce. |

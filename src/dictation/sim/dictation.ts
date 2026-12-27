@@ -1,7 +1,7 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { RULES, type Task } from '../data/rules.ts';
 import { ALPHABET, plainOf } from '../data/spelling.ts';
-import { LEVELS, WORDS } from '../data/words.ts';
+import { poolOf, WORDS, type Level } from '../data/words.ts';
 import type { DictationState, Input, Player } from './types.ts';
 
 export const IDLE_INPUT: Input = { sheet: -1, slot: 0, letters: 0, send: false, sum: 0, whom: 0, toss: false };
@@ -72,13 +72,33 @@ export function createDictation(players: number, seed: number): DictationState {
   };
   // Pierwsze liczby z sąsiednich ziaren są do siebie podobne.
   for (let i = 0; i < 4; i++) nextRandom(state);
-  for (const { level } of RULES.tasks) {
-    const [from, to] = LEVELS[level];
-    let word = from + below(state, to - from);
-    while (state.words.includes(word)) word = from + ((word - from + 1) % (to - from));
-    state.words.push(word);
-  }
+  state.words = wordsOf(below(state, PAGES));
   return state;
+}
+
+/** Zestawy słów. Te same słowa są zawsze w tym samym zestawie, więc dwa sąsiednie nie mają ze sobą nic wspólnego. */
+export const PAGES = 240;
+/** Słowa z każdego poziomu, raz na zawsze potasowane. */
+const DECKS = Object.fromEntries((['medium', 'hard', 'sentence'] as const).map((level, i) => [level, shuffled(poolOf(level), 2027 + i)])) as Record<Level, number[]>;
+
+/** Tyle partii pod rząd może być bez ani jednego powtórzonego słowa. */
+export const PAGES_APART = Math.min(...Object.entries(DECKS).map(([level, deck]) => Math.floor(deck.length / RULES.tasks.filter((task) => task.level === level).length)));
+
+function shuffled(words: number[], rng: number): number[] {
+  const dice = { rng };
+  for (let i = words.length - 1; i > 0; i--) {
+    const j = below(dice, i + 1);
+    [words[i], words[j]] = [words[j]!, words[i]!];
+  }
+  return words;
+}
+
+export function wordsOf(page: number, decks: Readonly<Record<Level, readonly number[]>> = DECKS): number[] {
+  const drawn = { medium: 0, hard: 0, sentence: 0 };
+  return RULES.tasks.map(({ level }) => {
+    const deck = decks[level];
+    return deck[(page * RULES.tasks.filter((task) => task.level === level).length + drawn[level]++) % deck.length]!;
+  });
 }
 
 export const taskOf = (state: Pick<DictationState, 'round'>): Task => RULES.tasks[state.round]!;

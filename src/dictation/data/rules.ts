@@ -20,9 +20,9 @@ export const RULES = {
   /** Nowa kartka, zanim padnie słowo. */
   readyTicks: seconds(1),
   tasks: [
-    word('easy', 13),
     word('medium', 14),
     word('medium', 14),
+    word('hard', 15),
     word('hard', 15),
     word('hard', 15),
     word('hard', 15),

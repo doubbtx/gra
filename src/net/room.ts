@@ -5,6 +5,7 @@ import { applyResult, nextArcade, createCampaign, legalOrders, NO_ORDERS, resolv
 import { randomResult } from '../campaign/sim/minigame.ts';
 import type { Buy, CampaignState, MinigameResult, Orders } from '../campaign/sim/types.ts';
 import type { Difficulty } from '../data/bots.ts';
+import { freshSeed, type Past } from './fresh.ts';
 import { RULES } from './games.ts';
 import { equip } from './kits.ts';
 import { fitLook, fitNick, freeGenerals } from './looks.ts';
@@ -67,6 +68,8 @@ export class Room {
   private emptySince: number;
   private touched: number;
   private readonly random: () => number;
+  /** Słowa, pytania i areny z ostatnich partii w tym pokoju. */
+  private readonly past: Past = {};
 
   /** `random` losuje ziarna partii. W testach jest stałe. */
   constructor(code: string, now: number, random: () => number) {
@@ -260,9 +263,10 @@ export class Room {
     const buys = bots.map((bot, id) => (this.seats[id]?.send ? this.seats[id]!.buy : botBuy(bot, state, id)));
     for (const seat of this.seats) seat.buy = null;
     shop(state, buys);
-    this.match = { minigame: state.minigame, seed: this.seed() };
+    const rules = RULES[MINIGAMES[state.minigame]!.key];
+    this.match = { minigame: state.minigame, seed: freshSeed(rules, state.players.length, this.past, () => this.seed()) };
     const humans = looks.map((_, id) => Boolean(this.seats[id]?.send));
-    this.referee = new Referee(equip(RULES[MINIGAMES[state.minigame]!.key], state.kits), humans, this.match.seed, LEVELS[level]!);
+    this.referee = new Referee(equip(rules, state.kits), humans, this.match.seed, LEVELS[level]!);
     this.batch = [];
     this.carry = 0;
     this.enter('load', WAITS.load);

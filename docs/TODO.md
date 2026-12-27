@@ -41,6 +41,7 @@ Do obejrzenia przez autora czeka też Nocna warta z gałęzi `claude/bold-dirac-
 
 - Nikt nie odsłuchał uchem wszystkich nagrań. Niepewne są `narrator_vip-zmiana_1` i trudne słowa w Dyktandzie. Jeśli któreś brzmi źle, dopisz je do zamówienia.
 - Dźwięki do Desantu, Przetargu, „Kapral patrzy”, mapy i apelu są zamówione jako Etap 7 (80 plików) i czekają na nagranie. Do tego czasu grają pożyczone.
+- Dyktando czeka na Etap 8, czyli 100 nowych słów (`docs/audio/DICTATION.md`). Po włożeniu nagrań podnieś `RECORDED` w `src/dictation/data/words.ts` ze 120 na 220. Do tego czasu starcza słów na 9 partii bez powtórki.
 - `scripts/simulate-gear.ts` nie zna `--seed`, więc nie da się go puścić na kilku ziarnach naraz.
 - Render nie ma dostępu do repozytorium, dlatego serwer wdraża się ręcznie. Gdyby autor dał mu dostęp w ustawieniach GitHuba, zniknąłby najczęstszy powód, dla którego nie da się wejść do pokoju.
 
