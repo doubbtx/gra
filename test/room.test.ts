@@ -276,7 +276,7 @@ test('serwer odrzuca każdą dziwną wiadomość', () => {
 });
 
 test('pokój odrzuca złą długość i sprzeczne wykluczenia', () => {
-  for (const extra of [{ rounds: 4 }, { rounds: 16, excluded: [1] }, { excluded: [2, 2] }, { excluded: [-1] }, { arcade: 1 }, { shopping: 60 }, { orders: 0 }]) {
+  for (const extra of [{ rounds: 4 }, { rounds: 16, excluded: Array.from({ length: MINIGAMES.length - 15 }, (_, i) => i) }, { excluded: [2, 2] }, { excluded: [-1] }, { arcade: 1 }, { shopping: 60 }, { orders: 0 }]) {
     assert.equal(readClient({ t: 'options', options: { players: 5, level: 1, ...extra } }), null);
   }
 });
@@ -291,7 +291,7 @@ test('same minigry bez mapy, potem rewanż z tymi samymi ustawieniami', () => {
   host.say({ t: 'start' });
   run(() => room.stage === 'over');
   assert.equal(host.campaign!.round, 5);
-  assert.equal(host.campaign!.bag.length, 9);
+  assert.equal(host.campaign!.bag.length, MINIGAMES.length - 2 - 5);
   assert.equal(host.campaign!.shops.length, 0);
   assert.equal(host.campaign!.history.length, 0);
   host.say({ t: 'lobby' });

@@ -75,4 +75,8 @@ export const PADS: Record<MinigameKey, Pad> = {
     stick: 'free', drag: 'look', tap: true, buttons: [{ label: 'Ręka', key: 'Space' }, { label: 'Klucz', key: 'KeyQ' }],
     how: [STICK, LOOK, { keys: ['Ręka'], text: 'weź, włóż, dokręć. Trzymaj i przesuwaj palec, żeby kręcić i ciągnąć' }, { keys: ['Klucz'], text: 'kluczem w głowę' }],
   },
+  airdrop: {
+    stick: 'free', buttons: [{ label: 'Spadochron', key: 'Space' }, { label: 'Kop', mouse: 0 }, { label: 'Linka', mouse: 2 }, { label: 'W dół', key: 'ShiftLeft' }],
+    how: [{ keys: ['Gałka'], text: 'lot w bok' }, { keys: ['W dół'], text: 'głową w dół, czyli szybciej' }, { keys: ['Kop', 'Linka'], text: 'kopniak albo cudzy spadochron, gdy ktoś jest obok' }],
+  },
 };

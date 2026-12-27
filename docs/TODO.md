@@ -7,6 +7,7 @@ Stan na 27 grudnia 2026. Wielka wojna na mapie, ustawienia pokoju i zakaz powtó
 To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to przerabiać.
 
 - **Wielka wojna:** wojsko, budynki, tajne rozkazy i zadania na mapie. Najważniejsze pytania: czy trzy rozkazy w 45 sekund to w sam raz, czy widać, kto kogo napadł, i czy między minigrami ktoś się kłóci. Opis i pomiary są w `IDEAS.md`.
+- Desant: czy widać, kiedy otworzyć, i czy kopniaki i linki dają frajdę, czy tylko denerwują.
 - VIP: list gończy, zamiana ubrań pod Q, strzałka do tortu.
 - Apel z medalami: kurtyna, reflektor, wolniejsze tempo.
 - Przebieralnia: nowe czapki, wąsy, nosy, buty, wzory munduru i bronie.

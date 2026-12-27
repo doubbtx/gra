@@ -21,7 +21,7 @@ Inne gałęzie zostaw w spokoju. `dzwieki` należy do osoby od dźwięku i leż�
 
 ## Co jest zrobione
 
-Gra działa od początku do końca: menu, przebieralnia, pokój z linkiem i nickami, mapa co wojnę inna, losowanie, szesnaście minigier, Wielka wojna na mapie (pieniądze, budynki, wojsko, tajne rozkazy i zadania), sklepy i apel z medalami. Wszystko działa z botami i ze znajomymi. Głosy, odgłosy i muzyka są nagrane.
+Gra działa od początku do końca: menu, przebieralnia, pokój z linkiem i nickami, mapa co wojnę inna, losowanie, siedemnaście minigier, Wielka wojna na mapie (pieniądze, budynki, wojsko, tajne rozkazy i zadania), sklepy i apel z medalami. Wszystko działa z botami i ze znajomymi. Głosy, odgłosy i muzyka są nagrane.
 
 Na telefonie da się grać w poziomie, ale autor powiedział: **nie zajmować się telefonem w ogóle**. Zostaje, jak jest. Sprawdzasz tylko na komputerze.
 
@@ -75,7 +75,7 @@ Po kwadransie bez gry serwer zasypia i budzi się około minuty. To normalne na 
 
 ## Nowa minigra: wszystkie miejsca do zmiany
 
-Najłatwiej wzorować się na ostatniej, czyli na Warsztacie (`src/workshop/`).
+Najłatwiej wzorować się na Desancie (`src/airdrop/`). Menu, pauzę, wyniki i pętlę ma gotowe `openShell` z `src/game/shell.ts`, więc zostają zasady, świat i własne napisy.
 
 1. `src/<nazwa>/data/`: liczby, teksty (`texts.ts`), boty (`bots.ts`).
 2. `src/<nazwa>/sim/`: zasady, boty i `online.ts`, czyli zasady dla sieci z `tally` i `outfit`.
@@ -101,6 +101,7 @@ Procent partii, które wygrywa lepszy bot (`--first hard`) z siedmioma zwykłymi
 |---|---|---|
 | VIP | 47% (60% w pięć osób) | obrona 4,4 i atak 3,7 punktu na osobę i rundę |
 | Warsztat | 60% | kto nigdy nie kradnie, wygrywa 4% |
+| Desant | 61% (68% w pięć osób) | kto za bardzo ryzykuje, wygrywa 14%, a kto otwiera wysoko, 3% |
 | Enigma | 59% | |
 | Przemyt | 49% | nagroda za kontrolę musi być niższa od kary |
 | Zawody snajperskie | 49% (58% w pięć osób) | |

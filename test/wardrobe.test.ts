@@ -22,6 +22,10 @@ import { createAssembly } from '../src/assembly/sim/assembly.ts';
 import { Hud as AssemblyHud } from '../src/assembly/ui/hud.ts';
 import { createVip } from '../src/vip/sim/vip.ts';
 import { Hud as VipHud } from '../src/vip/ui/hud.ts';
+import { TEXTS as AIRDROP_TEXTS } from '../src/airdrop/data/texts.ts';
+import { createAirdrop } from '../src/airdrop/sim/airdrop.ts';
+import { Hud as AirdropHud } from '../src/airdrop/ui/hud.ts';
+import { Panel } from '../src/ui/panel.ts';
 import { createWorkshop } from '../src/workshop/sim/workshop.ts';
 import { Hud as WorkshopHud } from '../src/workshop/ui/hud.ts';
 import { createSmuggle } from '../src/smuggle/sim/smuggle.ts';
@@ -340,6 +344,21 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
     workshop.label(hall, cast, 1, () => ({ x: 0, y: 0, behind: false, far: 1 }));
   }
   workshop.showResults(hall, cast, 1);
+
+  const panel = new Panel(page, AIRDROP_TEXTS, choice, art.hats, quiet);
+  panel.showMenu();
+  panel.showResults({ places: [1, 2, 3, 4, 5], points: [5, 4, 3, 2, 1], columns: [], cells: () => [] }, cast, 1);
+  panel.score([1, 2, 3, 4, 5], [5, 4, 3, 2, 1], cast, 1);
+
+  const airdrop = new AirdropHud(page, art.hats);
+  const sky = createAirdrop(5, 1);
+  const world = { above: false, spot: () => ({ x: 0, y: 0, seen: true }) } as unknown as Parameters<AirdropHud['update']>[3];
+  for (const p of sky.players) p.how = 'air';
+  sky.players[0]!.tugWhom = 1;
+  for (const phase of ['fall', 'show'] as const) {
+    sky.phase = phase;
+    airdrop.update(sky, 1, cast, world, 1);
+  }
 
   const shown = written.filter((html) => html.includes('onerror=alert(1)'));
   assert.ok(shown.length >= 38, `nazwisko jest tylko w ${shown.length} miejscach`);

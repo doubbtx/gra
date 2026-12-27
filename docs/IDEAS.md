@@ -60,8 +60,9 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Projekty są w „Uwa
 | 16 | Składanie broni: lista części z własnym postępem, zielony cień, nazwy pod myszą i odkładanie prawym przyciskiem | Zrobione 27 grudnia |
 | 17 | Apel z medalami: ładniejsze animacje i wolniejsze przedstawienie | Zrobione |
 | 18 | Przebieralnia: więcej do wyboru | Zrobione |
+| 19 | Desant | Zrobiony 27 grudnia |
 
-Punkty 1–9 są zrobione. Punkty 10–13 to uwagi autora po graniu z 27 grudnia, a ich projekty są w „Uwagach z 27 grudnia: Enigma, Tor pułapek i VIP”. Dziś minigier jest szesnaście, a rund w wojnie osiem, więc za każdym razem ośmiu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
+Punkty 1–9 są zrobione. Punkty 10–13 to uwagi autora po graniu z 27 grudnia, a ich projekty są w „Uwagach z 27 grudnia: Enigma, Tor pułapek i VIP”. Dziś minigier jest siedemnaście, a rund w wojnie osiem, więc za każdym razem ośmiu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
 
 ## Czego nam brakuje
 
@@ -313,6 +314,7 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 | Składanie broni | Pięć rund przy jednym stole. Wszyscy mają te same części i jeden nabój. Kto pierwszy złoży broń z pamięci, ten strzela, do kogo chce. Można schować się pod stół, a raz na rundę walnąć w stół pięścią. | Magazyn broni | Grywalna z botami |
 | VIP | Minister idzie przez tłum przeciąć wstęgę na rondzie. Połowa pilnuje go w ciemnych okularach, a połowa udaje przechodniów i chce mu wsadzić tort w twarz. Co rundę strony się zmieniają. | Rondo na osiedlu | Grywalna z botami |
 | Warsztat | Osiem takich samych pojazdów i każdemu brakuje czegoś innego. Części leżą w hali i w złomie albo siedzą luźno u kolegi. Kto ma komplet, wyjeżdża przez bramę. | Hala remontowa | Grywalna z botami |
+| Desant | Trzy skoki z samolotu do oprysków. Kto otworzy spadochron najniżej, dostaje najwięcej, a kto za nisko, robi dziurę w kształcie generała. Po drodze są puszki, kopniaki i cudze linki, a koło na ziemi podwaja wynik. | Niebo nad poligonem | Grywalna z botami |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady opisuje „Wielka wojna” na górze tej strony. Dawnych przedmiotów (tarcza, pułapka, desant, rozkaz dzienny) i płotów już nie ma, więc niżej są tylko jako historia.
 
@@ -681,6 +683,22 @@ Lepszy bot wygrywa 49% partii w osiem osób i 58% w pięć, a wcześniej było 5
 Zmierzone na botach: lepszy gracz wygrywa 54% partii w osiem osób i 61% w pięć. Kto wciska, co popadnie, wygrywa 8%, kto się guzdrze, 3%, kto nigdy nie chowa się pod stół, 2%, a kto nie wali w stół, 11% (po równo byłoby 13%). Z wkrętakiem wygrywa się 17%, a z zepsutą grochówką mniej więcej tyle, co bez niej. Pierwsza broń jest gotowa po około 20–26 sekundach, a cała partia trwa trzy i pół minuty.
 
 **Dźwięki:** nagrane w Etapie 6 i włożone do gry.
+
+### Desant (zrobiony 27 grudnia)
+
+**Cel jednym zdaniem:** otwórz spadochron niżej niż inni i przeżyj.
+
+**Jak to działa:**
+
+1. Trzy skoki, każdy około pół minuty. Wszyscy stoją na skrzydle samolotu do oprysków i wyskakują naraz. Kamera patrzy prosto w dół, więc widać, na co się spada.
+2. Najniżej otwarty spadochron daje tyle punktów, ilu jest graczy, następny o jeden mniej. Kto otworzy za nisko, robi dziurę w kształcie generała i ma zero za cały skok.
+3. Po drodze wiszą puszki gulaszu po 1 punkcie i jedna złota za 3. Koło na ziemi podwaja wszystko z tego skoku.
+4. Głową w dół leci się szybciej, ale spadochron potrzebuje wtedy więcej metrów.
+5. Przeszkadzanie: lewy przycisk kopie i ktoś koziołkuje w bok, a prawy, trzymany, otwiera cudzy spadochron. Złapany dostaje wtedy resztki, a łapiący 2 punkty. Kopniak wyrywa się z chwytu.
+6. Wysokościomierz co skok jest inny: działa, pokazuje stopy, liczy od poziomu morza, zacina się albo go nie ma. Przy trzecim skoku nisko wiszą chmury i ziemię widać dopiero pod nimi.
+7. Drabinka z boku pokazuje, kto jest wyżej, a kto niżej, i kto już pękł.
+
+**Pomiary:** partia trwa 116 sekund. Lepszy bot wygrywa 61% partii w osiem osób i 68% w pięć. Kto za bardzo ryzykuje, rozbija się co siódmy skok i wygrywa 14%, a kto otwiera wysoko, 3%. Kto nikogo nie rusza, wygrywa 7%, a kto tylko goni innych, ani razu.
 
 ### Warsztat (zrobiony 27 grudnia)
 
