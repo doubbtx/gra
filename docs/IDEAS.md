@@ -20,6 +20,7 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Tego samego dnia zagr
 | 4 | Enigma | Zatwierdzona, opis niżej |
 | ? | Zawody snajperskie: co partię inna broń | Do oceny |
 | ? | Warsztat (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę |
+| ? | Składanie broni (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę |
 | ? | VIP (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę. Proponujemy jako następną |
 
 Dziś minigier jest dwanaście, a rund w wojnie osiem, więc za każdym razem czterech brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
@@ -112,13 +113,43 @@ Zasady mieszczą się w jednym zdaniu, a do polskiego wojska pasuje jak mało co
 | Bieganie z myszą i klawiszami, a do tego łamigłówki | Zadania są proste, na jeden ruch, a trudność jest w pośpiechu |
 | Pracy jest dużo: pojazdy z wyjmowanymi częściami i hala | Zaczynamy od jednego pojazdu i ośmiu części, a resztę dokładamy, gdy będzie frajda |
 
+**7. Składanie broni (pomysł autora z 27 grudnia).** Wszyscy składają broń na czas, a każdy ma jeden nabój. Kto pierwszy złoży, ten może kogoś zastrzelić. Składanie ma być za każdym razem inne i trudne.
+
+**Ocena: bierzemy, i to przed Warsztatem.** Rundy są krótkie, wszyscy siedzą przy jednym stole i widzą, kto zaraz skończy, a nagroda za szybkość jest oczywista. Oba pomysły to składanie z części w pierwszej osobie, więc obie gry obok siebie byłyby zbyt podobne. Składanie broni jest prostsze do zrobienia, bo nikt nie chodzi, a ruchy, które tu powstaną (dokręć, wciśnij, dobij), Warsztat może potem wziąć gotowe.
+
+**Cel jednym zdaniem:** złóż broń, zanim ktoś złoży swoją i wyceluje w Ciebie.
+
+**Jak to może działać:**
+
+1. Okrągły stół w magazynie broni, lampa nad środkiem. Przed każdym leży płachta z rozsypanymi częściami i jeden nabój. Widok z pierwszej osoby: na dole własne ręce i części, a dalej rywale i to, ile już mają złożone.
+2. Na początku rundy przez cztery sekundy widać rysunek gotowej broni. Potem zostaje pognieciona instrukcja z plamą po grochówce, która coś zasłania.
+3. Część bierze się myszą i obraca, aż pasuje. **Każda wchodzi innym ruchem:** śrubę się dokręca, sprężynę wciska i trzyma, zamek przesuwa w dobrym momencie, a kolbę dobija pięścią. Zły ruch i sprężyna leci komuś w twarz.
+4. Kto skończy, ładuje nabój i ma pięć sekund, żeby w kogoś wycelować. Trafiony wypada z rundy. **Gra się nie kończy:** reszta składa dalej, a następny też może strzelić, aż zostanie jedna osoba albo skończą się naboje.
+5. Można schować się pod stół, ale wtedy się nie składa.
+6. Pięć rund po około 30–40 sekund. Punkty: 2 za zastrzelenie, 2 za przeżycie i 1 za złożenie do końca.
+
+**Żeby nie znudziło się po dwóch razach:**
+
+- Broń co rundę jest inna, bo gra sama składa ją z kawałków: sześć rodzajów (pistolet, strzelba, karabin, garłacz, rakietnica i coś z przetargu), a w każdym inna kolejność i inne ruchy.
+- Od drugiej rundy dochodzi utrudnienie, za każdym razem inne: gaśnie światło, na stole leżą części z dwóch różnych broni, instrukcja jest do góry nogami, wszyscy mają rękawice, stół się kręci.
+- Na płachcie jest jedna część za dużo. Kto ją wciśnie, temu broń wybuchnie w rękach przy strzale.
+
+**Przeszkadzanie:** raz na rundę można walnąć w stół, a części sąsiadów podskakują i się mieszają.
+
+| Kłopot | Propozycja |
+|---|---|
+| Najszybszy wygrywa każdą rundę | Wszyscy widzą, kto jest najbliżej końca, więc to on dostaje pierwszą kulę od poprzedniego strzelca. Kto wygrał rundę, w następnej ma o jedną część więcej |
+| Kto odpadł, ten się nudzi | Runda trwa najwyżej 40 sekund, a zastrzelony może jeszcze pstrykać w żywych łuskami |
+| Kto nauczy się kolejności na pamięć, ten ma za łatwo | Kolejność wynika z kształtów części, a kształty co partię się zmieniają |
+| Trudne składanie i trudne celowanie naraz | Strzał z bliska jest łatwy. Trudno jest tylko zdecydować, do kogo i kiedy |
+
 **Odpadła: Zawleczka.** Autor ma rację, że to zwykły berek z granatem. Ryzyko i nerwy są już w Przemycie.
 
 **Odłożone: kalambury z rysowaniem.** Ze znajomymi świetne, ale bot nie zgadnie rysunku, więc działałyby tylko w pełnym pokoju.
 
 ### Żeby każdy miał szansę w każdej wojnie
 
-Same nowe minigry nie wystarczą. Przy trzynastu grach i ośmiu rundach mogłyby się trafić same strzelania i jazda, bez jednej spokojnej. Zrobione: worek pilnuje rodzajów, czyli w jednej wojnie jest najwyżej jedna gra z każdego rodzaju z tabeli, dopóki rodzajów starcza.
+Same nowe minigry nie wystarczą. Przy kilkunastu grach i ośmiu rundach mogłyby się trafić same strzelania i jazda, bez jednej spokojnej. Zrobione: worek pilnuje rodzajów, czyli w jednej wojnie jest najwyżej jedna gra z każdego rodzaju z tabeli, dopóki rodzajów starcza.
 
 ## Zatwierdzone 26 grudnia
 
@@ -510,11 +541,11 @@ Zmierzone na botach: lepszy gracz wygrywa 63% partii w osiem osób, 60% w sześ�
 5. **Fałszywka.** Każdy zmyśla brakujące słowo, a potem wszyscy szukają prawdy wśród zmyślonych. Prawda to 3 punkty, a każdy, kto się nabrał na Twoją, to 2. Kto przypadkiem wpisze prawdę, musi zmyślić coś innego.
 6. Gdy odpowie połowa, reszcie zostaje kilka sekund.
 
-**Kłopoty i co z nimi zrobiliśmy:** wygrywałby ten, kto najwięcej wie, dlatego liczby na oko i fałszywki są dla wszystkich. Pytań jest 213, więc przez pierwsze partie nic się nie powtarza, a potem można dopisać następne w `src/exam/data/`.
+**Kłopoty i co z nimi zrobiliśmy:** wygrywałby ten, kto najwięcej wie, dlatego liczby na oko i fałszywki są dla wszystkich. Pytań jest 497: 220 z odpowiedziami, 121 na oko i 156 fałszywek. Autor poprosił o dużo więcej i dużo lepszych, więc szkolne wyleciały, a doszły takie, o które można się pokłócić: rzeczy zaskakujące, polskie, wojskowe i podchwytliwe. Następne dopisuje się w `src/exam/data/`.
 
 **Sklep:** koperta dla komisji skreśla dwie złe odpowiedzi, ale zła zabiera wtedy dwa punkty.
 
-Zmierzone na botach w osiem osób: lepszy gracz wygrywa 60% partii. Kto klika byle co, wygrywa 2%, a kto nie pisze fałszywek, też 2%. Podnoszenie kartki się opłaca (17% zamiast 9%), a prawda i kłamstwo dają tyle samo. Z kopertą wygrywa się 16% partii zamiast 12%.
+Zmierzone na botach w osiem osób: lepszy gracz wygrywa 57% partii. Kto klika byle co, wygrywa 2%, a kto nie pisze fałszywek, też 2%. Podnoszenie kartki się opłaca (17% zamiast 9%), a prawda i kłamstwo dają tyle samo. Z kopertą wygrywa się 16% partii zamiast 12%.
 
 ### Dyktando (zrobione)
 
