@@ -9,6 +9,8 @@ import { createMatch } from '../src/sim/match.ts';
 import { createParade } from '../src/parade/sim/parade.ts';
 import { createDictation } from '../src/dictation/sim/dictation.ts';
 import { Hud as DictationHud } from '../src/dictation/ui/hud.ts';
+import { createCrew } from '../src/crew/sim/crew.ts';
+import { Hud as CrewHud } from '../src/crew/ui/hud.ts';
 import { createExam } from '../src/exam/sim/exam.ts';
 import { Hud as ExamHud } from '../src/exam/ui/hud.ts';
 import { PARTS, THINGS } from '../src/portrait/data/rules.ts';
@@ -243,7 +245,15 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   exam.label(quiz, cast, 1, 5, () => ({ x: 0, y: 0 }));
   exam.showResults(quiz, cast, 1);
 
+  const crew = new CrewHud(page, choice, art.hats, quiet);
+  const plots = createCrew(5, 1);
+  crew.showMenu();
+  crew.update(plots, cast, 1);
+  Object.assign(plots, { phase: 'play', phaseEndsAt: 999 });
+  crew.update(plots, cast, 1);
+  crew.showResults(plots, cast, 1);
+
   const shown = written.filter((html) => html.includes('onerror=alert(1)'));
-  assert.ok(shown.length >= 25, `nazwisko jest tylko w ${shown.length} miejscach`);
+  assert.ok(shown.length >= 28, `nazwisko jest tylko w ${shown.length} miejscach`);
   for (const html of shown) assert.ok(!html.includes('<img src=x') && !html.includes(evil.slice(-3)), html.slice(0, 300));
 });

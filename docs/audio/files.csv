@@ -703,3 +703,39 @@ ink_splat_2.wav,5,effect,Dyktando,Kleks na kartce,,"big wet ink blot splashing o
 paper_pull_1.wav,5,effect,Dyktando,Nowa kartka,,"sheet of paper pulled fast out of a typewriter roller, ratchet purr","0,3-0,6"
 paper_pull_2.wav,5,effect,Dyktando,Nowa kartka,,"sheet of paper pulled fast out of a typewriter roller, ratchet purr","0,3-0,6"
 amb_office.wav,5,ambience,Dyktando,Tło: kancelaria,,"old military office, buzzing fluorescent lamp, wall clock ticking, quiet radiator, seamless loop, stereo",25-35
+tank_cannon_1.wav,6,effect,Załoga,Własny strzał,,"light tank cannon fired from right above your head, huge dry punch, turret rattles, short echo between apartment blocks","0,8-1,5"
+tank_cannon_2.wav,6,effect,Załoga,Własny strzał,,"light tank cannon fired from right above your head, huge dry punch, turret rattles, short echo between apartment blocks","0,8-1,5"
+tank_cannon_3.wav,6,effect,Załoga,Własny strzał,,"light tank cannon fired from right above your head, huge dry punch, turret rattles, short echo between apartment blocks","0,8-1,5"
+tank_shell_push_1.wav,6,effect,Załoga,Jeden klawisz przy ładowaniu,,"heavy brass artillery shell shoved one step into a steel breech, short clunk, close","0,2-0,4"
+tank_shell_push_2.wav,6,effect,Załoga,Jeden klawisz przy ładowaniu,,"heavy brass artillery shell shoved one step into a steel breech, short clunk, close","0,2-0,4"
+tank_shell_push_3.wav,6,effect,Załoga,Jeden klawisz przy ładowaniu,,"heavy brass artillery shell shoved one step into a steel breech, short clunk, close","0,2-0,4"
+tank_breech_1.wav,6,effect,Załoga,Działo nabite,,"tank gun breech block slams shut and locks, satisfying heavy steel clack","0,5-0,8"
+tank_breech_2.wav,6,effect,Załoga,Działo nabite,,"tank gun breech block slams shut and locks, satisfying heavy steel clack","0,5-0,8"
+tank_shell_drop_1.wav,6,effect,Załoga,Pomyłka: pocisk spada na podłogę,,"heavy brass shell slips and falls on a steel tank floor, bounces twice and rolls, comedic","0,6-1"
+tank_shell_drop_2.wav,6,effect,Załoga,Pomyłka: pocisk spada na podłogę,,"heavy brass shell slips and falls on a steel tank floor, bounces twice and rolls, comedic","0,6-1"
+tank_hit_1.wav,6,effect,Załoga,Trafiony czołg gubi blachę,,"shell hits an old tank, steel plate torn off and clattering on the ground","0,6-1"
+tank_hit_2.wav,6,effect,Załoga,Trafiony czołg gubi blachę,,"shell hits an old tank, steel plate torn off and clattering on the ground","0,6-1"
+tank_hit_3.wav,6,effect,Załoga,Trafiony czołg gubi blachę,,"shell hits an old tank, steel plate torn off and clattering on the ground","0,6-1"
+tank_wreck_1.wav,6,effect,Załoga,Rozbity czołg,,"old tank blows apart, big comedic explosion, turret lands with a bang, small parts keep falling","1,8-2,8"
+tank_wreck_2.wav,6,effect,Załoga,Rozbity czołg,,"old tank blows apart, big comedic explosion, turret lands with a bang, small parts keep falling","1,8-2,8"
+fence_crush_1.wav,6,effect,Załoga,Rozjechany płot,,"wooden picket fence of an allotment garden crushed by tank tracks, dry planks snapping","0,4-0,8"
+fence_crush_2.wav,6,effect,Załoga,Rozjechany płot,,"wooden picket fence of an allotment garden crushed by tank tracks, dry planks snapping","0,4-0,8"
+fence_crush_3.wav,6,effect,Załoga,Rozjechany płot,,"wooden picket fence of an allotment garden crushed by tank tracks, dry planks snapping","0,4-0,8"
+greenhouse_crush_1.wav,6,effect,Załoga,Rozjechany foliak albo szklarnia,,"small garden greenhouse crushed by a tank, glass panes shatter and metal frame bends","0,9-1,5"
+greenhouse_crush_2.wav,6,effect,Załoga,Rozjechany foliak albo szklarnia,,"small garden greenhouse crushed by a tank, glass panes shatter and metal frame bends","0,9-1,5"
+pool_crush_1.wav,6,effect,Załoga,Rozjechany basenik,,"inflatable garden pool run over by a tank, loud pop and a wave of water splashing out, comedic","0,8-1,4"
+pool_crush_2.wav,6,effect,Załoga,Rozjechany basenik,,"inflatable garden pool run over by a tank, loud pop and a wave of water splashing out, comedic","0,8-1,4"
+amb_allotment.wav,6,ambience,Załoga,Tło: ogródki działkowe,,"sunny Polish allotment gardens next to apartment blocks, sparrows, distant lawn mower, faint radio behind a shed, seamless loop, stereo",25-35
+exam_right_1.wav,6,effect,Egzamin na generała,Dobra odpowiedź,,"old school desk bell struck once, clean and proud, slightly comedic","0,4-0,8"
+exam_right_2.wav,6,effect,Egzamin na generała,Dobra odpowiedź,,"old school desk bell struck once, clean and proud, slightly comedic","0,4-0,8"
+exam_wrong_1.wav,6,effect,Egzamin na generała,Zła odpowiedź,,"soaking wet blackboard sponge slaps a man in the face, comedic, no voice","0,4-0,8"
+exam_wrong_2.wav,6,effect,Egzamin na generała,Zła odpowiedź,,"soaking wet blackboard sponge slaps a man in the face, comedic, no voice","0,4-0,8"
+exam_card_1.wav,6,effect,Egzamin na generała,Ktoś podnosi kartkę z podpowiedzią,,"stiff cardboard sign raised quickly, flap and wooden stick creak","0,2-0,5"
+exam_card_2.wav,6,effect,Egzamin na generała,Ktoś podnosi kartkę z podpowiedzią,,"stiff cardboard sign raised quickly, flap and wooden stick creak","0,2-0,5"
+exam_stamp_1.wav,6,effect,Egzamin na generała,Oddana odpowiedź,,heavy office rubber stamp hits a paper on a wooden desk,"0,3-0,5"
+exam_stamp_2.wav,6,effect,Egzamin na generała,Oddana odpowiedź,,heavy office rubber stamp hits a paper on a wooden desk,"0,3-0,5"
+amb_exam_hall.wav,6,ambience,Egzamin na generała,Tło: aula,,"large old military academy hall, wall clock ticking, wooden benches creaking, someone clears his throat far away, seamless loop, stereo",25-35
+narrator_egzamin_1.wav,6,voice,Halinka,Egzamin: początek,"Egzamin na generała. Ściągi proszę oddać po wszystkim, komisja też chce zdać.","reading a rule she wrote herself, bored",2-6
+narrator_egzamin-koniec_1.wav,6,voice,Halinka,Egzamin: ostatnie pytanie,"Ostatnie pytanie, za podwójne punkty. Komisja chce do domu.",one foot already out of the office,2-6
+narrator_zaloga_1.wav,6,voice,Halinka,Załoga: początek,Załogi do czołgów. Działkowców przeproszono z góry.,"flat, as if apologising is a separate form",2-6
+narrator_zaloga-zmiana_1.wav,6,voice,Halinka,Załoga: zmiana par,Zmiana załóg. Proszę wytrzeć siedzenie po koledze.,tired mother of eight,2-6

@@ -44,15 +44,12 @@ Nad grą cały czas pracują inni, więc trzymaj się tych granic:
 
 ## Co jest zrobione, a co teraz
 
-Pierwsze 534 pliki są nagrane i w grze. Nie nagrywaj ich od nowa.
+Pierwsze 704 pliki, czyli Etapy 1–5, są nagrane i w grze. Nie nagrywaj ich od nowa.
 
-Teraz jest **Etap 5: 170 plików** do dwóch nowych minigier. W `files.csv` to wiersze, które w kolumnie `stage` mają 5. Rób je w tej kolejności:
+Teraz jest **Etap 6: 36 plików** do dwóch nowych minigier, Załogi i Egzaminu na generała. W `files.csv` to wiersze, które w kolumnie `stage` mają 6. Rób je w tej kolejności:
 
-1. Dyktando: 120 plików `dictation_…`. Pani Halinka czyta słowa, które gracze piszą na czas. Lista i zasady czytania: https://raw.githubusercontent.com/doubbtx/gra/claude/practical-edison-0s1scz/docs/audio/DICTATION.md
-2. Pięć nowych kwestii Halinki, na końcu `VOICES.md`.
-3. 45 odgłosów do Zawodów snajperskich i Dyktanda, na końcu `EFFECTS.md`.
-
-Słowa do dyktanda muszą brzmieć tym samym głosem co jej dotychczasowe komunikaty. Zacznij od pięciu słów na próbę i pokaż mi je, zanim nagrasz resztę.
+1. 32 odgłosów i teł, na końcu `EFFECTS.md`.
+2. Cztery nowe kwestie Halinki, na końcu `VOICES.md`. Muszą brzmieć tym samym głosem co jej dotychczasowe komunikaty.
 
 Nowych kwestii nie nagrywaj, dopóki nie pojawią się na liście.
 

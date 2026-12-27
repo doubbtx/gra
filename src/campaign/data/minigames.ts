@@ -1,5 +1,6 @@
 import { TEXTS as ONE_BULLET } from '../../data/texts.ts';
 import { TEXTS as DICTATION } from '../../dictation/data/texts.ts';
+import { TEXTS as CREW } from '../../crew/data/texts.ts';
 import { TEXTS as EXAM } from '../../exam/data/texts.ts';
 import { TEXTS as LOOP } from '../../loop/data/texts.ts';
 import { TEXTS as PARADE } from '../../parade/data/texts.ts';
@@ -9,10 +10,10 @@ import { TEXTS as SNIPERS } from '../../snipers/data/texts.ts';
 import { TEXTS as SWAP } from '../../swap/data/texts.ts';
 import { TEXTS as TRAP_RUN } from '../../trap-run/data/texts.ts';
 
-export type MinigameKey = 'one-bullet' | 'trap-run' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam';
+export type MinigameKey = 'one-bullet' | 'trap-run' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew';
 
 /** Czego minigra wymaga. Losowanie najpierw daje po jednej z każdego rodzaju, żeby każdy trafił na coś dla siebie. */
-export type Kind = 'shooting' | 'driving' | 'jumping' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing';
+export type Kind = 'shooting' | 'driving' | 'jumping' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs';
 
 type Entry = { key: MinigameKey; kind: Kind; name: string; how: string; controls: readonly { keys: readonly string[]; text: string }[] };
 
@@ -28,4 +29,5 @@ export const MINIGAMES: readonly Entry[] = [
   { key: 'portrait', kind: 'watching', name: PORTRAIT.title, how: `${PORTRAIT.lead} ${PORTRAIT.scoring}`, controls: PORTRAIT.controls },
   { key: 'dictation', kind: 'typing', name: DICTATION.title, how: `${DICTATION.lead} ${DICTATION.scoring}`, controls: DICTATION.controls },
   { key: 'exam', kind: 'knowing', name: EXAM.title, how: `${EXAM.lead} ${EXAM.scoring}`, controls: EXAM.controls },
+  { key: 'crew', kind: 'pairs', name: CREW.title, how: `${CREW.lead} ${CREW.scoring}`, controls: CREW.controls },
 ];

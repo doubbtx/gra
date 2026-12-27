@@ -15,14 +15,14 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Tego samego dnia zagr
 | Kolejność | Co | Stan |
 |---|---|---|
 | 1 | Losowanie, które pilnuje rodzajów, i Egzamin na generała (quiz) | Zrobione |
-| 2 | Załoga | Zatwierdzona |
+| 2 | Załoga | Zrobiona |
 | 3 | Przemyt | Zatwierdzony, opis niżej |
 | 4 | Enigma | Zatwierdzona, opis niżej |
 | ? | Zawody snajperskie: co partię inna broń | Do oceny |
 | ? | Warsztat (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę |
-| ? | VIP (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę. Proponujemy zaraz po Załodze |
+| ? | VIP (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę. Proponujemy jako następną |
 
-Dziś minigier jest dziesięć, a rund w wojnie osiem, więc za każdym razem dwóch brakuje. Losowanie pilnuje, żeby były to drugie z tego samego rodzaju, na przykład jedna z dwóch strzelanek.
+Dziś minigier jest jedenaście, a rund w wojnie osiem, więc za każdym razem trzech brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
 
 ## Czego nam brakuje
 
@@ -39,7 +39,7 @@ Dziś minigier jest dziesięć, a rund w wojnie osiem, więc za każdym razem dw
 | Pisanie | Dyktando |
 | Wiedza | Egzamin na generała |
 | Blef i znajomość kolegów | prawie nic, trochę „Kto tu jest człowiekiem”. Będzie Przemyt |
-| Granie w parze albo w drużynie | nic, będzie Załoga |
+| Granie w parze albo w drużynie | Załoga |
 | Słuch i rytm | nic i tak zostaje, bo Musztra odpadła |
 | Łamigłówka | nic, może Enigma |
 | Szczęście i mocne nerwy | nic osobnego, ale jest tego sporo w Przemycie i w pytaniach „na oko” |
@@ -48,7 +48,7 @@ Dziś minigier jest dziesięć, a rund w wojnie osiem, więc za każdym razem dw
 
 **1. Egzamin na generała (quiz, pomysł autora).** Zrobiony, opis jest w „Uwagach autora po graniu”.
 
-**2. Załoga (granie w parze).** Dwie osoby w jednym czołgu: jedna prowadzi, druga strzela, a co rundę zmieniają się miejsca i pary. Słabszy może wygrać z dobrym partnerem, a kłótnie w czołgu to gotowa zabawa. Kłopot: przy nieparzystej liczbie osób jedno miejsce bierze bot.
+**2. Załoga (granie w parze).** Dwie osoby w jednym czołgu: jedna prowadzi, druga strzela, a co rundę zmieniają się miejsca i pary. Słabszy może wygrać z dobrym partnerem, a kłótnie w czołgu to gotowa zabawa. Zrobiona, opis jest w „Uwagach autora po graniu”.
 
 **3. Przemyt (blef, nowy opis).** Autor nie widział w pierwszej wersji celu, i słusznie: było za dużo mówienia, a za mało zasad.
 
@@ -216,6 +216,7 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 | Portret pamięciowy | Przez bramę przebiega szpieg i widać go trzy sekundy. Potem każdy składa z pamięci jego portret z czapek, wąsów, nosów i mundurów. Kto odda swój, podmienia jedną rzecz komuś, kto jeszcze składa. Na koniec rundy wszystkie portrety wiszą obok szpiega. | Brama jednostki i izba tradycji | Grywalna z botami |
 | Dyktando | Pani Halinka dyktuje przez szczekaczkę słowo, a generałowie piszą je na maszynach. Byk zacina maszynę. Punkty są za dobre słowo, za brak byka i za szybkość. Pierwszy i ostatni w tabeli dostają kleks do rzucenia w czyjąś kartkę. | Kancelaria | Grywalna z botami |
 | Egzamin na generała | Siedem pytań od komisji: cztery odpowiedzi, liczby na oko i fałszywki, w których zmyśla się odpowiedź tak, żeby inni uwierzyli. Kto już odpowiedział, może podnieść kartkę z podpowiedzią dla reszty, prawdziwą albo nie. | Aula akademii | Grywalna z botami |
+| Załoga | Dwie osoby w jednym czołgu, cztery rundy i co rundę inna para. Kierowca trzyma dwie dźwignie, po jednej na gąsienicę, i jako jedyny ma mapkę. Działonowy obraca ciężką wieżę, ocenia odległość i ładuje działo klawiszami. W ruchu lufa się buja, więc trzeba się dogadać, kiedy stanąć. | Ogródki działkowe między blokami | Grywalna z botami |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
 
@@ -472,6 +473,26 @@ Zmierzone na botach w osiem osób: lepszy gracz wygrywa 58% partii. Kto strzela 
 **Kłopot:** kto gra pierwszy raz, może przez pół partii w nic nie trafić. Dlatego najbliższe garnki dalej trafia się prosto w krzyż, z każdej broni oprócz tej z przetargu.
 
 **Sklep:** wiatromierz zostaje.
+
+### Załoga (zrobiona 27 grudnia)
+
+**Uwaga autora w trakcie pracy:** sterowanie i strzelanie mają być trudne, żeby podział na dwie osoby miał sens.
+
+**Jak to działa:**
+
+1. Cztery rundy po 36 sekund. Co rundę siedzi się z kimś innym, a w każdych dwóch kolejnych raz prowadzi, a raz strzela.
+2. **Kierowca** ma dwie dźwignie: W i S to lewa gąsienica, a strzałki w górę i w dół prawa. Czołg ma rozpęd i nie staje w miejscu. Spacja daje zryw, którym można kogoś staranować. Tylko kierowca widzi mapkę.
+3. **Działonowy** patrzy z włazu. Wieża jest ciężka i nie nadąża za myszą, a pocisk opada, więc na dalszy cel trzeba podnieść lufę. Pomagają kreski pod krzyżem, ale bez liczb. Prawy przycisk to luneta.
+4. **Ładowanie:** po strzale na ekranie pojawiają się trzy klawisze z W, A, S i D. Pomyłka to pocisk na podłodze i zaczyna się od nowa.
+5. **Razem:** w ruchu lufa się buja, a skręcający czołg zabiera ze sobą wieżę. Kierowcy świeci się lampka, gdy działo jest nabite, i wtedy opłaca się stanąć.
+6. Czołg ma cztery blachy. Zerwana to punkt dla obojga, rozbity czołg dwa, a prowadzący jeszcze jeden. Strzał w tył zrywa dwie blachy.
+7. Płoty, szklarnie, krasnale i baseniki można rozjechać. Punktów za to nie ma, ale na koniec działkowcy wystawiają rachunek.
+
+**Kłopoty i co z nimi zrobiliśmy:** słaby partner mógłby kogoś pogrzebać, dlatego para zmienia się co rundę i nikt nie trafia na tę samą osobę dwa razy. Przy nieparzystej liczbie graczy wolne miejsce zajmuje Rekrut.
+
+**Sklep:** ładowniczy z siłowni skraca ładowanie do dwóch klawiszy, ale wóz wolniej się rozpędza.
+
+Zmierzone na botach: lepszy gracz wygrywa 63% partii w osiem osób, 60% w sześć i 70% w pięć. To ostatnie to trochę za dużo, więc warto sprawdzić na ludziach. Kto nie jeździ albo nie strzela, nie wygrywa nigdy. Boty trafiają co drugim strzałem, średnio z 13 metrów. Z ładowniczym wygrywa się 14% partii zamiast 10%.
 
 ### Egzamin na generała (zrobiony 27 grudnia)
 

@@ -11,6 +11,7 @@ export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> 
   snipers: { name: 'Wiatromierz', how: 'Pokazuje siłę wiatru liczbą, ale dłużej się przeładowuje.' },
   portrait: { name: 'Niewyraźne zdjęcie', how: 'W każdej rundzie jedna rzecz od razu jest na portrecie. Zdjęcie się wywołuje, więc przez 9 sekund go nie oddasz.' },
   dictation: { name: 'Ściąga', how: 'Pokazuje najtrudniejsze miejsce w każdym słowie, ale po byku maszyna zacina się na dwa razy dłużej.' },
+  crew: { name: 'Ładowniczy z siłowni', how: 'W Twoim czołgu działo ładuje się dwoma klawiszami zamiast trzech, ale wóz wolniej się rozpędza, bo ładowniczy waży.' },
   exam: { name: 'Koperta dla komisji', how: 'Skreśla dwie złe odpowiedzi do każdego pytania, ale zła odpowiedź zabiera dwa punkty zamiast jednego.' },
 };
 

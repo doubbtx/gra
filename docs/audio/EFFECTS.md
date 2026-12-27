@@ -2,7 +2,7 @@
 
 Lista wszystkich dźwięków poza głosami. Zasady pracy są w [PROMPT.md](PROMPT.md), głosy w [VOICES.md](VOICES.md), a wszystkie nazwy plików naraz w [files.csv](files.csv).
 
-Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, w tym 13 do Dyktanda.
+Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, w tym 13 do Dyktanda. Do nagrania jest Etap 6, 32 plików, na samym końcu.
 
 ## Jak to ma brzmieć
 
@@ -312,3 +312,32 @@ Dwie nowe minigry. Strzelnica to łąka o zachodzie słońca, a dyktando pisze s
 | `ink_splat_1.wav` do `_2` | 0,3–0,6 | Kleks na kartce | big wet ink blot splashing onto paper, comedic thick splat |
 | `paper_pull_1.wav` do `_2` | 0,3–0,6 | Nowa kartka | sheet of paper pulled fast out of a typewriter roller, ratchet purr |
 | `amb_office.wav` | 25–35 | Tło: kancelaria | old military office, buzzing fluorescent lamp, wall clock ticking, quiet radiator, seamless loop, stereo |
+
+## Etap 6: Załoga i Egzamin na generała (do nagrania)
+
+Dwie nowe minigry. W Załodze czołgi rozjeżdżają ogródki działkowe między blokami, a Egzamin odbywa się w auli akademii. Do czasu nagrań grają w nich podobne dźwięki z innych minigier.
+
+### Załoga
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `tank_cannon_1.wav` do `_3` | 0,8–1,5 | Własny strzał | light tank cannon fired from right above your head, huge dry punch, turret rattles, short echo between apartment blocks |
+| `tank_shell_push_1.wav` do `_3` | 0,2–0,4 | Jeden klawisz przy ładowaniu | heavy brass artillery shell shoved one step into a steel breech, short clunk, close |
+| `tank_breech_1.wav` do `_2` | 0,5–0,8 | Działo nabite | tank gun breech block slams shut and locks, satisfying heavy steel clack |
+| `tank_shell_drop_1.wav` do `_2` | 0,6–1 | Pomyłka: pocisk spada na podłogę | heavy brass shell slips and falls on a steel tank floor, bounces twice and rolls, comedic |
+| `tank_hit_1.wav` do `_3` | 0,6–1 | Trafiony czołg gubi blachę | shell hits an old tank, steel plate torn off and clattering on the ground |
+| `tank_wreck_1.wav` do `_2` | 1,8–2,8 | Rozbity czołg | old tank blows apart, big comedic explosion, turret lands with a bang, small parts keep falling |
+| `fence_crush_1.wav` do `_3` | 0,4–0,8 | Rozjechany płot | wooden picket fence of an allotment garden crushed by tank tracks, dry planks snapping |
+| `greenhouse_crush_1.wav` do `_2` | 0,9–1,5 | Rozjechany foliak albo szklarnia | small garden greenhouse crushed by a tank, glass panes shatter and metal frame bends |
+| `pool_crush_1.wav` do `_2` | 0,8–1,4 | Rozjechany basenik | inflatable garden pool run over by a tank, loud pop and a wave of water splashing out, comedic |
+| `amb_allotment.wav` | 25–35 | Tło: ogródki działkowe | sunny Polish allotment gardens next to apartment blocks, sparrows, distant lawn mower, faint radio behind a shed, seamless loop, stereo |
+
+### Egzamin na generała
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `exam_right_1.wav` do `_2` | 0,4–0,8 | Dobra odpowiedź | old school desk bell struck once, clean and proud, slightly comedic |
+| `exam_wrong_1.wav` do `_2` | 0,4–0,8 | Zła odpowiedź | soaking wet blackboard sponge slaps a man in the face, comedic, no voice |
+| `exam_card_1.wav` do `_2` | 0,2–0,5 | Ktoś podnosi kartkę z podpowiedzią | stiff cardboard sign raised quickly, flap and wooden stick creak |
+| `exam_stamp_1.wav` do `_2` | 0,3–0,5 | Oddana odpowiedź | heavy office rubber stamp hits a paper on a wooden desk |
+| `amb_exam_hall.wav` | 25–35 | Tło: aula | large old military academy hall, wall clock ticking, wooden benches creaking, someone clears his throat far away, seamless loop, stereo |

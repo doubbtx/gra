@@ -508,3 +508,14 @@ Ten sam głos co wyżej. Słowa do dyktanda są osobno, w [DICTATION.md](DICTATI
 | `narrator_dyktando-nikt_1.wav` | Dyktando: nikt nie napisał | Nikt nie napisał. Wpiszę, że wszyscy byli na przepustce. | protective, covering up for them |
 | `narrator_strzelnica_1.wav` | Zawody snajperskie: początek | Strzelamy do celów. Krowa nie jest celem. | reading a rule that clearly has a history |
 | `narrator_krasnal_1.wav` | Zawody snajperskie: złoty krasnal | Wystawiono złotego krasnala. Proszę go nie oszczędzać. | festive by her standards, so almost not |
+
+### Etap 6: nowe kwestie narratorki (do nagrania)
+
+Ten sam głos co wyżej.
+
+| Plik | Kiedy | Kwestia | Jak zagrać |
+|---|---|---|---|
+| `narrator_egzamin_1.wav` | Egzamin: początek | Egzamin na generała. Ściągi proszę oddać po wszystkim, komisja też chce zdać. | reading a rule she wrote herself, bored |
+| `narrator_egzamin-koniec_1.wav` | Egzamin: ostatnie pytanie | Ostatnie pytanie, za podwójne punkty. Komisja chce do domu. | one foot already out of the office |
+| `narrator_zaloga_1.wav` | Załoga: początek | Załogi do czołgów. Działkowców przeproszono z góry. | flat, as if apologising is a separate form |
+| `narrator_zaloga-zmiana_1.wav` | Załoga: zmiana par | Zmiana załóg. Proszę wytrzeć siedzenie po koledze. | tired mother of eight |
