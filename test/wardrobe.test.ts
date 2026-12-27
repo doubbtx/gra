@@ -64,7 +64,7 @@ test('uszkodzony zapis generała jest odrzucany', () => {
     // Opis i krzyk gra ustala sama, więc nie liczy się, co jest w zapisie.
     if (field === 'role') continue;
     const text = field === 'name' || field === 'nameAcc' || field === 'country';
-    for (const value of [undefined, null, 5, '', {}, [], '__proto__', '<b>', 'x'.repeat(5000), ...(text ? [] : ['toString', 'Kotlet'])]) {
+    for (const value of [undefined, null, 5, '', {}, [], '../x', '<b>', 'x'.repeat(5000), ...(text ? [] : ['toString', '__proto__', 'Kotlet'])]) {
       assert.equal(checkOwn({ ...good, [field]: value }), null, `${field}: ${String(value).slice(0, 20)}`);
     }
   }
@@ -317,7 +317,7 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   for (const phase of ['countdown', 'play', 'tally'] as const) {
     Object.assign(hall, { phase, phaseAt: -900, phaseEndsAt: 999 });
     hall.players[0]!.job = { kind: 'steal', car: 1, slot: 0, at: 0 };
-    workshop.update(hall, cast, 1, 10, 0, { socket: 1, pull: 0, home: 0 });
+    workshop.update(hall, cast, 1, 10, 0, { socket: 1, pull: 0, home: 0, way: { slot: 0, turn: 1, far: 5 } });
     workshop.label(hall, cast, 1, () => ({ x: 0, y: 0, behind: false, far: 1 }));
   }
   workshop.showResults(hall, cast, 1);

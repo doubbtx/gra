@@ -139,3 +139,14 @@ export function bulletModel(): THREE.Group {
   ), { vary: 0.03 });
   return round.clone();
 }
+
+/** Zielona strzałka w dół, z ciemną obwódką. Jej czubek jest w punkcie zero, a widać ją zawsze, nawet przez części. */
+export function arrowModel(): THREE.Group {
+  const flat = (color: string, grow: number, order: number) => {
+    const shape = new THREE.Shape(([[0, -grow * 1.5], [4.4 + grow * 1.7, 5 + grow * 0.7], [1.9 + grow, 5 + grow * 0.7], [1.9 + grow, 10 + grow], [-1.9 - grow, 10 + grow], [-1.9 - grow, 5 + grow * 0.7], [-4.4 - grow * 1.7, 5 + grow * 0.7]] as const).map(([x, y]) => new THREE.Vector2(x, y)));
+    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true }));
+    mesh.renderOrder = order;
+    return mesh;
+  };
+  return group(flat('#241f2b', 0.7, 8), flat('#5fd84a', 0, 9));
+}

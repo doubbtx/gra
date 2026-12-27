@@ -1,6 +1,7 @@
 import type { Difficulty } from '../../data/bots.ts';
 import { GENERALS } from '../../data/generals.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
+import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
@@ -202,7 +203,7 @@ export class Hud {
         .map((id) => {
           const { money, checks } = state.players[id]!;
           const left = scans ? `<i title="${TEXTS.check}: ${checks}">${'<u></u>'.repeat(checks)}</i>` : '';
-          return `<li${id === human ? ' class="me"' : ''} title="${plain(GENERALS[cast[id]!]!.name)}">${this.hat(cast[id]!)}<b>${money < 0 ? '−' : ''}${Math.abs(money)}</b>${left}</li>`;
+          return chip(cast[id]!, this.hats[cast[id]!]!, `${money < 0 ? '−' : ''}${Math.abs(money)}`, id === human, '', left);
         })
         .join(''),
     );

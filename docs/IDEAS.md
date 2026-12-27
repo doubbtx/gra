@@ -23,10 +23,15 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Projekty są w „Uwa
 | 7 | Składanie broni (pomysł autora) | Zrobione 27 grudnia |
 | 8 | VIP (pomysł autora) | Zrobiony 27 grudnia |
 | 9 | Warsztat (pomysł autora) | Zrobiony 27 grudnia, ocena: zajebisty |
-| 10 | Enigma: kolory na własnych próbach | Czeka na zgodę autora, mała zmiana |
-| 11 | Tor pułapek: co bieg inny tor i skoki w rytmie | Czeka na zgodę autora, średnia zmiana |
-| 12 | VIP: list gończy | Czeka na zgodę autora, duża zmiana |
-| 13 | Tor pułapek: naboje i strzał do wieży | Czeka na zgodę autora, duża zmiana |
+| 10 | Enigma: kolory na własnych próbach | Zatwierdzone, w kolejce |
+| 11 | Tor pułapek: co bieg inny tor i skoki w rytmie | Zatwierdzone, w kolejce |
+| 12 | VIP: list gończy | Zatwierdzony, w kolejce |
+| 13 | Tor pułapek: naboje i strzał do wieży | Zatwierdzone, w kolejce |
+| 14 | Warsztat: strzałka i cień, gdzie idzie część, i większe pole wkładania | Zrobione 27 grudnia |
+| 15 | Nick przed wejściem do pokoju, a przy punktach nick na tle koloru munduru | Zrobione 27 grudnia |
+| 16 | Składanie broni: lista części z własnym postępem, zielony cień, nazwy pod myszą i odkładanie prawym przyciskiem | Zrobione 27 grudnia |
+| 17 | Apel z medalami: ładniejsze animacje i wolniejsze przedstawienie | Zatwierdzone, w kolejce |
+| 18 | Przebieralnia: więcej do wyboru | Zatwierdzone, w kolejce |
 
 Punkty 1–9 są zrobione. Punkty 10–13 to uwagi autora po graniu z 27 grudnia, a ich projekty są w „Uwagach z 27 grudnia: Enigma, Tor pułapek i VIP”. Dziś minigier jest szesnaście, a rund w wojnie osiem, więc za każdym razem ośmiu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
 
@@ -361,7 +366,7 @@ Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie
 
 Wspólne dla wszystkich: więcej umiejętności i więcej przeszkadzania sobie nawzajem.
 
-### Uwagi z 27 grudnia: Enigma, Tor pułapek i VIP (czeka na zgodę autora)
+### Uwagi z 27 grudnia: Enigma, Tor pułapek i VIP (zatwierdzone)
 
 #### Enigma: kolory na własnych próbach
 

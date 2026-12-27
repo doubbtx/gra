@@ -39,6 +39,9 @@ const DRIVE = 2.6;
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const ease = (t: number): number => t * t * (3 - 2 * t);
 
+/** Tak daleko od środka ekranu może być miejsce na pasującą część. */
+const FIT_WIDE = 1.7;
+
 type CarView = { root: THREE.Group; body: THREE.Object3D; slots: THREE.Group[]; ghosts: THREE.Group[]; crank: THREE.Object3D; doors: THREE.Object3D[]; plate: THREE.Object3D; loosened: boolean };
 type Bit = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; total: number; size: number; color: THREE.Color; soft: boolean };
 
@@ -52,6 +55,9 @@ export class World {
   private readonly sun = new THREE.DirectionalLight('#fff0d2', 2.5);
   private readonly dust: THREE.InstancedMesh;
   private readonly bits: Bit[] = [];
+  /** Cień miejsca na część, która jest w rękach. Widać go przez karoserię. */
+  private readonly wanted = new THREE.MeshBasicMaterial({ color: LOOK.green, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false });
+  private readonly beacon = new THREE.Group();
   private readonly ghostly = new THREE.MeshBasicMaterial({ color: LOOK.gold, transparent: true, opacity: 0.4, depthWrite: false });
   private readonly hands = new THREE.Group();
   private readonly pocket = new THREE.Group();
@@ -99,6 +105,18 @@ export class World {
     this.camera.add(this.hands);
     this.scene.add(sun, new THREE.HemisphereLight('#eaf2ff', '#b7a184', 1.85), hallModel(), this.dust, this.camera);
     const arrow = new THREE.ConeGeometry(0.12, 0.22, 4).rotateX(Math.PI);
+    const lit = new THREE.MeshBasicMaterial({ color: LOOK.green, depthTest: false, transparent: true });
+    const dark = new THREE.MeshBasicMaterial({ color: LOOK.dark, depthTest: false, transparent: true });
+    for (const [material, grow, order] of [[dark, 0.07, 7], [lit, 0, 8]] as const) {
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.24 + grow * 1.3, 0.34 + grow * 2, 4).rotateX(Math.PI), material);
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.17 + grow, 0.3 + grow, 0.17 + grow), material);
+      head.position.y = 0.17;
+      tail.position.y = 0.48;
+      head.renderOrder = tail.renderOrder = order;
+      this.beacon.add(head, tail);
+    }
+    this.beacon.visible = false;
+    this.scene.add(this.beacon);
     for (let i = 0; i < 26; i++) {
       const mesh = new THREE.Mesh(arrow, new THREE.MeshBasicMaterial({ color: LOOK.gold }));
       mesh.visible = false;
@@ -213,7 +231,8 @@ export class World {
       const off = Math.sqrt(Math.max(0, far * far - along * along));
       // Coś, z czym nic się nie zrobi, wygrywa tylko wtedy, gdy obok nie ma nic lepszego.
       const deed = deedAt(state, human, target);
-      const score = off / wide + (deed && deed !== 'throw' ? 0 : 0.6) + far * 0.02;
+      // Z pasującą częścią w rękach wystarczy patrzeć mniej więcej na swój pojazd.
+      const score = off / (deed === 'fit' ? FIT_WIDE : wide) + (deed && deed !== 'throw' ? 0 : 0.6) + far * 0.02 - (deed === 'fit' ? 0.3 : 0);
       if (score < least) [best, least] = [target, score];
     };
     for (const part of state.parts) {
@@ -331,8 +350,17 @@ export class World {
         const model = view.slots[k]!;
         const away = car.goneAt >= 0 && slot.tight < 1;
         model.visible = slot.on && !(away && now > car.goneAt + 95);
-        if (view.ghosts[k]) view.ghosts[k]!.visible = playing && !slot.on && car.goneAt < 0;
         const s = spotsOf(state)[k]!;
+        const ghosts = view.ghosts[k];
+        if (ghosts) {
+          const mine = state.players[i]!.held === s.type;
+          ghosts.visible = playing && !slot.on && car.goneAt < 0;
+          ghosts.scale.setScalar(mine ? 1.06 + 0.06 * Math.sin(time / 130) : 1);
+          if (ghosts.userData.mine !== mine) {
+            ghosts.userData.mine = mine;
+            ghosts.traverse((o) => o instanceof THREE.Mesh && Object.assign(o, { material: mine ? this.wanted : this.ghostly, renderOrder: mine ? 6 : 4 }));
+          }
+        }
         // Luźna część drży, wykręcana mocniej, a niedokręcona po odjeździe spada.
         const pried = state.players.some((o) => o.job?.kind === 'steal' && o.job.car === i && o.job.slot === k);
         const worked = working?.kind === 'work' && working.slot === k;
@@ -365,7 +393,8 @@ export class World {
       }
     });
     // Przy robocie cienie innych brakujących części nie mogą zasłaniać tej jednej.
-    this.ghostly.opacity = (0.3 + 0.16 * Math.sin(time / 260)) * (1 - this.lean * 0.7);
+    this.ghostly.opacity = (0.3 + 0.16 * Math.sin(time / 260)) * (1 - this.lean * 0.7) * (this.beacon.visible ? 0.45 : 1);
+    this.wanted.opacity = 0.62 + 0.2 * Math.sin(time / 130);
   }
 
   private placeParts(state: WorkshopState, alpha: number): void {
@@ -398,6 +427,7 @@ export class World {
   /** Strzałki nad tym, co się teraz przyda: złote nad leżącymi częściami, czerwone nad luźnymi u sąsiada, którego już dobrze widać. */
   private mark(state: WorkshopState, human: number, time: number, playing: boolean): void {
     let n = 0;
+    this.beacon.visible = false;
     const p = state.players[human]!;
     const add = (x: number, y: number, z: number, color: string, big: number) => {
       const mesh = this.markers[n++];
@@ -426,8 +456,12 @@ export class World {
       } else {
         const slot = emptyFor(state, human, p.held);
         if (slot >= 0) {
+          // Duża zielona strzałka, którą widać z drugiego końca hali i przez pojazd.
           const at = this.spotAt(state, human, slot);
-          add(at.x, at.y + 0.62, at.z, LOOK.gold, 1.2);
+          this.beacon.visible = true;
+          this.beacon.position.set(at.x, at.y + 0.55 + Math.abs(Math.sin(time / 260)) * 0.22, at.z);
+          this.beacon.rotation.y = time / 600;
+          this.beacon.scale.setScalar(0.75 + Math.min(1.5, dist(at.x, at.z, p.x, p.y) * 0.13));
         }
       }
     }
@@ -608,6 +642,14 @@ export class World {
     const bay = BAYS[state.players[human]!.bay]!;
     const p = this.seats[human]!;
     return wrap(yaw - Math.atan2(bay.x - p.x, bay.y - p.y));
+  }
+  /** Gdzie jest miejsce na część, która jest w rękach: o ile w bok i jak daleko. Null, gdy nigdzie nie pasuje. */
+  way(state: WorkshopState, human: number, yaw: number): { slot: number; turn: number; far: number } | null {
+    const slot = state.players[human]!.held < 0 || isGone(state, human) ? -1 : emptyFor(state, human, state.players[human]!.held);
+    if (slot < 0) return null;
+    const at = this.spotAt(state, human, slot);
+    const p = this.seats[human]!;
+    return { slot, turn: wrap(yaw - Math.atan2(at.x - p.x, at.z - p.y)), far: dist(at.x, at.z, p.x, p.y) };
   }
 }
 

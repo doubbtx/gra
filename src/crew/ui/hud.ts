@@ -3,6 +3,7 @@ import { GENERALS } from '../../data/generals.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
+import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
 import { PAINTS } from '../data/look.ts';
 import { isDown, placesOf, seatOf } from '../sim/crew.ts';
@@ -181,10 +182,7 @@ export class Hud {
     const key = order.map((id) => `${id}:${state.players[id]!.points}`).join();
     if (key === this.chipsKey) return;
     this.chipsKey = key;
-    this.chips.innerHTML = order.map((id) => {
-      const name = plain(GENERALS[cast[id]!]!.name);
-      return `<li${id === human ? ' class="me"' : ''} title="${name}"><img src="${this.hats[cast[id]!]}" alt="${name}" width="44" height="33"><b>${state.players[id]!.points}</b></li>`;
-    }).join('');
+    this.chips.innerHTML = order.map((id) => chip(cast[id]!, this.hats[cast[id]!]!, state.players[id]!.points, id === human)).join('');
   }
 
   private who(cast: readonly number[], player: number): { name: string; hat: string } {

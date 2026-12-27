@@ -206,7 +206,7 @@ export const openWorkshop: OpenMinigame = (stage) => {
 
   function show(alpha: number, target: number): void {
     const { socket, pull, yaw } = controls;
-    if (mode === 'play') hud.update(state, cast, human, target, alpha, { socket, pull, home: world.homeward(state, human, yaw) });
+    if (mode === 'play') hud.update(state, cast, human, target, alpha, { socket, pull, home: world.homeward(state, human, yaw), way: world.way(state, human, yaw) });
     hud.label(state, cast, human, (player) => world.overHead(player));
     canvas.classList.toggle('hands', mode === 'play');
   }

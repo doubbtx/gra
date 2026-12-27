@@ -180,6 +180,8 @@ export const openAssembly: OpenMinigame = (stage) => {
     const marked = aiming ? world.targetAt(pointer, state, human) : -1;
     hud.label(state, cast, human, marked, (player, out) => world.tag(player, out));
     hud.measure(state, human, world.workAt(state, human)?.screen ?? null, alpha);
+    const reach = building && !reading && !p.bench.work && p.bench.held < 0 && p.down === 0 ? world.partAt(world.benchAt(pointer), state, human) : -1;
+    hud.naming(state, mode === 'play' ? reach : -1, pointer);
     hud.aim(aiming && mode === 'play' ? pointer : null, isAlive(p) ? canFire(state, p) : state.tick >= p.flickAt);
     canvas.classList.toggle('hands', mode === 'play' && (aiming || (building && !reading)));
   }

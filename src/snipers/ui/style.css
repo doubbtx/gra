@@ -1,3 +1,4 @@
+@import '../../ui/chips.css';
 :root {
   --ink: #241f2b;
   --wall: #35493f;
@@ -109,19 +110,6 @@ tr.me td { background: var(--gold); color: var(--ink); }
 }
 .clock { flex: none; width: 78px; font: 800 32px/1 Rubik, system-ui, sans-serif; color: var(--gold); font-variant-numeric: tabular-nums; }
 .clock.late { color: #ff8fa3; }
-.chips { flex: 1; display: flex; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.chips li {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  height: 46px;
-  padding: 0 11px 0 5px;
-  border-radius: 12px;
-  background: #463e54;
-  font-size: 20px;
-  font-variant-numeric: tabular-nums;
-}
-.chips li.me { background: var(--gold); color: var(--ink); }
 .held { flex: none; max-width: 190px; overflow: hidden; font-weight: 700; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
 .gun {
   position: absolute;
@@ -171,8 +159,6 @@ tr.me td { background: var(--gold); color: var(--ink); }
 @keyframes pop { from { transform: scale(1.5); opacity: 0; } }
 
 @media (max-width: 1100px) {
-  .chips li { gap: 0; padding: 0 7px 0 2px; font-size: 17px; }
-  .chips img { width: 34px; height: auto; }
   .bar { gap: 6px; padding: 0 8px; }
   .held { max-width: 92px; font-size: 13px; line-height: 1.15; white-space: normal; }
 }

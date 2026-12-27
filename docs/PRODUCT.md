@@ -21,6 +21,8 @@ Status: prototyp. Cała pętla działa z botami: szesnaście minigier i mapa.
 - Generała wybiera się w menu albo składa własnego w przebieralni: czapka, wąsy, włosy, nos, coś na twarz, kolory, przód, plecy, buty, kształt, tusza, broń, głos, nazwisko i państwo. Wygląd nie daje przewagi. Własny generał gra na mapie i w każdej minigrze. Boty to zawsze generałowie z gry.
 - Ze znajomymi gra się w pokoju z linkiem. W poczekalni każdy ma swojego generała, a wolne miejsca zajmują boty. Gdy ktoś wypadnie, gra za niego bot, aż wróci.
 - Serwer pokoi stoi na darmowym planie Render, bez podanej karty. Miesięczny limit wystarcza na około 50 pełnych wojen w osiem osób, a po jego przekroczeniu serwer staje do końca miesiąca.
+- Przed wejściem do pokoju podaje się nick, do 12 znaków. Zastępuje nazwisko generała wszędzie: przy punktach, na mapie i nad głową. Serwer pamięta go tylko, dopóki trwa pokój. Dwa takie same nicki dostają numery.
+- Gracza poznaje się po nicku i kolorze: przy punktach stoi nick na tle koloru munduru.
 - W pokoju kolory się nie powtarzają. Kto przyszedł drugi w tym samym, dostaje inny mundur albo innego generała.
 - Każda minigra ma własne miejsce i sposób grania. Jeden nabój jest strzelanką z pierwszej osoby.
 - Grafika to kanciaste bryły 3D o zachodzie słońca. Zasady są w `DESIGN.md`.

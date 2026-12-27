@@ -4,12 +4,13 @@ import { Art } from '../../ui/figure.ts';
 import { bake, ball, group, limb, put } from '../../ui/kit.ts';
 import { HEAD_TOP, HIP } from '../../ui/model.ts';
 import { Quality } from '../../ui/quality.ts';
-import { BENCH, benchHeight, LOOK, SOCKETS, TABLE, WAYS } from '../data/look.ts';
+import { BENCH, benchHeight, BODY, LOOK, SOCKETS, TABLE, WAYS } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
 import { angleFor, BULLET, isAlive, isArmed, isBuilding, isDark, isLoose, isWhole, moveOf, slideAt, twistOf, typeOf } from '../sim/assembly.ts';
 import type { AssemblyState, GameEvent, Part } from '../sim/types.ts';
 import { clothModel, flashModel, gripModel, handModel, lampModel, matModel, roomModel, shellModel, smokeModel, springModel, tableModel } from './models.ts';
-import { belowOf, bodyModel, bulletModel, gunOf, modelOf, seatOf } from './parts.ts';
+import { adviceFor } from './guide.ts';
+import { arrowModel, belowOf, bodyModel, bulletModel, gunOf, modelOf, seatOf } from './parts.ts';
 
 export type Spot = { x: number; y: number };
 export type Frame = {
@@ -80,6 +81,11 @@ export class World {
   private readonly work = new THREE.Group();
   private readonly loose: Loose[] = [];
   private readonly bullet = bulletModel();
+  /** Zielony cień w miejscu, w które wchodzi trzymana część, i strzałka, która na nie pokazuje. */
+  private readonly ghost = new THREE.MeshBasicMaterial({ color: '#4fd23c', transparent: true, depthWrite: false });
+  private readonly shades: THREE.Group[] = [];
+  private readonly loadShade = this.shadeOf(bulletModel());
+  private readonly pointerArrow = arrowModel();
   private readonly hand = new THREE.Group();
   private readonly fist = new THREE.Group();
   /** Własna broń, gdy jest już w górze. */
@@ -135,7 +141,9 @@ export class World {
     const body = bodyModel();
     body.position.set(BENCH.gun.x, BENCH.gun.y, 3.2);
     this.bullet.scale.setScalar(0.92);
-    this.work.add(body, this.bullet);
+    this.loadShade.position.set(BENCH.gun.x, BENCH.gun.y + BODY.h * 0.2, 9);
+    this.loadShade.scale.setScalar(1.15);
+    this.work.add(body, this.bullet, this.loadShade, this.pointerArrow);
     this.desk.add(this.bulb, this.bulb.target, this.fill, clothModel(), this.work, this.hand, this.fist);
   }
 
@@ -261,9 +269,11 @@ export class World {
     return best;
   }
 
-  /** Najbliższe gniazdo na korpusie albo na tym, co już z niego wystaje. -1, gdy mysz jest daleko od broni. */
+  /** Najbliższe gniazdo na korpusie albo na tym, co już z niego wystaje. Do właściwego trafia się z większej odległości. -1, gdy mysz jest daleko od broni. */
   socketAt(at: Spot, state: AssemblyState, human: number): number {
-    const on = state.players[human]!.bench.on.map((i) => state.parts[i]!);
+    const { bench } = state.players[human]!;
+    const on = bench.on.map((i) => state.parts[i]!);
+    const wanted = bench.held === BULLET ? 1 : bench.held < 0 ? -1 : typeOf(state.parts[bench.held]!).stack;
     let best = -1;
     let least = 13;
     SOCKETS.forEach((socket, stack) => {
@@ -273,10 +283,52 @@ export class World {
       const long = (end.x - socket.x) * way.x + (end.y - socket.y) * way.y + 9;
       const [dx, dy] = [at.x - BENCH.gun.x - socket.x, at.y - BENCH.gun.y - socket.y];
       const along = Math.max(0, Math.min(long, dx * way.x + dy * way.y));
-      const off = Math.hypot(dx - way.x * along, dy - way.y * along);
+      const off = Math.hypot(dx - way.x * along, dy - way.y * along) - (stack === wanted ? 9 : 0);
       if (off < least) [best, least] = [stack, off];
     });
     return best;
+  }
+
+  /** To samo, ale w kolorze cienia. */
+  private shadeOf(model: THREE.Object3D): THREE.Group {
+    model.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.material = this.ghost;
+      o.castShadow = o.receiveShadow = false;
+    });
+    const shade = group(model);
+    shade.visible = false;
+    return shade;
+  }
+
+  /** Pokazuje, co teraz zrobić: gdzie wchodzi trzymana część, a na końcu, gdzie leży nabój i gdzie go włożyć. */
+  private guide(state: AssemblyState, human: number, time: number): void {
+    const p = state.players[human]!;
+    const { bench } = p;
+    const live = state.phase === 'build' && isAlive(p) && p.armedAt < 0 && p.down === 0;
+    const advice = live ? adviceFor(state, bench) : null;
+    const fitsIn = advice?.kind === 'put' || advice?.kind === 'turn';
+    const beat = this.calm ? 0.5 : 0.5 + 0.5 * Math.sin(time / 170);
+    this.ghost.opacity = 0.42 + beat * 0.3;
+    this.ghost.color.set(advice?.kind === 'turn' ? '#ffbf3a' : '#4fd23c');
+    this.loadShade.visible = fitsIn && bench.held === BULLET;
+    const { pointerArrow: arrow } = this;
+    arrow.visible = false;
+    const point = (x: number, y: number, way: Spot, off: number) => {
+      arrow.visible = true;
+      arrow.position.set(x + way.x * (off + beat * 2.4), y + way.y * (off + beat * 2.4), 14);
+      arrow.rotation.z = Math.atan2(-way.x, way.y);
+    };
+    this.shades.forEach((shade, i) => {
+      shade.visible = fitsIn && bench.held === i;
+      if (!shade.visible) return;
+      const { x, y } = this.seat(state, bench.on.map((k) => state.parts[k]!), i);
+      const { stack } = typeOf(state.parts[i]!);
+      shade.position.set(x, y, 3.4);
+      point(x, y, WAYS[stack]!, modelOf(state.parts[i]!).long / 2 + 3.5);
+    });
+    if (this.loadShade.visible) point(this.loadShade.position.x, this.loadShade.position.y, WAYS[1]!, 6);
+    else if (live && bench.held < 0 && !bench.work && isWhole(state, bench)) point(BENCH.bullet.x, BENCH.bullet.y, WAYS[1]!, 8);
   }
 
   /** Środek części na jej miejscu w broni, na płachcie. */
@@ -632,12 +684,15 @@ export class World {
       this.deskKey = key;
       for (const { pivot } of this.loose) this.work.remove(pivot);
       this.loose.length = 0;
+      this.work.remove(...this.shades.splice(0));
       state.parts.forEach((part, i) => {
         const { mesh, centre } = modelOf(part);
         const pivot = group(put(mesh.clone(), -centre.x, -centre.y, 0));
         const { x, y } = BENCH.places[bench.places[i]!]!;
         this.loose.push({ pivot, at: new THREE.Vector3(x, y, 3), turn: 0, size: BENCH.small });
-        this.work.add(pivot);
+        const shade = this.shadeOf(put(mesh.clone(), -centre.x, -centre.y, 0));
+        this.shades.push(shade);
+        this.work.add(pivot, shade);
       });
     }
     this.work.position.set(this.slide * 190 + Math.sin(time / 17) * this.quake * 0.8, Math.sin(time / 13) * this.quake * 0.7, 0);
@@ -702,6 +757,8 @@ export class World {
       pivot.scale.multiplyScalar(item.size);
       pivot.rotation.set(way.x ? spin : 0, way.y ? spin : 0, item.turn);
     });
+
+    this.guide(state, human, time);
 
     const loaded = p.armedAt >= 0;
     const whole = isWhole(state, bench);

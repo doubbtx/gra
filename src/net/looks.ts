@@ -1,5 +1,6 @@
-import { colorGap, GENERALS, OWN, type General } from '../data/generals.ts';
+import { colorGap, GENERALS, OWN, voiceOf, type General } from '../data/generals.ts';
 import { UNIFORMS } from '../wardrobe/data/options.ts';
+import { guessAccusative, LIMITS } from '../wardrobe/data/own.ts';
 import type { Look } from './messages.ts';
 
 const uniform = (look: Look): string => (typeof look === 'number' ? GENERALS[look]! : look).uniform;
@@ -25,4 +26,20 @@ export function freeGenerals(taken: readonly Look[]): number[] {
   return Array.from({ length: OWN }, (_, i) => i)
     .filter((i) => !taken.includes(i))
     .sort((a, b) => room(uniform(b), taken) - room(uniform(a), taken) || a - b);
+}
+
+/** Generał podpisany nickiem gracza. Mówi dalej swoim głosem. */
+export function named(look: Look, nick: string): General {
+  const general = typeof look === 'number' ? GENERALS[look]! : look;
+  return { ...general, name: nick, nameAcc: guessAccusative(nick), voice: voiceOf(general) };
+}
+
+/** Dwie osoby z tym samym nickiem myliłyby się na każdym pasku, więc druga dostaje numer. */
+export function fitNick(nick: string, taken: readonly string[]): string {
+  const busy = new Set(taken.map((other) => other.toLowerCase()));
+  if (!nick || !busy.has(nick.toLowerCase())) return nick;
+  for (let n = 2; ; n++) {
+    const next = `${nick.slice(0, LIMITS.name - 1 - String(n).length).trim()} ${n}`;
+    if (!busy.has(next.toLowerCase())) return next;
+  }
 }

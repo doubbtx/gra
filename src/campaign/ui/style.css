@@ -108,7 +108,8 @@ h2 {
   height: 46px;
   padding: 0 7px 0 3px;
   border-radius: 12px;
-  background: #463e54;
+  background-color: color-mix(in srgb, var(--c) 78%, #17131c);
+  box-shadow: inset 0 0 0 1px #ffffff3a;
 }
 .chips img {
   grid-area: hat;
@@ -146,8 +147,11 @@ h2 {
   text-underline-offset: 3px;
 }
 .chips li.me {
-  background: var(--gold);
-  color: var(--ink);
+  outline: 4px solid var(--gold);
+  outline-offset: -1px;
+}
+.chips li.me span {
+  color: var(--gold);
 }
 .chips li.active {
   outline: 3px solid var(--paper);
@@ -286,9 +290,7 @@ kbd {
 .chips .pips i {
   width: 12px;
   height: 11px;
-}
-.chips .me .pips i {
-  background: var(--ink);
+  background: #fff;
 }
 .send {
   display: flex;
@@ -511,6 +513,14 @@ kbd {
   font: 500 16px/1 Rubik, system-ui, sans-serif;
   user-select: text;
 }
+.nick input {
+  min-height: 54px;
+  font-size: 24px;
+  font-weight: 700;
+}
+.people button.second {
+  font-size: 13px;
+}
 .people {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -621,6 +631,12 @@ tr.me td:last-child {
 }
 
 @media (max-width: 1270px), (max-height: 560px) {
+  .chips span {
+    max-width: 68px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px), (max-height: 560px) {
   .chips li {
     grid-template: 'hat land has go' 1fr / auto auto 1fr auto;
   }

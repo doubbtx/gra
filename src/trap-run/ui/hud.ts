@@ -3,6 +3,7 @@ import type { Difficulty } from '../data/bots.ts';
 import { roundsFor } from '../data/rules.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import { TEXTS } from '../data/texts.ts';
+import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
 import { results } from '../sim/race.ts';
 import type { RunState } from '../sim/types.ts';
@@ -170,9 +171,9 @@ export class Hud {
     if (key === this.chipsKey) return;
     this.chipsKey = key;
     this.chips.innerHTML = order.map((id) => {
-      const name = plain(GENERALS[cast[id]!]!.name);
-      const look = [id === human && 'me', state.players[id]!.place === 'below' && 'out', state.players[id]!.side === 'tower' && 'tower'].filter(Boolean).join(' ');
-      return `<li${look ? ` class="${look}"` : ''} title="${name}"><img src="${this.hats[cast[id]!]}" alt="${name}" width="44" height="33"><b>${state.players[id]!.points}</b></li>`;
+      const { place, side, points } = state.players[id]!;
+      const kind = [place === 'below' && 'out', side === 'tower' && 'tower'].filter(Boolean).join(' ');
+      return chip(cast[id]!, this.hats[cast[id]!]!, points, id === human, kind);
     }).join('');
   }
 

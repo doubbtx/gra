@@ -1,6 +1,7 @@
 import { GENERALS, OWN } from '../../data/generals.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import { plain } from '../../ui/plain.ts';
+import { LIMITS } from '../../wardrobe/data/own.ts';
 import { ITEMS } from '../data/items.ts';
 import { MINIGAMES } from '../data/minigames.ts';
 import { CAMPAIGN } from '../data/rules.ts';
@@ -49,6 +50,10 @@ export class Hud {
       const button = (e.target as Element).closest<HTMLButtonElement>('button[data-act]');
       if (button) this.onAct(button.dataset.act!, button.value);
     });
+    root.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.onAct('nick', (e.target as Element).querySelector('input')!.value);
+    });
   }
 
   /** Ile miejsca zajmują paski, żeby mapa się pod nimi nie chowała. */
@@ -96,13 +101,29 @@ export class Hud {
       <div class="go"><button type="button" class="main" data-act="start">${TEXTS.start}</button> ${online ? `<button type="button" class="main other" data-act="online">${ONLINE.open}</button>` : ''} <button type="button" class="second" data-act="mute">${muted ? COMMON.soundOff : COMMON.soundOn}</button></div>`);
   }
 
+  /** Pytanie o nick: przed założeniem pokoju, przed wejściem z linku albo w poczekalni. */
+  nick(now: string, why: 'create' | 'join' | 'rename', problem = ''): void {
+    const { nick } = ONLINE;
+    this.root.querySelector<HTMLElement>('.bar')!.hidden = true;
+    this.panel.hidden = true;
+    this.open(`
+      <h1>${nick.title}</h1>
+      <p class="lead">${nick.lead}</p>
+      <form class="link nick" autocomplete="off"><input value="${plain(now)}" maxlength="${LIMITS.name}" aria-label="${nick.label}" placeholder="${nick.label}" enterkeyhint="go" spellcheck="false"><button type="submit" class="main">${nick[why]}</button></form>
+      ${problem ? `<p class="problem" role="alert">${problem}</p>` : ''}
+      ${why === 'rename' ? '' : `<div class="go"><button type="button" class="second" data-act="menu">${TEXTS.menu}</button></div>`}`);
+    const input = this.curtain.querySelector<HTMLInputElement>('.nick input')!;
+    input.focus({ preventScroll: true });
+    input.select();
+  }
+
   /** Poczekalnia. `cast[gracz]` to numer generała, a `mine` ten, którego chciał gracz. */
   lobby(room: RoomInfo, cast: readonly number[], mine: number, last: number, link: string): void {
     const { guests, me, host, options } = room;
     this.root.querySelector<HTMLElement>('.bar')!.hidden = true;
     this.panel.hidden = true;
     const names = cast.map((general) => plain(GENERALS[general]!.name));
-    const people = names.map((name, i) => `<li class="${i === me ? 'me' : ''}"><img src="${this.art.generals[cast[i]!]}" alt="" width="85" height="116"><b>${name}</b>${i === me ? `<span>${ONLINE.you}</span>` : i === host ? `<span>${ONLINE.host}</span>` : ''}</li>`);
+    const people = names.map((name, i) => `<li class="${i === me ? 'me' : ''}"><img src="${this.art.generals[cast[i]!]}" alt="" width="85" height="116"><b>${name}</b>${i === me ? `<button type="button" class="second" data-act="rename">${ONLINE.nick.change}</button>` : i === host ? `<span>${ONLINE.host}</span>` : ''}</li>`);
     this.open(`
       <h1>${ONLINE.title}</h1>
       <p class="lead">${ONLINE.lead}</p>
@@ -169,7 +190,7 @@ export class Hud {
       const attacks = state.phase === 'orders' ? state.attacks[id]! : 0;
       const name = plain(GENERALS[general]!.name);
       const label = `${name}: ${landText(land[id]!)}${attacks ? `, ${attacksText(attacks)} w tej rundzie` : ''}, ${SHOP.money(state.players[id]!.money)}`;
-      return `<li class="${id === human ? 'me' : ''}${id === active ? ' active' : ''}${land[id] === top ? ' top' : ''}" title="${label}" aria-label="${label}">
+      return `<li class="${id === human ? 'me' : ''}${id === active ? ' active' : ''}${land[id] === top ? ' top' : ''}" style="--c:${GENERALS[general]!.uniform}" title="${label}" aria-label="${label}">
         <img src="${this.art.hats[general]}" alt="" width="52" height="39"><span>${name}</span><b>${land[id]}</b><div class="has">${items}</div>${attacks ? `<em class="pips">${'<i></i>'.repeat(attacks)}</em>` : ''}</li>`;
     }).join('');
   }

@@ -1,3 +1,4 @@
+@import './chips.css';
 :root {
   --ink: #241f2b;
   --wall: #35493f;
@@ -282,30 +283,6 @@ tr.me td:last-child {
 .clock.late {
   color: #ff8fa3;
 }
-.chips {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.chips li {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  height: 46px;
-  padding: 0 11px 0 5px;
-  border-radius: 12px;
-  background: #463e54;
-  font-size: 20px;
-  font-variant-numeric: tabular-nums;
-}
-.chips li.me {
-  background: var(--gold);
-  color: var(--ink);
-}
 .keys {
   flex: none;
   font-size: 14px;
@@ -415,15 +392,6 @@ tr.me td:last-child {
 }
 
 @media (max-width: 1100px) {
-  .chips li {
-    padding: 0 7px 0 2px;
-    font-size: 17px;
-    gap: 0;
-  }
-  .chips img {
-    width: 34px;
-    height: auto;
-  }
   .hud {
     gap: 6px;
     padding: 0 8px;

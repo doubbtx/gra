@@ -1,6 +1,7 @@
 import type { Difficulty } from '../../data/bots.ts';
 import { GENERALS } from '../../data/generals.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
+import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
 import { KEY_COLORS } from '../data/look.ts';
 import { KEYS, PLACES, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
@@ -219,10 +220,7 @@ export class Hud {
     const key = order.map((id) => `${id}:${points[id]}`).join();
     if (key === this.chipsKey) return;
     this.chipsKey = key;
-    this.chips.innerHTML = order.map((id) => {
-      const name = plain(GENERALS[cast[id]!]!.name);
-      return `<li${id === human ? ' class="me"' : ''} title="${name}"><img src="${this.hats[cast[id]!]}" alt="${name}" width="44" height="33"><b>${points[id]}</b></li>`;
-    }).join('');
+    this.chips.innerHTML = order.map((id) => chip(cast[id]!, this.hats[cast[id]!]!, points[id]!, id === human)).join('');
   }
 
   /** Własna maszyna: moje próby, okienka z literami i klawisze. Podczas okazania stoi tu złamany szyfr. */

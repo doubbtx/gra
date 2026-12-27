@@ -3,7 +3,7 @@ import { IDLE_INPUT, isArmed, isBuilding } from '../sim/assembly.ts';
 import type { AssemblyState, Input } from '../sim/types.ts';
 import type { Spot, World } from './world.ts';
 
-type Press = 'click' | 'turn' | 'back' | 'slam';
+type Press = 'click' | 'turn' | 'back' | 'drop' | 'slam';
 /** Tyle centymetrów trzeba przeciągnąć część, żeby puszczenie przycisku też ją wkładało. */
 const DRAG = 9;
 
@@ -32,7 +32,7 @@ export class Controls {
         this.down = true;
         add('click');
       }
-      if (e.button === 2) add('turn');
+      if (e.button === 2) add('drop');
     });
     addEventListener('pointerup', (e) => {
       if (e.button !== 0) return;
@@ -102,18 +102,19 @@ export class Controls {
       return { ...input, aim: this.world.targetAt(next?.at ?? this.pointer, state, human), fire: next?.press === 'click' };
     }
     const { bench } = p;
-    const right = next?.press === 'turn';
+    const drop = next?.press === 'drop';
     if (bench.work) {
       const at = this.world.workAt(state, human);
       this.crank = Math.max(-1, Math.min(1, this.crank + (at ? this.turnAround(at.bench) : 0)));
       const crank = Math.max(-RULES.screw.most, Math.min(RULES.screw.most, this.crank));
       this.crank -= crank;
-      return { ...input, press: this.down, hit: next?.press === 'click', crank: Math.round(crank * 1000) / 1000, drop: right };
+      return { ...input, press: this.down, hit: next?.press === 'click', crank: Math.round(crank * 1000) / 1000, drop };
     }
     this.angle = null;
     this.crank = 0;
     if (!next || next.press === 'slam') return input;
-    if (right) return { ...input, right };
+    if (drop) return { ...input, drop };
+    if (next.press === 'turn') return { ...input, right: true };
     if (next.press === 'back') return { ...input, left: true };
     const at = this.world.benchAt(next.at);
     const part = this.world.partAt(at, state, human);

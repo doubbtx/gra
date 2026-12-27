@@ -242,7 +242,9 @@ export function placeOf(state: WorkshopState, player: number, target: number): V
 export function inReach(state: WorkshopState, player: number, target: number): boolean {
   const p = state.players[player]!;
   const at = placeOf(state, player, target);
-  return !!at && dist(p.x, p.y, at.x, at.y) <= RULES.reach + (target === TARGET.heap ? HEAP.r : 0);
+  const spot = p.held >= 0 ? slotOf(target) : null;
+  const fits = spot?.car === player && spotsOf(state)[spot.slot]!.type === p.held;
+  return !!at && dist(p.x, p.y, at.x, at.y) <= (fits ? RULES.fitReach : RULES.reach) + (target === TARGET.heap ? HEAP.r : 0);
 }
 
 /** Co się stanie po kliknięciu w tę rzecz. Z tego samego korzysta podpowiedź na ekranie. */

@@ -80,7 +80,7 @@ export function openServer({ origins, behindProxy = false, limits }: Settings): 
       if (message.code && !wanted) return no('missing');
       if (!wanted && rooms.size >= max.rooms) return no('busy');
       const target = wanted ?? new Room(newCode(), performance.now(), Math.random);
-      const got = target.join(message.look, message.key ?? randomBytes(16).toString('hex'), send, message.key !== undefined);
+      const got = target.join(message.look, message.nick, message.key ?? randomBytes(16).toString('hex'), send, message.key !== undefined);
       if (typeof got === 'string') return no(got);
       rooms.set(target.code, target);
       [room, seat] = [target, got];

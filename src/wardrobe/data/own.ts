@@ -9,7 +9,7 @@ export type TextField = keyof typeof LIMITS;
 export const VOICES: readonly string[] = GENERALS.filter((g) => !g.voice).map((g) => g.name);
 
 /** Litery, cyfry i kilka znaków, które bywają w nazwiskach. Nic, z czego da się złożyć HTML. */
-const ALLOWED = /^[\p{L}\p{N}][\p{L}\p{N} .’-]*$/u;
+const ALLOWED = /^[\p{L}\p{N}_][\p{L}\p{N}_ .’-]*$/u;
 
 /** Poprawia napis z pola: zbędne odstępy i prosty apostrof. Null, gdy dalej się nie nadaje. */
 export function cleanText(field: TextField, value: unknown): string | null {

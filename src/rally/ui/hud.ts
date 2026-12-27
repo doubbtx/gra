@@ -1,6 +1,7 @@
 import type { Difficulty } from '../../data/bots.ts';
 import { GENERALS } from '../../data/generals.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
+import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
@@ -284,9 +285,9 @@ const first = state.racers.some((r) => r.finishedAt >= 0);
     if (key === this.chipsKey) return;
     this.chipsKey = key;
     this.chips.innerHTML = row.map((id) => {
-      const name = plain(GENERALS[cast[id]!]!.name);
-      const kind = [id === human ? 'me' : '', garage && !state.racers[id]!.ready ? 'waits' : '', state.racers[id]!.finishedAt >= 0 ? 'done' : '', state.racers[id]!.wreckedAt >= 0 ? 'dead' : ''].join(' ').trim();
-      return `<li${kind ? ` class="${kind}"` : ''} title="${name}"><img src="${this.hats[cast[id]!]}" alt="${name}" width="44" height="33">${garage ? '' : `<b>${places[id]}</b>`}</li>`;
+      const { ready, finishedAt, wreckedAt } = state.racers[id]!;
+      const kind = [garage && !ready ? 'waits' : '', finishedAt >= 0 ? 'done' : '', wreckedAt >= 0 ? 'dead' : ''].filter(Boolean).join(' ');
+      return chip(cast[id]!, this.hats[cast[id]!]!, garage ? '' : places[id]!, id === human, kind);
     }).join('');
   }
 

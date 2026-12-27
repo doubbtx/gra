@@ -28,6 +28,8 @@ export function codeInLink(hash: string): string | null {
 export const linkTo = (code: string): string => `${location.origin}${location.pathname}#pokoj=${code}`;
 
 const keyName = (code: string) => `klucz-pokoju:${code}`;
+/** Czy ta karta siedziała już w tym pokoju, na przykład przed odświeżeniem strony. */
+export const wasIn = (code: string): boolean => savedKey(code) !== undefined;
 function savedKey(code: string): string | undefined {
   try {
     const key = sessionStorage.getItem(keyName(code));
@@ -98,6 +100,7 @@ export class Session {
   onQueued: (step: Step) => void = () => {};
   private socket: WebSocket | null = null;
   private look: Look;
+  private nick: string;
   private code: string | null;
   private closed = false;
   private failures = 0;
@@ -111,8 +114,9 @@ export class Session {
   private readonly steps: Step[] = [];
   private wake: (() => void) | null = null;
 
-  constructor(look: Look, code: string | null) {
+  constructor(look: Look, nick: string, code: string | null) {
     this.look = look;
+    this.nick = nick;
     this.code = code;
     this.connect();
   }
@@ -122,7 +126,7 @@ export class Session {
     this.socket = socket;
     socket.onopen = () => {
       const key = this.code ? savedKey(this.code) : undefined;
-      this.say({ t: 'hello', version: __RULES__, look: this.look, ...(this.code ? { code: this.code } : {}), ...(key ? { key } : {}) });
+      this.say({ t: 'hello', version: __RULES__, look: this.look, nick: this.nick, ...(this.code ? { code: this.code } : {}), ...(key ? { key } : {}) });
       this.say({ t: 'ping', at: performance.now() });
     };
     socket.onmessage = (e) => this.hear(JSON.parse(String(e.data)) as FromServer | [number, number, number[][][]]);
@@ -220,6 +224,10 @@ export class Session {
   buy = (buy: Buy | null): void => this.say({ t: 'buy', buy });
   orders = (orders: Orders): void => this.say({ t: 'orders', orders });
   options = (options: Options): void => this.say({ t: 'options', options });
+  rename(nick: string): void {
+    this.nick = nick;
+    this.say({ t: 'nick', nick });
+  }
   wear(look: Look): void {
     this.look = look;
     this.say({ t: 'look', look });

@@ -54,6 +54,10 @@ export const TEXTS = {
   tight: 'Dokręcone, nie ruszysz',
   tasks: { turn: 'Kręć myszą w kółko', hit: 'Klikaj, gdy młotek jest na zielonym', wires: 'Podłącz kabel do gniazda w tym kolorze', pull: 'Trzymaj, ciągnij w dół i puść na zielonym' },
   leaveTask: 'Odejdź, żeby przerwać',
+  /** Dokąd zanieść to, co jest w rękach. */
+  guide: (part: string, where: string, metres: number) => `${part}: Twój pojazd, ${where}, ${metres} m`,
+  where: { front: 'z przodu', back: 'z tyłu', side: 'z boku', inside: 'w środku' },
+  useless: 'Tego nie potrzebujesz. Rzuć w kogoś',
   sick: 'Grochówka. Na razie tylko patrzysz',
   digging: 'Grzebiesz…',
   prying: (part: string) => `Wykręcasz ${part}…`,

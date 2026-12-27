@@ -1,6 +1,7 @@
 import type { Difficulty } from '../../data/bots.ts';
 import { GENERALS } from '../../data/generals.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
+import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
 import { CROWD, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
@@ -322,11 +323,7 @@ export class Hud {
     const key = order.map((id) => `${id}:${points[id]}${state.players[id]!.guard}`).join() + state.phase;
     if (key === this.chipsKey) return;
     this.chipsKey = key;
-    this.chips.innerHTML = order.map((id) => {
-      const name = plain(GENERALS[cast[id]!]!.name);
-      const foe = state.phase !== 'countdown' && state.players[id]!.guard !== mine;
-      return `<li class="${id === human ? 'me' : foe ? 'foe' : ''}" title="${name}"><img src="${this.hats[cast[id]!]}" alt="${name}" width="44" height="33"><b>${points[id]}</b></li>`;
-    }).join('');
+    this.chips.innerHTML = order.map((id) => chip(cast[id]!, this.hats[cast[id]!]!, points[id]!, id === human, state.phase !== 'countdown' && state.players[id]!.guard !== mine ? 'foe' : '')).join('');
   }
 
   /** Podpisy nad swoją ekipą i wykrzykniki nad tymi, których pokazuje obstawa. */

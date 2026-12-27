@@ -2,6 +2,7 @@ import type { Difficulty } from '../../data/bots.ts';
 import { GENERALS } from '../../data/generals.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import { TAILS } from '../../dictation/data/spelling.ts';
+import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
@@ -233,10 +234,9 @@ export class Hud {
     if (key === this.chipsKey) return;
     this.chipsKey = key;
     this.chips.innerHTML = order.map((id) => {
-      const name = plain(GENERALS[cast[id]!]!.name);
       const p = state.players[id]!;
-      const classes = [id === human ? 'me' : '', open && p.doneAt >= 0 ? 'handed' : '', p.gift ? 'gift' : ''].filter(Boolean).join(' ');
-      return `<li${classes ? ` class="${classes}"` : ''} title="${name}"><img src="${this.hats[cast[id]!]}" alt="${name}" width="44" height="33"><b>${p.points}</b></li>`;
+      const kind = [open && p.doneAt >= 0 ? 'handed' : '', p.gift ? 'gift' : ''].filter(Boolean).join(' ');
+      return chip(cast[id]!, this.hats[cast[id]!]!, p.points, id === human, kind);
     }).join('');
   }
 

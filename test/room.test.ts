@@ -6,7 +6,7 @@ import type { Buy, CampaignState, Orders } from '../src/campaign/sim/types.ts';
 import { colorGap, GENERALS, OWN } from '../src/data/generals.ts';
 import { RULES } from '../src/net/games.ts';
 import { equip } from '../src/net/kits.ts';
-import { fitLook, freeGenerals } from '../src/net/looks.ts';
+import { fitLook, fitNick, freeGenerals, named } from '../src/net/looks.ts';
 import { checkOrders, isCode, readClient, type FromServer, type Look, type Match, type Stage } from '../src/net/messages.ts';
 import { Room, WAITS, type Seat } from '../src/net/room.ts';
 import { RemoteRound } from '../src/net/round.ts';
@@ -21,6 +21,7 @@ class Browser {
   readonly room: Room;
   readonly key: string;
   look: Look;
+  nick = '';
   seat: Seat | 'full' | 'playing' = 'full';
   stage: Stage = 'lobby';
   me = -1;
@@ -40,7 +41,7 @@ class Browser {
     this.connect(false);
   }
   connect(returning: boolean): void {
-    this.seat = this.room.join(this.look, this.key, this.hear, returning);
+    this.seat = this.room.join(this.look, this.nick, this.key, this.hear, returning);
   }
   drop(): void {
     this.room.leave(this.seat as Seat, this.hear);
@@ -217,6 +218,31 @@ test('dwie osoby nie mają tego samego koloru', () => {
   assert.equal(freeGenerals([0, 1, 2]).length, 5);
 });
 
+test('nick zastępuje nazwisko generała, a dwa takie same dostają numer', () => {
+  assert.equal(fitNick('Kuba', ['Ola']), 'Kuba');
+  assert.equal(fitNick('kuba', ['Kuba', 'Ola']), 'kuba 2');
+  assert.equal(fitNick('Kuba', ['Kuba', 'Kuba 2']), 'Kuba 3');
+  assert.equal(fitNick('Dwanaście123', ['Dwanaście123']), 'Dwanaście1 2');
+  assert.equal(fitNick('', ['']), '');
+  const general = named(3, 'Kuba');
+  assert.deepEqual([general.name, general.nameAcc, general.voice, general.uniform], ['Kuba', 'Kubę', GENERALS[3]!.name, GENERALS[3]!.uniform]);
+  // Czyjś głos zostaje, nawet gdy generał był już własny.
+  const own = randomOwn(() => 0.4);
+  assert.equal(named(own, 'Ola').voice, own.voice);
+
+  const seen: { nick: string }[][] = [];
+  const room = new Room('ABC234', 0, () => 0.5);
+  const first = room.join(0, 'Kuba', 'a'.repeat(32), (m) => void ('t' in m && m.t === 'room' && seen.push(m.guests)), false) as Seat;
+  const second = room.join(1, 'Kuba', 'b'.repeat(32), () => {}, false) as Seat;
+  assert.deepEqual(seen.at(-1)!.map((g) => g.nick), ['Kuba', 'Kuba 2']);
+  room.receive(second, { t: 'nick', nick: 'Ola' });
+  assert.deepEqual(seen.at(-1)!.map((g) => g.nick), ['Kuba', 'Ola']);
+  // Po starcie nick już się nie zmienia, a boty go nie mają.
+  room.receive(first, { t: 'start' });
+  room.receive(second, { t: 'nick', nick: 'Zosia' });
+  assert.deepEqual(seen.at(-1)!.map((g) => g.nick), ['Kuba', 'Ola']);
+});
+
 test('serwer odrzuca każdą dziwną wiadomość', () => {
   const own = randomOwn(() => 0.4);
   assert.ok(readClient({ t: 'hello', version: 1, look: own }));
@@ -225,6 +251,7 @@ test('serwer odrzuca każdą dziwną wiadomość', () => {
   for (const bad of [
     null, 1, 'start', [], {}, { t: 'x' }, { t: '__proto__' }, { t: 'constructor' }, evil,
     { t: 'hello', version: 1, look: 8 }, { t: 'hello', version: '1', look: 0 }, { t: 'hello', version: 1, look: 0, code: '../../x' }, { t: 'hello', version: 1, look: 0, key: 'x' },
+    { t: 'nick', nick: '<b>' }, { t: 'nick', nick: '' }, { t: 'nick', nick: 'x'.repeat(13) }, { t: 'hello', version: 1, look: 0, nick: '<b>' },
     { t: 'look', look: { ...own, name: '<img src=x>' } }, { t: 'look', look: { ...own, uniform: 'red' } },
     { t: 'options', options: { players: 9, level: 1 } }, { t: 'options' }, { t: 'ping', at: '1' },
     { t: 'orders', orders: { attacks: [1.5], items: [] } }, { t: 'orders', orders: { attacks: Array(99).fill(1), items: [] } },

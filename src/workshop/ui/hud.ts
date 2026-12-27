@@ -1,13 +1,14 @@
 import type { Difficulty } from '../../data/bots.ts';
 import { GENERALS } from '../../data/generals.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
+import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
 import { WIRES } from '../data/look.ts';
 import { PARTS, VEHICLES } from '../data/parts.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { NAMES, TEXTS } from '../data/texts.ts';
 import type { GameEvent, WorkshopState } from '../sim/types.ts';
-import { deedAt, hammerAt, isGone, isWhole, placesOf, slotOf, socketsOf, spotsOf, TARGET, partTarget, wireOf, zoneOf } from '../sim/workshop.ts';
+import { deedAt, emptyFor, hammerAt, inReach, isGone, isWhole, placesOf, slotOf, slotTarget, socketsOf, spotsOf, TARGET, partTarget, wireOf, zoneOf } from '../sim/workshop.ts';
 import type { Spot } from './world.ts';
 
 export type Choice = { general: number; difficulty: Difficulty };
@@ -34,6 +35,8 @@ export class Hud {
   private readonly hint: HTMLElement;
   private readonly task: HTMLElement;
   private readonly alarm: HTMLElement;
+  /** Dokąd zanieść część z rąk. */
+  private readonly guide: HTMLElement;
   private readonly card: HTMLElement;
   private readonly big: HTMLElement;
   private readonly note: HTMLElement;
@@ -61,6 +64,7 @@ export class Hud {
       <div class="task" hidden></div>
       <section class="list" hidden></section>
       <p class="alarm" hidden></p>
+      <p class="guide" hidden><i>➜</i><img alt="" width="60" height="48"><span></span></p>
       <section class="card" hidden></section>
       <header class="bar" hidden><span class="clock"></span><ol class="chips"></ol></header>
       <div class="big" aria-live="assertive"></div>
@@ -78,6 +82,7 @@ export class Hud {
     this.hint = find('.hint');
     this.task = find('.task');
     this.alarm = find('.alarm');
+    this.guide = find('.guide');
     this.card = find('.card');
     this.big = find('.big');
     this.note = find('.note');
@@ -173,7 +178,7 @@ export class Hud {
 
   setPlaying(on: boolean): void {
     this.bar.hidden = !on;
-    for (const element of [this.list, this.card, this.cross, this.task, this.alarm]) element.hidden = true;
+    for (const element of [this.list, this.card, this.cross, this.task, this.alarm, this.guide]) element.hidden = true;
     this.tags.innerHTML = '';
     this.hint.textContent = '';
     this.announce('');
@@ -204,7 +209,7 @@ export class Hud {
     }
   }
 
-  update(state: WorkshopState, cast: readonly number[], human: number, target: number, alpha: number, hand: { socket: number; pull: number; home: number }): void {
+  update(state: WorkshopState, cast: readonly number[], human: number, target: number, alpha: number, hand: { socket: number; pull: number; home: number; way: { slot: number; turn: number; far: number } | null }): void {
     const { phase, tick } = state;
     const p = state.players[human]!;
     const left = Math.max(0, state.phaseEndsAt - tick);
@@ -230,10 +235,30 @@ export class Hud {
       // Strzałka pokazuje, w którą stronę się obrócić.
       (this.alarm.firstElementChild as HTMLElement).style.transform = `rotate(${(hand.home * (180 / Math.PI) - 90).toFixed(0)}deg)`;
     }
+    this.updateGuide(state, human, phase === 'play' && thief < 0 ? hand.way : null);
     const fresh = tick < this.news.until && phase !== 'countdown';
     const text = fresh ? this.news.text : phase === 'play' && isGone(state, human) ? TEXTS.gone : phase === 'play' && p.held < 0 && !p.job && isWhole(state.cars[human]!) ? TEXTS.crankIt : '';
     if (this.note.textContent !== text && !this.noteTimer) this.note.textContent = text;
     this.note.classList.toggle('bad', fresh && !this.news.good);
+  }
+
+  /** Napis ze strzałką, dopóki pojazd jest za daleko, żeby włożyć część. */
+  private updateGuide(state: WorkshopState, human: number, way: { slot: number; turn: number; far: number } | null): void {
+    const show = !!way && !inReach(state, human, slotTarget(human, way.slot));
+    this.guide.hidden = !show;
+    if (!show) return;
+    const spot = spotsOf(state)[way.slot]!;
+    const { where } = TEXTS;
+    const side = spot.y > 0.9 ? where.front : spot.y < -0.9 ? where.back : Math.abs(spot.x) > 0.5 ? where.side : where.inside;
+    const name = nameOf(spot.type)[0];
+    const text = TEXTS.guide(name[0]!.toUpperCase() + name.slice(1), side, Math.round(way.far));
+    const [arrow, picture, words] = [...this.guide.children] as [HTMLElement, HTMLImageElement, HTMLElement];
+    if (words.textContent !== text) words.textContent = text;
+    if (picture.dataset.type !== String(spot.type)) {
+      picture.dataset.type = String(spot.type);
+      picture.src = this.icons[spot.type]!;
+    }
+    arrow.style.transform = `rotate(${(way.turn * (180 / Math.PI) - 90).toFixed(0)}deg)`;
   }
 
   private updateChips(state: WorkshopState, cast: readonly number[], human: number): void {
@@ -243,11 +268,8 @@ export class Hud {
     const key = order.map((id) => `${id}:${points[id]}:${ready[id]}`).join();
     if (key === this.chipsKey) return;
     this.chipsKey = key;
-    this.chips.innerHTML = order.map((id) => {
-      const name = plain(GENERALS[cast[id]!]!.name);
-      // Pasek pod punktami mówi, ile części ma już pojazd.
-      return `<li class="${id === human ? 'me' : ''}${ready[id]! < 0 ? ' gone' : ''}" title="${name}"><img src="${this.hats[cast[id]!]}" alt="${name}" width="44" height="33"><b>${points[id]}</b><i style="--k:${ready[id]! < 0 ? 1 : ready[id]! / 8}"></i></li>`;
-    }).join('');
+    // Pasek pod punktami mówi, ile części ma już pojazd.
+    this.chips.innerHTML = order.map((id) => chip(cast[id]!, this.hats[cast[id]!]!, points[id]!, id === human, ready[id]! < 0 ? 'gone' : '', `<i style="--k:${ready[id]! < 0 ? 1 : ready[id]! / 8}"></i>`)).join('');
   }
 
   private updateList(state: WorkshopState, human: number): void {
@@ -289,6 +311,7 @@ export class Hud {
       good = !!deed && deed !== 'throw';
       if (deed === 'pick' || deed === 'swap' || deed === 'fit' || deed === 'tighten') text = deeds[deed](acc);
       else if (deed === 'steal') text = deeds.steal(acc, GENERALS[cast[place!.car]!]!.name);
+      else if (deed === 'throw' && emptyFor(state, human, p.held) < 0) text = TEXTS.useless;
       else if (deed) text = deeds[deed];
       else if (place && place.car !== human && state.cars[place.car]!.slots[place.slot]!.tight >= 1 && target !== TARGET.none) text = TEXTS.tight;
     } else if (state.phase === 'play' && job?.kind === 'work') text = TEXTS.leaveTask;

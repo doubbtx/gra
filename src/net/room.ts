@@ -7,7 +7,7 @@ import type { Buy, CampaignState, MinigameResult, Orders } from '../campaign/sim
 import type { Difficulty } from '../data/bots.ts';
 import { RULES } from './games.ts';
 import { equip } from './kits.ts';
-import { fitLook, freeGenerals } from './looks.ts';
+import { fitLook, fitNick, freeGenerals } from './looks.ts';
 import type { FromClient, FromServer, Look, Match, Options, Stage } from './messages.ts';
 import { Referee } from './round.ts';
 import { fingerprint, resultOf, type State } from './rules.ts';
@@ -38,7 +38,7 @@ const STALE_MS = 3 * 3_600_000;
 
 type Send = (message: FromServer | number[] | unknown[]) => void;
 /** Człowiek w pokoju. Kto wyszedł w trakcie gry, ma `send` puste, a gra za niego bot. */
-export type Seat = { key: string; wish: Look; look: Look; send: Send | null; ready: boolean; orders: Orders | null; buy: Buy | null };
+export type Seat = { key: string; wish: Look; look: Look; nick: string; send: Send | null; ready: boolean; orders: Orders | null; buy: Buy | null };
 
 type Game = {
   state: CampaignState;
@@ -83,7 +83,7 @@ export class Room {
   }
 
   /** Miejsce dla nowej osoby albo powrót na swoje. Napis, gdy się nie da. */
-  join(look: Look, key: string, send: Send, returning: boolean): Seat | 'full' | 'playing' {
+  join(look: Look, nick: string, key: string, send: Send, returning: boolean): Seat | 'full' | 'playing' {
     const old = returning ? this.seats.find((s) => s.key === key) : undefined;
     if (old) {
       // Druga karta tego samego gracza przejmuje jego miejsce.
@@ -95,7 +95,7 @@ export class Room {
     }
     if (this.stage !== 'lobby') return 'playing';
     if (this.seats.length >= CAMPAIGN.maxPlayers) return 'full';
-    const seat: Seat = { key, wish: look, look: fitLook(look, this.seats.map((s) => s.look)), send, ready: false, orders: null, buy: null };
+    const seat: Seat = { key, wish: look, look: fitLook(look, this.seats.map((s) => s.look)), nick: fitNick(nick, this.seats.map((s) => s.nick)), send, ready: false, orders: null, buy: null };
     this.seats.push(seat);
     this.host ??= seat;
     this.options.players = Math.max(this.options.players, this.seats.length);
@@ -128,6 +128,10 @@ export class Room {
         if (this.stage !== 'lobby') return;
         seat.wish = message.look;
         seat.look = fitLook(message.look, this.seats.filter((s) => s !== seat).map((s) => s.look));
+        return this.update();
+      case 'nick':
+        if (this.stage !== 'lobby') return;
+        seat.nick = fitNick(message.nick, this.seats.filter((s) => s !== seat).map((s) => s.nick));
         return this.update();
       case 'options':
         if (this.stage !== 'lobby' || seat !== this.host) return;
@@ -176,7 +180,7 @@ export class Room {
   }
 
   private update(): void {
-    const guests = this.seats.map(({ look, send, ready }) => ({ look, here: send !== null, ready }));
+    const guests = this.seats.map(({ look, nick, send, ready }) => ({ look, nick, here: send !== null, ready }));
     this.seats.forEach((seat, me) =>
       seat.send?.({ t: 'room', code: this.code, key: seat.key, me, host: this.host ? this.seats.indexOf(this.host) : 0, guests, options: this.options, stage: this.stage }));
   }
@@ -224,7 +228,7 @@ export class Room {
   private resume(seat: Seat): void {
     const { state, looks } = this.game!;
     const seconds = Number.isFinite(this.deadline) ? Math.max(0, (this.deadline - this.now) / 1000) : 0;
-    seat.send?.({ t: 'campaign', me: this.seats.indexOf(seat), looks, state, stage: this.stage, seconds, match: this.match });
+    seat.send?.({ t: 'campaign', me: this.seats.indexOf(seat), looks, nicks: looks.map((_, id) => this.seats[id]?.nick ?? ''), state, stage: this.stage, seconds, match: this.match });
     if (this.stage === 'match') seat.send?.({ t: 'state', state: this.referee!.state });
   }
 

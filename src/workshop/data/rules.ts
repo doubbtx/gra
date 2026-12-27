@@ -19,6 +19,8 @@ export const RULES = {
   loaded: [1, 0.9, 0.74],
   /** Jak daleko sięgają ręce. */
   reach: 2.1,
+  /** Pasującą część wkłada się do swojego pojazdu z większej odległości, żeby nie celować w małą dziurę. */
+  fitReach: 3,
 
   /** Tyle części każdy ma na starcie wyjęte, według wielkości: małe, średnie, duże. */
   missing: [1, 2, 2],

@@ -1,6 +1,7 @@
 import type { Difficulty } from '../data/bots.ts';
 import { GENERALS } from '../data/generals.ts';
 import { hatsAccusative, TEXTS } from '../data/texts.ts';
+import { chip } from './chip.ts';
 import { plain } from './plain.ts';
 import { standings, type Standing } from '../sim/match.ts';
 import { TICKS_PER_SECOND } from '../data/rules.ts';
@@ -250,13 +251,7 @@ export class Screens {
     const key = table.map((r) => `${r.player}:${r.hats}`).join();
     if (key === this.chipsKey) return;
     this.chipsKey = key;
-    this.chips.innerHTML = table
-      .map((r) => {
-        const who = cast[r.player]!;
-        const name = plain(GENERALS[who]!.name);
-        return `<li${r.player === human ? ' class="me"' : ''} title="${name}"><img src="${this.art.hats[who]}" alt="${name}" width="44" height="33"><b>${r.hats}</b></li>`;
-      })
-      .join('');
+    this.chips.innerHTML = table.map((r) => chip(cast[r.player]!, this.art.hats[cast[r.player]!]!, r.hats, r.player === human)).join('');
   }
 
   onEvents(events: readonly GameEvent[], cast: readonly number[], human: number): void {

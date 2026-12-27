@@ -1,0 +1,34 @@
+/* Kratki graczy na górnym pasku, wspólne dla wszystkich minigier. Tło to kolor munduru, czyli to samo, po czym poznaje się gracza na mapie i w grze. */
+.chips { flex: 1; display: flex; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.chips li {
+  position: relative;
+  flex: 0 1 auto;
+  display: grid;
+  /* Nick ma całą szerokość kratki, bo to po nim i po kolorze poznaje się gracza. */
+  grid-template: 'name name more' 18px 'hat sum more' 25px / auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 5px;
+  height: 46px;
+  padding: 1px 9px 2px;
+  border-radius: 12px;
+  background-color: color-mix(in srgb, var(--c) 78%, #17131c);
+  box-shadow: inset 0 0 0 1px #ffffff3a;
+  color: #fff;
+}
+.chips img { grid-area: hat; width: 33px; height: auto; }
+.chips span { grid-area: name; align-self: end; max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; line-height: 1.2; }
+.chips b { grid-area: sum; font-size: 21px; line-height: 1; font-variant-numeric: tabular-nums; }
+.chips li.me { outline: 4px solid var(--gold); outline-offset: -1px; }
+.chips li.me span { color: var(--gold); }
+
+@media (max-width: 1100px) {
+  .chips { gap: 5px; }
+  .chips li { padding: 1px 6px 2px; column-gap: 3px; }
+  .chips img { width: 30px; }
+  .chips span { font-size: 12px; }
+  .chips b { font-size: 18px; }
+}
+@media (max-width: 760px) {
+  .chips span { display: none; }
+  .chips li { grid-template: 'hat sum more' 1fr / auto 1fr auto; }
+}

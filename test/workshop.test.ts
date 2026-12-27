@@ -10,7 +10,7 @@ import { botInput, createBot } from '../src/workshop/sim/bots.ts';
 import { CRANK, dist, inHall, isClear, route, settle, standBy } from '../src/workshop/sim/hall.ts';
 import { WORKSHOP } from '../src/workshop/sim/online.ts';
 import type { GameEvent, Input, WorkshopState } from '../src/workshop/sim/types.ts';
-import { bayOf, createWorkshop, deedAt, hammerAt, IDLE_INPUT, isGone, isStunned, isWhole, partTarget, placesOf, sizeOf, slotTarget, socketsOf, spotsOf, step, TARGET, taskOf, wireOf, zoneOf } from '../src/workshop/sim/workshop.ts';
+import { bayOf, createWorkshop, deedAt, hammerAt, IDLE_INPUT, inReach, isGone, isStunned, isWhole, partTarget, placesOf, sizeOf, slotTarget, socketsOf, spotsOf, step, TARGET, taskOf, wireOf, zoneOf } from '../src/workshop/sim/workshop.ts';
 
 /** Jeden tick, w którym coś robi tylko `player`. Oddaje zdarzenia. */
 const tick = (state: WorkshopState, player = 0, input: Partial<Input> = {}): GameEvent[] => {
@@ -117,6 +117,19 @@ test('część z podłogi wkłada się tylko tam, gdzie pasuje, a dokręcona daj
   standAt(state, 1, 0, slot);
   place(state, 0, 0, 3);
   assert.equal(deedAt(state, 1, slotTarget(0, slot)), null);
+});
+
+test('pasującą część wkłada się z większej odległości niż wszystko inne, ale tylko do swojego pojazdu', () => {
+  const state = playing();
+  const slot = missingOf(state, 0);
+  const spot = inHall(bayOf(state, 0), spotsOf(state)[slot]!.x, spotsOf(state)[slot]!.y);
+  place(state, 0, spot.x + (RULES.reach + RULES.fitReach) / 2, spot.y);
+  assert.equal(inReach(state, 0, slotTarget(0, slot)), false);
+  state.players[0]!.held = spotsOf(state)[slot]!.type;
+  assert.equal(deedAt(state, 0, slotTarget(0, slot)), 'fit');
+  const theirs = inHall(bayOf(state, 1), spotsOf(state)[slot]!.x, spotsOf(state)[slot]!.y);
+  place(state, 0, theirs.x + (RULES.reach + RULES.fitReach) / 2, theirs.y);
+  assert.equal(inReach(state, 0, slotTarget(1, slot)), false);
 });
 
 test('każdą z czterech robótek da się zrobić, a pomyłka tylko zabiera czas', () => {

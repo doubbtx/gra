@@ -1,13 +1,15 @@
 import type { Difficulty } from '../../data/bots.ts';
 import { GENERALS } from '../../data/generals.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
+import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
 import { benchHeight } from '../data/look.ts';
-import { GUN_NAMES } from '../data/parts.ts';
+import { GUN_NAMES, TYPES } from '../data/parts.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { angleFor, isAlive, isArmed, isBuilding, isDark, isHidden, isWhole, moveOf, placesOf, slideAt, twistOf } from '../sim/assembly.ts';
+import { angleFor, BULLET, isAlive, isArmed, isBuilding, isDark, isHidden, isWhole, moveOf, placesOf, slideAt, twistOf } from '../sim/assembly.ts';
 import type { AssemblyState, GameEvent } from '../sim/types.ts';
+import { adviceFor, stepsOf } from './guide.ts';
 import type { Drawing, Spot } from './world.ts';
 
 export type Choice = { general: number; difficulty: Difficulty };
@@ -31,6 +33,8 @@ export class Hud {
   private readonly tags: HTMLElement;
   private readonly paper: HTMLElement;
   private readonly gauge: HTMLElement;
+  private readonly steps: HTMLElement;
+  private readonly name: HTMLElement;
   private readonly hint: HTMLElement;
   private readonly keys: HTMLElement;
   private readonly slam: HTMLElement;
@@ -50,6 +54,7 @@ export class Hud {
   private tagsKey = '';
   private paperKey = '';
   private gaugeKey = '';
+  private stepsKey = '';
   private news = { text: '', until: 0 };
   /** Partia jest częścią kampanii, więc zamiast menu i powtórki jest powrót na mapę. */
   linked = false;
@@ -63,6 +68,8 @@ export class Hud {
       <div class="gauge" hidden></div>
       <figure class="paper" hidden></figure>
       <p class="hint" aria-live="polite"></p>
+      <div class="steps" hidden><b></b><ol></ol></div>
+      <p class="name" hidden></p>
       <div class="keys" hidden><p class="slam"><kbd>F</kbd><span></span></p><p class="air"><kbd>Spacja</kbd><span>${TEXTS.air}</span><i><b></b></i></p></div>
       <div class="blind" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 88 Q8 74 30 72 T72 60 Q96 54 70 50 T28 42 Q4 38 30 32 T74 20 Q90 12 66 10" /></svg><p>${TEXTS.blind}</p></div>
       <p class="alarm" role="alert" hidden></p>
@@ -79,6 +86,8 @@ export class Hud {
     this.tags = find('.tags');
     this.paper = find('.paper');
     this.gauge = find('.gauge');
+    this.steps = find('.steps');
+    this.name = find('.name');
     this.hint = find('.hint');
     this.keys = find('.keys');
     this.slam = find('.slam');
@@ -185,13 +194,13 @@ export class Hud {
 
   setPlaying(on: boolean): void {
     this.bar.hidden = !on;
-    for (const element of [this.paper, this.gauge, this.keys, this.alarm, this.blind, this.cross]) element.hidden = true;
+    for (const element of [this.paper, this.gauge, this.steps, this.name, this.keys, this.alarm, this.blind, this.cross]) element.hidden = true;
     this.tags.innerHTML = '';
     this.hint.textContent = '';
     this.announce('');
     this.tell('');
     this.root.classList.remove('under', 'danger');
-    this.chipsKey = this.tagsKey = this.paperKey = this.gaugeKey = '';
+    this.chipsKey = this.tagsKey = this.paperKey = this.gaugeKey = this.stepsKey = '';
     this.news = { text: '', until: 0 };
   }
 
@@ -211,7 +220,7 @@ export class Hud {
     const name = (id: number) => GENERALS[cast[id]!]!.name;
     for (const e of events) {
       let text = '';
-      if (e.type === 'clank' && e.player === human) text = TEXTS.hints.clank;
+      if (e.type === 'clank' && e.player === human) text = this.advice(state, human) || TEXTS.hints.clank;
       if (e.type === 'work' && !e.good && e.player === human && moveOf(state.parts[e.part]!) === 'fist') text = TEXTS.hints.ouch;
       if (e.type === 'shot' && e.player === human) text = e.hit ? TEXTS.shotYou(name(e.at)) : TEXTS.missed;
       if (e.type === 'shot' && e.hit && e.at === human) text = TEXTS.shotBy(name(e.player));
@@ -257,6 +266,7 @@ export class Hud {
       if (state.phase === 'show') this.paper.insertAdjacentHTML('afterbegin', `<p class="round"><b>${TEXTS.round(state.round + 1)}</b>${twist ? `<span>${TEXTS.twists[twist]}</span>` : ''}</p>`);
     }
     this.updateHint(state, human);
+    this.updateSteps(state, human, mine);
     this.updateKeys(state, human, mine);
 
     const gunman = state.players.findIndex((o, id) => id !== human && isArmed(o) && o.aim === human);
@@ -268,10 +278,47 @@ export class Hud {
     this.updateChips(state, cast, human);
   }
 
+  /** Co zrobić z tym, co gracz ma w ręku. */
+  private advice(state: AssemblyState, human: number): string {
+    const { bench } = state.players[human]!;
+    const advice = adviceFor(state, bench);
+    if (!advice) return '';
+    const { hints, partsAcc } = TEXTS;
+    if (advice.kind === 'put') return bench.held === BULLET ? hints.load : hints.put;
+    return advice.kind === 'turn' ? hints.turn : hints[advice.kind](partsAcc[advice.type]!);
+  }
+
+  /** Własna broń: ile już siedzi, co można teraz włożyć (złote), a co musi poczekać. */
+  private updateSteps(state: AssemblyState, human: number, mine: boolean): void {
+    this.steps.hidden = !mine;
+    if (!mine) return;
+    const { bench } = state.players[human]!;
+    const busy = bench.work ? state.parts[bench.work.part]!.type : bench.held >= 0 && bench.held !== BULLET ? state.parts[bench.held]!.type : -1;
+    const steps = stepsOf(state, bench);
+    const whole = isWhole(state, bench);
+    const key = `${steps.map((step) => step.type + step.state).join()}${busy}`;
+    if (key === this.stepsKey) return;
+    this.stepsKey = key;
+    this.steps.querySelector('b')!.textContent = `${TEXTS.gun}: ${bench.on.length}/${state.size}`;
+    this.steps.querySelector('ol')!.innerHTML = [...steps.map((step) => `<li class="${step.state}${step.type === busy ? ' busy' : ''}">${TEXTS.parts[step.type]}</li>`), `<li class="${whole ? 'ready' : 'later'}">${TEXTS.bullet}</li>`].join('');
+  }
+
+  /** Nazwa części pod myszą, żeby było wiadomo, czym właściwie jest młynek do kawy. */
+  naming(state: AssemblyState, part: number, at: Spot): void {
+    this.name.hidden = part < 0;
+    if (part < 0) return;
+    const { type, variant } = state.parts[part] ?? { type: -1, variant: 0 };
+    const kind = TEXTS.parts[type] ?? TEXTS.bullet;
+    const own = TYPES[type]?.names[variant] ?? '';
+    const text = own && own.toLowerCase() !== kind ? `${kind}: ${own.toLowerCase()}` : kind;
+    if (this.name.textContent !== text) this.name.textContent = text;
+    this.name.style.transform = `translate(${at.x.toFixed(0)}px, ${(at.y - 54).toFixed(0)}px) translateX(-50%)`;
+  }
+
   /** Jedno zdanie nad płachtą: co teraz zrobić albo co się właśnie stało. */
   private updateHint(state: AssemblyState, human: number): void {
     const p = state.players[human]!;
-    const { hints, moves } = TEXTS;
+    const { hints } = TEXTS;
     const { bench } = p;
     let text = '';
     if (state.phase === 'build') {
@@ -282,11 +329,10 @@ export class Hud {
       else if (isArmed(p)) text = state.tick < p.armedAt + RULES.aim.raise ? hints.raise : hints.aim;
       else if (p.spentAt >= 0) text = hints.spent;
       else if (p.sick && state.round && state.tick - state.phaseAt < p.sick * RULES.soupTicks) text = hints.sick;
-      else if (bench.work) text = moves[moveOf(state.parts[bench.work.part]!)];
-      else if (isWhole(state, bench)) text = hints.bullet;
-      else if (bench.held >= 0) text = hints.held;
-      // Kto już raz złożył broń, temu nie trzeba tego powtarzać.
-      else if (state.round < 2 && bench.on.length < 2) text = hints.pick;
+      // Jak zamocować część, jest napisane przy niej samej.
+      else if (bench.work) text = '';
+      else if (bench.held >= 0) text = this.advice(state, human);
+      else text = isWhole(state, bench) ? hints.bullet : hints.pick;
     }
     if (this.hint.textContent !== text) this.hint.textContent = text;
     this.hint.classList.toggle('low', !isBuilding(p));
@@ -310,10 +356,7 @@ export class Hud {
     const key = order.map((id) => `${id}:${points[id]}${isAlive(state.players[id]!)}`).join();
     if (key === this.chipsKey) return;
     this.chipsKey = key;
-    this.chips.innerHTML = order.map((id) => {
-      const name = plain(GENERALS[cast[id]!]!.name);
-      return `<li class="${id === human ? 'me' : ''}${isAlive(state.players[id]!) ? '' : ' out'}" title="${name}"><img src="${this.hats[cast[id]!]}" alt="${name}" width="44" height="33"><b>${points[id]}</b></li>`;
-    }).join('');
+    this.chips.innerHTML = order.map((id) => chip(cast[id]!, this.hats[cast[id]!]!, points[id]!, id === human, isAlive(state.players[id]!) ? '' : 'out')).join('');
   }
 
   /** Podpisy nad generałami: ile kto ma złożone i kto trzyma nabój. `marked` to ten, w kogo celuje gracz. */
@@ -366,6 +409,7 @@ export class Hud {
         : move === 'slide'
           ? '<div class="gate"></div>'
           : `<svg viewBox="0 0 120 120" aria-hidden="true">${ring}${move === 'spring' ? `<circle class="goal" cx="60" cy="60" r="52" ${arc(spring.from / spring.burst, spring.to / spring.burst)} />` : '<path class="arrow" d="M60 -4 l15 12 l-15 12 z" />'}<circle class="done" cx="60" cy="60" r="52" /></svg>`;
+      this.gauge.insertAdjacentHTML('beforeend', `<p>${TEXTS.moves[move]}</p>`);
     }
     this.gauge.className = `gauge ${move}`;
     this.gauge.style.transform = `translate(${at!.x.toFixed(1)}px, ${at!.y.toFixed(1)}px)`;

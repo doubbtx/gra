@@ -33,7 +33,7 @@ export const TEXTS = {
   notSaved: 'Ta przeglądarka nie pozwala zapisywać. Generał zostanie do zamknięcia gry. Kliknij „Zapisz” jeszcze raz, żeby wyjść.',
 } as const;
 
-const RULE = 'Może mieć litery, cyfry, spacje, kropki, myślniki i apostrofy.';
+const RULE = 'Może mieć litery, cyfry, spacje, kropki, myślniki, podkreślenia i apostrofy.';
 export const WRONG: Readonly<Record<TextField, string>> = {
   name: `Wpisz nazwisko, najwyżej 12 znaków. ${RULE}`,
   nameAcc: `Wpisz odmienione nazwisko, najwyżej 15 znaków. ${RULE}`,

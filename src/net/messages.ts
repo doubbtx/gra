@@ -1,7 +1,7 @@
 import { CAMPAIGN } from '../campaign/data/rules.ts';
 import type { Buy, CampaignState, ItemUse, MinigameResult, Orders } from '../campaign/sim/types.ts';
 import { OWN, type General } from '../data/generals.ts';
-import { checkOwn } from '../wardrobe/data/own.ts';
+import { checkOwn, cleanText } from '../wardrobe/data/own.ts';
 
 /** Generał z gry to numer, a własny generał gracza przychodzi z całym opisem. */
 export type Look = number | General;
@@ -10,7 +10,8 @@ export type Options = { players: number; level: number };
 /** Wiadomości od gracza. Rozkazy w minigrze idą osobno, jako lista liczb: [tick, ...rozkaz]. */
 export type FromClient =
   /** Bez kodu zakłada pokój. `key` pozwala wrócić na swoje miejsce. */
-  | { t: 'hello'; version: number; look: Look; code?: string; key?: string }
+  | { t: 'hello'; version: number; look: Look; nick: string; code?: string; key?: string }
+  | { t: 'nick'; nick: string }
   | { t: 'look'; look: Look }
   | { t: 'options'; options: Options }
   | { t: 'start' }
@@ -27,15 +28,16 @@ export type FromClient =
 /** Na co czeka pokój. */
 export type Stage = 'lobby' | 'draw' | 'load' | 'match' | 'result' | 'orders' | 'over';
 export type Refusal = 'missing' | 'full' | 'playing' | 'version' | 'busy';
-export type Guest = { look: Look; here: boolean; ready: boolean };
+/** Pusty nick znaczy, że podpisuje go nazwisko generała. */
+export type Guest = { look: Look; nick: string; here: boolean; ready: boolean };
 export type Match = { minigame: number; seed: number };
 
 /** Wiadomości od serwera. Rozkazy wszystkich na kolejne ticki idą osobno, jako lista: [pierwszy tick, zapas, rozkazy]. */
 export type FromServer =
   | { t: 'no'; why: Refusal }
   | { t: 'room'; code: string; key: string; me: number; host: number; guests: Guest[]; options: Options; stage: Stage }
-  /** Początek kampanii albo powrót do niej. `looks` ma też boty. `seconds` zostało na to, na co czeka pokój. */
-  | { t: 'campaign'; me: number; looks: Look[]; state: CampaignState; stage: Stage; seconds: number; match: Match | null }
+  /** Początek kampanii albo powrót do niej. `looks` i `nicks` mają też boty. `seconds` zostało na to, na co czeka pokój. */
+  | { t: 'campaign'; me: number; looks: Look[]; nicks: string[]; state: CampaignState; stage: Stage; seconds: number; match: Match | null }
   | { t: 'draw'; seconds: number }
   /** Sklepy zamknięte, minigra się otwiera. `buys` to zakupy kolejnych graczy. */
   | { t: 'load'; match: Match; buys: (Buy | null)[] }
@@ -57,6 +59,9 @@ const list = (value: unknown, most: number): unknown[] | null => (Array.isArray(
 export function checkLook(value: unknown): Look | null {
   return typeof value === 'number' ? (whole(value, 0, OWN - 1) ? value : null) : checkOwn(value);
 }
+
+/** Nick to to samo co nazwisko własnego generała: litery, cyfry i kilka znaków, z których nie da się złożyć HTML. */
+export const checkNick = (value: unknown): string | null => cleanText('name', value);
 
 /** Tylko kształt. Czy rozkaz jest zgodny z zasadami, sprawdza `legalOrders`. */
 export function checkOrders(value: unknown): Orders | null {
@@ -87,13 +92,18 @@ export function readClient(raw: unknown): FromClient | null {
   switch (m.t) {
     case 'hello': {
       const look = checkLook(m.look);
-      if (look === null || !whole(m.version, 0, 2 ** 32)) return null;
+      const nick = m.nick === undefined ? '' : checkNick(m.nick);
+      if (look === null || nick === null || !whole(m.version, 0, 2 ** 32)) return null;
       if ((m.code !== undefined && !isCode(m.code)) || (m.key !== undefined && !isKey(m.key))) return null;
-      return { t: 'hello', version: m.version, look, ...(m.code ? { code: m.code as string } : {}), ...(m.key ? { key: m.key as string } : {}) };
+      return { t: 'hello', version: m.version, look, nick, ...(m.code ? { code: m.code as string } : {}), ...(m.key ? { key: m.key as string } : {}) };
     }
     case 'look': {
       const look = checkLook(m.look);
       return look === null ? null : { t: 'look', look };
+    }
+    case 'nick': {
+      const nick = checkNick(m.nick);
+      return nick === null ? null : { t: 'nick', nick };
     }
     case 'options': {
       const { players, level } = (m.options ?? {}) as Record<string, unknown>;

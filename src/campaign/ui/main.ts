@@ -2,8 +2,10 @@ import type { Difficulty } from '../../data/bots.ts';
 import { recorded } from '../../data/clips.ts';
 import { GENERALS, OWN, rivals, setGuests, voiceOf, type General } from '../../data/generals.ts';
 import type { Party } from '../../game/minigame.ts';
-import type { Look, Match } from '../../net/messages.ts';
-import { codeInLink, linkTo, SERVER, Session, type RoomInfo, type Step } from '../../online/session.ts';
+import { freeGenerals, named } from '../../net/looks.ts';
+import { checkNick, type Look, type Match } from '../../net/messages.ts';
+import { savedNick, saveNick } from '../../online/nick.ts';
+import { codeInLink, linkTo, SERVER, Session, wasIn, type RoomInfo, type Step } from '../../online/session.ts';
 import { Art, portraits } from '../../ui/figure.ts';
 import { ITEMS } from '../data/items.ts';
 import { MINIGAMES } from '../data/minigames.ts';
@@ -117,6 +119,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   function menu(problem = '', map?: number): void {
     ceremony.stop();
     ordering = false;
+    naming = null;
     newCampaign(map);
     hud.menu(setup, sound.muted, Boolean(SERVER), problem);
     refresh();
@@ -429,13 +432,37 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   /** Własny generał, taki jak w przebieralni. W pokoju może dostać inny kolor munduru. */
   let mine: General | null = GENERALS[OWN] ?? null;
 
+  /** Gracz właśnie wpisuje nick. `code` to pokój, do którego idzie, a null to nowy. */
+  let naming: { code: string | null } | null = null;
+
+  /** Pyta o nick, zanim ktoś wejdzie do pokoju, a w poczekalni pozwala go zmienić. */
+  function askNick(code: string | null, problem = ''): void {
+    naming = { code };
+    const typed = ui.querySelector<HTMLInputElement>('.nick input')?.value;
+    const seat = session?.room?.guests[session.room.me];
+    hud.nick(typed ?? seat?.nick ?? (savedNick() || (setup.general === OWN && mine ? mine.name : '')), session ? 'rename' : code ? 'join' : 'create', problem);
+    fit();
+  }
+
+  function giveNick(typed: string): void {
+    if (!naming) return;
+    const nick = checkNick(typed);
+    if (!nick) return askNick(naming.code, ONLINE.nick.wrong);
+    const { code } = naming;
+    naming = null;
+    saveNick(nick);
+    if (!session) return enterRoom(code);
+    session.rename(nick);
+    if (session.room) lobby(session.room);
+  }
+
   function enterRoom(code: string | null): void {
     mine = GENERALS[OWN] ?? null;
-    session = new Session(myLook(), code);
+    session = new Session(myLook(), savedNick(), code);
     hud.wait(ONLINE.connecting);
     fit();
     session.onRoom = (room) => {
-      if (room.stage === 'lobby') lobby(room);
+      if (room.stage === 'lobby') naming ? undefined : lobby(room);
       else counted(room);
     };
     session.onLost = (lost) => (hud.lost = lost);
@@ -448,6 +475,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   function leaveRoom(problem = ''): void {
     const was = session;
     session = null;
+    naming = null;
     was?.close();
     if (away) stopMinigame();
     setGuests([]);
@@ -460,7 +488,8 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   }
 
   /** Numery generałów wszystkich z pokoju. Własni dostają kolejne numery za ósemką z gry. */
-  function seat(looks: readonly Look[]): number[] {
+  function seat(given: readonly Look[], nicks: readonly string[]): number[] {
+    const looks = given.map((look, i) => (nicks[i] ? named(look, nicks[i]) : look));
     const own = looks.filter((look): look is General => typeof look !== 'number');
     const first = setGuests(own);
     board.refresh();
@@ -472,10 +501,10 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (away) return;
     ceremony.stop();
     ordering = false;
-    const seats = seat(room.guests.map((g) => g.look));
+    const looks = room.guests.map((g) => g.look);
+    const seats = seat(looks, room.guests.map((g) => g.nick));
     // Na mapie za poczekalnią stoją już ci, którzy przyszli.
-    const extras = rivals(0, OWN - 1).concat(0).filter((g) => !seats.includes(g));
-    cast = [...seats, ...extras].slice(0, room.options.players);
+    cast = [...seats, ...freeGenerals(looks)].slice(0, room.options.players);
     me = room.me;
     state = createCampaign(cast.length, 1);
     board.show(state, cast);
@@ -518,7 +547,8 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       if (!step || session !== room) return;
       if (!room.behind) board.speed = fast ? 3 : 1;
       if (step.t === 'campaign') {
-        cast = seat(step.looks);
+        naming = null;
+        cast = seat(step.looks, step.nicks);
         me = step.me;
         state = step.state;
         hud.online = true;
@@ -599,6 +629,8 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   hud.onReel = (last) => sound.reel(last);
 
   hud.onAct = (act, value) => {
+    if (act === 'nick') return giveNick(value);
+    if (act === 'rename') return askNick(null);
     if (act === 'exit') return leaveRoom();
     if (act === 'copy') return copyLink();
     if (session && (act === 'players' || act === 'level')) return session.options({ ...session.room!.options, [act]: Number(value) });
@@ -619,14 +651,17 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       if (state.phase === 'over') newCampaign();
       beforeMinigame();
     }
-    if (act === 'menu') menu();
+    if (act === 'menu') {
+      if (codeInLink(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+      menu();
+    }
     if (act === 'mute') {
       sound.muted = !sound.muted;
       ui.querySelector('button[data-act=mute]')!.textContent = sound.muted ? COMMON.soundOff : COMMON.soundOn;
     }
     if (away) return;
     if (act === 'dress') void dressUp();
-    if (act === 'online') enterRoom(null);
+    if (act === 'online') askNick(null);
     if (act === 'practice') void practice(Number(value));
     if (act === 'buy' || act === 'victim') {
       // Drugie kliknięcie w to samo odkłada rzecz na półkę.
@@ -753,7 +788,8 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   menu();
   wake();
   const invited = codeInLink(location.hash);
-  if (invited && SERVER) enterRoom(invited);
+  // Po odświeżeniu strony wraca się od razu na swoje miejsce.
+  if (invited && SERVER) wasIn(invited) ? enterRoom(invited) : askNick(invited);
   addEventListener('hashchange', () => {
     const code = codeInLink(location.hash);
     if (code && SERVER && code !== session?.room?.code) location.reload();
