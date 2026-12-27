@@ -530,3 +530,16 @@ Ten sam głos co wyżej.
 | `narrator_vip-zmiana_1.wav` | VIP: zmiana stron | Zmiana stron. Kto pilnował, ten teraz rzuca. | matter-of-fact, tiny satisfaction at the end |
 | `narrator_warsztat_1.wav` | Warsztat: początek | Pojazdy są prawie sprawne. Czego brakuje, tego szukamy u kolegi. | reading a rule she wrote herself |
 | `narrator_warsztat-koniec_1.wav` | Warsztat: ktoś wyjechał | Pierwszy wyjechał. Reszta ma dwadzieścia sekund i klucz francuski. | dry, slightly hurried |
+
+### Etap 7: nowe kwestie narratorki (do nagrania)
+
+Ten sam głos co wyżej.
+
+| Plik | Kiedy | Kwestia | Jak zagrać |
+|---|---|---|---|
+| `narrator_desant_1.wav` | Desant: początek | Skaczemy z samolotu do oprysków. Spadochron otwieramy dla siebie, a nie dla rodziny. | reading a rule she wrote herself, bored |
+| `narrator_desant-koniec_1.wav` | Desant: ostatni skok | Ostatni skok. Lądowanie w dziurze nie zwalnia z pracy. | flat, one foot already out of the office |
+| `narrator_przetarg_1.wav` | Przetarg: początek | Przetarg uważam za uczciwy. Kto rzuci butem, ten wraca bez buta. | matter-of-fact, the first part slightly too loud |
+| `narrator_przetarg-koniec_1.wav` | Przetarg: ostatnia skrzynia | Ostatnia skrzynia, liczona podwójnie. Zwrotów nie przyjmujemy. | dry, slightly hurried |
+| `narrator_kapral_1.wav` | Kapral patrzy: początek | Po ciszy nocnej nikt nie wychodzi. Dla mnie dwie butelki. | strict, then quietly, looking away |
+| `narrator_kapral-koniec_1.wav` | Kapral patrzy: ostatnie 20 sekund | Kapral robi się nerwowy. Ja też, bo sklep zamykają. | tired mother of eight |

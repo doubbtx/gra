@@ -83,4 +83,8 @@ export const PADS: Record<MinigameKey, Pad> = {
     tap: true, buttons: [{ label: 'Licytuj', key: 'Space' }, { label: 'Schyl się', key: 'KeyS' }],
     how: [{ keys: ['Licytuj'], text: 'trzymaj, dopóki chcesz licytować' }, { keys: ['Stuknięcie'], text: 'w generała: szept, a w licytacji but' }, { keys: ['Schyl się'], text: 'przed butem' }],
   },
+  corporal: {
+    stick: 'free', buttons: [{ label: 'Pchnij', key: 'Space' }, { label: 'Skradaj się', key: 'ShiftLeft' }],
+    how: [{ keys: ['Gałka'], text: 'bieg' }, { keys: ['Skradaj się'], text: 'trzymaj, żeby stanąć prawie od razu' }, { keys: ['Pchnij'], text: 'najbliższego albo wiadro' }],
+  },
 };

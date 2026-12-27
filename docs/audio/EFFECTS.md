@@ -2,7 +2,7 @@
 
 Lista wszystkich dźwięków poza głosami. Zasady pracy są w [PROMPT.md](PROMPT.md), głosy w [VOICES.md](VOICES.md), a wszystkie nazwy plików naraz w [files.csv](files.csv).
 
-Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, w tym 13 do Dyktanda. Etap 6, 158 plików na samym końcu, też jest nagrany. Teraz nie ma nic do nagrania.
+Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, w tym 13 do Dyktanda. Etap 6, 158 plików, też jest nagrany. **Do nagrania jest Etap 7**, na samym końcu: 74 plików i 6 kwestii narratorki w `VOICES.md`.
 
 ## Jak to ma brzmieć
 
@@ -445,3 +445,70 @@ Hala remontowa. Każdemu brakuje innych części w pojeździe, więc szuka ich n
 | `engine_alive_1.wav` do `_2` | 1,5–2,5 | Silnik odpalił | old army truck engine coughs, bangs once from the exhaust and starts running proudly |
 | `garage_gate_1.wav` | 1,2–2 | Ktoś wyjeżdża z hali | truck crashes through a wooden garage gate and drives away, planks falling, comedic |
 | `amb_garage.wav` | 25–35 | Tło: hala remontowa | large army repair hall, distant hammering, humming compressor, chain hoist creaking, rain on a tin roof, seamless loop, stereo |
+
+## Etap 7: trzy minigry i mapa (do nagrania)
+
+Te same zasady co wyżej. Gdy pliku jeszcze nie ma, gra używa podobnego z wcześniejszych etapów, więc można oddawać po kawałku, najlepiej w tej kolejności.
+
+### Desant
+
+Generałowie skaczą ze skrzydła samolotu do oprysków i czekają ze spadochronem do ostatniej chwili.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `plane_jump_1.wav` do `_2` | 0,6–1 | Skok ze skrzydła | fat man in heavy boots jumps off a biplane wing in flight, boots scrape on canvas, then a rush of wind |
+| `chute_open_1.wav` do `_3` | 0,7–1,2 | Otwiera się spadochron | old canvas parachute snatched open by the wind, flutter, one huge soft whump, straps creak |
+| `chute_yank_1.wav` do `_2` | 0,4–0,7 | Ktoś szarpie cudzą linkę | ripcord of somebody else's parachute yanked hard, metal ring and a zip of rope |
+| `can_grab_1.wav` do `_2` | 0,2–0,4 | Złapana puszka gulaszu | tin can of stew caught in one hand in mid-air, short bright clank |
+| `chute_land_1.wav` do `_2` | 0,5–0,9 | Miękkie lądowanie | heavy man with a parachute lands on dry grass, two stumbling steps, canvas settles |
+| `ground_hole_1.wav` do `_2` | 0,8–1,4 | Bez spadochronu: dziura w ziemi | very heavy cartoon body hits a dry field from high up and digs a hole, deep thud, clods of earth raining down, comedic, no voice |
+| `plane_fly_loop.wav` | 5–8, pętla | Samolot przed skokiem | old radial engine crop duster biplane in level flight, heard from the wing, steady drone and wind, seamless loop |
+| `amb_sky.wav` | 25–35 | Tło: spadanie | high altitude wind around a falling person, soft and wide, no gusts, seamless loop, stereo |
+
+### Przetarg
+
+Magazyn wojskowy. Magazynier z młotkiem sprzedaje zabite deskami skrzynie, a generałowie podnoszą tabliczki.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `gavel_1.wav` do `_3` | 0,3–0,6 | Młotek zaczyna i kończy licytację | wooden auction gavel hits a wooden block once in a warehouse, dry and firm |
+| `paddle_up_1.wav` do `_2` | 0,15–0,3 | Ktoś podnosi tabliczkę | small wooden paddle raised quickly, short light swish |
+| `paddle_down_1.wav` do `_2` | 0,2–0,4 | Ktoś odpada | small wooden paddle put down on a cloth covered table, resigned light knock |
+| `price_tick_1.wav` do `_2` | 0,05–0,1 | Cena rośnie | single click of an old mechanical counter wheel, tiny and dry, close |
+| `boot_throw_1.wav` do `_2` | 0,3–0,6 | Rzucony but | heavy army boot thrown across a room, tumbling whoosh with flapping laces |
+| `boot_hit_1.wav` do `_2` | 0,4–0,7 | But trafia w głowę | heavy army boot bounces off a head and falls on a table, comedic hollow bonk, no voice |
+| `whisper_1.wav` do `_3` | 0,5–0,9 | Ktoś coś szepcze | short secretive whisper between two old men, no recognisable words, very close |
+| `crate_nails_1.wav` do `_2` | 0,7–1,2 | Skrzynia zaraz się otworzy | nailed wooden crate shaking and creaking, nails popping one after another |
+| `crate_burst_1.wav` do `_2` | 0,5–0,9 | Wieko odskakuje | wooden crate lid bursts off and flies away, planks clatter on concrete |
+| `profit_1.wav` | 0,8–1,3 | Dobry zakup | old cash register opens with a proud bell and a handful of coins |
+| `loss_1.wav` | 0,8–1,3 | Zły zakup | sad deflating toy trombone played badly by a storeman, two falling notes, comedic |
+| `amb_depot.wav` | 25–35 | Tło: magazyn | large army warehouse, about ten men murmuring without clear words, chairs creaking, distant forklift, seamless loop, stereo |
+
+### Kapral patrzy
+
+Noc na placu. Generałowie skradają się z koszar do sklepu, a kapral czyta gazetę i co chwilę się odwraca.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `corporal_grunt_1.wav` do `_4` | 0,4–0,7 | Kapral zaraz się odwróci albo tylko udaje | suspicious middle-aged corporal clears his throat and grunts once, no words, quiet yard at night |
+| `torch_on_1.wav` do `_2` | 0,2–0,4 | Kapral świeci latarką | big metal army torch switched on, heavy click with a low electric hum |
+| `paper_back_1.wav` do `_2` | 0,4–0,7 | Kapral wraca do gazety | large newspaper unfolded and shaken straight, content |
+| `whistle_caught_1.wav` do `_3` | 0,5–0,9 | Ktoś wpadł | corporal blows a pea whistle, short, angry and very close, slight echo between barracks |
+| `bucket_clang_1.wav` do `_3` | 0,7–1,2 | Kopnięte wiadro | empty tin bucket kicked across cobblestones at night, loud clang, rolling and wobbling to a stop |
+| `bottles_run_1.wav` do `_3` | 0,3–0,5 | Bieg ze skrzynką butelek | crate of full glass bottles jolts with one running step, short bright rattle, close |
+| `bottles_set_1.wav` do `_2` | 0,4–0,7 | Skrzynka postawiona | crate of full glass bottles set down on wooden floor boards, clink and thump |
+| `skid_1.wav` do `_2` | 0,4–0,7 | Hamowanie butami | leather soles skid to a stop on gritty concrete, comedic, ends in a freeze |
+| `pushup_1.wav` do `_3` | 0,3–0,6 | Pompka za karę | fat man does one push-up on floor boards, boards creak, strained breath, no words |
+| `amb_night.wav` | 25–35 | Tło: nocny plac | quiet barracks yard at night, crickets, buzzing neon sign, distant dog, snoring behind a window, seamless loop, stereo |
+
+### Mapa, apel i dopisane rzeczy
+
+To, co dziś gra pożyczonymi dźwiękami.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `map_build_1.wav` do `_2` | 0,6–1,1 | Budowa na mapie | toy building put together on a wooden board in two quick hammer knocks, tiny, close |
+| `map_march_1.wav` do `_2` | 0,7–1,2 | Wojsko rusza na mapie | column of tiny toy soldiers marching on a wooden map, light quick steps |
+| `map_battle_1.wav` do `_3` | 0,8–1,4 | Bitwa na mapie | tiny toy battle on a table, pops of small cannons and falling tin soldiers, comedic |
+| `coat_swap_1.wav` do `_2` | 0,4–0,8 | VIP: zamiana ubrań | two people quickly swap coats and hats, cloth rustle, hurried, close |
+| `podium_thud_1.wav` do `_2` | 0,4–0,7 | Apel: kolejna warstwa podium | crate stamped into place under a podium, solid wooden thud, small dust |

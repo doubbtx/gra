@@ -3,6 +3,7 @@ import { TEXTS as AUCTION } from '../../auction/data/texts.ts';
 import { TEXTS as AIRDROP } from '../../airdrop/data/texts.ts';
 import { TEXTS as ASSEMBLY } from '../../assembly/data/texts.ts';
 import { TEXTS as DICTATION } from '../../dictation/data/texts.ts';
+import { TEXTS as CORPORAL } from '../../corporal/data/texts.ts';
 import { TEXTS as CREW } from '../../crew/data/texts.ts';
 import { TEXTS as EXAM } from '../../exam/data/texts.ts';
 import { TEXTS as LOOP } from '../../loop/data/texts.ts';
@@ -17,10 +18,10 @@ import { TEXTS as TRAP_RUN } from '../../trap-run/data/texts.ts';
 import { TEXTS as VIP } from '../../vip/data/texts.ts';
 import { TEXTS as WORKSHOP } from '../../workshop/data/texts.ts';
 
-export type MinigameKey = 'one-bullet' | 'trap-run' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'airdrop' | 'auction';
+export type MinigameKey = 'one-bullet' | 'trap-run' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'airdrop' | 'auction' | 'corporal';
 
 /** Czego minigra wymaga. Losowanie najpierw daje po jednej z każdego rodzaju, żeby każdy trafił na coś dla siebie. */
-export type Kind = 'shooting' | 'driving' | 'jumping' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs' | 'bluffing' | 'puzzling' | 'handling' | 'teaming' | 'fixing' | 'daring' | 'dealing';
+export type Kind = 'shooting' | 'driving' | 'jumping' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs' | 'bluffing' | 'puzzling' | 'handling' | 'teaming' | 'fixing' | 'daring' | 'dealing' | 'sneaking';
 
 type Entry = { key: MinigameKey; kind: Kind; name: string; how: string; controls: readonly { keys: readonly string[]; text: string }[] };
 
@@ -44,4 +45,5 @@ export const MINIGAMES: readonly Entry[] = [
   { key: 'workshop', kind: 'fixing', name: WORKSHOP.title, how: `${WORKSHOP.lead} ${WORKSHOP.scoring}`, controls: WORKSHOP.controls },
   { key: 'airdrop', kind: 'daring', name: AIRDROP.title, how: `${AIRDROP.lead} ${AIRDROP.scoring}`, controls: AIRDROP.controls },
   { key: 'auction', kind: 'dealing', name: AUCTION.title, how: `${AUCTION.lead} ${AUCTION.scoring}`, controls: AUCTION.controls },
+  { key: 'corporal', kind: 'sneaking', name: CORPORAL.title, how: `${CORPORAL.lead} ${CORPORAL.scoring}`, controls: CORPORAL.controls },
 ];

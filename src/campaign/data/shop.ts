@@ -19,6 +19,7 @@ export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> 
   workshop: { name: 'Szara taśma', how: 'Każdą część mocujesz o połowę szybciej, ale taśma klei się do butów, więc chodzisz wolniej.' },
   airdrop: { name: 'Spadochron z atestem', how: 'Otwiera się szybciej, więc można czekać niżej. Atest waży, więc wolniej lecisz w bok.' },
   auction: { name: 'Stetoskop', how: 'Co trzecią skrzynię słyszysz, co jest w środku, i masz dwie wskazówki zamiast jednej. Zajmuje rękę, więc zostaje Ci jeden but.' },
+  corporal: { name: 'Filcowe podeszwy', how: 'Zatrzymujesz się dużo szybciej, więc kapral rzadziej Cię łapie. Za to biegasz trochę wolniej.' },
   exam: { name: 'Koperta dla komisji', how: 'Skreśla dwie złe odpowiedzi do każdego pytania, ale zła odpowiedź zabiera dwa punkty zamiast jednego.' },
 };
 

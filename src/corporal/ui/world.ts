@@ -1,0 +1,307 @@
+import * as THREE from 'three';
+import type { Look } from '../../game/shell.ts';
+import { Art, Figure } from '../../ui/figure.ts';
+import { Quality } from '../../ui/quality.ts';
+import { glow } from '../../ui/yard.ts';
+import { LOOK } from '../data/look.ts';
+import { COVERS, RULES } from '../data/rules.ts';
+import { isFrozen, isJailed, speedOf } from '../sim/corporal.ts';
+import type { CorporalState, Cover, GameEvent } from '../sim/types.ts';
+import { reachOf } from '../sim/yard.ts';
+import { bucketModel, coverModel, CRATE, crateModel, guardModel, X, yardModel, Z } from './models.ts';
+
+type Man = { root: THREE.Group; figure: Figure; arm: THREE.Object3D; crates: THREE.Group; yaw: number; lie: number; was: { x: number; y: number }; dust: number };
+type Puff = { x: number; y: number; z: number; vx: number; vz: number; life: number; size: number };
+
+const PUFFS = 90;
+/** Ręka: nad głową ze skrzynkami, wyciągnięta przy pchnięciu, w górze przy wpadce. */
+const ARM = { carry: -2.35, shove: -1.5, up: -2.9 };
+const soft = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
+/** Najkrótsza droga między kątami. */
+const turnTo = (from: number, to: number, k: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
+
+/** Światło latarki na ziemi: promienie do pierwszej osłony. Z tego samego sprawdzenia korzysta kapral. */
+function pool(covers: readonly Cover[]): THREE.BufferGeometry {
+  const { guard, yard, home } = RULES;
+  const angles: number[] = [];
+  for (let i = 0; i <= 240; i++) angles.push(Math.PI / 2 + (Math.PI * i) / 240);
+  for (const c of covers) for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    const a = Math.atan2(c.y + (sy * COVERS[c.kind].h) / 2 - guard.y, c.x + (sx * COVERS[c.kind].w) / 2 - guard.x);
+    for (const off of [-1e-4, 1e-4]) angles.push((a < 0 ? a + Math.PI * 2 : a) + off);
+  }
+  angles.sort((a, b) => a - b);
+  const points = angles.map((a) => {
+    const [dx, dy] = [Math.cos(a), Math.sin(a)];
+    const far = Math.min(dx < -1e-6 ? (home - guard.x) / dx : 99, dy > 1e-6 ? (yard.h - guard.y) / dy : dy < -1e-6 ? -guard.y / dy : 99);
+    const end = { x: guard.x + dx * far, y: guard.y + dy * far };
+    const t = Math.min(1, ...covers.map((c) => reachOf(guard, end, c)));
+    return [X(guard.x + dx * far * t), Z(guard.y + dy * far * t)] as const;
+  });
+  const at: number[] = [];
+  for (let i = 1; i < points.length; i++) at.push(X(guard.x), 0, Z(guard.y), points[i]![0], 0, points[i]![1], points[i - 1]![0], 0, points[i - 1]![1]);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  return geometry;
+}
+
+export class World {
+  readonly art = new Art();
+  calm = false;
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly quality: Quality;
+  private readonly scene = new THREE.Scene();
+  private readonly camera = new THREE.PerspectiveCamera(33, 1, 1, 80);
+  private readonly guard = guardModel();
+  private readonly beam: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  private readonly light: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  private readonly spark = glow(LOOK.beam, 2.6, 0.9);
+  private readonly puffs: THREE.InstancedMesh;
+  private readonly live: Puff[] = [];
+  private readonly covers = new THREE.Group();
+  private readonly buckets: { mesh: THREE.Object3D; spin: number; jump: number }[] = [];
+  private readonly loose: THREE.Object3D[] = [];
+  private readonly crate = crateModel();
+  private men: Man[] = [];
+  private facing = Math.PI / 2;
+  private readonly eye = new THREE.Vector3(0, 17, 20);
+  private readonly aim = new THREE.Vector3();
+  private covered = 0;
+  private shake = 0;
+  private size = { width: 1, height: 1 };
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.25;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.scene.background = new THREE.Color(LOOK.sky);
+    const moon = new THREE.DirectionalLight('#c3d3ff', 2.1);
+    moon.position.set(-9, 18, 9);
+    moon.castShadow = true;
+    moon.shadow.mapSize.set(2048, 2048);
+    moon.shadow.normalBias = 0.04;
+    Object.assign(moon.shadow.camera, { left: -17, right: 17, top: 12, bottom: -12, near: 1, far: 45 });
+    this.quality = new Quality(this.renderer, [moon]);
+    const [door, shop] = [new THREE.PointLight('#ffb765', 34, 9, 1.6), new THREE.PointLight('#ffb765', 46, 10, 1.6)];
+    door.position.set(X(1.5), 2.6, 0);
+    shop.position.set(X(25), 2.8, 1.5);
+    this.light = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: LOOK.pool, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.light.position.y = 0.05;
+    this.light.renderOrder = 3;
+    const cone = new THREE.CylinderGeometry(0.12, 1.6, 5, 24, 1, true).translate(0, -2.5, 0).rotateX(-Math.PI / 2);
+    this.beam = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: LOOK.beam, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    this.beam.position.set(-0.28, 1.36, 1.3);
+    this.beam.renderOrder = 4;
+    this.spark.position.copy(this.beam.position);
+    this.guard.root.add(this.beam, this.spark);
+    this.guard.root.position.set(X(RULES.guard.x), 0, Z(RULES.guard.y));
+    this.puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: '#8e99b3', transparent: true, opacity: 0.55, depthWrite: false }), PUFFS);
+    this.puffs.frustumCulled = false;
+    this.scene.add(moon, door, shop, new THREE.HemisphereLight('#a9bdf0', '#3b3a4c', 1.75), yardModel(), this.covers, this.guard.root, this.light, this.puffs);
+  }
+
+  resize(width: number, height: number, ratio: number): void {
+    this.size = { width, height };
+    this.quality.resize(width, height, ratio);
+    this.camera.aspect = width / height;
+  }
+
+  reset(cast: readonly number[], state: CorporalState): void {
+    this.art.refresh();
+    for (const man of this.men) this.scene.remove(man.root);
+    this.covers.clear();
+    for (const cover of state.covers) this.covers.add(coverModel(cover));
+    this.light.geometry.dispose();
+    this.light.geometry = pool(state.covers);
+    this.men = cast.map((general, id) => {
+      const root = new THREE.Group();
+      root.rotation.order = 'YXZ';
+      const figure = new Figure(this.art, general, false);
+      const crates = new THREE.Group();
+      for (let i = 0; i < RULES.load.most; i++) {
+        const one = this.crate.clone();
+        one.position.y = i * CRATE.h;
+        one.rotation.y = (i % 2 ? 0.12 : -0.1);
+        crates.add(one);
+      }
+      crates.position.set(0, 2.32, 0.1);
+      root.add(figure.root, crates);
+      this.scene.add(root);
+      const { x, y } = state.players[id]!;
+      return { root, figure, arm: figure.root.getObjectByName('arm')!, crates, yaw: Math.PI / 2, lie: 0, was: { x, y }, dust: 0 };
+    });
+    for (const bucket of this.buckets.splice(0)) this.scene.remove(bucket.mesh);
+    for (const _ of state.buckets) {
+      const mesh = bucketModel();
+      this.scene.add(mesh);
+      this.buckets.push({ mesh, spin: 0, jump: 0 });
+    }
+    this.live.length = 0;
+    this.facing = Math.PI / 2;
+  }
+
+  onEvents(events: readonly GameEvent[], state: CorporalState, human: number): void {
+    for (const e of events) {
+      if (e.type === 'clang') {
+        this.buckets[e.bucket]!.jump = 1;
+        const { x, y } = state.buckets[e.bucket]!;
+        for (let i = 0; i < 7; i++) this.puff(x, y, 0.3, 2.2, 0.2);
+        this.shake = Math.max(this.shake, 0.4);
+      }
+      if (e.type === 'shove') {
+        const { x, y } = state.players[e.whom]!;
+        for (let i = 0; i < 6; i++) this.puff(x, y, 1, 2.6, 0.18);
+        if (e.whom === human) this.shake = 1;
+      }
+      if (e.type === 'caught' && e.player === human) this.shake = 1;
+    }
+  }
+
+  private puff(x: number, y: number, up: number, speed: number, size: number): void {
+    if (this.live.length >= PUFFS) return;
+    const a = Math.random() * Math.PI * 2;
+    const v = speed * (0.3 + Math.random() * 0.7);
+    this.live.push({ x: X(x), y: up, z: Z(y), vx: Math.cos(a) * v, vz: Math.sin(a) * v, life: 1, size: size * (0.7 + Math.random() * 0.6) });
+  }
+
+  /** Miejsce na placu na ekranie, w pikselach. */
+  spot(x: number, y: number, up: number): { x: number; y: number } {
+    const v = new THREE.Vector3(X(x), up, Z(y)).project(this.camera);
+    return { x: ((v.x + 1) / 2) * this.size.width, y: ((1 - v.y) / 2) * this.size.height };
+  }
+
+  render({ state, alpha, time, dt, eye, winner, covered }: Look<CorporalState>): void {
+    const now = state.tick + (state.phase === 'over' ? 0 : alpha);
+    this.people(state, alpha, now, time, dt, winner);
+    this.watch(state, now, time, dt);
+    state.buckets.forEach((b, i) => {
+      const view = this.buckets[i]!;
+      const speed = speedOf(b);
+      view.spin += speed * dt * 2.4;
+      view.jump = Math.max(0, view.jump - dt * 2.4);
+      view.mesh.position.set(X(b.x), Math.sin(view.jump * Math.PI) * 0.4, Z(b.y));
+      const tip = Math.min(1, speed / 1.5);
+      view.mesh.rotation.set(tip * 1.2, speed > 0.1 ? Math.atan2(b.vx, b.vy) : view.mesh.rotation.y, view.spin * tip);
+    });
+    state.loose.forEach((c, i) => {
+      const mesh = (this.loose[i] ??= this.scene.add(this.crate.clone()).children.at(-1)!);
+      mesh.visible = true;
+      mesh.position.set(X(c.x), 0, Z(c.y));
+      mesh.rotation.y = c.x * 7;
+    });
+    for (let i = state.loose.length; i < this.loose.length; i++) this.loose[i]!.visible = false;
+    this.dust(dt);
+    this.shoot(state, eye, winner, covered, time, dt);
+    this.quality.frame();
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  private people(state: CorporalState, alpha: number, now: number, time: number, dt: number, winner: number): void {
+    state.players.forEach((p, id) => {
+      const man = this.men[id]!;
+      const jailed = isJailed(state, p);
+      const frozen = isFrozen(state, p);
+      const pushups = jailed && !frozen;
+      const speed = jailed ? 0 : speedOf(p);
+      const back = (alpha - 1) / 60;
+      const [x, y] = jailed ? [p.x, p.y] : [p.x + p.vx * back, p.y + p.vy * back];
+      const want = winner === id ? 0 : Math.atan2(p.dx, p.dy);
+      man.yaw = turnTo(man.yaw, pushups ? Math.PI / 2 : want, dt ? soft(dt, 14) : 1);
+      man.lie += ((pushups ? 1 : 0) - man.lie) * soft(dt, 10);
+      const bob = Math.abs(Math.sin((now / 60) * 5.2 + id));
+      const joy = winner === id ? Math.abs(Math.sin(time / 170)) * 0.25 : 0;
+      man.root.position.set(X(x) - man.lie * 0.75, man.lie * (0.42 + bob * 0.3) + joy, Z(y));
+      man.root.rotation.set(man.lie * (1.5 - bob * 0.16), man.yaw, 0);
+      const side = p.vx * Math.cos(man.yaw) - p.vy * Math.sin(man.yaw);
+      const ahead = p.vx * Math.sin(man.yaw) + p.vy * Math.cos(man.yaw);
+      man.figure.pose({ loaded: false, speed: pushups ? 0 : speed, sideSpeed: jailed ? 0 : side, forward: jailed ? 0 : ahead, slope: 0, charging: false, stunned: now < p.stunUntil, stack: [], time: time + id * 300, dt });
+      const push = Math.max(0, 1 - (now - p.shoveAt) / 14);
+      man.arm.rotation.x = frozen || winner === id ? ARM.up : pushups ? ARM.shove : p.crates ? ARM.carry : ARM.shove * Math.sin(push * Math.PI);
+      man.crates.visible = p.crates > 0 && !pushups;
+      man.crates.children.forEach((one, i) => (one.visible = i < p.crates));
+      // Wieża skrzynek chwieje się tym bardziej, im szybciej się biegnie.
+      man.crates.rotation.set(-ahead * 0.02, 0, Math.sin(time / 90 + id) * 0.012 * speed);
+      man.dust += speed > 4.2 ? dt : 0;
+      if (man.dust > 0.09) {
+        man.dust = 0;
+        this.puff(p.x, p.y, 0.12, 0.6, 0.16);
+      }
+    });
+  }
+
+  private watch(state: CorporalState, now: number, time: number, dt: number): void {
+    const { guard } = state;
+    const { mode } = guard;
+    const { watch } = RULES;
+    const since = now - guard.since;
+    // Odwraca się przodem do kamery. Gdy udaje, w połowie drogi się rozmyśla.
+    const part = mode === 'look' ? 1 : mode === 'back' ? 1 - since / (watch.back + 6) : mode === 'turn' ? (guard.feint ? 0.45 * Math.sin(Math.min(1, since / watch.feint) * Math.PI) : 0.45 * Math.sin(Math.min(1, since / watch.feint / 0.94) * (Math.PI / 2)) + (since > watch.feint / 2 ? 0.55 * Math.min(1, (since - watch.feint / 2) / (watch.warn - watch.feint / 2)) ** 2 : 0)) : 0;
+    const want = Math.PI / 2 - Math.max(0, Math.min(1, part)) * Math.PI;
+    this.facing += (want - this.facing) * (dt ? soft(dt, 30) : 1);
+    const looking = mode === 'look';
+    const { root, paper, torch, brow } = this.guard;
+    root.rotation.y = this.facing + (looking ? Math.sin(time / 260) * 0.35 : 0);
+    root.position.y = looking ? Math.abs(Math.sin(Math.min(1, since / 12) * Math.PI)) * 0.25 : 0;
+    root.rotation.z = mode === 'away' ? Math.sin(time / 900) * 0.03 : 0;
+    const awake = mode !== 'away' && !(mode === 'back' && since > 8);
+    paper.visible = !awake;
+    torch.visible = awake;
+    brow.position.y = awake ? -0.02 : 0.05;
+    this.beam.visible = this.spark.visible = awake && (looking || part > 0.3);
+    const goal = looking ? 0.42 + Math.sin(time / 45) * 0.012 : 0;
+    this.light.material.opacity += (goal - this.light.material.opacity) * (dt ? soft(dt, looking ? 40 : 16) : 1);
+    this.light.visible = this.light.material.opacity > 0.01;
+  }
+
+  private dust(dt: number): void {
+    const dummy = new THREE.Object3D();
+    for (let i = this.live.length - 1; i >= 0; i--) {
+      const p = this.live[i]!;
+      p.life -= dt * 1.9;
+      p.x += p.vx * dt;
+      p.z += p.vz * dt;
+      p.y += dt * 0.5;
+      if (p.life <= 0) this.live.splice(i, 1);
+    }
+    this.live.forEach((p, i) => {
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.scale.setScalar(p.size * (0.4 + (1 - p.life) * 0.9) * Math.min(1, p.life * 3));
+      dummy.updateMatrix();
+      this.puffs.setMatrixAt(i, dummy.matrix);
+    });
+    this.puffs.count = this.live.length;
+    this.puffs.instanceMatrix.needsUpdate = true;
+  }
+
+  private shoot(state: CorporalState, eye: number, winner: number, covered: number, time: number, dt: number): void {
+    const from = new THREE.Vector3(0, 16.5, 19.5);
+    const to = new THREE.Vector3(0, 0.2, -1.5);
+    if (winner >= 0) {
+      const { x, y } = state.players[winner]!;
+      from.set(X(x) + 2 + Math.sin(time / 3000), 3.2, Z(y) + 7);
+      to.set(X(x), 1.2, Z(y));
+    } else if (eye >= 0) {
+      const { x } = state.players[eye]!;
+      from.x = X(x) * 0.13;
+      to.x = X(x) * 0.09;
+    } else from.x = Math.sin(time / 5000) * 2;
+    // Na wąskim ekranie kamera odjeżdża, żeby zmieścić cały plac.
+    const far = Math.hypot(from.y, from.z);
+    const fits = 2 * Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect * far;
+    if (winner < 0) from.multiplyScalar(Math.max(1, (RULES.yard.w + 3) / fits));
+    const k = dt ? soft(dt, winner >= 0 ? 3 : 5) : 1;
+    this.eye.lerp(from, k);
+    this.aim.lerp(to, k);
+    this.camera.position.copy(this.eye);
+    this.shake *= Math.exp(-dt * 6);
+    if (!this.calm) this.camera.position.y += Math.sin(time / 17) * this.shake * 0.16;
+    this.camera.lookAt(this.aim);
+    this.covered += (covered - this.covered) * soft(dt, 6);
+    const { width, height } = this.size;
+    if (this.covered > 0.002) this.camera.setViewOffset(width, height, (-this.covered * width) / 2, 0, width, height);
+    else this.camera.clearViewOffset();
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+  }
+}

@@ -62,8 +62,9 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Projekty są w „Uwa
 | 18 | Przebieralnia: więcej do wyboru | Zrobione |
 | 19 | Desant | Zrobiony 27 grudnia |
 | 20 | Przetarg | Zrobiony 27 grudnia |
+| 21 | Kapral patrzy | Zrobiony 27 grudnia |
 
-Punkty 1–9 są zrobione. Punkty 10–13 to uwagi autora po graniu z 27 grudnia, a ich projekty są w „Uwagach z 27 grudnia: Enigma, Tor pułapek i VIP”. Dziś minigier jest osiemnaście, a rund w wojnie osiem, więc za każdym razem ośmiu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
+Punkty 1–9 są zrobione. Punkty 10–13 to uwagi autora po graniu z 27 grudnia, a ich projekty są w „Uwagach z 27 grudnia: Enigma, Tor pułapek i VIP”. Dziś minigier jest dziewiętnaście, a rund w wojnie osiem, więc za każdym razem ośmiu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
 
 ## Czego nam brakuje
 
@@ -327,6 +328,7 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 | Warsztat | Osiem takich samych pojazdów i każdemu brakuje czegoś innego. Części leżą w hali i w złomie albo siedzą luźno u kolegi. Kto ma komplet, wyjeżdża przez bramę. | Hala remontowa | Grywalna z botami |
 | Desant | Trzy skoki z samolotu do oprysków. Kto otworzy spadochron najniżej, dostaje najwięcej, a kto za nisko, robi dziurę w kształcie generała. Po drodze są puszki, kopniaki i cudze linki, a koło na ziemi podwaja wynik. | Niebo nad poligonem | Grywalna z botami |
 | Przetarg | Sześć skrzyń i sześć kartek z tym, co może być w środku. Każdy zna jedną cechę skrzyni. Można szepnąć komuś prawdę albo kłamstwo, a w licytacji rzucić butem. Wygrywa największy majątek. | Magazyn wojskowy | Grywalna z botami |
+| Kapral patrzy | Nocą, z koszar do sklepu i z powrotem ze skrzynkami. Gdy kapral świeci latarką, trzeba stać albo być w cieniu. Popchnięty rusza się i wpada, a kopnięte wiadro odwraca kaprala. | Nocny plac | Grywalna z botami |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady opisuje „Wielka wojna” na górze tej strony. Dawnych przedmiotów (tarcza, pułapka, desant, rozkaz dzienny) i płotów już nie ma, więc niżej są tylko jako historia.
 
@@ -711,6 +713,23 @@ Zmierzone na botach: lepszy gracz wygrywa 54% partii w osiem osób i 61% w pię�
 7. Drabinka z boku pokazuje, kto jest wyżej, a kto niżej, i kto już pękł.
 
 **Pomiary:** partia trwa 116 sekund. Lepszy bot wygrywa 61% partii w osiem osób i 68% w pięć. Kto za bardzo ryzykuje, rozbija się co siódmy skok i wygrywa 14%, a kto otwiera wysoko, 3%. Kto nikogo nie rusza, wygrywa 7%, a kto tylko goni innych, ani razu.
+
+### Kapral patrzy (zrobiony 27 grudnia)
+
+**Cel jednym zdaniem:** przynieś ze sklepu jak najwięcej skrzynek i nie daj się zobaczyć.
+
+**Jak to działa:**
+
+1. Kapral stoi tyłem i czyta gazetę. Odwraca się w nierównym rytmie, chrząka przed tym i co czwarty raz tylko udaje.
+2. Gdy świeci latarką, nie wolno się ruszać. Wyjątkiem jest cień za praniem, workami, beczkami i skrzyniami: widać go na ziemi i tam można iść dalej.
+3. Im szybciej się biegnie, tym dłużej się hamuje. Shift to skradanie, z którego staje się prawie od razu.
+4. W sklepie bierze się od jednej do trzech skrzynek. Każda spowalnia, wydłuża hamowanie i brzęczy, więc kapral odwraca się wcześniej.
+5. Kto wpadnie, gubi skrzynki i robi pompki w koszarach. Zgubione może zabrać każdy.
+6. **Przeszkadzanie:** popchnięty rusza się wbrew sobie i wpada, a pchający dostaje punkt. Kopnięte wiadro odwraca kaprala od razu. Rozpędzony wytrąca z miejsca tego, w kogo wbiegnie.
+
+Zmiana względem pomysłu: zamiast jednej wyprawy jest tyle, ile się zdąży w półtorej minuty, bo po jednej wpadce przy skrzynce nie było już po co grać.
+
+**Pomiary:** lepszy bot wygrywa 48% partii w osiem osób i 62% w pięć. Na osobę wychodzą około 4 skrzynki i 4 wpadki, z czego połowa przez kogoś. Kto ciągle się skrada albo nie pcha, wygrywa 1–2%.
 
 ### Przetarg (zrobiony 27 grudnia)
 

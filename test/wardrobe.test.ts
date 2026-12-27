@@ -24,6 +24,8 @@ import { createVip } from '../src/vip/sim/vip.ts';
 import { Hud as VipHud } from '../src/vip/ui/hud.ts';
 import { createAuction } from '../src/auction/sim/auction.ts';
 import { Hud as AuctionHud } from '../src/auction/ui/hud.ts';
+import { createCorporal } from '../src/corporal/sim/corporal.ts';
+import { Hud as CorporalHud } from '../src/corporal/ui/hud.ts';
 import { TEXTS as AIRDROP_TEXTS } from '../src/airdrop/data/texts.ts';
 import { createAirdrop } from '../src/airdrop/sim/airdrop.ts';
 import { Hud as AirdropHud } from '../src/airdrop/ui/hud.ts';
@@ -371,6 +373,10 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
     sale.phase = phase;
     auction.update(sale, 1, cast, stand, 2);
   }
+
+  const night = createCorporal(5, 1);
+  const lamps = { spot: () => ({ x: 0, y: 0 }) } as unknown as Parameters<CorporalHud['update']>[3];
+  new CorporalHud(page).update(night, 1, cast, lamps, 0);
 
   const shown = written.filter((html) => html.includes('onerror=alert(1)'));
   assert.ok(shown.length >= 38, `nazwisko jest tylko w ${shown.length} miejscach`);

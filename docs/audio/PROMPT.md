@@ -44,7 +44,7 @@ Nad grą cały czas pracują inni, więc trzymaj się tych granic:
 
 ## Co jest zrobione, a co teraz
 
-Wszystkie 877 plików, czyli Etapy 1–6, są nagrane. Nie nagrywaj ich od nowa. **Teraz nie ma nic do nagrania**: następny etap pojawi się tutaj razem z następną minigrą.
+877 plików, czyli Etapy 1–6, jest nagranych. Nie nagrywaj ich od nowa. **Do nagrania jest Etap 7**: 74 odgłosy i 6 kwestii narratorki, razem 80 plików. W `files.csv` mają w drugiej kolumnie cyfrę 7.
 
 Nowych kwestii nie nagrywaj, dopóki nie pojawią się na liście.
 

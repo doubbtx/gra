@@ -8,6 +8,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 - **Wielka wojna:** wojsko, budynki, tajne rozkazy i zadania na mapie. Najważniejsze pytania: czy trzy rozkazy w 45 sekund to w sam raz, czy widać, kto kogo napadł, i czy między minigrami ktoś się kłóci. Opis i pomiary są w `IDEAS.md`.
 - Desant: czy widać, kiedy otworzyć, i czy kopniaki i linki dają frajdę, czy tylko denerwują.
+- Kapral patrzy: czy da się zdążyć stanąć i czy pchanie nie jest za mocne.
 - Przetarg: czy sześć kartek da się przeczytać na czas i czy szepty kogoś nabierają.
 - VIP: list gończy, zamiana ubrań pod Q, strzałka do tortu.
 - Apel z medalami: kurtyna, reflektor, wolniejsze tempo.
@@ -22,7 +23,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 ## 2. Nowe minigry
 
-Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia”. Po wydaniu zmian w pokojach autor zatwierdził kolejno Desant, Przetarg i Kapral patrzy. Nasłuch i Kuchnia polowa czekają na decyzję.
+Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia”. Po wydaniu zmian w pokojach autor zatwierdził kolejno Desant, Przetarg i Kapral patrzy. Wszystkie trzy są już w grze. Nasłuch, Kuchnia polowa i Kret w sztabie czekają na decyzję.
 
 Do obejrzenia przez autora czeka też Nocna warta z gałęzi `claude/bold-dirac-2gpsam`. Powstała dawno, więc przed włączeniem trzeba ją dopasować do dzisiejszych zasad: pokoju, sklepów, medali i nicków.
 
@@ -37,7 +38,7 @@ Do obejrzenia przez autora czeka też Nocna warta z gałęzi `claude/bold-dirac-
 ## 4. Drobne rzeczy bez pytania
 
 - Nikt nie odsłuchał uchem wszystkich nagrań. Niepewne są `narrator_vip-zmiana_1` i trudne słowa w Dyktandzie. Jeśli któreś brzmi źle, dopisz je do zamówienia.
-- Nowe rzeczy grają pożyczonymi dźwiękami: zamiana ubrań w VIP-ie, apel, naboje w Torze, budowy i bitwy na mapie. Można je zebrać w Etap 7 zamówienia.
+- Dźwięki do Desantu, Przetargu, „Kapral patrzy”, mapy i apelu są zamówione jako Etap 7 (80 plików) i czekają na nagranie. Do tego czasu grają pożyczone.
 - `scripts/simulate-gear.ts` nie zna `--seed`, więc nie da się go puścić na kilku ziarnach naraz.
 - Render nie ma dostępu do repozytorium, dlatego serwer wdraża się ręcznie. Gdyby autor dał mu dostęp w ustawieniach GitHuba, zniknąłby najczęstszy powód, dla którego nie da się wejść do pokoju.
 
