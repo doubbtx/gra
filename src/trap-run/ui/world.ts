@@ -4,7 +4,7 @@ import { Art, Figure } from '../../ui/figure.ts';
 import { Quality } from '../../ui/quality.ts';
 import { UNITS } from '../../ui/yard.ts';
 import { BODY_SCALE, CENTRE, centreOf, tiltOf, type Fall } from './fall.ts';
-import { BRAWL, CHASE, LEVER, LOOK, SUN } from '../data/look.ts';
+import { BRAWL, CHASE, LEVER, LOOK, SUN, TIMES, TOUR } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
 import { results } from '../sim/race.ts';
 import { blockOf, gapAt, middleOf, springsAt } from '../sim/track.ts';
@@ -20,8 +20,8 @@ type Point = { x: number; y: number; z: number };
 export type Positions = Point[];
 export const positionsOf = (state: RunState): Positions => state.players.map((p) => ({ x: p.x, y: p.y, z: p.z }));
 
-/** `chase` biegnie za graczem, `lever` patrzy z boku na podglądanego, `tower` na bójkę na wieży, a `finish` na podium. */
-export type View = { kind: 'chase' | 'lever' | 'tower' | 'finish'; player: number };
+/** `chase` biegnie za graczem, `lever` patrzy z boku na podglądanego, `tower` na bójkę na wieży, a `finish` na podium. `tour` od 0 do 1 to przelot nad torem od wieży do startu, który kończy się w tym widoku. */
+export type View = { kind: 'chase' | 'lever' | 'tower' | 'finish'; player: number; tour?: number };
 
 export type Frame = {
   state: RunState;
@@ -65,7 +65,9 @@ export class World {
   private readonly quality: Quality;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(CHASE.fov, 1, 0.3, 700);
-  private readonly sun = new THREE.DirectionalLight(LOOK.sun, 3.7);
+  private readonly sun = new THREE.DirectionalLight();
+  private readonly air = new THREE.HemisphereLight();
+  private readonly fog = new THREE.Fog('#ffffff', 70, 260);
   private readonly field: TrapField;
   private readonly scenery: Scenery;
   private readonly snow = new Snowfall();
@@ -98,11 +100,11 @@ export class World {
     this.renderer.toneMappingExposure = 1.04;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.scene.fog = new THREE.Fog(LOOK.haze, 70, 260);
+    this.scene.fog = this.fog;
     this.scenery = buildScenery(track);
     this.field = new TrapField(this.art, track);
     this.ground = trackModel(track);
-    this.scene.add(this.scenery.root, this.ground, towerModel(track), this.field.root, this.snow.root, new THREE.HemisphereLight('#a3bcff', '#8f8799', 2.05), this.sun, this.sun.target);
+    this.scene.add(this.scenery.root, this.ground, towerModel(track), this.field.root, this.snow.root, this.air, this.sun, this.sun.target);
     const width = (track.rows * track.cell) / UNITS;
     for (const s of [-1, 1]) {
       const arm = gateArm(width / 2 + 0.7);
@@ -118,6 +120,7 @@ export class World {
     this.sun.shadow.bias = -0.0005;
     this.sun.shadow.radius = 2.5;
     this.quality = new Quality(this.renderer, [this.sun]);
+    this.shine(0);
 
     this.smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ emissive: '#ffffff', emissiveIntensity: 0.12 }), MAX_BITS);
     this.smoke.frustumCulled = false;
@@ -143,8 +146,21 @@ export class World {
     this.snow.resize((height * this.quality.ratio) / 2);
   }
 
-  /** `track` to tor tej partii. Co partię jest inny, więc podłogę trzeba wtedy ułożyć od nowa. */
-  reset(track: Track): void {
+  /** Pora dnia w tym biegu. */
+  private shine(round: number): void {
+    const time = TIMES[round % TIMES.length]!;
+    this.sun.color.set(time.sun);
+    this.sun.intensity = time.power;
+    this.air.color.set(time.air);
+    this.air.groundColor.set(time.ground);
+    this.air.intensity = time.fill;
+    this.fog.color.set(time.haze);
+    this.scenery.dye(time);
+  }
+
+  /** Układa tor na ten bieg. Co bieg jest inny, więc podłogę trzeba wtedy zrobić od nowa. */
+  lay(track: Track, round: number): void {
+    this.shine(round);
     if (track !== this.track) {
       this.track = track;
       this.scene.remove(this.ground);
@@ -153,6 +169,11 @@ export class World {
       this.scene.add(this.ground);
       this.field.lay(track);
     }
+  }
+
+  /** Zaczyna nową partię na danym torze. */
+  reset(track: Track): void {
+    this.lay(track, 0);
     this.falls.clear();
     this.drifts.clear();
     this.turns.clear();
@@ -213,6 +234,11 @@ export class World {
       if (e.type === 'back') {
         const at = state.players[e.player]!;
         for (let i = 0; i < 14; i++) this.puff(at.x, at.y, 40, 2.6, i % 3 ? SPRAY : LOOK.gold, 0.6, 0.26);
+      }
+      if (e.type === 'jump' && e.flow) {
+        // Skok w rytmie: im dłuższa seria, tym więcej złota spod butów.
+        const at = state.players[e.player]!;
+        for (let i = 0; i < 3 + e.flow * 3; i++) this.puff(at.x, at.y, 6 + this.under(at), 1.6 + e.flow * 0.5, i % 3 ? LOOK.gold : SPRAY, 0.5, 0.12 + e.flow * 0.03);
       }
       if (e.type === 'storm') for (let i = 0; i < 26; i++) this.puff(this.track.tower.x + this.track.tower.w * 0.7, this.track.tower.y + this.track.tower.h / 2, TOWER_HEIGHT * UNITS, 5, i % 2 ? '#8a6848' : SPRAY, 0.8, 0.3);
     }
@@ -385,6 +411,23 @@ export class World {
       const side = width / 2 + (z - width / 2) * 0.72;
       eye.set(x - CHASE.back, CHASE.up, side);
       look.set(x + CHASE.ahead, 0.4, width / 2 + (z - width / 2) * 0.8);
+    }
+    if (view.tour !== undefined && view.tour < 1 && !this.calm) {
+      const start = m(this.track.startX);
+      const from = m(this.track.finishX);
+      const ease = (t: number) => t * t * (3 - 2 * t);
+      const along = from + (start - from) * ease(Math.min(1, view.tour / TOUR.land));
+      const land = ease(Math.max(0, (view.tour - TOUR.land) / (1 - TOUR.land)));
+      if (view.kind === 'lever') {
+        // Kto siedzi w wieży, ogląda tor od razu z boku, tak jak będzie go widział przy dźwigniach.
+        eye.x += (along - start) * (1 - land);
+        look.x += (along - start) * (1 - land);
+      } else {
+        eye.lerp(new THREE.Vector3(along - TOUR.back, TOUR.up, width / 2), 1 - land);
+        look.lerp(new THREE.Vector3(along + TOUR.ahead, 0, width / 2), 1 - land);
+        fov += (TOUR.fov - fov) * (1 - land);
+      }
+      this.settled = false;
     }
     // Na drugi koniec toru kamera przeskakuje, zamiast lecieć przez cały poligon.
     const pace = !this.settled || this.eye.distanceTo(eye) > 45 || (this.calm && view.kind !== 'chase') ? 1 : 1 - Math.exp(-dt * (view.kind === 'chase' ? 9 : 4));

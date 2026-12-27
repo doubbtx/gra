@@ -9,9 +9,8 @@ export const RULES = {
   maxPlayers: 8,
   /** Od tylu graczy w wieży siedzą dwie osoby. Przy mniejszej grupie jedna, żeby miał kto biec. */
   pairFrom: 5,
-  /** Odliczanie przed pierwszym biegiem i krótsze przed następnymi. Trzeba zdążyć zobaczyć, czy się biegnie, czy steruje. */
-  firstCountdownTicks: 4 * TICKS_PER_SECOND,
-  countdownTicks: 3 * TICKS_PER_SECOND,
+  /** Odliczanie przed każdym biegiem. Tor jest za każdym razem inny, więc kamera zdąży przez niego przelecieć. */
+  countdownTicks: 5 * TICKS_PER_SECOND,
   /** Najdłuższy możliwy bieg. Jeśli do tej pory nikt nie dobiegnie, wieża się obroniła. */
   raceTicks: 46 * TICKS_PER_SECOND,
   /** Tyle trwa szturm: od pierwszego, który dobiegł, do końca biegu. */
@@ -29,6 +28,11 @@ export const RULES = {
   /** Po lądowaniu generał przez chwilę sapie. Bez tego opłacałoby się cały czas skakać. */
   landingTicks: 13,
   landingSpeed: 0.5,
+  /**
+   * Skok w rytmie: kto naciśnie skok nie wcześniej niż `before` ticków przed lądowaniem i nie później niż `after` po nim, skacze od razu i nie sapie.
+   * W jednym locie liczy się tylko pierwsze naciśnięcie, więc nie da się stukać na oślep. Każdy taki skok z rzędu przyspiesza o `speed`, aż do `most`.
+   */
+  rhythm: { before: 6, after: 4, speed: 0.035, most: 3 },
   /** W kopnym śniegu biegnie się tyle razy wolniej i nie da się skakać. */
   snowSpeed: 0.5,
 

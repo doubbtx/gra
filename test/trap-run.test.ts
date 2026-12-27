@@ -6,8 +6,8 @@ import { roundsFor, RULES, towerSize, TRAP_KINDS } from '../src/trap-run/data/ru
 import { LAYOUT, RANGE } from '../src/trap-run/data/track.ts';
 import { COMMON_FIT, linesFor, OWN_FIT } from '../src/trap-run/data/voices.ts';
 import { botInput, createBot } from '../src/trap-run/sim/bots.ts';
-import { buildTrack, trackOf } from '../src/trap-run/sim/build.ts';
-import { createRun, IDLE_INPUT, isRunning, results, sitters, step } from '../src/trap-run/sim/race.ts';
+import { buildTrack, nextTrack, trackOf } from '../src/trap-run/sim/build.ts';
+import { airTime, createRun, IDLE_INPUT, isRunning, results, sitters, step } from '../src/trap-run/sim/race.ts';
 import { ballAt, blockOf, buildWay, distanceToFinish, gapAt, holeAt, isStone, logAt, middleOf, phaseOf, PIT, SOLID, strikes, WALL_HEIGHT } from '../src/trap-run/sim/track.ts';
 import type { Block, GameEvent, Gap, Input, Player, RunState, Track, TrapKind } from '../src/trap-run/sim/types.ts';
 import { BODY_SCALE, CENTRE, centreOf, reach, tiltOf, type Fall } from '../src/trap-run/ui/fall.ts';
@@ -24,7 +24,7 @@ function playBots(state: RunState, until: (s: RunState) => boolean, seed = 5, ch
   const minds = state.players.map((p) => createBot(BOT_SKILLS.normal, seed + p.id));
   const seen: GameEvent[] = [];
   while (!until(state)) {
-    step(state, minds.map((mind, id) => change(botInput(mind, state, id, trackOf(state.seed)))), trackOf(state.seed));
+    step(state, minds.map((mind, id) => change(botInput(mind, state, id, trackOf(state.track)))), trackOf(state.track), nextTrack);
     seen.push(...state.events);
   }
   return seen;
@@ -443,4 +443,47 @@ test('przewrócony generał nie wpada pod śnieg i wstaje dokładnie na koniec',
   }
   assert.ok(Math.abs(centreOf(0, 0) - CENTRE) < 1e-9, 'stojący stoi na śniegu');
   assert.ok(BODY_SCALE < 1);
+});
+
+test('co bieg jest inny tor, a każdy podobnie trudny', () => {
+  const state = createRun(trackOf(5), 8, 5);
+  const seeds = [state.track];
+  playBots(state, (s) => {
+    if (s.track !== seeds.at(-1)) seeds.push(s.track);
+    assert.deepEqual(s.traps.map((t) => [t.kind, t.col, t.row]), trackOf(s.track).traps.map((t) => [t.kind, t.col, t.row]), 'pułapki są z tego toru');
+    return s.phase === 'over';
+  });
+  assert.equal(seeds.length, roundsFor(8));
+  assert.equal(new Set(seeds.map((seed) => JSON.stringify(trackOf(seed).traps))).size, roundsFor(8));
+  for (const track of MANY) {
+    const count = (kind: TrapKind) => track.traps.filter((t) => t.kind === kind).length;
+    const { hard, hardness } = LAYOUT;
+    // Kotły stoją parami, ale po jednym należy do belek i do rowów, a za drzwiami są dwie zapadnie.
+    const sum = count('mine') * hard.mine + count('ice') * hard.ice + ((count('ball') - 2) / 2) * hard.balls + (count('trapdoor') / 2) * hard.doors + count('logs') * hard.logs + count('bridge') * hard.bridge;
+    assert.ok(sum >= hardness[0] && sum <= hardness[1], `trudność ${sum}`);
+  }
+});
+
+/** Biegnie prosto i skacze, gdy `press` tak każe. Oddaje kolejne skoki z numerem w rytmie i drogę po `ticks`. */
+function hops(ticks: number, press: (p: Player, tick: number) => boolean): { flows: number[]; far: number } {
+  const scene = racing(EMPTY);
+  Object.assign(scene.runner, { x: 200, y: 450 });
+  const flows: number[] = [];
+  for (let i = 0; i < ticks; i++) for (const e of run(scene, EMPTY, 1, { ...RUN, jump: press(scene.runner, i) })) if (e.type === 'jump') flows.push(e.flow);
+  return { flows, far: scene.runner.x - 200 };
+}
+
+test('skok wciśnięty równo z lądowaniem idzie od razu i przyspiesza, a trzymanie spacji i stukanie na oślep nie', () => {
+  const still = hops(400, () => false);
+  const beat = hops(400, (p) => (p.z <= 0 ? !p.held : airTime(p) <= RULES.rhythm.before - 1));
+  assert.deepEqual(beat.flows.slice(0, 5), [0, 1, 2, 3, 3]);
+  assert.ok(beat.far > still.far * 1.03, `rytm ${beat.far}, bieg ${still.far}`);
+  // Można też chwilę po lądowaniu.
+  const late = hops(120, (p, i) => i === 0 || (p.z <= 0 && p.landedAt > 0 && !p.held));
+  assert.deepEqual(late.flows.slice(0, 3), [0, 1, 2]);
+  for (const [name, press] of [['trzymanie', () => true], ['stukanie', (_: Player, i: number) => i % 8 < 4]] as const) {
+    const { flows, far } = hops(400, press);
+    assert.ok(flows.length > 3 && flows.every((flow) => flow === 0), `${name}: ${flows}`);
+    assert.ok(far < still.far, `${name} ${far}, bieg ${still.far}`);
+  }
 });

@@ -1,13 +1,15 @@
 // Rozgrywa Tor pułapek samymi botami bez przeglądarki i wypisuje, jak wygląda.
 // Użycie: node scripts/simulate-trap-run.ts --games 200 --players 8 --skill normal --seed 1
 // Z --first hard pierwszy gracz jest lepszy od reszty. Tak mierzymy, ile znaczą umiejętności.
+// --first beat skacze bez przerwy w rytmie, a hold trzyma spację. Żadne z nich nie powinno wyraźnie wygrywać.
 import { parseArgs } from 'node:util';
 import { BOT_SKILLS, type Difficulty } from '../src/trap-run/data/bots.ts';
 import { roundsFor, TICKS_PER_SECOND, TRAP_KINDS } from '../src/trap-run/data/rules.ts';
 import { botInput, createBot } from '../src/trap-run/sim/bots.ts';
-import { trackOf } from '../src/trap-run/sim/build.ts';
-import { createRun, results, step } from '../src/trap-run/sim/race.ts';
+import { nextTrack, trackOf } from '../src/trap-run/sim/build.ts';
+import { airTime, createRun, results, step } from '../src/trap-run/sim/race.ts';
 import { gapAt } from '../src/trap-run/sim/track.ts';
+import type { Input, RunState, Track } from '../src/trap-run/sim/types.ts';
 
 const { values } = parseArgs({
   options: {
@@ -22,7 +24,20 @@ const games = Number(values.games);
 const players = Number(values.players);
 const seed = Number(values.seed);
 const firstSkill = values.first ?? values.skill;
-for (const name of [values.skill, firstSkill]) if (!(name in BOT_SKILLS)) throw new Error(`Nieznany poziom: ${name}`);
+/** `beat` skacze bez przerwy i prawie zawsze trafia w rytm, `hold` po prostu trzyma spację. Poza tym grają jak zwykły bot. */
+const HOPPERS = ['beat', 'hold'];
+for (const name of [values.skill, firstSkill]) if (!(name in BOT_SKILLS) && !HOPPERS.includes(name)) throw new Error(`Nieznany poziom: ${name}`);
+const skillOf = (name: string) => BOT_SKILLS[(HOPPERS.includes(name) ? 'normal' : name) as Difficulty];
+
+/** Dokłada skakanie tam, gdzie bot biegnie równym torem prosto przed siebie. */
+function hopping(input: Input, state: RunState, id: number, track: Track): Input {
+  const me = state.players[id]!;
+  if (me.place !== 'track' || input.moveX < 0.8 || track.gaps.some((g) => g.stones.length && me.x > g.col * track.cell - 330 && me.x < (g.col + g.cols) * track.cell)) return input;
+  if (firstSkill === 'hold') return { ...input, jump: true };
+  // Co piąte naciśnięcie przychodzi za wcześnie.
+  const good = (me.landedAt * 7) % 5;
+  return { ...input, jump: me.z <= 0 ? !me.held : airTime(me) <= (good ? 4 : 9) };
+}
 
 const zeros = (n: number) => new Array<number>(n).fill(0);
 const wins = zeros(players);
@@ -31,28 +46,32 @@ const sites = TRAP_KINDS.map((kind) => ({ name: kind as string, stood: 0, fired:
 const holes: Record<string, number> = { rów: 0, klocki: 0, belki: 0, most: 0, rowy: 0 };
 /** Losowy tor bywa łatwiejszy i trudniejszy. Tu widać, jak bardzo. */
 const perTrack: number[] = [];
-const sum = { ticks: 0, longest: 0, finished: 0, ditch: 0, slip: 0, shoved: 0, pushedIn: 0, thrownTower: 0, thrownRunner: 0, ownFall: 0, held: 0, first: 0, storms: 0, winner: 0, last: 0, places: 0, never: 0, runs: 0 };
+const sum = { ticks: 0, longest: 0, finished: 0, ditch: 0, slip: 0, shoved: 0, pushedIn: 0, thrownTower: 0, thrownRunner: 0, ownFall: 0, held: 0, first: 0, storms: 0, winner: 0, last: 0, places: 0, never: 0, runs: 0, jumps: 0, beats: 0 };
 const from = { meta: 0, wieża: 0, pchnięcia: 0, zrzucenia: 0, obrona: 0 };
 
 for (let g = 0; g < games; g++) {
-  const track = trackOf(seed + g * 7919);
+  let track = trackOf(seed + g * 7919);
   const site = (id: number) => sites[TRAP_KINDS.indexOf(track.traps[id]!.kind)]!;
-  for (const t of track.traps) sites[TRAP_KINDS.indexOf(t.kind)]!.stood += roundsFor(players);
-  let arrived = 0;
-  let started = 0;
   const state = createRun(track, players, seed + g * 7919);
-  const minds = state.players.map((p) => createBot(BOT_SKILLS[(p.id === 0 ? firstSkill : values.skill) as Difficulty], seed + g * 104729 + p.id * 31));
+  const minds = state.players.map((p) => createBot(skillOf(p.id === 0 ? firstSkill : values.skill), seed + g * 104729 + p.id * 31));
   let startedAt = 0;
   let hit = new Set<number>();
+  let arrived = 0;
   while (state.phase !== 'over') {
     const before = state.players.map((p) => p.points);
-    step(state, minds.map((mind, id) => botInput(mind, state, id, track)), track);
+    track = trackOf(state.track);
+    step(state, minds.map((mind, id) => {
+      const input = botInput(mind, state, id, track);
+      return id === 0 && HOPPERS.includes(firstSkill) ? hopping(input, state, id, track) : input;
+    }), track, nextTrack);
     const gained = state.players.reduce((all, p, i) => all + p.points - before[i]!, 0);
     let special = 0;
     for (const e of state.events) {
       if (e.type === 'go') {
         startedAt = state.tick;
         hit = new Set();
+        arrived = 0;
+        for (const t of track.traps) sites[TRAP_KINDS.indexOf(t.kind)]!.stood++;
       }
       if (e.type === 'fired') site(e.trap).fired++;
       if (e.type === 'caught') {
@@ -68,6 +87,7 @@ for (let g = 0; g < games; g++) {
         holes[!gap?.stones.length ? 'rów' : gap.cols === 3 ? 'most' : gap.cols === 7 ? 'klocki' : gap.hop ? 'rowy' : 'belki']!++;
       }
       if (e.type === 'slip') sum.slip++;
+      if (e.type === 'jump') e.flow ? sum.beats++ : sum.jumps++;
       if (e.type === 'shoved') sum.shoved++;
       if (e.type === 'pushedIn') {
         sum.pushedIn++;
@@ -98,12 +118,11 @@ for (let g = 0; g < games; g++) {
         from.meta += gained - special;
         const runners = state.players.filter((p) => p.side === 'runner');
         sum.runs += runners.length;
-        started += runners.length;
+        perTrack.push(arrived / runners.length);
         sum.never += runners.filter((p) => !hit.has(p.id)).length;
       }
     }
   }
-  perTrack.push(arrived / started);
   const { places } = results(state);
   const winners = places.flatMap((place, id) => (place === 1 ? [id] : []));
   for (const id of winners) wins[id]! += 1 / winners.length;
@@ -124,11 +143,12 @@ console.log(`${games} gier, ${players} graczy, ${roundsFor(players)} biegi, pozi
 console.log(`długość gry:            średnio ${seconds(sum.ticks / games)} s, najdłuższa ${seconds(sum.longest)} s; pierwszy na mecie po ${seconds(sum.first / Math.max(1, sum.storms))} s`);
 console.log(`biegnący:               dobiega ${share(sum.finished, sum.runs)}, ani razu niezłapany ${share(sum.never, sum.runs)}, wieża obroniona ${share(sum.held, races)}`);
 console.log(`złapani na odpalenie:   ${sites.map((s) => `${s.name} ${(s.caught / Math.max(1, s.fired)).toFixed(2)} (${share(s.fired, s.stood)})`).join('  ')}`);
+console.log(`skoki na bieg:          zwykłe ${each(sum.jumps)}, w rytmie ${each(sum.beats)}`);
 console.log(`na bieg:                złapani ${each(sites.reduce((a, s) => a + s.caught, 0))}, sami w dół ${each(sum.ditch)}, poślizgi ${each(sum.slip)}, pchnięcia ${each(sum.shoved)}, wepchnięci ${each(sum.pushedIn)}`);
 console.log(`sami w dół, na bieg:    ${Object.entries(holes).map(([name, n]) => `${name} ${each(n)}`).join(', ')}`);
 const spread = perTrack.sort((a, b) => a - b);
 const at = (part: number) => `${(100 * spread[Math.floor(part * (spread.length - 1))]!).toFixed(0)}%`;
-console.log(`dobiega według toru:    najtrudniejszy ${at(0)}, co dziesiąty ${at(0.1)}, środkowy ${at(0.5)}, najłatwiejszy ${at(1)}`);
+console.log(`dobiega według biegu:   najtrudniejszy ${at(0)}, co dziesiąty ${at(0.1)}, środkowy ${at(0.5)}, najłatwiejszy ${at(1)}`);
 console.log(`na wieży, na bieg:      zrzuceni sterujący ${each(sum.thrownTower)}, biegnący ${each(sum.thrownRunner)}, sami spadli ${each(sum.ownFall)}`);
 console.log(`punkty:                 ${Object.entries(from).map(([name, n]) => `${name} ${share(n, points)}`).join(', ')}; zwycięzca ${(sum.winner / games).toFixed(1)}, ostatni ${(sum.last / games).toFixed(1)}`);
 console.log(`wygrane według numeru:  ${wins.map((w) => share(w, games)).join(' ')}`);

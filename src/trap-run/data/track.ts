@@ -34,7 +34,11 @@ export const LAYOUT = {
   always: ['stones', 'hops', 'beams'],
   /** Z tego dobiera się resztę, dopóki jest miejsce. */
   pool: ['mine', 'ice', 'balls', 'doors', 'logs', 'bridge', 'mine', 'doors'],
+  /** O tyle procent rzadziej się dobiega, gdy na torze stoi taki odcinek. Zmierzone na botach. To, co jest zawsze, nie robi różnicy. */
+  hard: { mine: 5, ice: 15, balls: 3, doors: 9, logs: 7, bridge: 14, stones: 0, hops: 0, beams: 0 },
+  /** Suma z całego toru ma się zmieścić między tymi liczbami, żeby każdy tor był podobnie trudny. */
+  hardness: [29, 42],
   /** Bok pojedynczego klocka i szerokość belki, w polach. */
   stone: 0.8,
   beam: 0.7,
-} as const satisfies { always: readonly Section[]; pool: readonly Section[]; [key: string]: unknown };
+} as const satisfies { always: readonly Section[]; pool: readonly Section[]; hard: Record<Section, number>; [key: string]: unknown };

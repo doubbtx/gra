@@ -67,6 +67,12 @@ export type Player = {
   /** Gdzie jest: na torze, na wieży, czy już pod nią, bo go zrzucili. */
   place: 'track' | 'tower' | 'below';
   landedAt: number;
+  /** Czy skok był wciśnięty tick temu. Do rytmu liczy się tylko nowe naciśnięcie. */
+  held: boolean;
+  /** Naciśnięcie skoku w tym locie: za wcześnie, w porę albo wcale. */
+  beat: 'none' | 'early' | 'good';
+  /** Ile skoków z rzędu trafił w rytm, najwyżej `RULES.rhythm.most`. */
+  flow: number;
   stunnedUntil: number;
   /** Złapany leży do tego ticku, a potem wraca pod chorągiewkę. 0, gdy nikt go nie złapał. */
   downUntil: number;
@@ -117,7 +123,8 @@ export type Phase = 'countdown' | 'race' | 'break' | 'over';
 
 export type GameEvent =
   | { type: 'go'; round: number }
-  | { type: 'jump'; player: number }
+  /** `flow` mówi, który to skok z rzędu w rytmie. 0 to zwykły. */
+  | { type: 'jump'; player: number; flow: number }
   | { type: 'shove'; player: number }
   | { type: 'shoved'; player: number; victim: number }
   /** Poślizgnął się na lodzie. */
@@ -147,9 +154,11 @@ export type GameEvent =
   | { type: 'over' };
 
 export type RunState = {
-  version: 4;
-  /** Z tego ziarna `trackOf` układa tor. */
+  version: 5;
+  /** Ziarno całej partii. */
   seed: number;
+  /** Z tego ziarna `trackOf` układa tor na ten bieg. Co bieg jest inne. */
+  track: number;
   tick: number;
   phase: Phase;
   /** Tick, w którym najpóźniej kończy się bieżąca faza. */

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { bake, ball, box, group, limb, paintLast, part, path, put, tube } from '../../ui/kit.ts';
 import { UNITS } from '../../ui/yard.ts';
-import { LOOK } from '../data/look.ts';
+import { LOOK, type TIMES } from '../data/look.ts';
 import type { Track } from '../sim/types.ts';
 import { BANK, span } from './models.ts';
 import { cap, coil, dice, pine, sheet, snowman, striped } from './shapes.ts';
@@ -9,7 +9,7 @@ import { cap, coil, dice, pine, sheet, snowman, striped } from './shapes.ts';
 // Wszystko za zaspami. Na torze nie ma stąd niczego.
 
 /** `turning` kręci się w tle, `smoke` to kominy, z których leci dym. */
-export type Scenery = { root: THREE.Group; turning: THREE.Object3D; smoke: readonly THREE.Vector3[] };
+export type Scenery = { root: THREE.Group; turning: THREE.Object3D; smoke: readonly THREE.Vector3[]; /** Zmienia kolory nieba na inną porę dnia. */ dye: (time: (typeof TIMES)[number]) => void };
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -174,15 +174,14 @@ function radarDish(): THREE.Group {
   return g.add(limb([0, 1, 0], [-2.4, 1.6, 0], 0.07, LOOK.steel), put(ball(0.26, LOOK.dark), -2.4, 1.7, 0));
 }
 
-function sky(): THREE.Mesh {
-  const [haze, top, warm] = [LOOK.haze, LOOK.skyTop, LOOK.skyGlow].map((c) => new THREE.Color(c));
+function sky(): THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial> {
   return new THREE.Mesh(
     new THREE.SphereGeometry(300, 32, 16),
     new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
-      uniforms: { haze: { value: haze }, top: { value: top }, warm: { value: warm } },
+      uniforms: { haze: { value: new THREE.Color() }, top: { value: new THREE.Color() }, warm: { value: new THREE.Color() } },
       vertexShader: 'varying vec3 dir; void main() { dir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      // Mroźny poranek: mgła przy ziemi, różowy pas nad nią i zimny błękit wyżej
+      // Mgła przy ziemi, pas poświaty nad nią i kolor nieba wyżej
       fragmentShader: `varying vec3 dir; uniform vec3 haze; uniform vec3 top; uniform vec3 warm;
         void main() {
           float h = max(normalize(dir).y, 0.0);
@@ -311,12 +310,19 @@ export function buildScenery(track: Track): Scenery {
     put(flats(11, 4, random), L + 118, ground(L + 118, 62) - 1, 62, 0, -1.9), put(flats(5, 7, random), L + 126, ground(L + 126, 26) - 1, 26, 0, -1.5), put(flats(11, 3, random), L + 112, ground(L + 112, -66) - 1, -66, 0, -1.2),
     put(tube(1.3, 2.1, 40, '#a39bb4', 'matte', 9), L + 122, 24, -34), put(tube(1.45, 1.55, 3, '#c0566a', 'matte', 9), L + 122, 41, -34), put(tube(1.6, 1.7, 3, '#c0566a', 'matte', 9), L + 122, 34, -34),
   );
-  root.add(bake(far, { shadows: false, vary: 0.03 }), sky());
+  const dome = sky();
+  root.add(bake(far, { shadows: false, vary: 0.03 }), dome);
   const dish = bake(radarDish(), { shadows: false });
   dish.position.set(hill.x, ground(hill.x, hill.z) + 8, hill.z);
   root.add(dish);
 
   // Miejsca wylotu kominów policzone tak samo jak namioty, które je mają.
   const chimney = (x: number, z: number, length: number, turn: number) => new THREE.Vector3(length * 0.26, 4, -1.1).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn).add(new THREE.Vector3(x, ground(x, z), z));
-  return { root, turning: dish, smoke: [chimney(9, -9.6, 8, 0), chimney(22, south + 7, 7, 0.08)] };
+  const { haze, top, warm } = dome.material.uniforms;
+  const dye: Scenery['dye'] = (time) => {
+    haze!.value.set(time.haze);
+    top!.value.set(time.top);
+    warm!.value.set(time.glow);
+  };
+  return { root, dye, turning: dish, smoke: [chimney(9, -9.6, 8, 0), chimney(22, south + 7, 7, 0.08)] };
 }

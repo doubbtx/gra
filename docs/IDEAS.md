@@ -24,7 +24,7 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Projekty są w „Uwa
 | 8 | VIP (pomysł autora) | Zrobiony 27 grudnia |
 | 9 | Warsztat (pomysł autora) | Zrobiony 27 grudnia, ocena: zajebisty |
 | 10 | Enigma: kolory na własnych próbach, pięć liter w trzecim szyfrze | Zrobione 27 grudnia |
-| 11 | Tor pułapek: co bieg inny tor i skoki w rytmie | Zatwierdzone, w kolejce |
+| 11 | Tor pułapek: co bieg inny tor i skoki w rytmie | Zrobione |
 | 12 | VIP: list gończy | Zatwierdzony, w kolejce |
 | 13 | Tor pułapek: naboje i strzał do wieży | Zatwierdzone, w kolejce |
 | 14 | Warsztat: strzałka i cień, gdzie idzie część, i większe pole wkładania | Zrobione 27 grudnia |

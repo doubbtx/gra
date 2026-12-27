@@ -1,6 +1,6 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { LAYOUT, RANGE, SECTION_COLS, type Section } from '../data/track.ts';
-import type { Block, Gap, Site, Stone, Track } from './types.ts';
+import type { Block, Gap, RunState, Site, Stone, Track } from './types.ts';
 
 type Parts = { walls: Block[]; gaps: Gap[]; snow: Block[]; shortcuts: Block[]; traps: Site[] };
 type Dice = {
@@ -95,6 +95,12 @@ function shuffle<T>(list: readonly T[], { roll }: Dice): T[] {
   return mixed;
 }
 
+/** Każdy tor ma być podobnie trudny, bo w jednej partii każdy bieg jest gdzie indziej i ktoś inny siedzi wtedy w wieży. */
+function isFair(order: readonly Section[]): boolean {
+  const sum = order.reduce((all, s) => all + LAYOUT.hard[s], 0);
+  return sum >= LAYOUT.hardness[0] && sum <= LAYOUT.hardness[1];
+}
+
 /** Które odcinki i w jakiej kolejności. Skakanie nigdy nie stoi obok skakania ani na samym starcie, a takie same odcinki nie stoją obok siebie. */
 function choose(dice: Dice): Section[] {
   const room = LAYOUT.to - LAYOUT.from;
@@ -114,7 +120,8 @@ function choose(dice: Dice): Section[] {
       const n = slots.indexOf(i);
       return n < jump.length ? [s, jump[n]!] : [s];
     });
-    if (order.every((s, i) => s !== order[i + 1])) return order;
+    if (!isFair(order) || order.some((s, i) => s === order[i + 1])) continue;
+    return order;
   }
 }
 
@@ -140,11 +147,11 @@ export function buildTrack(seed: number): Track {
   return { ...RANGE, ...parts, flags };
 }
 
-/** Ostatnio używane tory. Serwer prowadzi wiele pokojów naraz, więc trzyma ich kilkadziesiąt. */
+/** Ostatnio używane tory. Serwer prowadzi wiele pokojów naraz, a każda partia ma ich do czterech. */
 const known = new Map<number, Track>();
-const KEPT = 48;
+const KEPT = 96;
 
-/** Tor danej partii. Drugi raz nie układa go od nowa. */
+/** Tor z ziarna. Drugi raz nie układa go od nowa. */
 export function trackOf(seed: number): Track {
   let track = known.get(seed);
   if (track) known.delete(seed);
@@ -152,4 +159,13 @@ export function trackOf(seed: number): Track {
   known.set(seed, track);
   if (known.size > KEPT) known.delete(known.keys().next().value!);
   return track;
+}
+
+/** Ziarno każdego następnego toru w partii różni się o tyle. */
+const NEXT = 0x2545f491;
+
+/** Zapisuje w stanie tor na bieżący bieg i go oddaje. */
+export function nextTrack(state: RunState): Track {
+  state.track = (state.seed + state.round * NEXT) | 0;
+  return trackOf(state.track);
 }

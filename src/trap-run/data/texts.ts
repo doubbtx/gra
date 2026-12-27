@@ -7,7 +7,7 @@ export const TEXTS = {
   scoring: 'Każdy raz trafia do wieży, a poza tym biega. Punkty są za metę, za każdego złapanego w pułapkę i za zrzucanie z wieży.',
   controls: [
     { keys: ['W', 'A', 'S', 'D'], text: 'bieg' },
-    { keys: ['Spacja'], text: 'skok przez rów, bal i z klocka na klocek' },
+    { keys: ['Spacja'], text: 'skok. Wciśnij znowu równo z lądowaniem, a skoczysz od razu i szybciej' },
     { keys: ['Shift'], text: 'pchnięcie, na torze i na wieży' },
     { keys: ['Klik'], text: 'w wieży odpala wskazaną pułapkę' },
   ],
@@ -28,6 +28,7 @@ export const TEXTS = {
   no3d: 'Ta przeglądarka nie pokazuje grafiki 3D. Włącz akcelerację sprzętową w jej ustawieniach albo użyj innej.',
   you: 'Ty',
   go: 'Biegiem!',
+  track: (round: number) => `Tor ${round}`,
   round: (round: number, rounds: number) => `Bieg ${round} z ${rounds}`,
   break: 'Przerwa',
   finished: (place: number) => `${place}. na mecie!`,

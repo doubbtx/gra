@@ -9,22 +9,23 @@ export const IDLE_INPUT: Input = { moveX: 0, moveY: 0, jump: false, shove: false
 export function createRun(track: Track, playerCount: number, seed: number): RunState {
   if (playerCount < 2 || playerCount > RULES.maxPlayers) throw new Error(`Nieobsługiwana liczba graczy: ${playerCount}`);
   const state: RunState = {
-    version: 4,
+    version: 5,
     seed,
+    track: seed,
     tick: 0,
     phase: 'countdown',
-    phaseEndsAt: RULES.firstCountdownTicks,
+    phaseEndsAt: RULES.countdownTicks,
     round: 0,
     rng: seed | 0,
     order: [],
     stormAt: -1,
     players: [],
-    traps: track.traps.map((site, id) => ({ id, ...site, firedAt: -1, by: -1, caught: [] })),
+    traps: [],
     events: [],
   };
   for (let id = 0; id < playerCount; id++) {
     state.players.push({
-      id, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, faceX: 1, faceY: 0, side: 'runner', place: 'track', landedAt: -1000, stunnedUntil: 0, downUntil: 0,
+      id, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, faceX: 1, faceY: 0, side: 'runner', place: 'track', landedAt: -1000, held: false, beat: 'none', flow: 0, stunnedUntil: 0, downUntil: 0,
       flag: 0, iceTicks: 0, slidOn: -1, mercyUntil: 0, shoveReadyAt: 0, pushedBy: -1, pushedAt: -1000, triggerReadyAt: 0,
       finishedAt: -1, points: 0, places: [], victims: 0, thrown: 0, caught: 0,
     });
@@ -62,14 +63,12 @@ function lineUp(state: RunState, track: Track): void {
     p.z = p.vx = p.vy = p.vz = 0;
     p.faceX = seat < 0 ? 1 : -1;
     p.faceY = 0;
-    p.stunnedUntil = p.downUntil = p.iceTicks = p.mercyUntil = p.shoveReadyAt = p.flag = 0;
+    p.stunnedUntil = p.downUntil = p.iceTicks = p.mercyUntil = p.shoveReadyAt = p.flag = p.flow = 0;
+    p.beat = 'none';
     p.landedAt = p.pushedAt = -1000;
     p.finishedAt = p.pushedBy = p.slidOn = -1;
   }
-  for (const trap of state.traps) {
-    trap.firedAt = trap.by = -1;
-    trap.caught = [];
-  }
+  state.traps = track.traps.map((site, id) => ({ id, ...site, firedAt: -1, by: -1, caught: [] }));
   state.stormAt = -1;
 }
 
@@ -88,15 +87,15 @@ export function canFire(state: RunState, p: Player, trap: Trap): boolean {
   return state.phase === 'race' && p.side === 'tower' && state.stormAt < 0 && state.tick >= p.triggerReadyAt && trap.firedAt < 0;
 }
 
-/** Przesuwa grę o jeden tick. Zmienia przekazany stan. `inputs[i]` to rozkaz gracza numer i. */
-export function step(state: RunState, inputs: readonly Input[], track: Track): void {
+/** Przesuwa grę o jeden tick. Zmienia przekazany stan. `inputs[i]` to rozkaz gracza numer i, a `next` daje tor na następny bieg. Bez niego tor zostaje ten sam. */
+export function step(state: RunState, inputs: readonly Input[], track: Track, next: (state: RunState) => Track = () => track): void {
   state.events = [];
   if (state.phase === 'over') return;
   state.tick++;
   if (state.phase === 'race') race(state, inputs, track);
   // W przerwie dolatują ci, których właśnie coś rzuciło.
   else if (state.phase === 'break') for (const p of state.players) if (!isUp(p)) tumble(p);
-  nextPhase(state, track);
+  nextPhase(state, next);
 }
 
 /** Bieg kończy się przed czasem, gdy nikt już nie biegnie, a na wieży nie ma się kto bić. */
@@ -106,7 +105,7 @@ function isDecided(state: RunState): boolean {
   return up.length < 2 || !up.some((p) => p.side === 'tower');
 }
 
-function nextPhase(state: RunState, track: Track): void {
+function nextPhase(state: RunState, next: (state: RunState) => Track): void {
   const timeUp = state.tick >= state.phaseEndsAt;
   if (state.phase === 'countdown' && timeUp) {
     state.phase = 'race';
@@ -127,7 +126,7 @@ function nextPhase(state: RunState, track: Track): void {
     state.round++;
     state.phase = 'countdown';
     state.phaseEndsAt = state.tick + RULES.countdownTicks;
-    lineUp(state, track);
+    lineUp(state, next(state));
   }
 }
 
@@ -232,6 +231,8 @@ function move(state: RunState, p: Player, input: Input, track: Track): void {
   const onTrack = p.place === 'track';
   const snow = onTrack && isSnow(track, p.x, p.y);
   const ice = iceUnder(state, p, track);
+  const pressed = input.jump && !p.held;
+  p.held = input.jump;
   p.iceTicks = ice ? p.iceTicks + 1 : 0;
   if (p.slidOn >= 0 && !stunned) p.slidOn = -1;
   if (ice && p.iceTicks >= RULES.iceSlipTicks && tick >= p.mercyUntil && !stunned) {
@@ -243,6 +244,8 @@ function move(state: RunState, p: Player, input: Input, track: Track): void {
   }
 
   if (stunned) {
+    p.flow = 0;
+    p.beat = 'none';
     if (grounded) {
       const drag = ice ? RULES.iceDrag : 0.9;
       p.vx *= drag;
@@ -256,14 +259,18 @@ function move(state: RunState, p: Player, input: Input, track: Track): void {
     let speed = RULES.runSpeed;
     if (p.shod) speed *= RULES.shoes.speed;
     if (snow) speed *= RULES.snowSpeed;
-    if (tick - p.landedAt < RULES.landingTicks) speed *= RULES.landingSpeed;
+    const { rhythm } = RULES;
+    const landed = tick - p.landedAt;
+    // Rytm trwa tylko od skoku do skoku. Kto pobiegnie, zaczyna od zera.
+    if (grounded && landed > rhythm.after) p.flow = 0;
+    speed *= 1 + p.flow * rhythm.speed;
+    if (grounded && landed > rhythm.after && landed < RULES.landingTicks) speed *= RULES.landingSpeed;
     const response = !grounded ? RULES.airResponse : ice ? RULES.iceResponse : p.shod && length <= 0.1 ? RULES.runResponse * RULES.shoes.stop : RULES.runResponse;
     p.vx += (wantX * speed - p.vx) * response;
     p.vy += (wantY * speed - p.vy) * response;
-    if (input.jump && grounded && !snow && tick - p.landedAt >= RULES.landingTicks) {
-      p.vz = RULES.jumpSpeed;
-      state.events.push({ type: 'jump', player: p.id });
-    }
+    if (!grounded && pressed && p.beat === 'none') p.beat = airTime(p) <= rhythm.before ? 'good' : 'early';
+    if (grounded && !snow && pressed && landed <= rhythm.after && p.beat === 'none') leap(state, p, Math.min(rhythm.most, p.flow + 1));
+    else if (grounded && !snow && input.jump && landed >= RULES.landingTicks) leap(state, p, 0);
   }
 
   if (!grounded || p.vz > 0) {
@@ -272,12 +279,25 @@ function move(state: RunState, p: Player, input: Input, track: Track): void {
     if (p.z <= 0 && (onTrack ? holeAt(track, state.traps, p.x + p.vx, p.y + p.vy, tick) === SOLID : isUpThere(track, p.x + p.vx, p.y + p.vy))) {
       p.z = p.vz = 0;
       p.landedAt = tick;
+      if (p.beat === 'good' && !(onTrack && isSnow(track, p.x + p.vx, p.y + p.vy))) leap(state, p, Math.min(RULES.rhythm.most, p.flow + 1));
     }
   }
   p.x += p.vx;
   p.y += p.vy;
   if (!onTrack) return;
   resolveContacts(arenaOf(track), p, RULES.playerRadius);
+}
+
+function leap(state: RunState, p: Player, flow: number): void {
+  p.vz = RULES.jumpSpeed;
+  p.flow = flow;
+  p.beat = 'none';
+  state.events.push({ type: 'jump', player: p.id, flow });
+}
+
+/** Ile ticków zostało do lądowania. */
+export function airTime(p: Player): number {
+  return p.z > 0 ? (p.vz + Math.sqrt(p.vz * p.vz + 2 * RULES.gravity * p.z)) / RULES.gravity : 0;
 }
 
 function isUpThere(track: Track, x: number, y: number): boolean {

@@ -1,7 +1,7 @@
 import { isFree } from '../../sim/geometry.ts';
 import { nextRandom } from '../../sim/rng.ts';
 import { RULES, TRAP_SIZE } from '../data/rules.ts';
-import { canFire, canShove, IDLE_INPUT } from './race.ts';
+import { airTime, canFire, canShove, IDLE_INPUT } from './race.ts';
 import { arenaOf, buildWay, distanceToFinish, gapAt, holeAt, isOn, isSnow, phaseOf, SOLID, springsAt, strikes, type Way } from './track.ts';
 import type { Gap, Input, Player, RunState, Track, Trap } from './types.ts';
 
@@ -14,6 +14,8 @@ export type BotSkill = {
   reactTicks: number;
   /** Na ile ticków naprzód układa sobie bieg. */
   sight: number;
+  /** Szansa, że na klocku odbije się od razu, w rytmie, zamiast stawać i celować. */
+  rhythm: number;
   /** O ile ticków najwyżej myli się w chwili wybicia. */
   jumpError: number;
   /** O ile najwyżej myli się, celując w środek klocka, w jednostkach toru. */
@@ -46,6 +48,8 @@ export type BotMind = {
   avoid: Record<number, boolean>;
   /** Gdzie chce wylądować po tym skoku. */
   leap: { x: number; y: number } | null;
+  /** Czy z tego klocka chce się od razu odbić dalej. */
+  bounce: boolean;
   /** O ile w tej chwili chwieje się na belce. */
   wobble: number;
   /** Do kiedy czeka, aż ktoś zwolni klocek. */
@@ -55,7 +59,7 @@ export type BotMind = {
 };
 
 export function createBot(skill: BotSkill, seed: number): BotMind {
-  return { skill, rng: seed | 0, round: -1, heading: 0, thinkAt: 0, noticed: {}, waits: {}, jumpError: 0, avoid: {}, leap: null, wobble: 0, queueUntil: 0, fireAt: 0 };
+  return { skill, rng: seed | 0, round: -1, heading: 0, thinkAt: 0, noticed: {}, waits: {}, jumpError: 0, avoid: {}, leap: null, bounce: false, wobble: 0, queueUntil: 0, fireAt: 0 };
 }
 
 /** Mapy toru dla każdego układu: czy most stoi i które skróty bot omija. Liczą się raz, gdy są potrzebne. */
@@ -93,6 +97,7 @@ export function botInput(mind: BotMind, state: RunState, id: number, track: Trac
     mind.waits = {};
     mind.avoid = {};
     mind.leap = null;
+    mind.bounce = false;
     mind.thinkAt = mind.fireAt = mind.queueUntil = 0;
     mind.jumpError = roll(mind) * mind.skill.jumpError;
   }
@@ -137,6 +142,8 @@ function wantsShove(mind: BotMind, state: RunState, me: Player): boolean {
 }
 
 // Klocki
+
+const isOnTrack = (p: Player) => p.place === 'track' && p.downUntil === 0;
 
 /** Czy most albo palety już runęły, a bot o tym wie. Dziurę w ziemi prędzej czy później zobaczy każdy. */
 function isGone(mind: BotMind, state: RunState, trap: Trap): boolean {
@@ -196,11 +203,22 @@ function hop(mind: BotMind, state: RunState, me: Player, gap: Gap, track: Track)
   if (me.z > 0) {
     if (!mind.leap) return { ...IDLE_INPUT, moveX: 1 };
     // Tyle ticków zostało do lądowania. W powietrzu skręca się powoli, więc poprawka jest z zapasem.
-    const left = Math.max(1, (me.vz + Math.sqrt(me.vz * me.vz + 2 * RULES.gravity * me.z)) / RULES.gravity);
+    const left = Math.max(1, airTime(me));
     const steer = (from: number, to: number, v: number) => ((to - from) / left - v) / 1.6 + (to - from) / left / RULES.runSpeed;
     const x = steer(me.x, mind.leap.x, me.vx);
     const y = steer(me.y, mind.leap.y, me.vy);
     const d = Math.max(1, Math.sqrt(x * x + y * y));
+    // Odbija się tylko wtedy, gdy następny klocek jest mniej więcej na wprost, a za nim jeszcze coś stoi.
+    if (mind.bounce && left <= 2) {
+      const spot = nextSpot(mind, state, { ...me, ...mind.leap }, gap, track);
+      const next = { x: spot.left + Math.min(50, (spot.right - spot.left) / 2), y: within(mind.leap.y, spot.top, spot.bottom) };
+      mind.bounce = false;
+      if (Math.abs(next.y - mind.leap.y) < 70 && next.x - mind.leap.x < 215 && mind.leap.x < (gap.col + gap.cols) * cell && !state.players.some((p) => p !== me && isOnTrack(p) && Math.abs(p.x - next.x) + Math.abs(p.y - next.y) < 90)) {
+        mind.leap = { x: next.x + roll(mind) * mind.skill.hopError, y: next.y + roll(mind) * mind.skill.hopError };
+        mind.bounce = nextRandom(mind) < mind.skill.rhythm;
+        return { ...IDLE_INPUT, moveX: x / d, moveY: y / d, jump: true };
+      }
+    }
     return { ...IDLE_INPUT, moveX: x / d, moveY: y / d };
   }
   mind.leap = null;
@@ -229,7 +247,10 @@ function hop(mind: BotMind, state: RunState, me: Player, gap: Gap, track: Track)
   const aside = Math.abs(me.y - lane);
   if (aside > 22 && edge - me.x < 60) return { ...goTo(me, edge - 70, lane), shove: wantsShove(mind, state, me) };
   const jump = edge - me.x < 16 + me.vx * 1.5;
-  if (jump) mind.leap = { x: landing.x + roll(mind) * mind.skill.hopError, y: landing.y + roll(mind) * mind.skill.hopError };
+  if (jump) {
+    mind.leap = { x: landing.x + roll(mind) * mind.skill.hopError, y: landing.y + roll(mind) * mind.skill.hopError };
+    mind.bounce = !kettle && nextRandom(mind) < mind.skill.rhythm;
+  }
   const toY = Math.max(-1, Math.min(1, (lane - me.y - me.vy * 3) / 18));
   return { ...IDLE_INPUT, moveX: Math.sqrt(1 - toY * toY * 0.5), moveY: toY, jump, shove: wantsShove(mind, state, me) };
 }

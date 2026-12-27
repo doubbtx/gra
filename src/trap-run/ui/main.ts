@@ -22,6 +22,8 @@ const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'tor-pulapek:1';
 /** Kto dobiegł, przez tyle ticków jeszcze widzi, jak wskakuje na wieżę, zanim zmieni się kamera. */
 const LAST_LOOK_TICKS = 6;
+/** Przelot nad torem kończy się tyle ticków przed startem, żeby zdążyć zobaczyć, gdzie się stoi. */
+const TOUR_SPARE = 45;
 
 /** Tor pułapek jako część gry. */
 export const openTrapRun: OpenMinigame = (stage) => {
@@ -48,6 +50,8 @@ export const openTrapRun: OpenMinigame = (stage) => {
   /** cast[gracz] to numer generała. */
   let cast: number[] = [];
   let startedAt = 0;
+  /** Numer biegu, którego tor leży teraz w widoku. */
+  let laid = 0;
   let carry = 0;
   let lastFrame = 0;
   let awake = false;
@@ -119,8 +123,9 @@ export const openTrapRun: OpenMinigame = (stage) => {
     previous = positionsOf(state);
     carry = 0;
     watched = NOBODY;
-    world.reset(trackOf(state.seed));
-    sound.track = trackOf(state.seed);
+    laid = 0;
+    world.reset(trackOf(state.track));
+    sound.track = trackOf(state.track);
     voices.reset();
     announcer.reset();
   }
@@ -204,9 +209,14 @@ export const openTrapRun: OpenMinigame = (stage) => {
     const withHuman = mode !== 'menu';
     previous = positionsOf(state);
     const events = round.advance(mode === 'play' ? humanInput() : null);
-    const nextRun = round.state.round !== state.round;
     state = round.state;
+    const nextRun = state.round !== laid;
     if (events.some((e) => e.type === 'go')) startedAt = state.tick;
+    if (sound.track !== trackOf(state.track)) {
+      sound.track = trackOf(state.track);
+      world.lay(sound.track, state.round);
+    }
+    laid = state.round;
     world.onEvents(events, state, now);
     if (!withHuman) {
       if (state.phase === 'over' && mode === 'menu') newGame(ownParty('normal'));
@@ -265,7 +275,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     const left = Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND);
     // Koniec biegu może się przybliżyć, więc od startu liczymy inaczej niż do końca.
     const sinceGo = state.phase === 'race' ? state.tick - startedAt : 0;
-    if (state.phase === 'countdown') hud.announce(String(Math.max(1, left)));
+    if (state.phase === 'countdown') hud.announce(left > 3 ? TEXTS.track(state.round + 1) : String(Math.max(1, left)));
     else hud.announce(state.phase === 'race' && sinceGo < TICKS_PER_SECOND * 0.7 && !steers() ? TEXTS.go : '');
     hud.update(state, cast, human, state.phase === 'countdown' ? RULES.raceTicks / TICKS_PER_SECOND : left);
     hud.showCard(card());
@@ -279,6 +289,10 @@ export const openTrapRun: OpenMinigame = (stage) => {
     }
     const me = state.players[human]!;
     if (state.phase === 'break') return { kind: 'tower', player: human };
+    if (state.phase === 'countdown') {
+      const passed = RULES.countdownTicks - (state.phaseEndsAt - state.tick) + carry / TICK_MS;
+      return { ...(steers() ? { kind: 'lever', player: follow() } : { kind: 'chase', player: human }), tour: passed / (RULES.countdownTicks - TOUR_SPARE) };
+    }
     if (steers()) return { kind: 'lever', player: follow() };
     const arriving = me.finishedAt >= 0 && state.tick - me.finishedAt < LAST_LOOK_TICKS;
     return { kind: me.place === 'track' || arriving ? 'chase' : 'tower', player: human };

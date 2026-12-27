@@ -57,7 +57,9 @@ export class Sound extends Synth {
       if (e.type === 'over') this.finale(results(state).places[human]!, state.players.length);
       if (e.type === 'jump') {
         const { volume, pan } = at(e.player);
-        if (volume > 0.2 && !this.effect('jump', volume * 0.5, { pan })) this.tone({ from: 220, to: 430, time: 0.13, type: 'sine', volume: volume * 0.45, pan });
+        if (volume > 0.2 && !this.effect('jump', volume * 0.5, { pan, rate: 1 + e.flow * 0.08 })) this.tone({ from: 220 * (1 + e.flow * 0.12), to: 430 * (1 + e.flow * 0.12), time: 0.13, type: 'sine', volume: volume * 0.45, pan });
+        // Własny skok w rytmie dzwoni coraz wyżej, więc trafienie słychać od razu.
+        if (e.flow && e.player === human) this.tone({ from: 520 + e.flow * 130, time: 0.09, type: 'triangle', volume: 0.22 });
       }
       if (e.type === 'shove') {
         const { volume, pan } = at(e.player);
