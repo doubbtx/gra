@@ -150,6 +150,52 @@ Punkty 1–9 są zrobione. Punkty 10–13 to uwagi autora po graniu z 27 grudnia
 
 **Odłożone: kalambury z rysowaniem.** Ze znajomymi świetne, ale bot nie zgadnie rysunku, więc działałyby tylko w pełnym pokoju.
 
+### Nowe propozycje z 27 grudnia (do decyzji autora)
+
+Autor poprosił o pomysły na kolejne minigry. Wybrane tak, żeby zapełnić to, czego brakuje: słuch, mocne nerwy, szczęście i liczenie. Kolejność jest zalecana.
+
+**1. Desant (mocne nerwy).** Wszyscy wyskakują z samolotu i spadają na poligon. Kto otworzy spadochron ostatni i przeżyje, ten zbiera najwięcej.
+
+1. Trzy skoki po około 25 sekund. W powietrzu steruje się ciałem: głową w dół leci się szybciej, a na płasko wolniej.
+2. Punkty rosną, im niżej się otworzy. Za nisko: w ziemi zostaje dziura w kształcie generała i zero punktów.
+3. Lądowanie w kole na środku podwaja wynik, więc trzeba jeszcze trafić.
+4. **Przeszkadzanie:** kogo się dogoni, tego można kopnąć w bok albo szarpnąć mu linkę, żeby otworzył się za wcześnie.
+5. Wysokościomierz co skok psuje się inaczej: raz się zacina, raz pokazuje w stopach, a raz go nie ma.
+
+**Ocena: najlepsza z tej piątki.** Zasady tłumaczy jedno zdanie, od razu widać, kto ryzykuje, a kłótnie „kto pierwszy pęknie” robią się same. Główny kłopot to boty: muszą pękać na różnej wysokości, inaczej wszyscy poznają ich po jednym skoku.
+
+**2. Przetarg (liczenie i szczęście).** Licytacja skrzyń, w których nie wiadomo, co jest.
+
+1. Każdy ma taki sam budżet na sześć skrzyń. O zawartości każdy wie co innego: jeden widzi wagę, drugi słyszy, co grzechocze, trzeci zna kraj pochodzenia.
+2. Cena rośnie sama i trzyma się spację. Kto puści, ten odpada, a ostatni płaci.
+3. Skrzynia się otwiera: czasem to silnik do czołgu, a czasem 400 lewych butów.
+4. **Przeszkadzanie:** można podbijać, żeby ktoś przepłacił, i raz na partię szepnąć komuś swoją wskazówkę, prawdziwą albo nie.
+5. Wygrywa najwięcej wart magazyn razem z tym, co zostało w kasie.
+
+**Ocena: bierzemy.** Najtańsza do zrobienia, bo nikt nie biega, a pasuje do żartów o przetargach. Trzeba pilnować, żeby nie skończyło się drugim Przemytem: tam czyta się ludzi, a tu liczy się opłacalność.
+
+**3. Kapral patrzy (mocne nerwy i skradanie).** Generałowie wymykają się z koszar do sklepu. Gdy kapral się odwraca, trzeba stać jak wryci.
+
+1. Kapral odwraca się w nierównym rytmie i czasem udaje. Kto się wtedy ruszy, wraca na początek korytarza.
+2. Im szybciej się biegnie, tym dłużej się hamuje.
+3. **Przeszkadzanie:** pchnięty w złej chwili rusza się wbrew sobie i to jego widzi kapral. Można też potrącić wiadro, a kapral odwraca się wcześniej.
+4. Na końcu bierze się skrzynkę i trzeba z nią wrócić, ciężej i głośniej.
+
+**Ocena: dobre i proste.** Podobne do „Kto tu jest człowiekiem” tylko z daleka: tam udaje się maszynę, a tu ryzykuje się o krok za dużo.
+
+**4. Nasłuch (słuch).** W szumie radia szuka się pani Halinki.
+
+1. Każdy kręci gałką i szuka stacji. Im bliżej, tym mniej szumu. Trzeba zapisać trzy słowa, które padają.
+2. Stacja co kilka sekund ucieka na inną częstotliwość.
+3. **Przeszkadzanie:** można zagłuszyć wybrane miejsce na skali, a kto tam siedzi, ten słyszy disco polo.
+4. Dla tych, którzy grają bez dźwięku, wskazówka na skali pokazuje siłę sygnału.
+
+**Ocena: zapełnia jedyną pustą rubrykę, ale jest ryzykowne.** Znajomi często grają z rozmową w tle i mało słyszą. Słowa z Dyktanda są już nagrane, więc próba jest tania.
+
+**5. Kuchnia polowa (granie w drużynie).** Dwie kuchnie, w każdej połowa graczy, i kolejka głodnych szeregowych. Kroi się, gotuje i nosi, a drużynie obok można podkraść ziemniaki albo dosypać soli.
+
+**Ocena: świetna zabawa, ale najwięcej pracy.** Boty muszą umieć dzielić się robotą, a drużynową już mamy: VIP i Załogę. Na koniec.
+
 ### Żeby każdy miał szansę w każdej wojnie
 
 Same nowe minigry nie wystarczą. Przy kilkunastu grach i ośmiu rundach mogłyby się trafić same strzelania i jazda, bez jednej spokojnej. Zrobione: worek pilnuje rodzajów, czyli w jednej wojnie jest najwyżej jedna gra z każdego rodzaju z tabeli, dopóki rodzajów starcza.

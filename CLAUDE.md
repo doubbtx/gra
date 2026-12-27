@@ -4,6 +4,8 @@ Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmiesz
 
 **Stan:** prototyp. Cała pętla działa dla jednego człowieka i do siedmiu botów: losuje się minigra, wszyscy grają, a miejsca zamieniają się w ataki na mapie. Jest szesnaście minigier. Jeden nabój to strzelanka z pierwszej osoby, Tor pułapek to zimowy poligon, przez który jedni biegną, a drudzy z wieży odpalają im pułapki pod nogami, Zamiana to bijatyka z góry, w której każdy ma inną broń, a rzut czapką zamienia ciałami, w Pętli nosi się skrzynie razem z własnymi kopiami i kradnie cudze, w „Kto tu jest człowiekiem” generałowie chowają się wśród rekrutów na defiladzie, a Rajd to wyścig wojskowych pojazdów na jednej z pięciu tras, z których można wypaść. Dwie są górskie, a jedna z nich, Zjazd, kończy się skocznią. Liczą się w nim punkty za drift, a kto rozbije pojazd, strzela do reszty z działa. W Zawodach snajperskich leży się na skraju łąki i strzela przez lunetę do wspólnych celów, pocisk opada i znosi go wiatr, a broń jest co partię inna i trzeba ją wyczuć. W Portrecie pamięciowym przez trzy sekundy widać szpiega, a potem składa się z pamięci jego portret i podmienia coś tym, którzy jeszcze składają. W Dyktandzie pisze się na maszynie słowa, które dyktuje pani Halinka, a byk zacina maszynę. Egzamin na generała to quiz: odpowiada się, strzela na oko i zmyśla odpowiedzi, na które mają się nabrać inni. W Załodze dwie osoby siedzą w jednym czołgu: jedna prowadzi dwiema dźwigniami, a druga celuje ciężką wieżą i ładuje działo klawiszami. W Przemycie chowa się bimber w walizce między patelnią a gumową kaczką, a potem wszyscy patrzą na prześwietlenie i kto pierwszy, ten otwiera. W Enigmie wszyscy łamią ten sam szyfr i widzą swoje próby, ale raz na szyfr można nadać fałszywy meldunek. W Składaniu broni wszyscy siedzą przy jednym stole z tą samą bronią w częściach, a kto pierwszy złoży ją z pamięci, ten strzela, do kogo chce. W VIP-ie minister idzie przez tłum przeciąć wstęgę: połowa go pilnuje, a połowa udaje przechodniów i chce mu wsadzić tort w twarz. Obstawa szuka ich z listem gończym, a oni zamieniają się ubraniem z przechodniami. W Warsztacie każdy składa ten sam pojazd, ale każdemu brakuje czegoś innego: części szuka się w hali, wygrzebuje ze złomu albo wykręca koledze. Ze znajomymi gra się w pokoju z linkiem, przez serwer na darmowym planie Render. Po kwadransie bez gry serwer zasypia i budzi się około minuty.
 
+- `docs/TODO.md`: co jest do zrobienia, w kolejności. Czytaj na początku i poprawiaj po skończonej pracy.
+- `docs/HANDOFF.md`: jak pracować z autorem, jak wypuszczać wersje, co dopisać przy nowej minigrze i na czym już się potknęliśmy.
 - `docs/PRODUCT.md`: co robimy i co jest ustalone.
 - `docs/DESIGN.md`: wygląd i humor.
 - `docs/IDEAS.md`: lista minigier i odłożone pomysły.
@@ -118,7 +120,8 @@ Dzięki temu balans sprawdzamy bez przeglądarki, a granie przez internet nie b�
 
 - Zmiana zasad albo liczb: `npm test` oraz `npm run sim` przed zmianą i po niej. Podaj, co się zmieniło.
 - „Pół na pół" mierzymy przez `--first hard`: lepszy gracz powinien wygrywać mniej więcej 50–65% meczów.
-- Zmiana w interfejsie: użyj skilla `verify` i obejrzyj zrzuty.
+- Wszystko naraz: `bash scripts/check-all.sh` sprawdza typy i puszcza testy równolegle.
+- Zmiana w interfejsie: użyj skilla `verify` i obejrzyj zrzuty. Zrzuty z wybranych sekund jednej minigry robi `scripts/shots.cjs`.
 - Naprawa błędu: najpierw test, który go odtwarza.
 
 ## Język
