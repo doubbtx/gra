@@ -16,11 +16,12 @@ export const RULES = {
 
   /**
    * Pocisk wylatuje szybko i leci prosto tam, gdzie patrzy lufa, a potem powietrze go hamuje, więc im dalej, tym mocniej opada i skręca z wiatrem.
-   * `drag` to część prędkości, którą traci na każdym metrze. `gravity` i `wind` są trochę mocniejsze niż w życiu, żeby było to widać.
-   * `zero` to odległość, na którą ustawiona jest luneta: tam pocisk trafia dokładnie w krzyż.
+   * Jak szybko i jak mocno, mówi broń w `guns.ts`. `gravity` jest trochę mocniejsze niż w życiu, żeby było to widać.
+   * `zero` to odległość, na którą ustawiona jest każda luneta: tam pocisk trafia dokładnie w krzyż.
    */
-  bullet: { speed: 800, drag: 0.0016, gravity: 14, wind: 1.6, zero: 100, range: 1000 },
-  reloadTicks: 100,
+  bullet: { gravity: 14, zero: 100, range: 1000 },
+  /** W połowie partii wszyscy oddają broń i dostają inną. Tyle trwa wydawanie, a wtedy nikt nie strzela. */
+  rearm: { at: 45 * TICKS_PER_SECOND, ticks: 4 * TICKS_PER_SECOND },
 
   /** Bujanie lunety w tysięcznych: zwykłe, na wstrzymanym oddechu i po tym, jak oddechu zabrakło. */
   sway: { free: 1.7, held: 0.3, winded: 3.2, ease: 0.07 },
@@ -31,18 +32,23 @@ export const RULES = {
   wind: { most: 6, least: 2.5, from: 9 * TICKS_PER_SECOND, to: 15 * TICKS_PER_SECOND, turn: 150 },
 
   /**
-   * Pięć rzędów celów. `far` to środek, a `spread` to o ile rząd może stać bliżej albo dalej.
+   * Pięć rzędów celów. `far` to środek, a `spread` to o ile rząd może stać bliżej albo dalej. Nigdzie nie jest napisane, ile to metrów.
    * `count` to liczba celów, osobno dla małej i dla dużej partii, a `back` mówi, po ilu tickach trafiony wstaje w innym miejscu.
    * Dalekie wracają wolniej. Inaczej dobry strzelec nie patrzyłby na nic innego.
+   * `cart` to punkty za cel na wózku: w takim rzędzie jeden jeździ w bok i trzeba celować przed niego.
    */
   rows: [
-    { kind: 'pot', far: 100, spread: 12, points: 1, count: [3, 4], back: [60, 130] },
-    { kind: 'gnome', far: 205, spread: 22, points: 2, count: [3, 4], back: [100, 190] },
-    { kind: 'plate', far: 350, spread: 28, points: 3, count: [3, 3], back: [150, 270] },
-    { kind: 'dummy', far: 500, spread: 35, points: 5, count: [2, 3], back: [240, 400] },
-    { kind: 'board', far: 700, spread: 45, points: 8, count: [2, 2], back: [360, 600] },
+    { kind: 'pot', far: 100, spread: 12, points: 1, cart: 0, count: [3, 4], back: [60, 130] },
+    { kind: 'gnome', far: 205, spread: 35, points: 2, cart: 0, count: [3, 4], back: [100, 190] },
+    { kind: 'plate', far: 350, spread: 45, points: 3, cart: 4, count: [3, 3], back: [150, 270] },
+    { kind: 'dummy', far: 500, spread: 45, points: 5, cart: 7, count: [2, 3], back: [240, 400] },
+    { kind: 'board', far: 700, spread: 65, points: 7, cart: 9, count: [2, 2], back: [560, 880] },
   ],
   bigParty: 7,
+  /** Cele z jednego rzędu też nie stoją równo: różnią się o taką część odległości. */
+  deep: 0.03,
+  /** Wózek jeździ tam i z powrotem: o tyle metrów od środka swojego toru i z taką prędkością, od i do. */
+  cart: { roam: [9, 15], speed: [1.7, 3] },
   /** Rzędy stoją w wachlarzu: na każdy metr odległości tyle metrów w bok. Dwa cele nie stoją bliżej siebie niż `apart` tej szerokości. */
   fan: 0.18,
   apart: 0.17,

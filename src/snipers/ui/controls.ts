@@ -1,10 +1,10 @@
-import { VIEW } from '../data/look.ts';
+import { SCOPES, VIEW } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
 
 /** O ile obraca się lufa na jeden piksel myszy, gołym okiem. W lunecie proporcjonalnie mniej. */
 const SENSE = 0.00042;
 /** W lunecie mysz jest trochę żwawsza niż sam obraz, żeby dało się nadążyć za celem. */
-const SCOPE_SENSE = SENSE * (VIEW.scope / VIEW.bare) * 1.25;
+const BRISK = 1.25;
 
 /** Mysz celuje, prawy przycisk podnosi lunetę, lewy strzela, a Shift wstrzymuje oddech. */
 export class Controls {
@@ -13,6 +13,8 @@ export class Controls {
   private locked = false;
   readonly aim = { x: 0, z: 0 };
   scoped = false;
+  /** Kąt widzenia lunety, którą się teraz patrzy. */
+  fov = SCOPES.choice.fov;
   hold = false;
   active = false;
   /** Gracz wyszedł z trybu celowania, np. klawiszem Esc. */
@@ -30,7 +32,7 @@ export class Controls {
     addEventListener('keyup', (e) => shift(e, false));
     addEventListener('pointermove', (e) => {
       if (!this.active) return;
-      const sense = this.scoped ? SCOPE_SENSE : SENSE;
+      const sense = this.scoped ? SENSE * (this.fov / VIEW.bare) * BRISK : SENSE;
       // Przeglądarki czasem zgłaszają jeden ogromny skok.
       const move = (by: number) => Math.max(-250, Math.min(250, by)) * sense;
       const { side, down, up } = RULES.aim;

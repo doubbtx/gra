@@ -2,15 +2,18 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { BOT_SKILLS } from '../src/snipers/data/bots.ts';
+import { GUNS } from '../src/snipers/data/guns.ts';
 import { GROUND, RULES } from '../src/snipers/data/rules.ts';
 import { botInput, createBot } from '../src/snipers/sim/bots.ts';
-import { driftAt, dropAt, ZERO, aimFor, cowAt, cowsWalk, COW_TICKS, groundAt, inSmoke, laneOf, swayOf } from '../src/snipers/sim/flight.ts';
+import { aimFor, cowAt, cowsWalk, COW_TICKS, flightOf, groundAt, heldBy, inSmoke, isRearming, laneOf, swayOf } from '../src/snipers/sim/flight.ts';
 import { createSnipers, IDLE_INPUT, placesOf, reloadOf, step } from '../src/snipers/sim/snipers.ts';
 import type { GameEvent, Input, SniperState } from '../src/snipers/sim/types.ts';
 
-/** Gra tuż po starcie, z wiatrem o stałej sile. */
-function started(players = 6, seed = 3, wind = 0): SniperState {
+const TENDER = GUNS.findIndex((gun) => gun.key === 'tender');
+/** Gra tuż po starcie, z wiatrem o stałej sile i z wybraną bronią. */
+function started(players = 6, seed = 3, wind = 0, gun = 0): SniperState {
   const state = createSnipers(players, seed);
+  state.guns[0] = { gun, bend: { x: gun === TENDER ? 7 : 0, z: gun === TENDER ? -2 : 0 } };
   while (state.phase !== 'shoot') step(state, []);
   Object.assign(state.wind, { now: wind, from: wind, to: wind, turnAt: 1e9 });
   return state;
@@ -26,47 +29,50 @@ function run(state: SniperState, ticks: number, inputs: (Partial<Input> | undefi
 /** Strzał w ten cel z poprawką na wszystko, razem z bujaniem lunety. */
 function snipe(state: SniperState, player: number, index: number, miss = { x: 0, z: 0 }): GameEvent[] {
   const target = state.targets[index]!;
-  const aim = aimFor(target, laneOf(player, state.players.length), state.wind.now);
+  const aim = aimFor(target, laneOf(player, state.players.length), { ...heldBy(state), wind: state.wind.now });
   const p = state.players[player]!;
   p.shake = 0;
   const inputs: Partial<Input>[] = state.players.map(() => ({}));
   inputs[player] = { x: aim.x + miss.x, z: aim.z + miss.z, hold: true, fire: true };
-  // Bujanie po oddechu jest małe, ale na 700 metrach już by przeszkadzało.
   const events = run(state, 1, inputs);
-  return [...events, ...run(state, 130)];
+  return [...events, ...run(state, 160)];
 }
 const rowOf = (state: SniperState, row: number) => state.targets.findIndex((t) => t.row === row);
 
-test('z poprawką na opadanie i wiatr trafia się w każdy rząd, a bez niej tylko blisko', () => {
-  for (const wind of [0, 5, -6]) {
-    RULES.rows.forEach(({ points, kind }, row) => {
-      const state = started(6, 3 + row, wind);
+test('z każdej broni trafia się w każdy rząd, a bez poprawek tylko blisko i nie z krzywej lufy', () => {
+  for (const [gun, { name }] of GUNS.entries()) for (const wind of [0, 5, -6]) {
+    RULES.rows.forEach(({ points, cart, kind }, row) => {
+      const state = started(6, 3 + row, wind, gun);
       const index = rowOf(state, row);
+      const { y } = state.targets[index]!;
       const hit = snipe(state, 2, index).find((e) => e.type === 'hit');
-      assert.ok(hit && hit.type === 'hit' && hit.kind === kind && hit.points === points, `rząd ${row}, wiatr ${wind}`);
-      assert.equal(state.players[2]!.points, points);
-      assert.ok(Math.abs(state.players[2]!.farthest - state.rows[row]!) <= 4);
+      assert.ok(hit && hit.type === 'hit' && hit.kind === kind && hit.points === (cart || points), `${name}, rząd ${row}, wiatr ${wind}`);
+      assert.equal(state.players[2]!.points, cart || points);
+      assert.equal(state.players[2]!.farthest, Math.round(y));
     });
   }
   // Krzyż prosto na celu, bez poprawek.
-  const straight = (row: number) => {
-    const state = started(6, 5, 4);
+  const straight = (row: number, gun: number) => {
+    const state = started(6, 5, 4, gun);
     const t = state.targets[rowOf(state, row)]!;
-    const aim = aimFor(t, laneOf(2, 6), 4);
+    const aim = aimFor(t, laneOf(2, 6), { ...heldBy(state), wind: 4 });
     return snipe(state, 2, rowOf(state, row), { x: (t.x - laneOf(2, 6)) / t.y - aim.x, z: (t.z - RULES.eye) / t.y - aim.z }).some((e) => e.type === 'hit');
   };
-  assert.ok(straight(0));
-  for (const row of [2, 3, 4]) assert.ok(!straight(row), `rząd ${row}`);
+  GUNS.forEach(({ name }, gun) => {
+    assert.equal(straight(0, gun), gun !== TENDER, name);
+    for (const row of [2, 3, 4]) assert.ok(!straight(row, gun), `${name}, rząd ${row}`);
+  });
 });
 
 test('pocisk leci najpierw tam, gdzie patrzy lufa, a im dalej, tym mocniej opada i skręca', () => {
+  const { driftAt, dropAt, zero } = flightOf(0);
   /** O ile tysięcznych pocisk jest obok krzyża: w dół i z wiatrem. */
-  const off = (y: number) => ({ down: (dropAt(y) / y - ZERO) * 1000, side: (driftAt(y, 4) / y) * 1000 });
+  const off = (y: number) => ({ down: (dropAt(y) / y - zero) * 1000, side: (driftAt(y, 4) / y) * 1000 });
   for (const y of [40, 70, 100, 130]) assert.ok(Math.abs(off(y).down) < 1 && off(y).side < 1.2, `${y} m`);
   const [near, middle, far] = [[100, 300], [300, 500], [500, 700]].map(([a, b]) => ({ down: off(b!).down - off(a!).down, side: off(b!).side - off(a!).side }));
   assert.ok(middle!.down > near!.down * 1.3 && far!.down > middle!.down * 1.3);
   assert.ok(middle!.side > near!.side * 1.1 && far!.side > middle!.side * 1.1);
-  // Lot w partii zgadza się z tym, co obiecują kreski w lunecie.
+  // Lot w partii zgadza się z tym, na czym boty opierają celowanie.
   const state = started(6, 3, 4);
   for (const t of state.targets) t.upAt = Infinity;
   state.players[2]!.shake = 0;
@@ -74,7 +80,7 @@ test('pocisk leci najpierw tam, gdzie patrzy lufa, a im dalej, tym mocniej opada
   state.players[2]!.shake = 0;
   while (state.bullets[0]!.y < 600) run(state, 1);
   const { x, y, z } = state.bullets[0]!;
-  assert.ok(Math.abs((z - RULES.eye) / y - (0.1 + ZERO - dropAt(y) / y)) < 0.001);
+  assert.ok(Math.abs((z - RULES.eye) / y - (0.1 + zero - dropAt(y) / y)) < 0.001);
   assert.ok(Math.abs((x - laneOf(2, 6)) / y - (0.02 + driftAt(y, 4) / y)) < 0.001);
 });
 
@@ -87,8 +93,10 @@ test('każdy rząd widać nad poprzednim, a cele stoją na ziemi, w zasięgu luf
       if (t.kind === 'gold') return;
       assert.ok(Math.abs(t.z - groundAt(t.y) - RULES.size[t.kind].up) < 1e-9);
       for (let id = 0; id < state.players.length; id++) for (const wind of [-RULES.wind.most, RULES.wind.most]) {
-        const aim = aimFor(t, laneOf(id, state.players.length), wind);
-        assert.ok(Math.abs(aim.x) < RULES.aim.side && aim.z > RULES.aim.down && aim.z < RULES.aim.up, `${t.kind} ${t.y}`);
+        for (const gun of GUNS.keys()) {
+          const aim = aimFor(t, laneOf(id, state.players.length), { gun, bend: { x: 0, z: 0 }, wind });
+          assert.ok(Math.abs(aim.x) < RULES.aim.side && aim.z > RULES.aim.down && aim.z < RULES.aim.up, `${GUNS[gun]!.name}: ${t.kind} ${t.y}`);
+        }
       }
       state.targets.forEach((o, j) => j > i && o.row === t.row && t.row >= 0 && assert.ok(Math.abs(o.x - t.x) > 2 * RULES.size[t.kind].w, `${t.kind} na ${o.kind}`));
     });
@@ -101,11 +109,11 @@ test('cel bierze pierwszy trafiony pocisk, a potem wstaje gdzie indziej', () => 
   const before = { ...state.targets[index]! };
   const inputs = state.players.map((p, id) => {
     p.shake = 0;
-    return { ...aimFor(before, laneOf(id, 6), 0), hold: true, fire: id === 1 || id === 4 };
+    return { ...aimFor(before, laneOf(id, 6), { ...heldBy(state), wind: 0 }), hold: true, fire: id === 1 || id === 4 };
   });
   const hits = [...run(state, 1, inputs), ...run(state, 80)].filter((e) => e.type === 'hit');
   assert.equal(hits.length, 1);
-  assert.equal(state.players[1]!.points + state.players[4]!.points, RULES.rows[2]!.points);
+  assert.equal(state.players[1]!.points + state.players[4]!.points, RULES.rows[2]!.cart);
   const after = state.targets[index]!;
   assert.ok(after.upAt > state.tick && after.x !== before.x);
   assert.ok(after.upAt - state.tick <= RULES.rows[2]!.back[1]);
@@ -116,8 +124,51 @@ test('przeładowanie trwa, a wiatromierz je wydłuża', () => {
   state.players[1]!.gauge = true;
   const shots = [0, 0];
   for (const e of run(state, 301, [{ fire: true, z: 0.1 }, { fire: true, z: 0.1 }])) if (e.type === 'shot') shots[e.player]!++;
-  assert.deepEqual(shots, [Math.ceil(301 / RULES.reloadTicks), Math.ceil(301 / reloadOf({ gauge: true }))]);
-  assert.ok(reloadOf({ gauge: true }) > RULES.reloadTicks);
+  assert.deepEqual(shots, [Math.ceil(301 / GUNS[0]!.reload), Math.ceil(301 / reloadOf(state, { gauge: true }))]);
+  assert.ok(reloadOf(state, { gauge: true }) > GUNS[0]!.reload);
+});
+
+test('co partię losują się dwie różne bronie, a w połowie wszyscy dostają drugą i przez chwilę nikt nie strzela', () => {
+  const first = new Set<number>();
+  for (let seed = 1; seed < 60; seed++) {
+    const { guns } = createSnipers(6, seed);
+    first.add(guns[0]!.gun);
+    assert.notEqual(guns[0]!.gun, guns[1]!.gun);
+    for (const { gun, bend } of guns) {
+      const [least, most] = GUNS[gun]!.bend;
+      assert.ok(Math.abs(bend.x) >= least && Math.abs(bend.x) <= most);
+    }
+  }
+  assert.equal(first.size, GUNS.length);
+
+  const state = started();
+  run(state, RULES.rearm.at - 1);
+  assert.equal(state.slot, 0);
+  assert.ok(run(state, 1).some((e) => e.type === 'rearm') && isRearming(state));
+  assert.ok(heldBy(state) === state.guns[1]);
+  assert.ok(!run(state, RULES.rearm.ticks - 1, [{ fire: true }]).some((e) => e.type === 'shot'));
+  assert.ok(run(state, 1, [{ fire: true }]).some((e) => e.type === 'shot'));
+});
+
+test('wózek jeździ po swoim torze i jest wart więcej, a żeby go trafić, trzeba celować przed niego', () => {
+  const state = started(8);
+  const carts = state.targets.filter((t) => t.cart);
+  assert.deepEqual(carts.map((t) => t.row), [2, 3, 4]);
+  const far = carts[2]!;
+  const index = state.targets.indexOf(far);
+  const seen = new Set<number>();
+  for (let i = 0; i < 1500; i++) {
+    run(state, 1);
+    seen.add(Math.sign(far.vx));
+    for (const t of carts) assert.ok(Math.abs(t.x - t.mid) <= t.roam + 0.1);
+  }
+  assert.equal(seen.size, 2);
+  while (Math.abs(far.x - far.mid) > 2) run(state, 1);
+  const lead = (far.vx * flightOf(0).ticksTo(far.y)) / 60 / far.y;
+  assert.ok(Math.abs(lead) > RULES.size.board.w / far.y);
+  const late = structuredClone(state);
+  assert.ok(!snipe(late, 1, index, { x: -lead, z: 0 }).some((e) => e.type === 'hit'));
+  assert.ok(snipe(state, 1, index).some((e) => e.type === 'hit' && e.points === RULES.rows[4]!.cart));
 });
 
 test('wstrzymany oddech uspokaja lunetę, ale kończy się i wtedy buja bardziej', () => {

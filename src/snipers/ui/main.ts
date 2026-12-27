@@ -6,7 +6,8 @@ import { portraits } from '../../ui/figure.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { swayOf } from '../sim/flight.ts';
+import { SCOPES } from '../data/look.ts';
+import { gunOf, isRearming, swayOf } from '../sim/flight.ts';
 import { SNIPERS } from '../sim/online.ts';
 import { IDLE_INPUT, placesOf } from '../sim/snipers.ts';
 import type { GameEvent, Input, SniperState } from '../sim/types.ts';
@@ -24,7 +25,7 @@ const NOBODY = -1;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'snajperzy:1';
 /** Podpowiedzi zmieniają się o tych sekundach strzelania. Potem znikają. */
-const HINTS = [[0, TEXTS.hintDrop], [9, TEXTS.hintWind], [18, TEXTS.hintBreath], [25, '']] as const;
+const HINTS = [[0, TEXTS.hintMarks], [9, TEXTS.hintWind], [17, TEXTS.hintCart], [24, TEXTS.hintBreath], [30, '']] as const;
 
 /** Zawody snajperskie jako część gry. */
 export const openSnipers: OpenMinigame = (stage) => {
@@ -159,8 +160,8 @@ export const openSnipers: OpenMinigame = (stage) => {
   function humanInput(): Input {
     const { x, z } = controls.aim;
     // Kliknięcie sprzed startu nie może wystrzelić po nim.
-    const fire = controls.shot() && state.phase === 'shoot';
-    return { x, z, hold: controls.hold && state.phase === 'shoot', fire };
+    const fire = controls.shot() && state.phase === 'shoot' && !isRearming(state);
+    return { x, z, hold: controls.hold && state.phase === 'shoot' && !isRearming(state), fire };
   }
 
   /** Z której strony słychać miejsce na łące, względem tego, dokąd patrzy gracz. */
@@ -209,16 +210,19 @@ export const openSnipers: OpenMinigame = (stage) => {
     if (e.type === 'cows') hud.tell(e.by === human ? TEXTS.youRang : TEXTS.cows(name(e.by)));
     if (e.type === 'cow' && e.player === human) hud.tell(`${TEXTS.cowHit} ${String(RULES.cows.points).replace('-', '−')}`);
     if (e.type === 'gold') hud.tell(TEXTS.gold);
+    if (e.type === 'rearm') popups = [];
   }
 
   function updateHud(now: number): void {
     popups = popups.filter((p) => now - p.since < POPUP_MS);
     const left = Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND);
     const gone = RULES.shootTicks / TICKS_PER_SECOND - left;
+    const rearming = isRearming(state);
     if (state.phase === 'countdown') hud.announce(String(left));
-    else hud.announce(gone < 1 ? TEXTS.go : '');
+    else hud.announce(gone < 1 ? TEXTS.go : rearming ? TEXTS.rearm : '', rearming);
+    hud.arm(gunOf(state), state.phase === 'countdown' || rearming);
     const hint = [...HINTS].reverse().find(([from]) => gone >= from)![1];
-    hud.hint(state.phase === 'countdown' || !controls.scoped ? TEXTS.hintScope : hint);
+    hud.hint(rearming ? '' : state.phase === 'countdown' || !controls.scoped ? TEXTS.hintScope : hint);
     hud.update(state, cast, human);
   }
 
@@ -238,6 +242,7 @@ export const openSnipers: OpenMinigame = (stage) => {
         advance(now);
       }
     }
+    controls.fov = SCOPES[gunOf(state).key].fov;
     if (mode === 'play') updateHud(now);
     const playing = mode === 'play' || mode === 'paused';
     const alpha = running() ? carry / TICK_MS : 1;
@@ -250,7 +255,7 @@ export const openSnipers: OpenMinigame = (stage) => {
       dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000,
       eye,
       aim: { x: controls.aim.x + sway.x, z: controls.aim.z + sway.z },
-      scoped: controls.scoped && state.phase === 'shoot',
+      scoped: controls.scoped && state.phase === 'shoot' && !isRearming(state),
       winner: mode === 'results' ? winner() : NOBODY,
       // Zwycięzca ma być widoczny obok panelu także w węższym oknie.
       covered: mode !== 'play' && innerWidth > (mode === 'results' ? 760 : 900) ? 540 / innerWidth : 0,

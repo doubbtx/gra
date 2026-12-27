@@ -19,7 +19,7 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Projekty są w „Uwa
 | 3 | Przemyt | Zrobiony, potem przerobiony |
 | 4 | Enigma | Zrobiona |
 | 5 | Przemyt: przeróbka na prześwietlenie | Zrobiona 27 grudnia |
-| 6 | Zawody snajperskie: co partię inna broń | Zatwierdzone 27 grudnia |
+| 6 | Zawody snajperskie: co partię inna broń | Zrobione 27 grudnia |
 | 7 | Składanie broni (pomysł autora) | Zatwierdzone 27 grudnia |
 | 8 | VIP (pomysł autora) | Zatwierdzony 27 grudnia |
 | 9 | Warsztat (pomysł autora) | Zatwierdzony 27 grudnia |
@@ -218,7 +218,7 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 | Tor pułapek | W każdym biegu dwie osoby siedzą w wieży i odpalają pułapki, a reszta biegnie. Każdy raz trafia do wieży. Jedenaście pułapek, każda działa raz na bieg: pole minowe, lód, zapadnie, bale, most nad rozpadliną i kotły na dźwigu. Złapany wraca pod chorągiewkę. Pierwszy na mecie zaczyna szturm: pułapki gasną, a na wieży wszyscy zrzucają się nawzajem. Punkty za metę, złapanych i zrzuconych. | Zimowy poligon | Grywalna z botami |
 | Pętla | Sześć zmian noszenia skrzyń. W każdej następnej Twoje tekturowe kopie powtarzają poprzednie. Cudzą kopię można przewrócić pchnięciem, rzuconą skrzynią albo skrzynią zostawioną na jej drodze, a z cudzej palety można kraść. | Magazyn sprzętu | Grywalna z botami |
 | Rajd | Trzy okrążenia wojskowymi pojazdami albo jeden długi zjazd ze skocznią na mecie. Tył zrywa się od puszczonego gazu, za szybkiego wejścia albo ręcznego, a trzyma się go gazem i kontrą. Za drift lecą punkty, długi drift przez zakręt podbija mnożnik, a wał, bączek albo trafienie kasuje niezapisane. Rywali można spychać. Pojazd psuje się aż do wraka, a kto odpadł, strzela do reszty z działa przy torze. O miejscu decyduje suma punktów i premii za metę. Każdy celuje myszką i nic nie naprowadza się samo. Sześć pojazdów różni się prowadzeniem, przelicznikiem punktów i sprzętem: karabinek, wyciąg, rakieta, grochówka, kartofle do rury wydechowej i armata. | Letni poligon o zachodzie słońca | Grywalna z botami |
-| Zawody snajperskie | Leży się na skraju łąki i strzela przez lunetę do celów w różnych odległościach. Wiatr znosi pocisk, a z daleka pocisk opada. Im dalszy cel, tym więcej punktów. | Łąka | Grywalna z botami |
+| Zawody snajperskie | Leży się na skraju łąki i strzela przez lunetę do celów w różnych odległościach. Wiatr znosi pocisk, a z daleka pocisk opada. Broń jest co partię inna, a w połowie wydają następną. Im dalszy cel, tym więcej punktów. | Łąka | Grywalna z botami |
 | Portret pamięciowy | Przez bramę przebiega szpieg i widać go trzy sekundy. Potem każdy składa z pamięci jego portret z czapek, wąsów, nosów i mundurów. Kto odda swój, podmienia jedną rzecz komuś, kto jeszcze składa. Na koniec rundy wszystkie portrety wiszą obok szpiega. | Brama jednostki i izba tradycji | Grywalna z botami |
 | Dyktando | Pani Halinka dyktuje przez szczekaczkę słowo, a generałowie piszą je na maszynach. Byk zacina maszynę. Punkty są za dobre słowo, za brak byka i za szybkość. Pierwszy i ostatni w tabeli dostają kleks do rzucenia w czyjąś kartkę. | Kancelaria | Grywalna z botami |
 | Egzamin na generała | Siedem pytań od komisji: cztery odpowiedzi, liczby na oko i fałszywki, w których zmyśla się odpowiedź tak, żeby inni uwierzyli. Kto już odpowiedział, może podnieść kartkę z podpowiedzią dla reszty, prawdziwą albo nie. | Aula akademii | Grywalna z botami |
@@ -339,7 +339,7 @@ Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie
 | Jeden nabój | Spoko, ale mapa musi być większa | Bez zmian | Mapa do poprawy, są na niej jakieś niewidzialne rzeczy | Zawsze startuje się z jedną amunicją |  | Wszystkie uwagi zrobione, opis niżej |
 | Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Już jest lepiej | Usunąć powiadomienia przy biciu i w ogóle wszystkie dymki | Potrzebna przeróbka, nie ma frajdy. Zamiana jest prawie nieodczuwalna i nic nie zmienia. Może bronie i 3 życia albo więcej życia i zaawansowana walka wręcz |  | Zrobione od nowa, opis niżej. Czeka na ocenę |
 | Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie, a za drift mają być punkty | Teraz spoko. Punktacja do poprawy: można jechać bardzo wolno i zmieniać kierunek w kółko, a mnożnik rośnie. Dodać przepychanie, stopniowe psucie się pojazdu i całkowitą eliminację | Usunąć obracanie się pojazdu po trafieniu | Działo jest trochę za słabe | Wszystkie wcześniejsze uwagi zrobione, opis niżej. Mocniejsze działo też zrobione |
-| Zawody snajperskie |  |  |  |  | (27 grudnia) Bardzo łatwo wygrać, gdy się już wie, na ile strzelać. Może za każdym razem inna broń. Pocisk ma lecieć trochę szybciej | Co partię inna broń i kreski bez cyfr, opis niżej. Czeka na zgodę |
+| Zawody snajperskie |  |  |  |  | (27 grudnia) Bardzo łatwo wygrać, gdy się już wie, na ile strzelać. Może za każdym razem inna broń. Pocisk ma lecieć trochę szybciej | Co partię inna broń i kreski bez cyfr, opis niżej. Zrobione |
 | Głosy generałów |  |  | To, co gadają, wydaje się trochę cringe, ale nie ma jeszcze wszystkich nagrań |  | Bez uwag | Są już wszystkie nagrania, 185 z 185. Teraz autor może ocenić całość |
 | Tor pułapek | Słaby | Dalej średni. Bardzo prosty koncept i nie ma frajdy, potrzebna całkowita przeróbka |  |  | Czy tor może się sam układać za każdym razem? | Zrobione od nowa, opis niżej. Losowy i trudniejszy tor też zrobiony |
 | Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Też spoko |  |  |  | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi. Zrobione, czeka na ocenę |
@@ -458,7 +458,7 @@ Zmierzone na botach w osiem osób: lepszy gracz wygrywa 55% partii. Kto strzela 
 
 **Dźwięki:** nagrane w całości: strzał, zamek, oddech, każdy rodzaj celu, krowy, łąka i dwie kwestie Halinki.
 
-### Zawody snajperskie: co partię inna broń (zatwierdzone 27 grudnia)
+### Zawody snajperskie: co partię inna broń (zrobione 27 grudnia)
 
 **Uwaga autora:** gdy się już wie, na ile strzelać, wygrywa się bardzo łatwo. Może za każdym razem inna broń, żeby trzeba było ją wyczuć. Pocisk ma lecieć trochę szybciej.
 
@@ -490,6 +490,15 @@ Zmierzone na botach w osiem osób: lepszy gracz wygrywa 55% partii. Kto strzela 
 **Kłopot:** kto gra pierwszy raz, może przez pół partii w nic nie trafić. Dlatego najbliższe garnki dalej trafia się prosto w krzyż, z każdej broni oprócz tej z przetargu.
 
 **Sklep:** wiatromierz zostaje.
+
+**Co wyszło inaczej, niż było w planie:**
+
+- Dziadek ma słabszą lunetę, więc cele są w niej mniejsze. Każda broń ma też inny krzyż, a ta z przetargu krzywy i na pękniętym szkle.
+- Cel na wózku jest wart więcej niż taki sam, który stoi: 4, 7 albo 9 punktów zamiast 3, 5 i 7.
+- Najdalsze tarcze są warte 7 punktów zamiast 8 i dłużej wracają. Bez tego opłacało się strzelać tylko do nich, bo z szybkiej broni trafia się łatwo.
+- Przed startem i przy zmianie broń widać z boku, w całości, a pod nią kartkę z jednym zdaniem, czego się spodziewać. Liczb na niej nie ma.
+
+Lepszy bot wygrywa 49% partii w osiem osób i 58% w pięć, a wcześniej było 52% i 67%. Kto nie uczy się broni, wygrywa 5%.
 
 ### Enigma (zrobiona 27 grudnia)
 

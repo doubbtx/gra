@@ -16,7 +16,7 @@ export const SNIPERS: Rules<SniperState, Input, BotMind> = {
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),
   think: (mind, state, player) => botInput(mind, state, player),
   mine: (e, _state, player) => (e.type === 'shot' || e.type === 'hold') && e.player === player,
-  // Cele stoją tak, jak widzi je serwer, żeby padały razem z dźwiękiem. Złoty krasnal idzie już tam, gdzie doleci pocisk.
+  // Cele stoją tak, jak widzi je serwer, żeby padały razem z dźwiękiem. Wózki i złoty krasnal są już tam, gdzie doleci pocisk.
   view: (ahead, sure) => ({
     ...ahead,
     smoke: sure.smoke,

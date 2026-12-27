@@ -168,8 +168,8 @@ export class Grass {
     for (let i = 0; i < this.mesh.count; i++) {
       const near = i < 700;
       let y = near ? 9 + random() * 60 : 70 + random() * (rows.at(-1)! + 60);
-      const row = rows.find((far) => y < far + 5 && y > far - 24 - far * 0.03);
-      if (row) y = row + 6 + random() * 14;
+      const row = rows.find((far) => y < far * (1 + RULES.deep) + 5 && y > far * (1 - RULES.deep) - 24 - far * 0.03);
+      if (row) y = row * (1 + RULES.deep) + 6 + random() * 14;
       const x = (random() - 0.5) * 2 * (edge(y) - 2);
       const size = near ? 0.3 + random() * 0.4 : 0.55 + y / 520 + random() * (0.3 + y / 700);
       dummy.position.copy(at(x, y, heightAt(x, y)));

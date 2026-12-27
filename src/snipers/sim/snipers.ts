@@ -1,6 +1,7 @@
 import { nextRandom } from '../../sim/rng.ts';
+import { GUNS } from '../data/guns.ts';
 import { RULES, TICKS_PER_SECOND, type Kind } from '../data/rules.ts';
-import { cowAt, cowsWalk, groundAt, laneOf, slow, swayOf, ZERO } from './flight.ts';
+import { cowAt, cowsWalk, flightOf, groundAt, gunOf, heldBy, laneOf, slow, swayOf } from './flight.ts';
 import type { Bullet, Input, Player, SniperState, Target } from './types.ts';
 
 export const IDLE_INPUT: Input = { x: 0, z: 0, hold: false, fire: false };
@@ -16,6 +17,9 @@ export function createSnipers(players: number, seed: number): SniperState {
     rows: [],
     targets: [],
     wind: { now: 0, from: 0, to: 0, since: 0, turnAt: 0 },
+    guns: [],
+    slot: 0,
+    armedAt: 0,
     bullets: [],
     nextBullet: 0,
     players: Array.from({ length: players }, () => ({ x: 0, z: 0, shake: RULES.sway.free, breath: 1, holding: false, winded: false, readyAt: 0, points: 0, hits: 0, shots: 0, farthest: 0, spited: 0, gauge: false })),
@@ -27,23 +31,31 @@ export function createSnipers(players: number, seed: number): SniperState {
   // Pierwsze liczby z sąsiednich ziaren są do siebie podobne.
   for (let i = 0; i < 4; i++) nextRandom(state);
   state.rows = RULES.rows.map((row) => Math.round((row.far + between(state, -row.spread, row.spread)) / 10) * 10);
-  RULES.rows.forEach(({ kind, count }, row) => {
-    for (let i = 0; i < count[players >= RULES.bigParty ? 1 : 0]!; i++) {
-      state.targets.push({ kind, row, x: 0, y: 0, z: 0, vx: 0, upAt: 0 });
-      settle(state, state.targets.length - 1);
-    }
+  /** Dokłada cel i od razu szuka mu miejsca. */
+  const add = (kind: Kind, row: number, upAt: number, cart = false): void => {
+    state.targets.push({ kind, row, cart, x: 0, y: 0, z: 0, vx: 0, mid: 0, roam: 0, upAt });
+    if (kind !== 'gold') settle(state, state.targets.length - 1);
+  };
+  RULES.rows.forEach(({ kind, count, cart }, row) => {
+    for (let i = 0; i < count[players >= RULES.bigParty ? 1 : 0]!; i++) add(kind, row, 0, cart > 0 && i === 0);
   });
   const { first } = RULES.spite;
   // Raz pierwsza staje beczka, a raz dzwon.
   const swap = nextRandom(state) < 0.5 ? 1 : 0;
-  (['barrel', 'bell'] as const).forEach((kind, i) => {
-    state.targets.push({ kind, row: -1, x: 0, y: 0, z: 0, vx: 0, upAt: RULES.countdownTicks + first[i ^ swap]! });
-    settle(state, state.targets.length - 1);
-  });
-  state.targets.push({ kind: 'gold', row: -1, x: 0, y: 0, z: 0, vx: 0, upAt: NEVER });
+  (['barrel', 'bell'] as const).forEach((kind, i) => add(kind, -1, RULES.countdownTicks + first[i ^ swap]!));
+  add('gold', -1, NEVER);
   state.wind.now = state.wind.from = state.wind.to = freshWind(state);
   state.wind.turnAt = RULES.countdownTicks + between(state, RULES.wind.from, RULES.wind.to);
+  const one = Math.floor(nextRandom(state) * GUNS.length);
+  state.guns = [one, (one + 1 + Math.floor(nextRandom(state) * (GUNS.length - 1))) % GUNS.length].map((gun) => ({ gun, bend: bendOf(state, gun) }));
   return state;
+}
+
+/** Jak krzywa jest ta lufa. Zawsze wyraźnie w bok, bo samo w górę albo w dół wyglądałoby jak zła odległość. */
+function bendOf(state: SniperState, gun: number): { x: number; z: number } {
+  const [least, most] = GUNS[gun]!.bend;
+  if (!most) return { x: 0, z: 0 };
+  return { x: between(state, least, most) * (nextRandom(state) < 0.5 ? -1 : 1), z: between(state, -0.5, 0.5) * least };
 }
 
 const between = (state: SniperState, from: number, to: number): number => from + nextRandom(state) * (to - from);
@@ -51,9 +63,13 @@ const between = (state: SniperState, from: number, to: number): number => from +
 /** Nowe miejsce dla celu, z dala od reszty rzędu. */
 function settle(state: SniperState, index: number): void {
   const target = state.targets[index]!;
-  const { spite, fan, apart, size } = RULES;
-  target.y = target.row < 0 ? Math.round(between(state, spite.near, spite.far)) : state.rows[target.row]! + between(state, -3, 3);
-  const half = target.y * fan;
+  const { spite, fan, apart, size, deep, cart } = RULES;
+  target.y = target.row < 0 ? Math.round(between(state, spite.near, spite.far)) : state.rows[target.row]! * (1 + between(state, -deep, deep));
+  if (target.cart) {
+    target.roam = between(state, cart.roam[0], cart.roam[1]);
+    target.vx = between(state, cart.speed[0], cart.speed[1]) * (nextRandom(state) < 0.5 ? -1 : 1);
+  }
+  const half = target.y * fan - target.roam;
   // Obok siebie widzi się wszystko, co stoi w tę samą stronę, więc miejsca porównujemy jako kąty.
   const room = (x: number) => Math.min(...state.targets.map((other, i) => (i === index || (target.row >= 0 && other.row !== target.row) ? 1 : Math.abs(other.x / other.y - x / target.y))));
   let best = 0;
@@ -65,7 +81,7 @@ function settle(state: SniperState, index: number): void {
     widest = free;
     best = x;
   }
-  target.x = best;
+  target.x = target.mid = best;
   target.z = groundAt(target.y) + size[target.kind].up;
 }
 
@@ -82,9 +98,9 @@ function freshWind(state: SniperState): number {
 export const placesOf = ({ players }: Pick<SniperState, 'players'>): number[] =>
   players.map((p) => 1 + players.filter((o) => o.points > p.points || (o.points === p.points && o.farthest > p.farthest)).length);
 
-export const pointsOf = (target: Pick<Target, 'kind' | 'row'>): number => (target.row >= 0 ? RULES.rows[target.row]!.points : target.kind === 'gold' ? RULES.gold.points : RULES.spite.points);
+export const pointsOf = (target: Pick<Target, 'kind' | 'row' | 'cart'>): number => (target.row >= 0 ? RULES.rows[target.row]![target.cart ? 'cart' : 'points'] : target.kind === 'gold' ? RULES.gold.points : RULES.spite.points);
 
-export const reloadOf = (player: Pick<Player, 'gauge'>): number => Math.round(RULES.reloadTicks * (player.gauge ? RULES.gaugeReload : 1));
+export const reloadOf = (state: Pick<SniperState, 'guns' | 'slot'>, player: Pick<Player, 'gauge'>): number => Math.round(gunOf(state).reload * (player.gauge ? RULES.gaugeReload : 1));
 
 /** Przesuwa grę o jeden tick. `inputs[gracz]` to jego rozkaz. */
 export function step(state: SniperState, inputs: readonly (Input | undefined)[]): void {
@@ -100,7 +116,13 @@ export function step(state: SniperState, inputs: readonly (Input | undefined)[])
     state.events.push({ type: 'go' });
     return;
   }
-  walkGold(state);
+  if (state.phaseEndsAt - state.tick === RULES.shootTicks - RULES.rearm.at) {
+    state.slot = 1;
+    state.armedAt = state.tick + RULES.rearm.ticks;
+    state.events.push({ type: 'rearm' });
+  }
+  callGold(state);
+  drive(state);
   state.players.forEach((_, id) => inputs[id]?.fire && shoot(state, id));
   state.bullets = state.bullets.filter((b) => fly(state, b));
   if (state.tick < state.phaseEndsAt) return;
@@ -133,34 +155,42 @@ function breathe(state: SniperState, id: number, input: Input): void {
   p.holding = holding;
   p.breath = Math.max(0, Math.min(1, p.breath + (holding ? -1 / breath.ticks : 1 / breath.back)));
   if (p.breath === 0) p.winded = true;
-  const want = holding ? sway.held : p.winded ? sway.winded : sway.free;
+  const want = (holding ? sway.held : p.winded ? sway.winded : sway.free) * gunOf(state).sway;
   p.shake += (want - p.shake) * sway.ease;
 }
 
-function walkGold(state: SniperState): void {
-  const gold = state.targets.at(-1)!;
+function callGold(state: SniperState): void {
   const { last, nearer, roam, speed } = RULES.gold;
-  if (state.phaseEndsAt - state.tick === last) {
-    gold.y = state.rows.at(-1)! - nearer;
-    gold.x = between(state, -roam, roam);
-    gold.z = groundAt(gold.y) + RULES.size.gold.up;
-    gold.vx = nextRandom(state) < 0.5 ? speed : -speed;
-    gold.upAt = state.tick;
-    state.events.push({ type: 'gold' });
+  if (state.phaseEndsAt - state.tick !== last) return;
+  const gold = state.targets.at(-1)!;
+  gold.y = state.rows.at(-1)! - nearer;
+  gold.x = between(state, -roam, roam);
+  gold.z = groundAt(gold.y) + RULES.size.gold.up;
+  gold.vx = nextRandom(state) < 0.5 ? speed : -speed;
+  gold.roam = roam;
+  gold.upAt = state.tick;
+  state.events.push({ type: 'gold' });
+}
+
+/** Rusza wózki i złotego krasnala. */
+function drive(state: SniperState): void {
+  for (const t of state.targets) {
+    if (!t.vx || state.tick < t.upAt) continue;
+    t.x += t.vx * DT;
+    if (Math.abs(t.x - t.mid) > t.roam) t.vx = Math.abs(t.vx) * (t.x > t.mid ? -1 : 1);
   }
-  if (state.tick < gold.upAt) return;
-  gold.x += gold.vx * DT;
-  if (Math.abs(gold.x) > roam) gold.vx = gold.x > 0 ? -speed : speed;
 }
 
 function shoot(state: SniperState, id: number): void {
   const p = state.players[id]!;
-  if (state.tick < p.readyAt) return;
+  if (state.tick < p.readyAt || state.tick < state.armedAt) return;
   const sway = swayOf(state, id);
-  const { speed } = RULES.bullet;
-  p.readyAt = state.tick + reloadOf(p);
+  const { speed, kick } = gunOf(state);
+  const { gun, bend } = heldBy(state);
+  p.readyAt = state.tick + reloadOf(state, p);
+  p.shake += kick;
   p.shots++;
-  state.bullets.push({ id: state.nextBullet++, player: id, x: laneOf(id, state.players.length), y: 0, z: RULES.eye, vx: (p.x + sway.x) * speed, vy: speed, vz: (p.z + sway.z + ZERO) * speed });
+  state.bullets.push({ id: state.nextBullet++, player: id, gun, x: laneOf(id, state.players.length), y: 0, z: RULES.eye, vx: (p.x + sway.x + bend.x / 1000) * speed, vy: speed, vz: (p.z + sway.z + bend.z / 1000 + flightOf(gun).zero) * speed });
   state.events.push({ type: 'shot', player: id });
 }
 
@@ -168,7 +198,7 @@ function shoot(state: SniperState, id: number): void {
 function fly(state: SniperState, b: Bullet): boolean {
   const { bullet, cows, size } = RULES;
   const before = { x: b.x, y: b.y, z: b.z };
-  slow(b, state.wind.now);
+  slow(b, GUNS[b.gun]!, state.wind.now);
   const stride = b.vy * DT;
   b.x += b.vx * DT;
   b.y += stride;

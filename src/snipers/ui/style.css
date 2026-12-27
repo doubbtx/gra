@@ -121,6 +121,27 @@ tr.me td { background: var(--gold); color: var(--ink); }
   font-variant-numeric: tabular-nums;
 }
 .chips li.me { background: var(--gold); color: var(--ink); }
+.held { flex: none; max-width: 190px; overflow: hidden; font-weight: 700; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.gun {
+  position: absolute;
+  left: 50%;
+  bottom: 74px;
+  width: max-content;
+  max-width: min(620px, 92vw);
+  padding: 10px 26px 12px;
+  transform: translateX(-50%) rotate(-1.2deg);
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: center;
+  text-wrap: balance;
+  box-shadow: 0 6px 0 var(--ink);
+}
+/* Nad kartką stoi jeszcze sama broń, więc odliczanie idzie wyżej. */
+#ui:has(.gun:not([hidden])) .big { top: 17%; }
+.gun b { display: block; font: 900 38px/1.15 Rubik, system-ui, sans-serif; color: var(--red); }
+.gun span { font-size: 18px; font-weight: 600; line-height: 1.35; }
 .big, .note { position: absolute; inset: 40% 0 auto; text-align: center; paint-order: stroke fill; }
 .big { font: 900 clamp(64px, 12vw, 150px) / 1 Rubik, system-ui, sans-serif; color: var(--gold); -webkit-text-stroke: 14px var(--ink); }
 .big.pop { animation: pop 0.3s ease-out; }
@@ -152,6 +173,7 @@ tr.me td { background: var(--gold); color: var(--ink); }
   .chips li { gap: 0; padding: 0 7px 0 2px; font-size: 17px; }
   .chips img { width: 34px; height: auto; }
   .bar { gap: 6px; padding: 0 8px; }
+  .held { max-width: 92px; font-size: 13px; line-height: 1.15; white-space: normal; }
 }
 @media (max-height: 760px) {
   .inside { gap: 6px; padding-block: 12px; }
@@ -161,6 +183,9 @@ tr.me td { background: var(--gold); color: var(--ink); }
 }
 @media (max-height: 540px) {
   .tip { bottom: 6px; padding: 3px 12px; border-width: 2px; font-size: 12px; line-height: 1.3; }
+  .gun { bottom: 44px; padding: 4px 16px 6px; }
+  .gun b { font-size: 24px; }
+  .gun span { font-size: 14px; }
   .note { bottom: 8px; font-size: 20px; }
 }
 /* Bez myszy nie da się grać, więc mówimy to od razu zamiast pokazywać przycisk. */

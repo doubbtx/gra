@@ -3,12 +3,13 @@ import { GENERALS } from '../../data/generals.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { bake, box, group, paintLast, put } from '../../ui/kit.ts';
 import { Quality } from '../../ui/quality.ts';
-import { LOOK, VIEW } from '../data/look.ts';
+import { GUNS } from '../data/guns.ts';
+import { LOOK, SCOPES, VIEW } from '../data/look.ts';
 import { RULES, type Kind } from '../data/rules.ts';
-import { cowAt, cowsWalk, groundAt, inSmoke, laneOf } from '../sim/flight.ts';
+import { cowAt, cowsWalk, groundAt, gunOf, heldBy, inSmoke, laneOf } from '../sim/flight.ts';
 import type { GameEvent, SniperState } from '../sim/types.ts';
 import { at, clouds, dome, Grass, groundMesh, heightAt, hills, spread, trees } from './meadow.ts';
-import { cowModel, distanceSign, puffGeometry, rifleModel, Sock, targetModel } from './models.ts';
+import { cartModel, cowModel, puffGeometry, railModel, rifleModel, Sock, targetModel } from './models.ts';
 
 export type Frame = {
   state: SniperState;
@@ -31,7 +32,7 @@ export type Spot = { x: number; y: number };
 export type Trail = { player: number; points: { spot: THREE.Vector3; far: number; at: number }[]; since: number; bore: { x: number; z: number } };
 
 type Bit = { p: THREE.Vector3; v: THREE.Vector3; fall: number; grow: number; life: number; total: number; size: number; color: THREE.Color };
-type Stand = { kind: Kind; root: THREE.Object3D; shade: THREE.Mesh };
+type Stand = { kind: Kind; root: THREE.Object3D; shade: THREE.Mesh; wheels: THREE.Object3D[]; rail: THREE.Object3D | null };
 type Fallen = { root: THREE.Object3D; from: THREE.Vector3; since: number; size: number; way: number };
 
 const MAX_BITS = 320;
@@ -68,10 +69,14 @@ export class World {
   private lying: { figure: Figure; rifle: THREE.Group }[] = [];
   private stands: Stand[] = [];
   private fallen: Fallen[] = [];
-  /** Rękawy i tablice stoją przy rzędach, więc w każdej partii gdzie indziej. */
+  /** Rękawy stoją przy rzędach, więc w każdej partii gdzie indziej. */
   private readonly marks = new THREE.Group();
   private socks: Sock[] = [];
   private rifle: THREE.Group | null = null;
+  private cast: readonly number[] = [];
+  private human = 0;
+  /** Którą z dwóch broni wszyscy mają w rękach. */
+  private slot = -1;
   private readonly hand = new THREE.Group();
   /** 0 to gołe oko, 1 to luneta. */
   zoom = 0;
@@ -128,23 +133,26 @@ export class World {
     for (const { figure, rifle } of this.lying) this.scene.remove(figure.root, rifle);
     this.lying = cast.map((general) => {
       const figure = new Figure(this.art, general, false);
-      const rifle = rifleModel(GENERALS[general]!.uniform);
-      this.scene.add(figure.root, rifle);
-      return { figure, rifle };
+      this.scene.add(figure.root);
+      return { figure, rifle: new THREE.Group() };
     });
-    if (this.rifle) this.hand.remove(this.rifle);
-    this.rifle = rifleModel(GENERALS[cast[human] ?? 0]!.uniform);
-    this.rifle.traverse((o) => (o.castShadow = o.receiveShadow = false));
-    this.hand.add(this.rifle);
+    this.cast = cast;
+    this.human = human;
+    this.arm(state);
 
-    for (const { root, shade } of this.stands) this.scene.remove(root, shade);
+    for (const { root, shade, rail } of this.stands) this.scene.remove(root, shade, ...(rail ? [rail] : []));
     for (const { root } of this.fallen) this.scene.remove(root);
     this.fallen = [];
-    this.stands = state.targets.map(({ kind }, i) => {
+    this.stands = state.targets.map(({ kind, cart }, i) => {
       const shade = new THREE.Mesh(shadeGeometry, shadeMaterial);
       const root = this.targetFor(kind, cast[i % cast.length]!);
       this.scene.add(root, shade);
-      return { kind, root, shade };
+      if (!cart) return { kind, root, shade, wheels: [], rail: null };
+      const { root: wagon, wheels } = cartModel(RULES.size[kind].w);
+      const rail = railModel();
+      root.add(wagon);
+      this.scene.add(rail);
+      return { kind, root, shade, wheels, rail };
     });
 
     this.marks.clear();
@@ -158,20 +166,28 @@ export class World {
       sock.root.position.copy(at(side * wide, far, heightAt(side * wide, far)));
       this.socks.push(sock);
       this.marks.add(sock.root);
-      if (!i) return;
-      for (const way of [-1, 1]) {
-        const board = distanceSign(far, 0.8 + far * 0.0074);
-        const x = way * (wide + far * 0.026 + 1.5);
-        board.position.copy(at(x, far, heightAt(x, far)));
-        board.rotation.y = -way * 0.16;
-        this.marks.add(board);
-      }
     });
     this.grass.sow(state.rows);
     this.trails.clear();
     this.bits.length = 0;
     this.plume = null;
     this.haze = this.kick = this.zoom = 0;
+  }
+
+  /** Rozdaje broń, którą teraz mają wszyscy. */
+  private arm(state: SniperState): void {
+    this.slot = state.slot;
+    const { gun, bend } = heldBy(state);
+    const make = (general: number) => rifleModel(GENERALS[general]!.uniform, GUNS[gun]!.key, bend.x < 0 ? -1 : 1);
+    this.lying.forEach((lying, id) => {
+      this.scene.remove(lying.rifle);
+      lying.rifle = make(this.cast[id]!);
+      this.scene.add(lying.rifle);
+    });
+    if (this.rifle) this.hand.remove(this.rifle);
+    this.rifle = make(this.cast[this.human] ?? 0);
+    this.rifle.traverse((o) => (o.castShadow = o.receiveShadow = false));
+    this.hand.add(this.rifle);
   }
 
   private targetFor(kind: Kind, general: number): THREE.Object3D {
@@ -268,6 +284,7 @@ export class World {
     const { state, dt } = f;
     const tick = state.tick - 1 + f.alpha;
     this.clock += dt;
+    if (this.slot !== state.slot) this.arm(state);
     const wind = state.wind.now;
     this.grass.blow(wind, this.clock);
     this.socks.forEach((sock, i) => sock.blow(wind, this.clock, i * 2.1));
@@ -294,15 +311,20 @@ export class World {
 
   private placeTargets(state: SniperState, tick: number, now: number): void {
     state.targets.forEach((t, i) => {
-      const { root, shade, kind } = this.stands[i]!;
+      const { root, shade, kind, wheels, rail } = this.stands[i]!;
       const up = tick - t.upAt;
       root.visible = shade.visible = up >= 0;
+      if (rail) rail.visible = up >= 0;
       if (up < 0) return;
       const ease = 1 - Math.max(0, 1 - up / RISE) ** 3;
       const foot = t.z - RULES.size[kind].up;
       root.position.copy(at(t.x, t.y, foot));
       root.rotation.set(-(1 - ease) * HALF, 0, 0);
-      if (t.vx) {
+      if (rail) {
+        rail.position.copy(at(t.mid, t.y, foot));
+        rail.scale.set(2 * (t.roam + RULES.size[kind].w + 0.9), 1, 1);
+        for (const wheel of wheels) wheel.rotation.z = -t.x / 0.26;
+      } else if (t.vx) {
         root.position.y += Math.abs(Math.sin(tick * 0.13)) * 0.28;
         root.rotation.set(0, Math.sign(t.vx) * 0.75, Math.sin(tick * 0.13) * 0.09);
       }
@@ -418,9 +440,10 @@ export class World {
 
     const lane = laneOf(Math.max(0, eye), players);
     const { x, z } = f.aim;
+    const gun = gunOf(state);
     const from = new THREE.Vector3(lane, RULES.eye, 0);
-    const to = at(lane + x * 100, 100, RULES.eye + (z + this.kick * (this.calm ? 0 : 0.0024)) * 100);
-    let fov: number = VIEW.bare * (VIEW.scope / VIEW.bare) ** this.zoom;
+    const to = at(lane + x * 100, 100, RULES.eye + (z + this.kick * (this.calm ? 0 : 0.0009 + gun.kick * 0.0007)) * 100);
+    let fov: number = VIEW.bare * (SCOPES[gun.key].fov / VIEW.bare) ** this.zoom;
     if (this.near < 1) {
       const slow = this.calm ? 0 : Math.sin(f.time / 5200);
       const [camFrom, camTo, camFov] = f.winner >= 0
@@ -442,12 +465,26 @@ export class World {
     camera.setViewOffset(width, height, (-this.covered * width) / 2, eye >= 0 ? -VIEW.bar / 2 : 0, width, height);
     camera.updateMatrixWorld();
 
-    this.hand.visible = this.near > 0.98 && this.zoom < 0.6;
+    // Przed startem i przy zmianie broni widać ją najpierw z boku, w całości. Potem wędruje w ręce.
+    const smooth = THREE.MathUtils.smoothstep;
+    const wait = (state.armedAt - tick) / 60;
+    const show = eye < 0 ? 0 : counting ? smooth(left, 1.2, 1.8) : wait > 0 ? smooth(wait, 0.4, 1.2) : 0;
+    this.hand.visible = show > 0 || (this.near > 0.98 && this.zoom < 0.6);
     if (!this.rifle) return;
     // Karabin w rękach: opada, gdy oko idzie do lunety, i cofa się po strzale.
     const reload = Math.sin(Math.min(1, this.bolt * 1.25) * Math.PI);
-    this.rifle.position.set(0.3 * (1 - this.zoom), -0.62 + 0.34 * this.zoom - reload * 0.04, -2.7 + this.kick * 0.2);
-    this.rifle.rotation.set(0.06 + this.kick * 0.07, 0.07, reload * 0.14);
+    this.rifle.position.set(0.32 * (1 - this.zoom), -0.56 + 0.28 * this.zoom - reload * 0.04, -2.7 + this.kick * (0.1 + gun.kick * 0.03));
+    this.rifle.rotation.set(0.06 + this.kick * (0.03 + gun.kick * 0.012), 0.07, reload * 0.14);
+    this.rifle.scale.setScalar(1);
+    if (!show) return;
+    const far = 2.7;
+    const half = far * Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+    const size = half * Math.min(0.62, camera.aspect * 0.36);
+    // Nowa broń wjeżdża z dołu.
+    const rise = counting ? 1 : smooth(RULES.rearm.ticks / 60 - wait, 0.1, 0.7);
+    this.rifle.position.lerp(new THREE.Vector3(0.62 * size, -half * (0.14 + (1 - rise) * 1.6), -far), show);
+    this.rifle.rotation.set(this.rifle.rotation.x * (1 - show) + 0.12 * show, 0.07 + (HALF - 0.3 + (this.calm ? 0 : Math.sin(f.time / 900) * 0.12)) * show, 0);
+    this.rifle.scale.setScalar(1 + (size - 1) * show);
   }
 }
 

@@ -1,3 +1,4 @@
+import { GUNS, type Gun } from '../data/guns.ts';
 import { GROUND, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import type { SniperState, Target } from './types.ts';
 
@@ -5,32 +6,56 @@ const DT = 1 / TICKS_PER_SECOND;
 const { bullet } = RULES;
 
 /** Zmienia prędkość pocisku o jeden tick: powietrze hamuje go i ciągnie z wiatrem, a ziemia przyciąga. */
-export function slow(b: { vx: number; vy: number; vz: number }, wind: number): void {
-  const drag = bullet.drag * b.vy * DT;
+export function slow(b: { vx: number; vy: number; vz: number }, gun: Pick<Gun, 'drag' | 'wind'>, wind: number): void {
+  const drag = gun.drag * b.vy * DT;
   b.vy -= drag * b.vy;
-  b.vx += drag * (wind * bullet.wind - b.vx);
+  b.vx += drag * (wind * gun.wind - b.vx);
   b.vz -= drag * b.vz + bullet.gravity * DT;
 }
 
-/** Lot pocisku wystrzelonego poziomo przy wietrze o sile 1: co tick odległość, ile opadł i ile go zniosło. */
-const FLIGHT: { y: number; drop: number; drift: number }[] = [{ y: 0, drop: 0, drift: 0 }];
-for (const b = { vx: 0, vy: bullet.speed as number, vz: 0 }; FLIGHT.at(-1)!.y < bullet.range; ) {
-  slow(b, 1);
-  const { y, drop, drift } = FLIGHT.at(-1)!;
-  FLIGHT.push({ y: y + b.vy * DT, drop: drop - b.vz * DT, drift: drift + b.vx * DT });
-}
-/** Który to tick lotu, z ułamkiem, gdy pocisk mija tę odległość. */
-export function ticksTo(y: number): number {
-  const next = FLIGHT.findIndex((f) => f.y >= y);
-  if (next <= 0) return next < 0 ? FLIGHT.length - 1 : 0;
-  const from = FLIGHT[next - 1]!.y;
-  return next - 1 + (y - from) / (FLIGHT[next]!.y - from);
-}
-const between = (y: number, key: 'drop' | 'drift'): number => {
-  const ticks = ticksTo(y);
-  const from = Math.min(FLIGHT.length - 2, Math.floor(ticks));
-  return FLIGHT[from]![key] + (FLIGHT[from + 1]![key] - FLIGHT[from]![key]) * (ticks - from);
+/** Jak lecą pociski z jednej broni. */
+export type Flight = {
+  /** Który to tick lotu, z ułamkiem, gdy pocisk mija tę odległość. */
+  ticksTo: (y: number) => number;
+  /** O ile opada, zanim doleci na tę odległość. */
+  dropAt: (y: number) => number;
+  /** O ile taki wiatr zniesie go w bok. */
+  driftAt: (y: number, wind: number) => number;
+  /** Luneta patrzy o tyle niżej niż lufa, żeby pocisk trafiał w krzyż na odległości `zero`. */
+  zero: number;
 };
+
+function flightWith(gun: Gun): Flight {
+  /** Lot pocisku wystrzelonego poziomo przy wietrze o sile 1: co tick odległość, ile opadł i ile go zniosło. */
+  const path: { y: number; drop: number; drift: number }[] = [{ y: 0, drop: 0, drift: 0 }];
+  for (const b = { vx: 0, vy: gun.speed, vz: 0 }; path.at(-1)!.y < bullet.range; ) {
+    slow(b, gun, 1);
+    const { y, drop, drift } = path.at(-1)!;
+    path.push({ y: y + b.vy * DT, drop: drop - b.vz * DT, drift: drift + b.vx * DT });
+  }
+  const ticksTo = (y: number): number => {
+    const next = path.findIndex((f) => f.y >= y);
+    if (next <= 0) return next < 0 ? path.length - 1 : 0;
+    const from = path[next - 1]!.y;
+    return next - 1 + (y - from) / (path[next]!.y - from);
+  };
+  const between = (y: number, key: 'drop' | 'drift'): number => {
+    const ticks = ticksTo(y);
+    const from = Math.min(path.length - 2, Math.floor(ticks));
+    return path[from]![key] + (path[from + 1]![key] - path[from]![key]) * (ticks - from);
+  };
+  const dropAt = (y: number) => between(y, 'drop');
+  return { ticksTo, dropAt, driftAt: (y, wind) => between(y, 'drift') * wind, zero: dropAt(bullet.zero) / bullet.zero };
+}
+const FLIGHTS = GUNS.map(flightWith);
+/** Lot z broni o tym numerze. */
+export const flightOf = (gun: number): Flight => FLIGHTS[gun]!;
+
+/** Broń, z której wszyscy teraz strzelają. */
+export const heldBy = (state: Pick<SniperState, 'guns' | 'slot'>) => state.guns[state.slot]!;
+export const gunOf = (state: Pick<SniperState, 'guns' | 'slot'>): Gun => GUNS[heldBy(state).gun]!;
+/** Broń właśnie wydają i nikt nie strzela. */
+export const isRearming = (state: Pick<SniperState, 'tick' | 'armedAt' | 'phase'>): boolean => state.phase === 'shoot' && state.tick < state.armedAt;
 
 /** Wysokość ziemi w tej odległości od strzelców. */
 export function groundAt(y: number): number {
@@ -44,23 +69,18 @@ export function groundAt(y: number): number {
   return low + ((high - low) * (t + t * t * (3 - 2 * t))) / 2;
 }
 
-/** O ile opada pocisk, zanim doleci na tę odległość. */
-export const dropAt = (y: number): number => between(y, 'drop');
-
-/** O ile taki wiatr zniesie go w bok. */
-export const driftAt = (y: number, wind: number): number => between(y, 'drift') * wind;
-
-/** Luneta patrzy o tyle niżej niż lufa, żeby pocisk trafiał w krzyż na odległości `zero`. */
-export const ZERO = dropAt(bullet.zero) / bullet.zero;
-
 /** Gdzie na linii strzelców leży gracz. */
 export const laneOf = (player: number, players: number): number => (player - (players - 1) / 2) * RULES.lane;
 
-/** Dokąd patrzeć, żeby trafić, gdy wiatr i odległość są takie, jak się wydaje. */
-export function aimFor(target: Pick<Target, 'x' | 'y' | 'z' | 'vx'>, lane: number, wind: number, far = target.y): { x: number; z: number } {
+/** Co strzelec wie albo tylko myśli, że wie: broń, wiatr, krzywizna lufy, odległość i ile razy mocniej opada i skręca pocisk. */
+export type Belief = { gun: number; bend: { x: number; z: number }; wind: number; far?: number; drop?: number; lead?: number };
+
+/** Dokąd patrzeć, żeby trafić, jeśli wszystko jest tak, jak się wydaje. */
+export function aimFor(target: Pick<Target, 'x' | 'y' | 'z' | 'vx'>, lane: number, { gun, bend, wind, far = target.y, drop = 1, lead = 1 }: Belief): { x: number; z: number } {
+  const flight = flightOf(gun);
   return {
-    x: (target.x + target.vx * ticksTo(far) * DT - lane - driftAt(far, wind)) / target.y,
-    z: (target.z - RULES.eye + dropAt(far)) / target.y - ZERO,
+    x: (target.x + target.vx * lead * flight.ticksTo(far) * DT - lane - flight.driftAt(far, wind)) / target.y - bend.x / 1000,
+    z: (target.z - RULES.eye + flight.dropAt(far) * drop) / target.y - flight.zero * drop - bend.z / 1000,
   };
 }
 

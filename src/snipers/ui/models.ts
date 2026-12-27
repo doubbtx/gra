@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { bake, ball, box, group, lathe, limb, put, sign, tube } from '../../ui/kit.ts';
+import type { GunKey } from '../data/guns.ts';
 import { LOOK } from '../data/look.ts';
 import { RULES, type Kind } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
@@ -188,35 +189,122 @@ export class Sock {
   }
 }
 
-/** Karabin z lunetą, dwójnóg z przodu. Lufa patrzy w -z, a luneta jest nad zerem. */
-export function rifleModel(uniform: string): THREE.Group {
-  return bake(group(
+const [walnut, cherry] = ['#8a5632', '#6b3f24'];
+const olive = '#56613f';
+/** Luneta nad lufą. `z` to jej środek. */
+const glass = (r: number, long: number, z: number, color: string = LOOK.dark, tilt = 0): THREE.Object3D => {
+  const scope = group(
+    put(tube(r, r, long, color, 'shiny', 12), 0, 0, 0, HALF),
+    put(tube(r * 1.5, r * 1.1, long * 0.3, color, 'shiny', 12), 0, 0, -long * 0.58, -HALF),
+    put(tube(r * 1.3, r * 1.1, long * 0.24, color, 'shiny', 12), 0, 0, long * 0.58, HALF),
+    limb([0, -0.085, -long * 0.25], [0, -r * 0.4, -long * 0.25], 0.025, LOOK.steel),
+    limb([0, -0.085, long * 0.33], [0, -r * 0.4, long * 0.33], 0.025, LOOK.steel),
+  );
+  return put(scope, 0, 0.135, z, 0, 0, tilt);
+};
+const bipod = (z: number, thick: number, color: string): THREE.Object3D[] => [-0.2, 0.2].map((x) => limb([0, -0.04, z], [x, -0.36, z - 0.07], thick, color));
+const bolt = (z: number, drop: number): THREE.Object3D[] => [limb([0.04, 0.03, z], [0.16, drop, z + 0.02], 0.018, LOOK.steel, 'shiny'), put(ball(0.03, LOOK.steel, 'shiny'), 0.17, drop, z + 0.02)];
+
+const RIFLES: Record<GunKey, (uniform: string, way: number) => THREE.Object3D[]> = {
+  choice: (uniform) => [
     put(tube(0.028, 0.034, 1.15, LOOK.dark, 'shiny', 10), 0, 0, -0.85, HALF),
     put(tube(0.045, 0.045, 0.14, LOOK.dark, 'shiny', 10), 0, 0, -1.43, HALF),
     put(box(0.09, 0.1, 0.62, plank), 0, -0.035, -0.12),
     put(box(0.085, 0.17, 0.42, oak), 0, -0.1, 0.36, 0.14),
     put(box(0.09, 0.19, 0.05, uniform), 0, -0.13, 0.58, 0.14),
-    put(tube(0.05, 0.05, 0.42, LOOK.dark, 'shiny', 12), 0, 0.135, -0.12, HALF),
-    put(tube(0.075, 0.055, 0.13, LOOK.dark, 'shiny', 12), 0, 0.135, -0.36, -HALF),
-    put(tube(0.065, 0.055, 0.1, LOOK.dark, 'shiny', 12), 0, 0.135, 0.12, HALF),
-    limb([0, 0.05, -0.22], [0, 0.12, -0.22], 0.025, LOOK.steel),
-    limb([0, 0.05, 0.02], [0, 0.12, 0.02], 0.025, LOOK.steel),
-    limb([0.04, 0.03, 0.12], [0.16, 0, 0.14], 0.018, LOOK.steel, 'shiny'),
-    put(ball(0.03, LOOK.steel, 'shiny'), 0.17, 0, 0.14),
-    limb([0, -0.04, -0.75], [-0.2, -0.36, -0.82], 0.018, LOOK.steel),
-    limb([0, -0.04, -0.75], [0.2, -0.36, -0.82], 0.018, LOOK.steel),
+    glass(0.05, 0.42, -0.12),
+    ...bolt(0.12, 0),
+    ...bipod(-0.75, 0.018, LOOK.steel),
+  ],
+  // Drewno aż po wylot lufy, mosiężne obrączki i bagnet, którego nikt nie umiał odkręcić.
+  veteran: (uniform) => [
+    put(tube(0.022, 0.026, 1.5, LOOK.steel, 'shiny', 10), 0, 0.015, -1.05, HALF),
+    put(box(0.085, 0.085, 1.4, walnut), 0, -0.035, -0.55),
+    put(box(0.08, 0.2, 0.46, cherry), 0, -0.11, 0.36, 0.17),
+    put(box(0.085, 0.22, 0.04, LOOK.gold, 'shiny'), 0, -0.15, 0.6, 0.17),
+    ...[-0.35, -0.8, -1.2].map((z) => put(box(0.1, 0.105, 0.05, LOOK.gold, 'shiny'), 0, -0.028, z)),
+    put(tube(0, 0.024, 0.52, LOOK.steel, 'shiny', 6), 0, -0.03, -2.02, -HALF),
+    put(tube(0.036, 0.036, 0.09, LOOK.dark, 'shiny', 8), 0, 0, -1.74, HALF),
+    glass(0.034, 0.56, -0.1, LOOK.gold),
+    ...bolt(0.14, 0.03),
+    limb([0, -0.08, -0.25], [0, -0.16, 0.12], 0.014, uniform),
+    ...bipod(-0.95, 0.026, cherry),
+  ],
+  // Z budy na festynie: czerwona kolba, pluszowy miś na szczęście i korek na sznurku.
+  air: () => [
+    put(tube(0.02, 0.02, 0.95, LOOK.steel, 'shiny', 8), 0, 0.01, -0.72, HALF),
+    put(tube(0.036, 0.036, 0.5, LOOK.dark, 'shiny', 10), 0, 0.01, -0.42, HALF),
+    put(box(0.09, 0.11, 0.56, LOOK.red), 0, -0.035, -0.1),
+    put(box(0.085, 0.17, 0.4, '#3f78b8'), 0, -0.1, 0.35, 0.14),
+    ...[0.24, 0.38].map((z) => put(box(0.092, 0.05, 0.06, LOOK.gold), 0, -0.09 - (z - 0.24) * 0.14, z, 0.14)),
+    limb([0, -0.05, -0.3], [0, -0.13, 0.02], 0.018, LOOK.steel, 'shiny'),
+    limb([0, 0, -1.18], [-0.07, -0.2, -1.1], 0.008, LOOK.white),
+    put(tube(0.034, 0.028, 0.08, '#d9a066', 'matte', 8), -0.07, -0.23, -1.1),
+    limb([-0.05, -0.02, -0.3], [-0.1, -0.12, -0.28], 0.008, LOOK.white),
+    put(ball(0.062, '#c98a4b'), -0.11, -0.24, -0.28),
+    put(ball(0.048, '#c98a4b'), -0.11, -0.155, -0.28),
+    ...[-0.145, -0.075].map((x) => put(ball(0.02, '#c98a4b'), x, -0.115, -0.28)),
+    glass(0.036, 0.34, -0.1, '#f08a2c'),
+    ...bipod(-0.7, 0.016, LOOK.white),
+  ],
+  tank: (uniform) => [
+    put(tube(0.046, 0.058, 1.55, LOOK.dark, 'shiny', 12), 0, 0, -1.1, HALF),
+    put(box(0.26, 0.13, 0.13, LOOK.dark), 0, 0, -1.92),
+    put(box(0.2, 0.13, 0.09, LOOK.dark), 0, 0, -1.78),
+    put(tube(0.075, 0.075, 0.2, olive, 'matte', 12), 0, 0, -0.52, HALF),
+    put(box(0.15, 0.18, 0.72, olive), 0, -0.03, -0.1),
+    put(box(0.1, 0.24, 0.2, LOOK.dark), 0, -0.2, -0.12, -0.1),
+    put(tube(0.045, 0.045, 0.36, LOOK.dark, 'shiny', 10), 0, -0.05, 0.4, HALF),
+    put(box(0.15, 0.27, 0.12, uniform), 0, -0.09, 0.6),
+    limb([-0.08, 0.08, -0.46], [-0.08, 0.2, -0.4], 0.02, LOOK.dark),
+    limb([-0.08, 0.08, -0.16], [-0.08, 0.2, -0.22], 0.02, LOOK.dark),
+    limb([-0.08, 0.2, -0.4], [-0.08, 0.2, -0.22], 0.026, LOOK.dark),
+    glass(0.058, 0.5, -0.02),
+    ...bolt(0.16, -0.03),
+    ...bipod(-0.85, 0.032, olive),
+  ],
+  // Krzywa lufa, kolba z palety i luneta na taśmie. Metkę zostawili.
+  tender: (_, way) => [
+    limb([0, 0, -0.2], [0, 0.005, -0.7], 0.034, LOOK.steel, 'shiny'),
+    limb([0, 0.005, -0.7], [0.06 * way, 0.02, -1.08], 0.031, LOOK.steel, 'shiny'),
+    limb([0.06 * way, 0.02, -1.08], [0.2 * way, 0.05, -1.44], 0.029, LOOK.steel, 'shiny'),
+    ...[-0.62, -0.7].map((z) => put(tube(0.044, 0.044, 0.06, '#c9ccd2', 'matte', 8), 0, 0.005, z, HALF)),
+    put(box(0.1, 0.1, 0.6, pale), 0, -0.035, -0.1, 0, 0.03),
+    put(box(0.08, 0.15, 0.4, plank), 0.012, -0.11, 0.36, 0.2, -0.05),
+    put(box(0.1, 0.05, 0.12, LOOK.steel, 'shiny'), 0.01, -0.03, 0.2, 0.2),
+    glass(0.046, 0.4, -0.1, LOOK.dark, 0.22),
+    put(tube(0.062, 0.062, 0.07, '#e58fb0', 'matte', 8), 0, 0.125, -0.2, HALF),
+    put(tube(0.062, 0.062, 0.06, '#e58fb0', 'matte', 8), 0, 0.125, 0.03, HALF),
+    limb([-0.05, -0.01, 0.16], [-0.13, -0.05, 0.18], 0.006, LOOK.white),
+    put(sign(0.24, 0.12, LOOK.gold, LOOK.dark, [[TEXTS.price, 0.7]]), -0.19, -0.1, 0.2, -0.2, 0.2, 0.12),
+    ...bolt(0.12, 0.05),
+    limb([0, -0.04, -0.72], [-0.2, -0.36, -0.8], 0.018, LOOK.steel),
+    limb([0, -0.04, -0.72], [0.17, -0.35, -0.7], 0.024, plank),
+  ],
+};
+
+/** Broń z lunetą. Lufa patrzy w -z, a luneta jest nad zerem. `way` to w którą stronę krzywa jest lufa: 1 w prawo, -1 w lewo. */
+export const rifleModel = (uniform: string, key: GunKey, way: number): THREE.Group => bake(group(...RIFLES[key](uniform, way)));
+
+/** Wózek, na którym jeździ cel. Koła kręcą się osobno. */
+export function cartModel(half: number): { root: THREE.Group; wheels: THREE.Object3D[] } {
+  const w = half + 0.25;
+  const deck = bake(group(
+    put(box(w * 2, 0.14, 1.1, plank), 0, 0.5, 0),
+    ...[-0.5, 0.5].map((z) => put(box(w * 2, 0.24, 0.07, LOOK.red), 0, 0.62, z)),
+    ...[-w, w].map((x) => put(box(0.08, 0.24, 1.1, LOOK.white), x, 0.62, 0)),
   ));
+  const wheel = bake(group(put(tube(0.26, 0.26, 0.1, LOOK.dark, 'matte', 12), 0, 0, 0, HALF), put(box(0.4, 0.08, 0.13, LOOK.gold), 0, 0, 0), put(box(0.08, 0.4, 0.13, LOOK.gold), 0, 0, 0)));
+  const wheels = [-1, 1].flatMap((x) => [-0.45, 0.45].map((z) => put(wheel.clone(), x * (w - 0.34), 0.3, z)));
+  return { root: group(deck, ...wheels), wheels };
 }
 
-/** Tablica z odległością. */
-export const distanceSign = (far: number, size: number): THREE.Group => {
-  const board = bake(group(
-    limb([-0.55 * size, 0, 0], [-0.55 * size, 1.5 * size, 0], 0.045 * size, pale),
-    limb([0.55 * size, 0, 0], [0.55 * size, 1.5 * size, 0], 0.045 * size, pale),
-    put(sign(1.9 * size, 0.78 * size, LOOK.white, LOOK.dark, [[TEXTS.meters(far), 0.8]]), 0, 1.45 * size, 0.06 * size),
-  ));
-  return board;
-};
+/** Tor wózka o długości 1. Wydłuża go skala. */
+export const railModel = (): THREE.Group => bake(group(
+  ...[-0.45, 0.45].map((z) => put(box(1, 0.09, 0.09, LOOK.steel), 0, 0.06, z)),
+  ...Array.from({ length: 14 }, (_, i) => put(box(0.012, 0.05, 1.3, i % 2 ? oak : plank), (i + 0.5) / 14 - 0.5, 0.02, 0)),
+  ...[-0.5, 0.5].flatMap((x) => [put(box(0.012, 0.75, 1.1, LOOK.white), x, 0.4, 0), put(box(0.0125, 0.22, 1.12, LOOK.red), x, 0.45, 0)]),
+));
 
 export const puffGeometry = (): THREE.BufferGeometry => new THREE.IcosahedronGeometry(1, 1);
 

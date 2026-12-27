@@ -3,10 +3,14 @@ import type { Kind } from '../data/rules.ts';
 /** Rozkaz na jeden tick. `x` i `z` to dokąd patrzy krzyż: metry w bok i w górę na każdy metr odległości. */
 export type Input = { x: number; z: number; hold: boolean; fire: boolean };
 
-/** Cel. `x` to bok, `y` odległość od strzelców, a `z` wysokość środka. Stoi od ticku `upAt`. Rząd -1 to złoty krasnal i cele na złość. */
-export type Target = { kind: Kind; row: number; x: number; y: number; z: number; vx: number; upAt: number };
+/**
+ * Cel. `x` to bok, `y` odległość od strzelców, a `z` wysokość środka. Stoi od ticku `upAt`. Rząd -1 to złoty krasnal i cele na złość.
+ * Kto jeździ albo chodzi, ten ma `vx` i nie oddala się od `mid` bardziej niż o `roam`. `cart` to cel na wózku.
+ */
+export type Target = { kind: Kind; row: number; cart: boolean; x: number; y: number; z: number; vx: number; mid: number; roam: number; upAt: number };
 
-export type Bullet = { id: number; player: number; x: number; y: number; z: number; vx: number; vy: number; vz: number };
+/** `gun` to numer broni, z której wyleciał. */
+export type Bullet = { id: number; player: number; gun: number; x: number; y: number; z: number; vx: number; vy: number; vz: number };
 
 export type Player = {
   /** Dokąd ostatnio celował. Po tym widać, gdzie patrzy lufa. */
@@ -43,6 +47,8 @@ export type GameEvent =
   | { type: 'cows'; by: number }
   | { type: 'gold' }
   | { type: 'wind' }
+  /** Wszyscy dostają drugą broń. */
+  | { type: 'rearm' }
   | { type: 'over' };
 
 export type SniperState = {
@@ -55,6 +61,11 @@ export type SniperState = {
   targets: Target[];
   /** `now` to siła wiatru w prawo. Idzie do `to`, a od `turnAt` szuka nowej. */
   wind: { now: number; from: number; to: number; since: number; turnAt: number };
+  /** Broń na pierwszą i na drugą połowę partii oraz to, o ile tysięcznych krzywa jest każda lufa. */
+  guns: { gun: number; bend: { x: number; z: number } }[];
+  /** Która broń jest teraz w rękach i od kiedy da się z niej strzelać. */
+  slot: number;
+  armedAt: number;
   bullets: Bullet[];
   nextBullet: number;
   players: Player[];

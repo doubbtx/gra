@@ -1,6 +1,7 @@
 import type { Difficulty } from '../../data/bots.ts';
 import { GENERALS } from '../../data/generals.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
+import type { Gun } from '../data/guns.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { plain } from '../../ui/plain.ts';
@@ -26,6 +27,8 @@ export class Hud {
   private readonly big: HTMLElement;
   private readonly note: HTMLElement;
   private readonly tip: HTMLElement;
+  private readonly held: HTMLElement;
+  private readonly card: HTMLElement;
   private readonly choice: Choice;
   private readonly hats: readonly string[];
   private noteTimer = 0;
@@ -37,8 +40,9 @@ export class Hud {
     this.choice = choice;
     this.hats = hats;
     root.innerHTML = `
-      <header class="bar" hidden><span class="clock"></span><ol class="chips"></ol></header>
+      <header class="bar" hidden><span class="clock"></span><ol class="chips"></ol><b class="held"></b></header>
       <div class="big" aria-live="assertive"></div>
+      <p class="gun" hidden><b></b><span></span></p>
       <p class="note"></p>
       <p class="tip" hidden></p>
       <section class="panel"><div class="inside"></div></section>`;
@@ -50,6 +54,8 @@ export class Hud {
     this.big = find('.big');
     this.note = find('.note');
     this.tip = find('.tip');
+    this.held = find('.held');
+    this.card = find('.gun');
     root.addEventListener('click', (e) => {
       const button = (e.target as Element).closest<HTMLButtonElement>('button[data-act]');
       const act = button?.dataset.act;
@@ -149,6 +155,7 @@ export class Hud {
     this.announce('');
     this.tell('');
     this.hint('');
+    this.card.hidden = true;
     this.chipsKey = '';
   }
 
@@ -165,6 +172,15 @@ export class Hud {
       const name = plain(GENERALS[cast[id]!]!.name);
       return `<li${id === human ? ' class="me"' : ''} title="${name}"><img src="${this.hats[cast[id]!]}" alt="${name}" width="44" height="33"><b>${signed(state.players[id]!.points)}</b></li>`;
     }).join('');
+  }
+
+  /** Jaka broń jest w rękach. `card` pokazuje przy tym kartkę z nazwą i z tym, czego się spodziewać. */
+  arm({ name, how }: Pick<Gun, 'name' | 'how'>, card: boolean): void {
+    if (this.held.textContent !== name) {
+      this.held.textContent = this.card.querySelector('b')!.textContent = name;
+      this.card.querySelector('span')!.textContent = how;
+    }
+    this.card.hidden = !card;
   }
 
   tell(text: string): void {

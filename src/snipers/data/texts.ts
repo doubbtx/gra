@@ -1,8 +1,8 @@
 /** Wszystkie teksty Zawodów snajperskich. Kwestie generałów są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
   title: 'Zawody snajperskie',
-  lead: 'Leżysz na skraju łąki i strzelasz, w co chcesz. Im dalej, tym więcej punktów.',
-  scoring: 'Pocisk opada i znosi go wiatr, więc patrz na rękawy i trawę. Cel bierze ten, kto trafi pierwszy. Beczka zadymia rywali, a dzwon woła krowy.',
+  lead: 'Leżysz na skraju łąki i strzelasz, w co chcesz. Im dalej, tym więcej punktów. Broń jest co partię inna, a w połowie wydają następną.',
+  scoring: 'Pocisk opada i znosi go wiatr. Patrz, gdzie spada, i poprawiaj. Cel bierze ten, kto trafi pierwszy. Beczka zadymia rywali, a dzwon woła krowy.',
   controls: [
     { keys: ['Mysz'], text: 'celowanie' },
     { keys: ['Prawy'], text: 'luneta, tak samo Spacja' },
@@ -26,9 +26,11 @@ export const TEXTS = {
   you: 'Ty',
   go: 'Ognia!',
   hintScope: 'Klik albo prawy przycisk podnosi lunetę.',
-  hintDrop: 'Kreska 5 jest na 500 metrów. Naprowadź ją na cel zamiast krzyża.',
+  hintMarks: 'Patrz, na której kresce spada pocisk. Następnym razem naprowadź ją na cel.',
   hintWind: 'Ile pasków rękawa stoi poziomo, tyle metrów na sekundę wieje. Celuj pod wiatr.',
+  hintCart: 'Wózek jest wart więcej punktów, ale trzeba celować przed niego.',
   hintBreath: 'Shift wstrzymuje oddech i luneta przestaje się bujać.',
+  rearm: 'Zmiana broni!',
   smoked: (by: string) => `Dym! Beczkę trafia ${by}`,
   youSmoked: 'Dym leci na rywali. Najdłużej posiedzi w nim prowadzący.',
   cows: (by: string) => `Krowy! W dzwon trafia ${by}`,
@@ -47,4 +49,6 @@ export const TEXTS = {
   /** Tabliczki na celach na złość. */
   barrel: 'DYM',
   bell: 'KROWY',
+  /** Metka na broni z przetargu. */
+  price: '49,99',
 } as const;

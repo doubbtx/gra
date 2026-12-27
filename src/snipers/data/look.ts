@@ -1,3 +1,5 @@
+import type { GunKey } from './guns.ts';
+
 /** Kolory letniej łąki po południu. */
 export const LOOK = {
   skyTop: '#4f8fcf',
@@ -36,5 +38,18 @@ export const LOOK = {
   smoke: ['#f4f1ea', '#e4e2dc', '#d6d5d2'],
 } as const;
 
-/** Kąt widzenia gołym okiem i w lunecie, w stopniach, oraz jaką część wysokości pod paskiem z punktami zajmuje luneta. `bar` to wysokość paska. */
-export const VIEW = { bare: 25, scope: 3.5, lens: 0.95, bar: 60 } as const;
+/** Kąt widzenia gołym okiem, w stopniach, oraz jaką część wysokości pod paskiem z punktami zajmuje luneta. `bar` to wysokość paska. */
+export const VIEW = { bare: 25, lens: 0.95, bar: 60 } as const;
+
+/**
+ * Luneta każdej broni. `fov` to kąt widzenia w stopniach: im większy, tym słabiej przybliża. `step` to co ile tysięcznych jest kreska.
+ * Cyfr nie ma nigdzie, bo ile broń opada, trzeba zobaczyć samemu. `tilt` to o ile radianów krzywo siedzi krzyż, a `glass` barwi szkło.
+ */
+export type Scope = { fov: number; marks: 'ticks' | 'post' | 'rings' | 'dots'; step: number; tilt: number; ink: string; glass: string; cracked: boolean };
+export const SCOPES: Readonly<Record<GunKey, Scope>> = {
+  choice: { fov: 3.5, marks: 'ticks', step: 2, tilt: 0, ink: '#17131c', glass: '', cracked: false },
+  veteran: { fov: 4.4, marks: 'post', step: 4, tilt: 0, ink: '#2a1a10', glass: 'rgba(150, 96, 24, 0.17)', cracked: false },
+  air: { fov: 3.6, marks: 'rings', step: 5, tilt: 0, ink: '#b3202c', glass: '', cracked: false },
+  tank: { fov: 3.5, marks: 'dots', step: 2, tilt: 0, ink: '#17131c', glass: 'rgba(70, 120, 90, 0.1)', cracked: false },
+  tender: { fov: 3.7, marks: 'ticks', step: 3, tilt: -0.075, ink: '#17131c', glass: 'rgba(190, 210, 120, 0.12)', cracked: true },
+};
