@@ -10,13 +10,21 @@ Pomysły z 26 grudnia, zatwierdzone przez autora: mocniejsze działo w Rajdzie, 
 
 ## Co dalej
 
-Z zatwierdzonych rzeczy zostaje Musztra. Autor dopisał 27 grudnia, że minigier ma być tyle, żeby każdy zawsze miał w czym wygrać, i że na pewno chce quiz. Czego brakuje i co proponujemy, jest w następnej części. Kolejność czeka na jego zgodę.
+Autor ocenił propozycje z 27 grudnia. Quiz, Załoga i losowanie, które pilnuje rodzajów, są w porządku. Musztra i Zawleczka odpadają. Przemyt ma nowy opis z jasnym celem, a zamiast Saperów proponujemy Enigmę. Te dwie rzeczy czekają na jego ocenę.
+
+| Kolejność | Co | Stan |
+|---|---|---|
+| 1 | Losowanie, które pilnuje rodzajów | Zatwierdzone. Mała zmiana, więc razem z quizem |
+| 2 | Egzamin na generała (quiz) | Zatwierdzone |
+| 3 | Załoga | Zatwierdzone |
+| 4 | Przemyt | Do oceny, opis niżej |
+| 5 | Enigma | Do oceny, opis niżej |
 
 Dziś minigier jest dziewięć, a rund w wojnie osiem, więc za każdym razem jednej brakuje.
 
 ## Czego nam brakuje
 
-**Status:** propozycje z 27 grudnia 2026, do oceny autora. Quiz to jego pomysł.
+**Status:** zebrane i ocenione 27 grudnia 2026. Autor chce tylu minigier, żeby każdy zawsze miał w czym wygrać. Quiz to jego pomysł.
 
 | W czym można być dobrym | Mamy |
 |---|---|
@@ -27,12 +35,12 @@ Dziś minigier jest dziewięć, a rund w wojnie osiem, więc za każdym razem je
 | Oko i pamięć | Portret pamięciowy, Kto tu jest człowiekiem |
 | Planowanie | Pętla |
 | Pisanie | Dyktando |
-| Wiedza | nic |
-| Blef i znajomość kolegów | prawie nic, trochę „Kto tu jest człowiekiem” |
-| Granie w parze albo w drużynie | nic |
-| Słuch i rytm | nic |
-| Łamigłówka | nic |
-| Szczęście i mocne nerwy | nic |
+| Wiedza | nic, będzie quiz |
+| Blef i znajomość kolegów | prawie nic, trochę „Kto tu jest człowiekiem”. Będzie Przemyt |
+| Granie w parze albo w drużynie | nic, będzie Załoga |
+| Słuch i rytm | nic i tak zostaje, bo Musztra odpadła |
+| Łamigłówka | nic, może Enigma |
+| Szczęście i mocne nerwy | nic osobnego, ale jest tego sporo w Przemycie i w pytaniach „na oko” |
 
 ### Propozycje, w kolejności
 
@@ -46,23 +54,49 @@ Kłopoty: potrzeba około 240 sprawdzonych pytań, żeby starczyło na 30 partii
 
 **2. Załoga (granie w parze).** Dwie osoby w jednym czołgu: jedna prowadzi, druga strzela, a co rundę zmieniają się miejsca i pary. Słabszy może wygrać z dobrym partnerem, a kłótnie w czołgu to gotowa zabawa. Kłopot: przy nieparzystej liczbie osób jedno miejsce bierze bot.
 
-**3. Przemyt (blef).** Każdy pakuje walizkę: coś legalnego za mało punktów albo bimber za dużo. Potem wszyscy naraz mówią, co niby wiozą, i każdy wybiera jedną walizkę do przeszukania. Złapany oddaje punkty, a kto przeszukał uczciwego, ten jemu płaci. Kłopot: z botami jest dużo słabszy, bo w bocie nie ma czego czytać.
+**3. Przemyt (blef, nowy opis).** Autor nie widział w pierwszej wersji celu, i słusznie: było za dużo mówienia, a za mało zasad.
 
-**4. Musztra do rytmu (słuch).** Zmiana w zatwierdzonej Musztrze: ruchy robi się równo z werblem, a nie tylko z pamięci. Pamięć sprawdza już Portret, a gry na rytm nie ma. Dokładanie ruchów kolegom na złość zostaje. Bębny i trąbki trzeba by zamówić.
+**Cel:** po sześciu kursach przez granicę mieć najwięcej pieniędzy. Każdy jest naraz przemytnikiem i celnikiem.
 
-**5. Saperzy (łamigłówka).** Wspólne pole minowe z cyferkami jak w Saperze. Każdy odkrywa pola, a kto źle policzy, ten wylatuje w powietrze i wraca. Można wbić fałszywą chorągiewkę.
+1. Pakowanie, 8 sekund, wszyscy naraz i po cichu. Wybiera się jedną z trzech walizek:
 
-**6. Zawleczka (nerwy i szczęście).** Granat krąży w kółku. Im dłużej się go trzyma, tym więcej punktów, a nikt nie wie, kiedy wybuchnie. Podaje się go, komu się chce. Najprostsza ze wszystkich i dobra na rozluźnienie, bo wygrać może każdy.
+| Walizka | Na taśmie | Nikt nie otworzył | Ktoś otworzył |
+|---|---|---|---|
+| Skarpety | cicha | 1 zł | 1 zł, zgodnie z przepisami |
+| Bimber | brzęczy | 5 zł | nic, 5 zł biorą ci, którzy otworzyli |
+| Podpucha, czyli skarpety z pustą butelką | brzęczy | nic | 3 zł od każdego, kto otworzył |
+
+2. Kontrola, 10 sekund. Walizki jadą po taśmie i słychać, które brzęczą. Każdy może otworzyć jedną cudzą albo żadnej.
+3. Otwarcie. Wszyscy widzą, co było w środku, i pieniądze przechodzą z rąk do rąk.
+
+Cała gra to jedno pytanie: skoro brzęczy, to wiezie bimber czy na mnie poluje? Odpowiedzi szuka się w ludziach: kto przegrywa i musi ryzykować, kto trzy razy z rzędu podpuszczał, kto za głośno się tłumaczy. Ostatni kurs liczy się podwójnie. Całość trwa około dwóch minut.
+
+Boty mają swoje nawyki, na przykład jeden ryzykuje, gdy przegrywa, a drugi lubi podpuszczać, więc w nich też da się czytać. Kwoty trzeba dobrać na próbach.
+
+**Odpadła: Musztra.** Decyzja autora. Pamięć sprawdza już Portret, a powtarzanie ruchów „Kto tu jest człowiekiem”.
+
+**4. Enigma (łamigłówka, propozycja zamiast Saperów).** Autor nie był pewny Saperów. Też ich odradzamy: Sapera nie każdy umie, każdy liczyłby sam w swoim kącie, a jeden zły krok psuje całą zabawę.
+
+**Cel:** pierwszy złamać czteroznakowy szyfr. Wszyscy łamią ten sam.
+
+1. Wpisuje się próbę, a maszyna odpowiada, ile znaków jest dobrych i ile z nich stoi na swoim miejscu.
+2. Próby wszystkich widać na wspólnej tablicy. Kto strzela pierwszy, ten pomaga reszcie, a kto czeka i podgląda, może nie zdążyć.
+3. Raz na szyfr można nadać fałszywy meldunek: próbę, przy której maszyna pokazuje innym nieprawdę.
+4. Trzy szyfry, każdy trudniejszy.
+
+Zasady mieszczą się w jednym zdaniu, a do polskiego wojska pasuje jak mało co.
+
+**Odpadła: Zawleczka.** Autor ma rację, że to zwykły berek z granatem. Ryzyko i nerwy są już w Przemycie.
 
 **Odłożone: kalambury z rysowaniem.** Ze znajomymi świetne, ale bot nie zgadnie rysunku, więc działałyby tylko w pełnym pokoju.
 
 ### Żeby każdy miał szansę w każdej wojnie
 
-Same nowe minigry nie wystarczą. Przy piętnastu grach i ośmiu rundach mogą się trafić trzy strzelania pod rząd i ani jednej spokojnej. Propozycja: worek pilnuje rodzajów, czyli w jednej wojnie jest najwyżej jedna gra z każdego rodzaju z tabeli, dopóki rodzajów starcza.
+Same nowe minigry nie wystarczą. Przy trzynastu grach i ośmiu rundach mogłyby się trafić same strzelania i jazda, bez jednej spokojnej. Zatwierdzone: worek pilnuje rodzajów, czyli w jednej wojnie jest najwyżej jedna gra z każdego rodzaju z tabeli, dopóki rodzajów starcza.
 
 ## Zatwierdzone 26 grudnia
 
-Autor zatwierdził te trzy pomysły w wersji opisanej niżej. Góry w Rajdzie i Portret są zrobione, a Musztra czeka na decyzję z „Czego nam brakuje”.
+Autor zatwierdził te trzy pomysły w wersji opisanej niżej. Góry w Rajdzie i Portret są zrobione, a Musztra odpadła 27 grudnia.
 
 ### Rajd: góry i spadek na końcu (zrobione)
 
@@ -107,7 +141,7 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 
 **Zapasowy wariant:** szafka przed kontrolą. Kapral pokazuje wzorowo ułożoną szafkę, a potem każdy układa swoją tak samo. Też pasuje do wojska, ale wszystkie rzeczy trzeba zrobić od zera.
 
-### Musztra (z pomysłu „odwzorowywanie tego, co robi żołnierz”)
+### Musztra (z pomysłu „odwzorowywanie tego, co robi żołnierz”, odpadła)
 
 **Pomysł autora:** żołnierz robi losowe, długie kombinacje ruchów, a gracze je powtarzają.
 
