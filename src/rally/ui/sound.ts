@@ -110,6 +110,7 @@ export class Sound extends Synth {
       if (e.type === 'back' && mine) this.tone({ from: 392, to: 587, time: 0.14, volume: 0.25 });
       if (e.type === 'land' && (mine || far < 25) && !this.effect('car_land', mine ? 0.9 : v * 0.4, { pan })) this.clunk(mine ? 0.7 : v * 0.3, pan);
       if (e.type === 'lap' && mine) this.fanfare([659, 880], 0.1);
+      if (e.type === 'flown' && mine) this.fanfare(e.points > 2500 ? [784, 988, 1319, 1568] : [784, 988, 1319], 0.09);
       if (e.type === 'finish') mine ? this.fanfare([659, 784, 1047], 0.12) : this.tone({ from: 700, time: 0.08, volume: 0.12 });
     }
     if (this.turn++ % HUM_TICKS === 0) this.engines(state, human, gas);

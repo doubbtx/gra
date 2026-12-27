@@ -245,7 +245,7 @@ export class Hud {
     const say = (element: HTMLElement, text: string) => element.textContent !== text && (element.textContent = text);
     say(this.place, garage ? '' : TEXTS.place(places[human]!));
     say(this.score, garage ? '' : TEXTS.points(pointsOf(me.score)));
-    say(this.lap, garage ? TEXTS.courses[state.course]! : me.wreckedAt >= 0 ? TEXTS.gunLap : TEXTS.lap(lapOf(track, me), RULES.laps));
+    say(this.lap, garage ? TEXTS.courses[state.course]! : me.wreckedAt >= 0 ? TEXTS.gunLap : track.end ? (me.finishedAt >= 0 ? '' : TEXTS.toGoal(Math.max(0, Math.ceil((track.goal - me.travel) / 10) * 10))) : TEXTS.lap(lapOf(track, me), track.laps));
 
     const driving = !garage && inRace(me);
     this.speed.hidden = this.hull.hidden = !driving;

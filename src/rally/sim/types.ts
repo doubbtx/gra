@@ -13,6 +13,9 @@ export type Mark = Point & {
   /** Czy po lewej i po prawej zamiast wału jest przepaść. */
   left: boolean;
   right: boolean;
+  /** Wysokość drogi i jej nachylenie: metry w górę na metr jazdy. */
+  high: number;
+  slope: number;
 };
 
 export type Track = {
@@ -20,6 +23,11 @@ export type Track = {
   step: number;
   /** Długość okrążenia. */
   length: number;
+  /** Ile jest okrążeń i po ilu metrach od linii startu jest meta. */
+  laps: number;
+  goal: number;
+  /** Trasa bez okrążeń: meta to próg skoczni, a po tylu metrach droga się kończy. Na pętli zero. */
+  end: number;
   half: number;
   verge: number;
   mud: readonly (Point & { r: number })[];
@@ -119,6 +127,8 @@ export type Racer = {
   hookUntil: number;
   /** Tick przejazdu przez metę albo -1. */
   finishedAt: number;
+  /** Skok ze skoczni na mecie: -1 to jeszcze przed nim, 0 to lot, a potem liczba metrów. */
+  flown: number;
   /** Ilu rywali mocno trafił. */
   hits: number;
   /** Ile razy ktoś mocno trafił jego. */
@@ -189,10 +199,12 @@ export type GameEvent =
   | { type: 'jump'; player: number }
   | { type: 'lap'; player: number; lap: number }
   | { type: 'finish'; player: number; place: number }
+  /** Wylądował za skocznią na mecie. */
+  | { type: 'flown'; player: number; meters: number; points: number }
   | { type: 'over' };
 
 export type RallyState = {
-  version: 5;
+  version: 6;
   /** Numer trasy z `COURSES`. Losuje się co wyścig. */
   course: number;
   tick: number;

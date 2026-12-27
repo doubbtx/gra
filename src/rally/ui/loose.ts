@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { isOpen, nearest } from '../sim/track.ts';
 import type { Track } from '../sim/types.ts';
+import type { Relief } from './relief.ts';
 
 /** Koło, które odpadło, albo gąsienica, która rozwija się na drodze. */
 type Loose = {
@@ -24,10 +25,12 @@ const TIP = 2.2;
 export class LooseParts {
   readonly root = new THREE.Group();
   track: Track;
+  relief: Relief;
   private list: Loose[] = [];
 
-  constructor(track: Track) {
+  constructor(track: Track, relief: Relief) {
     this.track = track;
+    this.relief = relief;
   }
 
   clear(): void {
@@ -52,8 +55,7 @@ export class LooseParts {
 
   /** Gąsienica zostaje tam, gdzie pękła, i rozwija się w stronę jazdy. */
   belt(mesh: THREE.Mesh, from: THREE.Vector3, turn: number): void {
-    mesh.position.set(from.x, 0.05, from.z);
-    mesh.rotation.y = turn;
+    this.relief.lay(mesh, from.x, from.z, 0.05, turn);
     mesh.scale.z = 0.05;
     this.add({ mesh, v: new THREE.Vector3(), r: 0, roll: 0, tilt: 0, side: 1, at: 0 });
   }
@@ -68,9 +70,15 @@ export class LooseParts {
       const { mesh, v } = p;
       const pace = Math.hypot(v.x, v.z);
       v.y -= GRAVITY * dt;
+      if (!this.relief.flat) {
+        // Z górki toczy się samo.
+        const [x, z] = [mesh.position.x, mesh.position.z];
+        v.x -= this.relief.rise(x, z, 1, 0) * GRAVITY * 0.5 * dt;
+        v.z -= this.relief.rise(x, z, 0, 1) * GRAVITY * 0.5 * dt;
+      }
       mesh.position.addScaledVector(v, dt);
       // Przewrócone koło leży na boku, więc jest niżej.
-      const floor = p.r * (1 - p.tilt * 0.62);
+      const floor = p.r * (1 - p.tilt * 0.62) + this.relief.near(mesh.position.x, mesh.position.z);
       if (mesh.position.y < floor) {
         mesh.position.y = floor;
         v.y = v.y < -1.5 ? -v.y * 0.5 : 0;

@@ -7,19 +7,22 @@ import { glow } from '../../ui/yard.ts';
 import { CHASE, LOOK, PLACES } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
 import { VEHICLES } from '../data/vehicles.ts';
-import { inDraft, inRace, isDown, stageOf, WEAPON } from '../sim/race.ts';
+import { inDraft, inRace, isDown, speedOf, stageOf, WEAPON } from '../sim/race.ts';
 import { slipOf } from '../sim/drive.ts';
-import { groundAt, pointAt, trackOf } from '../sim/track.ts';
-import type { Flying, GameEvent, Racer, RallyState, Track } from '../sim/types.ts';
+import { groundAt, highAt, nearest, pointAt, slopeAt, trackOf } from '../sim/track.ts';
+import type { Flying, GameEvent, Mark, Racer, RallyState, Track } from '../sim/types.ts';
 import { LooseParts } from './loose.ts';
+import type { Relief } from './relief.ts';
 import { buildScenery, POST_HIGH, RAMP, skyTexture, type Scenery } from './scenery.ts';
 import { SkidMarks } from './skids.ts';
 import { blobModel, cornerOf, dented, driverMesh, gunModel, hookModel, platesModel, potatoModel, rocketModel, shellModel, soupModel, vehicleModel, type VehicleModel } from './vehicles.ts';
 
-type Spot3 = { x: number; y: number; hx: number; hy: number; z: number };
+type Spot3 = { x: number; y: number; hx: number; hy: number; z: number; high: number };
 export type Positions = { racers: Spot3[]; shells: Map<number, { x: number; y: number }> };
+/** Wysokość pojazdu nad poziomem startu. Zasady liczą `z` od drogi. */
+const tall = (state: RallyState, r: Racer) => highAt(trackOf(state.course), r.travel) + r.z;
 export const positionsOf = (state: RallyState): Positions => ({
-  racers: state.racers.map(({ x, y, hx, hy, z }) => ({ x, y, hx, hy, z })),
+  racers: state.racers.map((r) => ({ x: r.x, y: r.y, hx: r.hx, hy: r.hy, z: r.z, high: tall(state, r) })),
   shells: new Map(state.shells.map((s) => [s.id, { x: s.x, y: s.y }])),
 });
 
@@ -68,6 +71,9 @@ type Car = {
   vehicle: number;
   roll: number;
   pitch: number;
+  /** Nachylenie zbocza pod pojazdem: wzdłuż i w poprzek. */
+  climb: number;
+  lean: number;
   bounce: number;
   bounceSpeed: number;
   wheel: number;
@@ -115,7 +121,7 @@ export class World {
   private readonly sun = new THREE.DirectionalLight(LOOK.sun, 3.4);
   private scenery: Scenery;
   private readonly flying: Record<Flying, THREE.InstancedMesh>;
-  private readonly skids = new SkidMarks();
+  private readonly skids: SkidMarks;
   private readonly rings: THREE.InstancedMesh;
   private readonly sparks: THREE.InstancedMesh;
   private readonly ropes: THREE.InstancedMesh;
@@ -142,6 +148,8 @@ export class World {
   private shake = 0;
   private covered = 0;
   private lift = 0;
+  /** Nachylenie, za którym idzie kamera. */
+  private slant = 0;
   private readonly eye = new THREE.Vector3();
   private readonly aim = new THREE.Vector3();
   private size = { width: 1, height: 1 };
@@ -169,7 +177,8 @@ export class World {
     this.scene.add(sun, sun.target, new THREE.HemisphereLight('#ffe0c8', '#6b6a4a', 1.75), disc);
 
     this.scenery = this.lay(course);
-    this.loose = new LooseParts(this.track);
+    this.loose = new LooseParts(this.track, this.relief);
+    this.skids = new SkidMarks(this.relief);
     this.scene.add(this.blast, this.skids.mesh, this.loose.root);
 
     const many = (source: THREE.Mesh, count: number) => {
@@ -217,6 +226,17 @@ export class World {
     this.course = course;
     this.track = this.loose.track = trackOf(course);
     this.scenery = this.lay(course);
+    this.loose.relief = this.skids.relief = this.relief;
+  }
+
+  /** Wysokość okolicy, w której stoi trasa. */
+  private get relief(): Relief {
+    return this.scenery.relief;
+  }
+
+  /** Punkt tyle metrów nad ziemią. */
+  private spot(x: number, high: number, z: number): THREE.Vector3 {
+    return new THREE.Vector3(x, high + this.relief.near(x, z), z);
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -286,14 +306,15 @@ export class World {
       const root = new THREE.Group();
       root.rotation.order = 'YXZ';
       this.scene.add(root);
-      return { root, sprung: new THREE.Group(), driver: driverMesh(this.art, general), turret: new THREE.Group(), kick: 0, aimYaw: 0, sparks: 0, ghost: false, axles: [], belts: [], part: -1, corner: null, sag: 0, grind: 0, model: null, vehicle: -1, roll: 0, pitch: 0, bounce: 0, bounceSpeed: 0, wheel: 0, lastSpeed: 0, smoke: 0, fumes: 0, dust: 0, spin: 1, stage: 0, gun: null };
+      return { root, sprung: new THREE.Group(), driver: driverMesh(this.art, general), turret: new THREE.Group(), kick: 0, aimYaw: 0, sparks: 0, ghost: false, axles: [], belts: [], part: -1, corner: null, sag: 0, grind: 0, model: null, vehicle: -1, roll: 0, pitch: 0, climb: 0, lean: 0, bounce: 0, bounceSpeed: 0, wheel: 0, lastSpeed: 0, smoke: 0, fumes: 0, dust: 0, spin: 1, stage: 0, gun: null };
     });
     this.bits.length = 0;
     this.shots = [];
     this.scraps = [];
     this.loose.clear();
     this.yaw = NaN;
-    this.shake = this.wild = this.lift = this.rush = 0;
+    this.shake = this.wild = this.slant = this.rush = 0;
+    this.lift = NaN;
     this.post = -1;
     this.skids.clear();
   }
@@ -422,7 +443,7 @@ export class World {
 
   /** Miejsce nad drogą i jego odległość od kamery. */
   above(x: number, y: number, high: number): Spot & { far: number } {
-    const at = new THREE.Vector3(x, high, y);
+    const at = this.spot(x, high, y);
     const far = at.distanceTo(this.camera.position);
     return { ...this.project(at), far };
   }
@@ -459,15 +480,16 @@ export class World {
     let n = 0;
     this.scraps = this.scraps.filter((s) => (s.life -= dt) > 0);
     for (const s of this.scraps) {
-      if (s.at.y > 0.06 || s.v.y > 0) {
+      const floor = this.relief.near(s.at.x, s.at.z) + 0.06;
+      if (s.at.y > floor || s.v.y > 0) {
         s.v.y -= 16 * dt;
         s.at.addScaledVector(s.v, dt);
         s.turn.x += s.spin * dt;
         s.turn.z += s.spin * 0.7 * dt;
       }
-      if (s.at.y <= 0.06) {
+      if (s.at.y <= floor) {
         // Odbija się raz czy dwa i zostaje na drodze.
-        s.at.y = 0.06;
+        s.at.y = floor;
         s.v.multiplyScalar(0.4);
         s.v.y = s.v.y < -1.2 ? -s.v.y : 0;
         if (s.v.y === 0) s.turn.x = s.turn.z = 0;
@@ -488,9 +510,9 @@ export class World {
   private explode(at: THREE.Vector3, size: number): void {
     const wide = () => (Math.random() - 0.5) * 2.4 * size;
     // Najpierw ogień, a z niego dym, który jeszcze chwilę wisi nad drogą.
-    for (let i = 0; i < 34; i++) this.puff(new THREE.Vector3(at.x + wide(), 0.9 + Math.random() * 1.2, at.z + wide()), 13 * size, LOOK.fire[i % 3]!, 0.6, 0.5 * size);
-    for (let i = 0; i < 16; i++) this.puff(new THREE.Vector3(at.x + wide(), 1 + Math.random(), at.z + wide()), 5, i % 2 ? '#4a4048' : '#6b5f63', 1.3, 0.6 * size, 0.9, -1.2);
-    this.blast.position.copy(at).setY(1.6);
+    for (let i = 0; i < 34; i++) this.puff(new THREE.Vector3(at.x + wide(), at.y + 0.1 + Math.random() * 1.2, at.z + wide()), 13 * size, LOOK.fire[i % 3]!, 0.6, 0.5 * size);
+    for (let i = 0; i < 16; i++) this.puff(new THREE.Vector3(at.x + wide(), at.y + 0.2 + Math.random(), at.z + wide()), 5, i % 2 ? '#4a4048' : '#6b5f63', 1.3, 0.6 * size, 0.9, -1.2);
+    this.blast.position.copy(at).setY(at.y + 0.8);
     this.blast.material.opacity = 1;
     this.shake = Math.max(this.shake, 0.55 * this.near(at));
   }
@@ -501,8 +523,23 @@ export class World {
     const ray = new THREE.Vector3((x / this.size.width) * 2 - 1, 1 - (y / this.size.height) * 2, 0.5).unproject(this.camera).sub(eye).normalize();
     const flat = Math.hypot(ray.x, ray.z) || 1;
     // Celuje na wysokość zderzaka, nie na ziemię, bo tam są rywale.
-    const far = ray.y < -0.001 ? Math.min(90, ((eye.y - 0.8) / -ray.y) * flat) : 90;
+    const far = this.relief.flat ? (ray.y < -0.001 ? Math.min(90, ((eye.y - 0.8) / -ray.y) * flat) : 90) : this.reach(ray) * flat;
     return { x: eye.x + (ray.x / flat) * far - from.x, y: eye.z + (ray.z / flat) * far - from.y };
+  }
+
+  /** Jak daleko od kamery promień wbija się w zbocze. */
+  private reach(ray: THREE.Vector3): number {
+    const eye = this.camera.position;
+    const over = (far: number) => eye.y + ray.y * far - 0.8 - this.relief.near(eye.x + ray.x * far, eye.z + ray.z * far);
+    let far = 3;
+    while (far < 90 && over(far) > 0) far += 3;
+    let [from, to] = [far - 3, far];
+    for (let i = 0; i < 6; i++) {
+      const middle = (from + to) / 2;
+      if (over(middle) > 0) from = middle;
+      else to = middle;
+    }
+    return Math.min(90, to);
   }
 
   onEvents(events: readonly GameEvent[], state: RallyState, human: number): void {
@@ -533,14 +570,14 @@ export class World {
         for (let i = 0; i < 12; i++) this.puff(at, e.armour ? 6 : 2.5, e.armour ? '#c89a55' : '#37333b', e.armour ? 0.4 : 1, e.armour ? 0.12 : 0.34);
         if (e.player === human && !e.armour) this.shake = Math.max(this.shake, 0.15);
       }
-      if (e.type === 'splash') for (let i = 0; i < 16; i++) this.puff(new THREE.Vector3(e.x, 0.2, e.y), 6, i % 4 ? LOOK.soup : LOOK.pea, 0.5, 0.2);
+      if (e.type === 'splash') for (let i = 0; i < 16; i++) this.puff(this.spot(e.x, 0.2, e.y), 6, i % 4 ? LOOK.soup : LOOK.pea, 0.5, 0.2);
       if (e.type === 'shot') {
         const car = this.cars[e.player]!;
         if (!car.model) continue;
         car.kick = Math.max(car.kick, 0.5);
         const from = this.muzzle(e.player);
         const wide = () => (Math.random() - 0.5) * 0.6;
-        const to = new THREE.Vector3(e.x + wide(), e.victim < 0 ? 0.3 : 0.9 + wide(), e.y + wide());
+        const to = this.spot(e.x + wide(), e.victim < 0 ? 0.3 : 0.9 + wide(), e.y + wide());
         this.shots.push({ from, to, life: TRACER_LIFE });
         if (this.shots.length > MAX_TRACERS) this.shots.shift();
         this.puff(from, 1.4, '#ffd98a', 0.14, 0.2);
@@ -549,7 +586,7 @@ export class World {
         else for (let i = 0; i < 2; i++) this.puff(to, 3, e.victim < 0 ? '#b7946a' : '#5a5560', 0.35, 0.12);
         if (e.victim === human) this.shake = Math.max(this.shake, 0.06);
       }
-      if (e.type === 'boom') this.explode(new THREE.Vector3(e.x, 0.8, e.y), 1);
+      if (e.type === 'boom') this.explode(this.spot(e.x, 0.8, e.y), 1);
       if (e.type === 'broken') {
         this.shed(e.player, e.stage * 4, 4);
         for (let i = 0; i < 14; i++) this.spark(this.on(e.player, [Math.random() - 0.5, 1, Math.random() - 0.5]), 9, '#ffe9a0', 0.5, 0.09);
@@ -571,7 +608,7 @@ export class World {
           car.roll += Math.sign(r.vx * r.hy - r.vy * r.hx || 1) * 0.2;
         }
         const paint = cause === 'soup' ? LOOK.soup : cause === 'gun' ? '#37333b' : '#d9c4a4';
-        for (let i = 0; i < 18; i++) this.puff(new THREE.Vector3(r.x + (Math.random() - 0.5) * 2, 0.4, r.y + (Math.random() - 0.5) * 2), 6, i % 4 ? paint : '#fff4d6', 0.7, 0.3);
+        for (let i = 0; i < 18; i++) this.puff(this.spot(r.x + (Math.random() - 0.5) * 2, 0.4, r.y + (Math.random() - 0.5) * 2), 6, i % 4 ? paint : '#fff4d6', 0.7, 0.3);
         if (e.player === human) this.shake = Math.max(this.shake, 0.35);
         this.wild = 1;
       }
@@ -579,25 +616,25 @@ export class World {
         const car = this.cars[e.player]!;
         car.bounceSpeed -= e.speed * 0.5;
         const r = state.racers[e.player]!;
-        for (let i = 0; i < 10; i++) this.puff(new THREE.Vector3(r.x, 0.1, r.y), 4, '#c9a77c', 0.6, 0.3);
+        for (let i = 0; i < 10; i++) this.puff(this.spot(r.x, 0.1, r.y), 4, '#c9a77c', 0.6, 0.3);
         if (e.player === human) this.shake = Math.max(this.shake, e.speed * 0.03);
       }
       if (e.type === 'jump' || e.type === 'fall') this.wild = 1;
       if (e.type === 'fall') {
         const r = state.racers[e.player]!;
-        for (let i = 0; i < 14; i++) this.puff(new THREE.Vector3(r.x + (Math.random() - 0.5) * 2, 0.2, r.y + (Math.random() - 0.5) * 2), 4, PLACES[this.course]!.rock[i % 3]!, 0.8, 0.28);
+        for (let i = 0; i < 14; i++) this.puff(this.spot(r.x + (Math.random() - 0.5) * 2, 0.2, r.y + (Math.random() - 0.5) * 2), 4, PLACES[this.course]!.rock[i % 3]!, 0.8, 0.28);
         if (e.player === human) this.shake = Math.max(this.shake, 0.3);
       }
       if (e.type === 'crash') {
         const r = state.racers[e.player]!;
         const m = this.track.marks[r.at]!;
         const s = Math.sign(r.side);
-        for (let i = 0; i < 7; i++) this.puff(new THREE.Vector3(r.x - m.ty * s * 1.4, 0.5, r.y + m.tx * s * 1.4), 3 + e.speed * 0.3, i % 2 ? '#7a6340' : '#8b9448', 0.6, 0.22);
+        for (let i = 0; i < 7; i++) this.puff(this.spot(r.x - m.ty * s * 1.4, 0.5, r.y + m.tx * s * 1.4), 3 + e.speed * 0.3, i % 2 ? '#7a6340' : '#8b9448', 0.6, 0.22);
         if (e.player === human) this.shake = Math.max(this.shake, Math.min(0.3, e.speed * 0.03));
       }
       if (e.type === 'bump') {
         const [a, b] = [state.racers[e.player]!, state.racers[e.other]!];
-        for (let i = 0; i < 5; i++) this.puff(new THREE.Vector3((a.x + b.x) / 2, 0.9, (a.y + b.y) / 2), 5, '#ffe9a0', 0.25, 0.08);
+        for (let i = 0; i < 5; i++) this.puff(this.spot((a.x + b.x) / 2, 0.9, (a.y + b.y) / 2), 5, '#ffe9a0', 0.25, 0.08);
         if (e.player === human || e.other === human) this.shake = Math.max(this.shake, Math.min(0.25, e.speed * 0.03));
       }
       if (e.type === 'finish') this.confetti();
@@ -616,10 +653,11 @@ export class World {
   }
 
   private confetti(): void {
-    const m = this.track.marks[0]!;
+    // Na trasie bez okrążeń meta jest na progu skoczni.
+    const m = this.track.marks[this.track.end ? Math.round((this.track.goal - 26) / this.track.step) : 0]!;
     for (let i = 0; i < 50; i++) {
       const side = (Math.random() - 0.5) * 2 * this.track.half;
-      this.puff(new THREE.Vector3(m.x - m.ty * side, 5.5, m.y + m.tx * side), 4, ['#ffbf3a', '#c32633', '#f7eedf', '#2f8f50'][i % 4]!, 2.2, 0.13);
+      this.puff(new THREE.Vector3(m.x - m.ty * side, m.high + 5.5, m.y + m.tx * side), 4, ['#ffbf3a', '#c32633', '#f7eedf', '#2f8f50'][i % 4]!, 2.2, 0.13);
     }
   }
 
@@ -649,7 +687,8 @@ export class World {
       b.vy = b.vy * drag - dt * b.fall;
       b.x += b.vx * dt;
       // Nad przepaścią nic się nie zatrzymuje na wysokości drogi.
-      b.y = Math.max(b.y < 0 ? -20 : 0.05, b.y + b.vy * dt);
+      const floor = this.relief.near(b.x, b.z);
+      b.y = Math.max(b.y < floor - (this.relief.flat ? 0 : 0.7) ? floor - 20 : floor + 0.05, b.y + b.vy * dt);
       b.z += b.vz * dt;
       b.size += b.grow * dt;
       dummy.position.set(b.x, b.y, b.z);
@@ -696,6 +735,7 @@ export class World {
     this.blast.visible = this.blast.material.opacity > 0.02;
     this.moveCamera(frame, dt);
     this.uncover(frame);
+    this.scenery.near(this.camera.position);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -709,7 +749,8 @@ export class World {
     if (car.part !== r.part) this.unfit(car, r);
     const from = frame.previous.racers[r.id] ?? r;
     const mix = (a: number, b: number) => a + (b - a) * alpha;
-    let [x, y, hx, hy, z] = [mix(from.x, r.x), mix(from.y, r.y), mix(from.hx, r.hx), mix(from.hy, r.hy), mix(from.z, r.z)];
+    const now = tall(state, r);
+    let [x, y, hx, hy, z, high] = [mix(from.x, r.x), mix(from.y, r.y), mix(from.hx, r.hx), mix(from.hy, r.hy), mix(from.z, r.z), mix('high' in from ? from.high : now, now)];
     this.now = state.tick;
     const spun = state.tick < r.spunUntil;
     const speed = r.vx * r.hx + r.vy * r.hy;
@@ -725,7 +766,7 @@ export class World {
     }
 
     // Wraca na drogę jednym skokiem, więc nie ma czego wygładzać.
-    if (from.z < 0 && r.z === 0) [x, y, hx, hy, z] = [r.x, r.y, r.hx, r.hy, 0];
+    if (from.z < 0 && r.z === 0) [x, y, hx, hy, z, high] = [r.x, r.y, r.hx, r.hy, 0, now];
     const down = isDown(r);
     const { water } = PLACES[this.course]!;
     if (down && water !== null && from.z > water && r.z <= water) this.plunge(r.x, water, r.y);
@@ -733,17 +774,20 @@ export class World {
     if (frame.winner >= 0) {
       // Zwycięzca stoi na mecie, a reszta poszła do domu.
       car.root.visible = r.id === frame.winner;
-      const p = pointAt(this.track, 1.5, 0);
-      const m = this.track.marks[0]!;
-      [x, y, hx, hy, z] = [p.x, p.y, m.tx, m.ty, 0];
+      const m = this.podium();
+      [x, y, hx, hy, z, high] = [m.x, m.y, m.tx, m.ty, 0, m.high];
       climb = 0;
     }
     car.spin += dt / 0.95;
     // Im dłużej trwa bączek, tym więcej obrotów. Kończy zawsze przodem tam, gdzie dla zasad jest maska.
     const twirl = car.spin < 1 && frame.winner < 0 ? (1 - (1 - car.spin) ** 2) * Math.PI * 4 * (r.id % 2 ? 1 : -1) : 0;
-    car.root.position.set(x, z + climb * RAMP.high, y);
+    car.root.position.set(x, high + climb * RAMP.high, y);
+    const steep = this.slopeUnder(r, z, x, y, hx, hy);
+    const settle = dt > 0 ? 1 - Math.exp(-dt * (z > 0 ? 4 : 16)) : 1;
+    car.climb += (steep.along - car.climb) * settle;
+    car.lean += (steep.across - car.lean) * settle;
     // W przepaść leci nosem w dół.
-    car.root.rotation.set(-climb * 0.17 - Math.min(0.3, r.vz * 0.05) * (z > 0 ? 1 : 0) + (down ? Math.min(1.1, -z * 0.16) : 0), Math.atan2(hx, hy) + twirl, 0);
+    car.root.rotation.set(-car.climb - climb * 0.17 - Math.min(0.3, r.vz * 0.05) * (z > 0 && this.relief.flat ? 1 : 0) + (down ? Math.min(1.1, -z * 0.16) : 0), Math.atan2(hx, hy) + twirl, 0);
 
     const push = dt > 0 ? (speed - car.lastSpeed) / Math.max(dt, 0.008) : 0;
     car.lastSpeed = speed;
@@ -761,7 +805,7 @@ export class World {
     // Auto przechyla się na zewnątrz zakrętu, a motocykl kładzie się cały do środka.
     const bike = VEHICLES[r.vehicle]!.key === 'bike';
     car.sprung.rotation.set(car.pitch, 0, bike ? 0 : -car.roll);
-    car.root.rotation.z = bike ? car.roll * 3 : 0;
+    car.root.rotation.z = car.lean + (bike ? car.roll * 3 : 0);
     // Bez koła pojazd siada na tym rogu, czołg na gołych rolkach, a motocykl bez przedniego koła jedzie na tylnym.
     car.sag += ((car.corner ? 1 : 0) - car.sag) * (1 - Math.exp(-dt * (car.corner ? 9 : 16)));
     const wheelie = bike && car.part === 0 ? 0.28 + (this.calm ? 0 : Math.sin(frame.time / 160) * 0.035 * moving) : 0;
@@ -800,6 +844,21 @@ export class World {
     if (!down) this.trail(car, r, ground, speed, spun, z > 0, dt);
   }
 
+  /** Nachylenie pod pojazdem: wzdłuż maski i w poprzek, w radianach. W locie nos idzie za torem lotu. */
+  private slopeUnder(r: Racer, z: number, x: number, y: number, hx: number, hy: number): { along: number; across: number } {
+    if (this.relief.flat || z < 0) return { along: 0, across: 0 };
+    if (z > 0) return { along: Math.max(-0.6, Math.min(0.4, Math.atan2(r.vz, Math.max(6, speedOf(r))) * 0.8)), across: 0 };
+    const m = this.track.marks[nearest(this.track, { x, y }, r.at)]!;
+    const slope = slopeAt(this.track, r.travel);
+    return { along: Math.atan(slope * (hx * m.tx + hy * m.ty)), across: Math.atan(slope * (hy * m.tx - hx * m.ty)) };
+  }
+
+  /** Miejsce, w którym na końcu stoi zwycięzca: za linią mety, a na trasie ze skocznią na wybiegu. */
+  private podium(): Mark {
+    const { marks, step, end } = this.track;
+    return marks[end ? Math.round((end - 44) / step) : 1]!;
+  }
+
   /** Wrak: wylatuje w powietrze, spada za wałem na dach i dymi do końca wyścigu, a kierowca idzie do działa. */
   private poseWreck(frame: Frame, r: Racer, car: Car, dt: number): void {
     const { state, alpha, time } = frame;
@@ -811,7 +870,7 @@ export class World {
     const side = r.id % 2 ? 1 : -1;
     const turn = seated ? 1 : t;
     car.root.visible = frame.winner < 0 || r.id === frame.winner;
-    car.root.position.set(x, 1.55 * turn + 7 * 4 * turn * (1 - turn) * 0.5, y);
+    car.root.position.set(x, this.relief.at(x, y) + 1.55 * turn + 7 * 4 * turn * (1 - turn) * 0.5, y);
     car.root.rotation.set(turn * 0.24, Math.atan2(r.hx, r.hy) + turn * 2.2 * side, turn * (Math.PI * 3 - 0.3) * side);
     car.driver.visible = !seated;
     car.sprung.position.y = 0;
@@ -825,15 +884,15 @@ export class World {
       gun.kick *= Math.exp(-dt * 5);
       const far = Math.hypot(r.aimX, r.aimY);
       gun.root.visible = seated && frame.winner < 0;
-      gun.root.position.set(r.x + Math.cos(around) * 1.7, POST_HIGH, r.y + Math.sin(around) * 1.7);
+      gun.root.position.set(r.x + Math.cos(around) * 1.7, this.relief.at(r.x, r.y) + POST_HIGH, r.y + Math.sin(around) * 1.7);
       gun.root.rotation.y = Math.atan2(r.aimX, r.aimY);
       gun.barrel.rotation.x = -(0.95 - Math.min(0.45, far / 170)) + (own ? Math.sin(time / 90) * 0.004 : 0);
       gun.barrel.position.z = -gun.kick * 0.55;
       gun.root.updateMatrixWorld(true);
     }
     if (frame.winner === r.id) {
-      const p = pointAt(this.track, 1.5, 0);
-      car.root.position.set(p.x, 1.5, p.y);
+      const p = this.podium();
+      car.root.position.set(p.x, p.high + 1.5, p.y);
     }
     if (dt === 0 || frame.winner >= 0) return;
     car.root.updateMatrixWorld(true);
@@ -980,10 +1039,14 @@ export class World {
       const low = s.kind === 'soup' || s.kind === 'rocket' ? 0.15 : 0.9;
       const high = s.kind === 'soup' ? start * (1 - t) + 9 * t * (1 - t) : low + (start - low) * (1 - t) ** 2;
       const at = new THREE.Vector3(from.x + (s.x - from.x) * alpha, high, from.y + (s.y - from.y) * alpha);
+      if (s.kind !== 'mortar') at.y += this.relief.at(at.x, at.z);
       if (s.kind === 'mortar') {
         // Stromy łuk: widać, że leci, i jest czas uciec z kręgu.
         const top = 9 + (s.until - s.since) * 0.09;
-        at.y = (POST_HIGH + 2.5) * (1 - t) + top * 4 * t * (1 - t);
+        const gun = state.racers[s.by]!;
+        const left = (s.until - state.tick) / 60;
+        const [low, end] = [this.relief.at(gun.x, gun.y), this.relief.at(s.x + s.hx * s.speed * left, s.y + s.hy * s.speed * left)];
+        at.y = low + (end - low) * t + (POST_HIGH + 2.5) * (1 - t) + top * 4 * t * (1 - t);
         dummy.position.copy(at);
         dummy.rotation.set(-Math.atan2(top * 4 * (1 - 2 * t), 30), Math.atan2(s.hx, s.hy), 0);
         dummy.scale.setScalar(2.4);
@@ -1028,10 +1091,9 @@ export class World {
     const { state, human, sight } = frame;
     const { dummy } = this;
     let n = 0;
-    dummy.rotation.set(0, 0, 0);
     const ring = (x: number, y: number, r: number, color: string) => {
       if (n >= MAX_RINGS) return;
-      dummy.position.set(x, 0.07, y);
+      this.relief.lay(dummy, x, y, this.relief.flat ? 0.07 : 0.16);
       dummy.scale.set(r, 1, r);
       dummy.updateMatrix();
       this.rings.setMatrixAt(n, dummy.matrix);
@@ -1081,8 +1143,7 @@ export class World {
       if (n >= 60 || frame.winner >= 0) break;
       const age = state.tick + alpha - p.since;
       const size = RULES.soup.r * Math.min(1, 0.4 + age / 14) * Math.min(1, (p.until - state.tick) / 40);
-      dummy.position.set(p.x, 0.02 + (p.id % 5) * 0.004, p.y);
-      dummy.rotation.set(0, p.id * 1.7, 0);
+      this.relief.lay(dummy, p.x, p.y, (this.relief.flat ? 0.02 : 0.05) + (p.id % 5) * 0.004, p.id * 1.7);
       dummy.scale.set(Math.max(0.01, size), 1, Math.max(0.01, size));
       dummy.updateMatrix();
       this.soup.setMatrixAt(n++, dummy.matrix);
@@ -1124,38 +1185,49 @@ export class World {
     const wantYaw = Math.atan2(r.hx * (1 - sideways) + (r.vx / (going || 1)) * sideways, r.hy * (1 - sideways) + (r.vy / (going || 1)) * sideways);
     let fov: number = CHASE.fov;
     let cut = false;
+    // Ze skoczni na mecie leci się dalej z kamerą za pojazdem, aż wyląduje i odjedzie.
+    const landed = r.finishedAt >= 0 && (!this.track.end || r.travel > this.track.goal + 95);
     const eye = new THREE.Vector3();
     const aim = new THREE.Vector3();
     if (frame.winner >= 0 || garage) {
       // Pojazd stoi, a kamera kołysze się przed nim.
-      const m = this.track.marks[frame.winner >= 0 ? 0 : r.at]!;
+      const m = frame.winner >= 0 ? this.podium() : this.track.marks[r.at]!;
       // W garażu patrzymy od strony pobocza, bo od środka drogi zasłaniałaby sąsiednia kolumna.
       const around = Math.atan2(m.tx, m.ty) + (garage ? -0.95 * Math.sign(r.side) : 0.35) + (this.calm ? 0 : Math.sin(time / 2600) * (garage ? 0.16 : 0.28));
       const far = garage ? 9.5 : 7.4;
-      eye.set(at.x + Math.sin(around) * far, garage ? 2.7 : 2.3, at.z + Math.cos(around) * far);
-      aim.set(at.x, garage ? 1.0 : 1.5, at.z);
+      eye.set(at.x + Math.sin(around) * far, at.y + (garage ? 2.7 : 2.3), at.z + Math.cos(around) * far);
+      aim.set(at.x, at.y + (garage ? 1.0 : 1.5), at.z);
       fov = 40;
       this.yaw = NaN;
       cut = this.eye.distanceTo(eye) > 14;
-    } else if (r.finishedAt >= 0) {
+    } else if (landed && this.track.end) {
+      // Pod skocznią: widać próg i każdego, kto z niego leci.
+      const p = pointAt(this.track, this.track.goal + 66, -this.track.half - 7);
+      eye.copy(this.spot(p.x, 5.5, p.y));
+      const lip = pointAt(this.track, this.track.goal + 14, 0);
+      aim.set(lip.x, highAt(this.track, this.track.goal) - 3, lip.y);
+      fov = 58;
+      this.yaw = NaN;
+      cut = this.eye.distanceTo(eye) > 60;
+    } else if (landed) {
       // Po mecie kamera stoi przy bramce i patrzy, kto jeszcze dojeżdża.
       const p = pointAt(this.track, 17, -this.track.half - 3.4);
-      eye.set(p.x, 4.6, p.y);
+      eye.copy(this.spot(p.x, 4.6, p.y));
       const gate = pointAt(this.track, -9, 0);
-      aim.set(gate.x, 0.9, gate.y);
+      aim.copy(this.spot(gate.x, 0.9, gate.y));
       fov = 46;
       this.yaw = NaN;
       cut = this.eye.distanceTo(eye) > 60;
     } else if (isDown(r)) {
       // Kamera zostaje na krawędzi i patrzy w dół, a potem przeskakuje na drogę.
-      eye.copy(this.eye).setY(Math.max(this.eye.y, 6.5));
+      eye.copy(this.eye).setY(Math.max(this.eye.y, highAt(this.track, r.travel) + 6.5));
       aim.copy(at);
       this.yaw = NaN;
-      this.lift = 0;
+      this.lift = NaN;
     } else if (r.wreckedAt >= 0) {
       if (r.post < 0) {
         // Chwila na obejrzenie, jak własny pojazd leci za wał.
-        eye.copy(this.eye).setY(Math.max(this.eye.y, 5.5));
+        eye.copy(this.eye).setY(Math.max(this.eye.y, this.relief.near(r.x, r.y) + 5.5));
         aim.copy(at);
         this.yaw = NaN;
       } else {
@@ -1171,8 +1243,10 @@ export class World {
           this.yaw += Math.sign(off) * Math.min(1.1, Math.max(0, Math.abs(off) - 0.16)) * 2.1 * dt;
         }
         const [sx, sz] = [Math.sin(this.yaw), Math.cos(this.yaw)];
-        eye.set(r.x - sx * GUN_VIEW.back, GUN_VIEW.up, r.y - sz * GUN_VIEW.back);
-        aim.set(r.x + sx * GUN_VIEW.ahead, 0, r.y + sz * GUN_VIEW.ahead);
+        const deck = this.relief.at(r.x, r.y);
+        eye.set(r.x - sx * GUN_VIEW.back, deck + GUN_VIEW.up, r.y - sz * GUN_VIEW.back);
+        aim.copy(this.spot(r.x + sx * GUN_VIEW.ahead, 0, r.y + sz * GUN_VIEW.ahead));
+        aim.y = Math.max(deck - 9, Math.min(deck + 5, aim.y));
         fov = GUN_VIEW.fov;
       }
     } else {
@@ -1186,17 +1260,30 @@ export class World {
       if (frame.back !== this.behind) cut = true;
       const face = frame.back ? -1 : 1;
       const [sx, sz] = [Math.sin(this.yaw) * face, Math.cos(this.yaw) * face];
-      this.lift += (at.y - this.lift) * (1 - Math.exp(-dt * 5));
-      eye.set(at.x - sx * CHASE.back, CHASE.up + this.lift * 0.7, at.z - sz * CHASE.back);
-      aim.set(at.x + sx * CHASE.ahead, CHASE.aim + this.lift * 0.6, at.z + sz * CHASE.ahead);
+      if (cut || Number.isNaN(this.lift)) this.lift = at.y;
+      if (this.relief.flat) {
+        this.lift += (at.y - this.lift) * (1 - Math.exp(-dt * 5));
+        eye.set(at.x - sx * CHASE.back, CHASE.up + this.lift * 0.7, at.z - sz * CHASE.back);
+        aim.set(at.x + sx * CHASE.ahead, CHASE.aim + this.lift * 0.6, at.z + sz * CHASE.ahead);
+      } else {
+        // W górach kamera pochyla się razem z drogą, inaczej z góry nie byłoby widać, dokąd się jedzie.
+        const m = this.track.marks[r.at]!;
+        const steep = r.z > 0 ? Math.max(-0.5, Math.min(0.2, r.vz / Math.max(8, going))) * face : slopeAt(this.track, r.travel) * (sx * m.tx + sz * m.ty);
+        this.slant += (steep - this.slant) * (cut ? 1 : 1 - Math.exp(-dt * 4));
+        this.lift += (at.y - this.lift) * (1 - Math.exp(-dt * 10));
+        eye.set(at.x - sx * CHASE.back, this.lift + CHASE.up - this.slant * CHASE.back * 0.75, at.z - sz * CHASE.back);
+        aim.set(at.x + sx * CHASE.ahead, this.lift + CHASE.aim + this.slant * CHASE.ahead * 0.85, at.z + sz * CHASE.ahead);
+      }
       fov += (CHASE.fast * Math.min(1.25, going / 24) + (this.isBoosted(r) ? CHASE.boost : 0)) * (this.calm ? 0 : 1);
     }
     this.behind = frame.back && !garage;
     const rushing = inRace(r) && state.phase === 'race' ? (this.isBoosted(r) ? 1 : inDraft(state, r) ? 0.55 : 0) : 0;
     this.rush += (rushing - this.rush) * (1 - Math.exp(-dt * 8));
     // Za pojazdem kamera jest przyklejona, a między widokami przelatuje.
-    const chasing = frame.winner < 0 && !garage && r.finishedAt < 0 && !isDown(r) && (r.wreckedAt < 0 || r.post >= 0);
+    const chasing = frame.winner < 0 && !garage && !landed && !isDown(r) && (r.wreckedAt < 0 || r.post >= 0);
     const pace = cut || this.calm || dt === 0 ? 1 : chasing ? 1 - Math.exp(-dt * 16) : 1 - Math.exp(-dt * 3.2);
+    // Kamera nigdy nie wjeżdża w zbocze.
+    if (!this.relief.flat) eye.y = Math.max(eye.y, this.relief.near(eye.x, eye.z) + 1.3);
     this.eye.lerp(eye, pace);
     this.aim.lerp(aim, pace);
     this.camera.fov += (fov - this.camera.fov) * (cut ? 1 : 1 - Math.exp(-dt * 4));
@@ -1218,7 +1305,7 @@ export class World {
     // Cienie idą za tym, na co patrzymy. Skok o cały piksel mapy, żeby krawędzie nie pływały.
     const texel = (SHADE * 2) / this.sun.shadow.mapSize.x;
     const focus = chasing ? this.aim : at;
-    this.sun.target.position.set(Math.round(focus.x / texel) * texel, 0, Math.round(focus.z / texel) * texel);
+    this.sun.target.position.set(Math.round(focus.x / texel) * texel, Math.round(this.relief.near(focus.x, focus.z) / 3) * 3, Math.round(focus.z / texel) * texel);
     this.sun.position.copy(this.sun.target.position).add(SUN_FROM);
   }
 }

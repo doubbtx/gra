@@ -10,27 +10,26 @@ Pomysły z 26 grudnia, zatwierdzone przez autora: mocniejsze działo w Rajdzie, 
 
 ## Co dalej
 
-Autor zatwierdził wszystko. Mocniejsze działo, losowy Tor pułapek, nowe trasy Rajdu i Zawody snajperskie są zrobione. Zostało:
+Autor zatwierdził wszystko. Mocniejsze działo, losowy Tor pułapek, nowe trasy Rajdu, Zawody snajperskie i góry w Rajdzie są zrobione. Zostało:
 
 | Kolejność | Co | Dlaczego wtedy |
 |---|---|---|
-| 1 | Rajd: góry i trasa Zjazd | Dotyczy samej jazdy, więc najlepiej zrobić to, póki Rajd jest świeży |
-| 2 | Losowa mapa prowincji | Próba działa, ale mapa jest wpisana na stałe w wielu miejscach i musi być taka sama u wszystkich w pokoju |
-| 3 | Portret pamięciowy | Nie czeka na żadne nagrania |
-| 4 | Dyktando | Słowa są już nagrane, na gałęzi `dzwieki`. Lista jest w `docs/audio/DICTATION.md` |
-| 5 | Musztra | Trzecia gra na skupienie, więc na końcu |
+| 1 | Losowa mapa prowincji | Próba działa, ale mapa jest wpisana na stałe w wielu miejscach i musi być taka sama u wszystkich w pokoju |
+| 2 | Portret pamięciowy | Nie czeka na żadne nagrania |
+| 3 | Dyktando | Słowa są już nagrane, na gałęzi `dzwieki`. Lista jest w `docs/audio/DICTATION.md` |
+| 4 | Musztra | Trzecia gra na skupienie, więc na końcu |
 
 Dziś minigier jest siedem, a wojna ma osiem rund. Gdy będzie ich więcej niż rund, w każdej wojnie którejś zabraknie i dzięki temu wojny będą się różnić.
 
 ## Zatwierdzone 26 grudnia
 
-Autor zatwierdził te trzy pomysły w wersji opisanej niżej. Nic z nich nie jest jeszcze zaczęte.
+Autor zatwierdził te trzy pomysły w wersji opisanej niżej. Góry w Rajdzie są zrobione, reszta czeka.
 
-### Rajd: góry i spadek na końcu
+### Rajd: góry i spadek na końcu (zrobione)
 
 **Pomysł autora:** górzyste tereny, a na końcu jakiś spadek.
 
-**Ocena: warto, ale to większa robota niż nowa trasa.** Dziś droga w Rajdzie jest płaska, a wysoko i nisko jest tylko dookoła niej. Prawdziwe górki trzeba dodać do samej jazdy.
+**Ocena: warto, ale to większa robota niż nowa trasa.** Droga w Rajdzie była płaska, a wysoko i nisko było tylko dookoła niej. Prawdziwe górki trzeba było dodać do samej jazdy.
 
 1. Pod górę pojazd zwalnia, z górki się rozpędza, a na szczycie za szybki wyskakuje w powietrze. Drift z górki trudniej utrzymać, więc płaci więcej.
 2. Piąta trasa, Zjazd: start na szczycie, meta na dole, bez okrążeń. Długa jazda w dół, serpentyny nad przepaścią i coraz większa prędkość.
@@ -41,6 +40,10 @@ Autor zatwierdził te trzy pomysły w wersji opisanej niżej. Nic z nich nie jes
 |---|---|
 | Kto odpadł wcześnie, na trasie bez okrążeń zostaje z tyłu i nie ma do kogo strzelać | Po rozbiciu siada do działa, które jest bliżej mety niż prowadzący |
 | Ciężki czołg z górki byłby najszybszy, a pod górę stałby w miejscu | Różnice między pojazdami na górkach mają być małe. Sprawdzą to boty |
+
+Jak wyszło: Zjazd ma 1,4 km i 145 m różnicy wysokości, a przejazd trwa około półtorej minuty. Skok ma zwykle od 37 do 48 m i płaci od 25 metra. Na ośmiu graczy lepszy bot wygrywa tam około 37% wyścigów, a kto nie driftuje, ten nie wygrywa wcale. Motocykl i czołg wygrywają na Zjeździe rzadziej niż inne pojazdy, po około 4%, więc to pierwsza rzecz do poprawy, jeśli ktoś to zauważy.
+
+Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy częściej od zwykłego, bo za ciasno ciął zakręty bokiem. Teraz widzi przepaść po wewnętrznej i w porę przerywa drift.
 
 ### Portret pamięciowy (z pomysłu „odwzorowanie tego, co się pojawi”)
 
@@ -84,7 +87,7 @@ Autor zatwierdził te trzy pomysły w wersji opisanej niżej. Nic z nich nie jes
 | Kto tu jest człowiekiem | Generałowie przebrani za rekrutów robią to, co pokazuje tablica. Kto się myli albo spóźnia, tego można wskazać. Prawdziwi rekruci też się czasem mylą, a po pudle dostaje się czkawkę, którą wszyscy widzą. | Defilada | Grywalna z botami |
 | Tor pułapek | W każdym biegu dwie osoby siedzą w wieży i odpalają pułapki, a reszta biegnie. Każdy raz trafia do wieży. Jedenaście pułapek, każda działa raz na bieg: pole minowe, lód, zapadnie, bale, most nad rozpadliną i kotły na dźwigu. Złapany wraca pod chorągiewkę. Pierwszy na mecie zaczyna szturm: pułapki gasną, a na wieży wszyscy zrzucają się nawzajem. Punkty za metę, złapanych i zrzuconych. | Zimowy poligon | Grywalna z botami |
 | Pętla | Sześć zmian noszenia skrzyń. W każdej następnej Twoje tekturowe kopie powtarzają poprzednie. Cudzą kopię można przewrócić pchnięciem, rzuconą skrzynią albo skrzynią zostawioną na jej drodze, a z cudzej palety można kraść. | Magazyn sprzętu | Grywalna z botami |
-| Rajd | Trzy okrążenia wojskowymi pojazdami. Tył zrywa się od puszczonego gazu, za szybkiego wejścia albo ręcznego, a trzyma się go gazem i kontrą. Za drift lecą punkty, długi drift przez zakręt podbija mnożnik, a wał, bączek albo trafienie kasuje niezapisane. Rywali można spychać. Pojazd psuje się aż do wraka, a kto odpadł, strzela do reszty z działa przy torze. O miejscu decyduje suma punktów i premii za metę. Każdy celuje myszką i nic nie naprowadza się samo. Sześć pojazdów różni się prowadzeniem, przelicznikiem punktów i sprzętem: karabinek, wyciąg, rakieta, grochówka, kartofle do rury wydechowej i armata. | Letni poligon o zachodzie słońca | Grywalna z botami |
+| Rajd | Trzy okrążenia wojskowymi pojazdami albo jeden długi zjazd ze skocznią na mecie. Tył zrywa się od puszczonego gazu, za szybkiego wejścia albo ręcznego, a trzyma się go gazem i kontrą. Za drift lecą punkty, długi drift przez zakręt podbija mnożnik, a wał, bączek albo trafienie kasuje niezapisane. Rywali można spychać. Pojazd psuje się aż do wraka, a kto odpadł, strzela do reszty z działa przy torze. O miejscu decyduje suma punktów i premii za metę. Każdy celuje myszką i nic nie naprowadza się samo. Sześć pojazdów różni się prowadzeniem, przelicznikiem punktów i sprzętem: karabinek, wyciąg, rakieta, grochówka, kartofle do rury wydechowej i armata. | Letni poligon o zachodzie słońca | Grywalna z botami |
 | Zawody snajperskie | Leży się na skraju łąki i strzela przez lunetę do celów w różnych odległościach. Wiatr znosi pocisk, a z daleka pocisk opada. Im dalszy cel, tym więcej punktów. | Łąka | Propozycja, opis niżej |
 | Dyktando | Pani Halinka dyktuje przez szczekaczkę słowo, a generałowie piszą je na maszynach. Liczy się, kto pierwszy napisze bez błędu. | Kancelaria | Propozycja, opis niżej |
 

@@ -5,8 +5,8 @@ import type { Gadget, VehicleKey } from './vehicles.ts';
 export const TEXTS = {
   title: 'Rajd',
   /** Nazwy tras, w tej samej kolejności co w `COURSES`. */
-  courses: ['Poligon', 'Żwirownia', 'Groble', 'Serpentyna'],
-  lead: 'Trzy okrążenia wojskowym pojazdem do wyboru. Punkty lecą za kąt i prędkość driftu, a długi drift przez zakręt podbija mnożnik. Kto się wlecze, nie dostaje nic.',
+  courses: ['Poligon', 'Żwirownia', 'Groble', 'Serpentyna', 'Zjazd'],
+  lead: 'Trzy okrążenia albo jeden długi zjazd ze skocznią, wojskowym pojazdem do wyboru. Punkty lecą za kąt i prędkość driftu, a długi drift przez zakręt podbija mnożnik. Kto się wlecze, nie dostaje nic.',
   scoring: 'Spychaj rywali, urywaj im koła i zabieraj niezapisane punkty. Z wraka nie ma premii za metę. Kto odpadnie, siada do działa i strzela do reszty.',
   controls: [
     { keys: ['W', 'S'], text: 'gaz i hamulec' },
@@ -52,6 +52,9 @@ export const TEXTS = {
   go: 'Gazu!',
   lap: (lap: number, laps: number) => `Okrążenie ${lap} z ${laps}`,
   lastLap: 'Ostatnie okrążenie!',
+  toGoal: (meters: number) => `Do mety ${meters} m`,
+  leapHint: 'Zaraz skocznia. Im szybciej, tym dalej, a za metry są punkty.',
+  flown: (meters: number, points: string) => (points ? `Skok na ${meters} m, +${points}` : `Skok na ${meters} m. Bez punktów.`),
   place: (place: number) => `${place}.`,
   points: (points: string) => `${points} pkt`,
   finished: (place: number, bonus: string) => `Meta! ${place}. na drodze, premia ${bonus}`,

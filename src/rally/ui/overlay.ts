@@ -62,6 +62,7 @@ export class Overlay {
     if (f.human >= 0 && f.winner < 0 && f.state.phase !== 'garage') {
       if (!f.calm) this.wind(f);
       this.stakes(f, unit);
+      if (this.track.end) this.leaps(f, unit);
       this.repair(f, unit);
       this.map(f, unit);
       this.reticle(f, unit);
@@ -86,6 +87,23 @@ export class Overlay {
       ctx.strokeText(pointsOf(points), spot.x, spot.y - 4);
       ctx.fillStyle = LOOK.combo[r.mult - 1]!;
       ctx.fillText(pointsOf(points), spot.x, spot.y - 4);
+    }
+  }
+
+  /** Po skoku na mecie nad pojazdem wisi jego długość. */
+  private leaps({ state, world }: OverlayFrame, unit: number): void {
+    const { ctx, track } = this;
+    for (const r of state.racers) {
+      if (r.flown <= 0 || r.travel > track.goal + 125) continue;
+      const spot = world.overHead(r.id);
+      if (!spot.shown || spot.far > 130) continue;
+      const size = Math.max(17, 32 - spot.far * 0.2) * unit;
+      ctx.font = `900 ${size}px Rubik, system-ui, sans-serif`;
+      ctx.strokeStyle = C.ink;
+      ctx.lineWidth = size * 0.3;
+      ctx.strokeText(`${Math.round(r.flown)} m`, spot.x, spot.y - 6);
+      ctx.fillStyle = C.gold;
+      ctx.fillText(`${Math.round(r.flown)} m`, spot.x, spot.y - 6);
     }
   }
 
@@ -237,21 +255,24 @@ export class Overlay {
 
   private map({ state, cast, human, time }: OverlayFrame, unit: number): void {
     const { ctx, box, track } = this;
-    const k = (150 * unit) / Math.max(box.w, box.h);
+    // Zjazd jest długi i wąski, więc jego mapka ciągnie się w dół ekranu.
+    const k = ((track.end ? 270 : 150) * unit) / Math.max(box.w, box.h);
     const left = this.size.width - box.w * k - 26 * unit;
     const top = 60 + 26 * unit;
     const at = (p: { x: number; y: number }) => [left + (p.x - box.x) * k, top + (p.y - box.y) * k] as const;
     ctx.beginPath();
-    for (const m of track.marks) ctx.lineTo(...at(m));
-    ctx.closePath();
+    // Na trasie bez okrążeń lista punktów zaczyna się od linii startu, a jej koniec to droga przed nią.
+    const first = track.end ? Math.round(track.end / track.step) : 0;
+    for (const m of [...track.marks.slice(first), ...track.marks.slice(0, first)]) ctx.lineTo(...at(m));
+    if (!track.end) ctx.closePath();
     ctx.lineJoin = 'round';
-    for (const [color, wide] of [[C.ink, 11], ['#f7eedf', 5]] as const) {
+    for (const [color, wide] of [[C.ink, track.end ? 9 : 11], ['#f7eedf', track.end ? 4 : 5]] as const) {
       ctx.strokeStyle = color;
       ctx.lineWidth = wide * unit;
       ctx.stroke();
     }
     // Linia mety.
-    const [m] = track.marks;
+    const m = track.marks[track.end ? Math.round(track.goal / track.step) : 0];
     ctx.beginPath();
     ctx.moveTo(...at({ x: m!.x - m!.ty * 12, y: m!.y + m!.tx * 12 }));
     ctx.lineTo(...at({ x: m!.x + m!.ty * 12, y: m!.y - m!.tx * 12 }));

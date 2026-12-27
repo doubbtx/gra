@@ -1,3 +1,4 @@
+import { RULES } from '../data/rules.ts';
 import { COURSES, LEDGE, type Course, type Leg } from '../data/track.ts';
 import { rotate } from './drive.ts';
 import type { Mark, Point, Track } from './types.ts';
@@ -8,9 +9,11 @@ const SPACING = 2;
 const MARGIN = 1.9;
 /** Hopka przed wyrwą kończy się tyle metrów przed jej krawędzią. */
 const LIP = 0.4;
+/** Na ilu metrach w każdą stronę zaokrągla się załamanie drogi na górce. */
+const ROUND = 2;
 
 /** Przejeżdża odcinki po kolei i zostawia za sobą punkty. */
-function walk(path: readonly Leg[]): Point[] {
+function walk(path: readonly Leg[], open: boolean): Point[] {
   const points: Point[] = [];
   const way = { hx: 1, hy: 0 };
   let [x, y] = [0, 0];
@@ -26,23 +29,28 @@ function walk(path: readonly Leg[]): Point[] {
       rotate(way, angle / n / 2);
     }
   }
+  if (open) return [...points, { x, y }];
   // Centymetry, o które koniec mija się z początkiem, rozkładają się po całej trasie.
   return points.map((p, i) => ({ x: p.x - (x * i) / points.length, y: p.y - (y * i) / points.length }));
 }
 
-/** Z odcinków robi zamkniętą trasę z równymi odstępami. */
+/** Z odcinków robi trasę z równymi odstępami. Pierwszy punkt leży na linii startu, a to, co jest przed nią, trafia na koniec listy. */
 export function buildTrack(course: Course): Track {
-  const rough = walk(course.path);
-  const legs = rough.map((p, i) => gap(p, rough[(i + 1) % rough.length]!));
+  const open = !!course.leap;
+  const rough = walk(course.path, open);
+  const legs = rough.slice(0, open ? -1 : undefined).map((p, i) => gap(p, rough[(i + 1) % rough.length]!));
   const length = legs.reduce((sum, g) => sum + g, 0);
   const count = Math.round(length / SPACING);
   const step = length / count;
+  // Trasa bez okrążeń nie ma dokąd zawinąć, więc układa się od swojego początku, a dopiero na końcu przestawia na linię startu.
+  const from = open ? 0 : course.start;
+  const near = (k: number) => (open ? Math.max(0, Math.min(count - 1, k)) : (k + count) % count);
 
   const points: Point[] = [];
   let i = 0;
   let passed = 0;
   for (let k = 0; k < count; k++) {
-    const want = (course.start + k * step) % length;
+    const want = (from + k * step) % length;
     if (want < passed) {
       i = 0;
       passed = 0;
@@ -53,16 +61,25 @@ export function buildTrack(course: Course): Track {
     points.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
   }
   const ways = points.map((_, k) => {
-    const [a, b] = [points[(k - 1 + count) % count]!, points[(k + 1) % count]!];
+    const [a, b] = [points[near(k - 1)]!, points[near(k + 1)]!];
     const far = gap(a, b);
     return { tx: (b.x - a.x) / far, ty: (b.y - a.y) / far };
   });
-  const road = bestLine(points, ways, course.half - MARGIN);
-  const wide = bestLine(points, ways, course.half + course.verge - MARGIN - 0.6);
+  const road = bestLine(points, ways, course.half - MARGIN, near);
+  const wide = bestLine(points, ways, course.half + course.verge - MARGIN - 0.6, near);
+  const first = open ? Math.round(course.start / step) : 0;
+  const turned = <T>(list: readonly T[]): T[] => [...list.slice(first), ...list.slice(0, first)];
+
   const gaps = course.gaps.map(([from, to]) => ({ from: Math.round(from / step) * step, to: Math.round(to / step) * step }));
-  const open = (k: number, side: -1 | 1) => course.cliffs.some(([from, to, where]) => (where === 0 || where === side) && k * step >= from && k * step <= to);
-  const marks: Mark[] = points.map((p, k) => ({ ...p, ...ways[k]!, left: open(k, -1), right: open(k, 1), line: road.side[k]!, bend: road.bend[k]!, cut: wide.side[k]!, cutBend: wide.bend[k]! }));
-  const track: Track = { marks, step, length, half: course.half, verge: course.verge, mud: [], ramps: [...course.ramps, ...gaps.map((g) => g.from - LIP)], gaps, pits: [], posts: course.posts.map(([x, y]) => ({ x, y })) };
+  // Próg skoczni to też wyrwa: droga urywa się na nim, a wraca niżej i dalej.
+  const lip = course.leap ? Math.round(course.leap.at / step) : -1;
+  if (course.leap) gaps.push({ from: lip * step, to: Math.round((course.leap.at + course.leap.gap) / step) * step });
+  const cliff = (k: number, side: -1 | 1) => course.cliffs.some(([from, to, where]) => (where === 0 || where === side) && k * step >= from && k * step <= to);
+  const end = open ? (count - first) * step : 0;
+  const hills = profile(course, count, step, lip, end);
+  const marks: Mark[] = turned(points.map((p, k) => ({ ...p, ...ways[k]!, line: road.side[k]!, bend: road.bend[k]!, cut: wide.side[k]!, cutBend: wide.bend[k]! }))).map((m, k) => ({ ...m, left: cliff(k, -1), right: cliff(k, 1), ...hills[k]! }));
+  const laps = open ? 1 : RULES.laps;
+  const track: Track = { marks, step, length, laps, goal: open ? lip * step : laps * length, end, half: course.half, verge: course.verge, mud: [], ramps: [...course.ramps, ...gaps.slice(0, course.gaps.length).map((g) => g.from - LIP)], gaps, pits: [], posts: course.posts.map(([x, y]) => ({ x, y })) };
   return {
     ...track,
     mud: course.mud.map(([meters, side, r]) => ({ ...pointAt(track, meters, side), r })),
@@ -70,14 +87,57 @@ export function buildTrack(course: Course): Track {
   };
 }
 
+/** Wysokość i nachylenie w każdym punkcie trasy. Załamania są zaokrąglone, ale próg skoczni zostaje ostry. */
+function profile(course: Course, count: number, step: number, lip: number, end: number): Pick<Mark, 'high' | 'slope'>[] {
+  const { hills } = course;
+  const flat = { high: 0, slope: 0 };
+  if (!hills) return new Array(count).fill(flat);
+  const length = count * step;
+  // Na trasie bez okrążeń ostatnie punkty listy leżą przed linią startu.
+  const metersOf = (k: number) => (end && k * step >= end ? k * step - length : k * step);
+  const raw = Array.from({ length: count }, (_, k) => {
+    const s = metersOf(k);
+    const i = hills.findIndex(([meters]) => meters > s);
+    if (i <= 0) return hills.at(i)![1];
+    const [[a, low], [b, top]] = [hills[i - 1]!, hills[i]!];
+    return low + ((top - low) * (s - a)) / (b - a);
+  });
+  const part = (k: number) => (lip >= 0 && k > lip && metersOf(k) > 0 ? 1 : 0);
+  /** Sąsiedni punkt, ale nigdy po drugiej stronie progu ani za końcem drogi. */
+  const beside = (k: number, by: number) => {
+    const j = (k + by + count) % count;
+    return part(j) === part(k) && (metersOf(j) - metersOf(k)) * by > 0 ? j : !end && by ? j : k;
+  };
+  const reach = Math.round(ROUND / step);
+  let high = raw;
+  for (let round = 0; round < 2; round++) {
+    const before = high;
+    high = before.map((h, k) => {
+      let [sum, weight] = [h, 1];
+      for (let by = 1; by <= reach; by++) {
+        // Po równo z obu stron, żeby prosta droga została prosta.
+        const [a, b] = [beside(k, -by), beside(k, by)];
+        if ((a === k || b === k) && end) break;
+        sum += before[a]! + before[b]!;
+        weight += 2;
+      }
+      return sum / weight;
+    });
+  }
+  return high.map((h, k) => {
+    const [a, b] = [beside(k, -1), beside(k, 1)];
+    return { high: h, slope: (high[b]! - high[a]!) / (step * ((a === k ? 0 : 1) + (b === k ? 0 : 1))) };
+  });
+}
+
 const gap = (a: Point, b: Point) => Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
 
 /** Układa w drodze sprężysty pręt. Wychodzi z tego tor od zewnętrznej przez środek zakrętu, z jak najłagodniejszym skrętem. `bend` to odwrotność promienia. */
-function bestLine(points: readonly Point[], ways: readonly { tx: number; ty: number }[], most: number): { side: number[]; bend: number[] } {
+function bestLine(points: readonly Point[], ways: readonly { tx: number; ty: number }[], most: number, near: (k: number) => number): { side: number[]; bend: number[] } {
   const n = points.length;
   const side = new Array<number>(n).fill(0);
   const spot = (i: number) => {
-    const k = (i + n) % n;
+    const k = near(i);
     return { x: points[k]!.x - ways[k]!.ty * side[k]!, y: points[k]!.y + ways[k]!.tx * side[k]! };
   };
   const REACH = 4;
@@ -91,11 +151,11 @@ function bestLine(points: readonly Point[], ways: readonly { tx: number; ty: num
     }
   }
   // Sąsiednie punkty liczyły się osobno, więc trzeba je jeszcze wygładzić.
-  for (let round = 0; round < 6; round++) side.splice(0, n, ...side.map((s, k) => (side[(k - 1 + n) % n]! + 2 * s + side[(k + 1) % n]!) / 4));
+  for (let round = 0; round < 6; round++) side.splice(0, n, ...side.map((s, k) => (side[near(k - 1)]! + 2 * s + side[near(k + 1)]!) / 4));
   const bend = side.map((_, k) => {
     const [a, b, c] = [spot(k - REACH), spot(k), spot(k + REACH)];
     const twice = Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
-    return (2 * twice) / (gap(a, b) * gap(b, c) * gap(a, c));
+    return (2 * twice) / Math.max(1e-6, gap(a, b) * gap(b, c) * gap(a, c));
   });
   return { side, bend };
 }
@@ -108,6 +168,18 @@ export function pointAt(track: Track, meters: number, side: number): Point {
   const [a, b, t] = [marks[i]!, marks[(i + 1) % marks.length]!, s - Math.floor(s)];
   return { x: a.x + (b.x - a.x) * t - a.ty * side, y: a.y + (b.y - a.y) * t + a.tx * side };
 }
+
+const between = (track: Track, meters: number, key: 'high' | 'slope'): number => {
+  const { marks, step, length } = track;
+  const s = (((meters % length) + length) % length) / step;
+  const i = Math.floor(s) % marks.length;
+  const [a, b] = [marks[i]![key], marks[(i + 1) % marks.length]![key]];
+  return a + (b - a) * (s - Math.floor(s));
+};
+
+/** Wysokość drogi i jej nachylenie na tym metrze trasy. */
+export const highAt = (track: Track, meters: number): number => between(track, meters, 'high');
+export const slopeAt = (track: Track, meters: number): number => between(track, meters, 'slope');
 
 /** Szuka najbliższego punktu trasy w pobliżu poprzedniego. Dzięki temu nikt nie przeskoczy na inną część okrążenia. */
 export function nearest(track: Track, p: Point, last: number): number {

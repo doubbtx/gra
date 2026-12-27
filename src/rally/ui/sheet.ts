@@ -33,6 +33,7 @@ export class Sheet {
     geometry.computeVertexNormals();
     const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     mesh.receiveShadow = shadows;
+    mesh.userData.sheet = true;
     return mesh;
   }
 }

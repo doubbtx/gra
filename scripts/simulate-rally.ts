@@ -30,8 +30,9 @@ const firstSkill = values.first ?? values.skill;
 const SKILLS: Record<string, BotSkill> = { ...BOT_SKILLS, grip: { ...BOT_SKILLS.normal, slide: 0 }, centre: { ...BOT_SKILLS.normal, blind: true }, slow: { ...BOT_SKILLS.hard, lazy: 0.6 } };
 for (const name of [values.skill, firstSkill]) if (!(name in SKILLS)) throw new Error(`Nieznany poziom: ${name}`);
 
-const perCourse = COURSES.map(() => ({ games: 0, falls: 0, pushed: 0, gaps: 0, ticks: 0, done: 0, wrecks: 0, first: 0 }));
+const perCourse = COURSES.map(() => ({ games: 0, falls: 0, pushed: 0, gaps: 0, ticks: 0, done: 0, wrecks: 0, first: 0, jumps: 0 }));
 const holes = new Map<string, number>();
+const leaps: number[] = [];
 const wins = new Array<number>(players).fill(0);
 const perVehicle = VEHICLES.map(() => ({ starts: 0, wins: 0, places: 0, lap: 0, score: 0, done: 0, used: 0, spins: 0, spun: 0, wrecks: 0 }));
 const causes: Record<string, number> = {};
@@ -67,7 +68,7 @@ for (let g = 0; g < games; g++) {
       if (e.type === 'bank') { drift.banks++; drift.banked += e.points; }
       if (e.type === 'drift') drift.slides++;
       if (e.type === 'mult') drift.mult++;
-      if (e.type === 'wreck') { war.wrecks++; war.at += state.racers[e.player]!.travel / track.length; if (e.by !== e.player) war.byOthers++; if (war.first < 0) war.first = (state.tick - state.startedAt) / TICKS_PER_SECOND; }
+      if (e.type === 'wreck') { war.wrecks++; war.at += state.racers[e.player]!.travel / track.goal; if (e.by !== e.player) war.byOthers++; if (war.first < 0) war.first = (state.tick - state.startedAt) / TICKS_PER_SECOND; }
       if (e.type === 'fall') {
         const r = state.racers[e.player]!;
         const lap = ((r.travel % track.length) + track.length) % track.length;
@@ -78,6 +79,8 @@ for (let g = 0; g < games; g++) {
         holes.set(spot, (holes.get(spot) ?? 0) + 1);
       }
       if (e.type === 'wreck') where.wrecks++;
+      if (e.type === 'flown') leaps.push(e.meters);
+      if (e.type === 'jump') where.jumps++;
       if (e.type === 'part') war[e.part === WEAPON ? 'jams' : 'wheels']++;
       if (e.type === 'fixed') war.fixed++;
       if (e.type === 'mortar') war.shots++;
@@ -115,7 +118,7 @@ for (let g = 0; g < games; g++) {
       finished++;
       where.done++;
       v.done++;
-      v.lap += (r.finishedAt - state.startedAt) / RULES.laps / TICKS_PER_SECOND;
+      v.lap += (r.finishedAt - state.startedAt) / track.laps / TICKS_PER_SECOND;
     }
   }
   if (war.first >= 0) { war.firsts += war.first; war.firstGames++; }
@@ -142,7 +145,7 @@ console.log(`punkty za drift:             średnio ${(drift.scores / games / pla
 console.log(`stracone na gracza:          przez siebie ${(drift.lostSelf / games / players).toFixed(0)}, przez rywali ${(drift.lostOther / games / players).toFixed(0)}, w tym zabrane ${(drift.taken / games / players).toFixed(0)}`);
 console.log(`pierwszy na mecie wygrywa:   ${share(drift.roadWins, games)}`);
 console.log(`trafienia na wyścig:         ${Object.entries(causes).map(([cause, n]) => `${cause} ${(n / games).toFixed(1)}`).join(', ')}`);
-console.log(`wraki na wyścig:             ${(war.wrecks / games).toFixed(1)}, z tego od rywali ${share(war.byOthers, war.wrecks)}, średnio po ${(war.at / Math.max(1, war.wrecks)).toFixed(1)} okrążenia, pierwszy po ${(war.firsts / Math.max(1, war.firstGames)).toFixed(0)} s, bez wraka ${share(games - war.firstGames, games)} wyścigów, wrak wygrywa ${share(war.wreckWins, games)}, nikt nie dojeżdża w ${share(war.none, games)}`);
+console.log(`wraki na wyścig:             ${(war.wrecks / games).toFixed(1)}, z tego od rywali ${share(war.byOthers, war.wrecks)}, średnio po ${share(war.at, war.wrecks)} drogi, pierwszy po ${(war.firsts / Math.max(1, war.firstGames)).toFixed(0)} s, bez wraka ${share(games - war.firstGames, games)} wyścigów, wrak wygrywa ${share(war.wreckWins, games)}, nikt nie dojeżdża w ${share(war.none, games)}`);
 console.log(`stan na mecie:               średnio ${share(war.health, war.alive)}, działo: strzałów ${(war.shots / games).toFixed(1)}, celnych ${share(war.hits, war.shots)}, przepchnięć z łupem ${(war.shoved / games).toFixed(1)}`);
 console.log(`urwane na wyścig:            koła ${(war.wheels / games).toFixed(1)}, broń ${(war.jams / games).toFixed(1)}, naprawy ${(war.fixed / games).toFixed(1)}, zepsutym pojazdem ${share(war.lame, drift.driven)} jazdy`);
 console.log('trasa  okrążenie  długość gry  do mety  wraki  spada na gracza  z tego zepchnięci, w wyrwę  wygrywa pierwszy gracz');
@@ -151,6 +154,12 @@ perCourse.forEach((c, i) => {
   const all = c.games * players;
   console.log(`${String(i).padEnd(5)}  ${trackOf(i).length.toFixed(0).padStart(7)} m  ${(c.ticks / c.games / TICKS_PER_SECOND).toFixed(0).padStart(9)} s  ${share(c.done, all).padStart(7)}  ${(c.wrecks / c.games).toFixed(1).padStart(5)}  ${(c.falls / all).toFixed(2).padStart(15)}  ${share(c.pushed, c.falls).padStart(9)}, ${share(c.gaps, c.falls)}  ${share(c.first, c.games).padStart(12)}`);
 });
+if (leaps.length) {
+  leaps.sort((a, b) => a - b);
+  const at = (part: number) => leaps[Math.floor(part * (leaps.length - 1))]!.toFixed(0);
+  console.log(`skok na mecie:               od ${at(0)} do ${at(1)} m, zwykle ${at(0.1)}-${at(0.9)} m`);
+}
+console.log(`wyskoki na gracza:           ${perCourse.flatMap((c, i) => (c.games ? [`${i}: ${(c.jumps / c.games / players).toFixed(1)}`] : [])).join(', ')}`);
 console.log(`gdzie spadają:  ${[...holes].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([spot, n]) => `${spot} ${((100 * n) / Math.max(1, perCourse.reduce((sum, c) => sum + c.falls, 0))).toFixed(0)}%`).join(', ')}`);
 console.log('pojazd      wygrane (równo: ' + share(1, players) + ')  średnie miejsce  okrążenie  drift  użycia  trafienia zadane/dostane  wraki');
 VEHICLES.forEach((vehicle, i) => {

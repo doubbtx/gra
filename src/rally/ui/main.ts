@@ -39,6 +39,8 @@ const LEARNED = 700;
 /** Po tylu tickach jazdy pod prąd gra każe zawrócić. */
 /** Tyle metrów przed wyrwą gra ostrzega, że jest za wolno na skok. */
 const GAP_WARNING = 34;
+/** Tyle metrów przed skocznią pojawia się podpowiedź. */
+const LEAP_HINT = 130;
 const WRONG_WAY_TICKS = 45;
 
 /** Rajd jako część gry. */
@@ -291,7 +293,8 @@ export const openRally: OpenMinigame = (stage) => {
     if (e.type === 'fall' && e.player === human) hud.tell(e.by === human ? TEXTS.fell : TEXTS.pushedOff(nameOf(e.by)));
     if (e.type === 'fall' && e.by === human && e.player !== human) hud.tell(TEXTS.youPushed(nameOf(e.player)));
     if (e.type === 'hooked' && e.victim === human) hud.tell(TEXTS.hookedYou(nameOf(e.player)));
-    if (e.type === 'lap' && e.player === human && lapOf(trackOf(state.course), state.racers[human]!) === RULES.laps) hud.tell(TEXTS.lastLap);
+    if (e.type === 'lap' && e.player === human && lapOf(trackOf(state.course), state.racers[human]!) === trackOf(state.course).laps) hud.tell(TEXTS.lastLap);
+    if (e.type === 'flown' && e.player === human) hud.points(TEXTS.flown(Math.round(e.meters), e.points ? pointsOf(e.points) : ''), 'good');
   }
 
   /** Pilnuje rzeczy, których nie ma w zdarzeniach: pełnego ładunku, rakiety lecącej w gracza i jazdy pod prąd. */
@@ -322,9 +325,16 @@ export const openRally: OpenMinigame = (stage) => {
     const me = state.racers[human]!;
     const track = trackOf(state.course);
     const lap = ((me.travel % track.length) + track.length) % track.length;
-    const gap = track.gaps.find((g) => g.from > lap && g.from - lap < GAP_WARNING);
+    // Próg skoczni na mecie wyrzuca każdego, więc nie ma przed czym ostrzegać.
+    const gap = track.gaps.find((g) => g.from > lap && g.from - lap < GAP_WARNING && g.from !== track.goal);
     // Z tej prędkości skok jest akurat taki długi jak wyrwa.
     return !!gap && me.z === 0 && speedOf(me) < Math.sqrt(((gap.to - gap.from + 1) * RULES.gravity) / (2 * RULES.jumpLift));
+  };
+
+  /** Ile metrów zostało do skoczni na mecie. Na pętli nie ma żadnej. */
+  const toLeap = () => {
+    const track = trackOf(state.course);
+    return track.end ? track.goal - state.racers[human]!.travel : Infinity;
   };
 
   function updateHud(): void {
@@ -340,6 +350,7 @@ export const openRally: OpenMinigame = (stage) => {
     const threat = racing && incoming();
     if (threat) hud.hint(threat.kind === 'mortar' ? TEXTS.shellComing : TEXTS.rocketComing, true);
     else if (racing && slowForGap()) hud.hint(TEXTS.gapHint, true);
+    else if (racing && toLeap() < LEAP_HINT) hud.hint(TEXTS.leapHint);
     else if (me.post >= 0 && state.phase === 'race') hud.hint(state.tick - seatedAt < GUN_HINT_TICKS ? TEXTS.gunHint : '');
     else if (racing && wrongWay > WRONG_WAY_TICKS) hud.hint(TEXTS.turnBack, true);
     else if (racing && me.part >= 0 && state.tick - brokenAt < PART_HINT_TICKS) hud.hint(isLame(me) ? TEXTS.lameHint : TEXTS.jamHint);

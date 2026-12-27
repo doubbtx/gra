@@ -13,7 +13,7 @@ import { botInput, createBot } from '../src/rally/sim/bots.ts';
 import { atStake, createRally, flightOf, IDLE_INPUT, inRace, isDown, isLame, partAt, placesOf, roadOf, speedOf, stageOf, step, totalsOf, WEAPON } from '../src/rally/sim/race.ts';
 import { RALLY } from '../src/rally/sim/online.ts';
 import { slipOf, steerTo } from '../src/rally/sim/drive.ts';
-import { buildTrack, edgeAt, gapAt, isOpen, pointAt, trackOf } from '../src/rally/sim/track.ts';
+import { buildTrack, edgeAt, gapAt, highAt, isOpen, pointAt, slopeAt, trackOf } from '../src/rally/sim/track.ts';
 import type { GameEvent, Input, Racer, RallyState, Track } from '../src/rally/sim/types.ts';
 import { vehicleModel } from '../src/rally/ui/vehicles.ts';
 
@@ -89,10 +89,11 @@ test('ten sam wyścig daje ten sam wynik, także po skopiowaniu stanu w środku'
 });
 
 test('każda trasa się zamyka i nigdzie się ze sobą nie styka', () => COURSES.forEach((_, course) => {
-  const { marks, half, verge, step: gap } = trackOf(course);
+  const { marks, half, verge, end, step: gap } = trackOf(course);
   marks.forEach((a, i) => {
+    // Trasa bez okrążeń kończy się tam, gdzie lista punktów wraca do początku drogi.
     const next = marks[(i + 1) % marks.length]!;
-    assert.ok(Math.abs(Math.sqrt((a.x - next.x) ** 2 + (a.y - next.y) ** 2) - gap) < 0.2);
+    if (!end || Math.round(end / gap) !== i + 1) assert.ok(Math.abs(Math.sqrt((a.x - next.x) ** 2 + (a.y - next.y) ** 2) - gap) < 0.2);
     marks.forEach((b, j) => {
       const along = Math.min(Math.abs(i - j), marks.length - Math.abs(i - j)) * gap;
       if (along < 60) return;
@@ -538,9 +539,11 @@ test('gdy wszyscy dojechali albo się rozbili, wyścig się kończy', () => {
 });
 
 test('stanowiska dział stoją za wałem, a z któregoś sięga się do każdego miejsca trasy', () => COURSES.forEach((_, course) => {
-  const { posts, marks, half, verge } = trackOf(course);
+  const { posts, marks, half, verge, goal, end, step: gap } = trackOf(course);
   for (const p of posts) assert.ok(marks.every((m) => Math.hypot(m.x - p.x, m.y - p.y) > half + verge + 4), `trasa ${course}: ${p.x},${p.y}`);
-  for (const m of marks) assert.ok(posts.some((p) => Math.hypot(m.x - p.x, m.y - p.y) < RULES.mortar.reach - 5), `trasa ${course}: ${m.x},${m.y}`);
+  // Za metą nikt już do nikogo nie strzela.
+  const used = marks.filter((_, i) => !end || i * gap <= goal || i * gap >= end);
+  for (const m of used) assert.ok(posts.some((p) => Math.hypot(m.x - p.x, m.y - p.y) < RULES.mortar.reach - 5), `trasa ${course}: ${m.x},${m.y}`);
 }));
 
 test('na każdej trasie jest skąd spaść, a naprawa, start i wyrwy są tam, gdzie mają sens', () => COURSES.forEach((course, i) => {
@@ -552,7 +555,8 @@ test('na każdej trasie jest skąd spaść, a naprawa, start i wyrwy są tam, gd
   for (const [meters, side, r] of course.mud) if (Math.abs(side) > track.half) assert.ok(!isOpen(track, at(meters), side), `trasa ${i}: błoto ${meters} m wisi nad przepaścią, promień ${r}`);
   for (const g of track.gaps) {
     for (let meters = g.from - 14; meters < g.to + 14; meters += 2) for (const side of [-1, 1]) assert.ok(isOpen(track, at(meters), side), `trasa ${i}: obok wyrwy jest wał`);
-    assert.ok(track.ramps.some((ramp) => ramp < g.from && g.from - ramp < 1), `trasa ${i}: wyrwa bez hopki`);
+    // Za progiem skoczni na mecie hopki nie ma, bo wyrzuca sam próg.
+    if (g.from !== track.goal) assert.ok(track.ramps.some((ramp) => ramp < g.from && g.from - ramp < 1), `trasa ${i}: wyrwa bez hopki`);
   }
 }));
 
@@ -606,6 +610,97 @@ test('wyrwę przeskakuje się z rozpędu, a kto jedzie za wolno, ten wpada i wra
     assert.ok(events.some((e) => e.type === 'fall' && e.player === 0));
     assert.ok(slow.me.travel > gap!.to && !gapAt(slow.track, slow.me.travel) && inRace(slow.me));
   }
+});
+
+const DESCENT = COURSES.findIndex((c) => c.leap);
+const isOver = (state: RallyState): boolean => state.phase === 'over';
+
+test('góry są tylko tam, gdzie mają być, a droga nigdzie nie staje dęba', () => COURSES.forEach((course, i) => {
+  const { marks, end, step: gap, goal } = trackOf(i);
+  if (!course.hills) return assert.ok(marks.every((m) => m.high === 0 && m.slope === 0), `trasa ${i} miała być płaska`);
+  // Za progiem skoczni jest już stromy zeskok.
+  const road = marks.map((m, k) => ({ ...m, meters: k * gap })).filter((m) => !end || m.meters < goal - gap);
+  for (const m of road) assert.ok(Math.abs(m.slope) < 0.45, `trasa ${i}, ${m.meters} m: ${m.slope}`);
+  if (!end) assert.ok(Math.abs(marks[0]!.high - marks.at(-1)!.high) < 0.2, `trasa ${i} nie schodzi się wysokością`);
+}));
+
+test('z góry pojazd rozpędza się szybciej, a pod górę wolniej niż po płaskim', () => {
+  const after = (course: number, meters: number) => {
+    const { state, track, me } = placed(course, meters, 0, 12);
+    const slope = slopeAt(track, meters);
+    run(state, 40, () => [{ gas: 1 }, {}], track);
+    return { slope, speed: speedOf(me) };
+  };
+  const hairpins = COURSES.findIndex((c) => c.hills && !c.leap);
+  const steepest = Math.max(...trackOf(DESCENT).marks.map((m, k) => (k * trackOf(DESCENT).step < 1300 && !m.left && !m.right ? -m.slope : 0)));
+  const at = trackOf(DESCENT).marks.findIndex((m) => !m.left && !m.right && -m.slope === steepest) * trackOf(DESCENT).step;
+  const [flat, down, up] = [after(0, 30), after(DESCENT, at), after(hairpins, 110)];
+  assert.ok(down.slope < -0.05 && up.slope > 0.02 && flat.slope === 0);
+  assert.ok(down.speed > flat.speed + 0.3 && up.speed < flat.speed - 0.1, `z góry ${down.speed}, płasko ${flat.speed}, pod górę ${up.speed}`);
+});
+
+test('szybki wylatuje na szczycie w powietrze, a wolny go przejeżdża', () => {
+  const tops = COURSES.flatMap((c, i) => (c.hills ? [i] : [])).map((i) => {
+    const track = trackOf(i);
+    let [best, drop] = [0, 0];
+    for (let m = 40; m < track.goal - 60 && m < track.length - 40; m += track.step) {
+      const by = slopeAt(track, m) - slopeAt(track, m + 8);
+      if (by > drop) [best, drop] = [m, by];
+    }
+    return [i, best] as const;
+  });
+  for (const [course, top] of tops) {
+    const jumps = (speed: number) => {
+      const { state, track } = placed(course, top - 8, 0, speed);
+      return run(state, 90, () => [{ gas: speed > 15 ? 1 : 0 }, {}], track).some((e) => e.type === 'jump' && e.player === 0);
+    };
+    assert.ok(jumps(24), `trasa ${course}, szczyt na ${top} m: szybki nie wyleciał`);
+    assert.ok(!jumps(7), `trasa ${course}, szczyt na ${top} m: wolny wyleciał`);
+  }
+});
+
+test('meta Zjazdu to skocznia: próg kończy wyścig, a za długi skok są punkty', () => {
+  const track = trackOf(DESCENT);
+  const leapOf = (speed: number) => {
+    const { state, me } = placed(DESCENT, track.goal - 20, 0, speed);
+    const { score } = me;
+    const events = run(state, 400, () => [{ gas: 1 }, {}], track);
+    const flown = events.find((e) => e.type === 'flown' && e.player === 0);
+    assert.ok(flown?.type === 'flown', `przy ${speed} m/s nie wylądował`);
+    assert.ok(events.some((e) => e.type === 'finish' && e.player === 0) && me.finishedAt >= 0);
+    assert.ok(!events.some((e) => e.type === 'fall' && e.player === 0) && me.z === 0);
+    assert.ok(me.flown === flown.meters && me.score - score >= flown.points);
+    return flown;
+  };
+  const [short, long] = [leapOf(12), leapOf(26)];
+  assert.ok(long.meters > short.meters + 8 && long.points > short.points, `${short.meters} ${long.meters}`);
+  assert.ok(highAt(track, track.goal) > highAt(track, track.goal + 60) + 5);
+});
+
+test('kto jeszcze leci ze skoczni, na tego wyścig czeka', () => {
+  const track = trackOf(DESCENT);
+  const { state, me } = placed(DESCENT, track.goal - 3, 0, 24);
+  run(state, 20, () => [{ gas: 1 }, {}], track);
+  assert.ok(me.flown === 0 && me.z > 0);
+  state.phaseEndsAt = state.tick;
+  run(state, 1, () => [{ gas: 1 }, {}], track);
+  assert.ok(!isOver(state));
+  run(state, 400, () => [{ gas: 1 }, {}], track);
+  assert.ok(isOver(state) && me.flown > 0);
+});
+
+test('dobry bot widzi przepaść po wewnętrznej, więc nie spada częściej od zwykłego', () => {
+  const falls = [0, 0];
+  for (let seed = 1; seed <= 6; seed++) {
+    const track = trackOf(1);
+    const state = createRally(track, 4, seed * 7919, 1);
+    const minds = state.racers.map((r) => createBot(BOT_SKILLS[r.id < 2 ? 'hard' : 'normal'], seed + r.id * 31));
+    while (state.phase !== 'over') {
+      step(state, minds.map((mind, id) => botInput(mind, state, id, track)), track);
+      for (const e of state.events) if (e.type === 'fall') falls[e.player < 2 ? 0 : 1]!++;
+    }
+  }
+  assert.ok(falls[0]! <= falls[1]! + 3, `${falls}`);
 });
 
 test('kto zepchnie rywala w przepaść, dostaje punkty, a spadającego nic już nie trafia', () => {

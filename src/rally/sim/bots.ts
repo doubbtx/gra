@@ -3,7 +3,7 @@ import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { VEHICLES, type Vehicle } from '../data/vehicles.ts';
 import { slipOf, steerTo } from './drive.ts';
 import { driftFrom, flightOf, IDLE_INPUT, inRace, isDown, isSpun, pullOf, roadOf, speedOf, vehicleOf } from './race.ts';
-import { edgeAt, pointAt } from './track.ts';
+import { edgeAt, isOpen, pointAt } from './track.ts';
 import { cornerSpeed } from './tyres.ts';
 import type { Input, Point, Racer, RallyState, Track } from './types.ts';
 
@@ -18,6 +18,8 @@ export type BotSkill = {
   wander: number;
   /** Jak często zauważa kałuże i błoto. */
   care: number;
+  /** Widzi przepaść po wewnętrznej zakrętu i przerywa drift, zanim do niej wpadnie. */
+  brink?: boolean;
   /** Na ilu zakrętach w ogóle idzie bokiem, jak głęboko (sinus kąta) i o ile się przy tym myli. */
   slide: number;
   deep: number;
@@ -75,6 +77,8 @@ export function createBot(skill: BotSkill, seed: number): BotMind {
 const SIDEWAYS = 0.62;
 /** Jak prowadzi poślizg: na ile sekund naprzód patrzy, jak mocno wraca do toru i jak to tłumi, najmniejsza część swojego kąta, jak goni kąt i od jakiego braku siły odejmuje gaz. */
 const PLAN = { lead: 0.35, back: 0.8, damp: 1.8, least: 0.3, push: 4, calm: 0.9, lift: 1.3 };
+/** Kiedy poślizg ciągnie za ciasno, a po wewnętrznej jest przepaść: ile sekund naprzód patrzy, od jakiej części drogi wraca na środek i na ile ticków daje sobie spokój z driftem. */
+const BRINK = { ahead: 0.45, inside: 0.7, rest: 40 };
 /** Bokiem zakręt przejeżdża się wolniej niż na przyczepnych oponach. */
 const slideSpeed = (vehicle: Vehicle, bend: number): number => cornerSpeed(vehicle, bend / SIDEWAYS);
 
@@ -203,6 +207,13 @@ function sideways(mind: BotMind, state: RallyState, me: Racer, track: Track, goa
   const { marks, step } = track;
   const m = marks[me.at]!;
   const drifting = -me.vx * m.ty + me.vy * m.tx;
+  // Za ciasno: poślizg ciągnie w przepaść po wewnętrznej. Prostuje i wraca na środek.
+  const soon = me.side + drifting * BRINK.ahead;
+  if (skill.brink && soon * d > track.half * BRINK.inside && isOpen(track, (me.at + 3) % marks.length, d)) {
+    mind.way = 0;
+    mind.skipUntil = state.tick + BRINK.rest;
+    return { steer: steerTo(me, pointAt(track, me.travel + 5 + speed * 0.45, -d * 1.5)), gas: speed > 14 ? 0 : 0.6 };
+  }
   const road = arc(track, me.at + Math.round((speed * PLAN.lead) / step), 8) / 8;
   const need = ((speed * speed * road + PLAN.back * (side - me.side) - PLAN.damp * drifting) * d) / (grip * SIDEWAYS);
   if (!over && deep < 0.3 && deep > -0.2 && need > 0.2) return { steer: d, gas: 1, hand: true };

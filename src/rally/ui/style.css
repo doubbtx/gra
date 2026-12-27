@@ -109,7 +109,7 @@ tr.me td { background: var(--gold); color: var(--ink); }
 }
 .place { flex: none; width: 46px; font: 800 34px/1 Rubik, system-ui, sans-serif; color: var(--gold); font-variant-numeric: tabular-nums; }
 .score { flex: none; width: 124px; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.lap { flex: none; width: 150px; font-weight: 700; }
+.lap { flex: none; width: 150px; font-weight: 700; white-space: nowrap; }
 .chips { flex: 1; display: flex; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .chips li {
   display: flex;

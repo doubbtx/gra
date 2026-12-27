@@ -21,6 +21,10 @@ export type Course = {
   pits: readonly (readonly [meters: number, side: number])[];
   /** Stanowiska dział między odcinkami trasy, po kolei dookoła: x i y w metrach od początku pierwszej prostej. */
   posts: readonly (readonly [x: number, y: number])[];
+  /** Wysokość drogi: na którym metrze za linią startu i ile metrów nad nią. Między punktami droga idzie prosto, a na każdym jest zaokrąglona. Bez tego trasa jest płaska. */
+  hills?: readonly (readonly [meters: number, high: number])[];
+  /** Trasa bez okrążeń: jedzie się ją raz, a kończy progiem skoczni. `at` to metr progu, a droga wraca dopiero `gap` metrów dalej. Wysokości za progiem też są w `hills`. */
+  leap?: { readonly at: number; readonly gap: number };
 };
 
 /** Poligon: szeroko i prawie wszędzie jest wał. Przepaść czeka na dwóch zakrętach. */
@@ -163,9 +167,58 @@ const HAIRPINS: Course = {
   ramps: [20],
   pits: [[292, -6.8], [592, 6.8]],
   posts: [[0, 18], [90, 54], [75, 183], [30, 126]],
+  // Agrafkami pod górę, wyrwa na samym szczycie, a potem długi zjazd.
+  hills: [[0, 0], [70, 0], [160, 4], [380, 15], [490, 18.5], [509, 19.5], [516, 18.5], [560, 16], [598, 12], [612, 13.5], [650, 5.4], [700, 4], [780, 0]],
+};
+
+/** Zjazd: start na szczycie, meta na dole. Bez okrążeń, coraz szybciej, a na końcu skocznia. */
+const DESCENT: Course = {
+  path: [
+    { straight: 104 },
+    { right: 165, radius: 17 },
+    { straight: 74 },
+    { left: 165, radius: 16 },
+    { straight: 40 },
+    // Esy nad przepaścią.
+    { right: 50, radius: 24 },
+    { left: 50, radius: 24 },
+    { straight: 22 },
+    { right: 180, radius: 16 },
+    { straight: 96 },
+    { left: 90, radius: 24 },
+    // Prosto w dół: tu jest najszybciej.
+    { straight: 84 },
+    { left: 90, radius: 20 },
+    { straight: 46 },
+    { right: 180, radius: 17 },
+    { straight: 58 },
+    { left: 55, radius: 28 },
+    { right: 55, radius: 28 },
+    { straight: 24 },
+    { left: 180, radius: 15 },
+    { straight: 112 },
+    { right: 180, radius: 16 },
+    { straight: 84 },
+    { left: 180, radius: 15 },
+    { straight: 66 },
+    { right: 90, radius: 22 },
+    // Rozbieg, próg i dolina.
+    { straight: 330 },
+  ],
+  start: 34,
+  half: 6.2,
+  verge: 3.6,
+  cliffs: [[66, 124, -1], [188, 244, 1], [276, 326, 0], [338, 398, -1], [500, 606, 0], [682, 748, -1], [796, 858, 0], [872, 930, 1], [950, 1014, 0], [1032, 1092, -1], [1168, 1220, 1], [1300, 1332, -1], [1430, 1500, 0]],
+  gaps: [[978, 985]],
+  mud: [[96, 7.6, 3], [220, -7.6, 3], [366, 7.6, 3], [436, -7.6, 2.8], [716, 7.6, 3], [904, -7.6, 3], [1062, 7.6, 3], [1196, -7.4, 3]],
+  ramps: [28],
+  pits: [[156, -6.8], [470, 6.8], [1126, 6.8], [1260, -6.8]],
+  posts: [[57, 16], [93, 108], [-7, 140], [49, 204], [49, 244], [49, 320], [-27, 368], [45, 476], [38, 556]],
+  hills: [[0, 0], [40, -1], [120, -6], [195, -11], [245, -13.5], [340, -20], [395, -23], [490, -29], [515, -31], [540, -36], [554, -34.4], [606, -46], [690, -49], [745, -52], [870, -61], [925, -64], [977, -67], [986, -68.5], [1040, -72], [1090, -75], [1170, -80], [1215, -82.5], [1290, -87], [1330, -90], [1350, -93], [1364, -91.6], [1400, -100], [1424, -105.5], [1448, -107.5], [1452, -115.5], [1530, -140], [1562, -145], [1700, -146]],
+  leap: { at: 1446, gap: 6 },
 };
 
 /** Nad przepaścią pobocze jest wąskie: tyle metrów od krawędzi drogi do krawędzi urwiska. */
 export const LEDGE = 1.3;
 
-export const COURSES: readonly Course[] = [RANGE, QUARRY, CAUSEWAY, HAIRPINS];
+export const COURSES: readonly Course[] = [RANGE, QUARRY, CAUSEWAY, HAIRPINS, DESCENT];

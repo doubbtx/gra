@@ -108,6 +108,13 @@ export const RULES = {
   jumpLift: 0.25,
   jumpMost: 5.4,
   gravity: 15,
+  /**
+   * Górki. Z góry pojazd się rozpędza, a pod górę zwalnia: `pull` to część ciążenia, która go ciągnie, a `top` mówi, o ile zmienia się jego największa prędkość na każdy metr spadku na metr drogi.
+   * Na szczycie wyskakuje, jeśli po `ahead` sekundach byłby `lift` metrów nad drogą. Drift z góry trudniej utrzymać, więc płaci więcej: `style` na metr spadku, najwyżej `most`.
+   */
+  hills: { pull: 0.55, top: 0.9, ahead: 0.25, lift: 0.1, style: 3, most: 1.5 },
+  /** Skok ze skoczni na mecie: punkty za każdy metr ponad `from`, najwyżej `most`. */
+  leap: { from: 25, perMetre: 150, most: 6000 },
 
   /** Rozpęd po dociągnięciu się na haku. */
   boost: { top: 1.26, accel: 1.8 },
@@ -148,6 +155,8 @@ export const RULES = {
   damage: {
     /** Dla tylu osób są te liczby. Im mniej graczy, tym rzadziej ktoś obrywa, więc każda krzywda jest większa. */
     players: 8,
+    /** I dla wyścigu o takiej długości. Na krótszym jest mniej okazji, żeby komuś dołożyć, więc każda krzywda jest większa. */
+    meters: 2050,
     crash: { from: 2.5, per: 0.006, most: 0.08 },
     bump: { from: 1.5, per: 0.007, most: 0.05, winner: 0.4 },
     shot: 0.0035,

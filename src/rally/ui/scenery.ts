@@ -6,6 +6,8 @@ import { LEDGE } from '../data/track.ts';
 import { isGapRamp } from '../sim/race.ts';
 import { pointAt } from '../sim/track.ts';
 import type { Track } from '../sim/types.ts';
+import { intoBands } from './bands.ts';
+import { Relief } from './relief.ts';
 import { randomFrom, Sheet } from './sheet.ts';
 import { BANK_FOOT, openNear, terrainMesh, terrainOf } from './terrain.ts';
 
@@ -20,8 +22,8 @@ export const POST_HIGH = 1.7;
 const pick = <T>(list: readonly T[], random: () => number): T => list[Math.floor(random() * list.length)]!;
 
 /** Droga, tarki, pobocza, a za nimi wał albo urwisko. Wszystko dokładnie tam, gdzie widzą to zasady. */
-function groundMesh(track: Track, place: Place): THREE.Mesh {
-  const { marks, half, verge, step, gaps } = track;
+function groundMesh(track: Track, place: Place, hilly: boolean): THREE.Mesh {
+  const { marks, half, verge, step, gaps, end } = track;
   const sheet = new Sheet();
   const random = randomFrom(11);
   const edge = half + verge;
@@ -52,7 +54,7 @@ function groundMesh(track: Track, place: Place): THREE.Mesh {
     const m = marks[i]!;
     const open = m[side < 0 ? 'left' : 'right'];
     // Skarpa pod wałem jest potrzebna tylko tam, gdzie obok zaczyna się urwisko.
-    const [far, up] = k < 4 ? (open ? drop : wall)[k]! : open ? [half + LEDGE + 1, bottom] : [edge + BANK_FOOT + 0.3, openNear(track, i, side, 4) ? bottom : -0.02];
+    const [far, up] = k < 4 ? (open ? drop : wall)[k]! : open ? [half + LEDGE + 1, bottom] : [edge + BANK_FOOT + 0.3, openNear(track, i, side, 4) ? bottom : hilly ? -2 : -0.02];
     const rough = open && k > 0 ? Math.sin(i * 12.9 + k * 4.1) * 0.25 : 0;
     return new THREE.Vector3(m.x - m.ty * side * (far! + rough), up!, m.y + m.tx * side * (far! + rough));
   };
@@ -64,6 +66,8 @@ function groundMesh(track: Track, place: Place): THREE.Mesh {
   const n = marks.length;
   for (let i = 0; i < n; i++) {
     const next = (i + 1) % n;
+    // Trasa bez okrążeń gdzieś się kończy.
+    if (end && next === Math.round(end / step)) continue;
     if (gaps.some((g) => i * step > g.from - 0.1 && next * step < g.to + 0.1)) continue;
     for (let k = 0; k + 1 < road.length; k++) sheet.quad(spot(i, k), spot(i, k + 1), spot(next, k + 1), spot(next, k), road[k]!.paint(i), 0.95 + random() * 0.1);
     for (const side of [-1, 1] as const) {
@@ -105,6 +109,56 @@ function mudMesh(track: Track): THREE.Mesh {
     }
   }
   return sheet.mesh();
+}
+
+/** Zeskok za progiem skoczni: kreska co dziesięć metrów i tablice z odległością. Nad rozbiegiem wisi napis. */
+function hillScale(track: Track): THREE.Object3D {
+  const root = new THREE.Group();
+  const lines = new Sheet();
+  for (let meters = 20; meters <= 80; meters += 10) {
+    const [wide, thick] = [track.half - 0.7, meters % 50 ? 0.28 : 0.55];
+    for (let k = 0; k < 6; k++) {
+      const at = (along: number, part: number) => {
+        const p = pointAt(track, track.goal + meters + along, -wide + (part * wide) / 3);
+        return new THREE.Vector3(p.x, 0.05, p.y);
+      };
+      lines.quad(at(-thick, k), at(-thick, k + 1), at(thick, k + 1), at(thick, k), meters % 50 ? white : red);
+    }
+    const m = track.marks[Math.round((track.goal + meters) / track.step)]!;
+    for (const side of [-1, 1]) {
+      const p = pointAt(track, track.goal + meters, side * (track.half + 0.9));
+      const board = new THREE.Group();
+      const post = matte(group(put(box(0.12, 1.5, 0.12, dark), 0, 0.75, 0)));
+      const plate = sign(1.5, 0.9, meters % 50 ? white : red, meters % 50 ? dark : white, [[String(meters), 0.62]]);
+      plate.position.set(0, 1.75, -0.08);
+      plate.rotation.y = Math.PI;
+      board.add(post, plate);
+      board.position.set(p.x, 0, p.y);
+      board.rotation.y = Math.atan2(m.tx, m.ty);
+      root.add(board);
+    }
+  }
+  root.add(lines.mesh());
+  // Brama stoi trochę przed progiem, tam gdzie po bokach jest jeszcze ziemia.
+  const meters = track.goal - 26;
+  const reach = track.half + track.verge + 1.6;
+  const beams = group(put(box(reach * 2, 0.35, 0.35, dark), 0, 6.45, 0), put(box(reach * 2, 0.25, 0.25, dark), 0, 4.75, 0));
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 6; i++) beams.add(put(box(0.7, 1.1, 0.7, i % 2 ? white : red), s * reach, 0.55 + i * 1.1, 0));
+    beams.add(put(ball(0.5, gold), s * reach, 6.9, 0));
+  }
+  const gate = new THREE.Group();
+  const plate = sign(9.5, 1.5, red, white, [['META I SKOCZNIA', 0.5]]);
+  plate.position.set(0, 5.6, -0.22);
+  plate.rotation.y = Math.PI;
+  const frame = matte(beams);
+  frame.castShadow = true;
+  gate.add(frame, plate);
+  const [p, m] = [pointAt(track, meters, 0), track.marks[Math.round(meters / track.step)]!];
+  gate.position.set(p.x, 0, p.y);
+  gate.rotation.y = Math.atan2(m.tx, m.ty);
+  root.add(gate);
+  return root;
 }
 
 /** Szachownica na starcie i bramka z napisem nad drogą. */
@@ -266,21 +320,30 @@ const PROPS: Record<'pine' | 'oak' | 'tent' | 'crates' | 'tower' | 'barrack' | '
 /** Rekrut z trybuny: hełm, mundur i ręce w górze. */
 const recruit = () => group(put(tube(0.24, 0.3, 0.8, '#ffffff', 'matte', 7), 0, 0.75, 0), put(ball(0.24, '#e0a07a', 'matte', [1, 1, 1], 1), 0, 1.36, 0), put(ball(0.29, army[0]!, 'matte', [1, 0.7, 1], 1), 0, 1.5, 0), limb([-0.25, 1.05, 0], [-0.5, 1.65, 0.1], 0.08, '#ffffff'), limb([0.25, 1.05, 0], [0.5, 1.65, 0.1], 0.08, '#ffffff'));
 
-export type Scenery = { root: THREE.Group; /** Wysokość terenu obok drogi. */ height(x: number, z: number): number; /** Rusza kibicami. `wild` od 0 do 1. */ cheer(time: number, wild: number): void; dispose(): void };
+export type Scenery = { root: THREE.Group; relief: Relief; /** Chowa drobiazgi, które i tak giną we mgle. */ near: (eye: THREE.Vector3) => void; /** Wysokość terenu obok drogi. */ height(x: number, z: number): number; /** Rusza kibicami. `wild` od 0 do 1. */ cheer(time: number, wild: number): void; dispose(): void };
 
 export function buildScenery(track: Track, course: number): Scenery {
   const place = PLACES[course]!;
-  const height = terrainOf(track, place);
+  const relief = new Relief(track);
+  const height = terrainOf(track, place, !relief.flat);
   const root = new THREE.Group();
   const { marks } = track;
   const middle = marks.reduce((sum, m) => sum.add(new THREE.Vector3(m.x, 0, m.y)), new THREE.Vector3()).divideScalar(marks.length);
   const random = randomFrom(77);
+  // Poligon mieści się w kwadracie, a Zjazd ciągnie się pół kilometra, więc i okolicy trzeba więcej.
+  const [spanX, spanZ] = (['x', 'y'] as const).map((axis) => Math.max(...marks.map((m) => m[axis])) - Math.min(...marks.map((m) => m[axis])));
+  const [roomX, roomZ] = [Math.max(220, spanX! + 90), Math.max(170, spanZ! + 60)];
+  const large = roomX * roomZ > 90_000;
+  const more = Math.min(3, (roomX * roomZ) / (220 * 170));
 
-  root.add(paintLast(terrainMesh(track, place, height), 2), paintLast(groundMesh(track, place)), mudMesh(track), rampMesh(track), startGate(track), arrows(track), ...track.pits.map((pit) => pitStop(track, pit, RULES.pit.r)));
+  // Teren podnosi się sam, a cała reszta na końcu.
+  const land = paintLast(terrainMesh(track, place, height, relief), 2);
+  root.add(paintLast(groundMesh(track, place, !relief.flat)), mudMesh(track), rampMesh(track), startGate(track), arrows(track), ...track.pits.map((pit) => pitStop(track, pit, RULES.pit.r)));
+  if (track.end) root.add(hillScale(track));
 
   // Łaty trawy, żeby pole nie było jednym kolorem.
   const patches = new Sheet();
-  for (let i = 0; i < 170; i++) {
+  for (let i = 0; i < (relief.flat ? 170 : 0); i++) {
     const at = new THREE.Vector3(middle.x + (random() - 0.5) * 330, -0.015, middle.z + (random() - 0.5) * 280);
     const r = 2 + random() * 7;
     const points = Array.from({ length: 7 }, (_, k) => new THREE.Vector3(at.x + Math.cos((k / 7) * Math.PI * 2) * r * (0.7 + random() * 0.5), at.y, at.z + Math.sin((k / 7) * Math.PI * 2) * r * (0.7 + random() * 0.5)));
@@ -294,20 +357,21 @@ export function buildScenery(track: Track, course: number): Scenery {
   const hills = new Sheet();
   for (let i = 0; i < 34; i++) {
     const a = (i / 34) * Math.PI * 2 + random() * 0.1;
-    const far = 270 + random() * 60;
-    const [x, z] = [middle.x + Math.cos(a) * far, middle.z + Math.sin(a) * far];
+    const out = random() * 60;
+    const [x, z] = [middle.x + Math.cos(a) * (Math.max(270, spanX! / 2 + 190) + out), middle.z + Math.sin(a) * (Math.max(270, spanZ! / 2 + 190) + out)];
+    const foot = relief.near(Math.max(middle.x - roomX / 2, Math.min(middle.x + roomX / 2, x)), Math.max(middle.z - roomZ / 2, Math.min(middle.z + roomZ / 2, z)));
     const [w, h] = [40 + random() * 40, 14 + random() * 26];
-    const top = new THREE.Vector3(x, h, z);
+    const top = new THREE.Vector3(x, foot + h * (relief.flat ? 1 : 2.4), z);
     const paint = pick(place.hills, random);
     for (let k = 0; k < 7; k++) {
-      const [p, q] = [k, k + 1].map((n) => new THREE.Vector3(x + Math.cos((n / 7) * Math.PI * 2) * w, -1, z + Math.sin((n / 7) * Math.PI * 2) * w));
+      const [p, q] = [k, k + 1].map((n) => new THREE.Vector3(x + Math.cos((n / 7) * Math.PI * 2) * w, foot - 1, z + Math.sin((n / 7) * Math.PI * 2) * w));
       hills.triangle(top, q!, p!, paint, 0.9 + (k % 3) * 0.08);
     }
   }
-  root.add(hills.mesh(false));
+  const far = hills.mesh(false);
 
   // Przy działach nic nie rośnie, żeby było stamtąd widać drogę.
-  const clear = (x: number, z: number, need: number, open = 9) => height(x, z) > -0.1 && marks.every((m) => (m.x - x) * (m.x - x) + (m.y - z) * (m.y - z) > need * need) && track.posts.every((p) => (p.x - x) * (p.x - x) + (p.y - z) * (p.y - z) > open * open);
+  const clear = (x: number, z: number, need: number, open = 9) => height(x, z) > -0.1 && relief.steep(x, z) < 0.5 && marks.every((m) => (m.x - x) * (m.x - x) + (m.y - z) * (m.y - z) > need * need) && track.posts.every((p) => (p.x - x) * (p.x - x) + (p.y - z) * (p.y - z) > open * open);
   const edge = track.half + track.verge;
   const dummy = new THREE.Object3D();
   const scatter = (kind: keyof typeof PROPS | THREE.Object3D, places: readonly { x: number; z: number; turn: number; size: number }[]) => {
@@ -326,9 +390,9 @@ export function buildScenery(track: Track, course: number): Scenery {
   };
   const wild = (count: number, need: number, spread: number, size: number, open = 9) => {
     const places = [];
-    for (let tries = 0; places.length < count && tries < count * 30; tries++) {
-      const x = middle.x + (random() - 0.5) * (220 + spread);
-      const z = middle.z + (random() - 0.5) * (170 + spread);
+    for (let tries = 0; places.length < count * more && tries < count * more * 30; tries++) {
+      const x = middle.x + (random() - 0.5) * (roomX + spread);
+      const z = middle.z + (random() - 0.5) * (roomZ + spread);
       if (clear(x, z, edge + need, open)) places.push({ x, z, turn: random() * 7, size: size * (0.75 + random() * 0.6) });
     }
     return places;
@@ -339,6 +403,7 @@ export function buildScenery(track: Track, course: number): Scenery {
   scatter('hay', wild(16, 4, 0, 1));
 
   /** Miejsce obok trasy: który kawałek okrążenia i ile metrów za wałem. Ujemne jest po lewej. */
+  const level = (p: { x: number; z: number }) => relief.steep(p.x, p.z, 6) < 0.07;
   const beside = (part: number, out: number, turn = 0, size = 1) => {
     const s = part * track.length;
     const { x, y } = pointAt(track, s, out + Math.sign(out) * edge);
@@ -346,8 +411,8 @@ export function buildScenery(track: Track, course: number): Scenery {
     return { x, z: y, turn: Math.atan2(m.tx, m.ty) + turn, size };
   };
   const right = Math.PI / 2;
-  scatter('barrack', [beside(0.02, 12, right), beside(0.075, 12, right), beside(0.63, -13, right), beside(0.2, -16, right)].filter((p) => clear(p.x, p.z, edge + 5, 24)));
-  scatter('tent', [0.955, 0.975, 0.34, 0.36, 0.56, 0.7].map((part) => beside(part, 8, right)).concat([0.29, 0.31, 0.46, 0.8].map((part) => beside(part, -8, -right))).filter((p) => clear(p.x, p.z, edge + 4)));
+  scatter('barrack', [beside(0.02, 12, right), beside(0.075, 12, right), beside(0.63, -13, right), beside(0.2, -16, right)].filter((p) => clear(p.x, p.z, edge + 5, 24) && level(p)));
+  scatter('tent', [0.955, 0.975, 0.34, 0.36, 0.56, 0.7].map((part) => beside(part, 8, right)).concat([0.29, 0.31, 0.46, 0.8].map((part) => beside(part, -8, -right))).filter((p) => clear(p.x, p.z, edge + 4) && level(p)));
   scatter('tower', [beside(0.1, 7), beside(0.4, 7), beside(0.555, -8), beside(0.76, 7), beside(0.88, -7)].filter((p) => clear(p.x, p.z, edge + 3.4, 14)));
   scatter('crates', Array.from({ length: 22 }, (_, i) => beside(i / 22 + 0.01, (i % 2 ? 1 : -1) * 4.4, random() * 6)).filter((p) => clear(p.x, p.z, edge + 3)));
   scatter('hedgehog', Array.from({ length: 34 }, (_, i) => beside(i / 34, (i % 2 ? -1 : 1) * 3.4, random() * 6, 1.1)).filter((p) => clear(p.x, p.z, edge + 2.6)));
@@ -358,14 +423,16 @@ export function buildScenery(track: Track, course: number): Scenery {
   scatter(nest, track.posts.map((p) => ({ x: p.x, z: p.y, turn: 0, size: 1 })));
 
   // Kibice na wale przy starcie, hopkach i agrafkach
-  const crowd: { x: number; z: number; turn: number; beat: number }[] = [];
-  for (const [from, to, side] of [[0.965, 1.0, -1], [0.0, 0.05, -1], [0.0, 0.03, 1], [0.48, 0.51, -1], [0.655, 0.69, 1], [0.375, 0.41, 1]] as const) {
+  const crowd: { x: number; y: number; z: number; turn: number; beat: number }[] = [];
+  const part = (meters: number) => (track.goal + meters) / track.length;
+  const jump = [[0, 0.02, -1], [0, 0.012, 1], [part(-90), part(-24), -1], [part(-60), part(-24), 1], [part(56), part(104), -1], [part(56), part(104), 1]] as const;
+  for (const [from, to, side] of track.end ? jump : [[0.965, 1.0, -1], [0.0, 0.05, -1], [0.0, 0.03, 1], [0.48, 0.51, -1], [0.655, 0.69, 1], [0.375, 0.41, 1]] as const) {
     for (let s = from * track.length; s < to * track.length; s += 1.25 + random() * 0.6) {
       const row = 1.5 + random() * 0.9;
       if (openNear(track, Math.round(s / track.step) % marks.length, side, 3)) continue;
       const p = pointAt(track, s, side * (edge + row));
       const m = marks[Math.round(s / track.step) % marks.length]!;
-      crowd.push({ x: p.x, z: p.y, turn: Math.atan2(m.ty * side, -m.tx * side), beat: random() * 7 });
+      crowd.push({ x: p.x, y: relief.at(p.x, p.y), z: p.y, turn: Math.atan2(m.ty * side, -m.tx * side), beat: random() * 7 });
     }
   }
   const body = matte(recruit());
@@ -373,12 +440,15 @@ export function buildScenery(track: Track, course: number): Scenery {
   fans.frustumCulled = false;
   const shades = [army[2]!, '#8c9464', '#a89a6a', '#7f8a58'].map((c) => new THREE.Color(c));
   crowd.forEach((_, i) => fans.setColorAt(i, shades[i % shades.length]!));
-  root.add(fans);
+  relief.raise(root);
+  root.add(land);
+  const near = large ? intoBands(root) : () => {};
+  root.add(far, fans);
 
   const cheer = (time: number, wildness: number) => {
     crowd.forEach((c, i) => {
       const hop = Math.max(0, Math.sin(time / (150 - wildness * 50) + c.beat)) * (0.12 + wildness * 0.4);
-      dummy.position.set(c.x, 0.6 + hop, c.z);
+      dummy.position.set(c.x, c.y + 0.6 + hop, c.z);
       dummy.rotation.set(0, c.turn, Math.sin(time / 210 + c.beat) * 0.12);
       dummy.scale.setScalar(1);
       dummy.updateMatrix();
@@ -396,7 +466,7 @@ export function buildScenery(track: Track, course: number): Scenery {
     }
     if (o instanceof THREE.InstancedMesh) o.dispose();
   });
-  return { root, height, cheer, dispose };
+  return { root, relief, height, cheer, near, dispose };
 }
 
 /** Niebo: gradient od góry do horyzontu. */
@@ -409,7 +479,7 @@ export function skyTexture(place: Place): THREE.CanvasTexture {
   fade.addColorStop(0, place.skyTop);
   fade.addColorStop(0.24, place.skyMid);
   fade.addColorStop(0.42, place.haze);
-  fade.addColorStop(1, LOOK.haze);
+  fade.addColorStop(1, place.haze);
   ctx.fillStyle = fade;
   ctx.fillRect(0, 0, 4, 256);
   const texture = new THREE.CanvasTexture(canvas);
