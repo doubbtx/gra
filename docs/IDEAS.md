@@ -22,9 +22,9 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Projekty są w „Uwa
 | 6 | Zawody snajperskie: co partię inna broń | Zrobione 27 grudnia |
 | 7 | Składanie broni (pomysł autora) | Zrobione 27 grudnia |
 | 8 | VIP (pomysł autora) | Zrobiony 27 grudnia |
-| 9 | Warsztat (pomysł autora) | Zatwierdzony 27 grudnia |
+| 9 | Warsztat (pomysł autora) | Zrobiony 27 grudnia |
 
-Dziś minigier jest piętnaście, a rund w wojnie osiem, więc za każdym razem siedmiu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
+Cała kolejność jest zrobiona, więc teraz czas na granie i uwagi. Dziś minigier jest szesnaście, a rund w wojnie osiem, więc za każdym razem ośmiu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
 
 ## Czego nam brakuje
 
@@ -42,6 +42,7 @@ Dziś minigier jest piętnaście, a rund w wojnie osiem, więc za każdym razem 
 | Wiedza | Egzamin na generała |
 | Blef i znajomość kolegów | Przemyt |
 | Granie w parze albo w drużynie | Załoga, VIP |
+| Majsterkowanie pod presją | Warsztat |
 | Słuch i rytm | nic i tak zostaje, bo Musztra odpadła |
 | Łamigłówka | Enigma |
 | Sprawne ręce | Składanie broni |
@@ -82,7 +83,7 @@ Dziś minigier jest piętnaście, a rund w wojnie osiem, więc za każdym razem 
 | Nieparzysta liczba osób | O jedną osobę więcej jest w ataku, bo obronę widać, a atak trzeba znaleźć |
 | Tłum przez internet | Tłum chodzi według tych samych reguł na każdym komputerze, więc nie trzeba go wysyłać |
 
-**6. Warsztat (pomysł autora z 27 grudnia).** Naprawianie pojazdu na czas, z pierwszej osoby. Każdemu brakuje czego innego: jednemu tłoka w silniku, drugiemu jednej śrubki. Części można sobie kraść.
+**6. Warsztat (pomysł autora z 27 grudnia).** Zrobiony, a co wyszło, jest w „Uwagach autora po graniu”. Tu został pierwszy projekt. Naprawianie pojazdu na czas, z pierwszej osoby. Każdemu brakuje czego innego: jednemu tłoka w silniku, drugiemu jednej śrubki. Części można sobie kraść.
 
 **Ocena: bierzemy.** Składanie z części to coś, czego w grze jeszcze nie ma, a kradzież od razu daje przeszkadzanie. Widok z pierwszej osoby pasuje, bo nie widać, kto stoi za plecami. Trochę przypomina Pętlę (nosi się i kradnie), ale tam liczy się planowanie trasy, a tu patrzenie, czego brakuje, i pilnowanie swojego.
 
@@ -228,6 +229,7 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 | Enigma | Wszyscy łamią ten sam szyfr z czterech liter i widzą swoje próby. Raz na szyfr można nadać fałszywy meldunek. | Schron szyfrantów | Grywalna z botami |
 | Składanie broni | Pięć rund przy jednym stole. Wszyscy mają te same części i jeden nabój. Kto pierwszy złoży broń z pamięci, ten strzela, do kogo chce. Można schować się pod stół, a raz na rundę walnąć w stół pięścią. | Magazyn broni | Grywalna z botami |
 | VIP | Minister idzie przez tłum przeciąć wstęgę na rondzie. Połowa pilnuje go w ciemnych okularach, a połowa udaje przechodniów i chce mu wsadzić tort w twarz. Co rundę strony się zmieniają. | Rondo na osiedlu | Grywalna z botami |
+| Warsztat | Osiem takich samych pojazdów i każdemu brakuje czegoś innego. Części leżą w hali i w złomie albo siedzą luźno u kolegi. Kto ma komplet, wyjeżdża przez bramę. | Hala remontowa | Grywalna z botami |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
 
@@ -526,6 +528,30 @@ Lepszy bot wygrywa 49% partii w osiem osób i 58% w pięć, a wcześniej było 5
 **Sklep:** wkrętak na baterie prawie trzy razy skraca dokręcanie, ale z nim w garści nie da się walnąć w stół.
 
 Zmierzone na botach: lepszy gracz wygrywa 54% partii w osiem osób i 61% w pięć. Kto wciska, co popadnie, wygrywa 8%, kto się guzdrze, 3%, kto nigdy nie chowa się pod stół, 2%, a kto nie wali w stół, 11% (po równo byłoby 13%). Z wkrętakiem wygrywa się 17%, a z zepsutą grochówką mniej więcej tyle, co bez niej. Pierwsza broń jest gotowa po około 20–26 sekundach, a cała partia trwa trzy i pół minuty.
+
+**Dźwięki:** nagrane w Etapie 6 i włożone do gry.
+
+### Warsztat (zrobiony 27 grudnia)
+
+**Cel jednym zdaniem:** złóż swój pojazd szybciej niż inni, choćby z ich części.
+
+**Jak to działa:**
+
+1. Dwie rundy po półtorej minuty, z pierwszej osoby, w hali z ośmioma stanowiskami. Wszyscy mają ten sam pojazd: łazik, kuchnię polową albo czołg. W partii trafiają się dwa z trzech.
+2. Pojazd ma osiem miejsc. Trzy części są na miejscu, ale luźne, a pięciu brakuje, każdemu innych. Lista z lewej mówi, czego brak, co jest luźne, a co dokręcone.
+3. Części leżą na podłodze, stołach i regałach, ale jest ich mniej, niż wszyscy potrzebują. Reszty trzeba szukać w złomie, co trwa długo, albo wykręcić ją koledze.
+4. Wykręca się tylko luźne. Okradany widzi czerwony alarm ze strzałką, w którą stronę się obrócić.
+5. Dokręca się czterema robótkami: kręci się myszą w kółko, trafia młotkiem w zielone, dobiera kabel do gniazda w tym samym kolorze albo naciąga pasek i puszcza w zielonym polu.
+6. Prawy przycisk to klucz w głowę. Trafiony chwilę stoi i upuszcza, co niesie. Częścią można też rzucić.
+7. Kto ma komplet, kręci korbą i wyjeżdża tyłem przez bramę. Niedokręcone części odpadają po drodze. Reszta ma dwadzieścia sekund, a kto wyjechał, zostaje w hali i może przeszkadzać.
+
+**Punkty:** 1 za dokręconą część, 1 za ukradzioną i włożoną u siebie, a za silnik 5, 3, 2 i dalej po 1.
+
+**Inaczej niż w projekcie:** dokręcać trzeba też to, co od początku siedzi w pojeździe, bo inaczej nie byłoby czego kraść. Kto stoi bliżej sterty, w drugiej rundzie stoi dalej.
+
+**Sklep:** szara taśma. Każdą część mocuje się o połowę szybciej, ale taśma klei się do butów i chodzi się wolniej. Po zepsutej grochówce stoi się trzy sekundy na początku każdej rundy.
+
+Zmierzone na botach: lepszy gracz wygrywa 60% partii w osiem osób i 61% w pięć. Kto nigdy nie kradnie, wygrywa 4%, a kto kradnie, kiedy tylko się da, 10% (po równo byłoby 13%). Kto nie dokręca od razu, wygrywa 8%. Pierwszy silnik odpala po 50 sekundach, a do końca rundy wyjeżdża cztery albo pięć osób z ośmiu. Partia trwa niecałe trzy minuty.
 
 **Dźwięki:** nagrane w Etapie 6 i włożone do gry.
 

@@ -20,6 +20,8 @@ import { createAssembly } from '../src/assembly/sim/assembly.ts';
 import { Hud as AssemblyHud } from '../src/assembly/ui/hud.ts';
 import { createVip } from '../src/vip/sim/vip.ts';
 import { Hud as VipHud } from '../src/vip/ui/hud.ts';
+import { createWorkshop } from '../src/workshop/sim/workshop.ts';
+import { Hud as WorkshopHud } from '../src/workshop/ui/hud.ts';
 import { createSmuggle } from '../src/smuggle/sim/smuggle.ts';
 import { createEnigma } from '../src/enigma/sim/enigma.ts';
 import { Hud as EnigmaHud } from '../src/enigma/ui/hud.ts';
@@ -307,6 +309,18 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
     vip.label(square, cast, 1, () => ({ x: 0, y: 0, behind: false }));
   }
   vip.showResults(square, cast, 1);
+
+  const workshop = new WorkshopHud(page, choice, art.hats, Array.from({ length: 20 }, () => ''), quiet);
+  const hall = createWorkshop(5, 1);
+  workshop.showMenu();
+  workshop.onEvents([0, 1, 2, 3, 4].flatMap((id) => [{ type: 'leave', player: id, place: 2, lost: 0 }, { type: 'bonk', player: id, whom: 1, thrown: true }, { type: 'stolen', player: id, whom: 1, part: 0 }, { type: 'loot', player: 1, whom: id }] as const), hall, cast, 1);
+  for (const phase of ['countdown', 'play', 'tally'] as const) {
+    Object.assign(hall, { phase, phaseAt: -900, phaseEndsAt: 999 });
+    hall.players[0]!.job = { kind: 'steal', car: 1, slot: 0, at: 0 };
+    workshop.update(hall, cast, 1, 10, 0, { socket: 1, pull: 0, home: 0 });
+    workshop.label(hall, cast, 1, () => ({ x: 0, y: 0, behind: false, far: 1 }));
+  }
+  workshop.showResults(hall, cast, 1);
 
   const shown = written.filter((html) => html.includes('onerror=alert(1)'));
   assert.ok(shown.length >= 38, `nazwisko jest tylko w ${shown.length} miejscach`);
