@@ -1,6 +1,4 @@
 import { nextRandom } from '../../sim/rng.ts';
-import { MINIGAMES } from '../data/minigames.ts';
-import { CAMPAIGN } from '../data/rules.ts';
 import { canBuy, isCapital, landOf, provincesOf, shopFor, sizes, targets } from './campaign.ts';
 import type { Buy, CampaignState, Orders } from './types.ts';
 
@@ -52,8 +50,8 @@ export function botOrders(bot: CampaignBot, state: CampaignState, player: number
       if (land[owner] === top) value += 0.35;
       value += 0.3 * (bot.grudge[owner] ?? 0);
     }
-    if (state.crates.some((c) => c.province === id) && state.round < CAMPAIGN.rounds) value += 1;
-    if (state.shops.includes(id) && state.round < CAMPAIGN.rounds) value += shopFor(state, player) < 0 ? 0.6 : 0.3;
+    if (state.crates.some((c) => c.province === id) && state.round < state.settings.rounds) value += 1;
+    if (state.shops.includes(id) && state.round < state.settings.rounds) value += shopFor(state, player) < 0 ? 0.6 : 0.3;
     // Płot kosztuje dodatkowy atak. Gdy został już tylko jeden, cudzy płot opłaca się tylko pośrednio.
     const left = state.attacks[player]! - orders.attacks.length;
     const started = orders.attacks.includes(id);
@@ -71,13 +69,13 @@ export function botOrders(bot: CampaignBot, state: CampaignState, player: number
     return found;
   };
 
-  const last = state.round === CAMPAIGN.rounds;
+  const last = state.round === state.settings.rounds;
   const own = landOf(state, player).filter((id) => !isCapital(state, id));
   const exposed = own.filter((id) => provinces[id]!.next.some((n) => state.owner[n]! >= 0 && state.owner[n] !== player));
   for (const item of state.players[player]!.items) {
     const used = orders.items.flatMap((u) => (u.item === 'choice' ? [] : [u.province]));
     if (item === 'choice') {
-      if (!last) orders.items.push({ item, minigame: Math.floor(nextRandom(bot) * MINIGAMES.length) });
+      if (!last) orders.items.push({ item, minigame: state.bag[Math.floor(nextRandom(bot) * state.bag.length)]! });
     } else if (item === 'drop') {
       const goal = best(provinces.map((p) => p.id).filter((id) => state.owner[id] !== player && !isCapital(state, id)));
       if (goal !== undefined) orders.items.push({ item, province: goal });

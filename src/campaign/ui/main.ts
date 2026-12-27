@@ -3,7 +3,7 @@ import { recorded } from '../../data/clips.ts';
 import { GENERALS, OWN, rivals, setGuests, voiceOf, type General } from '../../data/generals.ts';
 import type { Party } from '../../game/minigame.ts';
 import { freeGenerals, named } from '../../net/looks.ts';
-import { checkNick, type Look, type Match } from '../../net/messages.ts';
+import { readClient, checkNick, type Look, type Match } from '../../net/messages.ts';
 import { savedNick, saveNick } from '../../online/nick.ts';
 import { codeInLink, linkTo, SERVER, Session, wasIn, type RoomInfo, type Step } from '../../online/session.ts';
 import { Art, portraits } from '../../ui/figure.ts';
@@ -25,6 +25,7 @@ import { Announcer } from '../../ui/announcer.ts';
 import { MapSound } from './sound.ts';
 import css from './style.css?inline';
 
+const LOBBY = 'generaly:pokoj:1';
 const SAVED = 'mapa-prowincji:1';
 const LEVELS: readonly Difficulty[] = ['easy', 'normal', 'hard'];
 
@@ -134,7 +135,10 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     buying = null;
     asking = false;
     void hud.draw(state, choice ? names.player(choice.player) : null, board.calm, Boolean(session)).then(() => {
-      if (session) counted(session.room!);
+      if (session) {
+        counted(session.room!);
+        if (state.round > 1 && state.shops.length) session.shopping();
+      }
       hud.shelf(state, cast, me, buying, asking);
       sound.open();
       fit();
@@ -303,10 +307,11 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (held) hint = held === 'drop' ? 'Desant: wskaż dowolną uniesioną prowincję.' : `${ITEMS[held].name}: wskaż swoją prowincję.`;
     if (held && ![...provincesOf(state).keys()].some((id) => moveFor(id))) hint = `${ITEMS[held].name}: nie masz jeszcze gdzie jej położyć. Stolicy nie trzeba bronić.`;
     hud.orders({
+      available: state.bag,
       place: state.places[me]!,
       left,
       total,
-      items: items.map((item, slot) => ({ item, used: moves.some((m) => 'slot' in m && m.slot === slot), active: slot === holding })),
+      items: items.map((item, slot) => ({ item, used: (item === 'choice' && state.round === state.settings.rounds) || moves.some((m) => 'slot' in m && m.slot === slot), active: slot === holding })),
       hint,
       canUndo: moves.length > 0,
       choosing,
@@ -461,7 +466,17 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     session = new Session(myLook(), savedNick(), code);
     hud.wait(ONLINE.connecting);
     fit();
+    let restore = !code;
     session.onRoom = (room) => {
+      if (room.stage === 'lobby' && room.host === room.me) {
+        try {
+          if (restore) {
+            restore = false;
+            const saved = readClient({ t: 'options', options: JSON.parse(localStorage.getItem(LOBBY) ?? 'null') });
+            if (saved?.t === 'options') session?.options(saved.options);
+          } else localStorage.setItem(LOBBY, JSON.stringify(room.options));
+        } catch { /* Pokój działa też bez pamięci przeglądarki. */ }
+      }
       if (room.stage === 'lobby') naming ? undefined : lobby(room);
       else counted(room);
     };
@@ -506,7 +521,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     // Na mapie za poczekalnią stoją już ci, którzy przyszli.
     cast = [...seats, ...freeGenerals(looks)].slice(0, room.options.players);
     me = room.me;
-    state = createCampaign(cast.length, 1);
+    state = createCampaign(cast.length, 1, undefined, room.options);
     board.show(state, cast);
     hud.lobby(room, seats, setup.general, mine ? OWN : OWN - 1, linkTo(room.code));
     fit();
@@ -633,7 +648,17 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (act === 'rename') return askNick(null);
     if (act === 'exit') return leaveRoom();
     if (act === 'copy') return copyLink();
-    if (session && (act === 'players' || act === 'level')) return session.options({ ...session.room!.options, [act]: Number(value) });
+    if (session && act === 'present') return session.present();
+    if (session?.room?.stage === 'lobby') {
+      const o = session.room.options;
+      const n = Number(value);
+      if (act === 'pool') {
+        const excluded = o.excluded.includes(n) ? o.excluded.filter((id) => id !== n) : [...o.excluded, n];
+        return session.options({ ...o, excluded });
+      }
+      if (['players', 'level', 'orders', 'shopping', 'rounds'].includes(act)) return session.options({ ...o, [act]: n });
+      if (['arcade', 'shops', 'soup'].includes(act)) return session.options({ ...o, [act]: Boolean(n) });
+    }
     if (session && act === 'start') return session.start();
     if (session && act === 'lobby') return session.lobby();
     if (session && act === 'seen') {
@@ -768,6 +793,11 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       if (secondsLeft <= 0) giveUpTurn();
       hint();
     } else if (state.phase === 'minigame' && ui.querySelector('.curtain.away')) hint();
+    if (session?.shopUntil) {
+      const clock = ui.querySelector('.shop-clock');
+      const left = Math.max(0, Math.ceil((session.shopUntil - now) / 1000));
+      if (clock && clock.textContent !== left + ' s') clock.textContent = left + ' s';
+    }
     board.update(dt);
     marks();
     requestAnimationFrame(frame);

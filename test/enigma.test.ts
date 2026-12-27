@@ -173,14 +173,19 @@ test('kartka z kosza wskazuje literę, której nie ma, i zabiera próbę', () =>
   }
 });
 
-test('po zepsutej grochówce siada się do pierwszego szyfru później, a reszta gra od razu', () => {
-  const rules = equip(ENIGMA, [{ gear: false, soup: 1 }, ...Array.from({ length: 4 }, () => ({ gear: false, soup: 0 }))]);
+test('grochówka w Enigmie zabiera 3 lub 6 sekund tylko przy pierwszym szyfrze', () => {
+  const rules = equip(ENIGMA, [0, 1, 2, 0, 0].map((soup) => ({ gear: false, soup })));
   const state = rules.create(5, 3);
   until(state, () => state.phase === 'crack');
-  step(state, nothing(state));
-  assert.ok(!canTry(state, state.players[0]!) && canTry(state, state.players[1]!));
-  run(state, RULES.sickTicks);
-  assert.ok(canTry(state, state.players[0]!));
+  for (let tick = 0; tick <= 360; tick++) {
+    for (const id of [0, 1, 2]) {
+      assert.equal(canTry(state, state.players[id]!), tick >= id * 180);
+      assert.equal(rules.stuck!(state, id), Math.max(0, id * 180 - tick));
+    }
+    rules.step(state, nothing(state));
+  }
+  until(state, () => state.round === 1 && state.phase === 'crack');
+  assert.ok(state.players.every((player) => canTry(state, player)));
 });
 
 test('partia botów kończy się, a to samo ziarno daje to samo', () => {

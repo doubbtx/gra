@@ -1,6 +1,6 @@
 # Do zrobienia
 
-Stan na 27 grudnia 2026. Nic nie jest zaczęte w połowie. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
+Stan na 27 grudnia 2026. Ustawienia pokoju, zakaz powtórek i krótsza kara w Enigmie są gotowe. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
 ## 1. Czeka na wrażenia autora
 
@@ -19,14 +19,14 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 ## 2. Nowe minigry
 
-Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia”. Żadna nie jest jeszcze zatwierdzona. Zalecana kolejność: Desant, Przetarg, Kapral patrzy, Nasłuch, Kuchnia polowa.
+Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia”. Po wydaniu zmian w pokojach autor zatwierdził kolejno Desant, Przetarg i Kapral patrzy. Nasłuch i Kuchnia polowa czekają na decyzję.
 
 Do obejrzenia przez autora czeka też Nocna warta z gałęzi `claude/bold-dirac-2gpsam`. Powstała dawno, więc przed włączeniem trzeba ją dopasować do dzisiejszych zasad: pokoju, sklepów, medali i nicków.
 
 ## 3. Decyzje autora
 
 - **Nazwa gry.** „Za dużo generałów” jest robocza.
-- **Długość wojny.** Rund jest osiem, a minigier szesnaście. Można dodać w menu wybór: krótka (5 rund), zwykła (8) i długa (12).
+- **Długość wojny w pokoju.** Zrobione. Do wyboru 5, 8, 10, 12 i 16 rund. Gra solo nadal ma 8 rund.
 - **Przedmioty z prowincji i zabieranie cudzych ziem.** Działają, ale autor nigdy ich osobno nie ocenił.
 - **Kwestie w Rajdzie.** Autor pisał, że „to co gadają trochę wydaje się cringe”, ale wtedy nie było jeszcze wszystkich nagrań. Zapytaj, jak jest teraz.
 - **Własna domena.** Dziś pamięć przeglądarki jest wspólna z innymi stronami na `doubbtx.github.io`. To koszt, więc decyduje autor.

@@ -1,5 +1,9 @@
 # Pomysły
 
+**Pokoje ze znajomymi — zrobione.** Gospodarz wybiera długość, pulę minigier, liczbę graczy, poziom botów, czas na ruch i zakupy. Sklepy i grochówkę można wyłączyć. Gotowość informuje gospodarza, a zmiana ustawień ją zeruje. Rewanż zachowuje pokój. W trybie „Same minigry” za każdego pokonanego rywala jest punkt, a remis rozstrzyga ostatnia minigra. Rozkaz dzienny i losowanie korzystają z tej samej puli bez powtórek. Grochówka w Enigmie zabiera 3 sekundy na miskę tylko przy pierwszym szyfrze.
+
+**Zatwierdzone po zmianach w pokojach.** Desant, Przetarg i Kapral patrzy, w tej kolejności. Wbijanie pali z oceną momentu uderzenia pozostaje propozycją.
+
 Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md`.
 
 Kolejność zatwierdzona przez autora: koła i popsuta broń w Rajdzie (zrobione), przeszkadzanie w Pętli (zrobione), medale na koniec wojny (zrobione), sklepy na mapie (zrobione).

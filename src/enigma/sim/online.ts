@@ -14,6 +14,7 @@ export const ENIGMA: Rules<EnigmaState, Input, BotMind> = {
   outfit: (state, player) => {
     state.players[player]!.tipped = true;
   },
+  startedAt: () => RULES.countdownTicks + RULES.readyTicks,
   sicken: (state, player, soups) => {
     state.players[player]!.sick = soups;
   },

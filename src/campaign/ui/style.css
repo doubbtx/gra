@@ -1141,3 +1141,42 @@ tr.me td:last-child {
     display: none;
   }
 }
+
+.settings {
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  border-block: 1px solid #ffffff42;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 39px;
+}
+.settings summary {
+  cursor: pointer;
+  padding: 10px 0 2px;
+  color: var(--gold);
+  font-weight: 700;
+}
+.settings .levels button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.settings .levels button[aria-pressed=true]:disabled {
+  opacity: 1;
+}
+.settings [data-act=pool][aria-pressed=false] {
+  text-decoration: line-through;
+}
+.inside .launch {
+  position: sticky;
+  bottom: 0;
+  padding-block: 10px;
+  background: var(--wall);
+  border-top: 1px solid #ffffff42;
+}
+.people .confirmed {
+  color: var(--gold);
+}

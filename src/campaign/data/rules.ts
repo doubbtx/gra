@@ -32,3 +32,18 @@ export const attacksFor = (place: number, players: number): number => [3, 2, 1][
 export const payFor = (place: number, players: number): number => CAMPAIGN.pay[tierOf(place, players)]!;
 
 const tierOf = (place: number, players: number): number => (place === 1 ? 0 : place <= Math.ceil(players / 2) ? 1 : 2);
+
+export const ROUND_COUNTS = [5, 8, 10, 12, 16];
+export const TIMES = [15, 30, 45];
+export type Settings = {
+  rounds: number;
+  excluded: number[];
+  arcade: boolean;
+  shops: boolean;
+  soup: boolean;
+  shopping: number;
+  orders: number;
+};
+export const DEFAULTS: Settings = {
+  rounds: CAMPAIGN.rounds, excluded: [], arcade: false, shops: true, soup: true, shopping: 30, orders: 30,
+};

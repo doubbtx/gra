@@ -1,7 +1,7 @@
 import { MINIGAMES } from '../campaign/data/minigames.ts';
-import { CAMPAIGN } from '../campaign/data/rules.ts';
+import { CAMPAIGN, DEFAULTS } from '../campaign/data/rules.ts';
 import { botBuy, botOrders, createCampaignBot, remember, type CampaignBot } from '../campaign/sim/bots.ts';
-import { applyResult, createCampaign, legalOrders, NO_ORDERS, resolve, shop } from '../campaign/sim/campaign.ts';
+import { applyResult, nextArcade, createCampaign, legalOrders, NO_ORDERS, resolve, shop } from '../campaign/sim/campaign.ts';
 import { randomResult } from '../campaign/sim/minigame.ts';
 import type { Buy, CampaignState, MinigameResult, Orders } from '../campaign/sim/types.ts';
 import type { Difficulty } from '../data/bots.ts';
@@ -54,12 +54,14 @@ export class Room {
   stage: Stage = 'lobby';
   seats: Seat[] = [];
   private host: Seat | null = null;
-  private options: Options = { players: 8, level: 1 };
+  private options: Options = { ...DEFAULTS, players: 8, level: 1 };
   private game: Game | null = null;
   private match: Match | null = null;
   private referee: Referee<State, Record<string, number | boolean>> | null = null;
   private batch: number[][][] = [];
   private carry = 0;
+  private shopping = new Set<Seat>();
+  private opening = Infinity;
   private now: number;
   private deadline = Infinity;
   private emptySince: number;
@@ -135,7 +137,17 @@ export class Room {
         return this.update();
       case 'options':
         if (this.stage !== 'lobby' || seat !== this.host) return;
+        for (const guest of this.seats) guest.ready = false;
         this.options = { ...message.options, players: Math.max(message.options.players, this.seats.length) };
+        return this.update();
+      case 'shopping':
+        if (this.stage !== 'draw' || this.opening === Infinity) return;
+        this.shopping.add(seat);
+        if (this.present.every((s) => this.shopping.has(s) || s.ready)) this.openShop();
+        return;
+      case 'present':
+        if (this.stage !== 'lobby') return;
+        seat.ready = !seat.ready;
         return this.update();
       case 'start':
         if (this.stage === 'lobby' && seat === this.host) this.begin();
@@ -172,7 +184,15 @@ export class Room {
     if (this.stage === 'match') {
       // Bez ludzi nikt tego meczu nie ogląda, więc czeka na ich powrót.
       if (this.present.length) this.play(passed);
-    } else if (now >= this.deadline) this.advance();
+    } else if (now >= this.opening) this.openShop();
+    else if (now >= this.deadline) this.advance();
+  }
+
+  private openShop(): void {
+    this.opening = Infinity;
+    const seconds = this.options.shopping;
+    this.deadline = this.now + seconds * 1000;
+    this.all({ t: 'draw', seconds });
   }
 
   private all(message: FromServer): void {
@@ -186,6 +206,8 @@ export class Room {
   }
 
   private enter(stage: Stage, seconds: number): void {
+    this.shopping.clear();
+    this.opening = Infinity;
     this.stage = stage;
     this.deadline = this.now + seconds * 1000;
     for (const seat of this.seats) seat.ready = false;
@@ -214,7 +236,7 @@ export class Room {
     const looks = this.seats.map((s) => s.look);
     while (looks.length < this.options.players) looks.push(freeGenerals(looks)[0]!);
     this.game = {
-      state: createCampaign(looks.length, seed),
+      state: createCampaign(looks.length, seed, undefined, this.options),
       looks,
       bots: looks.map((_, id) => createCampaignBot(seed + id * 7919)),
       luck: { rng: seed ^ 0x5bd1e995 },
@@ -229,6 +251,7 @@ export class Room {
     const { state, looks } = this.game!;
     const seconds = Number.isFinite(this.deadline) ? Math.max(0, (this.deadline - this.now) / 1000) : 0;
     seat.send?.({ t: 'campaign', me: this.seats.indexOf(seat), looks, nicks: looks.map((_, id) => this.seats[id]?.nick ?? ''), state, stage: this.stage, seconds, match: this.match });
+    if (this.stage === 'draw' && state.round > 1 && state.shops.length && this.opening === Infinity) seat.send?.({ t: 'draw', seconds });
     if (this.stage === 'match') seat.send?.({ t: 'state', state: this.referee!.state });
   }
 
@@ -272,7 +295,15 @@ export class Room {
   }
 
   private askOrders(): void {
-    const seconds = this.game!.state.round === 1 ? CAMPAIGN.firstOrderSeconds : CAMPAIGN.orderSeconds;
+    if (this.options.arcade) {
+      const { state } = this.game!;
+      nextArcade(state);
+      if (state.phase === 'over') this.enter('over', Infinity);
+      else this.enter('draw', WAITS.draw);
+      for (const seat of this.present) this.resume(seat);
+      return;
+    }
+    const seconds = this.options.orders;
     for (const seat of this.seats) seat.orders = null;
     this.enter('orders', seconds + WAITS.late);
     this.all({ t: 'orders', seconds });
@@ -289,6 +320,7 @@ export class Room {
     bots.forEach((bot, id) => remember(bot, state, id));
     const over = state.phase === 'over';
     this.enter(over ? 'over' : 'draw', over ? Infinity : WAITS.march + WAITS.draw);
+    if (!over && state.shops.length) this.opening = this.now + WAITS.march * 1000;
     this.all({ t: 'march', orders, seconds: over ? 0 : WAITS.march + WAITS.draw });
   }
 

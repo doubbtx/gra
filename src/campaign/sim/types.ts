@@ -86,6 +86,7 @@ export type CampaignEvent =
 
 export type CampaignState = {
   version: 4;
+  settings: import('../data/rules.ts').Settings;
   /** Numer mapy. Układa ją z niego `mapOf`, więc przez sieć idzie tylko numer. */
   map: number;
   /** Od 1. */

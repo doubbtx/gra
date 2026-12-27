@@ -459,3 +459,28 @@ test('minigry nie wracają, dopóki nie zagracie we wszystkie, a najpierw jest p
   }
   assert.deepEqual([...seconds].sort(), ['one-bullet', 'snipers'], 'z pary minigier jednego rodzaju trafia się raz jedna, raz druga');
 });
+
+test('rozkaz dzienny nie powtarza minigry', () => {
+  const state = ready();
+  state.players[0]!.items = ['choice'];
+  assert.deepEqual(legalOrders(state, 0, order({ items: [{ item: 'choice', minigame: state.minigame }] })).items, []);
+});
+
+test('pełna wojna i skrócona pula nigdy nie powtarzają minigry', () => {
+  for (const rounds of [5, 8, 10, 12, 16]) {
+    const excluded = Array.from({ length: 16 - rounds }, (_, i) => i);
+    const settings = { ...createCampaign(8, 5).settings, rounds, excluded, shops: false };
+    const state = createCampaign(8, 3, undefined, settings);
+    const seen = new Set(excluded);
+    assert.deepEqual(state.shops, []);
+    while (state.phase !== 'over') {
+      assert.ok(!seen.has(state.minigame));
+      seen.add(state.minigame);
+      applyResult(state, IN_ORDER);
+      state.players[0]!.items = ['choice'];
+      resolve(state, [order({ items: [{ item: 'choice', minigame: state.bag[0] ?? 0 }] })]);
+    }
+    assert.equal(seen.size, 16);
+    assert.equal(state.round, rounds);
+  }
+});

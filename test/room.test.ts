@@ -272,3 +272,28 @@ test('serwer odrzuca każdą dziwną wiadomość', () => {
   run(() => time() - since > 3000);
   assert.equal(room.stage, 'match');
 });
+
+test('pokój odrzuca złą długość i sprzeczne wykluczenia', () => {
+  for (const extra of [{ rounds: 4 }, { rounds: 16, excluded: [1] }, { excluded: [2, 2] }, { excluded: [-1] }, { arcade: 1 }, { shopping: 60 }, { orders: 0 }]) {
+    assert.equal(readClient({ t: 'options', options: { players: 5, level: 1, ...extra } }), null);
+  }
+});
+
+test('same minigry bez mapy, potem rewanż z tymi samymi ustawieniami', () => {
+  const { room, browsers, run } = start([0, 1]);
+  const host = browsers[0]!;
+  browsers[1]!.say({ t: 'present' });
+  assert.equal(room.seats[1]!.ready, true);
+  host.say({ t: 'options', options: { players: 5, level: 1, arcade: true, rounds: 5, excluded: [1, 2] } });
+  assert.equal(room.seats[1]!.ready, false);
+  host.say({ t: 'start' });
+  run(() => room.stage === 'over');
+  assert.equal(host.campaign!.round, 5);
+  assert.equal(host.campaign!.bag.length, 9);
+  assert.equal(host.campaign!.shops.length, 0);
+  assert.equal(host.campaign!.history.length, 0);
+  host.say({ t: 'lobby' });
+  host.say({ t: 'start' });
+  assert.equal(host.campaign!.settings.arcade, true);
+  assert.equal(host.campaign!.round, 1);
+});

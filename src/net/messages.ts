@@ -1,11 +1,12 @@
-import { CAMPAIGN } from '../campaign/data/rules.ts';
+import { MINIGAMES } from '../campaign/data/minigames.ts';
+import { CAMPAIGN, DEFAULTS, ROUND_COUNTS, TIMES, type Settings } from '../campaign/data/rules.ts';
 import type { Buy, CampaignState, ItemUse, MinigameResult, Orders } from '../campaign/sim/types.ts';
 import { OWN, type General } from '../data/generals.ts';
 import { checkOwn, cleanText } from '../wardrobe/data/own.ts';
 
 /** Generał z gry to numer, a własny generał gracza przychodzi z całym opisem. */
 export type Look = number | General;
-export type Options = { players: number; level: number };
+export type Options = { players: number; level: number } & Settings;
 
 /** Wiadomości od gracza. Rozkazy w minigrze idą osobno, jako lista liczb: [tick, ...rozkaz]. */
 export type FromClient =
@@ -16,6 +17,8 @@ export type FromClient =
   | { t: 'options'; options: Options }
   | { t: 'start' }
   /** Gotowy na to, na co właśnie czeka pokój: minigrę, start meczu albo rozkazy. */
+  | { t: 'shopping' }
+  | { t: 'present' }
   | { t: 'ready' }
   | { t: 'orders'; orders: Orders }
   /** Zakup przed minigrą. Liczy się ostatni wysłany przed „Gotowe”. */
@@ -108,7 +111,12 @@ export function readClient(raw: unknown): FromClient | null {
     case 'options': {
       const { players, level } = (m.options ?? {}) as Record<string, unknown>;
       if (!whole(players, CAMPAIGN.minPlayers, CAMPAIGN.maxPlayers) || !whole(level, 0, 2)) return null;
-      return { t: 'options', options: { players, level } };
+      const { rounds, excluded, arcade, shops, soup, shopping, orders } = { ...DEFAULTS, ...m.options as object };
+      if (!ROUND_COUNTS.includes(rounds) || !TIMES.includes(shopping) || !TIMES.includes(orders)) return null;
+      if (typeof arcade !== 'boolean' || typeof shops !== 'boolean' || typeof soup !== 'boolean') return null;
+      if (!Array.isArray(excluded) || excluded.length > MINIGAMES.length - rounds ||
+          new Set(excluded).size !== excluded.length || !excluded.every((id) => whole(id, 0, MINIGAMES.length - 1))) return null;
+      return { t: 'options', options: { players, level, rounds, excluded, arcade, shops, soup, shopping, orders } };
     }
     case 'orders': {
       const orders = checkOrders(m.orders);
@@ -121,6 +129,8 @@ export function readClient(raw: unknown): FromClient | null {
     case 'ping':
       return typeof m.at === 'number' && Number.isFinite(m.at) ? { t: 'ping', at: m.at } : null;
     case 'start':
+    case 'shopping':
+    case 'present':
     case 'ready':
     case 'sync':
     case 'lobby':

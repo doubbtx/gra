@@ -2,7 +2,7 @@ import { nextRandom } from '../../sim/rng.ts';
 import { ITEM_KINDS } from '../data/items.ts';
 import { CONSOLATION, GOLD, isGold, type Medal } from '../data/medals.ts';
 import { MINIGAMES } from '../data/minigames.ts';
-import { attacksFor, CAMPAIGN, payFor } from '../data/rules.ts';
+import { attacksFor, CAMPAIGN, DEFAULTS, payFor } from '../data/rules.ts';
 import { mapCount, mapOf, seatsOf, shopsOf, type Province } from './map.ts';
 import type { Award, Buy, CampaignState, Country, Item, ItemUse, MinigameResult, Orders } from './types.ts';
 
@@ -25,11 +25,12 @@ export function shuffle<T>(random: Random, list: readonly T[]): T[] {
 export const provincesOf = (state: CampaignState): readonly Province[] => mapOf(state.map).provinces;
 
 /** Mapę losuje samo ziarno, więc przy innej liczbie graczy jest ta sama. */
-export function createCampaign(players: number, seed: number, map = Math.floor(nextRandom({ rng: seed ^ 0x2f6b1d }) * mapCount())): CampaignState {
+export function createCampaign(players: number, seed: number, map = Math.floor(nextRandom({ rng: seed ^ 0x2f6b1d }) * mapCount()), settings = DEFAULTS): CampaignState {
   if (!(players >= CAMPAIGN.minPlayers && players <= CAMPAIGN.maxPlayers)) throw new Error(`Kampania jest dla ${CAMPAIGN.minPlayers}–${CAMPAIGN.maxPlayers} graczy`);
   const { provinces } = mapOf(map);
   const state: CampaignState = {
     version: 4,
+    settings,
     map,
     round: 1,
     phase: 'minigame',
@@ -53,7 +54,7 @@ export function createCampaign(players: number, seed: number, map = Math.floor(n
     state.owner[capital] = id;
   });
   state.minigame = drawMinigame(state);
-  state.shops = shopsOf(map, players);
+  if (settings.shops && !settings.arcade) state.shops = shopsOf(map, players);
   state.stock = pick(state, ITEM_KINDS);
   dropCrates(state);
   return state;
@@ -61,8 +62,8 @@ export function createCampaign(players: number, seed: number, map = Math.floor(n
 
 /** Losuje jak z worka: nic nie wróci, dopóki nie zagracie we wszystko. Na wierzchu leży po jednej minigrze z każdego rodzaju. */
 function drawMinigame(state: CampaignState): number {
-  if (!state.bag.length) {
-    const drawn = shuffle(state, [...MINIGAMES.keys()]);
+  if (state.round === 1) {
+    const drawn = shuffle(state, [...MINIGAMES.keys()].filter((id) => !state.settings.excluded.includes(id)));
     const isFirst = (id: number, i: number) => drawn.findIndex((other) => MINIGAMES[other]!.kind === MINIGAMES[id]!.kind) === i;
     // Bierze się od końca.
     state.bag = [...drawn.filter((id, i) => !isFirst(id, i)), ...drawn.filter(isFirst)];
@@ -84,6 +85,7 @@ export function ranking(state: CampaignState, awards: readonly Award[] = medals(
   const land = sizes(state);
   const last = (id: number) => state.places[id] ?? 1;
   const rows = state.players.map((p) => {
+    if (state.settings.arcade) return { player: p.id, land: 0, gold: 0, total: p.service.minigames, place: 1 };
     const gold = awards.filter((a) => a.player === p.id && isGold(a.medal)).length;
     return { player: p.id, land: land[p.id]!, gold, total: land[p.id]! + gold * CAMPAIGN.medalLand, place: 1 };
   });
@@ -170,6 +172,7 @@ export function shopFor(state: CampaignState, player: number): number {
 export function canBuy(state: CampaignState, player: number, buy: Buy): boolean {
   const country = state.players[player];
   if (!country || state.phase !== 'minigame' || state.kits.length || shopFor(state, player) < 0) return false;
+  if (buy.what === 'soup' && !state.settings.soup) return false;
   if (country.money < CAMPAIGN.prices[buy.what]) return false;
   if (buy.what === 'item') return country.items.length < CAMPAIGN.maxItems;
   return buy.what === 'gear' || (buy.player !== player && state.players[buy.player] !== undefined);
@@ -228,10 +231,21 @@ export function applyResult(state: CampaignState, result: MinigameResult): void 
   state.phase = 'orders';
 }
 
+/** Po wynikach turnieju pomijamy rozkazy i marsz. Punkty to liczba pokonanych rywali. */
+export function nextArcade(state: CampaignState): void {
+  if (state.round === state.settings.rounds) {
+    state.phase = 'over';
+    return;
+  }
+  state.round++;
+  state.phase = 'minigame';
+  state.minigame = drawMinigame(state);
+}
+
 /** Czy ten przedmiot można położyć w tym miejscu. */
 export function canUse(state: CampaignState, player: number, use: ItemUse): boolean {
   if (!state.players[player]?.items.includes(use.item)) return false;
-  if (use.item === 'choice') return Number.isInteger(use.minigame) && use.minigame >= 0 && use.minigame < MINIGAMES.length;
+  if (use.item === 'choice') return state.round < state.settings.rounds && state.bag.includes(use.minigame);
   const owner = state.owner[use.province];
   if (owner === undefined || isCapital(state, use.province)) return false;
   return use.item === 'drop' ? owner !== player : owner === player;
@@ -330,7 +344,7 @@ export function resolve(state: CampaignState, all: readonly (Orders | undefined)
   state.fence = provinces.map(({ id }) => state.owner[id]! >= 0 && !touched.has(id) && !isCapital(state, id));
   openCrates(state);
   state.history.push(sizes(state));
-  if (state.round === CAMPAIGN.rounds) {
+  if (state.round === state.settings.rounds) {
     state.phase = 'over';
     state.events.push({ type: 'over' });
     return;
@@ -344,7 +358,7 @@ export function resolve(state: CampaignState, all: readonly (Orders | undefined)
     state.bag = state.bag.filter((id) => id !== choice.minigame);
     state.events.push({ type: 'choice', ...choice });
   } else state.minigame = drawMinigame(state);
-  const last = state.round === CAMPAIGN.rounds;
+  const last = state.round === state.settings.rounds;
   // W ostatniej rundzie nie ma już następnej minigry do wybrania.
   state.stock = pick(state, ITEM_KINDS.filter((item) => !last || item !== 'choice'));
   // Skrzynia z ostatniej rundy nie miałaby już zastosowania.

@@ -43,5 +43,5 @@ export const RULES = {
   /** Ściąga ze sklepu mówi, którego klawisza nie ma w szyfrze, ale zabiera próbę. */
   tipTries: 4,
   /** Tyle po zepsutej grochówce czeka się przy pierwszym szyfrze, za każdą miskę. */
-  sickTicks: seconds(30),
+  sickTicks: seconds(3),
 } as const;

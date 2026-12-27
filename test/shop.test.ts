@@ -134,3 +134,11 @@ for (const key of Object.keys(RULES) as MinigameKey[]) {
     assert.equal(rules.stuck!(state, 2), 0);
   });
 }
+
+test('wyłączenie grochówki blokuje zakup także w rozkazie wysłanym do serwera', () => {
+  const { state } = market();
+  state.settings = { ...state.settings, soup: false };
+  shop(state, [{ what: 'soup', player: 1 }]);
+  assert.equal(state.kits[1]!.soup, 0);
+  assert.equal(state.players[0]!.money, 10);
+});

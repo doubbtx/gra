@@ -163,6 +163,9 @@ export class Session {
         }
         this.onLost(false);
         return this.onRoom(m);
+      case 'draw':
+        this.shopUntil = performance.now() + m.seconds * 1000;
+        return;
       case 'pong':
         this.rtt += (performance.now() - m.at - this.rtt) * 0.4;
         return;
@@ -177,6 +180,7 @@ export class Session {
         if (!m.match) this.live = null;
         return this.push(m);
       case 'load':
+        this.shopUntil = 0;
         this.begin(m.match);
         return this.push(m);
       case 'result':
@@ -218,6 +222,9 @@ export class Session {
   private say(message: FromClient): void {
     this.raw(message);
   }
+  shopUntil = 0;
+  shopping = (): void => this.say({ t: 'shopping' });
+  present = (): void => this.say({ t: 'present' });
   ready = (): void => this.say({ t: 'ready' });
   start = (): void => this.say({ t: 'start' });
   lobby = (): void => this.say({ t: 'lobby' });

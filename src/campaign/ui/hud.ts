@@ -1,3 +1,4 @@
+import { settingsPanel } from './settings.ts';
 import { GENERALS, OWN } from '../../data/generals.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import { isTouch } from '../../ui/device.ts';
@@ -125,7 +126,8 @@ export class Hud {
     this.root.querySelector<HTMLElement>('.bar')!.hidden = true;
     this.panel.hidden = true;
     const names = cast.map((general) => plain(GENERALS[general]!.name));
-    const people = names.map((name, i) => `<li class="${i === me ? 'me' : ''}"><img src="${this.art.generals[cast[i]!]}" alt="" width="85" height="116"><b>${name}</b>${i === me ? `<button type="button" class="second" data-act="rename">${ONLINE.nick.change}</button>` : i === host ? `<span>${ONLINE.host}</span>` : ''}</li>`);
+    const open = !!this.curtain.querySelector('.settings details[open]');
+    const people = names.map((name, i) => `<li class="${i === me ? 'me' : ''}"><img src="${this.art.generals[cast[i]!]}" alt="" width="85" height="116"><b>${name}</b>${guests[i]!.ready ? '<span class="confirmed">✓ Gotowość</span>' : ''}${i === me ? `<button type="button" class="second" data-act="rename">${ONLINE.nick.change}</button>` : i === host ? `<span>${ONLINE.host}</span>` : ''}</li>`);
     this.open(`
       <h1>${ONLINE.title}</h1>
       <p class="lead">${ONLINE.lead}</p>
@@ -136,8 +138,10 @@ export class Hud {
       <p class="quiet">${ONLINE.bots(options.players - guests.length)}</p>
       <div class="who"><h2>${TEXTS.whoAreYou}</h2><div class="levels"><button type="button" data-act="dress">${last >= OWN ? TEXTS.redress : TEXTS.dress}</button></div></div>
       ${this.generals(mine, last)}
-      ${me === host ? this.table(options.players, options.level, Math.max(CAMPAIGN.minPlayers, guests.length)) : ''}
-      <div class="go">${me === host ? `<button type="button" class="main" data-act="start">${TEXTS.start}</button>` : `<p>${ONLINE.hostStarts(names[host]!)}</p>`} <button type="button" class="second" data-act="exit">${ONLINE.leave}</button></div>`);
+      ${me === host ? this.table(options.players, options.level, Math.max(CAMPAIGN.minPlayers, guests.length)) : `<p>${options.players} graczy · Boty: ${Object.values(COMMON.difficulty)[options.level]}</p>`}
+      ${settingsPanel(room, open)}
+      <div class="go launch"><button class="second" data-act="present">${guests[me]!.ready ? 'Cofnij gotowość' : 'Gotowe'}</button>
+        ${me === host ? `<button type="button" class="main" data-act="start">${TEXTS.start}</button>` : ''} <button type="button" class="second" data-act="exit">${ONLINE.leave}</button></div>`);
   }
 
   /** Sam napis na panelu, gdy trzeba na coś poczekać. */
@@ -182,16 +186,17 @@ export class Hud {
   /** Pasek z państwami. `land` to liczby widoczne teraz na mapie, które w czasie pokazu gonią stan. */
   bar(state: CampaignState, cast: readonly number[], land: readonly number[], human: number, active = -1): void {
     this.root.querySelector<HTMLElement>('.bar')!.hidden = false;
-    const round = state.phase === 'over' ? CAMPAIGN.rounds : state.round;
-    this.round.innerHTML = `Runda ${round} z ${CAMPAIGN.rounds}<small>${SHOP.money(state.players[human]!.money)}</small>`;
+    const round = state.phase === 'over' ? state.settings.rounds : state.round;
+    this.round.innerHTML = `Runda ${round} z ${state.settings.rounds}${state.settings.arcade ? '<small>Punkty</small>' : state.shops.length ? `<small>${SHOP.money(state.players[human]!.money)}</small>` : ''}`;
+    if (state.settings.arcade) land = state.players.map((p) => p.service.minigames);
     const top = Math.max(...land);
     const order = state.players.map((p) => p.id).sort((a, b) => land[b]! - land[a]! || a - b);
     this.chips.innerHTML = order.map((id) => {
       const general = cast[id]!;
       const items = state.players[id]!.items.map((item) => `<i class="item ${item}" title="${ITEMS[item].name}"></i>`).join('');
-      const attacks = state.phase === 'orders' ? state.attacks[id]! : 0;
+      const attacks = !state.settings.arcade && state.phase === 'orders' ? state.attacks[id]! : 0;
       const name = plain(GENERALS[general]!.name);
-      const label = `${name}: ${landText(land[id]!)}${attacks ? `, ${attacksText(attacks)} w tej rundzie` : ''}, ${SHOP.money(state.players[id]!.money)}`;
+      const label = state.settings.arcade ? `${name}: ${land[id]} pkt` : `${name}: ${landText(land[id]!)}${attacks ? `, ${attacksText(attacks)} w tej rundzie` : ''}, ${SHOP.money(state.players[id]!.money)}`;
       return `<li class="${id === human ? 'me' : ''}${id === active ? ' active' : ''}${land[id] === top ? ' top' : ''}" style="--c:${GENERALS[general]!.uniform}" title="${label}" aria-label="${label}">
         <img src="${this.art.hats[general]}" alt="" width="52" height="39"><span>${name}</span><b>${land[id]}</b><div class="has">${items}</div>${attacks ? `<em class="pips">${'<i></i>'.repeat(attacks)}</em>` : ''}</li>`;
     }).join('');
@@ -224,7 +229,7 @@ export class Hud {
       <ul class="controls">${controls.map((c) => `<li><span>${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>${c.text}</li>`).join('')}</ul>
       <div class="send">
         ${online
-          ? `<p class="ready"></p><button type="button" class="main" data-act="seen">${ONLINE.ready}</button>`
+          ? `<p class="ready"></p><b class="shop-clock"></b><button type="button" class="main" data-act="seen">${ONLINE.ready}</button>`
           : `<button type="button" class="second" data-act="draw">${TEXTS.draw}</button><button type="button" class="main" data-act="play">${TEXTS.play}</button>`}
       </div>`);
     this.panel.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true });
@@ -234,7 +239,7 @@ export class Hud {
   /** Półka w sklepie nad zasadami minigry. Pusta w pierwszej rundzie, gdy nikogo na nic nie stać. */
   shelf(state: CampaignState, cast: readonly number[], me: number, chosen: Buy | null, asking: boolean): void {
     const root = this.panel.querySelector<HTMLElement>('.shelf');
-    if (!root) return;
+    if (!root || !state.shops.length) return;
     const { money, items } = state.players[me]!;
     const at = shopFor(state, me);
     const { gear, item, soup } = CAMPAIGN.prices;
@@ -248,16 +253,16 @@ export class Hud {
       const owner = state.owner[at]!;
       const what = GEAR[MINIGAMES[state.minigame]!.key];
       const victims = state.players.filter((p) => p.id !== me).map((p) => `<button type="button" data-act="victim" value="${p.id}" title="${plain(GENERALS[cast[p.id]!]!.name)}" aria-label="${plain(GENERALS[cast[p.id]!]!.name)}" aria-pressed="${chosen?.what === 'soup' && chosen.player === p.id}"><img src="${this.art.hats[cast[p.id]!]}" alt="" width="52" height="39"></button>`);
-      html = `<div class="till"><b>${SHOP_NAMES[state.shops.indexOf(at)]}</b><span>${money < Math.min(gear, item, soup) ? SHOP.poor(money) : SHOP.have(money)}${owner >= 0 && owner !== me ? ` ${SHOP.tax(plain(GENERALS[cast[owner]!]!.name))}` : ''}</span></div>
-        ${asking || chosen?.what === 'soup' ? `<div class="victims"><b>${SOUP.name}. ${SHOP.victim}</b><div>${victims.join('')}</div></div><button type="button" class="second" data-act="buy" value="soup">${TEXTS.cancel}</button>` : `${card('gear', what.name, what.how, gear)}${card('item', ITEMS[state.stock].name, ITEMS[state.stock].how, item)}${card('soup', SOUP.name, SOUP.how, soup)}`}`;
+      html = `<div class="till"><b>${SHOP_NAMES[state.shops.indexOf(at)]}</b><span>${money < Math.min(gear, item, state.settings.soup ? soup : item) ? SHOP.poor(money) : SHOP.have(money)}${owner >= 0 && owner !== me ? ` ${SHOP.tax(plain(GENERALS[cast[owner]!]!.name))}` : ''}</span></div>
+        ${asking || chosen?.what === 'soup' ? `<div class="victims"><b>${SOUP.name}. ${SHOP.victim}</b><div>${victims.join('')}</div></div><button type="button" class="second" data-act="buy" value="soup">${TEXTS.cancel}</button>` : `${card('gear', what.name, what.how, gear)}${card('item', ITEMS[state.stock].name, ITEMS[state.stock].how, item)}${state.settings.soup ? card('soup', SOUP.name, SOUP.how, soup) : ''}`}`;
     }
     if (html === this.shelfHtml) return;
     this.shelfHtml = root.innerHTML = html;
   }
 
-  orders(o: { place: number; left: number; total: number; items: { item: Item; used: boolean; active: boolean }[]; hint: string; canUndo: boolean; choosing: boolean }): void {
+  orders(o: { available: number[]; place: number; left: number; total: number; items: { item: Item; used: boolean; active: boolean }[]; hint: string; canUndo: boolean; choosing: boolean }): void {
     if (o.choosing) {
-      this.say(`<div class="words"><h2>${TEXTS.pickMinigame}</h2><div class="levels">${MINIGAMES.map(({ name }, i) => `<button type="button" data-act="minigame" value="${i}">${name}</button>`).join('')}</div></div>
+      this.say(`<div class="words"><h2>${TEXTS.pickMinigame}</h2><div class="levels">${MINIGAMES.map(({ name }, i) => !o.available.includes(i) ? '' : `<button type="button" data-act="minigame" value="${i}">${name}</button>`).join('')}</div></div>
         <button type="button" class="second" data-act="cancel">${TEXTS.cancel}</button>`);
       return;
     }
@@ -301,6 +306,14 @@ export class Hud {
     const table = ranking(state);
     const mine = table.find((row) => row.player === human)!;
     const winner = GENERALS[cast[table[0]!.player]!]!;
+    if (state.settings.arcade && room) {
+      this.clear();
+      this.open(`<h1>${APEL.wins(plain(winner.name))}</h1>
+        <p class="lead">Punkt za każdego pokonanego rywala. Remis rozstrzyga ostatnia minigra.</p>
+        <table class="end"><tbody>${table.map((row) => `<tr class="${row.player === human ? 'me' : ''}"><td>${row.place}.</td><td>${plain(GENERALS[cast[row.player]!]!.name)}</td><td><b>${row.total} pkt</b></td></tr>`).join('')}</tbody></table>
+        <div class="go">${room.me === room.host ? `<button class="main" data-act="lobby">${ONLINE.again}</button>` : ''}<button class="second" data-act="exit">${ONLINE.leave}</button></div>`);
+      return;
+    }
     const awards = medals(state);
     this.clear();
     this.open(`
