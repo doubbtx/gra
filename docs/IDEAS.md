@@ -269,6 +269,56 @@ Autor: „wszystkie brzmią zajebiście, ale bez Gun Game”. Kolejność robien
 
 **Wyścig zbrojeń (Gun Game) odpadł.** Nie wracaj do niego bez pytania.
 
+### Nowy układ ekranów, przejścia i apel (uwagi autora z 28 grudnia, czeka na zgodę)
+
+Autor: „rework UI, bo wygląda jak straszny AI slop. Kolory mogą zostać, ale sam układ mi się nie podoba. Jest dobry, bo jest intuicyjny, ale brakuje mu lepszego układu”, „te przejścia też powinniśmy zmienić” i „medale na apelu są mało takie WOW”.
+
+**Skąd to wrażenie.** Obejrzane na zrzutach wszystkich ekranów:
+
+- Każdy ekran to ten sam zielony panel z lewej albo z dołu: żółty nagłówek, zdanie, rząd pigułek, żółty przycisk. Menu, pokój, nick, pauza i wyniki różnią się tylko tekstem.
+- Wszystko ma tę samą wagę. W menu naraz widać ośmiu generałów, liczbę graczy, poziom rywali i dziewiętnaście minigier, a i tak trzeba przewijać.
+- Panel zabiera pół ekranu albo jego dolną część, a obok są puste zielone pola. Mapa, czyli najładniejsza rzecz w grze, jest przez to mała i obcięta.
+- Zasady minigry to siedem linijek tekstu, których nikt nie przeczyta przed startem.
+
+**Pomysł: wszystko leży na stole sztabu.** Mapa już jest makietą na stole, z kubkiem, telefonem i papierami. Obraz ma więc zawsze zajmować cały ekran, a zamiast paneli leżą na nim rzeczy: zdjęcia, teczki, kartki i pieczątki. Kolory i krój pisma zostają. Żeby dalej było intuicyjnie, główny przycisk jest zawsze w prawym dolnym rogu, a powrót w lewym górnym.
+
+| Ekran | Nowy układ |
+|---|---|
+| Menu | Twój generał duży, w 3D. Obok trzy duże wejścia: „Wojna”, „Ze znajomymi” i „Same minigry”. Liczba graczy i poziom rywali dopiero po wybraniu wojny |
+| Same minigry | Ściana zdjęć z każdej minigry zamiast pigułek z nazwami |
+| Pokój | Wszyscy stoją w szeregu na całą szerokość, z nickami, a wolne miejsca to cienie. Kto jest gotowy, dostaje pieczątkę. Link na górze, a ustawienia w jednej linijce z przyciskiem „Zmień” |
+| Mapa | Na cały ekran. Ranking po lewej, od pierwszego do ostatniego, trzy rozkazy jako kartki po prawej na dole. Menu prowincji wyskakuje przy niej samej, a nie w dolnym pasku |
+| Wylosowana minigra | Duże zdjęcie, jedno zdanie o tym, co trzeba zrobić, i klawisze. Dokładna punktacja pod przyciskiem „Zasady” |
+| W minigrze | Górny pasek zostaje, bo jest czytelny. Pauza to mała kartka na środku, a nie pół ekranu |
+| Wyniki | Podium w 3D z pierwszą trójką, reszta z tyłu. Od razu widać wypłatę. Tabela z liczbami pod przyciskiem |
+| Przebieralnia | Najlepszy z obecnych ekranów: zostaje, dostaje tylko nowy wygląd |
+
+**Przejścia.** Dziś za każdym razem wjeżdża ta sama zielona płachta z nazwą. Zamiast niej:
+
+- **Na minigrę:** zdjęcie z karty rośnie na cały ekran i ożywa, czyli zamienia się w prawdziwą grę. Pod nim minigra zdąży się wczytać.
+- **Z minigry na mapę:** ostatnia klatka zamienia się w zdjęcie i spada na stół obok mapy. Na koniec wojny leżą tam zdjęcia ze wszystkich rund.
+- **Między ekranami menu:** kamera przesuwa się po stole, bez zasłaniania.
+- Każde ma trwać najwyżej pół sekundy, bo w wojnie jest ich kilkanaście.
+
+**Apel z medalami.** Medal ma dziś kilkanaście pikseli na piersi płaskiego obrazka, a tło jest puste. Zamiast tego:
+
+- Prawdziwa scena w 3D: generałowie w szeregu, światła, sztandary i pani Halinka przy szczekaczce.
+- Każdy medal dostaje własną chwilę: spada z góry na łańcuchu, wielki na pół ekranu, obraca się, a pod nim pada nazwa. Reflektor skacze po trójce kandydatów i zatrzymuje się na jednym.
+- Medal wali w pierś tak, że trzęsie się obraz i leci konfetti w kolorze munduru. Pocieszenia to kapsle od piwa i są lżejsze: generał ogląda taki z niesmakiem.
+- Kto dostał złoty, od razu rośnie na swoim stosie i może kogoś przeskoczyć. To jest najważniejsza chwila, a dziś ginie.
+- Finał: gaśnie światło, werbel, zwycięzca wyjeżdża na czołgu, wszyscy rzucają czapkami, a na ścianie wiszą zdjęcia z tej wojny.
+- Tabela na końcu znika jako osobny ekran, bo powtarza to samo. Liczby pokażą się po najechaniu na stos.
+
+**Kolejność:**
+
+1. Obrazki trzech ekranów do oceny: menu, mapa i karta minigry. Bez zgody autora nic nie jest przerabiane.
+2. Mapa z rozkazami i oba przejścia.
+3. Karta minigry, pauza i wyniki, wspólne dla wszystkich minigier. Szesnaście starszych ma własne kopie tych ekranów, więc to największa część pracy.
+4. Menu, same minigry i pokój.
+5. Apel.
+
+Najlepiej zrobić to zaraz po Chowanym w graty, a przed Kłamcą. Każda następna minigra to jeden zestaw ekranów więcej do poprawiania.
+
 ### Easter eggi (28 grudnia, autor zrezygnował)
 
 Autor poprosił o pomysły, a po przeczytaniu zrezygnował. Nie wracaj do nich bez pytania. Zasada: easter egg nie daje przewagi, tylko śmiech, wygląd albo ukryty medal. Nie potrzebuje nowych nagrań, dopóki ktoś ich nie zrobi.

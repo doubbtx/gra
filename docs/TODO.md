@@ -31,6 +31,8 @@ Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia�
 
 **Zatwierdzone 28 grudnia, teraz w pracy, w tej kolejności:** Chowany w graty (jeden szukający, każdy szuka raz), Kłamca, Rozbrajanie bomby, Dwupłatowce. Opis jest w `IDEAS.md`, w „Trzecia piątka z 28 grudnia”.
 
+**Czeka na zgodę autora:** nowy układ ekranów, przejścia i apel z medalami. Plan jest w `IDEAS.md`, w „Nowy układ ekranów, przejścia i apel”. Autor chce zachować kolory i to, że układ jest intuicyjny.
+
 Odpadły: Wyścig zbrojeń, cała druga piątka i Kret w sztabie (impostor).
 
 Odświeżenie minigier jest rozpisane w `IDEAS.md`, w „Odświeżenie minigier, które szybko się znudzą”. Autor zatwierdził je 27 grudnia, a wszystkie cztery są już w grze: Dyktando, Jeden nabój, „Kto tu jest człowiekiem” i Zamiana. Pętla zostaje bez zmian.
