@@ -22,7 +22,8 @@
     "sim:swap": "node scripts/simulate-swap.ts",
     "sim:parade": "node scripts/simulate-parade.ts",
     "sim:snipers": "node scripts/simulate-snipers.ts",
-    "sim:portrait": "node scripts/simulate-portrait.ts"
+    "sim:portrait": "node scripts/simulate-portrait.ts",
+    "sim:dictation": "node scripts/simulate-dictation.ts"
   },
   "devDependencies": {
     "@fontsource-variable/rubik": "^6.0.0",

@@ -7,6 +7,8 @@ import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
 import { BARRACKS_YARD } from '../src/data/arena.ts';
 import { createMatch } from '../src/sim/match.ts';
 import { createParade } from '../src/parade/sim/parade.ts';
+import { createDictation } from '../src/dictation/sim/dictation.ts';
+import { Hud as DictationHud } from '../src/dictation/ui/hud.ts';
 import { PARTS, THINGS } from '../src/portrait/data/rules.ts';
 import { createPortrait } from '../src/portrait/sim/portrait.ts';
 import { Hud as PortraitHud } from '../src/portrait/ui/hud.ts';
@@ -219,7 +221,16 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   portrait.label(spy, cast, 1, () => ({ x: 0, y: 0 }));
   portrait.showResults(spy, cast, 1);
 
+  const dictation = new DictationHud(page, choice, art.hats, quiet);
+  const paper = createDictation(5, 1);
+  dictation.showMenu();
+  Object.assign(paper, { phase: 'write', phaseEndsAt: 999 });
+  paper.players[1]!.ink = 1;
+  dictation.update(paper, cast, 1, { x: 0, y: 0, width: 1 });
+  dictation.label(paper, cast, 1, () => ({ x: 0, y: 0 }));
+  dictation.showResults(paper, cast, 1);
+
   const shown = written.filter((html) => html.includes('onerror=alert(1)'));
-  assert.ok(shown.length >= 18, `nazwisko jest tylko w ${shown.length} miejscach`);
+  assert.ok(shown.length >= 21, `nazwisko jest tylko w ${shown.length} miejscach`);
   for (const html of shown) assert.ok(!html.includes('<img src=x') && !html.includes(evil.slice(-3)), html.slice(0, 300));
 });

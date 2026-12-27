@@ -13,6 +13,10 @@ export const NARRATOR_LINES = {
   /** Zawody snajperskie: początek i złoty krasnal na łące. */
   range: ['Strzelamy do celów. Krowa nie jest celem.'],
   gnome: ['Wystawiono złotego krasnala. Proszę go nie oszczędzać.'],
+  /** Dyktando: początek, ostatnie zadanie i słowo, którego nikt nie napisał. */
+  dictation: ['Dyktando. Ściągać może tylko komisja.'],
+  sentence: ['Teraz całe zdanie. Proszę się skupić.'],
+  blank: ['Nikt nie napisał. Wpiszę, że wszyscy byli na przepustce.'],
   /** Zamiana: czapki przeskakują. */
   swap: ['Zamiana. Reklamacji ciał nie przyjmujemy.', 'Proszę zmienić głowę. Dziękuję.'],
   /** Pętla: następna zmiana. */

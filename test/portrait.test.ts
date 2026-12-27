@@ -225,3 +225,15 @@ test('symulacja nie używa funkcji, które mogą dać różne wyniki w różnych
     }
   }
 });
+
+test('na przełomie rund nie widać następnego szpiega przed czasem', () => {
+  const sure = createPortrait(5, 3);
+  while (sure.phase !== 'reveal') step(sure, []);
+  const ahead = structuredClone(sure);
+  while (ahead.phase === 'reveal') step(ahead, []);
+  assert.equal(ahead.round, sure.round + 1);
+  assert.equal(PORTRAIT.view(ahead, sure), sure);
+  const next = structuredClone(ahead);
+  step(next, []);
+  assert.equal(PORTRAIT.view(next, ahead).tick, next.tick);
+});

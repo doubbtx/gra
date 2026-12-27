@@ -20,12 +20,16 @@ export const PORTRAIT: Rules<PortraitState, Input, BotMind> = {
   think: (mind, state, player) => botInput(mind, state, player),
   mine: (e, _state, player) => (e.type === 'pick' || e.type === 'done') && e.player === player,
   // Własny portret układa się od razu, a kto oddał i ile ma punktów, mówi serwer.
-  view: (ahead, sure) => ({
-    ...ahead,
-    players: ahead.players.map((p, i) => {
-      const { points, right, bonus, gained, hits, full, swapped } = sure.players[i]!;
-      return { ...p, points, right, bonus, gained, hits, full, swapped };
-    }),
-  }),
+  // Na przełomie rund przewidywanie ma już następnego szpiega, więc pokazujemy to, co potwierdzone.
+  view: (ahead, sure) =>
+    ahead.phase !== sure.phase || ahead.round !== sure.round
+      ? sure
+      : {
+          ...ahead,
+          players: ahead.players.map((p, i) => {
+            const { points, right, bonus, gained, hits, full, swapped } = sure.players[i]!;
+            return { ...p, points, right, bonus, gained, hits, full, swapped };
+          }),
+        },
   movers: () => [],
 };

@@ -1,5 +1,5 @@
 {
- "file": "odglosy-cbd67198.mp3",
+ "file": "odglosy-a62694f0.mp3",
  "sounds": {
   "step_yard": [
    [0, 0.27685],
@@ -569,6 +569,32 @@
   "wind_gust": [
    [217.38044, 2.21708],
    [219.65752, 2.20435]
+  ],
+  "typewriter": [
+   [221.92188, 0.15],
+   [222.13188, 0.15],
+   [222.34187, 0.15],
+   [222.55187, 0.15],
+   [222.76188, 0.15]
+  ],
+  "typewriter_return": [
+   [222.97188, 0.6635],
+   [223.69538, 0.28829]
+  ],
+  "typewriter_jam": [
+   [224.04367, 0.28869],
+   [224.39235, 0.53198]
+  ],
+  "typewriter_fix": [
+   [224.98433, 0.34992]
+  ],
+  "ink_splat": [
+   [225.39425, 0.38979],
+   [225.84404, 0.31329]
+  ],
+  "paper_pull": [
+   [226.21733, 0.23377],
+   [226.5111, 0.3186]
   ]
  },
  "hums": {
@@ -585,7 +611,8 @@
   "amb_ball": "amb_ball-005c179e.mp3",
   "amb_store": "amb_store-61610bb7.mp3",
   "amb_map": "amb_map-8226e522.mp3",
-  "amb_meadow": "amb_meadow-dc5ee7fa.mp3"
+  "amb_meadow": "amb_meadow-dc5ee7fa.mp3",
+  "amb_office": "amb_office-a315a931.mp3"
  },
  "music": {
   "music_menu": "music_menu-fec56612.mp3",

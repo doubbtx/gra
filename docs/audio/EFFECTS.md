@@ -2,7 +2,7 @@
 
 Lista wszystkich dźwięków poza głosami. Zasady pracy są w [PROMPT.md](PROMPT.md), głosy w [VOICES.md](VOICES.md), a wszystkie nazwy plików naraz w [files.csv](files.csv).
 
-Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, z czego 13 do Dyktanda trafi do gry razem z nim.
+Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, w tym 13 do Dyktanda.
 
 ## Jak to ma brzmieć
 

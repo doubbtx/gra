@@ -10,18 +10,59 @@ Pomysły z 26 grudnia, zatwierdzone przez autora: mocniejsze działo w Rajdzie, 
 
 ## Co dalej
 
-Autor zatwierdził wszystko. Mocniejsze działo, losowy Tor pułapek, nowe trasy Rajdu, Zawody snajperskie, góry w Rajdzie, losowa mapa prowincji i Portret pamięciowy są zrobione. Zostało:
+Z zatwierdzonych rzeczy zostaje Musztra. Autor dopisał 27 grudnia, że minigier ma być tyle, żeby każdy zawsze miał w czym wygrać, i że na pewno chce quiz. Czego brakuje i co proponujemy, jest w następnej części. Kolejność czeka na jego zgodę.
 
-| Kolejność | Co | Dlaczego wtedy |
-|---|---|---|
-| 1 | Dyktando | Słowa są już nagrane, na gałęzi `dzwieki`. Lista jest w `docs/audio/DICTATION.md` |
-| 2 | Musztra | Trzecia gra na skupienie, więc na końcu |
+Dziś minigier jest dziewięć, a rund w wojnie osiem, więc za każdym razem jednej brakuje.
 
-Dziś minigier jest osiem, tyle samo co rund, więc w każdej wojnie wypada każda. Gdy będzie ich więcej, za każdym razem którejś zabraknie i wojny będą się bardziej różnić.
+## Czego nam brakuje
+
+**Status:** propozycje z 27 grudnia 2026, do oceny autora. Quiz to jego pomysł.
+
+| W czym można być dobrym | Mamy |
+|---|---|
+| Strzelanie | Jeden nabój, Zawody snajperskie |
+| Jazda | Rajd |
+| Skakanie i refleks | Tor pułapek |
+| Bijatyka | Zamiana |
+| Oko i pamięć | Portret pamięciowy, Kto tu jest człowiekiem |
+| Planowanie | Pętla |
+| Pisanie | Dyktando |
+| Wiedza | nic |
+| Blef i znajomość kolegów | prawie nic, trochę „Kto tu jest człowiekiem” |
+| Granie w parze albo w drużynie | nic |
+| Słuch i rytm | nic |
+| Łamigłówka | nic |
+| Szczęście i mocne nerwy | nic |
+
+### Propozycje, w kolejności
+
+**1. Egzamin na generała (quiz, pomysł autora).** Zwykły quiz ma dwie wady: zawsze wygrywa ten, kto najwięcej wie, a pytania szybko się kończą. Dlatego trzy rodzaje pytań na zmianę:
+
+- cztery odpowiedzi do wyboru, na czas,
+- „na oko”: ile czegoś jest albo w którym roku coś było. Wygrywa najbliższy, więc szansę ma każdy,
+- fałszywka: każdy wpisuje zmyśloną odpowiedź, a potem wszyscy szukają prawdziwej wśród zmyślonych. Punkty są za trafienie i za każdego, kto się nabrał na Twoją. To jest też przeszkadzanie.
+
+Kłopoty: potrzeba około 240 sprawdzonych pytań, żeby starczyło na 30 partii, a boty muszą mieć zmyślone odpowiedzi przygotowane z góry. Przesyłanie wpisanego tekstu przez internet mamy już z Dyktanda.
+
+**2. Załoga (granie w parze).** Dwie osoby w jednym czołgu: jedna prowadzi, druga strzela, a co rundę zmieniają się miejsca i pary. Słabszy może wygrać z dobrym partnerem, a kłótnie w czołgu to gotowa zabawa. Kłopot: przy nieparzystej liczbie osób jedno miejsce bierze bot.
+
+**3. Przemyt (blef).** Każdy pakuje walizkę: coś legalnego za mało punktów albo bimber za dużo. Potem wszyscy naraz mówią, co niby wiozą, i każdy wybiera jedną walizkę do przeszukania. Złapany oddaje punkty, a kto przeszukał uczciwego, ten jemu płaci. Kłopot: z botami jest dużo słabszy, bo w bocie nie ma czego czytać.
+
+**4. Musztra do rytmu (słuch).** Zmiana w zatwierdzonej Musztrze: ruchy robi się równo z werblem, a nie tylko z pamięci. Pamięć sprawdza już Portret, a gry na rytm nie ma. Dokładanie ruchów kolegom na złość zostaje. Bębny i trąbki trzeba by zamówić.
+
+**5. Saperzy (łamigłówka).** Wspólne pole minowe z cyferkami jak w Saperze. Każdy odkrywa pola, a kto źle policzy, ten wylatuje w powietrze i wraca. Można wbić fałszywą chorągiewkę.
+
+**6. Zawleczka (nerwy i szczęście).** Granat krąży w kółku. Im dłużej się go trzyma, tym więcej punktów, a nikt nie wie, kiedy wybuchnie. Podaje się go, komu się chce. Najprostsza ze wszystkich i dobra na rozluźnienie, bo wygrać może każdy.
+
+**Odłożone: kalambury z rysowaniem.** Ze znajomymi świetne, ale bot nie zgadnie rysunku, więc działałyby tylko w pełnym pokoju.
+
+### Żeby każdy miał szansę w każdej wojnie
+
+Same nowe minigry nie wystarczą. Przy piętnastu grach i ośmiu rundach mogą się trafić trzy strzelania pod rząd i ani jednej spokojnej. Propozycja: worek pilnuje rodzajów, czyli w jednej wojnie jest najwyżej jedna gra z każdego rodzaju z tabeli, dopóki rodzajów starcza.
 
 ## Zatwierdzone 26 grudnia
 
-Autor zatwierdził te trzy pomysły w wersji opisanej niżej. Góry w Rajdzie i Portret są zrobione, Musztra czeka.
+Autor zatwierdził te trzy pomysły w wersji opisanej niżej. Góry w Rajdzie i Portret są zrobione, a Musztra czeka na decyzję z „Czego nam brakuje”.
 
 ### Rajd: góry i spadek na końcu (zrobione)
 
@@ -96,7 +137,7 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 | Rajd | Trzy okrążenia wojskowymi pojazdami albo jeden długi zjazd ze skocznią na mecie. Tył zrywa się od puszczonego gazu, za szybkiego wejścia albo ręcznego, a trzyma się go gazem i kontrą. Za drift lecą punkty, długi drift przez zakręt podbija mnożnik, a wał, bączek albo trafienie kasuje niezapisane. Rywali można spychać. Pojazd psuje się aż do wraka, a kto odpadł, strzela do reszty z działa przy torze. O miejscu decyduje suma punktów i premii za metę. Każdy celuje myszką i nic nie naprowadza się samo. Sześć pojazdów różni się prowadzeniem, przelicznikiem punktów i sprzętem: karabinek, wyciąg, rakieta, grochówka, kartofle do rury wydechowej i armata. | Letni poligon o zachodzie słońca | Grywalna z botami |
 | Zawody snajperskie | Leży się na skraju łąki i strzela przez lunetę do celów w różnych odległościach. Wiatr znosi pocisk, a z daleka pocisk opada. Im dalszy cel, tym więcej punktów. | Łąka | Grywalna z botami |
 | Portret pamięciowy | Przez bramę przebiega szpieg i widać go trzy sekundy. Potem każdy składa z pamięci jego portret z czapek, wąsów, nosów i mundurów. Kto odda swój, podmienia jedną rzecz komuś, kto jeszcze składa. Na koniec rundy wszystkie portrety wiszą obok szpiega. | Brama jednostki i izba tradycji | Grywalna z botami |
-| Dyktando | Pani Halinka dyktuje przez szczekaczkę słowo, a generałowie piszą je na maszynach. Liczy się, kto pierwszy napisze bez błędu. | Kancelaria | Propozycja, opis niżej |
+| Dyktando | Pani Halinka dyktuje przez szczekaczkę słowo, a generałowie piszą je na maszynach. Byk zacina maszynę. Punkty są za dobre słowo, za brak byka i za szybkość. Pierwszy i ostatni w tabeli dostają kleks do rzucenia w czyjąś kartkę. | Kancelaria | Grywalna z botami |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
 
@@ -320,7 +361,7 @@ Zmierzone na botach w osiem osób: lepszy gracz wygrywa 58% partii. Kto strzela 
 
 **Dźwięki:** nagrane w całości: strzał, zamek, oddech, każdy rodzaj celu, krowy, łąka i dwie kwestie Halinki.
 
-### Dyktando (zatwierdzone)
+### Dyktando (zrobione)
 
 **Pomysł autora:** pada słowo i trzeba je napisać. Liczy się czas i to, czy jest dobrze.
 
@@ -343,7 +384,16 @@ Zmierzone na botach w osiem osób: lepszy gracz wygrywa 58% partii. Kto strzela 
 | Bez dźwięku nie da się grać | Przed rundą gra sprawdza, czy dźwięk jest włączony, i czeka, aż nagrania pobiorą się u wszystkich |
 | Głos z przeglądarki brzmi jak robot | Słowa trzeba nagrać głosem Halinki. To 120 krótkich plików i kilka zdań, czyli mniej niż kwestii generałów |
 
-**Sklep:** ściąga pokazuje pierwszą literę, ale za błąd maszyna zacina się na dłużej.
+**Sklep:** ściąga pokazuje najtrudniejsze miejsce w słowie, ale za błąd maszyna zacina się na dłużej.
+
+**Co wyszło inaczej niż w opisie:**
+
+- Zadań jest siedem, a nie dziesięć: łatwe słowo, dwa średnie, trzy trudne i cały rozkaz za podwójne punkty. Partia trwa około dwóch minut.
+- Najwięcej płaci pisownia: 2 punkty za słowo i 2 za napisanie go od razu bez byka. Za szybkość są dodatkowe 2 i 1 dla dwóch najszybszych. Gdy liczyła się głównie szybkość, lepszy gracz wygrywał 92% gier, a teraz około 47% w osiem osób i 61% w pięć.
+- Kleks dostaje pierwszy, kto napisał, i ostatni w tabeli. Rzuca się nim od razu, w kogoś, kto jeszcze pisze.
+- Gdy ktoś napisze dobrze, reszta ma na słowo jeszcze sześć sekund. Kto nie zdąży z Enterem, temu liczy się to, co ma na kartce.
+- Kto gra bez dźwięku, widzi słowo zapisane ze słuchu, na przykład „żeżuha”. Pisownię musi znać sam.
+- Ze ściągą wygrywa się 15% gier zamiast 10%.
 
 ### Rajd: trafienie bez bączka (zrobione)
 

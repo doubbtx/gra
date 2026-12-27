@@ -1,5 +1,6 @@
 // Skleja gotowe nagrania głosów w jeden plik MP3 na osobę i zapisuje, gdzie w nim leży każda kwestia.
 // Użycie: node scripts/pack-voices.ts <katalog z nagraniami WAV>. Nazwy plików i teksty są w docs/audio/files.csv.
+// Słowa do Dyktanda zapisuje osobno w public/words, po jednym pliku na słowo, bo na jedną partię potrzeba tylko kilku.
 // Można dawać nagrania partiami. To, co przyszło wcześniej, zostaje, jeśli nadal jest w grze.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -87,5 +88,12 @@ for (const [general, parts] of all) {
   clips[general] = { file, lines: at };
   console.log(general, Object.keys(at).length, 'kwestii', Math.round(whole.length / 1024), 'kB');
 }
+const words = resolve('public/words');
+mkdirSync(words, { recursive: true });
+for (const row of rows) {
+  const at = /^dictation_(\d{3})\.wav$/.exec(row[0]!);
+  if (at && existsSync(join(from, row[0]!))) writeFileSync(join(words, `${at[1]}.mp3`), polish(join(from, row[0]!)));
+}
+console.log('Dyktando:', readdirSync(words).length, 'słów');
 if (existsSync(temp)) rmSync(temp);
 writeFileSync('src/data/clips.json', `${JSON.stringify(clips, null, 1).replace(/\[\s+(\d+),\s+(\d+)\s+\]/g, '[$1, $2]')}\n`);

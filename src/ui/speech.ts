@@ -7,6 +7,28 @@ const FOLDER = import.meta.env.DEV ? '/voices/' : './voices/';
  * gdy ktoś ją mówi, bo wszystkie naraz zajęłyby w pamięci prawie 100 MB.
  */
 export class Speech {
+  /** Osobne nagrania, na przykład słowa do Dyktanda. Klucz to ścieżka pliku. */
+  private readonly single = new Map<string, AudioBuffer | null>();
+
+  /** Pobiera i od razu dekoduje osobne pliki. Zapomina te, które nie są już potrzebne. */
+  fetch(paths: readonly string[], context: BaseAudioContext): void {
+    for (const path of this.single.keys()) if (!paths.includes(path)) this.single.delete(path);
+    for (const path of paths) {
+      if (this.single.has(path)) continue;
+      this.single.set(path, null);
+      fetch((import.meta.env.DEV ? '/' : './') + path)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then((data) => context.decodeAudioData(data))
+        .then((buffer) => this.single.set(path, buffer))
+        .catch(() => this.single.delete(path));
+    }
+  }
+
+  /** Null, gdy pliku nie ma albo jeszcze się pobiera. */
+  one(path: string): AudioBuffer | null {
+    return this.single.get(path) ?? null;
+  }
+
   /** Klucz to nazwisko z `voiceOf` albo imię narratorki. */
   private readonly files = new Map<string, ArrayBuffer | null>();
   private readonly ready = new Map<string, AudioBuffer>();

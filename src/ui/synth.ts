@@ -376,6 +376,42 @@ export class Synth {
     return true;
   }
 
+  /** Pobiera osobne nagrania do `broadcast`. Wołać po `unlock`. */
+  prepare(paths: readonly string[]): void {
+    if (shared.context) speech.fetch(paths, shared.context);
+  }
+
+  /**
+   * Puszcza osobne nagranie przez szczekaczkę i ucisza wszystkich innych. False, gdy dźwięk jest wyłączony albo pliku nie ma.
+   * Filtr jest łagodniejszy niż w `announce`, bo tu trzeba odróżnić „ś” od „sz”.
+   */
+  broadcast(path: string, rate = 1): boolean {
+    const buffer = this.ready ? speech.one(path) : null;
+    if (!buffer) return false;
+    this.hush();
+    const context = shared.context!;
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const gain = context.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    filter.type = 'highpass';
+    filter.frequency.value = 260;
+    gain.gain.value = 0.8;
+    source.connect(filter).connect(gain).connect(this.output(0, 0.1));
+    // Póki pani Halinka dyktuje, nikt inny się nie odzywa.
+    shared.talking++;
+    shared.announcing = true;
+    source.onended = () => {
+      shared.talking--;
+      shared.announcing = false;
+      if (speaking.get(path) === source) speaking.delete(path);
+    };
+    speaking.set(path, source);
+    source.start();
+    return true;
+  }
+
   /** Urywa wszystko, co ktoś teraz mówi. */
   hush(): void {
     for (const source of speaking.values()) source.stop();
