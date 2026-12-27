@@ -104,7 +104,6 @@ export class Hud {
     this.open(`<h1>${TEXTS.title}</h1>
       <p class="lead">${TEXTS.lead}</p>
       <p>${TEXTS.scoring}</p>
-      <p class="need">${TEXTS.needKeyboard}</p>
       <ul class="controls">${TEXTS.controls.map((c) => `<li><span>${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>${c.text}</li>`).join('')}</ul>
       <h2>${TEXTS.chooseGeneral}</h2>
       <div class="generals" style="--n:${GENERALS.length}">${generals}</div>
@@ -223,6 +222,7 @@ export class Hud {
     if (!on) return;
     const row = (name: string, full: number, all: number) => `<span class="${name}" role="img" aria-label="${full} z ${all}">${Array.from({ length: all }, (_, i) => `<i${i < full ? ' class="full"' : ''}></i>`).join('')}</span>`;
     this.tank.style.setProperty('--paint', PAINTS[tank]!.paint);
+    this.tank.dataset.role = role;
     this.tank.innerHTML = `<p><b>${TEXTS.role[role]}</b>${TEXTS.mate[role](this.who(cast, mate).name)}</p>${row('plates', down ? 0 : health, RULES.tank.health)}${row('shells', ammo, RULES.ammo.most)}`;
   }
 

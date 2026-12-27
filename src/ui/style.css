@@ -220,13 +220,6 @@ kbd {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.need {
-  display: none;
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: var(--gold);
-  color: var(--ink);
-}
 table {
   width: 100%;
   border-collapse: collapse;
@@ -439,27 +432,6 @@ tr.me td:last-child {
   }
   .generals img {
     width: 68px;
-  }
-}
-/* Bez myszy nie da się grać, więc mówimy to od razu zamiast pokazywać przycisk. */
-@media not all and (any-pointer: fine) {
-  .go,
-  .inside .main[data-act='play'] {
-    display: none;
-  }
-  .need {
-    display: block;
-  }
-}
-/* Na telefonie nad menu zostaje okno na plac, żeby było widać, o co chodzi. */
-@media (orientation: portrait) and (not (any-pointer: fine)) {
-  .curtain {
-    top: 36vh;
-    /* Przy pełnym kryciu Chrome uznaje, że panel zasłania całe płótno, i przestaje je pokazywać. */
-    background: rgb(53 73 63 / 0.99);
-  }
-  .curtain::after {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -15,7 +15,7 @@ Status: prototyp. Cała pętla działa z botami: szesnaście minigier i mapa.
 
 ## Ustalone
 
-- Komputer, klawiatura i mysz.
+- Komputer, klawiatura i mysz. Na telefonie też da się grać: w poziomie, palcami, z gałką i przyciskami na ekranie.
 - 5–8 osób. Wolne miejsca zajmują boty.
 - Pół na pół: minigrę zwykle wygrywa lepszy, a przedmioty, mapa i rozsypane łupy pozwalają wrócić do gry.
 - Generała wybiera się w menu albo składa własnego w przebieralni: czapka, wąsy, włosy, nos, coś na twarz, kolory, przód, plecy, buty, kształt, tusza, broń, głos, nazwisko i państwo. Wygląd nie daje przewagi. Własny generał gra na mapie i w każdej minigrze. Boty to zawsze generałowie z gry.

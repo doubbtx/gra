@@ -1,0 +1,78 @@
+import type { MinigameKey } from '../campaign/data/minigames.ts';
+
+/** Przycisk na ekranie. Udaje klawisz (`key` to jego `code`) albo przycisk myszy. */
+export type PadButton = { label: string; key?: string; mouse?: 0 | 2; /** Tylko dla tej roli, gdy minigra pisze ją w `data-role`. */ role?: string };
+
+/** Jak się gra w minigrę palcami. */
+export type Pad = {
+  /** Gałka po lewej, czyli WASD. `cross` daje tylko jeden kierunek naraz, `drive` sam trzyma gaz, a `run` wychylona do końca biegnie. */
+  stick?: 'free' | 'cross' | 'drive' | 'run';
+  /** Druga dźwignia po prawej: strzałki w górę i w dół. Mówi, dla której jest roli. */
+  lever?: string;
+  /** Co robi palec na obrazie: `look` obraca widok, `tap` wskazuje i klika. Bez tego dotyk trafia do gry bez zmian. */
+  drag?: 'look' | 'tap';
+  /** Przy `look` krótkie stuknięcie to też klik. */
+  tap?: true;
+  buttons?: readonly PadButton[];
+  /** Wybór na całym ekranie. Dopóki go widać, gałka i przyciski się chowają. */
+  chooser?: string;
+  /** Klawiatura z polskimi literami, gdy jest co pisać. */
+  letters?: true;
+  /** Opis na kartę z zasadami, zamiast klawiszy. */
+  how: readonly { keys: readonly string[]; text: string }[];
+};
+
+const STICK = { keys: ['Gałka'], text: 'chodzenie' };
+const LOOK = { keys: ['Palec na ekranie'], text: 'rozglądanie się' };
+
+export const PADS: Record<MinigameKey, Pad> = {
+  'one-bullet': {
+    stick: 'free', drag: 'look', tap: true, buttons: [{ label: 'Strzał', mouse: 0 }, { label: 'Szarża', key: 'Space' }],
+    how: [STICK, LOOK, { keys: ['Strzał'], text: 'albo stuknięcie w ekran' }, { keys: ['Szarża'], text: 'wytrąca rywalowi nabój albo czapkę' }],
+  },
+  'trap-run': {
+    stick: 'free', drag: 'tap', buttons: [{ label: 'Skok', key: 'Space' }, { label: 'Pchnij', key: 'ShiftLeft' }],
+    how: [STICK, { keys: ['Skok'], text: 'wciśnij znowu równo z lądowaniem, a skoczysz od razu i szybciej' }, { keys: ['Pchnij'], text: 'na torze i na wieży' }, { keys: ['Stuknięcie'], text: 'w wieży odpala wskazaną pułapkę' }],
+  },
+  swap: {
+    stick: 'free', drag: 'tap', chooser: '.armoury', buttons: [{ label: 'Czapka', mouse: 2 }, { label: 'Unik', key: 'Space' }],
+    how: [STICK, { keys: ['Stuknięcie'], text: 'cios w tę stronę' }, { keys: ['Czapka'], text: 'rzut tam, gdzie był ostatni palec, czyli zamiana' }, { keys: ['Unik'], text: 'mija też czapki' }],
+  },
+  loop: {
+    stick: 'free', buttons: [{ label: 'Pchnij', key: 'Space' }],
+    how: [{ keys: ['Gałka'], text: 'chodzenie. Skrzynię bierzesz, wchodząc w nią' }, { keys: ['Pchnij'], text: 'ze skrzynią w rękach rzut, a przy cudzej palecie kradzież' }],
+  },
+  parade: {
+    stick: 'cross', drag: 'tap',
+    how: [{ keys: ['Gałka'], text: 'postawa z tablicy, chyba że jest przekreślona' }, { keys: ['Stuknięcie'], text: 'wskazanie podejrzanego' }],
+  },
+  rally: {
+    stick: 'drive', drag: 'tap', chooser: '.garage', buttons: [{ label: 'Ręczny', key: 'Space' }, { label: 'W tył', key: 'KeyQ' }],
+    how: [{ keys: ['Gałka'], text: 'gaz i skręt, a w dół hamulec' }, { keys: ['Ręczny'], text: 'zrywa tył w zakręcie' }, { keys: ['Stuknięcie'], text: 'celowanie i strzał, także z działa' }],
+  },
+  snipers: {
+    drag: 'look', buttons: [{ label: 'Strzał', mouse: 0 }, { label: 'Luneta', key: 'Space' }, { label: 'Oddech', key: 'ShiftLeft' }],
+    how: [{ keys: ['Palec na ekranie'], text: 'celowanie' }, { keys: ['Luneta'], text: 'podnosi i opuszcza' }, { keys: ['Oddech'], text: 'trzymaj, a luneta prawie nie buja' }, { keys: ['Strzał'], text: 'oddaje strzał' }],
+  },
+  portrait: { how: [{ keys: ['Stuknięcie'], text: 'wybór rzeczy i oddanie portretu' }] },
+  dictation: { letters: true, how: [{ keys: ['Litery'], text: 'pisanie na ekranie, ogonki się liczą' }, { keys: ['Enter'], text: 'oddanie słowa' }, { keys: ['Stuknięcie'], text: 'w rywala rzuca kleksem' }] },
+  exam: { letters: true, how: [{ keys: ['Stuknięcie'], text: 'odpowiedź, a potem kartka z podpowiedzią dla reszty' }, { keys: ['Enter'], text: 'oddanie liczby albo fałszywki' }] },
+  crew: {
+    stick: 'cross', lever: 'driver', drag: 'look', tap: true, buttons: [{ label: 'Strzał', mouse: 0, role: 'gunner' }, { label: 'Luneta', mouse: 2, role: 'gunner' }, { label: 'Zryw', key: 'Space', role: 'driver' }],
+    how: [{ keys: ['Lewa', 'Prawa gałka'], text: 'kierowca: lewa i prawa gąsienica' }, { keys: ['Zryw'], text: 'kierowca: taranowanie' }, { keys: ['Palec na ekranie'], text: 'działonowy: wieża i lufa' }, { keys: ['Lewa gałka'], text: 'działonowy: ładowanie według strzałek' }],
+  },
+  smuggle: { buttons: [{ label: 'Obróć', key: 'KeyE' }], how: [{ keys: ['Palec'], text: 'układasz rzeczy w walizce' }, { keys: ['Obróć'], text: 'obraca trzymaną rzecz' }] },
+  enigma: { how: [{ keys: ['Stuknięcie'], text: 'litery, nadanie próby i fałszywy meldunek' }] },
+  assembly: {
+    buttons: [{ label: 'Obróć', key: 'KeyE' }, { label: 'Odłóż', mouse: 2 }, { label: 'Pod stół', key: 'Space' }, { label: 'Pięść', key: 'KeyF' }],
+    how: [{ keys: ['Palec'], text: 'bierze, wkłada i mocuje' }, { keys: ['Obróć', 'Odłóż'], text: 'część w ręku' }, { keys: ['Pod stół'], text: 'trzymaj, żeby się schować' }, { keys: ['Pięść'], text: 'w stół, sąsiadom wypada' }],
+  },
+  vip: {
+    stick: 'run', drag: 'look', tap: true, buttons: [{ label: 'Akcja', key: 'Space' }, { label: 'Podstęp', key: 'KeyE' }],
+    how: [{ keys: ['Gałka'], text: 'chodzisz, a wychylona do końca biegniesz' }, LOOK, { keys: ['Akcja'], text: 'atak: trzymaj tort i puść. Obrona: skok' }, { keys: ['Podstęp'], text: 'podrzuć tort albo pokaż podejrzanego' }],
+  },
+  workshop: {
+    stick: 'free', drag: 'look', tap: true, buttons: [{ label: 'Ręka', key: 'Space' }, { label: 'Klucz', key: 'KeyQ' }],
+    how: [STICK, LOOK, { keys: ['Ręka'], text: 'weź, włóż, dokręć. Trzymaj i przesuwaj palec, żeby kręcić i ciągnąć' }, { keys: ['Klucz'], text: 'kluczem w głowę' }],
+  },
+};

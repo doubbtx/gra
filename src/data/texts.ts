@@ -24,7 +24,6 @@ export const TEXTS = {
   keysHint: 'Esc: pauza, M: dźwięk',
   sensitivity: 'Czułość myszy',
   no3d: 'Ta przeglądarka nie pokazuje grafiki 3D. Włącz akcelerację sprzętową w jej ustawieniach albo użyj innej.',
-  needKeyboard: 'Ta gra potrzebuje klawiatury i myszy. Otwórz ją na komputerze.',
   you: 'Ty',
   soundOn: 'Dźwięk włączony',
   soundOff: 'Dźwięk wyłączony',

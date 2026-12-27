@@ -149,7 +149,6 @@ export class Screens {
     this.open(
       `<h1>${TEXTS.title}</h1>
       <p class="lead">${TEXTS.lead}</p>
-      <p class="need">${TEXTS.needKeyboard}</p>
       <ul class="controls">${controls}</ul>
       <p>${TEXTS.hint}</p>
       <h2>${TEXTS.chooseGeneral}</h2>

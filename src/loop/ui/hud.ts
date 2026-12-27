@@ -93,7 +93,6 @@ export class Hud {
     this.open(`<h1>${TEXTS.title}</h1>
       <p class="lead">${TEXTS.lead}</p>
       <p>${TEXTS.scoring}</p>
-      <p class="need">${TEXTS.needKeyboard}</p>
       <ul class="controls">${TEXTS.controls.map((c) => `<li><span>${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>${c.text}</li>`).join('')}</ul>
       <h2>${TEXTS.chooseGeneral}</h2>
       <div class="generals" style="--n:${GENERALS.length}">${generals}</div>

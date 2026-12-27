@@ -19,6 +19,7 @@ import { openTrapRun } from '../trap-run/ui/main.ts';
 import { openOneBullet } from '../ui/main.ts';
 import { stopSoup } from '../ui/soup.ts';
 import { TEXTS as WARDROBE } from '../wardrobe/data/texts.ts';
+import { readyTouch, useTouch } from '../ui/touch.ts';
 import { openWardrobe, type Wardrobe } from '../wardrobe/ui/main.ts';
 import { loadOwn } from '../wardrobe/ui/save.ts';
 import { loadFont } from './font.ts';
@@ -30,6 +31,7 @@ const OPEN: Record<MinigameKey, OpenMinigame> = { 'one-bullet': openOneBullet, '
 await loadFont();
 loadOwn();
 const stages = new Stages();
+readyTouch();
 const home = stages.create();
 stages.put(home);
 
@@ -66,6 +68,7 @@ function playMinigame(index: number, party: Party, back: string, news: readonly 
   return visit(name, back, () => {
     const part = minigame(key);
     stages.put(part.stage);
+    useTouch(key, part.stage);
     playing = part.game;
     return part.game.play(party).finally(() => {
       playing = null;

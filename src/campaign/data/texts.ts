@@ -40,7 +40,6 @@ export const TEXTS = {
   ordered: 'Rozkaz dzienny',
   play: 'Gramy',
   draw: 'Losuj wynik',
-  needKeyboard: 'Do minigier potrzeba klawiatury i myszy. Bez nich losujemy wynik.',
   backToMap: 'Na mapę',
   backToMenu: 'Koniec treningu',
   ready: 'Wydaj rozkazy',

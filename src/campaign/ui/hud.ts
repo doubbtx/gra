@@ -1,5 +1,7 @@
 import { GENERALS, OWN } from '../../data/generals.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
+import { isTouch } from '../../ui/device.ts';
+import { PADS } from '../../ui/pads.ts';
 import { plain } from '../../ui/plain.ts';
 import { LIMITS } from '../../wardrobe/data/own.ts';
 import { ITEMS } from '../data/items.ts';
@@ -94,8 +96,8 @@ export class Hud {
       ${this.generals(setup.general, OWN)}
       <p>gen. ${plain(general.name)}, ${plain(general.country)}. ${general.role}</p>
       ${this.table(setup.players, setup.level)}
-      <h2 class="keyboard">${TEXTS.practice}</h2>
-      <div class="levels small keyboard">${MINIGAMES.map(({ name }, i) => `<button type="button" data-act="practice" value="${i}">${name}</button>`).join('')}</div>
+      <h2>${TEXTS.practice}</h2>
+      <div class="levels small">${MINIGAMES.map(({ name }, i) => `<button type="button" data-act="practice" value="${i}">${name}</button>`).join('')}</div>
       <h2>${TEXTS.rules}</h2>
       <ul class="rules">${RULES_TEXT.map((line) => `<li>${line}</li>`).join('')}</ul>
       <div class="go"><button type="button" class="main" data-act="start">${TEXTS.start}</button> ${online ? `<button type="button" class="main other" data-act="online">${ONLINE.open}</button>` : ''} <button type="button" class="second" data-act="mute">${muted ? COMMON.soundOff : COMMON.soundOn}</button></div>`);
@@ -216,14 +218,14 @@ export class Hud {
         if (!reel.isConnected) return;
       }
     }
-    const { name, how, controls } = MINIGAMES[state.minigame]!;
+    const { key, name, how, controls: keys } = MINIGAMES[state.minigame]!;
+    const controls = isTouch ? PADS[key].how : keys;
     this.say(`<div class="shelf"></div><div class="words"><h2>${chooser ? `${TEXTS.ordered}, wybiera ${plain(chooser)}: ` : ''}${name}</h2><p>${how}</p></div>
-      <ul class="controls keyboard">${controls.map((c) => `<li><span>${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>${c.text}</li>`).join('')}</ul>
-      <p class="need">${TEXTS.needKeyboard}</p>
+      <ul class="controls">${controls.map((c) => `<li><span>${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>${c.text}</li>`).join('')}</ul>
       <div class="send">
         ${online
           ? `<p class="ready"></p><button type="button" class="main" data-act="seen">${ONLINE.ready}</button>`
-          : `<button type="button" class="second" data-act="draw">${TEXTS.draw}</button><button type="button" class="main keyboard" data-act="play">${TEXTS.play}</button>`}
+          : `<button type="button" class="second" data-act="draw">${TEXTS.draw}</button><button type="button" class="main" data-act="play">${TEXTS.play}</button>`}
       </div>`);
     this.panel.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true });
   }

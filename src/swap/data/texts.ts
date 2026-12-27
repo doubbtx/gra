@@ -35,7 +35,6 @@ export const TEXTS = {
   giveUp: 'Poddaję się',
   paused: 'Pauza',
   resume: 'Graj dalej',
-  needKeyboard: 'Ta gra potrzebuje klawiatury i myszy. Otwórz ją na komputerze.',
   no3d: 'Ta przeglądarka nie pokazuje grafiki 3D. Włącz akcelerację sprzętową w jej ustawieniach albo użyj innej.',
   soundOff: 'Dźwięk wyłączony',
   soundOn: 'Dźwięk włączony',
