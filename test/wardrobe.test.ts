@@ -7,6 +7,9 @@ import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
 import { BARRACKS_YARD } from '../src/data/arena.ts';
 import { createMatch } from '../src/sim/match.ts';
 import { createParade } from '../src/parade/sim/parade.ts';
+import { PARTS, THINGS } from '../src/portrait/data/rules.ts';
+import { createPortrait } from '../src/portrait/sim/portrait.ts';
+import { Hud as PortraitHud } from '../src/portrait/ui/hud.ts';
 import { createSnipers } from '../src/snipers/sim/snipers.ts';
 import { Hud as SnipersHud } from '../src/snipers/ui/hud.ts';
 import { Hud as ParadeHud } from '../src/parade/ui/hud.ts';
@@ -204,7 +207,19 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   snipers.update(range, cast, 1);
   snipers.showResults(range, cast, 1);
 
+  const pictures = Object.fromEntries(PARTS.map((part) => [part, THINGS[part].map(() => '')])) as never;
+  const portrait = new PortraitHud(page, choice, art.hats, pictures, quiet);
+  const spy = createPortrait(5, 1);
+  portrait.showMenu();
+  Object.assign(spy, { phase: 'build', phaseEndsAt: 999 });
+  spy.players[1]!.doneAt = 1;
+  spy.players[1]!.swap = true;
+  portrait.update(spy, cast, 1);
+  spy.phase = 'reveal';
+  portrait.label(spy, cast, 1, () => ({ x: 0, y: 0 }));
+  portrait.showResults(spy, cast, 1);
+
   const shown = written.filter((html) => html.includes('onerror=alert(1)'));
-  assert.ok(shown.length >= 15, `nazwisko jest tylko w ${shown.length} miejscach`);
+  assert.ok(shown.length >= 18, `nazwisko jest tylko w ${shown.length} miejscach`);
   for (const html of shown) assert.ok(!html.includes('<img src=x') && !html.includes(evil.slice(-3)), html.slice(0, 300));
 });

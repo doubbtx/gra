@@ -10,19 +10,18 @@ Pomysły z 26 grudnia, zatwierdzone przez autora: mocniejsze działo w Rajdzie, 
 
 ## Co dalej
 
-Autor zatwierdził wszystko. Mocniejsze działo, losowy Tor pułapek, nowe trasy Rajdu, Zawody snajperskie, góry w Rajdzie i losowa mapa prowincji są zrobione. Zostało:
+Autor zatwierdził wszystko. Mocniejsze działo, losowy Tor pułapek, nowe trasy Rajdu, Zawody snajperskie, góry w Rajdzie, losowa mapa prowincji i Portret pamięciowy są zrobione. Zostało:
 
 | Kolejność | Co | Dlaczego wtedy |
 |---|---|---|
-| 1 | Portret pamięciowy | Nie czeka na żadne nagrania |
-| 2 | Dyktando | Słowa są już nagrane, na gałęzi `dzwieki`. Lista jest w `docs/audio/DICTATION.md` |
-| 3 | Musztra | Trzecia gra na skupienie, więc na końcu |
+| 1 | Dyktando | Słowa są już nagrane, na gałęzi `dzwieki`. Lista jest w `docs/audio/DICTATION.md` |
+| 2 | Musztra | Trzecia gra na skupienie, więc na końcu |
 
-Dziś minigier jest siedem, a wojna ma osiem rund. Gdy będzie ich więcej niż rund, w każdej wojnie którejś zabraknie i dzięki temu wojny będą się różnić.
+Dziś minigier jest osiem, tyle samo co rund, więc w każdej wojnie wypada każda. Gdy będzie ich więcej, za każdym razem którejś zabraknie i wojny będą się bardziej różnić.
 
 ## Zatwierdzone 26 grudnia
 
-Autor zatwierdził te trzy pomysły w wersji opisanej niżej. Góry w Rajdzie są zrobione, reszta czeka.
+Autor zatwierdził te trzy pomysły w wersji opisanej niżej. Góry w Rajdzie i Portret są zrobione, Musztra czeka.
 
 ### Rajd: góry i spadek na końcu (zrobione)
 
@@ -44,7 +43,7 @@ Jak wyszło: Zjazd ma 1,4 km i 145 m różnicy wysokości, a przejazd trwa okoł
 
 Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy częściej od zwykłego, bo za ciasno ciął zakręty bokiem. Teraz widzi przepaść po wewnętrznej i w porę przerywa drift.
 
-### Portret pamięciowy (z pomysłu „odwzorowanie tego, co się pojawi”)
+### Portret pamięciowy (z pomysłu „odwzorowanie tego, co się pojawi”, zrobiony)
 
 **Pomysł autora:** coś się pojawia, a gracze to odtwarzają. Budowanie z klocków jak w Minecrafcie raczej nie.
 
@@ -56,6 +55,14 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 4. Pięć rund, coraz trudniejszych: najpierw trzy rzeczy, potem osiem, a na końcu dwóch szpiegów naraz i pytanie o jednego z nich.
 5. Przeszkadzanie: kto odda portret, ten podmienia jedną rzecz komuś, kto jeszcze składa.
 6. Na koniec rundy wszystkie portrety wiszą obok szpiega. To powinno być najśmieszniejsze.
+
+**Co wyszło inaczej niż w opisie:**
+
+- Rundy pytają kolejno o 3, 5, 6, 8 i 5 rzeczy. Czapka i mundur są zawsze, a resztę gra losuje i nie mówi z góry, o co zapyta. To, o co nie pyta, jest na portrecie od początku.
+- W ostatniej rundzie jest dwóch szpiegów i dopiero przy składaniu wiadomo, którego trzeba narysować. Punkty z niej liczą się podwójnie, więc do końca nie wiadomo, kto wygra: w próbach zmienia prowadzącego w 56% gier.
+- Kto oddał portret, wybiera, komu coś podmienić, ale co się zmieni, losuje gra. Jedna osoba może oberwać najwyżej dwa razy w rundzie. Bez tego wszystko spadało na najwolniejszego.
+- Podczas składania u rywali widać tylko, ile rzeczy już mają. Co to za rzeczy, widać dopiero na okazaniu.
+- Dobry gracz wygrywa w próbach 55% gier przy ośmiu osobach i 68% przy pięciu. Kto klika byle co i od razu oddaje, jest zawsze ostatni.
 
 **Zapasowy wariant:** szafka przed kontrolą. Kapral pokazuje wzorowo ułożoną szafkę, a potem każdy układa swoją tak samo. Też pasuje do wojska, ale wszystkie rzeczy trzeba zrobić od zera.
 
@@ -87,7 +94,8 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 | Tor pułapek | W każdym biegu dwie osoby siedzą w wieży i odpalają pułapki, a reszta biegnie. Każdy raz trafia do wieży. Jedenaście pułapek, każda działa raz na bieg: pole minowe, lód, zapadnie, bale, most nad rozpadliną i kotły na dźwigu. Złapany wraca pod chorągiewkę. Pierwszy na mecie zaczyna szturm: pułapki gasną, a na wieży wszyscy zrzucają się nawzajem. Punkty za metę, złapanych i zrzuconych. | Zimowy poligon | Grywalna z botami |
 | Pętla | Sześć zmian noszenia skrzyń. W każdej następnej Twoje tekturowe kopie powtarzają poprzednie. Cudzą kopię można przewrócić pchnięciem, rzuconą skrzynią albo skrzynią zostawioną na jej drodze, a z cudzej palety można kraść. | Magazyn sprzętu | Grywalna z botami |
 | Rajd | Trzy okrążenia wojskowymi pojazdami albo jeden długi zjazd ze skocznią na mecie. Tył zrywa się od puszczonego gazu, za szybkiego wejścia albo ręcznego, a trzyma się go gazem i kontrą. Za drift lecą punkty, długi drift przez zakręt podbija mnożnik, a wał, bączek albo trafienie kasuje niezapisane. Rywali można spychać. Pojazd psuje się aż do wraka, a kto odpadł, strzela do reszty z działa przy torze. O miejscu decyduje suma punktów i premii za metę. Każdy celuje myszką i nic nie naprowadza się samo. Sześć pojazdów różni się prowadzeniem, przelicznikiem punktów i sprzętem: karabinek, wyciąg, rakieta, grochówka, kartofle do rury wydechowej i armata. | Letni poligon o zachodzie słońca | Grywalna z botami |
-| Zawody snajperskie | Leży się na skraju łąki i strzela przez lunetę do celów w różnych odległościach. Wiatr znosi pocisk, a z daleka pocisk opada. Im dalszy cel, tym więcej punktów. | Łąka | Propozycja, opis niżej |
+| Zawody snajperskie | Leży się na skraju łąki i strzela przez lunetę do celów w różnych odległościach. Wiatr znosi pocisk, a z daleka pocisk opada. Im dalszy cel, tym więcej punktów. | Łąka | Grywalna z botami |
+| Portret pamięciowy | Przez bramę przebiega szpieg i widać go trzy sekundy. Potem każdy składa z pamięci jego portret z czapek, wąsów, nosów i mundurów. Kto odda swój, podmienia jedną rzecz komuś, kto jeszcze składa. Na koniec rundy wszystkie portrety wiszą obok szpiega. | Brama jednostki i izba tradycji | Grywalna z botami |
 | Dyktando | Pani Halinka dyktuje przez szczekaczkę słowo, a generałowie piszą je na maszynach. Liczy się, kto pierwszy napisze bez błędu. | Kancelaria | Propozycja, opis niżej |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.

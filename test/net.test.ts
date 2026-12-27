@@ -86,9 +86,11 @@ for (const [key, press, there, elsewhere] of [
   ['trap-run', 'fire', { target: 7 }, { target: 11 }],
   ['parade', 'point', { aim: 4 }, { aim: 11 }],
   ['snipers', 'fire', { x: 0.1, z: -0.02 }, { x: -0.05, z: 0.03 }],
+  ['portrait', 'set', { slot: 2, pick: 3 }, { slot: 0, pick: 1 }],
+  ['portrait', 'swap', { whom: 3 }, { whom: 1 }],
   ['one-bullet', 'fire', { lookX: 0, lookY: 1, slope: 0.5 }, { lookX: 1, lookY: 0, slope: 0 }],
 ] as const) {
-  test(`${key}: spóźnione kliknięcie działa tam, gdzie gracz wtedy celował`, () => {
+  test(`${key}, ${press}: spóźnione kliknięcie działa tam, gdzie gracz wtedy celował`, () => {
     const { fields, idle } = RULES[key];
     const referee = new Referee<State, Record<string, number | boolean>>(RULES[key], [true, false, false, false, false], 1, 'normal');
     const now = { ...idle, ...elsewhere };
