@@ -440,3 +440,22 @@ test('medale: po każdej wojnie każdy coś dostaje, a pocieszenie tylko ten, kt
     assert.ok(awards.every((a) => a.n > 0));
   }
 });
+
+test('minigry nie wracają, dopóki nie zagracie we wszystkie, a najpierw jest po jednej z każdego rodzaju', () => {
+  const kinds = new Set(MINIGAMES.map((m) => m.kind)).size;
+  const seconds = new Set<string>();
+  for (let seed = 1; seed <= 40; seed++) {
+    const drawn: number[] = [];
+    // Bez rozkazów nikt nie wybierze następnej minigry skrzynką.
+    for (const state = createCampaign(5, seed); state.phase !== 'over'; resolve(state, state.players.map(() => NO_ORDERS))) {
+      drawn.push(state.minigame);
+      applyResult(state, { places: [1, 2, 3, 4, 5] });
+    }
+    assert.equal(drawn.length, CAMPAIGN.rounds);
+    assert.equal(new Set(drawn).size, Math.min(drawn.length, MINIGAMES.length), `ziarno ${seed}`);
+    const first = drawn.slice(0, kinds).map((id) => MINIGAMES[id]!.kind);
+    assert.equal(new Set(first).size, first.length, `ziarno ${seed}: ${first}`);
+    for (const id of drawn) if (MINIGAMES[id]!.kind === 'shooting') seconds.add(MINIGAMES[id]!.key);
+  }
+  assert.deepEqual([...seconds].sort(), ['one-bullet', 'snipers'], 'z pary minigier jednego rodzaju trafia się raz jedna, raz druga');
+});

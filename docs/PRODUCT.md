@@ -2,14 +2,14 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Generałowie wojska, w którym jest więcej generałów niż naboi, grają w krótkie minigry i zajmują za to prowincje.
 
-Status: prototyp. Cała pętla działa z botami: dziewięć minigier i mapa.
+Status: prototyp. Cała pętla działa z botami: dziesięć minigier i mapa.
 
 ## Pętla gry
 
 1. Każdy zaczyna z jedną prowincją.
 2. Wszyscy naraz grają minigrę, około 90 sekund. Nikt nie czeka na swoją kolej.
 3. Im lepsze miejsce, tym więcej prowincji się zajmuje, także cudzych.
-4. Minigrę losuje się jak z worka: nic się nie powtórzy, dopóki nie zagracie we wszystko.
+4. Minigrę losuje się jak z worka: nic się nie powtórzy, dopóki nie zagracie we wszystko, a najpierw wypada po jednej z każdego rodzaju (strzelanie, jazda, pisanie i tak dalej).
 5. Prowincje dają przedmioty, np. tarczę, pułapkę albo wybór następnej minigry.
 6. Po 8 rundach, czyli po około 25 minutach, wygrywa największe państwo.
 

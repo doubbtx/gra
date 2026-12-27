@@ -10,17 +10,17 @@ Pomysły z 26 grudnia, zatwierdzone przez autora: mocniejsze działo w Rajdzie, 
 
 ## Co dalej
 
-Autor ocenił propozycje z 27 grudnia. Quiz, Załoga i losowanie, które pilnuje rodzajów, są w porządku. Musztra i Zawleczka odpadają. Przemyt ma nowy opis z jasnym celem, a zamiast Saperów proponujemy Enigmę. Te dwie rzeczy czekają na jego ocenę.
+Autor zatwierdził 27 grudnia całą kolejność z tabeli. Tego samego dnia zagrał w Zawody snajperskie i napisał, że są za łatwe, gdy się już wie, na ile strzelać. Propozycja jest w „Uwagach autora po graniu” i czeka na jego zgodę.
 
 | Kolejność | Co | Stan |
 |---|---|---|
-| 1 | Losowanie, które pilnuje rodzajów | Zatwierdzone. Mała zmiana, więc razem z quizem |
-| 2 | Egzamin na generała (quiz) | Zatwierdzone |
-| 3 | Załoga | Zatwierdzone |
-| 4 | Przemyt | Do oceny, opis niżej |
-| 5 | Enigma | Do oceny, opis niżej |
+| 1 | Losowanie, które pilnuje rodzajów, i Egzamin na generała (quiz) | Zrobione |
+| 2 | Załoga | Zatwierdzona |
+| 3 | Przemyt | Zatwierdzony, opis niżej |
+| 4 | Enigma | Zatwierdzona, opis niżej |
+| ? | Zawody snajperskie: co partię inna broń | Do oceny |
 
-Dziś minigier jest dziewięć, a rund w wojnie osiem, więc za każdym razem jednej brakuje.
+Dziś minigier jest dziesięć, a rund w wojnie osiem, więc za każdym razem dwóch brakuje. Losowanie pilnuje, żeby były to drugie z tego samego rodzaju, na przykład jedna z dwóch strzelanek.
 
 ## Czego nam brakuje
 
@@ -35,7 +35,7 @@ Dziś minigier jest dziewięć, a rund w wojnie osiem, więc za każdym razem je
 | Oko i pamięć | Portret pamięciowy, Kto tu jest człowiekiem |
 | Planowanie | Pętla |
 | Pisanie | Dyktando |
-| Wiedza | nic, będzie quiz |
+| Wiedza | Egzamin na generała |
 | Blef i znajomość kolegów | prawie nic, trochę „Kto tu jest człowiekiem”. Będzie Przemyt |
 | Granie w parze albo w drużynie | nic, będzie Załoga |
 | Słuch i rytm | nic i tak zostaje, bo Musztra odpadła |
@@ -44,13 +44,7 @@ Dziś minigier jest dziewięć, a rund w wojnie osiem, więc za każdym razem je
 
 ### Propozycje, w kolejności
 
-**1. Egzamin na generała (quiz, pomysł autora).** Zwykły quiz ma dwie wady: zawsze wygrywa ten, kto najwięcej wie, a pytania szybko się kończą. Dlatego trzy rodzaje pytań na zmianę:
-
-- cztery odpowiedzi do wyboru, na czas,
-- „na oko”: ile czegoś jest albo w którym roku coś było. Wygrywa najbliższy, więc szansę ma każdy,
-- fałszywka: każdy wpisuje zmyśloną odpowiedź, a potem wszyscy szukają prawdziwej wśród zmyślonych. Punkty są za trafienie i za każdego, kto się nabrał na Twoją. To jest też przeszkadzanie.
-
-Kłopoty: potrzeba około 240 sprawdzonych pytań, żeby starczyło na 30 partii, a boty muszą mieć zmyślone odpowiedzi przygotowane z góry. Przesyłanie wpisanego tekstu przez internet mamy już z Dyktanda.
+**1. Egzamin na generała (quiz, pomysł autora).** Zrobiony, opis jest w „Uwagach autora po graniu”.
 
 **2. Załoga (granie w parze).** Dwie osoby w jednym czołgu: jedna prowadzi, druga strzela, a co rundę zmieniają się miejsca i pary. Słabszy może wygrać z dobrym partnerem, a kłótnie w czołgu to gotowa zabawa. Kłopot: przy nieparzystej liczbie osób jedno miejsce bierze bot.
 
@@ -92,7 +86,7 @@ Zasady mieszczą się w jednym zdaniu, a do polskiego wojska pasuje jak mało co
 
 ### Żeby każdy miał szansę w każdej wojnie
 
-Same nowe minigry nie wystarczą. Przy trzynastu grach i ośmiu rundach mogłyby się trafić same strzelania i jazda, bez jednej spokojnej. Zatwierdzone: worek pilnuje rodzajów, czyli w jednej wojnie jest najwyżej jedna gra z każdego rodzaju z tabeli, dopóki rodzajów starcza.
+Same nowe minigry nie wystarczą. Przy trzynastu grach i ośmiu rundach mogłyby się trafić same strzelania i jazda, bez jednej spokojnej. Zrobione: worek pilnuje rodzajów, czyli w jednej wojnie jest najwyżej jedna gra z każdego rodzaju z tabeli, dopóki rodzajów starcza.
 
 ## Zatwierdzone 26 grudnia
 
@@ -172,6 +166,7 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 | Zawody snajperskie | Leży się na skraju łąki i strzela przez lunetę do celów w różnych odległościach. Wiatr znosi pocisk, a z daleka pocisk opada. Im dalszy cel, tym więcej punktów. | Łąka | Grywalna z botami |
 | Portret pamięciowy | Przez bramę przebiega szpieg i widać go trzy sekundy. Potem każdy składa z pamięci jego portret z czapek, wąsów, nosów i mundurów. Kto odda swój, podmienia jedną rzecz komuś, kto jeszcze składa. Na koniec rundy wszystkie portrety wiszą obok szpiega. | Brama jednostki i izba tradycji | Grywalna z botami |
 | Dyktando | Pani Halinka dyktuje przez szczekaczkę słowo, a generałowie piszą je na maszynach. Byk zacina maszynę. Punkty są za dobre słowo, za brak byka i za szybkość. Pierwszy i ostatni w tabeli dostają kleks do rzucenia w czyjąś kartkę. | Kancelaria | Grywalna z botami |
+| Egzamin na generała | Siedem pytań od komisji: cztery odpowiedzi, liczby na oko i fałszywki, w których zmyśla się odpowiedź tak, żeby inni uwierzyli. Kto już odpowiedział, może podnieść kartkę z podpowiedzią dla reszty, prawdziwą albo nie. | Aula akademii | Grywalna z botami |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
 
@@ -286,6 +281,7 @@ Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie
 | Jeden nabój | Spoko, ale mapa musi być większa | Bez zmian | Mapa do poprawy, są na niej jakieś niewidzialne rzeczy | Zawsze startuje się z jedną amunicją |  | Wszystkie uwagi zrobione, opis niżej |
 | Zamiana | Fajny pomysł, słabe wykonanie, nie ma frajdy | Już jest lepiej | Usunąć powiadomienia przy biciu i w ogóle wszystkie dymki | Potrzebna przeróbka, nie ma frajdy. Zamiana jest prawie nieodczuwalna i nic nie zmienia. Może bronie i 3 życia albo więcej życia i zaawansowana walka wręcz |  | Zrobione od nowa, opis niżej. Czeka na ocenę |
 | Rajd | Zamysł dobry, ale potrzeba więcej skilla. Może drift. Strzelanie i celowanie myszką | Ma być bardziej realistycznie, a za drift mają być punkty | Teraz spoko. Punktacja do poprawy: można jechać bardzo wolno i zmieniać kierunek w kółko, a mnożnik rośnie. Dodać przepychanie, stopniowe psucie się pojazdu i całkowitą eliminację | Usunąć obracanie się pojazdu po trafieniu | Działo jest trochę za słabe | Wszystkie wcześniejsze uwagi zrobione, opis niżej. Mocniejsze działo też zrobione |
+| Zawody snajperskie |  |  |  |  | (27 grudnia) Bardzo łatwo wygrać, gdy się już wie, na ile strzelać. Może za każdym razem inna broń. Pocisk ma lecieć trochę szybciej | Co partię inna broń i kreski bez cyfr, opis niżej. Czeka na zgodę |
 | Głosy generałów |  |  | To, co gadają, wydaje się trochę cringe, ale nie ma jeszcze wszystkich nagrań |  | Bez uwag | Są już wszystkie nagrania, 185 z 185. Teraz autor może ocenić całość |
 | Tor pułapek | Słaby | Dalej średni. Bardzo prosty koncept i nie ma frajdy, potrzebna całkowita przeróbka |  |  | Czy tor może się sam układać za każdym razem? | Zrobione od nowa, opis niżej. Losowy i trudniejszy tor też zrobiony |
 | Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Też spoko |  |  |  | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi. Zrobione, czeka na ocenę |
@@ -394,6 +390,58 @@ Przy okazji wyszło, że mocniejsze działo robiło lawinę: pierwszy rozbity sz
 Zmierzone na botach w osiem osób: lepszy gracz wygrywa 58% partii. Kto strzela tylko do najbliższych celów, nie wygrywa nigdy, a kto tylko do najdalszych, wygrywa rzadziej niż ten, kto wybiera. Z wiatromierzem wygrywa się 15% partii zamiast 13%. Zwycięzca ma około 65 punktów, ostatni około 30, a złoty krasnal pada po pięciu sekundach.
 
 **Dźwięki:** nagrane w całości: strzał, zamek, oddech, każdy rodzaj celu, krowy, łąka i dwie kwestie Halinki.
+
+### Zawody snajperskie: co partię inna broń (do oceny)
+
+**Uwaga autora:** gdy się już wie, na ile strzelać, wygrywa się bardzo łatwo. Może za każdym razem inna broń, żeby trzeba było ją wyczuć. Pocisk ma lecieć trochę szybciej.
+
+**Dlaczego jest za łatwe:** gra sama podaje odpowiedź. Rzędy stoją zawsze w tych samych odległościach, na tabliczkach jest napisane, ile to metrów, a w lunecie jest kreska z tą samą cyfrą. Wystarczy przyłożyć jedno do drugiego. Dlatego sama zmiana broni nie wystarczy: jeśli nowa luneta też ma podpisane kreski, dalej wszystko widać od razu.
+
+**Propozycja:**
+
+| Co | Jak | Po co |
+|---|---|---|
+| Inna broń w każdej partii | Losuje się jedna z pięciu i wszyscy strzelają z tej samej, więc jest po równo | Trzeba ją wyczuć od nowa |
+| W połowie partii przezbrojenie | Po 45 sekundach pani Halinka wydaje inną broń | To, czego się nauczysz, działa tylko pół partii |
+| Kreski bez cyfr | W lunecie zostają same kreski. Pierwsze strzały są na wyczucie, a smuga pocisku i kurz pokazują, o ile poprawić | Liczy się obserwacja, a nie pamięć |
+| Cele w różnych miejscach | Rzędy rozjeżdżają się bardziej, a tabliczek z metrami nie ma. Odległość ocenia się po wielkości celu | Nie ma jednej odpowiedzi na każdą partię |
+| Ruchome cele | Część kukieł i tarcz jeździ na wózkach | Trzeba celować przed nimi, a tego nie da się wykuć |
+| Szybszy pocisk | Z 400 do około 600 metrów na sekundę, zależnie od broni. Na 700 metrów leci wtedy nieco ponad sekundę zamiast prawie dwóch | Prośba autora |
+
+**Broń:**
+
+| Broń | Czym się różni |
+|---|---|
+| Wyborowa | Zwykła. Szybki pocisk i spokojna luneta |
+| Dziadek z 1891 | Wolny pocisk, który mocno opada, i kopie w ramię |
+| Wiatrówka z festynu | Leciutki śrut: wiatr znosi go trzy razy mocniej, za to przeładowuje się błyskawicznie |
+| Przeciwpancerna | Leci prawie prosto, ale przeładowanie trwa trzy sekundy, a kto spudłuje, ten czeka |
+| Z przetargu | Krzywa lufa. Znosi zawsze w tę samą stronę, za każdym razem inną, i trzeba to odkryć |
+
+**Podważamy:** szybszy pocisk sam z siebie jeszcze ułatwia grę, bo mniej opada i wiatr mniej go znosi. Dlatego ma sens tylko razem z nową bronią i kreskami bez cyfr. Bez nich byłoby łatwiej niż dziś.
+
+**Kłopot:** kto gra pierwszy raz, może przez pół partii w nic nie trafić. Dlatego najbliższe garnki dalej trafia się prosto w krzyż, z każdej broni oprócz tej z przetargu.
+
+**Sklep:** wiatromierz zostaje.
+
+### Egzamin na generała (zrobiony 27 grudnia)
+
+**Pomysł autora:** quiz.
+
+**Jak to działa:**
+
+1. Siedem pytań w około dwie i pół minuty: trzy z czterema odpowiedziami, dwa „na oko” i dwie fałszywki. Ostatnie pytanie płaci podwójnie.
+2. **Cztery odpowiedzi.** Dobra daje 2 punkty, a dwie najszybsze osoby dostają jeszcze 2 i 1. Zła zabiera punkt, więc można też nie odpowiadać.
+3. **Kartka.** Kto już odpowiedział, może podnieść kartkę z literą dla reszty. Może pokazać prawdę albo skłamać, a za każdego, kto po niej odpowie tak samo, dostaje punkt, najwyżej dwa.
+4. **Na oko.** Wpisuje się liczbę albo przesuwa suwak. Najbliżsi dostają 4, 2 i 1 punkt, a trafienie w punkt jeszcze jeden.
+5. **Fałszywka.** Każdy zmyśla brakujące słowo, a potem wszyscy szukają prawdy wśród zmyślonych. Prawda to 3 punkty, a każdy, kto się nabrał na Twoją, to 2. Kto przypadkiem wpisze prawdę, musi zmyślić coś innego.
+6. Gdy odpowie połowa, reszcie zostaje kilka sekund.
+
+**Kłopoty i co z nimi zrobiliśmy:** wygrywałby ten, kto najwięcej wie, dlatego liczby na oko i fałszywki są dla wszystkich. Pytań jest 213, więc przez pierwsze partie nic się nie powtarza, a potem można dopisać następne w `src/exam/data/`.
+
+**Sklep:** koperta dla komisji skreśla dwie złe odpowiedzi, ale zła zabiera wtedy dwa punkty.
+
+Zmierzone na botach w osiem osób: lepszy gracz wygrywa 60% partii. Kto klika byle co, wygrywa 2%, a kto nie pisze fałszywek, też 2%. Podnoszenie kartki się opłaca (17% zamiast 9%), a prawda i kłamstwo dają tyle samo. Z kopertą wygrywa się 16% partii zamiast 12%.
 
 ### Dyktando (zrobione)
 

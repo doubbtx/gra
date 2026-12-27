@@ -9,6 +9,8 @@ import { createMatch } from '../src/sim/match.ts';
 import { createParade } from '../src/parade/sim/parade.ts';
 import { createDictation } from '../src/dictation/sim/dictation.ts';
 import { Hud as DictationHud } from '../src/dictation/ui/hud.ts';
+import { createExam } from '../src/exam/sim/exam.ts';
+import { Hud as ExamHud } from '../src/exam/ui/hud.ts';
 import { PARTS, THINGS } from '../src/portrait/data/rules.ts';
 import { createPortrait } from '../src/portrait/sim/portrait.ts';
 import { Hud as PortraitHud } from '../src/portrait/ui/hud.ts';
@@ -230,7 +232,18 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   dictation.label(paper, cast, 1, () => ({ x: 0, y: 0 }));
   dictation.showResults(paper, cast, 1);
 
+  const exam = new ExamHud(page, choice, art.hats, quiet);
+  const quiz = createExam(5, 1);
+  exam.showMenu();
+  Object.assign(quiz, { phase: 'reveal', phaseEndsAt: 999, round: 3, options: [{ text: 'zmyślone', truth: false, by: [0, 1] }] });
+  for (const p of quiz.players) Object.assign(p, { answer: 0, doneAt: 1 });
+  exam.update(quiz, cast, 1, { board: { top: 0, height: 100 }, shown: 5, text: '', refused: false });
+  quiz.round = 1;
+  exam.update(quiz, cast, 1, { board: { top: 0, height: 100 }, shown: 5, text: '', refused: false });
+  exam.label(quiz, cast, 1, 5, () => ({ x: 0, y: 0 }));
+  exam.showResults(quiz, cast, 1);
+
   const shown = written.filter((html) => html.includes('onerror=alert(1)'));
-  assert.ok(shown.length >= 21, `nazwisko jest tylko w ${shown.length} miejscach`);
+  assert.ok(shown.length >= 25, `nazwisko jest tylko w ${shown.length} miejscach`);
   for (const html of shown) assert.ok(!html.includes('<img src=x') && !html.includes(evil.slice(-3)), html.slice(0, 300));
 });

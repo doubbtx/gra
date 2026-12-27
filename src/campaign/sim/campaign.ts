@@ -59,9 +59,14 @@ export function createCampaign(players: number, seed: number, map = Math.floor(n
   return state;
 }
 
-/** Losuje jak z worka: nic nie wróci, dopóki nie zagracie we wszystko. */
+/** Losuje jak z worka: nic nie wróci, dopóki nie zagracie we wszystko. Na wierzchu leży po jednej minigrze z każdego rodzaju. */
 function drawMinigame(state: CampaignState): number {
-  if (!state.bag.length) state.bag = shuffle(state, [...MINIGAMES.keys()]);
+  if (!state.bag.length) {
+    const drawn = shuffle(state, [...MINIGAMES.keys()]);
+    const isFirst = (id: number, i: number) => drawn.findIndex((other) => MINIGAMES[other]!.kind === MINIGAMES[id]!.kind) === i;
+    // Bierze się od końca.
+    state.bag = [...drawn.filter((id, i) => !isFirst(id, i)), ...drawn.filter(isFirst)];
+  }
   return state.bag.pop()!;
 }
 
