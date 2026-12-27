@@ -21,10 +21,10 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Projekty są w „Uwa
 | 5 | Przemyt: przeróbka na prześwietlenie | Zrobiona 27 grudnia |
 | 6 | Zawody snajperskie: co partię inna broń | Zrobione 27 grudnia |
 | 7 | Składanie broni (pomysł autora) | Zrobione 27 grudnia |
-| 8 | VIP (pomysł autora) | Zatwierdzony 27 grudnia |
+| 8 | VIP (pomysł autora) | Zrobiony 27 grudnia |
 | 9 | Warsztat (pomysł autora) | Zatwierdzony 27 grudnia |
 
-Dziś minigier jest czternaście, a rund w wojnie osiem, więc za każdym razem sześciu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
+Dziś minigier jest piętnaście, a rund w wojnie osiem, więc za każdym razem siedmiu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
 
 ## Czego nam brakuje
 
@@ -41,7 +41,7 @@ Dziś minigier jest czternaście, a rund w wojnie osiem, więc za każdym razem 
 | Pisanie | Dyktando |
 | Wiedza | Egzamin na generała |
 | Blef i znajomość kolegów | Przemyt |
-| Granie w parze albo w drużynie | Załoga |
+| Granie w parze albo w drużynie | Załoga, VIP |
 | Słuch i rytm | nic i tak zostaje, bo Musztra odpadła |
 | Łamigłówka | Enigma |
 | Sprawne ręce | Składanie broni |
@@ -59,7 +59,7 @@ Dziś minigier jest czternaście, a rund w wojnie osiem, więc za każdym razem 
 
 **4. Enigma (łamigłówka).** Zrobiona, opis jest w „Uwagach autora po graniu”. Weszła zamiast Saperów: Sapera nie każdy umie, każdy liczyłby sam w swoim kącie, a jeden zły krok psuje całą zabawę.
 
-**5. VIP (pomysł autora z 27 grudnia).** Jedna ekipa chroni VIP-a, druga atakuje. Obrona wybiera, gdzie stoi, a atak, skąd zaczyna. Atakujący wyglądają jak każdy inny w wielkim tłumie, a obrońcy jak tajna służba.
+**5. VIP (pomysł autora z 27 grudnia).** Zrobiony, a co wyszło, jest w „Uwagach autora po graniu”. Tu został pierwszy projekt. Jedna ekipa chroni VIP-a, druga atakuje. Obrona wybiera, gdzie stoi, a atak, skąd zaczyna. Atakujący wyglądają jak każdy inny w wielkim tłumie, a obrońcy jak tajna służba.
 
 **Ocena: bierzemy, to jeden z najlepszych pomysłów.** Każda strona bawi się w co innego: atak udaje przechodnia, a obrona wypatruje, kto idzie za prosto. Do tego są drużyny, których prawie nie mamy. Trochę przypomina „Kto tu jest człowiekiem”, ale tam wszyscy robią to samo, a tu są strony, droga przez tłum i wyścig z czasem.
 
@@ -227,6 +227,7 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 | Przemyt | Pakuje się walizkę z góry, myszą: patelnia, kaczka, kręgiel i do trzech butelek bimbru. Potem walizki jadą przez rentgen i wszyscy widzą same cienie. Kto pierwszy zrobi kontrolę, ten otwiera: za bimber dostaje nagrodę, a za pustą walizkę płaci właścicielowi. | Hala odpraw celnych | Grywalna z botami |
 | Enigma | Wszyscy łamią ten sam szyfr z czterech liter i widzą swoje próby. Raz na szyfr można nadać fałszywy meldunek. | Schron szyfrantów | Grywalna z botami |
 | Składanie broni | Pięć rund przy jednym stole. Wszyscy mają te same części i jeden nabój. Kto pierwszy złoży broń z pamięci, ten strzela, do kogo chce. Można schować się pod stół, a raz na rundę walnąć w stół pięścią. | Magazyn broni | Grywalna z botami |
+| VIP | Minister idzie przez tłum przeciąć wstęgę na rondzie. Połowa pilnuje go w ciemnych okularach, a połowa udaje przechodniów i chce mu wsadzić tort w twarz. Co rundę strony się zmieniają. | Rondo na osiedlu | Grywalna z botami |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
 
@@ -525,6 +526,31 @@ Lepszy bot wygrywa 49% partii w osiem osób i 58% w pięć, a wcześniej było 5
 **Sklep:** wkrętak na baterie prawie trzy razy skraca dokręcanie, ale z nim w garści nie da się walnąć w stół.
 
 Zmierzone na botach: lepszy gracz wygrywa 54% partii w osiem osób i 61% w pięć. Kto wciska, co popadnie, wygrywa 8%, kto się guzdrze, 3%, kto nigdy nie chowa się pod stół, 2%, a kto nie wali w stół, 11% (po równo byłoby 13%). Z wkrętakiem wygrywa się 17%, a z zepsutą grochówką mniej więcej tyle, co bez niej. Pierwsza broń jest gotowa po około 20–26 sekundach, a cała partia trwa trzy i pół minuty.
+
+**Dźwięki:** nagrane w Etapie 6 i włożone do gry.
+
+### VIP (zrobiony 27 grudnia)
+
+**Cel jednym zdaniem:** wsadź ministrowi tort w twarz albo nie daj tego zrobić innym.
+
+**Jak to działa:**
+
+1. Cztery rundy. Każdy dwa razy broni i dwa razy atakuje, a co drugą rundę strony się po prostu zamieniają.
+2. Przez osiem sekund widać rondo z góry. Obrona wybiera, gdzie stoi, i widzi trasę ministra. Atak wybiera, gdzie wtapia się w tłum, i trasy nie widzi. Potem kamera jest za plecami, więc tłum naprawdę zasłania.
+3. Minister wysiada z limuzyny i idzie do wstęgi około 48 sekund, a po drodze trzy razy przystaje i ściska ręce. Trasę losuje się z dwunastu, a w partii żadna się nie powtarza.
+4. **Atak:** każdy ma dwa torty i wygląda jak ktoś z tłumu. Trzeba przytrzymać przycisk, a tort wyjmuje się prawie sekundę i wszyscy to widzą. Im dalej, tym łatwiej trafić kogoś obok. Tort można też podrzucić sąsiadowi, a w cukierni dobrać nowy.
+5. **Obrona:** jest odrobinę szybsza i skacze na podejrzanego. Trafiony zamachowiec siedzi pięć sekund w radiowozie i wraca w innym ubraniu. Powalony niewinny pisze skargę, a obrońca się tłumaczy. Kto skoczy przed lecący tort, bierze go na garnitur. Prawym przyciskiem pokazuje się podejrzanego reszcie obstawy.
+6. Trafiony minister wyciera się trzy sekundy. Po trzech tortach ma dość i wraca do domu.
+
+**Punkty:** 4 za tort w twarz i 1 dla reszty ataku, 2 za złapanego, 3 za tort na garniturze, 1 za skok na kogoś, komu podrzuciło się tort, −1 za niewinnego i 3 dla całej obstawy, gdy minister dojdzie czysty.
+
+**Inaczej niż w projekcie:** w tłumie też zdarza się ktoś, kto się spieszy, więc sam bieg niczego nie dowodzi. Skok pod lecący tort nikogo nie powala, bo inaczej za ratowanie ministra dostawało się skargi.
+
+**Sklep:** energetyk. Tort wyjmuje się i po skoku wstaje dwa razy szybciej, ale rzut i skok są krótsze. Po zepsutej grochówce stoi się osiem sekund na początku każdej rundy.
+
+Zmierzone na botach: lepszy gracz wygrywa 53% partii w osiem osób i 63% w pięć. Obrona i atak zarabiają po równo, około 3 punkty na osobę i rundę. Minister dochodzi czysty w co siódmej rundzie. Kto w obronie tylko stoi przy ministrze, wygrywa 0%, kto skacze na każdego, też 0%, a kto w ataku nigdy nie rzuca, 10% (po równo byłoby 13%). Partia trwa nieco ponad cztery minuty.
+
+**Do sprawdzenia z ludźmi:** boty nie potrafią dobrze zgadywać, kto udaje, więc bieganie w ataku nic ich nie kosztuje. Człowiek zauważy to od razu.
 
 **Dźwięki:** nagrane w Etapie 6 i włożone do gry.
 

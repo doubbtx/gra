@@ -80,7 +80,8 @@ h2 {
   align-items: center;
   gap: 16px;
   padding: 6px 16px;
-  background: var(--ink);
+  /* Odrobinę przezroczysta, bo pod kryjącą belką Chrome bez karty graficznej urywa dół obrazu gry. */
+  background: color-mix(in srgb, var(--ink) 99%, #0000);
   pointer-events: auto;
 }
 .round {

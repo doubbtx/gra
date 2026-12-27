@@ -101,7 +101,8 @@ tr.me td { background: var(--gold); color: var(--ink); }
   align-items: center;
   gap: 14px;
   padding: 0 16px;
-  background: var(--ink);
+  /* Odrobinę przezroczysta, bo pod kryjącą belką Chrome bez karty graficznej urywa dół obrazu gry. */
+  background: color-mix(in srgb, var(--ink) 99%, #0000);
 }
 .clock { flex: none; width: 78px; font: 800 32px/1 Rubik, system-ui, sans-serif; color: var(--gold); font-variant-numeric: tabular-nums; }
 .clock.late { color: #ff8fa3; }

@@ -18,6 +18,8 @@ import { createPortrait } from '../src/portrait/sim/portrait.ts';
 import { Hud as PortraitHud } from '../src/portrait/ui/hud.ts';
 import { createAssembly } from '../src/assembly/sim/assembly.ts';
 import { Hud as AssemblyHud } from '../src/assembly/ui/hud.ts';
+import { createVip } from '../src/vip/sim/vip.ts';
+import { Hud as VipHud } from '../src/vip/ui/hud.ts';
 import { createSmuggle } from '../src/smuggle/sim/smuggle.ts';
 import { createEnigma } from '../src/enigma/sim/enigma.ts';
 import { Hud as EnigmaHud } from '../src/enigma/ui/hud.ts';
@@ -294,6 +296,17 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
     assembly.label(table, cast, 1, 0, () => ({ x: 0, y: 0 }));
   }
   assembly.showResults(table, cast, 1);
+
+  const vip = new VipHud(page, choice, art.hats, quiet);
+  const square = createVip(5, 1);
+  vip.showMenu();
+  vip.onEvents([0, 1, 2, 3, 4].flatMap((id) => [{ type: 'splat', player: id, splats: 1 }, { type: 'caught', player: id, whom: 1, x: 0, y: 0 }] as const), square, cast, 1);
+  for (const phase of ['plan', 'play', 'tally'] as const) {
+    Object.assign(square, { phase, phaseAt: -900, phaseEndsAt: 999 });
+    vip.update(square, cast, 1, { x: 0, y: 0 }, 0);
+    vip.label(square, cast, 1, () => ({ x: 0, y: 0, behind: false }));
+  }
+  vip.showResults(square, cast, 1);
 
   const shown = written.filter((html) => html.includes('onerror=alert(1)'));
   assert.ok(shown.length >= 38, `nazwisko jest tylko w ${shown.length} miejscach`);

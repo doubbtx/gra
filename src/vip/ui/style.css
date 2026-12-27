@@ -1,0 +1,220 @@
+:root {
+  --ink: #241f2b;
+  --wall: #3d4a6b;
+  --gold: #ffbf3a;
+  --paper: #f7eedf;
+  --red: #c32633;
+  color-scheme: light;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #cfe0ea;
+  color: var(--paper);
+  font: 500 16px/1.45 Rubik, system-ui, sans-serif;
+}
+#square { position: fixed; inset: 0; width: 100%; height: 100%; }
+#ui { position: fixed; inset: 0; pointer-events: none; user-select: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+h1, h2, p { margin: 0; }
+h1, h2 { font-weight: 800; }
+
+.panel {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: min(540px, 100%);
+  overflow-y: auto;
+  pointer-events: auto;
+  background: var(--wall);
+  transition: transform 0.45s cubic-bezier(0.6, 0, 0.3, 1);
+}
+.panel.away { transform: translateX(-104%); }
+.panel::after {
+  content: '';
+  position: fixed;
+  inset: 0 auto 0 min(526px, 100% - 14px);
+  width: 14px;
+  background: repeating-linear-gradient(-45deg, var(--red) 0 16px, var(--paper) 16px 32px);
+}
+.inside {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 22px 48px 22px 36px;
+}
+.inside h1 { font-size: clamp(34px, 5vw, 48px); font-weight: 900; line-height: 1.05; color: var(--gold); }
+.inside h2 { margin-top: 6px; font-size: 20px; }
+.lead { font-size: 18px; }
+.controls { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.controls li { display: grid; grid-template-columns: 152px 1fr; align-items: center; line-height: 1.3; }
+.controls span { display: flex; gap: 4px; }
+kbd {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 2px solid var(--ink);
+  border-bottom-width: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 14px/1.3 Rubik, system-ui, sans-serif;
+}
+.generals { display: grid; grid-template-columns: repeat(var(--n, 8), 1fr); gap: 4px; width: 100%; }
+.generals button { padding: 4px 0; border: 0; border-radius: 10px; background: none; line-height: 0; }
+.generals img { width: 100%; height: auto; }
+.generals button[aria-pressed='true'] { background: var(--gold); box-shadow: 0 0 0 3px var(--ink); }
+.chosen { min-height: 2.9em; }
+.levels, .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.row { gap: 4px 24px; }
+.levels button { min-height: 44px; padding: 0 16px; border: 2px solid var(--paper); border-radius: 22px; background: none; }
+.levels button[aria-pressed='true'] { background: var(--paper); color: var(--ink); }
+.main {
+  min-height: 54px;
+  margin-top: 6px;
+  padding: 0 34px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: var(--gold);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
+  font: 800 24px/1 Rubik, system-ui, sans-serif;
+}
+.main:disabled { cursor: default; }
+.second { min-height: 44px; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { padding: 0 5px 4px; font-size: 14px; font-weight: 500; text-align: right; }
+td { padding: 2px 5px; font-size: 16px; text-align: right; white-space: nowrap; }
+td:nth-child(2) { width: 100%; text-align: left; }
+td img { margin-right: 8px; vertical-align: middle; }
+tr.me td { background: var(--gold); color: var(--ink); }
+
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
+  /* Odrobinę przezroczysta, bo pod kryjącą belką Chrome bez karty graficznej urywa dół obrazu gry. */
+  background: color-mix(in srgb, var(--ink) 99%, #0000);
+}
+.clock { flex: none; width: 78px; font: 800 32px/1 Rubik, system-ui, sans-serif; color: var(--gold); font-variant-numeric: tabular-nums; }
+.clock.late { color: #ff8fa3; }
+.chips { flex: 1; display: flex; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.chips li {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 46px;
+  padding: 0 11px 0 5px;
+  border-radius: 12px;
+  background: #463e54;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.chips li.me { background: var(--gold); color: var(--ink); }
+.big, .note { position: absolute; inset: 40% 0 auto; text-align: center; paint-order: stroke fill; }
+.big { font: 900 clamp(64px, 12vw, 150px) / 1 Rubik, system-ui, sans-serif; color: var(--gold); -webkit-text-stroke: 14px var(--ink); }
+.big.pop { animation: pop 0.3s ease-out; }
+.big small { display: block; margin-top: 14px; font-size: clamp(22px, 3.2vw, 40px); font-weight: 800; color: #fff; -webkit-text-stroke-width: 9px; }
+.big { font-size: clamp(56px, 9vw, 116px); }
+.note { top: auto; bottom: 90px; font: 800 28px/1.2 Rubik, system-ui, sans-serif; color: #fff; -webkit-text-stroke: 7px var(--ink); }
+
+.big.low { inset-block-start: 68%; }
+
+/* Podpisy nad swoją ekipą i wskazani przez obstawę. */
+.tags { position: absolute; inset: 0; overflow: hidden; }
+.tag, .mark { position: absolute; left: 0; top: 0; }
+.tag { padding: 0 8px 1px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; opacity: 0.86; }
+.mark { display: grid; place-items: center; width: 34px; height: 34px; border: 3px solid var(--ink); border-radius: 50%; background: var(--red); color: #fff; font-size: 23px; font-weight: 900; line-height: 1; animation: throb 0.45s ease-in-out infinite alternate; }
+
+/* Droga ministra do wstęgi. */
+.road { position: absolute; left: 50%; top: 72px; width: min(440px, 56vw); translate: -50% 0; }
+.road > i { display: block; height: 14px; border: 3px solid var(--ink); border-radius: 9px; background: #ffffffc9; overflow: hidden; }
+.road > i b { display: block; height: 100%; background: var(--gold); }
+.road .flag { position: absolute; right: -9px; top: -9px; width: 8px; height: 32px; border: 3px solid var(--ink); border-radius: 4px; background: repeating-linear-gradient(#fff 0 6px, var(--red) 6px 12px); box-sizing: content-box; }
+.road p { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; font-size: 17px; font-weight: 800; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
+.hits, .cakes { display: flex; gap: 4px; }
+.hits i { width: 28px; height: 25px; }
+.hits i:not(.full), .cakes i:not(.full) { opacity: 0.32; filter: grayscale(1); }
+svg .plate { fill: #e9edf0; stroke: var(--ink); stroke-width: 1.5; }
+svg .sponge { fill: #c98a4b; stroke: var(--ink); stroke-width: 1.5; }
+svg .cream { fill: #fff8ea; stroke: var(--ink); stroke-width: 1.5; }
+svg .cherry { fill: #d5263a; stroke: var(--ink); stroke-width: 1.5; }
+
+/* Karta przed rundą. Obstawa ma ją jak przepustkę, a zamachowcy jak liścik na serwetce. */
+.card { position: absolute; left: 24px; top: 84px; width: min(390px, 42vw); padding: 14px 84px 18px 20px; border: 3px solid var(--ink); }
+.card small { font-size: 16px; font-weight: 600; }
+.card h2 { font-size: 29px; font-weight: 900; line-height: 1.1; }
+.card p { margin-top: 6px; font-size: 17px; line-height: 1.35; min-height: 2.7em; }
+.card .time { position: absolute; right: 18px; top: 16px; font-size: 50px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.card.guard { border-radius: 14px; background: #262a3a; color: #fff; box-shadow: inset 0 9px 0 var(--red); }
+.card.attack { border-radius: 4px; background: repeating-linear-gradient(90deg, #0000 0 17px, #d5263a14 17px 34px), repeating-linear-gradient(#0000 0 17px, #d5263a14 17px 34px), var(--paper); color: var(--ink); rotate: -1.2deg; }
+.card.close p { color: #ff6a5c; font-weight: 800; }
+.card.attack.close p { color: var(--red); }
+.pointer { position: absolute; left: 0; top: 0; }
+.pointer::before { content: ''; position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; box-sizing: border-box; border: 4px solid #fff; border-radius: 50%; box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 2px var(--ink); }
+
+.cross { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px; }
+.cross svg { width: 100%; height: 100%; overflow: visible; }
+.cross circle { fill: none; }
+.cross .dot { fill: #fff; stroke: var(--ink); stroke-width: 2.5; }
+.cross .arc { stroke: var(--gold); stroke-width: 6; transform: rotate(-90deg); }
+.cross.ready .arc { stroke: #58c04a; }
+.cross.far .arc { stroke: #ff6a5c; }
+
+.keys { position: absolute; left: 18px; bottom: 18px; display: grid; gap: 7px; justify-items: start; }
+.keys p { display: flex; align-items: center; gap: 9px; padding: 4px 13px 4px 8px; border-radius: 10px; background: var(--ink); font-size: 16px; font-weight: 600; }
+.keys p > svg { width: 18px; height: 24px; }
+.keys rect { fill: none; stroke: #fff; stroke-width: 2.4; }
+.keys .on { fill: var(--gold); }
+.keys p.cakes { padding: 0; background: none; }
+.cakes i { width: 62px; height: 54px; filter: drop-shadow(0 3px 0 #241f2b66); }
+.hint { position: absolute; left: 50%; bottom: 84px; translate: -50% 0; padding: 5px 20px; border-radius: 12px; background: var(--ink); color: #fff; font-size: 21px; font-weight: 700; line-height: 1.3; text-align: center; }
+.hint:empty { display: none; }
+.hint.bad { background: var(--red); }
+
+/* Radiowóz: krata na szybie. */
+.jail { position: absolute; inset: 60px 0 0; background: repeating-linear-gradient(90deg, #1c1a22 0 26px, #3b3846 26px 32px, #0000 32px 13.5vw), linear-gradient(#1c1a22, #1c1a22) top / 100% 34px no-repeat, linear-gradient(#1c1a22, #1c1a22) bottom / 100% 34px no-repeat, #1c274055; display: grid; place-items: center; }
+.jail div { padding: 14px 34px 18px; border: 4px solid var(--ink); border-radius: 12px; background: #f1f4f8; color: var(--ink); text-align: center; box-shadow: inset 0 -11px 0 #2f5fae; }
+.jail h2 { font-size: 34px; font-weight: 900; line-height: 1.1; }
+.jail p { font-size: 20px; font-weight: 600; }
+.jail .left { margin-bottom: 8px; }
+
+.complaint { position: absolute; left: 50%; top: 27%; width: min(410px, 78vw); translate: -50% 0; padding: 18px 26px 20px; background: repeating-linear-gradient(#0000 0 27px, #2f5fae2e 27px 28px), #fdfaf0; color: var(--ink); box-shadow: 0 6px 0 #241f2b55; rotate: -2deg; animation: slap 0.18s ease-out; }
+.complaint h2 { font-size: 27px; font-weight: 900; color: var(--red); }
+.complaint p { font-size: 18px; line-height: 28px; }
+.complaint small { font-size: 15px; font-weight: 600; }
+.complaint i { display: block; height: 9px; margin-top: 4px; border-radius: 5px; background: #241f2b2b; overflow: hidden; }
+.complaint i b { display: block; height: 100%; background: var(--red); }
+@keyframes slap { from { scale: 1.5; opacity: 0; } }
+@keyframes throb { to { scale: 1.14; } }
+@keyframes pop { from { transform: scale(1.5); opacity: 0; } }
+.chips li.foe { opacity: 0.72; background: #6a3340; }
+.broken { position: fixed; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; background: var(--ink); font-size: 20px; text-align: center; }
+#square.hands { cursor: none; }
+
+@media (max-width: 1100px) {
+  .chips li { gap: 0; padding: 0 7px 0 2px; font-size: 17px; }
+  .chips img { width: 34px; height: auto; }
+  .bar { gap: 6px; padding: 0 8px; }
+  .hint { font-size: 18px; }
+  .card h2 { font-size: 24px; }
+}
+@media (max-height: 700px) {
+  .inside { gap: 6px; padding-block: 12px; }
+  .inside h1 { font-size: 40px; }
+  .inside p { font-size: 15px; line-height: 1.35; }
+  .generals img { width: 84%; }
+  .hint { bottom: 60px; font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel { transition: none; }
+  .big.pop, .mark, .complaint { animation: none; }
+}

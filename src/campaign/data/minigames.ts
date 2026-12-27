@@ -12,11 +12,12 @@ import { TEXTS as ENIGMA } from '../../enigma/data/texts.ts';
 import { TEXTS as SNIPERS } from '../../snipers/data/texts.ts';
 import { TEXTS as SWAP } from '../../swap/data/texts.ts';
 import { TEXTS as TRAP_RUN } from '../../trap-run/data/texts.ts';
+import { TEXTS as VIP } from '../../vip/data/texts.ts';
 
-export type MinigameKey = 'one-bullet' | 'trap-run' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly';
+export type MinigameKey = 'one-bullet' | 'trap-run' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip';
 
 /** Czego minigra wymaga. Losowanie najpierw daje po jednej z każdego rodzaju, żeby każdy trafił na coś dla siebie. */
-export type Kind = 'shooting' | 'driving' | 'jumping' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs' | 'bluffing' | 'puzzling' | 'handling';
+export type Kind = 'shooting' | 'driving' | 'jumping' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs' | 'bluffing' | 'puzzling' | 'handling' | 'teaming';
 
 type Entry = { key: MinigameKey; kind: Kind; name: string; how: string; controls: readonly { keys: readonly string[]; text: string }[] };
 
@@ -36,4 +37,5 @@ export const MINIGAMES: readonly Entry[] = [
   { key: 'smuggle', kind: 'bluffing', name: SMUGGLE.title, how: `${SMUGGLE.lead} ${SMUGGLE.scoring}`, controls: SMUGGLE.controls },
   { key: 'enigma', kind: 'puzzling', name: ENIGMA.title, how: `${ENIGMA.lead} ${ENIGMA.scoring}`, controls: ENIGMA.controls },
   { key: 'assembly', kind: 'handling', name: ASSEMBLY.title, how: `${ASSEMBLY.lead} ${ASSEMBLY.scoring}`, controls: ASSEMBLY.controls },
+  { key: 'vip', kind: 'teaming', name: VIP.title, how: `${VIP.lead} ${VIP.scoring}`, controls: VIP.controls },
 ];
