@@ -22,9 +22,13 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Projekty są w „Uwa
 | 6 | Zawody snajperskie: co partię inna broń | Zrobione 27 grudnia |
 | 7 | Składanie broni (pomysł autora) | Zrobione 27 grudnia |
 | 8 | VIP (pomysł autora) | Zrobiony 27 grudnia |
-| 9 | Warsztat (pomysł autora) | Zrobiony 27 grudnia |
+| 9 | Warsztat (pomysł autora) | Zrobiony 27 grudnia, ocena: zajebisty |
+| 10 | Enigma: kolory na własnych próbach | Czeka na zgodę autora, mała zmiana |
+| 11 | Tor pułapek: co bieg inny tor i skoki w rytmie | Czeka na zgodę autora, średnia zmiana |
+| 12 | VIP: list gończy | Czeka na zgodę autora, duża zmiana |
+| 13 | Tor pułapek: naboje i strzał do wieży | Czeka na zgodę autora, duża zmiana |
 
-Cała kolejność jest zrobiona, więc teraz czas na granie i uwagi. Dziś minigier jest szesnaście, a rund w wojnie osiem, więc za każdym razem ośmiu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
+Punkty 1–9 są zrobione. Punkty 10–13 to uwagi autora po graniu z 27 grudnia, a ich projekty są w „Uwagach z 27 grudnia: Enigma, Tor pułapek i VIP”. Dziś minigier jest szesnaście, a rund w wojnie osiem, więc za każdym razem ośmiu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
 
 ## Czego nam brakuje
 
@@ -347,11 +351,77 @@ Kolumny z ocenami to słowa autora. „Propozycja” to nasz pomysł, jak na nie
 | Zawody snajperskie |  |  |  |  | (27 grudnia) Bardzo łatwo wygrać, gdy się już wie, na ile strzelać. Może za każdym razem inna broń. Pocisk ma lecieć trochę szybciej | Co partię inna broń i kreski bez cyfr, opis niżej. Zrobione |
 | Głosy generałów |  |  | To, co gadają, wydaje się trochę cringe, ale nie ma jeszcze wszystkich nagrań |  | Bez uwag | Są już wszystkie nagrania, 185 z 185. Teraz autor może ocenić całość |
 | Tor pułapek | Słaby | Dalej średni. Bardzo prosty koncept i nie ma frajdy, potrzebna całkowita przeróbka |  |  | Czy tor może się sam układać za każdym razem? | Zrobione od nowa, opis niżej. Losowy i trudniejszy tor też zrobiony |
+| Enigma |  |  |  |  | (27 grudnia) Za trudna. Może podświetlać trafione znaki jak w Wordle, tylko czy wtedy nie będzie za łatwa? | Kolory, ale tylko na własnych próbach. Opis niżej |
+| VIP |  |  |  |  | (27 grudnia) Ciężko zauważyć, kto atakuje. Potrzeba tam czegoś innego | List gończy. Opis niżej |
+| Warsztat |  |  |  |  | (27 grudnia) Zajebisty | Bez zmian |
+| Tor pułapek, druga runda uwag |  |  |  |  | (27 grudnia) Co zmianę wieży ma być inna mapa. Skok zaraz po skoku. Coś do zbierania i bardzo trudna możliwość zabicia tego od pułapek | Trzy pomysły, opis niżej |
 | Pętla | Spoko, ale ma być dużo przeszkadzania sobie nawzajem | Też spoko |  |  |  | Kradzież skrzyń z cudzej rampy, rzucanie skrzynią w rywala, zastawianie drogi. Zrobione, czeka na ocenę |
 | Kto tu jest człowiekiem | Fajne | Spoko, wydaje się trudne, ale spoko |  |  | Trąbkę słychać | Zrobione: zasady bez zmian, ale pierwsze komendy są wolniejsze, a zmyłki zaczynają się po 21 sekundach zamiast po 14 |
 | Minigra w duchu Vampire Survivors | Można przemyśleć |  |  |  |  | Pierwsza wersja, Nocna warta, jest gotowa na osobnej gałęzi. Nie wchodzi do gry, dopóki autor jej nie obejrzy |
 
 Wspólne dla wszystkich: więcej umiejętności i więcej przeszkadzania sobie nawzajem.
+
+### Uwagi z 27 grudnia: Enigma, Tor pułapek i VIP (czeka na zgodę autora)
+
+#### Enigma: kolory na własnych próbach
+
+**Problem:** maszyna mówi tylko, ile znaków się zgadza, a nie które. Trzeba pamiętać wszystkie próby naraz i liczyć w głowie.
+
+Policzone, ile osób łamie szyfr w pięciu próbach, gdy pamięta tylko dwie ostatnie, czyli mniej więcej tak, jak gra się na żywo:
+
+| Szyfr | Kropki, jak dziś | Kolory na literach |
+|---|---|---|
+| 4 litery z 6 | 52% | 99% |
+| 4 litery z 8 | 24% | 87% |
+| 4 litery z 8 z powtórkami | 12% | 46% |
+| 5 liter z 8 z powtórkami | 5% | 45% |
+
+**Ocena: bierzemy, z jednym ograniczeniem.** Same kolory nie robią gry za łatwej, bo dalej potrzeba trzech albo czterech prób. Za łatwo byłoby wtedy, gdyby kolory było widać też na cudzych próbach: osiem osób nadaje po razie i szyfr jest gotowy.
+
+1. Własna próba świeci jak w Wordle: zielona litera jest na miejscu, żółta jest gdzie indziej, a szarej nie ma. Klawisze same szarzeją.
+2. Cudze próby zostają na kropkach, więc podglądanie dalej wymaga myślenia, a fałszywy meldunek dalej działa.
+3. Trzeci szyfr ma pięć liter zamiast czterech.
+4. Do zmierzenia: `solo`, `honest`, `liar` i `wait`. Skoro łatwiej łamać samemu, podglądanie i kłamstwo mogą stracić sens.
+
+#### Tor pułapek: co bieg inny tor
+
+**Ocena: bierzemy.** Tor i tak układa się z ziarna, więc wystarczy osobne ziarno na każdy bieg.
+
+1. Każda zmiana wieży to nowy tor.
+2. Tory w jednej partii muszą być podobnie trudne, bo każdy siedzi w wieży na innym. Dziś na najtrudniejszym dobiega 33% osób, a na najłatwiejszym 100%, więc losowanie dobiera cztery z tej samej półki.
+3. Nikt nie zna toru z poprzedniego biegu, więc przed startem kamera przelatuje nad nim od mety, a odliczanie trwa pięć sekund zamiast trzech.
+
+#### Tor pułapek: skoki w rytmie
+
+**Dziś:** po lądowaniu przez 0,2 sekundy nie da się skoczyć i biegnie się o połowę wolniej, bo inaczej wszyscy cały czas by skakali.
+
+**Ocena: bierzemy, ale jako umiejętność, a nie za darmo.** Kto wciśnie spację dokładnie przy lądowaniu, skacze od razu i nie zwalnia, a kilka takich skoków z rzędu trochę rozpędza. Kto się pomyli albo trzyma spację, ma tak jak dziś. Do zmierzenia: bot, który tylko skacze, nie może wygrywać częściej od tego, który biega.
+
+#### Tor pułapek: naboje i strzał do wieży
+
+**Ocena: bierzemy oba pomysły jako jeden.** Zwykłe monety byłyby tylko dodatkiem, a naboje od razu do czegoś służą.
+
+1. Na każdym torze leżą trzy naboje w miejscach, w które nikt rozsądny nie wchodzi: na klocku z boku, za rowem, na końcu wąskiej belki.
+2. Nabój doniesiony do mety to punkt. Kto wpadnie w pułapkę, ten go gubi i może go zabrać ktoś inny.
+3. Za połową toru stoi stary karabin na worku. Kto ma nabój, może oddać jeden strzał do wieży zamiast zanieść go na metę. Karabin buja, wieża jest daleko, a ci na górze mogą kucnąć za workami, ale wtedy nie odpalają pułapek.
+4. Trafiony spada z wieży i do końca biegu niczego nie odpali. Wraca dopiero na szturm. Za trafienie są trzy punkty, tyle co za zrzucenie.
+5. Cel: udaje się raz na cztery albo pięć biegów.
+
+#### VIP: list gończy
+
+**Problem:** w tłumie jest 116 osób, a tort wyjmuje się 0,8 sekundy. Boty to widzą, bo znają liczby. Człowiek patrzy przez plecy przechodniów i dowiaduje się, gdy jest już po wszystkim.
+
+**Ocena: samo zmniejszenie tłumu nie wystarczy.** Obstawa ma wiedzieć, kogo szuka, i zbliżać się do odpowiedzi, a nie tylko się gapić.
+
+1. Każdy z obstawy dostaje list gończy na jednego zamachowca. Co kilka sekund sztab dopisuje cechę: zielony płaszcz, potem melonik, potem wąsy. Po pierwszej pasuje kilkanaście osób, po trzeciej jedna albo dwie.
+2. Zamachowiec widzi, co już o nim wiedzą, i może zamienić się czapką albo płaszczem z przechodniem. Trwa to dwie sekundy i wygląda podejrzanie, ale psuje cały list.
+3. Tłum jest o połowę mniejszy, a stroje mają wyraźne kolory i kształty.
+4. Tort jest duży, wyjmuje się go ponad sekundę, a obstawa w pobliżu słyszy sygnał i widzi strzałkę, w którą stronę patrzeć.
+5. Do zmierzenia: obrona i atak mają dalej zarabiać po równo.
+
+**Czym się różni od „Kto tu jest człowiekiem”:** tam szuka się po ruchach, a tu po wyglądzie, który ucieka.
+
+**Dźwięki:** na początek wystarczą te, które są. Cechy czyta się z kartki.
 
 ### Rajd: wolniejszy czołg i koniec po trzech okrążeniach (zrobione)
 
