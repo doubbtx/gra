@@ -17,6 +17,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Przebieralnia: nowe czapki, wąsy, nosy, buty, wzory munduru i bronie.
 - Tor pułapek: co bieg inny tor, skoki w rytmie, naboje i strzał z karabinu do wieży.
 - Kto tu jest człowiekiem: Lustro, Inspekcja, Dwa naraz i fałszywa komenda kredą.
+- Zamiana: dach koszar.
 - Enigma: kolory na własnych próbach.
 - Składanie broni: zielony cień, lista części, odkładanie prawym przyciskiem.
 - Przemyt po przeróbce na prześwietlenie.
@@ -28,11 +29,11 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia”. Po wydaniu zmian w pokojach autor zatwierdził kolejno Desant, Przetarg i Kapral patrzy. Wszystkie trzy są już w grze. Nasłuch i Kuchnia polowa czekają na decyzję.
 
-**Zatwierdzone 28 grudnia, do zrobienia po odświeżeniu minigier, w tej kolejności:** Chowany w graty (jeden szukający, każdy szuka raz), Kłamca, Rozbrajanie bomby, Dwupłatowce. Opis jest w `IDEAS.md`, w „Trzecia piątka z 28 grudnia”.
+**Zatwierdzone 28 grudnia, teraz w pracy, w tej kolejności:** Chowany w graty (jeden szukający, każdy szuka raz), Kłamca, Rozbrajanie bomby, Dwupłatowce. Opis jest w `IDEAS.md`, w „Trzecia piątka z 28 grudnia”.
 
 Odpadły: Wyścig zbrojeń, cała druga piątka i Kret w sztabie (impostor).
 
-Odświeżenie minigier jest rozpisane w `IDEAS.md`, w „Odświeżenie minigier, które szybko się znudzą”. Autor zatwierdził je 27 grudnia. Zrobione są Dyktando, Jeden nabój i „Kto tu jest człowiekiem”. Została Zamiana: dach koszar. Pętla zostaje bez zmian.
+Odświeżenie minigier jest rozpisane w `IDEAS.md`, w „Odświeżenie minigier, które szybko się znudzą”. Autor zatwierdził je 27 grudnia, a wszystkie cztery są już w grze: Dyktando, Jeden nabój, „Kto tu jest człowiekiem” i Zamiana. Pętla zostaje bez zmian.
 
 Do obejrzenia przez autora czeka też Nocna warta z gałęzi `claude/bold-dirac-2gpsam`. Powstała dawno, więc przed włączeniem trzeba ją dopasować do dzisiejszych zasad: pokoju, sklepów, medali i nicków.
 

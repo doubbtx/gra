@@ -286,7 +286,7 @@ Autor poprosił o pomysły, a po przeczytaniu zrezygnował. Nie wracaj do nich b
 
 **Ocena:** najpierw 1, 2, 4 i 10. Są tanie, a kaczka daje powód, żeby rozglądać się w każdej minigrze. Piątka jest najlepsza dla ekipy na Discordzie, ale potrzebuje osobnej minigry, więc na później.
 
-### Odświeżenie minigier, które szybko się znudzą (zatwierdzone 27 grudnia, w pracy)
+### Odświeżenie minigier, które szybko się znudzą (zatwierdzone 27 grudnia, zrobione)
 
 Autor zapytał, które minigry znudzi powtarzalność, a potem przeszedł listę po kolei. Ocena jest z kodu, czyli z tego, co losuje się co partię.
 
@@ -295,7 +295,7 @@ Autor zapytał, które minigry znudzi powtarzalność, a potem przeszedł listę
 | 1 | Dyktando | Więcej słów i trochę trudniejsze | 100 nowych nagrań i brak powtórek |
 | 2 | Jeden nabój | Dwie nowe areny | Zrobione: Dworzec i Magazyn |
 | 3 | Kto tu jest człowiekiem | „No i co z tym zrobimy?” | Zrobione: cztery defilady i fałszywa komenda kredą |
-| 4 | Zamiana | „Czy nowa sala coś da?”, potem: jedna wystarczy | Dach koszar |
+| 4 | Zamiana | „Czy nowa sala coś da?”, potem: jedna wystarczy | Zrobione: dach koszar |
 | – | Pętla | Zostaje bez zmian, bo można sobie przeszkadzać | Nic |
 
 **Dyktando (zrobione, czeka na nagrania).**
@@ -327,11 +327,12 @@ Przy okazji: czapka, która spadła na regał przy samej ścianie, zostawała na
 - **Fałszywa komenda.** Każdy raz na partię podrzuca na tablicę własną komendę, napisaną kredą. Rekruci jej nie słuchają, więc rusza się tylko człowiek, który się zagapił, i wtedy wszyscy ścigają się, kto go pierwszy wskaże. To przeszkadzanie, którego tej minigrze brakowało. Kredę bierze się spacją, a potem wciska kierunek. Napis ma błąd ortograficzny i nie pokazuje, kto go zrobił. Trąbka gra do niego tak samo jak do prawdziwej komendy.
 - **Pomiar (250 partii, 8 osób):** lepszy gracz wygrywa zwykłą defiladę w 60%, Lustro w 51%, Inspekcję w 52%, a Dwa naraz w 53%. Klikanie na oślep wygrywa 0%, a stanie bez ruchu 2%. Na jeden napis kredą nabiera się średnio jeden bot.
 
-**Zamiana.** Sama nowa dekoracja nic nie da, bo biłoby się tak samo. Sala ma sens tylko wtedy, gdy zmienia bójkę:
+**Zamiana (zrobione).** Sama nowa dekoracja nic nie da, bo biłoby się tak samo. Sala ma sens tylko wtedy, gdy zmienia bójkę:
 - **Dach koszar:** nie ma ścian, więc spada się z każdej strony. Liczy się odpychanie, a nie serca.
 - **Wagon restauracyjny:** długi i wąski, a na zakrętach wszystkich znosi na jedną stronę, prosto na drzwi.
 - Autor chce jednej nowej sali. Robimy dach, bo najbardziej zmienia bójkę, a wagon zostaje na później. Kantyna odpadła, bo grałaby się tak samo jak sala balowa.
-- Dach wzmacnia broń, która daleko odrzuca, więc po zmianie trzeba zmierzyć bronie osobno w każdej sali.
+- Sam brak ścian nie wystarczył: dalej częściej był nokaut niż upadek. Dlatego na dachu im mniej ma się serc, tym dalej się leci, a dookoła wisi siatka z remontu, która podrzuca z powrotem. Na środku stoi komin z bocianem i dwa gołębniki.
+- **Pomiar (100–150 partii, 8 osób):** z dachu wypada się 2,8 raza na minutę, a z sali balowej 0,3 raza. Lepszy gracz wygrywa na dachu 56%, ten sam gracz bez rzucania czapką 29%, a zwykły bez rzucania 7%. Średnie miejsce z każdą bronią na starcie to od 4,2 do 4,6, czyli bronie są wyrównane lepiej niż w sali balowej.
 
 Najdłużej wytrzymają Przetarg, Enigma, Przemyt, Rajd i Tor pułapek: tam co partię jest inna zagadka albo trasa.
 

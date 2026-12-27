@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { BOT_SKILLS, STAYER } from '../src/swap/data/bots.ts';
-import { BALLROOM } from '../src/swap/data/hall.ts';
+import { BALLROOM, HALLS, ROOF } from '../src/swap/data/hall.ts';
 import { RULES } from '../src/swap/data/rules.ts';
 import { WEAPONS, type WeaponKey } from '../src/swap/data/weapons.ts';
 import { botInput, createBot } from '../src/swap/sim/bots.ts';
-import { createBrawl, flies, IDLE_INPUT, isDown, isOut, results, step } from '../src/swap/sim/brawl.ts';
+import { createBrawl, flies, hallOf, IDLE_INPUT, isDown, isOut, results, step } from '../src/swap/sim/brawl.ts';
+import { freshSeed } from '../src/net/fresh.ts';
 import { SWAP } from '../src/swap/sim/online.ts';
 import type { GameEvent, Hall, Input, SwapState } from '../src/swap/sim/types.ts';
 
@@ -22,7 +23,8 @@ function playBots(state: SwapState, until: (s: SwapState) => boolean, seed = 5):
   const minds = state.players.map((p) => createBot(BOT_SKILLS.normal, seed + p.id));
   const seen: GameEvent[] = [];
   while (!until(state)) {
-    step(state, minds.map((mind, id) => botInput(mind, state, id, BALLROOM)), BALLROOM);
+    const hall = HALLS[state.hall]!;
+    step(state, minds.map((mind, id) => botInput(mind, state, id, hall)), hall);
     seen.push(...state.events);
   }
   return seen;
@@ -232,6 +234,65 @@ test('wyrzucony przez okno daje punkt i wraca z pełnym zdrowiem, a kto wyskoczy
   assert.ok(alone.players.every((p) => !p.points));
 });
 
+test('sala zależy od ziarna, a dwa razy z rzędu nie trafia się ta sama', () => {
+  const seen = HALLS.map(() => 0);
+  for (let seed = 0; seed < 400; seed++) seen[hallOf(seed)]!++;
+  for (const count of seen) assert.ok(count > 140, String(seen));
+  assert.equal(SWAP.create(5, 77).hall, hallOf(77));
+  const past = {};
+  let roll = 1;
+  const halls = Array.from({ length: 8 }, () => SWAP.create(5, freshSeed(SWAP, 5, past, () => (roll += 13))).hall);
+  for (let i = 1; i < halls.length; i++) assert.notEqual(halls[i], halls[i - 1]);
+});
+
+test('z dachu spada się z każdej strony i wraca z pełnym zdrowiem', () => {
+  for (const [x, y, aimX, aimY] of [[60, 260, -1, 0], [780, 260, 1, 0], [420, 60, 0, -1], [420, 460, 0, 1]] as const) {
+    const state = duel({ hall: ROOF });
+    for (const b of state.bodies.slice(2)) Object.assign(b, { x: 250 + b.id * 60, y: 330 });
+    Object.assign(state.bodies[0]!, { x: x - aimX * 60, y: y - aimY * 60, aimX, aimY });
+    Object.assign(state.bodies[1]!, { x, y });
+    const [out] = of(run(state, 50, [{ ...IDLE_INPUT, lookX: aimX, lookY: aimY, hit: true }], ROOF), 'out');
+    assert.ok(out && out.player === 0 && out.victim === 1, `nie spadł w stronę ${aimX}, ${aimY}`);
+    assert.equal(state.players[0]!.points, 1);
+    run(state, RULES.outTicks + 1, [], ROOF);
+    const b = state.bodies[1]!;
+    assert.ok(!isOut(state, b) && b.health === RULES.health);
+    assert.ok(b.x > 30 && b.y > 30 && b.x < ROOF.width - 30 && b.y < ROOF.height - 30, `wrócił w ${b.x}, ${b.y}`);
+  }
+});
+
+test('na dachu im mniej serc, tym dalej się leci, a w sali balowej każdy leci tak samo', () => {
+  const distance = (hall: Hall, health: number) => {
+    const state = duel({ hall, mine: 'halberd', apart: 120 });
+    for (const b of state.bodies.slice(2)) Object.assign(b, { x: 100 + b.id * 60, y: 480 });
+    Object.assign(state.bodies[0]!, { x: 80, y: 90 });
+    Object.assign(state.bodies[1]!, { x: 200, y: 90, health });
+    run(state, 60, [HIT], hall);
+    return state.bodies[1]!.x;
+  };
+  assert.ok(distance(ROOF, 2) > distance(ROOF, 3) + 30);
+  assert.equal(distance(EMPTY, 2), distance(EMPTY, 3));
+});
+
+test('z dachu zjeżdża też ten, kogo pokrywa tylko odepchnęła, a znokautowany w locie nie liczy się drugi raz', () => {
+  const state = duel({ hall: ROOF, mine: 'lid' });
+  for (const b of state.bodies.slice(2)) Object.assign(b, { x: 100 + b.id * 60, y: 480 });
+  Object.assign(state.bodies[0]!, { x: 740, y: 100 });
+  Object.assign(state.bodies[1]!, { x: 796, y: 100, health: 2 });
+  const [slid] = of(run(state, 60, [HIT], ROOF), 'out');
+  assert.equal(slid!.player, 0);
+
+  const dead = duel({ hall: ROOF });
+  for (const b of dead.bodies.slice(2)) Object.assign(b, { x: 100 + b.id * 60, y: 480 });
+  Object.assign(dead.bodies[0]!, { x: 700, y: 100 });
+  Object.assign(dead.bodies[1]!, { x: 760, y: 100, health: 1 });
+  const events = run(dead, 60, [HIT], ROOF);
+  assert.deepEqual([of(events, 'knockout').length, of(events, 'out').length, dead.players[0]!.points, dead.players[1]!.downs], [1, 1, 1, 1]);
+  assert.equal(of(events, 'out')[0]!.counted, true);
+  run(dead, RULES.outTicks + 1, [], ROOF);
+  assert.equal(dead.bodies[1]!.health, RULES.health);
+});
+
 test('druga czapka ze sklepu wraca szybciej, ale leci krócej', () => {
   const thrown = (twin: boolean, apart: number) => {
     const state = duel({ apart });
@@ -303,20 +364,20 @@ test('boty obracają się płynnie i nie drepczą w miejscu', () => {
 });
 
 test('nikt nie staje w ścianie ani w filarze, a poza salą jest tylko ten, kto wypadł, i zawsze wraca', () => {
-  for (const seed of [11, 12, 13]) {
-    const state = createBrawl(BALLROOM, 8, seed);
+  for (const [hall, seed] of [[BALLROOM, 11], [BALLROOM, 12], [BALLROOM, 13], [ROOF, 11], [ROOF, 12], [ROOF, 13]] as const) {
+    const state = createBrawl(hall, 8, seed);
     const r = RULES.bodyRadius;
     const away = state.bodies.map(() => 0);
     playBots(state, (s) => {
       for (const b of s.bodies) {
-        const loose = flies(s, b) || b.dashUntil > s.tick;
-        const outside = b.x < r - 1 || b.y < r - 1 || b.x > BALLROOM.width - r + 1 || b.y > BALLROOM.height - r + 1;
+        const loose = flies(s, b) || b.dashUntil > s.tick || (hall === ROOF && b.stunnedUntil > s.tick);
+        const outside = b.x < r - 1 || b.y < r - 1 || b.x > hall.width - r + 1 || b.y > hall.height - r + 1;
         // Kto zatrzymał się w oknie albo wraca, ma na to chwilę.
         away[b.id] = outside && !isOut(s, b) && !loose ? away[b.id]! + 1 : 0;
         assert.ok(away[b.id]! < 12, `ziarno ${seed}, ciało ${b.id} stoi w ścianie w ${b.x}, ${b.y}`);
-        assert.ok(b.x > -40 && b.y > -40 && b.x < BALLROOM.width + 40 && b.y < BALLROOM.height + 40);
+        assert.ok(b.x > -40 && b.y > -40 && b.x < hall.width + 40 && b.y < hall.height + 40);
         if (loose || isOut(s, b)) continue;
-        for (const p of BALLROOM.pillars) assert.ok((b.x - p.x) * (b.x - p.x) + (b.y - p.y) * (b.y - p.y) > (p.r + r - 14) * (p.r + r - 14));
+        for (const p of hall.pillars) assert.ok((b.x - p.x) * (b.x - p.x) + (b.y - p.y) * (b.y - p.y) > (p.r + r - 14) * (p.r + r - 14));
       }
       return s.phase === 'over';
     });

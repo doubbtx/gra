@@ -7,7 +7,7 @@ import { WEAPONS } from '../data/weapons.ts';
 import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
 import { results, takers, weaponOf } from '../sim/brawl.ts';
-import type { SwapState } from '../sim/types.ts';
+import type { Hall, SwapState } from '../sim/types.ts';
 
 export type Choice = { general: number; difficulty: Difficulty };
 type Handlers = { onPlay: () => void; onMenu: () => void; onLeave: () => void; onResume: () => void; onPick: (weapon: number) => void; onChoice: () => void };
@@ -43,7 +43,7 @@ export class Hud {
     const slot = (name: 'hit' | 'hat' | 'dash', inner: string) => `<div class="slot ${name}"><span>${inner}</span><kbd>${TEXTS.gear[name]}</kbd></div>`;
     root.innerHTML = `
       <header class="bar" hidden><span class="clock"></span>${slot('hit', '<img alt="" width="64" height="45">')}${slot('hat', '<img alt="" width="56" height="42">')}${slot('dash', '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M3 6h7M1 12h8M3 18h7M12 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>')}<ol class="chips"></ol></header>
-      <div class="armoury" hidden><h2><span>${TEXTS.chooseWeapon}</span><b></b></h2><p>${TEXTS.chooseLead}</p><div class="rack"></div></div>
+      <div class="armoury" hidden><h2><span></span><b></b></h2><p></p><div class="rack"></div></div>
       <div class="big" aria-live="assertive"></div>
       <p class="note"></p>
       <p class="tip" hidden></p>
@@ -159,6 +159,13 @@ export class Hud {
     this.hint('');
     this.chipsKey = this.armouryKey = '';
     this.armoury.hidden = true;
+  }
+
+  /** Napisy, które zależą od sali. */
+  place({ key }: Hall): void {
+    const { choose, lead } = TEXTS.places[key];
+    this.armoury.querySelector('h2 span')!.textContent = choose;
+    this.armoury.querySelector('p')!.textContent = lead;
   }
 
   /** Karty z bronią. Zajętą przez dwie osoby da się obejrzeć, ale nie wziąć. */

@@ -1,10 +1,11 @@
 // Rozgrywa Zamianę samymi botami bez przeglądarki i wypisuje, jak wygląda.
 // Użycie: node scripts/simulate-swap.ts --games 400 --players 8 --skill normal --seed 1
 // Z --first hard pierwszy gracz jest lepszy od reszty. Tak mierzymy, ile znaczą umiejętności.
+// --hall 1 mierzy dach koszar, a 0 salę balową.
 // Z --first stayer pierwszy gracz nigdy nie rzuca czapką. Ma wyraźnie przegrywać.
 import { parseArgs } from 'node:util';
 import { BOT_SKILLS, HARD_STAYER, STAYER } from '../src/swap/data/bots.ts';
-import { BALLROOM } from '../src/swap/data/hall.ts';
+import { HALLS } from '../src/swap/data/hall.ts';
 import { TICKS_PER_SECOND } from '../src/swap/data/rules.ts';
 import { WEAPONS } from '../src/swap/data/weapons.ts';
 import { botInput, createBot } from '../src/swap/sim/bots.ts';
@@ -17,11 +18,13 @@ const { values } = parseArgs({
     skill: { type: 'string', default: 'normal' },
     first: { type: 'string' },
     seed: { type: 'string', default: '1' },
+    hall: { type: 'string', default: '0' },
   },
 });
 const games = Number(values.games);
 const players = Number(values.players);
 const seed = Number(values.seed);
+const hall = HALLS[Number(values.hall)]!;
 const firstSkill = values.first ?? values.skill;
 const SKILLS = { ...BOT_SKILLS, stayer: STAYER, hardstayer: HARD_STAYER };
 const skillOf = (name: string) => {
@@ -45,7 +48,7 @@ let lastPoints = 0;
 let rescued = 0;
 
 for (let g = 0; g < games; g++) {
-  const state = createBrawl(BALLROOM, players, seed + g * 7919);
+  const state = createBrawl(hall, players, seed + g * 7919);
   const minds = state.players.map((p) => createBot(skills[p.id]!, seed + g * 104729 + p.id * 31));
   // Cisza wokół gracza: jak długo ani nikogo nie trafił, ani sam nie oberwał.
   const quiet = new Array<number>(players).fill(0);
@@ -53,7 +56,7 @@ for (let g = 0; g < games; g++) {
   let leaders: number[] = [];
   let saves = 0;
   while (state.phase !== 'over') {
-    step(state, minds.map((mind, id) => botInput(mind, state, id, BALLROOM)), BALLROOM);
+    step(state, minds.map((mind, id) => botInput(mind, state, id, hall)), hall);
     if (state.phase === 'play') {
       ticks++;
       for (const p of state.players) {
@@ -116,7 +119,7 @@ const rate = (name: string) => ((counts[name] ?? 0) / minutes).toFixed(1);
 longest.sort((a, b) => a - b);
 const quietAt = (part: number) => (longest[Math.min(longest.length - 1, Math.floor(longest.length * part))]! / TICKS_PER_SECOND).toFixed(1);
 const average = (list: readonly number[]) => (list.reduce((a, b) => a + b, 0) / list.length).toFixed(1);
-console.log(`${games} gier, ${players} graczy, poziom ${values.skill}, pierwszy gracz ${firstSkill}`);
+console.log(`${games} gier, ${players} graczy, poziom ${values.skill}, pierwszy gracz ${firstSkill}, ${hall.key}`);
 console.log(`na gracza na minutę: zamachy ${rate('swing')}, trafienia ${rate('hit')}, nokauty ${rate('knockout')}, wyrzucenia z sali ${rate('out')} (same z siebie ${rate('jumped')}), uniki ${rate('dash')}`);
 console.log(`wpadnięcia: na ścianę ${rate('bump wall')}, na stół ${rate('bump table')}, na kogoś ${rate('bump body')}. Pokrywa odbiła ciosów ${rate('parry blow')}, czapek i korków ${rate('parry shot')}`);
 console.log(`czapki: rzuty ${rate('toss')}, celne ${rate('swap')} (${share(counts.swap ?? 0, counts.toss ?? 0)}). Rzucający zyskał serca ${share(counts['swap up'] ?? 0, counts.swap ?? 0)}, tyle samo ${share(counts['swap even'] ?? 0, counts.swap ?? 0)}, stracił ${share(counts['swap down'] ?? 0, counts.swap ?? 0)}`);

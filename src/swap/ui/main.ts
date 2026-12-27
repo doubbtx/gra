@@ -4,12 +4,12 @@ import { openRound, resultOf, type MinigameResult, type Minigame, type OpenMinig
 import type { Round } from '../../net/round.ts';
 import { portraits } from '../../ui/figure.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
-import { BALLROOM } from '../data/hall.ts';
+import { HALLS } from '../data/hall.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { hatReady, IDLE_INPUT, results } from '../sim/brawl.ts';
 import { SWAP } from '../sim/online.ts';
-import type { GameEvent, Input, SwapState } from '../sim/types.ts';
+import type { GameEvent, Hall, Input, SwapState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { Hud, type Choice } from './hud.ts';
 import { Overlay } from './overlay.ts';
@@ -24,6 +24,8 @@ const NOBODY = -1;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'zamiana:1';
 /** Tyle na początku walki widać podpowiedź o czapce, a podpowiedź o ostatnim sercu pokazuje się najwyżej tyle razy. */
+/** Tyle na początku wisi przypomnienie, że dach nie ma ścian. */
+const ROOF_TICKS = 5 * TICKS_PER_SECOND;
 const HINT_TICKS = 9 * TICKS_PER_SECOND;
 const LAST_HINTS = 3;
 /** Narratorka mówi o zamianie najwyżej raz na tyle ticków. */
@@ -81,9 +83,14 @@ export const openSwap: OpenMinigame = (stage) => {
     },
   });
 
+  /** Sala, w której trwa ta partia. */
+  function hall(): Hall {
+    return HALLS[state.hall]!;
+  }
+
   function openWorld(): World {
     try {
-      return new World(canvas, BALLROOM);
+      return new World(canvas, HALLS[0]!);
     } catch (error) {
       const message = document.createElement('p');
       message.className = 'broken';
@@ -134,7 +141,8 @@ export const openSwap: OpenMinigame = (stage) => {
     carry = 0;
     voices.reset();
     announcer.reset();
-    world.reset(cast);
+    world.reset(cast, hall());
+    hud.place(hall());
   }
 
   function openMenu(): void {
@@ -149,7 +157,10 @@ export const openSwap: OpenMinigame = (stage) => {
     mode = 'play';
     newGame(order?.party ?? ownParty(choice.difficulty));
     sound.unlock(cast);
-    announcer.say('start', 'ball');
+    sound.place(hall());
+    // O balu mówi tylko w sali balowej.
+    if (hall().open) announcer.say('start');
+    else announcer.say('start', 'ball');
     controls.clear();
     controls.active = true;
     hud.closePanel();
@@ -202,7 +213,7 @@ export const openSwap: OpenMinigame = (stage) => {
   }
 
   /** Z której strony sali słychać dane ciało. */
-  const pan = (body: number) => (state.bodies[body]!.x / BALLROOM.width) * 1.4 - 0.7;
+  const pan = (body: number) => (state.bodies[body]!.x / hall().width) * 1.4 - 0.7;
 
   function advance(now: number): void {
     const withHuman = mode !== 'menu';
@@ -249,6 +260,7 @@ export const openSwap: OpenMinigame = (stage) => {
     if (state.phase === 'countdown') return TEXTS.hintYou;
     if (state.phase !== 'play') return '';
     if (onLast && lastHearts <= LAST_HINTS && hatReady(state, human)) return TEXTS.hintLast;
+    if (hall().open && since < ROOF_TICKS) return TEXTS.hintRoof;
     return since < HINT_TICKS && !state.players[human]!.swaps ? TEXTS.hintHat : '';
   }
 
@@ -257,7 +269,7 @@ export const openSwap: OpenMinigame = (stage) => {
     const since = state.phase === 'play' ? state.tick - state.startedAt : 0;
     hud.updateArmoury(state, cast, human, pick, left);
     if (state.phase === 'countdown') hud.announce(String(left));
-    else if (state.phase === 'play' && since < TICKS_PER_SECOND * 0.7) hud.announce(TEXTS.go);
+    else if (state.phase === 'play' && since < TICKS_PER_SECOND * 0.7) hud.announce(TEXTS.places[hall().key].go);
     else hud.announce(state.phase === 'play' && left <= 3 ? String(left) : '', true);
     hud.hint(hint(since));
     hud.update(state, cast, human, state.phase === 'play' || state.phase === 'over' ? left : RULES.playTicks / TICKS_PER_SECOND);

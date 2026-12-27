@@ -9,8 +9,9 @@ import { UNITS } from '../../ui/yard.ts';
 import { RULES } from '../data/rules.ts';
 import { WEAPONS, type WeaponKey } from '../data/weapons.ts';
 import { flies, guards, isDown, isOut, lies, weaponOf } from '../sim/brawl.ts';
-import type { Body, Exit, GameEvent, Hall, SwapState } from '../sim/types.ts';
-import { bandage, burstModel, bustModel, fistModel, hallModel, tableModel, wreckModel } from './models.ts';
+import type { Body, GameEvent, Hall, SwapState } from '../sim/types.ts';
+import { bandage, burstModel, fistModel } from './models.ts';
+import { openRoom, OUTWARD, type Room } from './rooms.ts';
 import { corkModel, holdOf, reachShape, SECOND_GRIP, THICKER, weaponModel, type Hold } from './weapons.ts';
 
 type Point = { x: number; y: number };
@@ -79,7 +80,6 @@ const TILT = new THREE.Vector3(0, 0.78, 0.63).normalize();
 const UP = new THREE.Vector3(0, TILT.z, -TILT.y);
 /** Tak kamera patrzy na zwycięzcę. */
 const LOW = new THREE.Vector3(0, 0.2, 1).normalize();
-const PODIUM = { x: 6.1, y: 0.58, z: -1.4 };
 const FOV = 30;
 /** Środek stojącego i leżącego generała nad parkietem, w metrach. Wokół niego pada. */
 const CENTRE = 1;
@@ -90,20 +90,27 @@ const FORWARD = new THREE.Vector3(0, 0, 1);
 /** Tyle ticków trwa wypadanie z sali i wskakiwanie z powrotem. */
 const FALL_TICKS = 40;
 const JUMP_TICKS = 22;
+/** Tyle leci się z dachu do siatki, a w siatce tyle dalej za brzegiem. */
+const DROP_TICKS = 30;
+const NET_REACH = 1.35;
 /** Bańka nietykalnego. Ten sam znak co w Jednym naboju. */
 const BUBBLE = new THREE.SphereGeometry(1.35, 20, 14);
 
 export class World {
   readonly art = new Art();
-  private readonly hall: Hall;
-  private readonly pit: Exit;
+  private hall: Hall;
+  private room: Room;
+  /** Sale stawiamy dopiero wtedy, gdy są potrzebne, i zostają na później. */
+  private readonly rooms = new Map<Hall, Room>();
+  private readonly lamp = new THREE.DirectionalLight();
+  private readonly second = new THREE.DirectionalLight();
+  private readonly around = new THREE.HemisphereLight();
   private readonly renderer: THREE.WebGLRenderer;
   private readonly quality: Quality;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 1, 200);
   private actors: Actor[] = [];
   private cast: readonly number[] = [];
-  private readonly tables: { whole: THREE.Object3D; wreck: THREE.Object3D }[] = [];
   private readonly corks: THREE.Object3D[] = [];
   private readonly reaches = WEAPONS.map(reachShape);
   /** Zapowiedzi ciężkich ciosów, po jednej na ciało. */
@@ -128,43 +135,21 @@ export class World {
   calm = false;
 
   constructor(canvas: HTMLCanvasElement, hall: Hall) {
-    this.hall = hall;
-    this.pit = hall.exits.find((e) => e.side === 'top')!;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.02;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.scene.background = new THREE.Color('#1c1626');
-    const W = hall.width / UNITS;
-    const D = hall.height / UNITS;
-    // Ciepłe żyrandole z lewej, zimna noc z okien po prawej.
-    const lamp = new THREE.DirectionalLight('#ffd49a', 3.4);
-    lamp.position.set(W / 2 - 11, 20, D / 2 + 5);
-    lamp.target.position.set(W / 2, 0, D / 2);
+    const { lamp, second, around } = this;
     lamp.castShadow = true;
     lamp.shadow.mapSize.set(2048, 2048);
     lamp.shadow.normalBias = 0.04;
     lamp.shadow.bias = -0.0005;
     Object.assign(lamp.shadow.camera, { left: -14, right: 14, top: 12, bottom: -12, near: 1, far: 45 });
     this.quality = new Quality(this.renderer, [lamp]);
-    const night = new THREE.DirectionalLight('#7a8dff', 1.7);
-    night.position.set(W + 8, 7, -4);
-    night.target.position.set(W / 2, 0, D / 2);
-    this.scene.add(paintLast(hallModel(hall)), lamp, lamp.target, night, night.target, new THREE.HemisphereLight('#ffe2c4', '#5b4a78', 1.5));
-    for (const p of hall.pillars) {
-      const bust = bustModel(p.r);
-      bust.position.set(p.x / UNITS, 0, p.y / UNITS);
-      this.scene.add(bust);
-    }
-    for (const t of hall.tables) {
-      const table = { whole: tableModel(t.r), wreck: wreckModel(t.r) };
-      for (const view of [table.whole, table.wreck]) {
-        view.position.set(t.x / UNITS, 0, t.y / UNITS);
-        this.scene.add(view);
-      }
-      this.tables.push(table);
-    }
+    this.scene.add(lamp, lamp.target, second, second.target, around);
+    this.hall = hall;
+    this.room = this.lay(hall);
     const star = burstModel();
     for (let i = 0; i < 10; i++) {
       const view = star.clone();
@@ -185,7 +170,33 @@ export class World {
     this.range = new THREE.Mesh(this.reaches[0], floorPaint('#ffe2a0'));
     this.range.position.y = 0.03;
     this.scene.add(this.dust, this.chunks, this.mine, this.range);
-    this.look.set(W / 2, 0, D / 2);
+  }
+
+  /** Wstawia salę na tę partię, razem ze światłem. */
+  private lay(hall: Hall): Room {
+    if (this.room) this.scene.remove(this.room.root);
+    let room = this.rooms.get(hall);
+    if (!room) {
+      this.rooms.set(hall, (room = openRoom(hall)));
+      paintLast(room.root.children[0]!);
+    }
+    this.scene.add(room.root);
+    this.scene.background = new THREE.Color(room.background);
+    const middle = new THREE.Vector3(hall.width / UNITS / 2, 0, hall.height / UNITS / 2);
+    for (const [light, [color, power, from]] of [[this.lamp, room.lamp], [this.second, room.second]] as const) {
+      light.color.set(color);
+      light.intensity = power;
+      light.position.set(...from);
+      light.target.position.copy(middle);
+    }
+    const [above, below, power] = room.around;
+    this.around.color.set(above);
+    this.around.groundColor.set(below);
+    this.around.intensity = power;
+    this.look.copy(middle);
+    this.hall = hall;
+    this.room = room;
+    return room;
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -194,7 +205,8 @@ export class World {
     this.camera.aspect = width / height;
   }
 
-  reset(cast: readonly number[]): void {
+  reset(cast: readonly number[], hall: Hall): void {
+    if (hall !== this.hall) this.lay(hall);
     for (const { figure, dizzy } of this.actors) this.scene.remove(figure.root, dizzy);
     for (const b of this.bursts) b.view.visible = false;
     for (const view of [...this.flying, ...this.corks, ...this.threats]) this.scene.remove(view);
@@ -307,7 +319,7 @@ export class World {
         const [x, y] = [b.x + b.aimX * reach, b.y + b.aimY * reach];
         if (key === 'hammer') {
           spray(x, y, 6, 22, 6.5, ['#e9d9c4', '#c9b59c'], 0.55, 0.3);
-          spray(x, y, 6, 6, 4, ['#7d5a47', '#856350'], 2.2, 0.16, true);
+          spray(x, y, 6, 6, 4, this.room.splinters, 2.2, 0.16, true);
           this.shake = Math.max(this.shake, e.body === mine ? 0.2 : 0.09);
         }
         if (key === 'champagne') spray(b.x + b.aimX * 44, b.y + b.aimY * 44, 54, 16, 4.4, ['#fffaf0', '#ffe9b0'], 0.55, 0.17);
@@ -329,12 +341,14 @@ export class World {
           spray(t.x, t.y, 8, 10, 3, ['#e9d9c4'], 0.5, 0.3);
           continue;
         }
-        spray(t.x, t.y, 38, 16, 5.4, ['#f3ead8', '#7d5a47', '#b5642a', '#ffffff'], 3.5, 0.26, true);
+        spray(t.x, t.y, 38, 16, 5.4, this.room.debris, 3.5, 0.26, true);
+        // Z gołębnika leci pierze.
+        if (this.room.net !== null) spray(t.x, t.y, 60, 22, 6.5, ['#ffffff', '#e4e8f0'], 1.5, 0.17);
         spray(t.x, t.y, 20, 10, 3.4, ['#e9d9c4'], 0.6, 0.34);
       }
       if (e.type === 'out') {
         const b = state.bodies[e.body]!;
-        const pit = this.hall.exits[e.exit]!.side === 'top';
+        const pit = this.room.net !== null || this.hall.exits[e.exit]!.side === 'top';
         spray(b.x, b.y, 50, 14, 5, pit ? ['#ffcf5a', '#e9d9c4'] : ['#cfe6ff', '#ffffff', '#8b2231'], pit ? 0.8 : 2.4, 0.18, !pit);
         if (e.body === mine) this.shake = Math.max(this.shake, 0.24);
       }
@@ -401,12 +415,10 @@ export class World {
     for (const b of this.bits) {
       b.life -= dt;
       if (b.life <= 0) continue;
-      // Za oknem nie ma na czym leżeć.
-      const outside = b.x < -0.8 || b.x > this.hall.width / UNITS + 0.8;
-      const pit = b.z < -0.1 && b.x * UNITS > this.pit.from && b.x * UNITS < this.pit.to;
-      const floor = (outside ? -9 : pit ? -1.45 : 0) + (b.solid ? b.size * 0.25 : 0.05);
+      const deep = this.room.floor(b.x, b.z);
+      const floor = deep + (b.solid ? b.size * 0.25 : 0.05);
       // Od podium się odbija.
-      if (b.solid && !pit && b.z < -0.1) [b.z, b.vz] = [-0.1, Math.abs(b.vz) * 0.4];
+      if (b.solid && this.room.stage && deep === 0 && b.z < -0.1) [b.z, b.vz] = [-0.1, Math.abs(b.vz) * 0.4];
       const lying = b.solid && b.y <= floor + 0.01 && Math.abs(b.vy) < 0.6;
       const drag = Math.exp(-dt * (b.solid ? (lying ? 9 : 0.6) : 3.2));
       b.vx *= drag;
@@ -458,16 +470,18 @@ export class World {
     const W = this.hall.width / UNITS;
     const D = this.hall.height / UNITS;
     const { width, height } = this.size;
-    const wantLook = new THREE.Vector3(W / 2, 0.35, D / 2 - 0.35);
+    const wantLook = new THREE.Vector3(W / 2, 0.35, D / 2 + this.room.ahead);
     const tall = Math.tan((FOV * Math.PI) / 360);
     let want = 0;
     if (frame.winner >= 0) {
-      wantLook.set(PODIUM.x, PODIUM.y + 1.5, PODIUM.z);
+      const { podium } = this.room;
+      wantLook.set(podium.x, podium.y + 1.5, podium.z);
       want = 10;
     } else {
       const sideRoom = tall * this.camera.aspect * (1 - frame.covered) * 0.985;
       const upRoom = tall * ((height - BAR) / height) * 0.985;
-      for (const x of [-0.95, W + 0.95]) for (const [y, z] of [[0, D + 0.3], [2.9, 0]] as const) {
+      const { margin, corners } = this.room;
+      for (const x of [-margin, W + margin]) for (const [y, z] of corners) {
         const q = new THREE.Vector3(x, y, z).sub(wantLook);
         want = Math.max(want, q.dot(TILT) + Math.abs(q.x) / sideRoom, q.dot(TILT) + Math.abs(q.dot(UP)) / upRoom);
       }
@@ -576,8 +590,9 @@ export class World {
     }
     if (frame.winner >= 0) {
       root.visible = b.id === frame.winner;
-      root.position.set(PODIUM.x, PODIUM.y, PODIUM.z);
-      centre.set(PODIUM.x, PODIUM.y + CENTRE, PODIUM.z);
+      const { podium } = this.room;
+      root.position.set(podium.x, podium.y, podium.z);
+      centre.set(podium.x, podium.y + CENTRE, podium.z);
       root.rotation.set(0, 0, 0);
       root.scale.setScalar(1);
       actor.pitch = 0;
@@ -593,15 +608,34 @@ export class World {
     hat.visible = frame.winner >= 0 || (state.hats[owner]!.mode === 'on' && !this.trades.some((t) => t.victim === owner));
   }
 
-  /** Wypadanie przez okno albo do kanału orkiestry i skok z powrotem na parkiet. */
+  /** Wypadanie przez okno, do kanału orkiestry albo z dachu do siatki i skok z powrotem. */
   private poseLeaving(b: Body, actor: Actor, now: number, inside: Point): void {
     const { side } = this.hall.exits[b.exit]!;
-    const [dx, dz] = side === 'top' ? [0, -1] : [side === 'left' ? -1 : 1, 0];
+    const [dx, dz] = OUTWARD[side];
     const { centre } = actor;
     const left = b.outUntil - now;
     const since = RULES.outTicks - left;
     actor.leaving ??= new THREE.Vector3(centre.x, Math.max(CENTRE, centre.y), centre.z);
     const { root } = actor.figure;
+    const { net } = this.room;
+    if (net !== null) {
+      const rest = net + 0.42;
+      const from = { x: actor.leaving.x + dx * NET_REACH, z: actor.leaving.z + dz * NET_REACH };
+      const t = Math.min(1, since / DROP_TICKS);
+      const up = 1 - left / JUMP_TICKS;
+      if (up <= 0) {
+        // Salto w dół, a potem siatka kołysze go coraz słabiej.
+        const swing = since - DROP_TICKS;
+        const bob = swing > 0 && !this.calm ? Math.abs(Math.sin(swing / 8)) * 0.85 * Math.exp(-swing / 24) : 0;
+        centre.set(actor.leaving.x + dx * NET_REACH * t, actor.leaving.y + (rest - actor.leaving.y) * t * t + Math.sin(t * Math.PI) * 0.8 + bob, actor.leaving.z + dz * NET_REACH * t);
+        actor.pitch = ON_BACK - (this.calm ? 0 : Math.PI * 2 * t);
+        return;
+      }
+      actor.pitch = 0;
+      actor.yaw = Math.atan2(-dx, -dz);
+      centre.set(from.x + (inside.x / UNITS - from.x) * up, rest + (CENTRE - rest) * up + Math.sin(up * Math.PI) * 2, from.z + (inside.y / UNITS - from.z) * up);
+      return;
+    }
     if (since < FALL_TICKS) {
       const t = since / FALL_TICKS;
       centre.set(actor.leaving.x + dx * (0.5 + t * 1.5), actor.leaving.y + 0.7 * Math.sin(Math.min(1, t * 2) * Math.PI) - t * t * 4.2, actor.leaving.z + dz * (0.3 + t * 0.9));
@@ -717,7 +751,7 @@ export class World {
   }
 
   private poseRoom({ state }: Frame): void {
-    this.tables.forEach(({ whole, wreck }, i) => {
+    this.room.tables.forEach(({ whole, wreck }, i) => {
       whole.visible = !state.tables[i];
       wreck.visible = !whole.visible;
     });

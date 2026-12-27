@@ -1,9 +1,15 @@
 export type Vec = { x: number; y: number };
 export type Round = Vec & { r: number };
+export type Side = 'left' | 'right' | 'top' | 'bottom';
 /** Dziura w ścianie, przez którą można wylecieć: `from` i `to` wzdłuż tej ściany. */
-export type Exit = { side: 'left' | 'right' | 'top'; from: number; to: number };
+export type Exit = { side: Side; from: number; to: number };
 
 export type Hall = {
+  key: 'ballroom' | 'roof';
+  /** Bez ścian: spada też ten, kogo tylko zepchnięto, i ten, kto już leci znokautowany. */
+  open?: boolean;
+  /** O ile szybciej leci trafiony, któremu zostało tyle serc: numer to serca. Bez tego każdy leci tak samo. */
+  shove?: readonly number[];
   width: number;
   height: number;
   pillars: readonly Round[];
@@ -127,14 +133,17 @@ export type GameEvent =
   /** Pokrywa odbiła cios (`from` to ciało bijącego), czapkę albo korek (wtedy `from` to -1). */
   | { type: 'parry'; body: number; from: number }
   | { type: 'knockout'; player: number; victim: number; body: number }
-  | { type: 'out'; player: number; victim: number; body: number; exit: number }
+  /** `counted` znaczy, że spadł już znokautowany, więc drugiego punktu nie ma. */
+  | { type: 'out'; player: number; victim: number; body: number; exit: number; counted: boolean }
   | { type: 'back'; body: number }
   | { type: 'stand'; body: number }
   | { type: 'table'; table: number; stands: boolean }
   | { type: 'over' };
 
 export type SwapState = {
-  version: 3;
+  version: 4;
+  /** Numer sali w HALLS. */
+  hall: number;
   tick: number;
   phase: Phase;
   phaseEndsAt: number;

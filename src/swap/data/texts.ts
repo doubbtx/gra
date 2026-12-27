@@ -12,8 +12,8 @@ const WEAPON_WORDS: Record<WeaponKey, { name: string; how: string }> = {
 /** Wszystkie teksty Zamiany. Kwestie generałów są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
   title: 'Zamiana',
-  lead: 'Bijatyka na balu oficerskim. Trafisz kogoś czapką i zamieniacie się ciałami: Ty bierzesz jego broń i jego serca, a on zostaje z Twoimi.',
-  scoring: 'Punkt jest za każdy nokaut i za wyrzucenie z sali. Każde ciało ma trzy serca. Zostało Ci jedno? Rzuć czapką w kogoś zdrowego i dobij swoje stare ciało.',
+  lead: 'Bijatyka na balu oficerskim albo na dachu koszar. Trafisz kogoś czapką i zamieniacie się ciałami: Ty bierzesz jego broń i jego serca, a on zostaje z Twoimi.',
+  scoring: 'Punkt jest za każdy nokaut i za wyrzucenie z sali albo z dachu. Każde ciało ma trzy serca. Zostało Ci jedno? Rzuć czapką w kogoś zdrowego i dobij swoje stare ciało.',
   controls: [
     { keys: ['W', 'A', 'S', 'D'], text: 'chodzenie' },
     { keys: ['Lewy przycisk'], text: 'cios tym, co masz w ręce' },
@@ -21,8 +21,10 @@ export const TEXTS = {
     { keys: ['Spacja'], text: 'unik, mija też czapki' },
   ],
   weapons: WEAPON_WORDS,
-  chooseWeapon: 'Z czym idziesz na bal?',
-  chooseLead: 'Tę samą broń mogą wziąć dwie osoby. Potem i tak zabierzesz komuś lepszą.',
+  places: {
+    ballroom: { choose: 'Z czym idziesz na bal?', lead: 'Tę samą broń mogą wziąć dwie osoby. Potem i tak zabierzesz komuś lepszą.', go: 'Na parkiet!' },
+    roof: { choose: 'Z czym idziesz na dach?', lead: 'Dach nie ma ścian, więc liczy się odrzut. Im mniej masz serc, tym dalej lecisz.', go: 'Spychać!' },
+  },
   taken: 'Zajęta',
   gear: { hit: 'Lewy', hat: 'Prawy', dash: 'Spacja' },
   chooseGeneral: 'Twój generał',
@@ -40,8 +42,8 @@ export const TEXTS = {
   soundOn: 'Dźwięk włączony',
   you: 'Ty',
   comeback: 'Wracasz',
-  go: 'Na parkiet!',
   hintYou: 'Złota obwódka to Ty. Jasna plama przed Tobą pokazuje, dokąd sięga Twoja broń.',
+  hintRoof: 'Dach nie ma ścian. Im mniej masz serc, tym dalej lecisz po ciosie.',
   hintHat: 'Prawy przycisk rzuca czapką. Kogo trafisz, z tym zamieniasz się ciałem, bronią i sercami.',
   hintLast: 'Ostatnie serce! Rzuć czapką w kogoś zdrowego, a potem dobij swoje stare ciało.',
   youWin: 'Wygrywasz!',
@@ -49,5 +51,5 @@ export const TEXTS = {
   draw: 'Remis na szczycie',
   yourPlace: (place: number, points: number) => `Twoje miejsce: ${place}. Punkty: ${points}.`,
   columns: { swaps: 'Zamiany', downs: 'Upadki', points: 'Punkty' },
-  signs: { ball: 'BAL OFICERSKI', until: 'do 22:00', cloakroom: 'SZATNIA', cloakroomRule: 'wydajemy, co jest', buffet: 'BUFET', buffetRule: 'nieczynny' },
+  signs: { ball: 'BAL OFICERSKI', until: 'do 22:00', cloakroom: 'SZATNIA', cloakroomRule: 'wydajemy, co jest', buffet: 'BUFET', buffetRule: 'nieczynny', roof: 'TU NIE STAĆ', repair: 'REMONT DACHU', repairSince: 'od 1974', jump: 'NIE SKAKAĆ', jumpRule: 'siatka jest jedna' },
 } as const;

@@ -1,11 +1,11 @@
-import type { Effect } from '../../ui/effects.ts';
+import type { Effect, Music, Scene } from '../../ui/effects.ts';
 import { Synth } from '../../ui/synth.ts';
-import { BALLROOM } from '../data/hall.ts';
+import { HALLS } from '../data/hall.ts';
 import { TICKS_PER_SECOND } from '../data/rules.ts';
 import { WEAPONS } from '../data/weapons.ts';
 import { results, weaponOf } from '../sim/brawl.ts';
 import type { WeaponKey } from '../data/weapons.ts';
-import type { GameEvent, SwapState } from '../sim/types.ts';
+import type { GameEvent, Hall, SwapState } from '../sim/types.ts';
 
 /** Czym brzmi trafienie. `thud` to głuche łupnięcie pod spodem. */
 const HITS: Record<WeaponKey, { name: Effect; volume: number; rate: number; thud: number }> = {
@@ -16,16 +16,26 @@ const HITS: Record<WeaponKey, { name: Effect; volume: number; rate: number; thud
   champagne: { name: 'punch', volume: 1.2, rate: 1.1, thud: 0 },
   lid: { name: 'lid_block', volume: 0.7, rate: 0.85, thud: 0.6 },
 };
-const sideOf = (x: number) => (x / BALLROOM.width) * 1.4 - 0.7;
 
 /** Dźwięki Zamiany. `pan` mówi, z której strony sali słychać dane ciało. */
 export class Sound extends Synth {
-  protected override readonly scene = 'amb_ball';
-  protected override readonly music = 'music_ball';
-  protected override readonly ground = 'step_parquet';
+  protected override scene: Scene = 'amb_ball';
+  protected override music: Music | null = 'music_ball';
+  protected override ground: 'step_parquet' | 'step_concrete' = 'step_parquet';
+
+  /** Na dachu nie gra orkiestra, a pod butami jest beton z papą. */
+  place(hall: Hall): void {
+    const roof = hall.key === 'roof';
+    this.scene = roof ? 'amb_yard' : 'amb_ball';
+    this.music = roof ? null : 'music_ball';
+    this.ground = roof ? 'step_concrete' : 'step_parquet';
+    this.settle();
+  }
 
   onEvents(events: readonly GameEvent[], state: SwapState, human: number, pan: (body: number) => number): void {
     const myBody = state.players[human]!.body;
+    const hall = HALLS[state.hall]!;
+    const sideOf = (x: number) => (x / hall.width) * 1.4 - 0.7;
     for (const e of events) {
       if (e.type === 'go') this.opening();
       if (e.type === 'over') this.finale(results(state).places[human]!, state.players.length);
@@ -46,13 +56,19 @@ export class Sound extends Synth {
         if (!this.effect('lid_block', near, { pan: at })) this.bonk(near, at);
       }
       if (e.type === 'table' && !e.stands) {
-        const side = sideOf(BALLROOM.tables[e.table]!.x);
+        const side = sideOf(hall.tables[e.table]!.x);
         if (!this.effect('table_break', 0.9, { pan: side, wet: 0.15 })) this.clunk(0.8, side);
       }
       if (e.type === 'out') {
         // Górą wpada się do orkiestry, a bokami wylatuje przez okno.
         const near = e.player === human || e.victim === human ? 1 : 0.45;
-        if (!this.effect(BALLROOM.exits[e.exit]!.side === 'top' ? 'pit_out' : 'window_out', near, { pan: pan(e.body), wet: 0.2 })) this.clunk(near, pan(e.body));
+        if (hall.open) {
+          // Z dachu leci się do siatki, a ona sprężynuje.
+          this.whoosh(near * 0.9, pan(e.body));
+          this.effect('glove_spring', near * 0.8, { delay: 0.45, pan: pan(e.body), rate: 0.8 });
+          continue;
+        }
+        if (!this.effect(hall.exits[e.exit]!.side === 'top' ? 'pit_out' : 'window_out', near, { pan: pan(e.body), wet: 0.2 })) this.clunk(near, pan(e.body));
       }
       if (e.type === 'back' && own) this.whoosh(0.6, at);
       if (e.type === 'knockout') {
@@ -60,7 +76,7 @@ export class Sound extends Synth {
         this.bonk(near, pan(e.body));
         if (e.player === human && e.victim !== human) for (const [i, from] of [659, 880].entries()) this.tone({ from, time: 0.14, type: 'sine', volume: 0.3, delay: 0.12 + i * 0.09 });
         // Ciało ląduje na parkiecie chwilę po ciosie.
-        if (this.effect('fall_parquet', near, { delay: 0.23, pan: pan(e.body), wet: 0.15 })) continue;
+        if (this.effect(hall.open ? 'body_fall' : 'fall_parquet', near, { delay: 0.23, pan: pan(e.body), wet: 0.15 })) continue;
         this.tone({ from: 95, to: 38, time: 0.24, type: 'sine', volume: near, delay: 0.23, pan: pan(e.body), wet: 0.3 });
         this.hiss({ time: 0.16, volume: near * 0.8, from: 420, to: 120, delay: 0.23, pan: pan(e.body), wet: 0.3 });
       }

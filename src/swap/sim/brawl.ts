@@ -1,17 +1,25 @@
 import { nextRandom } from '../../sim/rng.ts';
+import { HALLS } from '../data/hall.ts';
 import { RULES } from '../data/rules.ts';
 import { CORK_SPEED, WEAPONS, type Weapon } from '../data/weapons.ts';
-import type { Body, Cork, Exit, Hall, Hat, Input, Round, SwapState, Vec } from './types.ts';
+import type { Body, Cork, Exit, Hall, Hat, Input, Round, Side, SwapState, Vec } from './types.ts';
 
 export const IDLE_INPUT: Input = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, hit: false, hat: false, dash: false, pick: -1 };
 /** Jak szybko wraca się na swoje miejsce zza okna, zanim się wskoczy. */
 const LIFT = 0.3;
 /** Najdalej na tyle na tick wciąga z powrotem kogoś, kto stanął w oknie. */
 const PULL = 7;
+/** Kto po ciosie ślizga się wolniej, ten zatrzyma się na krawędzi dachu. */
+const SLIDE = 1.2;
+/** Szybciej niż tyle dodatek z dachu nikogo nie rozpędzi. */
+const FASTEST = 17;
+
+/** W której sali bije się partia z tym ziarnem. */
+export const hallOf = (seed: number): number => Math.floor(nextRandom({ rng: seed ^ 0x2f6b9d13 }) * HALLS.length);
 
 export function createBrawl(hall: Hall, players: number, seed: number): SwapState {
   const state: SwapState = {
-    version: 3, tick: 0, phase: 'choose', phaseEndsAt: RULES.chooseTicks, startedAt: 0,
+    version: 4, hall: Math.max(0, HALLS.indexOf(hall)), tick: 0, phase: 'choose', phaseEndsAt: RULES.chooseTicks, startedAt: 0,
     players: [], bodies: [], hats: [], corks: [], tables: hall.tables.map(() => 0), events: [],
   };
   const order = shuffled({ rng: seed | 0 }, players);
@@ -173,7 +181,7 @@ function act(state: SwapState, body: Body, input: Input, hall: Hall): void {
     // Wraca tą samą dziurą. Nikt go teraz nie widzi, więc przesuwa się na miejsce po cichu.
     const { side } = hall.exits[body.exit]!;
     const inside = RULES.hitRadius + 8;
-    if (side === 'top') body.y += (inside - body.y) * LIFT;
+    if (side === 'top' || side === 'bottom') body.y += ((side === 'top' ? inside : hall.height - inside) - body.y) * LIFT;
     else body.x += ((side === 'left' ? inside : hall.width - inside) - body.x) * LIFT;
     return;
   }
@@ -280,6 +288,7 @@ function parry(state: SwapState, body: Body, shield: Body): void {
   body.stunnedUntil = state.tick + RULES.parry.stun;
   [body.vx, body.vy] = [x * RULES.parry.push, y * RULES.parry.push];
   body.strikeAt = -1;
+  body.flungBy = playerIn(state, shield.id);
   state.events.push({ type: 'parry', body: shield.id, from: body.id });
 }
 
@@ -299,13 +308,16 @@ function hurt(state: SwapState, by: number, body: Body, weapon: number, dirX: nu
   body.strikeAt = body.tossAt = -1;
   body.stopUntil = tick + blow.stop;
   const dead = body.health <= 0;
+  // Dodatek jest dla słabszych broni: patelnia i tak odrzuca najdalej.
+  const push = Math.max(blow.push, Math.min(FASTEST, blow.push + (HALLS[state.hall]!.shove?.[body.health] ?? 0)));
   if (blow.flight || dead) {
-    fling(state, body, by, dirX, dirY, Math.max(blow.push, dead ? 7 : 0), Math.max(blow.flight, dead ? 16 : 0), blow.lie, blow.stop);
+    fling(state, body, by, dirX, dirY, Math.max(push, dead ? 7 : 0), Math.max(blow.flight, dead ? 16 : 0), blow.lie, blow.stop);
     // Kto stał obok bijącego, ten na niego nie wpadnie.
     body.flungFrom = by >= 0 ? state.players[by]!.body : -1;
   } else {
-    [body.vx, body.vy] = [dirX * blow.push, dirY * blow.push];
+    [body.vx, body.vy] = [dirX * push, dirY * push];
     body.stunnedUntil = tick + blow.stop + blow.stun;
+    body.flungBy = by;
   }
   state.events.push({ type: 'hit', player: by, victim: playerIn(state, body.id), body: body.id, damage, weapon, dirX, dirY });
   if (dead) state.events.push({ type: 'knockout', player: by, victim: playerIn(state, body.id), body: body.id });
@@ -390,7 +402,7 @@ function crashInto(state: SwapState, body: Body, hall: Hall): void {
   }
   if (!flies(state, body)) return;
   const exit = openingAt(hall, body);
-  if (exit >= 0 && !isDown(state, body)) {
+  if (exit >= 0 && (hall.open || !isDown(state, body))) {
     if (beyond(hall, body, hall.exits[exit]!)) goOut(state, body, body.flungBy, exit);
     return;
   }
@@ -420,26 +432,35 @@ function stopFlight(state: SwapState, body: Body, keep: number): void {
   settle(state, body, Math.max(0, body.stopUntil - state.tick));
 }
 
-/** Numer dziury w ścianie, w którą właśnie wchodzi, albo -1. */
+/** Jak daleko od tej ściany stoi. Za nią liczba jest ujemna. */
+const depth = (hall: Hall, at: Vec, side: Side): number =>
+  side === 'top' ? at.y : side === 'bottom' ? hall.height - at.y : side === 'left' ? at.x : hall.width - at.x;
+
+/** Numer dziury w ścianie, w którą właśnie wchodzi, albo -1. W rogu dachu liczy się ta krawędź, za którą jest dalej. */
 export function openingAt(hall: Hall, at: Vec, margin: number = RULES.hitRadius): number {
-  return hall.exits.findIndex((e) => {
-    const along = e.side === 'top' ? at.x : at.y;
-    const deep = e.side === 'top' ? at.y : e.side === 'left' ? at.x : hall.width - at.x;
-    return deep < margin && along > e.from && along < e.to;
+  let best = -1;
+  let deepest = margin;
+  hall.exits.forEach((e, i) => {
+    const along = e.side === 'top' || e.side === 'bottom' ? at.x : at.y;
+    const deep = depth(hall, at, e.side);
+    if (deep < deepest && along > e.from && along < e.to) [best, deepest] = [i, deep];
   });
+  return best;
 }
 
-const beyond = (hall: Hall, at: Vec, exit: Exit): boolean => (exit.side === 'top' ? at.y : exit.side === 'left' ? at.x : hall.width - at.x) < -8;
+const beyond = (hall: Hall, at: Vec, exit: Exit): boolean => depth(hall, at, exit.side) < -8;
 
 /** Wyrzucony wraca z pełnym zdrowiem, tak jak po nokaucie. Kto wyskoczył sam, wraca z tym, co miał, bo inaczej okno by leczyło. */
 function goOut(state: SwapState, body: Body, by: number, exit: number): void {
   const victim = playerIn(state, body.id);
+  // Znokautowany w locie jest już policzony.
+  const counted = isDown(state, body);
   Object.assign(body, {
-    vx: 0, vy: 0, exit, health: by >= 0 ? RULES.health : body.health, outUntil: state.tick + RULES.outTicks,
-    flightUntil: 0, dashUntil: 0, lieUntil: 0, stunnedUntil: 0, strikeAt: -1, tossAt: -1,
+    vx: 0, vy: 0, exit, health: by >= 0 || counted ? RULES.health : body.health, outUntil: state.tick + RULES.outTicks,
+    flightUntil: 0, dashUntil: 0, lieUntil: 0, downUntil: 0, stunnedUntil: 0, strikeAt: -1, tossAt: -1,
   });
-  fall(state, by, victim);
-  state.events.push({ type: 'out', player: by, victim, body: body.id, exit });
+  if (!counted) fall(state, by, victim);
+  state.events.push({ type: 'out', player: by, victim, body: body.id, exit, counted });
 }
 
 function toss(state: SwapState, body: Body): void {
@@ -550,10 +571,13 @@ function separate(state: SwapState, hall: Hall): void {
     for (const p of hall.pillars) pushOut(b, p, Infinity);
     // Stół wraca po chwili i może wyrosnąć pod kimś, więc wypycha powoli.
     hall.tables.forEach((t, i) => !state.tables[i] && pushOut(b, t, RULES.pushSpeed));
-    const exit = b.dashUntil > state.tick ? openingAt(hall, b) : -1;
+    const dashing = b.dashUntil > state.tick;
+    // Z dachu zjeżdża też ten, kto po ciosie nie panuje nad sobą.
+    const sliding = hall.open === true && b.stunnedUntil > state.tick && b.stopUntil <= state.tick && b.vx * b.vx + b.vy * b.vy > SLIDE * SLIDE;
+    const exit = dashing || sliding ? openingAt(hall, b) : -1;
     if (exit >= 0) {
       // Unik w okno to skok przez okno.
-      if (beyond(hall, b, hall.exits[exit]!)) goOut(state, b, -1, exit);
+      if (beyond(hall, b, hall.exits[exit]!)) goOut(state, b, dashing ? -1 : b.flungBy, exit);
       continue;
     }
     const wall = RULES.hitRadius;

@@ -56,7 +56,11 @@ export const createBot = (skill: BotSkill, seed: number): BotMind => ({
 /** Z jakiej odległości bot bije daną bronią. Z halabardą trzyma się dalej, bo z bliska nie trafia. */
 const IDEAL: Record<WeaponKey, number> = { pan: 84, sabre: 82, halberd: 150, hammer: 84, champagne: 270, lid: 72 };
 /** Ile bot daje za daną broń, licząc w sercach. */
-const WORTH: Record<WeaponKey, number> = { pan: 0.3, sabre: 0.3, halberd: 0.2, hammer: 0, champagne: 0.1, lid: -0.2 };
+const WORTH: Record<Hall['key'], Record<WeaponKey, number>> = {
+  ballroom: { pan: 0.3, sabre: 0.3, halberd: 0.2, hammer: 0, champagne: 0.1, lid: -0.2 },
+  // Na dachu liczy się to, co daleko odrzuca.
+  roof: { pan: 0.7, sabre: 0, halberd: 0.1, hammer: 0.4, champagne: -0.4, lid: -0.2 },
+};
 /** Po ciosie odskakuje na taką odległość, dopóki ręka nie jest prawie gotowa. */
 const BACK = 150;
 const BACK_TICKS = 16;
@@ -64,6 +68,10 @@ const BACK_TICKS = 16;
 const CROWD = 0.2;
 /** Jak mocno bot trzyma się środka sali. Bez tego odrzut spychał wszystkich pod ściany. */
 const CENTRE = 0.4;
+/** Na dachu od tylu jednostek przed krawędzią bot cofa się ze strachu, a kogoś tak blisko krawędzi sam chętnie spycha. */
+const BRINK = 120;
+const FEAR = 1.1;
+const SHOVE = 1.1;
 /** Najszybszy obrót na tick, około 7 stopni. Człowiek nie kręci się jak bąk, więc bot też nie. */
 const MAX_TURN = 0.13;
 const TURN_RATE = 0.3;
@@ -123,6 +131,7 @@ export function botInput(mind: BotMind, state: SwapState, player: number, hall: 
   const around = between((ideal * 2 - gap) / ideal, 0.1, tired ? 0.6 : 0.35);
   input.moveX = toX * want - toY * mind.strafe * around + (1 - (2 * me.x) / hall.width) * CENTRE;
   input.moveY = toY * want + toX * mind.strafe * around + (1 - (2 * me.y) / hall.height) * CENTRE;
+  if (hall.open) fear(input, me, hall, skill);
   avoid(input, state, me, hall);
   smoothStep(mind, input);
 
@@ -152,7 +161,7 @@ function choose(mind: BotMind, state: SwapState, player: number): number {
 function think(mind: BotMind, state: SwapState, player: number, me: Body, hall: Hall): void {
   const { skill } = mind;
   mind.thinkAt = state.tick + Math.floor(skill.thinkTicks * (0.7 + 0.6 * nextRandom(mind)));
-  mind.target = chooseTarget(mind, state, player, me);
+  mind.target = chooseTarget(mind, state, player, me, hall);
   mind.victim = skill.hats && hatReady(state, player) ? chooseVictim(mind, state, player, me, hall) : -1;
   mind.errorX = (nextRandom(mind) - 0.5) * 2 * skill.aimError;
   mind.errorY = (nextRandom(mind) - 0.5) * 2 * skill.aimError;
@@ -184,6 +193,16 @@ function turnTo(input: Input, me: Body, x: number, y: number): void {
   input.lookY = me.aimY + turnY * turn;
 }
 
+/** Jak daleko jest najbliższa krawędź. */
+const brink = (hall: Hall, at: Vec): number => Math.min(at.x, at.y, hall.width - at.x, hall.height - at.y);
+
+/** Przy krawędzi dachu lepszy gracz wcześniej wraca na środek. */
+function fear(input: Input, me: Body, hall: Hall, skill: BotSkill): void {
+  const push = (deep: number) => Math.max(0, 1 - deep / BRINK) * FEAR * (0.4 + 0.6 * skill.foresight);
+  input.moveX += push(me.x) - push(hall.width - me.x);
+  input.moveY += push(me.y) - push(hall.height - me.y);
+}
+
 function smoothStep(mind: BotMind, input: Input): void {
   mind.goX += (input.moveX - mind.goX) * STEP_RATE;
   mind.goY += (input.moveY - mind.goY) * STEP_RATE;
@@ -192,7 +211,7 @@ function smoothStep(mind: BotMind, input: Input): void {
 }
 
 /** Kogo teraz obić: blisko, słabego, prowadzącego. */
-function chooseTarget(mind: BotMind, state: SwapState, player: number, me: Body): number {
+function chooseTarget(mind: BotMind, state: SwapState, player: number, me: Body, hall: Hall): number {
   const top = Math.max(...state.players.map((p) => p.points));
   const leader = state.players.find((p) => p.points === top && p.id !== player && top > 0);
   let best = -1;
@@ -202,6 +221,8 @@ function chooseTarget(mind: BotMind, state: SwapState, player: number, me: Body)
     let value = -distance(me, body) / 80 + (RULES.health - body.health) * 0.7;
     if (leader?.body === body.id) value += 0.3;
     if (body.id === mind.old) value += mind.skill.foresight;
+    // Spycha się tego, kto stoi bliżej krawędzi niż ja.
+    if (hall.open) value += Math.max(0, 1 - brink(hall, body) / BRINK) * (brink(hall, body) < brink(hall, me) ? SHOVE : 0) * mind.skill.foresight;
     // W tłoku trudniej o czysty cios, a cała sala biłaby się w jednym kącie.
     for (const other of state.bodies) if (other !== body && other !== me && distance(other, body) < 90) value -= CROWD;
     // Na pokrywę idzie się tylko wtedy, gdy nie ma nikogo lepszego.
@@ -222,7 +243,7 @@ function chooseVictim(mind: BotMind, state: SwapState, player: number, me: Body,
   for (const body of state.bodies) {
     const d = distance(me, body);
     if (body === me || !isOpen(state, body) || isSafe(state, body) || d > hatRange(state, player) * 0.8 || guards(state, body) || !clear(hall, me, body)) continue;
-    const gain = body.health - me.health + WORTH[weaponOf(body).key] - WORTH[weaponOf(me).key] - (smart ? d / 1400 : d / 200);
+    const gain = body.health - me.health + WORTH[hall.key][weaponOf(body).key] - WORTH[hall.key][weaponOf(me).key] - (smart ? d / 1400 : d / 200);
     if (gain > score) [best, score] = [body.id, gain];
   }
   return best;
