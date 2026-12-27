@@ -1,16 +1,14 @@
 import { nextRandom } from '../../sim/rng.ts';
-import { ITEM_KINDS } from '../data/items.ts';
 import { CONSOLATION, GOLD, isGold, type Medal } from '../data/medals.ts';
 import { MINIGAMES } from '../data/minigames.ts';
-import { attacksFor, CAMPAIGN, DEFAULTS, payFor } from '../data/rules.ts';
+import { CAMPAIGN, DEFAULTS, payFor } from '../data/rules.ts';
 import { mapCount, mapOf, seatsOf, shopsOf, type Province } from './map.ts';
-import type { Award, Buy, CampaignState, Country, Item, ItemUse, MinigameResult, Orders } from './types.ts';
+import { checkTasks, giveTask } from './tasks.ts';
+import type { Army, Award, Building, Buy, CampaignState, Country, Income, Land, MinigameResult, Order, Orders } from './types.ts';
 
 type Random = { rng: number };
 
-export const NO_ORDERS: Orders = { attacks: [], items: [] };
-
-const pick = <T>(random: Random, list: readonly T[]): T => list[Math.floor(nextRandom(random) * list.length)]!;
+export const NO_ORDERS: Orders = [];
 
 export function shuffle<T>(random: Random, list: readonly T[]): T[] {
   const copy = [...list];
@@ -28,36 +26,57 @@ export const provincesOf = (state: CampaignState): readonly Province[] => mapOf(
 export function createCampaign(players: number, seed: number, map = Math.floor(nextRandom({ rng: seed ^ 0x2f6b1d }) * mapCount()), settings = DEFAULTS): CampaignState {
   if (!(players >= CAMPAIGN.minPlayers && players <= CAMPAIGN.maxPlayers)) throw new Error(`Kampania jest dla ${CAMPAIGN.minPlayers}–${CAMPAIGN.maxPlayers} graczy`);
   const { provinces } = mapOf(map);
+  const shops = settings.shops && !settings.arcade ? shopsOf(map, players) : [];
   const state: CampaignState = {
-    version: 4,
+    version: 5,
     settings,
     map,
     round: 1,
     phase: 'minigame',
     rng: seed | 0,
     players: [],
-    owner: provinces.map(() => -1),
-    fence: provinces.map(() => false),
-    crates: [],
-    shops: [],
-    stock: 'shield',
+    land: provinces.map(({ id }) => ({ owner: -1, soldiers: shops.includes(id) ? CAMPAIGN.locals.shop : CAMPAIGN.locals.land, tanks: 0, building: null, fort: false })),
+    shops,
     kits: [],
     minigame: 0,
     bag: [],
     places: [],
-    attacks: [],
     history: [],
     events: [],
   };
   shuffle(state, seatsOf(map, players)).forEach((capital, id) => {
-    state.players.push({ id, capital, items: [], money: CAMPAIGN.startMoney, service: { minigames: 0, seconds: 0, lasts: 0, hits: 0, falls: 0, hats: 0, taken: 0, given: 0, fences: 0, mines: 0 } });
-    state.owner[capital] = id;
+    state.players.push({
+      id, capital, money: CAMPAIGN.start.money, income: { minigame: 0, factories: 0, upkeep: 0, total: 0 }, task: null,
+      service: { minigames: 0, firsts: 0, battles: 0, tasks: 0, seconds: 0, lasts: 0, hits: 0, falls: 0, hats: 0, taken: 0, given: 0, forts: 0, dead: 0 },
+    });
+    Object.assign(state.land[capital]!, { owner: id, soldiers: CAMPAIGN.start.capital });
   });
+  settle(state);
   state.minigame = drawMinigame(state);
-  if (settings.shops && !settings.arcade) state.shops = shopsOf(map, players);
-  state.stock = pick(state, ITEM_KINDS);
-  dropCrates(state);
+  if (!settings.arcade) for (const p of state.players) giveTask(state, p.id);
   return state;
+}
+
+/**
+ * Rozdaje ziemię na start: każdy po kolei bierze prowincję obok swojej, taką, o którą nikt inny się nie upomni.
+ * Stolice i mapa są zawsze te same, więc ta sama stolica ma na starcie zawsze te same prowincje.
+ */
+function settle(state: CampaignState): void {
+  const provinces = provincesOf(state);
+  const seats = [...state.players].sort((a, b) => a.capital - b.capital);
+  const free = (id: number) => state.land[id]!.owner < 0 && !state.shops.includes(id);
+  const near = (player: number) => provinces.filter((p) => free(p.id) && p.next.some((n) => state.land[n]!.owner === player)).map((p) => p.id);
+  for (let i = 1; i < CAMPAIGN.start.land; i++) {
+    const waiting = new Set(seats.map((p) => p.id));
+    while (waiting.size) {
+      // Najpierw ten, kto ma najmniejszy wybór.
+      const { id, capital } = seats.filter((p) => waiting.has(p.id)).reduce((a, b) => (near(b.id).length < near(a.id).length ? b : a));
+      const wanted = (at: number) => seats.filter((p) => p.id !== id && near(p.id).includes(at)).length + (provinces[capital]!.next.includes(at) ? 0 : 0.5);
+      const [first] = near(id).sort((a, b) => wanted(a) - wanted(b) || a - b);
+      if (first !== undefined) Object.assign(state.land[first]!, { owner: id, soldiers: CAMPAIGN.start.province });
+      waiting.delete(id);
+    }
+  }
 }
 
 /** Losuje jak z worka: nic nie wróci, dopóki nie zagracie we wszystko. Na wierzchu leży po jednej minigrze z każdego rodzaju. */
@@ -72,22 +91,45 @@ function drawMinigame(state: CampaignState): number {
 }
 
 export const landOf = (state: CampaignState, player: number): number[] =>
-  state.owner.flatMap((owner, id) => (owner === player ? [id] : []));
+  state.land.flatMap((land, id) => (land.owner === player ? [id] : []));
 
-export const sizes = (state: CampaignState): number[] =>
-  state.players.map((p) => state.owner.reduce((sum, o) => sum + (o === p.id ? 1 : 0), 0));
+export const sizes = (state: CampaignState): number[] => state.players.map((p) => landOf(state, p.id).length);
 
 export const isCapital = (state: CampaignState, province: number): boolean =>
   state.players.some((p) => p.capital === province);
 
-/** Tabela państw. Złote medale liczą się jak ziemia. Przy remisie decyduje lepsze miejsce w ostatniej minigrze. */
-export function ranking(state: CampaignState, awards: readonly Award[] = medals(state)): { player: number; land: number; gold: number; total: number; place: number }[] {
-  const land = sizes(state);
+export const unitsOf = (army: Army): number => army.soldiers + army.tanks;
+
+/** Całe wojsko jednego gracza. */
+export const armyOf = (state: CampaignState, player: number): number => state.land.reduce((sum, land) => sum + (land.owner === player ? unitsOf(land) : 0), 0);
+
+export const count = (state: CampaignState, player: number, building: Building): number => state.land.filter((l) => l.owner === player && l.building === building).length;
+
+/** Z czego jest potęga państwa. Medale dochodzą dopiero na apelu. */
+export type Power = { land: number; factories: number; battles: number; tasks: number; minigames: number; gold: number };
+
+/** Punkty potęgi jednego gracza, osobno za wszystko. */
+export function powerOf(state: CampaignState, player: number, gold = 0): Power & { total: number } {
+  const { power } = CAMPAIGN;
+  const { service } = state.players[player]!;
+  const parts: Power = {
+    land: landOf(state, player).length * power.land,
+    factories: count(state, player, 'factory') * power.factory,
+    battles: service.battles * power.battle,
+    tasks: service.tasks * power.task,
+    minigames: service.firsts * power.minigame,
+    gold: gold * power.medal,
+  };
+  return { ...parts, total: Object.values(parts).reduce((a, b) => a + b, 0) };
+}
+export const powers = (state: CampaignState): number[] => state.players.map((p) => powerOf(state, p.id).total);
+
+/** Tabela państw według potęgi. Przy remisie decyduje lepsze miejsce w ostatniej minigrze. */
+export function ranking(state: CampaignState, awards: readonly Award[] = medals(state)): (Power & { player: number; total: number; place: number })[] {
   const last = (id: number) => state.places[id] ?? 1;
-  const rows = state.players.map((p) => {
-    if (state.settings.arcade) return { player: p.id, land: 0, gold: 0, total: p.service.minigames, place: 1 };
-    const gold = awards.filter((a) => a.player === p.id && isGold(a.medal)).length;
-    return { player: p.id, land: land[p.id]!, gold, total: land[p.id]! + gold * CAMPAIGN.medalLand, place: 1 };
+  const rows = state.players.map(({ id, service }) => {
+    const power = powerOf(state, id, awards.filter((a) => a.player === id && isGold(a.medal)).length);
+    return { ...power, player: id, total: state.settings.arcade ? service.minigames : power.total, place: 1 };
   });
   rows.sort((a, b) => b.total - a.total || last(a.player) - last(b.player) || a.player - b.player);
   rows.forEach((row, i) => {
@@ -102,26 +144,26 @@ const MERIT: Readonly<Record<Medal, (p: Country) => number>> = {
   minigames: ({ service }) => service.minigames,
   conquest: ({ service }) => service.taken,
   damage: ({ service }) => service.hits,
-  mine: ({ service }) => service.mines,
+  losses: ({ service }) => service.dead,
   hats: ({ service }) => service.hats,
-  saver: ({ items }) => items.length,
+  saver: ({ money }) => money,
   second: ({ service }) => service.seconds,
   hospital: ({ service }) => service.falls,
   generous: ({ service }) => service.given,
   last: ({ service }) => service.lasts,
-  fence: ({ service }) => service.fences,
+  fence: ({ service }) => service.forts,
   presence: () => 1,
 };
 
 /**
  * Medale w kolejności rozdawania: najpierw pocieszenia, na końcu trzy złote. Przed końcem wojny nie ma żadnego.
- * Pocieszenie dostaje każdy, kto nie ma złotego, zawsze jedno. Remis o medal wygrywa mniejsze państwo.
+ * Pocieszenie dostaje każdy, kto nie ma złotego, zawsze jedno. Remis o medal wygrywa słabsze państwo.
  */
 export function medals(state: CampaignState): Award[] {
   if (state.phase !== 'over') return [];
-  const land = sizes(state);
+  const power = powers(state);
   const best = (medal: Medal, among: readonly Country[]): Award | null => {
-    const [first] = [...among].sort((a, b) => MERIT[medal](b) - MERIT[medal](a) || land[a.id]! - land[b.id]! || a.id - b.id);
+    const [first] = [...among].sort((a, b) => MERIT[medal](b) - MERIT[medal](a) || power[a.id]! - power[b.id]! || a.id - b.id);
     const n = first ? MERIT[medal](first) : 0;
     return first && n > 0 ? { medal, player: first.id, n } : null;
   };
@@ -142,30 +184,10 @@ export function medals(state: CampaignState): Award[] {
 /** Trzy najwyższe wartości dostają punkty z `podium`. Równi dostają tyle samo, a zero nie dostaje nic. */
 const podium = (values: readonly number[]): number[] => values.map((v) => (v > 0 ? CAMPAIGN.podium[values.filter((o) => o > v).length] ?? 0 : 0));
 
-function dropCrates(state: CampaignState): void {
-  const provinces = provincesOf(state);
-  const land = sizes(state);
-  const smallest = Math.min(...land);
-  const free = (id: number) => !isCapital(state, id) && !state.shops.includes(id) && !state.crates.some((c) => c.province === id);
-  for (let i = 0; i < CAMPAIGN.cratesFor(state.players.length); i++) {
-    let places = provinces.map((p) => p.id).filter(free);
-    if (i === 0) {
-      // Pierwsza skrzynia ląduje pod nosem kogoś, komu idzie najgorzej.
-      const poor = pick(state, state.players.filter((p) => land[p.id] === smallest));
-      const near = places.filter((id) => state.owner[id] !== poor.id && provinces[id]!.next.some((n) => state.owner[n] === poor.id));
-      if (near.length) places = near;
-    }
-    if (!places.length) return;
-    const crate = { province: pick(state, places), item: pick(state, ITEM_KINDS) };
-    state.crates.push(crate);
-    state.events.push({ type: 'crate', ...crate });
-  }
-}
-
 /** Sklep, w którym ten gracz może kupować: na jego ziemi albo tuż za granicą. Najpierw taki, w którym nikt nie weźmie haraczu. Bez dojścia -1. */
 export function shopFor(state: CampaignState, player: number): number {
-  const open = state.shops.filter((id) => state.owner[id] === player || provincesOf(state)[id]!.next.some((n) => state.owner[n] === player));
-  return open.find((id) => state.owner[id] === player) ?? open.find((id) => state.owner[id]! < 0) ?? open[0] ?? -1;
+  const open = state.shops.filter((id) => state.land[id]!.owner === player || provincesOf(state)[id]!.next.some((n) => state.land[n]!.owner === player));
+  return open.find((id) => state.land[id]!.owner === player) ?? open.find((id) => state.land[id]!.owner < 0) ?? open[0] ?? -1;
 }
 
 /** Czy tego gracza stać na ten zakup i czy ma gdzie go zrobić. */
@@ -174,7 +196,6 @@ export function canBuy(state: CampaignState, player: number, buy: Buy): boolean 
   if (!country || state.phase !== 'minigame' || state.kits.length || shopFor(state, player) < 0) return false;
   if (buy.what === 'soup' && !state.settings.soup) return false;
   if (country.money < CAMPAIGN.prices[buy.what]) return false;
-  if (buy.what === 'item') return country.items.length < CAMPAIGN.maxItems;
   return buy.what === 'gear' || (buy.player !== player && state.players[buy.player] !== undefined);
 }
 
@@ -191,17 +212,28 @@ export function shop(state: CampaignState, buys: readonly (Buy | null | undefine
   for (const [player, buy] of legal.entries()) {
     if (!buy) continue;
     const at = shopFor(state, player);
-    const owner = state.owner[at] === player ? -1 : state.owner[at]!;
+    const holder = state.land[at]!.owner;
+    const owner = holder === player ? -1 : holder;
     state.players[player]!.money -= CAMPAIGN.prices[buy.what];
     if (owner >= 0) state.players[owner]!.money += CAMPAIGN.tax;
     if (buy.what === 'gear') state.kits[player]!.gear = true;
-    else if (buy.what === 'item') state.players[player]!.items.push(state.stock);
     else state.kits[buy.player]!.soup = Math.min(CAMPAIGN.maxSoup, state.kits[buy.player]!.soup + 1);
     state.events.push({ type: 'buy', player, buy, shop: at, owner });
   }
 }
 
-/** Wpisuje wynik minigry, wypłaca żołd i rozdaje ataki. */
+/** Ile kosztuje utrzymanie armii tej wielkości. */
+export const upkeepFor = (units: number): number => Math.max(0, Math.ceil((units - CAMPAIGN.upkeep.free) / CAMPAIGN.upkeep.per));
+
+/** Ile gracz dostanie za to miejsce w minigrze razem z fabrykami, po odjęciu utrzymania armii. */
+export function incomeOf(state: CampaignState, player: number, place: number): Income {
+  const minigame = payFor(place, state.players.length);
+  const factories = count(state, player, 'factory') * CAMPAIGN.factoryPay;
+  const upkeep = upkeepFor(armyOf(state, player));
+  return { minigame, factories, upkeep, total: Math.max(CAMPAIGN.leastIncome, minigame + factories - upkeep) };
+}
+
+/** Wpisuje wynik minigry, wypłaca pieniądze i wypuszcza rekrutów z koszar. */
 export function applyResult(state: CampaignState, result: MinigameResult): void {
   if (state.phase !== 'minigame') throw new Error('Teraz nie pora na wynik minigry');
   const n = state.players.length;
@@ -216,8 +248,12 @@ export function applyResult(state: CampaignState, result: MinigameResult): void 
   for (const country of state.players) {
     const { id, service } = country;
     const place = result.places[id]!;
-    country.money += payFor(place, n);
+    if (!state.settings.arcade) {
+      country.income = incomeOf(state, id, place);
+      country.money += country.income.total;
+    }
     service.minigames += result.places.filter((p) => p > place).length;
+    if (place === 1) service.firsts++;
     if (place === 2) service.seconds++;
     if (place === last && last > 1) service.lasts++;
     service.hits += hits[id] ?? 0;
@@ -225,7 +261,7 @@ export function applyResult(state: CampaignState, result: MinigameResult): void 
     service.hats += tally?.[id]!.hats ?? 0;
   }
   state.places = [...result.places];
-  state.attacks = state.places.map((place) => attacksFor(place, n));
+  for (const land of state.land) if (land.building === 'barracks' && land.owner >= 0) land.soldiers += CAMPAIGN.barracksGive;
   state.kits = [];
   state.events = [];
   state.phase = 'orders';
@@ -242,46 +278,98 @@ export function nextArcade(state: CampaignState): void {
   state.minigame = drawMinigame(state);
 }
 
-/** Czy ten przedmiot można położyć w tym miejscu. */
-export function canUse(state: CampaignState, player: number, use: ItemUse): boolean {
-  if (!state.players[player]?.items.includes(use.item)) return false;
-  if (use.item === 'choice') return state.round < state.settings.rounds && state.bag.includes(use.minigame);
-  const owner = state.owner[use.province];
-  if (owner === undefined || isCapital(state, use.province)) return false;
-  return use.item === 'drop' ? owner !== player : owner === player;
+/** Marsz kilku oddziałów jednego gracza na jedną prowincję. */
+type March = Army & { player: number; from: number; to: number };
+
+/** Państwo jednego gracza w trakcie wydawania rozkazów: pieniądze już wydane, budynki stoją, a wysłane wojsko wyszło. */
+export type Draft = { player: number; money: number; land: Land[]; orders: Order[]; marches: March[] };
+
+/** Cena budynku. Każda następna fabryka jest droższa. */
+export const priceOf = (land: readonly Land[], player: number, what: Building | 'fort'): number =>
+  CAMPAIGN.build[what] + (what === 'factory' ? CAMPAIGN.build.more * land.filter((l) => l.owner === player && l.building === 'factory').length : 0);
+
+/** Co można postawić na tej prowincji. Sklep zajmuje miejsce na budynek, a stolicy nie trzeba umacniać. */
+export function canBuild(state: CampaignState, { player, land }: Draft, at: number, what: Building | 'fort'): boolean {
+  const here = land[at];
+  if (!here || here.owner !== player) return false;
+  return what === 'fort' ? !here.fort && !isCapital(state, at) : !here.building && !state.shops.includes(at);
 }
 
-/** Prowincje, które można teraz wskazać jako następny cel ataku. */
-export function targets(state: CampaignState, player: number, orders: Orders): number[] {
-  if (orders.attacks.length >= (state.attacks[player] ?? 0)) return [];
-  const taken = plannedLand(state, orders);
-  const reach = (id: number) => state.owner[id] === player || taken.includes(id);
-  return provincesOf(state).filter((p) => !reach(p.id) && !isCapital(state, p.id) && p.next.some(reach)).map((p) => p.id);
+/** Rekruci stają w stolicy albo w koszarach. */
+export const canRecruit = (state: CampaignState, { player, land }: Draft, at: number): boolean =>
+  land[at]?.owner === player && (state.players[player]!.capital === at || land[at]!.building === 'barracks');
+
+/** Dokąd dojdzie wojsko z tej prowincji: po własnej ziemi wszędzie, a na cudzą tylko przez granicę. Cudze stolice są nie do ruszenia. */
+export function reach(state: CampaignState, { player, land }: Pick<Draft, 'player' | 'land'>, from: number): number[] {
+  const provinces = provincesOf(state);
+  if (land[from]?.owner !== player) return [];
+  const seen = new Set([from]);
+  for (const id of seen) if (land[id]!.owner === player) for (const n of provinces[id]!.next) if (land[n]!.owner === player || !isCapital(state, n)) seen.add(n);
+  seen.delete(from);
+  return [...seen].sort((a, b) => a - b);
 }
 
-/** Prowincje, które te rozkazy zajmą, jeśli nikt nie przeszkodzi. */
-export function plannedLand(state: CampaignState, orders: Orders): number[] {
-  const hits = [...orders.items.flatMap((use) => (use.item === 'drop' ? [use.province] : [])), ...orders.attacks];
-  return [...new Set(hits)].filter((id) => hits.filter((h) => h === id).length > (state.fence[id] ? 1 : 0));
-}
+const whole = (n: number): boolean => Number.isInteger(n) && n >= 0;
 
-/** Zostawia tylko to, co wolno. Rozkazy przyjdą kiedyś z sieci, więc nie wierzymy im na słowo. */
-export function legalOrders(state: CampaignState, player: number, orders: Orders): Orders {
-  const legal: Orders = { attacks: [], items: [] };
-  const left = [...(state.players[player]?.items ?? [])];
-  for (const use of orders.items) {
-    const at = left.indexOf(use.item);
-    if (at < 0 || !canUse(state, player, use)) continue;
-    // Jedna prowincja to jedna niespodzianka.
-    if (use.item !== 'choice' && legal.items.some((u) => u.item !== 'choice' && u.province === use.province)) continue;
-    left.splice(at, 1);
-    legal.items.push(use);
+/** Dopisuje rozkaz, jeśli wolno. Rozkazy przychodzą też z sieci, więc nie wierzymy im na słowo. */
+export function addOrder(state: CampaignState, draft: Draft, order: Order): boolean {
+  if (draft.orders.length >= CAMPAIGN.orders) return false;
+  if (order.act === 'build') {
+    const price = priceOf(draft.land, draft.player, order.what);
+    if (draft.money < price || !canBuild(state, draft, order.at, order.what)) return false;
+    draft.money -= price;
+    if (order.what === 'fort') draft.land[order.at]!.fort = true;
+    else draft.land[order.at]!.building = order.what;
+  } else if (order.act === 'recruit') {
+    const price = order.n * CAMPAIGN.units[order.unit].price;
+    if (!whole(order.n) || !order.n || draft.money < price || !canRecruit(state, draft, order.at)) return false;
+    draft.money -= price;
+    draft.land[order.at]![order.unit === 'tank' ? 'tanks' : 'soldiers'] += order.n;
+  } else {
+    const { from, to, soldiers, tanks } = order;
+    const here = draft.land[from];
+    if (!here || !whole(soldiers) || !whole(tanks) || !(soldiers + tanks) || soldiers > here.soldiers || tanks > here.tanks) return false;
+    if (!reach(state, draft, from).includes(to)) return false;
+    here.soldiers -= soldiers;
+    here.tanks -= tanks;
+    draft.marches.push({ player: draft.player, from, to, soldiers, tanks });
   }
-  for (const id of orders.attacks) if (targets(state, player, legal).includes(id)) legal.attacks.push(id);
-  return legal;
+  draft.orders.push(order);
+  return true;
 }
 
-/** Kto rusza po kim: od ostatniego miejsca w minigrze do pierwszego. Remisy rozstrzyga los. */
+/** Jak będzie wyglądało państwo po tych rozkazach. Niedozwolone po prostu przepadają. */
+export function draftOf(state: CampaignState, player: number, orders: Orders): Draft {
+  const draft: Draft = { player, money: state.players[player]!.money, land: state.land.map((l) => ({ ...l })), orders: [], marches: [] };
+  for (const order of orders) addOrder(state, draft, order);
+  return draft;
+}
+
+export const legalOrders = (state: CampaignState, player: number, orders: Orders): Orders => draftOf(state, player, orders).orders;
+
+const { soldier, tank } = CAMPAIGN.units;
+export const attackOf = ({ soldiers, tanks }: Army): number => soldiers * soldier.attack + tanks * tank.attack;
+/** Siła, z jaką broni się prowincja z takim wojskiem. */
+export const defenceOf = ({ soldiers, tanks, fort }: Army & { fort?: boolean }, ground: number = CAMPAIGN.ground): number => ground + soldiers * soldier.defence + tanks * tank.defence + (fort ? CAMPAIGN.fort : 0);
+
+/** Kto przeżył: najpierw giną żołnierze, a czołg dopiero, gdy straty są tak duże jak cała jego siła. */
+function survivors({ soldiers, tanks }: Army, loss: number, tough: number): Army {
+  const shot = Math.min(soldiers, loss);
+  return { soldiers: soldiers - shot, tanks: Math.max(0, tanks - Math.floor((loss - shot) / tough)) };
+}
+
+/**
+ * Bitwa bez losowania: wygrywa większa siła, a przy równej obrońca. Przegrany traci wszystkich,
+ * a zwycięzca tyle, ile wynosi połowa siły przegranego, zaokrąglona w górę. `ground` to obrona samej ziemi.
+ */
+export function fight(sent: Army, met: Army & { fort?: boolean }, ground?: number): { attack: number; defence: number; won: boolean; left: Army } {
+  const [attack, defence] = [attackOf(sent), defenceOf(met, ground)];
+  const won = attack > defence;
+  const left = won ? survivors(sent, Math.ceil(defence / 2), tank.attack) : survivors(met, Math.ceil(attack / 2), tank.defence);
+  return { attack, defence, won, left };
+}
+
+/** Kto bije się po kim: od ostatniego miejsca w minigrze do pierwszego. Zwycięzca wchodzi na gotowe. Remisy rozstrzyga los. */
 export function marchOrder(state: CampaignState): number[] {
   return shuffle(state, state.players.map((p) => p.id)).sort((a, b) => state.places[b]! - state.places[a]!);
 }
@@ -290,95 +378,70 @@ export function marchOrder(state: CampaignState): number[] {
 export function resolve(state: CampaignState, all: readonly (Orders | undefined)[]): void {
   if (state.phase !== 'orders') throw new Error('Teraz nie pora na rozkazy');
   state.events = [];
-  const provinces = provincesOf(state);
-  const orders = state.players.map((p) => legalOrders(state, p.id, all[p.id] ?? NO_ORDERS));
-  const shields = new Set<number>();
-  const traps = new Set<number>();
-  const choices: { player: number; minigame: number }[] = [];
-  for (const { id, items } of state.players) {
-    for (const use of orders[id]!.items) {
-      items.splice(items.indexOf(use.item), 1);
-      if (use.item === 'shield') shields.add(use.province);
-      if (use.item === 'trap') traps.add(use.province);
-      if (use.item === 'choice') choices.push({ player: id, minigame: use.minigame });
+  const before = powers(state);
+  const drafts = state.players.map((p) => draftOf(state, p.id, all[p.id] ?? NO_ORDERS));
+  // Najpierw budowy i pobór, potem wszystkie oddziały naraz wychodzą z domu.
+  for (const { player, money, land, orders } of drafts) {
+    state.players[player]!.money = money;
+    state.land = state.land.map((old, id) => (old.owner === player ? land[id]! : old));
+    for (const order of orders) {
+      if (order.act === 'build') state.events.push({ type: 'build', player, province: order.at, what: order.what });
+      if (order.act === 'recruit') state.events.push({ type: 'recruit', player, province: order.at, unit: order.unit, n: order.n });
     }
   }
-
-  const touched = new Set<number>();
+  const marches = drafts.flatMap((d) => d.marches);
+  for (const { player, from, to, soldiers, tanks } of marches) {
+    const goal = state.land[to]!;
+    if (goal.owner !== player) continue;
+    goal.soldiers += soldiers;
+    goal.tanks += tanks;
+    state.events.push({ type: 'move', player, from, province: to, soldiers, tanks });
+  }
+  const attacks = marches.filter((m) => state.land[m.to]!.owner !== m.player);
   for (const player of marchOrder(state)) {
-    const mine = orders[player]!;
-    const route = [
-      ...mine.items.flatMap((use) => (use.item === 'drop' ? [{ province: use.province, dropped: true }] : [])),
-      ...mine.attacks.map((province) => ({ province, dropped: false })),
-    ];
-    for (const [i, { province, dropped }] of route.entries()) {
-      const owner = state.owner[province]!;
-      if (owner === player) {
-        state.events.push({ type: 'spare', player, province });
-      } else if (!dropped && !provinces[province]!.next.some((id) => state.owner[id] === player)) {
-        state.events.push({ type: 'cutoff', player, province });
-      } else if (shields.has(province)) {
-        state.events.push({ type: 'blocked', player, province, owner });
-      } else if (traps.delete(province)) {
-        state.players[player]!.service.mines++;
-        state.events.push({ type: 'trapped', player, province, owner, lost: route.length - i - 1 });
-        break;
-      } else if (state.fence[province]) {
-        state.fence[province] = false;
-        touched.add(province);
-        state.players[player]!.service.fences++;
-        state.events.push({ type: 'breach', player, province, owner });
-      } else {
-        touched.add(province);
-        state.owner[province] = player;
-        if (owner >= 0) {
-          state.players[player]!.service.taken++;
-          state.players[owner]!.service.given++;
-        }
-        state.events.push({ type: 'take', player, province, from: owner, dropped });
-      }
+    const mine = attacks.filter((m) => m.player === player);
+    for (const to of new Set(mine.map((m) => m.to))) {
+      battle(state, player, mine.filter((m) => m.to === to).map(({ from, soldiers, tanks }) => ({ from, soldiers, tanks })), to);
     }
   }
 
-  // Płot staje tam, gdzie przez całą rundę nikt nie wszedł. Stolica go nie potrzebuje.
-  state.fence = provinces.map(({ id }) => state.owner[id]! >= 0 && !touched.has(id) && !isCapital(state, id));
-  openCrates(state);
-  state.history.push(sizes(state));
+  checkTasks(state, before);
+  state.history.push(powers(state));
   if (state.round === state.settings.rounds) {
     state.phase = 'over';
     state.events.push({ type: 'over' });
     return;
   }
   state.round++;
+  for (const p of state.players) if (!p.task || state.round - p.task.since >= CAMPAIGN.task.lasts) giveTask(state, p.id);
   state.phase = 'minigame';
-  if (choices.length) {
-    // Gdy wybiera kilka osób naraz, los wskazuje jedną.
-    const choice = pick(state, choices);
-    state.minigame = choice.minigame;
-    state.bag = state.bag.filter((id) => id !== choice.minigame);
-    state.events.push({ type: 'choice', ...choice });
-  } else state.minigame = drawMinigame(state);
-  const last = state.round === state.settings.rounds;
-  // W ostatniej rundzie nie ma już następnej minigry do wybrania.
-  state.stock = pick(state, ITEM_KINDS.filter((item) => !last || item !== 'choice'));
-  // Skrzynia z ostatniej rundy nie miałaby już zastosowania.
-  if (!last) dropCrates(state);
+  state.minigame = drawMinigame(state);
 }
 
-/** Skrzynię bierze ten, kto po wszystkich atakach trzyma prowincję, na której stoi. */
-function openCrates(state: CampaignState): void {
-  const left: CampaignState['crates'] = [];
-  for (const crate of state.crates) {
-    const owner = state.players[state.owner[crate.province]!];
-    if (!owner) {
-      left.push(crate);
-    } else if (owner.items.length >= CAMPAIGN.maxItems) {
-      left.push(crate);
-      state.events.push({ type: 'full', player: owner.id, province: crate.province });
-    } else {
-      owner.items.push(crate.item);
-      state.events.push({ type: 'item', player: owner.id, province: crate.province, item: crate.item as Item });
+function battle(state: CampaignState, player: number, parts: ({ from: number } & Army)[], province: number): void {
+  const sent: Army = { soldiers: parts.reduce((n, m) => n + m.soldiers, 0), tanks: parts.reduce((n, m) => n + m.tanks, 0) };
+  const land = state.land[province]!;
+  const { owner, fort, building } = land;
+  const met: Army = { soldiers: land.soldiers, tanks: land.tanks };
+  // Kto wszedł tu przed chwilą, nie zdążył się okopać. Dlatego zwycięzca minigry, który bije się ostatni, ma na spornej ziemi przewagę.
+  const fresh = state.events.some((e) => e.type === 'battle' && e.won && e.province === province);
+  const { attack, defence, won, left } = fight(sent, land, fresh ? 0 : undefined);
+  const attacker = state.players[player]!.service;
+  const defender = state.players[owner]?.service;
+  attacker.dead += unitsOf(sent) - (won ? unitsOf(left) : 0);
+  if (defender) defender.dead += unitsOf(met) - (won ? 0 : unitsOf(left));
+  // Wygrana liczy się tylko wtedy, gdy po drugiej stronie ktoś był. Bicie miejscowych to nie wojna.
+  if (won && defender && unitsOf(met)) attacker.battles++;
+  if (!won && defender) defender.battles++;
+  if (won) {
+    if (defender) {
+      attacker.taken++;
+      defender.given++;
+      if (fort) attacker.forts++;
     }
+    // Budynek przechodzi na zdobywcę, a fortyfikacje trzeba stawiać od nowa.
+    Object.assign(land, { owner: player, fort: false });
   }
-  state.crates = left;
+  Object.assign(land, left);
+  state.events.push({ type: 'battle', player, parts, province, owner, attack, defence, won, sent, met, left, fort, building });
 }

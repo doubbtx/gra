@@ -8,6 +8,7 @@ Status: obowiązuje dla gry **dla jednego gracza w przeglądarce i dla pokoi ze 
 
 - Gracz zakłada pokój i wysyła znajomym link. Kto ma link, ten wchodzi.
 - Przeglądarki łączą się tylko z serwerem, nigdy ze sobą. Dzięki temu gracze nie poznają nawzajem swoich adresów IP.
+- Rozkazy na mapie (budowa, pobór, marsz) serwer sprawdza dwa razy: `checkOrders` pilnuje kształtu, a `legalOrders` tego, czy gracza na to stać i czy ma kogo wysłać. Cudze tajne zadania są w stanie wojny, który ma każda przeglądarka. Kto umie do niego zajrzeć, ten je pozna. Gra jest dla znajomych, więc na razie tak zostaje.
 - Serwer sam rozgrywa mecz z rozkazów graczy i rozsyła te rozkazy wszystkim. Przeglądarka liczy to samo u siebie, ale o wyniku decyduje serwer.
 
 ## Co chronimy

@@ -1,5 +1,5 @@
 import { MINIGAMES } from '../campaign/data/minigames.ts';
-import { CAMPAIGN, DEFAULTS } from '../campaign/data/rules.ts';
+import { CAMPAIGN, DEFAULTS, orderSeconds } from '../campaign/data/rules.ts';
 import { botBuy, botOrders, createCampaignBot, remember, type CampaignBot } from '../campaign/sim/bots.ts';
 import { applyResult, nextArcade, createCampaign, legalOrders, NO_ORDERS, resolve, shop } from '../campaign/sim/campaign.ts';
 import { randomResult } from '../campaign/sim/minigame.ts';
@@ -29,7 +29,7 @@ export const WAITS = {
   /** Rozkazy wychodzą same, gdy skończy się czas, a ta chwila jest dla tych, którym się spóźniły. */
   late: 2.5,
   /** Pokaz marszu na mapie. Losowanie nie rusza, zanim się skończy. */
-  march: 40,
+  march: 45,
 } as const;
 /** Tak długo pusty pokój czeka, aż ktoś wróci. */
 const EMPTY_MS = 180_000;
@@ -303,7 +303,7 @@ export class Room {
       for (const seat of this.present) this.resume(seat);
       return;
     }
-    const seconds = this.options.orders;
+    const seconds = orderSeconds(this.options, this.game!.state.round);
     for (const seat of this.seats) seat.orders = null;
     this.enter('orders', seconds + WAITS.late);
     this.all({ t: 'orders', seconds });

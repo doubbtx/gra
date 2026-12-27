@@ -1,6 +1,6 @@
 import { MINIGAMES } from '../campaign/data/minigames.ts';
-import { CAMPAIGN, DEFAULTS, ROUND_COUNTS, TIMES, type Settings } from '../campaign/data/rules.ts';
-import type { Buy, CampaignState, ItemUse, MinigameResult, Orders } from '../campaign/sim/types.ts';
+import { CAMPAIGN, DEFAULTS, ORDER_TIMES, ROUND_COUNTS, TIMES, type Settings } from '../campaign/data/rules.ts';
+import type { Buy, CampaignState, MinigameResult, Order, Orders } from '../campaign/sim/types.ts';
 import { OWN, type General } from '../data/generals.ts';
 import { checkOwn, cleanText } from '../wardrobe/data/own.ts';
 
@@ -68,23 +68,20 @@ export const checkNick = (value: unknown): string | null => cleanText('name', va
 
 /** Tylko kształt. Czy rozkaz jest zgodny z zasadami, sprawdza `legalOrders`. */
 export function checkOrders(value: unknown): Orders | null {
-  if (typeof value !== 'object' || value === null) return null;
-  const { attacks, items } = value as Record<string, unknown>;
-  const from = list(attacks, 40);
-  const uses = list(items, CAMPAIGN.maxItems);
-  if (!from?.every((id) => whole(id, 0, 999)) || !uses) return null;
-  const checked = uses.map((use): ItemUse | null => {
-    const { item, province, minigame } = (use ?? {}) as Record<string, unknown>;
-    if (item === 'choice') return whole(minigame, 0, 99) ? { item, minigame } : null;
-    return (item === 'shield' || item === 'trap' || item === 'drop') && whole(province, 0, 999) ? { item, province } : null;
+  const checked = list(value, CAMPAIGN.orders)?.map((raw): Order | null => {
+    const { act, what, unit, n, at, from, to, soldiers, tanks } = (raw ?? {}) as Record<string, unknown>;
+    const place = (id: unknown): id is number => whole(id, 0, 999);
+    if (act === 'build') return (what === 'factory' || what === 'barracks' || what === 'fort') && place(at) ? { act, what, at } : null;
+    if (act === 'recruit') return (unit === 'soldier' || unit === 'tank') && place(at) && whole(n, 1, 999) ? { act, unit, n, at } : null;
+    return act === 'march' && place(from) && place(to) && whole(soldiers, 0, 9999) && whole(tanks, 0, 9999) ? { act, from, to, soldiers, tanks } : null;
   });
-  return checked.includes(null) ? null : { attacks: from as number[], items: checked as ItemUse[] };
+  return !checked || checked.includes(null) ? null : (checked as Orders);
 }
 
 /** Tylko kształt. Czy kogoś na to stać, sprawdza `canBuy`. */
 export function checkBuy(value: unknown): Buy | null {
   const { what, player } = (value ?? {}) as Record<string, unknown>;
-  if (what === 'gear' || what === 'item') return { what };
+  if (what === 'gear') return { what };
   return what === 'soup' && whole(player, 0, CAMPAIGN.maxPlayers - 1) ? { what, player } : null;
 }
 
@@ -112,7 +109,7 @@ export function readClient(raw: unknown): FromClient | null {
       const { players, level } = (m.options ?? {}) as Record<string, unknown>;
       if (!whole(players, CAMPAIGN.minPlayers, CAMPAIGN.maxPlayers) || !whole(level, 0, 2)) return null;
       const { rounds, excluded, arcade, shops, soup, shopping, orders } = { ...DEFAULTS, ...m.options as object };
-      if (!ROUND_COUNTS.includes(rounds) || !TIMES.includes(shopping) || !TIMES.includes(orders)) return null;
+      if (!ROUND_COUNTS.includes(rounds) || !TIMES.includes(shopping) || !ORDER_TIMES.includes(orders)) return null;
       if (typeof arcade !== 'boolean' || typeof shops !== 'boolean' || typeof soup !== 'boolean') return null;
       if (!Array.isArray(excluded) || excluded.length > MINIGAMES.length - rounds ||
           new Set(excluded).size !== excluded.length || !excluded.every((id) => whole(id, 0, MINIGAMES.length - 1))) return null;

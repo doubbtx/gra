@@ -2,6 +2,7 @@ import { DEFAULTS } from '../src/campaign/data/rules.ts';
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { Hud as CampaignHud } from '../src/campaign/ui/hud.ts';
+import { Planner } from '../src/campaign/ui/planner.ts';
 import { createCampaign } from '../src/campaign/sim/campaign.ts';
 import { colorGap, GENERALS, OWN, rivals, setOwn, voiceOf, type General } from '../src/data/generals.ts';
 import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
@@ -189,12 +190,19 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   campaign.lobby({ ...room, host: 0 }, cast, OWN, OWN, evil);
   campaign.over(war, cast, 0, { ...room, me: 1, host: 0 });
   campaign.bar(war, cast, [9, 1, 1, 1, 1], 0);
-  void campaign.draw(war, evil, true);
+  void campaign.draw(war, true);
   campaign.story(`Rusza ${evil}`, evil, false);
   campaign.hint({ x: 1, y: 1 }, evil, evil);
-  const capital = war.players[0]!.capital;
-  war.owner.fill(-1);
-  war.owner[capital] = 0;
+  war.players[0]!.service.firsts = 9;
+  // Rozkazy: nazwisko wchodzi do tajnego zadania.
+  war.phase = 'orders';
+  war.players[0]!.task = { key: 'rival', n: 1, since: 1, kept: 0 };
+  const names = { player: () => evil, victim: () => evil, place: () => evil };
+  const plan = new Planner(war, 0);
+  for (const at of [-1, war.players[0]!.capital]) {
+    plan.click(at);
+    campaign.orders(plan, names);
+  }
   campaign.over(war, cast, 1);
 
   const screens = new Screens(page, choice, { muted: false, sensitivity: 1 }, art, quiet);

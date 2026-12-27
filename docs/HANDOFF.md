@@ -21,7 +21,7 @@ Inne gałęzie zostaw w spokoju. `dzwieki` należy do osoby od dźwięku i leż�
 
 ## Co jest zrobione
 
-Gra działa od początku do końca: menu, przebieralnia, pokój z linkiem i nickami, mapa co wojnę inna, losowanie, szesnaście minigier, sklepy, przedmioty i apel z medalami. Wszystko działa z botami i ze znajomymi. Głosy, odgłosy i muzyka są nagrane.
+Gra działa od początku do końca: menu, przebieralnia, pokój z linkiem i nickami, mapa co wojnę inna, losowanie, szesnaście minigier, Wielka wojna na mapie (pieniądze, budynki, wojsko, tajne rozkazy i zadania), sklepy i apel z medalami. Wszystko działa z botami i ze znajomymi. Głosy, odgłosy i muzyka są nagrane.
 
 Na telefonie da się grać w poziomie, ale autor powiedział: **nie zajmować się telefonem w ogóle**. Zostaje, jak jest. Sprawdzasz tylko na komputerze.
 
@@ -108,6 +108,8 @@ Procent partii, które wygrywa lepszy bot (`--first hard`) z siedmioma zwykłymi
 | Zamiana | 54–60% | kto nie rzuca czapką, wygrywa 6% |
 | Rajd | 52–60% w pięć i sześć osób | |
 
+Mapa: samodzielny lider po trzech rundach wygrywa 24% wojen w osiem osób, a gracz, który wygrywa 47% minigier (`--first 6`), 74%. Style `--style idle`, `peaceful` i `builder` mają nie wygrywać, a `warlord` nie może wygrywać częściej niż zwykły bot.
+
 ## Na czym już się potknęliśmy
 
 - **Losowość i sinusy w symulacji.** `Math.random`, `Date`, `Math.sin` i potęgowanie w `sim` psują granie przez internet. Pilnuje tego test. Zamiast sinusa jest `wave`, na przykład w `src/snipers/sim/flight.ts`.
@@ -115,7 +117,8 @@ Procent partii, które wygrywa lepszy bot (`--first hard`) z siedmioma zwykłymi
 - **Test nie może wczytać modułu, który importuje CSS** albo od razu woła `matchMedia`.
 - **Górna belka** nie może być całkiem kryjąca, bo Chrome bez karty graficznej ucina wtedy dół obrazu.
 - **Generał gracza** (`OWN`) pojawia się dopiero, gdy ktoś go zrobi. Rywali bierz z `rivals(...)`, a nazwisko wkładaj do HTML tylko przez `plain(...)`.
-- **Listy map** (`src/campaign/data/maps.ts`) i **spisów nagrań** (`clips.json`, `effects.json`) nie zmienia się ręcznie. Robią je skrypty.
+- **Listy map** (`src/campaign/data/maps.ts`) i **spisów nagrań** (`clips.json`, `effects.json`) nie zmienia się ręcznie. Robią je skrypty. Wyjątek: wolno usunąć cały wiersz z mapą, na której któraś stolica wygrywa za często.
+- **Zasady wojny zmieniają równość stolic.** Po zmianie sił, startu albo dochodu sprawdź kilka map przez `sim:campaign -- --map`, bo lista była mierzona na obecnych liczbach.
 - **Słowa Dyktanda** mają stałą kolejność, bo numer słowa to numer nagrania.
 - **Boty trafiają lepiej niż ludzie.** Boty znają liczby, a człowiek musi zobaczyć. Jeśli autor mówi, że czegoś nie widać, pomiar tego nie pokaże.
 - **Pomiary z małej liczby partii kłamią.** Przy 60 partiach wynik skacze o kilka punktów procentowych w obie strony. Bierz co najmniej 200, najlepiej na kilku ziarnach naraz.

@@ -1,6 +1,30 @@
 # Pomysły
 
-**Pokoje ze znajomymi — zrobione.** Gospodarz wybiera długość, pulę minigier, liczbę graczy, poziom botów, czas na ruch i zakupy. Sklepy i grochówkę można wyłączyć. Gotowość informuje gospodarza, a zmiana ustawień ją zeruje. Rewanż zachowuje pokój. W trybie „Same minigry” za każdego pokonanego rywala jest punkt, a remis rozstrzyga ostatnia minigra. Rozkaz dzienny i losowanie korzystają z tej samej puli bez powtórek. Grochówka w Enigmie zabiera 3 sekundy na miskę tylko przy pierwszym szyfrze.
+## Wielka wojna
+
+**Status:** pomysł autora z 27 grudnia 2026, zrobiony. Autor jeszcze nie grał.
+
+**Pomysł:** mapa ma być rozwijaniem własnego państwa, a między minigrami mają padać teksty w stylu „Czemu ty zbierasz tyle czołgów przy mojej granicy?”. Dyplomacja jest na Discordzie, więc w grze nie ma sojuszy, traktatów ani przelewów.
+
+**Jak działa:**
+
+1. Każdy zaczyna ze stolicą, dwiema prowincjami, siedmioma żołnierzami i 4 zł.
+2. Minigra płaci od 6 do 4 zł, zależnie od miejsca. Każda fabryka dokłada 2 zł, a armia powyżej ośmiu ludzi kosztuje. Zawsze zostają co najmniej 2 zł.
+3. Wszyscy naraz wydają najwyżej trzy rozkazy: budowa (fabryka, koszary, fortyfikacje), pobór (żołnierz 1 zł, czołg 3 zł) albo marsz. Po swojej ziemi wojsko dojdzie wszędzie, a na cudzą tylko przez granicę.
+4. Rozkazy odkrywają się jednocześnie: najpierw budowy, potem przerzuty, potem strzałki wszystkich ataków i bitwy po kolei. Kto wysłał wojsko, ten zostawił dom pusty.
+5. Bitwa nie ma losowania. Wygrywa większa siła, przy równej obrońca. Przegrany traci wszystkich, a zwycięzca połowę tego, co miał przegrany. Budynek przechodzi na zdobywcę, a mur pada.
+6. Zwycięzca minigry bije się ostatni, a świeżo zdobyta ziemia nie broni się sama. Dlatego sporna prowincja zwykle zostaje jego.
+7. Każdy ma tajne zadanie. Słabsza połowa dostaje łatwe, silniejsza trudne. Wykonane daje 4 zł i 2 punkty, a niewykonane po trzech rundach zamienia się na inne.
+
+**Potęga:** prowincja 3, fabryka 2, wykonane zadanie 2, wygrana minigra 2, wygrana bitwa 1, złoty medal 3. W projekcie wygrana bitwa miała dawać 3, ale bitew jest dużo i samo bicie się wygrywałoby wojnę.
+
+**Co zniknęło:** skrzynie, tarcza, pułapka, desant, rozkaz dzienny i płoty. Zastąpiły je wojsko i fortyfikacje. Sklepy ze sprzętem i grochówką zostały, za te same pieniądze.
+
+**Zmierzone na botach (400 wojen po 8 graczy):** kto po trzech rundach sam prowadzi, wygrywa 24% wojen (po równo byłoby 12,5%), a ktoś z ostatnich 7%. Kto wygrywa prawie połowę minigier, wygrywa 74% wojen. Kto nic nie robi, tylko buduje albo nikogo nie napada, nie wygrywa nigdy. Na rundę jest około dziesięciu bitew.
+
+**Następne, jeśli się spodoba:** wywiad (podejrzenie cudzych rozkazów) i artyleria (ostrzał przez granicę).
+
+**Pokoje ze znajomymi — zrobione.** Gospodarz wybiera długość, pulę minigier, liczbę graczy, poziom botów, czas na ruch i zakupy. Sklepy i grochówkę można wyłączyć. Gotowość informuje gospodarza, a zmiana ustawień ją zeruje. Rewanż zachowuje pokój. W trybie „Same minigry” za każdego pokonanego rywala jest punkt, a remis rozstrzyga ostatnia minigra. Grochówka w Enigmie zabiera 3 sekundy na miskę tylko przy pierwszym szyfrze.
 
 **Zatwierdzone po zmianach w pokojach.** Desant, Przetarg i Kapral patrzy, w tej kolejności. Wbijanie pali z oceną momentu uderzenia pozostaje propozycją.
 
@@ -290,7 +314,7 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 | VIP | Minister idzie przez tłum przeciąć wstęgę na rondzie. Połowa pilnuje go w ciemnych okularach, a połowa udaje przechodniów i chce mu wsadzić tort w twarz. Co rundę strony się zmieniają. | Rondo na osiedlu | Grywalna z botami |
 | Warsztat | Osiem takich samych pojazdów i każdemu brakuje czegoś innego. Części leżą w hali i w złomie albo siedzą luźno u kolegi. Kto ma komplet, wyjeżdża przez bramę. | Hala remontowa | Grywalna z botami |
 
-Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
+Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady opisuje „Wielka wojna” na górze tej strony. Dawnych przedmiotów (tarcza, pułapka, desant, rozkaz dzienny) i płotów już nie ma, więc niżej są tylko jako historia.
 
 ## Sklepy na mapie
 
@@ -522,7 +546,7 @@ Próba na 60 wyścigach botów: celne jest 27% strzałów zamiast 11%, a trafie�
 
 **Przez internet:** serwer wysyła tylko numer mapy, a każdy komputer układa z niego dokładnie taką samą.
 
-**Co wyszło na mapie prowincji:** są 94 układy, a każdy wychodzi na cztery sposoby (odbity i obrócony), więc razem 376 map. Są zatoki, półwyspy, jeziora, a co czwarta mapa ma cieśninę z mostami i kajak na wodzie. Układ trafia na listę dopiero wtedy, gdy w 1400 wojnach botów na każdą liczbę graczy żadna stolica nie wygrywa dużo częściej od innych. Wojny są tak samo wyrównane jak na starej mapie: przy ośmiu graczach ostatnia runda zmienia zwycięzcę w 58% wojen (było 56%), a do sklepu ma dojście 76% graczy (było 80%). W menu widać mapę, na której się zagra.
+**Co wyszło na mapie prowincji:** były 94 układy, a po Wielkiej wojnie zostały 74, bo na dwudziestu któraś stolica wygrywała wyraźnie częściej. Każdy wychodzi na cztery sposoby (odbity i obrócony), więc razem jest 296 map. Są zatoki, półwyspy, jeziora, a co czwarta mapa ma cieśninę z mostami i kajak na wodzie. Układ trafia na listę dopiero wtedy, gdy w 1400 wojnach botów na każdą liczbę graczy żadna stolica nie wygrywa dużo częściej od innych. Wojny są tak samo wyrównane jak na starej mapie: przy ośmiu graczach ostatnia runda zmienia zwycięzcę w 58% wojen (było 56%), a do sklepu ma dojście 76% graczy (było 80%). W menu widać mapę, na której się zagra.
 
 ### Tor pułapek: co partię inny i trudniejszy (zrobione)
 

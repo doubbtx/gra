@@ -2,7 +2,7 @@
  * Co generałowie mówią na mapie. Obowiązuje to samo co w src/data/voices.ts: żywa mowa, najwyżej 44 znaki.
  * Dobrane pod wzory z docs/DESIGN.md. Każda kwestia pasuje do każdego generała.
  */
-export type MapMoment = 'take' | 'steal' | 'robbed' | 'breach' | 'blocked' | 'trapped' | 'trapper' | 'cutoff' | 'item' | 'win' | 'last';
+export type MapMoment = 'take' | 'steal' | 'robbed' | 'breach' | 'blocked' | 'held' | 'paid' | 'win' | 'last' | 'unused';
 
 export const MAP_LINES: Readonly<Record<MapMoment, readonly string[]>> = {
   take: [
@@ -33,16 +33,17 @@ export const MAP_LINES: Readonly<Record<MapMoment, readonly string[]>> = {
     'Dobra, to ja może jutro przyjdę.',
     'O ty chuju. Dobre. Ale chuju.',
   ],
-  trapped: [
-    'Halo? Wyciągnie mnie ktoś?',
-    'No i siedzę. No i zajebiście.',
-  ],
-  trapper: [
-    'Siedź tam, obiad ci zrzucimy.',
-    'Ja pierdolę, to naprawdę zadziałało?',
-  ],
-  cutoff: ['No i którędy ja mam teraz iść?', 'Dobra, to nigdzie nie idę. Też dobrze.'],
-  item: ['O, dla mnie? No nie trzeba było.', 'Co to jest i czemu cieknie?', 'Biorę, zanim się ktoś doliczy.'],
+  held: ['Ja pierdolę, to naprawdę zadziałało?'],
+  paid: ['O, dla mnie? No nie trzeba było.', 'Biorę, zanim się ktoś doliczy.'],
   win: ['Wszystko moje. I kto to teraz posprząta?', 'No i po wojnie. To ja idę spać.'],
   last: ['Małe, ale za to czynsz niski.', 'Dobra, pierdolę, idę na emeryturę.'],
+  /** Nagrane do pułapek i skrzyń, których już nie ma na mapie. Czekają na nowe miejsce. */
+  unused: [
+    'Halo? Wyciągnie mnie ktoś?',
+    'No i siedzę. No i zajebiście.',
+    'Siedź tam, obiad ci zrzucimy.',
+    'No i którędy ja mam teraz iść?',
+    'Dobra, to nigdzie nie idę. Też dobrze.',
+    'Co to jest i czemu cieknie?',
+  ],
 };

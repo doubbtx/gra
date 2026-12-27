@@ -12,7 +12,7 @@ const SIGNS: Readonly<Record<Medal, string>> = {
   minigames: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><g class="hole"><circle cx="8.5" cy="8.5" r="1.7"/><circle cx="15.5" cy="8.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="8.5" cy="15.5" r="1.7"/><circle cx="15.5" cy="15.5" r="1.7"/></g>',
   conquest: '<path d="M6 3h2.4v18H6zM9 4l11 3.6L9 12z"/>',
   damage: '<path d="M12 1.5l2.4 5.8 5.8-2.6-2.2 5.6 5 2.2-5 2.3 1.9 5.5-5.4-2.4L12 23l-2.5-5.1-5.4 2.4L6 14.8l-5-2.3 5-2.2-2.2-5.6 5.8 2.6z"/>',
-  mine: '<circle cx="12" cy="13" r="6.2"/><path d="M11 2h2v5h-2zM1.5 12h5v2h-5zM17.5 12h5v2h-5zM4.2 6l1.5-1.5 3 3-1.5 1.5zM19.8 6l-1.5-1.5-3 3 1.5 1.5z"/>',
+  losses: '<path d="M5 22V10a7 7 0 0 1 14 0v12zM2 22h20v1.500H2z"/><path class="hole" d="M11 7h2v3h3v2h-3v6h-2v-6H8v-2h3z"/>',
   hats: '<path d="M2.5 8.5C5 5 8.400 4 12 4s7 1 9.500 4.500L18.500 14h-13zM5 15h14c1.500 1.800 1 3.600-.8 4.200C14.500 17.700 9.500 17.700 5.800 19.200 4 18.600 3.500 16.800 5 15z"/>',
   saver: '<path d="M7 10V7.500a5 5 0 0 1 10 0V10h1.500v10.500h-13V10zm2.400 0h5.200V7.500a2.600 2.600 0 0 0-5.200 0z"/>',
   second: '<text x="12" y="19.500" text-anchor="middle">2</text>',
@@ -48,10 +48,13 @@ type Stage = {
 
 /** Ile sekund światło stoi na kolejnych osobach, zanim wskaże tę właściwą. Coraz dłużej, tak jak werbel. */
 const HOPS = { medal: [0.26, 0.26, 0.3, 0.34, 0.42, 0.54, 0.78], winner: [0.4, 0.4, 0.5, 0.6, 0.8, 1.1] };
+/** Z czego jest potęga, od dołu stosu. */
+const PARTS = ['land', 'factories', 'battles', 'tasks', 'minigames'] as const;
 const sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
 
 /**
- * Apel na koniec wojny. Każdy stoi na tylu płytach, ile ma prowincji, a złoty medal dokłada jedną.
+ * Apel na koniec wojny. Każdy stoi na stosie tak wysokim jak jego potęga: osobna płyta za ziemię, fabryki, bitwy, zadania i minigry,
+ * a złoty medal dokłada następną.
  * Przy złotym gaśnie światło, a reflektor szuka tego, kto go dostał. Zwycięzcę widać dopiero na samym końcu.
  */
 export class Ceremony {
@@ -81,12 +84,13 @@ export class Ceremony {
     section.innerHTML = `
       <div class="award" aria-live="polite"><div class="words"><h2>${APEL.title}</h2><p>${APEL.lead}</p></div></div>
       <ol class="line">${state.players.map(({ id }) => {
-        const { land } = table.find((row) => row.player === id)!;
+        const row = table.find((one) => one.player === id)!;
+        const slabs = PARTS.filter((key) => row[key]);
         const [uniform, trim] = paint(id);
         return `<li class="${id === me ? 'me' : ''}" style="--uniform:${uniform};--trim:${trim};--n:${id}">
           <div class="figure"><img src="${art.generals[cast[id]!]}" alt="" width="85" height="116"><div class="chest"></div></div>
-          <div class="stack">${Array.from({ length: land }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
-          <p><b>${land}</b><span>${name(id)}</span></p></li>`;
+          <div class="stack">${slabs.map((key, i) => `<i style="--i:${i};--high:${row[key]}">${row[key] > 2 ? `<small>${APEL.columns[key]}</small>` : ''}</i>`).join('')}</div>
+          <p><b>${row.total - row.gold}</b><span>${name(id)}</span></p></li>`;
       }).join('')}</ol>
       <div class="light"></div>
       <div class="drape"></div><div class="drape right"></div>
@@ -98,7 +102,7 @@ export class Ceremony {
     const light = section.querySelector<HTMLElement>('.light')!;
     const people = [...section.querySelectorAll<HTMLElement>('.line li')];
     const show = (html: string) => (board.innerHTML = html);
-    const totals = state.players.map(({ id }) => table.find((row) => row.player === id)!.land);
+    const totals = state.players.map(({ id }) => table.find((row) => row.player === id)!).map((row) => row.total - row.gold);
     const point = (player: number) => {
       const box = people[player]!.querySelector('.figure')!.getBoundingClientRect();
       const wall = section.getBoundingClientRect();
@@ -141,8 +145,8 @@ export class Ceremony {
       if (!running()) return false;
       section.classList.remove('dark');
       if (gold) {
-        person.querySelector('.stack')!.insertAdjacentHTML('beforeend', '<i class="gold"></i>'.repeat(CAMPAIGN.medalLand));
-        totals[player]! += CAMPAIGN.medalLand;
+        person.querySelector('.stack')!.insertAdjacentHTML('beforeend', `<i class="gold" style="--high:${CAMPAIGN.power.medal}"></i>`);
+        totals[player]! += CAMPAIGN.power.medal;
         const count = person.querySelector<HTMLElement>('p b')!;
         count.textContent = String(totals[player]);
         count.classList.add('grown');
@@ -160,7 +164,7 @@ export class Ceremony {
     if (!running()) return false;
     section.classList.remove('dark');
     people.forEach((person, id) => person.classList.add(id === winner ? 'won' : 'beaten'));
-    show(`<div class="words"><h2>${winner === me ? APEL.youWin : APEL.wins(name(winner))}</h2><p>${APEL.score(table[0]!.land, table[0]!.gold)}</p></div>`);
+    show(`<div class="words"><h2>${winner === me ? APEL.youWin : APEL.wins(name(winner))}</h2><p>${APEL.score(table[0]!.total)}</p></div>`);
     onWinner(winner);
     this.rain(section, [...paint(winner), '#ffbf3a', '#f6efdf', '#c32633']);
     await wait(7);

@@ -7,19 +7,20 @@ import { readClient, checkNick, type Look, type Match } from '../../net/messages
 import { savedNick, saveNick } from '../../online/nick.ts';
 import { codeInLink, linkTo, SERVER, Session, wasIn, type RoomInfo, type Step } from '../../online/session.ts';
 import { Art, portraits } from '../../ui/figure.ts';
-import { ITEMS } from '../data/items.ts';
 import { MINIGAMES } from '../data/minigames.ts';
-import { CAMPAIGN } from '../data/rules.ts';
+import { CAMPAIGN, DEFAULTS, orderSeconds } from '../data/rules.ts';
 import { GEAR, SHOP_NAMES } from '../data/shop.ts';
-import { attacksText, describe, generalName, ONLINE, placeName, SHOP, TEXTS } from '../data/texts.ts';
+import { armyText, BUILDINGS, describe, generalName, ONLINE, placeName, SHOP, TEXTS, WAR } from '../data/texts.ts';
 import { MAP_LINES, type MapMoment } from '../data/voices.ts';
 import { botBuy, botOrders, createCampaignBot, remember, type CampaignBot } from '../sim/bots.ts';
-import { applyResult, canUse, createCampaign, isCapital, medals, plannedLand, provincesOf, ranking, resolve, shop, sizes, targets } from '../sim/campaign.ts';
+import { applyResult, createCampaign, defenceOf, isCapital, medals, powers, provincesOf, ranking, resolve, shop, unitsOf } from '../sim/campaign.ts';
 import { oddsOf, randomResult } from '../sim/minigame.ts';
-import type { Buy, CampaignEvent, CampaignState, Item, ItemUse, MinigameResult, Orders } from '../sim/types.ts';
-import { Board, type Arrow, type Glow } from './board.ts';
+import type { Buy, CampaignState, Land, MinigameResult, Orders, Unit } from '../sim/types.ts';
+import { Board, type Glow } from './board.ts';
 import { Ceremony } from './ceremony.ts';
-import { Hud, type Setup } from './hud.ts';
+import { armyMark, Hud, type Mark, type Setup } from './hud.ts';
+import { icon } from './icons.ts';
+import { Planner } from './planner.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import { Announcer } from '../../ui/announcer.ts';
 import { MapSound } from './sound.ts';
@@ -28,9 +29,6 @@ import css from './style.css?inline';
 const LOBBY = 'generaly:pokoj:1';
 const SAVED = 'mapa-prowincji:1';
 const LEVELS: readonly Difficulty[] = ['easy', 'normal', 'hard'];
-
-/** Jeden ruch człowieka, żeby „Cofnij” cofało dokładnie to, co było kliknięte. */
-type Move = { attacks: number[] } | { slot: number; use: ItemUse };
 
 /** Rozgrywa minigrę o tym numerze. Null, gdy człowiek się poddał. `back` to napis na zasłonie przy powrocie, a `news` to zakupy, które widać na niej na początku. */
 type PlayMinigame = (minigame: number, party: Party, back: string, news: readonly string[]) => Promise<MinigameResult | null>;
@@ -76,10 +74,12 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   let session: Session | null = null;
   let bots: CampaignBot[] = [];
   let luck = { rng: 1 };
-  let moves: Move[] = [];
-  /** Przedmiot, który czeka na wskazanie miejsca. */
-  let holding = -1;
-  let choosing = false;
+  /** Rozkazy, które właśnie układa człowiek. */
+  let planner: Planner | null = null;
+  /** Prowincje tak, jak je teraz widać. W czasie pokazu gonią stan. */
+  let view: readonly Land[] = [];
+  /** Siły ataków pokazane na strzałkach w czasie pokazu. */
+  let charges: { from: number; to: number; text: string; color: string }[] = [];
   /** Zakup przed minigrą i to, czy grochówka czeka jeszcze na ofiarę. */
   let buying: Buy | null = null;
   let asking = false;
@@ -106,6 +106,13 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     me = 0;
     cast = [setup.general, ...rivals(setup.general, setup.players - 1, Math.random)];
     bots = state.players.map((p) => createCampaignBot(seed + p.id * 7919));
+    show();
+  }
+
+  /** Ustawia makietę i znaczki tak, jak mówi stan. */
+  function show(): void {
+    view = state.land;
+    charges = [];
     board.show(state, cast);
   }
 
@@ -129,12 +136,11 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   function beforeMinigame(): void {
     hud.close();
-    hud.bar(state, cast, sizes(state), me);
-    const choice = state.events.find((e) => e.type === 'choice');
+    hud.bar(state, cast, powers(state), me);
     announcer.say('draw');
     buying = null;
     asking = false;
-    void hud.draw(state, choice ? names.player(choice.player) : null, board.calm, Boolean(session)).then(() => {
+    void hud.draw(state, board.calm, Boolean(session)).then(() => {
       if (session) {
         counted(session.room!);
         if (state.round > 1 && state.shops.length) session.shopping();
@@ -149,7 +155,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   /** Zamyka sklepy i wpuszcza do minigry z tym, co kto kupił. */
   function closeShops(buys: readonly (Buy | null)[] = bots.map((bot, id) => (id === me ? buying : botBuy(bot, state, id)))): void {
     shop(state, buys);
-    hud.bar(state, cast, sizes(state), me);
+    hud.bar(state, cast, powers(state), me);
   }
 
   /** Zakupy, o których powinni wiedzieć wszyscy: kto ma sprzęt i kto zjadł grochówkę. */
@@ -231,92 +237,35 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   function giveOrders(result: MinigameResult): void {
     applyResult(state, result);
-    takeOrders(state.round === 1 ? CAMPAIGN.firstOrderSeconds : CAMPAIGN.orderSeconds);
+    takeOrders(orderSeconds(DEFAULTS, state.round));
   }
 
   function takeOrders(seconds: number): void {
-    moves = [];
-    holding = -1;
-    choosing = false;
+    planner = new Planner(state, me);
     ordering = true;
     secondsLeft = seconds;
-    hud.bar(state, cast, sizes(state), me);
+    hud.bar(state, cast, powers(state), me);
     refresh();
     fit();
   }
 
-  const myOrders = (): Orders => ({
-    attacks: moves.flatMap((m) => ('attacks' in m ? m.attacks : [])),
-    items: moves.flatMap((m) => ('use' in m ? [m.use] : [])),
-  });
+  const myOrders = (): Orders => planner?.orders ?? [];
 
-  /** Co się stanie po kliknięciu w tę prowincję. Null, gdy nic. */
-  function moveFor(id: number): Move | null {
-    if (!ordering || choosing || id < 0) return null;
-    const orders = myOrders();
-    const item = state.players[me]!.items[holding];
-    if (item && item !== 'choice') {
-      const use: ItemUse = { item, province: id };
-      const busy = orders.items.some((u) => u.item !== 'choice' && u.province === id) || (item === 'drop' && orders.attacks.includes(id));
-      return !busy && canUse(state, me, use) ? { slot: holding, use } : null;
-    }
-    if (!targets(state, me, orders).includes(id)) return null;
-    const left = state.attacks[me]! - orders.attacks.length;
-    // Płot zwykle chce się od razu zniszczyć i zająć prowincję, więc jedno kliknięcie wydaje oba ataki.
-    const planned = orders.attacks.includes(id) || orders.items.some((u) => u.item === 'drop' && u.province === id);
-    return { attacks: state.fence[id] && !planned && left > 1 ? [id, id] : [id] };
-  }
-
+  /** Przerysowuje to, co wynika z rozkazów: moje państwo, uniesione prowincje, strzałki i panel. */
   function refresh(): void {
     const glow = new Map<number, Glow>();
-    const arrows: Arrow[] = [];
-    provincesOf(state).forEach((_, id) => board.setMarker(id, null));
-    if (ordering) {
-      const orders = myOrders();
-      provincesOf(state).forEach((_, id) => moveFor(id) && glow.set(id, 'open'));
-      for (const id of orders.attacks) glow.set(id, 'chosen');
-      const taken = new Set<number>();
-      for (const use of orders.items) {
-        if (use.item === 'choice') continue;
-        glow.set(use.province, 'chosen');
-        if (use.item === 'drop') taken.add(use.province);
-        else board.setMarker(use.province, use.item);
-      }
-      for (const id of new Set(orders.attacks)) {
-        const distance = (from: number) => {
-          const a = board.spot(from);
-          const b = board.spot(id);
-          return Math.hypot(a.x - b.x, a.z - b.z);
-        };
-        const from = provincesOf(state)[id]!.next.filter((n) => state.owner[n] === me || taken.has(n)).sort((a, b) => distance(a) - distance(b))[0];
-        if (from !== undefined) arrows.push({ from, to: id });
-        taken.add(id);
-      }
-      panel(orders);
-    }
+    if (ordering && planner) {
+      const { draft, desk, selected } = planner;
+      view = draft.land;
+      draft.land.forEach((land, id) => land.owner === me && board.setLand(id, land));
+      for (const id of planner.targets()) glow.set(id, 'open');
+      if (selected >= 0) glow.set(selected, 'chosen');
+      if (desk.kind === 'march') glow.set(desk.to, 'chosen');
+      board.plan([...draft.marches, ...(desk.kind === 'march' ? [desk] : [])]);
+      hud.orders(planner, names);
+      hud.clock(secondsLeft);
+    } else board.plan([]);
     board.highlight(glow);
-    board.plan(arrows);
-  }
-
-  function panel(orders: Orders): void {
-    const items = state.players[me]!.items;
-    const total = state.attacks[me]!;
-    const left = total - orders.attacks.length;
-    const held: Item | undefined = items[holding];
-    let hint = left ? 'Klikaj uniesione prowincje, żeby je zająć.' : 'Wszystko wydane. Wyślij rozkazy.';
-    if (held) hint = held === 'drop' ? 'Desant: wskaż dowolną uniesioną prowincję.' : `${ITEMS[held].name}: wskaż swoją prowincję.`;
-    if (held && ![...provincesOf(state).keys()].some((id) => moveFor(id))) hint = `${ITEMS[held].name}: nie masz jeszcze gdzie jej położyć. Stolicy nie trzeba bronić.`;
-    hud.orders({
-      available: state.bag,
-      place: state.places[me]!,
-      left,
-      total,
-      items: items.map((item, slot) => ({ item, used: (item === 'choice' && state.round === state.settings.rounds) || moves.some((m) => 'slot' in m && m.slot === slot), active: slot === holding })),
-      hint,
-      canUndo: moves.length > 0,
-      choosing,
-    });
-    hud.clock(secondsLeft);
   }
 
   /** Kwestia generała. Człowiek i jego sprawy mają pierwszeństwo, reszta odzywa się czasem. */
@@ -334,87 +283,115 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     quietUntil = now + 5000;
   }
 
+  const colour = (id: number): string => GENERALS[cast[id]!]!.uniform;
+
   /** `given` to rozkazy wszystkich z serwera. Bez nich za rywali myślą tutejsze boty. */
   async function march(given?: readonly Orders[]): Promise<void> {
     const orders = given ?? bots.map((bot, id) => (id === me ? myOrders() : botOrders(bot, state, id)));
     const placesNow = [...state.places];
     ordering = false;
-    holding = -1;
+    planner = null;
     hover = -1;
     hud.hint(null);
-    const land = sizes(state);
-    const before = [...state.fence];
-    const items = state.players.map((p) => [...p.items]);
+    // Pokaz biegnie za stanem, więc mapa, pasek i pieniądze przez chwilę pamiętają to, co było.
+    const land = state.land.map((l) => ({ ...l }));
+    const power = powers(state);
+    const past = { ...state, land, phase: 'orders' as const, players: state.players.map((p) => ({ ...p })) };
     resolve(state, orders);
     if (!given) bots.forEach((bot, id) => remember(bot, state, id));
     refresh();
-    // Własne tarcze i pułapki widać przez cały pokaz, cudze dopiero, gdy ktoś w nie wejdzie.
-    for (const use of orders[me]!.items) if (use.item === 'shield' || use.item === 'trap') board.setMarker(use.province, use.item);
-    // Pokaz biegnie za stanem, więc pasek przez chwilę pamięta przedmioty sprzed rundy.
-    const past = { ...state, round: state.history.length, phase: 'minigame' as const, players: state.players.map((p) => ({ ...p, items: items[p.id]! })) };
-    const step = 0.5;
-    let mover = -1;
-    const tell = (e: CampaignEvent) => hud.story(mover < 0 ? 'Koniec rundy' : `Rusza ${names.player(mover)}, miejsce ${placesNow[mover]}`, describe(e, names), fast);
+    view = land;
+    const worth = CAMPAIGN.power;
+    const { events } = state;
 
-    for (const e of state.events) {
-      if (e.type !== 'take' && e.type !== 'breach' && e.type !== 'blocked' && e.type !== 'trapped' && e.type !== 'cutoff') continue;
-      if (e.player !== mover) {
-        mover = e.player;
-        hud.bar(past, cast, land, me, mover);
+    // Najpierw wychodzi na jaw, kto co zbudował i kogo wziął do wojska.
+    const built = events.filter((e) => e.type === 'build' || e.type === 'recruit');
+    if (built.length) {
+      for (const e of built) {
+        const at = land[e.province]!;
+        if (e.type === 'recruit') at[e.unit === 'tank' ? 'tanks' : 'soldiers'] += e.n;
+        else if (e.what === 'fort') at.fort = true;
+        else at.building = e.what;
+        if (e.type === 'build' && e.what === 'factory') power[e.player]! += worth.factory;
+      }
+      hud.story(WAR.building, WAR.buildingHow, fast);
+      sound.raise();
+      // Pieniądze za zadania przyjdą dopiero na końcu.
+      for (const p of past.players) p.money = state.players[p.id]!.money - (events.some((e) => e.type === 'task' && e.player === p.id) ? CAMPAIGN.task.pay : 0);
+      await board.raise([...new Set(built.map((e) => e.province))].map((id) => ({ id, land: land[id]! })), 0.8);
+      hud.bar(past, cast, power, me);
+      await board.wait(0.7);
+    }
+
+    // Potem wszystkie oddziały naraz wychodzą z domu.
+    const moves = events.filter((e) => e.type === 'move');
+    const battles = events.filter((e) => e.type === 'battle');
+    for (const { from, soldiers, tanks } of [...moves, ...battles.flatMap((b) => b.parts)]) {
+      const home = land[from]!;
+      home.soldiers -= soldiers;
+      home.tanks -= tanks;
+      board.setArmy(from, home);
+    }
+    if (moves.length) await Promise.all(moves.map((m) => board.move(m.player, m, m.from, m.province, 0.7)));
+    for (const m of moves) {
+      const goal = land[m.province]!;
+      goal.soldiers += m.soldiers;
+      goal.tanks += m.tanks;
+      board.setArmy(m.province, goal);
+    }
+    const arrows = battles.flatMap((b) => b.parts.map(({ from }) => ({ from, to: b.province, color: colour(b.player) })));
+    board.plan(arrows);
+    charges = battles.map((b) => ({ from: b.parts[0]!.from, to: b.province, text: `${icon('march')}${b.attack}`, color: colour(b.player) }));
+    hud.story(WAR.marching, battles.length ? WAR.marchingHow : WAR.peace, fast);
+    if (battles.length) sound.charge();
+    await board.wait(battles.length ? 2 : 1.4);
+
+    let mover = -1;
+    for (const b of battles) {
+      const { player, owner, won, province } = b;
+      if (player !== mover) {
+        mover = player;
+        hud.bar(past, cast, power, me, mover);
         board.hop(mover);
       }
-      tell(e);
-      const mine = e.player === me;
-      sound.onEvent(e.type, mine || ('from' in e && e.from === me));
-      if (e.type === 'take') {
-        await board.take(e.player, e.province, step);
-        land[e.player]!++;
-        if (e.from >= 0) land[e.from]!--;
-        hud.bar(past, cast, land, me, mover);
-        if (e.from >= 0 && Math.random() < 0.3) announcer.say('province');
-        if (e.from === me) say(me, 'robbed', true);
-        else if (e.from >= 0 && !mine && Math.random() < 0.5) say(e.from, 'robbed', false);
-        else say(e.player, e.from >= 0 ? 'steal' : 'take', mine);
-      } else if (e.type === 'breach') {
-        await board.breach(e.player, e.province, step);
-        say(e.player, 'breach', mine || e.owner === me);
-      } else if (e.type === 'blocked') {
-        await board.blocked(e.player, e.province, step);
-        say(e.player, 'blocked', mine || e.owner === me);
-      } else if (e.type === 'trapped') {
-        await board.trapped(e.player, e.province, step);
-        say(e.owner === me ? me : e.player, e.owner === me ? 'trapper' : 'trapped', true);
-      } else {
-        say(e.player, 'cutoff', mine);
-        await board.wait(0.6);
-      }
-      await board.wait(mine || ('from' in e && e.from === me) ? 0.5 : 0.18);
+      hud.story(WAR.turn(names.player(player), placesNow[player]!), describe(b, names), fast);
+      const mine = player === me || owner === me;
+      const fought = unitsOf(b.met) > 0;
+      charges = charges.filter((c) => c.to !== province || c.color !== colour(player));
+      board.unplan(province, colour(player));
+      await board.battle({ player, parts: b.parts, to: province, left: b.left, won, resisted: fought || b.fort }, mine ? 0.55 : 0.42, () => sound.clash(b.sent.tanks > 0, fought || b.fort, mine));
+      sound.verdict(won, b.fort, mine);
+      Object.assign(land[province]!, b.left, won ? { owner: player, fort: false } : {});
+      const price = worth.land + (b.building === 'factory' ? worth.factory : 0);
+      if (won) {
+        power[player]! += price + (owner >= 0 && fought ? worth.battle : 0);
+        if (owner >= 0) power[owner]! -= price;
+      } else if (owner >= 0) power[owner]! += worth.battle;
+      hud.bar(past, cast, power, me, mover);
+      if (won && owner >= 0 && Math.random() < 0.3) announcer.say('province');
+      if (!won) say(owner === me ? me : player, owner === me ? 'held' : 'blocked', mine);
+      else if (owner === me) say(me, 'robbed', true);
+      else if (owner >= 0 && !mine && Math.random() < 0.5) say(owner, 'robbed', false);
+      else say(player, b.fort ? 'breach' : owner >= 0 ? 'steal' : 'take', mine);
+      await board.wait(mine ? 0.8 : 0.3);
     }
+    charges = [];
 
-    mover = -1;
-    provincesOf(state).forEach((_, id) => board.setMarker(id, null));
-    hud.bar(past, cast, land, me);
-    await board.growFences(provincesOf(state).map((p) => p.id).filter((id) => state.fence[id] && !before[id]), 0.4);
-    const opened = state.events.filter((e) => e.type === 'item');
-    if (opened.length) {
-      const first = opened.find((e) => e.player === me) ?? opened[0]!;
-      tell(first);
-      sound.onEvent('item', true);
-      say(first.player, 'item', true);
-      await Promise.all(opened.map((e) => board.openCrate(e.province, 0.8)));
-    }
-    for (const e of state.events) {
-      if (e.type !== 'choice' && !(e.type === 'full' && e.player === me)) continue;
-      tell(e);
-      await board.wait(1.4);
-    }
-    const crates = state.events.filter((e) => e.type === 'crate');
-    if (crates.length) {
-      hud.story('Koniec rundy', 'Spadają nowe skrzynie.', fast);
-      await Promise.all(crates.map((e, i) => board.wait(i * 0.18).then(() => board.dropCrate(e.province, e.item, 0.9))));
+    // Na koniec wychodzi na jaw, kto wykonał swoje tajne zadanie.
+    const done = events.filter((e) => e.type === 'task');
+    if (done.length) {
+      for (const e of done) {
+        power[e.player]! += worth.task;
+        past.players[e.player]!.money += CAMPAIGN.task.pay;
+      }
+      hud.bar(past, cast, power, me);
+      hud.story(WAR.tasksDone, done.map((e) => describe(e, names)), fast);
+      sound.task();
+      if (done.some((e) => e.player === me)) say(me, 'paid', true);
+      await board.wait(1.4 + 0.7 * done.length);
     }
     await board.wait(0.3);
-    board.show(state, cast);
+    show();
     if (state.phase === 'over') await finish();
     else beforeMinigame();
   }
@@ -424,8 +401,6 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (!session) return void march();
     session.orders(myOrders());
     ordering = false;
-    holding = -1;
-    choosing = false;
     hud.hint(null);
     board.highlight(new Map());
     waiting(ONLINE.ordersSent);
@@ -522,7 +497,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     cast = [...seats, ...freeGenerals(looks)].slice(0, room.options.players);
     me = room.me;
     state = createCampaign(cast.length, 1, undefined, room.options);
-    board.show(state, cast);
+    show();
     hud.lobby(room, seats, setup.general, mine ? OWN : OWN - 1, linkTo(room.code));
     fit();
   }
@@ -567,9 +542,9 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
         me = step.me;
         state = step.state;
         hud.online = true;
-        board.show(state, cast);
+        show();
         hud.close();
-        hud.bar(state, cast, sizes(state), me);
+        hud.bar(state, cast, powers(state), me);
         refresh();
         // Po zerwaniu połączenia ten sam mecz przychodzi drugi raz, a my w nim cały czas jesteśmy.
         if (step.match) step.match.seed !== playing && (await playOnline(room, step.match));
@@ -583,7 +558,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       }
       else if (step.t === 'result') {
         applyResult(state, step);
-        hud.bar(state, cast, sizes(state), me);
+        hud.bar(state, cast, powers(state), me);
         waiting(ONLINE.waiting);
         room.ready();
       } else if (step.t === 'orders') takeOrders(step.seconds);
@@ -624,7 +599,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
         onDrum: (seconds) => sound.roll(seconds / board.speed),
         onMedal: (gold) => sound.medal(gold),
         onWinner: (won) => {
-          sound.onEvent('over', true);
+          sound.victory();
           quietUntil = 0;
           say(won, 'win', true);
         },
@@ -693,7 +668,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       const again = buying?.what === value || (asking && value === 'soup');
       asking = act === 'buy' && value === 'soup' && !again;
       if (act === 'victim') buying = { what: 'soup', player: Number(value) };
-      else buying = again || asking ? null : { what: value as 'gear' | 'item' };
+      else buying = again || asking ? null : { what: 'gear' };
       session?.buy(buying);
       if (buying) sound.pay();
       else sound.tap();
@@ -710,42 +685,43 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       board.speed = fast ? 3 : 1;
       ui.querySelector('button[data-act=faster]')?.setAttribute('aria-pressed', String(fast));
     }
-    if (!ordering) return;
-    if (act === 'undo') moves.pop();
-    if (act === 'cancel') [holding, choosing] = [-1, false];
-    if (act === 'item') {
-      holding = holding === Number(value) ? -1 : Number(value);
-      choosing = state.players[me]!.items[holding] === 'choice';
-    }
-    if (act === 'minigame') {
-      moves.push({ slot: holding, use: { item: 'choice', minigame: Number(value) } });
-      [holding, choosing] = [-1, false];
-    }
-    if (act === 'ready') giveUpTurn();
-    else refresh();
+    if (!ordering || !planner) return;
+    const unit = value as Unit;
+    if (act === 'ready') return giveUpTurn();
+    if (act === 'build' && planner.build(value as 'factory' | 'barracks' | 'fort')) sound.raise();
+    if (act === 'recruit') planner.recruit(unit);
+    if (act === 'move') planner.move();
+    if (act === 'less') planner.step(unit, -1);
+    if (act === 'more') planner.step(unit, 1);
+    if (act === 'confirm' && planner.confirm()) sound.tap();
+    if (act === 'cancel') planner.cancel();
+    if (act === 'drop') planner.drop(Number(value));
+    refresh();
+    // Panel rysuje się od nowa, więc klawiatura wraca na ten sam przycisk.
+    ui.querySelector<HTMLElement>(`.panel button[data-act="${act}"][value="${value}"]:not(:disabled)`)?.focus({ preventScroll: true });
+    fit();
   };
 
   function click(id: number): void {
-    const move = moveFor(id);
-    if (!move) return;
-    moves.push(move);
-    holding = -1;
+    if (!ordering || !planner?.click(id)) return;
     sound.tap();
     refresh();
+    fit();
   }
 
-  /** Co to za prowincja i ile kosztuje. */
+  /** Czyja to prowincja, kto jej pilnuje i co na niej stoi. */
   function hint(): void {
-    canvas.classList.toggle('hot', moveFor(hover) !== null);
+    canvas.classList.toggle('hot', ordering && hover >= 0);
     if (hover < 0) return hud.hint(null);
-    const owner = state.owner[hover]!;
-    const crate = state.crates.find((c) => c.province === hover);
-    const parts = [owner < 0 ? 'Niczyja' : owner === me ? 'Twoja' : `Ma ją ${names.player(owner)}`];
-    if (isCapital(state, hover)) parts.push('Stolica, nie do zabrania');
-    else if (owner !== me) parts.push(`Koszt: ${attacksText(state.fence[hover] ? 2 : 1)}`);
-    else parts.push(state.fence[hover] ? 'Ma płot' : 'Bez płotu');
+    const land = view[hover]!;
+    const capital = isCapital(state, hover);
+    const parts = [land.owner < 0 ? 'Niczyja' : land.owner === me ? 'Twoja' : `Ma ją ${names.player(land.owner)}`];
+    if (capital) parts.push('Stolica, nie do zabrania');
+    if (unitsOf(land)) parts.push(armyText(land));
+    if (!capital) parts.push(`Obrona ${defenceOf(land)}`);
+    if (land.building) parts.push(BUILDINGS[land.building].name);
+    if (land.fort) parts.push(BUILDINGS.fort.name);
     if (state.shops.includes(hover)) parts.push(SHOP.shop(SHOP_NAMES[state.shops.indexOf(hover)]!));
-    if (crate) parts.push(`Skrzynia: ${ITEMS[crate.item].name}`);
     hud.hint(board.project(hover, 1.7), names.place(hover), `${parts.join('. ')}.`);
   }
 
@@ -759,13 +735,15 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     click(hover);
   });
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && ordering && !away) hud.onAct(holding >= 0 ? 'cancel' : 'undo', '');
+    if (!ordering || away || !planner) return;
+    if (e.key === 'Escape') hud.onAct(planner.desk.kind === 'none' && planner.orders.length ? 'drop' : 'cancel', String(planner.orders.length - 1));
+    if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) hud.onAct('confirm', '');
   });
 
   function fit(): void {
     const { top, bottom } = hud.margins();
-    const open = !ui.querySelector('.curtain')!.classList.contains('away');
-    const left = open && innerWidth > 1000 ? 600 : 0;
+    const curtain = ui.querySelector<HTMLElement>('.curtain')!;
+    const left = !curtain.classList.contains('away') && innerWidth > 1000 ? curtain.offsetWidth : 0;
     board.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), top, bottom, left);
   }
   addEventListener('resize', () => !away && fit());
@@ -803,15 +781,12 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     requestAnimationFrame(frame);
   }
 
+  /** Liczby nad mapą: wojsko na każdej prowincji i siła ataków na strzałkach. */
   function marks(): void {
-    if (!ordering) return hud.marks([]);
-    const orders = myOrders();
-    const list = [...new Set(orders.attacks)].map((id) => {
-      const numbers = orders.attacks.flatMap((a, i) => (a === id ? [i + 1] : []));
-      const breaks = state.fence[id] && !plannedLand(state, orders).includes(id);
-      return { ...board.project(id, 1.15), text: `${numbers.join('+')}${breaks ? ' tylko płot' : ''}` };
-    });
-    for (const use of orders.items) if (use.item === 'drop') list.push({ ...board.project(use.province, 1.6), text: ITEMS.drop.name });
+    if (state.settings.arcade || state.phase === 'over') return hud.marks([]);
+    const list: Mark[] = view.flatMap((land, id) => (unitsOf(land) ? [{ ...board.project(id, 1.05, 2), html: armyMark(land), kind: 'army' as const, color: land.owner < 0 ? '#6f6147' : colour(land.owner) }] : []));
+    for (const { from, to, text, color } of charges) list.push({ ...board.middle(from, to), html: text, kind: 'attack', color });
+    if (ordering && planner) for (const m of planner.draft.marches) list.push({ ...board.middle(m.from, m.to), html: armyMark(m), kind: 'attack', color: '#ffbf3a' });
     hud.marks(list);
   }
 

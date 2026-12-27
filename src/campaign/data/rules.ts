@@ -3,31 +3,45 @@ export const CAMPAIGN = {
   rounds: 8,
   minPlayers: 5,
   maxPlayers: 8,
-  /** Tyle przedmiotów mieści się w rękach. Z pełnymi rękami skrzynia czeka na prowincji. */
-  maxItems: 2,
-  /** Ile nowych skrzyń spada przed każdą rundą. Pierwsza zawsze obok najmniejszego państwa. */
-  cratesFor: (players: number): number => (players >= 7 ? 3 : 2),
-  /** Tyle prowincji jest wart każdy złoty medal na koniec wojny. */
-  medalLand: 1,
+  /** Tyle rozkazów wolno wydać w jednej rundzie. */
+  orders: 3,
+  /** Prowincje na start razem ze stolicą i kto ich pilnuje. */
+  start: { land: 3, capital: 3, province: 2, money: 4 },
+  /** Tylu żołnierzy pilnuje niczyjej ziemi. Tylko sklepy ktoś obstawił. */
+  locals: { land: 0, shop: 1 },
+  /** Cena fabryki rośnie o `more` za każdą, którą już się ma. */
+  build: { factory: 5, more: 2, barracks: 4, fort: 3 },
+  /** Tyle zarabia fabryka i tylu żołnierzy dają koszary po każdej minigrze. */
+  factoryPay: 2,
+  barracksGive: 2,
+  units: {
+    soldier: { price: 1, attack: 1, defence: 1 },
+    tank: { price: 3, attack: 4, defence: 2 },
+  },
+  /** Każda prowincja broni się sama z taką siłą, nawet pusta: chłopi mają widły. */
+  ground: 2,
+  /** Tyle siły dokładają fortyfikacje. */
+  fort: 4,
+  /** Do tylu jednostek utrzymanie jest za darmo. Potem każde zaczęte `per` kosztuje złotówkę. */
+  upkeep: { free: 8, per: 2 },
+  /** Tyle najmniej dostaje się po minigrze, nawet gdy armia zjada wszystko. */
+  leastIncome: 2,
+  /** Nagroda za zadanie. Po `lasts` rundach niewykonane zadanie zmienia się na inne. */
+  task: { pay: 4, lasts: 3 },
+  /** Z czego składa się potęga państwa. `medal` to każdy złoty medal na apelu. */
+  power: { land: 3, factory: 2, battle: 1, task: 2, minigame: 2, medal: 3 },
   /** Punkty do medalu za obrażenia i za leżenie dla trzech osób, które w minigrze zebrały najwięcej. W każdej minigrze liczy się co innego, więc samych trafień nie da się dodać. */
   podium: [3, 2, 1],
-  /** Żołd w złotych: tyle ma każdy na początku. */
-  startMoney: 2,
-  /** Żołd po minigrze: zwycięzca, górna połowa, reszta. Różnice są małe, żeby ostatni też miał za co kupować. */
-  pay: [5, 4, 3],
-  prices: { gear: 6, item: 5, soup: 4 },
+  /** Pieniądze za minigrę: zwycięzca, górna połowa, reszta. Różnice są małe, żeby ostatni też miał za co wojować. */
+  pay: [6, 5, 4],
+  prices: { gear: 4, soup: 3 },
   /** Tyle z ceny bierze właściciel sklepu, gdy kupuje ktoś inny. */
-  tax: 2,
+  tax: 1,
   /** Więcej grochówek nikt na raz nie zje. */
   maxSoup: 2,
-  /** Sekundy na wydanie rozkazów. Kończą się wcześniej, gdy wszyscy są gotowi. */
-  orderSeconds: 20,
-  /** W pierwszej rundzie wszyscy dopiero uczą się mapy. */
-  firstOrderSeconds: 45,
+  /** W pierwszej rundzie wszyscy dopiero uczą się mapy, więc dostają tyle sekund więcej. */
+  firstOrderExtra: 30,
 } as const;
-
-/** Ataki za miejsce w minigrze: zwycięzca 3, górna połowa 2, reszta 1. Każdy zawsze coś dostaje. */
-export const attacksFor = (place: number, players: number): number => [3, 2, 1][tierOf(place, players)]!;
 
 export const payFor = (place: number, players: number): number => CAMPAIGN.pay[tierOf(place, players)]!;
 
@@ -35,6 +49,7 @@ const tierOf = (place: number, players: number): number => (place === 1 ? 0 : pl
 
 export const ROUND_COUNTS = [5, 8, 10, 12, 16];
 export const TIMES = [15, 30, 45];
+export const ORDER_TIMES = [30, 45, 60];
 export type Settings = {
   rounds: number;
   excluded: number[];
@@ -45,5 +60,8 @@ export type Settings = {
   orders: number;
 };
 export const DEFAULTS: Settings = {
-  rounds: CAMPAIGN.rounds, excluded: [], arcade: false, shops: true, soup: true, shopping: 30, orders: 30,
+  rounds: CAMPAIGN.rounds, excluded: [], arcade: false, shops: true, soup: true, shopping: 30, orders: 45,
 };
+
+/** Tyle sekund jest na rozkazy w tej rundzie. */
+export const orderSeconds = (settings: Settings, round: number): number => settings.orders + (round === 1 ? CAMPAIGN.firstOrderExtra : 0);

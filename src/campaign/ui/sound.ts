@@ -1,26 +1,44 @@
 import { Synth } from '../../ui/synth.ts';
-import type { CampaignEvent } from '../sim/types.ts';
 
-/** Dźwięki makiety: figurki, płotki i skrzynie na drewnianym stole. */
+/** Dźwięki makiety: figurki, budynki i bitwy na drewnianym stole. */
 export class MapSound extends Synth {
   protected override readonly scene = 'amb_map';
   protected override readonly music = 'music_menu';
 
-  onEvent(type: CampaignEvent['type'], mine: boolean): void {
+  /** Budowa albo rekruci na placu. */
+  raise(): void {
+    if (!this.effect('hammer_slam', 0.6)) this.clunk(0.4);
+  }
+
+  /** Wszystkie oddziały ruszają naraz. */
+  charge(): void {
+    if (!this.effect('march', 0.8)) this.clunk(0.5);
+  }
+
+  /** Zderzenie oddziałów. `resisted` to prawda, gdy ktoś się broni. */
+  clash(tanks: boolean, resisted: boolean, mine: boolean): void {
+    const v = mine ? 1 : 0.55;
+    if (!resisted) return;
+    if (!this.effect(tanks ? 'tank_cannon' : 'rifle', 0.7 * v)) this.hiss({ time: 0.12, volume: 0.6 * v, from: 900, filter: 'bandpass', sharp: 1.5 });
+    this.effect('shot_far', 0.5 * v, { delay: 0.16 });
+  }
+
+  /** Czym skończyła się bitwa: prowincja zdobyta, mury rozwalone albo atak odparty. */
+  verdict(won: boolean, fort: boolean, mine: boolean): void {
     const v = mine ? 1 : 0.6;
-    if (type === 'take' && !this.effect('map_take', 0.8 * v)) this.clunk(0.45 * v);
-    if (type === 'breach' && !this.effect('map_fence', 0.9 * v)) {
-      // Pękające sztachety.
-      for (let i = 0; i < 3; i++) this.hiss({ time: 0.05, volume: 0.5 * v, from: 1900 - i * 350, filter: 'bandpass', sharp: 2.5, delay: i * 0.055 });
-      this.clunk(0.35 * v);
-    }
-    if (type === 'blocked' && !this.effect('map_block', 0.8 * v)) this.bonk(0.6 * v);
-    if (type === 'trapped' && !this.effect('map_trap', 0.9 * v)) {
-      this.hiss({ time: 0.04, volume: 0.6 * v, from: 3200, filter: 'bandpass', sharp: 4 });
-      this.tone({ from: 240, to: 60, time: 0.35, type: 'sine', volume: 0.45 * v, delay: 0.05 });
-    }
-    if ((type === 'item' || type === 'crate') && !this.effect('map_item', 0.8)) this.tone({ from: 392, to: 588, time: 0.14, volume: 0.25 });
-    if (type === 'over' && !this.effect('jingle_win', 0.8, { wet: 0.2 })) this.fanfare([523, 659, 784, 1047], 0.13);
+    if (won && fort) this.effect('map_fence', 0.9 * v);
+    if (won ? !this.effect('map_take', 0.8 * v) : !this.effect('map_block', 0.8 * v)) this.clunk(0.45 * v);
+  }
+
+  /** Ktoś wykonał tajne zadanie. */
+  task(): void {
+    if (!this.effect('exam_stamp', 0.7)) this.clunk(0.4);
+    this.effect('coins', 0.8, { delay: 0.25 });
+  }
+
+  /** Koniec wojny i wiadomo, kto ją wygrał. */
+  victory(): void {
+    if (!this.effect('jingle_win', 0.8, { wet: 0.2 })) this.fanfare([523, 659, 784, 1047], 0.13);
   }
 
   /** Marsz na apel z medalami. Gra raz i cichnie, a w menu wraca zwykła muzyka. */

@@ -11,6 +11,7 @@ Styl jest wybrany: kanciaste bryły 3D (low poly), mocne światło i cień, prze
 - Ozdoba, przez którą można przejść, nie stoi na placu. Wszystko, co wygląda na przeszkodę, nią jest.
 - Generała poznaje się po czapce, zanim widać jego twarz. Kształt czapki odróżnia graczy bez pomocy koloru.
 - Z daleka widać dwie rzeczy: jak wysoki jest stos czapek i czy ktoś ma nabój.
+- Mapa to makieta na stole w sztabie. Wszystko, co się liczy, stoi na niej jako bryła: fabryka z dymiącymi kominami, blaszane koszary z flagą, mur wzdłuż granicy, żołnierze i czołgi jak figurki z pudełka. Dokładną liczbę wojska mówi znaczek w kolorze właściciela, bo z cudzej armii przy granicy ma być widać, ile jej jest.
 - Każda minigra ma inne miejsce, porę dnia i kolory, ale ten sam styl brył, te same postacie, czapki, kroje pisma i pasek z wynikami.
 
 ## Humor

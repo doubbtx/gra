@@ -6,20 +6,49 @@ const { chromium } = require('playwright');
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errors = [];
+  process.on('exit', (code) => code && console.log('błędy', JSON.stringify(errors)));
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   const shot = (name) => page.screenshot({ path: `${out}/wojna-${name}.png` });
   await page.goto(url);
   await page.click('[data-act=start]');
+  // Rozkazy klika się po kolei w to, co świeci: budowa, pobór i atak, tak jak zrobiłby to człowiek.
+  const orders = async (round) => {
+    for (const act of ['build', 'recruit', 'march']) {
+      const box = await page.locator('#board').boundingBox();
+      for (let i = 0; i < 90 && !(await page.locator(act === 'march' ? '.steps' : `.tool[data-act=${act}]:not(:disabled)`).count()); i++) {
+        await page.mouse.click(box.x + 180 + ((i * 137) % 920), box.y + 110 + ((i * 71) % 360));
+      }
+      if (act === 'march' ? !(await page.locator('.steps').count()) : !(await page.locator(`.tool[data-act=${act}]:not(:disabled)`).count())) continue;
+      if (act !== 'march') await page.locator(`.tool[data-act=${act}]:not(:disabled)`).first().click();
+      if (round === 1) await shot(`0${act}`);
+      if (act !== 'build') await page.click('[data-act=confirm]');
+    }
+    if (round < 3) await shot(`0rozkazy${round}`);
+    console.log('rozkazy', (await page.locator('.plan li:not(.empty) span').allTextContents()).join(' | '));
+  };
+  const show = async (round) => {
+    for (let i = 0; i < 6; i++) {
+      await page.waitForTimeout(900);
+      await shot(`0pokaz${round}-${i}`);
+    }
+  };
   let fast = false;
   for (let round = 1; round <= 8; round++) {
     await page.click('[data-act=draw]', { timeout: 60000 });
+    await page.waitForSelector('.plan');
+    // Rozkazy tylko na początku, bo szukanie prowincji na oślep trwa.
+    if (round < 3) await orders(round);
     await page.click('[data-act=ready]');
+    if (round < 3) await show(round);
+    // Bez karty graficznej duże okno rysuje się wolno, więc środek wojny leci w małym.
+    if (round === 3) await page.setViewportSize({ width: 480, height: 300 });
     if (!fast) await page.click('[data-act=faster]');
     fast = true;
     console.log('runda', round);
   }
   await page.waitForSelector('.apel', { timeout: 60000 });
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.waitForTimeout(700);
   await shot('1apel');
   await page.waitForSelector('.apel .chest .medal');

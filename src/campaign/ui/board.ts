@@ -5,9 +5,9 @@ import { Figure, type Art } from '../../ui/figure.ts';
 import { bake, group, part } from '../../ui/kit.ts';
 import { Quality } from '../../ui/quality.ts';
 import { mapOf } from '../sim/map.ts';
-import type { CampaignState, Item } from '../sim/types.ts';
-import { bridgeMesh, chuteMesh, crateMesh, fenceMesh, kayakMesh, landMesh, pedestalMesh, poleMesh, shieldMesh, shopMesh, tableMesh, trapMesh } from './props.ts';
-import { arrow, center, MAP_SIZE, noise, outline, RIM, shapesOf, type Flat, type Shape } from './shape.ts';
+import type { Army, Building, CampaignState, Land } from '../sim/types.ts';
+import { armyMesh, bridgeMesh, buildingMesh, crowdOf, fortMesh, kayakMesh, landMesh, pedestalMesh, poleMesh, shopMesh, tableMesh } from './props.ts';
+import { arrow, center, noise, outline, RIM, shapesOf, type Flat, type Shape } from './shape.ts';
 
 const NEUTRAL = '#b9a67a';
 const GOLD = '#ffbf3a';
@@ -22,20 +22,22 @@ type Tile = {
   land: THREE.Group;
   paint: number;
   owner: number;
-  fence: THREE.Group | null;
-  crate: THREE.Group | null;
+  fort: THREE.Group | null;
+  building: { kind: Building; mesh: THREE.Group } | null;
+  army: THREE.Group | null;
+  crowd: string;
   shop: THREE.Group | null;
   hat: THREE.Mesh | null;
   pole: THREE.Group;
   figure: Figure | null;
-  marker: THREE.Group | null;
   lift: number;
   goal: number;
 };
 
 type Tween = { time: number; length: number; step: (k: number) => void; done: () => void };
 export type Glow = 'open' | 'chosen';
-export type Arrow = { from: number; to: number };
+/** Strzałka marszu. Bez koloru jest złota, czyli moja. */
+export type Arrow = { from: number; to: number; color?: string };
 
 const smooth = (k: number) => k * k * (3 - 2 * k);
 
@@ -57,9 +59,14 @@ export class Board {
   private readonly glows = new Map<number, THREE.Group>();
   private readonly arrows = new THREE.Group();
   private readonly kiosks: THREE.Group[] = [];
-  private readonly crates = {} as Record<Item, THREE.Group>;
+  private readonly armies = new Map<string, THREE.Group>();
+  private readonly buildings = { factory: buildingMesh('factory'), barracks: buildingMesh('barracks') };
+  private readonly spark = bake(part(new THREE.IcosahedronGeometry(0.16, 0), '#ffb02e', 'glow'), { shadows: false }).children[0] as THREE.Mesh;
   private readonly bits: { mesh: THREE.Mesh; vx: number; vy: number; vz: number; life: number }[] = [];
-  private readonly plank = bake(part(new THREE.BoxGeometry(0.09, 0.32, 0.04), '#e9cf9c')).children[0] as THREE.Mesh;
+  /** Skąd dokąd sięga ląd tej mapy. Do niego dopasowuje się kamera. */
+  private extent = { left: 0, right: 0, back: 0, front: 0 };
+  private refit: () => void = () => {};
+  private readonly rubble = bake(part(new THREE.BoxGeometry(0.16, 0.14, 0.14), '#a49d90')).children[0] as THREE.Mesh;
   private readonly puff = bake(part(new THREE.IcosahedronGeometry(0.13, 0), '#d8c9a4')).children[0] as THREE.Mesh;
   private tweens: Tween[] = [];
   private cast: readonly number[] = [];
@@ -94,7 +101,6 @@ export class Board {
     const window = new THREE.DirectionalLight('#7f95ff', 1.5);
     window.position.set(12, 8, -9);
     this.scene.add(lamp, window, new THREE.HemisphereLight('#a9b4ff', '#7a5648', 1.55), tableMesh(), this.water, this.arrows);
-    for (const item of ['shield', 'trap', 'drop', 'choice'] as const) this.crates[item] = crateMesh(item);
   }
 
   /** Kładzie na stół inną mapę i zdejmuje wszystko, co należało do poprzedniej. */
@@ -103,9 +109,13 @@ export class Board {
     this.highlight(new Map());
     this.map = map;
     this.shapes = shapesOf(map);
+    const rims = this.shapes.flatMap((shape) => shape.rim);
+    const [xs, zs] = [rims.map((p) => p.x), rims.map((p) => p.z)];
+    this.extent = { left: Math.min(...xs), right: Math.max(...xs), back: Math.min(...zs), front: Math.max(...zs) };
+    this.refit();
     for (const tile of this.tiles) this.scene.remove(tile.root);
-    // Kioski, skrzynie i czapki przydadzą się na nowej mapie, więc zwalniamy tylko to, co było zrobione na tamtą.
-    const old = [...this.lands.values(), ...this.outlines.values(), ...this.water.children, ...this.tiles.flatMap((t) => (t.fence ? [t.fence, t.pole] : [t.pole]))];
+    // Kioski, budynki, wojsko i czapki przydadzą się na nowej mapie, więc zwalniamy tylko to, co było zrobione na tamtą.
+    const old = [...this.lands.values(), ...this.outlines.values(), ...this.water.children, ...this.tiles.flatMap((t) => (t.fort ? [t.fort, t.pole] : [t.pole]))];
     for (const thing of old) thing.traverse((part) => part instanceof THREE.Mesh && part.geometry.dispose());
     this.water.clear();
     this.lands.clear();
@@ -121,7 +131,7 @@ export class Board {
       pole.visible = false;
       root.add(pole);
       this.scene.add(root);
-      return { root, land: group(), paint: -2, owner: -1, fence: null, crate: null, shop: null, hat: null, pole, figure: null, marker: null, lift: 0, goal: 0 };
+      return { root, land: group(), paint: -2, owner: -1, fort: null, building: null, army: null, crowd: '', shop: null, hat: null, pole, figure: null, lift: 0, goal: 0 };
     });
     for (const { from, to } of bridges) this.water.add(bridgeMesh(center(from), center(to)));
     const boat = kayakMesh();
@@ -135,7 +145,8 @@ export class Board {
   refresh(): void {
     if (!this.art.refresh()) return;
     for (const key of [...this.lands.keys()]) if (Number(key.split(':')[1]) >= OWN) this.lands.delete(key);
-    for (const tile of this.tiles) if (tile.paint >= OWN) tile.paint = -2;
+    for (const key of [...this.armies.keys()]) if (Number(key.split(':')[0]) >= OWN) this.armies.delete(key);
+    for (const tile of this.tiles) if (tile.paint >= OWN) [tile.paint, tile.crowd] = [-2, ''];
   }
 
   /** Ustawia makietę dokładnie tak, jak mówi stan. Bez animacji. */
@@ -148,17 +159,23 @@ export class Board {
     this.tiles.forEach((tile, id) => {
       tile.root.scale.y = 1;
       const capital = state.players.find((p) => p.capital === id);
-      if (tile.figure && (!capital || tile.owner !== capital.id || tile.paint !== cast[capital.id])) {
+      if (tile.figure && (!capital || tile.paint !== cast[capital.id])) {
         tile.root.remove(tile.figure.root, ...tile.root.children.filter((c) => c.userData.pedestal));
         tile.figure = null;
       }
-      this.setOwner(id, state.owner[id]!, Boolean(capital));
+      const land = state.land[id]!;
+      this.setOwner(id, land.owner, Boolean(capital));
       if (capital && !tile.figure) this.addFigure(tile, id, cast[capital.id]!);
-      this.setFence(id, state.fence[id]!);
-      this.setCrate(id, state.crates.find((c) => c.province === id)?.item ?? null);
       this.setShop(id, state.shops.indexOf(id));
-      this.setMarker(id, null);
+      this.setLand(id, land);
     });
+  }
+
+  /** Wszystko, co stoi na prowincji: budynek, fortyfikacje i wojsko właściciela. */
+  setLand(id: number, land: Land): void {
+    this.setBuilding(id, land.building);
+    this.setFort(id, land.fort);
+    this.setArmy(id, land);
   }
 
   private setShop(id: number, index: number): void {
@@ -219,37 +236,56 @@ export class Board {
     return new THREE.Vector3(spot.x, RIM + 0.62, spot.z);
   }
 
-  setFence(id: number, on: boolean): void {
+  setFort(id: number, on: boolean): void {
     const tile = this.tiles[id]!;
-    if (on && !tile.fence) tile.root.add((tile.fence = fenceMesh(this.shapes[id]!)));
-    if (!tile.fence) return;
-    tile.fence.visible = on;
-    tile.fence.scale.y = 1;
-    tile.fence.position.y = 0;
-  }
-
-  setCrate(id: number, item: Item | null): void {
-    const tile = this.tiles[id]!;
-    if (tile.crate) tile.root.remove(tile.crate);
-    tile.crate = null;
-    if (!item) return;
-    const spot = this.shapes[id]!.spots[1]!;
-    tile.crate = this.crates[item].clone();
-    tile.crate.position.set(spot.x, RIM + 0.1, spot.z);
-    tile.root.add(tile.crate);
-  }
-
-  /** Własna tarcza albo pułapka, zanim zobaczą ją inni. */
-  setMarker(id: number, item: 'shield' | 'trap' | null): void {
+    if (tile.fort ? tile.fort.visible === on : !on) return;
     this.dirty = true;
+    if (!tile.fort) tile.root.add((tile.fort = fortMesh(this.shapes[id]!)));
+    tile.fort.visible = on;
+    tile.fort.scale.y = 1;
+  }
+
+  setBuilding(id: number, kind: Building | null): void {
     const tile = this.tiles[id]!;
-    if (tile.marker) tile.root.remove(tile.marker);
-    tile.marker = null;
-    if (!item) return;
-    const { x, z } = this.shapes[id]!.spots[0]!;
-    tile.marker = item === 'shield' ? shieldMesh() : trapMesh();
-    tile.marker.position.set(x, RIM + 0.12, z + 0.62);
-    tile.root.add(tile.marker);
+    if ((tile.building?.kind ?? null) === kind) return;
+    this.dirty = true;
+    if (tile.building) tile.root.remove(tile.building.mesh);
+    tile.building = null;
+    if (!kind) return;
+    const mesh = this.buildings[kind].clone();
+    const { x, z } = this.shapes[id]!.spots[1]!;
+    mesh.position.set(x, RIM + 0.09, z);
+    mesh.rotation.y = (noise(id, 3) - 0.5) * 0.5;
+    tile.building = { kind, mesh };
+    tile.root.add(mesh);
+  }
+
+  /** Figurki wojska. Dokładną liczbę mówi znaczek nad nimi, a tu widać tylko, że jest ich mało albo dużo. */
+  setArmy(id: number, army: Army, general = this.tiles[id]!.paint): void {
+    const tile = this.tiles[id]!;
+    const [soldiers, tanks] = crowdOf(army.soldiers, army.tanks);
+    const crowd = `${general}:${soldiers}:${tanks}`;
+    if (tile.crowd === crowd) return;
+    this.dirty = true;
+    tile.crowd = crowd;
+    if (tile.army) tile.root.remove(tile.army);
+    tile.army = null;
+    if (!soldiers && !tanks) return;
+    tile.army = this.troop(general, army);
+    const { x, z } = this.shapes[id]!.spots[2]!;
+    tile.army.position.set(x, RIM + 0.1, z);
+    tile.root.add(tile.army);
+  }
+
+  private troop(general: number, army: Army): THREE.Group {
+    const [soldiers, tanks] = crowdOf(army.soldiers, army.tanks);
+    const key = `${general}:${soldiers}:${tanks}`;
+    let mesh = this.armies.get(key);
+    if (!mesh) {
+      const { uniform, trim } = GENERALS[general] ?? { uniform: NEUTRAL, trim: '#6f4527' };
+      this.armies.set(key, (mesh = armyMesh(uniform, trim, soldiers, tanks)));
+    }
+    return mesh.clone();
   }
 
   /** Które prowincje świecą. Każda świecąca jest też uniesiona, więc nie trzeba polegać na kolorze. */
@@ -268,13 +304,21 @@ export class Board {
     });
   }
 
-  /** Strzałki zaplanowanych ataków. `from` mniejsze od zera to desant z nieba. */
+  /** Strzałki marszów: złote, gdy planuje człowiek, a w pokazie w kolorach tych, którzy idą. */
   plan(arrows: readonly Arrow[]): void {
+    for (const old of this.arrows.children) old.traverse((one) => one instanceof THREE.Mesh && one.geometry.dispose());
     this.arrows.clear();
-    for (const { from, to } of arrows) {
-      if (from < 0) continue;
-      this.arrows.add(bake(group(...arrow(this.shapes[from]!.spots[0]!, this.shapes[to]!.spots[0]!, GOLD, INK)), { shadows: false }));
+    for (const { from, to, color = GOLD } of arrows) {
+      const mesh = bake(group(...arrow(this.shapes[from]!.spots[0]!, this.shapes[to]!.spots[0]!, color, color === GOLD ? INK : '#fff3d6')), { shadows: false });
+      Object.assign(mesh.userData, { to, color });
+      this.arrows.add(mesh);
     }
+  }
+
+  /** Zdejmuje strzałkę bitwy, która właśnie się rozegrała. */
+  unplan(to: number, color: string): void {
+    const found = this.arrows.children.find((a) => a.userData.to === to && a.userData.color === color);
+    if (found) this.arrows.remove(found);
   }
 
   private animate(seconds: number, step: (k: number) => void): Promise<void> {
@@ -285,109 +329,88 @@ export class Board {
     return this.animate(seconds, () => {});
   }
 
-  /** Czapka leci łukiem na cudzą albo pustą prowincję. Desant spada z góry na spadochronie. */
-  private async fly(player: number, to: number, seconds: number): Promise<THREE.Group> {
-    const near = mapOf(this.map).provinces[to]!.next.filter((id) => this.tiles[id]!.owner === player);
-    const goal = this.hatSpot(to);
-    const token = group(this.hat(this.cast[player]!));
-    token.children[0]!.scale.setScalar(HAT * 1.25);
+  private armySpot(id: number): THREE.Vector3 {
+    const { x, z } = this.shapes[id]!.spots[2]!;
+    return new THREE.Vector3(x, RIM + 0.1, z);
+  }
+
+  /** Oddział idzie z prowincji do prowincji, skacząc jak pionek przestawiany ręką. */
+  private async walk(player: number, army: Army, from: number, to: number, seconds: number): Promise<THREE.Group> {
+    const token = this.troop(this.cast[player]!, army);
+    const [start, goal] = [this.armySpot(from), this.armySpot(to)];
+    const high = 0.5 + start.distanceTo(goal) * 0.13;
     this.scene.add(token);
-    const start = near.length ? this.hatSpot(near[0]!) : goal.clone().setY(9);
-    if (!near.length) {
-      const chute = chuteMesh();
-      token.add(chute);
-      seconds *= 1.7;
-    }
-    const high = near.length ? 1.1 + start.distanceTo(goal) * 0.22 : 0;
     await this.animate(seconds, (k) => {
       const e = smooth(k);
       token.position.lerpVectors(start, goal, e);
       token.position.y += high * 4 * e * (1 - e);
-      token.rotation.y = near.length ? e * Math.PI * 2 : Math.sin(k * 7) * 0.25;
+      token.rotation.z = Math.sin(e * Math.PI * 2) * 0.12;
     });
     return token;
   }
 
-  async take(player: number, id: number, seconds: number): Promise<void> {
-    const token = await this.fly(player, id, seconds);
+  /** Wojsko przechodzi na swoją prowincję. */
+  async move(player: number, army: Army, from: number, to: number, seconds: number): Promise<void> {
+    this.scene.remove(await this.walk(player, army, from, to, seconds));
+  }
+
+  /** Bitwa: oddział wpada na prowincję, leci dym i ogień, a potem zostaje jedna strona. `onClash` to chwila zderzenia. */
+  async battle({ player, parts, to, left, won, resisted }: { player: number; parts: readonly ({ from: number } & Army)[]; to: number; left: Army; won: boolean; resisted: boolean }, seconds: number, onClash: () => void): Promise<void> {
+    const [token, ...more] = (await Promise.all(parts.map((army) => this.walk(player, army, army.from, to, seconds)))) as [THREE.Group, ...THREE.Group[]];
+    // Drugi oddział dołącza do pierwszego.
+    for (const other of more) this.scene.remove(other);
+    const { root } = this.tiles[to]!;
+    onClash();
+    if (resisted) {
+      this.burst(to, this.spark, 9, this.shapes[to]!.spots[2]);
+      this.burst(to, this.puff, 12, this.shapes[to]!.spots[2]);
+      await this.animate(seconds * 0.8, (k) => {
+        const shake = Math.sin(k * 50) * 0.05 * (1 - k);
+        root.position.x = shake;
+        token.position.x = this.armySpot(to).x - shake * 2;
+        token.rotation.z = shake * 2;
+      });
+      root.position.x = 0;
+    }
+    if (!won) {
+      const at = token.position.clone();
+      await this.animate(0.4, (k) => {
+        token.position.set(at.x, at.y + Math.sin(k * Math.PI) * 0.8, at.z + k * 0.9);
+        token.rotation.x = k * 5;
+        token.scale.setScalar(1 - k * 0.8);
+      });
+      this.scene.remove(token);
+      return this.setArmy(to, left);
+    }
     this.scene.remove(token);
-    this.setOwner(id, player);
-    this.burst(id, this.puff, 9);
-    const { root } = this.tiles[id]!;
+    if (this.tiles[to]!.fort?.visible) this.burst(to, this.rubble, 16);
+    this.setFort(to, false);
+    this.setOwner(to, player);
+    this.setArmy(to, left);
+    this.burst(to, this.puff, 7);
     void this.animate(0.25, (k) => (root.scale.y = 1 + Math.sin(k * Math.PI) * 0.25));
   }
 
-  async breach(player: number, id: number, seconds: number): Promise<void> {
-    const token = await this.fly(player, id, seconds);
-    this.setFence(id, false);
-    this.burst(id, this.plank, 16);
-    await this.fallBack(token);
-  }
-
-  async blocked(player: number, id: number, seconds: number): Promise<void> {
-    this.setMarker(id, 'shield');
-    const token = await this.fly(player, id, seconds);
-    await this.fallBack(token);
-  }
-
-  async trapped(player: number, id: number, seconds: number): Promise<void> {
-    const token = await this.fly(player, id, seconds);
-    this.setMarker(id, 'trap');
-    const from = token.position.clone();
-    this.burst(id, this.puff, 12);
-    await this.animate(0.55, (k) => {
-      token.position.y = from.y - k * k * 1.6;
-      token.rotation.z = k * 2.5;
-      token.scale.setScalar(1 - k * 0.7);
-    });
-    this.scene.remove(token);
-  }
-
-  private async fallBack(token: THREE.Group): Promise<void> {
-    const from = token.position.clone();
-    await this.animate(0.35, (k) => {
-      token.position.set(from.x, from.y + Math.sin(k * Math.PI) * 1.1, from.z + k * 0.9);
-      token.rotation.x = k * 5;
-      token.scale.setScalar(1 - k * 0.8);
-    });
-    this.scene.remove(token);
-  }
-
-  async openCrate(id: number, seconds: number): Promise<void> {
-    const crate = this.tiles[id]!.crate;
-    if (!crate) return;
-    const y = crate.position.y;
+  /** Budynki i mury wyrastają z ziemi, a rekruci wyskakują obok. */
+  async raise(ids: readonly { id: number; land: Land }[], seconds: number): Promise<void> {
+    const grown: THREE.Object3D[] = [];
+    for (const { id, land } of ids) {
+      const tile = this.tiles[id]!;
+      const { building, army } = tile;
+      const walled = tile.fort?.visible ?? false;
+      this.setLand(id, land);
+      const built = tile.building !== building && tile.building ? tile.building.mesh : null;
+      if (built) grown.push(built);
+      if (!walled && tile.fort?.visible) grown.push(tile.fort);
+      if (tile.army && tile.army !== army) grown.push(tile.army);
+      this.burst(id, this.puff, 6, this.shapes[id]!.spots[built ? 1 : 2]);
+    }
     await this.animate(seconds, (k) => {
-      crate.position.y = y + smooth(k) * 1.7;
-      crate.rotation.y = k * 5;
-      crate.scale.setScalar(k < 0.7 ? 1 : 1 - (k - 0.7) / 0.32);
+      const e = k < 0.7 ? smooth(k / 0.7) * 1.12 : 1.12 - ((k - 0.7) / 0.3) * 0.12;
+      for (const thing of grown) thing.scale.y = Math.max(0.01, e);
+      this.dirty = true;
     });
-    this.setCrate(id, null);
-  }
-
-  async dropCrate(id: number, item: Item, seconds: number): Promise<void> {
-    this.setCrate(id, item);
-    const crate = this.tiles[id]!.crate!;
-    const chute = chuteMesh();
-    crate.add(chute);
-    const y = crate.position.y;
-    await this.animate(seconds, (k) => {
-      crate.position.y = y + (1 - k) * 8;
-      crate.rotation.y = Math.sin(k * 8) * 0.3 * (1 - k);
-    });
-    crate.remove(chute);
-    this.burst(id, this.puff, 6, this.shapes[id]!.spots[1]);
-  }
-
-  async growFences(ids: readonly number[], seconds: number): Promise<void> {
-    for (const id of ids) this.setFence(id, true);
-    await this.animate(seconds, (k) => {
-      for (const id of ids) {
-        const { fence } = this.tiles[id]!;
-        if (fence) fence.scale.y = Math.max(0.01, smooth(k));
-        if (fence) fence.position.y = RIM * (1 - fence.scale.y);
-      }
-    });
+    for (const thing of grown) thing.scale.y = 1;
   }
 
   /** Generał w swojej stolicy podskakuje, gdy przychodzi jego kolej. */
@@ -427,25 +450,33 @@ export class Board {
     return this.shapes[id]!.spots[0]!;
   }
 
-  /** Miejsce prowincji na ekranie, `up` jednostek nad ziemią. */
-  project(id: number, up = 0): { x: number; y: number } {
-    const spot = this.shapes[id]!.spots[0]!;
+  /** Miejsce prowincji na ekranie, `up` jednostek nad ziemią. `spot` 2 to plac, na którym stoi wojsko. */
+  project(id: number, up = 0, at = 0): { x: number; y: number } {
+    const spot = this.shapes[id]!.spots[at]!;
     const p = new THREE.Vector3(spot.x, RIM + up + this.tiles[id]!.lift, spot.z).project(this.camera);
     return { x: ((p.x + 1) / 2) * this.size.width, y: ((1 - p.y) / 2) * this.size.height };
   }
 
-  /** Dopasowuje kamerę tak, żeby cała mapa zmieściła się między paskiem u góry a panelem na dole. */
+  /** Środek strzałki marszu na ekranie. */
+  middle(from: number, to: number): { x: number; y: number } {
+    const [a, b] = [this.spot(from), this.spot(to)];
+    const p = new THREE.Vector3((a.x + b.x) / 2, RIM + 0.95 + Math.hypot(a.x - b.x, a.z - b.z) * 0.16, (a.z + b.z) / 2).project(this.camera);
+    return { x: ((p.x + 1) / 2) * this.size.width, y: ((1 - p.y) / 2) * this.size.height };
+  }
+
+  /** Dopasowuje kamerę tak, żeby cały ląd zmieścił się między paskiem u góry a panelem na dole. Woda i rama stołu mogą wystawać. */
   resize(width: number, height: number, ratio: number, top: number, bottom: number, left = 0): void {
+    this.refit = () => this.resize(width, height, ratio, top, bottom, left);
     this.size = { width, height };
     this.quality.resize(width, height, ratio);
     this.camera.aspect = width / height;
-    const x = MAP_SIZE.width / 2 + 0.3;
-    const z = MAP_SIZE.depth / 2 + 0.3;
-    const edge = [[-x, 0, -z], [x, 0, -z], [-x, 0, z], [x, 0, z], [0, 2, -z], [-x * 0.6, 2, -z], [x * 0.6, 2, -z]].map(([a, b, c]) => new THREE.Vector3(a, b, c));
+    const { back, front } = this.extent;
+    const edge = [this.extent.left, (this.extent.left + this.extent.right) / 2, this.extent.right].flatMap((x) => [new THREE.Vector3(x, 1.5, back), new THREE.Vector3(x, 0, front)]);
+    const [midX, midZ] = [(this.extent.left + this.extent.right) / 2, (back + front) / 2];
     const place = (distance: number) => {
       this.camera.clearViewOffset();
-      this.camera.position.set(0, distance * 0.83, distance * 0.56);
-      this.camera.lookAt(0, 0, 0);
+      this.camera.position.set(midX, distance * 0.83, midZ + distance * 0.56);
+      this.camera.lookAt(midX, 0, midZ);
       this.camera.updateProjectionMatrix();
       this.camera.updateMatrixWorld();
       const points = edge.map((p) => p.clone().project(this.camera));
@@ -458,7 +489,7 @@ export class Board {
     for (let i = 0; i < 24; i++) {
       const middle = (near + far) / 2;
       const seen = place(middle);
-      if (seen.right - seen.left < width - left - 12 && seen.bottom - seen.top < height - top - bottom - 12) far = middle;
+      if (seen.right - seen.left < width - left - 40 && seen.bottom - seen.top < height - top - bottom - 20) far = middle;
       else near = middle;
     }
     const seen = place(far);

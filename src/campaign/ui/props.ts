@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { bake, ball, box, group, limb, path, put, sign, slab, tube } from '../../ui/kit.ts';
-import { ITEMS } from '../data/items.ts';
-import type { Item } from '../sim/types.ts';
+import type { Building } from '../sim/types.ts';
 import { cliff, ground, inset, MAP_SIZE, noise, RIM, type Flat, type Shape } from './shape.ts';
 
 const WOOD = '#c99a5b';
@@ -47,12 +46,12 @@ function flats(x: number, y: number, z: number, turn: number): THREE.Group {
 export function landMesh(shape: Shape, id: number, color: string, capital: boolean): THREE.Group {
   const root = group(ground(shape, color), cliff(shape, darker(color, 0.5)));
   shape.spots.forEach((at, i) => {
-    // Na pierwszym polu stoi czapka albo generał, na drugim ląduje skrzynia.
-    if (i < 2) return;
+    // Na pierwszym polu stoi czapka albo generał, na drugim budynek albo sklep, a na trzecim wojsko.
+    if (i < 3) return;
     const kind = noise(id, i, 3);
     const turn = (noise(id, i, 4) - 0.5) * 1.1;
     const y = RIM + 0.05;
-    if (capital && i === 2) root.add(hut(at.x, y, at.z, turn * 0.5, '#e6dcc6', '#a03d30', 0.56, 0.3, 0.32));
+    if (capital && i === 3) root.add(hut(at.x, y, at.z, turn * 0.5, '#e6dcc6', '#a03d30', 0.56, 0.3, 0.32));
     else if (kind < 0.55) {
       for (let k = 0; k < 3; k++) {
         const angle = turn * 5 + k * 2.1;
@@ -65,23 +64,102 @@ export function landMesh(shape: Shape, id: number, color: string, capital: boole
   return bake(root, { vary: 0.055 });
 }
 
-/** Płot ze sztachet wzdłuż granicy. */
-export function fenceMesh(shape: Shape): THREE.Group {
-  const line = inset(shape.rim, 0.13);
+/** Fortyfikacje: betonowy mur wzdłuż granicy, z basztami na rogach i drutem kolczastym. */
+export function fortMesh(shape: Shape): THREE.Group {
+  const line = inset(shape.rim, 0.14);
   const root = group();
   line.forEach((a, i) => {
     const b = line[(i + 1) % line.length]!;
     const length = Math.hypot(b.x - a.x, b.z - a.z);
     const turn = Math.atan2(-(b.z - a.z), b.x - a.x);
-    const side = group(put(box(length, 0.035, 0.025, '#b98a4e'), 0, 0.1, 0), put(box(length, 0.035, 0.025, '#b98a4e'), 0, 0.22, 0));
-    const count = Math.max(1, Math.round(length / 0.17));
-    for (let k = 0; k < count; k++) {
-      const high = 0.3 + noise(i, k, count) * 0.07;
-      side.add(put(box(0.085, high, 0.03, k % 2 ? '#e9cf9c' : '#dcbd84'), ((k + 0.5) / count - 0.5) * length, high / 2, 0.02, 0, 0, (noise(k, i) - 0.5) * 0.12));
-    }
+    const side = group(put(box(length, 0.2, 0.12, '#a49d90'), 0, 0.1, 0));
+    const count = Math.max(1, Math.round(length / 0.24));
+    for (let k = 0; k < count; k++) side.add(put(box((length / count) * 0.58, 0.1, 0.14, k % 2 ? '#b8b1a3' : '#948d80'), ((k + 0.5) / count - 0.5) * length, 0.25, 0));
     root.add(put(side, (a.x + b.x) / 2, RIM - 0.01, (a.z + b.z) / 2, 0, turn, 0));
+    if (i % 3) return;
+    root.add(put(tube(0.13, 0.16, 0.42, '#8d8679', 'matte', 7), a.x, RIM + 0.2, a.z), put(tube(0.17, 0.15, 0.08, '#c8c1b2', 'matte', 7), a.x, RIM + 0.44, a.z), put(box(0.16, 0.05, 0.06, '#c32633'), a.x, RIM + 0.52, a.z));
   });
-  return bake(root, { vary: 0.07 });
+  return bake(root, { vary: 0.08 });
+}
+
+const BRICK = '#b0553c';
+/** Fabryka: hala z dachem w zęby, dwa kominy i dym, którego nikt nie filtruje. */
+function factoryMesh(): THREE.Group {
+  const root = group(put(box(0.92, 0.34, 0.56, BRICK), 0, 0.17, 0), put(box(0.98, 0.05, 0.62, '#7c3a2b'), 0, 0.02, 0));
+  for (const x of [-0.31, 0, 0.31]) {
+    root.add(put(slab((s) => {
+      s.moveTo(-0.155, 0);
+      s.lineTo(-0.155, 0.2);
+      s.lineTo(0.155, 0);
+    }, 0.56, 0, '#d8cdb8'), x, 0.34, 0));
+    root.add(put(box(0.012, 0.13, 0.44, '#7fb0c4', 'shiny'), x - 0.158, 0.43, 0), put(box(0.16, 0.13, 0.015, '#ffd27a'), x, 0.2, 0.285));
+  }
+  for (const [x, z, high] of [[-0.3, -0.36, 0.95], [0.06, -0.38, 0.78]] as const) {
+    root.add(put(tube(0.065, 0.095, high, '#c9b8a2', 'matte', 8), x, high / 2, z));
+    for (const [at, color] of [[0.84, '#c32633'], [0.95, '#f7eedf']] as const) root.add(put(tube(0.074, 0.076, 0.08, color, 'matte', 8), x, high * at, z));
+    root.add(put(ball(0.12, '#cfc8c4', 'matte', [1, 0.8, 1], 0), x + 0.07, high + 0.12, z), put(ball(0.16, '#dcd6d2', 'matte', [1.1, 0.8, 1], 0), x + 0.2, high + 0.28, z));
+  }
+  return bake(root, { vary: 0.05 });
+}
+
+/** Koszary: blaszany barak, wartownik z worków i flaga. */
+function barracksMesh(): THREE.Group {
+  const root = group(
+    put(tube(0.3, 0.3, 0.92, '#7a8450', 'matte', 12), 0, 0.02, 0, 0, 0, Math.PI / 2),
+    put(tube(0.255, 0.255, 0.94, '#4c5434', 'matte', 12), 0, 0.02, 0, 0, 0, Math.PI / 2),
+    put(box(1, 0.04, 0.72, '#8a7a5c'), 0, 0.01, 0),
+  );
+  for (const x of [-0.3, 0, 0.3]) root.add(put(tube(0.31, 0.31, 0.05, '#626b3f', 'matte', 12), x, 0.02, 0, 0, 0, Math.PI / 2));
+  root.add(put(box(0.03, 0.2, 0.16, DARK_WOOD), 0.475, 0.12, 0), put(tube(0.018, 0.022, 0.95, '#d8cdb8', 'matte', 5), -0.56, 0.47, 0.18));
+  root.add(put(box(0.3, 0.09, 0.015, '#f7eedf'), -0.4, 0.88, 0.18), put(box(0.3, 0.09, 0.015, '#c32633'), -0.4, 0.79, 0.18));
+  for (let i = 0; i < 5; i++) root.add(put(ball(0.075, i % 2 ? '#c8b385' : '#b7a273', 'matte', [1.3, 0.7, 0.9], 0), 0.38 + (i % 3) * 0.13, 0.05 + Math.floor(i / 3) * 0.09, 0.36));
+  return bake(root, { vary: 0.05 });
+}
+export const buildingMesh = (what: Building): THREE.Group => (what === 'factory' ? factoryMesh() : barracksMesh());
+
+/** Najwyżej tylu żołnierzy i tyle czołgów stoi na prowincji. Dokładną liczbę mówi znaczek nad nimi. */
+const CROWD = { soldiers: 6, tanks: 2 };
+const ARMY_SCALE = 1.4;
+export const crowdOf = (soldiers: number, tanks: number): [number, number] => [Math.min(CROWD.soldiers, soldiers), Math.min(CROWD.tanks, tanks)];
+
+/** Figurka żołnierza na podstawce, jak z pudełka. */
+function soldierMesh(uniform: string, trim: string): THREE.Group {
+  const coat = darker(uniform, 0.72);
+  return group(
+    put(tube(0.12, 0.13, 0.035, '#f1e7d2', 'matte', 9), 0, 0.02, 0),
+    put(tube(0.055, 0.095, 0.24, coat, 'matte', 7), 0, 0.15, 0),
+    put(ball(0.062, '#e8b48c'), 0, 0.31, 0.01),
+    put(ball(0.085, trim, 'matte', [1, 0.72, 1.08], 1), 0, 0.35, 0),
+    limb([-0.09, 0.1, 0.09], [0.07, 0.42, 0.05], 0.014, '#2b2430', 'matte', 4),
+  );
+}
+
+function tankMesh(uniform: string, trim: string): THREE.Group {
+  const hull = darker(uniform, 0.72);
+  const root = group(
+    put(box(0.5, 0.1, 0.24, hull), 0, 0.17, 0),
+    put(tube(0.12, 0.15, 0.12, darker(uniform, 0.88), 'matte', 8), -0.04, 0.28, 0),
+    put(ball(0.045, trim), -0.07, 0.36, 0),
+    limb([0.04, 0.29, 0], [0.42, 0.33, 0], 0.024, '#2b2430', 'matte', 6),
+    put(box(0.05, 0.09, 0.05, trim), 0.41, 0.33, 0),
+  );
+  for (const z of [-0.15, 0.15]) {
+    root.add(put(box(0.54, 0.13, 0.09, '#2b2430'), 0, 0.1, z));
+    for (const x of [-0.19, 0, 0.19]) root.add(put(tube(0.05, 0.05, 0.1, '#7d746a', 'matte', 7), x, 0.09, z, Math.PI / 2));
+  }
+  return root;
+}
+
+/** Oddział na placu: czołgi z tyłu, żołnierze z przodu. */
+export function armyMesh(uniform: string, trim: string, soldiers: number, tanks: number): THREE.Group {
+  const root = group();
+  for (let i = 0; i < tanks; i++) root.add(put(tankMesh(uniform, trim), (i - (tanks - 1) / 2) * 0.36 * (tanks > 1 ? 1.35 : 1), 0, -0.16 - (i % 2) * 0.14, 0, -0.35, 0));
+  const rows = soldiers > 3 ? [Math.ceil(soldiers / 2), Math.floor(soldiers / 2)] : [soldiers];
+  rows.forEach((n, row) => {
+    for (let i = 0; i < n; i++) root.add(put(soldierMesh(uniform, trim), (i - (n - 1) / 2) * 0.27, 0, 0.16 + row * 0.21, 0, (noise(i, row) - 0.5) * 0.5, 0));
+  });
+  root.scale.setScalar(ARMY_SCALE);
+  return bake(group(root), { vary: 0.03 });
 }
 
 /** Kij, na którym wisi czapka właściciela. */
@@ -96,15 +174,6 @@ export const pedestalMesh = (color: string, trim: string): THREE.Group => bake(g
   put(tube(0.455, 0.47, 0.03, trim, 'matte', 8), 0, 0.12, 0),
 ));
 
-/** Skrzynia z tabliczką pochyloną do gracza, więc zawartość widać bez legendy. */
-export function crateMesh(item: Item): THREE.Group {
-  const wood = group(put(box(0.86, 0.5, 0.56, WOOD), 0, 0.25, 0), put(box(1.3, 0.56, 0.05, DARK_WOOD), 0, 0.72, 0.1, -0.75));
-  for (const x of [-0.41, 0.41]) wood.add(put(box(0.08, 0.54, 0.61, DARK_WOOD), x, 0.26, 0));
-  const words = ITEMS[item].name.toUpperCase().split(' ');
-  const text = words.map((word) => [word, words.length > 1 ? 0.41 : 0.5] as const);
-  return group(bake(wood), put(sign(1.22, 0.48, '#f7eedf', '#241f2b', text, false), 0, 0.74, 0.13, -0.75));
-}
-
 /** Kiosk z pasiastym daszkiem i szyldem pochylonym do gracza. */
 export function shopMesh(name: string): THREE.Group {
   const root = group(
@@ -116,34 +185,6 @@ export function shopMesh(name: string): THREE.Group {
   for (let i = 0; i < 7; i++) root.add(put(box(0.16, 0.035, 0.36, i % 2 ? '#f7eedf' : '#c32633'), (i - 3) * 0.16, 0.6, 0.45, 0.5));
   for (const [x, color] of [[-0.25, '#ffbf3a'], [0, '#7ea05a'], [0.24, '#d8cdb8']] as const) root.add(put(tube(0.05, 0.06, 0.13, color, 'shiny', 7), x, 0.33, 0.36));
   return group(bake(root), put(sign(1.36, 0.42, '#ffbf3a', '#241f2b', [[name.split(' ')[0]!.toUpperCase(), 0.62]]), 0, 0.92, 0.02, -0.6));
-}
-
-export const chuteMesh = (): THREE.Group => bake(group(
-  put(ball(0.62, '#f1e7d2', 'matte', [1, 0.55, 1], 1), 0, 1.35, 0),
-  ...[-1, 1].flatMap((x) => [-1, 1].map((z) => limb([x * 0.45, 1.25, z * 0.4], [x * 0.3, 0.5, z * 0.2], 0.012, '#7d746a', 'matte', 4))),
-));
-
-/** Tarcza: kawał blachy z czołgu, przyspawany do dwóch nóg. */
-export const shieldMesh = (): THREE.Group => bake(group(
-  put(slab((s) => {
-    s.moveTo(-0.4, 0.75);
-    s.lineTo(0.4, 0.75);
-    s.lineTo(0.4, 0.3);
-    s.lineTo(0, 0);
-    s.lineTo(-0.4, 0.3);
-  }, 0.07, 0.02, STEEL, 'shiny'), 0, 0.08, 0),
-  put(box(0.82, 0.12, 0.1, '#c32633'), 0, 0.58, 0.02),
-  ...[-0.3, 0.3].map((x) => put(ball(0.045, '#dfe4ec', 'shiny'), x, 0.42, 0.08)),
-), { vary: 0.09 });
-
-/** Pułapka: zębate szczęki otwarte na ziemi. */
-export function trapMesh(): THREE.Group {
-  const root = group(put(tube(0.4, 0.44, 0.05, '#3b3540', 'matte', 10), 0, 0.03, 0), put(tube(0.13, 0.15, 0.05, '#c32633', 'matte', 8), 0, 0.07, 0));
-  for (let i = 0; i < 12; i++) {
-    const angle = (i / 12) * Math.PI * 2;
-    root.add(put(tube(0, 0.06, 0.24, STEEL, 'shiny', 4), Math.sin(angle) * 0.38, 0.15, Math.cos(angle) * 0.38, Math.cos(angle) * 0.35, 0, -Math.sin(angle) * 0.35));
-  }
-  return bake(root);
 }
 
 /** Kajak z przetargu. */

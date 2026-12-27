@@ -98,11 +98,11 @@ h2 {
   padding: 0;
   list-style: none;
 }
-/* Czapka, obok nazwisko nad liczbą i przedmiotami, na końcu ataki. Wszystko mieści się też przy ośmiu graczach. */
+/* Czapka, obok nazwisko nad potęgą i pieniędzmi. Wszystko mieści się też przy ośmiu graczach. */
 .chips li {
   flex: none;
   display: grid;
-  grid-template: 'hat name name go' 17px 'hat land has go' 25px / auto auto 1fr auto;
+  grid-template: 'hat name name' 17px 'hat land has' 25px / auto auto 1fr;
   align-items: center;
   column-gap: 4px;
   height: 46px;
@@ -134,12 +134,11 @@ h2 {
 }
 .has {
   grid-area: has;
-  display: flex;
-  gap: 3px;
-}
-.chips .item {
-  width: 13px;
-  height: 13px;
+  align-self: center;
+  color: #ffe2a3;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 .chips li.top b {
   text-decoration: underline;
@@ -157,26 +156,6 @@ h2 {
   outline: 3px solid var(--paper);
   outline-offset: 1px;
 }
-.item {
-  flex: none;
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  background: currentColor;
-}
-.item.shield {
-  clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
-}
-.item.trap {
-  clip-path: polygon(0 100%, 0 45%, 17% 0, 33% 50%, 50% 0, 67% 50%, 83% 0, 100% 45%, 100% 100%);
-}
-.item.drop {
-  clip-path: polygon(0 45%, 15% 12%, 50% 0, 85% 12%, 100% 45%, 58% 85%, 58% 100%, 42% 100%, 42% 85%);
-}
-.item.choice {
-  clip-path: polygon(10% 0, 70% 0, 95% 25%, 95% 100%, 10% 100%);
-}
-
 /* Panel z rozkazami, z brzegiem malowanym jak budka wartownika */
 .panel {
   position: absolute;
@@ -228,13 +207,6 @@ kbd {
   color: var(--ink);
   font: 600 13px/1.3 Rubik, system-ui, sans-serif;
 }
-.items {
-  display: flex;
-  gap: 10px;
-}
-.items .quiet {
-  max-width: 200px;
-}
 .card {
   width: 214px;
   padding: 8px 12px;
@@ -261,32 +233,6 @@ kbd {
 }
 .card:disabled {
   opacity: 0.55;
-}
-.pips {
-  display: inline-flex;
-  gap: 5px;
-  margin-left: 6px;
-  vertical-align: -2px;
-}
-.pips i {
-  width: 18px;
-  height: 18px;
-  background: var(--gold);
-  clip-path: polygon(0 28%, 50% 28%, 50% 0, 100% 50%, 50% 100%, 50% 72%, 0 72%);
-}
-.pips .spent {
-  background: #728278;
-}
-.chips .pips {
-  grid-area: go;
-  flex-direction: column;
-  gap: 0;
-  margin: 0;
-}
-.chips .pips i {
-  width: 12px;
-  height: 11px;
-  background: #fff;
 }
 .send {
   display: flex;
@@ -334,6 +280,216 @@ kbd {
   color: var(--gold);
 }
 
+/* Wydawanie rozkazów: kasa i zadanie, wybrana prowincja, lista rozkazów, zegar */
+.ico {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+}
+.panel:has(.plan) {
+  display: grid;
+  grid-template: 'purse desk plan' auto 'secret desk plan' 1fr '. desk send' auto / 252px minmax(0, 1fr) 296px;
+  align-items: stretch;
+  gap: 8px 22px;
+  height: 208px;
+  padding: 20px 20px 13px;
+}
+.purse {
+  grid-area: purse;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.purse b {
+  color: var(--gold);
+  font: 900 28px/1 Rubik, system-ui, sans-serif;
+  white-space: nowrap;
+}
+.panel small {
+  font-size: 13px;
+  line-height: 1.25;
+}
+.secret {
+  grid-area: secret;
+  align-self: start;
+  padding: 7px 12px 8px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.25;
+  transform: rotate(-0.7deg);
+}
+.secret h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 2px;
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 800;
+}
+.secret p {
+  font-size: 15px;
+  font-weight: 700;
+}
+.desk {
+  grid-area: desk;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 8px 14px;
+}
+.desk .words {
+  flex: 1 1 100%;
+  gap: 1px;
+  text-align: center;
+}
+.desk .words p {
+  line-height: 1.3;
+}
+.tools {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.tool {
+  flex: 0 1 124px;
+  display: grid;
+  grid-template: 'sign price' auto 'name name' auto 'how how' auto / auto 1fr;
+  align-items: center;
+  gap: 1px 6px;
+  padding: 7px 10px;
+  border: 2px solid var(--paper);
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+}
+.tool .ico {
+  width: 26px;
+  height: 26px;
+}
+.tool em {
+  justify-self: end;
+  color: var(--gold);
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.tool b {
+  grid-area: name;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.tool small {
+  grid-area: how;
+}
+.tool:hover:not(:disabled),
+.tool[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--ink);
+}
+.tool:hover:not(:disabled) em,
+.tool[aria-pressed='true'] em {
+  color: #8a4a00;
+}
+.tool:disabled {
+  opacity: 0.45;
+}
+.steps {
+  display: flex;
+  gap: 20px;
+}
+.step {
+  display: grid;
+  grid-template: 'less n more' auto 'how how how' auto / 40px minmax(70px, auto) 40px;
+  align-items: center;
+  justify-items: center;
+}
+.step button {
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--paper);
+  border-radius: 10px;
+  background: none;
+  font: 800 24px/1 Rubik, system-ui, sans-serif;
+}
+.step button:disabled {
+  opacity: 0.35;
+}
+.step b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 800 24px/1 Rubik, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.step small {
+  grid-area: how;
+}
+.main.small {
+  min-height: 42px;
+  padding: 0 18px;
+  font-size: 18px;
+}
+.plan {
+  grid-area: plan;
+  align-self: center;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 34px;
+  padding: 0 2px 0 11px;
+  border-radius: 10px;
+  background: #22312a;
+  font-size: 14px;
+  line-height: 1.15;
+}
+.plan li > .ico {
+  width: 22px;
+  height: 22px;
+  color: var(--gold);
+}
+.plan span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plan .empty {
+  border: 2px dashed #7d8f84;
+  background: none;
+  color: #c3cdc4;
+}
+.plan button {
+  width: 36px;
+  height: 34px;
+  border: 0;
+  background: none;
+  font-size: 24px;
+  line-height: 1;
+}
+.panel:has(.plan) .send {
+  grid-area: send;
+}
+.panel:has(.plan) .send .main {
+  width: 100%;
+  min-height: 46px;
+}
+.told {
+  flex: 0 1 620px;
+}
+
 /* Nad mapą */
 .badges span,
 .label {
@@ -342,15 +498,29 @@ kbd {
   top: 0;
 }
 .badges span {
-  min-width: 32px;
-  padding: 3px 8px;
-  border: 3px solid var(--ink);
-  border-radius: 17px;
-  background: var(--gold);
-  color: var(--ink);
-  font: 800 17px/1.15 Rubik, system-ui, sans-serif;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border: 2px solid var(--paper);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--c) 78%, #17131c);
+  color: #fff;
+  font: 800 15px/1.2 Rubik, system-ui, sans-serif;
   white-space: nowrap;
+  will-change: transform;
+}
+.badges .ico + .ico,
+.badges span .ico:not(:first-child) {
+  margin-left: 4px;
+}
+.badges .attack {
+  z-index: 1;
+  padding: 3px 10px;
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--c) 45%, #fff);
+  color: var(--ink);
+  font-size: 18px;
 }
 .label {
   max-width: min(300px, 90vw);
@@ -367,7 +537,8 @@ kbd {
 .curtain {
   position: absolute;
   inset: 0 auto 0 0;
-  width: min(600px, 100%);
+  --wide: 600px;
+  width: min(var(--wide), 100%);
   overflow-y: auto;
   pointer-events: auto;
   background: var(--wall);
@@ -381,7 +552,7 @@ kbd {
 .curtain::after {
   content: '';
   position: fixed;
-  inset: 0 auto 0 min(586px, 100% - 14px);
+  inset: 0 auto 0 calc(min(var(--wide), 100%) - 14px);
   width: 14px;
   background: repeating-linear-gradient(-45deg, var(--red) 0 16px, var(--paper) 16px 32px);
 }
@@ -634,13 +805,10 @@ tr.me td:last-child {
 }
 @media (max-width: 760px), (max-height: 560px) {
   .chips li {
-    grid-template: 'hat land has go' 1fr / auto auto 1fr auto;
+    grid-template: 'hat land has' 1fr / auto auto 1fr;
   }
   .chips span {
     display: none;
-  }
-  .has {
-    flex-direction: column;
   }
 }
 @media (max-width: 1000px) {
@@ -679,12 +847,6 @@ tr.me td:last-child {
     min-height: 0;
     gap: 6px 20px;
     padding: 18px 14px 10px;
-  }
-  .items .quiet {
-    display: none;
-  }
-  .items:not(:has(button)) {
-    display: none;
   }
   .words {
     flex: 1 1 220px;
@@ -736,9 +898,6 @@ tr.me td:last-child {
   }
   .chips li {
     height: 34px;
-  }
-  .items {
-    width: 100%;
   }
   .card {
     flex: 1;
@@ -954,15 +1113,29 @@ tr.me td:last-child {
   flex-direction: column-reverse;
 }
 .stack i {
-  height: var(--slab);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  height: calc(var(--slab) * var(--high));
   border: solid var(--ink);
   border-width: 0 2px 2px;
-  background: linear-gradient(var(--trim) 0 22%, var(--uniform) 22%);
+  background: linear-gradient(var(--trim) 0 5px, var(--uniform) 5px);
+  color: #fff;
+  font-style: normal;
   animation: slab 0.3s cubic-bezier(0.3, 1.4, 0.6, 1) both;
-  animation-delay: calc(var(--i, 0) * 0.14s + var(--n) * 0.12s + 1.7s);
+  animation-delay: calc(var(--i, 0) * 0.22s + var(--n) * 0.12s + 1.7s);
+}
+.stack i:nth-child(even) {
+  background: linear-gradient(var(--trim) 0 5px, color-mix(in srgb, var(--uniform) 78%, #000) 5px);
+}
+.stack small {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 1px 2px #000c;
 }
 .stack i.gold {
-  background: linear-gradient(#ffe08a 0 22%, var(--gold) 22%);
+  background: linear-gradient(#ffe08a 0 5px, var(--gold) 5px);
   animation-delay: 0s;
 }
 .line p {
@@ -1179,4 +1352,26 @@ tr.me td:last-child {
 }
 .people .confirmed {
   color: var(--gold);
+}
+
+/* Potęga z podziałem na części nie mieści się w zwykłej kurtynie. */
+.curtain:has(.war) {
+  --wide: 720px;
+}
+.end.war :is(th, td) {
+  padding-inline: 6px;
+}
+.end.war th {
+  font-size: 13px;
+}
+.end.war td:nth-child(2) {
+  white-space: nowrap;
+}
+.end.war td img {
+  width: 40px;
+  height: auto;
+  margin-right: 8px;
+}
+.end.war .medal {
+  height: 32px;
 }

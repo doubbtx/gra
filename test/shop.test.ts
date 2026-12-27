@@ -11,36 +11,34 @@ import { RULES } from '../src/net/games.ts';
 import { equip, SOUP_TICKS, type Kit } from '../src/net/kits.ts';
 import { fingerprint } from '../src/net/rules.ts';
 
-const { prices, tax, startMoney, pay } = CAMPAIGN;
+const { prices, tax, start } = CAMPAIGN;
 
 /** Wojna, w której gracz 0 stoi przy pierwszym sklepie i ma pieniądze. */
 function market(owner = -1): { state: CampaignState; at: number } {
   const state = createCampaign(8, 5);
   const at = state.shops[0]!;
-  state.owner = state.owner.map((o, id) => (state.players.some((p) => p.capital === id) ? o : -1));
-  state.owner[provincesOf(state)[at]!.next.find((id) => state.owner[id] === -1)!] = 0;
-  state.owner[at] = owner;
+  state.land.forEach((land, id) => state.players.some((p) => p.capital === id) || (land.owner = -1));
+  state.land[provincesOf(state)[at]!.next.find((id) => state.land[id]!.owner === -1)!]!.owner = 0;
+  state.land[at]!.owner = owner;
   for (const p of state.players) p.money = 10;
   return { state, at };
 }
 
-test('sklepy: trzy na wojnę i bez skrzyń', () => {
+test('sklepy: trzy na wojnę, a na starcie nikt ich nie ma', () => {
   for (let seed = 1; seed < 40; seed++) {
     const state = createCampaign(5 + (seed % 4), seed);
     assert.equal(state.shops.length, 3);
-    assert.ok(state.crates.every((c) => !state.shops.includes(c.province)));
+    assert.ok(state.shops.every((id) => state.land[id]!.owner < 0));
   }
 });
 
-test('sklepy: kupuje tylko ten, kto ma dojście, pieniądze i wolne ręce', () => {
+test('sklepy: kupuje tylko ten, kto ma dojście i pieniądze', () => {
   const { state, at } = market();
   assert.equal(shopFor(state, 0), at);
   assert.ok(canBuy(state, 0, { what: 'gear' }));
   const far = state.players.find((p) => shopFor(state, p.id) < 0)!.id;
   assert.ok(!canBuy(state, far, { what: 'gear' }));
   assert.ok(!canBuy(state, 0, { what: 'soup', player: 0 }) && !canBuy(state, 0, { what: 'soup', player: 9 }));
-  state.players[0]!.items = ['shield', 'trap'];
-  assert.ok(!canBuy(state, 0, { what: 'item' }));
   state.players[0]!.money = prices.gear - 1;
   assert.ok(!canBuy(state, 0, { what: 'gear' }));
   shop(state, [{ what: 'gear' }]);
@@ -60,18 +58,16 @@ test('sklepy: cudzy sklep bierze haracz, własny i niczyj nie', () => {
   }
 });
 
-test('sklepy: przedmiot trafia do rąk, a zakupy znikają po minigrze', () => {
+test('sklepy: zakupy znikają po minigrze', () => {
   const { state } = market();
-  shop(state, [{ what: 'item' }]);
-  assert.deepEqual(state.players[0]!.items, [state.stock]);
+  shop(state, [{ what: 'gear' }]);
   applyResult(state, { places: [1, 2, 3, 4, 5, 6, 7, 8] });
   assert.deepEqual(state.kits, []);
-  assert.deepEqual(state.players.slice(1).map((p) => p.money - 10), [pay[1], pay[1], pay[1], pay[2], pay[2], pay[2], pay[2]]);
 });
 
 test('sklepy: grochówka się sumuje, ale tylko do dwóch', () => {
   const { state } = market();
-  for (const p of state.players) state.owner[provincesOf(state)[p.capital]!.next[0]!] = p.id;
+  for (const p of state.players) state.land[provincesOf(state)[p.capital]!.next[0]!]!.owner = p.id;
   state.shops = state.players.slice(0, 3).map((p) => provincesOf(state)[p.capital]!.next[0]!);
   shop(state, [1, 2, 3].map(() => ({ what: 'soup' as const, player: 7 })));
   assert.equal(state.kits[7]!.soup, CAMPAIGN.maxSoup);
@@ -83,12 +79,11 @@ test('sklepy: przez całą wojnę nikt nie ma długu, a boty kupują', () => {
     const state = createCampaign(8, seed);
     const luck = { rng: seed };
     const bots = state.players.map((p) => createCampaignBot(seed + p.id * 7919));
-    assert.ok(state.players.every((p) => p.money === startMoney));
+    assert.ok(state.players.every((p) => p.money === start.money));
     while (state.phase !== 'over') {
-      if (state.round === CAMPAIGN.rounds) assert.notEqual(state.stock, 'choice');
       shop(state, bots.map((bot, id) => botBuy(bot, state, id)));
       bought += state.events.length;
-      assert.ok(state.players.every((p) => p.money >= 0 && p.items.length <= CAMPAIGN.maxItems));
+      assert.ok(state.players.every((p) => p.money >= 0));
       applyResult(state, randomResult(luck, bots.map(() => 1)));
       resolve(state, bots.map((bot, id) => botOrders(bot, state, id)));
       bots.forEach((bot, id) => remember(bot, state, id));

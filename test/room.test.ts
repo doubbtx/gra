@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MINIGAMES } from '../src/campaign/data/minigames.ts';
-import { applyResult, resolve, shop, targets } from '../src/campaign/sim/campaign.ts';
-import type { Buy, CampaignState, Orders } from '../src/campaign/sim/types.ts';
+import { applyResult, resolve, shop } from '../src/campaign/sim/campaign.ts';
+import { botOrders, createCampaignBot } from '../src/campaign/sim/bots.ts';
+import type { Buy, CampaignState } from '../src/campaign/sim/types.ts';
 import { colorGap, GENERALS, OWN } from '../src/data/generals.ts';
 import { RULES } from '../src/net/games.ts';
 import { equip } from '../src/net/kits.ts';
@@ -84,8 +85,7 @@ class Browser {
       this.todo.push(() => this.say({ t: 'ready' }));
     }
     if (m.t === 'orders') {
-      const orders: Orders = { attacks: [], items: [] };
-      for (let next = targets(this.campaign!, this.me, orders); next.length; next = targets(this.campaign!, this.me, orders)) orders.attacks.push(next[0]!);
+      const orders = botOrders(createCampaignBot(this.me), this.campaign!, this.me);
       this.todo.push(() => this.say({ t: 'orders', orders }));
     }
     if (m.t === 'march') {
@@ -254,15 +254,17 @@ test('serwer odrzuca każdą dziwną wiadomość', () => {
     { t: 'nick', nick: '<b>' }, { t: 'nick', nick: '' }, { t: 'nick', nick: 'x'.repeat(13) }, { t: 'hello', version: 1, look: 0, nick: '<b>' },
     { t: 'look', look: { ...own, name: '<img src=x>' } }, { t: 'look', look: { ...own, uniform: 'red' } },
     { t: 'options', options: { players: 9, level: 1 } }, { t: 'options' }, { t: 'ping', at: '1' },
-    { t: 'orders', orders: { attacks: [1.5], items: [] } }, { t: 'orders', orders: { attacks: Array(99).fill(1), items: [] } },
-    { t: 'orders', orders: { attacks: [], items: [{ item: 'bomb', province: 1 }] } }, { t: 'orders', orders: { attacks: [], items: [null] } },
-    { t: 'buy' }, { t: 'buy', buy: { what: 'tank' } }, { t: 'buy', buy: { what: 'soup' } }, { t: 'buy', buy: { what: 'soup', player: 8 } },
+    { t: 'orders' }, { t: 'orders', orders: {} }, { t: 'orders', orders: [null] }, { t: 'orders', orders: [{ act: 'nuke', at: 1 }] },
+    { t: 'orders', orders: [{ act: 'build', what: 'bomb', at: 1 }] }, { t: 'orders', orders: [{ act: 'build', what: 'fort', at: 1.5 }] },
+    { t: 'orders', orders: [{ act: 'recruit', unit: 'soldier', n: 0, at: 1 }] }, { t: 'orders', orders: [{ act: 'recruit', unit: 'soldier', n: 1e9, at: 1 }] },
+    { t: 'orders', orders: [{ act: 'march', from: 1, to: 2, soldiers: -1, tanks: 0 }] }, { t: 'orders', orders: Array(99).fill({ act: 'build', what: 'fort', at: 1 }) },
+    { t: 'buy' }, { t: 'buy', buy: { what: 'tank' } }, { t: 'buy', buy: { what: 'soup' } }, { t: 'buy', buy: { what: 'soup', player: 8 } }, { t: 'buy', buy: { what: 'item' } },
   ]) assert.equal(readClient(bad), null, JSON.stringify(bad));
   // Nieznane pola nie przechodzą dalej.
   assert.deepEqual(readClient({ t: 'start', x: 1 }), { t: 'start' });
   assert.deepEqual(readClient({ t: 'buy', buy: { what: 'gear', price: 0 } }), { t: 'buy', buy: { what: 'gear' } });
   assert.deepEqual(readClient({ t: 'buy', buy: null }), { t: 'buy', buy: null });
-  assert.deepEqual(checkOrders({ attacks: [3], items: [{ item: 'trap', province: 4, minigame: 2 }], y: 1 }), { attacks: [3], items: [{ item: 'trap', province: 4 }] });
+  assert.deepEqual(checkOrders([{ act: 'build', what: 'fort', at: 4, price: 0 }, { act: 'march', from: 1, to: 2, soldiers: 3, tanks: 0, x: 1 }]), [{ act: 'build', what: 'fort', at: 4 }, { act: 'march', from: 1, to: 2, soldiers: 3, tanks: 0 }]);
   // Wymyślone rozkazy w minigrze też nic nie psują.
   const { room, browsers, run, time } = start([0]);
   browsers[0]!.say({ t: 'start' });

@@ -1,11 +1,12 @@
 # Do zrobienia
 
-Stan na 27 grudnia 2026. Ustawienia pokoju, zakaz powtórek i krótsza kara w Enigmie są gotowe. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
+Stan na 27 grudnia 2026. Wielka wojna na mapie, ustawienia pokoju i zakaz powtórek są gotowe. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
 ## 1. Czeka na wrażenia autora
 
 To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to przerabiać.
 
+- **Wielka wojna:** wojsko, budynki, tajne rozkazy i zadania na mapie. Najważniejsze pytania: czy trzy rozkazy w 45 sekund to w sam raz, czy widać, kto kogo napadł, i czy między minigrami ktoś się kłóci. Opis i pomiary są w `IDEAS.md`.
 - VIP: list gończy, zamiana ubrań pod Q, strzałka do tortu.
 - Apel z medalami: kurtyna, reflektor, wolniejsze tempo.
 - Przebieralnia: nowe czapki, wąsy, nosy, buty, wzory munduru i bronie.
@@ -27,14 +28,14 @@ Do obejrzenia przez autora czeka też Nocna warta z gałęzi `claude/bold-dirac-
 
 - **Nazwa gry.** „Za dużo generałów” jest robocza.
 - **Długość wojny w pokoju.** Zrobione. Do wyboru 5, 8, 10, 12 i 16 rund. Gra solo nadal ma 8 rund.
-- **Przedmioty z prowincji i zabieranie cudzych ziem.** Działają, ale autor nigdy ich osobno nie ocenił.
+- **Wywiad i artyleria w Wielkiej wojnie.** W projekcie miały dojść po pierwszej wersji. Najpierw niech autor zagra.
 - **Kwestie w Rajdzie.** Autor pisał, że „to co gadają trochę wydaje się cringe”, ale wtedy nie było jeszcze wszystkich nagrań. Zapytaj, jak jest teraz.
 - **Własna domena.** Dziś pamięć przeglądarki jest wspólna z innymi stronami na `doubbtx.github.io`. To koszt, więc decyduje autor.
 
 ## 4. Drobne rzeczy bez pytania
 
 - Nikt nie odsłuchał uchem wszystkich nagrań. Niepewne są `narrator_vip-zmiana_1` i trudne słowa w Dyktandzie. Jeśli któreś brzmi źle, dopisz je do zamówienia.
-- Nowe rzeczy grają pożyczonymi dźwiękami: zamiana ubrań w VIP-ie, apel, naboje w Torze. Można je zebrać w Etap 7 zamówienia.
+- Nowe rzeczy grają pożyczonymi dźwiękami: zamiana ubrań w VIP-ie, apel, naboje w Torze, budowy i bitwy na mapie. Można je zebrać w Etap 7 zamówienia.
 - `scripts/simulate-gear.ts` nie zna `--seed`, więc nie da się go puścić na kilku ziarnach naraz.
 - Render nie ma dostępu do repozytorium, dlatego serwer wdraża się ręcznie. Gdyby autor dał mu dostęp w ustawieniach GitHuba, zniknąłby najczęstszy powód, dla którego nie da się wejść do pokoju.
 

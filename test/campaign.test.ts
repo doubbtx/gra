@@ -1,19 +1,21 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { ITEM_KINDS, ITEMS } from '../src/campaign/data/items.ts';
 import { FITTING, LAND, PROVINCE_NAMES } from '../src/campaign/data/map.ts';
 import { MAPS } from '../src/campaign/data/maps.ts';
 import { MINIGAMES } from '../src/campaign/data/minigames.ts';
 import { isGold } from '../src/campaign/data/medals.ts';
-import { attacksFor, CAMPAIGN } from '../src/campaign/data/rules.ts';
-import { attacksText, landText } from '../src/campaign/data/texts.ts';
+import { CAMPAIGN, orderSeconds, payFor } from '../src/campaign/data/rules.ts';
+import { EASY, HARD, type TaskKey } from '../src/campaign/data/tasks.ts';
+import { armyText, describe, landText, orderText, powerText, taskText } from '../src/campaign/data/texts.ts';
 import { MAP_LINES } from '../src/campaign/data/voices.ts';
 import { botOrders, createCampaignBot, remember } from '../src/campaign/sim/bots.ts';
-import { applyResult, createCampaign, isCapital, legalOrders, medals, NO_ORDERS, plannedLand, provincesOf, ranking, resolve, sizes, targets } from '../src/campaign/sim/campaign.ts';
+import { applyResult, armyOf, canRecruit, createCampaign, defenceOf, draftOf, fight, incomeOf, isCapital, landOf, legalOrders, medals, powerOf, powers, provincesOf, ranking, reach, resolve, sizes, unitsOf, upkeepFor } from '../src/campaign/sim/campaign.ts';
 import { around, mapCount, mapOf, seatsOf, shopsOf } from '../src/campaign/sim/map.ts';
 import { randomResult } from '../src/campaign/sim/minigame.ts';
-import type { CampaignState, Orders } from '../src/campaign/sim/types.ts';
+import { checkTasks } from '../src/campaign/sim/tasks.ts';
+import type { CampaignEvent, CampaignState, Land, Order, Orders } from '../src/campaign/sim/types.ts';
+import { Planner } from '../src/campaign/ui/planner.ts';
 
 const EIGHT = Array.from({ length: 8 }, (_, id) => id);
 /** Wynik, w którym gracz 0 jest pierwszy, 1 drugi i tak dalej. */
@@ -33,28 +35,31 @@ function play(seed: number, players = 8, each?: (state: CampaignState) => void):
   return state;
 }
 
-/** Kampania w fazie rozkazów, bez skrzyń, żeby test sam decydował, co leży na mapie. */
+/** Kampania w fazie rozkazów. Wszyscy mają dość pieniędzy, a na niczyjej ziemi nikt nie stoi. */
 function ready(): CampaignState {
   const state = createCampaign(8, 3);
-  state.crates = [];
   applyResult(state, IN_ORDER);
+  for (const p of state.players) Object.assign(p, { money: 100, task: null });
+  for (const land of state.land) if (land.owner < 0) land.soldiers = 0;
   return state;
 }
 
-const order = (change: Partial<Orders>): Orders => ({ ...NO_ORDERS, ...change });
-const kinds = (state: CampaignState, player: number) => state.events.flatMap((e) => ('player' in e && e.player === player ? [e.type] : []));
+type Battle = Extract<CampaignEvent, { type: 'battle' }>;
+const battles = (state: CampaignState): Battle[] => state.events.filter((e) => e.type === 'battle');
+const put = (state: CampaignState, id: number, change: Partial<Land>) => Object.assign(state.land[id]!, change);
+/** Wysyła rozkazy jednego gracza, a reszta siedzi cicho. */
+const only = (player: number, ...orders: Order[]): Orders[] => EIGHT.map((id) => (id === player ? orders : []));
+const march = (from: number, to: number, soldiers: number, tanks = 0): Order => ({ act: 'march', from, to, soldiers, tanks });
 
-/** Wolna prowincja przy stolicy pierwszego z graczy, daleko od pozostałych. */
-function borderOf(state: CampaignState, player: number): number {
-  const id = targets(state, player, NO_ORDERS)[0];
-  assert.notEqual(id, undefined);
-  return id!;
-}
-
-/** Oddaje graczowi drugą prowincję, z której sięgnie do podanej. */
-function giveAccess(state: CampaignState, player: number, province: number): void {
-  const step = provincesOf(state)[province]!.next.find((id) => state.owner[id] === -1 && !isCapital(state, id))!;
-  state.owner[step] = player;
+/** Prowincja gracza, nie stolica, i sąsiad, który nie jest ani stolicą, ani sklepem. Sąsiad robi się niczyj i pusty. */
+function border(state: CampaignState, player: number): { from: number; to: number } {
+  for (const from of landOf(state, player).filter((id) => !isCapital(state, id))) {
+    const to = provincesOf(state)[from]!.next.find((id) => state.land[id]!.owner !== player && !isCapital(state, id) && !state.shops.includes(id));
+    if (to === undefined) continue;
+    put(state, to, { owner: -1, soldiers: 0 });
+    return { from, to };
+  }
+  throw new Error('gracz nie ma granicy');
 }
 
 /** Każda mapa z gry, a co kilka także jej odbicia. */
@@ -149,6 +154,10 @@ test('każda wojna losuje mapę, a liczba graczy jej nie zmienia', () => {
   assert.equal(createCampaign(6, 77, 9).map, 9);
 });
 
+test('obrona to ziemia, wojsko i mur', () => {
+  assert.equal(defenceOf({ soldiers: 2, tanks: 1, fort: true }), CAMPAIGN.ground + 2 + CAMPAIGN.units.tank.defence + CAMPAIGN.fort);
+});
+
 test('to samo ziarno daje dokładnie tę samą kampanię', () => {
   assert.deepEqual(play(42), play(42));
   assert.notDeepEqual(play(42).history, play(43).history);
@@ -165,18 +174,23 @@ test('stan przeżywa zapis do JSON w środku kampanii', () => {
   assert.deepEqual(copy, state);
 });
 
-test('kampania trwa 8 rund, nikt nie traci stolicy i nikt nie odpada', () => {
+test('wojna trwa 8 rund, nikt nie traci stolicy i nikt nie odpada', () => {
   for (let players = CAMPAIGN.minPlayers; players <= CAMPAIGN.maxPlayers; players++) {
     for (let seed = 1; seed <= 20; seed++) {
       const end = play(seed, players, (state) => {
         for (const p of state.players) {
-          assert.equal(state.owner[p.capital], p.id);
-          assert.ok(p.items.length <= CAMPAIGN.maxItems);
+          assert.equal(state.land[p.capital]!.owner, p.id);
+          assert.ok(p.money >= 0);
+          if (state.phase === 'orders') {
+            assert.ok(p.income.total >= CAMPAIGN.leastIncome && p.money >= CAMPAIGN.leastIncome);
+            assert.ok(canRecruit(state, draftOf(state, p.id, []), p.capital));
+          }
         }
-        const spots = state.crates.map((c) => c.province);
-        assert.equal(new Set(spots).size, spots.length);
-        assert.ok(spots.every((id) => !isCapital(state, id)));
-        if (state.phase === 'orders') for (const p of state.players) assert.ok(targets(state, p.id, NO_ORDERS).length > 0);
+        for (const [id, land] of state.land.entries()) {
+          assert.ok(Number.isInteger(land.soldiers) && land.soldiers >= 0 && Number.isInteger(land.tanks) && land.tanks >= 0);
+          if (state.shops.includes(id)) assert.equal(land.building, null);
+          if (isCapital(state, id)) assert.equal(land.fort, false);
+        }
       });
       assert.equal(end.history.length, CAMPAIGN.rounds);
       assert.equal(ranking(end).length, players);
@@ -184,19 +198,46 @@ test('kampania trwa 8 rund, nikt nie traci stolicy i nikt nie odpada', () => {
   }
 });
 
-test('lepsze miejsce nigdy nie daje mniej ataków, a ostatni też coś dostaje', () => {
-  for (let n = CAMPAIGN.minPlayers; n <= CAMPAIGN.maxPlayers; n++) {
-    const attacks = Array.from({ length: n }, (_, i) => attacksFor(i + 1, n));
-    assert.deepEqual(attacks, [...attacks].sort((a, b) => b - a));
-    assert.equal(attacks[0], 3);
-    assert.equal(attacks[n - 1], 1);
+test('na starcie każdy ma tyle samo ziemi w jednym kawałku, wojska i pieniędzy, a sklepy są niczyje', () => {
+  for (const [i, id] of EVERY.entries()) {
+    const players = CAMPAIGN.minPlayers + (i % 4);
+    const state = createCampaign(players, 7, id);
+    assert.deepEqual(sizes(state), Array(players).fill(CAMPAIGN.start.land), `mapa ${id}`);
+    for (const p of state.players) {
+      const mine = landOf(state, p.id);
+      assert.equal(armyOf(state, p.id), CAMPAIGN.start.capital + (CAMPAIGN.start.land - 1) * CAMPAIGN.start.province);
+      assert.deepEqual(reach(state, { player: p.id, land: state.land }, p.capital).filter((at) => mine.includes(at)), mine.filter((at) => at !== p.capital));
+      assert.ok(p.money === CAMPAIGN.start.money && p.task && EASY.includes(p.task.key as (typeof EASY)[number]));
+    }
+    assert.ok(state.shops.every((at) => state.land[at]!.owner < 0));
   }
 });
 
-test('remis w minigrze daje tyle samo ataków', () => {
-  const state = createCampaign(8, 1);
-  applyResult(state, { places: [1, 1, 3, 3, 5, 5, 5, 8] });
-  assert.deepEqual(state.attacks, [3, 3, 2, 2, 1, 1, 1, 1]);
+test('dochód: lepsze miejsce płaci więcej, fabryki dokładają, duża armia kosztuje, ale zawsze coś zostaje', () => {
+  for (let n = CAMPAIGN.minPlayers; n <= CAMPAIGN.maxPlayers; n++) {
+    const pay = Array.from({ length: n }, (_, i) => payFor(i + 1, n));
+    assert.deepEqual(pay, [...pay].sort((a, b) => b - a));
+    assert.ok(pay[0]! > pay[n - 1]! && pay[n - 1]! > 0);
+  }
+  const { free, per } = CAMPAIGN.upkeep;
+  assert.deepEqual([0, free, free + 1, free + per, free + per + 1].map(upkeepFor), [0, 0, 1, 1, 2]);
+  const state = createCampaign(8, 3);
+  const plain = incomeOf(state, 0, 1).total;
+  const [home, other] = landOf(state, 0) as [number, number];
+  put(state, home, { building: 'factory' });
+  assert.equal(incomeOf(state, 0, 1).total, plain + CAMPAIGN.factoryPay);
+  put(state, other, { soldiers: 500 });
+  assert.equal(incomeOf(state, 0, 1).total, CAMPAIGN.leastIncome);
+});
+
+test('koszary co rundę dają ludzi za darmo i w nich też staje pobór', () => {
+  const state = createCampaign(8, 3);
+  const at = landOf(state, 0).find((id) => !isCapital(state, id))!;
+  assert.ok(!canRecruit(state, draftOf(state, 0, []), at));
+  put(state, at, { building: 'barracks', soldiers: 1 });
+  applyResult(state, IN_ORDER);
+  assert.equal(state.land[at]!.soldiers, 1 + CAMPAIGN.barracksGive);
+  assert.ok(canRecruit(state, draftOf(state, 0, []), at));
 });
 
 test('zły wynik minigry jest odrzucany', () => {
@@ -205,125 +246,193 @@ test('zły wynik minigry jest odrzucany', () => {
   }
 });
 
-test('pusta prowincja kosztuje jeden atak, a można iść dalej z tej właśnie zajętej', () => {
-  const state = ready();
-  const near = targets(state, 0, NO_ORDERS);
-  const beyond = (first: number) => targets(state, 0, order({ attacks: [first] })).find((id) => !near.includes(id));
-  const first = near.find((id) => beyond(id) !== undefined)!;
-  const second = beyond(first)!;
-  resolve(state, [order({ attacks: [first, second] })]);
-  assert.equal(state.owner[first], 0);
-  assert.equal(state.owner[second], 0);
-  assert.equal(sizes(state)[0], 3);
-});
-
-test('płot wyrasta dopiero po rundzie, w której nikt nie wszedł na prowincję', () => {
-  const state = ready();
-  const goal = borderOf(state, 0);
-  resolve(state, [order({ attacks: [goal] })]);
-  assert.equal(state.fence[goal], false);
-  applyResult(state, IN_ORDER);
-  resolve(state, []);
-  assert.equal(state.fence[goal], true);
-});
-
-test('płot pochłania jeden atak, drugi zajmuje prowincję', () => {
-  const state = ready();
-  const goal = borderOf(state, 0);
-  state.owner[goal] = 5;
-  state.fence[goal] = true;
-  assert.deepEqual(plannedLand(state, order({ attacks: [goal] })), []);
-  assert.deepEqual(plannedLand(state, order({ attacks: [goal, goal] })), [goal]);
-  resolve(state, [order({ attacks: [goal] })]);
-  assert.equal(state.owner[goal], 5);
-  assert.equal(state.fence[goal], false);
-  assert.deepEqual(kinds(state, 0), ['breach']);
-
-  // Po rundzie spadła nowa skrzynia, a na niektórych mapach akurat tutaj.
-  state.crates = [];
-  applyResult(state, IN_ORDER);
-  state.fence[goal] = true;
-  resolve(state, [order({ attacks: [goal, goal] })]);
-  assert.equal(state.owner[goal], 0);
-  assert.deepEqual(kinds(state, 0), ['breach', 'take']);
-});
-
-test('zwycięzca minigry rusza ostatni, więc sporna prowincja zostaje jego', () => {
-  const state = ready();
-  const goal = borderOf(state, 7);
-  giveAccess(state, 0, goal);
-  resolve(state, EIGHT.map((id) => (id === 0 || id === 7 ? order({ attacks: [goal] }) : NO_ORDERS)));
-  assert.deepEqual(state.events.flatMap((e) => (e.type === 'take' ? [e.player] : [])), [7, 0]);
-  assert.equal(state.owner[goal], 0);
-});
-
-test('tarcza zatrzymuje wszystkie ataki, pułapka zabiera też resztę ataków', () => {
-  for (const item of ['shield', 'trap'] as const) {
-    const state = ready();
-    const goal = borderOf(state, 0);
-    const other = targets(state, 0, NO_ORDERS).find((id) => id !== goal)!;
-    state.owner[goal] = 5;
-    state.players[5]!.items = [item];
-    const orders: Orders[] = EIGHT.map(() => NO_ORDERS);
-    orders[0] = order({ attacks: [goal, other] });
-    orders[5] = order({ items: [{ item, province: goal }] });
-    resolve(state, orders);
-    assert.equal(state.owner[goal], 5);
-    assert.equal(state.owner[other], item === 'shield' ? 0 : -1);
-    assert.deepEqual(state.players[5]!.items, []);
+test('bitwa: wygrywa większa siła, remis dla obrońcy, a zwycięzca płaci połową siły przegranego', () => {
+  const { ground, fort } = CAMPAIGN;
+  const men = (soldiers: number, tanks = 0) => ({ soldiers, tanks });
+  // Sama ziemia też się broni, więc na pustą trzeba pójść z kimś.
+  assert.deepEqual(fight(men(ground), men(0)), { attack: ground, defence: ground, won: false, left: men(0) });
+  assert.deepEqual(fight(men(6), men(3)), { attack: 6, defence: 3 + ground, won: true, left: men(3) });
+  assert.equal(fight(men(6), { ...men(3), fort: true }).won, 6 > 3 + ground + fort);
+  assert.deepEqual(fight(men(4), men(6)), { attack: 4, defence: 6 + ground, won: false, left: men(4) });
+  // Czołg wytrzymuje, dopóki straty są mniejsze niż on sam, a pierwsi giną żołnierze.
+  assert.deepEqual(fight(men(2, 1), men(1)), { attack: 6, defence: 1 + ground, won: true, left: men(0, 1) });
+  for (let a = 1; a < 12; a++) for (let t = 0; t < 3; t++) for (let d = 0; d < 12; d++) {
+    const { won, left } = fight(men(a, t), men(d));
+    assert.ok(!won || unitsOf(left) > 0, 'na zdobytej ziemi ktoś zostaje');
   }
 });
 
-test('desant trafia w dowolne miejsce, ale nie w stolicę', () => {
+test('zdobyta prowincja zmienia właściciela, budynek przechodzi, a mur pada', () => {
   const state = ready();
-  const reachable = targets(state, 0, NO_ORDERS);
-  const far = provincesOf(state).find((p) => state.owner[p.id] === -1 && !reachable.includes(p.id))!.id;
-  state.players[0]!.items = ['drop'];
-  const capital = state.players[1]!.capital;
-  assert.deepEqual(legalOrders(state, 0, order({ items: [{ item: 'drop', province: capital }] })).items, []);
-  resolve(state, [order({ items: [{ item: 'drop', province: far }] })]);
-  assert.equal(state.owner[far], 0);
+  const { from, to } = border(state, 0);
+  put(state, from, { soldiers: 20 });
+  put(state, to, { owner: 5, soldiers: 2, building: 'factory', fort: true });
+  resolve(state, only(0, march(from, to, 20)));
+  assert.deepEqual(state.land[to], { owner: 0, soldiers: 20 - Math.ceil((2 + CAMPAIGN.ground + CAMPAIGN.fort) / 2), tanks: 0, building: 'factory', fort: false });
+  assert.equal(state.land[from]!.soldiers, 0);
+  const [one, five] = [state.players[0]!.service, state.players[5]!.service];
+  assert.deepEqual([one.battles, one.taken, one.forts, five.given, five.dead], [1, 1, 1, 1, 2]);
+  assert.equal(battles(state)[0]!.building, 'factory');
 });
 
-test('rozkaz dzienny wybiera następną minigrę', () => {
+test('nieudany atak zabiera całe wysłane wojsko, a obrońcy daje punkt', () => {
   const state = ready();
-  state.players[2]!.items = ['choice'];
-  resolve(state, [NO_ORDERS, NO_ORDERS, order({ items: [{ item: 'choice', minigame: 1 }] })]);
-  assert.equal(state.minigame, 1);
+  const { from, to } = border(state, 0);
+  put(state, from, { soldiers: 5 });
+  put(state, to, { owner: 5, soldiers: 4 });
+  resolve(state, only(0, march(from, to, 5)));
+  assert.deepEqual([state.land[to]!.owner, state.land[to]!.soldiers, state.land[from]!.soldiers], [5, 1, 0]);
+  assert.deepEqual([state.players[0]!.service.battles, state.players[5]!.service.battles], [0, 1]);
 });
 
-test('skrzynię dostaje ten, kto trzyma prowincję po wszystkich atakach', () => {
+test('wszyscy ruszają naraz: kto wysłał wojsko z domu, ten zostawia dom bez obrony', () => {
   const state = ready();
-  const goal = borderOf(state, 7);
-  giveAccess(state, 0, goal);
-  state.crates = [{ province: goal, item: 'trap' }];
-  resolve(state, EIGHT.map((id) => (id === 0 || id === 7 ? order({ attacks: [goal] }) : NO_ORDERS)));
-  assert.deepEqual(state.players[0]!.items, ['trap']);
-  assert.deepEqual(state.players[7]!.items, []);
+  const { from, to } = border(state, 0);
+  put(state, from, { soldiers: 8 });
+  put(state, to, { owner: 5, soldiers: 8 });
+  // Zamiana miejsc: obaj wychodzą, obaj wchodzą na pustą ziemię.
+  resolve(state, EIGHT.map((id) => (id === 0 ? [march(from, to, 8)] : id === 5 ? [march(to, from, 8)] : [])));
+  assert.deepEqual([state.land[to]!.owner, state.land[from]!.owner], [0, 5]);
 });
 
-test('z pełnymi rękami skrzynia czeka na prowincji', () => {
+test('posiłki dochodzą przed bitwą, a dwa oddziały na to samo miejsce biją się razem', () => {
   const state = ready();
-  const goal = borderOf(state, 0);
-  state.players[0]!.items = ['trap', 'shield'];
-  state.crates = [{ province: goal, item: 'drop' }];
-  resolve(state, [order({ attacks: [goal] })]);
-  assert.deepEqual(state.players[0]!.items, ['trap', 'shield']);
-  assert.ok(state.crates.some((c) => c.province === goal && c.item === 'drop'));
+  const { from, to } = border(state, 0);
+  const other = landOf(state, 0).find((id) => id !== from)!;
+  put(state, from, { soldiers: 4 });
+  put(state, other, { soldiers: 4 });
+  put(state, to, { owner: 5, soldiers: 4 });
+  const orders = [march(other, from, 4), march(from, to, 4)];
+  const copy = structuredClone(state);
+  // Najpierw przerzut, potem atak: ci z przerzutu w tej rundzie już nie atakują.
+  resolve(state, only(0, ...orders));
+  assert.deepEqual([state.land[from]!.soldiers, state.land[to]!.owner], [4, 5]);
+  const touching = provincesOf(copy)[to]!.next.find((id) => id !== from && !isCapital(copy, id))!;
+  put(copy, touching, { owner: 0, soldiers: 4 });
+  resolve(copy, only(0, march(from, to, 4), march(touching, to, 4)));
+  assert.equal(battles(copy).length, 1);
+  assert.deepEqual([battles(copy)[0]!.attack, copy.land[to]!.owner], [8, 0]);
 });
 
-test('rozkazy z sieci są sprawdzane: za dużo ataków, stolice, cudze przedmioty i śmieci odpadają', () => {
+test('zwycięzca minigry bije się ostatni, więc sporna prowincja zostaje jego', () => {
   const state = ready();
-  const near = targets(state, 7, NO_ORDERS);
-  const cheat = order({
-    attacks: [state.players[0]!.capital, 999, -1, 1.5, near[0]!, near[1]!, near[2]!],
-    items: [{ item: 'drop', province: 3 }, { item: 'choice', minigame: 99 }],
-  });
-  assert.deepEqual(legalOrders(state, 7, cheat), { attacks: [near[0]], items: [] });
+  const { from, to } = border(state, 0);
+  const near = provincesOf(state)[to]!.next.find((id) => id !== from && !isCapital(state, id))!;
+  put(state, from, { soldiers: 9 });
+  put(state, near, { owner: 7, soldiers: 9 });
+  resolve(state, EIGHT.map((id) => (id === 0 ? [march(from, to, 9)] : id === 7 ? [march(near, to, 9)] : [])));
+  assert.deepEqual(battles(state).map((e) => e.player), [7, 0]);
+  assert.equal(state.land[to]!.owner, 0);
+  // Świeżo zdobyta ziemia nie broni się sama.
+  assert.deepEqual(battles(state).map((e) => e.defence), [CAMPAIGN.ground, 8]);
 });
 
-test('przy równej ziemi wyżej jest ten, komu lepiej poszła ostatnia minigra', () => {
+test('rozkazy z sieci są sprawdzane: cudza ziemia, stolice, brak pieniędzy i śmieci odpadają', () => {
   const state = ready();
+  const { from, to } = border(state, 0);
+  const home = state.players[0]!.capital;
+  const enemy = state.players[1]!.capital;
+  state.players[0]!.money = CAMPAIGN.build.factory + 1;
+  put(state, from, { soldiers: 3 });
+  const bad: Order[] = [
+    { act: 'build', what: 'factory', at: enemy }, { act: 'build', what: 'factory', at: 999 }, { act: 'build', what: 'fort', at: home },
+    { act: 'recruit', unit: 'soldier', n: 0, at: home }, { act: 'recruit', unit: 'soldier', n: 1.5, at: home }, { act: 'recruit', unit: 'tank', n: 50, at: home }, { act: 'recruit', unit: 'soldier', n: 1, at: enemy },
+    march(from, to, 4), march(from, to, 0), march(from, to, -1), march(from, enemy, 1), march(enemy, to, 1), march(from, from, 1), march(from, 999, 1),
+  ];
+  for (const order of bad) assert.deepEqual(legalOrders(state, 0, [order]), [], JSON.stringify(order));
+  // Druga fabryka jest droższa, a na pierwszą poszły wszystkie pieniądze.
+  const [one, two] = landOf(state, 0) as [number, number];
+  assert.equal(legalOrders(state, 0, [{ act: 'build', what: 'factory', at: one }, { act: 'build', what: 'factory', at: two }]).length, 1);
+  const cheap: Order[] = Array.from({ length: 9 }, () => ({ act: 'recruit', unit: 'soldier', n: 1, at: home }));
+  assert.equal(legalOrders(state, 0, cheap).length, CAMPAIGN.orders);
+});
+
+test('zadania: wykonane płaci i daje potęgę, a po trzech rundach przychodzi nowe', () => {
+  const state = ready();
+  const { from, to } = border(state, 0);
+  put(state, from, { soldiers: 9 });
+  state.players[0]!.task = { key: 'take', n: 0, since: 1, kept: 0 };
+  state.players[1]!.task = { key: 'build', n: 0, since: 1, kept: 0 };
+  resolve(state, only(0, march(from, to, 9)));
+  assert.equal(state.players[0]!.money, 100 + CAMPAIGN.task.pay);
+  assert.deepEqual([powerOf(state, 0).tasks, powerOf(state, 1).tasks], [CAMPAIGN.power.task, 0]);
+  assert.ok(state.players[0]!.task && state.players[0]!.task.since === 2);
+  for (let i = 0; i < CAMPAIGN.task.lasts - 1; i++) {
+    assert.equal(state.players[1]!.task!.since, 1);
+    applyResult(state, IN_ORDER);
+    resolve(state, []);
+  }
+  assert.ok(state.players[1]!.task!.since > 1);
+});
+
+test('każde zadanie da się wykonać', () => {
+  const base = ready();
+  const { from, to } = border(base, 0);
+  const tried: Record<TaskKey, (state: CampaignState) => Orders[]> = {
+    factory: (s) => (put(s, to, { owner: 5, building: 'factory' }), only(0, march(from, to, 9))),
+    outnumbered: (s) => (put(s, from, { soldiers: 0, tanks: 3 }), put(s, to, { owner: 5, soldiers: 4 }), only(0, march(from, to, 0, 3))),
+    hold: (s) => ((s.players[0]!.task!.kept = 1), []),
+    leader: (s) => (put(s, to, { owner: 5, soldiers: 1 }), (s.players[5]!.service.battles = 50), only(0, march(from, to, 9))),
+    army: (s) => (put(s, from, { soldiers: 99 }), []),
+    coast: (s) => (s.land.forEach((l, id) => isCapital(s, id) || (l.owner = 0)), []),
+    rival: (s) => (put(s, to, { owner: 5 }), only(0, march(from, to, 9))),
+    tanks: (s) => only(0, { act: 'recruit', unit: 'tank', n: 5, at: s.players[0]!.capital }),
+    take: () => only(0, march(from, to, 9)),
+    build: () => only(0, { act: 'build', what: 'fort', at: landOf(base, 0).find((id) => !isCapital(base, id))! }),
+    muster: (s) => only(0, { act: 'recruit', unit: 'soldier', n: 9, at: s.players[0]!.capital }),
+    upper: () => [],
+  };
+  for (const key of [...EASY, ...HARD]) {
+    const state = structuredClone(base);
+    put(state, from, { soldiers: 9 });
+    state.players[0]!.task = { key, n: key === 'rival' ? 5 : key === 'muster' ? 14 : 2, since: 1, kept: 0 };
+    resolve(state, tried[key](state));
+    assert.ok(state.events.some((e) => e.type === 'task' && e.player === 0 && e.task.key === key), key);
+  }
+  const idle = structuredClone(base);
+  idle.players[0]!.task = { key: 'take', n: 0, since: 1, kept: 0 };
+  checkTasks(idle, powers(idle));
+  assert.equal(idle.players[0]!.service.tasks, 0);
+});
+
+test('panel rozkazów układa tylko to, co przyjmie symulacja, a skreślony rozkaz zabiera te, które od niego zależą', () => {
+  const state = ready();
+  const { from, to } = border(state, 0);
+  put(state, from, { soldiers: 6 });
+  const plan = new Planner(state, 0);
+  assert.ok(plan.targets().every((id) => state.land[id]!.owner === 0));
+  // Klik w cudzą prowincję od razu proponuje atak wszystkimi, którzy mają najbliżej.
+  assert.ok(plan.click(to));
+  assert.ok(plan.desk.kind === 'march' && plan.desk.to === to && plan.odds()!.won);
+  plan.step('soldier', -100);
+  assert.ok(plan.desk.kind === 'march' && unitsOf(plan.desk.army) > 0);
+  assert.ok(plan.cancel() && !plan.cancel());
+  // Pobór do stolicy, a potem rekruci idą dalej tym samym rozkazem.
+  const home = state.players[0]!.capital;
+  plan.click(home);
+  plan.recruit('soldier');
+  assert.ok(plan.confirm() && plan.draft.money === 0);
+  plan.click(home);
+  plan.move();
+  plan.click(landOf(state, 0).find((id) => id !== home)!);
+  assert.ok(plan.confirm());
+  assert.deepEqual(legalOrders(state, 0, plan.orders), plan.orders);
+  assert.equal(plan.orders.length, 2);
+  plan.drop(0);
+  assert.equal(plan.orders.length, 0, 'bez rekrutów nie ma kogo wysłać');
+  // Po trzech rozkazach nie da się dodać następnego.
+  for (let i = 0; i < 5; i++) {
+    plan.click(home);
+    plan.recruit('soldier');
+    plan.step('soldier', -99);
+    plan.confirm();
+  }
+  assert.ok(plan.full && plan.orders.length === CAMPAIGN.orders && !plan.click(to));
+});
+
+test('przy równej potędze wyżej jest ten, komu lepiej poszła ostatnia minigra', () => {
+  const state = ready();
+  state.players[0]!.service.firsts = 0;
   assert.deepEqual(ranking(state).map((row) => row.player), EIGHT);
   state.places = [1, 1, 3, 4, 5, 6, 7, 8];
   assert.deepEqual(ranking(state).slice(0, 3).map((row) => row.place), [1, 1, 3]);
@@ -337,16 +446,31 @@ test('symulacja kampanii nie używa losowości ani funkcji zależnych od przegl�
   }
 });
 
-test('kwestie na mapie mieszczą się w dymku i nie powtarzają się', () => {
+test('kwestie na mapie są krótkie i nie powtarzają się', () => {
   const lines = Object.values(MAP_LINES).flat();
   assert.deepEqual(lines.filter((line) => line.length > 44), []);
   assert.equal(new Set(lines).size, lines.length);
 });
 
-test('liczebniki odmieniają się po polsku, a każdy przedmiot ma instrukcję', () => {
-  assert.deepEqual([0, 1, 2, 4, 5].map(attacksText), ['0 ataków', '1 atak', '2 ataki', '4 ataki', '5 ataków']);
+test('liczebniki odmieniają się po polsku, a w opisach nie ma dziur', () => {
   assert.deepEqual([1, 3, 12, 22, 25].map(landText), ['1 prowincja', '3 prowincje', '12 prowincji', '22 prowincje', '25 prowincji']);
-  for (const item of ITEM_KINDS) assert.ok(ITEMS[item].how.length > 20);
+  assert.deepEqual([1, 2, 5].map(powerText), ['1 punkt', '2 punkty', '5 punktów']);
+  assert.equal(armyText({ soldiers: 3, tanks: 1 }), '3 żołnierze i 1 czołg');
+  const names = { player: (id: number) => `Gracz ${id}`, victim: (id: number) => `Gracza ${id}`, place: (id: number) => `Prowincja ${id}` };
+  const texts: string[] = [];
+  play(11, 8, (state) => {
+    for (const p of state.players) if (p.task) texts.push(taskText(p.task, names.victim));
+    texts.push(...state.events.filter((e) => e.type === 'battle' || e.type === 'task').map((e) => describe(e, names)));
+  });
+  const orders: Order[] = [{ act: 'build', what: 'fort', at: 1 }, { act: 'recruit', unit: 'tank', n: 2, at: 1 }, march(1, 2, 3, 1)];
+  texts.push(...orders.flatMap((o) => [true, false].map((own) => orderText(o, names.place, () => own))));
+  assert.ok(texts.length > 100, String(texts.length));
+  for (const text of texts) assert.ok(text.length > 5 && !/undefined|NaN|null|  /.test(text), text);
+});
+
+test('na pierwsze rozkazy jest pół minuty więcej', () => {
+  const { settings } = createCampaign(8, 1);
+  assert.equal(orderSeconds(settings, 1), orderSeconds(settings, 2) + CAMPAIGN.firstOrderExtra);
 });
 
 test('minigry wypadają jak z worka: każda tyle samo razy, najwyżej dwa razy z rzędu', () => {
@@ -374,7 +498,7 @@ test('kto się poddał, jest ostatni', () => {
   }
 });
 
-/** Wojna skończona po ustawieniu podanych liczb. Każdy ma samą stolicę. */
+/** Wojna skończona po ustawieniu podanych liczb. Każdy ma ziemię ze startu. */
 function ended(service: Record<number, Partial<CampaignState['players'][number]['service']>>): CampaignState {
   const state = createCampaign(8, 3);
   for (const [id, change] of Object.entries(service)) Object.assign(state.players[Number(id)]!.service, change);
@@ -395,32 +519,21 @@ test('medale: po minigrze punkty dostają trzej, którzy trafili i leżeli najwi
   assert.throws(() => applyResult(createCampaign(8, 1), { ...IN_ORDER, tally: [{ hits: 1, falls: 0 }] }));
 });
 
-test('medale: zabrana prowincja liczy się obu stronom, a pusta nikomu', () => {
-  const state = ready();
-  const free = borderOf(state, 0);
-  resolve(state, [order({ attacks: [free] })]);
-  assert.equal(state.players[0]!.service.taken, 0);
-  applyResult(state, IN_ORDER);
-  state.fence = state.fence.map(() => false);
-  giveAccess(state, 1, free);
-  resolve(state, [NO_ORDERS, order({ attacks: [free] })]);
-  assert.equal(state.players[1]!.service.taken, 1);
-  assert.equal(state.players[0]!.service.given, 1);
-});
-
-test('medale: złoty liczy się jak prowincja i może zmienić zwycięzcę', () => {
-  const state = ended({ 4: { minigames: 20, hits: 5 }, 2: { taken: 3 } });
-  assert.deepEqual(ranking(state, []).map((row) => row.player), EIGHT);
+test('medale: złoty dolicza się do potęgi i może zmienić zwycięzcę', () => {
+  const state = ended({ 0: { firsts: 1 }, 4: { minigames: 20, hits: 5 }, 2: { taken: 3 } });
+  assert.equal(ranking(state, [])[0]!.player, 0);
   const table = ranking(state);
-  assert.deepEqual(table.slice(0, 2).map(({ player, land, gold, total }) => ({ player, land, gold, total })), [{ player: 4, land: 1, gold: 2, total: 3 }, { player: 2, land: 1, gold: 1, total: 2 }]);
+  const { medal } = CAMPAIGN.power;
+  assert.deepEqual(table.slice(0, 2).map(({ player, gold }) => [player, gold]), [[4, 2 * medal], [2, medal]]);
+  for (const row of table) assert.equal(row.total, row.land + row.factories + row.battles + row.tasks + row.minigames + row.gold);
   // Wojna jeszcze trwa, więc medali nie ma.
   state.phase = 'orders';
   assert.deepEqual(medals(state), []);
 });
 
-test('medale: remis o złoty wygrywa mniejsze państwo, a za nic medalu nie ma', () => {
+test('medale: remis o złoty wygrywa słabsze państwo, a za nic medalu nie ma', () => {
   const state = ended({ 0: { taken: 4 }, 3: { taken: 4 } });
-  state.owner[borderOf(ready(), 0)] = 0;
+  put(state, border(state, 0).to, { owner: 0 });
   const gold = medals(state).filter((a) => isGold(a.medal));
   assert.deepEqual(gold, [{ medal: 'conquest', player: 3, n: 4 }]);
 });
@@ -446,8 +559,7 @@ test('minigry nie wracają, dopóki nie zagracie we wszystkie, a najpierw jest p
   const seconds = new Set<string>();
   for (let seed = 1; seed <= 40; seed++) {
     const drawn: number[] = [];
-    // Bez rozkazów nikt nie wybierze następnej minigry skrzynką.
-    for (const state = createCampaign(5, seed); state.phase !== 'over'; resolve(state, state.players.map(() => NO_ORDERS))) {
+    for (const state = createCampaign(5, seed); state.phase !== 'over'; resolve(state, [])) {
       drawn.push(state.minigame);
       applyResult(state, { places: [1, 2, 3, 4, 5] });
     }
@@ -458,12 +570,6 @@ test('minigry nie wracają, dopóki nie zagracie we wszystkie, a najpierw jest p
     for (const id of drawn) if (MINIGAMES[id]!.kind === 'shooting') seconds.add(MINIGAMES[id]!.key);
   }
   assert.deepEqual([...seconds].sort(), ['one-bullet', 'snipers'], 'z pary minigier jednego rodzaju trafia się raz jedna, raz druga');
-});
-
-test('rozkaz dzienny nie powtarza minigry', () => {
-  const state = ready();
-  state.players[0]!.items = ['choice'];
-  assert.deepEqual(legalOrders(state, 0, order({ items: [{ item: 'choice', minigame: state.minigame }] })).items, []);
 });
 
 test('pełna wojna i skrócona pula nigdy nie powtarzają minigry', () => {
@@ -477,8 +583,7 @@ test('pełna wojna i skrócona pula nigdy nie powtarzają minigry', () => {
       assert.ok(!seen.has(state.minigame));
       seen.add(state.minigame);
       applyResult(state, IN_ORDER);
-      state.players[0]!.items = ['choice'];
-      resolve(state, [order({ items: [{ item: 'choice', minigame: state.bag[0] ?? 0 }] })]);
+      resolve(state, []);
     }
     assert.equal(seen.size, 16);
     assert.equal(state.round, rounds);

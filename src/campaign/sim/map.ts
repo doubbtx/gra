@@ -12,6 +12,8 @@ export type Province = {
   cells: Cell[];
   /** Numery sąsiednich prowincji, rosnąco. Most też jest granicą. */
   next: number[];
+  /** Czy leży nad morzem albo nad jeziorem. */
+  coast: boolean;
 };
 
 /** Most przez cieśninę, od brzegu do brzegu. Między tymi polami jest jedno pole wody. */
@@ -279,7 +281,8 @@ export function mapOf(id: number): WorldMap {
   const parts = layout.parts.map((part) => part.map((i) => turned(i, side)).sort((a, b) => a - b));
   const links = layout.links.map(({ from, to }) => ({ from: turned(from, side), to: turned(to, side) }));
   const next = bordersOf({ parts, links });
-  const provinces = parts.map((part, at) => ({ id: at, key: '', cells: part.map(cellOf), next: next[at]! }));
+  const dry = new Set(parts.flat());
+  const provinces = parts.map((part, at) => ({ id: at, key: '', cells: part.map(cellOf), next: next[at]!, coast: part.some((i) => NEXT[i]!.length < 6 || NEXT[i]!.some((n) => !dry.has(n))) }));
   const kayak = cellOf(kayakSpot(ownerOf(parts)));
   names({ rng: id * 7919 + 17 }, provinces, kayak);
   const map = { provinces, bridges: links.map(({ from, to }) => ({ from: cellOf(from), to: cellOf(to) })), kayak };
