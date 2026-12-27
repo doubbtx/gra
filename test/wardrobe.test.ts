@@ -16,6 +16,8 @@ import { Hud as ExamHud } from '../src/exam/ui/hud.ts';
 import { PARTS, THINGS } from '../src/portrait/data/rules.ts';
 import { createPortrait } from '../src/portrait/sim/portrait.ts';
 import { Hud as PortraitHud } from '../src/portrait/ui/hud.ts';
+import { createSmuggle } from '../src/smuggle/sim/smuggle.ts';
+import { Hud as SmuggleHud } from '../src/smuggle/ui/hud.ts';
 import { createSnipers } from '../src/snipers/sim/snipers.ts';
 import { Hud as SnipersHud } from '../src/snipers/ui/hud.ts';
 import { Hud as ParadeHud } from '../src/parade/ui/hud.ts';
@@ -253,7 +255,19 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   crew.update(plots, cast, 1);
   crew.showResults(plots, cast, 1);
 
+  const smuggle = new SmuggleHud(page, choice, art.hats, { socks: '', booze: '', trap: '' }, quiet);
+  const border = createSmuggle(5, 1);
+  smuggle.showMenu();
+  border.players.forEach((p, id) => Object.assign(p, { item: 1, open: 0, sniff: id ? 0 : -1, kilos: [5, 9, 7] }));
+  for (const phase of ['pack', 'control', 'reveal'] as const) {
+    Object.assign(border, { phase, phaseAt: -900, phaseEndsAt: 999, queue: [0, 1, 2, 3, 4] });
+    if (phase === 'control') border.players[1]!.open = 2;
+    smuggle.update(border, cast, 1);
+    smuggle.label(border, cast, 1, 150, () => ({ x: 0, y: 0 }));
+  }
+  smuggle.showResults(border, cast, 1);
+
   const shown = written.filter((html) => html.includes('onerror=alert(1)'));
-  assert.ok(shown.length >= 28, `nazwisko jest tylko w ${shown.length} miejscach`);
+  assert.ok(shown.length >= 34, `nazwisko jest tylko w ${shown.length} miejscach`);
   for (const html of shown) assert.ok(!html.includes('<img src=x') && !html.includes(evil.slice(-3)), html.slice(0, 300));
 });

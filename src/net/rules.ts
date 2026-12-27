@@ -20,6 +20,8 @@ export type Rules<S extends State, I extends Record<string, number | boolean>, M
   step(state: S, inputs: readonly I[]): void;
   /** Wkłada graczowi rzecz kupioną w sklepie do tej minigry. Wołane raz, zaraz po `create`. */
   outfit(state: S, player: number): void;
+  /** Zepsuta grochówka tam, gdzie trzy sekundy stania nic nie znaczą. Wołane raz, zaraz po `create`. */
+  sicken?(state: S, player: number, soups: number): void;
   /** Tick, w którym wolno się ruszyć. Potrzebny tylko wtedy, gdy przed odliczaniem jest jeszcze coś. */
   startedAt?(state: S): number;
   /** Ile ticków gracz jeszcze stoi, bo zjadł zepsutą grochówkę. Dokłada to `equip`. */

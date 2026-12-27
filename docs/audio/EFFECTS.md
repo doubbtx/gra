@@ -2,7 +2,7 @@
 
 Lista wszystkich dźwięków poza głosami. Zasady pracy są w [PROMPT.md](PROMPT.md), głosy w [VOICES.md](VOICES.md), a wszystkie nazwy plików naraz w [files.csv](files.csv).
 
-Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, w tym 13 do Dyktanda. Do nagrania jest Etap 6, 32 plików, na samym końcu.
+Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, w tym 13 do Dyktanda. Do nagrania jest Etap 6, 50 plików, na samym końcu.
 
 ## Jak to ma brzmieć
 
@@ -313,9 +313,9 @@ Dwie nowe minigry. Strzelnica to łąka o zachodzie słońca, a dyktando pisze s
 | `paper_pull_1.wav` do `_2` | 0,3–0,6 | Nowa kartka | sheet of paper pulled fast out of a typewriter roller, ratchet purr |
 | `amb_office.wav` | 25–35 | Tło: kancelaria | old military office, buzzing fluorescent lamp, wall clock ticking, quiet radiator, seamless loop, stereo |
 
-## Etap 6: Załoga i Egzamin na generała (do nagrania)
+## Etap 6: Załoga, Egzamin na generała i Przemyt (do nagrania)
 
-Dwie nowe minigry. W Załodze czołgi rozjeżdżają ogródki działkowe między blokami, a Egzamin odbywa się w auli akademii. Do czasu nagrań grają w nich podobne dźwięki z innych minigier.
+Trzy nowe minigry. W Załodze czołgi rozjeżdżają ogródki działkowe między blokami, Egzamin odbywa się w auli akademii, a Przemyt w hali odpraw na granicy. Do czasu nagrań grają w nich podobne dźwięki z innych minigier.
 
 ### Załoga
 
@@ -341,3 +341,18 @@ Dwie nowe minigry. W Załodze czołgi rozjeżdżają ogródki działkowe między
 | `exam_card_1.wav` do `_2` | 0,2–0,5 | Ktoś podnosi kartkę z podpowiedzią | stiff cardboard sign raised quickly, flap and wooden stick creak |
 | `exam_stamp_1.wav` do `_2` | 0,3–0,5 | Oddana odpowiedź | heavy office rubber stamp hits a paper on a wooden desk |
 | `amb_exam_hall.wav` | 25–35 | Tło: aula | large old military academy hall, wall clock ticking, wooden benches creaking, someone clears his throat far away, seamless loop, stereo |
+
+### Przemyt
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `case_close_1.wav` do `_2` | 0,4–0,7 | Spakowana walizka | old leather suitcase slammed shut, two brass latches click |
+| `belt_start_1.wav` | 1,4–1,8 | Walizki wjeżdżają po taśmie | old airport conveyor belt starts with a jerk, rubber squeak, rolls for a second and stops |
+| `case_rattle_1.wav` do `_3` | 0,6–1 | Walizka, która brzęczy | glass bottles clinking inside a closed leather suitcase, suspicious, comedic |
+| `case_open_1.wav` do `_2` | 0,4–0,7 | Otwarta walizka | suitcase latches snap open and the lid is thrown back |
+| `dog_run_1.wav` | 0,8–1,2 | Pies biegnie do walizki | small dog runs across a tiled hall, claws clicking, jumps on a suitcase |
+| `dog_sniff_1.wav` do `_2` | 0,6–1 | Pies wącha walizkę | small dog sniffs a suitcase quickly and intensely, comedic |
+| `dog_bark_1.wav` do `_2` | 0,3–0,6 | Pies coś znalazł | single proud bark of a small mongrel in a tiled hall |
+| `glove_spring_1.wav` do `_2` | 0,5–0,9 | Z podpuchy wyskakuje rękawica | big metal spring releases, boxing glove smacks a face, spring keeps wobbling, comedic, no voice |
+| `customs_stamp_1.wav` do `_2` | 0,3–0,6 | Koniec wybierania | heavy customs rubber stamp slammed twice on a passport |
+| `amb_customs.wav` | 25–35 | Tło: hala odpraw | small border customs hall at night, buzzing fluorescent lights, distant idling old cars, someone shuffles papers, seamless loop, stereo |

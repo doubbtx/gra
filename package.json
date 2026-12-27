@@ -24,6 +24,7 @@
     "sim:snipers": "node scripts/simulate-snipers.ts",
     "sim:portrait": "node scripts/simulate-portrait.ts",
     "sim:dictation": "node scripts/simulate-dictation.ts",
+    "sim:smuggle": "node scripts/simulate-smuggle.ts",
     "sim:exam": "node scripts/simulate-exam.ts",
     "sim:crew": "node scripts/simulate-crew.ts"
   },

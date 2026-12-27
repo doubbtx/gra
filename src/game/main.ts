@@ -3,6 +3,7 @@ import { MINIGAMES, type MinigameKey } from '../campaign/data/minigames.ts';
 import { openCampaign } from '../campaign/ui/main.ts';
 import { openDictation } from '../dictation/ui/main.ts';
 import { openCrew } from '../crew/ui/main.ts';
+import { openSmuggle } from '../smuggle/ui/main.ts';
 import { openExam } from '../exam/ui/main.ts';
 import { openLoop } from '../loop/ui/main.ts';
 import { openParade } from '../parade/ui/main.ts';
@@ -20,7 +21,7 @@ import { loadFont } from './font.ts';
 import type { Minigame, MinigameResult, OpenMinigame, Party } from './minigame.ts';
 import { Stages } from './stages.ts';
 
-const OPEN: Record<MinigameKey, OpenMinigame> = { 'one-bullet': openOneBullet, 'trap-run': openTrapRun, swap: openSwap, loop: openLoop, parade: openParade, rally: openRally, snipers: openSnipers, portrait: openPortrait, dictation: openDictation, exam: openExam, crew: openCrew };
+const OPEN: Record<MinigameKey, OpenMinigame> = { 'one-bullet': openOneBullet, 'trap-run': openTrapRun, swap: openSwap, loop: openLoop, parade: openParade, rally: openRally, snipers: openSnipers, portrait: openPortrait, dictation: openDictation, exam: openExam, crew: openCrew, smuggle: openSmuggle };
 
 await loadFont();
 loadOwn();

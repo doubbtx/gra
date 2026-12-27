@@ -46,10 +46,10 @@ Nad grą cały czas pracują inni, więc trzymaj się tych granic:
 
 Pierwsze 704 pliki, czyli Etapy 1–5, są nagrane i w grze. Nie nagrywaj ich od nowa.
 
-Teraz jest **Etap 6: 36 plików** do dwóch nowych minigier, Załogi i Egzaminu na generała. W `files.csv` to wiersze, które w kolumnie `stage` mają 6. Rób je w tej kolejności:
+Teraz jest **Etap 6: 56 plików** do trzech nowych minigier: Załogi, Egzaminu na generała i Przemytu. W `files.csv` to wiersze, które w kolumnie `stage` mają 6. Rób je w tej kolejności:
 
-1. 32 odgłosów i teł, na końcu `EFFECTS.md`.
-2. Cztery nowe kwestie Halinki, na końcu `VOICES.md`. Muszą brzmieć tym samym głosem co jej dotychczasowe komunikaty.
+1. 50 odgłosów i teł, na końcu `EFFECTS.md`.
+2. Sześć nowych kwestii Halinki, na końcu `VOICES.md`. Muszą brzmieć tym samym głosem co jej dotychczasowe komunikaty.
 
 Nowych kwestii nie nagrywaj, dopóki nie pojawią się na liście.
 

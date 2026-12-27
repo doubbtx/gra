@@ -519,3 +519,5 @@ Ten sam głos co wyżej.
 | `narrator_egzamin-koniec_1.wav` | Egzamin: ostatnie pytanie | Ostatnie pytanie, za podwójne punkty. Komisja chce do domu. | one foot already out of the office |
 | `narrator_zaloga_1.wav` | Załoga: początek | Załogi do czołgów. Działkowców przeproszono z góry. | flat, as if apologising is a separate form |
 | `narrator_zaloga-zmiana_1.wav` | Załoga: zmiana par | Zmiana załóg. Proszę wytrzeć siedzenie po koledze. | tired mother of eight |
+| `narrator_przemyt_1.wav` | Przemyt: początek | Odprawa celna. Skarpety na lewo, butelki do mnie. | matter-of-fact, the second part a bit too quickly |
+| `narrator_przemyt-koniec_1.wav` | Przemyt: ostatni kurs | Ostatni kurs, podwójne stawki. Pies idzie do domu. | end of shift, already putting her coat on |

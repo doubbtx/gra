@@ -739,3 +739,23 @@ narrator_egzamin_1.wav,6,voice,Halinka,Egzamin: początek,"Egzamin na generała.
 narrator_egzamin-koniec_1.wav,6,voice,Halinka,Egzamin: ostatnie pytanie,"Ostatnie pytanie, za podwójne punkty. Komisja chce do domu.",one foot already out of the office,2-6
 narrator_zaloga_1.wav,6,voice,Halinka,Załoga: początek,Załogi do czołgów. Działkowców przeproszono z góry.,"flat, as if apologising is a separate form",2-6
 narrator_zaloga-zmiana_1.wav,6,voice,Halinka,Załoga: zmiana par,Zmiana załóg. Proszę wytrzeć siedzenie po koledze.,tired mother of eight,2-6
+case_close_1.wav,6,effect,Przemyt,Spakowana walizka,,"old leather suitcase slammed shut, two brass latches click","0,4-0,7"
+case_close_2.wav,6,effect,Przemyt,Spakowana walizka,,"old leather suitcase slammed shut, two brass latches click","0,4-0,7"
+belt_start_1.wav,6,effect,Przemyt,Walizki wjeżdżają po taśmie,,"old airport conveyor belt starts with a jerk, rubber squeak, rolls for a second and stops","1,4-1,8"
+case_rattle_1.wav,6,effect,Przemyt,"Walizka, która brzęczy",,"glass bottles clinking inside a closed leather suitcase, suspicious, comedic","0,6-1"
+case_rattle_2.wav,6,effect,Przemyt,"Walizka, która brzęczy",,"glass bottles clinking inside a closed leather suitcase, suspicious, comedic","0,6-1"
+case_rattle_3.wav,6,effect,Przemyt,"Walizka, która brzęczy",,"glass bottles clinking inside a closed leather suitcase, suspicious, comedic","0,6-1"
+case_open_1.wav,6,effect,Przemyt,Otwarta walizka,,suitcase latches snap open and the lid is thrown back,"0,4-0,7"
+case_open_2.wav,6,effect,Przemyt,Otwarta walizka,,suitcase latches snap open and the lid is thrown back,"0,4-0,7"
+dog_run_1.wav,6,effect,Przemyt,Pies biegnie do walizki,,"small dog runs across a tiled hall, claws clicking, jumps on a suitcase","0,8-1,2"
+dog_sniff_1.wav,6,effect,Przemyt,Pies wącha walizkę,,"small dog sniffs a suitcase quickly and intensely, comedic","0,6-1"
+dog_sniff_2.wav,6,effect,Przemyt,Pies wącha walizkę,,"small dog sniffs a suitcase quickly and intensely, comedic","0,6-1"
+dog_bark_1.wav,6,effect,Przemyt,Pies coś znalazł,,single proud bark of a small mongrel in a tiled hall,"0,3-0,6"
+dog_bark_2.wav,6,effect,Przemyt,Pies coś znalazł,,single proud bark of a small mongrel in a tiled hall,"0,3-0,6"
+glove_spring_1.wav,6,effect,Przemyt,Z podpuchy wyskakuje rękawica,,"big metal spring releases, boxing glove smacks a face, spring keeps wobbling, comedic, no voice","0,5-0,9"
+glove_spring_2.wav,6,effect,Przemyt,Z podpuchy wyskakuje rękawica,,"big metal spring releases, boxing glove smacks a face, spring keeps wobbling, comedic, no voice","0,5-0,9"
+customs_stamp_1.wav,6,effect,Przemyt,Koniec wybierania,,heavy customs rubber stamp slammed twice on a passport,"0,3-0,6"
+customs_stamp_2.wav,6,effect,Przemyt,Koniec wybierania,,heavy customs rubber stamp slammed twice on a passport,"0,3-0,6"
+amb_customs.wav,6,ambience,Przemyt,Tło: hala odpraw,,"small border customs hall at night, buzzing fluorescent lights, distant idling old cars, someone shuffles papers, seamless loop, stereo",25-35
+narrator_przemyt_1.wav,6,voice,Halinka,Przemyt: początek,"Odprawa celna. Skarpety na lewo, butelki do mnie.","matter-of-fact, the second part a bit too quickly",2-6
+narrator_przemyt-koniec_1.wav,6,voice,Halinka,Przemyt: ostatni kurs,"Ostatni kurs, podwójne stawki. Pies idzie do domu.","end of shift, already putting her coat on",2-6

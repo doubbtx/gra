@@ -92,6 +92,9 @@ for (const [key, press, there, elsewhere] of [
   ['dictation', 'toss', { whom: 3 }, { whom: 1 }],
   ['exam', 'send', { turn: 4, value: 1410, slot: 2, letters: 77, sum: 987654321 }, { turn: 4, value: 0, slot: 0, letters: 5 }],
   ['exam', 'hold', { show: 3 }, { show: 1 }],
+  ['smuggle', 'pack', { item: 2 }, { item: 1 }],
+  ['smuggle', 'open', { whom: 3 }, { whom: 1 }],
+  ['smuggle', 'sniff', { nose: 3 }, { nose: 1 }],
   ['one-bullet', 'fire', { lookX: 0, lookY: 1, slope: 0.5 }, { lookX: 1, lookY: 0, slope: 0 }],
 ] as const) {
   test(`${key}, ${press}: spóźnione kliknięcie działa tam, gdzie gracz wtedy celował`, () => {

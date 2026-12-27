@@ -23,7 +23,10 @@ export function equip<S extends State, I extends Input, M>(rules: Rules<S, I, M>
     ...rules,
     create(players, seed) {
       const state = rules.create(players, seed);
-      kits.forEach((kit, player) => kit.gear && rules.outfit(state, player));
+      kits.forEach((kit, player) => {
+        if (kit.gear) rules.outfit(state, player);
+        if (kit.soup) rules.sicken?.(state, player, kit.soup);
+      });
       return state;
     },
     step: (state, inputs) => rules.step(state, inputs.map((input, id) => (isStuck(rules, state, kits[id], opens) ? rules.idle : input))),

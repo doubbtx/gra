@@ -16,13 +16,13 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Tego samego dnia zagr
 |---|---|---|
 | 1 | Losowanie, które pilnuje rodzajów, i Egzamin na generała (quiz) | Zrobione |
 | 2 | Załoga | Zrobiona |
-| 3 | Przemyt | Zatwierdzony, opis niżej |
+| 3 | Przemyt | Zrobiony |
 | 4 | Enigma | Zatwierdzona, opis niżej |
 | ? | Zawody snajperskie: co partię inna broń | Do oceny |
 | ? | Warsztat (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę |
 | ? | VIP (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę. Proponujemy jako następną |
 
-Dziś minigier jest jedenaście, a rund w wojnie osiem, więc za każdym razem trzech brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
+Dziś minigier jest dwanaście, a rund w wojnie osiem, więc za każdym razem czterech brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
 
 ## Czego nam brakuje
 
@@ -38,7 +38,7 @@ Dziś minigier jest jedenaście, a rund w wojnie osiem, więc za każdym razem t
 | Planowanie | Pętla |
 | Pisanie | Dyktando |
 | Wiedza | Egzamin na generała |
-| Blef i znajomość kolegów | prawie nic, trochę „Kto tu jest człowiekiem”. Będzie Przemyt |
+| Blef i znajomość kolegów | Przemyt |
 | Granie w parze albo w drużynie | Załoga |
 | Słuch i rytm | nic i tak zostaje, bo Musztra odpadła |
 | Łamigłówka | nic, może Enigma |
@@ -50,24 +50,7 @@ Dziś minigier jest jedenaście, a rund w wojnie osiem, więc za każdym razem t
 
 **2. Załoga (granie w parze).** Dwie osoby w jednym czołgu: jedna prowadzi, druga strzela, a co rundę zmieniają się miejsca i pary. Słabszy może wygrać z dobrym partnerem, a kłótnie w czołgu to gotowa zabawa. Zrobiona, opis jest w „Uwagach autora po graniu”.
 
-**3. Przemyt (blef, nowy opis).** Autor nie widział w pierwszej wersji celu, i słusznie: było za dużo mówienia, a za mało zasad.
-
-**Cel:** po sześciu kursach przez granicę mieć najwięcej pieniędzy. Każdy jest naraz przemytnikiem i celnikiem.
-
-1. Pakowanie, 8 sekund, wszyscy naraz i po cichu. Wybiera się jedną z trzech walizek:
-
-| Walizka | Na taśmie | Nikt nie otworzył | Ktoś otworzył |
-|---|---|---|---|
-| Skarpety | cicha | 1 zł | 1 zł, zgodnie z przepisami |
-| Bimber | brzęczy | 5 zł | nic, 5 zł biorą ci, którzy otworzyli |
-| Podpucha, czyli skarpety z pustą butelką | brzęczy | nic | 3 zł od każdego, kto otworzył |
-
-2. Kontrola, 10 sekund. Walizki jadą po taśmie i słychać, które brzęczą. Każdy może otworzyć jedną cudzą albo żadnej.
-3. Otwarcie. Wszyscy widzą, co było w środku, i pieniądze przechodzą z rąk do rąk.
-
-Cała gra to jedno pytanie: skoro brzęczy, to wiezie bimber czy na mnie poluje? Odpowiedzi szuka się w ludziach: kto przegrywa i musi ryzykować, kto trzy razy z rzędu podpuszczał, kto za głośno się tłumaczy. Ostatni kurs liczy się podwójnie. Całość trwa około dwóch minut.
-
-Boty mają swoje nawyki, na przykład jeden ryzykuje, gdy przegrywa, a drugi lubi podpuszczać, więc w nich też da się czytać. Kwoty trzeba dobrać na próbach.
+**3. Przemyt (blef).** Zrobiony, opis jest w „Uwagach autora po graniu”.
 
 **Odpadła: Musztra.** Decyzja autora. Pamięć sprawdza już Portret, a powtarzanie ruchów „Kto tu jest człowiekiem”.
 
@@ -217,6 +200,7 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 | Dyktando | Pani Halinka dyktuje przez szczekaczkę słowo, a generałowie piszą je na maszynach. Byk zacina maszynę. Punkty są za dobre słowo, za brak byka i za szybkość. Pierwszy i ostatni w tabeli dostają kleks do rzucenia w czyjąś kartkę. | Kancelaria | Grywalna z botami |
 | Egzamin na generała | Siedem pytań od komisji: cztery odpowiedzi, liczby na oko i fałszywki, w których zmyśla się odpowiedź tak, żeby inni uwierzyli. Kto już odpowiedział, może podnieść kartkę z podpowiedzią dla reszty, prawdziwą albo nie. | Aula akademii | Grywalna z botami |
 | Załoga | Dwie osoby w jednym czołgu, cztery rundy i co rundę inna para. Kierowca trzyma dwie dźwignie, po jednej na gąsienicę, i jako jedyny ma mapkę. Działonowy obraca ciężką wieżę, ocenia odległość i ładuje działo klawiszami. W ruchu lufa się buja, więc trzeba się dogadać, kiedy stanąć. | Ogródki działkowe między blokami | Grywalna z botami |
+| Przemyt | Sześć kursów przez granicę. Każdy pakuje skarpety, bimber albo podpuchę, a potem może otworzyć jedną cudzą walizkę. Widać wagę i słychać, co brzęczy, a co kurs inny rozkaz dnia zmienia stawki. Raz na partię można wysłać psa. | Hala odpraw celnych | Grywalna z botami |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
 
@@ -473,6 +457,25 @@ Zmierzone na botach w osiem osób: lepszy gracz wygrywa 58% partii. Kto strzela 
 **Kłopot:** kto gra pierwszy raz, może przez pół partii w nic nie trafić. Dlatego najbliższe garnki dalej trafia się prosto w krzyż, z każdej broni oprócz tej z przetargu.
 
 **Sklep:** wiatromierz zostaje.
+
+### Przemyt (zrobiony 27 grudnia)
+
+**Uwaga autora:** w pierwszym opisie nie było widać celu. Teraz jest jeden: po sześciu kursach mieć najwięcej pieniędzy.
+
+**Jak to działa:**
+
+1. **Pakowanie.** Każdy po cichu wybiera jedną z trzech rzeczy: skarpety (zawsze 20 zł), bimber (70 zł, gdy nikt go nie otworzy) albo podpuchę (30 zł od każdego, kto ją otworzy). Bimber i podpucha brzęczą, skarpety nie.
+2. **Waga.** Przy każdej rzeczy widać, ile waży dziś walizka. Bimber jest zwykle cięższy, ale nie zawsze, więc lekki da się przemycić, a ciężką podpuchą kogoś nabrać. Na taśmie wagę widzą wszyscy.
+3. **Kontrola.** Walizki wjeżdżają, a każdy może otworzyć jedną cudzą albo żadnej. Pod spodem widać, co kto woził wcześniej.
+4. **Pies.** Raz na całą partię można go wysłać do jednej walizki. Co w niej jest, widzi tylko właściciel psa, ale wszyscy widzą, gdzie pies siedzi.
+5. **Otwieranie.** Najpierw skarpety, potem reszta po jednej, a na końcu te, przy których stoi najwięcej osób. Bimbrem dzielą się ci, którzy go otworzyli.
+6. **Rozkaz dnia** zmienia zasady na jeden kurs: droższy bimber, droższa podpucha, droższe skarpety, taśma, na której nic nie słychać, albo kara dla tego, kto nic nie otworzy. Ostatni kurs płaci podwójnie.
+
+Wagi i rozkazów dnia nie było w opisie, który zatwierdził autor. Bez nich dobry gracz prawie nie miał przewagi, a najlepszy sposób był w każdym kursie ten sam.
+
+**Sklep:** walizka z podwójnym dnem ratuje 15 zł z otwartego bimbru, ale skarpety płacą o 10 zł mniej.
+
+Zmierzone na botach: lepszy gracz wygrywa 34% partii w osiem osób (po równo byłoby 13%) i 51% w pięć. To najbardziej losowa z minigier i tak ma być, bo to blef. Kto w kółko wozi to samo, wygrywa 3–8%, a kto niczego nie otwiera, 1%. Partia trwa niecałe trzy minuty.
 
 ### Załoga (zrobiona 27 grudnia)
 
