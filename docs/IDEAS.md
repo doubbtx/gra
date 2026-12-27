@@ -61,8 +61,9 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Projekty są w „Uwa
 | 17 | Apel z medalami: ładniejsze animacje i wolniejsze przedstawienie | Zrobione |
 | 18 | Przebieralnia: więcej do wyboru | Zrobione |
 | 19 | Desant | Zrobiony 27 grudnia |
+| 20 | Przetarg | Zrobiony 27 grudnia |
 
-Punkty 1–9 są zrobione. Punkty 10–13 to uwagi autora po graniu z 27 grudnia, a ich projekty są w „Uwagach z 27 grudnia: Enigma, Tor pułapek i VIP”. Dziś minigier jest siedemnaście, a rund w wojnie osiem, więc za każdym razem ośmiu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
+Punkty 1–9 są zrobione. Punkty 10–13 to uwagi autora po graniu z 27 grudnia, a ich projekty są w „Uwagach z 27 grudnia: Enigma, Tor pułapek i VIP”. Dziś minigier jest osiemnaście, a rund w wojnie osiem, więc za każdym razem ośmiu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
 
 ## Czego nam brakuje
 
@@ -225,6 +226,16 @@ Autor poprosił o pomysły na kolejne minigry. Wybrane tak, żeby zapełnić to,
 
 **Ocena: świetna zabawa, ale najwięcej pracy.** Boty muszą umieć dzielić się robotą, a drużynową już mamy: VIP i Załogę. Na koniec.
 
+**6. Kret w sztabie (pomysł autora z 27 grudnia: impostor ze słowem).** Wszyscy znają hasło, a jeden tylko udaje.
+
+1. Każdy dostaje to samo słowo, na przykład „bigos”. Kret wie, że jest kretem, i ma samą podpowiedź: „coś do jedzenia”. Inne słowo, o którym by nie wiedział, byłoby gorsze, bo nie mógłby blefować.
+2. Wszyscy naraz wpisują jedno skojarzenie, w 15 sekund, i kartki odsłaniają się razem. Potem druga kartka, już po obejrzeniu cudzych. Zbyt oczywiste skojarzenie podpowiada kretowi, a zbyt dziwne ściąga podejrzenia.
+3. Głosowanie: klika się podejrzanego. Złapany kret może jeszcze zgadnąć hasło i wtedy dostaje część punktów.
+4. **Przeszkadzanie:** raz na partię można przekręcić komuś kartkę w protokole, na przykład „kapusta” na „krawat”, i niewinny musi się tłumaczyć.
+5. Każdy jest kretem dokładnie raz. W osiem osób to cztery hasła i dwóch kretów naraz, którzy o sobie nie wiedzą, a w pięć osób pięć haseł i jeden kret.
+
+**Ocena: warto, i to bardzo, bo autor gra ze znajomymi na Discordzie, a ta gra żyje z gadania.** Słaby punkt to boty: skojarzenia wezmą z przygotowanej listy, ale nie zrozumieją, co wpisał człowiek. Dlatego powinna się losować tylko w pokoju, gdy jest co najmniej czterech ludzi. Od „Kto tu jest człowiekiem” różni się tym, że podejrzewa się słowa, a nie ruchy. Pisanie można wziąć z Egzaminu, a hasła trzeba napisać od nowa, każde z podpowiedzią i kilkunastoma skojarzeniami.
+
 ### Żeby każdy miał szansę w każdej wojnie
 
 Same nowe minigry nie wystarczą. Przy kilkunastu grach i ośmiu rundach mogłyby się trafić same strzelania i jazda, bez jednej spokojnej. Zrobione: worek pilnuje rodzajów, czyli w jednej wojnie jest najwyżej jedna gra z każdego rodzaju z tabeli, dopóki rodzajów starcza.
@@ -315,6 +326,7 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 | VIP | Minister idzie przez tłum przeciąć wstęgę na rondzie. Połowa pilnuje go w ciemnych okularach, a połowa udaje przechodniów i chce mu wsadzić tort w twarz. Co rundę strony się zmieniają. | Rondo na osiedlu | Grywalna z botami |
 | Warsztat | Osiem takich samych pojazdów i każdemu brakuje czegoś innego. Części leżą w hali i w złomie albo siedzą luźno u kolegi. Kto ma komplet, wyjeżdża przez bramę. | Hala remontowa | Grywalna z botami |
 | Desant | Trzy skoki z samolotu do oprysków. Kto otworzy spadochron najniżej, dostaje najwięcej, a kto za nisko, robi dziurę w kształcie generała. Po drodze są puszki, kopniaki i cudze linki, a koło na ziemi podwaja wynik. | Niebo nad poligonem | Grywalna z botami |
+| Przetarg | Sześć skrzyń i sześć kartek z tym, co może być w środku. Każdy zna jedną cechę skrzyni. Można szepnąć komuś prawdę albo kłamstwo, a w licytacji rzucić butem. Wygrywa największy majątek. | Magazyn wojskowy | Grywalna z botami |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady opisuje „Wielka wojna” na górze tej strony. Dawnych przedmiotów (tarcza, pułapka, desant, rozkaz dzienny) i płotów już nie ma, więc niżej są tylko jako historia.
 
@@ -699,6 +711,21 @@ Zmierzone na botach: lepszy gracz wygrywa 54% partii w osiem osób i 61% w pię�
 7. Drabinka z boku pokazuje, kto jest wyżej, a kto niżej, i kto już pękł.
 
 **Pomiary:** partia trwa 116 sekund. Lepszy bot wygrywa 61% partii w osiem osób i 68% w pięć. Kto za bardzo ryzykuje, rozbija się co siódmy skok i wygrywa 14%, a kto otwiera wysoko, 3%. Kto nikogo nie rusza, wygrywa 7%, a kto tylko goni innych, ani razu.
+
+### Przetarg (zrobiony 27 grudnia)
+
+**Cel jednym zdaniem:** kup tanio to, co jest warte dużo, i wciśnij innym resztę.
+
+**Jak to działa:**
+
+1. Sześć skrzyń i 600 zł dla każdego. Przy każdej skrzyni na górze wisi sześć kartek z cenami, od silnika do czołgu za 480 zł po beczkę „Nie otwierać”, do której się dopłaca. W środku jest jedna z tych rzeczy.
+2. Każdy zna na pewno jedną cechę skrzyni: wagę, odgłos, pochodzenie albo zapach. Gra sama skreśla kartki, które do niej nie pasują. Wszyscy widzą, kto zna którą cechę, ale nie jaka ona jest.
+3. Przed licytacją można raz szepnąć komuś swoją cechę, prawdziwą albo zmyśloną. Po otwarciu widać, kto kłamał, i zostaje to przy nim do końca partii.
+4. Cena rośnie sama. Kto puści spację, ten odpada, a ostatni płaci. Przedostatni dostaje dziesiątą część ceny, więc opłaca się podbijać i w porę puścić.
+5. Każdy ma dwa buty do rzucenia. Trafiony traci tabliczkę, a schylony unika. Rzucać mogą też ci, którzy już odpadli.
+6. Ostatnia skrzynia liczy się podwójnie, także na minus, więc do końca warto mieć pieniądze.
+
+**Pomiary:** partia trwa 103 sekundy. Lepszy bot wygrywa 52% partii w osiem osób i 49% w pięć. Kto trzyma do końca, kupuje najwięcej, ale zajmuje średnio 6. miejsce. Kto tylko podbija, wygrywa 24%: to prawdziwa taktyka, ale ryzykowna.
 
 ### Warsztat (zrobiony 27 grudnia)
 

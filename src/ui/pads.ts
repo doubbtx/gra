@@ -79,4 +79,8 @@ export const PADS: Record<MinigameKey, Pad> = {
     stick: 'free', buttons: [{ label: 'Spadochron', key: 'Space' }, { label: 'Kop', mouse: 0 }, { label: 'Linka', mouse: 2 }, { label: 'W dół', key: 'ShiftLeft' }],
     how: [{ keys: ['Gałka'], text: 'lot w bok' }, { keys: ['W dół'], text: 'głową w dół, czyli szybciej' }, { keys: ['Kop', 'Linka'], text: 'kopniak albo cudzy spadochron, gdy ktoś jest obok' }],
   },
+  auction: {
+    tap: true, buttons: [{ label: 'Licytuj', key: 'Space' }, { label: 'Schyl się', key: 'KeyS' }],
+    how: [{ keys: ['Licytuj'], text: 'trzymaj, dopóki chcesz licytować' }, { keys: ['Stuknięcie'], text: 'w generała: szept, a w licytacji but' }, { keys: ['Schyl się'], text: 'przed butem' }],
+  },
 };

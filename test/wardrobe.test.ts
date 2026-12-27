@@ -22,6 +22,8 @@ import { createAssembly } from '../src/assembly/sim/assembly.ts';
 import { Hud as AssemblyHud } from '../src/assembly/ui/hud.ts';
 import { createVip } from '../src/vip/sim/vip.ts';
 import { Hud as VipHud } from '../src/vip/ui/hud.ts';
+import { createAuction } from '../src/auction/sim/auction.ts';
+import { Hud as AuctionHud } from '../src/auction/ui/hud.ts';
 import { TEXTS as AIRDROP_TEXTS } from '../src/airdrop/data/texts.ts';
 import { createAirdrop } from '../src/airdrop/sim/airdrop.ts';
 import { Hud as AirdropHud } from '../src/airdrop/ui/hud.ts';
@@ -358,6 +360,16 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   for (const phase of ['fall', 'show'] as const) {
     sky.phase = phase;
     airdrop.update(sky, 1, cast, world, 1);
+  }
+
+  const auction = new AuctionHud(page, art.hats, []);
+  const sale = createAuction(5, 1);
+  const stand = { above: { x: 0, y: 0 }, plate: () => ({ x: 0, y: 0 }) } as unknown as Parameters<AuctionHud['update']>[3];
+  for (const p of sale.players) p.whisper = { to: 1, claim: 0 };
+  sale.sale = { winner: 0, price: 100, second: 1, cut: 10 };
+  for (const phase of ['show', 'bid', 'open'] as const) {
+    sale.phase = phase;
+    auction.update(sale, 1, cast, stand, 2);
   }
 
   const shown = written.filter((html) => html.includes('onerror=alert(1)'));

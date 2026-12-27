@@ -1,0 +1,101 @@
+@import '../../ui/panel.css';
+:root { --wall: #4a5244; }
+.clock { width: auto; min-width: 128px; font-size: 21px; }
+
+.own > * { position: absolute; }
+.own svg { width: 22px; height: 22px; flex: none; }
+
+/* Sześć kartek z tym, co może być w środku. */
+.lot { left: 50%; top: 68px; width: min(1080px, 96vw); translate: -50% 0; }
+.cards { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.thing { position: relative; display: grid; justify-items: center; padding: 2px 6px 6px; border: 3px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); text-align: center; }
+.thing .photo { width: 100%; max-width: 116px; height: 78px; object-fit: contain; }
+.thing b { min-height: 34px; display: grid; align-items: center; font-size: 14.500px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.thing strong { font: 900 21px/1.1 Rubik, system-ui, sans-serif; }
+.thing .rich { color: #1f7a4d; }
+.thing .bad { color: var(--red); }
+.traits { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 7px; margin-top: 3px; font-size: 12px; font-weight: 600; line-height: 1.3; color: #75695f; }
+.traits i { font-style: normal; }
+.traits .hot { padding: 0 5px; border-radius: 5px; background: var(--gold); color: var(--ink); }
+.voices { position: absolute; left: 4px; top: 4px; display: flex; }
+.voices img { width: 30px; margin-right: -8px; filter: drop-shadow(0 0 1px var(--ink)); }
+/* Skreślone zostaje czytelne, bo po nim też widać, o co grają inni. */
+.thing.not { background: #b9b0a2; }
+.thing.not > *:not(.voices) { opacity: 0.45; }
+.thing.not::after { content: ''; position: absolute; inset: 0; border-radius: 7px; background: linear-gradient(to top right, #0000 49%, var(--red) 49.300% 50.700%, #0000 51%); }
+.thing.real { background: var(--gold); scale: 1.06; box-shadow: 0 0 0 4px #fff; z-index: 1; }
+.fuse { display: block; height: 7px; margin-top: 7px; border: 2px solid var(--ink); border-radius: 5px; background: var(--gold); }
+
+/* Własna wskazówka i to, co szepczą inni. */
+.know { left: 16px; bottom: 16px; width: min(330px, 30vw); }
+.mine { display: flex; flex-wrap: wrap; gap: 0 16px; padding: 7px 16px 9px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); }
+.mine small { width: 100%; font-size: 15px; font-weight: 600; }
+.mine b { display: flex; align-items: center; gap: 9px; font: 900 25px/1.15 Rubik, system-ui, sans-serif; color: var(--red); }
+.mine svg { width: 28px; height: 28px; }
+.mine .sick { font-size: 18px; }
+.know ul { display: grid; gap: 3px; margin: 5px 0 0; padding: 0; list-style: none; }
+.know li { display: flex; align-items: center; gap: 7px; padding: 1px 10px 2px; border-radius: 8px; background: #211c26d9; color: #fff; font-size: 14.500px; font-weight: 600; line-height: 1.25; }
+.know li span { margin-left: auto; white-space: nowrap; }
+.know li i { font-style: normal; font-weight: 900; }
+.own .yes { color: #6fd08c; }
+.own .no { color: #ff8a7a; }
+
+.side { right: 16px; bottom: 16px; max-width: 34vw; }
+.whisper, .shoes, .sent { padding: 8px 14px 10px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); }
+.whisper { text-align: center; }
+.whisper small { font-size: 15px; font-weight: 600; }
+.whisper div { display: flex; gap: 6px; margin: 4px 0; }
+.whisper button { pointer-events: auto; padding: 5px 10px 6px; border: 2px solid var(--ink); border-radius: 9px; background: #fff; color: var(--ink); font: 700 15px/1.2 Rubik, system-ui, sans-serif; cursor: pointer; }
+.whisper button[aria-pressed='true'] { background: var(--gold); }
+.whisper em { display: block; font-size: 12.500px; font-style: normal; }
+.whisper em.yes { color: #1f7a4d; }
+.whisper em.no { color: var(--red); }
+.shoes { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+.shoes svg { width: 34px; height: 34px; }
+.shoes .used { opacity: 0.2; }
+.sent { margin: 0; font-size: 17px; font-weight: 700; }
+
+/* Wizytówki na suknie. */
+.plates { inset: 0; }
+.plates span { position: absolute; left: 0; top: 0; display: grid; justify-items: center; min-width: 100px; padding: 3px 8px 4px; border: 2px solid var(--ink); border-radius: 8px; background: color-mix(in srgb, var(--c) 74%, #17131c); color: #fff; line-height: 1.15; white-space: nowrap; }
+.plates b { font-size: 15px; font-weight: 700; }
+.plates strong { font: 900 18px/1.15 Rubik, system-ui, sans-serif; color: var(--gold); }
+.plates i { display: flex; align-items: center; gap: 4px; font-size: 12.500px; font-style: normal; font-weight: 600; }
+.plates svg { width: 14px; height: 14px; }
+.plates .me { box-shadow: 0 0 0 3px var(--gold); }
+.plates .out { opacity: 0.5; }
+.plates .over { box-shadow: 0 0 0 4px #fff; }
+
+.price { left: 0; top: 0; text-align: center; white-space: nowrap; }
+.price b { display: block; font: 900 74px/1 Rubik, system-ui, sans-serif; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 12px var(--ink); font-variant-numeric: tabular-nums; }
+.price.in b { color: var(--gold); }
+.price span { display: inline-block; padding: 3px 16px 4px; border: 3px solid var(--ink); border-radius: 11px; background: var(--paper); color: var(--ink); font-size: 18px; font-weight: 700; }
+.price.soon span { background: var(--gold); }
+.price.out { opacity: 0.8; }
+
+.sale { left: 50%; bottom: 18px; display: grid; justify-items: center; gap: 1px; padding: 9px 26px 11px; translate: -50% 0; border: 3px solid var(--ink); border-radius: 13px; background: var(--paper); color: var(--ink); text-align: center; white-space: nowrap; }
+.sale b { font-size: 21px; font-weight: 800; }
+.sale span { font-size: 15.500px; font-weight: 600; }
+.sale strong { font: 900 34px/1.15 Rubik, system-ui, sans-serif; animation: pop 0.3s ease-out; }
+.sale .good { color: #1f7a4d; }
+.sale .bad { color: var(--red); }
+
+@media (max-height: 640px) {
+  .lot { top: 50px; }
+  .thing { padding: 0 4px 2px; }
+  .thing .photo { height: 42px; }
+  .thing b { min-height: 26px; font-size: 11.500px; }
+  .thing strong { font-size: 15px; }
+  .traits { font-size: 10px; margin-top: 0; }
+  .price b { font-size: 44px; }
+  .price span { font-size: 14px; }
+  .plates span { padding: 1px 5px; min-width: 76px; }
+  .plates b, .plates strong { font-size: 12px; }
+  .plates i { font-size: 10px; }
+  .mine b { font-size: 18px; }
+  .know li, .mine small { font-size: 12px; }
+  .know, .side, .sale { bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sale strong { animation: none; }
+}

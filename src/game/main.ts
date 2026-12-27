@@ -6,6 +6,7 @@ import { openDictation } from '../dictation/ui/main.ts';
 import { openCrew } from '../crew/ui/main.ts';
 import { openSmuggle } from '../smuggle/ui/main.ts';
 import { openVip } from '../vip/ui/main.ts';
+import { openAuction } from '../auction/ui/main.ts';
 import { openAirdrop } from '../airdrop/ui/main.ts';
 import { openWorkshop } from '../workshop/ui/main.ts';
 import { openEnigma } from '../enigma/ui/main.ts';
@@ -27,7 +28,7 @@ import { loadFont } from './font.ts';
 import type { Minigame, MinigameResult, OpenMinigame, Party } from './minigame.ts';
 import { Stages } from './stages.ts';
 
-const OPEN: Record<MinigameKey, OpenMinigame> = { 'one-bullet': openOneBullet, 'trap-run': openTrapRun, swap: openSwap, loop: openLoop, parade: openParade, rally: openRally, snipers: openSnipers, portrait: openPortrait, dictation: openDictation, exam: openExam, crew: openCrew, smuggle: openSmuggle, enigma: openEnigma, assembly: openAssembly, vip: openVip, workshop: openWorkshop, airdrop: openAirdrop };
+const OPEN: Record<MinigameKey, OpenMinigame> = { 'one-bullet': openOneBullet, 'trap-run': openTrapRun, swap: openSwap, loop: openLoop, parade: openParade, rally: openRally, snipers: openSnipers, portrait: openPortrait, dictation: openDictation, exam: openExam, crew: openCrew, smuggle: openSmuggle, enigma: openEnigma, assembly: openAssembly, vip: openVip, workshop: openWorkshop, airdrop: openAirdrop, auction: openAuction };
 
 await loadFont();
 loadOwn();
