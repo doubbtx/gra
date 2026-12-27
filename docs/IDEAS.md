@@ -237,6 +237,20 @@ Autor poprosił o pomysły na kolejne minigry. Wybrane tak, żeby zapełnić to,
 
 **Ocena: warto, i to bardzo, bo autor gra ze znajomymi na Discordzie, a ta gra żyje z gadania.** Słaby punkt to boty: skojarzenia wezmą z przygotowanej listy, ale nie zrozumieją, co wpisał człowiek. Dlatego powinna się losować tylko w pokoju, gdy jest co najmniej czterech ludzi. Od „Kto tu jest człowiekiem” różni się tym, że podejrzewa się słowa, a nie ruchy. Pisanie można wziąć z Egzaminu, a hasła trzeba napisać od nowa, każde z podpowiedzią i kilkunastoma skojarzeniami.
 
+### Co się może szybko znudzić (ocena z 27 grudnia, czeka na decyzję)
+
+Autor zapytał, które minigry znudzi powtarzalność. To ocena z kodu, czyli z tego, co losuje się co partię, a nie z grania.
+
+| Minigra | Co jest zawsze takie samo | Najtańszy sposób na odświeżenie |
+|---|---|---|
+| Pętla | Wszystko: magazyn, palety i kolejność skrzyń. Nie ma w niej ani jednego losowania. | Losowe ustawienie beczek i palet oraz jedna niespodzianka na zmianę, na przykład ruchoma taśma albo zgaszone światło |
+| Zamiana | Sala i filary. Losuje się tylko, kto gdzie zaczyna. | Trzy inne miejsca z innymi dziurami w ścianach: kantyna, pociąg, dach |
+| Jeden nabój | Plac. Ratuje go to, że gra się przeciw ludziom. | Druga i trzecia arena |
+| Dyktando | 120 słów po siedem na partię, więc po około 17 partiach wszystkie już były. | Kolejne nagrania słów |
+| Kto tu jest człowiekiem | Plac i rozkazy z tej samej listy. | Nowe rozkazy i podchwytliwe komendy |
+
+Najdłużej wytrzymają Przetarg, Enigma, Przemyt, Rajd i Tor pułapek: tam co partię jest inna zagadka albo trasa.
+
 ### Żeby każdy miał szansę w każdej wojnie
 
 Same nowe minigry nie wystarczą. Przy kilkunastu grach i ośmiu rundach mogłyby się trafić same strzelania i jazda, bez jednej spokojnej. Zrobione: worek pilnuje rodzajów, czyli w jednej wojnie jest najwyżej jedna gra z każdego rodzaju z tabeli, dopóki rodzajów starcza.
