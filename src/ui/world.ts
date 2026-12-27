@@ -7,10 +7,10 @@ import type { Arena, GameEvent, MatchState } from '../sim/types.ts';
 import { Art, Figure, studio } from './figure.ts';
 import { handModel } from './model.ts';
 import { Quality } from './quality.ts';
-import { buildYard, glow, UNITS, type Yard } from './yard.ts';
+import { buildPlace } from './places.ts';
+import { glow, UNITS, type Yard } from './yard.ts';
 
 /** Skąd świeci zachodzące słońce. */
-const SUN = new THREE.Vector3(-22, 13, 9);
 
 type Point = { x: number; y: number; z: number };
 export type Positions = { players: Point[]; bullets: Point[]; hats: Map<number, Point> };
@@ -56,9 +56,15 @@ export class World {
   private readonly quality: Quality;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(64, 1, 0.06, 420);
-  private readonly yard: Yard;
-  private readonly arena: Arena;
-  private readonly flagBase: Float32Array;
+  private yard!: Yard;
+  private arena!: Arena;
+  private flagBase!: Float32Array;
+  /** Raz zbudowane miejsca czekają na następną partię. */
+  private readonly places = new Map<Arena, Yard>();
+  private readonly sun = new THREE.DirectionalLight();
+  private readonly sunHalo = glow('#ffffff', 1);
+  private readonly fill = new THREE.HemisphereLight();
+  private readonly sunFrom = new THREE.Vector3();
   private figures: { figure: Figure; general: number; shield: THREE.Mesh }[] = [];
   private readonly bullets: BulletView[] = [];
   private readonly groundHats = new Map<number, THREE.Mesh>();
@@ -92,26 +98,15 @@ export class World {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.camera.rotation.order = 'YXZ';
 
-    this.arena = arena;
-    this.yard = buildYard(arena);
-    this.scene.add(this.yard.root);
-    this.scene.fog = new THREE.Fog('#8a4a5c', 34, 190);
-    this.flagBase = (this.yard.flag.geometry.getAttribute('position').array as Float32Array).slice();
-
-    const middle = new THREE.Vector3(arena.width / 2 / UNITS, 0, arena.height / 2 / UNITS);
-    const sun = new THREE.DirectionalLight('#ffb07a', 4.4);
-    sun.position.copy(middle).addScaledVector(SUN, 1.7);
-    sun.target.position.copy(middle);
+    const { sun } = this;
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.normalBias = 0.05;
     sun.shadow.bias = -0.0005;
     sun.shadow.radius = 2.5;
-    Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 20, bottom: -17, near: 1, far: 84 });
     this.quality = new Quality(this.renderer, [sun], 2);
-    const sunHalo = glow('#ffb066', 70, 0.95);
-    sunHalo.position.copy(middle).add(new THREE.Vector3(-170, 26, 40));
-    this.scene.add(sun, sun.target, sunHalo, new THREE.HemisphereLight('#a9acff', '#9a6a62', 2.35), this.flash, this.flashHalo);
+    this.scene.add(sun, sun.target, this.sunHalo, this.fill, this.flash, this.flashHalo);
+    this.lay(arena);
 
     const soft = new THREE.MeshLambertMaterial({ emissive: '#ffffff', emissiveIntensity: 0.12 });
     this.smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), soft, 150);
@@ -126,6 +121,37 @@ export class World {
     this.scraps.setColorAt(0, new THREE.Color());
 
     this.handSun = studio(this.handScene);
+  }
+
+  /** Stawia inną arenę, razem z jej porą dnia. */
+  lay(arena: Arena): void {
+    if (arena === this.arena) return;
+    if (this.arena) this.scene.remove(this.yard.root);
+    this.arena = arena;
+    let yard = this.places.get(arena);
+    if (!yard) this.places.set(arena, (yard = buildPlace(arena)));
+    this.yard = yard;
+    this.flagBase ??= (yard.flag.geometry.getAttribute('position').array as Float32Array).slice();
+    this.scene.add(yard.root);
+
+    const { from, sun, power, above, below, fill, fog, halo } = yard.mood;
+    const [W, D] = [arena.width / UNITS, arena.height / UNITS];
+    const middle = new THREE.Vector3(W / 2, 0, D / 2);
+    this.sunFrom.set(...from);
+    this.sun.color.set(sun);
+    this.sun.intensity = power;
+    this.sun.position.copy(middle).addScaledVector(this.sunFrom, 1.7);
+    this.sun.target.position.copy(middle);
+    Object.assign(this.sun.shadow.camera, { left: -W * 0.48, right: W * 0.48, top: 20, bottom: -17, near: 1, far: 84 });
+    this.sun.shadow.camera.updateProjectionMatrix();
+    this.sunHalo.material.color.set(halo[0]);
+    this.sunHalo.material.opacity = halo[2];
+    this.sunHalo.scale.setScalar(halo[1]);
+    this.sunHalo.position.copy(middle).add(new THREE.Vector3(Math.sign(from[0]) * 170, from[1] * 2, from[2] * 4.4));
+    this.fill.color.set(above);
+    this.fill.groundColor.set(below);
+    this.fill.intensity = fill;
+    this.scene.fog = new THREE.Fog(fog, 34, 190);
   }
 
   /** Gdzie na ekranie wypada punkt areny. Null, gdy jest za plecami. */
@@ -441,7 +467,7 @@ export class World {
     const sway = this.calm ? 0 : 1;
 
     // Słońce ma świecić na broń z tej samej strony co na plac.
-    this.handSun.position.copy(SUN).applyQuaternion(this.camera.quaternion.clone().invert()).normalize().multiplyScalar(6);
+    this.handSun.position.copy(this.sunFrom).applyQuaternion(this.camera.quaternion.clone().invert()).normalize().multiplyScalar(6);
 
     // Na wąskim oknie broń odjeżdża do środka, żeby nie wyszła poza kadr.
     const side = Math.min(1, this.handCamera.aspect / 1.6);

@@ -1,5 +1,6 @@
 import { standings } from '../sim/match.ts';
-import type { GameEvent, MatchState } from '../sim/types.ts';
+import type { Arena, GameEvent, MatchState } from '../sim/types.ts';
+import type { Scene } from './effects.ts';
 import { Synth } from './synth.ts';
 
 /** Co ile jednostek drogi słychać krok. */
@@ -9,8 +10,16 @@ const STEP_REACH = 380;
 
 /** Dźwięki Jednego naboju. */
 export class Sound extends Synth {
-  protected override readonly scene = 'amb_yard';
+  protected override scene: Scene = 'amb_yard';
+  protected override ground: 'step_yard' | 'step_concrete' = 'step_yard';
   private walked: number[] = [];
+
+  /** W Magazynie buczą świetlówki, a pod butami jest beton. */
+  place(look: Arena['look']): void {
+    this.scene = look === 'depot' ? 'amb_store' : 'amb_yard';
+    this.ground = look === 'depot' ? 'step_concrete' : 'step_yard';
+    this.settle();
+  }
 
   /** Jak blisko ucha: 1 tuż obok, 0 na drugim końcu placu. */
   private near(state: MatchState, human: number, x: number, y: number): number {

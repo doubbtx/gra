@@ -62,10 +62,10 @@ function wasMuted(): boolean {
  */
 export class Synth {
   /** Tło miejsca, w którym toczy się ta część gry. `undefined` zostawia to, co już gra, razem z muzyką. */
-  protected readonly scene: Scene | null | undefined = undefined;
+  protected scene: Scene | null | undefined = undefined;
   protected readonly music: Music | null = null;
   /** Po czym się tu chodzi. */
-  protected readonly ground: 'step_yard' | 'step_snow' | 'step_parquet' | 'step_concrete' = 'step_yard';
+  protected ground: 'step_yard' | 'step_snow' | 'step_parquet' | 'step_concrete' = 'step_yard';
 
   get muted(): boolean {
     return shared.muted;

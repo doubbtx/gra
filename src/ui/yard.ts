@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Arena, House, Solid } from '../sim/types.ts';
 import { bake, ball, box, group, limb, paintLast, part, path, put, sign, slab, tube } from './kit.ts';
+import { bench, cistern, clock, drums, flatcar, forklift, pillar, rack, wagon } from './stock.ts';
 
 /** Tyle jednostek symulacji ma jeden metr. */
 export const UNITS = 44;
@@ -11,7 +12,7 @@ const RED = '#c32633';
 const GREEN = '#55673f';
 const LIT = '#ffca62';
 
-function dice(seed: number): () => number {
+export function dice(seed: number): () => number {
   let s = seed;
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
@@ -49,7 +50,7 @@ function paving(w: number, d: number, indoors: (x: number, z: number, margin: nu
 }
 
 /** Betonowy płot z prefabrykatów, wzór „romby i kółka”. Początek w (0, 0, 0), biegnie w stronę +x. */
-function fence(length: number, height: number, thick = 0.08): THREE.Group {
+export function fence(length: number, height: number, thick = 0.08): THREE.Group {
   const g = group();
   const count = Math.max(1, Math.round(length / 2.1));
   const step = length / count;
@@ -468,7 +469,7 @@ function garages(w: number): THREE.Group {
   return g;
 }
 
-function birch(random: () => number, tall: number): THREE.Group {
+export function birch(random: () => number, tall: number): THREE.Group {
   const lean = (random() - 0.5) * 0.6;
   const g = group(limb([0, -0.3, 0], [lean, tall * 0.75, 0], 0.13, '#efe7dc'));
   for (let i = 0; i < 6; i++) g.add(put(box(0.2, 0.06, 0.12, '#3a3038'), lean * (i / 7) + (random() - 0.5) * 0.1, 0.8 + i * tall * 0.1, 0.09));
@@ -481,14 +482,14 @@ function birch(random: () => number, tall: number): THREE.Group {
   return g;
 }
 
-function pine(random: () => number, tall: number): THREE.Group {
+export function pine(random: () => number, tall: number): THREE.Group {
   const g = group(put(tube(0.1, 0.16, tall * 0.4, '#6a4538', 'matte', 6), 0, tall * 0.2, 0));
   for (let i = 0; i < 4; i++) g.add(put(part(new THREE.ConeGeometry(1.35 - i * 0.28, tall * 0.34, 7), ['#3e5f55', '#466a5a', '#365349'][i % 3]!), 0, tall * (0.36 + i * 0.18), 0, 0, random() * 3));
   return g;
 }
 
 /** Osiedle z wielkiej płyty na horyzoncie. */
-function flats(floors: number, sections: number, seed: number): THREE.Group {
+export function flats(floors: number, sections: number, seed: number): THREE.Group {
   const random = dice(seed);
   const w = sections * 4.4;
   const h = floors * 2.7;
@@ -502,7 +503,7 @@ function flats(floors: number, sections: number, seed: number): THREE.Group {
 }
 
 /** Koksownik: kosz z żarem, przy którym grzeje się warta. */
-function brazier(): THREE.Group {
+export function brazier(): THREE.Group {
   const g = group(put(tube(0.3, 0.2, 0.06, '#3b3238', 'matte', 8), 0, 0.45, 0));
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
@@ -541,37 +542,111 @@ export type Yard = {
   /** Migoczące ognie: światło i poświata. */
   fires: { light: THREE.PointLight; halo: THREE.Sprite; power: number }[];
   clouds: THREE.Group;
-  flag: THREE.Mesh;
+  flag: THREE.Mesh<THREE.BufferGeometry>;
+  mood: Mood;
 };
 
-function skyDome(): THREE.Mesh {
+/** Pora dnia: skąd świeci słońce, jakim światłem, i kolor powietrza. */
+export type Mood = { from: readonly [number, number, number]; sun: string; power: number; above: string; below: string; fill: number; fog: string; halo: readonly [color: string, size: number, opacity: number] };
+const DUSK_MOOD: Mood = { from: [-22, 13, 9], sun: '#ffb07a', power: 4.4, above: '#a9acff', below: '#9a6a62', fill: 2.35, fog: '#8a4a5c', halo: ['#ffb066', 70, 0.95] };
+
+/** Kolory nieba: nad ziemią i wyżej, każdy po stronie bez słońca i od słońca, a na końcu sam szczyt. */
+export type Sky = { low: readonly [Tone, Tone]; mid: readonly [Tone, Tone]; top: Tone; stars: number; east?: boolean };
+type Tone = readonly [number, number, number];
+/** Zachód słońca po zachodniej stronie, granat i pierwsze gwiazdy po wschodniej. */
+const DUSK: Sky = { low: [[0.7, 0.25, 0.3], [1, 0.42, 0.16]], mid: [[0.2, 0.13, 0.36], [0.62, 0.2, 0.33]], top: [0.035, 0.055, 0.17], stars: 1 };
+
+function skyDome({ low, mid, top, stars, east }: Sky): THREE.Mesh {
+  const tone = (value: Tone) => ({ value: new THREE.Vector3(...value) });
   return new THREE.Mesh(
     new THREE.SphereGeometry(190, 40, 24),
     new THREE.ShaderMaterial({
+      uniforms: { low0: tone(low[0]), low1: tone(low[1]), mid0: tone(mid[0]), mid1: tone(mid[1]), top: tone(top), stars: { value: stars }, side: { value: east ? -1 : 1 } },
       side: THREE.BackSide,
       depthWrite: false,
       fog: false,
       vertexShader: 'varying vec3 dir; void main() { dir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      // Zachód słońca po zachodniej stronie, granat i pierwsze gwiazdy po wschodniej
       fragmentShader: `varying vec3 dir;
+        uniform vec3 low0, low1, mid0, mid1, top;
+        uniform float stars, side;
         float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         void main() {
           vec3 d = normalize(dir);
-          float west = 0.5 - 0.5 * normalize(d.xz + 1e-4).x;
+          float west = 0.5 - 0.5 * side * normalize(d.xz + 1e-4).x;
           float h = max(d.y, 0.0);
-          vec3 low = mix(vec3(0.70, 0.25, 0.30), vec3(1.0, 0.42, 0.16), west);
-          vec3 mid = mix(vec3(0.20, 0.13, 0.36), vec3(0.62, 0.20, 0.33), west);
-          vec3 top = vec3(0.035, 0.055, 0.17);
+          vec3 low = mix(low0, low1, west);
+          vec3 mid = mix(mid0, mid1, west);
           vec3 c = mix(low, mid, smoothstep(0.0, 0.24, h));
           c = mix(c, top, smoothstep(0.16, 0.72, h));
           vec3 cell = floor(d * 90.0);
           float star = step(0.9965, hash(cell)) * smoothstep(0.42, 0.05, length(fract(d * 90.0) - 0.5));
-          c += star * smoothstep(0.25, 0.6, h) * vec3(0.9, 0.9, 1.0);
+          c += stars * star * smoothstep(0.25, 0.6, h) * vec3(0.9, 0.9, 1.0);
           gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
         }`,
     }),
   );
+}
+
+/** Osiedle na horyzoncie, niebo i chmury. Chmury oddaje osobno, bo płyną. */
+export function surroundings(W: number, D: number, sky: Sky, { tones, shine }: { tones: readonly [string, string]; shine: string }, random: () => number): { parts: THREE.Object3D[]; moving: THREE.Group } {
+  const horizon = group(
+    put(flats(11, 4, 3), -58, 0, 34, 0, 1.9), put(flats(11, 3, 9), -62, 0, 4, 0, 1.5), put(flats(5, 7, 21), -52, 0, D + 42, 0, 2.3),
+    put(flats(11, 4, 33), 4, 0, D + 62, 0, Math.PI), put(flats(5, 8, 17), W + 10, 0, D + 66, 0, Math.PI + 0.2), put(flats(11, 3, 55), W + 52, 0, D + 22, 0, -1.9),
+    // Komin ciepłowni i wieża ciśnień
+    put(tube(1.3, 2.1, 38, '#8a6f86', 'matte', 9), W + 48, 19, 2), put(tube(1.45, 1.55, 3, RED, 'matte', 9), W + 48, 34, 2), put(tube(1.62, 1.72, 3, RED, 'matte', 9), W + 48, 27, 2),
+    put(tube(4.4, 2.6, 5, '#7a6a86', 'matte', 9), W * 0.6, 20, D + 58), put(tube(1.5, 1.9, 18, '#6d5f7a', 'matte', 9), W * 0.6, 9, D + 58), put(tube(0.2, 4.7, 2.2, '#5d4a63', 'matte', 9), W * 0.6, 23.6, D + 58),
+  );
+  const parts: THREE.Object3D[] = [paintLast(bake(horizon, { shadows: false, vary: 0.03 }), 3), paintLast(put(skyDome(sky), W / 2, 0, D / 2), 4)];
+
+  const clouds = new THREE.Group();
+  const cloudParts = group();
+  for (let i = 0; i < 15; i++) {
+    const a = (i / 15) * Math.PI * 2 + random() * 0.3;
+    const far = 105 + random() * 45;
+    const cloud = group();
+    for (let k = 0; k < 5; k++) cloud.add(put(ball(5 + random() * 4, tones[k % 2]!, 'matte', [1.7, 0.42, 0.9], 1), (k - 2) * 6.5, random() * 2, random() * 4, 0, random()));
+    cloudParts.add(put(cloud, Math.cos(a) * far, 34 + random() * 34, Math.sin(a) * far, 0, -a + Math.PI / 2));
+  }
+  clouds.add(bake(cloudParts, { shadows: false, vary: 0.04 }));
+  clouds.traverse((o) => {
+    if (o instanceof THREE.Mesh) o.material = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, emissive: shine, emissiveIntensity: 0.55 });
+  });
+  clouds.position.set(W / 2, 0, D / 2);
+  parts.push(clouds);
+  return { parts, moving: clouds };
+}
+
+/** Flaga na maszcie. Dół masztu jest w podanym miejscu. */
+export function flagpole(x: number, y: number, z: number): { flag: Yard['flag']; mast: THREE.Group } {
+  const cloth = new THREE.PlaneGeometry(2.9, 1.8, 12, 4).toNonIndexed();
+  const at = cloth.getAttribute('position');
+  const paint = new Float32Array(at.count * 3);
+  for (let i = 0; i < at.count; i += 3) {
+    const middle = (at.getY(i) + at.getY(i + 1) + at.getY(i + 2)) / 3;
+    for (let k = i; k < i + 3; k++) new THREE.Color(middle > 0 ? '#fff8ea' : '#d9202e').toArray(paint, k * 3);
+  }
+  cloth.setAttribute('color', new THREE.BufferAttribute(paint, 3));
+  const flag = new THREE.Mesh(cloth, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true, emissive: '#ffffff', emissiveIntensity: 0.06 }));
+  flag.position.set(x + 1.5, y + 5.2, z);
+  const mast = bake(group(put(tube(0.05, 0.08, 6.4, '#d8d4da', 'matte', 7), x, y + 3.2, z), put(ball(0.13, '#e0a83a', 'shiny'), x, y + 6.4, z)));
+  return { flag, mast };
+}
+
+/** Koksowniki w czterech rogach areny. */
+export function braziers(W: number, D: number): { fires: Yard['fires']; parts: THREE.Object3D[] } {
+  const fires: Yard['fires'] = [];
+  const parts: THREE.Object3D[] = [];
+  const fire = bake(brazier());
+  for (const [x, z] of [[0.42, 0.42], [W - 0.42, D - 0.42], [W - 0.42, 0.42], [0.42, D - 0.42]] as const) {
+    const light = new THREE.PointLight('#ff8a3c', 9, 9, 1.7);
+    light.position.set(x + (x < 1 ? 0.35 : -0.35), 1.35, z + (z < 1 ? 0.35 : -0.35));
+    const spark = glow('#ff8b3d', 2.6, 0.75);
+    spark.position.set(x, 0.95, z);
+    parts.push(put(fire.clone(), x, 0, z), light, spark);
+    fires.push({ light, halo: spark, power: 9 });
+  }
+  return { fires, parts };
 }
 
 /** Cała jednostka: plac z przeszkodami z areny, budynki dookoła i osiedle na horyzoncie. */
@@ -622,54 +697,11 @@ export function buildYard(arena: Arena): Yard {
   for (let i = 0; i < 9; i++) beyond.add(put(pine(random, 8 + random() * 4), W + 8 + random() * 10, 0, -4 + i * (D / 6)));
   root.add(bake(beyond, { vary: 0.09 }));
 
-  const horizon = group(
-    put(flats(11, 4, 3), -58, 0, 34, 0, 1.9), put(flats(11, 3, 9), -62, 0, 4, 0, 1.5), put(flats(5, 7, 21), -52, 0, D + 42, 0, 2.3),
-    put(flats(11, 4, 33), 4, 0, D + 62, 0, Math.PI), put(flats(5, 8, 17), W + 10, 0, D + 66, 0, Math.PI + 0.2), put(flats(11, 3, 55), W + 52, 0, D + 22, 0, -1.9),
-    // Komin ciepłowni i wieża ciśnień
-    put(tube(1.3, 2.1, 38, '#8a6f86', 'matte', 9), W + 48, 19, 2), put(tube(1.45, 1.55, 3, RED, 'matte', 9), W + 48, 34, 2), put(tube(1.62, 1.72, 3, RED, 'matte', 9), W + 48, 27, 2),
-    put(tube(4.4, 2.6, 5, '#7a6a86', 'matte', 9), W * 0.6, 20, D + 58), put(tube(1.5, 1.9, 18, '#6d5f7a', 'matte', 9), W * 0.6, 9, D + 58), put(tube(0.2, 4.7, 2.2, '#5d4a63', 'matte', 9), W * 0.6, 23.6, D + 58),
-  );
-  root.add(paintLast(bake(horizon, { shadows: false, vary: 0.03 }), 3), paintLast(put(skyDome(), W / 2, 0, D / 2), 4));
-
-  const clouds = new THREE.Group();
-  const cloudParts = group();
-  for (let i = 0; i < 15; i++) {
-    const a = (i / 15) * Math.PI * 2 + random() * 0.3;
-    const far = 105 + random() * 45;
-    const cloud = group();
-    for (let k = 0; k < 5; k++) cloud.add(put(ball(5 + random() * 4, k % 2 ? '#c9788a' : '#e59a86', 'matte', [1.7, 0.42, 0.9], 1), (k - 2) * 6.5, random() * 2, random() * 4, 0, random()));
-    cloudParts.add(put(cloud, Math.cos(a) * far, 34 + random() * 34, Math.sin(a) * far, 0, -a + Math.PI / 2));
-  }
-  clouds.add(bake(cloudParts, { shadows: false, vary: 0.04 }));
-  clouds.traverse((o) => {
-    if (o instanceof THREE.Mesh) o.material = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, emissive: '#5a2438', emissiveIntensity: 0.55 });
-  });
-  clouds.position.set(W / 2, 0, D / 2);
-  root.add(clouds);
-
+  const clouds = surroundings(W, D, DUSK, { tones: ['#c9788a', '#e59a86'], shine: '#5a2438' }, random);
   // Maszt z flagą na dachu, widać ją z każdego miejsca
-  const cloth = new THREE.PlaneGeometry(2.9, 1.8, 12, 4).toNonIndexed();
-  const at = cloth.getAttribute('position');
-  const paint = new Float32Array(at.count * 3);
-  for (let i = 0; i < at.count; i += 3) {
-    const middle = (at.getY(i) + at.getY(i + 1) + at.getY(i + 2)) / 3;
-    for (let k = i; k < i + 3; k++) new THREE.Color(middle > 0 ? '#fff8ea' : '#d9202e').toArray(paint, k * 3);
-  }
-  cloth.setAttribute('color', new THREE.BufferAttribute(paint, 3));
-  const flag = new THREE.Mesh(cloth, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true, emissive: '#ffffff', emissiveIntensity: 0.06 }));
-  flag.position.set(W / 2 + 1.5, 12.3, -1.4);
-  root.add(flag, bake(group(put(tube(0.05, 0.08, 6.4, '#d8d4da', 'matte', 7), W / 2, 10.3, -1.4), put(ball(0.13, '#e0a83a', 'shiny'), W / 2, 13.5, -1.4))));
-
-  const fires: Yard['fires'] = [];
-  const fire = bake(brazier());
-  for (const [x, z] of [[0.42, 0.42], [W - 0.42, D - 0.42], [W - 0.42, 0.42], [0.42, D - 0.42]] as const) {
-    const light = new THREE.PointLight('#ff8a3c', 9, 9, 1.7);
-    light.position.set(x + (x < 1 ? 0.35 : -0.35), 1.35, z + (z < 1 ? 0.35 : -0.35));
-    const spark = glow('#ff8b3d', 2.6, 0.75);
-    spark.position.set(x, 0.95, z);
-    root.add(put(fire.clone(), x, 0, z), light, spark);
-    fires.push({ light, halo: spark, power: 9 });
-  }
+  const { flag, mast } = flagpole(W / 2, 7.1, -1.4);
+  const { fires, parts } = braziers(W, D);
+  root.add(...clouds.parts, flag, mast, ...parts);
   // Latarnie za płotem i lampa nad wejściem to sama poświata. Każde prawdziwe światło kosztuje, więc dwa ostatnie świecą w budynkach.
   for (const [x, y, z, size] of [[0.05, 6.1, D - 0.55, 3.4], [W * 0.33 + 0.55, 6.1, D - 0.55, 3.4], [W * 0.68 + 0.55, 6.1, D - 0.55, 3.4], [W / 2, 4.75, 0.45, 2.4]] as const) {
     root.add(put(glow('#ffc777', size, 0.8), x, y, z));
@@ -682,7 +714,7 @@ export function buildYard(arena: Arena): Yard {
     light.position.set(x, wallTop + 0.05, z);
     root.add(light, put(bulb.clone(), x, wallTop + 0.1, z), put(glow('#ffc777', 1.9, 0.75), x, wallTop + 0.1, z));
   }
-  return { root, fires, clouds, flag };
+  return { root, fires, clouds: clouds.moving, flag, mood: DUSK_MOOD };
 }
 
 /** Bryła przeszkody dokładnie tam, gdzie symulacja zatrzymuje kule i ludzi. */
@@ -692,6 +724,9 @@ export function buildSolid(solid: Solid, index: number, middle: number): THREE.O
     const x = solid.x / UNITS;
     const z = solid.y / UNITS;
     if (solid.look === 'monument') return put(monument(solid.r / UNITS, height), x, 0, z);
+    if (solid.look === 'clock') return put(clock(solid.r / UNITS, height), x, 0, z);
+    if (solid.look === 'pillar') return put(pillar(solid.r / UNITS, height), x, 0, z);
+    if (solid.look === 'drums') return put(drums(solid.r / UNITS, height), x, 0, z);
     return put(booth(solid.r / UNITS, height, z < middle ? 0 : Math.PI), x, 0, z);
   }
   const w = solid.w / UNITS;
@@ -700,6 +735,13 @@ export function buildSolid(solid: Solid, index: number, middle: number): THREE.O
   const z = solid.y / UNITS;
   if (solid.look === 'sandbags') return put(sandbags(w, d, height), x, 0, z);
   if (solid.look === 'wall') return put(wall(w, d, height, index), x, 0, z);
+  if (solid.look === 'wagon') return put(wagon(w, d, height, index), x, 0, z);
+  if (solid.look === 'flatcar') return put(flatcar(w, d, height), x, 0, z);
+  if (solid.look === 'cistern') return put(cistern(w, d, height), x, 0, z);
+  if (solid.look === 'bench') return put(bench(w, d, height), x, 0, z);
+  if (solid.look === 'rack' || solid.look === 'shelf') return put(rack(w, d, height, index), x, 0, z);
+  // Drugi wózek stoi przodem w przeciwną stronę.
+  if (solid.look === 'forklift') return z < middle ? put(forklift(w, d, height), x, 0, z) : put(forklift(w, d, height), x + w, 0, z + d, 0, Math.PI);
   if (solid.look === 'truck') return put(truck(w, d, height), x, 0, z);
   if (solid.look === 'counter') return put(counter(w, d, height, index), x, 0, z);
   if (solid.look === 'crates') return w >= d ? put(crates(w, d, height, index), x, 0, z) : put(crates(d, w, height, index), x, 0, z + d, 0, Math.PI / 2);

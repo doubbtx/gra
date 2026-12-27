@@ -29,11 +29,12 @@ function lookAround(arena: Arena, at: { x: number; y: number }): { x: number; y:
   return { x: best.x, y: best.y };
 }
 
-export function createMatch(arena: Arena, playerCount: number, seed: number): MatchState {
+export function createMatch(arena: Arena, playerCount: number, seed: number, number = 0): MatchState {
   if (playerCount < 2 || playerCount > RULES.maxPlayers || playerCount > arena.spawns.length) {
     throw new Error(`Nieobsługiwana liczba graczy: ${playerCount}`);
   }
   const state: MatchState = {
+    arena: number,
     version: 2,
     tick: 0,
     phase: 'countdown',

@@ -1,10 +1,12 @@
 export type Vec = { x: number; y: number };
 
 export type Solid =
-  | { kind: 'rect'; look: 'sandbags' | 'fence' | 'crates' | 'counter' | 'truck' | 'wall'; x: number; y: number; w: number; h: number; height: number }
-  | { kind: 'disc'; look: 'monument' | 'booth'; x: number; y: number; r: number; height: number };
+  | { kind: 'rect'; look: 'sandbags' | 'fence' | 'crates' | 'counter' | 'truck' | 'wall' | 'wagon' | 'flatcar' | 'cistern' | 'bench' | 'rack' | 'shelf' | 'forklift'; x: number; y: number; w: number; h: number; height: number }
+  | { kind: 'disc'; look: 'monument' | 'booth' | 'clock' | 'pillar' | 'drums'; x: number; y: number; r: number; height: number };
 
 export type Arena = {
+  /** Miejsce mówi, co stoi dookoła i jaka jest pora dnia. */
+  look?: 'yard' | 'station' | 'depot';
   width: number;
   height: number;
   solids: readonly Solid[];
@@ -106,6 +108,8 @@ export type GameEvent =
   | { type: 'spawn'; player: number };
 
 export type MatchState = {
+  /** Numer areny z `ARENAS`. */
+  arena: number;
   version: 2;
   tick: number;
   phase: Phase;

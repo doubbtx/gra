@@ -1,8 +1,9 @@
 // Rozgrywa mecze samych botów bez przeglądarki i wypisuje, jak wyglądają.
 // Użycie: npm run sim -- --matches 100 --players 8 --skill normal --seed 1
+// --arena 1 mierzy Dworzec, a 2 Magazyn.
 // Z --first hard pierwszy gracz jest lepszy od reszty. Tak mierzymy, ile znaczą umiejętności.
 import { parseArgs } from 'node:util';
-import { BARRACKS_YARD } from '../src/data/arena.ts';
+import { ARENAS } from '../src/data/arena.ts';
 import { BOT_SKILLS, type Difficulty } from '../src/data/bots.ts';
 import { RULES, TICKS_PER_SECOND } from '../src/data/rules.ts';
 import { botInput, createBot } from '../src/sim/bots.ts';
@@ -16,6 +17,7 @@ const { values } = parseArgs({
     skill: { type: 'string', default: 'normal' },
     first: { type: 'string' },
     seed: { type: 'string', default: '1' },
+    arena: { type: 'string', default: '0' },
   },
 });
 const matches = Number(values.matches);
@@ -27,7 +29,8 @@ for (const name of [values.skill, firstSkill]) {
 }
 const skillOf = (id: number) => BOT_SKILLS[(id === 0 ? firstSkill : values.skill) as Difficulty];
 
-const grid = buildGrid(BARRACKS_YARD);
+const arena = ARENAS[Number(values.arena)]!;
+const grid = buildGrid(arena);
 const count = { hit: 0, knock: 0, ricochet: 0, self: 0, shot: 0, tackle: 0, unarmed: 0, winnerHats: 0, lastHats: 0, winnerKills: 0 };
 const winsBySeat = new Array<number>(players).fill(0);
 let leadChanges = 0;
@@ -36,13 +39,13 @@ let winnerNotTopKiller = 0;
 let firstPlaces = 0;
 
 for (let m = 0; m < matches; m++) {
-  const state = createMatch(BARRACKS_YARD, players, seed + m * 7919);
+  const state = createMatch(arena, players, seed + m * 7919);
   const minds = state.players.map((p) => createBot(skillOf(p.id), seed + m * 104729 + p.id * 31));
   let leader = -1;
   let leaderAt75 = -1;
   const lateTick = RULES.countdownTicks + RULES.matchTicks - 15 * TICKS_PER_SECOND;
   while (state.phase !== 'over') {
-    step(state, minds.map((mind, id) => botInput(mind, state, id, grid)), BARRACKS_YARD);
+    step(state, minds.map((mind, id) => botInput(mind, state, id, grid)), arena);
     for (const e of state.events) {
       if (e.type === 'shot') count.shot++;
       if (e.type === 'tackle') count.tackle++;

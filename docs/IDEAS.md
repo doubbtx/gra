@@ -253,17 +253,38 @@ Autor poprosił o nowe pomysły zamiast impostora. Kolejność jest zalecana.
 
 **5. Powrót z przepustki (sterowanie nogami).** Pijani generałowie wracają do koszar, a każdą nogą steruje się osobno. Można się kogoś złapać i przewrócić razem z nim. **Ocena: śmieszne na krótko.** Ryzyko, że po pięciu minutach męczy.
 
-### Trzecia piątka z 28 grudnia (do decyzji autora)
+### Trzecia piątka z 28 grudnia (zatwierdzone cztery, po odświeżeniu minigier)
 
-Wybrane pod to, co autor już polubił: tryby z CS-a i Garry's Moda, granie z pierwszej osoby, zadania dla rąk i psucie sprzętu.
+Autor: „wszystkie brzmią zajebiście, ale bez Gun Game”. Kolejność robienia jest moja: najpierw te, przy których najwięcej się ze sobą gada i przeszkadza.
 
-1. **Kłamca.** Wszyscy przy jednym stole, z pierwszej osoby. Karty kładzie się zakryte i mówi, co to jest, a następny wierzy albo sprawdza. Kto przegra, pociąga za spust rewolweru z jednym nabojem. Ostatni żywy wygrywa.
-2. **Chowany w graty (Prop Hunt).** Połowa zamienia się w beczki, skrzynie i kible w magazynie, a połowa ich szuka ze śrutówką. Za strzał w prawdziwą beczkę traci się zdrowie. Co jakiś czas schowany musi wydać dźwięk. Potem zamiana stron.
-3. **Wyścig zbrojeń (Gun Game).** Na arenach Jednego naboju. Każde trafienie zmienia broń na głupszą: karabin, śrutówka, proca, rzucany but, a na końcu łyżka. Kto trafi łyżką, wygrywa, a oberwanie łyżką cofa o jedną broń. Tanie, bo strzelanie i areny są gotowe.
-4. **Rozbrajanie bomby.** Każdy ma przed sobą taką samą bombę: kable, zegary, guziki, i instrukcję, którą trzeba dobrze przeczytać. Co partię inne zagadki. Za rozbrojony kawałek można komuś przyspieszyć zegar.
-5. **Dwupłatowce.** Walka powietrzna nad poligonem: odpadają skrzydła i ogon, a kto spada, może jeszcze celować wrakiem w innych. Nie ma dziś minigry z lataniem.
+1. **Chowany w graty (Prop Hunt).** Szuka jedna osoba ze śrutówką, a reszta zamienia się w beczki, skrzynie i kible w magazynie. **Każdy szuka dokładnie raz** (decyzja autora).
+   - Przy ośmiu osobach to osiem rund, więc runda musi być krótka: kilka sekund na schowanie i około 25 sekund szukania. Przy pięciu osobach może trwać dłużej. Całość ma się zmieścić w 4–5 minutach.
+   - Strzał w prawdziwy grat zabiera szukającemu czas, bo zdrowia sam nie miałby komu oddać.
+   - Co jakiś czas każdy schowany wydaje głupi dźwięk, coraz częściej pod koniec.
+   - Znaleziony nie czeka bezczynnie. Trzeba mu dać coś do psucia, na przykład rzucanie gratami, żeby zmylić albo zdradzić innych.
+   - Szukający dostaje punkty za każdego znalezionego, a schowany za przetrwany czas i za to, jak blisko szukającego stał.
+2. **Kłamca.** Wszyscy przy jednym stole, z pierwszej osoby. Karty kładzie się zakryte i mówi, co to jest, a następny wierzy albo sprawdza. Kto przegra, pociąga za spust rewolweru z jednym nabojem. Ostatni żywy wygrywa. Trzeba wymyślić, co robią ci, którzy odpadli.
+3. **Rozbrajanie bomby.** Każdy ma przed sobą taką samą bombę: kable, zegary, guziki, i instrukcję, którą trzeba dobrze przeczytać. Co partię inne zagadki. Za rozbrojony kawałek można komuś przyspieszyć zegar.
+4. **Dwupłatowce.** Walka powietrzna nad poligonem: odpadają skrzydła i ogon, a kto spada, może jeszcze celować wrakiem w innych. Nie ma dziś minigry z lataniem.
 
-**Ocena:** najpierw Chowany w graty albo Kłamca. Wyścig zbrojeń jest najtańszy.
+**Wyścig zbrojeń (Gun Game) odpadł.** Nie wracaj do niego bez pytania.
+
+### Easter eggi (28 grudnia, do decyzji autora)
+
+Autor poprosił o pomysły. Zasada: easter egg nie daje przewagi, tylko śmiech, wygląd albo ukryty medal. Nie potrzebuje nowych nagrań, dopóki ktoś ich nie zrobi.
+
+1. **Gumowa kaczka.** W każdej minigrze jest jedna schowana, co partię gdzie indziej. Kto pierwszy ją znajdzie, ten kwacze, a przeglądarka liczy zebrane. Komplet daje czapkę z kaczką. Bryła kaczki jest już w Przemycie.
+2. **Kajak na pomniku.** Na placu w Jednym naboju stoi na cokole kajak zamiast czołgu. Pięć strzałów i zjeżdża z pomnika.
+3. **Hasło KAJAK** wpisane w menu: przez całą wojnę czołgi na mapie to kajaki.
+4. **Kapcie po północy.** Kto gra między północą a piątą, ten chodzi w kapciach. Kapcie i odgłos już są.
+5. **Hasło z liter.** W pięciu minigrach jest ukryte po jednej literze, na przykład na wagonie albo na skrzyni. Złożone na Discordzie i wpisane w menu otwiera ukrytą minigrę.
+6. **Potwór w jeziorze.** Na mapie czasem wynurza się potwór w czapce generała. Po kliknięciu salutuje i tonie.
+7. **Dyktando:** kto zamiast słowa wpisze przekleństwo, temu maszyna sama je wykropkuje i wystawi mandat.
+8. **Nicki.** Halinka, Kapral, Minister i Szeregowy dostają własny drobiazg: kok, latarkę, wstęgę albo mopa.
+9. **Święta.** W Wigilię czapki Mikołaja, w tłusty czwartek pączki zamiast naboi, w piątek trzynastego czarny kot na każdej mapie.
+10. **Ukryte medale na apelu.** „Pod prąd” za okrążenie Rajdu tyłem, „Swój chłop” za trzy trafienia w siebie, „Słup” za partię bez ruchu.
+
+**Ocena:** najpierw 1, 2, 4 i 10. Są tanie, a kaczka daje powód, żeby rozglądać się w każdej minigrze. Piątka jest najlepsza dla ekipy na Discordzie, ale potrzebuje osobnej minigry, więc na później.
 
 ### Odświeżenie minigier, które szybko się znudzą (zatwierdzone 27 grudnia, w pracy)
 
@@ -272,7 +293,7 @@ Autor zapytał, które minigry znudzi powtarzalność, a potem przeszedł listę
 | Kolejność | Minigra | Decyzja autora | Plan |
 |---|---|---|---|
 | 1 | Dyktando | Więcej słów i trochę trudniejsze | 100 nowych nagrań i brak powtórek |
-| 2 | Jeden nabój | Dwie nowe areny | Dworzec i Magazyn |
+| 2 | Jeden nabój | Dwie nowe areny | Zrobione: Dworzec i Magazyn |
 | 3 | Kto tu jest człowiekiem | „No i co z tym zrobimy?” | Co partię inna defilada i fałszywa komenda |
 | 4 | Zamiana | „Czy nowa sala coś da?”, potem: jedna wystarczy | Dach koszar |
 | – | Pętla | Zostaje bez zmian, bo można sobie przeszkadzać | Nic |
@@ -287,10 +308,19 @@ Autor zapytał, które minigry znudzi powtarzalność, a potem przeszedł listę
 - Odpadają słowa, które brzmią tak samo jak inne, na przykład „może” i „morze” albo „hart” i „chart”, bo ze słuchu nie da się ich odróżnić.
 - Numer słowa to numer nagrania, więc nowe idą na koniec listy, a poziomy trzeba zapisać listami zamiast zakresami.
 
-**Jeden nabój.** Arenę losuje ziarno, obecny plac zostaje. Nowe mają grać inaczej, a nie tylko inaczej wyglądać:
-- **Dworzec:** długie perony i wagony, przez które można przejść drzwiami. Długie strzały, a stos czapek wystaje i zdradza lidera.
-- **Magazyn:** ciasny labirynt regałów z lukami do strzelania. Krótkie dystanse, zasadzki i szybkie spotkania.
-- Boty liczą drogę z siatki areny, więc każda arena potrzebuje tylko własnej siatki i pomiaru `--first hard`.
+**Jeden nabój (zrobione).** Obecny plac zostaje, a obok niego są dwie nowe areny. Każda następna partia jest gdzie indziej.
+- **Dworzec** o poranku: trzy długie perony i dwa pociągi. Na drugi peron przechodzi się między wagonami. Nad platformą da się strzelać, a wagony i cysterna zasłaniają wszystko oprócz stosu czapek, który zdradza lidera.
+- **Magazyn** nocą: ciasne alejki między regałami. Nad niskimi regałami da się strzelać, a na środku stoją dwa wózki widłowe i beczki.
+- Zamiast wagonów, przez które przechodzi się drzwiami, są przejścia między wagonami. W wąskim wagonie boty i ludzie tylko by się blokowali.
+
+| Pomiar botami | Plac | Dworzec | Magazyn |
+|---|---|---|---|
+| Lepszy gracz wygrywa, 8 osób (60 meczów) | 62% | 65% | 65% |
+| Lepszy gracz wygrywa, 5 osób (80 meczów) | 69% | 71% | 73% |
+| Trafienia na mecz, 8 osób | 61 | 64 | 69 |
+| Czas bez naboju | 20% | 16% | 15% |
+
+Przy okazji: czapka, która spadła na regał przy samej ścianie, zostawała na górze i nikt nie mógł jej zabrać. Teraz spada na podłogę.
 
 **Kto tu jest człowiekiem.** Dziś są cztery komendy i jedna zmyłka, zawsze te same. Dwie rzeczy:
 - **Co partię inna defilada.** Zwykła; „Lustro”, czyli wszystko w przeciwną stronę; „Inspekcja”, gdy oficer chodzi między rekrutami i kolumna, przy której stoi, ma salutować zamiast słuchać tablicy; „Dwa naraz”, czyli dwie komendy po kolei.
@@ -377,7 +407,7 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 
 | Minigra | Pomysł | Miejsce (propozycja) | Stan |
 |---|---|---|---|
-| Jeden nabój | FPS. Jeden strzał, po pudle trzeba biec po nabój. Trafiasz, zabierasz czapkę, a stos na głowie zdradza Cię zza muru. | Jednostka wojskowa | Grywalna z botami |
+| Jeden nabój | FPS. Jeden strzał, po pudle trzeba biec po nabój. Trafiasz, zabierasz czapkę, a stos na głowie zdradza Cię zza muru. | Jednostka wojskowa, Dworzec albo Magazyn | Grywalna z botami |
 | Zamiana | Bijatyka z góry. Każdy wybiera jedną z sześciu broni, a każde ciało ma trzy serca. Kogo trafisz czapką, z tym zamieniasz się ciałem, bronią i sercami, a potem możesz dobić swoje stare ciało. Punkty za nokaut i wyrzucenie przez okno albo do orkiestry | Sala balowa w kasynie oficerskim | Grywalna z botami |
 | Kto tu jest człowiekiem | Generałowie przebrani za rekrutów robią to, co pokazuje tablica. Kto się myli albo spóźnia, tego można wskazać. Prawdziwi rekruci też się czasem mylą, a po pudle dostaje się czkawkę, którą wszyscy widzą. | Defilada | Grywalna z botami |
 | Tor pułapek | W każdym biegu dwie osoby siedzą w wieży i odpalają pułapki, a reszta biegnie. Na torze leżą trzy naboje: jeden można zanieść na metę albo strzelić nim z karabinu do wieży. Każdy raz trafia do wieży. Jedenaście pułapek, każda działa raz na bieg: pole minowe, lód, zapadnie, bale, most nad rozpadliną i kotły na dźwigu. Złapany wraca pod chorągiewkę. Pierwszy na mecie zaczyna szturm: pułapki gasną, a na wieży wszyscy zrzucają się nawzajem. Punkty za metę, złapanych i zrzuconych. | Zimowy poligon | Grywalna z botami |

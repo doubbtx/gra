@@ -1,12 +1,15 @@
-import { BARRACKS_YARD } from '../data/arena.ts';
+import { ARENAS } from '../data/arena.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
 import type { Rules } from '../net/rules.ts';
 import { botInput, createBot, type BotMind } from './bots.ts';
 import { createMatch, IDLE_INPUT, standings, step } from './match.ts';
 import { buildGrid } from './navigation.ts';
+import { nextRandom } from './rng.ts';
 import type { Input, MatchState } from './types.ts';
 
-const grid = buildGrid(BARRACKS_YARD);
+const GRIDS = ARENAS.map(buildGrid);
+/** Którą arenę wybiera to ziarno. */
+export const arenaOf = (seed: number): number => Math.floor(nextRandom({ rng: seed ^ 0x3c6ef372 }) * ARENAS.length);
 
 /** Jeden nabój dla sieci. */
 export const ONE_BULLET: Rules<MatchState, Input, BotMind> = {
@@ -16,8 +19,10 @@ export const ONE_BULLET: Rules<MatchState, Input, BotMind> = {
     lookX: { scale: 10000, limit: 10000, with: 'fire' }, lookY: { scale: 10000, limit: 10000, with: 'fire' }, slope: { scale: 10000, limit: 20000, with: 'fire' },
     fire: 'press', charge: 'press',
   },
-  create: (players, seed) => createMatch(BARRACKS_YARD, players, seed),
-  step: (state, inputs) => step(state, inputs, BARRACKS_YARD),
+  create: (players, seed) => createMatch(ARENAS[arenaOf(seed)]!, players, seed, arenaOf(seed)),
+  // Każda następna partia jest gdzie indziej.
+  fresh: { key: 'one-bullet', memory: 1, topics: ({ arena }) => [arena] },
+  step: (state, inputs) => step(state, inputs, ARENAS[state.arena]!),
   outfit: (state, player) => void (state.players[player]!.magnet = true),
   places(state) {
     const places: number[] = [];
@@ -26,7 +31,7 @@ export const ONE_BULLET: Rules<MatchState, Input, BotMind> = {
   },
   tally: (state) => state.players.map((p) => ({ hits: p.kills, falls: p.deaths, hats: p.deaths })),
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),
-  think: (mind, state, player) => botInput(mind, state, player, grid),
+  think: (mind, state, player) => botInput(mind, state, player, GRIDS[state.arena]!),
   mine: (e, _state, player) => (e.type === 'shot' || e.type === 'click' || e.type === 'charge') && e.player === player,
   view: (ahead, sure) => ({
     ...ahead,

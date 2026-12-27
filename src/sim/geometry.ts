@@ -115,7 +115,10 @@ export function solidAt(arena: Arena, at: Vec, radius: number): Solid | null {
   return null;
 }
 
-/** Którędy najbliżej zejść z wierzchu przeszkody na ziemię, a nie na sąsiednią przeszkodę, która odesłałaby rzecz z powrotem. */
+/** W szparze przy murze węższej od tego nic nie wyląduje. */
+const LEDGE = 24;
+
+/** Którędy najbliżej zejść z wierzchu przeszkody na ziemię, a nie w mur albo na sąsiednią przeszkodę, która odesłałaby rzecz z powrotem. */
 export function wayOff(arena: Arena, solid: Solid, at: Vec): Vec {
   const nearest = pushOutOfSolid(solid, { x: at.x, y: at.y }, 0.01) ?? { x: 0, y: 0 };
   if (solid.kind === 'disc') return nearest;
@@ -129,7 +132,9 @@ export function wayOff(arena: Arena, solid: Solid, at: Vec): Vec {
   let least = Infinity;
   for (const { way, far } of exits) {
     if (far >= least) continue;
-    const next = solidAt(arena, { x: at.x + way.x * (far + 1), y: at.y + way.y * (far + 1) }, 0.01);
+    const to = { x: at.x + way.x * (far + 1), y: at.y + way.y * (far + 1) };
+    if (to.x < LEDGE || to.y < LEDGE || to.x > arena.width - LEDGE || to.y > arena.height - LEDGE) continue;
+    const next = solidAt(arena, to, 0.01);
     if (next && next.height >= solid.height) continue;
     best = way;
     least = far;

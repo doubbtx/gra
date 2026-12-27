@@ -1,12 +1,14 @@
 # Do zrobienia
 
-Stan na 27 grudnia 2026. Wielka wojna na mapie, ustawienia pokoju i zakaz powtórek są gotowe. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
+Stan na 28 grudnia 2026. Wielka wojna na mapie, ustawienia pokoju i zakaz powtórek są gotowe. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
 ## 1. Czeka na wrażenia autora
 
 To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to przerabiać.
 
 - **Wielka wojna:** wojsko, budynki, tajne rozkazy i zadania na mapie. Najważniejsze pytania: czy trzy rozkazy w 45 sekund to w sam raz, czy widać, kto kogo napadł, i czy między minigrami ktoś się kłóci. Opis i pomiary są w `IDEAS.md`.
+- Jeden nabój: Dworzec i Magazyn. Czy w Magazynie nie jest za ciasno, a na Dworcu widać, kto gdzie jest.
+- Dyktando: czy nowe trudniejsze słowa nie są za trudne.
 - Desant: czy widać, kiedy otworzyć, i czy kopniaki i linki dają frajdę, czy tylko denerwują.
 - Kapral patrzy: czy da się zdążyć stanąć i czy pchanie nie jest za mocne.
 - Przetarg: czy sześć kartek da się przeczytać na czas i czy szepty kogoś nabierają.
@@ -23,7 +25,11 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 ## 2. Nowe minigry
 
-Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia”. Po wydaniu zmian w pokojach autor zatwierdził kolejno Desant, Przetarg i Kapral patrzy. Wszystkie trzy są już w grze. Nasłuch i Kuchnia polowa czekają na decyzję, tak samo jak trzecia piątka: Kłamca, Chowany w graty, Wyścig zbrojeń, Rozbrajanie bomby i Dwupłatowce. Druga piątka odpadła w całości. Kret w sztabie (impostor) odpadł.
+Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia”. Po wydaniu zmian w pokojach autor zatwierdził kolejno Desant, Przetarg i Kapral patrzy. Wszystkie trzy są już w grze. Nasłuch i Kuchnia polowa czekają na decyzję.
+
+**Zatwierdzone 28 grudnia, do zrobienia po odświeżeniu minigier, w tej kolejności:** Chowany w graty (jeden szukający, każdy szuka raz), Kłamca, Rozbrajanie bomby, Dwupłatowce. Opis jest w `IDEAS.md`, w „Trzecia piątka z 28 grudnia”.
+
+Odpadły: Wyścig zbrojeń, cała druga piątka i Kret w sztabie (impostor).
 
 Odświeżenie Dyktanda, Jednego naboju, „Kto tu jest człowiekiem” i Zamiany jest rozpisane w `IDEAS.md`, w „Odświeżenie minigier, które szybko się znudzą”. Autor zatwierdził je 27 grudnia. Pętla zostaje bez zmian.
 
@@ -31,6 +37,7 @@ Do obejrzenia przez autora czeka też Nocna warta z gałęzi `claude/bold-dirac-
 
 ## 3. Decyzje autora
 
+- **Easter eggi.** Dziesięć pomysłów czeka w `IDEAS.md`, w „Easter eggi”.
 - **Nazwa gry.** „Za dużo generałów” jest robocza.
 - **Długość wojny w pokoju.** Zrobione. Do wyboru 5, 8, 10, 12 i 16 rund. Gra solo nadal ma 8 rund.
 - **Wywiad i artyleria w Wielkiej wojnie.** W projekcie miały dojść po pierwszej wersji. Najpierw niech autor zagra.

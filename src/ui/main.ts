@@ -1,5 +1,5 @@
 import { openRound, resultOf, type MinigameResult, type Minigame, type OpenMinigame, type Party } from '../game/minigame.ts';
-import { BARRACKS_YARD } from '../data/arena.ts';
+import { ARENAS } from '../data/arena.ts';
 import { BOT_SKILLS, type Difficulty } from '../data/bots.ts';
 import { GENERALS, OWN, rivals } from '../data/generals.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
@@ -24,7 +24,6 @@ const SAVE_KEY = 'jeden-naboj:1';
 const FOV = 64;
 /** Ten sam warunek co w style.css: panel na dole, plac na górze. */
 const phone = matchMedia('(orientation: portrait) and (not (any-pointer: fine))');
-const center = { x: BARRACKS_YARD.width / 2, y: BARRACKS_YARD.height / 2 };
 
 /** Tyle trafień z rzędu ogłasza narratorka. */
 const STREAK = 3;
@@ -96,7 +95,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
 
   function openWorld(): World {
     try {
-      return new World(canvas, BARRACKS_YARD);
+      return new World(canvas, ARENAS[0]!);
     } catch (error) {
       const message = document.createElement('p');
       message.className = 'broken';
@@ -150,6 +149,8 @@ export const openOneBullet: OpenMinigame = (stage) => {
     round = openRound(ONE_BULLET, party);
     ({ state, me: human } = round);
     previous = positionsOf(state);
+    world.lay(ARENAS[state.arena]!);
+    sound.place(ARENAS[state.arena]!.look);
     world.reset();
     overlay.reset();
     voices.reset();
@@ -321,6 +322,8 @@ export const openOneBullet: OpenMinigame = (stage) => {
 
   function currentEye(now: number, alpha: number, dt: number): Eye {
     const calm = world.calm;
+    const { width, height } = ARENAS[state.arena]!;
+    const center = { x: width / 2, y: height / 2 };
     if (mode === 'menu') {
       // Przelot nad placem. Patrzymy obok środka, żeby panel nie zasłaniał gry.
       const a = calm ? 1.2 : now / 14000;
@@ -334,8 +337,8 @@ export const openOneBullet: OpenMinigame = (stage) => {
       const winner = state.players[standings(state)[0]!.player]!;
       const a = calm ? 0.8 : (now - resultsSince) / 5200;
       // Kamera krąży wokół zwycięzcy, ale nie wjeżdża w koszary.
-      const x = Math.max(40, Math.min(BARRACKS_YARD.width - 40, winner.x + Math.cos(a) * 230));
-      const y = Math.max(60, Math.min(BARRACKS_YARD.height - 40, winner.y + Math.sin(a) * 230));
+      const x = Math.max(40, Math.min(width - 40, winner.x + Math.cos(a) * 230));
+      const y = Math.max(60, Math.min(height - 40, winner.y + Math.sin(a) * 230));
       const eye = lookFrom(x, y, 190, { x: winner.x, y: winner.y, z: 120 });
       return { ...eye, yaw: eye.yaw - (innerWidth > 900 ? 0.3 : 0) };
     }
