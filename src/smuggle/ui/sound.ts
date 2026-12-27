@@ -1,6 +1,6 @@
 import { Synth } from '../../ui/synth.ts';
-import { BOOZE, RULES, SOCKS, TICKS_PER_SECOND } from '../data/rules.ts';
-import { canChoose, flowOf, placesOf, rattles } from '../sim/smuggle.ts';
+import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { bottlesOf, ownerOf, placesOf } from '../sim/smuggle.ts';
 import type { GameEvent, SmuggleState } from '../sim/types.ts';
 
 /** Dźwięki Przemytu. */
@@ -8,55 +8,61 @@ export class Sound extends Synth {
   protected override readonly scene = 'amb_store';
   protected override readonly ground = 'step_concrete';
 
-  private pan(state: SmuggleState, player: number): number {
-    return (player / Math.max(1, state.players.length - 1)) * 1.4 - 0.7;
-  }
-
   onEvents(events: readonly GameEvent[], human: number, state: SmuggleState): void {
     for (const e of events) {
       if (e.type === 'go') this.opening();
       if (e.type === 'over') this.finale(placesOf(state)[human]!, state.players.length);
-      if (e.type === 'order' && e.round) this.effect('jingle_round', 0.5);
-      if (e.type === 'belt') this.effect('log_roll', 0.45, { rate: 1.2 });
-      if (e.type === 'stamp') this.effect('hammer_slam', 0.5, { rate: 1.3 });
-      if (!('player' in e)) continue;
-      const pan = this.pan(state, e.player);
-      const own = e.player === human;
-      if (e.type === 'packed') this.effect('lid_block', own ? 0.7 : 0.12, { pan, rate: 1.2 });
-      if (e.type === 'chosen') this.effect('ui_tap', own ? 0.8 : 0.2, { pan });
-      if (e.type === 'dog') this.effect('whistle', own ? 0.7 : 0.35, { pan: this.pan(state, e.whom) });
-      if (e.type === 'crack') this.crack(state, e.player, e.item, e.by, human, pan);
+      if (e.type === 'pack' && e.round) this.effect('jingle_round', 0.5);
+      if (e.type === 'ready') this.effect('lid_block', e.player === human ? 0.6 : 0.15, { rate: 1.2 });
+      if (e.type === 'scan') this.effect('log_roll', 0.35, { rate: 1.3 });
+      if (e.type === 'kick') {
+        this.effect('hammer_slam', 0.7, { rate: 1.4 });
+        this.hiss({ time: 1.2, volume: 0.12, from: 5200, filter: 'highpass' });
+      }
+      if (e.type === 'check') this.check(e.bottles, e.player === human, e.whom === human);
+      if (e.type === 'pass') {
+        this.effect('hammer_slam', 0.45, { rate: 1.3 });
+        if (e.bottles) this.effect('coins', e.player === human ? 0.9 : 0.35, { delay: 0.25 });
+      }
     }
   }
 
-  private crack(state: SmuggleState, owner: number, item: number, by: number, human: number, pan: number): void {
-    const mine = flowOf(state, owner).find((flow) => flow.player === human)?.money ?? 0;
-    const near = mine ? 1 : 0.55;
-    if (item === SOCKS) this.effect('lid_block', near * 0.5, { pan });
-    else if (item === BOOZE) this.effect('cork_pop', near, { pan });
-    else if (by) {
-      this.effect('punch', near, { pan });
-      this.effect('body_thud', near * 0.6, { pan, delay: 0.12 });
-    } else this.effect('hat_miss', near * 0.7, { pan });
-    if (mine > 0) this.effect('coins', item === SOCKS ? 0.35 : 0.9, { delay: 0.22 });
-    if (mine < 0) this.effect('soup_splash', 0.6, { delay: 0.2 });
+  /** Kontrola: najpierw gwizdek, potem to, co było w środku. */
+  private check(bottles: number, mine: boolean, robbed: boolean): void {
+    const near = mine || robbed ? 1 : 0.65;
+    this.effect('whistle', near * 0.7);
+    this.effect('lid_block', near * 0.6, { delay: 0.45 });
+    if (bottles) {
+      this.effect('bottle_shake', near * 0.8, { delay: 0.55 });
+      this.effect('cork_pop', near * 0.8, { delay: 0.75 });
+      if (mine) this.effect('coins', 0.9, { delay: 0.95 });
+      return;
+    }
+    this.effect('punch', near, { delay: 0.55 });
+    this.effect('body_thud', near * 0.6, { delay: 0.7 });
+    if (robbed) this.effect('coins', 0.9, { delay: 0.95 });
   }
 
-  /** Walizki, które brzęczą, słychać w czasie jazdy i potem co chwilę, każdą ze swojej strony. */
-  rattle(state: SmuggleState): void {
-    if (state.phase !== 'control') return;
-    const since = state.tick - state.phaseAt;
-    state.players.forEach((_, id) => {
-      if (!rattles(state, id)) return;
-      const early = since === 22 + id * 9;
-      const later = since > RULES.beltTicks && (since + id * 47) % 340 === 0;
-      if (early || later) this.effect('bottle_shake', early ? 0.75 : 0.35, { pan: this.pan(state, id) });
-    });
+  pick(): void {
+    this.effect('ui_tap', 0.4);
   }
 
-  /** Ostatnie sekundy na wybór. */
+  twist(): void {
+    this.effect('ui_tap', 0.18, { rate: 1.5 });
+  }
+
+  put(inside: boolean): void {
+    this.effect('lid_block', inside ? 0.4 : 0.2, { rate: 1.5 });
+  }
+
+  /** Walizka z bimbrem cicho brzęczy w czasie wjazdu, ale tylko właścicielowi. */
+  watch(state: SmuggleState, human: number): void {
+    if (state.phase === 'scan' && ownerOf(state) === human && state.tick - state.phaseAt === 14 && bottlesOf(state.players[human]!)) this.effect('bottle_shake', 0.4);
+  }
+
+  /** Ostatnie sekundy pakowania. */
   hurry(state: SmuggleState): void {
     const left = state.phaseEndsAt - state.tick;
-    if ((state.phase === 'pack' || canChoose(state)) && left > 0 && left <= 4 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) this.tick(left === TICKS_PER_SECOND);
+    if (state.phase === 'pack' && left > RULES.settleTicks && left <= 5 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) this.tick(left === TICKS_PER_SECOND);
   }
 }

@@ -1,127 +1,156 @@
 import { nextRandom } from '../../sim/rng.ts';
-import { BOOZE, KILOS, RULES, SOCKS, TRAP } from '../data/rules.ts';
-import { canChoose, IDLE_INPUT, isOut, NOBODY, rattles, ratesOf, turnOf, weightOf } from './smuggle.ts';
-import type { Input, SmuggleState } from './types.ts';
+import { BOTTLES, CASE, RULES, TURNS } from '../data/rules.ts';
+import { canCheck, canKick, canPack, clarityOf, findPay, fineOf, IDLE_INPUT, isBottle, isSnowy, ownerOf, roomOf, settle, SLOTS, thingOf, turnOf } from './smuggle.ts';
+import type { Input, Place, SmuggleState } from './types.ts';
 
-type Range = readonly [min: number, max: number];
-export type BotSkill = { noise: number; memory: number; scale: number; habit: number; pack: Range; choose: Range; dog: number };
+export type BotSkill = {
+  eye: number;
+  noise: number;
+  tries: number;
+  greed: number;
+  react: readonly [sure: number, unsure: number];
+  /** Tyle ticków układa jedną rzecz. */
+  pace: readonly [min: number, max: number];
+  /** Na próby: zawsze wiezie tyle butelek, nigdy nie kontroluje, kontroluje byle co albo wciska od razu, zanim coś zobaczy. */
+  carry?: number;
+  shy?: true;
+  blind?: true;
+  rush?: true;
+};
 
-/** Nawyk bota, w złotych dokładanych do każdej możliwości. Dzięki temu po kilku kursach wiadomo, kto jaki jest. */
-type Habit = readonly [socks: number, booze: number, trap: number, open: number];
-const HABITS: readonly Habit[] = [
-  [0, 34, -8, 0], // przemytnik
-  [0, -8, 34, 0], // myśliwy
-  [28, 0, 0, -10], // porządny
-  [0, 6, 6, 22], // wścibski
-  [6, 14, 0, -22], // ostrożny z cudzym
-];
+export type BotMind = {
+  skill: BotSkill;
+  rng: number;
+  /** Której chwili dotyczy to, co wymyślił. */
+  turn: number;
+  /** Rzeczy do włożenia, po kolei, i kiedy włoży następną. */
+  plan: { slot: number; place: Place }[];
+  nextAt: number;
+  sent: number;
+  /** Kiedy wciśnie Spację, albo -1. */
+  hitAt: number;
+  judged: boolean;
+};
 
-export type BotMind = { skill: BotSkill; rng: number; habit: number; key: string; at: number; pick: number; dog: number };
+export const createBot = (skill: BotSkill, seed: number): BotMind => ({ skill, rng: seed | 0, turn: -1, plan: [], nextAt: 0, sent: 0, hitAt: -1, judged: false });
 
-const between = (mind: BotMind, [min, max]: Range): number => min + Math.floor(nextRandom(mind) * (max - min));
+const between = (mind: BotMind, [min, max]: readonly [number, number]): number => Math.round(min + (max - min) * nextRandom(mind));
+/** Pół na pół prawdopodobna pomyłka w obie strony, najczęściej mała. */
+const slip = (mind: BotMind): number => nextRandom(mind) + nextRandom(mind) - 1;
 
-export function createBot(skill: BotSkill, seed: number): BotMind {
-  const mind: BotMind = { skill, rng: seed | 0, habit: 0, key: '', at: 0, pick: -1, dog: -1 };
-  mind.habit = Math.floor(nextRandom(mind) * HABITS.length);
-  return mind;
-}
+/** Ile butelek i na jak dużo sposobów: raz nic, żeby ktoś się nabrał, raz ile wlezie. */
+const LOADS = [0, 0, 0, 0, 1, 2, 2, 3, 3, 3];
 
-/** Jak często ktoś woził bimber i podpuchę, wygładzone o to, co wozi się zwykle. */
-function pastOf(state: SmuggleState, player: number, memory: number): { booze: number; trap: number } {
-  const past = state.phase === 'reveal' ? [] : state.players[player]!.history;
-  const count = (item: number) => past.filter((x) => x === item).length * memory;
-  const all = past.length * memory + 2.4;
-  return { booze: (count(BOOZE) + 0.85) / all, trap: (count(TRAP) + 0.85) / all };
-}
-
-/** Jak bardzo waga pasuje do rzeczy: 1 to przeciętnie. Kto nie umie patrzeć na wagę, dla tego każda pasuje podobnie. */
-function fit(item: number, kilos: number, scale: number): number {
-  const ways = Math.max(0.4, 6 - Math.abs(kilos - KILOS[item]! - 7));
-  return 1 + (ways / 3.3 - 1) * scale;
-}
-
-/** Szansa, że to, co brzęczy, to bimber. Rozkaz dnia zachęca wszystkich do tego samego. */
-function boozeOdds(state: SmuggleState, player: number, { memory, scale }: BotSkill, kilos = weightOf(state.players[player]!)): number {
-  const rates = ratesOf(state);
-  const past = pastOf(state, player, memory);
-  const booze = past.booze * (rates.booze / 70) * fit(BOOZE, kilos, scale);
-  const trap = past.trap * (rates.trap / 30) * fit(TRAP, kilos, scale);
-  const plain = rates.loud ? 0 : Math.max(0, 1 - past.booze - past.trap) * fit(SOCKS, kilos, scale);
-  return booze / (booze + trap + plain);
-}
-
-/** Ile osób otworzy przeciętną walizkę, która brzęczy, a gdy nie słychać żadnej, to po prostu przeciętną. */
-function crowd(state: SmuggleState): number {
-  const { loud, lazy } = ratesOf(state);
-  return (loud ? 0.85 : 0.5) + (lazy ? 0.35 : 0);
-}
-
-function packing(mind: BotMind, state: SmuggleState, id: number): number {
-  const rates = ratesOf(state);
-  const { scale, noise, habit } = mind.skill;
-  const { kilos } = state.players[id]!;
-  // Ile osób tu zajrzy: ciężka walizka kusi, tak samo jak ktoś, kto ciągle wozi bimber. Podpuchę mijają.
-  const eyes = (item: number) => crowd(state) * (1 + scale * (1.9 * boozeOdds(state, id, mind.skill, kilos[item]) - 0.85));
-  const few = eyes(BOOZE);
-  const alone = 1 / (1 + few + (few * few) / 2 + (few * few * few) / 6);
-  const worth = [rates.socks, rates.booze * alone, rates.trap * eyes(TRAP)];
-  const bias = HABITS[mind.habit]!;
-  let best = SOCKS;
-  let top = -Infinity;
-  for (const item of [SOCKS, BOOZE, TRAP]) {
-    const value = worth[item]! + bias[item]! * habit * (rates.booze / 70) + (nextRandom(mind) - 0.5) * 2 * noise;
-    if (value > top) [best, top] = [item, value];
+function layOut(mind: BotMind, state: SmuggleState, player: number): BotMind['plan'] {
+  const { skill } = mind;
+  const p = state.players[player]!;
+  const load = skill.carry ?? LOADS[Math.floor(nextRandom(mind) * LOADS.length)]!;
+  const places: Place[] = p.places.map((place) => ({ ...place, inside: false }));
+  const slots: number[] = [];
+  for (let i = 0; i < load; i++) slots.push(i);
+  const heap = Array.from({ length: SLOTS - BOTTLES }, (_, i) => BOTTLES + i);
+  // Do butelek bierze to, co zasłania, a bez butelek to, co je udaje.
+  const worth = (slot: number) => {
+    const { stuff, like, dots } = thingOf(state, slot);
+    const wide = dots.reduce((sum, [, , r]) => sum + r * r, 0) / 100;
+    return (stuff === 'metal' ? wide * 1.5 : stuff === 'soft' ? wide * 0.6 : wide * 0.3) + (load ? 0 : like * 3) + nextRandom(mind) * (3 - skill.eye * 1.6);
+  };
+  const ranked = heap.map((slot) => ({ slot, worth: worth(slot) })).sort((a, b) => b.worth - a.worth);
+  slots.push(...ranked.slice(0, Math.max(3, roomOf(p) - load - (nextRandom(mind) < 0.3 ? 1 : 0))).map(({ slot }) => slot));
+  const lay = (slot: number, near: Place | null): Place => {
+    const angle = Math.floor(nextRandom(mind) * TURNS);
+    const spread = near ? 16 : 0;
+    const x = near ? near.x + slip(mind) * spread : CASE.w * nextRandom(mind);
+    const y = near ? near.y + slip(mind) * spread : CASE.h * nextRandom(mind);
+    return { inside: true, angle, ...settle(thingOf(state, slot), x, y, angle) };
+  };
+  // Najpierw zasłony, potem to, co się pod nie wsuwa: tak długo przymierza, aż najmniej widać.
+  const order = [...slots.filter((slot) => !isBottle(slot)), ...slots.filter(isBottle)];
+  const covers: Place[] = [];
+  for (const slot of order) {
+    const bait = load === 0 && thingOf(state, slot).like > 0.3;
+    let best: Place | null = null;
+    let least = Infinity;
+    for (let i = 0; i < (isBottle(slot) || bait ? skill.tries : 1); i++) {
+      const near = covers.length && (isBottle(slot) || bait) ? covers[Math.floor(nextRandom(mind) * covers.length)]! : null;
+      places[slot] = lay(slot, near);
+      const seen = clarityOf(state, places, slot);
+      // Przynęta ma wystawać w połowie, jakby ktoś chciał ją schować.
+      const bad = bait ? Math.abs(seen - 0.5) : seen;
+      if (bad >= least) continue;
+      least = bad;
+      best = places[slot]!;
+    }
+    places[slot] = best!;
+    if (thingOf(state, slot).stuff === 'metal' || covers.length < 2) covers.push(best!);
   }
-  return best;
+  return order.map((slot) => ({ slot, place: places[slot]! })).sort((a, b) => Number(isBottle(b.slot)) - Number(isBottle(a.slot)));
 }
 
-/** Wybiera cudzą walizkę. `known` to walizka, którą obwąchał pies. */
-function choosing(mind: BotMind, state: SmuggleState, id: number): { pick: number; unsure: boolean } {
-  const rates = ratesOf(state);
-  const { memory, noise, habit } = mind.skill;
-  const me = state.players[id]!;
-  const others = crowd(state) * 1.1;
-  let pick = NOBODY;
-  let top = -rates.lazy;
-  let unsure = true;
-  state.players.forEach((p, whom) => {
-    if (whom === id || (rates.loud && !rattles(state, whom))) return;
-    const sniffed = me.sniff === whom;
-    const odds = sniffed ? Number(p.item === BOOZE) : boozeOdds(state, whom, mind.skill);
-    const trap = sniffed ? Number(p.item === TRAP) : rates.loud ? 1 - odds : pastOf(state, whom, memory).trap;
-    // Pewny bimber jest wart tyle samo, ilu by się na niego nie rzuciło, bo i tak coś z niego będzie.
-    const value = (odds * rates.booze) / (1 + others * odds) - trap * rates.trap + (sniffed ? 0 : HABITS[mind.habit]![3] * habit + (nextRandom(mind) - 0.5) * 2 * noise);
-    if (value > top) [pick, top, unsure] = [whom, value, !sniffed];
+/** Patrzy na ekran i zgaduje: jaka jest szansa, że w walizce nie ma żadnej butelki. */
+function judge(mind: BotMind, state: SmuggleState): number {
+  const { eye, noise } = mind.skill;
+  const { places } = state.players[ownerOf(state)]!;
+  let none = 1;
+  places.forEach((place, slot) => {
+    if (!place.inside) return;
+    const { like, stuff } = thingOf(state, slot);
+    const seen = clarityOf(state, places, slot);
+    const looks = isBottle(slot) ? 1 : like;
+    // Im więcej wystaje, tym łatwiej poznać, co to. Czego nie pozna, to dla niego może być butelka albo nie.
+    const known = nextRandom(mind) < eye * Math.min(1, seen * 1.7);
+    const guess = seen < 0.12 || looks < 0.3 ? 0 : Math.max(0, Math.min(1, looks * (0.3 + seen * 0.4) + slip(mind) * noise));
+    const real = known ? Number(isBottle(slot)) : guess;
+    // Pod blachą zawsze może coś być.
+    const under = stuff === 'metal' ? 0.2 : 0;
+    none *= (1 - real) * (1 - under);
   });
-  return { pick, unsure };
+  return none;
 }
 
-export function botInput(mind: BotMind, state: SmuggleState, id: number): Input {
-  const me = state.players[id]!;
+export function botInput(mind: BotMind, state: SmuggleState, player: number): Input {
+  const { skill } = mind;
+  const p = state.players[player]!;
   const turn = turnOf(state);
   const idle = { ...IDLE_INPUT, turn };
-  if (isOut(state, me)) return idle;
   if (state.phase === 'pack') {
-    const key = `p${state.round}`;
-    if (mind.key !== key) {
-      mind.key = key;
-      mind.at = state.tick + between(mind, mind.skill.pack);
-      mind.pick = packing(mind, state, id);
+    if (!canPack(state, player)) return idle;
+    if (mind.turn !== turn) {
+      mind.turn = turn;
+      mind.plan = layOut(mind, state, player);
+      mind.sent = 0;
+      mind.nextAt = state.tick + between(mind, skill.pace);
     }
-    return me.item < 0 && state.tick >= mind.at ? { ...idle, item: mind.pick, pack: true } : idle;
+    if (state.tick >= mind.nextAt && mind.sent < mind.plan.length) {
+      mind.sent++;
+      mind.nextAt = state.tick + between(mind, skill.pace);
+    }
+    // Wszystko, co już położył, powtarza w kółko, tak jak ekran gracza.
+    if (!mind.sent) return idle;
+    const { slot, place } = mind.plan[state.tick % mind.sent]!;
+    return { ...idle, slot, ...place, place: true, ready: mind.sent === mind.plan.length && state.tick >= mind.nextAt && !p.ready };
   }
-  if (!canChoose(state)) return idle;
-  const key = `c${state.round}/${me.sniff}`;
-  if (mind.key !== key) {
-    mind.key = key;
-    mind.at = state.tick + (me.sniff < 0 ? between(mind, mind.skill.choose) : 50);
-    const { pick, unsure } = choosing(mind, state, id);
-    mind.pick = pick;
-    // Psa szkoda na byle co, ale w ostatnich kursach nie ma już na co czekać.
-    const eager = mind.skill.dog + (state.round >= RULES.rounds - 2 ? 0.45 : 0);
-    mind.dog = me.dogs > 0 && unsure && pick !== NOBODY && nextRandom(mind) < eager ? pick : -1;
-    // Pies pokazał, że to nie to, więc szukać dalej nie ma kiedy.
+  if (state.phase !== 'scan') return idle;
+  if (mind.turn !== turn) {
+    mind.turn = turn;
+    mind.judged = false;
+    mind.hitAt = -1;
+    const loaded = p.places.some((place, slot) => place.inside && isBottle(slot));
+    // Kopie częściej ten, kto coś wiezie, ale nie zawsze, żeby kopniak nic nie znaczył.
+    if (canKick(state, player) && nextRandom(mind) < (loaded ? 0.5 : 0.3)) mind.hitAt = state.tick + Math.round(RULES.enterTicks * (0.5 + nextRandom(mind) * 0.7));
   }
-  if (mind.dog >= 0 && me.dogs > 0 && state.tick >= mind.at) return { ...idle, nose: mind.dog, sniff: true };
-  return me.open < 0 && state.tick >= mind.at ? { ...idle, whom: mind.pick, open: true } : idle;
+  if (skill.rush && canCheck(state, player)) return { ...idle, show: turn, hit: state.tick === state.phaseAt + 3 };
+  const full = state.phaseAt + RULES.enterTicks;
+  if (!mind.judged && state.tick >= full && !isSnowy(state) && canCheck(state, player)) {
+    mind.judged = true;
+    const none = judge(mind, state);
+    // Kto ma mniej kontroli niż walizek przed sobą, czeka na lepszą okazję.
+    const left = state.queue.length - state.at - 1;
+    const picky = Math.max(0, left - p.checks) * 2.2;
+    const hope = (1 - none) * findPay(state) - none * fineOf(state);
+    const wants = skill.shy ? false : skill.blind ? nextRandom(mind) < 0.4 : hope > skill.greed + picky;
+    const sure = Math.max(0, Math.min(1, hope / findPay(state)));
+    if (wants) mind.hitAt = state.tick + Math.round(skill.react[1] + (skill.react[0] - skill.react[1]) * sure + slip(mind) * 22);
+  }
+  return { ...idle, show: turn, hit: mind.hitAt >= 0 && state.tick === Math.max(mind.hitAt, state.phaseAt + 1) };
 }

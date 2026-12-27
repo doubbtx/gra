@@ -1,9 +1,12 @@
 import type { Difficulty } from '../../data/bots.ts';
 import type { BotSkill } from '../sim/bots.ts';
 
-/** `noise` to błąd w złotych, `memory` mówi, jak bardzo bot wierzy w to, co kto woził wcześniej, `scale`, jak bardzo patrzy na wagę, a `habit`, jak mocno trzyma się swoich nawyków. */
+/**
+ * `eye` mówi, jak dobrze bot odróżnia butelkę od kręgla, `noise`, jak bardzo się myli, `tries`, ile razy przymierza się do schowania butelki,
+ * `greed`, ile spodziewanych złotych wystarczy mu do kontroli, a `react`, po ilu tickach od pełnego obrazu wciska: od pewnego przypadku do wątpliwego.
+ */
 export const BOT_SKILLS: Record<Difficulty, BotSkill> = {
-  easy: { noise: 45, memory: 0, scale: 0.1, habit: 1.3, pack: [70, 420], choose: [160, 640], dog: 0.1 },
-  normal: { noise: 26, memory: 0.35, scale: 0.4, habit: 1, pack: [60, 360], choose: [150, 560], dog: 0.2 },
-  hard: { noise: 2, memory: 1, scale: 1, habit: 0, pack: [60, 300], choose: [150, 480], dog: 0.5 },
+  easy: { eye: 0.15, noise: 0.45, tries: 2, greed: 6, react: [110, 230], pace: [70, 130] },
+  normal: { eye: 0.5, noise: 0.18, tries: 10, greed: 6, react: [60, 190], pace: [45, 100] },
+  hard: { eye: 0.9, noise: 0.08, tries: 50, greed: 3, react: [28, 130], pace: [30, 70] },
 };

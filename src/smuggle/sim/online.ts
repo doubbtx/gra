@@ -1,16 +1,18 @@
 import type { Rules } from '../../net/rules.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
-import { RULES } from '../data/rules.ts';
+import { CASE, RULES, TURNS } from '../data/rules.ts';
 import { botInput, createBot, type BotMind } from './bots.ts';
-import { createSmuggle, IDLE_INPUT, NOBODY, placesOf, step } from './smuggle.ts';
+import { createSmuggle, IDLE_INPUT, placesOf, SLOTS, step } from './smuggle.ts';
 import type { Input, SmuggleState } from './types.ts';
 
-const sent = (limit: number, by: string) => ({ scale: 1, limit, with: by }) as const;
+const upTo = (limit: number) => ({ scale: 1, limit }) as const;
+/** Pakowań i walizek w całej partii jest najwyżej tyle. */
+const SHOWS = RULES.rounds * 9;
 
 /** Przemyt dla sieci. */
 export const SMUGGLE: Rules<SmuggleState, Input, BotMind> = {
   idle: IDLE_INPUT,
-  fields: { turn: { scale: 1, limit: RULES.rounds }, item: sent(2, 'pack'), pack: 'press', whom: sent(NOBODY, 'open'), open: 'press', nose: sent(NOBODY, 'sniff'), sniff: 'press' },
+  fields: { turn: upTo(SHOWS), slot: upTo(SLOTS), x: upTo(CASE.w), y: upTo(CASE.h), angle: upTo(TURNS), inside: 'held', place: 'held', ready: 'press', show: { ...upTo(SHOWS), with: 'hit' }, hit: 'press' },
   create: createSmuggle,
   step,
   outfit: (state, player) => {
@@ -20,21 +22,19 @@ export const SMUGGLE: Rules<SmuggleState, Input, BotMind> = {
     state.players[player]!.sick = soups;
   },
   places: placesOf,
-  tally: (state) => state.players.map((p) => ({ hits: p.found + p.smuggled, falls: p.fooled })),
+  tally: (state) => state.players.map((p) => ({ hits: p.found + p.runs, falls: p.fooled })),
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),
   think: botInput,
-  mine: (e, _state, player) => (e.type === 'packed' || e.type === 'chosen' || e.type === 'dog') && e.player === player,
-  // Własny wybór widać od razu, a pieniądze liczy serwer.
+  mine: (e, _state, player) => (e.type === 'put' || e.type === 'ready' || e.type === 'kick') && e.player === player,
+  // Własną walizkę widać od razu, a kto był pierwszy i ile zarobił, mówi serwer.
   view: (ahead, sure) =>
-    ahead.phase !== sure.phase || ahead.round !== sure.round
+    ahead.phase !== sure.phase || ahead.round !== sure.round || ahead.at !== sure.at
       ? sure
       : {
           ...ahead,
+          phaseAt: sure.phaseAt,
           phaseEndsAt: sure.phaseEndsAt,
-          players: ahead.players.map((p, i) => {
-            const { gained, money, history, found, fooled, smuggled } = sure.players[i]!;
-            return { ...p, gained, money, history, found, fooled, smuggled };
-          }),
+          players: ahead.players.map((p, i) => ({ ...sure.players[i]!, places: p.places, ready: p.ready })),
         },
   movers: () => [],
 };

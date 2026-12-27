@@ -1,66 +1,50 @@
 export const TICKS_PER_SECOND = 60;
 const seconds = (s: number) => Math.round(s * TICKS_PER_SECOND);
 
-/** Co można włożyć do walizki. Numer na liście to numer w stanie i w rozkazie. */
-export const ITEMS = ['socks', 'booze', 'trap'] as const;
-export type Item = (typeof ITEMS)[number];
-export const [SOCKS, BOOZE, TRAP] = [0, 1, 2];
-
-/**
- * Waga walizki: tyle kilo plus rzut dwiema kostkami. Bimber jest zwykle cięższy od podpuchy, ale nie zawsze.
- * Każdy widzi swoje trzy wagi, zanim wybierze, więc lekki bimber da się przemycić, a ciężką podpuchą kogoś nabrać.
- */
-export const KILOS: readonly number[] = [2, 6, 3];
-
-/** Stawki na jeden kurs, w złotych. */
-export type Rates = {
-  /** Skarpety płacą zawsze. */
-  socks: number;
-  /** Bimber płaci właścicielowi, gdy nikt go nie otworzył. Inaczej dzielą się nim ci, którzy otworzyli. */
-  booze: number;
-  /** Tyle za podpuchę płaci właścicielowi każdy, kto ją otworzył. */
-  trap: number;
-  /** Tyle płaci ten, kto niczego nie otworzył. */
-  lazy: number;
-  /** Czy na taśmie słychać, które walizki brzęczą. */
-  loud: boolean;
-};
-
-/** Rozkaz dnia zmienia stawki na jeden kurs, żeby w każdym trzeba było myśleć od nowa. */
-export type Order = 'normal' | 'holiday' | 'quiet' | 'strict' | 'fines' | 'socks' | 'last';
-
-const USUAL: Rates = { socks: 20, booze: 70, trap: 30, lazy: 0, loud: true };
-export const ORDERS: Readonly<Record<Order, Rates>> = {
-  normal: USUAL,
-  holiday: { ...USUAL, booze: 120 },
-  quiet: { ...USUAL, loud: false },
-  strict: { ...USUAL, lazy: 20 },
-  fines: { ...USUAL, trap: 60 },
-  socks: { ...USUAL, socks: 40 },
-  last: { ...USUAL, socks: 40, booze: 140, trap: 60 },
-};
-/** Z tych losuje się rozkazy na kursy między pierwszym a ostatnim. */
-export const DRAWN: readonly Order[] = ['holiday', 'quiet', 'strict', 'fines', 'socks'];
+/** Wnętrze walizki w centymetrach. Miejsca rzeczy w stanie to te same całe centymetry. */
+export const CASE = { w: 60, h: 40 } as const;
+/** Na ile kroków dzieli się pełny obrót rzeczy w walizce. */
+export const TURNS = 24;
+/** Tyle butelek może schować każdy w jednej rundzie. */
+export const BOTTLES = 3;
 
 export const RULES = {
   countdownTicks: seconds(3),
-  rounds: 6,
-  /** Pakowanie. W pierwszym kursie jest więcej czasu, bo trzeba przeczytać stawki. */
-  packTicks: seconds(10),
-  firstPackTicks: seconds(16),
-  /** Walizki wjeżdżają po taśmie, a potem można otwierać. */
-  beltTicks: seconds(1.6),
-  controlTicks: seconds(14),
-  /** Tyle zostaje, gdy zdecydowała się już połowa, i tyle, gdy zdecydowali się wszyscy. */
-  rushTicks: seconds(6),
-  settleTicks: seconds(0.9),
-  /** Otwieranie: najpierw skarpety naraz, potem reszta po jednej. */
-  revealStart: seconds(0.7),
-  socksTicks: seconds(1),
-  caseTicks: seconds(1),
-  revealEnd: seconds(1.9),
-  /** Ile razy w całej partii można wysłać psa. */
-  dogs: 1,
-  /** Walizka z podwójnym dnem: część bimbru zostaje, choć ją otworzyli, ale skarpet mieści się mniej. */
-  lined: { keeps: 15, socks: 10 },
+  rounds: 3,
+  /** Pakowanie. W pierwszej rundzie jest więcej czasu, bo wszystko jest nowe. */
+  packTicks: [seconds(32), seconds(24), seconds(22)],
+  /** Tyle rzeczy mieści walizka, razem z butelkami. */
+  room: 7,
+  /** Gdy wszyscy są gotowi, tyle jeszcze czekamy. */
+  settleTicks: seconds(0.7),
+
+  /** Ile walizka jest pod rentgenem w kolejnych rundach. Przez pierwszą chwilę dopiero wjeżdża (`enterTicks`), a na końcu wyjeżdża. */
+  scanTicks: [seconds(6), seconds(5.2), seconds(4.6)],
+  enterTicks: seconds(1.3),
+  leaveTicks: seconds(0.45),
+  /** Gdy nikt już nie ma kontroli, walizki jadą szybciej. */
+  hurryTicks: seconds(2),
+  /** Kopniak w maszynę: tyle śnieży ekran. */
+  kickTicks: seconds(1.4),
+  /** Ile razy na rundę można zrobić kontrolę. */
+  checks: 3,
+
+  /** Werdykt: walizka przepuszczona i walizka otwarta. */
+  passTicks: seconds(1.5),
+  openTicks: seconds(2.9),
+  /**
+   * Złotówki w kolejnych rundach: za butelkę, która przejechała, nagroda za celną kontrolę i kara za pustą.
+   * Nagroda jest niższa od kary, bo inaczej opłacałoby się wciskać kontrolę na ślepo. Sprawdza to `--first rush`.
+   */
+  bottle: [30, 30, 60],
+  find: [30, 30, 60],
+  fine: [60, 60, 120],
+
+  /** Walizka z podwójnym dnem: przy kontroli jedna butelka zostaje, ale mieści się o tyle rzeczy mniej. */
+  lined: { keeps: 1, room: 1 },
+  /** Po zepsutej grochówce: tyle później siada się do pakowania. W tej rundzie nie robi się też kontroli. */
+  sickTicks: seconds(9),
 } as const;
+
+/** Jaka część widoku zostaje przez rzecz z danego materiału. */
+export const SEE_THROUGH = { metal: 0.06, glass: 0.62, soft: 0.5 } as const;

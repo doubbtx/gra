@@ -20,6 +20,7 @@ import { createSmuggle } from '../src/smuggle/sim/smuggle.ts';
 import { createEnigma } from '../src/enigma/sim/enigma.ts';
 import { Hud as EnigmaHud } from '../src/enigma/ui/hud.ts';
 import { Hud as SmuggleHud } from '../src/smuggle/ui/hud.ts';
+import { Packing } from '../src/smuggle/ui/packing.ts';
 import { createSnipers } from '../src/snipers/sim/snipers.ts';
 import { Hud as SnipersHud } from '../src/snipers/ui/hud.ts';
 import { Hud as ParadeHud } from '../src/parade/ui/hud.ts';
@@ -257,15 +258,16 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   crew.update(plots, cast, 1);
   crew.showResults(plots, cast, 1);
 
-  const smuggle = new SmuggleHud(page, choice, art.hats, { socks: '', booze: '', trap: '' }, quiet);
+  const smuggle = new SmuggleHud(page, choice, art.hats, quiet);
   const border = createSmuggle(5, 1);
+  const packing = new Packing();
+  packing.begin(border, 1);
   smuggle.showMenu();
-  border.players.forEach((p, id) => Object.assign(p, { item: 1, open: 0, sniff: id ? 0 : -1, kilos: [5, 9, 7] }));
-  for (const phase of ['pack', 'control', 'reveal'] as const) {
-    Object.assign(border, { phase, phaseAt: -900, phaseEndsAt: 999, queue: [0, 1, 2, 3, 4] });
-    if (phase === 'control') border.players[1]!.open = 2;
-    smuggle.update(border, cast, 1);
-    smuggle.label(border, cast, 1, 150, () => ({ x: 0, y: 0 }));
+  Object.assign(border.players[0]!.places[0]!, { inside: true });
+  for (const [phase, by] of [['pack', -1], ['scan', -1], ['verdict', -1], ['verdict', 1]] as const) {
+    Object.assign(border, { phase, by, at: by < 0 ? 0 : 1, phaseAt: -900, phaseEndsAt: 999, queue: [0, 2, 1, 3, 4] });
+    smuggle.update(border, cast, 1, packing);
+    smuggle.label(border, 1, { screen: { left: 0, top: 0, right: 9, bottom: 9 }, above: () => ({ x: 0, y: 0 }) });
   }
   smuggle.showResults(border, cast, 1);
 

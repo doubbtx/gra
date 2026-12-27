@@ -2,32 +2,23 @@ import type { Difficulty } from '../../data/bots.ts';
 import { GENERALS, OWN, rivals } from '../../data/generals.ts';
 import { openRound, resultOf, type MinigameResult, type Minigame, type OpenMinigame, type Party } from '../../game/minigame.ts';
 import type { Round } from '../../net/round.ts';
-import * as THREE from 'three';
-import { photos, portraits } from '../../ui/figure.ts';
+import { portraits } from '../../ui/figure.ts';
 import { Announcer } from '../../ui/announcer.ts';
 import { Voices } from '../../portrait/ui/voices.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
-import { TICKS_PER_SECOND } from '../data/rules.ts';
+import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { IDLE_INPUT, placesOf, turnOf } from '../sim/smuggle.ts';
+import { canCheck, canKick, canPack, IDLE_INPUT, placesOf, turnOf } from '../sim/smuggle.ts';
 import { SMUGGLE } from '../sim/online.ts';
 import type { SmuggleState, Input } from '../sim/types.ts';
 import { Controls } from './controls.ts';
-import { Hud, type Choice, type Icons } from './hud.ts';
-import { boozeModel, socksModel, trapModel } from './models.ts';
+import { Hud, type Choice } from './hud.ts';
+import { Packing } from './packing.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
 import { World } from './world.ts';
 
 const TICK_MS = 1000 / TICKS_PER_SECOND;
-/** Zdjęcia tego, co wozi się w walizkach. Robione raz na całą grę. */
-let icons: Icons | null = null;
-const iconsOf = (): Icons =>
-  (icons ??= photos((shoot) => {
-    const at = new THREE.Vector3(0, 0.3, 0);
-    const [socks, booze, trap] = [socksModel(), boozeModel(), trapModel()].map((model, i) => shoot(model, 180, 132, new THREE.Vector3(0, 0.9, i === 2 ? 3.6 : 2.5), i === 2 ? new THREE.Vector3(0, 0.48, 0) : at));
-    return { socks: socks!, booze: booze!, trap: trap! };
-  }));
 const SAVE_KEY = 'przemyt:1';
 
 /** Przemyt jako część gry. */
@@ -54,16 +45,63 @@ export const openSmuggle: OpenMinigame = (stage) => {
   let carry = 0;
   let lastFrame = 0;
   let awake = false;
+  /** Do tego ticku widać numer rundy. */
+  let titleUntil = 0;
 
-  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, iconsOf(), {
+  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, {
     onPlay: startGame,
     onLeave: () => leave(mode === 'results' ? resultOf(SMUGGLE, state) : null),
     onMenu: openMenu,
     onResume: resume,
     onChoice: saveChoice,
-    onInput: (input) => controls.push(input),
+    onReady: ready,
+    onHit: hit,
   });
-  const controls = new Controls(hud);
+  const packing = new Packing();
+  /** Czy w tym ticku gracz wcisnął Spację. */
+  let pressed = false;
+  const controls = new Controls(canvas, {
+    take: (x, y) => {
+      if (!canPack(state, human)) return;
+      const spot = world.onDesk(x, y);
+      if (packing.take(spot.x, spot.y) >= 0) sound.pick();
+      canvas.classList.toggle('grab', packing.held !== null);
+    },
+    move: (x, y) => {
+      if (state.phase !== 'pack') return;
+      const spot = world.onDesk(x, y, packing.held ? 0.8 : 0.35);
+      packing.move(spot.x, spot.y);
+      canvas.classList.toggle('hand', packing.hover >= 0);
+    },
+    drop,
+    turn: (steps) => canPack(state, human) && packing.turn(steps) && sound.twist(),
+    hit,
+    ready,
+  });
+
+  function drop(): void {
+    canvas.classList.remove('grab');
+    const landed = packing.drop();
+    if (landed !== null) sound.put(landed);
+  }
+
+  function ready(): void {
+    if (mode === 'play' && canPack(state, human)) packing.ready();
+  }
+
+  function hit(): void {
+    if (mode === 'play' && (canCheck(state, human) || canKick(state, human))) pressed = true;
+  }
+
+  /** Rozkaz na ten tick: przy pakowaniu jedna rzecz, a przy prześwietlaniu Spacja. */
+  function command(): Input {
+    const input = { ...IDLE_INPUT, turn: turnOf(state) };
+    if (mode !== 'play') return input;
+    if (canPack(state, human)) return { ...input, ...packing.read(state) };
+    const hits = pressed;
+    pressed = false;
+    return state.phase === 'scan' ? { ...input, show: input.turn, hit: hits } : input;
+  }
 
   function openWorld(): World {
     try {
@@ -105,11 +143,12 @@ export const openSmuggle: OpenMinigame = (stage) => {
     cast = [...party.cast];
     round = openRound(SMUGGLE, party);
     ({ state, me: human } = round);
-    controls.clear();
+    packing.begin(state, human);
+    pressed = false;
     carry = 0;
     voices.reset();
     announcer.reset();
-    world.reset(cast);
+    world.reset(cast, human);
   }
 
   function openMenu(): void {
@@ -156,7 +195,7 @@ export const openSmuggle: OpenMinigame = (stage) => {
 
   function advance(now: number): void {
     // W menu gra sam bot. Kto otworzył pauzę w partii ze znajomymi, ten tylko patrzy.
-    const events = round.advance(mode === 'play' ? { ...controls.read(), turn: turnOf(state) } : mode === 'paused' ? { ...IDLE_INPUT, turn: turnOf(state) } : null);
+    const events = round.advance(mode === 'menu' ? null : command());
     state = round.state;
     if (mode === 'menu') {
       if (state.phase === 'over') newGame(ownParty('easy'));
@@ -164,10 +203,19 @@ export const openSmuggle: OpenMinigame = (stage) => {
     }
     sound.onEvents(events, human, state);
     sound.hurry(state);
-    sound.rattle(state);
+    sound.watch(state, human);
     const left = state.phaseEndsAt - state.tick;
     if (state.phase === 'countdown' && left > 0 && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
-    if (events.some((e) => e.type === 'order')) controls.clear();
+    for (const e of events) {
+      // W chwili, gdy zaczyna się następna walizka, stara Spacja już się nie liczy.
+      if (e.type === 'scan') pressed = false;
+      if (e.type !== 'pack') continue;
+      pressed = false;
+      packing.begin(state, human);
+      canvas.classList.remove('grab', 'hand');
+      titleUntil = state.tick + 1.8 * TICKS_PER_SECOND;
+    }
+    if (state.phase !== 'pack' && packing.held) drop();
     if (state.phase === 'over') {
       mode = 'results';
       controls.active = false;
@@ -180,8 +228,10 @@ export const openSmuggle: OpenMinigame = (stage) => {
   const winner = (): number => placesOf(state).indexOf(1);
 
   function updateHud(): void {
-    hud.announce(state.phase === 'countdown' ? String(Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND)) : '');
-    hud.update(state, cast, human);
+    if (state.phase === 'countdown') hud.announce(String(Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND)));
+    else if (state.phase === 'pack' && state.tick < titleUntil) hud.announce(TEXTS.round(state.round + 1, RULES.rounds), TEXTS.stakes(RULES.bottle[state.round]!));
+    else hud.announce('');
+    hud.update(state, cast, human, packing);
   }
 
   function frame(now: number): void {
@@ -204,8 +254,8 @@ export const openSmuggle: OpenMinigame = (stage) => {
     const playing = mode === 'play' || mode === 'paused';
     // Wyniki i menu są z lewej. W wąskim oknie panel i tak zasłania wszystko.
     const panel = !playing && innerWidth > (mode === 'results' ? 760 : 900) ? 540 / innerWidth : 0;
-    world.render({ state, alpha: running() ? carry / TICK_MS : 1, time: now, dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000, left: panel });
-    if (playing) hud.label(state, cast, human, world.gap, (player) => world.plate(player));
+    world.render({ state, alpha: running() ? carry / TICK_MS : 1, time: now, dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000, left: panel, packing: playing && state.phase === 'pack' ? packing : null });
+    if (playing) hud.label(state, human, { screen: world.screen, above: (player) => world.above(player) });
     requestAnimationFrame(frame);
   }
 

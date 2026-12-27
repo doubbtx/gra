@@ -12,7 +12,7 @@ export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> 
   portrait: { name: 'Niewyraźne zdjęcie', how: 'W każdej rundzie jedna rzecz od razu jest na portrecie. Zdjęcie się wywołuje, więc przez 9 sekund go nie oddasz.' },
   dictation: { name: 'Ściąga', how: 'Pokazuje najtrudniejsze miejsce w każdym słowie, ale po byku maszyna zacina się na dwa razy dłużej.' },
   crew: { name: 'Ładowniczy z siłowni', how: 'W Twoim czołgu działo ładuje się dwoma klawiszami zamiast trzech, ale wóz wolniej się rozpędza, bo ładowniczy waży.' },
-  smuggle: { name: 'Walizka z podwójnym dnem', how: 'Nawet gdy ktoś otworzy Twój bimber, zostaje Ci 15 zł, ale za skarpety dostajesz o 10 zł mniej.' },
+  smuggle: { name: 'Walizka z podwójnym dnem', how: 'Przy kontroli jedna butelka zostaje w dnie i dalej płaci, ale do walizki wchodzi o jedną rzecz mniej.' },
   enigma: { name: 'Kartka z cudzego kosza', how: 'Przy każdym szyfrze wiesz, której litery w nim nie ma, ale masz o jedną próbę mniej.' },
   exam: { name: 'Koperta dla komisji', how: 'Skreśla dwie złe odpowiedzi do każdego pytania, ale zła odpowiedź zabiera dwa punkty zamiast jednego.' },
 };

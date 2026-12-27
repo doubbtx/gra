@@ -10,15 +10,15 @@ Pomysły z 26 grudnia, zatwierdzone przez autora: mocniejsze działo w Rajdzie, 
 
 ## Co dalej
 
-Autor zatwierdził 27 grudnia całą kolejność z tabeli. Tego samego dnia zagrał w Zawody snajperskie i napisał, że są za łatwe, gdy się już wie, na ile strzelać. Propozycja jest w „Uwagach autora po graniu” i czeka na jego zgodę.
+Autor zatwierdził 27 grudnia całą kolejność z tabeli. Projekty są w „Uwagach autora po graniu” i w „Propozycji”.
 
 | Kolejność | Co | Stan |
 |---|---|---|
 | 1 | Losowanie, które pilnuje rodzajów, i Egzamin na generała (quiz) | Zrobione |
 | 2 | Załoga | Zrobiona |
-| 3 | Przemyt | Zrobiony, ale autorowi się nudzi, więc idzie do przeróbki |
+| 3 | Przemyt | Zrobiony, potem przerobiony |
 | 4 | Enigma | Zrobiona |
-| 5 | Przemyt: przeróbka na prześwietlenie | Zatwierdzona 27 grudnia |
+| 5 | Przemyt: przeróbka na prześwietlenie | Zrobiona 27 grudnia |
 | 6 | Zawody snajperskie: co partię inna broń | Zatwierdzone 27 grudnia |
 | 7 | Składanie broni (pomysł autora) | Zatwierdzone 27 grudnia |
 | 8 | VIP (pomysł autora) | Zatwierdzony 27 grudnia |
@@ -223,7 +223,7 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 | Dyktando | Pani Halinka dyktuje przez szczekaczkę słowo, a generałowie piszą je na maszynach. Byk zacina maszynę. Punkty są za dobre słowo, za brak byka i za szybkość. Pierwszy i ostatni w tabeli dostają kleks do rzucenia w czyjąś kartkę. | Kancelaria | Grywalna z botami |
 | Egzamin na generała | Siedem pytań od komisji: cztery odpowiedzi, liczby na oko i fałszywki, w których zmyśla się odpowiedź tak, żeby inni uwierzyli. Kto już odpowiedział, może podnieść kartkę z podpowiedzią dla reszty, prawdziwą albo nie. | Aula akademii | Grywalna z botami |
 | Załoga | Dwie osoby w jednym czołgu, cztery rundy i co rundę inna para. Kierowca trzyma dwie dźwignie, po jednej na gąsienicę, i jako jedyny ma mapkę. Działonowy obraca ciężką wieżę, ocenia odległość i ładuje działo klawiszami. W ruchu lufa się buja, więc trzeba się dogadać, kiedy stanąć. | Ogródki działkowe między blokami | Grywalna z botami |
-| Przemyt | Sześć kursów przez granicę. Każdy pakuje skarpety, bimber albo podpuchę, a potem może otworzyć jedną cudzą walizkę. Widać wagę i słychać, co brzęczy, a co kurs inny rozkaz dnia zmienia stawki. Raz na partię można wysłać psa. | Hala odpraw celnych | Grywalna z botami |
+| Przemyt | Pakuje się walizkę z góry, myszą: patelnia, kaczka, kręgiel i do trzech butelek bimbru. Potem walizki jadą przez rentgen i wszyscy widzą same cienie. Kto pierwszy zrobi kontrolę, ten otwiera: za bimber dostaje nagrodę, a za pustą walizkę płaci właścicielowi. | Hala odpraw celnych | Grywalna z botami |
 | Enigma | Wszyscy łamią ten sam szyfr z czterech liter i widzą swoje próby. Raz na szyfr można nadać fałszywy meldunek. | Schron szyfrantów | Grywalna z botami |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
@@ -518,42 +518,22 @@ Zmierzone na botach w osiem osób: lepszy gracz wygrywa 60% partii. Kto strzela 
 
 **Dlaczego nudzi:** w całym kursie klika się dwa razy, a potem patrzy. Ręce nie mają nic do roboty, wybór jest zawsze z tych samych trzech rzeczy, a wskazówki to liczby kilogramów, więc zamiast czytać kolegów czyta się wagę. Dokładanie rozkazów dnia tego nie naprawi.
 
-**Przeróbka: Prześwietlenie (zatwierdzona 27 grudnia).** Ta sama granica i te same walizki, ale każdy naprawdę coś chowa, a reszta naprawdę tego szuka.
+**Przeróbka: Prześwietlenie (zrobiona 27 grudnia).** Ta sama granica i te same walizki, ale każdy naprawdę coś chowa, a reszta naprawdę tego szuka.
 
-1. **Pakowanie, 20 sekund.** Widać otwartą walizkę z góry i stos rzeczy, za każdym razem innych: patelnia, sedes, gumowa kaczka, trąbka, kiełbasa, żelazko. Układa się je i obraca myszą. Między nimi chowa się od zera do trzech butelek bimbru, a za każdą przewiezioną jest 30 zł.
-2. **Prześwietlenie.** Walizki jadą po kolei przez rentgen, każda około pięciu sekund. Wszyscy widzą na ekranie same cienie. Metal zasłania to, co pod nim, a rzeczy, które na siebie zachodzą, zlewają się w jedną plamę.
-3. **Kontrola!** Kto pierwszy wciśnie spację, ten otwiera walizkę. Jeśli jest w niej bimber, zabiera całe pieniądze za butelki. Jeśli nie ma, płaci właścicielowi 25 zł za niesłuszne podejrzenie.
-4. **Podpucha robi się sama:** kręgiel albo syrop na kaszel wygląda w rentgenie prawie jak butelka. Można więc spakować ich pełno i czekać, aż ktoś się rzuci.
-5. Trzy rundy, w każdej inne rzeczy. W drugiej taśma jedzie szybciej, w trzeciej butelki płacą podwójnie.
+1. **Pakowanie.** Widać otwartą walizkę z góry i stos ośmiu rzeczy, co rundę innych: patelnia, hełm, gumowa kaczka, trąbka, kiełbasa, karp, deska klozetowa. Układa się je i obraca myszą, a obok od razu widać, jak to wyjdzie na prześwietleniu. Do walizki wchodzi siedem rzeczy, w tym od zera do trzech butelek bimbru po 30 zł. Czasu jest 32 sekundy w pierwszej rundzie, potem 24 i 22. Gdy wszyscy klikną „Gotowe”, nie czeka się dalej.
+2. **Prześwietlenie.** Walizki jadą po kolei przez rentgen, po 6 sekund, a w następnych rundach szybciej. Wszyscy widzą same cienie w jednym kolorze. Metal zasłania to, co pod nim, a rzeczy, które na siebie zachodzą, zlewają się.
+3. **Kontrola.** Każdy ma trzy na rundę. Otwiera ten, kto pierwszy wciśnie spację. Jest bimber: dostaje 30 zł, a butelki przepadają. Nie ma: płaci właścicielowi 60 zł i dostaje rękawicą na sprężynie.
+4. **Podpucha robi się sama:** kręgiel, syrop i matrioszka wyglądają w rentgenie prawie jak butelka.
+5. **Kopniak w maszynę.** Raz, przy swojej walizce, spacja robi na ekranie śnieg na półtorej sekundy. Kto kopie bez powodu, ten budzi podejrzenia, i o to chodzi.
+6. Trzy rundy. W trzeciej wszystko jest podwójne.
 
-**Czemu to lepsze:** co pięć sekund coś się dzieje i wszyscy patrzą na to samo. Liczy się pomysł na schowanie, dobre oko i refleks, a do tego dochodzi blef. Każda walizka jest czyimś dziełem, więc jest się z czego śmiać.
+**Co wyszło inaczej niż w projekcie:** kontroler miał zabierać całe pieniądze za butelki. Wtedy opłacało się wciskać spację na ślepo przy każdej walizce, zanim cokolwiek widać: taki bot wygrywał co drugą partię. Dlatego nagroda jest stała i niższa od kary. Teraz wygrywa 16% przy 13% po równo.
 
-| Kłopot | Propozycja |
-|---|---|
-| Ktoś wciska spację przy każdej walizce | Trzy kontrole na rundę, a każda pusta kosztuje |
-| Patelnia na butelce i nikt nic nie widzi | Metalu jest w stosie mało, a trzy butelki się pod nim nie mieszczą |
-| W osiem osób długo się czeka | Osiem walizek po pięć sekund to 40 sekund, a w każdej z nich można kogoś złapać |
+**Pomiary, 8 osób:** lepszy bot wygrywa 49%, a kto nie robi kontroli, 7%. Zawsze pusta walizka daje 16%, a zawsze pełna 11%. Partia trwa około trzech minut. W pięć osób lepszy bot wygrywa 49%.
 
-**Co odpada:** waga, pies i rozkazy dnia. **Co zostaje:** hala odpraw, walizki, bimber i kasa zamiast punktów.
+**Sklep:** walizka z podwójnym dnem ratuje przy kontroli jedną butelkę, ale mieści o jedną rzecz mniej. **Zepsuta grochówka:** w pierwszej rundzie pakowanie zaczyna się 9 sekund później i nie ma się kontroli.
 
-Poniżej jest opis tego, co jest w grze dziś.
-
-**Uwaga autora:** w pierwszym opisie nie było widać celu. Teraz jest jeden: po sześciu kursach mieć najwięcej pieniędzy.
-
-**Jak to działa:**
-
-1. **Pakowanie.** Każdy po cichu wybiera jedną z trzech rzeczy: skarpety (zawsze 20 zł), bimber (70 zł, gdy nikt go nie otworzy) albo podpuchę (30 zł od każdego, kto ją otworzy). Bimber i podpucha brzęczą, skarpety nie.
-2. **Waga.** Przy każdej rzeczy widać, ile waży dziś walizka. Bimber jest zwykle cięższy, ale nie zawsze, więc lekki da się przemycić, a ciężką podpuchą kogoś nabrać. Na taśmie wagę widzą wszyscy.
-3. **Kontrola.** Walizki wjeżdżają, a każdy może otworzyć jedną cudzą albo żadnej. Pod spodem widać, co kto woził wcześniej.
-4. **Pies.** Raz na całą partię można go wysłać do jednej walizki. Co w niej jest, widzi tylko właściciel psa, ale wszyscy widzą, gdzie pies siedzi.
-5. **Otwieranie.** Najpierw skarpety, potem reszta po jednej, a na końcu te, przy których stoi najwięcej osób. Bimbrem dzielą się ci, którzy go otworzyli.
-6. **Rozkaz dnia** zmienia zasady na jeden kurs: droższy bimber, droższa podpucha, droższe skarpety, taśma, na której nic nie słychać, albo kara dla tego, kto nic nie otworzy. Ostatni kurs płaci podwójnie.
-
-Wagi i rozkazów dnia nie było w opisie, który zatwierdził autor. Bez nich dobry gracz prawie nie miał przewagi, a najlepszy sposób był w każdym kursie ten sam.
-
-**Sklep:** walizka z podwójnym dnem ratuje 15 zł z otwartego bimbru, ale skarpety płacą o 10 zł mniej.
-
-Zmierzone na botach: lepszy gracz wygrywa 34% partii w osiem osób (po równo byłoby 13%) i 51% w pięć. To najbardziej losowa z minigier i tak ma być, bo to blef. Kto w kółko wozi to samo, wygrywa 3–8%, a kto niczego nie otwiera, 1%. Partia trwa niecałe trzy minuty.
+**Dźwięki:** zamówione w Etapie 6. Do tego czasu grają podobne z innych minigier.
 
 ### Załoga (zrobiona 27 grudnia)
 

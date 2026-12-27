@@ -1,15 +1,16 @@
-import type { Item, Order } from './rules.ts';
+import { RULES } from './rules.ts';
+
+const bottles = (n: number): string => (n === 1 ? 'jedną butelkę' : n === 2 ? 'dwie butelki' : 'trzy butelki');
 
 /** Wszystkie teksty Przemytu. Kwestie generałów są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
   title: 'Przemyt',
-  lead: 'Sześć kursów przez granicę. Każdy pakuje walizkę, a potem może otworzyć jedną cudzą.',
-  scoring: 'Bimber płaci najwięcej, gdy nikt go nie otworzy. Podpucha też brzęczy, ale płaci za nią ten, kto ją otworzył. Skarpety to pewne grosze. Wygrywa najbogatszy.',
+  lead: `Schowaj bimber w walizce tak, żeby nikt nie poznał go na prześwietleniu. Butelka, która przejedzie, to ${RULES.bottle[0]} zł.`,
+  scoring: `Kto pierwszy skontroluje cudzą walizkę i znajdzie bimber, bierze ${RULES.find[0]} zł, a butelki przepadają. Za pustą kontrolę płacisz właścicielowi ${RULES.fine[0]} zł. Trzecia runda płaci podwójnie.`,
   controls: [
-    { keys: ['1', '2', '3'], text: 'co pakujesz, można też kliknąć' },
-    { keys: ['1', '–', '8'], text: 'czyją walizkę otwierasz' },
-    { keys: ['0'], text: 'nie otwierasz żadnej' },
-    { keys: ['Spacja'], text: 'pies, raz na całą grę: sprawdza dla Ciebie jedną walizkę' },
+    { keys: ['Mysz'], text: 'układasz rzeczy w walizce' },
+    { keys: ['Kółko', 'Q', 'E'], text: 'obracasz' },
+    { keys: ['Spacja'], text: 'kontrola, a przy swojej walizce kopniak w maszynę' },
   ],
   chooseGeneral: 'Twój generał',
   chooseRivals: 'Celnicy',
@@ -25,43 +26,34 @@ export const TEXTS = {
   soundOff: 'Dźwięk wyłączony',
   soundOn: 'Dźwięk włączony',
   you: 'Ty',
-  round: (n: number, all: number) => `Kurs ${n} z ${all}`,
   money: (n: number) => `${n < 0 ? '−' : ''}${Math.abs(n)} zł`,
   gain: (n: number) => `${n < 0 ? '−' : n ? '+' : ''}${Math.abs(n)} zł`,
-  kilos: (n: number) => `${n} kg`,
-  packTitle: 'Co wieziesz?',
-  packed: 'Spakowane. Możesz jeszcze zmienić',
-  chooseTitle: 'Czyją walizkę otwierasz?',
-  chosen: (name: string) => `Otwierasz walizkę: ${name}. Możesz jeszcze zmienić`,
-  chosenNone: 'Nie otwierasz żadnej. Możesz jeszcze zmienić',
-  shut: 'Nie otwieram',
-  dog: 'Wyślij psa',
-  dogWhere: 'Do której walizki? Wynik zobaczysz tylko Ty',
-  dogGone: 'Pies już był',
-  rattles: 'brzęczy',
-  silent: 'cisza',
-  sick: 'Grochówka. Ten kurs przeleżysz, a walizkę pakuje Ci pani Halinka',
-  ready: 'gotowe',
-  packing: 'pakuje',
+
+  round: (n: number, all: number) => `Runda ${n} z ${all}`,
+  stakes: (bottle: number) => `Butelka to ${bottle} zł`,
+  preview: 'Tyle zobaczą inni',
+  count: (n: number, all: number) => `W walizce ${n} z ${all}`,
+  loot: (n: number, pay: number) => (n ? `Wieziesz ${bottles(n)} za ${n * pay} zł` : 'Bez bimbru. Zapłaci Ci tylko ten, kto da się nabrać'),
+  full: 'Walizka pełna. Najpierw coś wyjmij',
+  ready: 'Gotowe',
+  waiting: 'Czekamy na resztę',
+  sick: 'Grochówka. Pakujesz się za chwilę, a na kontrole nie masz dziś siły',
+
+  whose: (n: number, all: number) => `Walizka ${n} z ${all}`,
+  mine: 'Twoja walizka',
+  check: 'Kontrola',
+  noChecks: 'Nie masz już kontroli',
+  kick: 'Kopnij w maszynę',
+  kicked: 'Kopnięta. Śnieży',
+  fake: 'Udawaj, że nic tam nie ma',
+  passed: (n: number) => (n ? `Przewozi ${bottles(n)}` : 'Czysto. Nic nie było'),
+  caught: (name: string, n: number) => `${name} znajduje ${bottles(n)}`,
+  empty: (name: string) => `${name} trafia na pustą`,
+  kept: 'Jedna została w podwójnym dnie',
+
   yourPlace: (place: number, money: number) => `Twoje miejsce: ${place}. Zarobek: ${TEXTS.money(money)}.`,
   someoneWins: (name: string) => `Wygrywa ${name}`,
   youWin: 'Wygrywasz',
   draw: 'Remis',
-  columns: { smuggled: 'Przemycone', found: 'Złapane', fooled: 'Podpuchy', money: 'Kasa' },
-};
-
-export const ITEM_TEXTS: Readonly<Record<Item, { name: string; how: (pay: number) => string }>> = {
-  socks: { name: 'Skarpety', how: (pay) => `Zawsze ${pay} zł. Nie brzęczą` },
-  booze: { name: 'Bimber', how: (pay) => `${pay} zł, gdy nikt nie otworzy. Inaczej bierze je ten, kto otworzył` },
-  trap: { name: 'Podpucha', how: (pay) => `${pay} zł od każdego, kto otworzy. Też brzęczy` },
-};
-
-export const ORDER_TEXTS: Readonly<Record<Order, { name: string; how: string }>> = {
-  normal: { name: 'Zwykły dzień', how: 'Stawki jak zawsze' },
-  holiday: { name: 'Święto pułkowe', how: 'Bimber drożeje' },
-  quiet: { name: 'Naoliwiona taśma', how: 'Nie słychać, co brzęczy' },
-  strict: { name: 'Kontrola z góry', how: 'Kto nic nie otworzy, płaci 20 zł' },
-  fines: { name: 'Nowy taryfikator', how: 'Podpucha kosztuje podwójnie' },
-  socks: { name: 'Brakuje skarpet', how: 'Skarpety płacą podwójnie' },
-  last: { name: 'Ostatni kurs', how: 'Wszystko podwójnie' },
+  columns: { bottles: 'Butelki', found: 'Złapane', fooled: 'Puste', money: 'Kasa' },
 };

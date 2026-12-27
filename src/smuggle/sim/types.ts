@@ -1,32 +1,26 @@
-import type { Order } from '../data/rules.ts';
-
 /**
- * Rozkaz na jeden tick. `turn` mówi, którego kursu dotyczy, więc spóźniony nie trafi w następny.
- * `pack` wkłada do walizki rzecz `item`, `open` wybiera cudzą walizkę `whom` do otwarcia (NOBODY to żadna),
- * a `sniff` wysyła psa do walizki gracza `nose`.
+ * Rozkaz na jeden tick. W czasie pakowania z `place` idzie jedna rzecz: jej numer w stosie, czy jest w walizce, gdzie i jak obrócona.
+ * Rzeczy idą w kółko, więc zgubiona wraca sama. `turn` mówi, której chwili to dotyczy, więc spóźniony rozkaz nie trafi w następną.
+ * `hit` to Spacja: dla właściciela walizki kopniak w maszynę, a dla reszty kontrola. `show` mówi, której walizki dotyczy.
  */
-export type Input = { turn: number; item: number; pack: boolean; whom: number; open: boolean; nose: number; sniff: boolean };
+export type Input = { turn: number; slot: number; x: number; y: number; angle: number; inside: boolean; place: boolean; ready: boolean; show: number; hit: boolean };
+
+/** Gdzie leży jedna rzecz ze stosu. */
+export type Place = { inside: boolean; x: number; y: number; angle: number };
 
 export type Player = {
-  /** Co jest w walizce, albo -1, gdy jeszcze nic. Kto nic nie włożył, ten wiezie skarpety. */
-  item: number;
-  /** Ile w tym kursie ważyłaby walizka z każdą z trzech rzeczy. */
-  kilos: number[];
-  /** Czyją walizkę otworzy, NOBODY, gdy żadnej, albo -1, gdy jeszcze nie wie. */
-  open: number;
-  /** Do czyjej walizki poszedł w tym kursie pies, albo -1. */
-  sniff: number;
-  dogs: number;
-  /** Pieniądze za ten kurs i razem. Można być na minusie. */
-  gained: number;
+  /** Najpierw butelki, potem rzeczy ze stosu, w tej samej kolejności co `piles`. */
+  places: Place[];
+  ready: boolean;
+  /** Ile kontroli zostało w tej rundzie. */
+  checks: number;
   money: number;
-  /** Co woził w poprzednich kursach. */
-  history: number[];
-  /** Otwarte cudze bimbry, otwarte podpuchy i kursy z własnym bimbrem, którego nikt nie ruszył. */
+  /** Przewiezione butelki, walizki, w których przejechały, celne kontrole i puste kontrole. */
+  bottles: number;
+  runs: number;
   found: number;
   fooled: number;
-  smuggled: number;
-  /** Tyle pierwszych kursów przeleży po zepsutej grochówce. Walizkę pakuje mu wtedy pani Halinka, w skarpety. */
+  /** W tylu pierwszych rundach męczy go zepsuta grochówka. */
   sick: number;
   /** Ma walizkę z podwójnym dnem ze sklepu. */
   lined: boolean;
@@ -35,28 +29,33 @@ export type Player = {
 export type GameEvent =
   | { type: 'go' }
   /** Początek pakowania. */
-  | { type: 'order'; round: number }
-  | { type: 'packed'; player: number }
-  /** Walizki wjeżdżają. */
-  | { type: 'belt' }
-  | { type: 'chosen'; player: number }
-  | { type: 'dog'; player: number; whom: number }
-  /** Koniec wybierania. */
-  | { type: 'stamp' }
-  /** Otwiera się walizka gracza. */
-  | { type: 'crack'; player: number; item: number; by: number }
+  | { type: 'pack'; round: number }
+  | { type: 'put'; player: number; slot: number; inside: boolean }
+  | { type: 'ready'; player: number }
+  /** Walizka gracza wjeżdża pod rentgen. */
+  | { type: 'scan'; player: number }
+  | { type: 'kick'; player: number }
+  /** Kontrola: `player` otwiera walizkę `whom`, a w niej jest tyle butelek. */
+  | { type: 'check'; player: number; whom: number; bottles: number }
+  | { type: 'pass'; player: number; bottles: number }
   | { type: 'over' };
 
 export type SmuggleState = {
-  version: 1;
+  version: 2;
   tick: number;
-  phase: 'countdown' | 'pack' | 'control' | 'reveal' | 'over';
+  phase: 'countdown' | 'pack' | 'scan' | 'verdict' | 'over';
   phaseAt: number;
   phaseEndsAt: number;
   round: number;
-  orders: Order[];
-  /** Walizki w kolejności otwierania podczas okazania. */
+  /** Numery rzeczy na stosie w kolejnych rundach. Wszyscy mają taki sam stos. */
+  piles: number[][];
+  /** W jakiej kolejności jadą walizki i która jedzie teraz. */
   queue: number[];
+  at: number;
+  /** Kto zrobił kontrolę tej walizki, albo -1. */
+  by: number;
+  /** Kiedy właściciel kopnął w maszynę, albo -1. */
+  kickAt: number;
   players: Player[];
   rng: number;
   events: GameEvent[];
