@@ -227,7 +227,7 @@ Autor poprosił o pomysły na kolejne minigry. Wybrane tak, żeby zapełnić to,
 
 **Ocena: świetna zabawa, ale najwięcej pracy.** Boty muszą umieć dzielić się robotą, a drużynową już mamy: VIP i Załogę. Na koniec.
 
-**6. Kret w sztabie (pomysł autora z 27 grudnia: impostor ze słowem).** Wszyscy znają hasło, a jeden tylko udaje.
+**6. Kret w sztabie (pomysł autora z 27 grudnia: impostor ze słowem). Odpadł:** autorowi na razie się nie podoba. Wszyscy znają hasło, a jeden tylko udaje.
 
 1. Każdy dostaje to samo słowo, na przykład „bigos”. Kret wie, że jest kretem, i ma samą podpowiedź: „coś do jedzenia”. Inne słowo, o którym by nie wiedział, byłoby gorsze, bo nie mógłby blefować.
 2. Wszyscy naraz wpisują jedno skojarzenie, w 15 sekund, i kartki odsłaniają się razem. Potem druga kartka, już po obejrzeniu cudzych. Zbyt oczywiste skojarzenie podpowiada kretowi, a zbyt dziwne ściąga podejrzenia.
@@ -237,7 +237,21 @@ Autor poprosił o pomysły na kolejne minigry. Wybrane tak, żeby zapełnić to,
 
 **Ocena: warto, i to bardzo, bo autor gra ze znajomymi na Discordzie, a ta gra żyje z gadania.** Słaby punkt to boty: skojarzenia wezmą z przygotowanej listy, ale nie zrozumieją, co wpisał człowiek. Dlatego powinna się losować tylko w pokoju, gdy jest co najmniej czterech ludzi. Od „Kto tu jest człowiekiem” różni się tym, że podejrzewa się słowa, a nie ruchy. Pisanie można wziąć z Egzaminu, a hasła trzeba napisać od nowa, każde z podpowiedzią i kilkunastoma skojarzeniami.
 
-### Odświeżenie minigier, które szybko się znudzą (plan z 27 grudnia, czeka na zgodę)
+### Druga piątka z 27 grudnia (do decyzji autora)
+
+Autor poprosił o nowe pomysły zamiast impostora. Kolejność jest zalecana.
+
+**1. Bomba na boisku (jazda).** Pojazdy i jazda z Rajdu, okrągła arena, a zamiast piłki wielka tykająca bomba. Boisko jest podzielone na kawałki, po jednym na gracza. Bombę wypycha się do innych, a na czyim kawałku wybuchnie, ten traci życie. Ostatni wygrywa. **Ocena: najlepsza z tej piątki.** Zasady tłumaczy jedno zdanie, wszyscy przeszkadzają wszystkim, a jazda jest już zrobiona. Trzeba pilnować, żeby cała arena nie zmawiała się na jednego: im mniej ktoś ma żyć, tym mniejszy powinien mieć kawałek.
+
+**2. Pole minowe (blef i pamięć).** Każdy po cichu zakopuje trzy miny, a potem wszyscy naraz biegną przez to samo pole, kilka razy. Swoje miny się pamięta, cudzych nie widać. Patrzy się więc, którędy idą inni, a oni mogą specjalnie zawrócić. Punkty za przejście i za każdego na własnej minie. **Ocena: bierzemy.** Proste, tanie i wredne, a boty łatwo tego nauczyć.
+
+**3. Pogrzeb z honorami (granie w parze).** Dwójki niosą trumnę przez błoto, schody i kładkę, a każdy steruje swoim końcem. Za duży przechył i nieboszczyk wypada, więc trzeba go pozbierać. Innym można podstawić nogę albo podmienić nieboszczyka. **Ocena: najśmieszniejsze, ale dużo pracy.** Bot musi umieć iść w parze z człowiekiem, tak jak w Załodze.
+
+**4. Latryna (budowanie i artyleria).** Przez 20 sekund buduje się mur z worków i mebli wokół własnej latryny, a potem wszyscy naraz strzelają z moździerzy, z wiatrem i łukiem. **Ocena: dobre, ale blisko Zawodów snajperskich i działa z Rajdu.**
+
+**5. Powrót z przepustki (sterowanie nogami).** Pijani generałowie wracają do koszar, a każdą nogą steruje się osobno. Można się kogoś złapać i przewrócić razem z nim. **Ocena: śmieszne na krótko.** Ryzyko, że po pięciu minutach męczy.
+
+### Odświeżenie minigier, które szybko się znudzą (zatwierdzone 27 grudnia, w pracy)
 
 Autor zapytał, które minigry znudzi powtarzalność, a potem przeszedł listę po kolei. Ocena jest z kodu, czyli z tego, co losuje się co partię.
 
@@ -246,7 +260,7 @@ Autor zapytał, które minigry znudzi powtarzalność, a potem przeszedł listę
 | 1 | Dyktando | Więcej słów i trochę trudniejsze | 100 nowych nagrań i brak powtórek |
 | 2 | Jeden nabój | Dwie nowe areny | Dworzec i Magazyn |
 | 3 | Kto tu jest człowiekiem | „No i co z tym zrobimy?” | Co partię inna defilada i fałszywa komenda |
-| 4 | Zamiana | „Czy nowa sala coś da?” | Dach i Wagon, każde z własnym zagrożeniem |
+| 4 | Zamiana | „Czy nowa sala coś da?”, potem: jedna wystarczy | Dach koszar |
 | – | Pętla | Zostaje bez zmian, bo można sobie przeszkadzać | Nic |
 
 **Dyktando.**
@@ -271,8 +285,8 @@ Autor zapytał, które minigry znudzi powtarzalność, a potem przeszedł listę
 **Zamiana.** Sama nowa dekoracja nic nie da, bo biłoby się tak samo. Sala ma sens tylko wtedy, gdy zmienia bójkę:
 - **Dach koszar:** nie ma ścian, więc spada się z każdej strony. Liczy się odpychanie, a nie serca.
 - **Wagon restauracyjny:** długi i wąski, a na zakrętach wszystkich znosi na jedną stronę, prosto na drzwi.
-- Kantyna odpadła, bo grałaby się tak samo jak sala balowa.
-- Dach wzmacnia patelnię, a wagon halabardę i szampana, więc po zmianie trzeba zmierzyć bronie osobno w każdej sali.
+- Autor chce jednej nowej sali. Robimy dach, bo najbardziej zmienia bójkę, a wagon zostaje na później. Kantyna odpadła, bo grałaby się tak samo jak sala balowa.
+- Dach wzmacnia broń, która daleko odrzuca, więc po zmianie trzeba zmierzyć bronie osobno w każdej sali.
 
 Najdłużej wytrzymają Przetarg, Enigma, Przemyt, Rajd i Tor pułapek: tam co partię jest inna zagadka albo trasa.
 

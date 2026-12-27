@@ -23,9 +23,9 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 ## 2. Nowe minigry
 
-Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia”. Po wydaniu zmian w pokojach autor zatwierdził kolejno Desant, Przetarg i Kapral patrzy. Wszystkie trzy są już w grze. Nasłuch, Kuchnia polowa i Kret w sztabie czekają na decyzję.
+Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia”. Po wydaniu zmian w pokojach autor zatwierdził kolejno Desant, Przetarg i Kapral patrzy. Wszystkie trzy są już w grze. Nasłuch i Kuchnia polowa czekają na decyzję, tak samo jak druga piątka: Bomba na boisku, Pole minowe, Pogrzeb z honorami, Latryna i Powrót z przepustki. Kret w sztabie (impostor) odpadł.
 
-Odświeżenie Dyktanda, Jednego naboju, „Kto tu jest człowiekiem” i Zamiany jest rozpisane w `IDEAS.md`, w „Odświeżenie minigier, które szybko się znudzą”. Czeka na zgodę autora. Pętla zostaje bez zmian.
+Odświeżenie Dyktanda, Jednego naboju, „Kto tu jest człowiekiem” i Zamiany jest rozpisane w `IDEAS.md`, w „Odświeżenie minigier, które szybko się znudzą”. Autor zatwierdził je 27 grudnia. Pętla zostaje bez zmian.
 
 Do obejrzenia przez autora czeka też Nocna warta z gałęzi `claude/bold-dirac-2gpsam`. Powstała dawno, więc przed włączeniem trzeba ją dopasować do dzisiejszych zasad: pokoju, sklepów, medali i nicków.
 
