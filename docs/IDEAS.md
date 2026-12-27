@@ -526,7 +526,7 @@ Lepszy bot wygrywa 49% partii w osiem osób i 58% w pięć, a wcześniej było 5
 
 Zmierzone na botach: lepszy gracz wygrywa 54% partii w osiem osób i 61% w pięć. Kto wciska, co popadnie, wygrywa 8%, kto się guzdrze, 3%, kto nigdy nie chowa się pod stół, 2%, a kto nie wali w stół, 11% (po równo byłoby 13%). Z wkrętakiem wygrywa się 17%, a z zepsutą grochówką mniej więcej tyle, co bez niej. Pierwsza broń jest gotowa po około 20–26 sekundach, a cała partia trwa trzy i pół minuty.
 
-**Dźwięki:** zamówione w Etapie 6. Do tego czasu grają podobne z innych minigier.
+**Dźwięki:** nagrane w Etapie 6 i włożone do gry.
 
 ### Enigma (zrobiona 27 grudnia)
 
@@ -547,7 +547,7 @@ Prawy przycisk myszy skreśla literę, żeby nie trzeba było wszystkiego pamię
 
 Zmierzone na botach w osiem osób: lepszy gracz wygrywa 60% partii. Kto strzela na oślep, nie wygrywa nigdy, kto nie patrzy na cudze próby, wygrywa 1%, a kto czeka, aż inni nadadzą po dwie, 3%. Kto kłamie zawsze, wygrywa 14%, a kto nigdy, 10%. Pierwszy szyfr pada po pół minucie, a cała partia trwa trzy i pół minuty.
 
-**Dźwięki:** zamówione w Etapie 6. Do tego czasu grają podobne z innych minigier.
+**Dźwięki:** nagrane w Etapie 6 i włożone do gry.
 
 ### Przemyt (zrobiony 27 grudnia)
 
@@ -570,7 +570,7 @@ Zmierzone na botach w osiem osób: lepszy gracz wygrywa 60% partii. Kto strzela 
 
 **Sklep:** walizka z podwójnym dnem ratuje przy kontroli jedną butelkę, ale mieści o jedną rzecz mniej. **Zepsuta grochówka:** w pierwszej rundzie pakowanie zaczyna się 9 sekund później i nie ma się kontroli.
 
-**Dźwięki:** zamówione w Etapie 6. Do tego czasu grają podobne z innych minigier.
+**Dźwięki:** nagrane w Etapie 6 i włożone do gry.
 
 ### Załoga (zrobiona 27 grudnia)
 

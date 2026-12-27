@@ -8,17 +8,17 @@ import type { CrewState, GameEvent } from '../sim/types.ts';
 /** Z tylu metrów jeszcze coś słychać. */
 const FAR = 70;
 const CRASH: Record<Thing['kind'], { name: Effect; volume: number; rate: number }> = {
-  fence: { name: 'cardboard_fall', volume: 0.7, rate: 1.25 },
-  glass: { name: 'window_out', volume: 1, rate: 1 },
+  fence: { name: 'fence_crush', volume: 0.85, rate: 1 },
+  glass: { name: 'greenhouse_crush', volume: 1, rate: 1 },
   gnome: { name: 'target_gnome', volume: 0.9, rate: 1 },
   flamingo: { name: 'jump', volume: 0.6, rate: 1.3 },
-  pool: { name: 'soup_splash', volume: 1, rate: 0.8 },
+  pool: { name: 'pool_crush', volume: 1, rate: 1 },
   bench: { name: 'table_break', volume: 0.7, rate: 1.1 },
 };
 
 /** Dźwięki Załogi. Wszystko słychać z miejsca, w którym stoi własny czołg. */
 export class Sound extends Synth {
-  protected override readonly scene = 'amb_meadow';
+  protected override readonly scene = 'amb_allotment';
 
   /** Jak głośno i z której strony słychać miejsce na mapie. */
   private place(state: CrewState, index: number, heading: number, x: number, y: number): { v: number; pan: number } {
@@ -40,21 +40,21 @@ export class Sound extends Synth {
       if (!at) continue;
       const { v, pan } = this.place(state, mine, heading, at.x, at.y);
       const own = 'tank' in e && e.tank === mine;
-      if (e.type === 'shot' && !this.effect('cannon', own ? 1 : v * 0.8, { pan, wet: 0.2 })) this.gunshot(v, v, pan);
+      if (e.type === 'shot' && !this.effect(own ? 'tank_cannon' : 'cannon', own ? 1 : v * 0.8, { pan, wet: 0.2 })) this.gunshot(v, v, pan);
       if (e.type === 'boom' && !this.effect('mine_blast', v * 0.5, { pan, rate: 1.3 })) this.thud(v * 0.7, pan);
       if (e.type === 'hit') {
         const near = own || e.by === mine ? 1 : v * 0.7;
-        if (!this.effect(e.ram ? 'car_crash' : 'blast', near, { pan, wet: 0.2 })) this.clunk(near, pan);
+        if (!this.effect(e.ram ? 'car_crash' : 'tank_hit', near, { pan, wet: 0.2 })) this.clunk(near, pan);
         // Trafienie działonowego dźwięczy, żeby było je czuć bez patrzenia na punkty.
         if (e.by === mine && !own) this.effect('target_steel', 0.55, { delay: 0.05, rate: e.rear ? 1.3 : 1 });
       }
       if (e.type === 'ping') this.effect('ricochet', v, { pan });
-      if (e.type === 'wreck' && !this.effect('wreck', own || e.by === mine ? 1.2 : v, { pan, wet: 0.25 })) this.clunk(v, pan);
+      if (e.type === 'wreck' && !this.effect('tank_wreck', own || e.by === mine ? 1.2 : v, { pan, wet: 0.25 })) this.clunk(v, pan);
       if (e.type === 'back' && !this.effect('land', own ? 1 : v * 0.6, { pan, delay: 0.5, rate: 0.7 })) this.thud(v, pan);
       if (e.type === 'boost') this.whoosh(own ? 1 : v * 0.6, pan);
-      if (e.type === 'click' && own) this.effect('magnet_clink', role === 'gunner' ? 0.7 : 0.25, { rate: 0.8 });
-      if (e.type === 'drop' && own && !this.effect('bullet_drop', role === 'gunner' ? 1 : 0.5)) this.bonk(0.5);
-      if (e.type === 'loaded' && own) this.effect('sniper_bolt', role === 'gunner' ? 0.9 : 0.5);
+      if (e.type === 'click' && own) this.effect('tank_shell_push', role === 'gunner' ? 0.8 : 0.3);
+      if (e.type === 'drop' && own && !this.effect('tank_shell_drop', role === 'gunner' ? 1 : 0.5)) this.bonk(0.5);
+      if (e.type === 'loaded' && own) this.effect('tank_breech', role === 'gunner' ? 0.9 : 0.5);
       if (e.type === 'crash') {
         const { name, volume, rate } = CRASH[things[e.thing]!.kind];
         const near = own ? 0.8 : v * 0.5;

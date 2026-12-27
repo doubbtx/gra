@@ -8,13 +8,13 @@ import type { GameEvent, SniperState } from '../sim/types.ts';
 
 const HITS: Record<Kind, Effect> = { pot: 'target_pot', gnome: 'target_gnome', plate: 'target_steel', dummy: 'target_dummy', board: 'target_dummy', gold: 'target_gold', barrel: 'target_steel', bell: 'cow_bell' };
 
-/** Strzał i przeładowanie każdej broni. `rate` obniża albo podwyższa głos, a `after` to po ilu sekundach słychać zamek. */
-const GUNS: Record<GunKey, { shot: Effect; loud: number; rate: number; bolt: number; after: number; far: number }> = {
-  choice: { shot: 'sniper_shot', loud: 0.95, rate: 1, bolt: 1, after: 0.45, far: 0.35 },
-  veteran: { shot: 'sniper_shot', loud: 1, rate: 0.78, bolt: 0.82, after: 0.6, far: 0.38 },
-  air: { shot: 'cork_pop', loud: 0.9, rate: 1.25, bolt: 1.5, after: 0.18, far: 0.1 },
-  tank: { shot: 'cannon', loud: 0.85, rate: 1.25, bolt: 0.65, after: 1.7, far: 0.5 },
-  tender: { shot: 'sniper_shot', loud: 0.9, rate: 1.16, bolt: 1.2, after: 0.4, far: 0.35 },
+/** Strzał i przeładowanie każdej broni. `bolt` podwyższa głos zamka, a `after` to po ilu sekundach go słychać. */
+const GUNS: Record<GunKey, { shot: Effect; loud: number; reload: Effect; bolt: number; after: number; far: number; rate: number }> = {
+  choice: { shot: 'sniper_shot', loud: 0.95, reload: 'sniper_bolt', bolt: 1, after: 0.45, far: 0.35, rate: 1 },
+  veteran: { shot: 'sniper_old_shot', loud: 1, reload: 'sniper_bolt', bolt: 0.82, after: 0.6, far: 0.38, rate: 0.78 },
+  air: { shot: 'sniper_air_shot', loud: 0.9, reload: 'sniper_air_reload', bolt: 1, after: 0.18, far: 0.1, rate: 1 },
+  tank: { shot: 'sniper_heavy_shot', loud: 1, reload: 'sniper_heavy_reload', bolt: 1, after: 1.3, far: 0.5, rate: 0.7 },
+  tender: { shot: 'sniper_crooked_shot', loud: 0.95, reload: 'sniper_bolt', bolt: 1.2, after: 0.5, far: 0.35, rate: 1.16 },
 };
 
 /** Dźwięki Zawodów snajperskich. */
@@ -31,11 +31,9 @@ export class Sound extends Synth {
         const { key } = gunOf(state);
         const gun = GUNS[key];
         if (e.player === human) {
-          this.effect(gun.shot, gun.loud, { wet: 0.1, rate: gun.rate });
-          this.effect('sniper_bolt', 0.5, { delay: gun.after, wet: 0.05, rate: gun.bolt });
-          // Coś w środku jest źle dokręcone.
-          if (key === 'tender') this.effect('gun_empty', 0.3, { delay: 0.12, rate: 0.8 });
-        } else this.effect(key === 'air' ? 'cork_pop' : 'sniper_shot_far', gun.far, { pan, wet: 0.2, rate: gun.rate });
+          this.effect(gun.shot, gun.loud, { wet: 0.1 });
+          this.effect(gun.reload, 0.5, { delay: gun.after, wet: 0.05, rate: gun.bolt });
+        } else this.effect(key === 'air' ? 'sniper_air_shot' : 'sniper_shot_far', gun.far, { pan, wet: 0.2, rate: gun.rate });
       }
       if (e.type === 'hold' && e.player === human) this.effect(e.on ? 'breath_hold' : 'breath_out', 0.3, { wet: 0 });
       if (e.type === 'hit') this.knock(e.kind, e.player === human, side(e.x, e.y));
@@ -46,11 +44,19 @@ export class Sound extends Synth {
       if (e.type === 'rearm') {
         this.effect('crate_drop', 0.6);
         this.effect('crate_pick', 0.5, { delay: 1.1 });
-        this.effect('sniper_bolt', 0.5, { delay: 2.7, rate: GUNS[gunOf(state).key].bolt });
+        const { reload, bolt } = GUNS[gunOf(state).key];
+        this.effect(reload, 0.5, { delay: 2.7, rate: bolt });
       }
       if (e.type === 'gold') for (const [i, from] of [784, 988, 1175].entries()) this.tone({ from, time: 0.3, type: 'sine', volume: 0.2, delay: i * 0.09, wet: 0.4 });
       if (e.type === 'wind') this.effect('wind_gust', 0.35, { wet: 0.1 });
     }
+  }
+
+  /** Wózek z celem skrzypi tym głośniej, im bliżej niego patrzy luneta. */
+  carts(state: SniperState, aim: number, side: (x: number, y: number) => number): void {
+    if (state.phase !== 'shoot') return;
+    const near = state.targets.filter((t) => t.cart && t.upAt <= state.tick).sort((a, b) => Math.abs(a.x / a.y - aim) - Math.abs(b.x / b.y - aim))[0];
+    if (near) this.hum('wózek', 'target_cart', 0.03 + 0.1 * Math.max(0, 1 - Math.abs(near.x / near.y - aim) / 0.03), 1, side(near.x, near.y));
   }
 
   private knock(kind: Kind, mine: boolean, pan: number): void {

@@ -6,7 +6,7 @@ import { portraits } from '../../ui/figure.ts';
 import { Announcer } from '../../ui/announcer.ts';
 import { Voices } from '../../portrait/ui/voices.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
-import { TICKS_PER_SECOND } from '../data/rules.ts';
+import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { IDLE_INPUT, placesOf, turnOf } from '../sim/enigma.ts';
 import { ENIGMA } from '../sim/online.ts';
@@ -52,6 +52,7 @@ export const openEnigma: OpenMinigame = (stage) => {
     onResume: resume,
     onChoice: saveChoice,
     onInput: (input) => controls.push(input),
+    onKey: () => sound.key(),
   });
   const controls = new Controls(hud);
 
@@ -113,7 +114,7 @@ export const openEnigma: OpenMinigame = (stage) => {
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
     sound.unlock(cast);
-    announcer.say('start');
+    announcer.say('start', 'enigma');
     mode = 'play';
     controls.active = true;
     hud.closePanel();
@@ -153,6 +154,7 @@ export const openEnigma: OpenMinigame = (stage) => {
       return;
     }
     sound.onEvents(events, human, state);
+    if (events.some((e) => e.type === 'cipher' && e.round === RULES.ciphers.length - 1)) announcer.say('enigmaLast');
     sound.hurry(state);
     const left = state.phaseEndsAt - state.tick;
     if (state.phase === 'countdown' && left > 0 && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);

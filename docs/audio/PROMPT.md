@@ -44,14 +44,7 @@ Nad grą cały czas pracują inni, więc trzymaj się tych granic:
 
 ## Co jest zrobione, a co teraz
 
-Pierwsze 704 pliki, czyli Etapy 1–5, są nagrane i w grze. Nie nagrywaj ich od nowa.
-
-Teraz jest **Etap 6: 173 plików** do ośmiu minigier: Załogi, Egzaminu na generała, Enigmy, Przemytu, Zawodów snajperskich, Składania broni, VIP-a i Warsztatu. W `files.csv` to wiersze, które w kolumnie `stage` mają 6. Lista do Przemytu zmieniła się 27 grudnia: psa już nie ma, a kwestie Halinki są inne, więc bierz tylko to, co jest na niej teraz. Rób je w tej kolejności:
-
-1. 158 odgłosów i teł, na końcu `EFFECTS.md`, po kolei minigra po minigrze.
-2. 15 nowych kwestii Halinki, na końcu `VOICES.md`. Muszą brzmieć tym samym głosem co jej dotychczasowe komunikaty.
-
-Możesz oddawać po jednej minigrze. Załoga, Egzamin i Enigma są już w grze, więc one są najpilniejsze.
+Wszystkie 877 plików, czyli Etapy 1–6, są nagrane. Nie nagrywaj ich od nowa. **Teraz nie ma nic do nagrania**: następny etap pojawi się tutaj razem z następną minigrą.
 
 Nowych kwestii nie nagrywaj, dopóki nie pojawią się na liście.
 

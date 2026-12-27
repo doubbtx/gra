@@ -3,7 +3,7 @@ import { NARRATOR, NARRATOR_LINES, type Announcement } from '../data/narrator.ts
 
 /** Tyle milisekund mija między zwykłymi komunikatami. Początek, koniec i ostatnie sekundy nie czekają. */
 const QUIET_MS = 16_000;
-const URGENT: ReadonlySet<Announcement> = new Set(['start', 'oneBullet', 'ball', 'range', 'gnome', 'dictation', 'sentence', 'blank', 'lastSeconds', 'lastRun', 'nobody', 'end']);
+const URGENT: ReadonlySet<Announcement> = new Set(['start', 'oneBullet', 'ball', 'range', 'gnome', 'dictation', 'sentence', 'blank', 'exam', 'examLast', 'crew', 'crewSwap', 'smuggle', 'smuggleLast', 'enigma', 'enigmaLast', 'rearm', 'assembly', 'assemblyLast', 'vip', 'vipSwap', 'workshop', 'workshopOut', 'lastSeconds', 'lastRun', 'nobody', 'end']);
 /** Wspólne dla mapy i wszystkich minigier, żeby po powrocie na mapę nie mówiła tego samego. */
 const REMEMBERED = 9;
 const recent: string[] = [];

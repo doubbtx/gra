@@ -179,7 +179,9 @@ export const openSnipers: OpenMinigame = (stage) => {
       return;
     }
     sound.onEvents(events, human, state, pan);
+    sound.carts(state, controls.aim.x, pan);
     if (events.some((e) => e.type === 'gold')) announcer.say('gnome');
+    if (events.some((e) => e.type === 'rearm')) announcer.say('rearm');
     if (state.phase === 'shoot') {
       announcer.watch(state.players.map((p) => p.points));
       if (state.phaseEndsAt - state.tick === 20 * TICKS_PER_SECOND) announcer.say('lastSeconds');

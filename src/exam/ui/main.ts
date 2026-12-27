@@ -6,7 +6,7 @@ import { portraits } from '../../ui/figure.ts';
 import { Announcer } from '../../ui/announcer.ts';
 import { Voices } from '../../portrait/ui/voices.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
-import { SUSPENSE, TICKS_PER_SECOND } from '../data/rules.ts';
+import { RULES, SUSPENSE, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { IDLE_INPUT, placesOf, taskOf } from '../sim/exam.ts';
 import { EXAM } from '../sim/online.ts';
@@ -119,7 +119,7 @@ export const openExam: OpenMinigame = (stage) => {
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
     sound.unlock(cast);
-    announcer.say('start');
+    announcer.say('start', 'exam');
     mode = 'play';
     controls.active = true;
     hud.closePanel();
@@ -160,6 +160,7 @@ export const openExam: OpenMinigame = (stage) => {
       return;
     }
     sound.onEvents(events, human, state);
+    if (events.some((e) => e.type === 'ready' && e.round === RULES.tasks.length - 1)) announcer.say('examLast');
     sound.hurry(state);
     const left = state.phaseEndsAt - state.tick;
     if (state.phase === 'countdown' && left > 0 && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);

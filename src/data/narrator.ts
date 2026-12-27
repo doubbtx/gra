@@ -17,6 +17,29 @@ export const NARRATOR_LINES = {
   dictation: ['Dyktando. Ściągać może tylko komisja.'],
   sentence: ['Teraz całe zdanie. Proszę się skupić.'],
   blank: ['Nikt nie napisał. Wpiszę, że wszyscy byli na przepustce.'],
+  /** Egzamin: początek i ostatnie pytanie. */
+  exam: ['Egzamin na generała. Ściągi proszę oddać po wszystkim, komisja też chce zdać.'],
+  examLast: ['Ostatnie pytanie, za podwójne punkty. Komisja chce do domu.'],
+  /** Załoga: początek i nowe pary w czołgach. */
+  crew: ['Załogi do czołgów. Działkowców przeproszono z góry.'],
+  crewSwap: ['Zmiana załóg. Proszę wytrzeć siedzenie po koledze.'],
+  /** Przemyt: początek i ostatnia taśma. */
+  smuggle: ['Odprawa celna. Kto wiezie butelkę, ten ją u mnie zostawia.'],
+  smuggleLast: ['Ostatnia taśma, butelki liczą się podwójnie. Ja też liczę.'],
+  /** Enigma: początek i ostatni szyfr. */
+  enigma: ['Łamiemy szyfry. Kto złamie maszynę, ten za nią płaci.'],
+  enigmaLast: ['Ostatni szyfr. Litery się powtarzają, tak jak zebrania.'],
+  /** Zawody snajperskie: wszyscy dostają drugą broń. */
+  rearm: ['Zmiana broni. Poprzednią proszę odłożyć, a nie rzucić w kolegę.'],
+  /** Składanie broni: początek i ostatnia broń. */
+  assembly: ['Części są na stole, instrukcja pod grochówką. Kto pierwszy, ten strzela.'],
+  assemblyLast: ['Ostatnia broń. Jak komuś zostaną części, to ja nic nie widziałam.'],
+  /** VIP: początek i zmiana stron. */
+  vip: ['Pan minister otwiera rondo. Osoby z tortem proszone są o cofnięcie się.'],
+  vipSwap: ['Zmiana stron. Kto pilnował, ten teraz rzuca.'],
+  /** Warsztat: początek i pierwszy pojazd za bramą. */
+  workshop: ['Pojazdy są prawie sprawne. Czego brakuje, tego szukamy u kolegi.'],
+  workshopOut: ['Pierwszy wyjechał. Reszta ma dwadzieścia sekund i klucz francuski.'],
   /** Zamiana: czapki przeskakują. */
   swap: ['Zamiana. Reklamacji ciał nie przyjmujemy.', 'Proszę zmienić głowę. Dziękuję.'],
   /** Pętla: następna zmiana. */

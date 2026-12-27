@@ -132,7 +132,7 @@ export const openCrew: OpenMinigame = (stage) => {
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
     sound.unlock(cast);
-    announcer.say('start');
+    announcer.say('start', 'crew');
     mode = 'play';
     controls.active = true;
     controls.capture();
@@ -202,6 +202,7 @@ export const openCrew: OpenMinigame = (stage) => {
       return;
     }
     sound.onEvents(events, state, human, world.heading || 0);
+    if (events.some((e) => e.type === 'seats' && e.round > 0)) announcer.say('crewSwap');
     if (state.phase === 'play') {
       sound.engines(state, human, world.heading || 0);
       announcer.watch(state.players.map((p) => p.points));

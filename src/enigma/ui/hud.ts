@@ -9,7 +9,7 @@ import { canTry, cipherOf, isBusy, isFake, packed, placesOf, victimsOf } from '.
 import type { EnigmaState, Input, Report, Try } from '../sim/types.ts';
 
 export type Choice = { general: number; difficulty: Difficulty };
-type Handlers = { onPlay: () => void; onMenu: () => void; onLeave: () => void; onResume: () => void; onChoice: () => void; onInput: (input: Partial<Input>) => void };
+type Handlers = { onPlay: () => void; onMenu: () => void; onLeave: () => void; onResume: () => void; onChoice: () => void; onInput: (input: Partial<Input>) => void; onKey: () => void };
 /** Gdzie na ekranie wisi taśma gracza: środek jej dolnego brzegu. */
 type Spot = { x: number; y: number };
 /** Szerokość i wysokość taśmy z próbami, w pikselach. */
@@ -269,7 +269,9 @@ export class Hud {
 
   type(letter: number): void {
     const free = this.draft.indexOf(-1);
-    if (this.busy && free >= 0 && letter < cipherOf(this.state!).keys) this.draft[free] = letter;
+    if (!this.busy || free < 0 || letter >= cipherOf(this.state!).keys) return;
+    this.draft[free] = letter;
+    this.handlers.onKey();
   }
 
   private clear(slot: number): void {

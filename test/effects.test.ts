@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const { file, sounds, hums, loops, music } = JSON.parse(readFileSync(new URL('../src/ui/effects.json', import.meta.url), 'utf8')) as {
@@ -32,4 +32,18 @@ test('pętla silnika ma z obu stron zapas i nie zachodzi na odgłosy', () => {
     // Bez zapasu MP3 zostawia w miejscu szwu dziurę, którą słychać co kilka sekund.
     for (const [from, long] of takes) assert.ok(from + long <= start - 0.05 || from >= start + length + 0.05, `${name} nie ma zapasu`);
   }
+});
+
+test('każdy odgłos, tło i pętla, o które prosi gra, są nagrane', () => {
+  const all = new Set([...Object.keys(sounds), ...Object.keys(hums), ...Object.keys(loops), ...Object.keys(music)]);
+  const root = new URL('../', import.meta.url).pathname;
+  let asked = 0;
+  for (const path of globSync('src/**/ui/*.ts', { cwd: root })) {
+    const code = readFileSync(root + path, 'utf8');
+    for (const [, name] of code.matchAll(/(?:this\.effect\(|this\.hum\([^,]+, |scene = |music = )'(\w+)'/g)) {
+      asked++;
+      assert.ok(all.has(name!), `${path}: nie ma nagrania ${name}`);
+    }
+  }
+  assert.ok(asked > 150, `znaleziono tylko ${asked}`);
 });

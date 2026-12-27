@@ -5,7 +5,7 @@ import type { EnigmaState, GameEvent } from '../sim/types.ts';
 
 /** Dźwięki Enigmy. */
 export class Sound extends Synth {
-  protected override readonly scene = 'amb_store';
+  protected override readonly scene = 'amb_bunker';
   protected override readonly ground = 'step_concrete';
 
   onEvents(events: readonly GameEvent[], human: number, state: EnigmaState): void {
@@ -16,22 +16,28 @@ export class Sound extends Synth {
       if (e.type === 'cipher' && e.round) this.effect('jingle_round', 0.5);
       if (e.type === 'try') {
         const own = e.player === human;
-        this.effect('typewriter_return', own ? 0.7 : 0.16, { pan: pan(e.player) });
+        this.effect(own ? 'enigma_rotor' : 'enigma_report', own ? 0.8 : 0.22, { pan: pan(e.player) });
         // Im więcej liter na swoim miejscu, tym wyżej brzęczy maszyna. Cudzej nie słychać, bo mogłaby zdradzić kłamstwo.
         if (own && e.placed < PLACES) this.tone({ from: 300 + e.placed * 110, time: 0.14, type: 'square', volume: 0.12 });
       }
       if (e.type === 'cracked') {
         const own = e.player === human;
-        this.effect(own ? 'jingle_round' : 'shift_bell', own ? 0.8 : 0.45, { pan: pan(e.player) });
+        this.effect('enigma_crack', own ? 0.9 : 0.5, { pan: pan(e.player) });
+        if (own) this.effect('jingle_round', 0.6, { delay: 0.5 });
       }
       if (e.type === 'reveal') this.effect('drum_roll', 0.35);
       if (e.type === 'lies' && e.count) {
-        this.effect('hammer_slam', 0.5, { rate: 1.3 });
-        const fooled = state.players.some((_, id) => victimsOf(state, id).includes(human));
-        if (fooled) this.effect('soup_splash', 0.6, { delay: 0.25 });
+        this.effect('enigma_nose', 0.7);
+        const fooled = state.players.flatMap((_, id) => victimsOf(state, id));
+        if (fooled.length) this.effect('enigma_smoke', fooled.includes(human) ? 0.9 : 0.4, { delay: 0.3 });
       }
       if (e.type === 'points' && state.players[human]!.gained) this.effect('coins', 0.7);
     }
+  }
+
+  /** Wciśnięty klawisz maszyny. */
+  key(): void {
+    this.effect('enigma_key', 0.6, { wet: 0.03 });
   }
 
   /** Ostatnie sekundy na złamanie szyfru. */

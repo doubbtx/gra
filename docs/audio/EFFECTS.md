@@ -2,7 +2,7 @@
 
 Lista wszystkich dźwięków poza głosami. Zasady pracy są w [PROMPT.md](PROMPT.md), głosy w [VOICES.md](VOICES.md), a wszystkie nazwy plików naraz w [files.csv](files.csv).
 
-Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, w tym 13 do Dyktanda. Do nagrania jest Etap 6, 158 plików, na samym końcu.
+Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, w tym 13 do Dyktanda. Etap 6, 158 plików na samym końcu, też jest nagrany. Teraz nie ma nic do nagrania.
 
 ## Jak to ma brzmieć
 
@@ -313,7 +313,7 @@ Dwie nowe minigry. Strzelnica to łąka o zachodzie słońca, a dyktando pisze s
 | `paper_pull_1.wav` do `_2` | 0,3–0,6 | Nowa kartka | sheet of paper pulled fast out of a typewriter roller, ratchet purr |
 | `amb_office.wav` | 25–35 | Tło: kancelaria | old military office, buzzing fluorescent lamp, wall clock ticking, quiet radiator, seamless loop, stereo |
 
-## Etap 6: osiem minigier (do nagrania)
+## Etap 6: osiem minigier (nagrane)
 
 158 plików. W Załodze czołgi rozjeżdżają ogródki działkowe między blokami, Egzamin odbywa się w auli akademii, Enigma w betonowym schronie, a Przemyt w hali odpraw na granicy. Zawody snajperskie dostają nową broń, a na końcu są trzy minigry, które dopiero powstają: Składanie broni, VIP i Warsztat.
 

@@ -8,7 +8,7 @@ import { Voices } from '../../portrait/ui/voices.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { canCheck, canKick, canPack, IDLE_INPUT, placesOf, turnOf } from '../sim/smuggle.ts';
+import { canCheck, canKick, canPack, IDLE_INPUT, placesOf, thingOf, turnOf } from '../sim/smuggle.ts';
 import { SMUGGLE } from '../sim/online.ts';
 import type { SmuggleState, Input } from '../sim/types.ts';
 import { Controls } from './controls.ts';
@@ -81,8 +81,9 @@ export const openSmuggle: OpenMinigame = (stage) => {
 
   function drop(): void {
     canvas.classList.remove('grab');
+    const slot = packing.held?.slot;
     const landed = packing.drop();
-    if (landed !== null) sound.put(landed);
+    if (landed !== null && slot !== undefined) sound.put(landed, thingOf(state, slot).stuff);
   }
 
   function ready(): void {
@@ -162,7 +163,7 @@ export const openSmuggle: OpenMinigame = (stage) => {
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
     sound.unlock(cast);
-    announcer.say('start');
+    announcer.say('start', 'smuggle');
     mode = 'play';
     controls.active = true;
     hud.closePanel();
@@ -202,6 +203,7 @@ export const openSmuggle: OpenMinigame = (stage) => {
       return;
     }
     sound.onEvents(events, human, state);
+    if (events.some((e) => e.type === 'pack' && e.round === RULES.rounds - 1)) announcer.say('smuggleLast');
     sound.hurry(state);
     sound.watch(state, human);
     const left = state.phaseEndsAt - state.tick;

@@ -509,7 +509,7 @@ Ten sam głos co wyżej. Słowa do dyktanda są osobno, w [DICTATION.md](DICTATI
 | `narrator_strzelnica_1.wav` | Zawody snajperskie: początek | Strzelamy do celów. Krowa nie jest celem. | reading a rule that clearly has a history |
 | `narrator_krasnal_1.wav` | Zawody snajperskie: złoty krasnal | Wystawiono złotego krasnala. Proszę go nie oszczędzać. | festive by her standards, so almost not |
 
-### Etap 6: nowe kwestie narratorki (do nagrania)
+### Etap 6: nowe kwestie narratorki (nagrane)
 
 Ten sam głos co wyżej.
 

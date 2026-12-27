@@ -6,7 +6,7 @@ import { portraits } from '../../ui/figure.ts';
 import { Announcer } from '../../ui/announcer.ts';
 import { Voices } from '../../portrait/ui/voices.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
-import { TICKS_PER_SECOND } from '../data/rules.ts';
+import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { canFire, IDLE_INPUT, isAlive, isArmed, isBuilding, placesOf } from '../sim/assembly.ts';
 import { ASSEMBLY } from '../sim/online.ts';
@@ -112,7 +112,7 @@ export const openAssembly: OpenMinigame = (stage) => {
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
     sound.unlock(cast);
-    announcer.say('start');
+    announcer.say('start', 'assembly');
     mode = 'play';
     controls.active = true;
     hud.closePanel();
@@ -153,6 +153,7 @@ export const openAssembly: OpenMinigame = (stage) => {
       return;
     }
     sound.onEvents(events, human, state);
+    if (events.some((e) => e.type === 'show' && e.round === RULES.rounds.length - 1)) announcer.say('assemblyLast');
     sound.hurry(state, human);
     hud.onEvents(events, state, cast, human);
     if (events.some((e) => e.type === 'show')) hud.draw(state, world.drawing(state));
