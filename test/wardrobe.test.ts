@@ -16,6 +16,8 @@ import { Hud as ExamHud } from '../src/exam/ui/hud.ts';
 import { PARTS, THINGS } from '../src/portrait/data/rules.ts';
 import { createPortrait } from '../src/portrait/sim/portrait.ts';
 import { Hud as PortraitHud } from '../src/portrait/ui/hud.ts';
+import { createAssembly } from '../src/assembly/sim/assembly.ts';
+import { Hud as AssemblyHud } from '../src/assembly/ui/hud.ts';
 import { createSmuggle } from '../src/smuggle/sim/smuggle.ts';
 import { createEnigma } from '../src/enigma/sim/enigma.ts';
 import { Hud as EnigmaHud } from '../src/enigma/ui/hud.ts';
@@ -281,6 +283,17 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
     enigma.label(cipher, cast, 1, { width: 150, height: 200 }, () => ({ x: 0, y: 0 }));
   }
   enigma.showResults(cipher, cast, 1);
+
+  const assembly = new AssemblyHud(page, choice, art.hats, quiet);
+  const table = createAssembly(5, 1);
+  assembly.showMenu();
+  Object.assign(table.players[0]!, { armedAt: 0, aim: 1 });
+  for (const phase of ['show', 'build', 'tally'] as const) {
+    Object.assign(table, { phase, phaseAt: -900, phaseEndsAt: 999 });
+    assembly.update(table, cast, 1);
+    assembly.label(table, cast, 1, 0, () => ({ x: 0, y: 0 }));
+  }
+  assembly.showResults(table, cast, 1);
 
   const shown = written.filter((html) => html.includes('onerror=alert(1)'));
   assert.ok(shown.length >= 38, `nazwisko jest tylko w ${shown.length} miejscach`);

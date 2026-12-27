@@ -20,11 +20,11 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Projekty są w „Uwa
 | 4 | Enigma | Zrobiona |
 | 5 | Przemyt: przeróbka na prześwietlenie | Zrobiona 27 grudnia |
 | 6 | Zawody snajperskie: co partię inna broń | Zrobione 27 grudnia |
-| 7 | Składanie broni (pomysł autora) | Zatwierdzone 27 grudnia |
+| 7 | Składanie broni (pomysł autora) | Zrobione 27 grudnia |
 | 8 | VIP (pomysł autora) | Zatwierdzony 27 grudnia |
 | 9 | Warsztat (pomysł autora) | Zatwierdzony 27 grudnia |
 
-Dziś minigier jest trzynaście, a rund w wojnie osiem, więc za każdym razem pięciu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
+Dziś minigier jest czternaście, a rund w wojnie osiem, więc za każdym razem sześciu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
 
 ## Czego nam brakuje
 
@@ -44,6 +44,7 @@ Dziś minigier jest trzynaście, a rund w wojnie osiem, więc za każdym razem p
 | Granie w parze albo w drużynie | Załoga |
 | Słuch i rytm | nic i tak zostaje, bo Musztra odpadła |
 | Łamigłówka | Enigma |
+| Sprawne ręce | Składanie broni |
 | Szczęście i mocne nerwy | nic osobnego, ale jest tego sporo w Przemycie i w pytaniach „na oko” |
 
 ### Propozycje, w kolejności
@@ -105,7 +106,7 @@ Dziś minigier jest trzynaście, a rund w wojnie osiem, więc za każdym razem p
 | Bieganie z myszą i klawiszami, a do tego łamigłówki | Zadania są proste, na jeden ruch, a trudność jest w pośpiechu |
 | Pracy jest dużo: pojazdy z wyjmowanymi częściami i hala | Zaczynamy od jednego pojazdu i ośmiu części, a resztę dokładamy, gdy będzie frajda |
 
-**7. Składanie broni (pomysł autora z 27 grudnia).** Wszyscy składają broń na czas, a każdy ma jeden nabój. Kto pierwszy złoży, ten może kogoś zastrzelić. Składanie ma być za każdym razem inne i trudne.
+**7. Składanie broni (pomysł autora z 27 grudnia).** Zrobione, a co wyszło, jest w „Uwagach autora po graniu”. Tu został pierwszy projekt. Wszyscy składają broń na czas, a każdy ma jeden nabój. Kto pierwszy złoży, ten może kogoś zastrzelić. Składanie ma być za każdym razem inne i trudne.
 
 **Ocena: bierzemy, i to przed Warsztatem.** Rundy są krótkie, wszyscy siedzą przy jednym stole i widzą, kto zaraz skończy, a nagroda za szybkość jest oczywista. Oba pomysły to składanie z części w pierwszej osobie, więc obie gry obok siebie byłyby zbyt podobne. Składanie broni jest prostsze do zrobienia, bo nikt nie chodzi, a ruchy, które tu powstaną (dokręć, wciśnij, dobij), Warsztat może potem wziąć gotowe.
 
@@ -225,6 +226,7 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 | Załoga | Dwie osoby w jednym czołgu, cztery rundy i co rundę inna para. Kierowca trzyma dwie dźwignie, po jednej na gąsienicę, i jako jedyny ma mapkę. Działonowy obraca ciężką wieżę, ocenia odległość i ładuje działo klawiszami. W ruchu lufa się buja, więc trzeba się dogadać, kiedy stanąć. | Ogródki działkowe między blokami | Grywalna z botami |
 | Przemyt | Pakuje się walizkę z góry, myszą: patelnia, kaczka, kręgiel i do trzech butelek bimbru. Potem walizki jadą przez rentgen i wszyscy widzą same cienie. Kto pierwszy zrobi kontrolę, ten otwiera: za bimber dostaje nagrodę, a za pustą walizkę płaci właścicielowi. | Hala odpraw celnych | Grywalna z botami |
 | Enigma | Wszyscy łamią ten sam szyfr z czterech liter i widzą swoje próby. Raz na szyfr można nadać fałszywy meldunek. | Schron szyfrantów | Grywalna z botami |
+| Składanie broni | Pięć rund przy jednym stole. Wszyscy mają te same części i jeden nabój. Kto pierwszy złoży broń z pamięci, ten strzela, do kogo chce. Można schować się pod stół, a raz na rundę walnąć w stół pięścią. | Magazyn broni | Grywalna z botami |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
 
@@ -499,6 +501,32 @@ Zmierzone na botach w osiem osób: lepszy gracz wygrywa 55% partii. Kto strzela 
 - Przed startem i przy zmianie broń widać z boku, w całości, a pod nią kartkę z jednym zdaniem, czego się spodziewać. Liczb na niej nie ma.
 
 Lepszy bot wygrywa 49% partii w osiem osób i 58% w pięć, a wcześniej było 52% i 67%. Kto nie uczy się broni, wygrywa 5%.
+
+### Składanie broni (zrobione 27 grudnia)
+
+**Cel jednym zdaniem:** złóż broń, zanim ktoś złoży swoją i wyceluje w Ciebie.
+
+**Jak to działa:**
+
+1. Wszyscy mają te same części, tak samo rozsypane. Przez pięć sekund widać rysunek całej broni, a potem zostaje mała instrukcja z dwiema plamami po grochówce.
+2. **Każda część siada innym ruchem:** nakrętki, tłumiki i śruby dokręca się, kręcąc myszą w kółko, sprężyny trzyma się i puszcza w porę, lufy i zamki wchodzą, gdy trafi się w gniazdo, a kolby, celowniki i magazynki dobija się pięścią, ale nie za szybko. Najpierw wchodzi to, co jest bliżej korpusu.
+3. **Jedna część na płachcie jest z innej broni** i zawsze jest podobna do tej, którą zasłania plama. Pasuje, ale przy strzale broń wybucha w rękach.
+4. Kto złoży, ma pięć sekund na jeden strzał. Wszyscy widzą, w kogo celuje. Reszcie zostaje wtedy najwyżej 11 sekund.
+5. Pod stołem kula nie sięga, ale nic się tam nie złoży, a powietrza starcza na chwilę.
+6. Raz na rundę można walnąć pięścią w stół: sąsiadom wypada to, co trzymają, a części się mieszają.
+7. Zastrzeleni pstrykają w żywych łuskami i wytrącają im części z ręki.
+
+**Żeby nie znudziło się po dwóch razach:** broń co rundę ma inną lufę i inne części, a od drugiej rundy dochodzi utrudnienie, każde najwyżej raz: gaśnie światło, instrukcja jest do góry nogami, dochodzą dwie następne części z innych broni, trzeba składać w gumowych rękawicach, z których wszystko wypada, albo stół się obraca i każdy kończy robotę sąsiada.
+
+**Punkty:** 2 za zastrzelenie, 2 za przeżycie i 1 za złożenie do końca.
+
+**Inaczej niż w projekcie:** kto wygrał rundę, nie dostaje potem dodatkowej części. Wszyscy mają ten sam rysunek i tę samą broń, a prowadzącego i tak widać i to w niego się strzela.
+
+**Sklep:** wkrętak na baterie prawie trzy razy skraca dokręcanie, ale z nim w garści nie da się walnąć w stół.
+
+Zmierzone na botach: lepszy gracz wygrywa 54% partii w osiem osób i 61% w pięć. Kto wciska, co popadnie, wygrywa 8%, kto się guzdrze, 3%, kto nigdy nie chowa się pod stół, 2%, a kto nie wali w stół, 11% (po równo byłoby 13%). Z wkrętakiem wygrywa się 17%, a z zepsutą grochówką mniej więcej tyle, co bez niej. Pierwsza broń jest gotowa po około 20–26 sekundach, a cała partia trwa trzy i pół minuty.
+
+**Dźwięki:** zamówione w Etapie 6. Do tego czasu grają podobne z innych minigier.
 
 ### Enigma (zrobiona 27 grudnia)
 

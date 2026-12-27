@@ -14,6 +14,7 @@ export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> 
   crew: { name: 'Ładowniczy z siłowni', how: 'W Twoim czołgu działo ładuje się dwoma klawiszami zamiast trzech, ale wóz wolniej się rozpędza, bo ładowniczy waży.' },
   smuggle: { name: 'Walizka z podwójnym dnem', how: 'Przy kontroli jedna butelka zostaje w dnie i dalej płaci, ale do walizki wchodzi o jedną rzecz mniej.' },
   enigma: { name: 'Kartka z cudzego kosza', how: 'Przy każdym szyfrze wiesz, której litery w nim nie ma, ale masz o jedną próbę mniej.' },
+  assembly: { name: 'Wkrętak na baterie', how: 'Śruby dokręcają się prawie trzy razy szybciej, ale z wkrętakiem w garści nie walniesz pięścią w stół.' },
   exam: { name: 'Koperta dla komisji', how: 'Skreśla dwie złe odpowiedzi do każdego pytania, ale zła odpowiedź zabiera dwa punkty zamiast jednego.' },
 };
 

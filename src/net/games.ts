@@ -1,4 +1,5 @@
 import type { MinigameKey } from '../campaign/data/minigames.ts';
+import { ASSEMBLY } from '../assembly/sim/online.ts';
 import { DICTATION } from '../dictation/sim/online.ts';
 import { CREW } from '../crew/sim/online.ts';
 import { SMUGGLE } from '../smuggle/sim/online.ts';
@@ -15,4 +16,4 @@ import { TRAP_RUN } from '../trap-run/sim/online.ts';
 import type { AnyRules } from './rules.ts';
 
 /** Zasady każdej minigry dla serwera. */
-export const RULES: Record<MinigameKey, AnyRules> = { 'one-bullet': ONE_BULLET, 'trap-run': TRAP_RUN, swap: SWAP, loop: LOOP, parade: PARADE, rally: RALLY, snipers: SNIPERS, portrait: PORTRAIT, dictation: DICTATION, exam: EXAM, crew: CREW, smuggle: SMUGGLE, enigma: ENIGMA };
+export const RULES: Record<MinigameKey, AnyRules> = { 'one-bullet': ONE_BULLET, 'trap-run': TRAP_RUN, swap: SWAP, loop: LOOP, parade: PARADE, rally: RALLY, snipers: SNIPERS, portrait: PORTRAIT, dictation: DICTATION, exam: EXAM, crew: CREW, smuggle: SMUGGLE, enigma: ENIGMA, assembly: ASSEMBLY };
