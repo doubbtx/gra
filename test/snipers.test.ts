@@ -4,7 +4,7 @@ import test from 'node:test';
 import { BOT_SKILLS } from '../src/snipers/data/bots.ts';
 import { GROUND, RULES } from '../src/snipers/data/rules.ts';
 import { botInput, createBot } from '../src/snipers/sim/bots.ts';
-import { aimFor, cowAt, cowsWalk, COW_TICKS, groundAt, inSmoke, laneOf, swayOf } from '../src/snipers/sim/flight.ts';
+import { driftAt, dropAt, ZERO, aimFor, cowAt, cowsWalk, COW_TICKS, groundAt, inSmoke, laneOf, swayOf } from '../src/snipers/sim/flight.ts';
 import { createSnipers, IDLE_INPUT, placesOf, reloadOf, step } from '../src/snipers/sim/snipers.ts';
 import type { GameEvent, Input, SniperState } from '../src/snipers/sim/types.ts';
 
@@ -57,6 +57,25 @@ test('z poprawką na opadanie i wiatr trafia się w każdy rząd, a bez niej tyl
   };
   assert.ok(straight(0));
   for (const row of [2, 3, 4]) assert.ok(!straight(row), `rząd ${row}`);
+});
+
+test('pocisk leci najpierw tam, gdzie patrzy lufa, a im dalej, tym mocniej opada i skręca', () => {
+  /** O ile tysięcznych pocisk jest obok krzyża: w dół i z wiatrem. */
+  const off = (y: number) => ({ down: (dropAt(y) / y - ZERO) * 1000, side: (driftAt(y, 4) / y) * 1000 });
+  for (const y of [40, 70, 100, 130]) assert.ok(Math.abs(off(y).down) < 1 && off(y).side < 1.2, `${y} m`);
+  const [near, middle, far] = [[100, 300], [300, 500], [500, 700]].map(([a, b]) => ({ down: off(b!).down - off(a!).down, side: off(b!).side - off(a!).side }));
+  assert.ok(middle!.down > near!.down * 1.3 && far!.down > middle!.down * 1.3);
+  assert.ok(middle!.side > near!.side * 1.1 && far!.side > middle!.side * 1.1);
+  // Lot w partii zgadza się z tym, co obiecują kreski w lunecie.
+  const state = started(6, 3, 4);
+  for (const t of state.targets) t.upAt = Infinity;
+  state.players[2]!.shake = 0;
+  run(state, 1, state.players.map((_, id) => (id === 2 ? { x: 0.02, z: 0.1, hold: true, fire: true } : {})));
+  state.players[2]!.shake = 0;
+  while (state.bullets[0]!.y < 600) run(state, 1);
+  const { x, y, z } = state.bullets[0]!;
+  assert.ok(Math.abs((z - RULES.eye) / y - (0.1 + ZERO - dropAt(y) / y)) < 0.001);
+  assert.ok(Math.abs((x - laneOf(2, 6)) / y - (0.02 + driftAt(y, 4) / y)) < 0.001);
 });
 
 test('każdy rząd widać nad poprzednim, a cele stoją na ziemi, w zasięgu lufy i nie jeden na drugim', () => {

@@ -15,10 +15,11 @@ export const RULES = {
   aim: { side: 0.3, down: -0.12, up: 0.14 },
 
   /**
-   * Prawdziwy pocisk leci dwa razy szybciej i nic by nie było widać. Ten opada tak samo jak prawdziwy, tylko dłużej.
-   * `zero` to odległość, na którą ustawiona jest luneta: tam pocisk trafia dokładnie w krzyż. `drift` to przyspieszenie w bok na każdy metr na sekundę wiatru.
+   * Pocisk wylatuje szybko i leci prosto tam, gdzie patrzy lufa, a potem powietrze go hamuje, więc im dalej, tym mocniej opada i skręca z wiatrem.
+   * `drag` to część prędkości, którą traci na każdym metrze. `gravity` i `wind` są trochę mocniejsze niż w życiu, żeby było to widać.
+   * `zero` to odległość, na którą ustawiona jest luneta: tam pocisk trafia dokładnie w krzyż.
    */
-  bullet: { speed: 400, gravity: 9.81, zero: 100, drift: 0.8, range: 1000 },
+  bullet: { speed: 800, drag: 0.0016, gravity: 14, wind: 1.6, zero: 100, range: 1000 },
   reloadTicks: 100,
 
   /** Bujanie lunety w tysięcznych: zwykłe, na wstrzymanym oddechu i po tym, jak oddechu zabrakło. */
@@ -68,7 +69,7 @@ export const RULES = {
   cows: { count: 4, gap: 4.6, speed: 2.6, far: 6, halfLength: 1.3, tall: 1.75, start: 12, points: -2 },
 
   /** Wiatromierz ze sklepu: o tyle dłużej trwa przeładowanie. */
-  gaugeReload: 1.35,
+  gaugeReload: 1.27,
 } as const;
 
 /** Wysokość łąki w kolejnych odległościach. Stoki rosną tak, żeby każdy rząd było widać nad poprzednim. */

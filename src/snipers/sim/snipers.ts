@@ -1,6 +1,6 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { RULES, TICKS_PER_SECOND, type Kind } from '../data/rules.ts';
-import { cowAt, cowsWalk, groundAt, laneOf, STRIDE, swayOf, ZERO } from './flight.ts';
+import { cowAt, cowsWalk, groundAt, laneOf, slow, swayOf, ZERO } from './flight.ts';
 import type { Bullet, Input, Player, SniperState, Target } from './types.ts';
 
 export const IDLE_INPUT: Input = { x: 0, z: 0, hold: false, fire: false };
@@ -160,7 +160,7 @@ function shoot(state: SniperState, id: number): void {
   const { speed } = RULES.bullet;
   p.readyAt = state.tick + reloadOf(p);
   p.shots++;
-  state.bullets.push({ id: state.nextBullet++, player: id, x: laneOf(id, state.players.length), y: 0, z: RULES.eye, vx: (p.x + sway.x) * speed, vz: (p.z + sway.z + ZERO) * speed });
+  state.bullets.push({ id: state.nextBullet++, player: id, x: laneOf(id, state.players.length), y: 0, z: RULES.eye, vx: (p.x + sway.x) * speed, vy: speed, vz: (p.z + sway.z + ZERO) * speed });
   state.events.push({ type: 'shot', player: id });
 }
 
@@ -168,15 +168,15 @@ function shoot(state: SniperState, id: number): void {
 function fly(state: SniperState, b: Bullet): boolean {
   const { bullet, cows, size } = RULES;
   const before = { x: b.x, y: b.y, z: b.z };
-  b.vx += bullet.drift * state.wind.now * DT;
-  b.vz -= bullet.gravity * DT;
+  slow(b, state.wind.now);
+  const stride = b.vy * DT;
   b.x += b.vx * DT;
-  b.y += STRIDE;
+  b.y += stride;
   b.z += b.vz * DT;
   /** Gdzie pocisk mijał tę odległość. Null, gdy nie w tym ticku. */
   const at = (y: number) => {
     if (y <= before.y || y > b.y) return null;
-    const t = (y - before.y) / STRIDE;
+    const t = (y - before.y) / stride;
     return { x: before.x + (b.x - before.x) * t, z: before.z + (b.z - before.z) * t };
   };
   const shooter = state.players[b.player]!;
@@ -207,10 +207,10 @@ function fly(state: SniperState, b: Bullet): boolean {
     let [low, high] = [0, 1];
     for (let i = 0; i < 8; i++) {
       const t = (low + high) / 2;
-      if (before.z + (b.z - before.z) * t <= groundAt(before.y + STRIDE * t)) high = t;
+      if (before.z + (b.z - before.z) * t <= groundAt(before.y + stride * t)) high = t;
       else low = t;
     }
-    const y = before.y + STRIDE * high;
+    const y = before.y + stride * high;
     state.events.push({ type: 'ground', player: b.player, x: before.x + (b.x - before.x) * high, y, z: groundAt(y) });
     return false;
   }

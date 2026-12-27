@@ -28,7 +28,7 @@ export type Frame = {
 };
 export type Spot = { x: number; y: number };
 /** Smuga pocisku. Zostaje chwilę po trafieniu, żeby było widać, skąd się wzięło pudło. */
-export type Trail = { player: number; points: THREE.Vector3[]; since: number };
+export type Trail = { player: number; points: { spot: THREE.Vector3; far: number; at: number }[]; since: number; bore: { x: number; z: number } };
 
 type Bit = { p: THREE.Vector3; v: THREE.Vector3; fall: number; grow: number; life: number; total: number; size: number; color: THREE.Color };
 type Stand = { kind: Kind; root: THREE.Object3D; shade: THREE.Mesh };
@@ -36,7 +36,10 @@ type Fallen = { root: THREE.Object3D; from: THREE.Vector3; since: number; size: 
 
 const MAX_BITS = 320;
 const PUFFS = 32;
-const TRAIL_MS = 900;
+/** Tyle świeci każdy kawałek smugi. */
+export const TRAIL_MS = 750;
+/** Gdzie względem oka jest wylot lufy: gołym okiem z boku i niżej, a w lunecie tuż pod nią. `far` i `rival` to jak daleko przed okiem. */
+const BORE = { x: 0.34, bare: -0.42, scope: -0.14, far: 3.2, rival: 1.7 };
 const FALL_MS = 900;
 const HALF = Math.PI / 2;
 const RISE = 16;
@@ -184,14 +187,23 @@ export class World {
   }
 
   /** Wołać po każdym ticku: dopisuje drogę pocisków. */
-  track(state: SniperState, now: number): void {
+  track(state: SniperState, eye: number, now: number): void {
     const flying = new Set<number>();
     for (const b of state.bullets) {
       flying.add(b.id);
       let trail = this.trails.get(b.id);
-      if (!trail) this.trails.set(b.id, (trail = { player: b.player, points: [], since: 0 }));
+      if (!trail) {
+        // Lufa jest pod okiem, a gołym okiem widać ją jeszcze z boku. Stamtąd wychodzi smuga.
+        const own = b.player === eye;
+        const bore = own ? { x: BORE.x * (1 - this.zoom), z: BORE.bare + (BORE.scope - BORE.bare) * this.zoom } : { x: 0, z: BORE.scope };
+        this.trails.set(b.id, (trail = { player: b.player, points: [], since: 0, bore }));
+        const from = own ? BORE.far : BORE.rival;
+        trail.points.push({ spot: at(laneOf(b.player, state.players.length) + bore.x, from, RULES.eye + bore.z), far: from, at: now });
+      }
       trail.since = now;
-      trail.points.push(at(b.x, b.y, b.z));
+      // Linia lufy schodzi się z linią celowania tam, na ile ustawiona jest luneta.
+      const off = Math.max(0, 1 - b.y / RULES.bullet.zero);
+      trail.points.push({ spot: at(b.x + trail.bore.x * off, b.y, b.z + trail.bore.z * off), far: b.y, at: now });
     }
     for (const [id, trail] of this.trails) if (!flying.has(id) && now - trail.since > TRAIL_MS) this.trails.delete(id);
   }
@@ -201,12 +213,13 @@ export class World {
       if (e.type === 'shot') {
         if (e.player === eye) this.kick = this.bolt = 1;
         const muzzle = at(laneOf(e.player, state.players.length), 1.7, 1.05);
-        for (let i = 0; i < 7; i++) this.puff(muzzle, 0.13, LOOK.smoke[i % 3]!, 1.4, 0, 0.55);
+        // Własny dym tuż przed lunetą zasłoniłby na chwilę pół widoku.
+        if (e.player !== eye || this.zoom < 0.5) for (let i = 0; i < 7; i++) this.puff(muzzle, 0.13, LOOK.smoke[i % 3]!, 1.4, 0, 0.55);
       }
       if (e.type === 'ground') {
         const from = at(e.x, e.y, e.z);
-        const big = 0.16 + e.y * 0.0011;
-        for (let i = 0; i < 9; i++) this.puff(from, big, LOOK.dust[i % 3]!, 3.2 * big * 5, 6 * big * 4, 0.75);
+        const big = 0.13 + e.y * 0.0007;
+        for (let i = 0; i < 7; i++) this.puff(from, big, LOOK.dust[i % 3]!, 3.2 * big * 5, 6 * big * 4, 0.75);
       }
       if (e.type === 'cow') for (let i = 0; i < 5; i++) this.puff(at(e.x, RULES.cows.far - 0.6, e.z), 0.05, LOOK.white, 1, 2, 0.4);
       if (e.type === 'hit') this.knock(e, now);
@@ -400,13 +413,13 @@ export class World {
     this.near = eye < 0 ? 0 : counting ? THREE.MathUtils.smoothstep(1.3 - left, 0, 1) : 1;
     this.zoom += ((f.scoped && this.near > 0.99 ? 1 : 0) - this.zoom) * ease(16);
     if (f.scoped && this.zoom > 0.995) this.zoom = 1;
-    this.kick *= Math.exp(-dt * 9);
+    this.kick *= Math.exp(-dt * 12);
     this.bolt = Math.max(0, this.bolt - dt * 0.8);
 
     const lane = laneOf(Math.max(0, eye), players);
     const { x, z } = f.aim;
     const from = new THREE.Vector3(lane, RULES.eye, 0);
-    const to = at(lane + x * 100, 100, RULES.eye + (z + this.kick * (this.calm ? 0 : 0.006)) * 100);
+    const to = at(lane + x * 100, 100, RULES.eye + (z + this.kick * (this.calm ? 0 : 0.0024)) * 100);
     let fov: number = VIEW.bare * (VIEW.scope / VIEW.bare) ** this.zoom;
     if (this.near < 1) {
       const slow = this.calm ? 0 : Math.sin(f.time / 5200);

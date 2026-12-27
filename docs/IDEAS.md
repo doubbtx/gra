@@ -16,7 +16,7 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Tego samego dnia zagr
 |---|---|---|
 | 1 | Losowanie, które pilnuje rodzajów, i Egzamin na generała (quiz) | Zrobione |
 | 2 | Załoga | Zrobiona |
-| 3 | Przemyt | Zrobiony |
+| 3 | Przemyt | Zrobiony, ale autorowi się nudzi. Przeróbka opisana niżej, czeka na zgodę |
 | 4 | Enigma | Zrobiona |
 | ? | Zawody snajperskie: co partię inna broń | Do oceny |
 | ? | Warsztat (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę |
@@ -437,14 +437,16 @@ Przy okazji wyszło, że mocniejsze działo robiło lawinę: pierwszy rozbity sz
 
 | Kłopot | Propozycja |
 |---|---|
-| Prawdziwy pocisk leci tak szybko, że na 500 metrów opada niewiele i nic nie widać | Pocisk leci 400 metrów na sekundę, około dwa razy wolniej niż z prawdziwego karabinu. Opadanie i wiatr działają jak w życiu, tylko wyraźniej |
+| Prawdziwy pocisk leci tak szybko, że na 500 metrów opada niewiele i nic nie widać | Opadanie i wiatr są trochę mocniejsze niż w życiu |
 | Łąkę da się nauczyć na pamięć | Cele i odległości losują się za każdym razem |
 | Wygrywa zawsze ten, kto ma lepszą rękę | Dalekie cele kuszą, żeby ryzykować, a dym trzyma się prowadzącego ponad dwa razy dłużej niż ostatniego. Kto strzeli do krowy, traci 2 punkty |
 | Dwie osoby trafiają w ten sam cel | Pocisk leci około sekundy, więc serwer zdąży policzyć, kto był pierwszy |
 
-**Sklep:** wiatromierz pokazuje siłę wiatru liczbą, ale broń przeładowuje się o jedną trzecią dłużej.
+**Sklep:** wiatromierz pokazuje siłę wiatru liczbą, ale broń przeładowuje się o jedną czwartą dłużej.
 
-Zmierzone na botach w osiem osób: lepszy gracz wygrywa 58% partii. Kto strzela tylko do najbliższych celów, nie wygrywa nigdy, a kto tylko do najdalszych, wygrywa rzadziej niż ten, kto wybiera. Z wiatromierzem wygrywa się 15% partii zamiast 13%. Zwycięzca ma około 65 punktów, ostatni około 30, a złoty krasnal pada po pięciu sekundach.
+**Uwaga autora po graniu (27 grudnia):** strzał wygląda dziwnie. Ma lecieć tam, gdzie się celuje, i dopiero po czasie skręcać. **Poprawione:** wcześniej pocisk pojawiał się od razu w krzyżu, leciał wolno i od początku równo zjeżdżał w bok. Teraz wychodzi z lufy pod lunetą, w pierwszej chwili leci prosto w krzyż (800 metrów na sekundę, dwa razy szybciej niż przedtem), a potem powietrze go hamuje, więc im dalej, tym mocniej opada i skręca z wiatrem. Smuga gaśnie po kawałku i zostaje widać, gdzie skręcił. Kreski w lunecie zgadzają się z nowym lotem.
+
+Zmierzone na botach w osiem osób: lepszy gracz wygrywa 55% partii. Kto strzela tylko do najbliższych celów, nie wygrywa nigdy, a kto tylko do najdalszych, wygrywa rzadziej niż ten, kto wybiera. Z wiatromierzem wygrywa się 15% partii zamiast 13%. Zwycięzca ma około 65 punktów, ostatni około 30, a złoty krasnal pada po pięciu sekundach.
 
 **Dźwięki:** nagrane w całości: strzał, zamek, oddech, każdy rodzaj celu, krowy, łąka i dwie kwestie Halinki.
 
@@ -463,7 +465,7 @@ Zmierzone na botach w osiem osób: lepszy gracz wygrywa 58% partii. Kto strzela 
 | Kreski bez cyfr | W lunecie zostają same kreski. Pierwsze strzały są na wyczucie, a smuga pocisku i kurz pokazują, o ile poprawić | Liczy się obserwacja, a nie pamięć |
 | Cele w różnych miejscach | Rzędy rozjeżdżają się bardziej, a tabliczek z metrami nie ma. Odległość ocenia się po wielkości celu | Nie ma jednej odpowiedzi na każdą partię |
 | Ruchome cele | Część kukieł i tarcz jeździ na wózkach | Trzeba celować przed nimi, a tego nie da się wykuć |
-| Szybszy pocisk | Z 400 do około 600 metrów na sekundę, zależnie od broni. Na 700 metrów leci wtedy nieco ponad sekundę zamiast prawie dwóch | Prośba autora |
+| Szybszy pocisk | Zrobione: na 350 metrów leci 0,6 sekundy zamiast 0,9 | Prośba autora |
 
 **Broń:**
 
@@ -504,7 +506,29 @@ Zmierzone na botach w osiem osób: lepszy gracz wygrywa 60% partii. Kto strzela 
 
 ### Przemyt (zrobiony 27 grudnia)
 
-**Uwaga autora po graniu (27 grudnia):** trochę dziwny, nie czuć frajdy i dosyć szybko nudzi. Do przemyślenia na nowo.
+**Uwaga autora po graniu (27 grudnia):** trochę dziwny, nie czuć frajdy i dosyć szybko nudzi.
+
+**Dlaczego nudzi:** w całym kursie klika się dwa razy, a potem patrzy. Ręce nie mają nic do roboty, wybór jest zawsze z tych samych trzech rzeczy, a wskazówki to liczby kilogramów, więc zamiast czytać kolegów czyta się wagę. Dokładanie rozkazów dnia tego nie naprawi.
+
+**Propozycja przeróbki: Prześwietlenie (czeka na zgodę).** Ta sama granica i te same walizki, ale każdy naprawdę coś chowa, a reszta naprawdę tego szuka.
+
+1. **Pakowanie, 20 sekund.** Widać otwartą walizkę z góry i stos rzeczy, za każdym razem innych: patelnia, sedes, gumowa kaczka, trąbka, kiełbasa, żelazko. Układa się je i obraca myszą. Między nimi chowa się od zera do trzech butelek bimbru, a za każdą przewiezioną jest 30 zł.
+2. **Prześwietlenie.** Walizki jadą po kolei przez rentgen, każda około pięciu sekund. Wszyscy widzą na ekranie same cienie. Metal zasłania to, co pod nim, a rzeczy, które na siebie zachodzą, zlewają się w jedną plamę.
+3. **Kontrola!** Kto pierwszy wciśnie spację, ten otwiera walizkę. Jeśli jest w niej bimber, zabiera całe pieniądze za butelki. Jeśli nie ma, płaci właścicielowi 25 zł za niesłuszne podejrzenie.
+4. **Podpucha robi się sama:** kręgiel albo syrop na kaszel wygląda w rentgenie prawie jak butelka. Można więc spakować ich pełno i czekać, aż ktoś się rzuci.
+5. Trzy rundy, w każdej inne rzeczy. W drugiej taśma jedzie szybciej, w trzeciej butelki płacą podwójnie.
+
+**Czemu to lepsze:** co pięć sekund coś się dzieje i wszyscy patrzą na to samo. Liczy się pomysł na schowanie, dobre oko i refleks, a do tego dochodzi blef. Każda walizka jest czyimś dziełem, więc jest się z czego śmiać.
+
+| Kłopot | Propozycja |
+|---|---|
+| Ktoś wciska spację przy każdej walizce | Trzy kontrole na rundę, a każda pusta kosztuje |
+| Patelnia na butelce i nikt nic nie widzi | Metalu jest w stosie mało, a trzy butelki się pod nim nie mieszczą |
+| W osiem osób długo się czeka | Osiem walizek po pięć sekund to 40 sekund, a w każdej z nich można kogoś złapać |
+
+**Co odpada:** waga, pies i rozkazy dnia. **Co zostaje:** hala odpraw, walizki, bimber i kasa zamiast punktów.
+
+Poniżej jest opis tego, co jest w grze dziś.
 
 **Uwaga autora:** w pierwszym opisie nie było widać celu. Teraz jest jeden: po sześciu kursach mieć najwięcej pieniędzy.
 

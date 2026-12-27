@@ -8,7 +8,7 @@ import { dropAt, ZERO } from '../sim/flight.ts';
 import { isUp, pointsOf, reloadOf } from '../sim/snipers.ts';
 import type { SniperState } from '../sim/types.ts';
 import { at } from './meadow.ts';
-import type { World } from './world.ts';
+import { TRAIL_MS, type World } from './world.ts';
 
 /** Napis, który unosi się nad trafionym celem i znika. */
 export type Popup = { text: string; at: THREE.Vector3; since: number; mine: boolean };
@@ -58,33 +58,50 @@ export class Overlay {
     for (const p of f.popups) this.popup(f, p, unit);
   }
 
+  /** Świecący pocisk i smuga za nim. Każdy kawałek smugi gaśnie osobno, więc zostaje widać przede wszystkim to, gdzie pocisk skręcił. */
   private trails({ world, cast, human, time }: OverlayFrame, unit: number): void {
     const { ctx } = this;
     ctx.lineCap = 'round';
     for (const trail of world.trails.values()) {
       const mine = trail.player === human;
-      const fade = Math.max(0, 1 - (time - trail.since) / 900);
-      const color = mine ? '#fff6c8' : GENERALS[cast[trail.player]!]!.uniform;
+      const color = mine ? '#ffd873' : GENERALS[cast[trail.player]!]!.uniform;
+      /** Z bliska smuga jest gruba, a daleko cienka jak nitka. */
+      const wide = (far: number): number => Math.min(mine ? 9 : 4, (mine ? 1.7 : 1.3) + (mine ? 85 : 30) / far) * unit;
       let before: { x: number; y: number } | null = null;
-      trail.points.forEach((p, i) => {
-        const spot = world.project(p);
-        if (spot && before) {
-          ctx.globalAlpha = fade * (mine ? 0.85 : 0.5) * (0.25 + (0.75 * i) / trail.points.length);
-          ctx.strokeStyle = color;
-          ctx.lineWidth = (mine ? 2.6 : 1.8) * unit;
-          ctx.beginPath();
-          ctx.moveTo(before.x, before.y);
-          ctx.lineTo(spot.x, spot.y);
-          ctx.stroke();
+      for (const { spot: point, far, at: born } of trail.points) {
+        const spot = world.project(point);
+        const age = Math.min(1, (time - born) / TRAIL_MS);
+        if (spot && before && age < 1) {
+          for (const [ink, width, alpha] of mine ? ([[color, 2.6, 0.28], ['#fffbe6', 1, 0.9]] as const) : ([[color, 1, 0.65]] as const)) {
+            ctx.globalAlpha = (1 - age) * (1 - age) * alpha;
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = wide(far) * width;
+            ctx.beginPath();
+            ctx.moveTo(before.x, before.y);
+            ctx.lineTo(spot.x, spot.y);
+            ctx.stroke();
+          }
         }
         before = spot;
-      });
-      if (!before || fade < 1) continue;
+      }
+      const last = trail.points.at(-1)!;
+      if (!before || time - trail.since > 40) continue;
+      const { x, y } = before as { x: number; y: number };
+      const r = wide(last.far) * 1.25 + unit;
+      if (mine) {
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 3.4);
+        glow.addColorStop(0, 'rgba(255, 190, 70, 0.75)');
+        glow.addColorStop(1, 'rgba(255, 150, 40, 0)');
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(x, y, r * 3.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.globalAlpha = 1;
       ctx.fillStyle = mine ? '#ffffff' : color;
-      const { x, y } = before as { x: number; y: number };
       ctx.beginPath();
-      ctx.arc(x, y, (mine ? 3.4 : 2.4) * unit, 0, Math.PI * 2);
+      ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;

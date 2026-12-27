@@ -171,7 +171,7 @@ export const openSnipers: OpenMinigame = (stage) => {
     const input = mode === 'play' ? humanInput() : mode === 'paused' ? { ...IDLE_INPUT, ...controls.aim } : null;
     const events = round.advance(input);
     state = round.state;
-    world.track(state, now);
+    world.track(state, human, now);
     world.onEvents(events, state, mode === 'menu' ? NOBODY : human, now);
     if (mode === 'menu') {
       if (state.phase === 'over') newGame(ownParty('easy'));

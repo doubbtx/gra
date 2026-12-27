@@ -6,7 +6,7 @@ export type Input = { x: number; z: number; hold: boolean; fire: boolean };
 /** Cel. `x` to bok, `y` odległość od strzelców, a `z` wysokość środka. Stoi od ticku `upAt`. Rząd -1 to złoty krasnal i cele na złość. */
 export type Target = { kind: Kind; row: number; x: number; y: number; z: number; vx: number; upAt: number };
 
-export type Bullet = { id: number; player: number; x: number; y: number; z: number; vx: number; vz: number };
+export type Bullet = { id: number; player: number; x: number; y: number; z: number; vx: number; vy: number; vz: number };
 
 export type Player = {
   /** Dokąd ostatnio celował. Po tym widać, gdzie patrzy lufa. */

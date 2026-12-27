@@ -1,6 +1,6 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { RULES } from '../data/rules.ts';
-import { aimFor, cowAt, cowsWalk, inSmoke, laneOf, swayOf } from './flight.ts';
+import { aimFor, cowAt, cowsWalk, inSmoke, laneOf, swayOf, ticksTo } from './flight.ts';
 import { IDLE_INPUT, isUp, pointsOf } from './snipers.ts';
 import type { Input, SniperState } from './types.ts';
 
@@ -105,6 +105,6 @@ export function botInput(mind: BotMind, state: SniperState, id: number): Input {
   input.fire = true;
   // Po pudle widać, gdzie poszło, więc drugi strzał jest lepszy. Trafiony cel i tak zniknie.
   mind.off = { x: slip(mind) * skill.hand * 1.6 * skill.learn + off.x * 0.3, z: slip(mind) * skill.hand * 1.6 * skill.learn + off.z * 0.3, wind: off.wind * skill.learn, range: off.range * skill.learn };
-  mind.fireAt = state.tick + Math.round(skill.settle * (0.7 + 0.6 * nextRandom(mind))) + Math.round((target.y / RULES.bullet.speed) * 60);
+  mind.fireAt = state.tick + Math.round(skill.settle * (0.7 + 0.6 * nextRandom(mind))) + Math.round(ticksTo(target.y));
   return input;
 }
