@@ -2,7 +2,7 @@
 
 Lista wszystkich dźwięków poza głosami. Zasady pracy są w [PROMPT.md](PROMPT.md), głosy w [VOICES.md](VOICES.md), a wszystkie nazwy plików naraz w [files.csv](files.csv).
 
-Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, w tym 13 do Dyktanda. Do nagrania jest Etap 6, 50 plików, na samym końcu.
+Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, w tym 13 do Dyktanda. Do nagrania jest Etap 6, 64 plików, na samym końcu.
 
 ## Jak to ma brzmieć
 
@@ -313,9 +313,9 @@ Dwie nowe minigry. Strzelnica to łąka o zachodzie słońca, a dyktando pisze s
 | `paper_pull_1.wav` do `_2` | 0,3–0,6 | Nowa kartka | sheet of paper pulled fast out of a typewriter roller, ratchet purr |
 | `amb_office.wav` | 25–35 | Tło: kancelaria | old military office, buzzing fluorescent lamp, wall clock ticking, quiet radiator, seamless loop, stereo |
 
-## Etap 6: Załoga, Egzamin na generała i Przemyt (do nagrania)
+## Etap 6: Załoga, Egzamin na generała, Enigma i Przemyt (do nagrania)
 
-Trzy nowe minigry. W Załodze czołgi rozjeżdżają ogródki działkowe między blokami, Egzamin odbywa się w auli akademii, a Przemyt w hali odpraw na granicy. Do czasu nagrań grają w nich podobne dźwięki z innych minigier.
+Cztery nowe minigry. **Przemyt na razie pomiń**, bo ta minigra się jeszcze zmieni. W Załodze czołgi rozjeżdżają ogródki działkowe między blokami, Egzamin odbywa się w auli akademii, Przemyt w hali odpraw na granicy, a Enigma w betonowym schronie. Do czasu nagrań grają w nich podobne dźwięki z innych minigier.
 
 ### Załoga
 
@@ -356,3 +356,15 @@ Trzy nowe minigry. W Załodze czołgi rozjeżdżają ogródki działkowe między
 | `glove_spring_1.wav` do `_2` | 0,5–0,9 | Z podpuchy wyskakuje rękawica | big metal spring releases, boxing glove smacks a face, spring keeps wobbling, comedic, no voice |
 | `customs_stamp_1.wav` do `_2` | 0,3–0,6 | Koniec wybierania | heavy customs rubber stamp slammed twice on a passport |
 | `amb_customs.wav` | 25–35 | Tło: hala odpraw | small border customs hall at night, buzzing fluorescent lights, distant idling old cars, someone shuffles papers, seamless loop, stereo |
+
+### Enigma
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `enigma_key_1.wav` do `_3` | 0,1–0,2 | Wciśnięty klawisz | single heavy key pressed on an old cipher machine, deep mechanical clack, close |
+| `enigma_rotor_1.wav` do `_2` | 1,2–1,8 | Po własnej próbie: kręcą się wirniki | three brass cipher rotors spin up, click past each other and stop one after another |
+| `enigma_report_1.wav` do `_3` | 0,4–0,7 | Rywal nadaje próbę | old telegraph prints one short line on paper tape a few metres away in a concrete room |
+| `enigma_crack_1.wav` | 1,2–1,8 | Ktoś złamał szyfr | cipher machine clunks open, all lamps light up at once with an electric hum, one proud bell |
+| `enigma_nose_1.wav` do `_2` | 0,6–1 | Wychodzi kłamstwo: rośnie nos | wooden puppet nose grows fast with a creaking rubbery stretch, small pop at the end, comedic, no voice |
+| `enigma_smoke_1.wav` do `_2` | 0,7–1,1 | Maszyna dymi w twarz temu, kto uwierzył | overheated machine burps a big puff of black smoke, sizzling, comedic, no voice |
+| `amb_bunker.wav` | 25–35 | Tło: schron szyfrantów | underground concrete bunker with cipher machines, low ventilation hum, distant morse code, a dripping pipe, seamless loop, stereo |

@@ -759,3 +759,19 @@ customs_stamp_2.wav,6,effect,Przemyt,Koniec wybierania,,heavy customs rubber sta
 amb_customs.wav,6,ambience,Przemyt,Tło: hala odpraw,,"small border customs hall at night, buzzing fluorescent lights, distant idling old cars, someone shuffles papers, seamless loop, stereo",25-35
 narrator_przemyt_1.wav,6,voice,Halinka,Przemyt: początek,"Odprawa celna. Skarpety na lewo, butelki do mnie.","matter-of-fact, the second part a bit too quickly",2-6
 narrator_przemyt-koniec_1.wav,6,voice,Halinka,Przemyt: ostatni kurs,"Ostatni kurs, podwójne stawki. Pies idzie do domu.","end of shift, already putting her coat on",2-6
+enigma_key_1.wav,6,effect,Enigma,Wciśnięty klawisz,,"single heavy key pressed on an old cipher machine, deep mechanical clack, close","0,1-0,2"
+enigma_key_2.wav,6,effect,Enigma,Wciśnięty klawisz,,"single heavy key pressed on an old cipher machine, deep mechanical clack, close","0,1-0,2"
+enigma_key_3.wav,6,effect,Enigma,Wciśnięty klawisz,,"single heavy key pressed on an old cipher machine, deep mechanical clack, close","0,1-0,2"
+enigma_rotor_1.wav,6,effect,Enigma,Po własnej próbie: kręcą się wirniki,,"three brass cipher rotors spin up, click past each other and stop one after another","1,2-1,8"
+enigma_rotor_2.wav,6,effect,Enigma,Po własnej próbie: kręcą się wirniki,,"three brass cipher rotors spin up, click past each other and stop one after another","1,2-1,8"
+enigma_report_1.wav,6,effect,Enigma,Rywal nadaje próbę,,old telegraph prints one short line on paper tape a few metres away in a concrete room,"0,4-0,7"
+enigma_report_2.wav,6,effect,Enigma,Rywal nadaje próbę,,old telegraph prints one short line on paper tape a few metres away in a concrete room,"0,4-0,7"
+enigma_report_3.wav,6,effect,Enigma,Rywal nadaje próbę,,old telegraph prints one short line on paper tape a few metres away in a concrete room,"0,4-0,7"
+enigma_crack_1.wav,6,effect,Enigma,Ktoś złamał szyfr,,"cipher machine clunks open, all lamps light up at once with an electric hum, one proud bell","1,2-1,8"
+enigma_nose_1.wav,6,effect,Enigma,Wychodzi kłamstwo: rośnie nos,,"wooden puppet nose grows fast with a creaking rubbery stretch, small pop at the end, comedic, no voice","0,6-1"
+enigma_nose_2.wav,6,effect,Enigma,Wychodzi kłamstwo: rośnie nos,,"wooden puppet nose grows fast with a creaking rubbery stretch, small pop at the end, comedic, no voice","0,6-1"
+enigma_smoke_1.wav,6,effect,Enigma,"Maszyna dymi w twarz temu, kto uwierzył",,"overheated machine burps a big puff of black smoke, sizzling, comedic, no voice","0,7-1,1"
+enigma_smoke_2.wav,6,effect,Enigma,"Maszyna dymi w twarz temu, kto uwierzył",,"overheated machine burps a big puff of black smoke, sizzling, comedic, no voice","0,7-1,1"
+amb_bunker.wav,6,ambience,Enigma,Tło: schron szyfrantów,,"underground concrete bunker with cipher machines, low ventilation hum, distant morse code, a dripping pipe, seamless loop, stereo",25-35
+narrator_enigma_1.wav,6,voice,Halinka,Enigma: początek,"Łamiemy szyfry. Kto złamie maszynę, ten za nią płaci.",reading a rule that already cost someone a salary,2-6
+narrator_enigma-koniec_1.wav,6,voice,Halinka,Enigma: ostatni szyfr,"Ostatni szyfr. Litery się powtarzają, tak jak zebrania.","bored, she sat through all of those meetings",2-6

@@ -17,6 +17,8 @@ import { PARTS, THINGS } from '../src/portrait/data/rules.ts';
 import { createPortrait } from '../src/portrait/sim/portrait.ts';
 import { Hud as PortraitHud } from '../src/portrait/ui/hud.ts';
 import { createSmuggle } from '../src/smuggle/sim/smuggle.ts';
+import { createEnigma } from '../src/enigma/sim/enigma.ts';
+import { Hud as EnigmaHud } from '../src/enigma/ui/hud.ts';
 import { Hud as SmuggleHud } from '../src/smuggle/ui/hud.ts';
 import { createSnipers } from '../src/snipers/sim/snipers.ts';
 import { Hud as SnipersHud } from '../src/snipers/ui/hud.ts';
@@ -267,7 +269,18 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   }
   smuggle.showResults(border, cast, 1);
 
+  const enigma = new EnigmaHud(page, choice, art.hats, quiet);
+  const cipher = createEnigma(5, 1);
+  enigma.showMenu();
+  cipher.players.forEach((p, id) => Object.assign(p, { left: 2, tries: [{ keys: [0, 1, 2, 3], at: id ? 200 : 0, truth: { good: 2, placed: 0 }, shown: id ? { good: 2, placed: 0 } : { good: 4, placed: 4 } }] }));
+  for (const phase of ['crack', 'reveal'] as const) {
+    Object.assign(cipher, { phase, phaseAt: -900, phaseEndsAt: 999 });
+    enigma.update(cipher, cast, 1);
+    enigma.label(cipher, cast, 1, { width: 150, height: 200 }, () => ({ x: 0, y: 0 }));
+  }
+  enigma.showResults(cipher, cast, 1);
+
   const shown = written.filter((html) => html.includes('onerror=alert(1)'));
-  assert.ok(shown.length >= 34, `nazwisko jest tylko w ${shown.length} miejscach`);
+  assert.ok(shown.length >= 38, `nazwisko jest tylko w ${shown.length} miejscach`);
   for (const html of shown) assert.ok(!html.includes('<img src=x') && !html.includes(evil.slice(-3)), html.slice(0, 300));
 });

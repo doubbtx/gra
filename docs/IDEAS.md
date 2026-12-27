@@ -17,13 +17,13 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Tego samego dnia zagr
 | 1 | Losowanie, które pilnuje rodzajów, i Egzamin na generała (quiz) | Zrobione |
 | 2 | Załoga | Zrobiona |
 | 3 | Przemyt | Zrobiony |
-| 4 | Enigma | Zatwierdzona, opis niżej |
+| 4 | Enigma | Zrobiona |
 | ? | Zawody snajperskie: co partię inna broń | Do oceny |
 | ? | Warsztat (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę |
 | ? | Składanie broni (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę |
 | ? | VIP (pomysł autora) | Zapisany i oceniony niżej, czeka na zgodę. Proponujemy jako następną |
 
-Dziś minigier jest dwanaście, a rund w wojnie osiem, więc za każdym razem czterech brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
+Dziś minigier jest trzynaście, a rund w wojnie osiem, więc za każdym razem pięciu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
 
 ## Czego nam brakuje
 
@@ -42,7 +42,7 @@ Dziś minigier jest dwanaście, a rund w wojnie osiem, więc za każdym razem cz
 | Blef i znajomość kolegów | Przemyt |
 | Granie w parze albo w drużynie | Załoga |
 | Słuch i rytm | nic i tak zostaje, bo Musztra odpadła |
-| Łamigłówka | nic, może Enigma |
+| Łamigłówka | Enigma |
 | Szczęście i mocne nerwy | nic osobnego, ale jest tego sporo w Przemycie i w pytaniach „na oko” |
 
 ### Propozycje, w kolejności
@@ -55,16 +55,7 @@ Dziś minigier jest dwanaście, a rund w wojnie osiem, więc za każdym razem cz
 
 **Odpadła: Musztra.** Decyzja autora. Pamięć sprawdza już Portret, a powtarzanie ruchów „Kto tu jest człowiekiem”.
 
-**4. Enigma (łamigłówka, propozycja zamiast Saperów).** Autor nie był pewny Saperów. Też ich odradzamy: Sapera nie każdy umie, każdy liczyłby sam w swoim kącie, a jeden zły krok psuje całą zabawę.
-
-**Cel:** pierwszy złamać czteroznakowy szyfr. Wszyscy łamią ten sam.
-
-1. Wpisuje się próbę, a maszyna odpowiada, ile znaków jest dobrych i ile z nich stoi na swoim miejscu.
-2. Próby wszystkich widać na wspólnej tablicy. Kto strzela pierwszy, ten pomaga reszcie, a kto czeka i podgląda, może nie zdążyć.
-3. Raz na szyfr można nadać fałszywy meldunek: próbę, przy której maszyna pokazuje innym nieprawdę.
-4. Trzy szyfry, każdy trudniejszy.
-
-Zasady mieszczą się w jednym zdaniu, a do polskiego wojska pasuje jak mało co.
+**4. Enigma (łamigłówka).** Zrobiona, opis jest w „Uwagach autora po graniu”. Weszła zamiast Saperów: Sapera nie każdy umie, każdy liczyłby sam w swoim kącie, a jeden zły krok psuje całą zabawę.
 
 **5. VIP (pomysł autora z 27 grudnia).** Jedna ekipa chroni VIP-a, druga atakuje. Obrona wybiera, gdzie stoi, a atak, skąd zaczyna. Atakujący wyglądają jak każdy inny w wielkim tłumie, a obrońcy jak tajna służba.
 
@@ -232,6 +223,7 @@ Przy okazji wyszło, że dobry bot spadał z tras z przepaściami trzy razy czę
 | Egzamin na generała | Siedem pytań od komisji: cztery odpowiedzi, liczby na oko i fałszywki, w których zmyśla się odpowiedź tak, żeby inni uwierzyli. Kto już odpowiedział, może podnieść kartkę z podpowiedzią dla reszty, prawdziwą albo nie. | Aula akademii | Grywalna z botami |
 | Załoga | Dwie osoby w jednym czołgu, cztery rundy i co rundę inna para. Kierowca trzyma dwie dźwignie, po jednej na gąsienicę, i jako jedyny ma mapkę. Działonowy obraca ciężką wieżę, ocenia odległość i ładuje działo klawiszami. W ruchu lufa się buja, więc trzeba się dogadać, kiedy stanąć. | Ogródki działkowe między blokami | Grywalna z botami |
 | Przemyt | Sześć kursów przez granicę. Każdy pakuje skarpety, bimber albo podpuchę, a potem może otworzyć jedną cudzą walizkę. Widać wagę i słychać, co brzęczy, a co kurs inny rozkaz dnia zmienia stawki. Raz na partię można wysłać psa. | Hala odpraw celnych | Grywalna z botami |
+| Enigma | Wszyscy łamią ten sam szyfr z czterech liter i widzą swoje próby. Raz na szyfr można nadać fałszywy meldunek. | Schron szyfrantów | Grywalna z botami |
 
 Mapa prowincji to makieta na stole w sztabie, z generałami jako figurkami. Stąd wchodzi się do minigier i tu wracają ich wyniki. Można też wylosować wynik bez grania. Zasady zajmowania ziem i cztery przedmioty (tarcza, pułapka, desant, rozkaz dzienny) są propozycją i czekają na ocenę. Opisuje je `src/campaign/data/`.
 
@@ -489,7 +481,30 @@ Zmierzone na botach w osiem osób: lepszy gracz wygrywa 58% partii. Kto strzela 
 
 **Sklep:** wiatromierz zostaje.
 
+### Enigma (zrobiona 27 grudnia)
+
+**Cel jednym zdaniem:** złamać czteroliterowy szyfr szybciej niż reszta. Wszyscy łamią ten sam.
+
+**Jak to działa:**
+
+1. Nadaje się próbę, a maszyna odpowiada kropkami: pełna to litera na swoim miejscu, pusta to litera, która jest w szyfrze, ale gdzie indziej. Prób jest pięć na szyfr.
+2. **Próby wszystkich wiszą na taśmach nad generałami.** Kto nadaje pierwszy, ten pomaga reszcie, a kto tylko podgląda, nie zdąży.
+3. **Fałszywy meldunek.** Raz na szyfr można pokazać innym nieprawdę. Własna odpowiedź jest prawdziwa, ale maszyna stygnie potem 15 sekund zamiast trzech. Za szyfr, w którym ktoś uwierzył, jest punkt.
+4. Pierwsza osoba, która złamie, dostaje 6 punktów, następne 4, 3 i 2. Reszta ma od tej chwili 20 sekund. Trzy litery na swoim miejscu to punkt pocieszenia.
+5. Trzy szyfry: litery od A do F, potem od A do H, a w ostatnim litery mogą się powtarzać i wszystko płaci podwójnie.
+6. Na okazaniu wychodzą kłamstwa: kłamcom rosną nosy, a tym, którzy uwierzyli, maszyna dymi w twarz.
+
+Prawy przycisk myszy skreśla literę, żeby nie trzeba było wszystkiego pamiętać.
+
+**Sklep:** kartka z cudzego kosza mówi przy każdym szyfrze, której litery w nim nie ma, ale zabiera jedną próbę.
+
+Zmierzone na botach w osiem osób: lepszy gracz wygrywa 60% partii. Kto strzela na oślep, nie wygrywa nigdy, kto nie patrzy na cudze próby, wygrywa 1%, a kto czeka, aż inni nadadzą po dwie, 3%. Kto kłamie zawsze, wygrywa 14%, a kto nigdy, 10%. Pierwszy szyfr pada po pół minucie, a cała partia trwa trzy i pół minuty.
+
+**Dźwięki:** zamówione w Etapie 6. Do tego czasu grają podobne z innych minigier.
+
 ### Przemyt (zrobiony 27 grudnia)
+
+**Uwaga autora po graniu (27 grudnia):** trochę dziwny, nie czuć frajdy i dosyć szybko nudzi. Do przemyślenia na nowo.
 
 **Uwaga autora:** w pierwszym opisie nie było widać celu. Teraz jest jeden: po sześciu kursach mieć najwięcej pieniędzy.
 

@@ -521,3 +521,5 @@ Ten sam głos co wyżej.
 | `narrator_zaloga-zmiana_1.wav` | Załoga: zmiana par | Zmiana załóg. Proszę wytrzeć siedzenie po koledze. | tired mother of eight |
 | `narrator_przemyt_1.wav` | Przemyt: początek | Odprawa celna. Skarpety na lewo, butelki do mnie. | matter-of-fact, the second part a bit too quickly |
 | `narrator_przemyt-koniec_1.wav` | Przemyt: ostatni kurs | Ostatni kurs, podwójne stawki. Pies idzie do domu. | end of shift, already putting her coat on |
+| `narrator_enigma_1.wav` | Enigma: początek | Łamiemy szyfry. Kto złamie maszynę, ten za nią płaci. | reading a rule that already cost someone a salary |
+| `narrator_enigma-koniec_1.wav` | Enigma: ostatni szyfr | Ostatni szyfr. Litery się powtarzają, tak jak zebrania. | bored, she sat through all of those meetings |

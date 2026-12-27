@@ -95,6 +95,7 @@ for (const [key, press, there, elsewhere] of [
   ['smuggle', 'pack', { item: 2 }, { item: 1 }],
   ['smuggle', 'open', { whom: 3 }, { whom: 1 }],
   ['smuggle', 'sniff', { nose: 3 }, { nose: 1 }],
+  ['enigma', 'send', { turn: 2, value: 5000 }, { turn: 2, value: 17 }],
   ['one-bullet', 'fire', { lookX: 0, lookY: 1, slope: 0.5 }, { lookX: 1, lookY: 0, slope: 0 }],
 ] as const) {
   test(`${key}, ${press}: spóźnione kliknięcie działa tam, gdzie gracz wtedy celował`, () => {
