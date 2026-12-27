@@ -14,6 +14,8 @@ export type Try = {
   /** Numery klawiszy. */
   keys: number[];
   at: number;
+  /** Odpowiedź maszyny litera po literze, tylko dla nadawcy: 2 to na swoim miejscu, 1 to gdzie indziej, a 0 to nie ma jej w szyfrze. */
+  marks: number[];
   /** Co naprawdę odpowiedziała maszyna i co zobaczyli inni. Różnią się tylko w fałszywym meldunku. */
   truth: Report;
   shown: Report;

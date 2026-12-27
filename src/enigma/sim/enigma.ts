@@ -1,19 +1,19 @@
 import { nextRandom } from '../../sim/rng.ts';
-import { KEYS, PLACES, RULES, type Cipher } from '../data/rules.ts';
+import { KEYS, LONGEST, RULES, type Cipher } from '../data/rules.ts';
 import type { EnigmaState, Input, Player, Report } from './types.ts';
 
 export const IDLE_INPUT: Input = { turn: 0, value: 0, send: false };
 const BASE = KEYS.length;
-const FAKE = BASE * BASE * BASE * BASE;
+const FAKE = Array.from({ length: LONGEST }).reduce((sum: number) => sum * BASE, 1);
 /** Największa liczba, jaką niesie rozkaz. */
 export const MAX_VALUE = FAKE * 2 - 1;
 
 /** Próba w jednej liczbie: znak po znaku, a na końcu to, czy meldunek jest fałszywy. */
 export const packed = (keys: readonly number[], fake: boolean): number => keys.reduce((sum, key) => sum * BASE + key, 0) + (fake ? FAKE : 0);
-export function unpacked(value: number): { keys: number[]; fake: boolean } {
+export function unpacked(value: number, places: number): { keys: number[]; fake: boolean } {
   let rest = value % FAKE;
   const keys: number[] = [];
-  for (let i = 0; i < PLACES; i++) {
+  for (let i = 0; i < places; i++) {
     keys.unshift(rest % BASE);
     rest = Math.floor(rest / BASE);
   }
@@ -29,31 +29,43 @@ export function compare(keys: readonly number[], code: readonly number[]): Repor
   let [good, placed] = [0, 0];
   for (let key = 0; key < BASE; key++) {
     let [mine, wanted] = [0, 0];
-    for (let i = 0; i < PLACES; i++) {
+    for (let i = 0; i < code.length; i++) {
       if (keys[i] === key) mine++;
       if (code[i] === key) wanted++;
     }
     good += Math.min(mine, wanted);
   }
-  for (let i = 0; i < PLACES; i++) if (keys[i] === code[i]) placed++;
+  for (let i = 0; i < code.length; i++) if (keys[i] === code[i]) placed++;
   return { good, placed };
+}
+/** To samo, ale litera po literze. Gdy litera jest w próbie częściej niż w szyfrze, nadmiar jest szary, a zielone liczą się pierwsze. */
+export function marksOf(keys: readonly number[], code: readonly number[]): number[] {
+  const free = code.filter((key, i) => key !== keys[i]);
+  return keys.map((key, i) => {
+    if (key === code[i]) return 2;
+    const at = free.indexOf(key);
+    if (at < 0) return 0;
+    free.splice(at, 1);
+    return 1;
+  });
 }
 export const same = (a: Report, b: Report): boolean => a.good === b.good && a.placed === b.placed;
 export const isFake = (t: { truth: Report; shown: Report }): boolean => !same(t.truth, t.shown);
 
 const below = (dice: { rng: number }, count: number): number => Math.min(count - 1, Math.floor(nextRandom(dice) * count));
 function drawCode(state: EnigmaState): number[] {
-  const { keys, repeats } = cipherOf(state);
+  const { places, keys, repeats } = cipherOf(state);
   const bag = Array.from({ length: keys }, (_, key) => key);
-  return Array.from({ length: PLACES }, () => (repeats ? below(state, keys) : bag.splice(below(state, bag.length), 1)[0]!));
+  return Array.from({ length: places }, () => (repeats ? below(state, keys) : bag.splice(below(state, bag.length), 1)[0]!));
 }
 
 /** Nieprawda, która mogłaby być prawdą. */
 function lieAbout(state: EnigmaState, truth: Report): Report {
+  const { places } = cipherOf(state);
   const options: Report[] = [];
-  for (let good = 0; good <= PLACES; good++) {
+  for (let good = 0; good <= places; good++) {
     for (let placed = 0; placed <= good; placed++) {
-      if (placed === PLACES || (good === PLACES && placed === PLACES - 1)) continue;
+      if (placed === places || (good === places && placed === places - 1)) continue;
       const far = Math.abs(good - truth.good) + Math.abs(placed - truth.placed);
       if (far >= 1 && far <= 2) options.push({ good, placed });
     }
@@ -118,7 +130,7 @@ export function victimsOf(state: Pick<EnigmaState, 'players'>, liar: number): nu
 export function gainOf(state: EnigmaState, id: number): number {
   const p = state.players[id]!;
   const { points, almost, fooled } = RULES;
-  const cracked = p.cracked ? points[Math.min(p.cracked, points.length) - 1]! : p.tries.some((t) => t.truth.placed === PLACES - 1) ? almost : 0;
+  const cracked = p.cracked ? points[Math.min(p.cracked, points.length) - 1]! : p.tries.some((t) => t.truth.placed === cipherOf(state).places - 1) ? almost : 0;
   return (cracked + (victimsOf(state, id).length ? fooled : 0)) * cipherOf(state).worth;
 }
 
@@ -140,20 +152,20 @@ function reveal(state: EnigmaState): void {
 
 function crack(state: EnigmaState, inputs: readonly Input[]): void {
   const { players, code } = state;
-  const { keys: count } = cipherOf(state);
+  const { places, keys: count } = cipherOf(state);
   players.forEach((p, id) => {
     const input = inputs[id];
     if (!input?.send || input.turn !== turnOf(state) || !canTry(state, p)) return;
-    const { keys, fake } = unpacked(input.value);
+    const { keys, fake } = unpacked(input.value, places);
     if (keys.some((key) => key >= count)) return;
     const truth = compare(keys, code);
-    const lying = fake && p.fakes > 0 && truth.placed < PLACES;
-    p.tries.push({ keys, at: state.tick, truth, shown: lying ? lieAbout(state, truth) : truth });
+    const lying = fake && p.fakes > 0 && truth.placed < places;
+    p.tries.push({ keys, at: state.tick, marks: marksOf(keys, code), truth, shown: lying ? lieAbout(state, truth) : truth });
     p.left--;
     if (lying) p.fakes--;
     p.readyAt = state.tick + (lying ? RULES.fakeTicks : RULES.spinTicks);
     state.events.push({ type: 'try', player: id, placed: truth.placed, fake: lying });
-    if (truth.placed < PLACES) return;
+    if (truth.placed < places) return;
     p.cracked = 1 + players.filter((other) => other.cracked).length;
     state.events.push({ type: 'cracked', player: id, place: p.cracked });
     state.phaseEndsAt = Math.min(state.phaseEndsAt, state.tick + RULES.rushTicks);

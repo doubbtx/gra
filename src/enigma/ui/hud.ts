@@ -3,8 +3,7 @@ import { GENERALS } from '../../data/generals.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
-import { KEY_COLORS } from '../data/look.ts';
-import { KEYS, PLACES, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { KEYS, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { canTry, cipherOf, isBusy, isFake, packed, placesOf, victimsOf } from '../sim/enigma.ts';
 import type { EnigmaState, Input, Report, Try } from '../sim/types.ts';
@@ -20,11 +19,13 @@ const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
 /** Pod koniec gry gracz klika i wciska klawisze. Bez tej przerwy nie zobaczyłby wyników. */
 const RESULTS_LOCK_MS = 1000;
 
-/** Litera na kolorowym klawiszu. Minus jeden to puste miejsce. */
-const cap = (key: number): string => (key < 0 ? '<i class="cap none"></i>' : `<i class="cap" style="--c:${KEY_COLORS[key]}">${KEYS[key]}</i>`);
+/** Litera na klawiszu. Minus jeden to puste miejsce. `mark` to kolor: 2 zielony, 1 żółty, 0 szary, a bez niego klawisz jest zwykły. */
+const cap = (key: number, mark = -1): string => (key < 0 ? '<i class="cap none"></i>' : `<i class="cap${mark < 0 ? '' : ` m${mark}`}">${KEYS[key]}</i>`);
+/** Próba z kolorami na literach: tak widzi ją tylko ten, kto ją nadał. */
+const lit = (t: Try): string => t.keys.map((key, i) => cap(key, t.marks[i])).join('');
 /** Odpowiedź maszyny: pełne kropki to litery na swoim miejscu, a puste są w szyfrze, ale gdzie indziej. */
-const pegs = ({ good, placed }: Report): string =>
-  `<span class="pegs" role="img" aria-label="${placed} ${TEXTS.placed}, ${good - placed} ${TEXTS.loose}">${Array.from({ length: PLACES }, (_, i) => `<b class="${i < placed ? 'full' : i < good ? 'ring' : ''}"></b>`).join('')}</span>`;
+const pegs = ({ good, placed }: Report, places: number): string =>
+  `<span class="pegs${places > 4 ? ' five' : ''}" role="img" aria-label="${placed} ${TEXTS.placed}, ${good - placed} ${TEXTS.loose}">${Array.from({ length: places }, (_, i) => `<b class="${i < placed ? 'full' : i < good ? 'ring' : ''}"></b>`).join('')}</span>`;
 
 /** Panel menu, pasek z punktami, taśmy z próbami nad generałami i własna maszyna na dole. */
 export class Hud {
@@ -45,6 +46,8 @@ export class Hud {
   private stripsKey = '';
   /** Próba, którą gracz właśnie układa, i to, czy ma być fałszywa. */
   private draft: number[] = [];
+  /** Dla którego szyfru są okienka i skreślenia. */
+  private drawn = -1;
   private lying = false;
   /** Litery, które gracz sam skreślił. To tylko jego notatki. */
   private struck = new Set<number>();
@@ -188,17 +191,22 @@ export class Hud {
     this.chipsKey = this.deskKey = this.stripsKey = '';
     this.fresh();
     this.state = null;
+    this.drawn = -1;
   }
 
   private fresh(): void {
-    this.draft = Array<number>(PLACES).fill(-1);
+    this.draft = Array<number>(this.state ? cipherOf(this.state).places : 0).fill(-1);
     this.lying = false;
     this.struck.clear();
   }
 
   update(state: EnigmaState, cast: readonly number[], human: number): void {
-    if (state.round !== this.state?.round || state.phase === 'countdown') this.fresh();
     this.state = state;
+    // Stan to ciągle ten sam obiekt, więc numer szyfru trzeba pamiętać osobno.
+    if (state.round !== this.drawn || state.phase === 'countdown') {
+      this.drawn = state.round;
+      this.fresh();
+    }
     this.human = human;
     const cracking = state.phase === 'crack';
     const seconds = cracking ? Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND) : 0;
@@ -238,26 +246,29 @@ export class Hud {
     if (reveal) {
       const solved = state.players.filter((p) => p.cracked).length;
       const honest = !state.players.some((p) => p.tries.some(isFake));
-      this.desk.innerHTML = `<p>${TEXTS.codeWas}</p><div class="code">${state.code.map(cap).join('')}</div><p>${TEXTS.solvedBy(solved)}${lies && honest ? `. ${TEXTS.noLies}` : ''}</p>`;
+      this.desk.innerHTML = `<p>${TEXTS.codeWas}</p><div class="code">${state.code.map((key) => cap(key, 2)).join('')}</div><p>${TEXTS.solvedBy(solved)}${lies && honest ? `. ${TEXTS.noLies}` : ''}</p>`;
       return;
     }
-    const { keys } = cipherOf(state);
+    const { places, keys } = cipherOf(state);
     const busy = isBusy(me);
     const ready = canTry(state, me) && !this.draft.includes(-1);
     const status = me.cracked ? TEXTS.crackedAs(me.cracked) : !me.left ? TEXTS.outOf : wait && state.phase === 'crack' ? (me.sick && !state.round && !me.tries.length ? TEXTS.sick(wait) : TEXTS.spinning(wait)) : me.tip >= 0 ? TEXTS.tip(me.tip) : TEXTS.left(me.left);
-    const row = (t: Try) => `<li>${t.keys.map(cap).join('')}${pegs(t.truth)}${isFake(t) ? `<em>${TEXTS.othersSee} ${pegs(t.shown)}</em>` : ''}</li>`;
+    const row = (t: Try) => `<li>${lit(t)}${isFake(t) ? `<em>${TEXTS.othersSee} ${pegs(t.shown, places)}</em>` : ''}</li>`;
+    // Klawisz pamięta najlepszą odpowiedź, jaką dostała ta litera.
+    const known = Array<number>(keys).fill(-1);
+    for (const t of me.tries) t.keys.forEach((letter, i) => (known[letter] = Math.max(known[letter]!, t.marks[i]!)));
     const letters = Array.from({ length: keys }, (_, letter) => {
-      const off = this.struck.has(letter) || letter === me.tip;
-      return `<button type="button" class="key${off ? ' off' : ''}" style="--c:${KEY_COLORS[letter]}" data-act="key" value="${letter}"${busy ? '' : ' disabled'}>${KEYS[letter]}</button>`;
+      const off = this.struck.has(letter) || letter === me.tip || !known[letter];
+      return `<button type="button" class="key${off ? ' off' : known[letter]! > 0 ? ` m${known[letter]}` : ''}" data-act="key" value="${letter}"${busy ? '' : ' disabled'}>${KEYS[letter]}</button>`;
     }).join('');
     this.desk.innerHTML = `
       <div class="mine"><ol>${me.tries.map(row).join('') || `<li class="hint">${TEXTS.empty}</li>`}</ol></div>
       <div class="machine"><p class="status${me.cracked ? ' won' : ''}">${status}</p>
-        <div class="slots">${this.draft.map((letter, i) => `<button type="button" class="slot${letter < 0 ? '' : ' set'}" style="--c:${KEY_COLORS[letter] ?? 'transparent'}" data-act="slot" value="${i}"${busy ? '' : ' disabled'}>${KEYS[letter] ?? ''}</button>`).join('')}
+        <div class="slots">${this.draft.map((letter, i) => `<button type="button" class="slot${letter < 0 ? '' : ' set'}" data-act="slot" value="${i}"${busy ? '' : ' disabled'}>${KEYS[letter] ?? ''}</button>`).join('')}
           <button type="button" class="send" data-act="send"${ready ? '' : ' disabled'}>${TEXTS.send}</button></div>
         <div class="keys">${letters}</div></div>
       <div class="side"><button type="button" class="lie" data-act="lie" aria-pressed="${this.lying}"${me.fakes > 0 && busy ? '' : ' disabled'}><kbd>Spacja</kbd><span>${me.fakes < 1 ? TEXTS.fakeGone : this.lying ? TEXTS.fakeOn : TEXTS.fake}</span></button>
-        <p><span class="pegs one"><b class="full"></b></span>${TEXTS.placed}</p><p><span class="pegs one"><b class="ring"></b></span>${TEXTS.loose}</p><p class="tiny">${TEXTS.strike}</p></div>`;
+        <p><i class="cap m2"></i><span class="pegs one"><b class="full"></b></span>${TEXTS.placed}</p><p><i class="cap m1"></i><span class="pegs one"><b class="ring"></b></span>${TEXTS.loose}</p><p class="tiny">${TEXTS.strike}</p></div>`;
   }
 
   private get busy(): boolean {
@@ -277,7 +288,7 @@ export class Hud {
   }
 
   erase(): void {
-    for (let slot = PLACES - 1; slot >= 0; slot--) if (this.draft[slot]! >= 0) return this.clear(slot);
+    for (let slot = this.draft.length - 1; slot >= 0; slot--) if (this.draft[slot]! >= 0) return this.clear(slot);
   }
 
   send(): void {
@@ -298,19 +309,20 @@ export class Hud {
     const since = state.phase === 'over' ? Infinity : state.tick - state.phaseAt;
     const lies = reveal && since >= RULES.liesAt;
     const paid = reveal && since >= RULES.pointsAt;
+    const { places } = cipherOf(state);
     const key = `${state.phase}${state.round}/${state.players.map((p) => `${p.tries.length}${p.cracked}`).join()}/${lies}${paid}/${width}x${height}`;
     if (key !== this.stripsKey) {
       this.stripsKey = key;
-      this.strips.style.cssText = `--w:${width}px;--h:${height}px;--t:${Math.floor(Math.min((width - 22) / 5, (height - 34) / RULES.tries - 4))}px`;
+      this.strips.style.cssText = `--w:${width}px;--h:${height}px;--t:${Math.floor(Math.min((width - 24) / (places + (places > 4 ? 1.25 : 1)), (height - 34) / RULES.tries - 4))}px`;
       this.strips.innerHTML = state.phase === 'countdown' ? '' : state.players.map((p, id) => {
         const own = id === human;
         const lines = Array.from({ length: p.tries.length + p.left }, (_, i) => {
           const t = p.tries[i];
           if (!t) return '<li></li>';
           // Kto złamał szyfr, tego ostatniej próby nie widać aż do okazania.
-          const secret = !own && !reveal && t.truth.placed === PLACES;
+          const secret = !own && !reveal && t.truth.placed === places;
           const caught = lies && isFake(t);
-          return `<li class="${caught ? 'caught' : ''}${i === p.tries.length - 1 && !reveal ? ' fresh' : ''}">${(secret ? t.keys.map(() => -1) : t.keys).map(cap).join('')}${pegs(own || caught ? t.truth : t.shown)}</li>`;
+          return `<li class="${caught ? 'caught' : ''}${i === p.tries.length - 1 && !reveal ? ' fresh' : ''}">${secret ? t.keys.map(() => cap(-1)).join('') : own || reveal ? lit(t) : t.keys.map((key) => cap(key)).join('')}${pegs(own || caught ? t.truth : t.shown, places)}</li>`;
         }).join('');
         const fooled = lies ? victimsOf(state, id) : [];
         const badge = paid ? `<strong>${TEXTS.gain(p.gained)}</strong>` : p.cracked ? (width > 110 ? TEXTS.strip.cracked(p.cracked) : `${p.cracked}.`) : lies && width > 110 && p.tries.some(isFake) ? TEXTS.strip.lie : !p.left && !reveal ? TEXTS.strip.out : '';

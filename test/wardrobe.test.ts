@@ -280,7 +280,7 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   const enigma = new EnigmaHud(page, choice, art.hats, quiet);
   const cipher = createEnigma(5, 1);
   enigma.showMenu();
-  cipher.players.forEach((p, id) => Object.assign(p, { left: 2, tries: [{ keys: [0, 1, 2, 3], at: id ? 200 : 0, truth: { good: 2, placed: 0 }, shown: id ? { good: 2, placed: 0 } : { good: 4, placed: 4 } }] }));
+  cipher.players.forEach((p, id) => Object.assign(p, { left: 2, tries: [{ keys: [0, 1, 2, 3], at: id ? 200 : 0, marks: [2, 1, 0, 0], truth: { good: 2, placed: 0 }, shown: id ? { good: 2, placed: 0 } : { good: 4, placed: 4 } }] }));
   for (const phase of ['crack', 'reveal'] as const) {
     Object.assign(cipher, { phase, phaseAt: -900, phaseEndsAt: 999 });
     enigma.update(cipher, cast, 1);

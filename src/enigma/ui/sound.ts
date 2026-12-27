@@ -1,6 +1,6 @@
 import { Synth } from '../../ui/synth.ts';
-import { PLACES, TICKS_PER_SECOND } from '../data/rules.ts';
-import { placesOf, victimsOf } from '../sim/enigma.ts';
+import { TICKS_PER_SECOND } from '../data/rules.ts';
+import { cipherOf, placesOf, victimsOf } from '../sim/enigma.ts';
 import type { EnigmaState, GameEvent } from '../sim/types.ts';
 
 /** Dźwięki Enigmy. */
@@ -18,7 +18,7 @@ export class Sound extends Synth {
         const own = e.player === human;
         this.effect(own ? 'enigma_rotor' : 'enigma_report', own ? 0.8 : 0.22, { pan: pan(e.player) });
         // Im więcej liter na swoim miejscu, tym wyżej brzęczy maszyna. Cudzej nie słychać, bo mogłaby zdradzić kłamstwo.
-        if (own && e.placed < PLACES) this.tone({ from: 300 + e.placed * 110, time: 0.14, type: 'square', volume: 0.12 });
+        if (own && e.placed < cipherOf(state).places) this.tone({ from: 300 + e.placed * 110, time: 0.14, type: 'square', volume: 0.12 });
       }
       if (e.type === 'cracked') {
         const own = e.player === human;

@@ -1,6 +1,6 @@
 import { nextRandom } from '../../sim/rng.ts';
-import { PLACES, TICKS_PER_SECOND } from '../data/rules.ts';
-import { canTry, cipherOf, compare, IDLE_INPUT, packed, turnOf } from './enigma.ts';
+import { TICKS_PER_SECOND } from '../data/rules.ts';
+import { canTry, cipherOf, compare, IDLE_INPUT, marksOf, packed, turnOf } from './enigma.ts';
 import type { EnigmaState, Input, Report } from './types.ts';
 
 type Range = readonly [min: number, max: number];
@@ -11,34 +11,34 @@ export const createBot = (skill: BotSkill, seed: number): BotMind => ({ skill, r
 
 const below = (mind: BotMind, count: number): number => Math.min(count - 1, Math.floor(nextRandom(mind) * count));
 
-type Clue = { keys: number[]; said: Report; weight: number };
-/** Własnym próbom bot wierzy, a z cudzych pamięta tylko kilka ostatnich i nie ufa im do końca. */
+type Clue = { keys: number[]; said: Report };
+/** Z cudzych prób bot pamięta tylko kilka ostatnich i nie ufa im do końca. */
 function cluesOf(mind: BotMind, state: EnigmaState, id: number): Clue[] {
-  const own = state.players[id]!.tries.map((t) => ({ keys: t.keys, said: t.truth, weight: 4 }));
-  const others = state.players
+  return state.players
     .flatMap((p, other) => (other === id ? [] : p.cracked ? p.tries.slice(0, -1) : p.tries))
     .sort((a, b) => b.at - a.at)
     .slice(0, mind.skill.reads)
-    .map((t) => ({ keys: t.keys, said: t.shown, weight: 1 }));
-  return [...own, ...others];
+    .map((t) => ({ keys: t.keys, said: t.shown }));
 }
 
 /** Układa próbę, która najlepiej zgadza się z tym, co bot pamięta: kilka strzałów, a potem poprawki najlepszego. */
 export function guess(mind: BotMind, state: EnigmaState, id: number): number[] {
-  const { keys, repeats } = cipherOf(state);
-  const { tip } = state.players[id]!;
+  const { places, keys, repeats } = cipherOf(state);
+  const { tip, tries } = state.players[id]!;
   const clues = cluesOf(mind, state, id);
   const cost = (code: readonly number[]): number => {
     let sum = tip >= 0 && code.includes(tip) ? 6 : 0;
-    for (const { keys: tried, said, weight } of clues) {
+    // Własne próby widzi w kolorach i wierzy im bez zastrzeżeń.
+    for (const own of tries) marksOf(own.keys, code).forEach((mark, i) => (sum += mark === own.marks[i] ? 0 : 5));
+    for (const { keys: tried, said } of clues) {
       const { good, placed } = compare(tried, code);
-      sum += (Math.abs(good - said.good) + Math.abs(placed - said.placed)) * weight;
+      sum += Math.abs(good - said.good) + Math.abs(placed - said.placed);
     }
     return sum;
   };
   const fresh = (): number[] => {
     const code: number[] = [];
-    while (code.length < PLACES) {
+    while (code.length < places) {
       const key = below(mind, keys);
       if (repeats || !code.includes(key)) code.push(key);
     }
@@ -53,7 +53,7 @@ export function guess(mind: BotMind, state: EnigmaState, id: number): number[] {
   for (let i = 1; i < mind.skill.looks && least > 0; i++) consider(fresh());
   for (let i = 0; i < mind.skill.tweaks && least > 0; i++) {
     const code = [...best];
-    const at = below(mind, PLACES);
+    const at = below(mind, places);
     const key = below(mind, keys);
     const other = code.indexOf(key);
     // Podmienia jeden znak, a gdy taki już jest i nie może się powtórzyć, zamienia je miejscami.

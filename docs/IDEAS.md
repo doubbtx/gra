@@ -23,7 +23,7 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Projekty są w „Uwa
 | 7 | Składanie broni (pomysł autora) | Zrobione 27 grudnia |
 | 8 | VIP (pomysł autora) | Zrobiony 27 grudnia |
 | 9 | Warsztat (pomysł autora) | Zrobiony 27 grudnia, ocena: zajebisty |
-| 10 | Enigma: kolory na własnych próbach | Zatwierdzone, w kolejce |
+| 10 | Enigma: kolory na własnych próbach, pięć liter w trzecim szyfrze | Zrobione 27 grudnia |
 | 11 | Tor pułapek: co bieg inny tor i skoki w rytmie | Zatwierdzone, w kolejce |
 | 12 | VIP: list gończy | Zatwierdzony, w kolejce |
 | 13 | Tor pułapek: naboje i strzał do wieży | Zatwierdzone, w kolejce |
@@ -386,7 +386,7 @@ Policzone, ile osób łamie szyfr w pięciu próbach, gdy pamięta tylko dwie os
 1. Własna próba świeci jak w Wordle: zielona litera jest na miejscu, żółta jest gdzie indziej, a szarej nie ma. Klawisze same szarzeją.
 2. Cudze próby zostają na kropkach, więc podglądanie dalej wymaga myślenia, a fałszywy meldunek dalej działa.
 3. Trzeci szyfr ma pięć liter zamiast czterech.
-4. Do zmierzenia: `solo`, `honest`, `liar` i `wait`. Skoro łatwiej łamać samemu, podglądanie i kłamstwo mogą stracić sens.
+4. Zmierzone po zmianie, osiem osób: szyfry łamie 3,6, 3,2 i 1,8 osoby (było 2,5, 2,0 i 1,6). Lepszy gracz wygrywa 59%, kto nigdy nie kłamie 15%, a kto kłamie od razu 14%, czyli tyle co wszyscy. Kto nie patrzy na innych albo tylko czeka i podgląda, nie wygrywa prawie nigdy.
 
 #### Tor pułapek: co bieg inny tor
 

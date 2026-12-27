@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BOT_SKILLS } from '../src/enigma/data/bots.ts';
-import { KEYS, PLACES, RULES } from '../src/enigma/data/rules.ts';
+import { KEYS, LONGEST, RULES } from '../src/enigma/data/rules.ts';
 import { botInput, createBot } from '../src/enigma/sim/bots.ts';
-import { canTry, cipherOf, compare, createEnigma, IDLE_INPUT, isFake, MAX_VALUE, packed, placesOf, step, turnOf, unpacked, victimsOf } from '../src/enigma/sim/enigma.ts';
+import { canTry, cipherOf, compare, createEnigma, IDLE_INPUT, isFake, marksOf, MAX_VALUE, packed, placesOf, step, turnOf, unpacked, victimsOf } from '../src/enigma/sim/enigma.ts';
 import { ENIGMA } from '../src/enigma/sim/online.ts';
 import type { EnigmaState, Input } from '../src/enigma/sim/types.ts';
 import { equip } from '../src/net/kits.ts';
@@ -34,11 +34,24 @@ test('maszyna liczy litery dobre i te na swoim miejscu, a powtórzonych nie licz
   assert.deepEqual(compare([4, 4, 4, 4], [0, 1, 2, 3]), { good: 0, placed: 0 });
 });
 
+test('kolory na literach zgadzają się z kropkami, które widzą inni', () => {
+  assert.deepEqual(marksOf([0, 1, 2, 3], [0, 1, 2, 3]), [2, 2, 2, 2]);
+  assert.deepEqual(marksOf([0, 1, 2, 3], [3, 1, 5, 0]), [1, 2, 0, 1]);
+  // Nadmiar tej samej litery jest szary, a zielone liczą się pierwsze.
+  assert.deepEqual(marksOf([0, 0, 0, 1], [1, 2, 0, 3]), [0, 0, 2, 1]);
+  assert.deepEqual(marksOf([4, 4, 2, 2, 1], [2, 4, 4, 3, 3]), [1, 2, 1, 0, 0]);
+  for (let n = 0; n < 4096; n += 7) for (let m = 3; m < 4096; m += 97) {
+    const [keys, code] = [n, m].map((k) => [k % 8, (k >> 3) % 8, (k >> 6) % 8, (k >> 9) % 8]) as [number[], number[]];
+    const marks = marksOf(keys, code);
+    assert.deepEqual({ good: marks.filter(Boolean).length, placed: marks.filter((mark) => mark === 2).length }, compare(keys, code));
+  }
+});
+
 test('próba mieści się w jednej liczbie razem z kłamstwem', () => {
-  for (const keys of [[0, 0, 0, 0], [7, 7, 7, 7], [1, 0, 6, 3]]) for (const fake of [true, false]) {
+  for (const keys of [[0, 0, 0, 0], [7, 7, 7, 7], [1, 0, 6, 3], [7, 7, 7, 7, 7], [0, 3, 1, 0, 2]]) for (const fake of [true, false]) {
     const value = packed(keys, fake);
     assert.ok(value >= 0 && value <= MAX_VALUE);
-    assert.deepEqual(unpacked(value), { keys, fake });
+    assert.deepEqual(unpacked(value, keys.length), { keys, fake });
   }
 });
 
@@ -47,11 +60,12 @@ test('szyfry są coraz trudniejsze, a litery powtarzają się dopiero w ostatnim
   const seen = new Set<string>();
   for (let seed = 1; seed <= 80; seed++) {
     const state = createEnigma(5, seed);
-    for (const [round, { keys, repeats }] of RULES.ciphers.entries()) {
+    for (const [round, { places, keys, repeats }] of RULES.ciphers.entries()) {
       until(state, () => state.round === round && state.phase === 'ready');
-      assert.equal(state.code.length, PLACES);
+      assert.equal(state.code.length, places);
+      assert.ok(places <= LONGEST);
       assert.ok(state.code.every((key) => key >= 0 && key < keys && key < KEYS.length));
-      const different = new Set(state.code).size === PLACES;
+      const different = new Set(state.code).size === places;
       if (!repeats) assert.ok(different);
       repeated += Number(!different);
       if (!round) seen.add(state.code.join(''));
@@ -76,8 +90,8 @@ test('kto złamie pierwszy, ten dostaje najwięcej, a reszcie zostaje mało czas
 });
 
 test('ostatni szyfr płaci podwójnie', () => {
-  const state = ready(5, [0, 0, 1, 1], 2);
-  send(state, 0, [0, 0, 1, 1]);
+  const state = ready(5, [0, 0, 1, 1, 4], 2);
+  send(state, 0, [0, 0, 1, 1, 4]);
   until(state, () => state.phase === 'reveal');
   assert.equal(state.players[0]!.gained, 12);
 });
@@ -106,11 +120,11 @@ test('fałszywy meldunek pokazuje innym nieprawdę, raz na szyfr i za cenę dłu
     until(state, () => state.phase === 'crack');
     send(state, 0, [0, 1, 2, 4], true);
     const [first] = state.players[0]!.tries;
-    if (first!.truth.placed === PLACES) continue;
+    if (first!.truth.placed === 4) continue;
     assert.deepEqual(first!.truth, compare([0, 1, 2, 4], state.code));
     assert.ok(isFake(first!));
     const { good, placed } = first!.shown;
-    assert.ok(placed <= good && good <= PLACES && placed < PLACES && !(good === PLACES && placed === PLACES - 1));
+    assert.ok(placed <= good && good <= 4 && placed < 4 && !(good === 4 && placed === 3));
     run(state, RULES.spinTicks + 1);
     assert.ok(!canTry(state, state.players[0]!));
     run(state, RULES.fakeTicks);

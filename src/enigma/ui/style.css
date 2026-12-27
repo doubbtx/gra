@@ -130,10 +130,16 @@ tr.me td { background: var(--gold); color: var(--ink); }
 .strip li:empty { background: repeating-linear-gradient(90deg, #0002 0 5px, transparent 5px 10px) center / 82% 2px no-repeat; }
 .strip li.fresh { animation: print 0.4s ease-out; }
 .strip li.caught { background: var(--red); box-shadow: 0 0 0 2px var(--red); }
-.cap { display: grid; place-content: center; flex: none; width: var(--t); height: var(--t); border-radius: 24%; background: var(--c); color: #fff; font: 800 calc(var(--t) * 0.66) / 1 Rubik, system-ui, sans-serif; text-shadow: 0 1px 2px #0008; }
+.cap { display: grid; place-content: center; flex: none; width: var(--t); height: var(--t); border-radius: 24%; background: #4b4560; color: #fff; font: 800 calc(var(--t) * 0.66) / 1 Rubik, system-ui, sans-serif; text-shadow: 0 1px 2px #0008; }
+/* Kolory jak w grze w słowa: zielona stoi dobrze, żółta jest gdzie indziej, szarej nie ma. Żółta jest okrągła, żeby różnił je też kształt. */
+.cap.m2, .key.m2 { background: #2f9e3b; }
+.cap.m1, .key.m1 { background: #dd9a00; }
+.cap.m1 { border-radius: 50%; }
+.cap.m0 { background: #a7a0a8; color: #ffffffc0; text-shadow: none; }
 .cap.none { background: #3f8f3f; }
 .cap.none::after { content: ''; width: calc(var(--t) * 0.34); height: calc(var(--t) * 0.34); border-radius: 50%; background: #cdeeb9; }
-.pegs { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; flex: none; width: var(--t); height: var(--t); margin-left: 2px; padding: 1px; }
+.pegs { --d: calc(var(--t) * 0.42); display: grid; grid-template-columns: repeat(2, var(--d)); grid-auto-rows: var(--d); place-content: center; gap: 2px; flex: none; width: var(--t); height: var(--t); margin-left: 2px; padding: 1px; }
+.pegs.five { --d: calc(var(--t) * 0.36); grid-template-columns: repeat(3, var(--d)); width: calc(var(--t) * 1.2); }
 .pegs b { border-radius: 50%; background: #0000001f; scale: 0.62; }
 .pegs b.full { background: var(--ink); scale: 1; }
 .pegs b.ring { border: calc(var(--t) * 0.1) solid var(--ink); background: #fff; scale: 1; }
@@ -150,11 +156,11 @@ tr.me td { background: var(--gold); color: var(--ink); }
 .code .cap:nth-child(2) { animation-delay: 0.15s; }
 .code .cap:nth-child(3) { animation-delay: 0.3s; }
 .code .cap:nth-child(4) { animation-delay: 0.45s; }
+.code .cap:nth-child(5) { animation-delay: 0.6s; }
 .mine { justify-self: end; }
 .mine ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .mine li { display: flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 8px; background: var(--paper); color: var(--ink); }
 .mine li.hint { background: none; color: var(--paper); opacity: 0.75; }
-.mine .pegs { margin-left: 8px; }
 .mine em { display: flex; align-items: center; margin-left: 8px; font-size: 14px; font-style: normal; font-weight: 600; color: var(--red); }
 .mine em .pegs { --t: 24px; }
 .machine { display: grid; justify-items: center; gap: 11px; }
@@ -162,8 +168,8 @@ tr.me td { background: var(--gold); color: var(--ink); }
 .status.won { color: #a8ec7f; }
 .slots, .keys { display: flex; align-items: center; gap: 8px; }
 .slot { width: 66px; height: 66px; border: 3px solid var(--ink); border-radius: 12px; background: #22302f; color: #fff; font: 900 38px/1 Rubik, system-ui, sans-serif; text-shadow: 0 2px 3px #0008; box-shadow: inset 0 4px 0 #0005; }
-.slot.set { background: var(--c); box-shadow: none; }
-.key { width: 54px; height: 54px; border: 3px solid var(--ink); border-radius: 50%; background: var(--c); color: #fff; font: 800 25px/1 Rubik, system-ui, sans-serif; text-shadow: 0 1px 3px #000a; box-shadow: 0 4px 0 var(--ink); }
+.slot.set { background: #4b4560; box-shadow: none; }
+.key { width: 54px; height: 54px; border: 3px solid var(--ink); border-radius: 50%; background: #4b4560; color: #fff; font: 800 25px/1 Rubik, system-ui, sans-serif; text-shadow: 0 1px 3px #000a; box-shadow: 0 4px 0 var(--ink); }
 .key:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 .key.off { background: #55615f; color: #ffffff88; text-decoration: line-through; }
 .key:disabled, .slot:disabled { cursor: default; }
@@ -172,8 +178,9 @@ tr.me td { background: var(--gold); color: var(--ink); }
 .send:disabled { background: #8d8a7c; cursor: default; }
 .side { display: grid; justify-items: start; gap: 6px; --t: 24px; }
 .side p { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.side .cap { --t: 20px; }
 .side .tiny { font-size: 14px; opacity: 0.8; }
-.pegs.one { grid-template-columns: 1fr; width: 18px; height: 18px; margin: 0; padding: 0; --t: 18px; }
+.pegs.one { --d: 18px; grid-template-columns: var(--d); width: 18px; height: 18px; margin: 0; padding: 0; --t: 18px; }
 .side .pegs b.full { background: #fff; }
 .side .pegs b.ring { border: 3px solid #fff; background: none; }
 .lie { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-bottom: 4px; padding: 0 16px 0 8px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); font-size: 17px; font-weight: 700; box-shadow: 0 4px 0 var(--ink); text-align: left; }

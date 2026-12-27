@@ -1,12 +1,12 @@
-import { KEYS, PLACES, RULES, type Cipher } from './rules.ts';
+import { KEYS, RULES, type Cipher } from './rules.ts';
 
 const last = (keys: number): string => KEYS[keys - 1]!;
 
 /** Wszystkie teksty Enigmy. Kwestie generałów są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
   title: 'Enigma',
-  lead: 'Wszyscy łamią ten sam szyfr z czterech liter. Nadajesz próbę, a maszyna mówi, ile liter jest dobrych i ile z nich stoi na swoim miejscu.',
-  scoring: 'Cudze próby też widać, ale raz na szyfr każdy może skłamać. Najwięcej punktów bierze ten, kto złamie pierwszy.',
+  lead: 'Wszyscy łamią ten sam szyfr. Nadajesz próbę, a litery się zapalają: zielona stoi na swoim miejscu, żółta jest gdzie indziej, a szarej nie ma.',
+  scoring: 'Z cudzych prób widać tylko, ile liter się zgadza, a raz na szyfr każdy może skłamać. Najwięcej punktów bierze ten, kto złamie pierwszy.',
   controls: [
     { keys: [`A`, '–', last(KEYS.length)], text: 'litery, można też kliknąć' },
     { keys: ['Enter'], text: 'nadajesz próbę, masz ich pięć na szyfr' },
@@ -28,7 +28,7 @@ export const TEXTS = {
   soundOn: 'Dźwięk włączony',
   you: 'Ty',
   round: (n: number) => `Szyfr ${n} z ${RULES.ciphers.length}`,
-  cipher: ({ keys, repeats, worth }: Cipher) => `${PLACES} ${repeats ? 'litery' : 'różne litery'} od A do ${last(keys)}${repeats ? ', mogą się powtarzać' : ''}${worth > 1 ? '. Punkty podwójne' : ''}`,
+  cipher: ({ places, keys, repeats, worth }: Cipher) => `${places} ${places > 4 ? 'liter' : repeats ? 'litery' : 'różne litery'} od A do ${last(keys)}${repeats ? ', mogą się powtarzać' : ''}${worth > 1 ? '. Punkty podwójne' : ''}`,
   send: 'Nadaj',
   fake: 'Fałszywy meldunek',
   fakeOn: 'Inni zobaczą nieprawdę',

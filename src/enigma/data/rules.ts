@@ -3,20 +3,20 @@ const seconds = (s: number) => Math.round(s * TICKS_PER_SECOND);
 
 /** Klawisze maszyny. Szyfr może używać tylko kilku pierwszych. */
 export const KEYS = 'ABCDEFGH';
-/** Z ilu znaków jest szyfr. */
-export const PLACES = 4;
+/** Z ilu znaków jest najdłuższy szyfr. */
+export const LONGEST = 5;
 
-/** Szyfr: ile klawiszy wchodzi w grę, czy znaki mogą się powtarzać i ile razy liczą się punkty. */
-export type Cipher = { keys: number; repeats: boolean; worth: number };
+/** Szyfr: z ilu jest znaków, ile klawiszy wchodzi w grę, czy znaki mogą się powtarzać i ile razy liczą się punkty. */
+export type Cipher = { places: number; keys: number; repeats: boolean; worth: number };
 
 export const RULES = {
   countdownTicks: seconds(3),
   /** Zapowiedź szyfru, zanim ruszą maszyny. */
   readyTicks: seconds(2.4),
   ciphers: [
-    { keys: 6, repeats: false, worth: 1 },
-    { keys: 8, repeats: false, worth: 1 },
-    { keys: 8, repeats: true, worth: 2 },
+    { places: 4, keys: 6, repeats: false, worth: 1 },
+    { places: 4, keys: 8, repeats: false, worth: 1 },
+    { places: LONGEST, keys: 8, repeats: true, worth: 2 },
   ] as readonly Cipher[],
   crackTicks: seconds(90),
   /** Tyle zostaje reszcie, gdy ktoś już złamał szyfr. */
