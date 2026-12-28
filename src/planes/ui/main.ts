@@ -1,3 +1,4 @@
+import { airfield } from './airfield.ts';
 import { impact } from '../../game/impact.ts';
 import { Color, Fog, Vector3, HemisphereLight } from 'three';
 import { landscape } from '../../airdrop/ui/ground.ts';
@@ -46,8 +47,17 @@ function airplane(color: string) {
       put(block(1.05, 1, 4.75, paper), 0, 3, 10.5),
     ),
   );
+  const flash = group();
+  for (const side of [-1, 1]) {
+    cabin.add(put(tube(0.34, 0.34, 6, steel, 'shiny'), side * 3.4, 1, -5, Math.PI / 2));
+    flash.add(
+      put(tube(0.03, 1.04, 5, '#ffb537', 'glow', 6), side * 3.4, 1, -10, -Math.PI / 2),
+      put(ball(0.78, '#fff9c1', 'glow', [1, 1, 3]), side * 3.4, 1, -8.5),
+    );
+  }
+  const muzzle = bake(flash);
   const parts = [motor, tail, ...wings, bake(cabin)];
-  return { root: group(...parts), prop, parts };
+  return { root: group(...parts, muzzle), prop, parts, muzzle };
 }
 export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (world) => {
   const { camera, scene } = world;
@@ -57,6 +67,7 @@ export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (w
   camera.near = 0.8;
   camera.updateProjectionMatrix();
   scene.add(landscape());
+  const animateField = airfield(scene);
   scene.children.forEach((o) => {
     if (o instanceof HemisphereLight) {
       o.groundColor.set('#b5c7d7');
@@ -123,6 +134,7 @@ export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (w
     scene.add(round);
     return round;
   });
+  const trails = [-1, 1].map((side) => ({ side, history: [] as { at: number; v: Vector3 }[] }));
   const partsNames = ['Silnik', 'Ogon', 'Lewe skrzydło', 'Prawe skrzydło', 'Kabina'];
   const last = planes.map(() => ({ hp: [] as number[], hurt: -999, part: 0 }));
   let tick = -1,
@@ -136,6 +148,7 @@ export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (w
     const me = s.players[h]!,
       { dx, dz, dy } = me;
     if (s.tick < tick || eye !== h) {
+      trails.forEach((t) => (t.history.length = 0));
       last.forEach((q) => {
         q.hp = [];
         q.hurt = -999;
@@ -154,17 +167,30 @@ export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (w
     }
     const forward = new Vector3(dx, dy, -dz).normalize(),
       up = new Vector3(-dx * dy, 1, dz * dy).normalize();
-    camera.position.set(me.x, me.y, -me.z).addScaledVector(forward, -64).addScaledVector(up, 21);
+    const fired = s.shots.some((b) => b.owner === h && b.life >= 49);
+    const rush = Math.max(0, me.speed - 1.5);
+    const rolling = me.roll > 245;
+    camera.fov = 65 + 7 * rush + (rolling ? 5 * Math.sin(((300 - me.roll) * Math.PI) / 55) : 0);
+    camera.updateProjectionMatrix();
+    camera.position
+      .set(me.x, me.y, -me.z)
+      .addScaledVector(forward, fired ? -65 : -64)
+      .addScaledVector(up, 21);
     camera.position.y = Math.max(9, camera.position.y);
     camera.lookAt(camera.position.clone().addScaledVector(forward, 100).addScaledVector(up, -10));
+    camera.rotateZ(-me.bank * 0.145);
     camera.updateMatrixWorld();
+    animateField(camera, tick);
     balloons[3]!.visible = !s.refill;
     mist.forEach((g, i) => {
       g.visible = dist(me, clouds[i]!) > 90;
     });
     let lead: { x: number; y: number; d: number } | undefined;
+    const visibleRivals = s.players.filter((q) => q !== me && !hidden(q) && !hidden(me) && !q.fall);
+    const nearest = visibleRivals.sort((a, b) => dist(me, a) - dist(me, b))[0];
+    const flour = me.bag ? visibleRivals.filter((q) => q.y < me.y && Math.hypot(me.x - q.x, me.z - q.z) < 100).length : 0;
     const tags: { x: number; y: number }[] = [];
-    planes.forEach(({ root, parts, prop }, i) => {
+    planes.forEach(({ root, parts, prop, muzzle }, i) => {
       const p = s.players[i];
       smoke[i]!.forEach((o) => (o.visible = false));
       root.visible = !!p && (!p.fall || p.fall > 180) && (i === h || (!hidden(p) && !hidden(me)));
@@ -191,6 +217,7 @@ export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (w
         -p.bank * 0.76 + (p.roll > 245 ? ((300 - p.roll) * Math.PI) / 27 : 0) + (p.fall ? s.tick * 0.09 : 0),
         'YXZ',
       );
+      muzzle.visible = !p.fall && s.shots.some((b) => b.owner === i && b.life >= 49);
       prop.rotation.z = s.tick * 0.73;
       const pilot = world.actor(i, s.tick / 60);
       if (pilot.parent !== root) root.add(pilot);
@@ -221,7 +248,15 @@ export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (w
         y = 360 - 360 * v.y,
         d = dist(p, me);
       if (p.fall) impact(brush, x, y, 480 - p.fall, i === h ? 0.52 : Math.min(0.52, 65 / d));
-      else if (tick - prev.hurt < 32) impact(brush, x + (i === h ? [0, 0, -94, 94, 0][prev.part]! : 0), y, tick - prev.hurt, 0.24, false);
+      else if (tick - prev.hurt < 32)
+        impact(
+          brush,
+          x + (i === h ? [0, 0, -94, 94, 0][prev.part]! : 0),
+          y,
+          tick - prev.hurt,
+          i === h ? 0.24 : Math.min(0.18, 26 / d),
+          false,
+        );
       if (i === h || p.fall) return;
       if (d < 355) {
         const dt = d / 7;
@@ -242,6 +277,33 @@ export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (w
       box(u - 69, w + 10, (138 * hp) / 12, 4, hp > 5 ? '#ffbf57' : '#ff6752');
       label('▼', u, w + 25, 14, ink);
     });
+    // Smugi biegną przez rzeczywiste położenia końców skrzydeł, także po beczce.
+    for (const { side, history } of trails) {
+      if (me.fall || !me.hp[side < 0 ? 2 : 3]) {
+        history.length = 0;
+        continue;
+      }
+      const tip = planes[h]!.root.localToWorld(new Vector3(20 * side, 5, -2));
+      if (history.at(-1)?.at !== tick) history.push({ at: tick, v: tip });
+      while (history.length && tick - history[0]!.at > 26) history.shift();
+      c.save();
+      c.lineCap = 'round';
+      let prev: Vector3 | undefined;
+      for (const point of history) {
+        const v = point.v.clone().project(camera);
+        if (prev && prev.z < 1 && prev.z > 0 && v.z > 0 && v.z < 1) {
+          c.strokeStyle = '#fff9e0';
+          c.globalAlpha = (0.15 + Math.abs(me.bank) * 0.3 + (rolling ? 0.33 : 0) + rush * 0.3) * (1 - (tick - point.at) / 27);
+          c.lineWidth = 2 + (tick - point.at) * 0.29;
+          c.beginPath();
+          c.moveTo(600 + 600 * prev.x, 360 - 360 * prev.y);
+          c.lineTo(600 + 600 * v.x, 360 - 360 * v.y);
+          c.stroke();
+        }
+        prev = v;
+      }
+      c.restore();
+    }
     shots.forEach((round, i) => {
       const b = s.shots[i];
       round.visible = !!b;
@@ -264,8 +326,53 @@ export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (w
       c.lineTo(a, b);
       c.stroke();
     };
+    if (!me.fall && !hidden(me)) {
+      const threat = s.shots.find((b) => {
+        if (b.owner === h || dist(b, me) > 166) return false;
+        const x = me.x - b.x,
+          y = me.y - b.y,
+          z = me.z - b.z;
+        const t = (x * b.dx + y * b.dy + z * b.dz) / (49 + b.dy * b.dy);
+        return t > 0 && t < b.life && Math.hypot(x - b.dx * t, y - b.dy * t, z - b.dz * t) < 36;
+      });
+      if (threat) {
+        const x = threat.x - me.x,
+          z = threat.z - me.z;
+        c.save();
+        c.translate(600, 377);
+        c.rotate(Math.atan2(x * dz - z * dx, x * dx + z * dz));
+        c.strokeStyle = '#b61f17';
+        c.lineWidth = 11;
+        c.beginPath();
+        c.arc(0, 0, 153, -1.92, -1.22);
+        c.stroke();
+        c.strokeStyle = '#ffde56';
+        c.lineWidth = 4;
+        c.beginPath();
+        c.moveTo(-14, -166);
+        c.lineTo(0, -178);
+        c.lineTo(14, -166);
+        c.stroke();
+        c.restore();
+      }
+      if (rolling || rush > 0.15) {
+        c.save();
+        c.globalAlpha = rolling ? 0.67 : rush * 0.73;
+        for (let i = 0; i < 34; i++) {
+          const a = i * 2.4,
+            r = 1 + ((tick + i * 23) % 32) / 32;
+          const x = Math.cos(a) * 365,
+            y = Math.sin(a) * 231;
+          line(600 + r * x, 360 + r * y, 600 + (r + 0.16) * x, 360 + (r + 0.16) * y, '#fffbea', 1.8);
+        }
+        c.restore();
+      }
+    }
     if (hidden(me)) box(0, 0, 1200, 720, '#f8fbffe0');
-    const y = world.point(me.x + dx * 180, me.y + dy * 180, -me.z - dz * 180).y;
+    const aimPoint = world.point(me.x + dx * 180, me.y + dy * 180, -me.z - dz * 180);
+    const y = aimPoint.y;
+    c.save();
+    c.translate(aimPoint.x - 600, 0);
     const hurt = last[h]!,
       age = tick - hurt.hurt;
     if (age < 39) {
@@ -282,7 +389,7 @@ export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (w
       const target = lead as typeof lead | { x: number; y: number; d: number };
       if (target && !me.dust) {
         c.save();
-        c.translate(target.x, target.y);
+        c.translate(target.x + 600 - aimPoint.x, target.y);
         c.rotate(Math.PI / 4);
         for (const [color, width] of [
           [ink, 5],
@@ -312,7 +419,12 @@ export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (w
       if (tick - gain < 25)
         for (const a of [-1, 1]) for (const b of [-1, 1]) line(600 + a * 9, y + b * 9, 600 + a * 23, y + b * 23, '#ff5533', 5);
     }
+    c.restore();
     if (me.dust) for (let i = 0; i < 28; i++) oval(600 + 300 * Math.sin(i), 360 + 210 * Math.cos(i * 13), 120, 80, '#ffffe8e0');
+    if (!me.fall && me.y < 42 && me.dy < -0.1) {
+      box(444, 189, 312, 44, '#a42721');
+      label('▲  Podciągnij!  ' + Math.floor(me.y) + ' m', 600, 211, 22);
+    }
     if (tick - gain < 85) {
       const y = 151 - (tick - gain) * 0.34;
       box(425, y - 22, 350, 44, ink);
@@ -332,10 +444,23 @@ export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (w
         box(45 + i * 72 + (j * 52) / max, 654, 52 / max - 3, 13, j >= hp ? '#61383a' : hp === max ? '#82d895' : '#ffbf57');
     });
     box(850, 565, 320, 125, ink);
-    label(me.jam ? 'Przegrzanie!' : 'LPM • karabin', 1010, 590, 19);
+    label(me.jam ? 'Chłodzenie • ' + Math.ceil(me.jam / 60) + ' s' : fired ? 'Ogień!' : 'LPM • karabin', 1010, 590, 19);
     box(878, 610, 264, 12, '#42383c');
     box(878, 610, Math.min(264, me.heat * 2.64), 12, '#ff9b37');
-    label(me.bag ? 'F • Zrzuć mąkę' : me.roll ? 'Beczka za ' + Math.ceil(me.roll / 60) + ' s' : 'Spacja • Beczka', 1010, 655, 20);
+    label(
+      me.bag
+        ? flour
+          ? 'F • Zasyp rywali: ' + flour
+          : 'F • Zrzuć mąkę'
+        : rolling
+          ? 'Beczka • Unik!'
+          : me.roll
+            ? 'Beczka za ' + Math.ceil(me.roll / 60) + ' s'
+            : 'Spacja • Beczka',
+      1010,
+      655,
+      20,
+    );
     oval(1085, 175, 94, 94, ink);
     oval(1085, 175, 90, 90, '#244949');
     c.strokeStyle = '#93c4a484';
@@ -347,13 +472,28 @@ export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (w
     }
     for (const sign of [-1, 1]) line(1085, 175, 1085 + sign * 53, 109, '#93c4a484', 2);
     label('▲', 1085, 174, 19, paper);
-    for (const p of s.players)
-      if (p !== me && !hidden(p) && !hidden(me) && !p.fall) {
-        const x = p.x - me.x,
-          z = p.z - me.z,
-          k = Math.min(0.14, 80 / Math.max(1, Math.hypot(x, z)));
-        oval(1085 + k * (x * dz - z * dx), 175 - k * (x * dx + z * dz), 6, 6, '#ff8058');
+    for (const p of visibleRivals) {
+      const x = p.x - me.x,
+        z = p.z - me.z,
+        k = Math.min(0.14, 80 / Math.max(1, Math.hypot(x, z)));
+      const u = 1085 + k * (x * dz - z * dx),
+        v = 175 - k * (x * dx + z * dz);
+      if (p === nearest && !me.fall) {
+        c.beginPath();
+        c.arc(u, v, 10 + Math.sin(tick * 0.12) * 2, 0, 7);
+        c.strokeStyle = '#ffdc61';
+        c.lineWidth = 2;
+        c.stroke();
+        if (!lead && x * dx + z * dz < 0 && dist(me, p) < 240) {
+          const side = x * dz - z * dx > 0 ? 1 : -1;
+          const cx = side > 0 ? 1090 : 110;
+          box(cx - 90, 350, 180, 61, ink);
+          label(side > 0 ? 'Za tobą  ▶' : '◀  Za tobą', cx, 367, 21, '#ffd85b');
+          label(name(s.players.indexOf(p)) + ' • ' + Math.round(dist(me, p)) + ' m', cx, 393, 17, paper, 169);
+        }
       }
+      oval(u, v, 6, 6, p === nearest ? '#ffdc61' : '#ff8058');
+    }
     box(426, 625, 348, 58, me.fall ? '#991f19ee' : '#242632ed');
     label(
       me.fall
