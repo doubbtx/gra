@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-const { file, sounds, hums, loops, music } = JSON.parse(readFileSync(new URL('../src/ui/effects.json', import.meta.url), 'utf8')) as {
+const { file, deal, sounds, hums, loops, music } = JSON.parse(readFileSync(new URL('../src/ui/effects.json', import.meta.url), 'utf8')) as {
   file: string;
+  deal: string;
   sounds: Record<string, [number, number][]>;
   hums: Record<string, [number, number]>;
   loops: Record<string, string>;
@@ -11,7 +12,7 @@ const { file, sounds, hums, loops, music } = JSON.parse(readFileSync(new URL('..
 };
 
 test('spis odgłosów zgadza się z plikami', () => {
-  for (const name of [file, ...Object.values(loops), ...Object.values(music)]) assert.ok(existsSync(new URL(`../public/sounds/${name}`, import.meta.url)), `brakuje pliku ${name}`);
+  for (const name of [file, deal, ...Object.values(loops), ...Object.values(music)]) assert.ok(existsSync(new URL(`../public/sounds/${name}`, import.meta.url)), `brakuje pliku ${name}`);
   // 96 kb/s to 12 bajtów na milisekundę, więc z wielkości pliku wiadomo, ile trwa.
   const long = readFileSync(new URL(`../public/sounds/${file}`, import.meta.url)).length / 12000;
   let end = 0;
@@ -38,7 +39,7 @@ test('każdy odgłos, tło i pętla, o które prosi gra, są nagrane', () => {
   const all = new Set([...Object.keys(sounds), ...Object.keys(hums), ...Object.keys(loops), ...Object.keys(music)]);
   const root = new URL('../', import.meta.url).pathname;
   let asked = 0;
-  for (const path of globSync('src/**/ui/*.ts', { cwd: root })) {
+  for (const path of globSync(['src/**/ui/*.ts', 'src/game/foley.ts'], { cwd: root })) {
     const code = readFileSync(root + path, 'utf8');
     for (const [, name] of code.matchAll(/(?:this\.effect\(|this\.hum\([^,]+, |scene = |music = )'(\w+)'/g)) {
       asked++;

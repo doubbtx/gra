@@ -171,7 +171,7 @@ export class Synth {
   /** Nagrany odgłos, za każdym razem w innej wersji. False, gdy jeszcze go nie ma: wtedy trzeba zagrać zastępstwo. */
   effect(name: Effect, volume = 1, { pan = 0, delay = 0, ends, wet = 0.08, rate = 1 }: Placed = {}): boolean {
     if (!this.ready) return true;
-    const take = effects.pick(name);
+    const take = effects.pick(name, shared.context!);
     if (!take) return false;
     const context = shared.context!;
     const source = context.createBufferSource();

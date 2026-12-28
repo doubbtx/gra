@@ -56,6 +56,8 @@ class Track {
 export class Effects {
   private buffer: AudioBuffer | null = null;
   private asked = false;
+  private deal: AudioBuffer | null = null;
+  private loadingDeal = false;
   private readonly last = new Map<Effect, number>();
   private readonly scene = new Track();
   private readonly music = new Track();
@@ -71,8 +73,17 @@ export class Effects {
   }
 
   /** Miejsce jednej z wersji odgłosu, innej niż poprzednio. Null, gdy nagrania się jeszcze pobierają. */
-  pick(name: Effect): { buffer: AudioBuffer; start: number; length: number } | null {
-    if (!this.buffer) return null;
+  pick(name: Effect, context: BaseAudioContext): { buffer: AudioBuffer; start: number; length: number } | null {
+    if (!this.buffer) {
+      // W kampanii paczka jest już gotowa. Przy starcie ze strony Kłamcy pobieramy tylko pierwsze rozdanie na czas animacji.
+      if (name !== 'card_deal') return null;
+      if (this.deal) return { buffer: this.deal, start: 0, length: this.deal.duration };
+      if (!this.loadingDeal) {
+        this.loadingDeal = true;
+        fetchSound(index.deal, context).then((clip) => (this.deal = clip), () => {});
+      }
+      return null;
+    }
     const takes = SOUNDS[name];
     let i = Math.floor(Math.random() * takes.length);
     if (i === this.last.get(name)) i = (i + 1) % takes.length;

@@ -266,7 +266,7 @@ Autor: „wszystkie brzmią zajebiście, ale bez Gun Game”. Kolejność robien
    - Szukający dostaje punkty za każdego znalezionego, a schowany za przetrwany czas i za to, jak blisko szukającego stał.
    - **Dłuższe rundy (28 grudnia, autor: „szukanie i chowanie zdecydowanie za krótkie”).** Chowanie trwa 12 sekund zamiast 7, a szukanie od 35 sekund w osiem osób do 46 w pięć. Pomiar pokazał też, skąd to wrażenie: każdy strzał w zwykły grat zabierał z rundy 2 sekundy, więc z 25 sekund zostawało około 14. Teraz pudło tylko zacina broń na 2 sekundy. Cała partia trwa za to około 6,5 minuty w osiem osób i 4 minuty w pięć.
    - **Jak wyszło:** Zanim szukający wejdzie, ogląda zdjęcie magazynu z góry i spis, ile czego stoi, więc może wypatrzyć grat, którego wcześniej nie było. Schowany zmienia się w grat, na który patrzy, i sam wybiera, kiedy zagwizdać: za gwizd tuż za plecami szukającego jest punkt. Znaleziony kopie graty: za kopniak, po którym szukający strzeli w ten grat, też jest punkt, wszystko jedno, czy siedzi w nim kolega.
-2. **Kłamca**, 3. **Rozbrajanie bomby**, 4. **Dwupłatowce**: zatwierdzone, jeszcze niezrobione. Projekty są niżej, w „Projekty trzech następnych minigier”.
+2. **Kłamca**, 3. **Rozbrajanie bomby**, 4. **Dwupłatowce**: są w grze. Projekty są niżej, w „Projekty trzech następnych minigier”.
 
 **Wyścig zbrojeń (Gun Game) odpadł.** Nie wracaj do niego bez pytania.
 

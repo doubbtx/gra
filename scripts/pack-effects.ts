@@ -100,7 +100,9 @@ for (const part of parts) {
   whole.set(part, at);
   at += part.length;
 }
+// Pierwsze rozdanie w osobnej minigrze wypada przed rozpakowaniem całej paczki.
+const deal = save('rozdanie', polish(read('card_deal_2.wav', 1)), 1, '96k');
 const file = save('odglosy', whole, 1, '96k');
 if (existsSync(temp)) rmSync(temp);
-writeFileSync('src/ui/effects.json', `${JSON.stringify({ file, sounds, hums, loops, music }, null, 1).replace(/\[\s+([\d.]+),\s+([\d.]+)\s+\]/g, '[$1, $2]')}\n`);
+writeFileSync('src/ui/effects.json', `${JSON.stringify({ file, deal, sounds, hums, loops, music }, null, 1).replace(/\[\s+([\d.]+),\s+([\d.]+)\s+\]/g, '[$1, $2]')}\n`);
 console.log(Object.keys(sounds).length, 'odgłosów,', Object.keys(hums).length, 'pętli,', parts.length / 2, 'nagrań,', Math.round(position / RATE), 's');
