@@ -1,3 +1,5 @@
+import { isTouch } from './device.ts';
+import { phonePad } from './xbox-phone.ts';
 import type { MinigameKey } from '../campaign/data/minigames.ts';
 import { PADS } from './pads.ts';
 import { axis, bindings, movement, names } from './xbox-layout.ts';
@@ -23,6 +25,7 @@ function visible(el: Element) {
 }
 
 class Xbox {
+  private phone = isTouch ? phonePad() : null;
   private cursor = layer('cursor');
   private guide = layer('guide');
   private keyboard = layer('keys');
@@ -201,6 +204,7 @@ class Xbox {
     try {
       pads = navigator.getGamepads?.() ?? [];
     } catch {
+      this.phone?.update('unavailable');
       if (this.index !== -1) {
         this.stop();
         this.index = -1;
@@ -209,6 +213,20 @@ class Xbox {
     }
     const connected = pads.filter((p): p is Gamepad => !!p?.connected && p.mapping === 'standard');
     const pad = connected.find((p) => p.index === this.index) ?? connected[0];
+    if (
+      this.phone &&
+      !this.phone.update(!navigator.getGamepads ? 'unavailable' : pad ? 'ready' : pads.some((p) => p?.connected) ? 'unknown' : 'waiting')
+    ) {
+      if (this.index !== -1) {
+        this.stop();
+        this.index = -1;
+      }
+      this.blocked.clear();
+      pad?.buttons.forEach((b, i) => {
+        if (b.pressed || b.value >= 0.5) this.blocked.add(i);
+      });
+      return;
+    }
     if (!pad || pad.index !== this.index) {
       if (this.index !== -1) {
         this.stop();
