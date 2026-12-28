@@ -1,6 +1,7 @@
 import { GENERALS } from '../../data/generals.ts';
 import type { Army, Building, CampaignEvent, Order, Task } from '../sim/types.ts';
 import { PROVINCE_NAMES } from './map.ts';
+import type { MinigameKey } from './minigames.ts';
 import { CAMPAIGN } from './rules.ts';
 import { TASKS } from './tasks.ts';
 
@@ -52,6 +53,10 @@ export const TEXTS = {
   again: 'Jeszcze raz',
   menu: 'Menu',
   cancel: 'Anuluj',
+  close: 'Zamknij',
+  exact: 'Dokładne zasady',
+  turnBack: 'Z powrotem',
+  round: (n: number, of: number) => `Runda ${n} z ${of}`,
   broken: 'Mapa potrzebuje grafiki 3D (WebGL), a ta przeglądarka jej nie włączyła. Spróbuj w innej przeglądarce.',
 } as const;
 
@@ -68,31 +73,35 @@ export const UNITS = {
 
 /** Wydawanie rozkazów. */
 export const WAR = {
-  start: 'Twoje państwo',
   hint: 'Kliknij swoją prowincję, żeby budować i rekrutować, albo cudzą, żeby ją zaatakować.',
-  full: 'Wszystkie rozkazy wydane. Możesz je jeszcze skreślić na liście obok.',
+  full: 'Wszystkie rozkazy wydane. Żeby zmienić zdanie, skreśl któryś.',
   /** Bez obrony to stolica. */
   garrison: (army: Army, defence: number) => `Wojsko: ${armyText(army)}. ${defence ? `Obrona ${defence}.` : 'Stolica, nikt jej nie zabierze.'}`,
   move: 'Wyślij',
-  moveHow: 'na inną prowincję',
+  moveHow: 'gdzie indziej',
   moveTo: 'Dokąd? Kliknij jedną z uniesionych prowincji.',
   noTroops: 'Nie masz wojska, które tam dojdzie. Zrekrutuj kogoś w stolicy albo w koszarach.',
   tooFar: 'Za daleko. Atakuje się przez granicę.',
   capital: 'Stolicy nie da się zabrać.',
-  from: (from: string, to: string) => `${from} → ${to}`,
   attack: 'Atakuj',
   send: 'Przerzuć',
   recruit: (cost: number) => `Rekrutuj za ${cost} zł`,
   /** Co wyjdzie z bitwy, jeśli obrońca nic nie dośle. */
-  odds: (attack: number, defence: number, won: boolean, left: Army) =>
-    won ? `Siła ${attack} kontra ${defence}. Wygrywasz, zostaje ci: ${armyText(left)}. Chyba że ktoś dośle obrońców.` : `Siła ${attack} kontra ${defence}. Za mało, potrzeba co najmniej ${defence + 1}.`,
+  odds: (defence: number, won: boolean, left: Army) =>
+    won ? `Zostanie: ${armyText(left)}. Chyba że ktoś dośle obrońców.` : `Trzeba mieć co najmniej ${defence + 1}.`,
+  you: 'Ty',
+  they: 'oni',
+  won: 'Wygrywasz',
+  lost: 'Przegrywasz',
+  attackOn: (place: string) => `Atak na: ${place}`,
+  sendTo: (place: string) => `Przerzut: ${place}`,
   task: 'Tajne zadanie',
   taskPay: `${CAMPAIGN.task.pay} zł i ${powerText(power.task)}`,
   had: (n: number, of: number) => `Masz ${n} z ${of}. Nagroda:`,
   noTask: 'Zadanie wykonane. Następne przyjdzie w następnej rundzie.',
   income: ({ minigame, factories, upkeep }: { minigame: number; factories: number; upkeep: number }) =>
     `Wypłata: ${[`minigra ${minigame}`, ...(factories ? [`fabryki ${factories}`] : []), ...(upkeep ? [`armia −${upkeep}`] : [])].join(', ')}`,
-  empty: 'wolny rozkaz',
+  empty: ['Pierwszy rozkaz', 'Drugi rozkaz', 'Trzeci rozkaz'],
   building: 'Budowy i pobór',
   buildingHow: 'Kto co postawił i kogo wziął do wojska.',
   marching: 'Wszyscy ruszają',
@@ -101,17 +110,44 @@ export const WAR = {
   turn: (name: string, place: number) => `Bije się ${name}, miejsce ${place}`,
   tasksDone: 'Wykonane zadania',
   power: 'Potęga',
+  best: (name: string) => `Wygrywa ${name}`,
 } as const;
 
 /** Treść zadania. `victim` podaje nazwisko w bierniku. */
 export const taskText = (task: Task, victim: (id: number) => string): string => TASKS[task.key](task.n, task.key === 'rival' ? victim(task.n) : '');
 
-/** Rozkaz w kilku słowach, na listę obok mapy. */
-export function orderText(order: Order, place: (id: number) => string, own: (id: number) => boolean): string {
-  if (order.act === 'build') return `${BUILDINGS[order.what].name}: ${place(order.at)}`;
-  if (order.act === 'recruit') return `${order.unit === 'tank' ? count(order.n, 'czołg', 'czołgi', 'czołgów') : count(order.n, 'rekrut', 'rekruci', 'rekrutów')}: ${place(order.at)}`;
-  return `${own(order.to) ? 'Przerzut' : 'Atak'}: ${place(order.to)}`;
+/** Rozkaz na kartkę: co i gdzie. */
+export function orderWords(order: Order, place: (id: number) => string, own: (id: number) => boolean): [what: string, where: string] {
+  if (order.act === 'build') return [BUILDINGS[order.what].name, place(order.at)];
+  if (order.act === 'recruit') return [order.unit === 'tank' ? count(order.n, 'czołg', 'czołgi', 'czołgów') : count(order.n, 'rekrut', 'rekruci', 'rekrutów'), place(order.at)];
+  return [own(order.to) ? 'Przerzut' : 'Atak', place(order.to)];
 }
+/** To samo w jednym wierszu. */
+export const orderText = (...order: Parameters<typeof orderWords>): string => orderWords(...order).join(': ');
+
+/** Jedno zdanie na kartę minigry. Dokładne zasady są na odwrocie zdjęcia. */
+export const PITCH: Readonly<Record<MinigameKey, string>> = {
+  'one-bullet': 'Każdy ma jeden nabój. Trafisz, to zabierasz czapkę. Wygrywa najwyższy stos.',
+  'trap-run': 'Biegnij przez poligon, a ci z wieży odpalą Ci pułapki pod nogami. Potem zamiana.',
+  swap: 'Bijatyka, w której rzut czapką zamienia Was ciałami. Zostaw mu swoje siniaki.',
+  loop: 'Noś skrzynie na swoją paletę. W każdej zmianie robią to z Tobą Twoje kopie.',
+  parade: 'Udawaj rekruta i rób to, co każe tablica. Kto się pomyli, ten się wyda.',
+  rally: 'Bierz zakręty bokiem. Za drift są punkty, za powolną jazdę nic.',
+  snipers: 'Strzelaj, w co chcesz. Im dalej, tym więcej punktów, ale wiatr znosi, a pocisk opada.',
+  portrait: 'Szpieg mignie przez trzy sekundy. Złóż z pamięci jego portret, zanim ktoś Ci go popsuje.',
+  dictation: 'Pani Halinka dyktuje, a Ty piszesz. Od byka maszyna się zacina.',
+  exam: 'Odpowiadaj, strzelaj na oko i zmyślaj tak, żeby reszta uwierzyła.',
+  crew: 'Dwie osoby w jednym czołgu: jedna prowadzi, druga strzela. Dogadajcie się jakoś.',
+  smuggle: 'Schowaj bimber w walizce, a potem wypatruj cudzego na prześwietleniu.',
+  enigma: 'Wszyscy łamią ten sam szyfr. Podglądaj cudze próby, ale nie wierz we wszystkie.',
+  assembly: 'Złóż broń z części szybciej niż reszta. Kto pierwszy, ten strzela, do kogo chce.',
+  vip: 'Połowa pilnuje ministra, a połowa chce mu wsadzić tort w twarz.',
+  workshop: 'Każdemu brakuje innej części. Znajdź ją, wygrzeb ze złomu albo wykręć koledze.',
+  airdrop: 'Otwórz spadochron najniżej ze wszystkich, ale nie za nisko. I uważaj na gęsi.',
+  auction: 'Licytuj skrzynie w ciemno. Każdy wie o nich co innego i nikt nie musi mówić prawdy.',
+  corporal: 'Wymknij się nocą po skrzynki. Gdy kapral świeci latarką, ani drgnij.',
+  junk: 'Jedna osoba szuka ze śrutówką, a reszta udaje beczki, worki i kible.',
+};
 
 /** Sklepy przed minigrą. */
 export const SHOP = {

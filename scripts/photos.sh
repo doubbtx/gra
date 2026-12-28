@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Robi zdjęcia minigier na karty i przejścia: public/photos/<minigra>.webp. Potrzebny jest serwer z `npm run dev` i python3 z Pillow.
+# Użycie: bash scripts/photos.sh <pusty-katalog-roboczy> [minigra…]. Bez nazw robi wszystkie (około dwóch minut).
+# Wiersz to: minigra, ziarno, kroki dla scripts/shots.cjs aż do `snap a` oraz kadr: środek w poziomie, w pionie i powiększenie.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+work=$1; shift
+mkdir -p public/photos
+export work
+export hide='0.5 set const s=document.createElement("style");s.textContent="#ui,#overlay,.own,#touch,.bar,.panel,.hud{opacity:0!important}";document.body.append(s)'
+one() {
+  IFS='|' read -r key seed steps x y zoom <<< "$1"
+  node scripts/shots.cjs "http://localhost:5173/$key/" "$work/$key" "$hide; $steps" --seed "$seed" --density 2 | sed "s/^/$key /"
+  python3 - "$work/$key/a.png" "public/photos/$key.webp" "$x" "$y" "$zoom" <<'P'
+import sys
+from PIL import Image
+source, target, x, y, zoom = sys.argv[1], sys.argv[2], *map(float, sys.argv[3:6])
+image = Image.open(source).convert('RGB')
+width = min(image.width, image.height * 1.6) / zoom
+height = width / 1.6
+left = min(max(0, x * image.width - width / 2), image.width - width)
+top = min(max(0, y * image.height - height / 2), image.height - height)
+image.crop((round(left), round(top), round(left + width), round(top + height))).resize((1280, 800), Image.LANCZOS).save(target, quality=78, method=6)
+P
+}
+export -f one
+ahead='const s=game.state,m=s.players[game.me];'
+shots=(
+  "one-bullet|7|5 set $ahead [[260,-70],[330,60],[520,-10],[620,130]].forEach(([d,w],i)=>{const p=s.players[i+1];p.alive=true;p.protectedUntil=0;p.x=m.x+m.aimX*d-m.aimY*w;p.y=m.y+m.aimY*d+m.aimX*w;p.aimX=-m.aimX;p.aimY=-m.aimY;p.vx=p.vy=0}); 5.05 snap a|0.5|0.5|1"
+  "trap-run|7|18 snap a|0.4|0.45|1.35"
+  "swap|7|26 snap a|0.6|0.55|1.35"
+  "loop|7|44 snap a|0.5|0.52|1.5"
+  "parade|7|18 snap a|0.5|0.55|1.1"
+  "rally|7|7 snap a|0.6|0.5|1.05"
+  "snipers|7|34 snap a|0.5|0.5|1"
+  "portrait|7|26 snap a|0.5|0.55|1"
+  "dictation|7|12 snap a|0.4|0.3|1.7"
+  "exam|7|12 snap a|0.5|0.85|1.5"
+  "crew|7|12 set const s=game.state,t=s.tanks,m=t[0];t.slice(1).forEach((o,i)=>{const d=[13,20,27][i],w=[-3,5,-9][i];o.x=m.x+m.gunX*d-m.gunY*w;o.y=m.y+m.gunY*d+m.gunX*w;}); 12.05 snap a|0.5|0.5|1"
+  "smuggle|7|44 snap a|0.5|0.5|1"
+  "enigma|7|7 snap a|0.42|0.5|1.5"
+  "assembly|7|7 snap a|0.42|0.5|1.1"
+  "vip|7|34 snap a|0.35|0.55|1.15"
+  "workshop|7|18 snap a|0.42|0.5|1"
+  "airdrop|7|44 snap a|0.5|0.5|1.05"
+  "auction|7|18 snap a|0.5|0.55|1.05"
+  "corporal|7|34 snap a|0.62|0.55|1.4"
+  "junk|7|44 snap a|0.55|0.55|1.05"
+)
+for shot in "${shots[@]}"; do
+  if (( $# == 0 )) || [[ " $* " == *" ${shot%%|*} "* ]]; then printf '%s\0' "$shot"; fi
+done | xargs -0 -P 3 -I{} bash -c 'one "$1"' _ {}

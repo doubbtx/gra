@@ -2,6 +2,7 @@ import type { Difficulty } from '../../data/bots.ts';
 import { recorded } from '../../data/clips.ts';
 import { GENERALS, OWN, rivals, setGuests, voiceOf, type General } from '../../data/generals.ts';
 import type { Party } from '../../game/minigame.ts';
+import { photoOf } from '../../game/photos.ts';
 import { freeGenerals, named } from '../../net/looks.ts';
 import { readClient, checkNick, type Look, type Match } from '../../net/messages.ts';
 import { savedNick, saveNick } from '../../online/nick.ts';
@@ -30,8 +31,11 @@ const LOBBY = 'generaly:pokoj:1';
 const SAVED = 'mapa-prowincji:1';
 const LEVELS: readonly Difficulty[] = ['easy', 'normal', 'hard'];
 
-/** Rozgrywa minigrę o tym numerze. Null, gdy człowiek się poddał. `back` to napis na zasłonie przy powrocie, a `news` to zakupy, które widać na niej na początku. */
-type PlayMinigame = (minigame: number, party: Party, back: string, news: readonly string[]) => Promise<MinigameResult | null>;
+/**
+ * Rozgrywa minigrę o tym numerze. Null, gdy człowiek się poddał. `news` to zakupy, które widać przed wejściem.
+ * `home` woła się przy powrocie: ma pokazać mapę i oddać ramkę na zdjęcie z minigry albo null, gdy zdjęcie ma zniknąć.
+ */
+type PlayMinigame = (minigame: number, party: Party, news: readonly string[], home: () => HTMLElement | null) => Promise<MinigameResult | null>;
 /** Zamyka trwającą minigrę, gdy reszta pokoju poszła dalej. */
 type StopMinigame = () => void;
 /** Otwiera przebieralnię. Prawda, gdy gracz zapisał swojego generała. */
@@ -105,6 +109,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     luck = { rng: seed ^ 0x5bd1e995 };
     me = 0;
     cast = [setup.general, ...rivals(setup.general, setup.players - 1, Math.random)];
+    hud.forget();
     bots = state.players.map((p) => createCampaignBot(seed + p.id * 7919));
     show();
   }
@@ -136,18 +141,17 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   function beforeMinigame(): void {
     hud.close();
-    hud.bar(state, cast, powers(state), me);
+    hud.rank(state, cast, powers(state), me);
     announcer.say('draw');
     buying = null;
     asking = false;
-    void hud.draw(state, board.calm, Boolean(session)).then(() => {
+    void hud.draw(state, cast, board.calm, Boolean(session)).then(() => {
       if (session) {
         counted(session.room!);
         if (state.round > 1 && state.shops.length) session.shopping();
       }
       hud.shelf(state, cast, me, buying, asking);
       sound.open();
-      fit();
     });
     fit();
   }
@@ -155,7 +159,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   /** Zamyka sklepy i wpuszcza do minigry z tym, co kto kupił. */
   function closeShops(buys: readonly (Buy | null)[] = bots.map((bot, id) => (id === me ? buying : botBuy(bot, state, id)))): void {
     shop(state, buys);
-    hud.bar(state, cast, powers(state), me);
+    hud.rank(state, cast, powers(state), me);
   }
 
   /** Zakupy, o których powinni wiedzieć wszyscy: kto ma sprzęt i kto zjadł grochówkę. */
@@ -168,16 +172,33 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   const party = (): Party => ({ cast, seed: Math.floor(Math.random() * 2 ** 31), difficulty: LEVELS[setup.level]! });
 
-  /** Oddaje ekran minigrze i czeka na wynik. */
-  async function visit(minigame: number, back: string, given: Party = party(), told: readonly string[] = []): Promise<MinigameResult | null> {
+  /** Runda, z której zdjęcie leży już nad mapą. */
+  let framed = 0;
+  const minigameName = (): string => MINIGAMES[state.minigame]!.name;
+
+  /** Oddaje ekran minigrze i czeka na wynik. Zdjęcie z niej zostaje na stole tylko na wojnie. */
+  async function visit(minigame: number, given: Party = party(), told: readonly string[] = []): Promise<MinigameResult | null> {
     away = true;
-    try {
-      return await playMinigame(minigame, given, back, told);
-    } finally {
+    const war = state;
+    return playMinigame(minigame, given, told, () => {
       away = false;
       sound.settle();
+      const back = given.kits && state === war ? hud.frame(minigameName()) : null;
+      if (back) {
+        framed = state.round;
+        hud.bare();
+      }
       wake();
-    }
+      return back;
+    });
+  }
+
+  /** Podpisuje zdjęcie z rundy kolorem zwycięzcy. Gdy nikt tu nie grał, kładzie zwykłe zdjęcie minigry. */
+  function caption(places: readonly number[]): void {
+    const winner = places.indexOf(1);
+    if (framed !== state.round) hud.frame(minigameName()).append(Object.assign(new Image(), { src: photoOf(MINIGAMES[state.minigame]!.key), alt: '' }));
+    framed = state.round;
+    if (winner >= 0) hud.won(colour(winner), `${TEXTS.round(state.round, state.settings.rounds)}: ${minigameName()}. ${WAR.best(names.player(winner))}`);
   }
 
   async function playRound(): Promise<void> {
@@ -185,7 +206,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     closeShops();
     let result: MinigameResult | null;
     try {
-      result = await visit(state.minigame, TEXTS.backToMap, { ...party(), kits: state.kits }, news());
+      result = await visit(state.minigame, { ...party(), kits: state.kits }, news());
     } catch (error) {
       // Minigra się nie otworzyła, np. zabrakło pamięci karty graficznej. Kampania idzie dalej na losowaniu.
       console.error(error);
@@ -198,7 +219,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   async function practice(minigame: number): Promise<void> {
     try {
-      await visit(minigame, TEXTS.backToMenu);
+      await visit(minigame);
     } catch (error) {
       console.error(error);
     }
@@ -236,6 +257,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   }
 
   function giveOrders(result: MinigameResult): void {
+    caption(result.places);
     applyResult(state, result);
     takeOrders(orderSeconds(DEFAULTS, state.round));
   }
@@ -244,7 +266,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     planner = new Planner(state, me);
     ordering = true;
     secondsLeft = seconds;
-    hud.bar(state, cast, powers(state), me);
+    hud.rank(state, cast, powers(state), me);
     refresh();
     fit();
   }
@@ -266,6 +288,21 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       hud.clock(secondsLeft);
     } else board.plan([]);
     board.highlight(glow);
+    pin();
+  }
+
+  /** Okienko stoi przy prowincji, o której mówi. Omija te, które można jeszcze kliknąć, i tę, z której rusza wojsko. */
+  function pin(): void {
+    const at = shown();
+    if (at < 0 || !planner) return;
+    const { desk } = planner;
+    hud.pin(board.project(at, 0.4), [...planner.targets(), ...(desk.kind === 'march' ? [desk.from] : [])].filter((id) => id !== at).map((id) => board.project(id)));
+  }
+  /** Prowincja, o której mówi okienko, albo -1. */
+  function shown(): number {
+    if (!ordering || !planner || planner.desk.kind === 'none') return -1;
+    const { desk } = planner;
+    return desk.kind === 'march' ? desk.to : desk.at;
   }
 
   /** Kwestia generała. Człowiek i jego sprawy mają pierwszeństwo, reszta odzywa się czasem. */
@@ -319,7 +356,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       // Pieniądze za zadania przyjdą dopiero na końcu.
       for (const p of past.players) p.money = state.players[p.id]!.money - (events.some((e) => e.type === 'task' && e.player === p.id) ? CAMPAIGN.task.pay : 0);
       await board.raise([...new Set(built.map((e) => e.province))].map((id) => ({ id, land: land[id]! })), 0.8);
-      hud.bar(past, cast, power, me);
+      hud.rank(past, cast, power, me);
       await board.wait(0.7);
     }
 
@@ -351,7 +388,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       const { player, owner, won, province } = b;
       if (player !== mover) {
         mover = player;
-        hud.bar(past, cast, power, me, mover);
+        hud.rank(past, cast, power, me, mover);
         board.hop(mover);
       }
       hud.story(WAR.turn(names.player(player), placesNow[player]!), describe(b, names), fast);
@@ -367,7 +404,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
         power[player]! += price + (owner >= 0 && fought ? worth.battle : 0);
         if (owner >= 0) power[owner]! -= price;
       } else if (owner >= 0) power[owner]! += worth.battle;
-      hud.bar(past, cast, power, me, mover);
+      hud.rank(past, cast, power, me, mover);
       if (won && owner >= 0 && Math.random() < 0.3) announcer.say('province');
       if (!won) say(owner === me ? me : player, owner === me ? 'held' : 'blocked', mine);
       else if (owner === me) say(me, 'robbed', true);
@@ -384,7 +421,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
         power[e.player]! += worth.task;
         past.players[e.player]!.money += CAMPAIGN.task.pay;
       }
-      hud.bar(past, cast, power, me);
+      hud.rank(past, cast, power, me);
       hud.story(WAR.tasksDone, done.map((e) => describe(e, names)), fast);
       sound.task();
       if (done.some((e) => e.player === me)) say(me, 'paid', true);
@@ -504,8 +541,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   /** Kto już kliknął „Gotowe”. */
   function counted(room: RoomInfo): void {
-    const here = room.guests.filter((g) => g.here);
-    hud.count(here.filter((g) => g.ready).length, here.length);
+    hud.count(room.guests.map((g) => (g.here ? g.ready : null)));
   }
 
   function waiting(title: string): void {
@@ -544,7 +580,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
         hud.online = true;
         show();
         hud.close();
-        hud.bar(state, cast, powers(state), me);
+        hud.rank(state, cast, powers(state), me);
         refresh();
         // Po zerwaniu połączenia ten sam mecz przychodzi drugi raz, a my w nim cały czas jesteśmy.
         if (step.match) step.match.seed !== playing && (await playOnline(room, step.match));
@@ -557,8 +593,9 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
         await playOnline(room, step.match);
       }
       else if (step.t === 'result') {
+        caption(step.places);
         applyResult(state, step);
-        hud.bar(state, cast, powers(state), me);
+        hud.rank(state, cast, powers(state), me);
         waiting(ONLINE.waiting);
         room.ready();
       } else if (step.t === 'orders') takeOrders(step.seconds);
@@ -578,7 +615,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       },
     };
     try {
-      await visit(match.minigame, TEXTS.backToMap, { cast, seed: match.seed, difficulty: 'normal', kits: state.kits, online }, news());
+      await visit(match.minigame, { cast, seed: match.seed, difficulty: 'normal', kits: state.kits, online }, news());
     } catch (error) {
       console.error(error);
       room.ready();
@@ -672,9 +709,9 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       session?.buy(buying);
       if (buying) sound.pay();
       else sound.tap();
-      hud.shelf(state, cast, me, buying, asking);
-      return fit();
+      return hud.shelf(state, cast, me, buying, asking);
     }
+    if (act === 'exact') return hud.turn();
     if (act === 'draw' && state.phase === 'minigame') {
       closeShops();
       drawResult();
@@ -697,22 +734,21 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (act === 'cancel') planner.cancel();
     if (act === 'drop') planner.drop(Number(value));
     refresh();
-    // Panel rysuje się od nowa, więc klawiatura wraca na ten sam przycisk.
-    ui.querySelector<HTMLElement>(`.panel button[data-act="${act}"][value="${value}"]:not(:disabled)`)?.focus({ preventScroll: true });
-    fit();
+    // Okienko i kartki rysują się od nowa, więc klawiatura wraca na ten sam przycisk.
+    ui.querySelector<HTMLElement>(`.table button[data-act="${act}"][value="${value}"]:not(:disabled)`)?.focus({ preventScroll: true });
   };
 
   function click(id: number): void {
     if (!ordering || !planner?.click(id)) return;
     sound.tap();
     refresh();
-    fit();
   }
 
   /** Czyja to prowincja, kto jej pilnuje i co na niej stoi. */
   function hint(): void {
     canvas.classList.toggle('hot', ordering && hover >= 0);
-    if (hover < 0) return hud.hint(null);
+    // O wybranej prowincji mówi już okienko.
+    if (hover < 0 || hover === shown()) return hud.hint(null);
     const land = view[hover]!;
     const capital = isCapital(state, hover);
     const parts = [land.owner < 0 ? 'Niczyja' : land.owner === me ? 'Twoja' : `Ma ją ${names.player(land.owner)}`];
@@ -741,15 +777,17 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   });
 
   function fit(): void {
-    const { top, bottom } = hud.margins();
-    const curtain = ui.querySelector<HTMLElement>('.curtain')!;
-    const left = !curtain.classList.contains('away') && innerWidth > 1000 ? curtain.offsetWidth : 0;
+    const { top, bottom, left } = hud.fit(innerWidth, innerHeight);
     board.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), top, bottom, left);
+    still = 0;
+    pin();
   }
   addEventListener('resize', () => !away && fit());
 
   let last = 0;
   let awake = false;
+  /** Ile klatek narysowaliśmy pod kartą minigry. Potem mapa pod nią stoi, żeby nie liczyć rozmycia w kółko. */
+  let still = 0;
   function wake(): void {
     fit();
     if (awake) return;
@@ -770,14 +808,17 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       hud.clock(secondsLeft);
       if (secondsLeft <= 0) giveUpTurn();
       hint();
-    } else if (state.phase === 'minigame' && ui.querySelector('.curtain.away')) hint();
+    }
     if (session?.shopUntil) {
       const clock = ui.querySelector('.shop-clock');
       const left = Math.max(0, Math.ceil((session.shopUntil - now) / 1000));
       if (clock && clock.textContent !== left + ' s') clock.textContent = left + ' s';
     }
-    board.update(dt);
-    marks();
+    still = hud.covered ? still + 1 : 0;
+    if (still < 4) {
+      board.update(dt);
+      marks();
+    }
     requestAnimationFrame(frame);
   }
 

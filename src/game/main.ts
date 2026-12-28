@@ -21,6 +21,7 @@ import { openSnipers } from '../snipers/ui/main.ts';
 import { openSwap } from '../swap/ui/main.ts';
 import { openTrapRun } from '../trap-run/ui/main.ts';
 import { openOneBullet } from '../ui/main.ts';
+import { loadFilm, takePhoto } from '../ui/film.ts';
 import { stopSoup } from '../ui/soup.ts';
 import { TEXTS as WARDROBE } from '../wardrobe/data/texts.ts';
 import { readyTouch, useTouch } from '../ui/touch.ts';
@@ -28,6 +29,7 @@ import { openWardrobe, type Wardrobe } from '../wardrobe/ui/main.ts';
 import { loadOwn } from '../wardrobe/ui/save.ts';
 import { loadFont } from './font.ts';
 import type { Minigame, MinigameResult, OpenMinigame, Party } from './minigame.ts';
+import { photoOf } from './photos.ts';
 import { Stages } from './stages.ts';
 
 const OPEN: Record<MinigameKey, OpenMinigame> = { 'one-bullet': openOneBullet, 'trap-run': openTrapRun, swap: openSwap, loop: openLoop, parade: openParade, rally: openRally, snipers: openSnipers, portrait: openPortrait, dictation: openDictation, exam: openExam, crew: openCrew, smuggle: openSmuggle, enigma: openEnigma, assembly: openAssembly, vip: openVip, workshop: openWorkshop, airdrop: openAirdrop, auction: openAuction, corporal: openCorporal, junk: openJunk };
@@ -36,8 +38,9 @@ await loadFont();
 loadOwn();
 const stages = new Stages();
 readyTouch();
-const home = stages.create();
-stages.put(home);
+/** Mapa z menu, czyli dom całej gry. */
+const menu = stages.create();
+stages.put(menu);
 
 /** Minigra powstaje przy pierwszym wylosowaniu i zostaje w pamięci, więc następnym razem rusza od razu. */
 const ready = new Map<MinigameKey, { stage: HTMLElement; game: Minigame }>();
@@ -52,46 +55,54 @@ function minigame(key: MinigameKey): { stage: HTMLElement; game: Minigame } {
   return part;
 }
 
-/** Zasłania ekran, wpuszcza inną część gry, czeka na jej wynik i wraca na mapę. */
-async function visit<T>(title: string, back: string, enter: () => Promise<T>, news: readonly string[] = []): Promise<T> {
-  let result: Promise<T> | null = null;
-  try {
-    await stages.change(title, () => {
-      result = enter();
-    }, news);
-    return await result!;
-  } finally {
-    await stages.change(back, () => stages.put(home));
-  }
-}
+// Zdjęcia do kart wczytują się w tle, żeby losowanie nie migało pustymi ramkami.
+(window.requestIdleCallback ?? setTimeout)(() => MINIGAMES.forEach(({ key }) => (new Image().src = photoOf(key))));
 
 /** Minigra, która jest teraz na ekranie. */
 let playing: Minigame | null = null;
-function playMinigame(index: number, party: Party, back: string, news: readonly string[]): Promise<MinigameResult | null> {
+/** Wchodzi do minigry przez zdjęcie z karty, czeka na wynik i wraca. `home` pokazuje mapę i oddaje ramkę na ostatnie zdjęcie. */
+async function playMinigame(index: number, party: Party, news: readonly string[], home: () => HTMLElement | null): Promise<MinigameResult | null> {
   const { key, name } = MINIGAMES[index]!;
-  return visit(name, back, () => {
-    const part = minigame(key);
-    stages.put(part.stage);
-    useTouch(key, part.stage);
-    playing = part.game;
-    return part.game.play(party).finally(() => {
-      playing = null;
-      stopSoup();
+  let result: Promise<MinigameResult | null> | null = null;
+  try {
+    await stages.enter(photoOf(key), name, () => {
+      const part = minigame(key);
+      stages.put(part.stage);
+      useTouch(key, part.stage);
+      playing = part.game;
+      loadFilm();
+      result = part.game.play(party).finally(() => {
+        playing = null;
+        stopSoup();
+      });
+    }, news);
+    return await result!;
+  } finally {
+    const photo = takePhoto() ?? Object.assign(new Image(), { src: photoOf(key) });
+    await stages.leave(photo, () => {
+      stages.put(menu);
+      return home();
     });
-  }, news);
+  }
 }
 
 let wardrobe: { stage: HTMLElement; part: Wardrobe } | null = null;
-function dress(): Promise<boolean> {
-  return visit(WARDROBE.title, WARDROBE.toMenu, () => {
-    if (!wardrobe) {
-      const stage = stages.create();
-      stages.put(stage);
-      wardrobe = { stage, part: openWardrobe(stage) };
-    }
-    stages.put(wardrobe.stage);
-    return wardrobe.part.edit();
-  });
+async function dress(): Promise<boolean> {
+  let saved: Promise<boolean> | null = null;
+  try {
+    await stages.change(WARDROBE.title, () => {
+      if (!wardrobe) {
+        const stage = stages.create();
+        stages.put(stage);
+        wardrobe = { stage, part: openWardrobe(stage) };
+      }
+      stages.put(wardrobe.stage);
+      saved = wardrobe.part.edit();
+    });
+    return await saved!;
+  } finally {
+    await stages.change(WARDROBE.toMenu, () => stages.put(menu));
+  }
 }
 
-openCampaign(home, playMinigame, () => playing?.stop(), dress);
+openCampaign(menu, playMinigame, () => playing?.stop(), dress);

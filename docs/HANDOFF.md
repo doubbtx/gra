@@ -1,6 +1,6 @@
 # Przekazanie projektu
 
-Dla AI, które przejmuje pracę nad grą „Za dużo generałów”. Stan na 27 grudnia 2026. Tu jest to, czego nie widać w kodzie. Zasady i budowa są w `CLAUDE.md`, a lista zadań w `TODO.md`.
+Dla AI, które przejmuje pracę nad grą „Za dużo generałów”. Stan na 28 grudnia 2026. Tu jest to, czego nie widać w kodzie. Zasady i budowa są w `CLAUDE.md`, a lista zadań w `TODO.md`.
 
 ## Gdzie co jest
 
@@ -82,7 +82,7 @@ Najłatwiej wzorować się na Desancie (`src/airdrop/`). Menu, pauzę, wyniki i 
 3. `src/<nazwa>/ui/`: `main.ts` z funkcją typu `OpenMinigame`, świat, napisy, sterowanie, dźwięk.
 4. `<nazwa>/index.html` i wpis w `scripts/build.ts`.
 5. `src/net/games.ts`: zasady dla serwera.
-6. `src/campaign/data/minigames.ts`: nazwa, opis i `kind`, czyli rodzaj, którego pilnuje losowanie.
+6. `src/campaign/data/minigames.ts`: nazwa, opis i `kind`, czyli rodzaj, którego pilnuje losowanie. Do tego jedno zdanie na kartę w `PITCH` (`src/campaign/data/texts.ts`) i zdjęcie `public/photos/<klucz>.webp`: scenę i kadr dopisz w `scripts/photos.sh`.
 7. `src/campaign/data/shop.ts`: rzecz do kupienia.
 8. `src/game/main.ts`: otwieranie.
 9. `src/ui/pads.ts`: przyciski na telefon. Z tego spisu korzysta też karta z zasadami i strona samej minigry, więc dopisz najprostszy układ.

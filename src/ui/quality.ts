@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { expose } from './film.ts';
 
 /** Co wolno zabrać obrazowi. Każdy następny stopień jest szybszy i trochę brzydszy. */
 type Step = {
@@ -170,6 +171,7 @@ export class Quality {
     }
     for (const other of all) if (other !== this && now - other.seen > ASLEEP_MS) other.sleep();
     this.seen = now;
+    expose(this.renderer.domElement, now);
     const changed = this.asleep || this.level !== this.pace.level;
     if (changed) this.apply();
     const every = Math.max(this.every, STEPS[this.level]!.every);

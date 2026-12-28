@@ -9,6 +9,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - **Wielka wojna:** wojsko, budynki, tajne rozkazy i zadania na mapie. Najważniejsze pytania: czy trzy rozkazy w 45 sekund to w sam raz, czy widać, kto kogo napadł, i czy między minigrami ktoś się kłóci. Opis i pomiary są w `IDEAS.md`.
 - Jeden nabój: Dworzec i Magazyn. Czy w Magazynie nie jest za ciasno, a na Dworcu widać, kto gdzie jest.
 - Dyktando: czy nowe trudniejsze słowa nie są za trudne.
+- Nowa mapa: czy głowy w rankingu są czytelne, czy okienko przy prowincji nie zasłania tego, co trzeba, i czy przejścia nie są za szybkie.
 - Desant: gęsi i wiatr. Czy jest już wystarczająco trudny i czy widać klucz, zanim się w niego wpadnie.
 - Chowany w graty: czy rundy mają teraz dobrą długość, czy szukający ma szansę, czy gwizdanie kusi i czy kopanie gratów po wpadce wystarcza, żeby się nie nudzić.
 - Kapral patrzy: czy da się zdążyć stanąć i czy pchanie nie jest za mocne.
@@ -32,7 +33,7 @@ Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia�
 
 **Zatwierdzone 28 grudnia, w tej kolejności:** Kłamca, Rozbrajanie bomby, Dwupłatowce. Opis jest w `IDEAS.md`, w „Trzecia piątka z 28 grudnia”.
 
-**Zatwierdzone 28 grudnia, teraz w pracy, przed kolejnymi minigrami:** nowy układ ekranów, przejścia i apel z medalami. Najpierw trzy obrazki do oceny: menu, mapa i karta minigry. Plan jest w `IDEAS.md`, w „Nowy układ ekranów, przejścia i apel”. Autor chce zachować kolory i to, że układ jest intuicyjny.
+**Zatwierdzone 28 grudnia, teraz w pracy, przed kolejnymi minigrami:** nowy układ ekranów, przejścia i apel z medalami. Mapa, karta minigry i oba przejścia są już w grze. Zostały: karta, pauza i wyniki w samych minigrach, potem menu z pokojem, a na końcu apel w 3D. Plan jest w `IDEAS.md`, w „Nowy układ ekranów, przejścia i apel”. Autor chce zachować kolory i to, że układ jest intuicyjny.
 
 Odpadły: Wyścig zbrojeń, cała druga piątka i Kret w sztabie (impostor).
 

@@ -188,7 +188,7 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   const page = fakePage();
   Object.assign(globalThis, { document: page, innerWidth: 1000, innerHeight: 700 });
   const cast = [OWN, 1, 2, 3, 4];
-  const art = { generals: GENERALS.map(() => ''), hats: GENERALS.map(() => '') };
+  const art = { generals: GENERALS.map(() => ''), hats: GENERALS.map(() => ''), heads: GENERALS.map(() => '') };
   const quiet = new Proxy({}, { get: () => () => {} }) as never;
   const choice = { general: OWN, difficulty: 'normal' as const };
 
@@ -199,8 +199,8 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   campaign.lobby(room, cast, OWN, OWN, evil);
   campaign.lobby({ ...room, host: 0 }, cast, OWN, OWN, evil);
   campaign.over(war, cast, 0, { ...room, me: 1, host: 0 });
-  campaign.bar(war, cast, [9, 1, 1, 1, 1], 0);
-  void campaign.draw(war, true);
+  campaign.rank(war, cast, [9, 1, 1, 1, 1], 0);
+  void campaign.draw(war, cast, true, true);
   campaign.story(`Rusza ${evil}`, evil, false);
   campaign.hint({ x: 1, y: 1 }, evil, evil);
   war.players[0]!.service.firsts = 9;

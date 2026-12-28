@@ -295,18 +295,27 @@ export function hatPhoto(shoot: Shoot, hat: THREE.Mesh): string {
   return shoot(copy, 144, 108, new THREE.Vector3(0, 0.75, 2.85), new THREE.Vector3(0, 0.15, 0));
 }
 
-type Portraits = { generals: string[]; hats: string[] };
-const taken: Portraits = { generals: [], hats: [] };
+/** Sama głowa w czapce. Kadr zależy od czapki, bo jedni noszą beret, a inni kucharską wieżę. */
+function headPhoto(shoot: Shoot, figure: THREE.Object3D, hat: THREE.Mesh): string {
+  if (!hat.geometry.boundingBox) hat.geometry.computeBoundingBox();
+  const chin = 1.33;
+  const size = Math.min(1.7, Math.max(1.12, HEAD_TOP + hat.geometry.boundingBox!.max.y + 0.03 - chin));
+  // Kąt kamery z `photos` to 20 stopni.
+  return shoot(figure, 160, 160, new THREE.Vector3(0, chin + size / 2 + 0.12, size * 2.84), new THREE.Vector3(0, chin + size / 2, 0));
+}
+
+type Portraits = { generals: string[]; hats: string[]; heads: string[] };
+const taken: Portraits = { generals: [], hats: [], heads: [] };
 let posed: readonly General[] = [];
 
 /**
- * Portrety do menu i ikony czapek do paska z wynikami. Robione raz na całą grę, z tych samych brył.
+ * Portrety do menu, same głowy do rankingu na mapie i ikony czapek do paska z wynikami. Robione raz na całą grę, z tych samych brył.
  * Wszyscy dostają te same listy. Gdy generał się przebierze, następne wywołanie podmienia w nich jego zdjęcia.
  */
 export function portraits(art: Art): Portraits {
   const before = posed;
   posed = [...GENERALS];
-  taken.generals.length = taken.hats.length = Math.min(before.length, posed.length);
+  taken.generals.length = taken.hats.length = taken.heads.length = Math.min(before.length, posed.length);
   const fresh = [...posed.keys()].filter((i) => posed[i] !== before[i]);
   if (!fresh.length) return taken;
   photos((shoot) => fresh.forEach((i) => {
@@ -314,6 +323,7 @@ export function portraits(art: Art): Portraits {
     figure.pose({ loaded: true, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time: 0, dt: 0 });
     figure.root.rotation.y = 0.22;
     taken.generals[i] = shoot(figure.root, 170, 232, new THREE.Vector3(0, 1.7, 7.6), new THREE.Vector3(0, 1.26, 0));
+    taken.heads[i] = headPhoto(shoot, figure.root, art.hats[i]!);
     taken.hats[i] = hatPhoto(shoot, art.hats[i]!);
   }));
   return taken;

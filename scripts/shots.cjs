@@ -1,5 +1,5 @@
 // Zrzuty z jednej minigry w wybranych sekundach. Zegar gry idzie tak szybko, jak da radę komputer, a ziarno jest stałe, więc to samo polecenie daje te same obrazki.
-// Użycie: node scripts/shots.cjs <adres> <katalog> "<kroki>" [--size 1280x720] [--seed 11]
+// Użycie: node scripts/shots.cjs <adres> <katalog> "<kroki>" [--size 1280x720] [--seed 11] [--density 1]
 // Krok to sekunda gry i czynność, a kroki dzieli średnik:
 //   node scripts/shots.cjs http://localhost:5173/trap-run/ /tmp/tor "0 snap start; 6 down KeyW; 9 snap bieg; 9 up KeyW; 9.5 move 640 300; 10 click; 10.2 snap strzal"
 // Czynności: snap <nazwa>, down <klawisz>, up <klawisz>, press <klawisz>, move <x> <y>, click, right, log <wyrażenie w stronie>, set <kod w stronie>.
@@ -12,7 +12,7 @@ const fs = require('fs');
   const [width, height] = option('--size', '1280x720').split('x').map(Number);
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width, height } });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: Number(option('--density', 1)) });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.stack.slice(0, 400)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 300)));
