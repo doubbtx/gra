@@ -710,3 +710,50 @@ Nagrania mono, PCM 48 kHz, 24 lub 16 bitów. Szczyt najwyżej −1,5 dB. Bez mow
 | Nazwy plików | Sekundy | Kiedy | Prompt |
 |---|---|---|---|
 | `range_dirt_1.wav` `range_dirt_2.wav` `range_dirt_3.wav` | 0,14–0,3 | Pudło, kula trafia w ziemię | Single projectile striking dry soil at the shooting range, dull dirt pop and a few grains scattering, no shot or ricochet. |
+
+## Etap 13. Nadgenerałowie i Ostatni gwóźdź
+
+Propozycja do akceptacji przed nagraniem. 67 plików WAV, 29 rodzajów efektów. Każdy wariant nagraj osobno. Zachowaj podobną głośność i lekko różnicuj barwę.
+
+Wszystkie odgłosy są jednorazowe. Mono PCM 48 kHz, 24 lub 16 bitów, szczyt najwyżej −1,5 dB. Bez głosów, muzyki, pogłosu, sztucznej panoramy i tła. Uderzenia i sygnał puszczenia gwoździa zaczynają się w pierwszych 5 ms. Sprawdź każdy plik osobno, a ciosy i przebicia ścian także w serii co 100 ms.
+
+W Nadgenerałach przyjmujemy na próbę pierwsze trzy moce z każdej kolumny w IDEAS.md. Potwierdź wybór przed nagraniem. W Ostatnim gwoździu stuk puszczenia musi być rozpoznawalny na głośniku telefonu. Odtwórz go dopiero wraz z widocznym puszczeniem. Przy zwodzie słychać tylko szuranie.
+
+### Nadgenerałowie
+
+| Nazwy plików | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `hero_pick_1.wav` `hero_pick_2.wav` | 0,15–0,28 | Wybór mocy | Stiff illustrated card snapped down, tiny spring latch catching. |
+| `hero_takeoff_1.wav` `hero_takeoff_2.wav` | 0,2–0,4 | Start do lotu | Short rising rush of air with a heavy canvas curtain snapping taut. |
+| `hero_punch_1.wav` `hero_punch_2.wav` `hero_punch_3.wav` | 0,09–0,18 | Zwykły cios w locie | Single close glove smack with a crisp wind edge, light and compact. |
+| `hero_heavy_1.wav` `hero_heavy_2.wav` `hero_heavy_3.wav` | 0,25–0,45 | Ciężki cios | One exaggerated boxing impact, sharp crack over a low chest thump and a short air burst. |
+| `hero_wall_1.wav` `hero_wall_2.wav` `hero_wall_3.wav` | 0,3–0,55 | Przebicie ściany | One body punching through a thin brick wall, sharp masonry break and brief grit shower. |
+| `hero_out_1.wav` `hero_out_2.wav` | 0,4–0,7 | Wylot za horyzont | Fast receding air whistle thinning to a tiny distant squeak. |
+| `hero_return_1.wav` `hero_return_2.wav` | 0,3–0,5 | Powrót z nieba | Steep falling air whistle ending in a firm two-boot pavement impact. |
+| `hero_laser_1.wav` `hero_laser_2.wav` | 0,25–0,45 | Laser z oczu | Short twin electrical beam discharge with a hot sizzling edge and an abrupt cutoff. |
+| `hero_fist_1.wav` `hero_fist_2.wav` | 0,18–0,32 | Powiększenie pięści | Leather glove stretching rapidly with a deep rubber creak and a tight seam pop. |
+| `hero_clap_1.wav` `hero_clap_2.wav` | 0,35–0,6 | Klaśnięcie z falą | One huge palm clap followed by an expanding gust lifting loose roof tiles. |
+| `hero_speed_1.wav` `hero_speed_2.wav` | 0,3–0,5 | Seria dziesięciu ciosów | One rapid flurry of ten tiny alternating glove taps, light and tightly grouped. |
+| `hero_jump_1.wav` `hero_jump_2.wav` | 0,12–0,24 | Skok za plecy | Short inward vacuum gulp followed immediately by a bright air pop. |
+| `hero_pull_1.wav` `hero_pull_2.wav` | 0,2–0,4 | Magnes przyciąga | Metallic vibration rising in pitch and converging into a tight clink. |
+| `hero_push_1.wav` `hero_push_2.wav` | 0,2–0,4 | Magnes odpycha | Sharp metallic clink expanding into a falling vibrating buzz. |
+| `hero_copy_1.wav` `hero_copy_2.wav` | 0,2–0,36 | Rozdwojenie | Two quick hollow rubber pops of slightly different sizes, close together. |
+| `hero_hide_1.wav` `hero_hide_2.wav` | 0,2–0,38 | Zniknięcie pod peleryną | Soft fabric swish dissolving into a thin breath of air. |
+| `hero_regrow_1.wav` `hero_regrow_2.wav` | 0,22–0,4 | Odrastanie ręki | Elastic cartoon stretch ending in a soft suction pop. |
+
+### Ostatni gwóźdź
+
+| Nazwy plików | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `nail_set_1.wav` `nail_set_2.wav` `nail_set_3.wav` | 0,12–0,23 | Ustawienie gwoździa | Steel nail tip planted on a hollow pine lid with a tiny metallic wobble. |
+| `nail_release_1.wav` `nail_release_2.wav` `nail_release_3.wav` | 0,06–0,11 | Puszczenie gwoździa | Single crisp high steel tick as a fingernail slips off a nail shaft, no lead-in. |
+| `nail_feint_1.wav` `nail_feint_2.wav` | 0,12–0,2 | Udawane puszczenie | Quiet dry fingertip rubbing against wood, no metallic tick or sharp transient. |
+| `nail_shallow_1.wav` `nail_shallow_2.wav` `nail_shallow_3.wav` | 0,1–0,2 | Płytkie wbicie | Small hammer glancing off a steel nail head, thin bright ping with little wood resonance. |
+| `nail_deep_1.wav` `nail_deep_2.wav` `nail_deep_3.wav` | 0,14–0,26 | Głębokie wbicie | Hammer driving a nail deep into pine, short steel attack over a solid woody thunk. |
+| `nail_finger_1.wav` `nail_finger_2.wav` | 0,12–0,25 | Za wcześnie, trafienie w palce | Comically muffled glove slap with a soft rubber squeak, no steel. |
+| `nail_bent_1.wav` `nail_bent_2.wav` | 0,18–0,32 | Pierwszy cios w krzywy gwóźdź | Single off-centre hammer hit with a short twanging bent steel tail. |
+| `nail_screw_1.wav` `nail_screw_2.wav` | 0,14–0,26 | Uderzenie w śrubę | Hammer skidding across a slotted screw head, sharp scratch and loose metal chatter. |
+| `nail_knock_1.wav` `nail_knock_2.wav` | 0,35–0,55 | Pukanie od środka | Two muffled knuckle knocks from beneath a hollow pine lid, uneven spacing. |
+| `nail_rise_1.wav` `nail_rise_2.wav` `nail_rise_3.wav` | 0,18–0,34 | Wypychanie gwoździa | Steel shank squealing upwards through dry wood fibres with a small release pop. |
+| `nail_slipper_1.wav` `nail_slipper_2.wav` `nail_slipper_3.wav` | 0,1–0,22 | Cios kapciem | Floppy felt slipper slapping a wooden lid, papery and weak. |
+| `nail_elbow_1.wav` `nail_elbow_2.wav` | 0,12–0,24 | Trącenie łokciem | Two uniform sleeves bumping, fabric scuff over a dull padded knock. |
