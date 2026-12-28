@@ -56,7 +56,7 @@ export function board<S extends Match, M>(
           return buttons.find(([a = 0, b = 0, w = 0, h = 0]) => x >= a && x < a + w && y >= b && y < b + h)?.[4];
         }
         canvas.onpointermove = (e) => {
-          canvas.style.cursor = move(e) ? 'pointer' : String(key) === 'planes' ? 'crosshair' : 'default';
+          canvas.style.cursor = move(e) ? 'pointer' : key === 'planes' ? 'crosshair' : 'default';
         };
         canvas.onpointerdown = (e) => {
           if (!controls.active) return;
@@ -69,7 +69,7 @@ export function board<S extends Match, M>(
         };
         addEventListener('pointerup', () => (order.fire = false));
         addEventListener('keydown', (e) => {
-          if (!controls.active || String(key) !== 'planes') return;
+          if (!controls.active || key !== 'planes') return;
           if (e.code === 'KeyW') order.gas = 1;
           if (e.code === 'KeyS') order.gas = -1;
           if (!e.repeat && ['Space', 'KeyF'].includes(e.code)) {

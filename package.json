@@ -31,6 +31,7 @@
     "sim:workshop": "node scripts/simulate-workshop.ts",
     "sim:liar": "node scripts/trials.ts liar",
     "sim:bomb": "node scripts/trials.ts bomb",
+    "sim:planes": "node scripts/trials.ts planes",
     "sim:airdrop": "node scripts/simulate-airdrop.ts",
     "sim:auction": "node scripts/simulate-auction.ts",
     "sim:corporal": "node scripts/simulate-corporal.ts",

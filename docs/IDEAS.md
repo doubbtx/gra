@@ -323,6 +323,8 @@ W grze. Pomiar: npm run sim:bomb.
 
 #### Dwupłatowce (rodzaj: latanie, nowy)
 
+W grze. Pomiar: npm run sim:planes.
+
 **Pomysł autora:** walka powietrzna nad poligonem, w której odpadają skrzydła i ogon, a kto spada, może jeszcze celować wrakiem w innych.
 
 1. Kamera za samolotem. Samolot leci tam, gdzie celuje mysz, i sam się przechyla. `W` i `S` to gaz, lewy przycisk strzela, spacja robi beczkę, która zrzuca z ogona. Nikt nie ma walczyć ze sterami, tylko z innymi.

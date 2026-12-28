@@ -145,6 +145,7 @@ export const PITCH: Readonly<Record<MinigameKey, string>> = {
   corporal: 'Wymknij się nocą po skrzynki. Gdy kapral świeci latarką, ani drgnij.',
   liar: 'Podrzuć fałszywkę sąsiadowi i oskarż go o blef.',
   bomb: 'Czytaj drobny druk, zanim przetniesz kabel.',
+  planes: 'Zestrzel rywala. Gdy tracisz skrzydła, celuj wrakiem.',
   junk: 'Jedna osoba szuka ze śrutówką, a reszta udaje beczki, worki i kible.',
 };
 

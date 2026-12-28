@@ -26,6 +26,7 @@ P
 export -f one
 ahead='const s=game.state,m=s.players[game.me];'
 shots=(
+  "planes|7|2 snap a|0.5|0.5|1"
   "bomb|7|3 snap a|0.5|0.5|1"
   "liar|7|3 snap a|0.5|0.5|1"
   "one-bullet|7|5 set $ahead [[260,-70],[330,60],[520,-10],[620,130]].forEach(([d,w],i)=>{const p=s.players[i+1];p.alive=true;p.protectedUntil=0;p.x=m.x+m.aimX*d-m.aimY*w;p.y=m.y+m.aimY*d+m.aimX*w;p.aimX=-m.aimX;p.aimY=-m.aimY;p.vx=p.vy=0}); 5.05 snap a|0.5|0.5|1"

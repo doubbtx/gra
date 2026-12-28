@@ -6,6 +6,7 @@ import { TEXTS as DICTATION } from '../../dictation/data/texts.ts';
 import { TEXTS as CORPORAL } from '../../corporal/data/texts.ts';
 import { TEXTS as LIAR } from '../../liar/data/texts.ts';
 import { TEXTS as BOMB } from '../../bomb/data/texts.ts';
+import { TEXTS as PLANES } from '../../planes/data/texts.ts';
 import { TEXTS as JUNK } from '../../junk/data/texts.ts';
 import { TEXTS as CREW } from '../../crew/data/texts.ts';
 import { TEXTS as EXAM } from '../../exam/data/texts.ts';
@@ -21,10 +22,10 @@ import { TEXTS as TRAP_RUN } from '../../trap-run/data/texts.ts';
 import { TEXTS as VIP } from '../../vip/data/texts.ts';
 import { TEXTS as WORKSHOP } from '../../workshop/data/texts.ts';
 
-export type MinigameKey = 'one-bullet' | 'trap-run' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'airdrop' | 'auction' | 'corporal' | 'bomb' | 'junk' | 'liar';
+export type MinigameKey = 'one-bullet' | 'trap-run' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'airdrop' | 'auction' | 'corporal' | 'bomb' | 'planes' | 'junk' | 'liar';
 
 /** Czego minigra wymaga. Losowanie najpierw daje po jednej z każdego rodzaju, żeby każdy trafił na coś dla siebie. */
-export type Kind = 'shooting' | 'driving' | 'jumping' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs' | 'bluffing' | 'puzzling' | 'handling' | 'teaming' | 'fixing' | 'daring' | 'dealing' | 'sneaking' | 'reading' | 'hiding';
+export type Kind = 'shooting' | 'driving' | 'jumping' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs' | 'bluffing' | 'puzzling' | 'handling' | 'teaming' | 'fixing' | 'daring' | 'dealing' | 'sneaking' | 'reading' | 'flying' | 'hiding';
 
 type Entry = { key: MinigameKey; kind: Kind; name: string; how: string; controls: readonly { keys: readonly string[]; text: string }[] };
 
@@ -51,5 +52,6 @@ export const MINIGAMES: readonly Entry[] = [
   { key: 'corporal', kind: 'sneaking', name: CORPORAL.title, how: `${CORPORAL.lead} ${CORPORAL.scoring}`, controls: CORPORAL.controls },
   { key: 'liar', kind: 'bluffing', name: LIAR.title, how: LIAR.lead, controls: LIAR.controls },
   { key: 'bomb', kind: 'reading', name: BOMB.title, how: BOMB.lead, controls: BOMB.controls },
+  { key: 'planes', kind: 'flying', name: PLANES.title, how: PLANES.lead, controls: PLANES.controls },
   { key: 'junk', kind: 'hiding', name: JUNK.title, how: `${JUNK.lead} ${JUNK.scoring}`, controls: JUNK.controls },
 ];
