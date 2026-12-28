@@ -1,4 +1,8 @@
-# Za dużo generałów — 957 nagrań
+# Za dużo generałów — 1048 nagrań
+
+## Etap 9
+
+91 plików z ElevenLabs według files.csv z 3ed39b1. Lista etapu jest kompletna. Sprawdzono nazwy, format, początki i szczyty. Pętle sprawdzono numerycznie w trzech powtórzeniach. Nie oceniono na słuch łączeń ani zgodności każdego efektu z akcją. Głos Halinki B. Whisper PL porównał nagrania w grupach po normalizacji zapisu. Nie oceniono na słuch akcentu i tempa. 
 
 ## Etap 7
 
