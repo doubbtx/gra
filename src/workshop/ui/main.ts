@@ -13,7 +13,8 @@ import { WORKSHOP } from '../sim/online.ts';
 import type { Input, WorkshopState } from '../sim/types.ts';
 import { bayOf, IDLE_INPUT, placesOf, spotsOf, TARGET } from '../sim/workshop.ts';
 import { Controls } from './controls.ts';
-import { Hud, type Choice } from './hud.ts';
+import { Hud } from './hud.ts';
+import type { Choice } from '../../ui/cards.ts';
 import { partIcons } from './icons.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
@@ -47,7 +48,7 @@ export const openWorkshop: OpenMinigame = (stage) => {
   let lastFrame = 0;
   let awake = false;
 
-  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, partIcons(), {
+  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art), partIcons(), {
     onPlay: startGame,
     onLeave: () => leave(mode === 'results' ? resultOf(WORKSHOP, state) : null),
     onMenu: openMenu,
@@ -109,7 +110,8 @@ export const openWorkshop: OpenMinigame = (stage) => {
     mode = 'menu';
     controls.release();
     newGame(ownParty('easy'));
-    hud.showMenu();
+    hud.setPlaying(false);
+    hud.cards.showMenu();
     wake();
   }
 
@@ -120,7 +122,7 @@ export const openWorkshop: OpenMinigame = (stage) => {
     mode = 'play';
     controls.active = true;
     controls.capture();
-    hud.closePanel();
+    hud.cards.close();
     hud.setPlaying(true);
     wake();
   }
@@ -130,7 +132,7 @@ export const openWorkshop: OpenMinigame = (stage) => {
     controls.release();
     const done = order?.done;
     order = null;
-    hud.linked = false;
+    hud.cards.linked = false;
     done?.(result);
   }
 
@@ -138,7 +140,7 @@ export const openWorkshop: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.release();
-    hud.showPause(round.live);
+    hud.cards.showPause(round.live);
   }
 
   function resume(): void {
@@ -146,7 +148,7 @@ export const openWorkshop: OpenMinigame = (stage) => {
     mode = 'play';
     controls.active = true;
     controls.capture();
-    hud.closePanel();
+    hud.cards.close();
   }
 
   /** Na początku rundy gracz patrzy na swój pojazd. */
@@ -227,13 +229,16 @@ export const openWorkshop: OpenMinigame = (stage) => {
         advance(now);
       }
     }
+    // Wyniki leżą na ostatnim obrazku z gry, więc świat już się nie rusza.
+    if (mode === 'results') {
+      awake = false;
+      return;
+    }
     const playing = mode === 'play' || mode === 'paused';
-    // Wyniki i menu są z lewej. W wąskim oknie panel i tak zasłania wszystko.
-    const panel = !playing && innerWidth > (mode === 'results' ? 760 : 900) ? 540 / innerWidth : 0;
     const alpha = running() ? carry / TICK_MS : 1;
     const { yaw, pitch, pull, socket } = controls;
     const target = playing ? aim() : TARGET.none;
-    world.render({ state, human, alpha, time: now, dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000, playing, covered: panel, yaw, pitch, target, pull, socket });
+    world.render({ state, human, alpha, time: now, dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000, playing, yaw, pitch, target, pull, socket });
     if (playing) show(alpha, target);
     requestAnimationFrame(frame);
   }
@@ -245,7 +250,7 @@ export const openWorkshop: OpenMinigame = (stage) => {
   const resize = () => {
     world.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1));
   };
-  addEventListener('resize', () => mode !== 'off' && resize());
+  addEventListener('resize', () => mode !== 'off' && mode !== 'results' && resize());
   addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   addEventListener('keydown', (e) => {
@@ -271,7 +276,7 @@ export const openWorkshop: OpenMinigame = (stage) => {
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
-        hud.linked = true;
+        hud.cards.linked = true;
         startGame();
       }),
   };

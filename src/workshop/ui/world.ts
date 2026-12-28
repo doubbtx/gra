@@ -22,7 +22,6 @@ export type Frame = {
   time: number;
   dt: number;
   playing: boolean;
-  covered: number;
   yaw: number;
   pitch: number;
   target: number;
@@ -469,13 +468,10 @@ export class World {
   }
 
   /** Oczy gracza. Przy dokręcaniu nachylają się nad częścią, a w menu kamera krąży pod dachem. */
-  private aimCamera({ state, human, time, dt, playing, covered, yaw, pitch }: Frame, now: number): void {
+  private aimCamera({ state, human, time, dt, playing, yaw, pitch }: Frame, now: number): void {
     const { camera } = this;
     const { width, height } = this.size;
     camera.fov = playing ? (width / height < 1.3 ? 76 : 66) : 58;
-    // Panel zasłania lewą część ekranu, więc środek obrazu przesuwa się w prawo.
-    if (covered) camera.setViewOffset(width, height, (-covered * width) / 2, 0, width, height);
-    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     if (!playing) {
       const a = this.calm ? 0.6 : time / 15000 + 0.6;

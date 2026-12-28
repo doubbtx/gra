@@ -20,8 +20,6 @@ export type Frame = {
   dt: number;
   /** Prawda w grze, a fałsz w menu i na wynikach. */
   playing: boolean;
-  /** Jaka część ekranu z lewej jest zasłonięta panelem. */
-  covered: number;
   yaw: number;
   pitch: number;
   /** Mysz podczas ustawiania się przed rundą. */
@@ -201,7 +199,8 @@ export class World {
         if (side < 0.42 && high > 0.1 && high < 2.1) [best, least] = [o, far];
       };
       this.spots.forEach(check);
-      state.players.forEach((o, i) => i !== human && !o.guard && !isJailed(state, o) && check(this.seats[i]!));
+      // Przed pierwszą klatką nikt jeszcze nie ma miejsca na ekranie.
+      state.players.forEach((o, i) => i !== human && !o.guard && !isJailed(state, o) && check(this.seats[i] ?? o));
       if (best) return { x: (best as Spot).x, y: (best as Spot).y };
     }
     const drop = way.y / flat;
@@ -466,7 +465,7 @@ export class World {
   }
 
   private aimCamera(frame: Frame, m: Spot): void {
-    const { state, human, playing, dt, time, covered, yaw, pitch } = frame;
+    const { state, human, playing, dt, time, yaw, pitch } = frame;
     const p = state.players[human]!;
     let [eye, look, fov, pace] = [new THREE.Vector3(), new THREE.Vector3(), 40, 1 - Math.exp(-dt * 3.4)];
     const jailed = isJailed(state, p);
@@ -504,8 +503,6 @@ export class World {
     this.camera.position.set(this.eye.x + (Math.random() - 0.5) * jolt, this.eye.y + (Math.random() - 0.5) * jolt, this.eye.z + (Math.random() - 0.5) * jolt);
     this.camera.fov = this.fov;
     this.camera.lookAt(this.look);
-    const { width: w, height: h } = this.size;
-    this.camera.setViewOffset(w, h, (-covered * w) / 2, 0, w, h);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
 

@@ -6,7 +6,9 @@ import type { EventOf, Rules, State } from '../net/rules.ts';
 import { Voices } from '../portrait/ui/voices.ts';
 import { Announcer } from '../ui/announcer.ts';
 import { portraits, type Art } from '../ui/figure.ts';
-import { PANEL, Panel, type Choice, type PanelTexts, type Results } from '../ui/panel.ts';
+import type { MinigameKey } from '../campaign/data/minigames.ts';
+import type { Choice, Results } from '../ui/cards.ts';
+import { PANEL, Panel } from '../ui/panel.ts';
 import type { Synth } from '../ui/synth.ts';
 import { openRound, resultOf, type Minigame, type MinigameResult, type Party } from './minigame.ts';
 
@@ -19,12 +21,8 @@ export type Look<S> = {
   alpha: number;
   time: number;
   dt: number;
-  /** Gracz, z którym jedzie kamera, albo -1 w menu i na wynikach. */
+  /** Gracz, z którym jedzie kamera, albo -1 w menu. */
   eye: number;
-  /** Zwycięzca na ekranie wyników albo -1. */
-  winner: number;
-  /** Jaka część ekranu z lewej jest zasłonięta panelem. */
-  covered: number;
 };
 
 /** To, co minigra dokłada do wspólnej ramy: świat, sterowanie, dźwięk i napisy. */
@@ -61,7 +59,7 @@ export type Desk = { panel: () => Panel; say: (...moments: Announcement[]) => vo
  */
 export function openShell<S extends State, I extends Record<string, number | boolean>>(
   stage: HTMLElement,
-  { css, save, texts, rules, act }: { css: string; save: string; texts: PanelTexts; rules: Rules<S, I, any>; act: (canvas: HTMLCanvasElement, desk: Desk) => Act<S, I> },
+  { css, save, key, rules, act }: { css: string; save: string; key: MinigameKey; rules: Rules<S, I, any>; act: (canvas: HTMLCanvasElement, desk: Desk) => Act<S, I> },
 ): Minigame {
   stage.innerHTML = `<style>${css}</style><canvas id="world"></canvas><div id="ui"></div>`;
   let panel: Panel;
@@ -87,7 +85,7 @@ export function openShell<S extends State, I extends Record<string, number | boo
   let lastFrame = 0;
   let awake = false;
 
-  panel = new Panel(stage.querySelector('#ui')!, texts, choice, portraits(world.art).hats, {
+  panel = new Panel(stage.querySelector('#ui')!, key, choice, portraits(world.art), {
     onPlay: startGame,
     onLeave: () => leave(mode === 'results' ? resultOf(rules, state) : null),
     onMenu: openMenu,
@@ -147,7 +145,8 @@ export function openShell<S extends State, I extends Record<string, number | boo
     mode = 'menu';
     controls.release();
     newGame(ownParty('easy'));
-    panel.showMenu();
+    panel.setPlaying(false);
+    panel.cards.showMenu();
     wake();
   }
 
@@ -158,7 +157,7 @@ export function openShell<S extends State, I extends Record<string, number | boo
     mode = 'play';
     controls.active = true;
     controls.capture();
-    panel.close();
+    panel.cards.close();
     panel.setPlaying(true);
     wake();
   }
@@ -168,7 +167,7 @@ export function openShell<S extends State, I extends Record<string, number | boo
     controls.release();
     const done = order?.done;
     order = null;
-    panel.linked = false;
+    panel.cards.linked = false;
     done?.(result);
   }
 
@@ -176,7 +175,7 @@ export function openShell<S extends State, I extends Record<string, number | boo
     if (mode !== 'play') return;
     mode = 'paused';
     controls.release();
-    panel.showPause(round.live);
+    panel.cards.showPause(round.live);
   }
 
   function resume(): void {
@@ -185,7 +184,7 @@ export function openShell<S extends State, I extends Record<string, number | boo
     controls.clear();
     controls.active = true;
     controls.capture();
-    panel.close();
+    panel.cards.close();
   }
 
   const winner = (): number => rules.places(state).indexOf(1);
@@ -204,7 +203,8 @@ export function openShell<S extends State, I extends Record<string, number | boo
     if (state.phase !== 'over') return;
     mode = 'results';
     controls.release();
-    panel.showResults({ places: rules.places(state), ...parts.results(state) }, cast, human);
+    panel.setPlaying(false);
+    panel.cards.showResults({ places: rules.places(state), ...parts.results(state) }, cast, human);
     voices.reset();
     voices.win(cast[winner()]!, now);
   }
@@ -225,6 +225,11 @@ export function openShell<S extends State, I extends Record<string, number | boo
         advance(now);
       }
     }
+    // Wyniki leżą na ostatnim obrazku z gry, więc świat już się nie rusza.
+    if (mode === 'results') {
+      awake = false;
+      return;
+    }
     if (mode === 'play') parts.update(state, human, cast, now);
     world.render({
       state,
@@ -232,8 +237,6 @@ export function openShell<S extends State, I extends Record<string, number | boo
       time: now,
       dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000,
       eye: mode === 'play' || mode === 'paused' ? human : NOBODY,
-      winner: mode === 'results' ? winner() : NOBODY,
-      covered: mode !== 'play' && innerWidth > (mode === 'results' ? 760 : 900) ? 540 / innerWidth : 0,
     });
     requestAnimationFrame(frame);
   }
@@ -243,7 +246,7 @@ export function openShell<S extends State, I extends Record<string, number | boo
   applyCalm();
   calm.addEventListener('change', applyCalm);
   const resize = () => world.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1));
-  addEventListener('resize', () => mode !== 'off' && resize());
+  addEventListener('resize', () => mode !== 'off' && mode !== 'results' && resize());
   addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   addEventListener('keydown', (e) => {
@@ -268,7 +271,7 @@ export function openShell<S extends State, I extends Record<string, number | boo
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
-        panel.linked = true;
+        panel.cards.linked = true;
         startGame();
       }),
   };

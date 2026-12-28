@@ -9,7 +9,7 @@ import { TEXTS } from '../data/texts.ts';
 import { VEHICLES } from '../data/vehicles.ts';
 import { RALLY } from '../sim/online.ts';
 import { trackOf } from '../sim/track.ts';
-import { IDLE_INPUT, inRace, isLame, lapOf, lostOf, placesOf, roadOf, speedOf } from '../sim/race.ts';
+import { IDLE_INPUT, inRace, isLame, lapOf, lostOf, roadOf, speedOf } from '../sim/race.ts';
 import type { GameEvent, Input, RallyState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { Hud, pointsOf, type Choice } from './hud.ts';
@@ -82,7 +82,7 @@ export const openRally: OpenMinigame = (stage) => {
   let lastFrame = 0;
   let awake = false;
 
-  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, {
+  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art), {
     onPlay: startGame,
     onLeave: () => leave(mode === 'results' ? resultOf(RALLY, state) : null),
     onMenu: openMenu,
@@ -149,7 +149,8 @@ export const openRally: OpenMinigame = (stage) => {
     mode = 'menu';
     controls.active = false;
     newGame(ownParty('normal'));
-    hud.showMenu();
+    hud.setPlaying(false);
+    hud.cards.showMenu();
     wake();
   }
 
@@ -161,7 +162,7 @@ export const openRally: OpenMinigame = (stage) => {
     controls.clear();
     controls.active = true;
     controls.garage = { move: (by) => look((pick + by + VEHICLES.length) % VEHICLES.length), take };
-    hud.closePanel();
+    hud.cards.close();
     hud.setPlaying(true);
     hud.openGarage(world.portraits(cast[human]!));
     wake();
@@ -186,7 +187,7 @@ export const openRally: OpenMinigame = (stage) => {
     controls.active = false;
     const done = order?.done;
     order = null;
-    hud.linked = false;
+    hud.cards.linked = false;
     done?.(result);
   }
 
@@ -194,7 +195,7 @@ export const openRally: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.active = false;
-    hud.showPause(round.live);
+    hud.cards.showPause(round.live);
   }
 
   function resume(): void {
@@ -202,7 +203,7 @@ export const openRally: OpenMinigame = (stage) => {
     mode = 'play';
     controls.clear();
     controls.active = true;
-    hud.closePanel();
+    hud.cards.close();
   }
 
   function humanInput(): Input {
@@ -375,12 +376,16 @@ export const openRally: OpenMinigame = (stage) => {
         advance(now);
       }
     }
+    // Wyniki leżą na ostatnim obrazku z gry, więc świat już się nie rusza.
+    if (mode === 'results') {
+      awake = false;
+      return;
+    }
     if (mode === 'play') updateHud();
     const sight = sightOf();
     canvas.style.cursor = sight ? 'none' : '';
     const shown = mode === 'menu' ? NOBODY : human;
-    const winner = mode === 'results' ? placesOf(state).indexOf(1) : NOBODY;
-    const panel = mode !== 'play' ? 540 : state.phase === 'garage' ? 360 : 0;
+    const panel = state.phase === 'garage' ? 360 : 0;
     world.render({
       state,
       previous,
@@ -388,12 +393,11 @@ export const openRally: OpenMinigame = (stage) => {
       time: now,
       dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000,
       human: shown,
-      winner,
       covered: innerWidth > 900 ? panel / innerWidth : 0,
       sight,
       back: mode === 'play' && state.phase === 'race' && inRace(state.racers[human]!) && controls.back(),
     });
-    overlay.draw({ world, state, cast, human: shown, winner, time: now, calm: world.calm, mouse: controls.mouse, sight });
+    overlay.draw({ world, state, cast, human: shown, time: now, calm: world.calm, mouse: controls.mouse, sight });
     requestAnimationFrame(frame);
   }
 
@@ -406,7 +410,7 @@ export const openRally: OpenMinigame = (stage) => {
     world.resize(innerWidth, innerHeight, ratio);
     overlay.resize(innerWidth, innerHeight, ratio);
   };
-  addEventListener('resize', () => mode !== 'off' && resize());
+  addEventListener('resize', () => mode !== 'off' && mode !== 'results' && resize());
   addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   addEventListener('keydown', (e) => {
@@ -431,7 +435,7 @@ export const openRally: OpenMinigame = (stage) => {
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
-        hud.linked = true;
+        hud.cards.linked = true;
         startGame();
       }),
   };

@@ -11,7 +11,6 @@ export const TEXTS = {
     { keys: ['Lewy'], text: 'w licytacji: rzuć w niego butem. Masz dwa' },
     { keys: ['S'], text: 'schyl się przed butem' },
   ],
-  difficulty: { easy: 'Rezerwiści', normal: 'Zawodowi', hard: 'Komandosi' },
   crate: (crate: number, all: number) => `Skrzynia ${crate} z ${all}`,
   last: 'Ostatnia skrzynia liczy się podwójnie',
   money: (value: number) => `${String(value).replace('-', '−')} zł`,

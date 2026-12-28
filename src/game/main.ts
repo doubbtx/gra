@@ -21,7 +21,7 @@ import { openSnipers } from '../snipers/ui/main.ts';
 import { openSwap } from '../swap/ui/main.ts';
 import { openTrapRun } from '../trap-run/ui/main.ts';
 import { openOneBullet } from '../ui/main.ts';
-import { loadFilm, takePhoto } from '../ui/film.ts';
+import { takePhoto } from '../ui/film.ts';
 import { stopSoup } from '../ui/soup.ts';
 import { TEXTS as WARDROBE } from '../wardrobe/data/texts.ts';
 import { readyTouch, useTouch } from '../ui/touch.ts';
@@ -42,9 +42,10 @@ readyTouch();
 const menu = stages.create();
 stages.put(menu);
 
+type Part = { stage: HTMLElement; game: Minigame };
 /** Minigra powstaje przy pierwszym wylosowaniu i zostaje w pamięci, więc następnym razem rusza od razu. */
-const ready = new Map<MinigameKey, { stage: HTMLElement; game: Minigame }>();
-function minigame(key: MinigameKey): { stage: HTMLElement; game: Minigame } {
+const ready = new Map<MinigameKey, Part>();
+function minigame(key: MinigameKey): Part {
   let part = ready.get(key);
   if (!part) {
     const stage = stages.create();
@@ -55,6 +56,39 @@ function minigame(key: MinigameKey): { stage: HTMLElement; game: Minigame } {
   return part;
 }
 
+/**
+ * Przeglądarka trzyma naraz najwyżej kilkanaście obrazów 3D, a najdawniejsze sama gasi.
+ * Dlatego tylko kilka ostatnio granych minigier zostaje na karcie graficznej. Reszta śpi i budzi się przed wejściem.
+ */
+const AWAKE = 6;
+const asleep = new Map<MinigameKey, () => Promise<void>>();
+async function rouse(key: MinigameKey): Promise<void> {
+  const part = ready.get(key);
+  if (part) {
+    // Ostatnio użyta idzie na koniec kolejki do uśpienia.
+    ready.delete(key);
+    ready.set(key, part);
+    await asleep.get(key)?.();
+    asleep.delete(key);
+  }
+  const others = [...ready.keys()].filter((other) => other !== key && !asleep.has(other));
+  for (const other of others.slice(0, Math.max(0, others.length - AWAKE + 1))) sleep(other);
+}
+
+function sleep(key: MinigameKey): void {
+  const canvas = [...ready.get(key)!.stage.querySelectorAll('canvas')].find((one) => one.getContext('webgl2'));
+  const card = canvas?.getContext('webgl2')?.getExtension('WEBGL_lose_context');
+  if (!canvas || !card) return;
+  card.loseContext();
+  asleep.set(key, () =>
+    new Promise((resolve) => {
+      canvas.addEventListener('webglcontextrestored', () => resolve(), { once: true });
+      setTimeout(resolve, 2000);
+      card.restoreContext();
+    }),
+  );
+}
+
 // Zdjęcia do kart wczytują się w tle, żeby losowanie nie migało pustymi ramkami.
 (window.requestIdleCallback ?? setTimeout)(() => MINIGAMES.forEach(({ key }) => (new Image().src = photoOf(key))));
 
@@ -63,6 +97,7 @@ let playing: Minigame | null = null;
 /** Wchodzi do minigry przez zdjęcie z karty, czeka na wynik i wraca. `home` pokazuje mapę i oddaje ramkę na ostatnie zdjęcie. */
 async function playMinigame(index: number, party: Party, news: readonly string[], home: () => HTMLElement | null): Promise<MinigameResult | null> {
   const { key, name } = MINIGAMES[index]!;
+  await rouse(key);
   let result: Promise<MinigameResult | null> | null = null;
   try {
     await stages.enter(photoOf(key), name, () => {
@@ -70,7 +105,6 @@ async function playMinigame(index: number, party: Party, news: readonly string[]
       stages.put(part.stage);
       useTouch(key, part.stage);
       playing = part.game;
-      loadFilm();
       result = part.game.play(party).finally(() => {
         playing = null;
         stopSoup();

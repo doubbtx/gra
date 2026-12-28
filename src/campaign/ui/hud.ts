@@ -314,7 +314,7 @@ export class Hud {
     this.card.hidden = false;
     const { key, name, how, controls: keys } = MINIGAMES[state.minigame]!;
     this.card.innerHTML = `
-      <div class="print"><figure class="front"><img alt="" width="728" height="452"><figcaption>${TEXTS.round(state.round, state.settings.rounds)}</figcaption></figure><div class="back" aria-hidden="true"><h2>${TEXTS.exact}</h2><p>${how}</p></div><button type="button" class="link-like" data-act="exact" aria-pressed="false" hidden>${TEXTS.exact}</button></div>
+      <div class="print"><figure class="front"><img alt="" width="728" height="452"><figcaption>${TEXTS.round(state.round, state.settings.rounds)}</figcaption></figure><div class="reverse" aria-hidden="true"><h2>${TEXTS.exact}</h2><p>${how}</p></div><button type="button" class="link-like" data-act="exact" aria-pressed="false" hidden>${TEXTS.exact}</button></div>
       <div class="brief"><h1></h1><div class="rest"></div></div>`;
     const find = <T extends HTMLElement>(what: string) => this.card.querySelector<T>(what)!;
     const [photo, title] = [find<HTMLImageElement>('.print img'), find('h1')];
@@ -342,11 +342,11 @@ export class Hud {
       ${online ? `<div class="crowd"><ul>${cast.map((general) => `<li hidden style="--c:${GENERALS[general]!.uniform}"><img src="${this.art.heads[general]}" alt="${plain(GENERALS[general]!.name)}" width="50" height="50"></li>`).join('')}</ul><p class="ready"></p></div>` : ''}
       <div class="foot">
         ${online ? '' : `<button type="button" class="link-like" data-act="draw">${TEXTS.draw}</button>`}
-        ${online ? `<button type="button" class="big" data-act="seen">${ONLINE.ready}<b class="shop-clock"></b></button>` : `<button type="button" class="big" data-act="play">${TEXTS.play}</button>`}
+        ${online ? `<button type="button" class="press" data-act="seen">${ONLINE.ready}<b class="shop-clock"></b></button>` : `<button type="button" class="press" data-act="play">${TEXTS.play}</button>`}
       </div>`);
     find('.print button').hidden = false;
     this.card.setAttribute('aria-label', name);
-    this.card.querySelector<HTMLElement>('.big')?.focus({ preventScroll: true });
+    this.card.querySelector<HTMLElement>('.press')?.focus({ preventScroll: true });
   }
 
   /** Odwraca zdjęcie: na drugiej stronie są dokładne zasady. */
@@ -355,7 +355,7 @@ export class Hud {
     const button = this.card.querySelector<HTMLElement>('button[data-act=exact]');
     if (!print || !button) return;
     const turned = print.classList.toggle('turned');
-    print.querySelector('.back')!.setAttribute('aria-hidden', String(!turned));
+    print.querySelector('.reverse')!.setAttribute('aria-hidden', String(!turned));
     button.setAttribute('aria-pressed', String(turned));
     button.textContent = turned ? TEXTS.turnBack : TEXTS.exact;
   }
@@ -409,7 +409,7 @@ export class Hud {
     const tip = state.round <= 2 && desk.kind === 'none' && !orders.length ? WAR.hint : '';
     this.hand.innerHTML = `${tip ? `<p class="tip">${tip}</p>` : ''}
       <ol class="plan">${slots.join('')}</ol>
-      <div class="end"><small>${WAR.income(income)}</small><p class="cash"><b>${draft.money}</b> zł</p><button type="button" class="big" data-act="ready">${TEXTS.ready} <span class="clock" role="timer"></span></button></div>`;
+      <div class="end"><small>${WAR.income(income)}</small><p class="cash"><b>${draft.money}</b> zł</p><button type="button" class="press" data-act="ready">${TEXTS.ready} <span class="clock" role="timer"></span></button></div>`;
     this.pop.hidden = desk.kind === 'none';
     this.pop.innerHTML = this.desk(planner, names);
   }

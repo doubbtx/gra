@@ -18,10 +18,6 @@ export type Frame = {
   mine: number;
   /** Na koniec wszyscy generałowie zrzucają przebranie: reveal[gracz] to numer rekruta. Wcześniej null. */
   reveal: readonly number[] | null;
-  /** Rekrut, za którym ukrywał się zwycięzca, albo -1. */
-  winner: number;
-  /** Jaka część ekranu z lewej jest zasłonięta panelem. */
-  covered: number;
 };
 
 /** Punkt na ekranie w pikselach CSS. */
@@ -33,8 +29,6 @@ const MAX_BITS = 260;
 const BAR = 60;
 const TILT = new THREE.Vector3(0, 0.52, 0.85).normalize();
 const UP = new THREE.Vector3(0, TILT.z, -TILT.y);
-/** Tak kamera patrzy na zwycięzcę. */
-const LOW = new THREE.Vector3(0, 0.4, 1).normalize();
 const FOV = 30;
 const GAP_X = 1.62;
 const GAP_Z = 1.95;
@@ -73,12 +67,10 @@ export class World {
   private readonly bits: Bit[] = [];
   private readonly dust: THREE.InstancedMesh;
   private readonly look = new THREE.Vector3(0, 1, -4);
-  private readonly tilt = TILT.clone();
   private recruits = MOST_RECRUITS;
   private distance = 0;
   /** Tyle metrów jezdni ma być widać przed pierwszym szeregiem. */
   private front = 2.1;
-  private covered = 0;
   private way = 0;
   private size = { width: 1, height: 1 };
   calm = false;
@@ -272,7 +264,7 @@ export class World {
       this.ring.scale.setScalar(1 - Math.min(0.2, hop(show.recruits[mine]!, now)));
     }
     this.moveBits(dt);
-    this.moveCamera(frame, dt);
+    this.moveCamera(dt);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -325,47 +317,39 @@ export class World {
   }
 
   /** Kamera stoi przed kolumną i widzi wszystkich razem z tablicą. */
-  private moveCamera(frame: Frame, dt: number): void {
+  private moveCamera(dt: number): void {
     const { width, height } = this.size;
     const back = this.back;
     const side = ((columnsOf(this.recruits) - 1) / 2) * GAP_X + 1.35;
     const wantLook = new THREE.Vector3(0, 1.4, back / 2 - 0.4);
     const tall = Math.tan((FOV * Math.PI) / 360);
     let want = 0;
-    if (frame.winner >= 0) {
-      const { x, z } = standing(frame.winner, this.recruits);
-      wantLook.set(x, 1.5, z);
-      want = 12.5;
-    } else {
-      const sideRoom = tall * this.camera.aspect * (1 - frame.covered) * 0.985;
-      const upRoom = tall * ((height - BAR) / height) * 0.985;
-      const corners = [[side, 0, this.front], [side, 2, back], [Truck.half, Truck.top + 0.12, back - 1.45]] as const;
-      // Szukamy też wysokości, na której nad tablicą i pod pierwszym szeregiem zostaje tyle samo.
-      for (let i = 0; i < 3; i++) {
-        want = 0;
-        let top = 0;
-        let bottom = 0;
-        for (const [x, y, z] of corners) {
-          const q = new THREE.Vector3(x, y, z).sub(wantLook);
-          want = Math.max(want, q.dot(TILT) + Math.abs(x) / sideRoom, q.dot(TILT) + Math.abs(q.dot(UP)) / upRoom);
-        }
-        for (const [x, y, z] of corners) {
-          const q = new THREE.Vector3(x, y, z).sub(wantLook);
-          const at = q.dot(UP) / (want - q.dot(TILT));
-          top = Math.max(top, at);
-          bottom = Math.min(bottom, at);
-        }
-        wantLook.addScaledVector(UP, ((top + bottom) / 2) * want);
+    const sideRoom = tall * this.camera.aspect * 0.985;
+    const upRoom = tall * ((height - BAR) / height) * 0.985;
+    const corners = [[side, 0, this.front], [side, 2, back], [Truck.half, Truck.top + 0.12, back - 1.45]] as const;
+    // Szukamy też wysokości, na której nad tablicą i pod pierwszym szeregiem zostaje tyle samo.
+    for (let i = 0; i < 3; i++) {
+      want = 0;
+      let top = 0;
+      let bottom = 0;
+      for (const [x, y, z] of corners) {
+        const q = new THREE.Vector3(x, y, z).sub(wantLook);
+        want = Math.max(want, q.dot(TILT) + Math.abs(x) / sideRoom, q.dot(TILT) + Math.abs(q.dot(UP)) / upRoom);
       }
+      for (const [x, y, z] of corners) {
+        const q = new THREE.Vector3(x, y, z).sub(wantLook);
+        const at = q.dot(UP) / (want - q.dot(TILT));
+        top = Math.max(top, at);
+        bottom = Math.min(bottom, at);
+      }
+      wantLook.addScaledVector(UP, ((top + bottom) / 2) * want);
     }
     const pace = !this.distance || this.calm ? 1 : 1 - Math.exp(-dt * 5);
     this.distance += (want - this.distance) * pace;
     this.look.lerp(wantLook, pace);
-    this.tilt.lerp(frame.winner >= 0 ? LOW : TILT, pace).normalize();
-    this.covered += (frame.covered - this.covered) * pace;
-    this.camera.position.copy(this.look).addScaledVector(this.tilt, this.distance);
+    this.camera.position.copy(this.look).addScaledVector(TILT, this.distance);
     this.camera.lookAt(this.look);
-    this.camera.setViewOffset(width, height, (-this.covered * width) / 2, frame.winner >= 0 ? 0 : -BAR / 2, width, height);
+    this.camera.setViewOffset(width, height, 0, -BAR / 2, width, height);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
   }

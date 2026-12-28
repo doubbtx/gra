@@ -12,7 +12,8 @@ import { SNIPERS } from '../sim/online.ts';
 import { IDLE_INPUT, placesOf } from '../sim/snipers.ts';
 import type { GameEvent, Input, SniperState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
-import { Hud, type Choice } from './hud.ts';
+import { Hud } from './hud.ts';
+import type { Choice } from '../../ui/cards.ts';
 import { at } from './meadow.ts';
 import { Overlay, POPUP_MS, type Popup } from './overlay.ts';
 import { Sound } from './sound.ts';
@@ -56,7 +57,7 @@ export const openSnipers: OpenMinigame = (stage) => {
   let lastFrame = 0;
   let awake = false;
 
-  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, {
+  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art), {
     onPlay: startGame,
     onLeave: () => leave(mode === 'results' ? resultOf(SNIPERS, state) : null),
     onMenu: openMenu,
@@ -116,7 +117,8 @@ export const openSnipers: OpenMinigame = (stage) => {
     mode = 'menu';
     controls.release();
     newGame(ownParty('easy'));
-    hud.showMenu();
+    hud.setPlaying(false);
+    hud.cards.showMenu();
     wake();
   }
 
@@ -127,7 +129,7 @@ export const openSnipers: OpenMinigame = (stage) => {
     mode = 'play';
     controls.active = true;
     controls.capture();
-    hud.closePanel();
+    hud.cards.close();
     hud.setPlaying(true);
     wake();
   }
@@ -137,7 +139,7 @@ export const openSnipers: OpenMinigame = (stage) => {
     controls.release();
     const done = order?.done;
     order = null;
-    hud.linked = false;
+    hud.cards.linked = false;
     done?.(result);
   }
 
@@ -145,7 +147,7 @@ export const openSnipers: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.release();
-    hud.showPause(round.live);
+    hud.cards.showPause(round.live);
   }
 
   function resume(): void {
@@ -154,7 +156,7 @@ export const openSnipers: OpenMinigame = (stage) => {
     controls.clear();
     controls.active = true;
     controls.capture();
-    hud.closePanel();
+    hud.cards.close();
   }
 
   function humanInput(): Input {
@@ -244,6 +246,11 @@ export const openSnipers: OpenMinigame = (stage) => {
         advance(now);
       }
     }
+    // Wyniki leżą na ostatnim obrazku z gry, więc świat już się nie rusza.
+    if (mode === 'results') {
+      awake = false;
+      return;
+    }
     controls.fov = SCOPES[gunOf(state).key].fov;
     if (mode === 'play') updateHud(now);
     const playing = mode === 'play' || mode === 'paused';
@@ -258,9 +265,6 @@ export const openSnipers: OpenMinigame = (stage) => {
       eye,
       aim: { x: controls.aim.x + sway.x, z: controls.aim.z + sway.z },
       scoped: controls.scoped && state.phase === 'shoot' && !isRearming(state),
-      winner: mode === 'results' ? winner() : NOBODY,
-      // Zwycięzca ma być widoczny obok panelu także w węższym oknie.
-      covered: mode !== 'play' && innerWidth > (mode === 'results' ? 760 : 900) ? 540 / innerWidth : 0,
     });
     overlay.draw({ world, state, alpha, human: eye, cast, popups, time: now });
     requestAnimationFrame(frame);
@@ -275,7 +279,7 @@ export const openSnipers: OpenMinigame = (stage) => {
     world.resize(innerWidth, innerHeight, ratio);
     overlay.resize(innerWidth, innerHeight, ratio);
   };
-  addEventListener('resize', () => mode !== 'off' && resize());
+  addEventListener('resize', () => mode !== 'off' && mode !== 'results' && resize());
   addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   addEventListener('keydown', (e) => {
@@ -300,7 +304,7 @@ export const openSnipers: OpenMinigame = (stage) => {
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
-        hud.linked = true;
+        hud.cards.linked = true;
         startGame();
       }),
   };

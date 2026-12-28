@@ -1,5 +1,6 @@
 /** Wszystkie teksty gry. Tłumaczenie to podmiana tego pliku i nazw w generals.ts. */
 export const TEXTS = {
+  difficulty: { easy: 'Rezerwiści', normal: 'Zawodowi', hard: 'Komandosi' },
   title: 'Jeden nabój',
   lead: 'Przetarg na amunicję rozstrzygnięty: jeden nabój na generała. Trafiasz, zabierasz czapkę. Po 90 sekundach wygrywa najwyższy stos.',
   controls: [
@@ -8,23 +9,11 @@ export const TEXTS = {
     { keys: ['Spacja'], text: 'szarża, wytrąca rywalowi nabój albo czapkę' },
   ],
   hint: 'Spudłujesz, biegnij po nabój, zanim ktoś go zajebie. Po śmierci wracasz z nowym. Za murem Cię nie widać, ale stos czapek wystaje.',
-  chooseGeneral: 'Twój generał',
-  chooseRivals: 'Rywale',
-  difficulty: { easy: 'Rezerwiści', normal: 'Zawodowi', hard: 'Komandosi' },
-  play: 'Graj',
-  again: 'Jeszcze raz',
-  menu: 'Zmień generała',
-  next: 'Dalej',
-  giveUp: 'Poddaję się',
-  resume: 'Graj dalej',
-  paused: 'Pauza',
-  pausedLead: 'Przerwa na papierosa. Wojna poczeka.',
   live: 'Menu',
   liveLead: 'Reszta gra dalej, a Twój generał stoi jak kołek.',
   keysHint: 'Esc: pauza, M: dźwięk',
   sensitivity: 'Czułość myszy',
   no3d: 'Ta przeglądarka nie pokazuje grafiki 3D. Włącz akcelerację sprzętową w jej ustawieniach albo użyj innej.',
-  you: 'Ty',
   soundOn: 'Dźwięk włączony',
   soundOff: 'Dźwięk wyłączony',
   go: 'Ognia!',
@@ -56,10 +45,6 @@ export const TEXTS = {
     'Dyżur i tak trzeba odrobić.',
     'Obiad przepada.',
   ],
-  youWin: 'Wygrywasz!',
-  someoneWins: (name: string) => `Wygrywa ${name}`,
-  draw: 'Remis na szczycie',
-  yourPlace: (place: number, hats: string) => `Twoje miejsce: ${place}. Na koniec masz ${hats}.`,
   medals: {
     deaths: (n: number) => ({ name: 'Krzyż Stałego Klienta', why: `${times(n)} trafiony` }),
     accuracy: (percent: number) => ({ name: 'Medal za Dobre Chęci', why: `${percent}% celności` }),
@@ -72,10 +57,9 @@ function times(n: number): string {
   return n === 1 ? 'raz' : `${n} razy`;
 }
 
-/** „1 zdobytą czapkę”, „3 zdobyte czapki”, „5 zdobytych czapek”. */
-export function hatsAccusative(n: number): string {
-  if (n === 0) return 'tylko własną czapkę';
-  if (n === 1) return '1 zdobytą czapkę';
+/** „1 czapka”, „3 czapki”, „5 czapek”. */
+export function hatsCount(n: number): string {
+  if (n === 1) return '1 czapka';
   const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
-  return `${n} ${few ? 'zdobyte czapki' : 'zdobytych czapek'}`;
+  return `${n} ${few ? 'czapki' : 'czapek'}`;
 }

@@ -11,7 +11,8 @@ import { IDLE_INPUT, placesOf } from '../sim/portrait.ts';
 import type { GameEvent, Input, PortraitState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { thumbs } from './dress.ts';
-import { Hud, type Choice } from './hud.ts';
+import { Hud } from './hud.ts';
+import type { Choice } from '../../ui/cards.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
 import { Announcer } from '../../ui/announcer.ts';
@@ -50,7 +51,7 @@ export const openPortrait: OpenMinigame = (stage) => {
   let lastFrame = 0;
   let awake = false;
 
-  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, thumbs(), {
+  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art), thumbs(), {
     onPlay: startGame,
     onLeave: () => leave(mode === 'results' ? resultOf(PORTRAIT, state) : null),
     onMenu: openMenu,
@@ -110,7 +111,8 @@ export const openPortrait: OpenMinigame = (stage) => {
     mode = 'menu';
     controls.active = false;
     newGame(ownParty('easy'));
-    hud.showMenu();
+    hud.setPlaying(false);
+    hud.cards.showMenu();
     wake();
   }
 
@@ -120,7 +122,7 @@ export const openPortrait: OpenMinigame = (stage) => {
     announcer.say('start');
     mode = 'play';
     controls.active = true;
-    hud.closePanel();
+    hud.cards.close();
     hud.setPlaying(true);
     wake();
   }
@@ -130,7 +132,7 @@ export const openPortrait: OpenMinigame = (stage) => {
     controls.active = false;
     const done = order?.done;
     order = null;
-    hud.linked = false;
+    hud.cards.linked = false;
     done?.(result);
   }
 
@@ -138,7 +140,7 @@ export const openPortrait: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.active = false;
-    hud.showPause(round.live);
+    hud.cards.showPause(round.live);
   }
 
   function resume(): void {
@@ -146,7 +148,7 @@ export const openPortrait: OpenMinigame = (stage) => {
     mode = 'play';
     controls.clear();
     controls.active = true;
-    hud.closePanel();
+    hud.cards.close();
   }
 
   function advance(now: number): void {
@@ -209,12 +211,15 @@ export const openPortrait: OpenMinigame = (stage) => {
         advance(now);
       }
     }
+    // Wyniki leżą na ostatnim obrazku z gry, więc świat już się nie rusza.
+    if (mode === 'results') {
+      awake = false;
+      return;
+    }
     if (mode === 'play') updateHud();
     const eye = mode === 'play' || mode === 'paused' ? human : NOBODY;
-    // Wyniki i menu są z lewej, a szuflady z prawej. W wąskim oknie panel i tak zasłania wszystko.
-    const panel = mode !== 'play' && innerWidth > (mode === 'results' ? 760 : 900) ? 540 / innerWidth : 0;
     const desk = mode === 'play' && state.phase === 'build' ? Math.min(DESK / innerWidth, 0.62) : 0;
-    world.render({ state, alpha: running() ? carry / TICK_MS : 1, time: now, dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000, eye, back: hud.onBack, left: panel, right: desk });
+    world.render({ state, alpha: running() ? carry / TICK_MS : 1, time: now, dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000, eye, back: hud.onBack, right: desk });
     if (mode !== 'menu') hud.label(state, cast, human, (player) => world.plate(player));
     requestAnimationFrame(frame);
   }
@@ -226,7 +231,7 @@ export const openPortrait: OpenMinigame = (stage) => {
   const resize = () => {
     world.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1));
   };
-  addEventListener('resize', () => mode !== 'off' && resize());
+  addEventListener('resize', () => mode !== 'off' && mode !== 'results' && resize());
   addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   addEventListener('keydown', (e) => {
@@ -251,7 +256,7 @@ export const openPortrait: OpenMinigame = (stage) => {
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
-        hud.linked = true;
+        hud.cards.linked = true;
         startGame();
       }),
   };

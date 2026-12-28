@@ -75,7 +75,7 @@ Po kwadransie bez gry serwer zasypia i budzi się około minuty. To normalne na 
 
 ## Nowa minigra: wszystkie miejsca do zmiany
 
-Najłatwiej wzorować się na Desancie (`src/airdrop/`). Menu, pauzę, wyniki i pętlę ma gotowe `openShell` z `src/game/shell.ts`, więc zostają zasady, świat i własne napisy.
+Najłatwiej wzorować się na Desancie (`src/airdrop/`). Menu, pauzę, wyniki i pętlę ma gotowe `openShell` z `src/game/shell.ts`, więc zostają zasady, świat i własne napisy. Karta, pauza i podium są jedne dla wszystkich (`src/ui/cards.ts`), więc nie rób własnych.
 
 1. `src/<nazwa>/data/`: liczby, teksty (`texts.ts`), boty (`bots.ts`).
 2. `src/<nazwa>/sim/`: zasady, boty i `online.ts`, czyli zasady dla sieci z `tally` i `outfit`.

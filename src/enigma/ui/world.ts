@@ -17,8 +17,6 @@ export type Frame = {
   time: number;
   dt: number;
   playing: boolean;
-  /** Jaka część ekranu jest z lewej zasłonięta panelem. */
-  left: number;
 };
 export type Spot = { x: number; y: number };
 
@@ -61,7 +59,6 @@ export class World {
   private readonly bunker = bunkerModel();
   private clerks: Clerk[] = [];
   private size = { width: 1, height: 1 };
-  private left = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -156,8 +153,8 @@ export class World {
     return { width: Math.floor(Math.min(176, b! - a! - 8)), height: Math.floor(Math.min(tapeHeight(this.size.height), this.caps - BAR - 8)) };
   }
 
-  render({ state, alpha, time, dt, playing, left }: Frame): void {
-    this.look(left, playing, dt);
+  render({ state, alpha, time, dt, playing }: Frame): void {
+    this.look(playing);
     this.bunker.title.visible = !playing || state.phase === 'countdown';
     this.clerks.forEach((clerk, id) => this.act(clerk, state, id, state.tick - state.phaseAt + alpha, time, dt));
     this.quality.frame();
@@ -204,25 +201,23 @@ export class World {
     clerk.hat.position.y = HEAD_TOP + joy * 0.5;
   }
 
-  private look(left: number, playing: boolean, dt: number): void {
+  private look(playing: boolean): void {
     const { width, height } = this.size;
     const h = height - BAR;
-    this.left += (left - this.left) * (this.calm ? 1 : soft(dt, 6));
-    const free = Math.max(0.25, 1 - this.left) * width;
     const slope = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const half = ((this.clerks.length - 1) / 2) * ROW.gap + 0.86;
     const desk = playing ? deskHeight(height) : 0;
     // Tyle pikseli na metr, żeby zmieścił się cały rząd, a nad czapkami taśmy z próbami.
     const room = playing ? (h - desk - tapeHeight(height) - 16) / (CAPS - EDGE) : h / 5.9;
     // Skrajne biurka stoją bliżej kamery, więc zajmują trochę więcej miejsca.
-    const scale = Math.min(free / (2 * half * 1.08), room);
+    const scale = Math.min(width / (2 * half * 1.08), room);
     const tall = h / scale;
     const distance = tall / 2 / slope;
     const middle = playing ? EDGE - desk / scale + tall / 2 : 2.75;
-    this.camera.aspect = free / h;
+    this.camera.aspect = width / h;
     this.camera.position.set(0, middle + 0.3, distance);
     this.camera.lookAt(0, middle, 0);
-    this.camera.setViewOffset(free, h, -this.left * width, -BAR, width, height);
+    this.camera.setViewOffset(width, h, 0, -BAR, width, height);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
   }

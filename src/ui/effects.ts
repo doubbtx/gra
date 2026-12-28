@@ -7,7 +7,7 @@ export type Hum = keyof typeof index.hums;
 export type Scene = keyof typeof index.loops;
 export type Music = keyof typeof index.music;
 
-const FOLDER = import.meta.env.DEV ? '/sounds/' : './sounds/';
+const FOLDER = import.meta.env?.DEV ? '/sounds/' : './sounds/';
 const SOUNDS = index.sounds as unknown as Record<Effect, readonly (readonly [start: number, length: number])[]>;
 const HUMS = index.hums as unknown as Record<Hum, readonly [start: number, length: number]>;
 const FADE = 1.2;

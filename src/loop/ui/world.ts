@@ -25,10 +25,6 @@ export type Frame = {
   human: number;
   /** Dokąd poleci skrzynia, którą trzyma człowiek. */
   aim: Aim | null;
-  /** Zwycięzca, który na koniec staje na środku, albo -1. */
-  winner: number;
-  /** Jaka część ekranu z lewej jest zasłonięta panelem. */
-  covered: number;
 };
 
 /** Punkt na ekranie w pikselach CSS. */
@@ -43,8 +39,6 @@ const MAX_BITS = 260;
 const BAR = 60;
 const TILT = new THREE.Vector3(0, 0.76, 0.65).normalize();
 const UP = new THREE.Vector3(0, TILT.z, -TILT.y);
-/** Tak kamera patrzy na zwycięzcę. */
-const LOW = new THREE.Vector3(0, 0.24, 1).normalize();
 const FOV = 30;
 /** Tyle ticków spada dostawa. Kwadraty na podłodze widać dużo wcześniej. */
 const DROP_TICKS = 26;
@@ -85,9 +79,7 @@ export class World {
   private round = 0;
   private readonly bits: Bit[] = [];
   private readonly look = new THREE.Vector3();
-  private readonly tilt = TILT.clone();
   private distance = 0;
-  private covered = 0;
   private size = { width: 1, height: 1 };
   private shake = 0;
   private readonly dummy = new THREE.Object3D();
@@ -336,7 +328,7 @@ export class World {
     for (const a of frame.state.actors) if (a.tape < 0) this.poseLive(frame, a, dt);
     this.poseCopies(frame);
     this.poseCrates(frame);
-    const show = frame.human >= 0 && frame.winner < 0;
+    const show = frame.human >= 0;
     this.mine.visible = show;
     if (show) this.mine.position.set(this.seen[frame.human]!.x, 0.03, this.seen[frame.human]!.z);
     this.aim.visible = show && !!frame.aim;
@@ -347,7 +339,6 @@ export class World {
       this.aim.material.color.set(AIMS[on]);
       this.aim.material.opacity = on === 'floor' ? 0.6 : 0.95;
     }
-    for (const barrel of this.barrels) barrel.visible = frame.winner < 0;
     this.moveBits(dt);
     this.moveCamera(frame, dt);
     this.renderer.render(this.scene, this.camera);
@@ -359,37 +350,30 @@ export class World {
     const tall = Math.tan((FOV * Math.PI) / 360);
     const wantLook = new THREE.Vector3();
     let want = Infinity;
-    if (frame.winner >= 0) {
-      wantLook.set(0, 1.35, 0);
-      want = 9;
-    } else {
-      const sideRoom = tall * this.camera.aspect * (1 - frame.covered) * 0.985;
-      const upRoom = tall * ((height - BAR) / height) * 0.985;
-      const far = this.floor.radius / UNITS + PALLET.out + 1;
-      // Szukamy środka kadru, przy którym kamera może podejść najbliżej.
-      for (let z = -2; z <= 2; z += 0.25) {
-        const look = new THREE.Vector3(0, 0, z);
-        let need = 0;
-        for (let i = 0; i < 24; i++) {
-          const a = (i / 24) * Math.PI * 2;
-          const q = new THREE.Vector3(Math.sin(a) * far, Math.cos(a) < 0 ? 1.7 : 0, Math.cos(a) * far).sub(look);
-          need = Math.max(need, q.dot(TILT) + Math.abs(q.x) / sideRoom, q.dot(TILT) + Math.abs(q.dot(UP)) / upRoom);
-        }
-        if (need >= want) continue;
-        want = need;
-        wantLook.copy(look);
+    const sideRoom = tall * this.camera.aspect * 0.985;
+    const upRoom = tall * ((height - BAR) / height) * 0.985;
+    const far = this.floor.radius / UNITS + PALLET.out + 1;
+    // Szukamy środka kadru, przy którym kamera może podejść najbliżej.
+    for (let z = -2; z <= 2; z += 0.25) {
+      const look = new THREE.Vector3(0, 0, z);
+      let need = 0;
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        const q = new THREE.Vector3(Math.sin(a) * far, Math.cos(a) < 0 ? 1.7 : 0, Math.cos(a) * far).sub(look);
+        need = Math.max(need, q.dot(TILT) + Math.abs(q.x) / sideRoom, q.dot(TILT) + Math.abs(q.dot(UP)) / upRoom);
       }
+      if (need >= want) continue;
+      want = need;
+      wantLook.copy(look);
     }
     const pace = !this.distance || this.calm ? 1 : 1 - Math.exp(-dt * 5);
     this.distance += (want - this.distance) * pace;
     this.look.lerp(wantLook, pace);
-    this.tilt.lerp(frame.winner >= 0 ? LOW : TILT, pace).normalize();
-    this.covered += (frame.covered - this.covered) * pace;
     this.shake *= Math.exp(-dt * 9);
-    this.camera.position.copy(this.look).addScaledVector(this.tilt, this.distance);
+    this.camera.position.copy(this.look).addScaledVector(TILT, this.distance);
     this.camera.lookAt(this.look);
     if (!this.calm) this.camera.position.x += Math.sin(frame.time / 17) * this.shake;
-    this.camera.setViewOffset(width, height, (-this.covered * width) / 2, frame.winner >= 0 ? 0 : -BAR / 2, width, height);
+    this.camera.setViewOffset(width, height, 0, -BAR / 2, width, height);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
   }
@@ -451,10 +435,6 @@ export class World {
       const middle = LYING + (CENTRE - LYING) * Math.cos(root.rotation.x) + (fall < 1 && !this.calm ? Math.sin(fall * Math.PI) * 0.5 : 0);
       root.position.set(0, -CENTRE, 0).applyEuler(root.rotation).add(new THREE.Vector3(x, middle, z));
     }
-    root.visible = frame.winner < 0 || a.id === frame.winner;
-    if (a.id !== frame.winner) return;
-    root.position.set(0, 0, 0);
-    root.rotation.set(0, 0, 0);
   }
 
   private poseCopies(frame: Frame): void {
@@ -464,7 +444,6 @@ export class World {
     dummy.rotation.order = 'YXZ';
     const color = new THREE.Color();
     for (const mesh of this.copies) mesh.count = 0;
-    if (frame.winner >= 0) return;
     for (const a of state.actors) {
       if (a.tape < 0) continue;
       const mesh = this.copies[a.owner]!;
@@ -589,7 +568,6 @@ export class World {
         this.heavies.setMatrixAt(heavies++, dummy.matrix);
       }
     }
-    if (frame.winner >= 0) boxes = heavies = marks = 0;
     this.boxes.count = boxes;
     this.heavies.count = this.labels.count = heavies;
     this.marks.count = marks;

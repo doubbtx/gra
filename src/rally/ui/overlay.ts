@@ -12,7 +12,7 @@ const HIT_MS = 320;
 /** Od tylu niezapisanych punktów widać je nad rywalem. Warto wtedy w niego trafić, bo połowę bierze strzelec. */
 const WORTH = 400;
 
-export type OverlayFrame = { world: World; state: RallyState; cast: readonly number[]; human: number; winner: number; time: number; calm: boolean; /** Kursor i punkt pod nim, liczony od pojazdu. Null, gdy gracz nie celuje. */ mouse: { x: number; y: number }; sight: { x: number; y: number } | null };
+export type OverlayFrame = { world: World; state: RallyState; cast: readonly number[]; human: number; time: number; calm: boolean; /** Kursor i punkt pod nim, liczony od pojazdu. Null, gdy gracz nie celuje. */ mouse: { x: number; y: number }; sight: { x: number; y: number } | null };
 
 /** Płaska warstwa nad trasą: celownik i mapka. */
 export class Overlay {
@@ -59,7 +59,7 @@ export class Overlay {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
     const unit = Math.min(1.2, Math.max(0.75, height / 800));
-    if (f.human >= 0 && f.winner < 0 && f.state.phase !== 'garage') {
+    if (f.human >= 0 && f.state.phase !== 'garage') {
       if (!f.calm) this.wind(f);
       this.stakes(f, unit);
       if (this.track.end) this.leaps(f, unit);

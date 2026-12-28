@@ -12,7 +12,8 @@ import { canCheck, canKick, canPack, IDLE_INPUT, placesOf, thingOf, turnOf } fro
 import { SMUGGLE } from '../sim/online.ts';
 import type { SmuggleState, Input } from '../sim/types.ts';
 import { Controls } from './controls.ts';
-import { Hud, type Choice } from './hud.ts';
+import { Hud } from './hud.ts';
+import type { Choice } from '../../ui/cards.ts';
 import { Packing } from './packing.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
@@ -48,7 +49,7 @@ export const openSmuggle: OpenMinigame = (stage) => {
   /** Do tego ticku widać numer rundy. */
   let titleUntil = 0;
 
-  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, {
+  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art), {
     onPlay: startGame,
     onLeave: () => leave(mode === 'results' ? resultOf(SMUGGLE, state) : null),
     onMenu: openMenu,
@@ -156,7 +157,8 @@ export const openSmuggle: OpenMinigame = (stage) => {
     mode = 'menu';
     controls.active = false;
     newGame(ownParty('easy'));
-    hud.showMenu();
+    hud.setPlaying(false);
+    hud.cards.showMenu();
     wake();
   }
 
@@ -166,7 +168,7 @@ export const openSmuggle: OpenMinigame = (stage) => {
     announcer.say('start', 'smuggle');
     mode = 'play';
     controls.active = true;
-    hud.closePanel();
+    hud.cards.close();
     hud.setPlaying(true);
     wake();
   }
@@ -176,7 +178,7 @@ export const openSmuggle: OpenMinigame = (stage) => {
     controls.active = false;
     const done = order?.done;
     order = null;
-    hud.linked = false;
+    hud.cards.linked = false;
     done?.(result);
   }
 
@@ -184,14 +186,14 @@ export const openSmuggle: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.active = false;
-    hud.showPause(round.live);
+    hud.cards.showPause(round.live);
   }
 
   function resume(): void {
     if (mode !== 'paused') return;
     mode = 'play';
     controls.active = true;
-    hud.closePanel();
+    hud.cards.close();
   }
 
   function advance(now: number): void {
@@ -252,11 +254,14 @@ export const openSmuggle: OpenMinigame = (stage) => {
         advance(now);
       }
     }
+    // Wyniki leżą na ostatnim obrazku z gry, więc świat już się nie rusza.
+    if (mode === 'results') {
+      awake = false;
+      return;
+    }
     if (mode === 'play') updateHud();
     const playing = mode === 'play' || mode === 'paused';
-    // Wyniki i menu są z lewej. W wąskim oknie panel i tak zasłania wszystko.
-    const panel = !playing && innerWidth > (mode === 'results' ? 760 : 900) ? 540 / innerWidth : 0;
-    world.render({ state, alpha: running() ? carry / TICK_MS : 1, time: now, dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000, left: panel, packing: playing && state.phase === 'pack' ? packing : null });
+    world.render({ state, alpha: running() ? carry / TICK_MS : 1, time: now, dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000, packing: playing && state.phase === 'pack' ? packing : null });
     if (playing) hud.label(state, human, { screen: world.screen, above: (player) => world.above(player) });
     requestAnimationFrame(frame);
   }
@@ -268,7 +273,7 @@ export const openSmuggle: OpenMinigame = (stage) => {
   const resize = () => {
     world.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1));
   };
-  addEventListener('resize', () => mode !== 'off' && resize());
+  addEventListener('resize', () => mode !== 'off' && mode !== 'results' && resize());
   addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   addEventListener('keydown', (e) => {
@@ -294,7 +299,7 @@ export const openSmuggle: OpenMinigame = (stage) => {
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
-        hud.linked = true;
+        hud.cards.linked = true;
         startGame();
       }),
   };

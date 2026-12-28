@@ -65,7 +65,6 @@ export class World {
   private facing = Math.PI / 2;
   private readonly eye = new THREE.Vector3(0, 17, 20);
   private readonly aim = new THREE.Vector3();
-  private covered = 0;
   private shake = 0;
   private size = { width: 1, height: 1 };
 
@@ -171,9 +170,9 @@ export class World {
     return { x: ((v.x + 1) / 2) * this.size.width, y: ((1 - v.y) / 2) * this.size.height };
   }
 
-  render({ state, alpha, time, dt, eye, winner, covered }: Look<CorporalState>): void {
+  render({ state, alpha, time, dt, eye }: Look<CorporalState>): void {
     const now = state.tick + (state.phase === 'over' ? 0 : alpha);
-    this.people(state, alpha, now, time, dt, winner);
+    this.people(state, alpha, now, time, dt);
     this.watch(state, now, time, dt);
     state.buckets.forEach((b, i) => {
       const view = this.buckets[i]!;
@@ -192,12 +191,12 @@ export class World {
     });
     for (let i = state.loose.length; i < this.loose.length; i++) this.loose[i]!.visible = false;
     this.dust(dt);
-    this.shoot(state, eye, winner, covered, time, dt);
+    this.shoot(state, eye, time, dt);
     this.quality.frame();
     this.renderer.render(this.scene, this.camera);
   }
 
-  private people(state: CorporalState, alpha: number, now: number, time: number, dt: number, winner: number): void {
+  private people(state: CorporalState, alpha: number, now: number, time: number, dt: number): void {
     state.players.forEach((p, id) => {
       const man = this.men[id]!;
       const jailed = isJailed(state, p);
@@ -206,18 +205,17 @@ export class World {
       const speed = jailed ? 0 : speedOf(p);
       const back = (alpha - 1) / 60;
       const [x, y] = jailed ? [p.x, p.y] : [p.x + p.vx * back, p.y + p.vy * back];
-      const want = winner === id ? 0 : Math.atan2(p.dx, p.dy);
+      const want = Math.atan2(p.dx, p.dy);
       man.yaw = turnTo(man.yaw, pushups ? Math.PI / 2 : want, dt ? soft(dt, 14) : 1);
       man.lie += ((pushups ? 1 : 0) - man.lie) * soft(dt, 10);
       const bob = Math.abs(Math.sin((now / 60) * 5.2 + id));
-      const joy = winner === id ? Math.abs(Math.sin(time / 170)) * 0.25 : 0;
-      man.root.position.set(X(x) - man.lie * 0.75, man.lie * (0.42 + bob * 0.3) + joy, Z(y));
+      man.root.position.set(X(x) - man.lie * 0.75, man.lie * (0.42 + bob * 0.3), Z(y));
       man.root.rotation.set(man.lie * (1.5 - bob * 0.16), man.yaw, 0);
       const side = p.vx * Math.cos(man.yaw) - p.vy * Math.sin(man.yaw);
       const ahead = p.vx * Math.sin(man.yaw) + p.vy * Math.cos(man.yaw);
       man.figure.pose({ loaded: false, speed: pushups ? 0 : speed, sideSpeed: jailed ? 0 : side, forward: jailed ? 0 : ahead, slope: 0, charging: false, stunned: now < p.stunUntil, stack: [], time: time + id * 300, dt });
       const push = Math.max(0, 1 - (now - p.shoveAt) / 14);
-      man.arm.rotation.x = frozen || winner === id ? ARM.up : pushups ? ARM.shove : p.crates ? ARM.carry : ARM.shove * Math.sin(push * Math.PI);
+      man.arm.rotation.x = frozen ? ARM.up : pushups ? ARM.shove : p.crates ? ARM.carry : ARM.shove * Math.sin(push * Math.PI);
       man.crates.visible = p.crates > 0 && !pushups;
       man.crates.children.forEach((one, i) => (one.visible = i < p.crates));
       // Wieża skrzynek chwieje się tym bardziej, im szybciej się biegnie.
@@ -274,14 +272,10 @@ export class World {
     this.puffs.instanceMatrix.needsUpdate = true;
   }
 
-  private shoot(state: CorporalState, eye: number, winner: number, covered: number, time: number, dt: number): void {
+  private shoot(state: CorporalState, eye: number, time: number, dt: number): void {
     const from = new THREE.Vector3(0, 16.5, 19.5);
     const to = new THREE.Vector3(0, 0.2, -1.5);
-    if (winner >= 0) {
-      const { x, y } = state.players[winner]!;
-      from.set(X(x) + 2 + Math.sin(time / 3000), 3.2, Z(y) + 7);
-      to.set(X(x), 1.2, Z(y));
-    } else if (eye >= 0) {
+    if (eye >= 0) {
       const { x } = state.players[eye]!;
       from.x = X(x) * 0.13;
       to.x = X(x) * 0.09;
@@ -289,18 +283,14 @@ export class World {
     // Na wąskim ekranie kamera odjeżdża, żeby zmieścić cały plac.
     const far = Math.hypot(from.y, from.z);
     const fits = 2 * Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect * far;
-    if (winner < 0) from.multiplyScalar(Math.max(1, (RULES.yard.w + 3) / fits));
-    const k = dt ? soft(dt, winner >= 0 ? 3 : 5) : 1;
+    from.multiplyScalar(Math.max(1, (RULES.yard.w + 3) / fits));
+    const k = dt ? soft(dt, 5) : 1;
     this.eye.lerp(from, k);
     this.aim.lerp(to, k);
     this.camera.position.copy(this.eye);
     this.shake *= Math.exp(-dt * 6);
     if (!this.calm) this.camera.position.y += Math.sin(time / 17) * this.shake * 0.16;
     this.camera.lookAt(this.aim);
-    this.covered += (covered - this.covered) * soft(dt, 6);
-    const { width, height } = this.size;
-    if (this.covered > 0.002) this.camera.setViewOffset(width, height, (-this.covered * width) / 2, 0, width, height);
-    else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
   }

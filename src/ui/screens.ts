@@ -1,37 +1,24 @@
-import type { Difficulty } from '../data/bots.ts';
 import { GENERALS } from '../data/generals.ts';
-import { hatsAccusative, TEXTS } from '../data/texts.ts';
+import { hatsCount, TEXTS } from '../data/texts.ts';
+import { Cards, type CardHandlers, type Choice } from './cards.ts';
 import { chip } from './chip.ts';
+import type { Portraits } from './figure.ts';
 import { plain } from './plain.ts';
-import { standings, type Standing } from '../sim/match.ts';
+import { standings } from '../sim/match.ts';
 import { TICKS_PER_SECOND } from '../data/rules.ts';
 import type { GameEvent, MatchState, Player } from '../sim/types.ts';
 
-export type Choice = { general: number; difficulty: Difficulty };
-
-type Handlers = {
-  onPlay: () => void;
-  onMenu: () => void;
-  /** Wynik oddany reszcie gry albo poddanie się w trakcie. */
-  onLeave: () => void;
-  onResume: () => void;
-  onMute: () => boolean;
-  onSensitivity: (value: number) => void;
-  onChoice: (choice: Choice) => void;
-};
+type Handlers = Omit<CardHandlers, 'onChoice'> & { onSensitivity: (value: number) => void; onChoice: (choice: Choice) => void };
 
 /** Losuje tekst. To tylko ozdoba, więc nie musi być powtarzalne jak symulacja. */
 export function anyOf<T>(list: readonly T[]): T {
   return list[Math.floor(Math.random() * list.length)]!;
 }
 
-const RESULTS_LOCK_MS = 1000;
-const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
 
-/** Kurtyna z menu, pasek z wynikami i dziennik. Teksty pochodzą wyłącznie z danych gry. */
+/** Pasek z wynikami i dziennik. Teksty pochodzą wyłącznie z danych gry. */
 export class Screens {
   private readonly root: HTMLElement;
-  private readonly curtain: HTMLElement;
   private readonly hud: HTMLElement;
   private readonly clock: HTMLElement;
   private readonly chips: HTMLElement;
@@ -39,22 +26,18 @@ export class Screens {
   private readonly big: HTMLElement;
   private readonly tip: HTMLElement;
   private readonly handlers: Handlers;
-  private readonly art: { generals: string[]; hats: string[] };
+  private readonly hats: readonly string[];
   private readonly note: HTMLElement;
   private noteTimer = 0;
   private chipsKey = '';
-  private muted: boolean;
   private sensitivity: number;
-  private choice: Choice;
-  /** Mecz jest częścią kampanii, więc zamiast menu i powtórki jest powrót na mapę. */
-  linked = false;
+  /** Karta z zasadami, pauza i wyniki. */
+  readonly cards: Cards;
 
-  constructor(root: HTMLElement, choice: Choice, options: { muted: boolean; sensitivity: number }, art: { generals: string[]; hats: string[] }, handlers: Handlers) {
-    this.muted = options.muted;
+  constructor(root: HTMLElement, choice: Choice, options: { sensitivity: number }, art: Portraits, handlers: Handlers) {
     this.sensitivity = options.sensitivity;
     this.root = root;
-    this.art = art;
-    this.choice = choice;
+    this.hats = art.hats;
     this.handlers = handlers;
     root.innerHTML = `
       <header class="hud" hidden>
@@ -65,9 +48,7 @@ export class Screens {
       <ul class="log" aria-live="off"></ul>
       <p class="tip" hidden>${TEXTS.unarmed}</p>
       <div class="big" aria-live="assertive"></div>
-      <p class="note"><b></b><span></span></p>
-      <section class="curtain"><div class="inside"></div></section>`;
-    this.curtain = root.querySelector('.curtain')!;
+      <p class="note"><b></b><span></span></p>`;
     this.hud = root.querySelector('.hud')!;
     this.clock = root.querySelector('.clock')!;
     this.chips = root.querySelector('.chips')!;
@@ -75,7 +56,7 @@ export class Screens {
     this.big = root.querySelector('.big')!;
     this.tip = root.querySelector('.tip')!;
     this.note = root.querySelector('.note')!;
-    root.addEventListener('click', (e) => this.onClick(e));
+    this.cards = new Cards(root, 'one-bullet', choice, art, { ...handlers, onChoice: () => handlers.onChoice(choice) });
     root.addEventListener('input', (e) => {
       const slider = e.target as HTMLInputElement;
       if (slider.id !== 'sensitivity') return;
@@ -84,133 +65,23 @@ export class Screens {
     });
   }
 
-  private onClick(event: Event): void {
-    const button = (event.target as Element).closest<HTMLButtonElement>('button[data-act]');
-    if (!button) return;
-    const act = button.dataset.act;
-    if (act === 'play') this.handlers.onPlay();
-    if (act === 'menu') this.handlers.onMenu();
-    if (act === 'leave') this.handlers.onLeave();
-    if (act === 'resume') this.handlers.onResume();
-    if (act === 'mute') {
-      this.muted = this.handlers.onMute();
-      button.textContent = this.muted ? TEXTS.soundOff : TEXTS.soundOn;
-    }
-    if (act === 'general' || act === 'difficulty') {
-      if (act === 'general') this.choice.general = Number(button.value);
-      else this.choice.difficulty = button.value as Difficulty;
-      this.handlers.onChoice(this.choice);
-      for (const other of this.curtain.querySelectorAll<HTMLButtonElement>(`button[data-act="${act}"]`)) {
-        other.setAttribute('aria-pressed', String(other === button));
-      }
-      this.nameGeneral();
-    }
-  }
-
-  private nameGeneral(): void {
-    const general = GENERALS[this.choice.general]!;
-    const label = this.curtain.querySelector('.chosen');
-    if (label) label.textContent = `gen. ${general.name}. ${general.role}`;
-  }
-
-  private settings(): string {
-    return `<div class="settings">
-      <label for="sensitivity">${TEXTS.sensitivity}</label>
-      <input id="sensitivity" type="range" min="0.2" max="3" step="0.1" value="${this.sensitivity}">
-      <button type="button" class="second" data-act="mute">${this.muted ? TEXTS.soundOff : TEXTS.soundOn}</button>
-    </div>`;
-  }
-
-  private open(html: string, focus: string): void {
-    this.curtain.querySelector('.inside')!.innerHTML = html;
-    this.curtain.classList.remove('away');
-    this.curtain.inert = false;
-    this.curtain.scrollTop = 0;
-    this.curtain.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
-  }
-
-  closeCurtain(): void {
-    this.curtain.classList.add('away');
-    this.curtain.inert = true;
-    (document.activeElement as HTMLElement | null)?.blur();
-  }
-
-  showMenu(): void {
-    this.setPlaying(false);
-    const generals = GENERALS.map(
-      (g, i) => `<button type="button" data-act="general" value="${i}" aria-pressed="${i === this.choice.general}" aria-label="${plain(g.name)}"><img src="${this.art.generals[i]}" alt="" width="76" height="104"></button>`,
-    ).join('');
-    const levels = DIFFICULTIES.map(
-      (d) => `<button type="button" data-act="difficulty" value="${d}" aria-pressed="${d === this.choice.difficulty}">${TEXTS.difficulty[d]}</button>`,
-    ).join('');
-    const controls = TEXTS.controls
-      .map((c) => `<li><span>${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>${c.text}</li>`)
-      .join('');
-    this.open(
-      `<h1>${TEXTS.title}</h1>
-      <p class="lead">${TEXTS.lead}</p>
-      <ul class="controls">${controls}</ul>
-      <p>${TEXTS.hint}</p>
-      <h2>${TEXTS.chooseGeneral}</h2>
-      <div class="generals" style="--n:${GENERALS.length}">${generals}</div>
-      <p class="chosen"></p>
-      <h2>${TEXTS.chooseRivals}</h2>
-      <div class="levels">${levels}</div>
-      <div class="go"><button type="button" class="main" data-act="play">${TEXTS.play}</button></div>`,
-      '.main',
-    );
-    this.nameGeneral();
-  }
-
   /** `live` mówi, że to partia przez internet, która trwa dalej. */
   showPause(live = false): void {
-    this.open(
-      `<h1>${live ? TEXTS.live : TEXTS.paused}</h1><p class="lead">${live ? TEXTS.liveLead : TEXTS.pausedLead}</p>
-      ${this.settings()}
-      <button type="button" class="main" data-act="resume">${TEXTS.resume}</button>
-      ${this.linked ? `<button type="button" class="second" data-act="leave">${TEXTS.giveUp}</button>` : `<button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}`,
-      '.main',
-    );
+    this.cards.showPause(live, `<label for="sensitivity">${TEXTS.sensitivity}</label>
+      <input id="sensitivity" type="range" min="0.2" max="3" step="0.1" value="${this.sensitivity}">`);
   }
 
   showResults(state: MatchState, cast: readonly number[], human: number): void {
-    const table = standings(state);
-    const mine = table.find((row) => row.player === human)!;
-    const winners = table.filter((row) => row.place === 1);
-    const title = winners.length > 1
-      ? TEXTS.draw
-      : winners[0]!.player === human
-        ? TEXTS.youWin
-        : TEXTS.someoneWins(GENERALS[cast[winners[0]!.player]!]!.name);
-    const row = (r: Standing) => {
-      const who = cast[r.player]!;
-      return `<tr${r.player === human ? ' class="me"' : ''}>
-        <td>${r.place}</td>
-        <td><img src="${this.art.hats[who]}" alt="" width="48" height="36">${plain(GENERALS[who]!.name)}${r.player === human ? ` (${TEXTS.you})` : ''}</td>
-        <td>${r.hats}</td><td>${r.kills}</td></tr>`;
-    };
+    const table = standings(state).sort((a, b) => a.player - b.player);
     this.setPlaying(false);
-    this.open(
-      `<h1>${plain(title)}</h1>
-      <p class="lead">${TEXTS.yourPlace(mine.place, hatsAccusative(mine.hats))}</p>
-      <div class="row">
-        ${this.linked
-          ? `<button type="button" class="main" data-act="leave">${TEXTS.next}</button>`
-          : `<button type="button" class="main" data-act="play">${TEXTS.again}</button>
-        <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}
-      </div>
-      <table><thead><tr><th></th><th></th><th>${TEXTS.resultColumns.hats}</th><th>${TEXTS.resultColumns.kills}</th></tr></thead>
-      <tbody>${table.map(row).join('')}</tbody></table>
-      <ul class="medals">${this.medals(state, cast)}</ul>`,
-      '.main',
-    );
-    // Pod koniec meczu gracz wali w spację. Bez tej przerwy od razu włączyłby następny i nie zobaczył wyników.
-    const again = this.curtain.querySelector<HTMLButtonElement>('.main')!;
-    again.disabled = true;
-    setTimeout(() => {
-      again.disabled = false;
-      if (again.isConnected) again.focus({ preventScroll: true });
-    }, RESULTS_LOCK_MS);
+    this.cards.showResults({
+      places: table.map((row) => row.place),
+      points: table.map((row) => row.hats),
+      unit: { column: TEXTS.resultColumns.hats, count: hatsCount },
+      columns: [TEXTS.resultColumns.kills],
+      cells: (id) => [table[id]!.kills],
+      more: `<ul class="medals">${this.medals(state, cast)}</ul>`,
+    }, cast, human);
   }
 
   /** Ordery za najgorsze wyniki. Kto nie zasłużył, ten nie dostaje. */
@@ -250,7 +121,7 @@ export class Screens {
     const key = table.map((r) => `${r.player}:${r.hats}`).join();
     if (key === this.chipsKey) return;
     this.chipsKey = key;
-    this.chips.innerHTML = table.map((r) => chip(cast[r.player]!, this.art.hats[cast[r.player]!]!, r.hats, r.player === human)).join('');
+    this.chips.innerHTML = table.map((r) => chip(cast[r.player]!, this.hats[cast[r.player]!]!, r.hats, r.player === human)).join('');
   }
 
   onEvents(events: readonly GameEvent[], cast: readonly number[], human: number): void {
@@ -276,10 +147,6 @@ export class Screens {
     this.note.lastElementChild!.textContent = more;
     clearTimeout(this.noteTimer);
     if (text) this.noteTimer = window.setTimeout(() => this.tell(''), more ? 2600 : 1700);
-  }
-
-  setMuted(muted: boolean): void {
-    this.muted = muted;
   }
 
   announce(text: string): void {

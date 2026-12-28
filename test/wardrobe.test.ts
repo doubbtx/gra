@@ -28,7 +28,6 @@ import { createJunk } from '../src/junk/sim/junk.ts';
 import { Hud as JunkHud } from '../src/junk/ui/hud.ts';
 import { createCorporal } from '../src/corporal/sim/corporal.ts';
 import { Hud as CorporalHud } from '../src/corporal/ui/hud.ts';
-import { TEXTS as AIRDROP_TEXTS } from '../src/airdrop/data/texts.ts';
 import { createAirdrop } from '../src/airdrop/sim/airdrop.ts';
 import { Hud as AirdropHud } from '../src/airdrop/ui/hud.ts';
 import { Panel } from '../src/ui/panel.ts';
@@ -186,10 +185,12 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   // Takiego zapisu gra nie wczyta. Tutaj omijamy sprawdzanie, żeby panele obroniły się same.
   setOwn({ ...sample(), name: evil, nameAcc: evil, country: evil });
   const page = fakePage();
-  Object.assign(globalThis, { document: page, innerWidth: 1000, innerHeight: 700 });
+  Object.assign(globalThis, { document: page, innerWidth: 1000, innerHeight: 700, addEventListener: () => {}, matchMedia: () => ({ matches: true }) });
   const cast = [OWN, 1, 2, 3, 4];
   const art = { generals: GENERALS.map(() => ''), hats: GENERALS.map(() => ''), heads: GENERALS.map(() => '') };
   const quiet = new Proxy({}, { get: () => () => {} }) as never;
+  // Bez karty graficznej nie ma podium. Zostaje tabela, a gra tylko o tym wspomina w konsoli.
+  test.mock.method(console, 'error', () => {});
   const choice = { general: OWN, difficulty: 'normal' as const };
 
   const campaign = new CampaignHud(page, art);
@@ -215,48 +216,48 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   }
   campaign.over(war, cast, 1);
 
-  const screens = new Screens(page, choice, { muted: false, sensitivity: 1 }, art, quiet);
+  const screens = new Screens(page, choice, { sensitivity: 1 }, art, quiet);
   const match = createMatch(BARRACKS_YARD, 5, 1);
   match.players[0]!.deaths = match.players[0]!.unarmedTicks = 9999;
   match.players[0]!.hats.push(1, 2, 3, 4);
-  screens.showMenu();
+  screens.cards.showMenu();
   screens.update(match, cast, 1, 60, false);
   screens.showResults(match, cast, 1);
 
-  const run = new TrapHud(page, choice, art.hats, quiet);
+  const run = new TrapHud(page, choice, art, quiet);
   const race = createRun(trackOf(1), 5, 1);
   race.players[0]!.points = 99;
-  run.showMenu();
+  run.cards.showMenu();
   run.update(race, cast, 1, 9);
   run.showResults(race, cast, 1);
 
-  const swap = new SwapHud(page, choice, art.hats, art.hats, quiet);
+  const swap = new SwapHud(page, choice, art, art.hats, quiet);
   const brawl = createBrawl(BALLROOM, 5, 1);
   brawl.players[0]!.points = 99;
   brawl.players[1]!.pick = 0;
-  swap.showMenu();
+  swap.cards.showMenu();
   swap.updateArmoury(brawl, cast, 1, -1, 9);
   swap.update(brawl, cast, 1, 9);
   swap.showResults(brawl, cast, 1);
 
-  const parade = new ParadeHud(page, choice, art.hats, quiet);
+  const parade = new ParadeHud(page, choice, art, quiet);
   const march = createParade(5, 1);
   march.players[0]!.points = 99;
-  parade.showMenu();
+  parade.cards.showMenu();
   parade.update(march, cast, 1);
   parade.showResults(march, cast, 1);
 
-  const snipers = new SnipersHud(page, choice, art.hats, quiet);
+  const snipers = new SnipersHud(page, choice, art, quiet);
   const range = createSnipers(5, 1);
   range.players[0]!.points = 99;
-  snipers.showMenu();
+  snipers.cards.showMenu();
   snipers.update(range, cast, 1);
   snipers.showResults(range, cast, 1);
 
   const pictures = Object.fromEntries(PARTS.map((part) => [part, THINGS[part].map(() => '')])) as never;
-  const portrait = new PortraitHud(page, choice, art.hats, pictures, quiet);
+  const portrait = new PortraitHud(page, choice, art, pictures, quiet);
   const spy = createPortrait(5, 1);
-  portrait.showMenu();
+  portrait.cards.showMenu();
   Object.assign(spy, { phase: 'build', phaseEndsAt: 999 });
   spy.players[1]!.doneAt = 1;
   spy.players[1]!.swap = true;
@@ -265,18 +266,18 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   portrait.label(spy, cast, 1, () => ({ x: 0, y: 0 }));
   portrait.showResults(spy, cast, 1);
 
-  const dictation = new DictationHud(page, choice, art.hats, quiet);
+  const dictation = new DictationHud(page, choice, art, quiet);
   const paper = createDictation(5, 1);
-  dictation.showMenu();
+  dictation.cards.showMenu();
   Object.assign(paper, { phase: 'write', phaseEndsAt: 999 });
   paper.players[1]!.ink = 1;
   dictation.update(paper, cast, 1, { x: 0, y: 0, width: 1 });
   dictation.label(paper, cast, 1, () => ({ x: 0, y: 0 }));
   dictation.showResults(paper, cast, 1);
 
-  const exam = new ExamHud(page, choice, art.hats, quiet);
+  const exam = new ExamHud(page, choice, art, quiet);
   const quiz = createExam(5, 1);
-  exam.showMenu();
+  exam.cards.showMenu();
   Object.assign(quiz, { phase: 'reveal', phaseEndsAt: 999, round: 3, options: [{ text: 'zmyślone', truth: false, by: [0, 1] }] });
   for (const p of quiz.players) Object.assign(p, { answer: 0, doneAt: 1 });
   exam.update(quiz, cast, 1, { board: { top: 0, height: 100 }, shown: 5, text: '', refused: false });
@@ -285,19 +286,19 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   exam.label(quiz, cast, 1, 5, () => ({ x: 0, y: 0 }));
   exam.showResults(quiz, cast, 1);
 
-  const crew = new CrewHud(page, choice, art.hats, quiet);
+  const crew = new CrewHud(page, choice, art, quiet);
   const plots = createCrew(5, 1);
-  crew.showMenu();
+  crew.cards.showMenu();
   crew.update(plots, cast, 1);
   Object.assign(plots, { phase: 'play', phaseEndsAt: 999 });
   crew.update(plots, cast, 1);
   crew.showResults(plots, cast, 1);
 
-  const smuggle = new SmuggleHud(page, choice, art.hats, quiet);
+  const smuggle = new SmuggleHud(page, choice, art, quiet);
   const border = createSmuggle(5, 1);
   const packing = new Packing();
   packing.begin(border, 1);
-  smuggle.showMenu();
+  smuggle.cards.showMenu();
   Object.assign(border.players[0]!.places[0]!, { inside: true });
   for (const [phase, by] of [['pack', -1], ['scan', -1], ['verdict', -1], ['verdict', 1]] as const) {
     Object.assign(border, { phase, by, at: by < 0 ? 0 : 1, phaseAt: -900, phaseEndsAt: 999, queue: [0, 2, 1, 3, 4] });
@@ -306,9 +307,9 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   }
   smuggle.showResults(border, cast, 1);
 
-  const enigma = new EnigmaHud(page, choice, art.hats, quiet);
+  const enigma = new EnigmaHud(page, choice, art, quiet);
   const cipher = createEnigma(5, 1);
-  enigma.showMenu();
+  enigma.cards.showMenu();
   cipher.players.forEach((p, id) => Object.assign(p, { left: 2, tries: [{ keys: [0, 1, 2, 3], at: id ? 200 : 0, marks: [2, 1, 0, 0], truth: { good: 2, placed: 0 }, shown: id ? { good: 2, placed: 0 } : { good: 4, placed: 4 } }] }));
   for (const phase of ['crack', 'reveal'] as const) {
     Object.assign(cipher, { phase, phaseAt: -900, phaseEndsAt: 999 });
@@ -317,9 +318,9 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   }
   enigma.showResults(cipher, cast, 1);
 
-  const assembly = new AssemblyHud(page, choice, art.hats, quiet);
+  const assembly = new AssemblyHud(page, choice, art, quiet);
   const table = createAssembly(5, 1);
-  assembly.showMenu();
+  assembly.cards.showMenu();
   Object.assign(table.players[0]!, { armedAt: 0, aim: 1 });
   for (const phase of ['show', 'build', 'tally'] as const) {
     Object.assign(table, { phase, phaseAt: -900, phaseEndsAt: 999 });
@@ -328,9 +329,9 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   }
   assembly.showResults(table, cast, 1);
 
-  const vip = new VipHud(page, choice, art.hats, quiet);
+  const vip = new VipHud(page, choice, art, quiet);
   const square = createVip(5, 1);
-  vip.showMenu();
+  vip.cards.showMenu();
   vip.onEvents([0, 1, 2, 3, 4].flatMap((id) => [{ type: 'splat', player: id, splats: 1 }, { type: 'caught', player: id, whom: 1, wanted: false, x: 0, y: 0 }] as const), square, cast, 1);
   for (const phase of ['plan', 'play', 'tally'] as const) {
     Object.assign(square, { phase, phaseAt: -900, phaseEndsAt: 999 });
@@ -339,9 +340,9 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   }
   vip.showResults(square, cast, 1);
 
-  const workshop = new WorkshopHud(page, choice, art.hats, Array.from({ length: 20 }, () => ''), quiet);
+  const workshop = new WorkshopHud(page, choice, art, Array.from({ length: 20 }, () => ''), quiet);
   const hall = createWorkshop(5, 1);
-  workshop.showMenu();
+  workshop.cards.showMenu();
   workshop.onEvents([0, 1, 2, 3, 4].flatMap((id) => [{ type: 'leave', player: id, place: 2, lost: 0 }, { type: 'bonk', player: id, whom: 1, thrown: true }, { type: 'stolen', player: id, whom: 1, part: 0 }, { type: 'loot', player: 1, whom: id }] as const), hall, cast, 1);
   for (const phase of ['countdown', 'play', 'tally'] as const) {
     Object.assign(hall, { phase, phaseAt: -900, phaseEndsAt: 999 });
@@ -351,9 +352,9 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   }
   workshop.showResults(hall, cast, 1);
 
-  const panel = new Panel(page, AIRDROP_TEXTS, choice, art.hats, quiet);
-  panel.showMenu();
-  panel.showResults({ places: [1, 2, 3, 4, 5], points: [5, 4, 3, 2, 1], columns: [], cells: () => [] }, cast, 1);
+  const panel = new Panel(page, 'airdrop', choice, art, quiet);
+  panel.cards.showMenu();
+  panel.cards.showResults({ places: [1, 2, 3, 4, 5], points: [5, 4, 3, 2, 1], columns: [], cells: () => [] }, cast, 1);
   panel.score([1, 2, 3, 4, 5], [5, 4, 3, 2, 1], cast, 1);
 
   const airdrop = new AirdropHud(page, art.hats);

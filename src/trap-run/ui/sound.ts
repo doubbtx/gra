@@ -31,7 +31,7 @@ export class Sound extends Synth {
   listen(state: RunState, view: View): void {
     const at = state.players[view.player]!;
     const side = view.kind === 'lever';
-    if (view.kind === 'tower' || view.kind === 'aim' || view.kind === 'finish') {
+    if (view.kind === 'tower' || view.kind === 'aim') {
       const { tower } = this.track;
       this.ear = { x: tower.x + tower.w / 2, y: tower.y + tower.h / 2, side: false, reach: EARSHOT };
     } else this.ear = { x: at.x, y: at.y, side, reach: side ? EARSHOT * 1.5 : EARSHOT };

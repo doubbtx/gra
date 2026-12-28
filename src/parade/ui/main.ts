@@ -11,7 +11,8 @@ import { canWrite, IDLE_INPUT, INSPECTION, MIRROR, NOWHERE, PAIRS, results } fro
 import type { GameEvent, Input, ParadeState, Show } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { BEAT } from './crowd.ts';
-import { Hud, type Choice } from './hud.ts';
+import { Hud } from './hud.ts';
+import type { Choice } from '../../ui/cards.ts';
 import { Overlay, POPUP_MS, type Popup } from './overlay.ts';
 import { Sight } from './sight.ts';
 import { Sound } from './sound.ts';
@@ -23,6 +24,8 @@ import { World } from './world.ts';
 const NOBODY = -1;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'defilada:1';
+/** Tyle milisekund widać na koniec, kto się za kim chował. */
+const REVEAL_MS = 2600;
 /** Podpowiedzi zmieniają się o tych sekundach marszu. Potem znikają. */
 const HINTS = [[0, TEXTS.hintMarch], [8, TEXTS.hintFind], [16, '']] as const;
 /** Przy innych defiladach najpierw przypominamy ich zasadę. */
@@ -66,8 +69,10 @@ export const openParade: OpenMinigame = (stage) => {
   let carry = 0;
   let lastFrame = 0;
   let awake = false;
+  /** Kiedy skończyła się defilada. */
+  let overAt = 0;
 
-  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, {
+  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art), {
     onPlay: startGame,
     onLeave: () => leave(mode === 'results' ? resultOf(PARADE, state) : null),
     onMenu: openMenu,
@@ -130,7 +135,8 @@ export const openParade: OpenMinigame = (stage) => {
     mode = 'menu';
     controls.active = false;
     newGame(ownParty('easy'));
-    hud.showMenu();
+    hud.setPlaying(false);
+    hud.cards.showMenu();
     wake();
   }
 
@@ -141,7 +147,7 @@ export const openParade: OpenMinigame = (stage) => {
     mode = 'play';
     controls.clear();
     controls.active = true;
-    hud.closePanel();
+    hud.cards.close();
     hud.setPlaying(true);
     wake();
   }
@@ -151,7 +157,7 @@ export const openParade: OpenMinigame = (stage) => {
     controls.active = false;
     const done = order?.done;
     order = null;
-    hud.linked = false;
+    hud.cards.linked = false;
     done?.(result);
   }
 
@@ -159,7 +165,7 @@ export const openParade: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.active = false;
-    hud.showPause(round.live);
+    hud.cards.showPause(round.live);
   }
 
   function resume(): void {
@@ -167,7 +173,7 @@ export const openParade: OpenMinigame = (stage) => {
     mode = 'play';
     controls.clear();
     controls.active = true;
-    hud.closePanel();
+    hud.cards.close();
   }
 
   const seatOf = (player: number): number => state.hidden.seats[player] ?? NOWHERE;
@@ -216,8 +222,8 @@ export const openParade: OpenMinigame = (stage) => {
     for (const event of events) onHumanEvent(event, now, led);
     if (state.phase === 'over') {
       mode = 'results';
+      overAt = now;
       controls.active = false;
-      hud.showResults(state, cast, human);
       popups = [];
       voices.reset();
       const winner = results(state).places.indexOf(1);
@@ -272,6 +278,12 @@ export const openParade: OpenMinigame = (stage) => {
         advance(now);
       }
     }
+    // Najpierw wszyscy zrzucają przebranie. Wyniki leżą potem na ostatnim obrazku, więc świat już się nie rusza.
+    if (mode === 'results' && now - overAt > REVEAL_MS) {
+      hud.showResults(state, cast, human);
+      awake = false;
+      return;
+    }
     if (mode === 'play') updateHud(now);
     const playing = mode === 'play' || mode === 'paused';
     const mine = playing ? seatOf(human) : NOWHERE;
@@ -282,9 +294,6 @@ export const openParade: OpenMinigame = (stage) => {
       dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000,
       mine,
       reveal: mode === 'results' ? state.hidden.seats : null,
-      winner: mode === 'results' ? winnerSeat() : NOBODY,
-      // Zwycięzca ma być widoczny obok panelu także w węższym oknie.
-      covered: mode !== 'play' && innerWidth > (mode === 'results' ? 760 : 900) ? 540 / innerWidth : 0,
     });
     const aimed = mode === 'play' ? world.recruitAt(controls.cursor.x, controls.cursor.y) : NOWHERE;
     overlay.draw({ world, show, human: playing ? human : NOBODY, mine, joined, aimed, cursor: controls.cursor, popups, time: now, calm: world.calm });
@@ -300,7 +309,7 @@ export const openParade: OpenMinigame = (stage) => {
     world.resize(innerWidth, innerHeight, ratio);
     overlay.resize(innerWidth, innerHeight, ratio);
   };
-  addEventListener('resize', () => mode !== 'off' && resize());
+  addEventListener('resize', () => mode !== 'off' && mode !== 'results' && resize());
   addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   addEventListener('keydown', (e) => {
@@ -325,7 +334,7 @@ export const openParade: OpenMinigame = (stage) => {
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
-        hud.linked = true;
+        hud.cards.linked = true;
         startGame();
       }),
   };

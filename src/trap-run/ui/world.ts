@@ -9,10 +9,9 @@ import { bulletMesh } from '../../ui/model.ts';
 import { AIM, BRAWL, CHASE, LEVER, LOOK, SUN, TIMES, TOUR } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
 import { bulletOf, gunnerOf, LYING, sightOf } from '../sim/gun.ts';
-import { results } from '../sim/race.ts';
 import { blockOf, gapAt, middleOf, springsAt } from '../sim/track.ts';
 import type { GameEvent, Player, RunState, Track } from '../sim/types.ts';
-import { bulletFlag, gateArm, oldRifle, PODIUM, podiumModel, rifleRest, TOWER_HEIGHT, towerModel, trackModel } from './models.ts';
+import { bulletFlag, gateArm, oldRifle, rifleRest, TOWER_HEIGHT, towerModel, trackModel } from './models.ts';
 import { buildScenery, type Scenery } from './scenery.ts';
 import { Snowfall } from './snowfall.ts';
 import { loose, mineBlocks, TrapField } from './traps.ts';
@@ -23,8 +22,8 @@ type Point = { x: number; y: number; z: number };
 export type Positions = Point[];
 export const positionsOf = (state: RunState): Positions => state.players.map((p) => ({ x: p.x, y: p.y, z: p.z }));
 
-/** `chase` biegnie za graczem, `lever` patrzy z boku na podglądanego, `tower` na bójkę na wieży, `aim` znad karabinu na wieżę, a `finish` na podium. `tour` od 0 do 1 to przelot nad torem od wieży do startu, który kończy się w tym widoku. */
-export type View = { kind: 'chase' | 'lever' | 'tower' | 'aim' | 'finish'; player: number; tour?: number };
+/** `chase` biegnie za graczem, `lever` patrzy z boku na podglądanego, `tower` na bójkę na wieży, `aim` znad karabinu na wieżę. `tour` od 0 do 1 to przelot nad torem od wieży do startu, który kończy się w tym widoku. */
+export type View = { kind: 'chase' | 'lever' | 'tower' | 'aim'; player: number; tour?: number };
 
 export type Frame = {
   state: RunState;
@@ -38,8 +37,6 @@ export type Frame = {
   view: View;
   /** Pułapka pod kursorem, którą człowiek może teraz odpalić, albo -1. */
   pointed: number;
-  /** Jaka część ekranu z lewej jest zasłonięta panelem. */
-  covered: number;
 };
 
 type Bit = Point & { vx: number; vy: number; vz: number; life: number; total: number; size: number; color: THREE.Color };
@@ -75,7 +72,6 @@ export class World {
   private readonly scenery: Scenery;
   private readonly snow = new Snowfall();
   private readonly arms: THREE.Group[] = [];
-  private readonly steps = podiumModel();
   private figures: { figure: Figure; general: number }[] = [];
   private readonly falls = new Map<number, Fall>();
   private readonly drifts = new Map<number, Drift>();
@@ -98,8 +94,6 @@ export class World {
   private readonly look = new THREE.Vector3(5, 0, 9);
   private fov: number = CHASE.fov;
   private settled = false;
-  /** Gracze na podium, od pierwszego miejsca. */
-  private standing: number[] = [];
   private size = { width: 1, height: 1 };
   private smokeTime = 0;
   calm = false;
@@ -123,8 +117,7 @@ export class World {
       if (s > 0) arm.rotation.y = Math.PI;
       this.arms.push(arm);
     }
-    this.steps.position.copy(this.podium());
-    this.scene.add(...this.arms, this.steps);
+    this.scene.add(...this.arms);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.normalBias = 0.05;
@@ -424,7 +417,6 @@ export class World {
     const dt = Math.min(frame.dt, 0.05);
     if (this.quality.frame()) this.snow.resize((this.size.height * this.quality.ratio) / 2);
     this.marker.visible = false;
-    if (frame.view.kind === 'finish') this.standing = this.ranking(frame.state, frame.view.player);
     for (const p of frame.state.players) this.poseFigure(frame, p.id, dt);
     this.field.update(frame.state, frame.cast, frame.pointed, frame.alpha, this.calm);
     this.moveHats(dt);
@@ -445,14 +437,7 @@ export class World {
     const at = this.spot(frame, view.player);
     const x = at.x / UNITS;
     const z = at.y / UNITS;
-    if (view.kind === 'finish') {
-      const podium = this.podium();
-      fov = 50;
-      // Im mniej miejsca zostawia panel z wynikami, tym dalej staje kamera, żeby zmieściło się całe podium.
-      const half = Math.tan((fov * Math.PI) / 360) * this.camera.aspect * (1 - frame.covered);
-      eye.set(podium.x - Math.max(7.6, 3.3 / half), 2.5, podium.z + 1.5);
-      look.set(podium.x, 1.95, podium.z);
-    } else if (view.kind === 'lever') {
+    if (view.kind === 'lever') {
       const along = Math.min(m(this.track.finishX) - 4, Math.max(9, x + LEVER.ahead));
       fov = LEVER.fov;
       eye.set(along, LEVER.up, width + LEVER.aside);
@@ -504,9 +489,6 @@ export class World {
     this.camera.position.copy(this.eye);
     this.camera.fov = this.fov;
     this.camera.lookAt(this.look);
-    // Panel menu zasłania lewą stronę, więc przesuwamy środek obrazu w prawo.
-    const { width: w, height: h } = this.size;
-    this.camera.setViewOffset(w, h, (-frame.covered * w) / 2, 0, w, h);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     this.poseAim(frame);
@@ -527,7 +509,7 @@ export class World {
       const at = this.track.bullets[i];
       const owner = state.bullets[i];
       const lying = at !== undefined && owner === LYING;
-      flag.visible = lying && frame.view.kind !== 'finish';
+      flag.visible = lying;
       if (lying) {
         flag.position.set(m(at.x), 0, m(at.y));
         mesh.position.set(m(at.x), 0.75 + (this.calm ? 0 : Math.sin(time / 300 + i) * 0.1), m(at.y));
@@ -540,14 +522,14 @@ export class World {
         mesh.rotation.set(-Math.PI / 2 + 0.5, root.rotation.y, 0, 'YXZ');
         mesh.scale.setScalar(1.9);
       }
-      mesh.visible = frame.view.kind !== 'finish' && (lying || (root?.visible ?? false));
+      mesh.visible = lying || (root?.visible ?? false);
     });
     const me = state.players[frame.human];
     const gunner = gunnerOf(state);
     this.hint.visible = frame.view.kind !== 'aim' && me !== undefined && bulletOf(state, me) >= 0 && state.stormAt < 0 && me.x < this.track.gun.x + 150 && !gunner;
     if (!this.calm) this.hint.position.y = 2.6 + Math.sin(time / 180) * 0.16;
     this.hint.scale.setScalar(1.5);
-    this.rest.visible = frame.view.kind !== 'aim' && frame.view.kind !== 'finish';
+    this.rest.visible = frame.view.kind !== 'aim';
     this.rest.rotation.y = gunner ? Math.sin(time / 260) * 0.02 : 0;
   }
 
@@ -571,16 +553,8 @@ export class World {
     this.held.rotateY(-Math.PI / 2);
   }
 
-  private ranking(state: RunState, winner: number): number[] {
-    const { places } = results(state);
-    return places.map((_, id) => id).sort((a, b) => places[a]! - places[b]! || Number(b === winner) - Number(a === winner) || a - b);
-  }
-
   private poseScenery(frame: Frame, dt: number): void {
-    const { state, view } = frame;
-    this.steps.visible = view.kind === 'finish';
-    // Pułapki tuż przed metą zasłaniałyby podium.
-    this.field.root.visible = view.kind !== 'finish';
+    const { state } = frame;
     const wait = state.phase === 'countdown' ? state.phaseEndsAt - state.tick - frame.alpha : 0;
     // Po ostatnim biegu i w przerwie szlaban jest podniesiony.
     const open = state.phase === 'countdown' ? 1 - Math.min(1, Math.max(0, wait / GATE_TICKS)) : 1;
@@ -607,11 +581,6 @@ export class World {
   private steam(at: THREE.Vector3, color: string, size: number): void {
     const total = 1.3 + Math.random() * 0.7;
     this.bits.push({ x: at.x, y: at.z, z: at.y, vx: 0.5 + Math.random() * 0.8, vy: (Math.random() - 0.5) * 0.5, vz: 2.6 + Math.random(), life: total, total, size: size * (0.7 + Math.random() * 0.6), color: new THREE.Color(color) });
-  }
-
-  /** Tu na koniec staje zwycięzca, nawet jeśli w ostatnim biegu utknął w połowie toru. */
-  private podium(): THREE.Vector3 {
-    return new THREE.Vector3((this.track.finishX + 90) / UNITS, 0, (this.track.rows * this.track.cell) / 2 / UNITS);
   }
 
   private between(frame: Frame, id: number): Point {
@@ -685,16 +654,6 @@ export class World {
     const p = state.players[id]!;
     slot.figure.shod = Boolean(p.shod);
     const { root } = slot.figure;
-    if (frame.view.kind === 'finish') {
-      const step = PODIUM[this.standing.indexOf(id)];
-      root.visible = step !== undefined;
-      if (!step) return;
-      root.position.copy(this.podium()).add(new THREE.Vector3(0, step.y, step.z));
-      root.rotation.set(0, -Math.PI / 2, 0);
-      root.scale.setScalar(BODY_SCALE);
-      slot.figure.pose({ loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time, dt });
-      return;
-    }
     // Znad karabinu nie widać tego, kto celuje, bo zasłaniałby wieżę.
     root.visible = frame.view.kind !== 'aim' || id !== frame.view.player;
     const at = this.spot(frame, id);

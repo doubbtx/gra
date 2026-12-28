@@ -9,7 +9,7 @@ import { savedNick, saveNick } from '../../online/nick.ts';
 import { codeInLink, linkTo, SERVER, Session, wasIn, type RoomInfo, type Step } from '../../online/session.ts';
 import { Art, portraits } from '../../ui/figure.ts';
 import { MINIGAMES } from '../data/minigames.ts';
-import { CAMPAIGN, DEFAULTS, orderSeconds } from '../data/rules.ts';
+import { CAMPAIGN, DEFAULTS, orderSeconds, payFor } from '../data/rules.ts';
 import { GEAR, SHOP_NAMES } from '../data/shop.ts';
 import { armyText, BUILDINGS, describe, generalName, ONLINE, placeName, SHOP, TEXTS, WAR } from '../data/texts.ts';
 import { MAP_LINES, type MapMoment } from '../data/voices.ts';
@@ -176,6 +176,9 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   let framed = 0;
   const minigameName = (): string => MINIGAMES[state.minigame]!.name;
 
+  /** Wypłata pokazywana na podium. W trybie „Same minigry” nikt nic nie zarabia. */
+  const pay = (place: number, players: number): string => `+${SHOP.money(payFor(place, players))}`;
+
   /** Oddaje ekran minigrze i czeka na wynik. Zdjęcie z niej zostaje na stole tylko na wojnie. */
   async function visit(minigame: number, given: Party = party(), told: readonly string[] = []): Promise<MinigameResult | null> {
     away = true;
@@ -206,7 +209,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     closeShops();
     let result: MinigameResult | null;
     try {
-      result = await visit(state.minigame, { ...party(), kits: state.kits }, news());
+      result = await visit(state.minigame, { ...party(), kits: state.kits, pay }, news());
     } catch (error) {
       // Minigra się nie otworzyła, np. zabrakło pamięci karty graficznej. Kampania idzie dalej na losowaniu.
       console.error(error);
@@ -615,7 +618,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       },
     };
     try {
-      await visit(match.minigame, { cast, seed: match.seed, difficulty: 'normal', kits: state.kits, online }, news());
+      await visit(match.minigame, { cast, seed: match.seed, difficulty: 'normal', kits: state.kits, ...(state.settings.arcade ? {} : { pay }), online }, news());
     } catch (error) {
       console.error(error);
       room.ready();

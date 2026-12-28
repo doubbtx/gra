@@ -18,7 +18,7 @@ export const openAirdrop: OpenMinigame = (stage) =>
   openShell<AirdropState, Input>(stage, {
     css,
     save: 'desant:1',
-    texts: TEXTS,
+    key: 'airdrop',
     rules: AIRDROP,
     act: (canvas, desk) => {
       const world = new World(canvas);

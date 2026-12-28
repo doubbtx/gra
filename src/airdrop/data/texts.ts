@@ -12,7 +12,6 @@ export const TEXTS = {
     { keys: ['Lewy'], text: 'kopniak w najbliższego' },
     { keys: ['Prawy'], text: 'trzymaj, żeby otworzyć mu spadochron' },
   ],
-  difficulty: { easy: 'Rezerwiści', normal: 'Zawodowi', hard: 'Komandosi' },
   jump: (jump: number, all: number) => `Skok ${jump} z ${all}`,
   go: 'Skok!',
   /** Co jest nie tak z wysokościomierzem. */
@@ -54,5 +53,4 @@ export const TEXTS = {
   table: { opened: 'Otwarcie', bravery: 'Za wysokość', loot: 'Zebrane', circle: 'Koło', gained: 'Skok' },
   /** Napis na samolocie. */
   plane: 'OPRYSKI I DESANTY',
-  can: 'GULASZ',
 } as const;

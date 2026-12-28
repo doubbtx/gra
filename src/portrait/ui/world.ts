@@ -18,8 +18,7 @@ export type Frame = {
   eye: number;
   /** Czy pokazać plecy portretu, bo właśnie o nie chodzi. */
   back: boolean;
-  /** Jaka część ekranu jest zasłonięta: z lewej panelem menu, z prawej szufladami. */
-  left: number;
+  /** Jaka część ekranu z prawej jest zasłonięta szufladami. */
   right: number;
 };
 export type Spot = { x: number; y: number };
@@ -59,7 +58,7 @@ export class World {
   /** Która rama jest czyja. Własna wisi zawsze najbliżej szpiega. */
   private order: number[] = [];
   private size = { width: 1, height: 1 };
-  private readonly at = { x: 0, y: 0, z: 0, left: 0, right: 0, tilt: 0 };
+  private readonly at = { x: 0, y: 0, z: 0, right: 0, tilt: 0 };
   private place = '';
   private turn = 0;
 
@@ -129,12 +128,12 @@ export class World {
     return { x: ((point.x + 1) / 2) * this.size.width, y: ((1 - point.y) / 2) * this.size.height };
   }
 
-  render({ state, alpha, time, dt, eye, back, left, right }: Frame): void {
+  render({ state, alpha, time, dt, eye, back, right }: Frame): void {
     const now = state.tick + alpha - 1;
     const outside = state.phase === 'countdown' || state.phase === 'show';
     if (outside) this.run(state, now, time, dt);
     else this.hang(state, now, time, dt, back);
-    this.look(state, outside, eye, left, right, dt);
+    this.look(state, outside, eye, right, dt);
     this.quality.frame();
     this.renderer.render(this.scene, this.camera);
   }
@@ -214,12 +213,12 @@ export class World {
     });
   }
 
-  private look(state: PortraitState, outside: boolean, eye: number, left: number, right: number, dt: number): void {
+  private look(state: PortraitState, outside: boolean, eye: number, right: number, dt: number): void {
     const { width, height } = this.size;
     const close = !outside && eye >= 0 && state.phase === 'build';
     const place = outside ? 'gate' : 'hall';
     // Pasek z punktami zasłania górę, więc liczymy kadr bez niego.
-    const w = Math.max(0.2, 1 - left - right) * width;
+    const w = Math.max(0.2, 1 - right) * width;
     const h = height - 60;
     const aspect = w / h;
     let x = 0;
@@ -243,9 +242,9 @@ export class World {
     }
     const slope = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const z = Math.max(tall / 2 / slope, wide / 2 / slope / aspect) + (outside ? 0.6 : 1.25);
-    const goal = { x: x + (outside ? 0 : HALL), y, z, left, right, tilt: outside ? 0.45 : 0.3 };
+    const goal = { x: x + (outside ? 0 : HALL), y, z, right, tilt: outside ? 0.45 : 0.3 };
     const soft = this.calm || place !== this.place ? 1 : 1 - Math.exp(-dt * 5);
-    for (const key of ['x', 'y', 'z', 'left', 'right', 'tilt'] as const) this.at[key] += (goal[key] - this.at[key]) * soft;
+    for (const key of ['x', 'y', 'z', 'right', 'tilt'] as const) this.at[key] += (goal[key] - this.at[key]) * soft;
     if (place !== this.place) this.light(outside);
     this.place = place;
     this.gate.root.visible = outside;
@@ -255,9 +254,9 @@ export class World {
     this.camera.position.set(this.at.x, this.at.y + this.at.tilt, this.at.z);
     this.camera.lookAt(this.at.x, this.at.y, 0);
     // Kadr policzony dla wolnej części okna rozszerzamy na całe okno.
-    const free = Math.max(0.2, 1 - this.at.left - this.at.right) * width;
+    const free = Math.max(0.2, 1 - this.at.right) * width;
     this.camera.aspect = free / h;
-    this.camera.setViewOffset(free, h, -this.at.left * width, -60, width, height);
+    this.camera.setViewOffset(free, h, 0, -60, width, height);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
   }

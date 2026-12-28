@@ -86,7 +86,6 @@ export class World {
   /** Z kim jedzie kamera, albo -1, gdy stoi. Wtedy `eye` i `aim` to zwykłe miejsca, a tak liczą się od gracza. */
   private riding = -1;
   private shake = 0;
-  private covered = 0;
   private size = { width: 1, height: 1 };
   /** Kiedy samolot zostaje z tyłu. */
   private left = 0;
@@ -235,46 +234,45 @@ export class World {
     return this.deck.visible && this.camera.position.y > this.deck.position.y;
   }
 
-  render({ state, alpha, time, dt, eye, winner, covered }: Look<AirdropState>): void {
+  render({ state, alpha, time, dt, eye }: Look<AirdropState>): void {
     if (this.jump !== state.jump) this.board(state);
     const ahead = state.phase === 'fall' ? alpha / 60 : 0;
     const spots = state.players.map((p) => new THREE.Vector3(p.x + p.vx * ahead, Math.max(0, p.z - p.fall * ahead), p.y + p.vy * ahead));
-    state.players.forEach((p, id) => this.pose(this.men[id]!, p, spots[id]!, state, id, time, dt, winner));
+    state.players.forEach((p, id) => this.pose(this.men[id]!, p, spots[id]!, state, id, time, dt));
     this.fly(state, time, dt);
     this.honk(state, time, dt, ahead);
     this.lights(state, spots, eye);
-    this.shoot(state, spots, eye, winner, covered, time, dt);
+    this.shoot(state, spots, eye, time, dt);
     this.air(state);
     this.quality.frame();
     this.renderer.render(this.scene, this.camera);
   }
 
-  private pose(man: Man, p: Player, at: THREE.Vector3, state: AirdropState, id: number, time: number, dt: number, winner: number): void {
+  private pose(man: Man, p: Player, at: THREE.Vector3, state: AirdropState, id: number, time: number, dt: number): void {
     const { root, figure, canopy, pack } = man;
     const lean = figure.root.parent!;
-    const champion = winner === id;
-    root.visible = champion || (winner < 0 && !(p.how === 'down' && p.crashed));
+    root.visible = !(p.how === 'down' && p.crashed);
     if (!root.visible) return;
-    const flying = p.how === 'air' && !champion;
+    const flying = p.how === 'air';
     const tumbling = flying && isTumbling(state, p);
     const k = soft(dt, 7);
     man.pitch += ((flying ? (p.diving ? DIVE : PRONE) : 0) - man.pitch) * k;
     man.roll += ((flying ? -p.vx * 0.028 : p.how === 'chute' ? -p.vx * 0.03 : 0) - man.roll) * k;
     man.spin = tumbling ? man.spin + dt * 13 : man.spin * Math.exp(-dt * 6);
     man.kick = Math.max(0, man.kick - dt * 3.5);
-    const hanging = p.how === 'chute' && !champion;
+    const hanging = p.how === 'chute';
     const late = lateOf(p);
     const opened = hanging ? Math.min(1, Math.max(0, state.tick - p.openTick - late * 0.35) / 26) : 0;
     man.spread += ((hanging ? opened : 0) - man.spread) * soft(dt, hanging ? 16 : 5);
 
     // Na ziemi i na skrzydle stoi, w powietrzu obraca się wokół środka ciała.
-    root.position.copy(champion ? new THREE.Vector3(state.spot.x, 0, state.spot.y) : at);
+    root.position.copy(at);
     root.position.y += CENTRE * SIZE;
     if (flying) root.position.y -= CENTRE * SIZE * 0.4 * Math.min(1, man.pitch / PRONE);
-    const facing = p.how === 'wing' || champion ? 0 : p.how === 'down' ? 0.4 * (id - 3) : Math.PI - Math.max(-0.7, Math.min(0.7, p.vx * 0.03));
+    const facing = p.how === 'wing' ? 0 : p.how === 'down' ? 0.4 * (id - 3) : Math.PI - Math.max(-0.7, Math.min(0.7, p.vx * 0.03));
     lean.rotation.order = 'YXZ';
     lean.rotation.set(man.pitch + man.spin, facing, man.roll + man.spin * 0.4 + (hanging ? Math.sin(time / 420 + id) * 0.07 : 0));
-    const bounce = champion || (p.how === 'down' && p.inside && state.phase !== 'over') ? Math.abs(Math.sin(time / 190 + id)) * 0.45 : 0;
+    const bounce = p.how === 'down' && p.inside && state.phase !== 'over' ? Math.abs(Math.sin(time / 190 + id)) * 0.45 : 0;
     lean.position.y = bounce;
     figure.pose({ loaded: false, speed: flying ? 2.2 : 0, sideSpeed: 0, slope: 0, charging: false, stunned: tumbling, stack: [], time: time + id * 300, dt });
     if (man.arm) {
@@ -283,7 +281,7 @@ export class World {
       man.arm.rotation.x = reach;
     }
     if (man.kick > 0 && flying) lean.rotation.z += Math.sin(man.kick * Math.PI) * 1.5;
-    pack.visible = !hanging && p.how !== 'down' && !champion;
+    pack.visible = !hanging && p.how !== 'down';
     // Na ziemi czasza opada za plecy i znika.
     canopy.visible = man.spread > 0.03;
     const open = man.spread;
@@ -447,7 +445,7 @@ export class World {
     this.sun.position.set(target.x + look.from[0] * 1.2, target.y + look.from[1] * 1.2, target.z + look.from[2] * 1.2);
   }
 
-  private shoot(state: AirdropState, spots: readonly THREE.Vector3[], eye: number, winner: number, covered: number, time: number, dt: number): void {
+  private shoot(state: AirdropState, spots: readonly THREE.Vector3[], eye: number, time: number, dt: number): void {
     const { camera } = this;
     // Bez człowieka kamera leci z tym, kto jest najniżej i jeszcze nie stoi.
     let who = eye;
@@ -458,12 +456,7 @@ export class World {
     const to = new THREE.Vector3();
     let rate = 5;
     let fov = 60;
-    if (winner >= 0) {
-      const a = 0.35 + Math.sin(time / 4200) * 0.22;
-      from.set(state.spot.x + Math.sin(a) * 9.5, 3.4, state.spot.y + Math.cos(a) * 9.5);
-      to.set(state.spot.x, 1.9, state.spot.y);
-      fov = 46;
-    } else if (state.phase === 'ready') {
+    if (state.phase === 'ready') {
       const left = (state.phaseEndsAt - state.tick) / RULES.readyTicks;
       const middle = new THREE.Vector3(0, RULES.from + 2, RULES.before);
       // Najpierw oblot przed nosem samolotu, a na końcu nad własną głowę.
@@ -518,10 +511,6 @@ export class World {
     }
     camera.lookAt(this.looked);
     camera.fov += (fov - camera.fov) * soft(dt, 4);
-    this.covered += (covered - this.covered) * soft(dt, 6);
-    const { width, height } = this.size;
-    if (this.covered > 0.002) camera.setViewOffset(width, height, (-this.covered * width) / 2, 0, width, height);
-    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
 

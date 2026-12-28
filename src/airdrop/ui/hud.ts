@@ -1,6 +1,6 @@
 import { GENERALS } from '../../data/generals.ts';
 import { plain } from '../../ui/plain.ts';
-import { ordered } from '../../ui/panel.ts';
+import { ordered } from '../../ui/cards.ts';
 import { WEATHER } from '../data/look.ts';
 import { RULES, type Gauge } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';

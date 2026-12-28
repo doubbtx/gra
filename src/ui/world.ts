@@ -36,8 +36,6 @@ export type Frame = {
   cast: readonly number[];
   /** Gracz, którego oczami patrzymy. Zamiast jego figurki rysujemy rękę z bronią. */
   viewer: number;
-  /** Zwycięzca na ekranie wyników. Widać go zawsze, nawet jeśli w ostatniej chwili oberwał. */
-  winner: number;
   eye: Eye;
 };
 
@@ -324,19 +322,18 @@ export class World {
     }
     const { figure } = slot;
     const player = state.players[id]!;
-    const won = id === frame.winner;
-    if (!player.alive && !won && figure.flight) {
+    if (!player.alive && figure.flight) {
       figure.root.visible = figure.tumble(dt, this.keepOut);
       slot.shield.visible = false;
       return;
     }
-    figure.root.visible = (player.alive || won) && id !== frame.viewer;
+    figure.root.visible = player.alive && id !== frame.viewer;
     // Świeżo odrodzony stoi w bańce, dopóki nie da się go trafić. Naboje się od niej odbijają.
-    slot.shield.visible = figure.root.visible && !won && state.tick < player.protectedUntil;
-    if ((!player.alive && !won) || id === frame.viewer) return;
+    slot.shield.visible = figure.root.visible && state.tick < player.protectedUntil;
+    if (!player.alive || id === frame.viewer) return;
     figure.flight = null;
     // Kamera z zewnątrz krąży nisko. Kto stoi tuż przed nią, zasłoniłby cały ekran.
-    if (frame.viewer < 0 && !won && Math.hypot(player.x - frame.eye.x, player.y - frame.eye.y) < 150) figure.root.visible = false;
+    if (frame.viewer < 0 && Math.hypot(player.x - frame.eye.x, player.y - frame.eye.y) < 150) figure.root.visible = false;
 
     const at = mix(frame.previous.players[id]!, { x: player.x, y: player.y, z: 0 }, frame.alpha);
     figure.root.position.set(at.x / UNITS, 0, at.y / UNITS);

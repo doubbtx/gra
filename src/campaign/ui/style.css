@@ -1,3 +1,4 @@
+@import '../../ui/card.css';
 :root {
   --ink: #241f2b;
   --wall: #35493f;
@@ -133,38 +134,6 @@ kbd {
 }
 .table button {
   pointer-events: auto;
-}
-.big {
-  height: 70px;
-  padding: 0 32px;
-  border: 3px solid var(--ink);
-  border-radius: 12px;
-  background: var(--gold);
-  color: var(--ink);
-  box-shadow: 0 6px 0 var(--ink);
-  font-size: 26px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.big:hover {
-  background: #ffcc62;
-}
-.big:active {
-  transform: translateY(5px);
-  box-shadow: 0 1px 0 var(--ink);
-}
-.link-like {
-  padding: 6px 0;
-  border: 0;
-  background: none;
-  font-size: 18px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-  white-space: nowrap;
-}
-.link-like[aria-pressed='true'] {
-  color: var(--gold);
 }
 
 /* Znaczki i podpis nad mapą */
@@ -475,7 +444,7 @@ kbd {
   position: relative;
   width: 226px;
 }
-.end .big {
+.end .press {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -776,155 +745,6 @@ kbd {
 }
 .draw > * {
   position: absolute;
-}
-.print {
-  left: 44px;
-  top: 44px;
-  width: 760px;
-  height: 526px;
-  perspective: 1800px;
-  rotate: -2.4deg;
-}
-.front,
-.back {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  padding: 16px;
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 16px 0 rgb(0 0 0 / 0.28);
-  backface-visibility: hidden;
-  transition: transform 0.5s cubic-bezier(0.5, 0, 0.2, 1);
-}
-.front img {
-  display: block;
-  width: 728px;
-  height: 452px;
-  object-fit: cover;
-  background: var(--ink);
-}
-.front figcaption {
-  position: absolute;
-  left: 20px;
-  bottom: 15px;
-  font-size: 21px;
-  font-weight: 700;
-}
-.back {
-  padding: 44px 200px 40px 52px;
-  transform: rotateY(-180deg);
-  font-size: 23px;
-  line-height: 1.45;
-}
-.back h2 {
-  margin-bottom: 12px;
-  font-size: 34px;
-}
-.print > button {
-  position: absolute;
-  right: 22px;
-  bottom: 11px;
-  z-index: 1;
-  color: var(--ink);
-  font-size: 19px;
-}
-.print > button[aria-pressed='true'] {
-  color: var(--red);
-}
-.turned .front {
-  transform: rotateY(180deg);
-}
-.turned .back {
-  transform: none;
-}
-.brief {
-  left: 728px;
-  right: 34px;
-  top: 74px;
-}
-.brief h1 {
-  color: var(--gold);
-  font-size: 104px;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-  line-height: 0.92;
-  text-wrap: balance;
-  paint-order: stroke fill;
-  -webkit-text-stroke: 14px var(--ink);
-}
-.rest {
-  margin-left: 112px;
-}
-.rest p {
-  margin: 22px 0 26px;
-  font-size: 25px;
-  font-weight: 600;
-  line-height: 1.28;
-}
-.controls {
-  display: grid;
-  gap: 11px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 19px;
-  line-height: 1.25;
-}
-.controls li {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.controls span {
-  flex: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.controls kbd {
-  min-width: 32px;
-  padding: 4px 8px 5px;
-  border: 0;
-  box-shadow: 0 3px 0 #a99f8f;
-  font-weight: 800;
-  font-size: 16px;
-  text-align: center;
-}
-.controls.many {
-  gap: 7px;
-  font-size: 16px;
-}
-.controls.many kbd {
-  padding: 2px 7px 3px;
-  font-size: 14px;
-  min-width: 27px;
-}
-/* Dużo klawiszy: wszystko o oczko mniejsze, żeby nic nie weszło pod przycisk. */
-.brief:has(.many) {
-  top: 56px;
-}
-.brief:has(.many) h1 {
-  font-size: 92px;
-}
-.brief:has(.many) p {
-  margin: 16px 0 18px;
-  font-size: 22px;
-}
-.foot {
-  right: 38px;
-  bottom: 36px;
-  display: flex;
-  align-items: center;
-  gap: 28px;
-}
-.foot .big {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  height: 78px;
-  padding: 0 46px;
-  font-size: 34px;
 }
 .shop-clock:empty {
   display: none;

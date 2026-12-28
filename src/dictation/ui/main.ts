@@ -12,7 +12,8 @@ import { canBlot, IDLE_INPUT, placesOf, taskOf } from '../sim/dictation.ts';
 import { DICTATION } from '../sim/online.ts';
 import type { DictationState, GameEvent, Input } from '../sim/types.ts';
 import { Controls } from './controls.ts';
-import { Hud, type Choice } from './hud.ts';
+import { Hud } from './hud.ts';
+import type { Choice } from '../../ui/cards.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
 import { World } from './world.ts';
@@ -45,7 +46,7 @@ export const openDictation: OpenMinigame = (stage) => {
   let lastFrame = 0;
   let awake = false;
 
-  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, {
+  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art), {
     onPlay: startGame,
     onLeave: () => leave(mode === 'results' ? resultOf(DICTATION, state) : null),
     onMenu: openMenu,
@@ -54,11 +55,6 @@ export const openDictation: OpenMinigame = (stage) => {
     onRepeat: repeat,
     onLetter: (letter) => controls.insert(letter),
     onToss: toss,
-    onSound: () => {
-      sound.muted = !sound.muted;
-      hud.silent = sound.muted;
-      return !sound.muted;
-    },
   });
   const controls = new Controls(hud.field, { toss: (index) => toss(hud.rival(state, human, index)), repeat, typed: () => sound.strike() });
 
@@ -113,7 +109,8 @@ export const openDictation: OpenMinigame = (stage) => {
     mode = 'menu';
     controls.active = false;
     newGame(ownParty('easy'));
-    hud.showMenu();
+    hud.setPlaying(false);
+    hud.cards.showMenu();
     wake();
   }
 
@@ -124,7 +121,7 @@ export const openDictation: OpenMinigame = (stage) => {
     announcer.say('dictation');
     mode = 'play';
     controls.active = true;
-    hud.closePanel();
+    hud.cards.close();
     hud.setPlaying(true);
     wake();
   }
@@ -134,7 +131,7 @@ export const openDictation: OpenMinigame = (stage) => {
     controls.active = false;
     const done = order?.done;
     order = null;
-    hud.linked = false;
+    hud.cards.linked = false;
     done?.(result);
   }
 
@@ -142,7 +139,7 @@ export const openDictation: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.active = false;
-    hud.showPause(round.live, !sound.muted);
+    hud.cards.showPause(round.live);
   }
 
   function resume(): void {
@@ -150,7 +147,9 @@ export const openDictation: OpenMinigame = (stage) => {
     mode = 'play';
     controls.clear();
     controls.active = true;
-    hud.closePanel();
+    hud.cards.close();
+    // W pauzie można wyciszyć grę, a wtedy słowo trzeba pokazać.
+    if (sound.muted) hud.silent = true;
   }
 
   /** Pani Halinka czyta słowo jeszcze raz. Gdy nie da się jej usłyszeć, słowo jest na ekranie. */
@@ -228,12 +227,15 @@ export const openDictation: OpenMinigame = (stage) => {
         advance(now);
       }
     }
+    // Wyniki leżą na ostatnim obrazku z gry, więc świat już się nie rusza.
+    if (mode === 'results') {
+      awake = false;
+      return;
+    }
     if (mode === 'play') updateHud();
     if (mode === 'play') controls.focus();
     const playing = mode === 'play' || mode === 'paused';
-    // Wyniki i menu są z lewej. W wąskim oknie panel i tak zasłania wszystko.
-    const panel = !playing && innerWidth > (mode === 'results' ? 760 : 900) ? 540 / innerWidth : 0;
-    world.render({ state, alpha: running() ? carry / TICK_MS : 1, time: now, dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000, playing, typed: controls.text.length, speaking: sound.speaking, left: panel });
+    world.render({ state, alpha: running() ? carry / TICK_MS : 1, time: now, dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000, playing, typed: controls.text.length, speaking: sound.speaking });
     if (playing) hud.label(state, cast, human, (player) => world.plate(player));
     requestAnimationFrame(frame);
   }
@@ -245,7 +247,7 @@ export const openDictation: OpenMinigame = (stage) => {
   const resize = () => {
     world.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1));
   };
-  addEventListener('resize', () => mode !== 'off' && resize());
+  addEventListener('resize', () => mode !== 'off' && mode !== 'results' && resize());
   addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   addEventListener('keydown', (e) => {
@@ -267,7 +269,7 @@ export const openDictation: OpenMinigame = (stage) => {
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
-        hud.linked = true;
+        hud.cards.linked = true;
         startGame();
       }),
   };

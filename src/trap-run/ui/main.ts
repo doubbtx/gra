@@ -8,10 +8,11 @@ import { TEXTS } from '../data/texts.ts';
 import { trackOf } from '../sim/build.ts';
 import { bulletOf, canKneel, gunnerOf } from '../sim/gun.ts';
 import { TRAP_RUN } from '../sim/online.ts';
-import { canFire, IDLE_INPUT, isRunning, results } from '../sim/race.ts';
+import { canFire, IDLE_INPUT, isRunning } from '../sim/race.ts';
 import type { GameEvent, Input, RunState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
-import { Hud, type Card, type Choice } from './hud.ts';
+import { Hud, type Card } from './hud.ts';
+import type { Choice } from '../../ui/cards.ts';
 import { Sound } from './sound.ts';
 import { Announcer } from '../../ui/announcer.ts';
 import { Voices } from './speech.ts';
@@ -61,15 +62,13 @@ export const openTrapRun: OpenMinigame = (stage) => {
   /** Kogo podgląda człowiek, który siedzi w wieży. */
   let watched = NOBODY;
 
-  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, {
+  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art), {
     onPlay: startGame,
     onLeave: () => leave(mode === 'results' ? resultOf(TRAP_RUN, state) : null),
     onMenu: openMenu,
     onResume: resume,
     onChoice: saveChoice,
-    onMute: toggleMute,
   });
-  hud.muted = sound.muted;
 
   function openWorld(): World {
     try {
@@ -105,7 +104,6 @@ export const openTrapRun: OpenMinigame = (stage) => {
 
   function toggleMute(): boolean {
     sound.muted = !sound.muted;
-    hud.muted = sound.muted;
     return sound.muted;
   }
 
@@ -137,7 +135,8 @@ export const openTrapRun: OpenMinigame = (stage) => {
     mode = 'menu';
     controls.active = false;
     newGame(ownParty('normal'));
-    hud.showMenu();
+    hud.setPlaying(false);
+    hud.cards.showMenu();
     wake();
   }
 
@@ -146,11 +145,9 @@ export const openTrapRun: OpenMinigame = (stage) => {
     mode = 'play';
     sound.unlock(cast);
     announcer.say('start');
-    // Wyciszenie jest wspólne, więc mogło się zmienić w innej części gry.
-    hud.muted = sound.muted;
     controls.clear();
     controls.active = true;
-    hud.closePanel();
+    hud.cards.close();
     hud.setPlaying(true);
     wake();
   }
@@ -160,7 +157,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     controls.active = false;
     const done = order?.done;
     order = null;
-    hud.linked = false;
+    hud.cards.linked = false;
     done?.(result);
   }
 
@@ -168,7 +165,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.active = false;
-    hud.showPause(round.live);
+    hud.cards.showPause(round.live);
   }
 
   function resume(): void {
@@ -176,7 +173,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     mode = 'play';
     controls.clear();
     controls.active = true;
-    hud.closePanel();
+    hud.cards.close();
   }
 
   /** Czy człowiek siedzi teraz przy dźwigniach. */
@@ -322,7 +319,6 @@ export const openTrapRun: OpenMinigame = (stage) => {
   let shotAt = -AFTER_SHOT_TICKS;
 
   function currentView(): View {
-    if (mode === 'results') return { kind: 'finish', player: results(state).places.indexOf(1) };
     if (mode === 'menu') {
       const lead = state.players.filter(isRunning).reduce<number>((a, p) => (a < 0 || p.x > state.players[a]!.x ? p.id : a), NOBODY);
       return lead < 0 ? { kind: 'tower', player: 0 } : { kind: 'chase', player: lead };
@@ -357,6 +353,11 @@ export const openTrapRun: OpenMinigame = (stage) => {
         advance(now);
       }
     }
+    // Wyniki leżą na ostatnim obrazku z gry, więc świat już się nie rusza.
+    if (mode === 'results') {
+      awake = false;
+      return;
+    }
     if (mode === 'play') updateHud();
     const view = currentView();
     sound.listen(state, view);
@@ -371,7 +372,6 @@ export const openTrapRun: OpenMinigame = (stage) => {
       human: mode === 'menu' ? NOBODY : human,
       view,
       pointed: target >= 0 && canFire(state, state.players[human]!, state.traps[target]!) ? target : NOBODY,
-      covered: mode !== 'play' && innerWidth > 700 ? 540 / innerWidth : 0,
     });
     requestAnimationFrame(frame);
   }
@@ -384,7 +384,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     const ratio = Math.min(2, devicePixelRatio || 1);
     world.resize(innerWidth, innerHeight, ratio);
   };
-  addEventListener('resize', () => mode !== 'off' && resize());
+  addEventListener('resize', () => mode !== 'off' && mode !== 'results' && resize());
   addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   addEventListener('keydown', (e) => {
@@ -407,7 +407,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
-        hud.linked = true;
+        hud.cards.linked = true;
         startGame();
       }),
   };

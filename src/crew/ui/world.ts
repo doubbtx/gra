@@ -24,16 +24,13 @@ export type Frame = {
   alpha: number;
   time: number;
   dt: number;
-  /** Czyimi oczami patrzymy. -1 w menu i na wynikach. */
+  /** Czyimi oczami patrzymy. -1 w menu. */
   human: number;
-  /** Czołg, na który patrzy kamera, gdy nikt nie gra. */
-  star: number;
   /** Dokąd patrzy mysz. Dla działonowego to kierunek wieży, a dla kierowcy odchylenie od kadłuba. */
   look: number;
   /** Podniesienie lufy, o które prosi mysz, i to, czy działonowy patrzy przez lunetę. */
   lift: number;
   zoom: boolean;
-  covered: number;
 };
 /** Punkt na ekranie w pikselach CSS. */
 export type Spot = { x: number; y: number; shown: boolean };
@@ -102,7 +99,6 @@ export class World {
   /** Od 0 do 1: jak bardzo kamera siedzi już we włazie działonowego. */
   private inside = 0;
   private zoom = 0;
-  private covered = 0;
   private size = { width: 1, height: 1 };
   calm = false;
 
@@ -422,13 +418,13 @@ export class World {
     const { camera } = this;
     const ease = (rate: number) => 1 - Math.exp(-dt * rate);
     const seat = human >= 0 ? seatOf(state, human) : null;
-    const index = seat ? seat.tank : f.star;
+    const index = seat ? seat.tank : 0;
     const pose = poses[index]!;
     const tank = state.tanks[index]!;
     let { back, up } = CAMERA as { back: number; up: number };
     let yaw: number;
     if (!seat) {
-      // W menu i na wynikach kamera krąży wokół czołgu.
+      // W menu kamera krąży wokół czołgu.
       yaw = time / 7000;
       back = 9;
       up = 3.8;
@@ -463,9 +459,6 @@ export class World {
     if (this.shake > 0.01) this.eye.add(new THREE.Vector3((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake).multiplyScalar(0.7));
     this.rush += ((seat && state.tick < tank.boostUntil && !this.calm ? 1 : 0) - this.rush) * ease(8);
     camera.fov = CAMERA.fov + (CAMERA.rush - CAMERA.fov) * this.rush + (CAMERA.scope - CAMERA.fov) * this.zoom * this.inside;
-    this.covered += (f.covered - this.covered) * (this.calm ? 1 : ease(6));
-    const { width, height } = this.size;
-    camera.setViewOffset(width, height, (-this.covered * width) / 2, 0, width, height);
     camera.position.copy(this.eye);
     camera.lookAt(this.aim);
     camera.updateMatrixWorld();

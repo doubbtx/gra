@@ -11,7 +11,7 @@ import { sightOf, stashOf } from '../sim/stash.ts';
 import type { GameEvent, JunkState, Player } from '../sim/types.ts';
 import { bootModel, hallModel, rackModel, shotgunModel, thingModel } from './models.ts';
 
-type Mode = 'menu' | 'win' | 'photo' | 'gun' | 'behind' | 'show';
+type Mode = 'menu' | 'photo' | 'gun' | 'behind' | 'show';
 type Man = { plain: Figure; armed: Figure; boots: THREE.Object3D[]; walked: number; yaw: number; yell: number };
 type Bit = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; total: number; size: number; color: THREE.Color; soft: boolean };
 type Wobble = { since: number; x: number; y: number };
@@ -51,7 +51,6 @@ export class World {
   private mode: Mode | null = null;
   private readonly eye = new THREE.Vector3();
   private readonly aim = new THREE.Vector3();
-  private covered = 0;
   private shake = 0;
   private recoil = 0;
   private bob = 0;
@@ -202,11 +201,11 @@ export class World {
     return this.mode !== 'gun' && this.mode !== 'behind' ? true : sightOf(stashOf(state.stash).racks, this.eye.x, this.eye.z, x, y) === 1;
   }
 
-  render({ state, alpha, time, dt, eye, winner, covered }: Look<JunkState>): void {
+  render({ state, alpha, time, dt, eye }: Look<JunkState>): void {
     this.lay(state);
     const seeker = seekerOf(state);
     const over = state.phase === 'show' || state.phase === 'over';
-    const mode: Mode = winner >= 0 ? 'win' : eye < 0 ? 'menu' : over ? 'show' : eye !== seeker ? 'behind' : state.phase === 'hide' ? 'photo' : 'gun';
+    const mode: Mode = eye < 0 ? 'menu' : over ? 'show' : eye !== seeker ? 'behind' : state.phase === 'hide' ? 'photo' : 'gun';
     const now = state.tick + (state.phase === 'over' ? 0 : alpha);
     const back = (alpha - 1) / 60;
     const at = (p: Player) => ({ x: p.x + p.vx * back, y: p.y + p.vy * back });
@@ -214,14 +213,14 @@ export class World {
     KINDS.forEach(() => this.used.push(0));
     const { things } = stashOf(state.stash);
     things.forEach((t, i) => state.gone.includes(i) || this.place(t.kind, t.x, t.y, Math.atan2(t.dirX, t.dirY), 0, 0, i, now));
-    this.people(state, at, now, time, dt, mode, eye, winner);
+    this.people(state, at, now, time, dt, mode, eye);
     this.kinds.forEach((list, kind) => list.forEach((mesh) => {
       mesh.count = this.used[kind]!;
       mesh.instanceMatrix.needsUpdate = true;
     }));
     this.pointOut(state, eye, mode, at, now);
     this.scatter(dt);
-    this.shoot(state, at, mode, eye, winner, covered, time, dt);
+    this.shoot(state, at, mode, eye, time, dt);
     this.hall.lid.visible = mode === 'gun' || mode === 'behind';
     this.quality.frame();
     this.renderer.render(this.scene, this.camera);
@@ -246,7 +245,7 @@ export class World {
     for (const mesh of this.kinds[kind]!) mesh.setMatrixAt(index, dummy.matrix);
   }
 
-  private people(state: JunkState, at: (p: Player) => { x: number; y: number }, now: number, time: number, dt: number, mode: Mode, eye: number, winner: number): void {
+  private people(state: JunkState, at: (p: Player) => { x: number; y: number }, now: number, time: number, dt: number, mode: Mode, eye: number): void {
     const seeker = seekerOf(state);
     const shown = state.phase === 'show' || state.phase === 'over';
     this.men.forEach((man, id) => {
@@ -255,7 +254,7 @@ export class World {
       const speed = Math.hypot(p.vx, p.vy);
       const disguised = p.kind >= 0 && !shown;
       // Kwatermistrz czeka za drzwiami, a na zdjęciu sprzed inwentaryzacji nie ma nikogo.
-      const away = mode === 'photo' || (id === seeker && state.phase === 'hide') || (mode === 'gun' && id === eye) || (mode === 'win' && id !== winner);
+      const away = mode === 'photo' || (id === seeker && state.phase === 'hide') || (mode === 'gun' && id === eye);
       const figure = id === seeker ? man.armed : man.plain;
       (id === seeker ? man.plain : man.armed).root.visible = false;
       figure.root.visible = !away && !disguised;
@@ -276,9 +275,9 @@ export class World {
         boot.rotation.y = yaw;
       });
       if (!figure.root.visible) return;
-      const front = mode === 'win' || shown ? 0 : Math.atan2(p.lookX, p.lookY);
+      const front = shown ? 0 : Math.atan2(p.lookX, p.lookY);
       man.yaw += Math.atan2(Math.sin(front - man.yaw), Math.cos(front - man.yaw)) * (dt ? soft(dt, 16) : 1);
-      const joy = mode === 'win' || (shown && p.foundAt < 0 && id !== seeker) ? Math.abs(Math.sin(time / 180 + id)) * 0.22 : 0;
+      const joy = shown && p.foundAt < 0 && id !== seeker ? Math.abs(Math.sin(time / 180 + id)) * 0.22 : 0;
       figure.root.position.set(x, joy, y);
       figure.root.rotation.y = man.yaw;
       const side = -(p.vx * Math.cos(man.yaw) - p.vy * Math.sin(man.yaw));
@@ -347,7 +346,7 @@ export class World {
     if (this.dust.instanceColor) this.dust.instanceColor.needsUpdate = true;
   }
 
-  private shoot(state: JunkState, at: (p: Player) => { x: number; y: number }, mode: Mode, eye: number, winner: number, covered: number, time: number, dt: number): void {
+  private shoot(state: JunkState, at: (p: Player) => { x: number; y: number }, mode: Mode, eye: number, time: number, dt: number): void {
     const { camera } = this;
     const { width, height } = this.size;
     const fresh = mode !== this.mode;
@@ -386,11 +385,6 @@ export class World {
         this.back += (room - this.back) * (fresh || room < this.back ? 1 : soft(dt, 5));
         from.set(x + dx * this.back, 0.75 + tall + Math.sin(lift) * 3.5 * Math.max(0.55, this.back / 3.5), y + dz * this.back);
         to.set(x + Math.sin(this.yaw) * 1.6, 0.85 + tall * 0.6, y + Math.cos(this.yaw) * 1.6);
-      } else if (mode === 'win') {
-        const { x, y } = state.players[winner]!;
-        from.set(x + Math.sin(time / 3000) * 0.8, 1.9, Math.min(H + 3, y + 5));
-        to.set(x, 1.05, y);
-        fov = 40;
       } else {
         const tilt = mode === 'photo' ? 0.1 : mode === 'show' ? 0.5 : 0.72;
         fov = 38;
@@ -415,9 +409,6 @@ export class World {
       camera.lookAt(this.aim);
     }
     camera.fov = fov;
-    this.covered += (covered - this.covered) * (dt ? soft(dt, 6) : 1);
-    if (this.covered > 0.002) camera.setViewOffset(width, height, (-this.covered * width) / 2, 0, width, height);
-    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   }

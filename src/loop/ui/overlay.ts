@@ -6,7 +6,7 @@ import type { Spot, World } from './world.ts';
 
 /** Punkty nad czyjąś paletą. */
 export type Popup = { text: string; since: number; shift: number; dock: number; color: string };
-export type OverlayFrame = { world: World; state: LoopState; human: number; winner: number; popups: readonly Popup[]; /** Cudza paleta w zasięgu rąk człowieka albo -1. */ loot: number; time: number; calm: boolean };
+export type OverlayFrame = { world: World; state: LoopState; human: number; popups: readonly Popup[]; /** Cudza paleta w zasięgu rąk człowieka albo -1. */ loot: number; time: number; calm: boolean };
 
 export const POPUP_MS = 1100;
 /** Tak długo w drugiej zmianie kopia człowieka ma podpis. */
@@ -36,7 +36,7 @@ export class Overlay {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
     const unit = Math.min(1.25, Math.max(0.72, world.metre() / 40));
-    if (human < 0 || f.winner >= 0) return;
+    if (human < 0) return;
     // Podpisana jest tylko pierwsza kopia, w drugiej zmianie. Potem każdy już wie, o co chodzi.
     const copy = state.actors.find((a) => a.owner === human && a.tape >= 0);
     if (state.round === 1 && copy && !copy.down && state.phase === 'work' && state.tick - state.startedAt < COPY_TAG_TICKS) this.tag(world.overHead(copy.id), TEXTS.yourCopy, '#ffffff', unit);

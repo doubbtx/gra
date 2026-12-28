@@ -10,7 +10,8 @@ import { groundOf, IDLE_INPUT, isDown, isLoaded, placesOf, seatOf } from '../sim
 import { CREW } from '../sim/online.ts';
 import type { CrewState, GameEvent, Input } from '../sim/types.ts';
 import { Controls } from './controls.ts';
-import { Hud, type Choice } from './hud.ts';
+import { Hud } from './hud.ts';
+import type { Choice } from '../../ui/cards.ts';
 import { HURT_MS, Overlay, POPUP_MS, type Hurt, type Popup } from './overlay.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
@@ -61,8 +62,7 @@ export const openCrew: OpenMinigame = (stage) => {
   let lastFrame = 0;
   let awake = false;
 
-  const { hats } = portraits(world.art);
-  const hud = new Hud(stage.querySelector('#ui')!, choice, hats, {
+    const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art), {
     onPlay: startGame,
     onLeave: () => leave(mode === 'results' ? resultOf(CREW, state) : null),
     onMenu: openMenu,
@@ -125,7 +125,8 @@ export const openCrew: OpenMinigame = (stage) => {
     mode = 'menu';
     controls.release();
     newGame(ownParty('easy'));
-    hud.showMenu();
+    hud.setPlaying(false);
+    hud.cards.showMenu();
     wake();
   }
 
@@ -136,7 +137,7 @@ export const openCrew: OpenMinigame = (stage) => {
     mode = 'play';
     controls.active = true;
     controls.capture();
-    hud.closePanel();
+    hud.cards.close();
     hud.setPlaying(true);
     wake();
   }
@@ -146,7 +147,7 @@ export const openCrew: OpenMinigame = (stage) => {
     controls.release();
     const done = order?.done;
     order = null;
-    hud.linked = false;
+    hud.cards.linked = false;
     done?.(result);
   }
 
@@ -154,7 +155,7 @@ export const openCrew: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.release();
-    hud.showPause(round.live);
+    hud.cards.showPause(round.live);
   }
 
   function resume(): void {
@@ -163,7 +164,7 @@ export const openCrew: OpenMinigame = (stage) => {
     controls.clear();
     controls.active = true;
     controls.capture();
-    hud.closePanel();
+    hud.cards.close();
   }
 
   /** Rozkaz wysyła się cały, a zasady biorą z niego to, co pasuje do miejsca w czołgu. */
@@ -286,6 +287,11 @@ export const openCrew: OpenMinigame = (stage) => {
         advance(now);
       }
     }
+    // Wyniki leżą na ostatnim obrazku z gry, więc świat już się nie rusza.
+    if (mode === 'results') {
+      awake = false;
+      return;
+    }
     if (mode === 'play') updateHud(now);
     const playing = mode === 'play' || mode === 'paused';
     const alpha = running() ? carry / TICK_MS : 1;
@@ -298,12 +304,9 @@ export const openCrew: OpenMinigame = (stage) => {
       time: now,
       dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000,
       human: eye,
-      star: mode === 'results' ? seatOf(state, winner()).tank : 0,
       look: controls.look,
       lift: controls.lift,
       zoom: controls.zoom,
-      // Czołg zwycięzcy ma być widoczny obok panelu także w węższym oknie.
-      covered: !playing && innerWidth > (mode === 'results' ? 760 : 900) ? 540 / innerWidth : 0,
     });
     overlay.draw(playing ? { world, state, human, cast, dropped, popups, hurts, time: now } : null);
     requestAnimationFrame(frame);
@@ -318,7 +321,7 @@ export const openCrew: OpenMinigame = (stage) => {
     world.resize(innerWidth, innerHeight, ratio);
     overlay.resize(innerWidth, innerHeight, ratio);
   };
-  addEventListener('resize', () => mode !== 'off' && resize());
+  addEventListener('resize', () => mode !== 'off' && mode !== 'results' && resize());
   addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   addEventListener('keydown', (e) => {
@@ -343,7 +346,7 @@ export const openCrew: OpenMinigame = (stage) => {
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
-        hud.linked = true;
+        hud.cards.linked = true;
         startGame();
       }),
   };

@@ -21,8 +21,6 @@ export type Frame = {
   typed: number;
   /** Czy szczekaczka właśnie mówi. */
   speaking: boolean;
-  /** Jaka część ekranu jest z lewej zasłonięta panelem. */
-  left: number;
 };
 export type Spot = { x: number; y: number };
 
@@ -70,7 +68,7 @@ export class World {
   private drops: { mesh: THREE.Object3D; from: THREE.Vector3; to: THREE.Vector3; age: number }[] = [];
   private human = 0;
   private size = { width: 1, height: 1 };
-  private readonly at = { distance: 12, left: 0 };
+  private readonly at = { distance: 12 };
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -186,9 +184,9 @@ export class World {
     this.drops.push({ mesh, from: spot(by), to: spot(whom), age: 0 });
   }
 
-  render({ state, alpha, time, dt, playing, typed, speaking, left }: Frame): void {
+  render({ state, alpha, time, dt, playing, typed, speaking }: Frame): void {
     const now = state.tick + alpha - 1;
-    this.look(left, playing, dt);
+    this.look(playing);
     this.clerks.forEach((clerk, i) => this.work(clerk, state, this.rivals[i]!, now, time, dt));
     this.type(state, typed, playing, time, dt);
     this.fly(dt);
@@ -279,24 +277,22 @@ export class World {
     });
   }
 
-  private look(left: number, playing: boolean, dt: number): void {
+  private look(playing: boolean): void {
     const { width, height } = this.size;
     const h = height - BAR;
-    this.at.left += (left - this.at.left) * (this.calm ? 1 : soft(dt, 6));
-    const free = Math.max(0.25, 1 - this.at.left) * width;
     const slope = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const half = ((this.rivals.length - 1) / 2) * ROW.gap + 1.05;
     // Cały rząd w szerokość, a w wysokość tyle, żeby pod biurkami zostało miejsce na kartkę.
     const end = half * half * ROW.bend;
-    const distance = Math.max(half / (slope * (free / h)) + end, 5.2 / 2 / slope);
+    const distance = Math.max(half / (slope * (width / h)) + end, 5.2 / 2 / slope);
     this.at.distance = distance;
     const tall = 2 * slope * distance;
-    this.camera.aspect = free / h;
+    this.camera.aspect = width / h;
     // W grze czapki są tuż pod paskiem z punktami, a w menu i w wynikach rząd stoi pośrodku.
     const middle = playing ? 3.4 - tall / 2 : 1.25;
     this.camera.position.set(0, middle + 2.1, distance + DESK.at);
     this.camera.lookAt(0, middle, 0);
-    this.camera.setViewOffset(free, h, -this.at.left * width, -BAR, width, height);
+    this.camera.setViewOffset(width, h, 0, -BAR, width, height);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
   }

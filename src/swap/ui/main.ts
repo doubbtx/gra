@@ -11,7 +11,8 @@ import { hatReady, IDLE_INPUT, results } from '../sim/brawl.ts';
 import { SWAP } from '../sim/online.ts';
 import type { GameEvent, Hall, Input, SwapState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
-import { Hud, type Choice } from './hud.ts';
+import { Hud } from './hud.ts';
+import type { Choice } from '../../ui/cards.ts';
 import { Overlay } from './overlay.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
@@ -68,9 +69,9 @@ export const openSwap: OpenMinigame = (stage) => {
   let lastFrame = 0;
   let awake = false;
 
-  const hats = portraits(world.art).hats;
-  const icons = hats.map((src) => Object.assign(new Image(), { src }));
-  const hud = new Hud(stage.querySelector('#ui')!, choice, hats, weaponPhotos(), {
+  const portrait = portraits(world.art);
+  const icons = portrait.hats.map((src) => Object.assign(new Image(), { src }));
+  const hud = new Hud(stage.querySelector('#ui')!, choice, portrait, weaponPhotos(), {
     onPlay: startGame,
     onLeave: () => leave(mode === 'results' ? resultOf(SWAP, state) : null),
     onMenu: openMenu,
@@ -149,7 +150,8 @@ export const openSwap: OpenMinigame = (stage) => {
     mode = 'menu';
     controls.active = false;
     newGame(ownParty('normal'));
-    hud.showMenu();
+    hud.setPlaying(false);
+    hud.cards.showMenu();
     wake();
   }
 
@@ -163,7 +165,7 @@ export const openSwap: OpenMinigame = (stage) => {
     else announcer.say('start', 'ball');
     controls.clear();
     controls.active = true;
-    hud.closePanel();
+    hud.cards.close();
     hud.setPlaying(true);
     wake();
   }
@@ -173,7 +175,7 @@ export const openSwap: OpenMinigame = (stage) => {
     controls.active = false;
     const done = order?.done;
     order = null;
-    hud.linked = false;
+    hud.cards.linked = false;
     done?.(result);
   }
 
@@ -181,7 +183,7 @@ export const openSwap: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.active = false;
-    hud.showPause(round.live);
+    hud.cards.showPause(round.live);
   }
 
   function resume(): void {
@@ -189,7 +191,7 @@ export const openSwap: OpenMinigame = (stage) => {
     mode = 'play';
     controls.clear();
     controls.active = true;
-    hud.closePanel();
+    hud.cards.close();
   }
 
   function humanInput(): Input {
@@ -291,6 +293,11 @@ export const openSwap: OpenMinigame = (stage) => {
         advance(now);
       }
     }
+    // Wyniki leżą na ostatnim obrazku z gry, więc świat już się nie rusza.
+    if (mode === 'results') {
+      awake = false;
+      return;
+    }
     if (mode === 'play') updateHud();
     const shown = mode === 'menu' ? NOBODY : human;
     world.render({
@@ -301,8 +308,6 @@ export const openSwap: OpenMinigame = (stage) => {
       dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000,
       cast,
       human: shown,
-      winner: mode === 'results' ? state.players[results(state).places.indexOf(1)]!.body : NOBODY,
-      covered: mode !== 'play' && innerWidth > 900 ? 540 / innerWidth : 0,
     });
     overlay.draw({ world, state, human: shown, sinceSwap: state.tick - swappedAt, hats: cast.map((general) => icons[general]!), time: now, calm: world.calm });
     requestAnimationFrame(frame);
@@ -317,7 +322,7 @@ export const openSwap: OpenMinigame = (stage) => {
     world.resize(innerWidth, innerHeight, ratio);
     overlay.resize(innerWidth, innerHeight, ratio);
   };
-  addEventListener('resize', () => mode !== 'off' && resize());
+  addEventListener('resize', () => mode !== 'off' && mode !== 'results' && resize());
   addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   addEventListener('keydown', (e) => {
@@ -342,7 +347,7 @@ export const openSwap: OpenMinigame = (stage) => {
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
-        hud.linked = true;
+        hud.cards.linked = true;
         startGame();
       }),
   };

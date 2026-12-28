@@ -28,10 +28,6 @@ export type Frame = {
   cast: readonly number[];
   /** Kto ma złotą obwódkę. -1, gdy nikt nie gra. */
   human: number;
-  /** Ciało zwycięzcy, które na koniec staje na podium, albo -1. */
-  winner: number;
-  /** Jaka część ekranu z lewej jest zasłonięta panelem. */
-  covered: number;
 };
 
 /** Punkt na ekranie w pikselach CSS. */
@@ -78,8 +74,6 @@ const HAT_HOME = 16;
 const BAR = 60;
 const TILT = new THREE.Vector3(0, 0.78, 0.63).normalize();
 const UP = new THREE.Vector3(0, TILT.z, -TILT.y);
-/** Tak kamera patrzy na zwycięzcę. */
-const LOW = new THREE.Vector3(0, 0.2, 1).normalize();
 const FOV = 30;
 /** Środek stojącego i leżącego generała nad parkietem, w metrach. Wokół niego pada. */
 const CENTRE = 1;
@@ -124,9 +118,7 @@ export class World {
   private readonly mine: THREE.Group;
   private readonly range: THREE.Mesh;
   private readonly look = new THREE.Vector3();
-  private readonly tilt = TILT.clone();
   private distance = 0;
-  private covered = 0;
   private size = { width: 1, height: 1 };
   private shake = 0;
   /** Szarpnięcie kamery w stronę ciosu i dojazd, tylko gdy bierze w nim udział gracz przy tym komputerze. */
@@ -473,28 +465,20 @@ export class World {
     const wantLook = new THREE.Vector3(W / 2, 0.35, D / 2 + this.room.ahead);
     const tall = Math.tan((FOV * Math.PI) / 360);
     let want = 0;
-    if (frame.winner >= 0) {
-      const { podium } = this.room;
-      wantLook.set(podium.x, podium.y + 1.5, podium.z);
-      want = 10;
-    } else {
-      const sideRoom = tall * this.camera.aspect * (1 - frame.covered) * 0.985;
-      const upRoom = tall * ((height - BAR) / height) * 0.985;
-      const { margin, corners } = this.room;
-      for (const x of [-margin, W + margin]) for (const [y, z] of corners) {
-        const q = new THREE.Vector3(x, y, z).sub(wantLook);
-        want = Math.max(want, q.dot(TILT) + Math.abs(q.x) / sideRoom, q.dot(TILT) + Math.abs(q.dot(UP)) / upRoom);
-      }
+    const sideRoom = tall * this.camera.aspect * 0.985;
+    const upRoom = tall * ((height - BAR) / height) * 0.985;
+    const { margin, corners } = this.room;
+    for (const x of [-margin, W + margin]) for (const [y, z] of corners) {
+      const q = new THREE.Vector3(x, y, z).sub(wantLook);
+      want = Math.max(want, q.dot(TILT) + Math.abs(q.x) / sideRoom, q.dot(TILT) + Math.abs(q.dot(UP)) / upRoom);
     }
     const pace = !this.distance || this.calm ? 1 : 1 - Math.exp(-dt * 5);
     this.distance += (want - this.distance) * pace;
     this.look.lerp(wantLook, pace);
-    this.tilt.lerp(frame.winner >= 0 ? LOW : TILT, pace).normalize();
-    this.covered += (frame.covered - this.covered) * pace;
     this.shake *= Math.exp(-dt * 8);
     this.kick.multiplyScalar(Math.exp(-dt * 11));
     this.punchIn *= Math.exp(-dt * 8);
-    this.camera.position.copy(this.look).addScaledVector(this.tilt, this.distance * (this.calm ? 1 : 1 - this.punchIn * 0.12));
+    this.camera.position.copy(this.look).addScaledVector(TILT, this.distance * (this.calm ? 1 : 1 - this.punchIn * 0.12));
     this.camera.lookAt(this.look);
     if (!this.calm) {
       this.camera.position.x += Math.sin(frame.time / 13) * this.shake + this.kick.x;
@@ -502,7 +486,7 @@ export class World {
       this.camera.position.z += this.kick.y;
       this.camera.rotateZ(Math.sin(frame.time / 21) * this.shake * 0.03);
     }
-    this.camera.setViewOffset(width, height, (-this.covered * width) / 2, frame.winner >= 0 ? 0 : -BAR / 2, width, height);
+    this.camera.setViewOffset(width, height, 0, -BAR / 2, width, height);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
   }
@@ -580,22 +564,13 @@ export class World {
 
     // Nietykalny stoi w bańce, a tuż po locie w ledwo widocznej.
     const stood = b.safeUntil - state.tick > RULES.riseTicks || (b.downUntil > 0 && state.tick < b.downUntil + RULES.standTicks);
-    shield.visible = !still && standing && frame.winner < 0 && b.safeUntil > state.tick;
+    shield.visible = !still && standing && b.safeUntil > state.tick;
     (shield.material as THREE.MeshBasicMaterial).opacity = stood ? 0.2 : 0.09;
-    actor.dizzy.visible = isDown(state, b) && !flying && b.downUntil - now > 14 && frame.winner < 0;
+    actor.dizzy.visible = isDown(state, b) && !flying && b.downUntil - now > 14;
     if (actor.dizzy.visible) {
       const head = root.localToWorld(new THREE.Vector3(0, HEAD_TOP - 0.1, 0));
       actor.dizzy.position.set(head.x, head.y + 0.55, head.z);
       actor.dizzy.rotation.y = this.calm ? 0 : time / 260;
-    }
-    if (frame.winner >= 0) {
-      root.visible = b.id === frame.winner;
-      const { podium } = this.room;
-      root.position.set(podium.x, podium.y, podium.z);
-      centre.set(podium.x, podium.y + CENTRE, podium.z);
-      root.rotation.set(0, 0, 0);
-      root.scale.setScalar(1);
-      actor.pitch = 0;
     }
     wounds[0]!.visible = b.health < RULES.health;
     wounds[1]!.visible = b.health <= 1;
@@ -605,7 +580,7 @@ export class World {
     hat.geometry = source.geometry;
     hat.material = source.material;
     // Rzucona czapka leży na podłodze, a głowa świeci łysiną. Widać, kto teraz nie zamieni.
-    hat.visible = frame.winner >= 0 || (state.hats[owner]!.mode === 'on' && !this.trades.some((t) => t.victim === owner));
+    hat.visible = state.hats[owner]!.mode === 'on' && !this.trades.some((t) => t.victim === owner);
   }
 
   /** Wypadanie przez okno, do kanału orkiestry albo z dachu do siatki i skok z powrotem. */
@@ -712,7 +687,7 @@ export class World {
       const view = this.flying[i]!;
       const hat = state.hats[i]!;
       const trade = this.trades.find((t) => t.victim === i);
-      view.visible = (hat.mode !== 'on' || Boolean(trade)) && frame.winner < 0;
+      view.visible = (hat.mode !== 'on' || Boolean(trade));
       if (!view.visible) return;
       if (trade) {
         const k = Math.min(1, Math.max(0, (now - trade.at) / (RULES.swapTicks * 0.85)));
@@ -768,7 +743,7 @@ export class World {
       view.rotation.y = Math.atan2(b.aimX, b.aimY);
     };
     const mine = me && state.bodies[me.body]!;
-    this.mine.visible = !!mine && frame.winner < 0 && !isOut(state, mine);
+    this.mine.visible = !!mine && !isOut(state, mine);
     const able = !!mine && mine.weapon >= 0 && state.phase !== 'over' && !isOut(state, mine) && !lies(state, mine) && !flies(state, mine);
     this.range.visible = able;
     if (mine) {

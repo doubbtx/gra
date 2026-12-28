@@ -1,6 +1,6 @@
 /**
  * Film do zdjęć z minigry. Gdy jest założony, co parę sekund zostaje na nim to, co widać w grze, bez napisów.
- * Ostatnie zdjęcie spada potem na stół obok mapy.
+ * Ostatnie zdjęcie leży pod podium z wynikami, a potem spada na stół obok mapy.
  */
 const EVERY = 2500;
 const WIDTH = 960;
@@ -13,6 +13,12 @@ export function loadFilm(): void {
   loaded = true;
   at = 0;
   last = null;
+}
+
+/** Kończy robienie zdjęć i pokazuje ostatnie. Dalej można je zabrać na stół. */
+export function lastPhoto(): HTMLCanvasElement | null {
+  loaded = false;
+  return last;
 }
 
 /** Oddaje ostatnie zdjęcie i kończy robienie następnych. Null, gdy nic nie zdążyło się narysować. */

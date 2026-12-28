@@ -304,7 +304,7 @@ function headPhoto(shoot: Shoot, figure: THREE.Object3D, hat: THREE.Mesh): strin
   return shoot(figure, 160, 160, new THREE.Vector3(0, chin + size / 2 + 0.12, size * 2.84), new THREE.Vector3(0, chin + size / 2, 0));
 }
 
-type Portraits = { generals: string[]; hats: string[]; heads: string[] };
+export type Portraits = { generals: string[]; hats: string[]; heads: string[] };
 const taken: Portraits = { generals: [], hats: [], heads: [] };
 let posed: readonly General[] = [];
 

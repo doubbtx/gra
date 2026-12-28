@@ -11,7 +11,6 @@ export const TEXTS = {
     { keys: ['Lewy przycisk'], text: 'strzał, przebranie albo kopniak' },
     { keys: ['Spacja'], text: 'gwizd, gdy jesteś schowany' },
   ],
-  difficulty: { easy: 'Rezerwiści', normal: 'Zawodowi', hard: 'Komandosi' },
   round: (now: number, all: number) => `Runda ${now} z ${all}`,
   youSeek: 'Ty szukasz',
   someoneSeeks: (who: string) => `Szuka ${who}`,

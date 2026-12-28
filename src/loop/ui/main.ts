@@ -7,11 +7,12 @@ import { BOT_SKILLS } from '../data/bots.ts';
 import { floorFor } from '../data/floor.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { aimed, canSteal, IDLE_INPUT, placesOf } from '../sim/loop.ts';
+import { aimed, canSteal, IDLE_INPUT } from '../sim/loop.ts';
 import { LOOP } from '../sim/online.ts';
 import type { Floor, GameEvent, Input, LoopState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
-import { Hud, type Choice } from './hud.ts';
+import { Hud } from './hud.ts';
+import type { Choice } from '../../ui/cards.ts';
 import { Overlay, POPUP_MS, type Popup } from './overlay.ts';
 import { panOf, Sound } from './sound.ts';
 import { Announcer } from '../../ui/announcer.ts';
@@ -61,7 +62,7 @@ export const openLoop: OpenMinigame = (stage) => {
   let lastFrame = 0;
   let awake = false;
 
-  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, {
+  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art), {
     onPlay: startGame,
     onLeave: () => leave(mode === 'results' ? resultOf(LOOP, state) : null),
     onMenu: openMenu,
@@ -123,7 +124,8 @@ export const openLoop: OpenMinigame = (stage) => {
     mode = 'menu';
     controls.active = false;
     newGame(ownParty('normal'));
-    hud.showMenu();
+    hud.setPlaying(false);
+    hud.cards.showMenu();
     wake();
   }
 
@@ -134,7 +136,7 @@ export const openLoop: OpenMinigame = (stage) => {
     announcer.say('start');
     controls.clear();
     controls.active = true;
-    hud.closePanel();
+    hud.cards.close();
     hud.setPlaying(true);
     wake();
   }
@@ -144,7 +146,7 @@ export const openLoop: OpenMinigame = (stage) => {
     controls.active = false;
     const done = order?.done;
     order = null;
-    hud.linked = false;
+    hud.cards.linked = false;
     done?.(result);
   }
 
@@ -152,7 +154,7 @@ export const openLoop: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.active = false;
-    hud.showPause(round.live);
+    hud.cards.showPause(round.live);
   }
 
   function resume(): void {
@@ -160,7 +162,7 @@ export const openLoop: OpenMinigame = (stage) => {
     mode = 'play';
     controls.clear();
     controls.active = true;
-    hud.closePanel();
+    hud.cards.close();
   }
 
   function humanInput(): Input {
@@ -241,11 +243,15 @@ export const openLoop: OpenMinigame = (stage) => {
         advance(now);
       }
     }
+    // Wyniki leżą na ostatnim obrazku z gry, więc świat już się nie rusza.
+    if (mode === 'results') {
+      awake = false;
+      return;
+    }
     if (mode === 'play') updateHud(now);
     const shown = mode === 'menu' ? NOBODY : human;
-    const winner = mode === 'results' ? placesOf(state).indexOf(1) : NOBODY;
     const me = state.actors[shown];
-    const ready = me && state.phase === 'work' && state.tick >= me.stunnedUntil && winner < 0;
+    const ready = me && state.phase === 'work' && state.tick >= me.stunnedUntil;
     const aim = ready && me.crate >= 0 ? aimed(state, me, floor) : null;
     const loot = ready ? state.players.findIndex((p) => canSteal(state, me, p.id, floor)) : NOBODY;
     world.render({
@@ -256,10 +262,8 @@ export const openLoop: OpenMinigame = (stage) => {
       dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000,
       human: shown,
       aim,
-      winner,
-      covered: mode !== 'play' && innerWidth > 900 ? 540 / innerWidth : 0,
     });
-    overlay.draw({ world, state, human: shown, winner, popups, loot, time: now, calm: world.calm });
+    overlay.draw({ world, state, human: shown, popups, loot, time: now, calm: world.calm });
     requestAnimationFrame(frame);
   }
 
@@ -272,7 +276,7 @@ export const openLoop: OpenMinigame = (stage) => {
     world.resize(innerWidth, innerHeight, ratio);
     overlay.resize(innerWidth, innerHeight, ratio);
   };
-  addEventListener('resize', () => mode !== 'off' && resize());
+  addEventListener('resize', () => mode !== 'off' && mode !== 'results' && resize());
   addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   addEventListener('keydown', (e) => {
@@ -297,7 +301,7 @@ export const openLoop: OpenMinigame = (stage) => {
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
-        hud.linked = true;
+        hud.cards.linked = true;
         startGame();
       }),
   };

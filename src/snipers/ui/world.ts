@@ -22,10 +22,6 @@ export type Frame = {
   /** Dokąd patrzy krzyż, razem z bujaniem. */
   aim: { x: number; z: number };
   scoped: boolean;
-  /** Zwycięzca na ekranie wyników albo -1. */
-  winner: number;
-  /** Jaka część ekranu z lewej jest zasłonięta panelem. */
-  covered: number;
 };
 export type Spot = { x: number; y: number };
 /** Smuga pocisku. Zostaje chwilę po trafieniu, żeby było widać, skąd się wzięło pudło. */
@@ -82,7 +78,6 @@ export class World {
   zoom = 0;
   private kick = 0;
   private bolt = 0;
-  private covered = 0;
   private size = { width: 1, height: 1 };
   private clock = 0;
   calm = false;
@@ -356,19 +351,13 @@ export class World {
     this.lying.forEach(({ figure, rifle }, id) => {
       const p = state.players[id]!;
       const lane = laneOf(id, state.players.length);
-      const stands = id === f.winner;
       // Swojego brzucha przez lunetę nie widać.
       figure.root.visible = rifle.visible = id !== f.eye || this.zoom + this.near < 0.6;
       figure.pose({ loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time: f.time + id * 340, dt: f.dt });
       rifle.position.set(lane, 0.92, -0.55);
       rifle.rotation.set(p.z, -p.x, 0, 'YXZ');
-      if (stands) {
-        figure.root.position.set(lane, Math.abs(Math.sin(f.time / 260)) * 0.12, 0.7);
-        figure.root.rotation.set(0, 0.25, 0);
-      } else {
-        figure.root.position.set(lane + 0.1, 0.42, 1.72);
-        figure.root.rotation.set(-PRONE, Math.PI - p.x, Math.sin(f.time / 700 + id) * 0.02, 'XYZ');
-      }
+      figure.root.position.set(lane + 0.1, 0.42, 1.72);
+      figure.root.rotation.set(-PRONE, Math.PI - p.x, Math.sin(f.time / 700 + id) * 0.02, 'XYZ');
     });
   }
 
@@ -446,11 +435,9 @@ export class World {
     let fov: number = VIEW.bare * (SCOPES[gun.key].fov / VIEW.bare) ** this.zoom;
     if (this.near < 1) {
       const slow = this.calm ? 0 : Math.sin(f.time / 5200);
-      const [camFrom, camTo, camFov] = f.winner >= 0
-        ? [new THREE.Vector3(laneOf(f.winner, players) + 1.1, 1.75, 6.4), new THREE.Vector3(laneOf(f.winner, players), 1.25, 0), 32]
-        : eye >= 0
-          ? [new THREE.Vector3(lane + 1.6, 2.6, 6.2), new THREE.Vector3(lane, 1.05, -6), 42]
-          : [new THREE.Vector3(-4.5 + slow, 3.3, 8.4), new THREE.Vector3(2.2, 0.35, -9), 40];
+      const [camFrom, camTo, camFov] = eye >= 0
+        ? [new THREE.Vector3(lane + 1.6, 2.6, 6.2), new THREE.Vector3(lane, 1.05, -6), 42]
+        : [new THREE.Vector3(-4.5 + slow, 3.3, 8.4), new THREE.Vector3(2.2, 0.35, -9), 40];
       from.lerpVectors(camFrom, from, this.near);
       to.lerpVectors(camTo, at(to.x, 6, RULES.eye + z * 6), this.near);
       fov = camFov + (fov - camFov) * this.near;
@@ -459,10 +446,9 @@ export class World {
     camera.up.set(0, 1, 0);
     camera.lookAt(to);
     camera.fov = fov;
-    this.covered += (f.covered - this.covered) * (this.calm ? 1 : ease(6));
     const { width, height } = this.size;
     // Krzyż jest w środku tego, co widać pod paskiem z punktami.
-    camera.setViewOffset(width, height, (-this.covered * width) / 2, eye >= 0 ? -VIEW.bar / 2 : 0, width, height);
+    camera.setViewOffset(width, height, 0, eye >= 0 ? -VIEW.bar / 2 : 0, width, height);
     camera.updateMatrixWorld();
 
     // Przed startem i przy zmianie broni widać ją najpierw z boku, w całości. Potem wędruje w ręce.

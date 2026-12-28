@@ -17,8 +17,6 @@ export type Frame = {
   alpha: number;
   time: number;
   dt: number;
-  /** Jaka część ekranu jest z lewej zasłonięta panelem. */
-  left: number;
   /** Stół do pakowania, gdy gracz przy nim siedzi. Bez niego widać halę. */
   packing: Packing | null;
 };
@@ -194,7 +192,6 @@ export class World {
   render(frame: Frame): void {
     const { state, time, dt, packing } = frame;
     this.desking = packing !== null;
-    this.left += (frame.left - this.left) * (this.calm ? 1 : soft(dt, 6));
     for (const { look } of [this.big, this.small]) look.time.value = this.calm ? 0 : time / 1000;
     if (packing) this.pack(state, packing, dt);
     else this.scan(frame);

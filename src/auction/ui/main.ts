@@ -19,7 +19,7 @@ export const openAuction: OpenMinigame = (stage) =>
   openShell<AuctionState, Input>(stage, {
     css,
     save: 'przetarg:1',
-    texts: TEXTS,
+    key: 'auction',
     rules: AUCTION,
     act: (canvas, desk) => {
       const world = new World(canvas);

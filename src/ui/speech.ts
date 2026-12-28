@@ -1,6 +1,6 @@
 import { clipKey, VOICE_CLIPS } from '../data/clips.ts';
 
-const FOLDER = import.meta.env.DEV ? '/voices/' : './voices/';
+const FOLDER = import.meta.env?.DEV ? '/voices/' : './voices/';
 
 /**
  * Nagrane głosy. Każdy ma jeden plik, czyli sklejone nagrania MP3. Pobieramy go raz, a kwestię dekodujemy dopiero wtedy,
@@ -16,7 +16,7 @@ export class Speech {
     for (const path of paths) {
       if (this.single.has(path)) continue;
       this.single.set(path, null);
-      fetch((import.meta.env.DEV ? '/' : './') + path)
+      fetch((import.meta.env?.DEV ? '/' : './') + path)
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
         .then((data) => context.decodeAudioData(data))
         .then((buffer) => this.single.set(path, buffer))

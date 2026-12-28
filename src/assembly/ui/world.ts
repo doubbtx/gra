@@ -21,8 +21,6 @@ export type Frame = {
   time: number;
   dt: number;
   playing: boolean;
-  /** Jaka część ekranu jest z lewej zasłonięta panelem. */
-  left: number;
   pointer: Spot;
 };
 /** Rysunek do instrukcji: obrazek, jego wysokość do szerokości i miejsca kolejnych części w ułamkach jego boków. */
@@ -102,7 +100,6 @@ export class World {
   private now = 0;
   private light = 1;
   private down = 0;
-  private open = 0;
   private split = 1;
   private slide = 0;
   private wasPlaying = false;
@@ -177,7 +174,7 @@ export class World {
     this.deskKey = this.mineKey = '';
     this.spun = -9999;
     this.light = 1;
-    this.down = this.open = 0;
+    this.down = 0;
     this.split = 1;
   }
 
@@ -481,7 +478,7 @@ export class World {
     this.add(streak, 6, (t) => streak.position.lerpVectors(a, b, t));
   }
 
-  render({ state, human, alpha, time, dt, playing, left, pointer }: Frame): void {
+  render({ state, human, alpha, time, dt, playing, pointer }: Frame): void {
     this.now = state.tick + alpha;
     const me = state.players[human]!;
     if (playing !== this.wasPlaying) {
@@ -512,7 +509,7 @@ export class World {
     this.clerks.forEach((clerk, id) => this.act(clerk, state, id, time, dt, playing && id === human));
 
     const benching = playing && isBuilding(me) && state.phase !== 'tally' && state.phase !== 'over';
-    this.look(state, human, benching, playing, left, dt, pointer);
+    this.look(state, human, benching, playing, dt, pointer);
     this.quality.frame();
     this.renderer.clear();
     this.renderer.render(this.hall, this.camera);
@@ -588,21 +585,19 @@ export class World {
     });
   }
 
-  private look(state: AssemblyState, human: number, benching: boolean, playing: boolean, left: number, dt: number, pointer: Spot): void {
+  private look(state: AssemblyState, human: number, benching: boolean, playing: boolean, dt: number, pointer: Spot): void {
     const { width, height } = this.size;
     const { camera } = this;
     const me = state.players[human]!;
     const quick = (speed: number) => (this.calm ? 1 : soft(dt, speed));
     this.down += ((playing && me.outAt < 0 ? me.down / RULES.duck.hidden : 0) - this.down) * soft(dt, 22);
     this.split += ((benching ? 1 : 0) - this.split) * quick(8);
-    this.open += (left - this.open) * quick(6);
     let view: { f: number; cx: number; cy: number };
     if (!playing) {
-      const free = Math.max(0.25, 1 - this.open) * width;
       camera.position.set(0, 3.5, 6.9);
       camera.rotation.set(-0.3, 0, 0);
       const far = 7.4;
-      view = { f: Math.min(((free / 2) * far) / 4.3, (height - BAR) * 1.5), cx: this.open * width + free / 2, cy: BAR + (height - BAR) * 0.47 };
+      view = { f: Math.min(((width / 2) * far) / 4.3, (height - BAR) * 1.5), cx: width / 2, cy: BAR + (height - BAR) * 0.47 };
       this.mine.visible = false;
     } else {
       const bench = benchHeight(width, height);

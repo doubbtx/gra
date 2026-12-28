@@ -10,7 +10,7 @@ import { VEHICLES } from '../data/vehicles.ts';
 import { inDraft, inRace, isDown, speedOf, stageOf, WEAPON } from '../sim/race.ts';
 import { slipOf } from '../sim/drive.ts';
 import { groundAt, highAt, nearest, pointAt, slopeAt, trackOf } from '../sim/track.ts';
-import type { Flying, GameEvent, Mark, Racer, RallyState, Track } from '../sim/types.ts';
+import type { Flying, GameEvent, Racer, RallyState, Track } from '../sim/types.ts';
 import { LooseParts } from './loose.ts';
 import type { Relief } from './relief.ts';
 import { buildScenery, POST_HIGH, RAMP, skyTexture, type Scenery } from './scenery.ts';
@@ -34,9 +34,7 @@ export type Frame = {
   dt: number;
   /** Czyimi oczami patrzymy. -1 w menu, wtedy kamera jedzie za prowadzącym. */
   human: number;
-  /** Zwycięzca na ekranie wyników albo -1. */
-  winner: number;
-  /** Jaka część ekranu z lewej jest zasłonięta panelem. */
+  /** Jaka część ekranu z lewej jest zasłonięta w garażu. */
   covered: number;
   /** Celownik gracza w tej chwili, w metrach od jego pojazdu. Null, gdy nikt nie celuje. */
   sight: { x: number; y: number } | null;
@@ -410,7 +408,7 @@ export class World {
 
   /** Kto wjedzie między kamerę a pojazd gracza, ten robi się przezroczysty. Inaczej w tłoku nie widać własnych kół. */
   private uncover(frame: Frame): void {
-    const chased = frame.human >= 0 && frame.winner < 0 && frame.state.phase === 'race' && inRace(frame.state.racers[frame.human]!);
+    const chased = frame.human >= 0 && frame.state.phase === 'race' && inRace(frame.state.racers[frame.human]!);
     const eye = this.camera.position;
     const own = this.cars[frame.human]?.root.position;
     for (const [id, car] of this.cars.entries()) {
@@ -771,16 +769,9 @@ export class World {
     const { water } = PLACES[this.course]!;
     if (down && water !== null && from.z > water && r.z <= water) this.plunge(r.x, water, r.y);
     car.root.visible = !down || water === null || z > water - 2.5;
-    if (frame.winner >= 0) {
-      // Zwycięzca stoi na mecie, a reszta poszła do domu.
-      car.root.visible = r.id === frame.winner;
-      const m = this.podium();
-      [x, y, hx, hy, z, high] = [m.x, m.y, m.tx, m.ty, 0, m.high];
-      climb = 0;
-    }
     car.spin += dt / 0.95;
     // Im dłużej trwa bączek, tym więcej obrotów. Kończy zawsze przodem tam, gdzie dla zasad jest maska.
-    const twirl = car.spin < 1 && frame.winner < 0 ? (1 - (1 - car.spin) ** 2) * Math.PI * 4 * (r.id % 2 ? 1 : -1) : 0;
+    const twirl = car.spin < 1 ? (1 - (1 - car.spin) ** 2) * Math.PI * 4 * (r.id % 2 ? 1 : -1) : 0;
     car.root.position.set(x, high + climb * RAMP.high, y);
     const steep = this.slopeUnder(r, z, x, y, hx, hy);
     const settle = dt > 0 ? 1 - Math.exp(-dt * (z > 0 ? 4 : 16)) : 1;
@@ -823,7 +814,7 @@ export class World {
     }
     // Broń idzie za celownikiem, a po strzale odskakuje.
     const own = r.id === frame.human ? frame.sight : null;
-    const ready = state.phase === 'race' && inRace(r) && frame.winner < 0;
+    const ready = state.phase === 'race' && inRace(r);
     const wantAim = ready ? Math.atan2(own?.x ?? r.aimX, own?.y ?? r.aimY) - Math.atan2(hx, hy) : 0;
     car.aimYaw += Math.atan2(Math.sin(wantAim - car.aimYaw), Math.cos(wantAim - car.aimYaw)) * (1 - Math.exp(-dt * 22));
     car.kick *= Math.exp(-dt * 7);
@@ -839,7 +830,7 @@ export class World {
       object.position.y = radius + (far + rear) * Math.sin(wheelie * car.sag);
       object.rotation.set((car.wheel * 0.46) / radius, turns ? -r.wheel : 0, 0);
     }
-    if (frame.winner >= 0 || dt === 0) return;
+    if (dt === 0) return;
     car.root.updateMatrixWorld(true);
     if (!down) this.trail(car, r, ground, speed, spun, z > 0, dt);
   }
@@ -853,12 +844,6 @@ export class World {
     return { along: Math.atan(slope * (hx * m.tx + hy * m.ty)), across: Math.atan(slope * (hy * m.tx - hx * m.ty)) };
   }
 
-  /** Miejsce, w którym na końcu stoi zwycięzca: za linią mety, a na trasie ze skocznią na wybiegu. */
-  private podium(): Mark {
-    const { marks, step, end } = this.track;
-    return marks[end ? Math.round((end - 44) / step) : 1]!;
-  }
-
   /** Wrak: wylatuje w powietrze, spada za wałem na dach i dymi do końca wyścigu, a kierowca idzie do działa. */
   private poseWreck(frame: Frame, r: Racer, car: Car, dt: number): void {
     const { state, alpha, time } = frame;
@@ -869,7 +854,7 @@ export class World {
     const [x, y] = seated ? [r.wreckX, r.wreckY] : [r.x + (r.wreckX - r.x) * t, r.y + (r.wreckY - r.y) * t];
     const side = r.id % 2 ? 1 : -1;
     const turn = seated ? 1 : t;
-    car.root.visible = frame.winner < 0 || r.id === frame.winner;
+    car.root.visible = true;
     car.root.position.set(x, this.relief.at(x, y) + 1.55 * turn + 7 * 4 * turn * (1 - turn) * 0.5, y);
     car.root.rotation.set(turn * 0.24, Math.atan2(r.hx, r.hy) + turn * 2.2 * side, turn * (Math.PI * 3 - 0.3) * side);
     car.driver.visible = !seated;
@@ -883,18 +868,14 @@ export class World {
       const own = r.id === frame.human ? frame.sight : null;
       gun.kick *= Math.exp(-dt * 5);
       const far = Math.hypot(r.aimX, r.aimY);
-      gun.root.visible = seated && frame.winner < 0;
+      gun.root.visible = seated;
       gun.root.position.set(r.x + Math.cos(around) * 1.7, this.relief.at(r.x, r.y) + POST_HIGH, r.y + Math.sin(around) * 1.7);
       gun.root.rotation.y = Math.atan2(r.aimX, r.aimY);
       gun.barrel.rotation.x = -(0.95 - Math.min(0.45, far / 170)) + (own ? Math.sin(time / 90) * 0.004 : 0);
       gun.barrel.position.z = -gun.kick * 0.55;
       gun.root.updateMatrixWorld(true);
     }
-    if (frame.winner === r.id) {
-      const p = this.podium();
-      car.root.position.set(p.x, p.high + 1.5, p.y);
-    }
-    if (dt === 0 || frame.winner >= 0) return;
+    if (dt === 0) return;
     car.root.updateMatrixWorld(true);
     car.smoke += dt * (t < 1 ? 40 : 7);
     while (car.smoke > 1) {
@@ -1077,12 +1058,11 @@ export class World {
       this.flying.hook.setMatrixAt(counts.hook++, dummy.matrix);
       rope(r.id, at);
     }
-    const gone = frame.winner >= 0;
     for (const kind of Object.keys(counts) as Flying[]) {
-      this.flying[kind].count = gone ? 0 : counts[kind];
+      this.flying[kind].count = counts[kind];
       this.flying[kind].instanceMatrix.needsUpdate = true;
     }
-    this.ropes.count = gone ? 0 : ropes;
+    this.ropes.count = ropes;
     this.ropes.instanceMatrix.needsUpdate = true;
   }
 
@@ -1099,35 +1079,33 @@ export class World {
       this.rings.setMatrixAt(n, dummy.matrix);
       this.rings.setColorAt(n++, new THREE.Color(color));
     };
-    if (frame.winner < 0) {
-      for (const s of state.shells) {
-        if (s.kind !== 'rocket' && s.kind !== 'soup' && s.kind !== 'mortar') continue;
-        const left = (s.until - state.tick) / 60;
-        const r = s.kind === 'soup' ? RULES.soup.r : RULES[s.kind].blast;
-        const [x, y] = [s.x + s.hx * s.speed * left, s.y + s.hy * s.speed * left];
-        const color = s.kind === 'soup' ? '#cfe04a' : s.by === human ? '#ffbf3a' : '#ff2f3f';
-        ring(x, y, r, color);
-        // Drugi krąg zbiega się do środka i pokazuje, ile zostało czasu.
-        ring(x, y, r * Math.max(0.05, Math.min(s.kind === 'mortar' ? 2.2 : 1, left * 1.4)), color);
-      }
-      const me = state.racers[human];
-      // Kto ma coś zepsute, ten widzi z daleka, gdzie to naprawić.
-      if (me && me.part >= 0 && inRace(me)) for (const p of this.track.pits) {
-        const beat = this.calm ? 0.5 : (frame.time / 700) % 1;
-        ring(p.x, p.y, RULES.pit.r, LOOK.gold);
-        ring(p.x, p.y, RULES.pit.r * beat, LOOK.gold);
-      }
-      const gadget = me && VEHICLES[me.vehicle]!.gadget;
-      if (me && me.post >= 0) {
-        // Tu spadłby pocisk, gdyby strzelić teraz. Lufa dopiero dojeżdża do kursora.
-        const color = me.charge >= 1 && state.tick >= me.nextAt ? '#fff3cf' : '#9b93a3';
-        for (const part of [1, 0.55, 0.12]) ring(me.x + me.aimX, me.y + me.aimY, RULES.mortar.blast * part, color);
-      } else if (me && sight && (gadget === 'rocket' || gadget === 'soup')) {
-        const far = Math.hypot(sight.x, sight.y) || 1;
-        const k = Math.min(1, RULES.reach[gadget] / far);
-        const at = this.cars[human]!.root.position;
-        ring(at.x + sight.x * k, at.z + sight.y * k, gadget === 'rocket' ? RULES.rocket.blast : RULES.soup.r, me.charge >= 1 ? '#fff3cf' : '#9b93a3');
-      }
+    for (const s of state.shells) {
+      if (s.kind !== 'rocket' && s.kind !== 'soup' && s.kind !== 'mortar') continue;
+      const left = (s.until - state.tick) / 60;
+      const r = s.kind === 'soup' ? RULES.soup.r : RULES[s.kind].blast;
+      const [x, y] = [s.x + s.hx * s.speed * left, s.y + s.hy * s.speed * left];
+      const color = s.kind === 'soup' ? '#cfe04a' : s.by === human ? '#ffbf3a' : '#ff2f3f';
+      ring(x, y, r, color);
+      // Drugi krąg zbiega się do środka i pokazuje, ile zostało czasu.
+      ring(x, y, r * Math.max(0.05, Math.min(s.kind === 'mortar' ? 2.2 : 1, left * 1.4)), color);
+    }
+    const me = state.racers[human];
+    // Kto ma coś zepsute, ten widzi z daleka, gdzie to naprawić.
+    if (me && me.part >= 0 && inRace(me)) for (const p of this.track.pits) {
+      const beat = this.calm ? 0.5 : (frame.time / 700) % 1;
+      ring(p.x, p.y, RULES.pit.r, LOOK.gold);
+      ring(p.x, p.y, RULES.pit.r * beat, LOOK.gold);
+    }
+    const gadget = me && VEHICLES[me.vehicle]!.gadget;
+    if (me && me.post >= 0) {
+      // Tu spadłby pocisk, gdyby strzelić teraz. Lufa dopiero dojeżdża do kursora.
+      const color = me.charge >= 1 && state.tick >= me.nextAt ? '#fff3cf' : '#9b93a3';
+      for (const part of [1, 0.55, 0.12]) ring(me.x + me.aimX, me.y + me.aimY, RULES.mortar.blast * part, color);
+    } else if (me && sight && (gadget === 'rocket' || gadget === 'soup')) {
+      const far = Math.hypot(sight.x, sight.y) || 1;
+      const k = Math.min(1, RULES.reach[gadget] / far);
+      const at = this.cars[human]!.root.position;
+      ring(at.x + sight.x * k, at.z + sight.y * k, gadget === 'rocket' ? RULES.rocket.blast : RULES.soup.r, me.charge >= 1 ? '#fff3cf' : '#9b93a3');
     }
     this.rings.count = n;
     this.rings.instanceMatrix.needsUpdate = true;
@@ -1140,7 +1118,7 @@ export class World {
     dummy.rotation.order = 'YXZ';
     let n = 0;
     for (const p of state.puddles) {
-      if (n >= 60 || frame.winner >= 0) break;
+      if (n >= 60) break;
       const age = state.tick + alpha - p.since;
       const size = RULES.soup.r * Math.min(1, 0.4 + age / 14) * Math.min(1, (p.until - state.tick) / 40);
       this.relief.lay(dummy, p.x, p.y, (this.relief.flat ? 0.02 : 0.05) + (p.id % 5) * 0.004, p.id * 1.7);
@@ -1175,7 +1153,7 @@ export class World {
     const { width, height } = this.size;
     const garage = state.phase === 'garage' && frame.human >= 0;
     const leader = state.racers.reduce((a, b) => (inRace(b) !== inRace(a) ? (inRace(b) ? b : a) : b.travel > a.travel ? b : a)).id;
-    const player = frame.winner >= 0 ? frame.winner : frame.human >= 0 ? frame.human : leader;
+    const player = frame.human >= 0 ? frame.human : leader;
     const r = state.racers[player]!;
     const car = this.cars[player]!;
     const at = car.root.position;
@@ -1189,14 +1167,14 @@ export class World {
     const landed = r.finishedAt >= 0 && (!this.track.end || r.travel > this.track.goal + 95);
     const eye = new THREE.Vector3();
     const aim = new THREE.Vector3();
-    if (frame.winner >= 0 || garage) {
+    if (garage) {
       // Pojazd stoi, a kamera kołysze się przed nim.
-      const m = frame.winner >= 0 ? this.podium() : this.track.marks[r.at]!;
+      const m = this.track.marks[r.at]!;
       // W garażu patrzymy od strony pobocza, bo od środka drogi zasłaniałaby sąsiednia kolumna.
-      const around = Math.atan2(m.tx, m.ty) + (garage ? -0.95 * Math.sign(r.side) : 0.35) + (this.calm ? 0 : Math.sin(time / 2600) * (garage ? 0.16 : 0.28));
-      const far = garage ? 9.5 : 7.4;
-      eye.set(at.x + Math.sin(around) * far, at.y + (garage ? 2.7 : 2.3), at.z + Math.cos(around) * far);
-      aim.set(at.x, at.y + (garage ? 1.0 : 1.5), at.z);
+      const around = Math.atan2(m.tx, m.ty) + -0.95 * Math.sign(r.side) + (this.calm ? 0 : Math.sin(time / 2600) * 0.16);
+      const far = 9.5;
+      eye.set(at.x + Math.sin(around) * far, at.y + 2.7, at.z + Math.cos(around) * far);
+      aim.set(at.x, at.y + 1, at.z);
       fov = 40;
       this.yaw = NaN;
       cut = this.eye.distanceTo(eye) > 14;
@@ -1280,7 +1258,7 @@ export class World {
     const rushing = inRace(r) && state.phase === 'race' ? (this.isBoosted(r) ? 1 : inDraft(state, r) ? 0.55 : 0) : 0;
     this.rush += (rushing - this.rush) * (1 - Math.exp(-dt * 8));
     // Za pojazdem kamera jest przyklejona, a między widokami przelatuje.
-    const chasing = frame.winner < 0 && !garage && !landed && !isDown(r) && (r.wreckedAt < 0 || r.post >= 0);
+    const chasing = !garage && !landed && !isDown(r) && (r.wreckedAt < 0 || r.post >= 0);
     const pace = cut || this.calm || dt === 0 ? 1 : chasing ? 1 - Math.exp(-dt * 16) : 1 - Math.exp(-dt * 3.2);
     // Kamera nigdy nie wjeżdża w zbocze.
     if (!this.relief.flat) eye.y = Math.max(eye.y, this.relief.near(eye.x, eye.z) + 1.3);

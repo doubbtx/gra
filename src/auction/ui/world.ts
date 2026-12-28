@@ -38,7 +38,6 @@ export class World {
   private readonly falling: Loose[] = [];
   private readonly eye = new THREE.Vector3(0, 4, 10);
   private readonly aim = new THREE.Vector3(0, 1.4, 0);
-  private covered = 0;
   private crateNow = -1;
   private size = { width: 1, height: 1 };
   private knock = 0;
@@ -155,29 +154,28 @@ export class World {
     return best;
   }
 
-  render({ state, alpha, time, dt, eye, winner, covered }: Look<AuctionState>): void {
+  render({ state, alpha, time, dt, eye }: Look<AuctionState>): void {
     const now = state.tick + (state.phase === 'over' ? 0 : alpha);
-    this.people(state, now, time, dt, winner);
+    this.people(state, now, time, dt);
     this.box(state, now, time);
     this.lots(state);
     this.boots(state, now, time, dt);
     this.knock = Math.max(0, this.knock - dt * 3.2);
     this.clerk.arm.rotation.x = -1.1 * Math.abs(Math.sin(this.knock * Math.PI * 1.5)) + 0.15;
-    this.shoot(state, eye, winner, covered, time, dt);
+    this.shoot(state, eye, time, dt);
     this.quality.frame();
     this.renderer.render(this.scene, this.camera);
   }
 
-  private people(state: AuctionState, now: number, time: number, dt: number, winner: number): void {
+  private people(state: AuctionState, now: number, time: number, dt: number): void {
     state.players.forEach((p, id) => {
       const man = this.men[id]!;
-      const champion = winner === id;
-      const up = p.up || champion || (state.phase === 'open' && state.sale?.winner === id);
+      const up = p.up || (state.phase === 'open' && state.sale?.winner === id);
       man.lift += ((up ? 1 : 0) - man.lift) * soft(dt, 14);
       man.low += ((isDucking(state, p) ? 1 : 0) - man.low) * soft(dt, 22);
       man.daze = Math.max(0, man.daze - dt * 0.8);
       man.toss = Math.max(0, man.toss - dt * 3);
-      const happy = (state.phase === 'open' && state.sale?.winner === id && now > state.phaseAt + RULES.lidTicks && thingIn(lotNow(state)).value > state.sale.price) || champion;
+      const happy = state.phase === 'open' && state.sale?.winner === id && now > state.phaseAt + RULES.lidTicks && thingIn(lotNow(state)).value > state.sale.price;
       man.root.position.y = happy ? Math.abs(Math.sin(time / 170)) * 0.22 : 0;
       man.root.scale.set(1 + man.low * 0.12, 1 - man.low * 0.42, 1 + man.low * 0.12);
       man.root.rotation.z = man.daze > 0 ? Math.sin(time / 60) * 0.12 * man.daze : 0;
@@ -273,21 +271,17 @@ export class World {
     }
   }
 
-  private shoot(state: AuctionState, eye: number, winner: number, covered: number, time: number, dt: number): void {
+  private shoot(state: AuctionState, eye: number, time: number, dt: number): void {
     const from = new THREE.Vector3(0, 4.5, 10.9);
     const to = new THREE.Vector3(0, 1.45, 0);
-    if (winner >= 0) {
-      const { x, z } = this.men[winner]!.seat;
-      from.set(x * 0.5 + Math.sin(time / 3000) * 0.6, 2.3, z + 5.4);
-      to.set(x, 1.35, z);
-    } else if (state.phase === 'open') {
+    if (state.phase === 'open') {
       from.set(Math.sin(time / 2400) * 0.3, 3.6, 10.2);
       to.set(0, 1.9, 1);
     } else if (eye < 0) from.x = Math.sin(time / 5000) * 1.4;
     // Na wąskim ekranie kamera odjeżdża, żeby zmieścili się skrajni generałowie.
     const wide = this.men.length * GAP + 1.5;
     const fits = 2 * Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect * (from.z + 2.6);
-    if (winner < 0 && fits < wide) from.z += (wide - fits) / (2 * Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect);
+    if (fits < wide) from.z += (wide - fits) / (2 * Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect);
     const k = dt ? soft(dt, 3.4) : 1;
     this.eye.lerp(from, k);
     this.aim.lerp(to, k);
@@ -295,10 +289,6 @@ export class World {
     this.shake *= Math.exp(-dt * 6);
     if (!this.calm) this.camera.position.y += Math.sin(time / 17) * this.shake * 0.12;
     this.camera.lookAt(this.aim);
-    this.covered += (covered - this.covered) * soft(dt, 6);
-    const { width, height } = this.size;
-    if (this.covered > 0.002) this.camera.setViewOffset(width, height, (-this.covered * width) / 2, 0, width, height);
-    else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
   }

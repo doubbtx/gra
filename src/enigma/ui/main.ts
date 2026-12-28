@@ -12,7 +12,8 @@ import { IDLE_INPUT, placesOf, turnOf } from '../sim/enigma.ts';
 import { ENIGMA } from '../sim/online.ts';
 import type { EnigmaState, Input } from '../sim/types.ts';
 import { Controls } from './controls.ts';
-import { Hud, type Choice } from './hud.ts';
+import { Hud } from './hud.ts';
+import type { Choice } from '../../ui/cards.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
 import { World } from './world.ts';
@@ -45,7 +46,7 @@ export const openEnigma: OpenMinigame = (stage) => {
   let lastFrame = 0;
   let awake = false;
 
-  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, {
+  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art), {
     onPlay: startGame,
     onLeave: () => leave(mode === 'results' ? resultOf(ENIGMA, state) : null),
     onMenu: openMenu,
@@ -107,7 +108,8 @@ export const openEnigma: OpenMinigame = (stage) => {
     mode = 'menu';
     controls.active = false;
     newGame(ownParty('easy'));
-    hud.showMenu();
+    hud.setPlaying(false);
+    hud.cards.showMenu();
     wake();
   }
 
@@ -117,7 +119,7 @@ export const openEnigma: OpenMinigame = (stage) => {
     announcer.say('start', 'enigma');
     mode = 'play';
     controls.active = true;
-    hud.closePanel();
+    hud.cards.close();
     hud.setPlaying(true);
     wake();
   }
@@ -127,7 +129,7 @@ export const openEnigma: OpenMinigame = (stage) => {
     controls.active = false;
     const done = order?.done;
     order = null;
-    hud.linked = false;
+    hud.cards.linked = false;
     done?.(result);
   }
 
@@ -135,14 +137,14 @@ export const openEnigma: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.active = false;
-    hud.showPause(round.live);
+    hud.cards.showPause(round.live);
   }
 
   function resume(): void {
     if (mode !== 'paused') return;
     mode = 'play';
     controls.active = true;
-    hud.closePanel();
+    hud.cards.close();
   }
 
   function advance(now: number): void {
@@ -190,11 +192,14 @@ export const openEnigma: OpenMinigame = (stage) => {
         advance(now);
       }
     }
+    // Wyniki leżą na ostatnim obrazku z gry, więc świat już się nie rusza.
+    if (mode === 'results') {
+      awake = false;
+      return;
+    }
     if (mode === 'play') updateHud();
     const playing = mode === 'play' || mode === 'paused';
-    // Wyniki i menu są z lewej. W wąskim oknie panel i tak zasłania wszystko.
-    const panel = !playing && innerWidth > (mode === 'results' ? 760 : 900) ? 540 / innerWidth : 0;
-    world.render({ state, alpha: running() ? carry / TICK_MS : 1, time: now, dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000, playing, left: panel });
+    world.render({ state, alpha: running() ? carry / TICK_MS : 1, time: now, dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000, playing });
     if (playing) hud.label(state, cast, human, world.strips, (player) => world.strip(player));
     requestAnimationFrame(frame);
   }
@@ -206,7 +211,7 @@ export const openEnigma: OpenMinigame = (stage) => {
   const resize = () => {
     world.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1));
   };
-  addEventListener('resize', () => mode !== 'off' && resize());
+  addEventListener('resize', () => mode !== 'off' && mode !== 'results' && resize());
   addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   addEventListener('keydown', (e) => {
@@ -232,7 +237,7 @@ export const openEnigma: OpenMinigame = (stage) => {
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
-        hud.linked = true;
+        hud.cards.linked = true;
         startGame();
       }),
   };

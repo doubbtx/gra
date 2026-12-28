@@ -360,18 +360,3 @@ export function gateArm(length: number): THREE.Group {
   ));
 }
 
-/** Podium ze skrzynek po amunicji. Zwycięzca staje pośrodku, frontem do -x. */
-export const PODIUM = [{ z: 0, y: 0.95 }, { z: -1.75, y: 0.62 }, { z: 1.75, y: 0.36 }] as const;
-
-export function podiumModel(): THREE.Group {
-  const g = group();
-  const root = group();
-  PODIUM.forEach(({ z, y }, i) => {
-    g.add(put(box(1.5, y, 1.62, ['#7b7245', '#6d683f', '#867b4b'][i]!), 0, y / 2, z));
-    for (const s of [-1, 1]) g.add(put(box(1.56, y + 0.01, 0.12, '#565232'), 0, y / 2, z + s * 0.7));
-    g.add(put(box(1.56, 0.05, 1.68, LOOK.red), 0, y, z));
-    const face = Math.min(0.62, y - 0.06);
-    root.add(put(sign(face * 1.25, face, '#f3e9d8', LOOK.red, [[String(i + 1), 0.86]], false), -0.79, y / 2 - 0.01, z, 0, -Math.PI / 2));
-  });
-  return root.add(bake(g));
-}

@@ -20,7 +20,7 @@ export const openCorporal: OpenMinigame = (stage) =>
   openShell<CorporalState, Input>(stage, {
     css,
     save: 'kapral:1',
-    texts: TEXTS,
+    key: 'corporal',
     rules: CORPORAL,
     act: (canvas, desk) => {
       const world = new World(canvas);

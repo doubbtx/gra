@@ -11,7 +11,8 @@ import type { GameEvent, Input, MatchState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { portraits } from './figure.ts';
 import { Overlay } from './overlay.ts';
-import { anyOf, Screens, type Choice } from './screens.ts';
+import type { Choice } from './cards.ts';
+import { anyOf, Screens } from './screens.ts';
 import { Sound } from './sound.ts';
 import { Announcer } from './announcer.ts';
 import { Voices } from './voices.ts';
@@ -22,8 +23,6 @@ const NOBODY = -1;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'jeden-naboj:1';
 const FOV = 64;
-/** Ten sam warunek co w style.css: panel na dole, plac na górze. */
-const phone = matchMedia('(orientation: portrait) and (not (any-pointer: fine))');
 
 /** Tyle trafień z rzędu ogłasza narratorka. */
 const STREAK = 3;
@@ -76,16 +75,14 @@ export const openOneBullet: OpenMinigame = (stage) => {
   let awake = false;
   let bob = 0;
   let fov = FOV;
-  let resultsSince = 0;
   /** Lot kamery po trafieniu: skąd wystartowała, kiedy i kto trafił. */
   let flight: { x: number; y: number; since: number; killer: number } | null = null;
 
-  const screens = new Screens(stage.querySelector('#ui')!, choice, { muted: sound.muted, sensitivity: saved.sensitivity }, portraits(world.art), {
+  const screens = new Screens(stage.querySelector('#ui')!, choice, { sensitivity: saved.sensitivity }, portraits(world.art), {
     onPlay: startMatch,
     onLeave: () => leave(mode === 'results' ? resultOf(ONE_BULLET, state) : null),
     onMenu: openMenu,
     onResume: resume,
-    onMute: toggleMute,
     onChoice: saveSettings,
     onSensitivity: (value) => {
       controls.sensitivity = value;
@@ -135,7 +132,6 @@ export const openOneBullet: OpenMinigame = (stage) => {
 
   function toggleMute(): boolean {
     sound.muted = !sound.muted;
-    screens.setMuted(sound.muted);
     saveSettings();
     return sound.muted;
   }
@@ -172,21 +168,21 @@ export const openOneBullet: OpenMinigame = (stage) => {
     mode = 'menu';
     controls.release();
     newDemo();
-    screens.showMenu();
+    screens.setPlaying(false);
+    screens.cards.showMenu();
     wake();
   }
 
   function startMatch(): void {
     newMatch(order?.party ?? ownParty(choice.difficulty));
     sound.unlock(cast);
-    screens.setMuted(sound.muted);
     announcer.say('start', 'oneBullet');
     mode = 'play';
     controls.clear();
     controls.active = true;
     controls.capture();
     faceForward();
-    screens.closeCurtain();
+    screens.cards.close();
     screens.setPlaying(true);
     wake();
   }
@@ -198,7 +194,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
     document.body.classList.remove('aiming');
     const done = order?.done;
     order = null;
-    screens.linked = false;
+    screens.cards.linked = false;
     done?.(result);
   }
 
@@ -221,7 +217,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
     controls.clear();
     controls.active = true;
     controls.capture();
-    screens.closeCurtain();
+    screens.cards.close();
   }
 
   function humanInput(): Input {
@@ -255,7 +251,6 @@ export const openOneBullet: OpenMinigame = (stage) => {
     for (const event of events) onHumanEvent(event, now);
     if (state.phase === 'over') {
       mode = 'results';
-      resultsSince = now;
       controls.release();
       screens.showResults(state, cast, human);
       voices.reset();
@@ -325,22 +320,9 @@ export const openOneBullet: OpenMinigame = (stage) => {
     const { width, height } = ARENAS[state.arena]!;
     const center = { x: width / 2, y: height / 2 };
     if (mode === 'menu') {
-      // Przelot nad placem. Patrzymy obok środka, żeby panel nie zasłaniał gry.
+      // Przelot nad placem, pod kartą z zasadami.
       const a = calm ? 1.2 : now / 14000;
-      const eye = lookFrom(center.x + Math.cos(a) * 860, center.y + Math.sin(a) * 450, 340, { ...center, z: 60 });
-      const covered = innerWidth > 900 ? 0.26 : 0;
-      // W pionie, czyli na telefonie, panel zasłania dół ekranu zamiast boku.
-      const below = phone.matches ? 0.14 : 0;
-      return { ...eye, yaw: eye.yaw - covered, pitch: eye.pitch - below };
-    }
-    if (mode === 'results') {
-      const winner = state.players[standings(state)[0]!.player]!;
-      const a = calm ? 0.8 : (now - resultsSince) / 5200;
-      // Kamera krąży wokół zwycięzcy, ale nie wjeżdża w koszary.
-      const x = Math.max(40, Math.min(width - 40, winner.x + Math.cos(a) * 230));
-      const y = Math.max(60, Math.min(height - 40, winner.y + Math.sin(a) * 230));
-      const eye = lookFrom(x, y, 190, { x: winner.x, y: winner.y, z: 120 });
-      return { ...eye, yaw: eye.yaw - (innerWidth > 900 ? 0.3 : 0) };
+      return lookFrom(center.x + Math.cos(a) * 860, center.y + Math.sin(a) * 450, 340, { ...center, z: 60 });
     }
 
     if (flight) {
@@ -422,6 +404,11 @@ export const openOneBullet: OpenMinigame = (stage) => {
         advance(now);
       }
     }
+    // Wyniki leżą na ostatnim obrazku z gry, więc świat już się nie rusza.
+    if (mode === 'results') {
+      awake = false;
+      return;
+    }
     const dt = mode === 'paused' && !round.live ? 0 : elapsed / 1000;
     const alpha = running() ? carry / TICK_MS : 1;
     if (mode === 'play') updateHud();
@@ -434,7 +421,6 @@ export const openOneBullet: OpenMinigame = (stage) => {
       dt,
       cast,
       viewer: mode === 'play' || mode === 'paused' ? human : NOBODY,
-      winner: mode === 'results' ? standings(state)[0]!.player : NOBODY,
       eye: currentEye(now, alpha, dt),
     });
     overlay.clear();
@@ -453,7 +439,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
   applyCalm();
   calm.addEventListener('change', applyCalm);
   controls.onRelease = pause;
-  addEventListener('resize', () => mode !== 'off' && resize());
+  addEventListener('resize', () => mode !== 'off' && mode !== 'results' && resize());
   addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   addEventListener('keydown', (e) => {
@@ -476,7 +462,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
-        screens.linked = true;
+        screens.cards.linked = true;
         startMatch();
       }),
   };

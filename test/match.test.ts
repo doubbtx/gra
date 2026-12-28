@@ -5,7 +5,7 @@ import { BARRACKS_YARD } from '../src/data/arena.ts';
 import { BOT_SKILLS } from '../src/data/bots.ts';
 import { RULES, TICKS_PER_SECOND } from '../src/data/rules.ts';
 import { GENERALS } from '../src/data/generals.ts';
-import { hatsAccusative } from '../src/data/texts.ts';
+import { hatsCount } from '../src/data/texts.ts';
 import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
 import { botInput, createBot } from '../src/sim/bots.ts';
 import { isFree, resolveContacts, solidAt } from '../src/sim/geometry.ts';
@@ -337,10 +337,10 @@ test('symulacja nie używa niczego, co różni się między przeglądarkami', ()
 });
 
 test('odmiana czapek', () => {
-  assert.equal(hatsAccusative(1), '1 zdobytą czapkę');
-  assert.equal(hatsAccusative(3), '3 zdobyte czapki');
-  assert.equal(hatsAccusative(12), '12 zdobytych czapek');
-  assert.equal(hatsAccusative(22), '22 zdobyte czapki');
+  assert.equal(hatsCount(1), '1 czapka');
+  assert.equal(hatsCount(3), '3 czapki');
+  assert.equal(hatsCount(12), '12 czapek');
+  assert.equal(hatsCount(22), '22 czapki');
 });
 
 test('każdy generał ma czym kląć, a kwestie są krótkie', () => {

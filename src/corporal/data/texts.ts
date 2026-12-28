@@ -8,7 +8,6 @@ export const TEXTS = {
     { keys: ['Shift'], text: 'skradanie: stajesz prawie od razu' },
     { keys: ['Spacja'], text: 'popchnij najbliższego albo kopnij wiadro, żeby kapral się odwrócił' },
   ],
-  difficulty: { easy: 'Rezerwiści', normal: 'Zawodowi', hard: 'Komandosi' },
   go: 'Po cichu!',
   hints: ['Biegnij do sklepu po prawej, dopóki kapral stoi tyłem', 'Stań przy skrzynkach i weź, ile chcesz', 'Wracaj z nimi do koszar po lewej'],
   freeze: 'Stój!',

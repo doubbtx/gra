@@ -13,7 +13,8 @@ import { VIP } from '../sim/online.ts';
 import type { Input, VipState } from '../sim/types.ts';
 import { IDLE_INPUT, placesOf } from '../sim/vip.ts';
 import { Controls } from './controls.ts';
-import { Hud, type Choice } from './hud.ts';
+import { Hud } from './hud.ts';
+import type { Choice } from '../../ui/cards.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
 import { World } from './world.ts';
@@ -46,7 +47,7 @@ export const openVip: OpenMinigame = (stage) => {
   let lastFrame = 0;
   let awake = false;
 
-  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art).hats, {
+  const hud = new Hud(stage.querySelector('#ui')!, choice, portraits(world.art), {
     onPlay: startGame,
     onLeave: () => leave(mode === 'results' ? resultOf(VIP, state) : null),
     onMenu: openMenu,
@@ -108,7 +109,8 @@ export const openVip: OpenMinigame = (stage) => {
     mode = 'menu';
     controls.release();
     newGame(ownParty('easy'));
-    hud.showMenu();
+    hud.setPlaying(false);
+    hud.cards.showMenu();
     wake();
   }
 
@@ -120,7 +122,7 @@ export const openVip: OpenMinigame = (stage) => {
     controls.active = true;
     controls.centre();
     controls.capture();
-    hud.closePanel();
+    hud.cards.close();
     hud.setPlaying(true);
     wake();
   }
@@ -130,7 +132,7 @@ export const openVip: OpenMinigame = (stage) => {
     controls.release();
     const done = order?.done;
     order = null;
-    hud.linked = false;
+    hud.cards.linked = false;
     done?.(result);
   }
 
@@ -138,7 +140,7 @@ export const openVip: OpenMinigame = (stage) => {
     if (mode !== 'play') return;
     mode = 'paused';
     controls.release();
-    hud.showPause(round.live);
+    hud.cards.showPause(round.live);
   }
 
   function resume(): void {
@@ -146,7 +148,7 @@ export const openVip: OpenMinigame = (stage) => {
     mode = 'play';
     controls.active = true;
     controls.capture();
-    hud.closePanel();
+    hud.cards.close();
   }
 
   /** Na początku spaceru gracz patrzy w stronę ministra. */
@@ -229,12 +231,15 @@ export const openVip: OpenMinigame = (stage) => {
         advance(now);
       }
     }
+    // Wyniki leżą na ostatnim obrazku z gry, więc świat już się nie rusza.
+    if (mode === 'results') {
+      awake = false;
+      return;
+    }
     const playing = mode === 'play' || mode === 'paused';
-    // Wyniki i menu są z lewej. W wąskim oknie panel i tak zasłania wszystko.
-    const panel = !playing && innerWidth > (mode === 'results' ? 760 : 900) ? 540 / innerWidth : 0;
     const alpha = running() ? carry / TICK_MS : 1;
     const { yaw, pitch, cursor } = controls;
-    world.render({ state, human, alpha, time: now, dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000, playing, covered: panel, yaw, pitch, cursor });
+    world.render({ state, human, alpha, time: now, dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000, playing, yaw, pitch, cursor });
     if (playing) show(alpha);
     requestAnimationFrame(frame);
   }
@@ -246,7 +251,7 @@ export const openVip: OpenMinigame = (stage) => {
   const resize = () => {
     world.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1));
   };
-  addEventListener('resize', () => mode !== 'off' && resize());
+  addEventListener('resize', () => mode !== 'off' && mode !== 'results' && resize());
   addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   addEventListener('keydown', (e) => {
@@ -272,7 +277,7 @@ export const openVip: OpenMinigame = (stage) => {
     play: (party) =>
       new Promise((done) => {
         order = { party, done };
-        hud.linked = true;
+        hud.cards.linked = true;
         startGame();
       }),
   };

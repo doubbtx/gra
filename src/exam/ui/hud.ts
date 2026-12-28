@@ -1,7 +1,7 @@
-import type { Difficulty } from '../../data/bots.ts';
 import { GENERALS } from '../../data/generals.ts';
-import { TEXTS as COMMON } from '../../data/texts.ts';
 import { TAILS } from '../../dictation/data/spelling.ts';
+import { Cards, type CardHandlers, type Choice } from '../../ui/cards.ts';
+import type { Portraits } from '../../ui/figure.ts';
 import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
@@ -9,18 +9,15 @@ import { TEXTS } from '../data/texts.ts';
 import { answersOf, canPick, canShow, crossedOf, isOpen, lieOf, numberOf, placesOf, questionOf, rightOf, taskOf } from '../sim/exam.ts';
 import type { ExamState } from '../sim/types.ts';
 
-export type Choice = { general: number; difficulty: Difficulty };
-type Handlers = { onPlay: () => void; onMenu: () => void; onLeave: () => void; onResume: () => void; onChoice: () => void; onPick: (index: number) => void; onSend: () => void; onLetter: (letter: string) => void; onSound: () => boolean };
+type Handlers = CardHandlers & { onPick: (index: number) => void; onSend: () => void; onLetter: (letter: string) => void; };
 type Spot = { x: number; y: number };
 /** `board` to miejsce na tablicę, `shown` mówi, od ilu ticków widać dobrą odpowiedź, a `text` to, co gracz właśnie pisze. */
 type View = { board: { top: number; height: number }; shown: number; text: string; refused: boolean };
 
-const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
 /** Tyle procent osi zajmuje jedna czapka z liczbą. */
 const MARK_GAP = 10;
 const LETTERS = ['A', 'B', 'C', 'D'];
 /** Pod koniec gry gracz klika i pisze. Bez tej przerwy zamknąłby wyniki, zanim ktoś je zobaczy. */
-const RESULTS_LOCK_MS = 1000;
 
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 const written = (value: number): string => value.toLocaleString('pl-PL');
@@ -35,7 +32,6 @@ export class Hud {
   /** Pole na liczbę albo fałszywkę i suwak do liczby. */
   readonly field: HTMLInputElement;
   readonly slider: HTMLInputElement;
-  private readonly panel: HTMLElement;
   private readonly bar: HTMLElement;
   private readonly clock: HTMLElement;
   private readonly chips: HTMLElement;
@@ -49,20 +45,18 @@ export class Hud {
   private readonly tails: HTMLElement;
   private readonly scale: HTMLElement;
   private readonly hint: HTMLElement;
-  private readonly cards: HTMLElement;
+  private readonly letters: HTMLElement;
   private readonly time: HTMLElement;
   private readonly plates: HTMLElement;
   private readonly big: HTMLElement;
-  private readonly choice: Choice;
   private readonly hats: readonly string[];
   private chipsKey = '';
   private platesKey = '';
-  /** Partia jest częścią kampanii, więc zamiast menu i powtórki jest powrót na mapę. */
-  linked = false;
+  /** Karta z zasadami, pauza i wyniki: wspólne dla wszystkich minigier. */
+  readonly cards: Cards;
 
-  constructor(root: HTMLElement, choice: Choice, hats: readonly string[], handlers: Handlers) {
-    this.choice = choice;
-    this.hats = hats;
+  constructor(root: HTMLElement, choice: Choice, art: Portraits, handlers: Handlers) {
+    this.hats = art.hats;
     root.innerHTML = `
       <div class="plates"></div>
       <header class="bar" hidden><span class="clock"></span><ol class="chips"></ol></header>
@@ -80,12 +74,10 @@ export class Hud {
         <div class="bottom"><p class="hint" aria-live="polite"></p><div class="cards">${LETTERS.map((letter, i) => `<button type="button" data-act="pick" value="${i}">${letter}</button>`).join('')}</div></div>
         <i class="time"></i>
       </section>
-      <div class="big" aria-live="assertive"></div>
-      <section class="panel"><div class="inside"></div></section>`;
+      <div class="big" aria-live="assertive"></div>`;
     const find = (name: string) => root.querySelector<HTMLElement>(name)!;
     this.field = root.querySelector<HTMLInputElement>('.field')!;
     this.slider = root.querySelector<HTMLInputElement>('.slider')!;
-    this.panel = find('.panel');
     this.bar = find('.bar');
     this.clock = find('.clock');
     this.chips = find('.chips');
@@ -99,7 +91,7 @@ export class Hud {
     this.tails = find('.tails');
     this.scale = find('.scale');
     this.hint = find('.hint');
-    this.cards = find('.cards');
+    this.letters = find('.cards');
     this.time = find('.time');
     this.plates = find('.plates');
     this.big = find('.big');
@@ -108,66 +100,11 @@ export class Hud {
     root.addEventListener('click', (e) => {
       const button = (e.target as Element).closest<HTMLButtonElement>('button[data-act]');
       const act = button?.dataset.act;
-      if (act === 'play') handlers.onPlay();
-      if (act === 'menu') handlers.onMenu();
-      if (act === 'leave') handlers.onLeave();
-      if (act === 'resume') handlers.onResume();
       if (act === 'pick') handlers.onPick(Number(button!.value));
       if (act === 'send') handlers.onSend();
       if (act === 'letter') handlers.onLetter(button!.value);
-      if (act === 'sound') button!.textContent = handlers.onSound() ? TEXTS.soundOff : TEXTS.soundOn;
-      if (!button || (act !== 'general' && act !== 'difficulty')) return;
-      if (act === 'general') choice.general = Number(button.value);
-      else choice.difficulty = button.value as Difficulty;
-      for (const other of this.panel.querySelectorAll(`button[data-act="${act}"]`)) other.setAttribute('aria-pressed', String(other === button));
-      this.nameGeneral();
-      handlers.onChoice();
     });
-  }
-
-  private open(html: string): void {
-    this.panel.querySelector('.inside')!.innerHTML = html;
-    this.panel.classList.remove('away');
-    this.panel.inert = false;
-    this.panel.scrollTop = 0;
-    this.panel.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true });
-  }
-
-  closePanel(): void {
-    this.panel.classList.add('away');
-    this.panel.inert = true;
-    (document.activeElement as HTMLElement | null)?.blur();
-  }
-
-  private nameGeneral(): void {
-    const general = GENERALS[this.choice.general]!;
-    const label = this.panel.querySelector('.chosen');
-    if (label) label.textContent = `gen. ${general.name}. ${general.role}`;
-  }
-
-  showMenu(): void {
-    this.setPlaying(false);
-    const generals = GENERALS.map((g, i) => `<button type="button" data-act="general" value="${i}" aria-pressed="${i === this.choice.general}" aria-label="${plain(g.name)}"><img src="${this.hats[i]}" alt="" width="72" height="54"></button>`).join('');
-    const levels = DIFFICULTIES.map((d) => `<button type="button" data-act="difficulty" value="${d}" aria-pressed="${d === this.choice.difficulty}">${TEXTS.difficulty[d]}</button>`).join('');
-    this.open(`<h1>${TEXTS.title}</h1>
-      <p class="lead">${TEXTS.lead}</p>
-      <p>${TEXTS.scoring}</p>
-      <ul class="controls">${TEXTS.controls.map((c) => `<li><span>${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>${c.text}</li>`).join('')}</ul>
-      <h2>${TEXTS.chooseGeneral}</h2>
-      <div class="generals" style="--n:${GENERALS.length}">${generals}</div>
-      <p class="chosen"></p>
-      <h2>${TEXTS.chooseRivals}</h2>
-      <div class="levels">${levels}</div>
-      <button type="button" class="main" data-act="play">${TEXTS.play}</button>`);
-    this.nameGeneral();
-  }
-
-  /** `live` mówi, że to partia przez internet, która trwa dalej. Litery służą do pisania, więc dźwięk wyłącza się tutaj. */
-  showPause(live: boolean, sound: boolean): void {
-    this.open(`<h1>${live ? COMMON.live : TEXTS.paused}</h1>${live ? `<p>${COMMON.liveLead}</p>` : ''}
-      <button type="button" class="main" data-act="resume">${TEXTS.resume}</button>
-      <button type="button" class="second" data-act="sound">${sound ? TEXTS.soundOff : TEXTS.soundOn}</button>
-      ${this.linked ? `<button type="button" class="second" data-act="leave">${TEXTS.giveUp}</button>` : `<button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}`);
+    this.cards = new Cards(root, 'exam', choice, art, handlers);
   }
 
   private static ranking(state: ExamState): { places: number[]; order: number[] } {
@@ -176,31 +113,16 @@ export class Hud {
   }
 
   showResults(state: ExamState, cast: readonly number[], human: number): void {
-    const { places, order } = Hud.ranking(state);
-    const winners = order.filter((id) => places[id] === 1);
-    const title = winners.length > 1 ? TEXTS.draw : winners[0] === human ? TEXTS.youWin : TEXTS.someoneWins(GENERALS[cast[winners[0]!]!]!.name);
-    const row = (id: number) => {
-      const p = state.players[id]!;
-      const general = cast[id]!;
-      return `<tr${id === human ? ' class="me"' : ''}><td>${places[id]}</td>
-        <td><img src="${this.hats[general]}" alt="" width="40" height="30">${plain(GENERALS[general]!.name)}${id === human ? ` (${TEXTS.you})` : ''}</td>
-        <td>${p.hits}</td><td>${p.misses}</td><td>${p.fooled}</td><td><b>${p.points}</b></td></tr>`;
-    };
     this.setPlaying(false);
-    this.open(`<h1>${plain(title)}</h1>
-      <p class="lead">${TEXTS.yourPlace(places[human]!, state.players[human]!.points)}</p>
-      <div class="row">${this.linked
-        ? `<button type="button" class="main" data-act="leave">${TEXTS.next}</button>`
-        : `<button type="button" class="main" data-act="play">${TEXTS.again}</button>
-      <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}</div>
-      <table><thead><tr><th></th><th></th><th>${TEXTS.columns.hits}</th><th>${TEXTS.columns.misses}</th><th>${TEXTS.columns.fooled}</th><th>${TEXTS.columns.points}</th></tr></thead>
-      <tbody>${order.map(row).join('')}</tbody></table>`);
-    const again = this.panel.querySelector<HTMLButtonElement>('.main')!;
-    again.disabled = true;
-    setTimeout(() => {
-      again.disabled = false;
-      if (again.isConnected) again.focus({ preventScroll: true });
-    }, RESULTS_LOCK_MS);
+    this.cards.showResults({
+      places: placesOf(state),
+      points: state.players.map((p) => p.points),
+      columns: [TEXTS.columns.hits, TEXTS.columns.misses, TEXTS.columns.fooled],
+      cells: (id) => {
+        const p = state.players[id]!;
+        return [p.hits, p.misses, p.fooled];
+      },
+    }, cast, human);
   }
 
   setPlaying(on: boolean): void {
@@ -274,7 +196,7 @@ export class Hud {
     this.updateScale(state, cast, human, known);
 
     const showing = canShow(state, human);
-    this.cards.hidden = !showing;
+    this.letters.hidden = !showing;
     let hint = '';
     if (phase === 'ready') hint = TEXTS.about[kind];
     else if (phase === 'vote' && me.doneAt < 0) hint = TEXTS.vote;

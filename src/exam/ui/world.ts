@@ -17,8 +17,6 @@ export type Frame = {
   playing: boolean;
   /** Ile ticków od początku okazania widać już, kto miał rację. Ujemne, gdy jeszcze nie. */
   shown: number;
-  /** Jaka część ekranu jest z lewej zasłonięta panelem. */
-  left: number;
 };
 export type Spot = { x: number; y: number };
 
@@ -57,7 +55,6 @@ export class World {
   private readonly hall = hallModel();
   private pupils: Pupil[] = [];
   private size = { width: 1, height: 1 };
-  private left = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -149,8 +146,8 @@ export class World {
     return { top, height: this.toScreen(new THREE.Vector3(0, CAPS, 0.2)).y - top };
   }
 
-  render({ state, alpha, time, dt, playing, shown, left }: Frame): void {
-    this.look(left, playing, dt);
+  render({ state, alpha, time, dt, playing, shown }: Frame): void {
+    this.look(playing);
     this.hall.board.visible = !playing || state.phase === 'countdown';
     this.pupils.forEach((pupil, id) => this.act(pupil, state, id, shown + alpha, time, dt));
     this.quality.frame();
@@ -198,21 +195,19 @@ export class World {
     pupil.hat.position.y = HEAD_TOP - squash * 0.1;
   }
 
-  private look(left: number, playing: boolean, dt: number): void {
+  private look(playing: boolean): void {
     const { width, height } = this.size;
     const h = height - BAR;
-    this.left += (left - this.left) * (this.calm ? 1 : soft(dt, 6));
-    const free = Math.max(0.25, 1 - this.left) * width;
     const slope = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const half = ((this.pupils.length - 1) / 2) * ROW.gap + 0.9;
     // Cały rząd w szerokość, a w wysokość tyle, żeby nad czapkami zmieściła się tablica.
-    const distance = Math.max(half / (slope * (free / h)) + half * half * ROW.bend, 5.7 / 2 / slope);
+    const distance = Math.max(half / (slope * (width / h)) + half * half * ROW.bend, 5.7 / 2 / slope);
     const tall = 2 * slope * distance;
     const middle = playing ? tall / 2 - 0.2 : 2.6;
-    this.camera.aspect = free / h;
+    this.camera.aspect = width / h;
     this.camera.position.set(0, middle + 0.5, distance + DESK.at);
     this.camera.lookAt(0, middle, 0);
-    this.camera.setViewOffset(free, h, -this.left * width, -BAR, width, height);
+    this.camera.setViewOffset(width, h, 0, -BAR, width, height);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
   }

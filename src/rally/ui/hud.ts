@@ -1,8 +1,6 @@
-import type { Difficulty } from '../../data/bots.ts';
-import { GENERALS } from '../../data/generals.ts';
-import { TEXTS as COMMON } from '../../data/texts.ts';
+import { Cards, type CardHandlers, type Choice as CardChoice } from '../../ui/cards.ts';
+import type { Portraits } from '../../ui/figure.ts';
 import { chip } from '../../ui/chip.ts';
-import { plain } from '../../ui/plain.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { VEHICLES, type Vehicle } from '../data/vehicles.ts';
@@ -11,12 +9,9 @@ import { atStake, inRace, lapOf, lostOf, placesOf, speedOf, stageOf, totalsOf, v
 import { isOpen } from '../sim/track.ts';
 import type { RallyState, Track } from '../sim/types.ts';
 
-export type Choice = { general: number; difficulty: Difficulty; vehicle: number };
-type Handlers = { onPlay: () => void; onMenu: () => void; onLeave: () => void; onResume: () => void; onChoice: () => void; onPick: (vehicle: number) => void; onTake: () => void };
+export type Choice = CardChoice & { vehicle: number };
+type Handlers = CardHandlers & { onPick: (vehicle: number) => void; onTake: () => void };
 
-const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
-/** Pod koniec gry gracz wali w klawisze. Bez tej przerwy nie zobaczyłby wyników. */
-const RESULTS_LOCK_MS = 1000;
 
 /** Od 1 do 5, w porównaniu z resztą pojazdów. */
 type Stat = keyof typeof TEXTS.stats;
@@ -32,7 +27,6 @@ export const pointsOf = (points: number): string => String(Math.round(points)).r
 
 /** Panel menu, garaż, pasek z miejscami, wskaźnik sprzętu i napisy w grze. */
 export class Hud {
-  private readonly panel: HTMLElement;
   private readonly bar: HTMLElement;
   private readonly place: HTMLElement;
   private readonly score: HTMLElement;
@@ -50,17 +44,15 @@ export class Hud {
   private readonly mult: HTMLElement;
   private readonly news: HTMLElement;
   private newsTimer = 0;
-  private readonly choice: Choice;
   private readonly hats: readonly string[];
   private noteTimer = 0;
   private chipsKey = '';
   private garageKey = '';
-  /** Partia jest częścią kampanii, więc zamiast menu i powtórki jest powrót na mapę. */
-  linked = false;
+  /** Karta z zasadami, pauza i wyniki: wspólne dla wszystkich minigier. */
+  readonly cards: Cards;
 
-  constructor(root: HTMLElement, choice: Choice, hats: readonly string[], handlers: Handlers) {
-    this.choice = choice;
-    this.hats = hats;
+  constructor(root: HTMLElement, choice: Choice, art: Portraits, handlers: Handlers) {
+    this.hats = art.hats;
     root.innerHTML = `
       <header class="bar" hidden><span class="place"></span><span class="score"></span><span class="lap"></span><ol class="chips"></ol></header>
       <div class="big" aria-live="assertive"></div>
@@ -74,10 +66,8 @@ export class Hud {
       </section>
       <div class="gear" hidden><b></b><kbd>${TEXTS.gadgetKey}</kbd><i><u></u></i></div>
       <div class="hull" hidden><b></b><span>${TEXTS.hull}</span><i><u></u></i></div>
-      <p class="speed" hidden><b></b> ${TEXTS.speed}</p>
-      <section class="panel"><div class="inside"></div></section>`;
+      <p class="speed" hidden><b></b> ${TEXTS.speed}</p>`;
     const find = (name: string) => root.querySelector<HTMLElement>(name)!;
-    this.panel = find('.panel');
     this.bar = find('.bar');
     this.place = find('.place');
     this.score = find('.score');
@@ -97,63 +87,10 @@ export class Hud {
     root.addEventListener('click', (e) => {
       const button = (e.target as Element).closest<HTMLButtonElement>('button[data-act]');
       const act = button?.dataset.act;
-      if (act === 'play') handlers.onPlay();
-      if (act === 'menu') handlers.onMenu();
-      if (act === 'leave') handlers.onLeave();
-      if (act === 'resume') handlers.onResume();
       if (act === 'pick') handlers.onPick(Number(button!.value));
       if (act === 'take') handlers.onTake();
-      if (!button || (act !== 'general' && act !== 'difficulty')) return;
-      if (act === 'general') choice.general = Number(button.value);
-      else choice.difficulty = button.value as Difficulty;
-      for (const other of this.panel.querySelectorAll(`button[data-act="${act}"]`)) other.setAttribute('aria-pressed', String(other === button));
-      this.nameGeneral();
-      handlers.onChoice();
     });
-  }
-
-  private open(html: string): void {
-    this.panel.querySelector('.inside')!.innerHTML = html;
-    this.panel.classList.remove('away');
-    this.panel.inert = false;
-    this.panel.scrollTop = 0;
-    this.panel.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true });
-  }
-
-  closePanel(): void {
-    this.panel.classList.add('away');
-    this.panel.inert = true;
-    (document.activeElement as HTMLElement | null)?.blur();
-  }
-
-  private nameGeneral(): void {
-    const general = GENERALS[this.choice.general]!;
-    const label = this.panel.querySelector('.chosen');
-    if (label) label.textContent = `gen. ${general.name}. ${general.role}`;
-  }
-
-  showMenu(): void {
-    this.setPlaying(false);
-    const generals = GENERALS.map((g, i) => `<button type="button" data-act="general" value="${i}" aria-pressed="${i === this.choice.general}" aria-label="${plain(g.name)}"><img src="${this.hats[i]}" alt="" width="72" height="54"></button>`).join('');
-    const levels = DIFFICULTIES.map((d) => `<button type="button" data-act="difficulty" value="${d}" aria-pressed="${d === this.choice.difficulty}">${TEXTS.difficulty[d]}</button>`).join('');
-    this.open(`<h1>${TEXTS.title}</h1>
-      <p class="lead">${TEXTS.lead}</p>
-      <p>${TEXTS.scoring}</p>
-      <ul class="controls">${TEXTS.controls.map((c) => `<li><span>${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>${c.text}</li>`).join('')}</ul>
-      <h2>${TEXTS.chooseGeneral}</h2>
-      <div class="generals" style="--n:${GENERALS.length}">${generals}</div>
-      <p class="chosen"></p>
-      <h2>${TEXTS.chooseRivals}</h2>
-      <div class="levels">${levels}</div>
-      <button type="button" class="main" data-act="play">${TEXTS.play}</button>`);
-    this.nameGeneral();
-  }
-
-  /** `live` mówi, że to partia przez internet, która trwa dalej. */
-  showPause(live = false): void {
-    this.open(`<h1>${live ? COMMON.live : TEXTS.paused}</h1>${live ? `<p>${COMMON.liveLead}</p>` : ''}
-      <button type="button" class="main" data-act="resume">${TEXTS.resume}</button>
-      ${this.linked ? `<button type="button" class="second" data-act="leave">${TEXTS.giveUp}</button>` : `<button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}`);
+    this.cards = new Cards(root, 'rally', choice, art, handlers);
   }
 
   private static ranking(state: RallyState): { places: number[]; order: number[] } {
@@ -162,32 +99,18 @@ export class Hud {
   }
 
   showResults(state: RallyState, cast: readonly number[], human: number): void {
-    const { places, order } = Hud.ranking(state);
     const totals = totalsOf(state);
-    const winners = order.filter((id) => places[id] === 1);
-    const title = winners.length > 1 ? TEXTS.draw : winners[0] === human ? TEXTS.youWin : TEXTS.someoneWins(GENERALS[cast[winners[0]!]!]!.name);
-    const row = (id: number) => {
-      const r = state.racers[id]!;
-      const general = cast[id]!;
-      return `<tr${id === human ? ' class="me"' : ''}><td>${places[id]}</td>
-        <td><img src="${this.hats[general]}" alt="" width="40" height="30">${plain(GENERALS[general]!.name)}</td>
-        <td>${TEXTS.vehicles[vehicleOf(r).key].name}</td><td>${pointsOf(r.score)}</td><td>${r.wreckedAt >= 0 ? TEXTS.scrap : pointsOf(totals[id]! - Math.round(r.score))}</td><td><b>${pointsOf(totals[id]!)}</b></td></tr>`;
-    };
     this.setPlaying(false);
-    this.open(`<h1>${plain(title)}</h1>
-      <p class="lead">${TEXTS.yourPlace(places[human]!)}</p>
-      <div class="row">${this.linked
-        ? `<button type="button" class="main" data-act="leave">${TEXTS.next}</button>`
-        : `<button type="button" class="main" data-act="play">${TEXTS.again}</button>
-      <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}</div>
-      <table><thead><tr><th></th><th></th><th>${TEXTS.columns.vehicle}</th><th>${TEXTS.columns.drift}</th><th>${TEXTS.columns.finish}</th><th>${TEXTS.columns.total}</th></tr></thead>
-      <tbody>${order.map(row).join('')}</tbody></table>`);
-    const again = this.panel.querySelector<HTMLButtonElement>('.main')!;
-    again.disabled = true;
-    setTimeout(() => {
-      again.disabled = false;
-      if (again.isConnected) again.focus({ preventScroll: true });
-    }, RESULTS_LOCK_MS);
+    this.cards.showResults({
+      places: placesOf(state),
+      points: totals,
+      unit: { column: TEXTS.columns.total, count: (n) => TEXTS.points(pointsOf(n)) },
+      columns: [TEXTS.columns.vehicle, TEXTS.columns.drift, TEXTS.columns.finish],
+      cells: (id) => {
+        const r = state.racers[id]!;
+        return [TEXTS.vehicles[vehicleOf(r).key].name, pointsOf(r.score), r.wreckedAt >= 0 ? TEXTS.scrap : pointsOf(totals[id]! - Math.round(r.score))];
+      },
+    }, cast, human);
   }
 
   setPlaying(on: boolean): void {

@@ -20,7 +20,7 @@ export const openJunk: OpenMinigame = (stage) =>
   openShell<JunkState, Input>(stage, {
     css,
     save: 'graty:1',
-    texts: TEXTS,
+    key: 'junk',
     rules: JUNK,
     act: (canvas, desk) => {
       const world = new World(canvas);
