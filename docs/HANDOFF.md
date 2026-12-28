@@ -97,7 +97,7 @@ Najłatwiej wzorować się na Desancie (`src/airdrop/`). Menu, pauzę, wyniki i 
 9. `src/ui/pads.ts`: przyciski na telefon. Z tego spisu korzysta też karta z zasadami i strona samej minigry, więc dopisz najprostszy układ.
 10. `src/data/narrator.ts` i `src/ui/announcer.ts`: zapowiedzi pani Halinki, tylko z nagranych kwestii.
 11. `scripts/simulate-<nazwa>.ts` i polecenie w `package.json`.
-12. `test/<nazwa>.test.ts`, a do tego spis w `test/net.test.ts` i `test/wardrobe.test.ts`.
+12. `test/<nazwa>.test.ts`, a do tego spis w `test/net.test.ts` i `test/wardrobe.test.ts`. Zakupy sprawdzą się same w `test/kits-*.test.ts`.
 13. Akapity w `CLAUDE.md` i `IDEAS.md`.
 
 Dobra minigra trwa około 90 sekund, wszyscy grają naraz, da się w niej przeszkadzać, a lepszy gracz wygrywa mniej więcej 50–65% partii. Głupia strategia (stanie w miejscu, klikanie byle czego, ciągłe skakanie) ma wyraźnie przegrywać. Dlatego każdy pomiar ma takie głupie boty.
@@ -108,7 +108,7 @@ Procent partii, które wygrywa lepszy bot (`--first hard`) z siedmioma zwykłymi
 
 | Minigra | Lepszy wygrywa | Uwagi |
 |---|---|---|
-| Kłamca | 61,5% | ciągłe blefowanie 0,5% |
+| Kłamca | 47% (36% w trzy osoby, przy równych 33%) | kto kłamie, kiedy się da, wygrywa 49%, kto kłamie tylko z musu, 40%, kto sprawdza prawie każdego, 37%, a na oślep, 24% |
 | Rozbrajanie bomby | 51,5% | losowe próby 0% |
 | Dwupłatowce | 44% (po równo 13%) | lot prosto, w kółko albo w chmurze 0%, bez strzelania 0%, spust bez przerwy 35%, bez uników 45% |
 | VIP | 47% (60% w pięć osób) | obrona 4,4 i atak 3,7 punktu na osobę i rundę |
@@ -209,4 +209,4 @@ Kwestie Halinki z obu etapów (`narrator_desant`, `przetarg`, `kapral`, `chowany
 
 **Etap 8:** Dyktando używa 220 nagrań. Zmiana puli wymaga wdrożenia serwera.
 
-**Etap 10** obejmuje Kłamcę, Rozbrajanie bomby i Dwupłatowce. Odgłosy Kłamcy i Rozbrajania bomby obsługuje `src/game/foley.ts`, a Dwupłatowce mają własny `ui/sound.ts`.
+**Etap 10** obejmuje Kłamcę, Rozbrajanie bomby i Dwupłatowce. Odgłosy Rozbrajania bomby obsługuje `src/game/foley.ts`, a Kłamca i Dwupłatowce mają własne `ui/sound.ts`.

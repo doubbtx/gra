@@ -28,7 +28,7 @@ ahead='const s=game.state,m=s.players[game.me];'
 shots=(
   "planes|7|5 set $ahead s.players.forEach((q,i)=>{const [d,r,u,...hp]=[[0,0,0,6,5,6,6,8],[66,42,20,6,5,0,6,8],[125,-40,34,2,5,6,6,8],[170,20,40,6,5,6,6,8],[230,70,60,6,5,6,6,8],[70,-44,6,2,2,0,0,3],[250,-90,30,6,5,6,6,8],[290,5,20,6,5,6,6,8]][i];Object.assign(q,{x:60+r,y:-330+d,z:120+u,fx:i%2?-0.6:0.6,fy:0.8,fz:0,tx:0,ty:0,tz:0,bank:i%2?-0.9:0.7,safe:0,hp,how:i===5?'wreck':'fly',since:s.tick})}); Object.assign(m,{fx:0,fy:1,bank:0.5,plane:m.plane+1}); 5.5 snap a|0.5|0.5|1.1"
   "bomb|7|3 snap a|0.5|0.5|1"
-  "liar|7|3 snap a|0.5|0.5|1"
+  "liar|9|4 set const s=game.state;s.phase='turn';s.turn=-1;s.phaseAt=s.tick;s.phaseEndsAt=s.tick+900;s.pile=[[1,[0,1]],[3,[2,2,0]],[6,[1,1]],[0,[2,0]]].map(([player,cards],i)=>({player,cards,tick:s.tick-200+i,took:90,bare:i===1?1:-1}));s.pile.forEach(l=>l.cards.forEach((c,i)=>s.players[l.player].hand[i]=-1)); 4.4 snap a|0.5|0.42|1.12"
   "one-bullet|7|5 set $ahead [[260,-70],[330,60],[520,-10],[620,130]].forEach(([d,w],i)=>{const p=s.players[i+1];p.alive=true;p.protectedUntil=0;p.x=m.x+m.aimX*d-m.aimY*w;p.y=m.y+m.aimY*d+m.aimX*w;p.aimX=-m.aimX;p.aimY=-m.aimY;p.vx=p.vy=0}); 5.05 snap a|0.5|0.5|1"
   "trap-run|7|18 snap a|0.4|0.45|1.35"
   "swap|7|26 snap a|0.6|0.55|1.35"

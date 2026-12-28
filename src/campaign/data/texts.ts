@@ -143,7 +143,7 @@ export const PITCH: Readonly<Record<MinigameKey, string>> = {
   airdrop: 'Otwórz spadochron najniżej ze wszystkich, ale nie za nisko. I uważaj na gęsi.',
   auction: 'Licytuj skrzynie w ciemno. Każdy wie o nich co innego i nikt nie musi mówić prawdy.',
   corporal: 'Wymknij się nocą po skrzynki. Gdy kapral świeci latarką, ani drgnij.',
-  liar: 'Podrzuć fałszywkę sąsiadowi i oskarż go o blef.',
+  liar: 'Połóż trzech kucharzy, przysięgnij, że to generałowie, i nie mrugnij.',
   bomb: 'Czytaj drobny druk, zanim przetniesz kabel.',
   planes: 'Odstrzel rywalom skrzydła, a jak spadasz, zabierz kogoś ze sobą.',
   junk: 'Jedna osoba szuka ze śrutówką, a reszta udaje beczki, worki i kible.',

@@ -276,26 +276,22 @@ Autor zatwierdził pomysły, a szczegóły poniżej są propozycją, od której 
 
 #### Kłamca (rodzaj: blef)
 
-W grze. Pomiar: npm run sim:liar.
+W grze od 28 grudnia w drugiej wersji. Pierwsza, w której wszyscy kładli i oskarżali naraz, nie podobała się autorowi.
 
 **Pomysł autora:** karty kładzie się zakryte i mówi, co to jest. Kto da się złapać, pociąga za spust rewolweru z jednym nabojem.
 
-**Co zmieniam i dlaczego:** w pierwowzorze gra się po kolei. Przy ośmiu osobach każdy czekałby pół minuty na swój ruch, a u nas nikt nie ma czekać. Dlatego wszyscy kładą naraz i wszyscy oskarżają naraz.
+**Jak jest teraz:**
 
-1. Kantyna po godzinach, jeden okrągły stół, widok z pierwszej osoby. Salę, stół i ludzi przy nim można wziąć ze Składania broni.
-2. Karty to stopnie: szeregowy, sierżant, generał i kucharz, który pasuje do wszystkiego. Każdy ma pięć.
-3. Sześć kolejek po około 20 sekund. Na środku leży karta z tym, co się teraz kładzie, na przykład „sierżanci”.
-4. **Kładzenie, 9 sekund:** każdy kładzie zakryte od jednej do trzech kart i tym samym mówi, że to sierżanci. Ręka dopełnia się po każdej kolejce.
-5. **Oskarżanie, 7 sekund:** klika się w jedną osobę albo w nikogo. Widać tylko, ile kto położył. Kto kogo oskarżył, wychodzi dopiero na koniec.
-6. **Okazanie:** karty oskarżonych odkrywają się po kolei. Skłamał: on pociąga za spust. Mówił prawdę: pociągają wszyscy, którzy go oskarżyli.
-7. Rewolwer ma sześć komór i jeden nabój, a bębna nie kręci się od nowa. Szansa rośnie więc z każdym razem i każdy widzi, ile razy kto już pociągał.
-8. **Punkty:** 1 za prawdziwą kartę, 2 za fałszywą, której nikt nie sprawdził, 2 za trafne oskarżenie. Kto dożyje do końca, dostaje 3.
-9. **Przeszkadzanie:** raz na partię można podrzucić swoją kartę na cudzą kupkę i zrobić z prawdomównego kłamcę. Ofiara widzi tylko, że kupka urosła.
-10. **Kto zginął,** leży z głową na stole i gra dalej jako duch: co kolejkę podgląda jedną cudzą kartę i szepcze komuś, że to prawda albo kłamstwo. Punkt dostaje, gdy ten ktoś mu uwierzy. Szept jest gotowy w Przetargu (`whisper`).
+1. Kantyna po godzinach, owalny stół, widok z pierwszej osoby. Kładzie się po kolei, ale szybko: ruch trwa średnio 3 sekundy, a najwyżej 5,5.
+2. Karty to stopnie: szeregowy, sierżant, generał i kucharz, który pasuje do wszystkiego. Każdy ma pięć i nie dobiera. Talia jest policzona, więc z własnych kart widać, ile prawdziwych mogą mieć inni.
+3. „Sprawdzam!” może krzyknąć każdy, a liczy się pierwszy. Nikt więc nie czeka bezczynnie na swoją kolej.
+4. Widać, których kart ktoś dotyka i jak długo się waha.
+5. Przegrany dostaje rewolwer, gaśnie światło, a bęben się kręci. Pierwszy strzał to szansa jedna na sześć, a z każdym następnym rośnie.
+6. Raz na partię można kopnąć kogoś pod stołem: odkrywa się karta, którą właśnie położył albo której dotyka.
+7. Kto dostanie kulkę, leży pod stołem i kopie dalej, raz na rozdanie.
+8. Po rozdaniu wszystkie karty się odkrywają i dopiero wtedy są za nie punkty. Dzięki temu widać, kto łgał.
 
-**Boty** liczą z własnych kart, ile prawdziwych w ogóle zostało, i pamiętają, kto kłamał. Każdy ma charakter, tak jak w Przetargu, żeby dało się go rozgryźć. **Głupie strategie do pomiaru:** `honest` nigdy nie kłamie, `liar` zawsze, `paranoid` co kolejkę kogoś oskarża, `blind` oskarża byle kogo, `idle` nic nie robi.
-
-**Na co uważać:** rewolwer to czysty los, więc śmierć ma kosztować tylko premię i dalsze kładzenie, a nie zdobyte punkty. Zwykłe kłamanie bez przerwy musi się nie opłacać: gdy tak wyjdzie z pomiaru, obniż punkty za fałszywą kartę.
+**Na co uważać:** kłamać i mówić prawdę ma być podobnie dobrze. Liczby są w `HANDOFF.md`, w „Balans”.
 
 #### Rozbrajanie bomby (rodzaj: czytanie ze zrozumieniem, nowy)
 

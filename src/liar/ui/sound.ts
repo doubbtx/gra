@@ -1,0 +1,58 @@
+import { Synth } from '../../ui/synth.ts';
+import { RULES } from '../data/rules.ts';
+import { placesOf } from '../sim/liar.ts';
+import type { GameEvent, LiarState } from '../sim/types.ts';
+
+/** Dźwięki Kłamcy: karty na suknie, okrzyk, a potem cisza i bęben. */
+export class Sound extends Synth {
+  protected override readonly scene = 'amb_canteen';
+
+  onEvents(events: readonly GameEvent[], human: number, state: LiarState): void {
+    const { check } = state;
+    for (const e of events) {
+      if (e.type === 'over') this.finale(placesOf(state)[human]!, state.players.length);
+      if (e.type === 'deal') {
+        const wait = state.past ? RULES.showTicks / 60 : 0;
+        if (state.past) for (let i = 0; i < 3; i++) this.effect('card_turn', 0.4, { delay: i * 0.09 });
+        this.effect('card_deal', 0.8, { delay: wait + 0.15 });
+      }
+      if (e.type === 'flip') this.effect('card_flip', 0.9, { rate: 1 + e.card * 0.08 });
+      if (e.type === 'verdict') {
+        this.effect(e.lie ? 'crowd_gasp' : 'crowd_laugh', 0.6);
+        this.effect('table_slam', 0.5);
+      }
+      if (e.type === 'gun') this.effect('revolver_cock', 0.8, { delay: 0.25 });
+      if (e.type === 'dark') {
+        this.effect('lamp_off', 0.7);
+        this.effect('hall_dark', 0.5, { delay: 0.05 });
+        this.effect('revolver_spin', 1, { delay: 0.12 });
+      }
+      if (e.type === 'last') this.effect('table_slam', 0.4);
+      if (!('player' in e)) continue;
+      const pan = this.side(e.player, human, state.players.length);
+      if (e.type === 'touch') this.effect('card_turn', e.player === human ? 0.45 : state.turn === e.player ? 0.3 : 0.12, { pan });
+      if (e.type === 'lay') for (let i = 0; i < e.count; i++) this.effect('card_place', 0.75, { pan, delay: i * 0.07 });
+      if (e.type === 'call') this.effect('liar_slam', 1, { pan });
+      if (e.type === 'click') {
+        this.effect('revolver_click', 1, { pan });
+        this.effect('relief', check?.loser === human ? 0.8 : 0.45, { pan, delay: 0.35 });
+      }
+      if (e.type === 'shot') {
+        this.effect('table_shot', 1, { pan });
+        this.effect('body_thud', 0.8, { pan, delay: 0.35 });
+        this.effect('hats_fall', 0.6, { pan, delay: 0.5 });
+      }
+      if (e.type === 'kick') {
+        const at = this.side(e.on, human, state.players.length);
+        this.effect('punch', e.on === human || e.player === human ? 0.9 : 0.5, { pan: at });
+        this.effect('card_flip', 0.6, { pan: at, delay: 0.14 });
+      }
+    }
+  }
+
+  /** Z której strony siedzi ta osoba. */
+  private side(player: number, human: number, players: number): number {
+    if (player === human || players < 3) return 0;
+    return (((player - human + players) % players) - players / 2) / players * 1.4;
+  }
+}
