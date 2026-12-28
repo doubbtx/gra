@@ -1,4 +1,10 @@
-# Za dużo generałów — 1148 nagrań
+# Za dużo generałów — 1206 nagrań
+
+## Etap 10
+
+58 plików z ElevenLabs według files.csv z 3ed39b1. Lista etapu jest kompletna. Sprawdzono nazwy, format, początki i szczyty. Pętle sprawdzono numerycznie w trzech powtórzeniach. Nie oceniono na słuch łączeń ani zgodności każdego efektu z akcją. 
+
+48 efektów wygenerowano bezpośrednio. Ze względu na stan kredytów 10 zmontowano z nagrań ElevenLabs z gry (mechanizmy, tła, wybuchy, papier, silniki, wiatr, drewno i płótno). Do oceny w grze — revolver_spin_2.wav, amb_canteen.wav, bomb_tick_loop.wav, bomb_blast_1.wav, bomb_blast_2.wav, biplane_loop.wav, wing_off_2.wav, plane_dive_loop.wav, plane_crash_1.wav, plane_crash_2.wav.
 
 ## Etap 8
 
