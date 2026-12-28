@@ -1205,3 +1205,48 @@ wing_off_2.wav,10,effect,Dwupłatowce,Skrzydło odpada,,"wooden wing of a biplan
 plane_dive_loop.wav,10,effect,Dwupłatowce,Samolot spada,,"small damaged biplane in a steep dive, howling wind in the wires, constant pitch, seamless loop","2-4, pętla"
 plane_crash_1.wav,10,effect,Dwupłatowce,Samolot wbija się w ziemię,,"small wooden biplane crashes into a dry field, crunch of wood and canvas, wheel rolls away, comedic, no voice","1-1,6"
 plane_crash_2.wav,10,effect,Dwupłatowce,Samolot wbija się w ziemię,,"small wooden biplane crashes into a dry field, crunch of wood and canvas, wheel rolls away, comedic, no voice","1-1,6"
+klopsik_11_05.wav,11,voice,Klopsik,Zajęcie prowincji,"O, tu mieszka ta kurwa z księgowości.","quiet recognition, then lower the voice to share a secret",1-4
+klopsik_11_48.wav,11,voice,Klopsik,Po zniszczeniu płotu,"Łopatę połamał. No artysta, kurwa.","genuine disbelief at the damaged tool, dry admiration after a beat",1-4
+klopsik_11_60.wav,11,voice,Klopsik,Utrata prowincji,Kto zajebał drzwi od kibla?!,"startled inventory check, raise the pitch on the missing item",1-4
+klopsik_11_79.wav,11,voice,Klopsik,"Chowany w graty, po odkryciu kryjówki",Kto nasrał do hełmu? Pytam poważnie.,"disgust held in check, slow and deadly serious on the second sentence",1-4
+pompa_11_41.wav,11,voice,Pompa,Początek pojedynku,Co się patrzysz? Zakochałeś się?,"vain and pleased to be watched, turn it into a private question",1-4
+pompa_11_50.wav,11,voice,Pompa,Po trafieniu rywala,"Ty się nie uśmiechaj, ty jesteś następny.","calm warning to the next man, precise final word",1-4
+pompa_11_73.wav,11,voice,Pompa,Po wykryciu kłamstwa,"Kto panu powiedział, że pan myśli?","exaggerated formal courtesy, mildly offended",1-4
+pompa_11_74.wav,11,voice,Pompa,Ktoś zostaje liderem,"No popatrzcie, jaki kurwa samodzielny.","mock admiration to the men nearby, stretch the last word",1-4
+kartofel_11_44.wav,11,voice,Kartofel,Początek rundy,Co to jest za zbiegowisko debili?,"deep grumble through a short breath, surveying the crowd",1-4
+kartofel_11_51.wav,11,voice,Kartofel,Po przegranej rundzie,Kto to tak spierdolił? Przyznać się!,"frustration rising into a short order, out of breath",1-4
+kartofel_11_57.wav,11,voice,Kartofel,Po trafieniu rywala,"Matka wie, że ty tu jesteś?","almost fatherly concern, no laugh",1-4
+kartofel_11_76.wav,11,voice,Kartofel,Początek toru pułapek,"Nie ma, że deszcz. Ja też moknę.","weary dismissal, stressing that he too is getting wet",1-4
+ogorek_11_55.wav,11,voice,Ogórek,Po wyprzedzeniu rywala,A ty dokąd? Wojna ci się skończyła?,"call after a departing friend, genuinely puzzled",1-4
+ogorek_11_63.wav,11,voice,Ogórek,Po stracie prowincji,"Nazwisko! Dobra, już cię pamiętam.","bark the first word, then abruptly recognize an old acquaintance",1-4
+ogorek_11_65.wav,11,voice,Ogórek,Po wygranej rundzie,"Ładnie. Chujowo, ale ładnie.","tipsy approval, reconsider, settle for approval again",1-4
+ogorek_11_67.wav,11,voice,Ogórek,Początek meczu,Co to za mordy niewyspane?,"cheerfully hoarse, amused by the faces around him",1-4
+wasalski_11_47.wav,11,voice,Wąsalski,Po zwycięstwie w kampanii,"Kurwa, skąd oni was biorą?","quiet disbelief, slowly surveying his opponents",1-4
+wasalski_11_56.wav,11,voice,Wąsalski,Po wyprzedzeniu rywala,"Wolniej, kurwa, bo się spocisz.","unhurried fake concern, bone dry",1-4
+wasalski_11_72.wav,11,voice,Wąsalski,Rywal trafia sam siebie,Ty byłeś badany przed przyjęciem?,"a sincere medical question, slight creak at the end",1-4
+wasalski_11_85.wav,11,voice,Wąsalski,Rywal popełnia błąd,"O, następny po studiach.","instant recognition, bitter under the breath",1-4
+guzik_11_43.wav,11,voice,Guzik,Po zwycięstwie w kampanii,Kto wam pozwolił mieć własne zdanie?,"fast managerial reprimand, stress permission",1-4
+guzik_11_52.wav,11,voice,Guzik,Rywal trafia sam siebie,"Zabrać mu broń, zanim się przyzwyczai.","quick practical instruction to an assistant, discreet urgency",1-4
+guzik_11_84.wav,11,voice,Guzik,Po wykryciu kłamstwa,Ty jesteś głupi czy po znajomości?,"friendly confidential inquiry, two equally plausible options",1-4
+traba_11_t.wav,11,voice,Trąba,Po zwycięstwie w kampanii,Wypierdalać malować trawę na zielono!,"single drill command from the chest, absolute conviction, sharp ending",1-4
+traba_11_46.wav,11,voice,Trąba,Po staranowaniu rywala,Nie umiesz stać? To będziesz leżał.,"two clipped commands, second one final",1-4
+traba_11_54.wav,11,voice,Trąba,Początek kolejnego biegu,"Jak skończycie, to zaczniecie od nowa.","one breath, cheerful cruelty, bark the last two words",1-4
+traba_11_62.wav,11,voice,Trąba,Początek rundy,W domu też tak stoisz jak pizda?,"address one recruit directly, hoarse and impatient",1-4
+kapec_11_53.wav,11,voice,Kapeć,Po przegranej rundzie,"Panowie, ja pierdolę, panowie...","sigh between the two addresses, exhausted after decades in command",1-4
+kapec_11_58.wav,11,voice,Kapeć,Po trafieniu przez rywala,Jeszcze jeden taki i idę na rentę.,"flat mutter, too tired to be angry",1-4
+kapec_11_88.wav,11,voice,Kapeć,Po stracie prowincji,"Kurwa, człowiek na pięć minut wyjdzie.","come back to a mess, voice trails off in resignation",1-4
+narrator_11_36.wav,11,narrator,Halinka,Przed startem,Alkomat się zepsuł. Można zaczynać.,"routine equipment report, tiny pause, brisk permission",1-4
+narrator_11_37.wav,11,narrator,Halinka,Po trafieniu lidera,A taki był z siebie zadowolony.,"almost sympathetic, faint satisfaction on the last word",1-4
+narrator_11_38.wav,11,narrator,Halinka,Apel medalowy,Żony proszę usiąść. Obie.,"polite seating instruction, a beat, quiet clarification",1-4
+narrator_11_39.wav,11,narrator,Halinka,Przed rajdem z Ogórkiem,Pan Ogórek odda kluczyki.,"firmly single him out, familiar request, expect instant compliance",1-4
+narrator_11_40.wav,11,narrator,Halinka,Po wojnie,"Kto zajebał mikrofon? A, mam.","irritated private search, sudden casual relief, no microphone noises",1-4
+narrator_11_91.wav,11,narrator,Halinka,Przed rundą,"Panowie, ja wszystko słyszę.","soft but pointed warning over the desk, stress everything",1-4
+narrator_11_92.wav,11,narrator,Halinka,Przed apelem,Ktoś zostawił zęby na stołówce.,"routine lost property announcement, no surprise",1-4
+narrator_11_93.wav,11,narrator,Halinka,Przerwa na mapie,Pan generał ma telefon. Żona. Zła.,"formal call, two short increasingly grave updates",1-4
+narrator_11_94.wav,11,narrator,Halinka,Apel przy pomniku,Proszę nie sikać za pomnikiem.,"polite reminder repeated many times, no indignation",1-4
+narrator_11_95.wav,11,narrator,Halinka,Przerwa na mapie z Ogórkiem,Pan Ogórek znowu śpi w radiowozie.,"matter of fact incident report, slight emphasis on again",1-4
+narrator_11_96.wav,11,narrator,Halinka,Przerwa na mapie,Ktoś mi podpierdolił zszywacz.,"private complaint to a colleague, genuinely irritated, mic left open",1-4
+narrator_11_97.wav,11,narrator,Halinka,Początek kampanii,W poniedziałek kontrola. Schować ludzi.,businesslike reminder followed by a quiet practical order,1-4
+narrator_11_98.wav,11,narrator,Halinka,Końcówka meczu,Dość tego. Ja mam autobus za osiem.,"patience runs out, quicken the second sentence",1-4
+narrator_11_99.wav,11,narrator,Halinka,Przed wręczeniem medalu,"Panie generale, rozporek.","discreet aside to one man, lower the voice on the final word",1-4
+narrator_11_100.wav,11,narrator,Halinka,Przed rozpoczęciem kampanii,Kurwa mać. Czy to już nadaje?,"private exasperation under the breath, sudden worried question, stop abruptly",1-4

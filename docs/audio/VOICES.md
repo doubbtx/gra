@@ -555,41 +555,54 @@ Ten sam głos co wyżej.
 | `narrator_apel_1.wav` | Apel z medalami: początek | Rozdanie medali. Kto nie dostał złotego, dostanie kapsel. | official, the last word quicker and quieter |
 | `narrator_apel-czolg_1.wav` | Apel z medalami: zwycięzca w czołgu | Czołg jest pożyczony. Do piątku. | dry, right after the crash, without any surprise |
 
-## Kolejna seria do nagrania
+## Etap 11. Nowe kwestie do nagrania
 
-Zatwierdzone kwestie Halinki. Numery pochodzą z przeglądu propozycji. Nagrania i nazwy plików są jeszcze do przygotowania.
+45 nowych nagrań. Każdy tekst nagrywa jedna postać. Litera po imieniu wskazuje głos z poprzedniej dostawy ElevenLabs Eleven v4. T oznacza rozkaz autora o trawie. Numery zachowują kolejność z przeglądu, luki są celowe. Kolumna „Kiedy” daje kontekst do zagrania kwestii. Miejsce w grze dobierzemy przy podłączaniu. Kwestie 39 i 95 wymagają obecności Ogórka. Kwestia 100 będzie zamiennikiem dotychczasowego żartu o włączonym mikrofonie w danej partii.
 
-| Nr | Kiedy | Tekst |
-| --- | --- | --- |
-| 36 | Przed startem | Alkomat się zepsuł. Można zaczynać. |
-| 37 | Po śmierci lidera | A taki był z siebie zadowolony. |
-| 38 | Na apelu | Żony proszę usiąść. Obie. |
-| 39 | Przed rajdem, gdy startuje Ogórek | Pan Ogórek odda kluczyki. |
-| 40 | Po wojnie | Kto zajebał mikrofon? A, mam. |
-
-### Pomysł autora na rozkaz
-
-„Wypierdalać malować trawę na zielono!” Głos i moment do ustalenia.
-
-### Wstępnie wybrane kwestie generałów
-
-Głosy i momenty do ustalenia przed nagraniem.
-
-| Nr | Tekst |
-| --- | --- |
-| 41 | Co się patrzysz? Zakochałeś się? |
-| 43 | Kto wam pozwolił mieć własne zdanie? |
-| 44 | Co to jest za zbiegowisko debili? |
-| 46 | Nie umiesz stać? To będziesz leżał. |
-| 47 | Kurwa, skąd oni was biorą? |
-| 48 | Łopatę połamał. No artysta, kurwa. |
-| 50 | Ty się nie uśmiechaj, ty jesteś następny. |
-| 51 | Kto to tak spierdolił? Przyznać się! |
-| 52 | Zabrać mu broń, zanim się przyzwyczai. |
-| 53 | Panowie, ja pierdolę, panowie... |
-| 54 | Jak skończycie, to zaczniecie od nowa. |
-| 55 | A ty dokąd? Wojna ci się skończyła? |
-| 56 | Wolniej, kurwa, bo się spocisz. |
-| 57 | Matka wie, że ty tu jesteś? |
-| 58 | Jeszcze jeden taki i idę na rentę. |
-| 60 | Kto zajebał drzwi od kibla?! |
+| Nr | Głos | Kiedy | Tekst | Plik | Jak zagrać |
+| --- | --- | --- | --- | --- | --- |
+| 05 | Klopsik F | Zajęcie prowincji | O, tu mieszka ta kurwa z księgowości. | `klopsik_11_05.wav` | quiet recognition, then lower the voice to share a secret |
+| 48 | Klopsik F | Po zniszczeniu płotu | Łopatę połamał. No artysta, kurwa. | `klopsik_11_48.wav` | genuine disbelief at the damaged tool, dry admiration after a beat |
+| 60 | Klopsik F | Utrata prowincji | Kto zajebał drzwi od kibla?! | `klopsik_11_60.wav` | startled inventory check, raise the pitch on the missing item |
+| 79 | Klopsik F | Chowany w graty, po odkryciu kryjówki | Kto nasrał do hełmu? Pytam poważnie. | `klopsik_11_79.wav` | disgust held in check, slow and deadly serious on the second sentence |
+| 41 | Pompa A | Początek pojedynku | Co się patrzysz? Zakochałeś się? | `pompa_11_41.wav` | vain and pleased to be watched, turn it into a private question |
+| 50 | Pompa A | Po trafieniu rywala | Ty się nie uśmiechaj, ty jesteś następny. | `pompa_11_50.wav` | calm warning to the next man, precise final word |
+| 73 | Pompa A | Po wykryciu kłamstwa | Kto panu powiedział, że pan myśli? | `pompa_11_73.wav` | exaggerated formal courtesy, mildly offended |
+| 74 | Pompa A | Ktoś zostaje liderem | No popatrzcie, jaki kurwa samodzielny. | `pompa_11_74.wav` | mock admiration to the men nearby, stretch the last word |
+| 44 | Kartofel A | Początek rundy | Co to jest za zbiegowisko debili? | `kartofel_11_44.wav` | deep grumble through a short breath, surveying the crowd |
+| 51 | Kartofel A | Po przegranej rundzie | Kto to tak spierdolił? Przyznać się! | `kartofel_11_51.wav` | frustration rising into a short order, out of breath |
+| 57 | Kartofel A | Po trafieniu rywala | Matka wie, że ty tu jesteś? | `kartofel_11_57.wav` | almost fatherly concern, no laugh |
+| 76 | Kartofel A | Początek toru pułapek | Nie ma, że deszcz. Ja też moknę. | `kartofel_11_76.wav` | weary dismissal, stressing that he too is getting wet |
+| 55 | Ogórek C | Po wyprzedzeniu rywala | A ty dokąd? Wojna ci się skończyła? | `ogorek_11_55.wav` | call after a departing friend, genuinely puzzled |
+| 63 | Ogórek C | Po stracie prowincji | Nazwisko! Dobra, już cię pamiętam. | `ogorek_11_63.wav` | bark the first word, then abruptly recognize an old acquaintance |
+| 65 | Ogórek C | Po wygranej rundzie | Ładnie. Chujowo, ale ładnie. | `ogorek_11_65.wav` | tipsy approval, reconsider, settle for approval again |
+| 67 | Ogórek C | Początek meczu | Co to za mordy niewyspane? | `ogorek_11_67.wav` | cheerfully hoarse, amused by the faces around him |
+| 47 | Wąsalski B | Po zwycięstwie w kampanii | Kurwa, skąd oni was biorą? | `wasalski_11_47.wav` | quiet disbelief, slowly surveying his opponents |
+| 56 | Wąsalski B | Po wyprzedzeniu rywala | Wolniej, kurwa, bo się spocisz. | `wasalski_11_56.wav` | unhurried fake concern, bone dry |
+| 72 | Wąsalski B | Rywal trafia sam siebie | Ty byłeś badany przed przyjęciem? | `wasalski_11_72.wav` | a sincere medical question, slight creak at the end |
+| 85 | Wąsalski B | Rywal popełnia błąd | O, następny po studiach. | `wasalski_11_85.wav` | instant recognition, bitter under the breath |
+| 43 | Guzik C | Po zwycięstwie w kampanii | Kto wam pozwolił mieć własne zdanie? | `guzik_11_43.wav` | fast managerial reprimand, stress permission |
+| 52 | Guzik C | Rywal trafia sam siebie | Zabrać mu broń, zanim się przyzwyczai. | `guzik_11_52.wav` | quick practical instruction to an assistant, discreet urgency |
+| 84 | Guzik C | Po wykryciu kłamstwa | Ty jesteś głupi czy po znajomości? | `guzik_11_84.wav` | friendly confidential inquiry, two equally plausible options |
+| T | Trąba B | Po zwycięstwie w kampanii | Wypierdalać malować trawę na zielono! | `traba_11_t.wav` | single drill command from the chest, absolute conviction, sharp ending |
+| 46 | Trąba B | Po staranowaniu rywala | Nie umiesz stać? To będziesz leżał. | `traba_11_46.wav` | two clipped commands, second one final |
+| 54 | Trąba B | Początek kolejnego biegu | Jak skończycie, to zaczniecie od nowa. | `traba_11_54.wav` | one breath, cheerful cruelty, bark the last two words |
+| 62 | Trąba B | Początek rundy | W domu też tak stoisz jak pizda? | `traba_11_62.wav` | address one recruit directly, hoarse and impatient |
+| 53 | Kapeć C | Po przegranej rundzie | Panowie, ja pierdolę, panowie... | `kapec_11_53.wav` | sigh between the two addresses, exhausted after decades in command |
+| 58 | Kapeć C | Po trafieniu przez rywala | Jeszcze jeden taki i idę na rentę. | `kapec_11_58.wav` | flat mutter, too tired to be angry |
+| 88 | Kapeć C | Po stracie prowincji | Kurwa, człowiek na pięć minut wyjdzie. | `kapec_11_88.wav` | come back to a mess, voice trails off in resignation |
+| 36 | Halinka B | Przed startem | Alkomat się zepsuł. Można zaczynać. | `narrator_11_36.wav` | routine equipment report, tiny pause, brisk permission |
+| 37 | Halinka B | Po trafieniu lidera | A taki był z siebie zadowolony. | `narrator_11_37.wav` | almost sympathetic, faint satisfaction on the last word |
+| 38 | Halinka B | Apel medalowy | Żony proszę usiąść. Obie. | `narrator_11_38.wav` | polite seating instruction, a beat, quiet clarification |
+| 39 | Halinka B | Przed rajdem z Ogórkiem | Pan Ogórek odda kluczyki. | `narrator_11_39.wav` | firmly single him out, familiar request, expect instant compliance |
+| 40 | Halinka B | Po wojnie | Kto zajebał mikrofon? A, mam. | `narrator_11_40.wav` | irritated private search, sudden casual relief, no microphone noises |
+| 91 | Halinka B | Przed rundą | Panowie, ja wszystko słyszę. | `narrator_11_91.wav` | soft but pointed warning over the desk, stress everything |
+| 92 | Halinka B | Przed apelem | Ktoś zostawił zęby na stołówce. | `narrator_11_92.wav` | routine lost property announcement, no surprise |
+| 93 | Halinka B | Przerwa na mapie | Pan generał ma telefon. Żona. Zła. | `narrator_11_93.wav` | formal call, two short increasingly grave updates |
+| 94 | Halinka B | Apel przy pomniku | Proszę nie sikać za pomnikiem. | `narrator_11_94.wav` | polite reminder repeated many times, no indignation |
+| 95 | Halinka B | Przerwa na mapie z Ogórkiem | Pan Ogórek znowu śpi w radiowozie. | `narrator_11_95.wav` | matter of fact incident report, slight emphasis on again |
+| 96 | Halinka B | Przerwa na mapie | Ktoś mi podpierdolił zszywacz. | `narrator_11_96.wav` | private complaint to a colleague, genuinely irritated, mic left open |
+| 97 | Halinka B | Początek kampanii | W poniedziałek kontrola. Schować ludzi. | `narrator_11_97.wav` | businesslike reminder followed by a quiet practical order |
+| 98 | Halinka B | Końcówka meczu | Dość tego. Ja mam autobus za osiem. | `narrator_11_98.wav` | patience runs out, quicken the second sentence |
+| 99 | Halinka B | Przed wręczeniem medalu | Panie generale, rozporek. | `narrator_11_99.wav` | discreet aside to one man, lower the voice on the final word |
+| 100 | Halinka B | Przed rozpoczęciem kampanii | Kurwa mać. Czy to już nadaje? | `narrator_11_100.wav` | private exasperation under the breath, sudden worried question, stop abruptly |

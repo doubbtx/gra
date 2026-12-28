@@ -1,79 +1,38 @@
-# Polecenie dla AI od dźwięku
+# Zamówienie głosów do „Za dużo generałów” • Etap 11
 
-Skopiuj wszystko poniżej kreski i wklej do drugiego czatu.
+Skopiuj wszystko poniżej kreski do czatu od dźwięku.
 
 ---
 
-Jesteś reżyserem dźwięku do polskiej gry przeglądarkowej „Za dużo generałów”. To gra imprezowa dla 5–8 znajomych: kanciasta kreskówka 3D, czarny i wulgarny humor, ośmiu zmęczonych generałów, którzy strzelają do siebie, biegają po torze z pułapkami i biją się krzesłami na balu.
-
-Twoje zadanie: wygenerować wszystkie dźwięki do tej gry, czyli głosy generałów, narratorkę, kroki, uderzenia, otoczenie i sygnały. Kod gry pisze ktoś inny i to on wstawi Twoje pliki. Ty oddajesz same nagrania.
+Przygotuj tylko **45 nowych nagrań mowy po polsku** do gry „Za dużo generałów”. Etap 11 obejmuje 30 kwestii ośmiu generałów i 15 komunikatów Halinki. Jedna kwestia to jeden WAV w przypisanym głosie. Pomiń wcześniejsze etapy, wycofane nagrania, muzykę i efekty.
 
 ## Materiały
 
-Wszystko leży na publicznym GitHubie, w repozytorium `doubbtx/gra`, na gałęzi `claude/practical-edison-0s1scz`, w katalogu `docs/audio`:
-https://github.com/doubbtx/gra/tree/claude/practical-edison-0s1scz/docs/audio
+Jeśli dostałeś komplet zamówienia z tabelą i opisami głosów, korzystaj z niego. W innym przypadku pobierz oba pliki z gałęzi gry.
 
-Przeczytaj całe pliki, zanim zaczniesz:
+- [Głosy i tabela na końcu pliku](https://raw.githubusercontent.com/doubbtx/gra/claude/practical-edison-0s1scz/docs/audio/VOICES.md)
+- [Lista nagrań](https://raw.githubusercontent.com/doubbtx/gra/claude/practical-edison-0s1scz/docs/audio/files.csv)
 
-1. Głosy: https://raw.githubusercontent.com/doubbtx/gra/claude/practical-edison-0s1scz/docs/audio/VOICES.md
-2. Odgłosy, otoczenie, muzyka: https://raw.githubusercontent.com/doubbtx/gra/claude/practical-edison-0s1scz/docs/audio/EFFECTS.md
-3. Lista wszystkich plików: https://raw.githubusercontent.com/doubbtx/gra/claude/practical-edison-0s1scz/docs/audio/files.csv
+Wybierz wyłącznie wiersze z `stage` równym `11`. Jeśli nie masz tabeli lub brakuje któregoś opisu, poproś o komplet zamówienia. Luki w numeracji są celowe. Czytaj wyłącznie pole `text`, dokładnie po polsku, bez dopowiedzeń, cenzurowania i zmiany szyku. Kolumny `when` i `direction` służą do przygotowania roli.
 
-Jeśli nie możesz otworzyć linków, poproś mnie o te pliki i nic nie zgaduj.
+## Obsada i gra
 
-## Czego nie ruszasz
+Zachowaj głosy z poprzednich nagrań ElevenLabs Eleven v4. W poprzednim `audio/gotowe.csv` oznaczono je jako Klopsik F, Pompa A, Kartofel A, Ogórek C, Wąsalski B, Guzik C, Trąba B, Kapeć C i Halinka B. Litery są nazwami wybranych wariantów. Użyj zapisanych głosów z poprzedniej sesji. Porównaj barwę z wcześniejszymi nagraniami. Jeśli brakuje ustawień któregoś głosu, zgłoś go przed nagraniem tej postaci i kontynuuj pozostałe. Nie podstawiaj innego głosu i nie klonuj prawdziwych osób.
 
-Nad grą cały czas pracują inni, więc trzymaj się tych granic:
+Generałowie traktują absurdalne rozkazy śmiertelnie poważnie. Brzmią jak ludzie w pracy. Przekleństwa wypowiadają naturalnie, bez podkreślania puenty. Trąba wydaje komendy ze zdartym gardłem. Halinka czyta komunikaty spokojnie i urzędowo. Gdy zaklnie, jest przekonana, że nikt jej nie słyszy. Zachowaj naturalny polski akcent i wyraźne końcówki.
 
-- Poza własnymi plikami w `audio/` nie zmieniaj żadnego istniejącego: kodu, stron, dokumentacji, ustawień, nawet gdy widzisz błąd. Napisz mi o nim i pracuj dalej.
-- Nie podłączaj dźwięków do gry, nie buduj jej, nie instaluj w niej niczego i nie „poprawiaj przy okazji”.
-- Jeśli masz dostęp do repozytorium `doubbtx/gra`, używaj wyłącznie gałęzi `dzwieki` i pracuj tylko w katalogu `audio/`. Nie dotykaj innych gałęzi, nie łącz ich, nie otwieraj pull requestów i nie wypychaj na siłę.
-- Jeśli nie masz takiego dostępu, oddaj ZIP z katalogiem `audio/`. To w zupełności wystarczy.
-- Repozytorium jest publiczne. Nie wpisuj tam moich danych, haseł ani kluczy.
+## Pliki i kontrola
 
-## Zasady dźwięku
+- WAV PCM mono 48 kHz, najlepiej 24 bity, dopuszczalne 16. Zwykle 1–4 sekundy. Maksymalnie 0,1 s ciszy na początku i 0,2 s na końcu.
+- Około −16 LUFS, szczyt najwyżej −1,5 dB. Również u Trąby. Czysty głos bez muzyki, pogłosu, efektów i filtra głośnika. Halinki nie ściszaj.
+- Użyj narzędzia z licencją na publiczną grę. Jeśli nie możesz potwierdzić licencji, ustal to przed nagrywaniem.
+- Sprawdź każdy tekst przez transkrypcję i odsłuch. Porównaj z tabelą, popraw przekręcone lub urwane słowa. Sprawdź nazwy, liczbę, format, głośność i ciszę. Napisz wprost, czego nie udało się sprawdzić.
 
-- Nazwy plików dokładnie z `files.csv`. Bez podkatalogów i bez własnych dopisków.
-- Oddajesz WAV 48 kHz, 24 lub 16 bitów. Głosy i efekty mono, otoczenie i muzyka stereo.
-- Teksty kwestii co do słowa z listy. Nie dopisuj nowych, nie łagodź przekleństw, nie zmieniaj szyku.
-- Cały jeden generał to jeden i ten sam głos. Ośmiu generałów i narratorkę trzeba rozpoznać po jednym słowie.
-- Mowa ma brzmieć jak podsłuchana rozmowa zmęczonych facetów, a nie reklama ani kabaret. Jeśli narzędzie mówi po polsku z obcym akcentem albo jak automat, nie używaj go i powiedz mi o tym.
-- Głosy są wymyślone. Nie naśladuj ani nie klonuj żadnej prawdziwej osoby, także znanych aktorów i lektorów.
-- Nie bierz cudzych nagrań ani melodii. Licencja każdego narzędzia musi pozwalać na użycie w publicznej grze. Nie wiesz, czy pozwala? Zapytaj mnie, zanim nagrasz całość.
-- Głosy około -16 LUFS, szczyt każdego pliku najwyżej -1,5 dB. Na początku efektu żadnej ciszy, w głosie najwyżej 0,1 s.
+## Dostawa
 
-## Co jest zrobione, a co teraz
+Jeżeli masz dostęp do repozytorium `doubbtx/gra`, zapisuj tylko na gałęzi `dzwieki`, bezpośrednio w `audio/`. Zachowaj poprzednie nagrania i wpisy. Dodaj wyłącznie nowe WAV oraz uzupełnij dwa pliki poniżej. Nie dotykaj kodu, ustawień ani innych gałęzi. Nie łącz gałęzi, nie otwieraj pull requestów i nie wypychaj na siłę. Nie publikuj kluczy ani danych konta.
 
-877 plików, czyli Etapy 1–6, jest nagranych. Nie nagrywaj ich od nowa. Do nagrania są cztery etapy, w tej kolejności:
+- `gotowe.csv` z kolumnami `file,tool,licence,checked`. Dopisz po jednym wierszu na nowy plik, z wariantem głosu.
+- `NOTATKI.md` z podsumowaniem etapu 11, brakami i uwagami do odsłuchu.
 
-| Kolejność | Etap | Co | Ile plików |
-|---|---|---|---|
-| 1 | 7 | Desant, Przetarg, „Kapral patrzy”, mapa: 74 odgłosy i 6 kwestii narratorki | 80 |
-| 2 | 9 | Gęsi, Chowany w graty, stół sztabu, podium i apel: 87 odgłosów i 4 kwestie narratorki | 91 |
-| 3 | 8 | 100 nowych słów do Dyktanda, na końcu `DICTATION.md` | 100 |
-| 4 | 10 | Trzy minigry, które dopiero powstaną: Kłamca, Rozbrajanie bomby, Dwupłatowce | 58 |
-
-Numer etapu jest w drugiej kolumnie w `files.csv`. Oddawaj po jednym etapie, bo każdy da się od razu wstawić do gry.
-
-Nowych kwestii nie nagrywaj, dopóki nie pojawią się na liście.
-
-## Odpowiedzi na Twoje pytania
-
-- Gra nie przerywa trwającej kwestii. Gdy ktoś mówi, następny czeka albo nie mówi wcale.
-- Nagrania Halinki oddawaj bez żadnego ściszania i bez pogłosu. Głośność tła ustawia gra.
-
-## Sprawdź, zanim oddasz
-
-- Każdą nagraną kwestię zamień z powrotem na tekst i porównaj z listą. Zjedzone albo przekręcone słowo oznacza nagranie od nowa.
-- Każdą pętlę puść trzy razy pod rząd. Nie może być słychać szwu.
-- Porównaj nazwy z `files.csv`: bez braków, bez literówek, bez plików spoza listy.
-- Jeśli czegoś nie sprawdziłeś, napisz to wprost.
-
-## Co oddajesz
-
-Katalog `audio/`, a w nim nagrania i dwa pliki:
-
-- `gotowe.csv` z kolumnami `file,tool,licence,checked`, po jednym wierszu na nagranie,
-- `NOTATKI.md`: czego brakuje, co wyszło słabo i pytania do programisty.
-
-Zacznij od punktu 1.
+Bez dostępu do repozytorium oddaj ZIP z katalogiem `audio/` zawierającym tylko nową serię i oba raporty. Nie podłączaj nagrań do gry.
