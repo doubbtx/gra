@@ -2,7 +2,7 @@
 
 Lista wszystkich dźwięków poza głosami. Zasady pracy są w [PROMPT.md](PROMPT.md), głosy w [VOICES.md](VOICES.md), a wszystkie nazwy plików naraz w [files.csv](files.csv).
 
-Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, w tym 13 do Dyktanda. Etap 6, 158 plików, też jest nagrany. **Do nagrania są Etapy 7, 9 i 10** na samym końcu tego pliku: 74, 87 i 58 plików. Kwestie narratorki do Etapów 7 i 9 są w [VOICES.md](VOICES.md), a Etap 8 to słowa do Dyktanda w [DICTATION.md](DICTATION.md).
+Nagrania z etapów 1–10 są dostarczone. Bieżące zamówienie efektów jest na końcu w etapie 12.
 
 ## Jak to ma brzmieć
 
@@ -446,7 +446,7 @@ Hala remontowa. Każdemu brakuje innych części w pojeździe, więc szuka ich n
 | `garage_gate_1.wav` | 1,2–2 | Ktoś wyjeżdża z hali | truck crashes through a wooden garage gate and drives away, planks falling, comedic |
 | `amb_garage.wav` | 25–35 | Tło: hala remontowa | large army repair hall, distant hammering, humming compressor, chain hoist creaking, rain on a tin roof, seamless loop, stereo |
 
-## Etap 7: trzy minigry i mapa (do nagrania)
+## Etap 7: trzy minigry i mapa (nagrane)
 
 Te same zasady co wyżej. Gdy pliku jeszcze nie ma, gra używa podobnego z wcześniejszych etapów, więc można oddawać po kawałku, najlepiej w tej kolejności.
 
@@ -513,7 +513,7 @@ To, co dziś gra pożyczonymi dźwiękami.
 | `coat_swap_1.wav` do `_2` | 0,4–0,8 | VIP: zamiana ubrań | two people quickly swap coats and hats, cloth rustle, hurried, close |
 | `podium_thud_1.wav` do `_2` | 0,4–0,7 | Apel: kolejna warstwa podium | crate stamped into place under a podium, solid wooden thud, small dust |
 
-## Etap 9: gęsi, Chowany, stół sztabu i apel (do nagrania)
+## Etap 9: gęsi, Chowany, stół sztabu i apel (nagrane)
 
 To wszystko jest już w grze i gra pożyczonymi dźwiękami albo cicho, więc po Etapie 7 ten słychać najbardziej. 87 plików. Te same zasady co wyżej.
 
@@ -586,7 +586,7 @@ Sala apelowa na koniec wojny. Medal zjeżdża na łańcuchu i wali w pierś, kap
 | `hats_up_1.wav` | 1,2–2 | Wszyscy rzucają czapkami | eight soldiers throw their caps up at once, one short cheer without words, then caps landing one after another |
 | `amb_hall.wav` | 25–35 | Tło: sala apelowa | small provincial military hall before a ceremony, quiet shuffling and coughing, humming microphone speaker, wooden floor creaks, seamless loop, stereo |
 
-## Etap 10: następne trzy minigry (do nagrania na końcu)
+## Etap 10: następne trzy minigry (nagrane)
 
 Tych minigier jeszcze nie ma, dopiero powstaną. 58 plików. To dźwięki, które będą potrzebne na pewno. Reszta dojdzie, gdy minigry będą gotowe.
 
@@ -636,3 +636,77 @@ Walka powietrzna nad poligonem w starych samolotach z płótna i drutu.
 | `wing_off_1.wav` do `_2` | 0,8–1,3 | Skrzydło odpada | wooden wing of a biplane breaks off, big crack, canvas tears away and flutters into the distance |
 | `plane_dive_loop.wav` | 2–4, pętla | Samolot spada | small damaged biplane in a steep dive, howling wind in the wires, constant pitch, seamless loop |
 | `plane_crash_1.wav` do `_2` | 1–1,6 | Samolot wbija się w ziemię | small wooden biplane crashes into a dry field, crunch of wood and canvas, wheel rolls away, comedic, no voice |
+
+## Etap 12. Efekty do dogrania
+
+48 plików WAV, 23 rodzaje efektów. Każda nazwa w tabeli oznacza osobne ujęcie. Warianty powinny się lekko różnić barwą i zachować podobną głośność.
+
+Nagrania mono, PCM 48 kHz, 24 lub 16 bitów. Szczyt najwyżej −1,5 dB. Bez mowy, muzyki, pogłosu, sztucznej panoramy i dźwięków tła. Uderzenia zaczynają się w pierwszych 5 ms. Stare wojskowe sprzęty, blacha, drewno i płótno. Wszystkie efekty są jednorazowe. Sprawdź każdy wariant osobno, a pojedyncze strzały również w serii co 100 ms. Oddaj wyłącznie pojedyncze ujęcia.
+
+### Dwupłatowce
+
+| Nazwy plików | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `plane_single_1.wav` `plane_single_2.wav` `plane_single_3.wav` `plane_single_4.wav` | 0,10–0,16 | Pojedynczy strzał własnego karabinu | Exactly ONE close dry report from a vintage mounted machine gun, short bolt tick and wooden vibration fused into the attack. No burst, no second shot, no tail. Must work at ten shots per second. |
+| `plane_near_1.wav` `plane_near_2.wav` `plane_near_3.wav` | 0,12–0,28 | Pocisk mija kabinę | One very close bullet passing the open cockpit, sharp air snap with a short falling zip, no gunshot or impact. Keep centred for game panning. |
+| `plane_pass_1.wav` `plane_pass_2.wav` | 0,8–1,3 | Wrogi samolot przelatuje tuż obok | Open cockpit perspective, another old radial engine sweeps close past with a natural pitch drop and a brief propeller rush, fast fade, no gunfire. |
+| `plane_ram_1.wav` `plane_ram_2.wav` | 0,35–0,65 | Zderzenie w powietrzu | Two light wooden wing frames collide, hollow knock and brief scrape of struts with tension wires rattling. No ground impact or explosion. |
+| `plane_jam_1.wav` `plane_jam_2.wav` | 0,24–0,42 | Przegrzany karabin się zacina | Hot machine gun stops abruptly, bolt sticks halfway with two uneven hard metal clacks, tiny hot hiss, no shots. |
+| `plane_cool_1.wav` | 0,35–0,55 | Karabin znów gotowy | Short cooling metal ticks dying away into one decisive bolt release click, clear ending, no gunfire. |
+| `plane_roll_1.wav` `plane_roll_2.wav` | 0,4–0,56 | Beczka | Sudden air pressure surge at the cockpit rim, taut rigging briefly sings and slackens, no continuous engine. |
+| `flour_bag_1.wav` `flour_bag_2.wav` | 0,18–0,32 | Podniesienie worka mąki | Heavy canvas flour sack caught in arms, muffled soft thump, weave creaks and fine powder shifts. |
+| `flour_drop_1.wav` `flour_drop_2.wav` | 0,28–0,5 | Wysypanie mąki za samolot | Canvas sack snaps open and a stream of dry flour is pulled away by fast air, close flutter followed by a soft rush. |
+| `flour_blind_1.wav` `flour_blind_2.wav` | 0,3–0,55 | Mąka zasłania widok | Dry powder hits pilot goggles in a soft sudden puff followed by a grainy dust fall, no wet splat. |
+| `plane_fix_1.wav` `plane_fix_2.wav` | 0,32–0,55 | Naprawa nad pasem | Quick ratchet chatter and a solid wooden brace snapping back into its fitting, short satisfied clunk. |
+
+### Rozbrajanie bomby
+
+| Nazwy plików | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `bomb_done_1.wav` `bomb_done_2.wav` | 0,5–0,8 | Cała bomba rozbrojona | Mechanical timer stops with a decisive brake clack, spring unwinds and a single small brass bell rings briefly. Clear success, no ticking or alarm. |
+| `bomb_latch_1.wav` `bomb_latch_2.wav` | 0,15–0,3 | Zamknięcie rozbrojonego modułu | Small sheet metal panel snaps shut, two little catches engage in quick succession, dry and compact. No bell. |
+| `bomb_fuse_1.wav` | 0,15–0,3 | Bezpiecznik chroni przed błędem | Small electrical fuse pops, brief filament fizz followed by a thin glass tick, no blast. |
+| `bomb_lever_1.wav` `bomb_lever_2.wav` | 0,16–0,32 | Przestawienie dźwigni | Stiff old toggle lever pulled through a metal detent, spring snaps over centre into a heavy stop. |
+
+### Portret pamięciowy
+
+| Nazwy plików | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `portrait_done_1.wav` `portrait_done_2.wav` | 0,25–0,45 | Oddanie portretu | Stiff paper portrait slid briskly across a desk, quick slap of the sheet and a clipboard clamp. |
+| `portrait_swap_1.wav` `portrait_swap_2.wav` | 0,18–0,32 | Podmiana części portretu | Small cardboard cutout peeled away and another tapped into place, quick papery double flick. |
+
+### Przetarg
+
+| Nazwy plików | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `boot_miss_1.wav` `boot_miss_2.wav` | 0,3–0,55 | But chybia i spada | An empty army boot hits a hard floor heel first, flops onto its side and skids, loose lace eyelets rattle. |
+
+### Rajd
+
+| Nazwy plików | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `rally_mortar_1.wav` `rally_mortar_2.wav` | 0,25–0,45 | Wystrzał z moździerza | Hollow low pressure thump from a short mortar tube mounted on a rattling vehicle, short metallic ring, no flight whistle or explosion. |
+
+### Załoga
+
+| Nazwy plików | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `tank_boost_1.wav` `tank_boost_2.wav` | 0,45–0,7 | Przyspieszenie czołgu | Heavy tank transmission kicks into gear, short diesel surge and rapid tread clatter, one accent over a running engine. |
+
+### Zamiana
+
+| Nazwy plików | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `rack_take_1.wav` `rack_take_2.wav` | 0,12–0,24 | Zdjęcie broni ze stojaka | Object yanked from a wooden weapon rack, short wood scrape and bare metal hooks rattling, light and quick. |
+
+### Składanie broni
+
+| Nazwy plików | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `gun_turn_1.wav` `gun_turn_2.wav` | 0,08–0,16 | Obrót części broni | Small machined steel component turned between fingers against an oily work mat, tiny scrape and precise mechanical tick. |
+
+### Zawody snajperskie
+
+| Nazwy plików | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `range_dirt_1.wav` `range_dirt_2.wav` `range_dirt_3.wav` | 0,14–0,3 | Pudło, kula trafia w ziemię | Single projectile striking dry soil at the shooting range, dull dirt pop and a few grains scattering, no shot or ricochet. |

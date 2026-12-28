@@ -148,6 +148,8 @@ Mapa: samodzielny lider po trzech rundach wygrywa 24% wojen w osiem osób, a gra
 
 **Etap 11 czeka na nagrania.** W `docs/audio/VOICES.md` i `files.csv` jest 45 nowych kwestii. Przed pakowaniem dopisz je do odpowiednich list w grze i przypisz do zdarzeń. Skrypt pomija teksty spoza list. Po pakowaniu sprawdź wszystkie 45 par głos–tekst, zachowaj wykluczenia `retired` i sprawdź w grze, czy nie wracają te same żarty w kolejnych minigrach.
 
+**Etap 12 czeka na nagrania.** W `docs/audio/EFFECTS.md` i `files.csv` są 23 rodzaje efektów do dziewięciu minigier (48 plików). Po dostawie spakuj je razem z poprzednimi etapami. Podłącz je w odpowiednich `ui/sound.ts`. W Dwupłatowcach własny strzał ma wywołać jedno `plane_single` zamiast serii `plane_gun`. Serie zachowaj dla rywali. Bliskie przeloty samolotów i pocisków wykrywaj po stronie dźwięku, raz na przelot. `plane_cool` ma sygnalizować odblokowanie karabinu. W bombie `bomb_done` zastępuje pieczątkę, a `bomb_latch` odgłos bramy. Sprawdź w przeglądarce po podłączeniu.
+
 Zamówienie jest w `docs/audio/`: `PROMPT.md` to gotowe polecenie dla AI od dźwięku, `VOICES.md` głosy, `EFFECTS.md` odgłosy, a `files.csv` lista plików. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Etapy 1–10 są włożone do gry (dzwieki 6d83230).
 
 ### Podłączanie nowych nagrań
