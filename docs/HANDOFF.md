@@ -109,7 +109,7 @@ Procent partii, które wygrywa lepszy bot (`--first hard`) z siedmioma zwykłymi
 | Minigra | Lepszy wygrywa | Uwagi |
 |---|---|---|
 | Kłamca | 47% (36% w trzy osoby, przy równych 33%) | kto kłamie, kiedy się da, wygrywa 49%, kto kłamie tylko z musu, 40%, kto sprawdza prawie każdego, 37%, a na oślep, 24% |
-| Rozbrajanie bomby | 51,5% | losowe próby 0% |
+| Rozbrajanie bomby | 54% (64% w pięć osób, przy równych 20%) | klikanie byle czego 1%, bez czytania wyjątków 43%, bez psikusów 50%, psikusy jednego rodzaju 60–70% przy ostatnim wspólnym pomiarze, w którym zwykły `hard` miał 66% |
 | Dwupłatowce | 44% (po równo 13%) | lot prosto, w kółko albo w chmurze 0%, bez strzelania 0%, spust bez przerwy 35%, bez uników 45% |
 | VIP | 47% (60% w pięć osób) | obrona 4,4 i atak 3,7 punktu na osobę i rundę |
 | Warsztat | 60% | kto nigdy nie kradnie, wygrywa 4% |
@@ -209,4 +209,4 @@ Kwestie Halinki z obu etapów (`narrator_desant`, `przetarg`, `kapral`, `chowany
 
 **Etap 8:** Dyktando używa 220 nagrań. Zmiana puli wymaga wdrożenia serwera.
 
-**Etap 10** obejmuje Kłamcę, Rozbrajanie bomby i Dwupłatowce. Odgłosy Rozbrajania bomby obsługuje `src/game/foley.ts`, a Kłamca i Dwupłatowce mają własne `ui/sound.ts`.
+**Etap 10** obejmuje Kłamcę, Rozbrajanie bomby i Dwupłatowce. Każda z nich ma własne `ui/sound.ts`.

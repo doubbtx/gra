@@ -39,7 +39,7 @@ test('każdy odgłos, tło i pętla, o które prosi gra, są nagrane', () => {
   const all = new Set([...Object.keys(sounds), ...Object.keys(hums), ...Object.keys(loops), ...Object.keys(music)]);
   const root = new URL('../', import.meta.url).pathname;
   let asked = 0;
-  for (const path of globSync(['src/**/ui/*.ts', 'src/game/foley.ts'], { cwd: root })) {
+  for (const path of globSync(['src/**/ui/*.ts'], { cwd: root })) {
     const code = readFileSync(root + path, 'utf8');
     for (const [, name] of code.matchAll(/(?:this\.effect\(|this\.hum\([^,]+, |scene = |music = )'(\w+)'/g)) {
       asked++;

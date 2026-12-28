@@ -21,7 +21,7 @@ export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> 
   auction: { name: 'Stetoskop', how: 'Co trzecią skrzynię słyszysz, co jest w środku, i masz dwie wskazówki zamiast jednej. Zajmuje rękę, więc zostaje Ci jeden but.' },
   corporal: { name: 'Filcowe podeszwy', how: 'Zatrzymujesz się dużo szybciej, więc kapral rzadziej Cię łapie. Za to biegasz trochę wolniej.' },
   liar: { name: 'As z rękawa', how: 'W każdym rozdaniu masz kucharza, a na partię dwa kopniaki.' },
-  bomb: { name: 'Bezpiecznik', how: 'Pierwsza pomyłka nie kosztuje czasu. Montaż trwa 5 sekund.' },
+  bomb: { name: 'Bezpiecznik', how: 'Pierwsza pomyłka przy każdej bombie nic nie kosztuje, a zegar ma 6 sekund więcej.' },
   planes: { name: 'Chłodnica', how: 'Karabin stygnie szybciej, ale samolot jest cięższy i wolniejszy.' },
   junk: { name: 'Klamerka na nos', how: 'Rzadziej wyrywa Ci się hałas, gdy siedzisz w gracie. Za to brakuje tchu, więc wolniej biegniesz się schować.' },
   exam: { name: 'Koperta dla komisji', how: 'Skreśla dwie złe odpowiedzi do każdego pytania, ale zła odpowiedź zabiera dwa punkty zamiast jednego.' },

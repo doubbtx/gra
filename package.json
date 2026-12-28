@@ -30,7 +30,7 @@
     "sim:vip": "node scripts/simulate-vip.ts",
     "sim:workshop": "node scripts/simulate-workshop.ts",
     "sim:liar": "node scripts/simulate-liar.ts",
-    "sim:bomb": "node scripts/trials.ts bomb",
+    "sim:bomb": "node scripts/simulate-bomb.ts",
     "sim:planes": "node scripts/simulate-planes.ts",
     "sim:airdrop": "node scripts/simulate-airdrop.ts",
     "sim:auction": "node scripts/simulate-auction.ts",

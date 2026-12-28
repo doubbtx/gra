@@ -10,6 +10,9 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Jeden nabój: Dworzec i Magazyn. Czy w Magazynie nie jest za ciasno, a na Dworcu widać, kto gdzie jest.
 - Dyktando: czy nowe trudniejsze słowa nie są za trudne.
 - Nowa mapa: czy głowy w rankingu są czytelne, czy okienko przy prowincji nie zasłania tego, co trzeba, i czy przejścia nie są za szybkie.
+- Dwupłatowce od nowa: czy lot za myszą jest wygodny i czy widać, komu co odpadło.
+- Kłamca od nowa: czy kolejki są wystarczająco szybkie i czy „Sprawdzam!” nie gryzie się z cudzym.
+- Rozbrajanie bomby od nowa: czy instrukcja nie jest za trudna na 75 sekund i czy psikusy nie denerwują za bardzo.
 - Desant: gęsi i wiatr. Czy jest już wystarczająco trudny i czy widać klucz, zanim się w niego wpadnie.
 - Chowany w graty: czy rundy mają teraz dobrą długość, czy szukający ma szansę, czy gwizdanie kusi i czy kopanie gratów po wpadce wystarcza, żeby się nie nudzić.
 - Kapral patrzy: czy da się zdążyć stanąć i czy pchanie nie jest za mocne.
@@ -29,9 +32,8 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 ## 2. Co robić teraz, po kolei
 
-1. **Przeróbka trzech minigier z etapu 10**, bo autorowi odstawały od reszty, także wyglądem napisów. Dwupłatowce i Kłamca są po przeróbce i czekają na ogranie. Zostało Rozbrajanie bomby. Wszystkie mają korzystać z `openShell`, mieć napisy w HTML w stylu reszty i `Quality`. Projekty są w `IDEAS.md`, w „Projekty trzech następnych minigier”. Lista miejsc do zmiany przy nowej minigrze jest w `HANDOFF.md`.
+1. **Uwagi autora po graniu**, przede wszystkim w Dwupłatowcach, Kłamcy i Rozbrajaniu bomby. Wszystkie trzy były przerobione od nowa 28 grudnia, razem z wyglądem napisów, i autor jeszcze o nich nie napisał.
 2. Nagrania z etapów 1–10 są w grze, w tym 220 słów do Dyktanda.
-3. **Uwagi autora po graniu** mają pierwszeństwo przed punktem 1, jeśli autor napisze, żeby działać.
 
 Nowy układ ekranów jest skończony: mapa, menu, same minigry, pokój, przebieralnia, przejścia, karta, pauza i podium minigier oraz apel w 3D. Plan i to, dlaczego tak, jest w `IDEAS.md`, w „Nowy układ ekranów, przejścia i apel”.
 

@@ -293,29 +293,23 @@ W grze od 28 grudnia w drugiej wersji. Pierwsza, w której wszyscy kładli i osk
 
 **Na co uważać:** kłamać i mówić prawdę ma być podobnie dobrze. Liczby są w `HANDOFF.md`, w „Balans”.
 
-#### Rozbrajanie bomby (rodzaj: czytanie ze zrozumieniem, nowy)
+#### Rozbrajanie bomby (rodzaj: czytanie ze zrozumieniem)
 
-W grze. Pomiar: npm run sim:bomb.
+W grze od 28 grudnia w drugiej wersji. Pierwsza, z płaskim ekranem i klikaniem w gotowe odpowiedzi, nie podobała się autorowi.
 
-**Pomysł autora:** każdy ma taką samą bombę i instrukcję, którą trzeba dobrze przeczytać. Za rozbrojony kawałek można komuś przyspieszyć zegar.
+**Pomysł autora:** każdy ma taką samą bombę i instrukcję, którą trzeba dobrze przeczytać. Za rozbrojony kawałek można komuś przeszkodzić.
 
-1. Bunkier, biurko z pierwszej osoby. Przede mną bomba, obok gruba instrukcja, a naprzeciwko reszta przy swoich biurkach, z zegarami, które widać.
-2. Bomba ma cztery klapki, losowane z sześciu rodzajów:
-   - **Kable:** który przeciąć, zależy od liczby i kolorów. „Są dwa czerwone: przetnij ostatni. Nie ma niebieskiego: przetnij drugi”.
-   - **Pokrętło:** liczbę składa się z numeru seryjnego na obudowie.
-   - **Guziki:** cztery rysunki, a kolejność jest w tabelce, w której pasuje tylko jedna kolumna.
-   - **Dzwonek:** wciska się go, gdy na zegarze jest odpowiednia cyfra.
-   - **Wajchy:** cztery w górę albo w dół, według lampek.
-   - **Korba:** kręci się nią tyle razy, ile wychodzi z pieczątki, i puszcza w dobrym momencie.
-3. Instrukcja ma po jednej stronie na klapkę i jedną otwartą naraz. Trzeba przeczytać, zapamiętać i odłożyć, bo strona zasłania pół bomby. Kto się spieszy, ten nie doczyta wyjątku.
-4. Każdy ma 100 sekund. Błąd zabiera 8 i kłapie klapką.
-5. **Przeszkadzanie:** za każdą rozbrojoną klapkę dostaje się jedno przyspieszenie: klika się w kogoś, a jego zegar przez 6 sekund idzie dwa razy szybciej. Na ostatniego i na tego, kto właśnie dostał, nie działa. Raz na partię można też chlapnąć komuś kawą na instrukcję.
-6. **Wybuch** to sadza i 6 sekund kaszlu, a potem rozbraja się dalej za połowę punktów. Nikt nie odpada.
-7. **Punkty:** 3 za klapkę, a kto skończy całą bombę, dostaje premię za miejsce i za sekundy na zegarze.
+**Jak jest teraz:**
 
-**W kodzie:** jedna funkcja `answerOf` mówi, co jest dobrą odpowiedzią, i z niej korzystają symulacja oraz boty, tak jak w Portrecie. Zasady z instrukcji układa się z ziarna razem z bombą, więc co partię są inne. Test na tysiącu ziaren: każda klapka ma dokładnie jedną dobrą odpowiedź, a każda zasada w instrukcji kiedyś się przydaje. Kable, które różnią się kolorem, muszą mieć też inny wzór, bo sam kolor nigdy nie niesie informacji. **Głupie strategie:** `rush` klika byle co, `slow` czyta dwa razy, `peaceful` nikogo nie przyspiesza, `skim` nie czyta wyjątków.
+1. Bunkier. Na biurku stoi bomba na obrotnicy, po prawej leży instrukcja, a naprzeciwko siedzi reszta ze swoimi bombami, zegarami i lampkami.
+2. Bombę obraca się w rękach. Klapki są na bokach i rozbraja się je w dowolnej kolejności: pierwsza bomba ma trzy, a następne po cztery.
+3. Rodzaje klapek: **kable** (obcążki, przecina się jeden), **pokrętło** (kręci się tarczą i zatwierdza), **znaki** (cztery rysunki, kolejność z jednej kolumny), **guzik** (trzyma się go, aż zapali się lampka, i puszcza przy właściwej cyfrze na budziku), **wajchy** (według lampek i gwiazdek), **korba** (liczy się obroty i kierunek).
+4. Instrukcja ma 17 stron w innej kolejności co partię, a zasady też są za każdym razem inne. Każda klapka ma osobną stronę dla wzoru 44 i 56, a wzór jest na tabliczce na jednym z boków. Cztery strony to żarty.
+5. Klapka to 2 punkty, a cała bomba jeszcze 3. Od razu przychodzi następna, więc nikt nie czeka. Partia trwa 2,5 minuty.
+6. Pomyłka zabiera 10 sekund, a bomba przez chwilę iskrzy. **Wybuch** to sadza i 5,5 sekundy przerwy, bez straty punktów.
+7. **Psikusy:** za każdą klapkę jeden. Zabiera się komuś 10 sekund, wyrywa stronę, którą właśnie czyta, albo gasi lampę, więc widać tylko kółko przy myszy. Po psikusie ma się 11 sekund spokoju.
 
-**Na co uważać:** kto szybko czyta, wygra zawsze, więc przeszkadzanie musi bić głównie w prowadzących. Zdania mają być krótkie i jednoznaczne, bo gra się na głos z kolegami.
+**Na co uważać:** kto szybko czyta, wygrywa częściej, więc zdania mają być krótkie i jednoznaczne. Liczby są w `HANDOFF.md`, w „Balans”.
 
 #### Dwupłatowce (rodzaj: latanie, nowy)
 
