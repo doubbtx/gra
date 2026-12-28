@@ -20,6 +20,7 @@ export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> 
   airdrop: { name: 'Spadochron z atestem', how: 'Otwiera się szybciej, więc można czekać niżej. Atest waży, więc wolniej lecisz w bok.' },
   auction: { name: 'Stetoskop', how: 'Co trzecią skrzynię słyszysz, co jest w środku, i masz dwie wskazówki zamiast jednej. Zajmuje rękę, więc zostaje Ci jeden but.' },
   corporal: { name: 'Filcowe podeszwy', how: 'Zatrzymujesz się dużo szybciej, więc kapral rzadziej Cię łapie. Za to biegasz trochę wolniej.' },
+  junk: { name: 'Klamerka na nos', how: 'Rzadziej wyrywa Ci się hałas, gdy siedzisz w gracie. Za to brakuje tchu, więc wolniej biegniesz się schować.' },
   exam: { name: 'Koperta dla komisji', how: 'Skreśla dwie złe odpowiedzi do każdego pytania, ale zła odpowiedź zabiera dwa punkty zamiast jednego.' },
 };
 

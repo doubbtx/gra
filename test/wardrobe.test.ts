@@ -24,6 +24,8 @@ import { createVip } from '../src/vip/sim/vip.ts';
 import { Hud as VipHud } from '../src/vip/ui/hud.ts';
 import { createAuction } from '../src/auction/sim/auction.ts';
 import { Hud as AuctionHud } from '../src/auction/ui/hud.ts';
+import { createJunk } from '../src/junk/sim/junk.ts';
+import { Hud as JunkHud } from '../src/junk/ui/hud.ts';
 import { createCorporal } from '../src/corporal/sim/corporal.ts';
 import { Hud as CorporalHud } from '../src/corporal/ui/hud.ts';
 import { TEXTS as AIRDROP_TEXTS } from '../src/airdrop/data/texts.ts';
@@ -378,7 +380,12 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   const lamps = { spot: () => ({ x: 0, y: 0 }) } as unknown as Parameters<CorporalHud['update']>[3];
   new CorporalHud(page).update(night, 1, cast, lamps, 0);
 
+  const store = createJunk(5, 1);
+  const shelves = { spot: () => ({ x: 0, y: 0 }), sees: () => true, yaw: 0 } as unknown as Parameters<JunkHud['update']>[3];
+  store.phase = 'show';
+  new JunkHud(page, []).update(store, 1, cast, shelves, 0);
+
   const shown = written.filter((html) => html.includes('onerror=alert(1)'));
-  assert.ok(shown.length >= 38, `nazwisko jest tylko w ${shown.length} miejscach`);
+  assert.ok(shown.length >= 39, `nazwisko jest tylko w ${shown.length} miejscach`);
   for (const html of shown) assert.ok(!html.includes('<img src=x') && !html.includes(evil.slice(-3)), html.slice(0, 300));
 });

@@ -63,8 +63,9 @@ Autor zatwierdził 27 grudnia całą kolejność z tabeli. Projekty są w „Uwa
 | 19 | Desant | Zrobiony 27 grudnia |
 | 20 | Przetarg | Zrobiony 27 grudnia |
 | 21 | Kapral patrzy | Zrobiony 27 grudnia |
+| 22 | Chowany w graty | Zrobiony 28 grudnia |
 
-Punkty 1–9 są zrobione. Punkty 10–13 to uwagi autora po graniu z 27 grudnia, a ich projekty są w „Uwagach z 27 grudnia: Enigma, Tor pułapek i VIP”. Dziś minigier jest dziewiętnaście, a rund w wojnie osiem, więc za każdym razem ośmiu brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
+Punkty 1–9 są zrobione. Punkty 10–13 to uwagi autora po graniu z 27 grudnia, a ich projekty są w „Uwagach z 27 grudnia: Enigma, Tor pułapek i VIP”. Dziś minigier jest dwadzieścia, a rund w wojnie osiem, więc za każdym razem większości brakuje. Losowanie najpierw daje po jednej z każdego rodzaju, więc na przykład z dwóch strzelanek najczęściej trafia się jedna.
 
 ## Czego nam brakuje
 
@@ -257,19 +258,20 @@ Autor poprosił o nowe pomysły zamiast impostora. Kolejność jest zalecana.
 
 Autor: „wszystkie brzmią zajebiście, ale bez Gun Game”. Kolejność robienia jest moja: najpierw te, przy których najwięcej się ze sobą gada i przeszkadza.
 
-1. **Chowany w graty (Prop Hunt).** Szuka jedna osoba ze śrutówką, a reszta zamienia się w beczki, skrzynie i kible w magazynie. **Każdy szuka dokładnie raz** (decyzja autora).
+1. **Chowany w graty (Prop Hunt), zrobiony 28 grudnia.** Szuka jedna osoba ze śrutówką, a reszta zamienia się w beczki, skrzynie i kible w magazynie. **Każdy szuka dokładnie raz** (decyzja autora).
    - Przy ośmiu osobach to osiem rund, więc runda musi być krótka: kilka sekund na schowanie i około 25 sekund szukania. Przy pięciu osobach może trwać dłużej. Całość ma się zmieścić w 4–5 minutach.
    - Strzał w prawdziwy grat zabiera szukającemu czas, bo zdrowia sam nie miałby komu oddać.
    - Co jakiś czas każdy schowany wydaje głupi dźwięk, coraz częściej pod koniec.
    - Znaleziony nie czeka bezczynnie. Trzeba mu dać coś do psucia, na przykład rzucanie gratami, żeby zmylić albo zdradzić innych.
    - Szukający dostaje punkty za każdego znalezionego, a schowany za przetrwany czas i za to, jak blisko szukającego stał.
+   - **Jak wyszło:** 7 sekund chowania, 25–33 sekundy szukania, osiem rund trwa około 3,5 minuty. Zanim szukający wejdzie, ogląda zdjęcie magazynu z góry i spis, ile czego stoi, więc może wypatrzyć grat, którego wcześniej nie było. Schowany zmienia się w grat, na który patrzy, i sam wybiera, kiedy zagwizdać: za gwizd tuż za plecami szukającego jest punkt. Znaleziony kopie graty: za kopniak, po którym szukający strzeli w ten grat, też jest punkt, wszystko jedno, czy siedzi w nim kolega.
 2. **Kłamca.** Wszyscy przy jednym stole, z pierwszej osoby. Karty kładzie się zakryte i mówi, co to jest, a następny wierzy albo sprawdza. Kto przegra, pociąga za spust rewolweru z jednym nabojem. Ostatni żywy wygrywa. Trzeba wymyślić, co robią ci, którzy odpadli.
 3. **Rozbrajanie bomby.** Każdy ma przed sobą taką samą bombę: kable, zegary, guziki, i instrukcję, którą trzeba dobrze przeczytać. Co partię inne zagadki. Za rozbrojony kawałek można komuś przyspieszyć zegar.
 4. **Dwupłatowce.** Walka powietrzna nad poligonem: odpadają skrzydła i ogon, a kto spada, może jeszcze celować wrakiem w innych. Nie ma dziś minigry z lataniem.
 
 **Wyścig zbrojeń (Gun Game) odpadł.** Nie wracaj do niego bez pytania.
 
-### Nowy układ ekranów, przejścia i apel (uwagi autora z 28 grudnia, czeka na zgodę)
+### Nowy układ ekranów, przejścia i apel (zatwierdzone 28 grudnia)
 
 Autor: „rework UI, bo wygląda jak straszny AI slop. Kolory mogą zostać, ale sam układ mi się nie podoba. Jest dobry, bo jest intuicyjny, ale brakuje mu lepszego układu”, „te przejścia też powinniśmy zmienić” i „medale na apelu są mało takie WOW”.
 

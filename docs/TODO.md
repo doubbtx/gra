@@ -10,6 +10,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Jeden nabój: Dworzec i Magazyn. Czy w Magazynie nie jest za ciasno, a na Dworcu widać, kto gdzie jest.
 - Dyktando: czy nowe trudniejsze słowa nie są za trudne.
 - Desant: czy widać, kiedy otworzyć, i czy kopniaki i linki dają frajdę, czy tylko denerwują.
+- Chowany w graty: czy szukający ma szansę, czy gwizdanie kusi i czy kopanie gratów po wpadce wystarcza, żeby się nie nudzić.
 - Kapral patrzy: czy da się zdążyć stanąć i czy pchanie nie jest za mocne.
 - Przetarg: czy sześć kartek da się przeczytać na czas i czy szepty kogoś nabierają.
 - VIP: list gończy, zamiana ubrań pod Q, strzałka do tortu.
@@ -29,9 +30,9 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia”. Po wydaniu zmian w pokojach autor zatwierdził kolejno Desant, Przetarg i Kapral patrzy. Wszystkie trzy są już w grze. Nasłuch i Kuchnia polowa czekają na decyzję.
 
-**Zatwierdzone 28 grudnia, teraz w pracy, w tej kolejności:** Chowany w graty (jeden szukający, każdy szuka raz), Kłamca, Rozbrajanie bomby, Dwupłatowce. Opis jest w `IDEAS.md`, w „Trzecia piątka z 28 grudnia”.
+**Zatwierdzone 28 grudnia, w tej kolejności:** Kłamca, Rozbrajanie bomby, Dwupłatowce. Opis jest w `IDEAS.md`, w „Trzecia piątka z 28 grudnia”.
 
-**Czeka na zgodę autora:** nowy układ ekranów, przejścia i apel z medalami. Plan jest w `IDEAS.md`, w „Nowy układ ekranów, przejścia i apel”. Autor chce zachować kolory i to, że układ jest intuicyjny.
+**Zatwierdzone 28 grudnia, teraz w pracy, przed kolejnymi minigrami:** nowy układ ekranów, przejścia i apel z medalami. Najpierw trzy obrazki do oceny: menu, mapa i karta minigry. Plan jest w `IDEAS.md`, w „Nowy układ ekranów, przejścia i apel”. Autor chce zachować kolory i to, że układ jest intuicyjny.
 
 Odpadły: Wyścig zbrojeń, cała druga piątka i Kret w sztabie (impostor).
 
