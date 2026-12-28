@@ -1,0 +1,80 @@
+.xbox-cursor,
+.xbox-guide,
+.xbox-keys {
+  position: fixed;
+  pointer-events: none;
+  z-index: 2147483646;
+  font:
+    800 17px Rubik,
+    sans-serif;
+  color: #fff4d3;
+  line-height: 1.55;
+}
+.xbox-cursor {
+  width: 21px;
+  height: 21px;
+  left: 0;
+  top: 0;
+  margin: -11px;
+  border: 3px solid #ffdf57;
+  box-sizing: border-box;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #31241c,
+    inset 0 0 0 2px #31241c,
+    0 3px 8px #0007;
+}
+.xbox-cursor.down {
+  background: #ffdf57ad;
+  border-color: white;
+}
+.xbox-guide,
+.xbox-keys {
+  background: #23202af5;
+  border: 2px solid #e8bb5e;
+  border-radius: 12px;
+  padding: 12px 21px;
+  box-shadow: 0 6px 20px #0006;
+  white-space: pre-line;
+}
+.xbox-guide {
+  top: 12%;
+  left: 2%;
+  max-width: 380px;
+}
+.xbox-guide b,
+.xbox-keys b {
+  color: #ffda69;
+}
+.xbox-keys {
+  left: 50%;
+  bottom: 3%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+.xbox-keys span {
+  display: inline-block;
+  width: 33px;
+  padding: 3px;
+  margin: 2px;
+  background: #504953;
+  border-radius: 5px;
+}
+.xbox-keys .selected {
+  color: #302431;
+  background: #ffda69;
+}
+.xbox-guide[hidden],
+.xbox-cursor[hidden],
+.xbox-keys[hidden] {
+  display: none;
+}
+.xbox-keys.above {
+  top: 9%;
+  bottom: auto;
+}
+.xbox-keys > div {
+  max-width: 470px;
+  overflow-wrap: anywhere;
+  color: #ffda69;
+}

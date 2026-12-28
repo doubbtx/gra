@@ -1,3 +1,4 @@
+import { readyXbox } from '../ui/xbox.ts';
 import '../ui/fonts.css';
 import { loadOwn } from '../wardrobe/ui/save.ts';
 import type { MinigameKey } from '../campaign/data/minigames.ts';
@@ -15,5 +16,6 @@ export async function openAlone(open: OpenMinigame): Promise<void> {
   // Każda minigra ma własny adres, więc on mówi, która to.
   const key = location.pathname.split('/').filter((part) => part in PADS).at(-1);
   if (key) useTouch(key as MinigameKey, stage);
+  if (key) readyXbox().use(key as MinigameKey, stage);
   open(stage).menu();
 }

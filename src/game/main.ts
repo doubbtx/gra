@@ -1,3 +1,4 @@
+import { readyXbox } from '../ui/xbox.ts';
 import '../ui/fonts.css';
 import { MINIGAMES, type MinigameKey } from '../campaign/data/minigames.ts';
 import { openCampaign } from '../campaign/ui/main.ts';
@@ -41,6 +42,7 @@ await loadFont();
 loadOwn();
 const stages = new Stages();
 readyTouch();
+readyXbox();
 /** Mapa z menu, czyli dom całej gry. */
 const menu = stages.create();
 stages.put(menu);
@@ -107,6 +109,7 @@ async function playMinigame(index: number, party: Party, news: readonly string[]
       const part = minigame(key);
       stages.put(part.stage);
       useTouch(key, part.stage);
+      readyXbox().use(key, part.stage);
       playing = part.game;
       result = part.game.play(party).finally(() => {
         playing = null;
