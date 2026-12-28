@@ -554,3 +554,19 @@ Ten sam głos co wyżej.
 | `narrator_chowany-koniec_1.wav` | Chowany w graty: ostatnia runda | Ostatni szuka. Sprzętu ma być tyle, ile było. | tired, already sure that it will not be |
 | `narrator_apel_1.wav` | Apel z medalami: początek | Rozdanie medali. Kto nie dostał złotego, dostanie kapsel. | official, the last word quicker and quieter |
 | `narrator_apel-czolg_1.wav` | Apel z medalami: zwycięzca w czołgu | Czołg jest pożyczony. Do piątku. | dry, right after the crash, without any surprise |
+
+## Kolejna seria do nagrania
+
+Zatwierdzone kwestie Halinki. Numery pochodzą z przeglądu propozycji. Nagrania i nazwy plików są jeszcze do przygotowania.
+
+| Nr | Kiedy | Tekst |
+| --- | --- | --- |
+| 36 | Przed startem | Alkomat się zepsuł. Można zaczynać. |
+| 37 | Po śmierci lidera | A taki był z siebie zadowolony. |
+| 38 | Na apelu | Żony proszę usiąść. Obie. |
+| 39 | Przed rajdem, gdy startuje Ogórek | Pan Ogórek odda kluczyki. |
+| 40 | Po wojnie | Kto zajebał mikrofon? A, mam. |
+
+### Pomysł autora na rozkaz
+
+„Wypierdalać malować trawę na zielono!” Głos i moment do ustalenia.
