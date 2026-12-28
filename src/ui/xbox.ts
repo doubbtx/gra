@@ -108,8 +108,16 @@ class Xbox {
       target.value = String(min + ((max - min) * (this.x - r.left)) / r.width);
       target.dispatchEvent(new Event('input', { bubbles: true }));
     }
-    target.dispatchEvent(new PointerEvent('pointer' + type, { ...init, button: type === 'move' ? -1 : button }));
-    target.dispatchEvent(new MouseEvent('mouse' + type, init));
+    for (const event of [
+      new PointerEvent('pointer' + type, { ...init, button: type === 'move' ? -1 : button }),
+      new MouseEvent('mouse' + type, init),
+    ]) {
+      // WebKit może pominąć ruch względny przekazany w konstruktorze.
+      if (type === 'move' && (event.movementX !== dx || event.movementY !== dy)) {
+        Object.defineProperties(event, { movementX: { value: dx }, movementY: { value: dy } });
+      }
+      target.dispatchEvent(event);
+    }
   }
   private point(x: number, y: number, look = false, dx = 0, dy = 0) {
     this.x = clamp(x, innerWidth);
@@ -199,7 +207,7 @@ class Xbox {
     requestAnimationFrame(this.poll);
     const dt = Math.min(0.06, (now - this.last) / 1000);
     this.last = now;
-    if (document.hidden || !document.hasFocus()) return;
+    if (document.hidden || (!this.phone && !document.hasFocus())) return;
     let pads: (Gamepad | null)[];
     try {
       pads = navigator.getGamepads?.() ?? [];
@@ -212,10 +220,15 @@ class Xbox {
       return;
     }
     const connected = pads.filter((p): p is Gamepad => !!p?.connected && p.mapping === 'standard');
-    const pad = connected.find((p) => p.index === this.index) ?? connected[0];
+    const current = connected.find((p) => p.index === this.index);
+    const moving = (p: Gamepad) => p.buttons.some((b) => b.pressed || b.value >= 0.5) || p.axes.some((a) => Math.abs(a) > 0.23);
+    const pad = current && moving(current) ? current : (connected.find(moving) ?? current ?? connected[0]);
     if (
       this.phone &&
-      !this.phone.update(!navigator.getGamepads ? 'unavailable' : pad ? 'ready' : pads.some((p) => p?.connected) ? 'unknown' : 'waiting')
+      !this.phone.update(
+        !navigator.getGamepads ? 'unavailable' : pad ? 'ready' : pads.some((p) => p?.connected) ? 'unknown' : 'waiting',
+        pad,
+      )
     ) {
       if (this.index !== -1) {
         this.stop();

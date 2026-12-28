@@ -171,3 +171,11 @@ body:has(.panel.is-pause:not(.away), .panel.is-card:not(.away)) .xbox-phone {
 html.xbox-playing .pad > :not(.halt) {
   display: none;
 }
+.xbox-test:not([hidden]) {
+  background: #17151e;
+  color: #99e8ba;
+  padding: 14px;
+  margin-bottom: 18px;
+  border-radius: 10px;
+  text-align: center;
+}
