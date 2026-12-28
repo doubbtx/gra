@@ -1,3 +1,4 @@
+import { gesture } from '../../game/gesture.ts';
 import { board } from '../../game/board.ts';
 import { roomModel, lampModel, tableModel } from '../../assembly/ui/models.ts';
 import { put, group, tube, box as block, sign, ball, bake } from '../../ui/kit.ts';
@@ -41,7 +42,10 @@ export const openLiar = board('liar', LIAR, ['Trafne oskarżenia', 'Spust'], (wo
       pile.add(card);
       return card;
     });
-    return { pile, cards };
+    const fan = group();
+    for (let k = -2; k <= 2; k++) fan.add(put(deck.clone(), k * 0.105, -k * k * 0.019, 0.01 * k, -0.26, 0, -k * 0.18));
+    scene.add(fan);
+    return { pile, cards, fan };
   });
   const gun = group(
     put(block(0.19, 0.17, 0.84, '#343441', 'shiny'), 0, 0, -0.16),
@@ -52,6 +56,11 @@ export const openLiar = board('liar', LIAR, ['Trafne oskarżenia', 'Spust'], (wo
     gun.add(put(ball(0.038, '#e1a742', 'shiny'), Math.sin(k * 1.047) * 0.102, 0.06 + Math.cos(k * 1.047) * 0.102, 0.16));
   const revolver = bake(gun);
   scene.add(revolver);
+  const beam = new PointLight('#ffce72', 0, 4);
+  scene.add(beam);
+  let score = 0,
+    round = 0,
+    last = -1;
   const lifts = new Map<number, number>();
   const chips = group();
   for (let j = 0; j < 14; j++)
@@ -70,6 +79,11 @@ export const openLiar = board('liar', LIAR, ['Trafne oskarżenia', 'Spust'], (wo
       play = s.phase === 'play',
       vote = s.phase === 'vote',
       show = !play && !vote;
+    if (round !== s.round || last > s.tick) {
+      score = me.points;
+      round = s.round;
+    }
+    last = s.tick;
     const others = s.players.map((_, i) => i).filter((i) => i !== h);
     const t = s.tick / 60;
     const elapsed = s.tick - s.phaseEndsAt + (play ? 540 : vote ? 420 : 300);
@@ -84,27 +98,77 @@ export const openLiar = board('liar', LIAR, ['Trafne oskarżenia', 'Spust'], (wo
     revolver.position.set(-1.48, 1.36 + recoil * 0.35, 0.27);
     revolver.rotation.set(-recoil * 0.42, -0.98 + Math.PI * 2 * (1 - spin) ** 2, 1.57);
     if (!play || elapsed < 3) lifts.clear();
-    seats.forEach(({ pile, cards }, j) => {
+    beam.intensity = 0;
+    const judged = focus >= 0 && age >= 14;
+    const victims = s.players.flatMap((p, i) => (pulls(i) && p.dead ? [i] : []));
+    const accusers = s.players.flatMap((p, i) => (focus >= 0 && p.accuse === focus ? [i === h ? 'Ty' : name(i)] : []));
+    const pending = s.players.some((p) => p.accuse >= 0);
+    const judge = focus === h ? 'Twój stos' : focus < 0 ? '' : name(focus);
+    seats.forEach(({ pile, cards, fan }, j) => {
       const i = others[j];
+      fan.visible = false;
       pile.visible = i !== undefined;
       if (i === undefined) return;
       const p = s.players[i]!,
-        a = (j / (others.length - 1) - 0.5) * 2.65,
+        a = ((others.length === 1 ? 0.5 : j / (others.length - 1)) - 0.5) * 2.65,
         x = Math.sin(a),
         z = -Math.cos(a);
       const actor = world.actor(i, t),
         active = show ? focus === i : me.dead ? me.send === i || me.peek === i : play ? me.plant === i : me.accuse === i;
       actor.position.set(x * 3.13, 0.14 + 0.024 * Math.sin(t * 3 + i), z * 3.13);
-      actor.rotation.set(p.dead ? 0.98 : 0.04 * Math.sin(t * 2 + i), -a * 0.72, 0, 'YXZ');
-      if (p.dead) actor.position.y = 0.35;
-      if (pulls(i)) {
-        actor.position.y += recoil * 0.42;
-        actor.rotation.z += 0.34 * recoil;
+      const scared = pulls(i) && age < 30,
+        knocked = p.dead && !(scared && !judged);
+      const startle = scared ? recoil : 0;
+      const cheer = judged && fake && p.accuse === focus && !knocked;
+      const glance = show && focus >= 0 && !active ? Math.sign(others.indexOf(focus) - j) * 0.39 : Math.sin(t * 1.7 + i * 2) * 0.13;
+      const nerves = active ? 0.08 * Math.sin(16 * t) : 0;
+      const deal = vote ? Math.max(0, 1 - elapsed / 22) : play ? 1 : 0;
+      actor.rotation.set(
+        knocked ? 0.43 : active ? 0.14 + nerves : 0.035 * Math.sin(t * 3 + i),
+        -a * 0.72 + glance,
+        knocked ? 0.34 : startle * 0.36,
+        'YXZ',
+      );
+      actor.position.y += startle * 0.36 + (cheer ? 0.15 * Math.abs(Math.sin(t * 12)) : 0);
+      if (knocked) actor.position.y += 0.13 * Math.sin(t * 4 + i);
+      gesture(
+        actor,
+        knocked ? 0.18 : cheer ? 1.98 + 0.35 * Math.sin(15 * t) : 0.82 * deal + startle * 1.7 + 0.23 * Math.sin(t * 4 + i),
+        scared ? (age - 14) / 16 : 0,
+        knocked ? -0.53 : nerves,
+      );
+      fan.visible = deal > 0 && !knocked;
+      fan.position.set(x * (2.29 + deal * 0.13), 1.33 + 0.28 * deal + 0.035 * Math.sin(t * 4 + i), z * (2.29 + deal * 0.13) + 0.17);
+      fan.rotation.set(-1.28 * (1 - deal), -a, 0.06 * Math.sin(t * 4 + i), 'YXZ');
+      if (active) {
+        beam.position.set(x * 2.15, 2.4, z * 2.15 + 0.45);
+        beam.intensity = show ? 4.7 : 2.6;
       }
-      if (active && !p.dead) actor.rotation.x += 0.15 + 0.04 * Math.sin(t * 7);
       const pos = world.point(x * 2.85, 1.32, z * 2.85);
       const u = pos.x,
         v = pos.y;
+      if (knocked || active || cheer) {
+        ctx.save();
+        ctx.translate(u, v - 138 + 5 * Math.sin(t * 6 + i));
+        if (knocked) {
+          ctx.strokeStyle = gold;
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 39, 9, -0.15, 0, 7);
+          ctx.stroke();
+        } else if (cheer) {
+          box(-33, -18, 66, 34, ink);
+          label('+2', 0, 0, 24, gold);
+        } else {
+          for (let k = -1; k <= 1; k++) {
+            ctx.save();
+            ctx.rotate(k * 0.63);
+            box(-4, -31, 8, 21, gold);
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+      }
       box(u - 68, v - 166, 136, 246, 'transparent', 10 + i);
       box(u - 69, v - 24, 138, 48, active ? gold : '#291c19f5');
       label(name(i), u, v - 10, 19, active ? ink : paper, 125);
@@ -152,7 +216,23 @@ export const openLiar = board('liar', LIAR, ['Trafne oskarżenia', 'Spust'], (wo
     label('KOLEJKA  ' + s.round + ' / 6', 600, mid.y - 39, 16, gold);
     label(marks[s.rank] + '  ' + names[s.rank]!.toUpperCase(), 600, mid.y - 12, 26);
     const tip = show
-      ? 'Sprawdzenie kart'
+      ? focus < 0
+        ? pending
+          ? 'Za chwilę odkrycie kart'
+          : me.pile.some((v) => falseCard(s, v))
+            ? 'Blef przeszedł! +2 za każdą fałszywą kartę'
+            : 'Nikt nie oskarża. +1 za każdą prawdziwą kartę'
+        : !judged
+          ? 'Sprawdzamy • ' + judge
+          : victims.length
+            ? 'Odpadają: ' + victims.map((i) => (i === h ? 'Ty' : name(i))).join(', ')
+            : pulls(h)
+              ? 'Klik! Tym razem masz szczęście.'
+              : fake && me.accuse === focus
+                ? 'Masz go! +2 za trafne oskarżenie'
+                : fake
+                  ? 'Blef wykryty! Pusta komora.'
+                  : 'Niewinny! Oskarżyciele trafili na pustą komorę.'
       : me.dead
         ? vote
           ? 'Wybierz stos, treść szeptu i odbiorcę'
@@ -220,7 +300,8 @@ export const openLiar = board('liar', LIAR, ['Trafne oskarżenia', 'Spust'], (wo
       }
       ctx.restore();
       if (show && focus >= 0) {
-        label('Stos • ' + name(focus), 550, 520, 23, gold);
+        label(accusers.join(', ') + ' → ' + judge, 550, 520, 23, gold, 512);
+        label('Zdobywasz w rozdaniu: +' + (me.points - score), 550, 698, 18, paper);
         pileNow.forEach((v, k) => {
           const flip = Math.min(1, age / 14);
           ctx.save();
@@ -254,7 +335,28 @@ export const openLiar = board('liar', LIAR, ['Trafne oskarżenia', 'Spust'], (wo
           label(targets.join(', '), 980, 646, 22, paper, 361);
         }
       } else {
-        label(show ? 'Bez oskarżeń' : 'Twój stos', 600, 524, 24, gold);
+        label(show ? 'Twój stos   •   +' + (me.points - score) + ' pkt' : 'Twój stos', 600, 524, 24, gold);
+        if (show) {
+          for (let k = 0; k < me.points - score; k++) {
+            const t = Math.max(0, 1 - Math.max(0, elapsed - h * 30 - k * 5) / 19);
+            ctx.save();
+            ctx.translate(961 + Math.sin(k * 17) * 4, 663 - k * 12 - 145 * t * t);
+            ctx.scale(1, 0.38 + 0.56 * t);
+            ctx.rotate(t * 6);
+            for (const [r, color] of [
+              [48, '#713716'],
+              [44, gold],
+              [36, '#be6d1d'],
+            ] as const) {
+              ctx.fillStyle = color;
+              ctx.beginPath();
+              ctx.arc(0, 0, r, 0, 7);
+              ctx.fill();
+            }
+            label('★', 0, 0, 35, gold);
+            ctx.restore();
+          }
+        }
         if (!me.dead || show)
           me.pile.forEach((v, k) => {
             const x = 600 + (k - (me.pile.length - 1) / 2) * Math.min(83, 440 / me.pile.length);
