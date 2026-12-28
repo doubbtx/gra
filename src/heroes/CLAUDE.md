@@ -5,7 +5,10 @@ Bijatyka superbohaterów w miasteczku, które się rozpada. Wszystko jest w metr
 - **Miasto** (`data/town.ts`): budynek to klocki 6 × 6 × 5 m, a to, które jeszcze stoją, trzyma jedna liczba, bit na klocek. Dlatego budynek ma najwyżej 27 klocków. Kawałek bez podparcia zdejmuje `crush` w `sim/town.ts`.
 - **`how`**: `fly` lata i bije, `flung` leci po ciosie i przebija ściany, `down` leży w kraterze, `gone` jest za horyzontem, a `drop` spada z nieba.
 - **Zwykły cios** sam doskakuje do rywala przed celownikiem, a trzeci z serii odrzuca. **Mocny** ładuje się przytrzymaniem: im dłużej, tym dalej się leci. Dwa mocne naraz odrzucają obu. **Zryw** omija cios, a w locie po ciosie hamuje.
-- **Moce** są w `data/powers.ts` (tekst na okładkę, haczyk i odnowienie) i `sim/powers.ts`. Losuje się po jednej z każdej grupy, a w drugiej połowie żadna się nie powtarza. Nowa moc potrzebuje: wpisu tam, znaku w `ui/icons.ts`, odgałęzienia w `sim/bots.ts` i testu.
+- **Moce** są w `data/powers.ts` (tekst na okładkę, haczyk i odnowienie) i `sim/powers.ts`. Jest ich piętnaście, po pięć w grupie. Losuje się po jednej z każdej, a w drugiej połowie żadna się nie powtarza. Które działają przez jakiś czas, mówi `has`, a ile trwają, `LASTS` w `ui/hud.ts`. Nowa moc potrzebuje: wpisu tam, znaku w `ui/icons.ts`, odgałęzienia w `sim/bots.ts` i testu.
+- **Rozdwojenie:** kopie nie są graczami. Ich miejsce liczy `twinAt` z miejsca generała, a w `p.target` kopia numer `k` gracza `i` ma numer `i + k * liczba graczy`. Moce kopii nie łapią.
+- **Gumowe ręce i Magnes** korzystają z tego samego pola `tow`, a o tym, które z nich ciągnie, decyduje moc trzymającego.
+- **Rzucone rzeczy** są w `state.thrown`, a do ticku `go` wiszą nad głową rzucającego.
 - **Obrys jak w kreskówce** robi `outline` w `ui/costume.ts`: ta sama bryła, trochę większa i wywrócona na lewą stronę. Peleryna to łańcuszek punktów, który odpycha się od pleców.
 - **Czarna klatka przy mocnym ciosie** (`impact` w `ui/world.ts`) jest najwyżej raz na sekundę, a przy ograniczonym ruchu wcale. Nie przyspieszaj tego, bo mocno miga.
 
@@ -18,5 +21,7 @@ Bijatyka superbohaterów w miasteczku, które się rozpada. Wszystko jest w metr
 ## Pomiar
 
 `npm run sim:heroes -- --games 40 --players 8 --first hard`
+
+Ostatnio (28 grudnia, piętnaście mocy, 48 partii): lepszy gracz wygrywa 67%, a moce mają od około 80 do 115% średniej, najsłabsze Cofnięcie, najmocniejsze Magnes i Kolos.
 
 Ostatni wiersz porównuje moce. Każda ma być między 80 a 120% średniej, a jedna partia na moc mocno skacze, więc patrz na kilka ziaren. `--power laser` daje pierwszemu graczowi zawsze tę moc. Głupie strategie do `--first`: `still` nic nie robi, `jabber` bije tylko zwykłym ciosem, `charger` tylko mocnym, `coward` ucieka, `plain` nie używa mocy, a `camper` wisi pod chmurami.

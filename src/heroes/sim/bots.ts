@@ -1,8 +1,8 @@
-import { BLINK, CLAP, FIST, GHOST, LASER, MAGNET, REWIND, SPEED, THIEF } from '../data/powers.ts';
+import { ARMS, BALL, BLINK, CLAP, FIST, GHOST, GIANT, LASER, MAGNET, REGROW, REWIND, SPEED, THIEF, TOSS, TWINS } from '../data/powers.ts';
 import type { BotSkill } from '../data/bots.ts';
 import { RULES } from '../data/rules.ts';
 import { townOf } from '../data/town.ts';
-import { canDash, facing, gap, IDLE_INPUT, isDashing, isFree, isGhost, isSafe, powerOf } from './heroes.ts';
+import { canDash, facing, gap, has, IDLE_INPUT, isDashing, isFree, isGhost, isSafe, powerOf, twinAt } from './heroes.ts';
 import { long, look, type Vec } from './town.ts';
 import type { HeroesState, Input, Player } from './types.ts';
 
@@ -109,14 +109,23 @@ export function botInput(mind: BotMind, state: HeroesState, id: number): Input {
     if (pot >= 0) return order(route(state, mind, p, { ...spots[pot]!, z: 2 }), { go: 1, dash: gap(p, q) < 9 && random(mind) < 0.03, power: power === REWIND && p.hp < 40 && random(mind) < 0.05 });
   }
 
-  const d = gap(p, q);
-  const way = wayTo(p, q);
-  const input = order(d > 13 ? route(state, mind, p, q) : way, { go: d > 3.4 ? 1 : 0, side: d < 22 ? mind.side * 0.5 : 0 });
+  // Kogo trzyma gumowymi rękami, tym celuje w najbliższy dom.
+  if (has(state, p, ARMS)) {
+    const homes = townOf(state.town).buildings.filter((b, i) => b.h > 2 && state.masks[i]).map((b) => ({ x: b.x, y: b.y, z: 9 })).sort((a, b) => gap(p, a) - gap(p, b));
+    return order(wayTo(p, skill.clever ? homes[0] ?? q : q), { go: 0.4 });
+  }
+  // Rozdwojonego bierze za tego, kto akurat wpadł mu w oko, więc często za kopię.
+  const guess = Math.floor((state.tick + id * 67) / 130) % 3;
+  const seen = (guess && twinAt(state, q, guess)) || q;
+  const d = gap(p, seen);
+  const way = wayTo(p, seen);
+  const input = order(d > 13 ? route(state, mind, p, seen) : way, { go: d > 3.4 ? 1 : 0, side: d < 22 ? mind.side * 0.5 : 0 });
   if (!isFree(state, p)) return input;
   if (skill.odd !== 'plain' && usePower(state, mind, p, q, power, d)) return { ...input, power: true, go: power === MAGNET && random(mind) < 0.2 ? -1 : input.go };
 
   const open = !isSafe(state, q) && !isDashing(state, q);
-  const front = facing(p, q, d);
+  const front = facing(p, seen, d);
+  if (has(state, p, REGROW)) mind.heavy = false;
   if (mind.heavy) {
     // Ładuje i puszcza, gdy ma rywala przed sobą, a najlepiej z budynkiem za plecami.
     const behind = skill.clever && d < 20 ? look(state, q, way, 26) : null;
@@ -130,7 +139,7 @@ export function botInput(mind: BotMind, state: HeroesState, id: number): Input {
   }
   const near = open && state.tick >= p.wait && front > 0.86 && d < RULES.jab.reach;
   if (!near) mind.seen = state.tick;
-  const strong = skill.odd === 'charger' ? 1 : skill.odd === 'jabber' ? 0 : skill.heavy;
+  const strong = has(state, p, REGROW) ? 0 : skill.odd === 'charger' ? 1 : skill.odd === 'jabber' ? 0 : skill.heavy;
   // Ogłuszony rywal to okazja na mocny cios, podobnie jak ktoś daleko, kto jeszcze nie patrzy.
   if (state.tick >= p.wait && d < 24 && (state.tick < q.stun - 12 || d > 9 || skill.odd === 'charger') && random(mind) < strong * 0.09) {
     mind.heavy = true;
@@ -164,6 +173,12 @@ function usePower(state: HeroesState, mind: BotMind, p: Player, q: Player, power
     : power === MAGNET ? d < RULES.magnet.reach && d > 8 && front > 0.9
     : power === GHOST ? d < 45
     : power === REWIND ? p.hp < 80 && p.past.length > 3 && p.past[3]! > p.hp + 24
+    : power === TOSS ? d < 38 && d > 7 && front > 0.95 && !look(state, p, wayAhead(p), Math.min(30, d))
+    : power === BALL ? d < 44 && d > 5 && front > 0.94
+    : power === ARMS ? d < RULES.arms.reach && front > 0.9
+    : power === GIANT ? d < 24
+    : power === TWINS ? d < 26
+    : power === REGROW ? d < 16 && p.hp < RULES.hp - 12
     : power === THIEF ? d < RULES.thief.reach && front > 0.9 && powerOf(state, q) >= 0 && powerOf(state, q) !== THIEF
     : false;
   return good && random(mind) < chance;

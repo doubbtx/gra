@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BOT_SKILLS } from '../src/heroes/data/bots.ts';
-import { BLINK, CLAP, FIST, GHOST, GROUPS, LASER, MAGNET, POWERS, REWIND, SPEED, THIEF } from '../src/heroes/data/powers.ts';
+import { ARMS, BALL, BLINK, CLAP, FIST, GHOST, GIANT, GROUPS, LASER, MAGNET, POWERS, REGROW, REWIND, SPEED, THIEF, TOSS, TWINS } from '../src/heroes/data/powers.ts';
 import { RULES } from '../src/heroes/data/rules.ts';
 import { CHUNK, fullMask, townOf } from '../src/heroes/data/town.ts';
 import { botInput, createBot } from '../src/heroes/sim/bots.ts';
-import { createHeroes, gap, hurt, IDLE_INPUT, isGhost, isSafe, pickTarget, powerOf, step } from '../src/heroes/sim/heroes.ts';
+import { createHeroes, gap, hurt, IDLE_INPUT, isGhost, isSafe, pickTarget, powerOf, step, twinAt } from '../src/heroes/sim/heroes.ts';
 import { HEROES } from '../src/heroes/sim/online.ts';
 import { chunkAt } from '../src/heroes/sim/town.ts';
 import type { GameEvent, HeroesState, Input } from '../src/heroes/sim/types.ts';
@@ -263,4 +263,130 @@ test('atest na pelerynę: zryw wraca szybciej, ale mocny cios ładuje się dłu�
   wait(state, Math.ceil(RULES.dash.every * RULES.kit.dash) + 1);
   const events = tick(state, { 0: { dash: true }, 2: { dash: true } });
   assert.deepEqual(events.flatMap((e) => (e.type === 'dash' ? [e.player] : [])), [0]);
+});
+
+test('w każdej grupie jest pięć mocy', () => {
+  for (const [group] of GROUPS.entries()) assert.equal(POWERS.filter((p) => p.group === group).length, 5);
+});
+
+test('rzut: kawał domu znika, leci i odrzuca trafionego, a kto dostał w trakcie zamachu, ten upuszcza', () => {
+  const state = fight(20, TOSS);
+  const town = townOf(state.town);
+  const { x, y, w, h } = town.buildings.find((b) => b.h >= 4)!;
+  // Nad samym dachem, żeby było co wyrwać, a rywal wisi z dala od domów.
+  const z = h * CHUNK.tall + 6;
+  Object.assign(state.players[0]!, { x: x + (w * CHUNK.wide) / 2, y, z });
+  Object.assign(state.players[1]!, { x: x + (w * CHUNK.wide) / 2, y: y + 18, z });
+  const grabbed = tick(state, { 0: { ...NORTH, power: true } });
+  assert.ok(grabbed.some((e) => e.type === 'break'));
+  assert.equal(state.thrown.length, 1);
+  const events = wait(state, 60, { 0: NORTH });
+  assert.ok(events.some((e) => e.type === 'hit' && e.player === 1 && e.by === 0));
+  assert.equal(state.players[1]!.hp, RULES.hp - RULES.toss.damage);
+  assert.equal(state.thrown.length, 0);
+
+  const dropped = fight(20, TOSS);
+  tick(dropped, { 0: { ...NORTH, power: true } });
+  assert.ok(dropped.thrown[0]!.car, 'wysoko nad miastem nie ma domu pod ręką');
+  hurt(dropped, 0, 1, 500);
+  assert.ok(tick(dropped).some((e) => e.type === 'smash'));
+  assert.equal(dropped.thrown.length, 0);
+});
+
+test('żywa kula leci na wylot przez dom, zbija rywali i płaci za ściany', () => {
+  const state = fight(20, BALL);
+  const town = townOf(state.town);
+  const b = town.buildings.findIndex((one) => one.h >= 4 && one.w >= 2);
+  const { x, y, d } = town.buildings[b]!;
+  Object.assign(state.players[0]!, { x: x + 3, y: y - (d * CHUNK.wide) / 2 - 8, z: 8 });
+  Object.assign(state.players[1]!, { x: x + 3, y: y - (d * CHUNK.wide) / 2 - 3, z: 8 });
+  wait(state, 30, { 0: { ...NORTH, power: true } });
+  const p = state.players[0]!;
+  assert.ok(p.y > y + (d * CHUNK.wide) / 2, 'jest po drugiej stronie domu');
+  assert.notEqual(state.masks[b], fullMask(town.buildings[b]!));
+  assert.ok(p.hp < RULES.hp);
+  assert.ok(state.players[1]!.hp <= RULES.hp - RULES.ball.damage);
+  wait(state, RULES.ball.ticks - 28, { 0: NORTH });
+  assert.ok(p.stun > state.tick, 'na końcu kręci mu się w głowie');
+});
+
+test('gumowe ręce trzymają rywala tam, gdzie się patrzy, i puszczają go po drugim naciśnięciu', () => {
+  const state = fight(24, ARMS);
+  const east = { x: 1, y: 0, z: 0 };
+  tick(state, { 0: { ...NORTH, power: true } });
+  wait(state, 40, { 0: east });
+  const [p, q] = [state.players[0]!, state.players[1]!];
+  assert.equal(q.tow, 0);
+  assert.ok(Math.abs(q.x - p.x - RULES.arms.near) < 2 && Math.abs(q.y - p.y) < 2, 'wisi na wschód od trzymającego');
+  tick(state, { 0: { ...east, power: true } });
+  wait(state, 25, { 0: east });
+  assert.equal(q.tow, -1);
+  assert.ok(q.x - p.x > 22);
+});
+
+test('trzymany wypada z rąk, gdy ktoś uderzy trzymającego', () => {
+  const state = fight(16, ARMS);
+  tick(state, { 0: { ...NORTH, power: true } });
+  wait(state, 20, { 0: NORTH });
+  assert.equal(state.players[1]!.tow, 0);
+  state.players[0]!.stun = state.tick + 20;
+  tick(state, { 0: NORTH });
+  assert.equal(state.players[1]!.tow, -1);
+  assert.equal(state.players[1]!.how, 'fly');
+});
+
+test('kolos przechodzi przez ściany bez szkody, bije mocniej i lata wolniej', () => {
+  const state = fight(20, GIANT);
+  const town = townOf(state.town);
+  const b = town.buildings.findIndex((one) => one.h >= 4 && one.w >= 2);
+  const { x, y, d } = town.buildings[b]!;
+  Object.assign(state.players[0]!, { x: x + 3, y: y - (d * CHUNK.wide) / 2 - 4, z: 8 });
+  tick(state, { 0: { ...NORTH, power: true } });
+  wait(state, 100, { 0: { ...NORTH, go: 1 } });
+  assert.ok(state.players[0]!.y > y);
+  assert.notEqual(state.masks[b], fullMask(town.buildings[b]!));
+  assert.equal(state.players[0]!.hp, RULES.hp);
+
+  const strong = fight(7, GIANT);
+  tick(strong, { 0: { ...NORTH, power: true } });
+  while (strong.players[1]!.hp === RULES.hp) tick(strong, { 0: { ...NORTH, hit: true } });
+  assert.ok(RULES.hp - strong.players[1]!.hp > RULES.jab.damage * 1.3);
+});
+
+test('kopie mylą celownik, pękają od ciosu i biją razem z generałem', () => {
+  const state = fight(6, TWINS);
+  tick(state, { 1: { ...NORTH, power: true } });
+  const q = state.players[1]!;
+  const twins = [1, 2].map((k) => twinAt(state, q, k)!);
+  assert.ok(twins.every(Boolean));
+  assert.equal(new Set([q.x, ...twins.map((t) => t.x)].map((n) => Math.round(n))).size, 3);
+  // Celownik na kopii: cios trafia w nią, a generał jest cały.
+  const p = state.players[0]!;
+  const near = gap(p, twins[0]!) < gap(p, twins[1]!) ? 0 : 1;
+  const way = { x: twins[near]!.x - p.x, y: twins[near]!.y - p.y, z: 0 };
+  const events = wait(state, 14, { 0: { ...way, hit: true } });
+  assert.ok(events.some((e) => e.type === 'pop' && e.player === 1));
+  assert.equal(q.hp, RULES.hp);
+  assert.equal(twinAt(state, q, near + 1), null);
+
+  const pair = fight(7, TWINS);
+  tick(pair, { 0: { ...NORTH, power: true } });
+  while (pair.players[1]!.hp === RULES.hp) tick(pair, { 0: { ...NORTH, hit: true } });
+  assert.equal(pair.players[1]!.hp, RULES.hp - RULES.jab.damage - 2 * RULES.twins.damage);
+  wait(pair, RULES.twins.ticks);
+  assert.equal(twinAt(pair, pair.players[0]!, 1), null);
+});
+
+test('odrastanie: siły wracają, zwykły cios jest mocniejszy, ale mocnego nie ma', () => {
+  const state = fight(7, REGROW);
+  const p = state.players[0]!;
+  Object.assign(p, { hp: 50, byAt: state.tick });
+  tick(state, { 0: { ...NORTH, power: true } });
+  assert.ok(p.hp < 50);
+  wait(state, 30, { 0: { ...NORTH, heavy: true } });
+  assert.equal(p.charge, 0);
+  while (state.players[1]!.hp === RULES.hp) tick(state, { 0: { ...NORTH, hit: true } });
+  assert.ok(RULES.hp - state.players[1]!.hp > RULES.jab.damage * 1.3);
+  wait(state, RULES.regrow.ticks);
+  assert.ok(p.hp > 80);
 });

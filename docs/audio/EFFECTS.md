@@ -713,11 +713,11 @@ Nagrania mono, PCM 48 kHz, 24 lub 16 bitów. Szczyt najwyżej −1,5 dB. Bez mow
 
 ## Etap 13. Nadgenerałowie i Ostatni gwóźdź
 
-Propozycja do akceptacji przed nagraniem. 67 plików WAV, 29 rodzajów efektów. Każdy wariant nagraj osobno. Zachowaj podobną głośność i lekko różnicuj barwę.
+85 plików WAV, 38 rodzajów efektów. **Wstrzymane: na razie nic z tego nie nagrywaj.** Autor powiedział, że nagrań nie będzie. Każdy wariant nagraj osobno. Zachowaj podobną głośność i lekko różnicuj barwę.
 
 Wszystkie odgłosy są jednorazowe. Mono PCM 48 kHz, 24 lub 16 bitów, szczyt najwyżej −1,5 dB. Bez głosów, muzyki, pogłosu, sztucznej panoramy i tła. Uderzenia i sygnał puszczenia gwoździa zaczynają się w pierwszych 5 ms. Sprawdź każdy plik osobno, a ciosy i przebicia ścian także w serii co 100 ms.
 
-W Nadgenerałach jest dziewięć mocy, spisanych w `src/heroes/data/powers.ts`. W Ostatnim gwoździu stuk puszczenia musi być rozpoznawalny na głośniku telefonu. Odtwórz go dopiero wraz z widocznym puszczeniem. Przy zwodzie słychać tylko szuranie.
+W Nadgenerałach jest piętnaście mocy, spisanych w `src/heroes/data/powers.ts`. W Ostatnim gwoździu stuk puszczenia musi być rozpoznawalny na głośniku telefonu. Odtwórz go dopiero wraz z widocznym puszczeniem. Przy zwodzie słychać tylko szuranie.
 
 ### Nadgenerałowie
 
@@ -740,6 +740,15 @@ W Nadgenerałach jest dziewięć mocy, spisanych w `src/heroes/data/powers.ts`. 
 | `hero_rewind_1.wav` `hero_rewind_2.wav` | 0,25–0,45 | Cofnięcie w czasie | Short whoosh played backwards, swelling up and stopping dead with a small tape click. |
 | `hero_hide_1.wav` `hero_hide_2.wav` | 0,2–0,38 | Zniknięcie pod peleryną | Soft fabric swish dissolving into a thin breath of air. |
 | `hero_steal_1.wav` `hero_steal_2.wav` | 0,22–0,4 | Kradzież mocy | Fabric snatch and a quick rubbery suck, ending in a small greedy pop. |
+| `hero_throw_1.wav` `hero_throw_2.wav` | 0,3–0,5 | Wyrwanie kawału domu | Chunk of brick wall wrenched loose with a gritty crack, then a heavy arm swing through the air. |
+| `hero_smash_1.wav` `hero_smash_2.wav` | 0,3–0,55 | Rzucony kawał domu trafia | Block of masonry slamming down and bursting, dull thud under a short spray of rubble. |
+| `hero_ball_1.wav` `hero_ball_2.wav` | 0,35–0,6 | Żywa kula, start | Old cannon thump launching something soft, followed by a fast fluttering cloth whoosh. |
+| `hero_arms_1.wav` `hero_arms_2.wav` | 0,25–0,45 | Gumowe ręce łapią | Long rubber band stretched far, creaking upward, ending in two soft glove slaps. |
+| `hero_snap_1.wav` `hero_snap_2.wav` | 0,18–0,32 | Gumowe ręce puszczają | Thick rubber band released, sharp slingshot twang and a short whoosh. |
+| `hero_grow_1.wav` `hero_grow_2.wav` | 0,4–0,7 | Kolos rośnie | Tight leather and seams stretching bigger and bigger, low creak rising, one button popping off. |
+| `hero_twins_1.wav` `hero_twins_2.wav` | 0,2–0,36 | Rozdwojenie | Two quick hollow rubber pops of slightly different sizes, close together. |
+| `hero_twin_pop_1.wav` `hero_twin_pop_2.wav` | 0,1–0,2 | Kopia pęka | Small balloon popping dry, with a tiny flap of rubber. |
+| `hero_regrow_1.wav` `hero_regrow_2.wav` | 0,22–0,4 | Urwanie własnej ręki | Cartoon joint pulled out with a juicy rubber pop and a short tear of sleeve cloth. |
 
 ### Ostatni gwóźdź
 

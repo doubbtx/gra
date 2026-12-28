@@ -12,15 +12,6 @@ Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 # Zatwierdzone
 
-## Nadgenerałowie: sześć brakujących mocy
-
-Gra jest zrobiona, opis ma `src/heroes/CLAUDE.md`. Autor chciał około piętnastu mocy, jest dziewięć równych. Reszta, po dwie z grupy:
-
-| Siła | Ruch | Podstęp |
-|---|---|---|
-| Rzut czym popadnie: autem, ławką, kawałkiem domu | Gumowe ręce: łapią z daleka i strzelają jak proca | Rozdwojenie: dwie kopie, które biją lekko |
-| Żywa kula armatnia: przebija wszystko, siebie też | Kolos: dwa razy większy, wolny i łatwy do trafienia | Odrastanie: urwaną ręką można jeszcze bić |
-
 ## Ostatni gwóźdź (pomysł autora: wbijanie gwoździ na refleks)
 
 W notatkach był wcześniej jako „Wbijanie pali”. **Ocena: bierzemy jako pierwszą.** Mała, krótka i jedyna, w której liczy się czysty refleks.

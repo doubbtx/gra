@@ -316,6 +316,17 @@ function pot(): { root: THREE.Group; soup: THREE.Object3D } {
 }
 
 const tree = (x: number, z: number, s = 1) => put(group(put(tube(0.22 * s, 0.3 * s, 1.6 * s, '#7a4f34', 'matte', 6), 0, 0.8 * s, 0), put(ball(1.5 * s, '#5aa356', 'matte', [1, 1.15, 1], 1), 0, 2.9 * s, 0), put(ball(1 * s, '#79be62', 'matte', [1, 1, 1], 1), 0.5 * s, 3.8 * s, 0.4 * s)), x, 0, z);
+/** To, czym się rzuca: kawał piętra z oknem albo auto. Środek ciężkości jest w zerze. */
+export function thingModel(isCar: boolean, paint: number): THREE.Group {
+  if (isCar) return group(put(bake(group(car(0, 0, 0, WALLS.house[paint % 5]!))), 0, -1.1, 0));
+  const wall = WALLS.block[paint % 5]!;
+  return bake(group(
+    put(box(3.4, 2.7, 0.7, wall), 0, 0, 0, 0, 0, 0.06), put(box(1.5, 1.4, 0.8, '#fffaf0'), -0.3, 0.1, 0), put(box(1.2, 1.1, 0.9, '#4a6a8f'), -0.3, 0.1, 0),
+    put(box(1.1, 0.8, 1.1, '#c9604a'), 1.7, -1, 0.1, 0.3, 0.4), put(box(0.9, 0.7, 1, '#c9604a'), -1.6, 1.1, 0, 0.2, 0.7), put(box(3.2, 0.35, 1.9, '#efe6da'), 0.1, -1.4, 0.4, 0, 0, 0.05),
+    limb([1.2, 1.2, 0], [1.6, 2.3, 0.2], 0.06, INK), limb([-0.8, 1.3, 0], [-0.7, 2.1, -0.2], 0.06, INK),
+  ), { vary: 0.03 });
+}
+
 const car = (x: number, z: number, turn: number, paint: string) => put(group(
   put(box(1.9, 0.75, 3.9, paint), 0, 0.75, 0), put(box(1.6, 0.7, 1.9, '#4a6a8f'), 0, 1.4, -0.2), put(box(1.66, 0.12, 2, paint), 0, 1.78, -0.2), put(box(1.94, 0.12, 3.94, INK), 0, 0.4, 0),
   ...[-1, 1].flatMap((s) => [-1.2, 1.2].map((at) => put(tube(0.42, 0.42, 0.3, '#2a2430', 'matte', 9), s * 0.9, 0.42, at, 0, 0, Math.PI / 2))),

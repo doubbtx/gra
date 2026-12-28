@@ -75,6 +75,10 @@ export type Player = {
   bonus: number;
   /** Co 12 ticków: miejsce i siły, z ostatnich trzech sekund. */
   past: number[];
+  /** Które kopie jeszcze są, po bicie na kopię, i w którą stronę świata stoi ich szereg. */
+  twins: number;
+  rowX: number;
+  rowY: number;
   kit: boolean;
   points: number;
   kos: number;
@@ -107,7 +111,13 @@ export type GameEvent =
   | { type: 'power'; player: number; power: number }
   | { type: 'blast'; player: number; power: number }
   | { type: 'steal'; player: number; by: number; power: number }
-  | { type: 'crash'; player: number };
+  | { type: 'crash'; player: number }
+  /** Rzucony kawał domu albo auto w coś trafia, a kopia znika. */
+  | { type: 'smash'; x: number; y: number; z: number; car: boolean }
+  | { type: 'pop'; player: number; by: number; x: number; y: number; z: number };
+
+/** Coś, czym ktoś rzuca. Do ticku `go` trzyma to nad głową. */
+export type Thrown = { by: number; car: boolean; paint: number; go: number; x: number; y: number; z: number; vx: number; vy: number; vz: number };
 
 export type HeroesState = {
   tick: number;
@@ -121,6 +131,7 @@ export type HeroesState = {
   masks: number[];
   /** Tick, od którego w kotle znowu jest zupa. */
   soup: number[];
+  thrown: Thrown[];
   players: Player[];
   events: GameEvent[];
 };

@@ -6,13 +6,13 @@ import { burstModel, fistModel } from '../../swap/ui/models.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { bake, ball, box, group, limb, put } from '../../ui/kit.ts';
 import { Quality } from '../../ui/quality.ts';
-import { BLINK, CLAP, FIST, LASER, REWIND } from '../data/powers.ts';
+import { ARMS, BALL, BLINK, CLAP, FIST, GIANT, LASER, REGROW, REWIND, TWINS } from '../data/powers.ts';
 import { RULES } from '../data/rules.ts';
-import { isDashing, isGhost, isRunning, powerOf } from '../sim/heroes.ts';
+import { has, isBig, isDashing, isGhost, isRunning, powerOf, twinAt } from '../sim/heroes.ts';
 import { look as rayTown, type Vec } from '../sim/town.ts';
 import type { GameEvent, HeroesState, Player } from '../sim/types.ts';
 import { Cape, dress, outline } from './costume.ts';
-import { TownView } from './town.ts';
+import { thingModel, TownView } from './town.ts';
 
 export type Spot = { x: number; y: number; seen: boolean; ahead: boolean };
 type Bit = { p: THREE.Vector3; v: THREE.Vector3; fall: number; grow: number; life: number; total: number; size: number; color: string; kind: 'dust' | 'glow' | 'blood' };
@@ -23,6 +23,17 @@ type Actor = {
   fists: [THREE.Group, THREE.Group];
   arm: THREE.Object3D;
   giant: THREE.Group;
+  /** Urwana ręka w lewej dłoni i krwawy kikut po prawej. */
+  club: THREE.Object3D;
+  stump: THREE.Object3D;
+  /** Rozciągnięte ręce, od barków do trzymanego rywala. */
+  rubber: THREE.Group[];
+  /** Kopie z Rozdwojenia. Powstają przy pierwszym użyciu. */
+  twins: Actor[];
+  general: number;
+  seat: number;
+  /** Ile razy jest teraz większy. */
+  size: number;
   cape: Cape;
   beams: THREE.Mesh[];
   life: number;
@@ -43,6 +54,7 @@ const MAX_BITS = 380;
 const SPLATS = 70;
 const FOV = 66;
 
+const TUBE = new THREE.CylinderGeometry(1, 1, 1, 7, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5);
 const dummy = new THREE.Object3D();
 const color = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0);
@@ -86,6 +98,7 @@ export class World {
   private readonly bursts: { root: THREE.Group; life: number; size: number }[] = [];
   private stains = 0;
   private actors: Actor[] = [];
+  private things: { key: string; root: THREE.Group; used: boolean }[] = [];
   private readonly eye = new THREE.Vector3(0, 40, 90);
   private readonly look = new THREE.Vector3(0, 10, 0);
   private readonly gaze = new THREE.Vector3(0, 0, -1);
@@ -162,40 +175,54 @@ export class World {
 
   reset(cast: readonly number[]): void {
     this.art.refresh();
-    for (const actor of this.actors) this.scene.remove(actor.holder, actor.cape.mesh, ...actor.beams);
+    for (const actor of this.actors.flatMap((one) => [one, ...one.twins])) this.scene.remove(actor.holder, actor.cape.mesh, ...actor.beams, ...actor.rubber);
     this.bits.length = 0;
     this.half = -1;
-    this.actors = cast.map((general, seat) => {
-      const g = GENERALS[general]!;
-      const figure = new Figure(this.art, general, false);
-      dress(figure, general, seat);
-      const upper = figure.root.getObjectByName('hat')!.parent!;
-      const fists = [fistModel(g.uniform, g.trim), fistModel(g.uniform, g.trim)] as [THREE.Group, THREE.Group];
-      fists.forEach((fist, i) => {
-        fist.position.set((i ? 0.41 : -0.41) * g.girth, 1.23, 0.05);
-        fist.visible = false;
-        upper.add(fist);
-      });
-      const giant = giantFist(g.uniform, g.trim);
-      giant.visible = false;
-      outline(figure.root, 0.026);
-      outline(giant, 0.05);
-      const holder = new THREE.Group();
-      figure.root.scale.setScalar(SCALE);
-      figure.root.position.y = -FEET;
-      holder.add(figure.root, giant);
-      const cape = new Cape(g.uniform, g.trim, seat);
-      const beams = [-1, 1].map(() => {
-        const beam = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 7, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: '#ff2a1c', fog: false }));
-        beam.visible = beam.frustumCulled = false;
-        return beam;
-      });
-      beams.push(new THREE.Mesh(beams[0]!.geometry, new THREE.MeshBasicMaterial({ color: '#fff2c0', fog: false })));
-      beams[2]!.visible = beams[2]!.frustumCulled = false;
-      this.scene.add(holder, cape.mesh, ...beams);
-      return { holder, figure, fists, arm: figure.root.getObjectByName('arm')!, giant, cape, beams, life: -1, was: new THREE.Vector3(), tilt: new THREE.Quaternion(), spin: 0, left: false, swung: -1, off: null };
-    });
+    this.actors = cast.map((general, seat) => this.make(general, seat));
     this.riding = '';
+  }
+
+  private make(general: number, seat: number): Actor {
+    const g = GENERALS[general]!;
+    const figure = new Figure(this.art, general, false);
+    dress(figure, general, seat);
+    const upper = figure.root.getObjectByName('hat')!.parent!;
+    const fists = [fistModel(g.uniform, g.trim), fistModel(g.uniform, g.trim)] as [THREE.Group, THREE.Group];
+    fists.forEach((fist, i) => {
+      fist.position.set((i ? 0.41 : -0.41) * g.girth, 1.23, 0.05);
+      fist.visible = false;
+      upper.add(fist);
+    });
+    const club = clubModel(g.uniform, g.trim);
+    fists[1].add(club);
+    const stump = put(ball(0.16, '#c8141f'), -0.43 * g.girth, 1.2, 0);
+    upper.add(stump);
+    club.visible = stump.visible = false;
+    const giant = giantFist(g.uniform, g.trim);
+    giant.visible = false;
+    outline(figure.root, 0.026);
+    outline(giant, 0.05);
+    const holder = new THREE.Group();
+    holder.add(figure.root, giant);
+    const cape = new Cape(g.uniform, g.trim, seat);
+    const beams = [-1, 1].map(() => {
+      const beam = new THREE.Mesh(TUBE, new THREE.MeshBasicMaterial({ color: '#ff2a1c', fog: false }));
+      beam.visible = beam.frustumCulled = false;
+      return beam;
+    });
+    beams.push(new THREE.Mesh(TUBE, new THREE.MeshBasicMaterial({ color: '#fff2c0', fog: false })));
+    beams[2]!.visible = beams[2]!.frustumCulled = false;
+    const rubber = [0, 1].map(() => {
+      const sleeve = new THREE.Mesh(TUBE, new THREE.MeshLambertMaterial({ color: g.uniform }));
+      const hand = ball(0.62, '#f7f1e4', 'matte', [1, 1, 1.1]);
+      hand.name = 'hand';
+      const arm = group(sleeve, hand);
+      sleeve.castShadow = true;
+      sleeve.frustumCulled = arm.visible = false;
+      return arm;
+    });
+    this.scene.add(holder, cape.mesh, ...beams, ...rubber);
+    return { holder, figure, fists, arm: figure.root.getObjectByName('arm')!, giant, club, stump, rubber, twins: [], general, seat, size: 1, cape, beams, life: -1, was: new THREE.Vector3(), tilt: new THREE.Quaternion(), spin: 0, left: false, swung: -1, off: null };
   }
 
   onEvents(events: readonly GameEvent[], state: HeroesState, human: number): void {
@@ -204,6 +231,17 @@ export class World {
         this.ring(new THREE.Vector3(e.x, 0.3, -e.y), 9, '#fff6dc');
         for (let i = 0; i < 16; i++) this.puff(new THREE.Vector3(e.x + rand(3), 0.5, -e.y + rand(3)), i % 2 ? '#8d7a68' : '#d8cfc4', 1.3, 16, 0.9, { up: 14, fall: 26 });
         if (e.player === human) this.shake = 1;
+      }
+      if (e.type === 'smash') {
+        const spot = at(e);
+        this.star(spot, 3);
+        this.ring(spot, 9, '#fff6dc');
+        for (let i = 0; i < 16; i++) this.puff(spot, i % 3 ? '#efe6da' : e.car ? '#3a3540' : '#c9604a', 1.2, 18, 0.8, { up: 11, fall: 18 });
+      }
+      if (e.type === 'pop') {
+        this.star(at(e), 2);
+        for (let i = 0; i < 14; i++) this.puff(at(e), i % 3 ? '#ffffff' : '#7fd0ee', 1, 10, 0.6, { fall: -2 });
+        continue;
       }
       if (!('player' in e)) continue;
       const p = state.players[e.player]!;
@@ -244,6 +282,10 @@ export class World {
         if (e.power === FIST) this.ring(spot.clone().addScaledVector(ahead, 6), 14, '#ffd353');
         if (e.player === human) this.shake = 0.8;
       }
+      if (e.type === 'power' && e.power === REGROW) this.bleed(spot, 26, 14);
+      if (e.type === 'power' && (e.power === GIANT || e.power === BALL)) this.ring(spot, 12, e.power === GIANT ? '#b8e08a' : '#ffb52e');
+      if (e.type === 'power' && e.power === BALL) for (let i = 0; i < 18; i++) this.puff(spot, i % 2 ? '#59606e' : '#d8cfc4', 1.5, 13, 0.8, { up: 6, fall: -2 });
+      if (e.type === 'power' && e.power === TWINS) for (let i = 0; i < 20; i++) this.puff(spot.clone().add(new THREE.Vector3(rand(12), rand(3), rand(12))), i % 3 ? '#ffffff' : '#7fd0ee', 1, 6, 0.5, { fall: 0 });
       if (e.type === 'power' && (e.power === BLINK || e.power === REWIND)) {
         const paint = e.power === BLINK ? '#a06af0' : '#6a8cff';
         for (const from of [actor.was, at(p)]) for (let i = 0; i < 16; i++) this.puff(from.clone().add(new THREE.Vector3(rand(2.4), rand(3), rand(2.4))), i % 3 ? paint : '#ffffff', 0.9, 7, 0.55, { kind: 'glow', fall: 0 });
@@ -314,6 +356,7 @@ export class World {
     const ahead = state.phase === 'play' ? alpha : 0;
     this.town.update(state, dt, time);
     state.players.forEach((p, id) => this.pose(this.actors[id]!, p, id, state, ahead, time, dt, id === eye));
+    this.props(state, ahead, time);
     this.shoot(state, eye, dt, time);
     this.particles(state, dt);
     const sky = SKIES[state.half % SKIES.length]!;
@@ -341,6 +384,11 @@ export class World {
     const ghost = isGhost(state, p);
     const fresh = p.how === 'fly' && state.phase === 'play' && state.tick < p.safe;
     actor.was.copy(holder.position);
+    this.copy(actor, p, id, state, ahead, time, dt);
+    const grown = state.phase === 'play' && isBig(state, p) ? RULES.giant.size : 1;
+    actor.size += (grown - actor.size) * soft(dt, 9);
+    figure.root.scale.setScalar(SCALE * actor.size);
+    figure.root.position.y = -FEET * actor.size;
     if (actor.life !== p.life) {
       actor.life = p.life;
       actor.off = null;
@@ -365,7 +413,7 @@ export class World {
     }
     holder.visible = cape.mesh.visible = !fresh || Math.floor(state.tick / 6) % 2 === 0;
     figure.root.visible = !ghost;
-    at({ x: p.x + p.vx * ahead, y: p.y + p.vy * ahead, z: p.z + p.vz * ahead }, holder.position);
+    at({ x: p.x + p.vx * ahead, y: p.y + p.vy * ahead, z: Math.max(p.z + p.vz * ahead, FEET * actor.size) }, holder.position);
     // Kto wleciał w kamerę, zasłoniłby cały ekran.
     if (!own && holder.position.distanceTo(this.camera.position) < 4.6) holder.visible = cape.mesh.visible = false;
     const speed = Math.hypot(p.vx, p.vy, p.vz);
@@ -373,7 +421,8 @@ export class World {
     const yaw = Math.atan2(p.ax, -p.ay);
     turn.setFromAxisAngle(UP, yaw);
     const quick = p.how === 'drop' || isDashing(state, p) || isRunning(state, p) || state.tick < p.lunge;
-    if (p.how === 'flung') {
+    const cannon = has(state, p, BALL) && p.how === 'fly';
+    if (p.how === 'flung' || cannon) {
       actor.spin += dt * (4 + speed * 8);
       actor.tilt.setFromUnitVectors(UP, at({ x: p.vx, y: p.vy, z: p.vz }).normalize()).multiply(lean.setFromAxisAngle(new THREE.Vector3(1, 0, 0), actor.spin));
       holder.quaternion.slerp(actor.tilt, soft(dt, 20));
@@ -429,6 +478,23 @@ export class World {
       beam.scale.set(wide, wide, eyes.distanceTo(end));
       if (i === 2) for (let k = 0; k < 2; k++) this.puff(end, k ? '#ffb52e' : '#ff4a2e', 0.6, 12, 0.35, { kind: 'glow', up: 9, fall: 14 });
     });
+    const held = has(state, p, ARMS) && p.how === 'fly' ? state.players.findIndex((q) => q.tow === id) : -1;
+    actor.rubber.forEach((arm, i) => {
+      arm.visible = held >= 0 && !p.twins;
+      if (!arm.visible) return;
+      const to = this.actors[held]!.holder.position;
+      const right = new THREE.Vector3(p.ay, 0, p.ax).normalize().multiplyScalar(i ? 0.75 : -0.75);
+      arm.position.copy(holder.position).add(right).add(new THREE.Vector3(0, 0.5, 0));
+      const end = to.clone().addScaledVector(right, 0.9).add(new THREE.Vector3(0, 0.4 + Math.sin(time / 50 + i * 2) * 0.12, 0));
+      arm.lookAt(end);
+      const far = arm.position.distanceTo(end);
+      // Im dalej, tym cieńsza, jak guma.
+      const thick = Math.max(0.16, 0.4 - far * 0.012);
+      arm.children[0]!.scale.set(thick, thick, far);
+      arm.children[1]!.position.z = far;
+    });
+    if (cannon) for (let i = 0; i < 3; i++) this.puff(holder.position.clone().add(new THREE.Vector3(rand(1.4), rand(1.4), rand(1.4))), ['#59606e', '#ffb52e', '#d8cfc4'][i]!, 1.1, 2, 0.5, { kind: i === 1 ? 'glow' : 'dust', fall: -2 });
+    if (has(state, p, REGROW) && Math.random() < 0.3) this.puff(holder.position.clone().add(new THREE.Vector3(rand(1), 0.6, rand(1))), '#c8141f', 0.24, 4, 0.8, { up: 5, fall: 24, grow: 0, kind: 'blood' });
     if (state.tick < p.bonus || (p.charge > 0 && Math.random() < 0.7)) this.puff(holder.position.clone().add(new THREE.Vector3(rand(2.6), rand(2.4), rand(2.6))), state.tick < p.bonus ? '#a06af0' : p.charge >= RULES.heavy.most ? '#ff5a2e' : '#ffd353', 0.25 + p.charge * 0.006, 3, 0.35, { kind: 'glow', fall: -8, up: 4 });
     if (isRunning(state, p)) for (let i = 0; i < 3; i++) this.puff(holder.position.clone().add(new THREE.Vector3(rand(1.6), rand(2.4), rand(1.6))), i ? '#ffe14d' : '#ffffff', 0.7, 2, 0.32, { kind: 'glow', fall: 0 });
     if (p.how === 'drop') for (let i = 0; i < 3; i++) this.puff(holder.position.clone().add(new THREE.Vector3(rand(2), 1.6, rand(2))), ['#ffef9a', '#ffb52e', '#ff5a2e'][i]!, 1.5, 3, 0.45, { kind: 'glow', fall: -18 });
@@ -436,6 +502,41 @@ export class World {
     if (p.tow >= 0 && state.tick % 4 === 0) this.wave(holder.position, at({ x: p.vx, y: p.vy, z: p.vz }).normalize(), 2.6, 0.25, '#ff5a7a');
     if (Math.abs(holder.position.x - actor.was.x) + Math.abs(holder.position.z - actor.was.z) > 9) this.shift(actor, holder.position);
     this.wear(actor, time, dt);
+  }
+
+  /** Kopie z Rozdwojenia: ten sam generał, w tej samej pozie, trochę dalej. */
+  private copy(actor: Actor, p: Player, id: number, state: HeroesState, ahead: number, time: number, dt: number): void {
+    for (const k of [1, 2]) {
+      const spot = p.twins && state.phase === 'play' ? twinAt(state, p, k) : null;
+      if (spot && !actor.twins[k - 1]) while (actor.twins.length < k) actor.twins.push(this.make(actor.general, actor.seat));
+      const twin = actor.twins[k - 1];
+      if (!twin) continue;
+      if (spot) this.pose(twin, { ...p, ...spot, twins: 0 }, id, state, ahead, time + k * 170, dt, false);
+      else twin.holder.visible = twin.cape.mesh.visible = false;
+    }
+  }
+
+  /** Kawały domów i auta: nad głową rzucającego albo w locie. */
+  private props(state: HeroesState, ahead: number, time: number): void {
+    for (const thing of this.things) thing.used = false;
+    for (const { by, car, paint, go, x, y, z, vx, vy, vz } of state.phase === 'play' ? state.thrown : []) {
+      const key = `${car}:${paint}`;
+      let thing = this.things.find((one) => !one.used && one.key === key);
+      if (!thing) {
+        const root = thingModel(car, paint);
+        outline(root, 0.07);
+        this.scene.add(root);
+        this.things.push((thing = { key, root, used: false }));
+      }
+      thing.used = true;
+      if (state.tick < go) thing.root.position.copy(this.actors[by]!.holder.position).add(new THREE.Vector3(0, RULES.toss.high * 0.86, 0));
+      else at({ x: x + vx * ahead, y: y + vy * ahead, z: z + vz * ahead }, thing.root.position);
+      const grow = Math.min(1, 0.3 + (state.tick - go + RULES.toss.windup) / 9);
+      thing.root.scale.setScalar(grow);
+      thing.root.rotation.set(state.tick < go ? 0 : (state.tick + ahead - go) * 0.16, by + time / 900, state.tick < go ? Math.sin(time / 60) * 0.06 : 0.3);
+      if (state.tick >= go) this.puff(thing.root.position, '#efe6da', 0.9, 2, 0.4, { fall: 0 });
+    }
+    for (const { root, used } of this.things) root.visible = used;
   }
 
   private shift(actor: Actor, to: THREE.Vector3): void {
@@ -449,15 +550,23 @@ export class World {
       actor.swung = p.swung;
       actor.left = !actor.left;
     }
+    const { club, stump, rubber } = actor;
+    const torn = has(state, p, REGROW);
+    const lifting = state.thrown.some((thing) => state.tick < thing.go && state.players[thing.by] === p);
+    if (torn) actor.left = true;
+    club.visible = torn;
+    stump.visible = torn && p.until - state.tick > 70;
     const t = state.tick - p.swung;
     const out = t < 14 ? Math.sin(Math.min(1, t / 5) * (Math.PI / 2)) * (t < 6 ? 1 : 1 - (t - 6) / 8) : 0;
     const charging = p.charge > 0;
     const fly = quick && t >= 14 && p.how === 'fly';
     const right = fists[0];
     const left = fists[1];
-    right.visible = (out > 0 && !actor.left) || charging || fly || p.how === 'drop';
-    left.visible = (out > 0 && actor.left) || p.how === 'drop';
-    arm.visible = !right.visible;
+    right.visible = !torn && ((out > 0 && !actor.left) || charging || fly || lifting || p.how === 'drop');
+    left.visible = (out > 0 && actor.left) || torn || lifting || p.how === 'drop';
+    arm.visible = !right.visible && !stump.visible && !rubber[0]!.visible;
+    // Nowa ręka rośnie w ostatniej sekundzie.
+    arm.scale.setScalar(torn ? Math.max(0.1, 1 - (p.until - state.tick) / 70) : 1);
     if (charging) {
       const k = p.charge / RULES.heavy.most;
       right.scale.set(1 + k * 0.9, 1 + k * 0.9, 0.7 + k * 0.25);
@@ -465,6 +574,17 @@ export class World {
       return;
     }
     const pose = (fist: THREE.Group, side: number) => {
+      if (lifting) {
+        fist.scale.set(1.2, 1.2, 1.3);
+        fist.rotation.set(-1.5, side * 0.2, 0);
+        return;
+      }
+      if (torn) {
+        // Pałką macha się z góry na dół.
+        fist.scale.setScalar(1.1);
+        fist.rotation.set(-1.1 + out * 1.5 + Math.sin(time / 260) * 0.08, -0.25, 0);
+        return;
+      }
       const over = fly || p.how === 'drop';
       fist.scale.set(1.15, 1.15, over ? 1.05 : 0.5 + out * (p.blow > 0 ? 1.4 : 0.95));
       // Tułów leci poziomo, więc „do przodu” to dla niego w górę.
@@ -480,7 +600,7 @@ export class World {
     const upper = figure.root.getObjectByName('hat')!.parent!;
     const point = (x: number) => upper.localToWorld(new THREE.Vector3(x, 1.41, -0.26));
     const back = new THREE.Vector3(0, 0, -1).transformDirection(upper.matrixWorld);
-    cape.update(point(-0.55), point(0.55), back, time, dt, SCALE);
+    cape.update(point(-0.55), point(0.55), back, time, dt, SCALE * actor.size);
   }
 
   /** Kamera zza pleców. Gdy generała nie ma, patrzy, jak odlatuje, a potem wraca z nim z nieba. */
@@ -518,10 +638,11 @@ export class World {
         this.look.lerp(spot.clone().addScaledVector(flat, 5).add(new THREE.Vector3(0, -22, 0)), cut ? 1 : soft(dt, 14));
       } else {
         const right = new THREE.Vector3(-gaze.z, 0, gaze.x).normalize();
-        const head = spot.clone().add(new THREE.Vector3(0, 2.3, 0)).addScaledVector(right, 2.4);
+        const big = 1 + (actor.size - 1) * 0.55;
+        const head = spot.clone().add(new THREE.Vector3(0, 2.3 * big, 0)).addScaledVector(right, 2.4 * big);
         const back = gaze.clone().negate();
-        const wall = rayTown(state, { x: head.x, y: -head.z, z: head.y }, { x: back.x, y: -back.z, z: back.y }, 10.5);
-        const far = Math.max(1.2, wall ? wall.far - 0.7 : 9.8);
+        const wall = rayTown(state, { x: head.x, y: -head.z, z: head.y }, { x: back.x, y: -back.z, z: back.y }, 10.5 * big);
+        const far = Math.max(1.2, wall ? wall.far - 0.7 : 9.8 * big);
         // Przyciśnięty do ściany generał zasłoniłby wszystko, więc na ten czas znika.
         if (far < 3.6) actor.figure.root.visible = false;
         const want = head.clone().addScaledVector(back, far);
@@ -627,6 +748,14 @@ const SILHOUETTE = new THREE.MeshBasicMaterial({ color: '#17131c', fog: false })
 
 /** Obrót, przy którym +z patrzy tam, gdzie gracz. */
 const aimed = (p: Player) => new THREE.Quaternion().setFromUnitVectors(AHEAD, at({ x: p.ax, y: p.ay, z: p.az }).normalize());
+
+/** Własna urwana ręka, trzymana za łokieć. */
+function clubModel(sleeve: string, cuff: string): THREE.Group {
+  return bake(group(
+    limb([0, 0, 0.95], [0.04, 0.1, 1.55], 0.13, sleeve), limb([0.04, 0.1, 1.5], [0, 0.02, 2.1], 0.13, sleeve), limb([0, 0.02, 2.06], [0, 0.01, 2.18], 0.17, cuff),
+    put(ball(0.24, '#f7f1e4', 'matte', [1, 0.9, 1.1]), 0, 0, 2.36), ...[-0.12, 0, 0.12].map((x) => limb([x, 0.02, 2.45], [x * 1.5, 0.06, 2.72], 0.05, '#f7f1e4')), put(ball(0.15, '#c8141f'), 0, 0, 0.86),
+  ), { vary: 0.02 });
+}
 
 function giantFist(sleeve: string, cuff: string): THREE.Group {
   const glove = '#f7f1e4';

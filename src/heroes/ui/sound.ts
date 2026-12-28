@@ -1,11 +1,11 @@
 import { Synth } from '../../ui/synth.ts';
 import type { Effect } from '../../ui/effects.ts';
-import { BLINK, CLAP, FIST, GHOST, LASER, MAGNET, POWERS, REWIND, SPEED, THIEF } from '../data/powers.ts';
+import { ARMS, BALL, BLINK, CLAP, FIST, GHOST, GIANT, LASER, MAGNET, POWERS, REGROW, REWIND, SPEED, THIEF, TOSS, TWINS } from '../data/powers.ts';
 import { gap, isRunning, placesOf, powerOf } from '../sim/heroes.ts';
 import type { Vec } from '../sim/town.ts';
 import type { GameEvent, HeroesState } from '../sim/types.ts';
 
-const CASTS: Record<number, Effect> = { [FIST]: 'storm_horn', [CLAP]: 'whoosh_heavy', [SPEED]: 'whoosh_heavy', [BLINK]: 'swap', [MAGNET]: 'magnet_catch', [GHOST]: 'whoosh_light', [REWIND]: 'rewind', [THIEF]: 'crate_steal', [LASER]: 'wires_spark' };
+const CASTS: Record<number, Effect> = { [FIST]: 'storm_horn', [CLAP]: 'whoosh_heavy', [SPEED]: 'whoosh_heavy', [BLINK]: 'swap', [MAGNET]: 'magnet_catch', [GHOST]: 'whoosh_light', [REWIND]: 'rewind', [THIEF]: 'crate_steal', [LASER]: 'wires_spark', [TOSS]: 'part_heavy', [BALL]: 'cannon', [ARMS]: 'glove_spring', [GIANT]: 'storm_horn', [TWINS]: 'swap', [REGROW]: 'cloth_rip' };
 
 /** Dźwięki Nadgenerałów. Na razie grają pożyczone nagrania. */
 export class Sound extends Synth {
@@ -29,6 +29,11 @@ export class Sound extends Synth {
         const { near, pan } = place(e);
         this.effect(e.count > 2 ? 'crate_burst' : 'table_break', (e.count > 2 ? 0.75 : 0.6) * near * near, { pan, wet: 0.3 });
         if (e.count > 1) this.effect('greenhouse_crush', 0.4 * near * near, { pan });
+      }
+      if (e.type === 'smash' || e.type === 'pop') {
+        const { near, pan } = place(e);
+        this.effect(e.type === 'pop' ? 'glove_spring' : e.car ? 'car_crash' : 'crate_burst', 0.8 * near, { pan, rate: e.type === 'pop' ? 1.5 : 1 });
+        continue;
       }
       if (!('player' in e)) continue;
       const mine = e.player === human;

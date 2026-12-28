@@ -10,7 +10,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Jeden nabój: Dworzec i Magazyn. Czy w Magazynie nie jest za ciasno, a na Dworcu widać, kto gdzie jest.
 - Dyktando: czy nowe trudniejsze słowa nie są za trudne.
 - Nowa mapa: czy głowy w rankingu są czytelne, czy okienko przy prowincji nie zasłania tego, co trzeba, i czy przejścia nie są za szybkie.
-- **Nadgenerałowie:** czy walka jest czytelna w ośmiu, czy nie leci się za długo po ciosie i które moce są nudne.
+- **Nadgenerałowie:** czy walka jest czytelna w ośmiu, czy nie leci się za długo po ciosie i które z piętnastu mocy są nudne albo za mocne.
 - Dwupłatowce od nowa: czy lot za myszą jest wygodny i czy widać, komu co odpadło.
 - Kłamca od nowa: czy kolejki są wystarczająco szybkie i czy „Sprawdzam!” nie gryzie się z cudzym.
 - Rozbrajanie bomby od nowa: czy instrukcja nie jest za trudna na 75 sekund i czy psikusy nie denerwują za bardzo.
@@ -32,7 +32,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 ## 2. Co robić teraz, po kolei
 
 1. **Uwagi autora po graniu**, przede wszystkim w Dwupłatowcach, Kłamcy i Rozbrajaniu bomby. Wszystkie trzy były przerobione od nowa 28 grudnia, razem z wyglądem napisów, i autor jeszcze o nich nie napisał.
-2. **Nowe nagrania** (etapy 11 i 12) mają niedługo przyjść. Część starych kwestii autor kazał wyrzucić, bo mu się nie podobały: nie przywracaj ich.
+2. **Nowych nagrań nie będzie** (autor, 29 grudnia). Zamówienia z etapów 11–13 zostają w `audio/`, ale na nie nie czekaj: używaj tego, co jest w `src/ui/effects.json`. Części starych kwestii autor nie chciał, więc ich nie przywracaj.
 3. **`BUGS.md`**: błędy, które zgłasza drugie AI. Przejrzyj między większymi zadaniami.
 
 **Zatwierdzone 28 grudnia**, projekty są w `IDEAS.md`:
@@ -40,7 +40,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 | Kolejność | Co | Stan |
 |---|---|---|
 | 1 | Odchudzenie dokumentacji | Zrobione |
-| 2 | Nadgenerałowie | Dziewięć mocy gotowych. Zostało sześć: są w `IDEAS.md` |
+| 2 | Nadgenerałowie | Zrobione, piętnaście mocy |
 | 3 | Ostatni gwóźdź | |
 | 4 | Chowany w graty: kradzież z magazynu, dwóch szukających | |
 | 5 | Wywiad i artyleria w Wielkiej wojnie | |

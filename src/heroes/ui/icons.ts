@@ -13,5 +13,11 @@ export const ICONS: Record<PowerKey, string> = {
   magnet: draw(`<path d="M12 42V22a12 12 0 0 1 24 0v20" ${line} stroke-width="10" style="stroke-linecap:butt"/><path d="M7 36h10M31 36h10" stroke="var(--back, #fff)" stroke-width="3"/>`),
   ghost: draw(`<path d="M14 7h20" ${line} stroke-width="5"/><path fill="currentColor" d="M15 10h18c2 13 6 22 9 31l-7-4-6 6-5-6-6 6-5-6-7 4c4-9 7-18 9-31z"/>`),
   rewind: draw('<path fill="currentColor" d="M23 8v32L2 24zM45 8v32L24 24z"/>'),
+  toss: draw(`<path fill="currentColor" d="M20 4l20 3-3 20-20-4z"/><path d="M28 6l-2 18M20 13l18 4" stroke="var(--back, #fff)" stroke-width="2.600"/><path d="M4 44c2-9 5-14 11-17M16 45c1-6 3-9 7-12" ${line} stroke-width="4.500"/>`),
+  ball: draw(`<circle cx="31" cy="17" r="13" fill="currentColor"/><path d="M25 12q3-4 8-4" fill="none" stroke="var(--back, #fff)" stroke-width="3" stroke-linecap="round"/><path d="M17 27L4 40M23 33L13 45M13 20L3 28" ${line} stroke-width="4.500"/>`),
+  arms: draw(`<path d="M3 38c10 6 14-6 9-12s2-14 12-12M9 46c14 2 19-8 15-15s2-9 9-8" ${line} stroke-width="5"/><circle cx="30" cy="13" r="7" fill="currentColor"/><circle cx="38" cy="23" r="7" fill="currentColor"/>`),
+  giant: draw('<circle cx="30" cy="9" r="7" fill="currentColor"/><path fill="currentColor" d="M18 18h24l3 16h-6l-2 12h-5V35h-4v11h-5l-2-12h-6z"/><circle cx="7" cy="33" r="2.600" fill="currentColor"/><path fill="currentColor" d="M4 37h6v9H4z"/>'),
+  twins: draw(`<path fill="currentColor" d="M24 9a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM13 44c0-14 4-20 11-20s11 6 11 20z"/><path d="M9 14a5 5 0 0 0 0 10M4 44c0-9 1-14 4-16M39 14a5 5 0 0 1 0 10M44 44c0-9-1-14-4-16" ${line} stroke-width="3" stroke-dasharray="4 4"/>`),
+  regrow: draw(`<path d="M7 41L24 24" ${line} stroke-width="10"/><circle cx="31" cy="17" r="8" fill="currentColor"/><path d="M35 10l5-6M39 15l7-2M29 8l-1-6" ${line} stroke-width="4"/><path d="M4 33q6 1 11 11" fill="none" stroke="var(--back, #fff)" stroke-width="2.600"/><path d="M35 33v12M29 39h12" ${line} stroke-width="4.500"/>`),
   thief: draw('<path fill="currentColor" d="M2 15c8-5 15-5 22 0 7-5 14-5 22 0 0 12-5 20-13 20-5 0-7-6-9-6s-4 6-9 6C7 35 2 27 2 15z"/><path fill="var(--back, #fff)" d="M9 20c4-3 8-2 11 3-4 3-9 2-11-3zM39 20c-4-3-8-2-11 3 4 3 9 2 11-3z"/>'),
 };

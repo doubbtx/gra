@@ -2,16 +2,18 @@ import { GENERALS } from '../../data/generals.ts';
 import { apart } from '../../ui/apart.ts';
 import { plain } from '../../ui/plain.ts';
 import type { Portraits } from '../../ui/figure.ts';
-import { GROUPS, LASER, POWERS } from '../data/powers.ts';
+import { ARMS, BALL, GHOST, GIANT, GROUPS, LASER, POWERS, REGROW, SPEED, TWINS } from '../data/powers.ts';
 import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { canDash, dashWait, facing, gap, isDashing, isGhost, powerOf } from '../sim/heroes.ts';
+import { canDash, dashWait, facing, gap, has, isBig, isDashing, isGhost, powerOf, twinAt } from '../sim/heroes.ts';
 import type { HeroesState } from '../sim/types.ts';
 import { ICONS } from './icons.ts';
 import type { World } from './world.ts';
 
 /** Po tylu tickach zapowiedź urywa się w połowie zdania i wjeżdża tytuł. */
 const CUT = 88;
+/** Ile trwa każda moc, która działa przez jakiś czas. */
+const LASTS: Record<number, number> = { [GHOST]: RULES.ghost.ticks, [SPEED]: RULES.speed.ticks, [BALL]: RULES.ball.ticks, [ARMS]: RULES.arms.ticks, [GIANT]: RULES.giant.ticks, [TWINS]: RULES.twins.ticks, [REGROW]: RULES.regrow.ticks };
 const EDGE = { x: 0.42, y: 0.38 };
 const GUST = '<svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 18h7" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>';
 
@@ -163,8 +165,8 @@ export class Hud {
     const kind = POWERS[power];
     const borrowed = state.tick < me.lentUntil;
     this.fill('.power b', kind ? ICONS[kind.key] : ICONS.thief);
-    this.fill('.power span', !kind ? '' : borrowed ? TEXTS.lent(Math.ceil((me.lentUntil - state.tick) / 60)) : kind.name);
-    const full = !kind ? 0 : power === LASER ? me.energy / RULES.laser.energy : state.tick < me.until ? (me.until - state.tick) / RULES.ghost.ticks : 1 - Math.max(0, me.ready - state.tick) / kind.wait;
+    this.fill('.power span', !kind ? '' : has(state, me, ARMS) ? TEXTS.release : borrowed ? TEXTS.lent(Math.ceil((me.lentUntil - state.tick) / 60)) : kind.name);
+    const full = !kind ? 0 : power === LASER ? me.energy / RULES.laser.energy : state.tick < me.until ? (me.until - state.tick) / (LASTS[power] ?? 1) : 1 - Math.max(0, me.ready - state.tick) / kind.wait;
     box.classList.toggle('ready', full >= 1 || (power === LASER && me.energy > 12));
     box.style.setProperty('--p', kind?.paint ?? '#8d8394');
     box.style.setProperty('--full', `${Math.round(Math.max(0, full) * 100)}%`);
@@ -175,10 +177,13 @@ export class Hud {
     const me = state.players[human]!;
     const spots = state.players.flatMap((p, id) => {
       if (id === human || p.how === 'gone' || isGhost(state, p)) return [];
-      const d = gap(me, p);
-      const spot = world.spot(p, 2.9);
-      if (!spot.seen || d > 95) return [];
-      return [{ x: spot.x, y: spot.y, id, scale: Math.max(0.62, Math.min(1, 1.15 - d / 120)) }];
+      // Kopie mają taki sam podpis, bo inaczej od razu byłoby widać, kto jest prawdziwy.
+      return [p, twinAt(state, p, 1), twinAt(state, p, 2)].flatMap((body) => {
+        if (!body) return [];
+        const d = gap(me, body);
+        const spot = world.spot(body, isBig(state, p) ? 5.6 : 2.9);
+        return spot.seen && d < 95 ? [{ x: spot.x, y: spot.y, id, scale: Math.max(0.62, Math.min(1, 1.15 - d / 120)) }] : [];
+      });
     });
     this.fill('.tags', apart(spots).map(({ x, y, id, scale }) => {
       const { uniform, name } = GENERALS[cast[id]!]!;

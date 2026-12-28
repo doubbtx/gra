@@ -32,6 +32,7 @@ export const TEXTS = {
   stole: (power: string) => `Masz cudzą moc: ${power}`,
   stolen: (name: string) => `Twoją moc ma teraz ${name}`,
   land: 'Prosto na głowę',
+  release: 'Puszcza',
   dash: 'Zryw',
   columns: { kos: 'Pokonani', assists: 'Pomoc', walls: 'Domy', falls: 'Porażki' },
 } as const;
