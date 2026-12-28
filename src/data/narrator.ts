@@ -72,7 +72,7 @@ export const NARRATOR_LINES = {
   /** Mapa: prowincja zmienia właściciela, losuje się minigra i koniec całej gry. */
   province: ['Prowincja przekazana. Klucze u portiera.'],
   draw: ['Losujemy następne zadanie. Reklamacji nie przyjmujemy.'],
-  end: ['Koniec. Wygrał ten, co jeszcze stoi.', 'Dziękuję wszystkim. Mundury do prania, czapki do zwrotu.'],
+  end: ['Koniec. Wygrał ten, co jeszcze stoi.'],
 } satisfies Record<string, readonly string[]>;
 
 export type Announcement = keyof typeof NARRATOR_LINES;

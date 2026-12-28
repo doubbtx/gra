@@ -23,7 +23,7 @@ const out = resolve('public/voices');
 /** Jeden wiersz tabeli. Tekst w cudzysłowie może mieć przecinki, a podwojony cudzysłów to zwykły znak. */
 const cells = (row: string) => [...row.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map((m) => (m[1] ?? m[2] ?? '').replaceAll('""', '"'));
 const [head, ...rows] = readFileSync('docs/audio/files.csv', 'utf8').trim().split(/\r?\n/).map(cells);
-const lines = rows.map((row) => Object.fromEntries(head!.map((name, i) => [name, row[i] ?? ''])) as Record<'file' | 'kind' | 'who' | 'text', string>).filter((l) => l.kind === 'voice' || l.kind === 'narrator');
+const lines = rows.map((row) => Object.fromEntries(head!.map((name, i) => [name, row[i] ?? ''])) as Record<'file' | 'kind' | 'who' | 'text', string>).filter((l) => l.kind === 'voice' || l.kind === 'narrator' || l.kind === 'retired');
 const temp = join(tmpdir(), `glos-${process.pid}.mp3`);
 const run = (args: string[], input?: Buffer) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { input, maxBuffer: 1 << 28 });
 
@@ -56,6 +56,10 @@ const bookOf = (name: string) => new Set((name === NARRATOR ? [NARRATOR_LINES] :
 /** Wszystkie nagrania jednej osoby: stare, które nadal są w grze, i nowe z katalogu. */
 function collect(general: string): Map<string, Buffer> {
   const book = bookOf(general);
+  // Wycofane nagrania pomijamy także przy ponownym wgraniu całej paczki WAV.
+  for (const line of lines) {
+    if (line.who === general && line.kind === 'retired') book.delete(clipKey(line.text));
+  }
   const parts = new Map<string, Buffer>();
   const old = VOICE_CLIPS[general];
   if (old && existsSync(join(out, old.file))) {

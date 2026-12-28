@@ -1,32 +1,32 @@
 file,stage,kind,who,when,text,direction,seconds
-klopsik_kill_1.wav,1,voice,Klopsik,Trafił rywala i zabiera mu czapkę,"O, buty zajebiste. To ja biorę.","delighted appraisal of the boots, whistle in the voice, then instant decision",1-4
-klopsik_kill_2.wav,1,voice,Klopsik,Trafił rywala i zabiera mu czapkę,Za tę czapkę to ze dwie stówki będą.,"mental arithmetic, licking his lips, greedy and quiet",1-4
+klopsik_kill_1.wav,1,retired,Klopsik,Trafił rywala i zabiera mu czapkę,"O, buty zajebiste. To ja biorę.","delighted appraisal of the boots, whistle in the voice, then instant decision",1-4
+klopsik_kill_2.wav,1,retired,Klopsik,Trafił rywala i zabiera mu czapkę,Za tę czapkę to ze dwie stówki będą.,"mental arithmetic, licking his lips, greedy and quiet",1-4
 klopsik_kill_3.wav,1,voice,Klopsik,Trafił rywala i zabiera mu czapkę,"Nie wierzgaj, bo mi mundur pobrudzisz!","fussy annoyance, protecting merchandise, not anger",1-4
 klopsik_miss_1.wav,1,voice,Klopsik,Spudłował,"Kurwa, a już miałem na niego kupca.","pained whisper, a deal just fell through",1-4
 klopsik_miss_2.wav,1,voice,Klopsik,Spudłował,"Dobra, chuj, wpisze się, że nie było.","quick bureaucratic solution, shrugging",1-4
-klopsik_miss_3.wav,1,voice,Klopsik,Spudłował,"Dobra, wpiszę, że myszy zjadły.",very calm lie he has used a hundred times,1-4
-klopsik_die_1.wav,1,voice,Klopsik,Został trafiony,Tylko mi się nie wpierdalać do szafek!,"sudden panic with his last breath, only the lockers matter",1-4
-klopsik_die_2.wav,1,voice,Klopsik,Został trafiony,"Dobra, oddam. Połowę oddam.","grudging surrender, pause, then haggling even now",1-4
+klopsik_miss_3.wav,1,retired,Klopsik,Spudłował,"Dobra, wpiszę, że myszy zjadły.",very calm lie he has used a hundred times,1-4
+klopsik_die_1.wav,1,retired,Klopsik,Został trafiony,Tylko mi się nie wpierdalać do szafek!,"sudden panic with his last breath, only the lockers matter",1-4
+klopsik_die_2.wav,1,retired,Klopsik,Został trafiony,"Dobra, oddam. Połowę oddam.","grudging surrender, pause, then haggling even now",1-4
 klopsik_start_1.wav,1,voice,Klopsik,Początek meczu,"Dobra, kto komu i za co?","brisk and businesslike, as if splitting a bill",1-4
 klopsik_kill_4.wav,2,voice,Klopsik,Trafił rywala i zabiera mu czapkę,Tobie to już i tak niepotrzebna.,"friendly and reasonable, already taking the hat",1-4
 klopsik_miss_4.wav,2,voice,Klopsik,Spudłował,"Krzywe to jakieś, chuja się tym trafi.","examining the gun, blaming the equipment, muttering",1-4
-klopsik_die_3.wav,2,voice,Klopsik,Został trafiony,I po chuj ja się wychylałem.,"groan, regret, talking to himself",1-4
+klopsik_die_3.wav,2,retired,Klopsik,Został trafiony,I po chuj ja się wychylałem.,"groan, regret, talking to himself",1-4
 klopsik_die_4.wav,2,voice,Klopsik,Został trafiony,"Starej powiedzcie, że delegacja.","whispered instruction to an accomplice, practical",1-4
 klopsik_self_1.wav,1,voice,Klopsik,Trafił sam siebie,"W raporcie piszcie, że wróg.","dictating a report, calm and experienced at this",1-4
-klopsik_tackle_1.wav,2,voice,Klopsik,Staranował kogoś,"I co? I chuja masz, nie nabój.","smug, short questions, enjoying it quietly",1-4
+klopsik_tackle_1.wav,2,retired,Klopsik,Staranował kogoś,"I co? I chuja masz, nie nabój.","smug, short questions, enjoying it quietly",1-4
 klopsik_knocked_1.wav,1,voice,Klopsik,Ktoś strącił mu czapki,"Własnych, kurwa, nie masz?","hissed accusation, moral high ground of a thief",1-4
-klopsik_back_1.wav,2,voice,Klopsik,Wraca do gry po trafieniu,Żadne światełko. Kolejka była.,"disappointed report from the afterlife, dry",1-4
+klopsik_back_1.wav,2,retired,Klopsik,Wraca do gry po trafieniu,Żadne światełko. Kolejka była.,"disappointed report from the afterlife, dry",1-4
 klopsik_empty_1.wav,2,voice,Klopsik,"Strzela, a broń jest pusta","No i chuj, nie ma.","checking a shelf he emptied himself, shrugging",1-4
-klopsik_win_1.wav,1,voice,Klopsik,Wygrał,"Sam jestem, kurwa, w szoku.","honest, hushed, slowly starting to smile",1-4
+klopsik_win_1.wav,1,retired,Klopsik,Wygrał,"Sam jestem, kurwa, w szoku.","honest, hushed, slowly starting to smile",1-4
 klopsik_map-steal_1.wav,1,voice,Klopsik,Mapa: zabiera komuś prowincję,No co? Trzeba było pilnować.,"innocent, hands spread, not sorry at all",1-4
-klopsik_map-robbed_1.wav,2,voice,Klopsik,Mapa: stracił prowincję,No i co ja teraz żonie powiem?,"small lost voice, real fear of his wife",1-4
+klopsik_map-robbed_1.wav,2,retired,Klopsik,Mapa: stracił prowincję,No i co ja teraz żonie powiem?,"small lost voice, real fear of his wife",1-4
 klopsik_map-breach_1.wav,2,voice,Klopsik,Mapa: rozwala płot,Nowy był? No to już nie jest.,"fake sympathy, inspecting the broken fence",1-4
 klopsik_map-trapper_1.wav,2,voice,Klopsik,Mapa: ktoś wpadł w jego pułapkę,"Ja pierdolę, to naprawdę zadziałało?",amazed that equipment from his store works,1-4
 klopsik_map-item_1.wav,2,voice,Klopsik,Mapa: dostał przedmiot,"Biorę, zanim się ktoś doliczy.","fast whisper, hiding it under his coat",1-4
-klopsik_map-win_1.wav,1,voice,Klopsik,Mapa: wygrał całą kampanię,Wszystko moje. I kto to teraz posprząta?,"proud for one second, then sees the mess",1-4
-klopsik_map-last_1.wav,2,voice,Klopsik,Mapa: ostatni w kampanii,"Małe, ale za to czynsz niski.","finding the bright side, estate agent optimism",1-4
+klopsik_map-win_1.wav,1,retired,Klopsik,Mapa: wygrał całą kampanię,Wszystko moje. I kto to teraz posprząta?,"proud for one second, then sees the mess",1-4
+klopsik_map-last_1.wav,2,retired,Klopsik,Mapa: ostatni w kampanii,"Małe, ale za to czynsz niski.","finding the bright side, estate agent optimism",1-4
 pompa_kill_1.wav,1,voice,Pompa,Trafił rywala i zabiera mu czapkę,"Nogi razem, jak już leżysz.","inspecting the fallen like a guard of honour, strict and tidy",1-4
-pompa_kill_2.wav,1,voice,Pompa,Trafił rywala i zabiera mu czapkę,"No i chuj, i nikt nie widział, jak ładnie.","proud, looks around for witnesses, crushed",1-4
+pompa_kill_2.wav,1,retired,Pompa,Trafił rywala i zabiera mu czapkę,"No i chuj, i nikt nie widział, jak ładnie.","proud, looks around for witnesses, crushed",1-4
 pompa_miss_1.wav,1,voice,Pompa,Spudłował,"Nikt mi nie mówił, że to trzeba umieć.","offended that nobody warned him, slightly whining",1-4
 pompa_miss_2.wav,1,voice,Pompa,Spudłował,Na defiladzie to nikt tak nie lata.,"watching the bullet fly off, professional parade criticism",1-4
 pompa_die_1.wav,1,voice,Pompa,Został trafiony,No i cały mundur w pizdu.,"heartbroken, not about himself but about the uniform",1-4
@@ -35,40 +35,40 @@ pompa_kill_3.wav,2,voice,Pompa,Trafił rywala i zabiera mu czapkę,"O kurwa, tra
 pompa_kill_4.wav,2,voice,Pompa,Trafił rywala i zabiera mu czapkę,"Przepraszam. A nie, jednak nie.","automatic polite apology, short pause, changes his mind coldly",1-4
 pompa_miss_3.wav,2,voice,Pompa,Spudłował,To był ostrzegawczy.,"instant dignified lie, chin up, no hesitation",1-4
 pompa_die_2.wav,2,voice,Pompa,Został trafiony,O. To chyba we mnie.,"small surprised ""o"", pause, polite realisation",1-4
-pompa_die_3.wav,2,voice,Pompa,Został trafiony,"A szło tak dobrze. No, nie szło.","wistful and grand, pause, honest correction in a small voice",1-4
+pompa_die_3.wav,2,retired,Pompa,Został trafiony,"A szło tak dobrze. No, nie szło.","wistful and grand, pause, honest correction in a small voice",1-4
 pompa_self_1.wav,1,voice,Pompa,Trafił sam siebie,Kto mi to w ogóle dał do ręki?,"indignant, looking at the gun as if someone else is to blame",1-4
 pompa_tackle_1.wav,2,voice,Pompa,Staranował kogoś,"O, coś ci wypadło.","fake courtesy, light and airy, pointing with a glove",1-4
 pompa_knocked_1.wav,1,voice,Pompa,Ktoś strącił mu czapki,"No weź, no. Tak ładnie stały.","whining, hurt pride, almost a child",1-4
-pompa_back_1.wav,2,voice,Pompa,Wraca do gry po trafieniu,Dobra. To teraz ja.,"collects himself, short pause, tries to sound heroic",1-4
-pompa_empty_1.wav,2,voice,Pompa,"Strzela, a broń jest pusta","Pif. No co, może nie zauważy.","says the gunshot aloud with dignity, then whispers sideways",1-4
-pompa_win_1.wav,1,voice,Pompa,Wygrał,"I kto się, kurwa, nie nadaje? No kto?","triumph over everyone who ever doubted him, second question savoured",1-4
+pompa_back_1.wav,2,retired,Pompa,Wraca do gry po trafieniu,Dobra. To teraz ja.,"collects himself, short pause, tries to sound heroic",1-4
+pompa_empty_1.wav,2,retired,Pompa,"Strzela, a broń jest pusta","Pif. No co, może nie zauważy.","says the gunshot aloud with dignity, then whispers sideways",1-4
+pompa_win_1.wav,1,retired,Pompa,Wygrał,"I kto się, kurwa, nie nadaje? No kto?","triumph over everyone who ever doubted him, second question savoured",1-4
 pompa_map-take_1.wav,2,voice,Pompa,Mapa: zajmuje pustą prowincję,"Ładnie tu. Znaczy chujowo, ale moje.","admiring the view, then an honest correction",1-4
-pompa_map-robbed_1.wav,2,voice,Pompa,Mapa: stracił prowincję,No i co ja teraz żonie powiem?,"small lost voice, real fear of his wife",1-4
+pompa_map-robbed_1.wav,2,retired,Pompa,Mapa: stracił prowincję,No i co ja teraz żonie powiem?,"small lost voice, real fear of his wife",1-4
 pompa_map-trapped_1.wav,2,voice,Pompa,Mapa: wpadł w pułapkę,Halo? Wyciągnie mnie ktoś?,"polite call from the bottom of a hole, dignity gone",1-4
 pompa_map-item_1.wav,2,voice,Pompa,Mapa: dostał przedmiot,"O, dla mnie? No nie trzeba było.","theatrical modesty, already reaching for it",1-4
-pompa_map-win_1.wav,1,voice,Pompa,Mapa: wygrał całą kampanię,Wszystko moje. I kto to teraz posprząta?,"proud for one second, then sees the mess",1-4
-pompa_map-last_1.wav,2,voice,Pompa,Mapa: ostatni w kampanii,"Małe, ale za to czynsz niski.","finding the bright side, estate agent optimism",1-4
-kartofel_kill_1.wav,1,voice,Kartofel,Trafił rywala i zabiera mu czapkę,"No, jedna porcja mniej do wydania.","counting portions, satisfied, purely practical",1-4
-kartofel_kill_2.wav,1,voice,Kartofel,Trafił rywala i zabiera mu czapkę,Gorsze rzeczy w tej zupie pływały.,"low chuckle, comforting in the worst possible way",1-4
+pompa_map-win_1.wav,1,retired,Pompa,Mapa: wygrał całą kampanię,Wszystko moje. I kto to teraz posprząta?,"proud for one second, then sees the mess",1-4
+pompa_map-last_1.wav,2,retired,Pompa,Mapa: ostatni w kampanii,"Małe, ale za to czynsz niski.","finding the bright side, estate agent optimism",1-4
+kartofel_kill_1.wav,1,retired,Kartofel,Trafił rywala i zabiera mu czapkę,"No, jedna porcja mniej do wydania.","counting portions, satisfied, purely practical",1-4
+kartofel_kill_2.wav,1,retired,Kartofel,Trafił rywala i zabiera mu czapkę,Gorsze rzeczy w tej zupie pływały.,"low chuckle, comforting in the worst possible way",1-4
 kartofel_miss_1.wav,1,voice,Kartofel,Spudłował,"Kurwa, ręce mam całe w smalcu!","angry at his greasy hands, wiping them on the apron",1-4
 kartofel_miss_2.wav,1,voice,Kartofel,Spudłował,"No to chuj, obiadu dzisiaj nie będzie.","final verdict, threatening everybody at once",1-4
-kartofel_die_1.wav,1,voice,Kartofel,Został trafiony,"Dobra, sami se gotujcie.","insulted, throws the ladle down",1-4
-kartofel_die_2.wav,1,voice,Kartofel,Został trafiony,"Zupę zamieszajcie. Albo nie, chuj z nią.","last instruction, important, then gives up on it",1-4
+kartofel_die_1.wav,1,retired,Kartofel,Został trafiony,"Dobra, sami se gotujcie.","insulted, throws the ladle down",1-4
+kartofel_die_2.wav,1,retired,Kartofel,Został trafiony,"Zupę zamieszajcie. Albo nie, chuj z nią.","last instruction, important, then gives up on it",1-4
 kartofel_start_1.wav,1,voice,Kartofel,Początek meczu,Ja tu tylko za kolegę.,"flat excuse, slightly out of breath, not his shift",1-4
-kartofel_kill_3.wav,2,voice,Kartofel,Trafił rywala i zabiera mu czapkę,I kto to teraz będzie sprzątał?,"annoyed housekeeper looking at a mess, heavy breath",1-4
+kartofel_kill_3.wav,2,retired,Kartofel,Trafił rywala i zabiera mu czapkę,I kto to teraz będzie sprzątał?,"annoyed housekeeper looking at a mess, heavy breath",1-4
 kartofel_miss_3.wav,2,voice,Kartofel,Spudłował,No i cały przydział poszedł.,"heavy sigh, as if the whole pot was spilled",1-4
-kartofel_die_3.wav,2,voice,Kartofel,Został trafiony,"Dobra, wygrałeś. Idź już.","slow, wheezing, waving someone away",1-4
+kartofel_die_3.wav,2,retired,Kartofel,Został trafiony,"Dobra, wygrałeś. Idź już.","slow, wheezing, waving someone away",1-4
 kartofel_self_1.wav,1,voice,Kartofel,Trafił sam siebie,Tylko żonie nie mówcie.,"sudden worry, lowered voice, the only thing he fears",1-4
-kartofel_tackle_1.wav,2,voice,Kartofel,Staranował kogoś,"Sto dwadzieścia kilo idzie, kurwa, uwaga.","out of breath and rolling, matter-of-fact warning that comes too late, short pauses before ""kurwa"" and ""uwaga""",1-4
+kartofel_tackle_1.wav,2,retired,Kartofel,Staranował kogoś,"Sto dwadzieścia kilo idzie, kurwa, uwaga.","out of breath and rolling, matter-of-fact warning that comes too late, short pauses before ""kurwa"" and ""uwaga""",1-4
 kartofel_knocked_1.wav,1,voice,Kartofel,Ktoś strącił mu czapki,"Kurwa, tyle to zbierałem!","real heartbreak, voice cracks on ""tyle""",1-4
 kartofel_back_1.wav,2,voice,Kartofel,Wraca do gry po trafieniu,Teraz to się wkurwiłem.,"quiet and dangerous, no shouting at all",1-4
 kartofel_empty_1.wav,2,voice,Kartofel,"Strzela, a broń jest pusta",No i po chuj ja to w ogóle noszę?,"philosophical complaint, heavy breath, to himself",1-4
-kartofel_win_1.wav,1,voice,Kartofel,Wygrał,I po chuj mi teraz tyle czapek?,"puzzled, arms full of hats, practical problem",1-4
+kartofel_win_1.wav,1,retired,Kartofel,Wygrał,I po chuj mi teraz tyle czapek?,"puzzled, arms full of hats, practical problem",1-4
 kartofel_map-steal_1.wav,1,voice,Kartofel,Mapa: zabiera komuś prowincję,"Nie płacz, i tak tu nic nie było.","comforting in a heavy, useless way",1-4
 kartofel_map-robbed_1.wav,2,voice,Kartofel,Mapa: stracił prowincję,Ale tam były moje kapcie!,"sudden pain, the only thing he really cared about",1-4
 kartofel_map-trapper_1.wav,2,voice,Kartofel,Mapa: ktoś wpadł w jego pułapkę,"Siedź tam, obiad ci zrzucimy.","kind host voice, looking down into the hole",1-4
 kartofel_map-item_1.wav,2,voice,Kartofel,Mapa: dostał przedmiot,Co to jest i czemu cieknie?,"suspicious sniff, short pause before the leak",1-4
-kartofel_map-win_1.wav,1,voice,Kartofel,Mapa: wygrał całą kampanię,Wszystko moje. I kto to teraz posprząta?,"proud for one second, then sees the mess",1-4
+kartofel_map-win_1.wav,1,retired,Kartofel,Mapa: wygrał całą kampanię,Wszystko moje. I kto to teraz posprząta?,"proud for one second, then sees the mess",1-4
 kartofel_map-last_1.wav,2,voice,Kartofel,Mapa: ostatni w kampanii,"Dobra, pierdolę, idę na emeryturę.","final decision, takes off the hat",1-4
 ogorek_kill_1.wav,1,voice,Ogórek,Trafił rywala i zabiera mu czapkę,"O kurwa, to nabite było?","total shock, sobering up for one second",1-4
 ogorek_kill_2.wav,1,voice,Ogórek,Trafił rywala i zabiera mu czapkę,To ty nie jesteś ten drugi?,"squinting, honestly confused, apologetic",1-4
@@ -76,31 +76,31 @@ ogorek_kill_3.wav,1,voice,Ogórek,Trafił rywala i zabiera mu czapkę,"No to po 
 ogorek_miss_1.wav,1,voice,Ogórek,Spudłował,"Dwóch was było, to jebnąłem w środek.","explains his logic proudly, it made sense to him",1-4
 ogorek_miss_2.wav,1,voice,Ogórek,Spudłował,Na trzeźwo to bym w ogóle nie trafił.,"thoughtful, defending his method",1-4
 ogorek_die_1.wav,1,voice,Ogórek,Został trafiony,"O, już zamykają?","fading out, thinks the bar is closing, a bit sad",1-4
-ogorek_start_1.wav,1,voice,Ogórek,Początek meczu,No i po chuj ja dzisiaj wstawałem.,"hungover, long sigh first, starts quietly, stress on ""po chuj"", trails off",1-4
-ogorek_kill_4.wav,2,voice,Ogórek,Trafił rywala i zabiera mu czapkę,"O, czapka. Ładna.","childlike delight, tiny pause, then sincere ""ładna""",1-4
+ogorek_start_1.wav,1,retired,Ogórek,Początek meczu,No i po chuj ja dzisiaj wstawałem.,"hungover, long sigh first, starts quietly, stress on ""po chuj"", trails off",1-4
+ogorek_kill_4.wav,2,retired,Ogórek,Trafił rywala i zabiera mu czapkę,"O, czapka. Ładna.","childlike delight, tiny pause, then sincere ""ładna""",1-4
 ogorek_miss_3.wav,2,voice,Ogórek,Spudłował,"Blisko. Kurwa, nawet dość blisko.","impressed with himself, nodding, second sentence proud",1-4
 ogorek_miss_4.wav,2,voice,Ogórek,Spudłował,"Dobra, wiem, gdzie leży. Chyba wiem.","confident start, pause, confidence disappears",1-4
 ogorek_die_2.wav,2,voice,Ogórek,Został trafiony,"No i chuj, no i cześć.","cheerful shrug, saying goodbye at a party",1-4
-ogorek_die_3.wav,2,voice,Ogórek,Został trafiony,Zajebiście. Przynajmniej se odpocznę.,"relieved exhale, sincerely happy about the rest",1-4
+ogorek_die_3.wav,2,retired,Ogórek,Został trafiony,Zajebiście. Przynajmniej se odpocznę.,"relieved exhale, sincerely happy about the rest",1-4
 ogorek_self_1.wav,1,voice,Ogórek,Trafił sam siebie,Ja to jednak głupi chuj jestem.,"quiet honest reflection, no self-pity, small chuckle",1-4
 ogorek_tackle_1.wav,2,voice,Ogórek,Staranował kogoś,Ja z rozpędu. Samo poszło.,"innocent, a bit proud, slightly slurred",1-4
-ogorek_knocked_1.wav,1,voice,Ogórek,Ktoś strącił mu czapki,"Kurwa, tyle to zbierałem!","real heartbreak, voice cracks on ""tyle""",1-4
+ogorek_knocked_1.wav,1,retired,Ogórek,Ktoś strącił mu czapki,"Kurwa, tyle to zbierałem!","real heartbreak, voice cracks on ""tyle""",1-4
 ogorek_back_1.wav,2,voice,Ogórek,Wraca do gry po trafieniu,"Dobra, na czym skończyliśmy?","chirpy, as if back from the toilet",1-4
-ogorek_empty_1.wav,2,voice,Ogórek,"Strzela, a broń jest pusta","A, no tak. Pusty.","gun just clicked, slow realisation, no surprise",1-4
+ogorek_empty_1.wav,2,retired,Ogórek,"Strzela, a broń jest pusta","A, no tak. Pusty.","gun just clicked, slow realisation, no surprise",1-4
 ogorek_win_1.wav,1,voice,Ogórek,Wygrał,"No, to kto dzisiaj stawia?","rubbing his hands, warm and hopeful",1-4
 ogorek_map-steal_1.wav,1,voice,Ogórek,Mapa: zabiera komuś prowincję,"Tylko na chwilę biorę. No, może dwie.","friendly, borrowing, then adds more time",1-4
-ogorek_map-robbed_1.wav,2,voice,Ogórek,Mapa: stracił prowincję,No i co ja teraz żonie powiem?,"small lost voice, real fear of his wife",1-4
+ogorek_map-robbed_1.wav,2,retired,Ogórek,Mapa: stracił prowincję,No i co ja teraz żonie powiem?,"small lost voice, real fear of his wife",1-4
 ogorek_map-breach_1.wav,2,voice,Ogórek,Mapa: rozwala płot,Ja tylko oglądam. Samo się urwało.,"innocent, with a plank in his hand",1-4
 ogorek_map-blocked_1.wav,2,voice,Ogórek,Mapa: atak odbity blachą,"No nie, blachę dał. No weź.","deflated, like a child cheated in a game",1-4
-ogorek_map-win_1.wav,1,voice,Ogórek,Mapa: wygrał całą kampanię,No i po wojnie. To ja idę spać.,"content yawn, the war was just a delay before bed",1-4
-ogorek_map-last_1.wav,2,voice,Ogórek,Mapa: ostatni w kampanii,"Małe, ale za to czynsz niski.","finding the bright side, estate agent optimism",1-4
-wasalski_kill_1.wav,1,voice,Wąsalski,Trafił rywala i zabiera mu czapkę,Kiedyś to by cię za to zamknęli.,"stern verdict, longing for the old days",1-4
+ogorek_map-win_1.wav,1,retired,Ogórek,Mapa: wygrał całą kampanię,No i po wojnie. To ja idę spać.,"content yawn, the war was just a delay before bed",1-4
+ogorek_map-last_1.wav,2,retired,Ogórek,Mapa: ostatni w kampanii,"Małe, ale za to czynsz niski.","finding the bright side, estate agent optimism",1-4
+wasalski_kill_1.wav,1,retired,Wąsalski,Trafił rywala i zabiera mu czapkę,Kiedyś to by cię za to zamknęli.,"stern verdict, longing for the old days",1-4
 wasalski_kill_2.wav,1,voice,Wąsalski,Trafił rywala i zabiera mu czapkę,I na chuj ci była ta demokracja?,"contemptuous rhetorical question, slow, stress on ""demokracja""",1-4
-wasalski_kill_3.wav,1,voice,Wąsalski,Trafił rywala i zabiera mu czapkę,"Za moich czasów to się, kurwa, uciekało.","nostalgic pride, soft at first, hard on ""uciekało""",1-4
+wasalski_kill_3.wav,1,retired,Wąsalski,Trafił rywala i zabiera mu czapkę,"Za moich czasów to się, kurwa, uciekało.","nostalgic pride, soft at first, hard on ""uciekało""",1-4
 wasalski_miss_1.wav,1,voice,Wąsalski,Spudłował,Czterdzieści lat służby i takie gówno.,bitter summary of an entire career,1-4
-wasalski_miss_2.wav,1,voice,Wąsalski,Spudłował,Wzrok już nie ten. Nabój też nie.,"melancholy, pause, blames the bullet too",1-4
+wasalski_miss_2.wav,1,retired,Wąsalski,Spudłował,Wzrok już nie ten. Nabój też nie.,"melancholy, pause, blames the bullet too",1-4
 wasalski_die_1.wav,1,voice,Wąsalski,Został trafiony,Za komuny by mnie tak nie zajebali.,outraged that even dying has become worse,1-4
-wasalski_die_2.wav,1,voice,Wąsalski,Został trafiony,A legitymację to sobie zostawię!,"clutching his chest pocket, last stubborn point",1-4
+wasalski_die_2.wav,1,retired,Wąsalski,Został trafiony,A legitymację to sobie zostawię!,"clutching his chest pocket, last stubborn point",1-4
 wasalski_start_1.wav,1,voice,Wąsalski,Początek meczu,Jeden? No chyba was pojebało.,"disbelief, looking at the single bullet in his palm, first word is a flat question",1-4
 wasalski_kill_4.wav,2,voice,Wąsalski,Trafił rywala i zabiera mu czapkę,"Dobra, następny.",bored clerk calling the next person in a queue,1-4
 wasalski_miss_3.wav,2,voice,Wąsalski,Spudłował,"Ja pierdolę, no obok samego łba.","through his teeth, bitter, stress on ""samego łba""",1-4
@@ -109,41 +109,41 @@ wasalski_tackle_1.wav,2,voice,Wąsalski,Staranował kogoś,"Gdzie się, kurwa, p
 wasalski_knocked_1.wav,1,voice,Wąsalski,Ktoś strącił mu czapki,"Te z dołu były moje. Znaczy, moje moje.","arguing his claim, gets tangled, insists on the last word",1-4
 wasalski_back_1.wav,2,voice,Wąsalski,Wraca do gry po trafieniu,Teraz to się wkurwiłem.,"quiet and dangerous, no shouting at all",1-4
 wasalski_empty_1.wav,2,voice,Wąsalski,"Strzela, a broń jest pusta","Zacięło się, kurwa, czy jak?","shaking and hitting the gun, irritated",1-4
-wasalski_win_1.wav,1,voice,Wąsalski,Wygrał,"No i co, i to już? I chuj, i tyle?","underwhelmed, looking around, expected more from life",1-4
+wasalski_win_1.wav,1,retired,Wąsalski,Wygrał,"No i co, i to już? I chuj, i tyle?","underwhelmed, looking around, expected more from life",1-4
 wasalski_map-take_1.wav,2,voice,Wąsalski,Mapa: zajmuje pustą prowincję,"Dobra, biorę. Kto to będzie kosił?","takes it with a grunt, worried about the lawn",1-4
 wasalski_map-robbed_1.wav,2,voice,Wąsalski,Mapa: stracił prowincję,"Dobra. Dobra, kurwa. Zapamiętam.","swallowed anger, three steps, last word is a threat",1-4
 wasalski_map-breach_1.wav,2,voice,Wąsalski,Mapa: rozwala płot,Kto to stawiał? Bo chujowo.,"craftsman contempt, tapping the wood",1-4
 wasalski_map-cutoff_1.wav,2,voice,Wąsalski,Mapa: odcięty od swoich,No i którędy ja mam teraz iść?,"offended, turning around with a map",1-4
-wasalski_map-win_1.wav,1,voice,Wąsalski,Mapa: wygrał całą kampanię,No i po wojnie. To ja idę spać.,"content yawn, the war was just a delay before bed",1-4
+wasalski_map-win_1.wav,1,retired,Wąsalski,Mapa: wygrał całą kampanię,No i po wojnie. To ja idę spać.,"content yawn, the war was just a delay before bed",1-4
 wasalski_map-last_1.wav,2,voice,Wąsalski,Mapa: ostatni w kampanii,"Dobra, pierdolę, idę na emeryturę.","final decision, takes off the hat",1-4
 guzik_kill_1.wav,1,voice,Guzik,Trafił rywala i zabiera mu czapkę,"Podpisz tu tylko, że nie masz uwag.","fast, hands over a paper, casual",1-4
-guzik_kill_2.wav,1,voice,Guzik,Trafił rywala i zabiera mu czapkę,Załatwione. Na fakturę czy bez?,"satisfied, clicks his pen, routine question",1-4
+guzik_kill_2.wav,1,retired,Guzik,Trafił rywala i zabiera mu czapkę,Załatwione. Na fakturę czy bez?,"satisfied, clicks his pen, routine question",1-4
 guzik_miss_1.wav,1,voice,Guzik,Spudłował,"A dobra, weźmie się z innej kupki.","no problem at all, takes from another pile",1-4
-guzik_miss_2.wav,1,voice,Guzik,Spudłował,Reklamację się napisze.,cool promise of paperwork,1-4
+guzik_miss_2.wav,1,retired,Guzik,Spudłował,Reklamację się napisze.,cool promise of paperwork,1-4
 guzik_die_1.wav,1,voice,Guzik,Został trafiony,A kamizelki to miały przyjść w marcu…,"weak voice, trailing off, he really believed in March",1-4
 guzik_die_2.wav,1,voice,Guzik,Został trafiony,"Kurwa, a szwagrowi obiecałem ten most.","real regret, thinking about the bridge money",1-4
 guzik_die_3.wav,1,voice,Guzik,Został trafiony,"Dobra, ale to musi być na piśmie.",dying but insisting on a proper document,1-4
 guzik_start_1.wav,1,voice,Guzik,Początek meczu,"Gdzie tu się podpisuje, że się było?","quick and practical, already looking for a pen",1-4
-guzik_kill_3.wav,2,voice,Guzik,Trafił rywala i zabiera mu czapkę,"Nic osobistego. No, trochę.","polite business tone, pause, then honest ""no, trochę"" with a small smile",1-4
-guzik_miss_3.wav,2,voice,Guzik,Spudłował,"Nie no, zajebiście. Po prostu zajebiście.","sarcastic, quiet anger, second ""zajebiście"" slower than the first",1-4
-guzik_die_4.wav,2,voice,Guzik,Został trafiony,"Dobra, pierdolę, nie gram.","offended, leaving the table mid-negotiation",1-4
+guzik_kill_3.wav,2,retired,Guzik,Trafił rywala i zabiera mu czapkę,"Nic osobistego. No, trochę.","polite business tone, pause, then honest ""no, trochę"" with a small smile",1-4
+guzik_miss_3.wav,2,retired,Guzik,Spudłował,"Nie no, zajebiście. Po prostu zajebiście.","sarcastic, quiet anger, second ""zajebiście"" slower than the first",1-4
+guzik_die_4.wav,2,retired,Guzik,Został trafiony,"Dobra, pierdolę, nie gram.","offended, leaving the table mid-negotiation",1-4
 guzik_self_1.wav,1,voice,Guzik,Trafił sam siebie,"Dobra, to zostaje między nami.","fast hush-hush agreement, closing the topic",1-4
 guzik_tackle_1.wav,2,voice,Guzik,Staranował kogoś,"Przepraszam, pan tu nie stał.",icy politeness of a man jumping a queue,1-4
 guzik_knocked_1.wav,1,voice,Guzik,Ktoś strącił mu czapki,"No i od nowa, ja pierdolę.","deflated, a long day just got longer",1-4
 guzik_back_1.wav,2,voice,Guzik,Wraca do gry po trafieniu,"Dobra, który to był?","rolling up his sleeves, looking for the culprit",1-4
-guzik_empty_1.wav,2,voice,Guzik,"Strzela, a broń jest pusta","Ty, poczekaj no chwilę, co?","nervous stalling, friendly to the man aiming at him",1-4
+guzik_empty_1.wav,2,retired,Guzik,"Strzela, a broń jest pusta","Ty, poczekaj no chwilę, co?","nervous stalling, friendly to the man aiming at him",1-4
 guzik_win_1.wav,1,voice,Guzik,Wygrał,"No, to kto dzisiaj stawia?","rubbing his hands, warm and hopeful",1-4
 guzik_map-take_1.wav,2,voice,Guzik,Mapa: zajmuje pustą prowincję,Tu się postawi garaż i chuj.,"developer planning, points with a pen",1-4
 guzik_map-steal_1.wav,1,voice,Guzik,Mapa: zabiera komuś prowincję,Od dzisiaj moje. Pismo ci przyjdzie.,"smooth official tone, no emotion",1-4
-guzik_map-robbed_1.wav,2,voice,Guzik,Mapa: stracił prowincję,No i co ja teraz żonie powiem?,"small lost voice, real fear of his wife",1-4
-guzik_map-win_1.wav,1,voice,Guzik,Mapa: wygrał całą kampanię,Wszystko moje. I kto to teraz posprząta?,"proud for one second, then sees the mess",1-4
-guzik_map-last_1.wav,2,voice,Guzik,Mapa: ostatni w kampanii,"Małe, ale za to czynsz niski.","finding the bright side, estate agent optimism",1-4
-traba_kill_1.wav,1,voice,Trąba,Trafił rywala i zabiera mu czapkę,KTO CI POZWOLIŁ UMIERAĆ?!,furious at the man for dying without permission,1-4
-traba_miss_1.wav,1,voice,Trąba,Spudłował,"CO TO, KURWA, MA BYĆ?!","shouting at the gun, the wall and the weather",1-4
-traba_miss_2.wav,1,voice,Trąba,Spudłował,"KTO SIĘ ŚMIEJE?! KTO SIĘ, KURWA, ŚMIEJE?!","spinning around to catch who laughed, second time even angrier",1-4
+guzik_map-robbed_1.wav,2,retired,Guzik,Mapa: stracił prowincję,No i co ja teraz żonie powiem?,"small lost voice, real fear of his wife",1-4
+guzik_map-win_1.wav,1,retired,Guzik,Mapa: wygrał całą kampanię,Wszystko moje. I kto to teraz posprząta?,"proud for one second, then sees the mess",1-4
+guzik_map-last_1.wav,2,retired,Guzik,Mapa: ostatni w kampanii,"Małe, ale za to czynsz niski.","finding the bright side, estate agent optimism",1-4
+traba_kill_1.wav,1,retired,Trąba,Trafił rywala i zabiera mu czapkę,KTO CI POZWOLIŁ UMIERAĆ?!,furious at the man for dying without permission,1-4
+traba_miss_1.wav,1,retired,Trąba,Spudłował,"CO TO, KURWA, MA BYĆ?!","shouting at the gun, the wall and the weather",1-4
+traba_miss_2.wav,1,retired,Trąba,Spudłował,"KTO SIĘ ŚMIEJE?! KTO SIĘ, KURWA, ŚMIEJE?!","spinning around to catch who laughed, second time even angrier",1-4
 traba_die_1.wav,1,voice,Trąba,Został trafiony,"JA JESZCZE, KURWA, NIE SKOŃCZYŁEM!","interrupted mid-speech by his own death, outraged",1-4
-traba_die_2.wav,1,voice,Trąba,Został trafiony,"NO JA CI ZARAZ, GÓWNIARZU, DAM!","threatening from the ground, voice breaking but not giving up",1-4
-traba_start_1.wav,1,voice,Trąba,Początek meczu,"KTO TO, KURWA, W OGÓLE WYMYŚLIŁ?","outraged shout at nobody in particular, stress on ""kto""",1-4
+traba_die_2.wav,1,retired,Trąba,Został trafiony,"NO JA CI ZARAZ, GÓWNIARZU, DAM!","threatening from the ground, voice breaking but not giving up",1-4
+traba_start_1.wav,1,retired,Trąba,Początek meczu,"KTO TO, KURWA, W OGÓLE WYMYŚLIŁ?","outraged shout at nobody in particular, stress on ""kto""",1-4
 traba_kill_2.wav,2,voice,Trąba,Trafił rywala i zabiera mu czapkę,DAWAJ TĘ CZAPKĘ I NIE PIERDOL.,"impatient order, hand stretched out",1-4
 traba_kill_3.wav,2,voice,Trąba,Trafił rywala i zabiera mu czapkę,NO I PO CHUJ BYŁO SIĘ WYCHYLAĆ?,"scolding shout, rhetorical question",1-4
 traba_miss_3.wav,2,voice,Trąba,Spudłował,NO ŻESZ KURWA MAĆ!,"one explosive roar, stretched ""no żesz""",1-4
@@ -152,37 +152,37 @@ traba_tackle_1.wav,2,voice,Trąba,Staranował kogoś,SPIERDALAJ MI STĄD Z TYM!,
 traba_knocked_1.wav,1,voice,Trąba,Ktoś strącił mu czapki,CO TY ODPIERDALASZ? TO MOJE!,"furious disbelief, second sentence louder",1-4
 traba_back_1.wav,2,voice,Trąba,Wraca do gry po trafieniu,"DOBRA, KTÓRY TO BYŁ?","rolling up his sleeves, looking for the culprit",1-4
 traba_empty_1.wav,2,voice,Trąba,"Strzela, a broń jest pusta","ZACIĘŁO SIĘ, KURWA, CZY JAK?","shaking and hitting the gun, irritated",1-4
-traba_win_1.wav,1,voice,Trąba,Wygrał,"I KTO SIĘ, KURWA, NIE NADAJE? NO KTO?","triumph over everyone who ever doubted him, second question savoured",1-4
+traba_win_1.wav,1,retired,Trąba,Wygrał,"I KTO SIĘ, KURWA, NIE NADAJE? NO KTO?","triumph over everyone who ever doubted him, second question savoured",1-4
 traba_map-steal_1.wav,1,voice,Trąba,Mapa: zabiera komuś prowincję,ZOSTAW KLUCZE I WYPIERDALAJ.,"short barked order, end of discussion",1-4
 traba_map-robbed_1.wav,2,voice,Trąba,Mapa: stracił prowincję,"DOBRA. DOBRA, KURWA. ZAPAMIĘTAM.","swallowed anger, three steps, last word is a threat",1-4
-traba_map-blocked_1.wav,2,voice,Trąba,Mapa: atak odbity blachą,O TY CHUJU. DOBRE. ALE CHUJU.,anger turns into respect and back,1-4
-traba_map-win_1.wav,1,voice,Trąba,Mapa: wygrał całą kampanię,WSZYSTKO MOJE. I KTO TO TERAZ POSPRZĄTA?,"proud for one second, then sees the mess",1-4
+traba_map-blocked_1.wav,2,retired,Trąba,Mapa: atak odbity blachą,O TY CHUJU. DOBRE. ALE CHUJU.,anger turns into respect and back,1-4
+traba_map-win_1.wav,1,retired,Trąba,Mapa: wygrał całą kampanię,WSZYSTKO MOJE. I KTO TO TERAZ POSPRZĄTA?,"proud for one second, then sees the mess",1-4
 traba_map-last_1.wav,2,voice,Trąba,Mapa: ostatni w kampanii,"DOBRA, PIERDOLĘ, IDĘ NA EMERYTURĘ.","final decision, takes off the hat",1-4
 kapec_kill_1.wav,1,voice,Kapeć,Trafił rywala i zabiera mu czapkę,"No widzisz, i masz już spokój.","gentle, almost envious",1-4
-kapec_kill_2.wav,1,voice,Kapeć,Trafił rywala i zabiera mu czapkę,"Mnie to się nawet, kurwa, nie chciało.","slow confession, he would rather have stayed seated",1-4
+kapec_kill_2.wav,1,retired,Kapeć,Trafił rywala i zabiera mu czapkę,"Mnie to się nawet, kurwa, nie chciało.","slow confession, he would rather have stayed seated",1-4
 kapec_miss_1.wav,1,voice,Kapeć,Spudłował,"Pierdolę, niech leży. Nie schylam się.","looks at the bullet on the ground, decides against it",1-4
 kapec_miss_2.wav,1,voice,Kapeć,Spudłował,"A chuj, młodszy niech strzela.","handing the job over, waving a hand",1-4
-kapec_miss_3.wav,1,voice,Kapeć,Spudłował,Za te pieniądze to i tak dobrze.,"content with mediocre work, small shrug",1-4
+kapec_miss_3.wav,1,retired,Kapeć,Spudłował,Za te pieniądze to i tak dobrze.,"content with mediocre work, small shrug",1-4
 kapec_die_1.wav,1,voice,Kapeć,Został trafiony,"Dwa lata mi, kurwa, zostały!","the only time he raises his voice, desperate about the two years",1-4
 kapec_die_2.wav,1,voice,Kapeć,Został trafiony,"I tyle z tej działki, ja pierdolę.","watching the garden plot disappear, quiet grief",1-4
 kapec_die_3.wav,1,voice,Kapeć,Został trafiony,To ja całe życie składki płaciłem i co?,baffled complaint at a counter window,1-4
 kapec_start_1.wav,1,voice,Kapeć,Początek meczu,"Dobra, chuj, miejmy to z głowy.","long sigh, getting up from a chair, wants it to be over",1-4
-kapec_kill_3.wav,2,voice,Kapeć,Trafił rywala i zabiera mu czapkę,No i po co żeś tu lazł?,"mild fatherly reproach, tired, no triumph",1-4
+kapec_kill_3.wav,2,retired,Kapeć,Trafił rywala i zabiera mu czapkę,No i po co żeś tu lazł?,"mild fatherly reproach, tired, no triumph",1-4
 kapec_miss_4.wav,2,voice,Kapeć,Spudłował,"No i teraz zapierdalaj po niego, człowieku.","talking to himself, deep tiredness at the thought of walking",1-4
-kapec_die_4.wav,2,voice,Kapeć,Został trafiony,"No dobra, to ja se poleżę.","almost pleased, settling down comfortably",1-4
-kapec_die_5.wav,2,voice,Kapeć,Został trafiony,Trudno. Obudźcie na obiad.,"yawning, resigned, already half asleep",1-4
+kapec_die_4.wav,2,retired,Kapeć,Został trafiony,"No dobra, to ja se poleżę.","almost pleased, settling down comfortably",1-4
+kapec_die_5.wav,2,retired,Kapeć,Został trafiony,Trudno. Obudźcie na obiad.,"yawning, resigned, already half asleep",1-4
 kapec_self_1.wav,1,voice,Kapeć,Trafił sam siebie,"Nie pytajcie. Sam, kurwa, nie wiem.","flat, exhausted, cutting off the question",1-4
 kapec_tackle_1.wav,2,voice,Kapeć,Staranował kogoś,No i czego leżysz? Wstawaj.,"mild impatience, like waking a child for school",1-4
 kapec_knocked_1.wav,1,voice,Kapeć,Ktoś strącił mu czapki,"No i od nowa, ja pierdolę.","deflated, a long day just got longer",1-4
 kapec_back_1.wav,2,voice,Kapeć,Wraca do gry po trafieniu,"I znowu to samo, ja pierdolę.","dragging himself up, endless routine",1-4
-kapec_empty_1.wav,2,voice,Kapeć,"Strzela, a broń jest pusta","A, no tak. Pusty.","gun just clicked, slow realisation, no surprise",1-4
+kapec_empty_1.wav,2,retired,Kapeć,"Strzela, a broń jest pusta","A, no tak. Pusty.","gun just clicked, slow realisation, no surprise",1-4
 kapec_win_1.wav,1,voice,Kapeć,Wygrał,Zajebiście. To mogę już iść do domu?,"flat ""zajebiście"" with no joy, then real hope in the question",1-4
 kapec_map-take_1.wav,2,voice,Kapeć,Mapa: zajmuje pustą prowincję,"Stało puste, to wziąłem, nie?","mumbled excuse, shrug, already sitting down",1-4
 kapec_map-robbed_1.wav,2,voice,Kapeć,Mapa: stracił prowincję,Ale tam były moje kapcie!,"sudden pain, the only thing he really cared about",1-4
 kapec_map-blocked_1.wav,2,voice,Kapeć,Mapa: atak odbity blachą,"Dobra, to ja może jutro przyjdę.",relieved excuse to go home,1-4
 kapec_map-trapped_1.wav,2,voice,Kapeć,Mapa: wpadł w pułapkę,No i siedzę. No i zajebiście.,"flat acceptance, almost comfortable",1-4
 kapec_map-cutoff_1.wav,2,voice,Kapeć,Mapa: odcięty od swoich,"Dobra, to nigdzie nie idę. Też dobrze.","quick surrender, second sentence happier",1-4
-kapec_map-win_1.wav,1,voice,Kapeć,Mapa: wygrał całą kampanię,No i po wojnie. To ja idę spać.,"content yawn, the war was just a delay before bed",1-4
+kapec_map-win_1.wav,1,retired,Kapeć,Mapa: wygrał całą kampanię,No i po wojnie. To ja idę spać.,"content yawn, the war was just a delay before bed",1-4
 kapec_map-last_1.wav,2,voice,Kapeć,Mapa: ostatni w kampanii,"Dobra, pierdolę, idę na emeryturę.","final decision, takes off the hat",1-4
 narrator_start_1.wav,1,narrator,Halinka,Jeden nabój: początek,"Uwaga, uwaga. Starczyło po jednym naboju na osobę. Proszę się nie pchać.","reading a notice, bored",2-6
 narrator_start_2.wav,1,narrator,Halinka,Jeden nabój: początek,"Ćwiczenia uznaje się za rozpoczęte. Kto nie podpisał listy, też bierze udział.","official, second sentence slightly satisfied",2-6
@@ -208,7 +208,7 @@ narrator_nikt_1.wav,1,narrator,Halinka,Tor pułapek: nikt nie dobiegł,"Nikt nie
 narrator_mapa_1.wav,1,narrator,Halinka,Mapa: prowincja zmienia właściciela,Prowincja przekazana. Klucze u portiera.,quick and routine,2-6
 narrator_mapa_2.wav,1,narrator,Halinka,Mapa: prowincja zmienia właściciela,Losujemy następne zadanie. Reklamacji nie przyjmujemy.,polite but final,2-6
 narrator_wygrana_1.wav,1,narrator,Halinka,Koniec gry,"Koniec. Wygrał ten, co jeszcze stoi.",plain statement of fact,2-6
-narrator_wygrana_2.wav,1,narrator,Halinka,Koniec gry,"Dziękuję wszystkim. Mundury do prania, czapki do zwrotu.","warm for the first time, then practical",2-6
+narrator_wygrana_2.wav,1,retired,Halinka,Koniec gry,"Dziękuję wszystkim. Mundury do prania, czapki do zwrotu.","warm for the first time, then practical",2-6
 step_yard_1.wav,1,effect,Kroki,Jeden nabój: plac jednostki,,"single footstep of a heavy man in army boots on gritty concrete slabs, dry, close, soft low thump with a little grit","0,15-0,3"
 step_yard_2.wav,1,effect,Kroki,Jeden nabój: plac jednostki,,"single footstep of a heavy man in army boots on gritty concrete slabs, dry, close, soft low thump with a little grit","0,15-0,3"
 step_yard_3.wav,1,effect,Kroki,Jeden nabój: plac jednostki,,"single footstep of a heavy man in army boots on gritty concrete slabs, dry, close, soft low thump with a little grit","0,15-0,3"

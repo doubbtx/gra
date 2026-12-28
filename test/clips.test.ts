@@ -49,3 +49,9 @@ test('narratorka ma nagrane wszystko, co ogłasza, i nikomu nie wchodzi w słowo
   announcer.say('nobody');
   assert.equal(said.length, 2, 'tego samego nie mówi dwa razy pod rząd');
 });
+
+test('wycofanie nagrania Ogórka nie wycisza tej samej kwestii Kartofla', () => {
+  const lines = ['Kurwa, tyle to zbierałem!'];
+  assert.deepEqual(recorded('Ogórek', lines), []);
+  assert.deepEqual(recorded('Kartofel', lines), lines);
+});
