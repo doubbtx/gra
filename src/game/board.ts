@@ -7,7 +7,9 @@ import type { OpenMinigame } from './minigame.ts';
 import { openShell } from './shell.ts';
 import css from '../ui/panel.css?inline';
 import { idle, type Match, type Input } from '../net/board.ts';
+import { Screen } from './screen.ts';
 export type Brush = {
+  name: (i: number) => string;
   ctx: CanvasRenderingContext2D;
   box: (x: number, y: number, w: number, h: number, color: string, action?: number) => void;
   label: (t: string | number, x: number, y: number, size?: number, color?: string, w?: number) => void;
@@ -18,6 +20,7 @@ export function board<S extends Match, M>(
   rules: Rules<S, Input, M>,
   draw: (b: Brush, s: S, h: number) => void,
   columns: string[],
+  make?: (screen: Screen) => (brush: Brush, state: S, h: number) => void,
 ): OpenMinigame {
   return (stage) =>
     openShell<S, Input>(stage, {
@@ -28,6 +31,8 @@ export function board<S extends Match, M>(
       act(canvas, desk) {
         const ctx = canvas.getContext('2d')!,
           art = new Art();
+        const screen = make ? new Screen(canvas, art) : null;
+        const render = screen && make ? make(screen) : draw;
         let cast: readonly number[] = [],
           heads: HTMLImageElement[] = [],
           buttons: number[][] = [],
@@ -81,6 +86,7 @@ export function board<S extends Match, M>(
           if (['KeyW', 'KeyS'].includes(e.code)) order.gas = 0;
         });
         const brush: Brush = {
+          name: (i) => GENERALS[cast[i]!]!.name,
           ctx,
           box(x, y, w, h, color, a) {
             ctx.fillStyle = color;
@@ -121,11 +127,13 @@ export function board<S extends Match, M>(
             art,
             calm: false,
             resize(w, h, r) {
+              screen?.renderer.setSize(w * Math.min(1.5, r), h * Math.min(1.5, r), false);
               canvas.width = w * r;
               canvas.height = h * r;
             },
             reset(ids) {
               cast = ids;
+              screen?.seat(ids);
               heads = portraits(art).heads.map((src) => {
                 const img = new Image();
                 img.src = src;
@@ -136,7 +144,9 @@ export function board<S extends Match, M>(
             render({ state, eye }) {
               buttons = [];
               ctx.setTransform(canvas.width / 1200, 0, 0, canvas.height / 720, 0, 0);
-              draw(brush, state, Math.max(0, eye));
+              ctx.clearRect(0, 0, 1200, 720);
+              render(brush, state, Math.max(0, eye));
+              screen?.renderer.render(screen.scene, screen.camera);
             },
           },
           input() {
