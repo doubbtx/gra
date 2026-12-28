@@ -39,6 +39,8 @@ export const openAirdrop: OpenMinigame = (stage) =>
           for (const e of events) {
             if (e.type === 'jump') panel.announce(TEXTS.go, true);
             if (e.type === 'can' && e.player === human) hud().pop(`+${e.worth}`, now);
+            if (e.type === 'peck' && e.player === human) hud().pop(TEXTS.pecked, now);
+            if (e.type === 'goose' && e.player === human && e.from >= 0) panel.tell(TEXTS.passed(name(e.from)));
             if (e.type === 'kick' && e.whom === human) panel.tell(TEXTS.kicked(name(e.player)));
             if (e.type === 'open' && e.player === human && e.by >= 0) panel.tell(TEXTS.forced(name(e.by)));
             if (e.type === 'open' && e.by === human) panel.tell(TEXTS.cord(name(e.player)));

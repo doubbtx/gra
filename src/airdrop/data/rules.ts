@@ -43,6 +43,16 @@ export const RULES = {
   /** Puszki wiszą w powietrzu wężykami. Każda jest dla tego, kto pierwszy przez nią przeleci. */
   cans: { chains: [3, 4], long: 7, top: 820, gap: 66, sway: 19, reach: 4.6, points: 1, gold: 3, goldAt: 300 },
 
+  /**
+   * Klucze gęsi: ile ich jest w kolejnych skokach i na jakich wysokościach. Ostatni krąży nad kołem.
+   * Klucz widzi spadającego do `sees` metrów nad sobą i leci tam, gdzie ten na niego spadnie. `birds` to gęsi w kluczu, `gap` i `back` ich odstępy, a `reach` to, z jak daleka się czepiają.
+   */
+  geese: { flocks: [3, 4, 5], top: 770, bottom: 260, over: 165, birds: 9, gap: 3.8, back: 2.8, reach: 3.2, sees: 220, speed: 17, glide: 7, turn: 2, bump: 16 },
+  /** Gęś na plecach: ile zostaje z prędkości w bok i w dół, o ile ticków później rozwija się spadochron, co ile zjada punkt i ile trzeba nurkować, żeby ją strząsnąć. */
+  goose: { side: 0.6, fall: 0.86, late: 24, eats: 1.4 * TICKS_PER_SECOND, shake: 60 },
+  /** Wiatr w kolejnych skokach. Znosi tak samo spadających i wiszących na spadochronie. */
+  wind: [0, 5, 8],
+
   /** Zepsuta grochówka: tyle ticków koziołkuje się na początku każdego skoku. */
   sickTicks: 3 * TICKS_PER_SECOND,
   /** Spadochron z atestem: rozwija się szybciej, ale waży, więc wolniej leci się w bok. */

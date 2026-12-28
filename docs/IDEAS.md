@@ -264,7 +264,8 @@ Autor: „wszystkie brzmią zajebiście, ale bez Gun Game”. Kolejność robien
    - Co jakiś czas każdy schowany wydaje głupi dźwięk, coraz częściej pod koniec.
    - Znaleziony nie czeka bezczynnie. Trzeba mu dać coś do psucia, na przykład rzucanie gratami, żeby zmylić albo zdradzić innych.
    - Szukający dostaje punkty za każdego znalezionego, a schowany za przetrwany czas i za to, jak blisko szukającego stał.
-   - **Jak wyszło:** 7 sekund chowania, 25–33 sekundy szukania, osiem rund trwa około 3,5 minuty. Zanim szukający wejdzie, ogląda zdjęcie magazynu z góry i spis, ile czego stoi, więc może wypatrzyć grat, którego wcześniej nie było. Schowany zmienia się w grat, na który patrzy, i sam wybiera, kiedy zagwizdać: za gwizd tuż za plecami szukającego jest punkt. Znaleziony kopie graty: za kopniak, po którym szukający strzeli w ten grat, też jest punkt, wszystko jedno, czy siedzi w nim kolega.
+   - **Dłuższe rundy (28 grudnia, autor: „szukanie i chowanie zdecydowanie za krótkie”).** Chowanie trwa 12 sekund zamiast 7, a szukanie od 35 sekund w osiem osób do 46 w pięć. Pomiar pokazał też, skąd to wrażenie: każdy strzał w zwykły grat zabierał z rundy 2 sekundy, więc z 25 sekund zostawało około 14. Teraz pudło tylko zacina broń na 2 sekundy. Cała partia trwa za to około 6,5 minuty w osiem osób i 4 minuty w pięć.
+   - **Jak wyszło:** Zanim szukający wejdzie, ogląda zdjęcie magazynu z góry i spis, ile czego stoi, więc może wypatrzyć grat, którego wcześniej nie było. Schowany zmienia się w grat, na który patrzy, i sam wybiera, kiedy zagwizdać: za gwizd tuż za plecami szukającego jest punkt. Znaleziony kopie graty: za kopniak, po którym szukający strzeli w ten grat, też jest punkt, wszystko jedno, czy siedzi w nim kolega.
 2. **Kłamca.** Wszyscy przy jednym stole, z pierwszej osoby. Karty kładzie się zakryte i mówi, co to jest, a następny wierzy albo sprawdza. Kto przegra, pociąga za spust rewolweru z jednym nabojem. Ostatni żywy wygrywa. Trzeba wymyślić, co robią ci, którzy odpadli.
 3. **Rozbrajanie bomby.** Każdy ma przed sobą taką samą bombę: kable, zegary, guziki, i instrukcję, którą trzeba dobrze przeczytać. Co partię inne zagadki. Za rozbrojony kawałek można komuś przyspieszyć zegar.
 4. **Dwupłatowce.** Walka powietrzna nad poligonem: odpadają skrzydła i ogon, a kto spada, może jeszcze celować wrakiem w innych. Nie ma dziś minigry z lataniem.
@@ -313,7 +314,7 @@ Autor: „rework UI, bo wygląda jak straszny AI slop. Kolory mogą zostać, ale
 
 **Kolejność:**
 
-1. Obrazki trzech ekranów do oceny: menu, mapa i karta minigry. Bez zgody autora nic nie jest przerabiane. **Gotowe 28 grudnia, czekają na ocenę:** `docs/makiety/menu.jpg`, `mapa.jpg` i `karta.jpg`. Bryły na nich są prawdziwe, z gry, a liczby i teksty przykładowe.
+1. Obrazki trzech ekranów do oceny: menu, mapa i karta minigry. **Zatwierdzone 28 grudnia** („UI wygląda super”), z jedną uwagą: w spisie graczy na mapie ma być cała głowa generała, a nie sama czapka. Obrazki: `docs/makiety/menu.jpg`, `mapa.jpg` i `karta.jpg`. Bryły na nich są prawdziwe, z gry, a liczby i teksty przykładowe.
 2. Mapa z rozkazami i oba przejścia.
 3. Karta minigry, pauza i wyniki, wspólne dla wszystkich minigier. Szesnaście starszych ma własne kopie tych ekranów, więc to największa część pracy.
 4. Menu, same minigry i pokój.
@@ -862,8 +863,10 @@ Zmierzone na botach: lepszy gracz wygrywa 54% partii w osiem osób i 61% w pię�
 5. Przeszkadzanie: lewy przycisk kopie i ktoś koziołkuje w bok, a prawy, trzymany, otwiera cudzy spadochron. Złapany dostaje wtedy resztki, a łapiący 2 punkty. Kopniak wyrywa się z chwytu.
 6. Wysokościomierz co skok jest inny: działa, pokazuje stopy, liczy od poziomu morza, zacina się albo go nie ma. Przy trzecim skoku nisko wiszą chmury i ziemię widać dopiero pod nimi.
 7. Drabinka z boku pokazuje, kto jest wyżej, a kto niżej, i kto już pękł.
+8. **Gęsi** (28 grudnia, autor: „wydaje się łatwy, może jakieś ptaki, spowalniają nas”). Klucze lecą tam, gdzie ktoś na nie spadnie, więc trzeba je wyminąć: trzy w pierwszym skoku, cztery w drugim, pięć w trzecim, a ostatni zawsze krąży nisko nad kołem. Złapana gęś siada na plecach: spowalnia, zjada punkty i sprawia, że spadochron rozwija się później. Strząsa się ją sekundą nurkowania albo kopie się kogoś i gęś przesiada się na niego.
+9. **Wiatr:** w drugim i trzecim skoku znosi wszystkich. Widać go po dymie nad kołem i na strzałce.
 
-**Pomiary:** partia trwa 116 sekund. Lepszy bot wygrywa 61% partii w osiem osób i 68% w pięć. Kto za bardzo ryzykuje, rozbija się co siódmy skok i wygrywa 14%, a kto otwiera wysoko, 3%. Kto nikogo nie rusza, wygrywa 7%, a kto tylko goni innych, ani razu.
+**Pomiary po dodaniu gęsi i wiatru:** partia trwa 114 sekund. Lepszy bot wygrywa 59% partii w osiem osób. Kto za bardzo ryzykuje, rozbija się co szósty skok i wygrywa 19%, a kto otwiera wysoko, ani razu. Kto nie przejmuje się gęsiami, wygrywa 6%, kto nikogo nie rusza, 10%, a kto tylko goni innych, 1%. Gęś łapie się w czterech skokach na dziesięć, a w co szóstym otwiera się z nią spadochron. Boty otwierają też niżej niż na początku.
 
 ### Kapral patrzy (zrobiony 27 grudnia)
 

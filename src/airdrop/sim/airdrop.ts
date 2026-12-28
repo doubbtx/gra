@@ -1,6 +1,6 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { GAUGES, RULES, TICKS_PER_SECOND, type Gauge } from '../data/rules.ts';
-import type { AirdropState, Input, Player } from './types.ts';
+import type { AirdropState, Flock, Input, Player } from './types.ts';
 
 export const IDLE_INPUT: Input = { x: 0, y: 0, dive: false, tug: false, open: false, kick: false };
 const DT = 1 / TICKS_PER_SECOND;
@@ -18,9 +18,11 @@ export function createAirdrop(players: number, seed: number): AirdropState {
     sea: 0,
     spot: { x: 0, y: 0 },
     cans: [],
+    flocks: [],
+    wind: { x: 0, y: 0 },
     players: Array.from({ length: players }, () => ({
       x: 0, y: 0, z: 0, vx: 0, vy: 0, fall: 0, how: 'wing', diving: false, openedAt: -1, openTick: 0, forcedBy: -1, downTick: 0, crashed: false, inside: false,
-      tumbleUntil: 0, kickAt: 0, tugWhom: -1, tugged: 0, tugAt: 0, loot: 0, gained: 0, points: 0, kicks: 0, cords: 0, crashes: 0, spited: 0, lowest: 0, rated: false, sick: 0,
+      tumbleUntil: 0, kickAt: 0, tugWhom: -1, tugged: 0, tugAt: 0, goose: -1, shaken: 0, loot: 0, gained: 0, points: 0, kicks: 0, cords: 0, crashes: 0, geese: 0, spited: 0, lowest: 0, rated: false, sick: 0,
     })),
     rng: seed | 0,
     events: [],
@@ -49,7 +51,7 @@ function board(state: AirdropState): void {
   order.forEach((id, place) => {
     Object.assign(state.players[id]!, {
       x: (place - (order.length - 1) / 2) * row, y: before, z: from, vx: 0, vy: 0, fall: 0, how: 'wing', diving: false, openedAt: -1, openTick: 0, forcedBy: -1, downTick: 0,
-      crashed: false, inside: false, tumbleUntil: 0, kickAt: 0, tugWhom: -1, tugged: 0, tugAt: 0, loot: 0, gained: 0,
+      crashed: false, inside: false, tumbleUntil: 0, kickAt: 0, tugWhom: -1, tugged: 0, tugAt: 0, goose: -1, shaken: 0, loot: 0, gained: 0,
     } satisfies Partial<Player>);
   });
   state.cans = [];
@@ -68,6 +70,43 @@ function board(state: AirdropState): void {
     }
   }
   state.cans.push({ x: state.spot.x + between(state, -18, 18), y: state.spot.y + between(state, -18, 18), z: cans.goldAt, worth: cans.gold, by: -1 });
+
+  const { geese, wind } = RULES;
+  const [wayX, wayY] = toward(state);
+  const blows = wind[state.jump] ?? 0;
+  state.wind = { x: wayX * blows, y: wayY * blows };
+  const count = geese.flocks[state.jump] ?? geese.flocks[geese.flocks.length - 1]!;
+  state.flocks = Array.from({ length: count }, (_, i) => {
+    // Ostatni klucz pilnuje koła, a reszta lata między puszkami.
+    const last = i === count - 1;
+    const z = last ? geese.over : geese.top - ((geese.top - geese.bottom) * (i + between(state, 0.2, 0.8))) / (count - 1);
+    const near = state.cans.reduce((best, can) => (Math.abs(can.z - z) < Math.abs(best.z - z) ? can : best));
+    const [x, y] = toward(state);
+    const off = between(state, 10, 30);
+    const at = last ? state.spot : near;
+    return { x: at.x - x * off, y: at.y - y * off, z, vx: x * geese.glide, vy: y * geese.glide, gone: Array.from({ length: geese.birds }, () => false) };
+  });
+}
+
+/** Losowy kierunek o długości jeden, bez kątów. */
+function toward(state: AirdropState): [number, number] {
+  for (;;) {
+    const [x, y] = [between(state, -1, 1), between(state, -1, 1)];
+    const far = Math.sqrt(x * x + y * y);
+    if (far > 0.2 && far <= 1) return [x / far, y / far];
+  }
+}
+
+/** Gdzie są gęsi z klucza: przewodnik z przodu, a za nim dwa ramiona. */
+export function birdsOf(flock: Flock): { x: number; y: number }[] {
+  const { gap, back } = RULES.geese;
+  const far = Math.sqrt(flock.vx * flock.vx + flock.vy * flock.vy) || 1;
+  const [x, y] = [flock.vx / far, flock.vy / far];
+  return flock.gone.map((_, i) => {
+    const row = Math.ceil(i / 2);
+    const side = (i % 2 ? 1 : -1) * row * gap;
+    return { x: flock.x - x * row * back - y * side, y: flock.y - y * row * back + x * side };
+  });
 }
 
 export function step(state: AirdropState, inputs: readonly Input[]): void {
@@ -139,12 +178,14 @@ function open(state: AirdropState, player: number, by: number): void {
   p.openTick = state.tick;
   p.forcedBy = by;
   p.tumbleUntil = 0;
+  p.shaken = 0;
   state.events.push({ type: 'open', player, by, z: p.z });
 }
 
 /** Jeden tick spadania, od rozkazów do lądowania. */
 function fly(state: AirdropState, inputs: readonly Input[]): void {
-  const { kick, tug, flat, dive, chute, rated, circle, cans } = RULES;
+  const { kick, tug, flat, dive, chute, rated, circle, cans, goose } = RULES;
+  const { wind } = state;
   state.players.forEach((p, id) => {
     const input = inputs[id] ?? IDLE_INPUT;
     if (p.how === 'air' && !isTumbling(state, p)) {
@@ -182,11 +223,11 @@ function fly(state: AirdropState, inputs: readonly Input[]): void {
     p.diving = input.dive && !tumbling;
     if (p.how === 'air') {
       const way = p.diving ? dive : flat;
-      const side = way.side * (p.rated ? rated.side : 1);
+      const side = way.side * (p.rated ? rated.side : 1) * (p.goose >= 0 ? goose.side : 1);
       const turn = (tumbling ? 0.8 : RULES.turn) * DT;
-      p.vx += (x * side - p.vx) * turn;
-      p.vy += (y * side - p.vy) * turn;
-      p.fall += (way.fall - p.fall) * RULES.ease * DT;
+      p.vx += (x * side + wind.x - p.vx) * turn;
+      p.vy += (y * side + wind.y - p.vy) * turn;
+      p.fall += (way.fall * (p.goose >= 0 ? goose.fall : 1) - p.fall) * RULES.ease * DT;
       const held = state.players[p.tugWhom];
       if (held) {
         // Trzyma się cudzego plecaka, więc leci razem z nim.
@@ -195,9 +236,11 @@ function fly(state: AirdropState, inputs: readonly Input[]): void {
         p.fall += (held.fall + (p.z - held.z) * 1.5 - p.fall) * 0.2;
       }
     } else {
-      p.vx += (x * chute.side - p.vx) * chute.turn * DT;
-      p.vy += (y * chute.side - p.vy) * chute.turn * DT;
-      const spread = state.tick - p.openTick >= (p.rated ? rated.late : chute.late);
+      p.vx += (x * chute.side + wind.x - p.vx) * chute.turn * DT;
+      p.vy += (y * chute.side + wind.y - p.vy) * chute.turn * DT;
+      const spread = state.tick - p.openTick >= lateOf(p);
+      // Rozwijająca się czasza zdmuchuje gęś.
+      if (spread) shoo(state, id);
       if (spread) p.fall += ((p.diving ? chute.spiral : chute.fall) - p.fall) * chute.brake * DT;
     }
     p.x += p.vx * DT;
@@ -212,9 +255,18 @@ function fly(state: AirdropState, inputs: readonly Input[]): void {
         p.loot += can.worth;
         state.events.push({ type: 'can', player: id, worth: can.worth, x: can.x, y: can.y, z: can.z });
       }
+      if (p.goose >= 0) {
+        p.shaken = p.diving ? p.shaken + 1 : 0;
+        if (p.shaken >= goose.shake) shoo(state, id);
+        else if (p.loot > 0 && (state.tick - p.goose) % goose.eats === 0 && state.tick > p.goose) {
+          p.loot--;
+          state.events.push({ type: 'peck', player: id });
+        }
+      }
     }
     if (p.z > 0) return;
     p.z = 0;
+    p.goose = -1;
     letGo(state, p);
     p.crashed = p.how === 'air' || p.fall > chute.limit;
     p.how = 'down';
@@ -230,10 +282,68 @@ function fly(state: AirdropState, inputs: readonly Input[]): void {
     state.events.push({ type: 'land', player: id, inside: p.inside });
   });
 
+  for (const flock of state.flocks) honk(state, flock);
+
   if (state.players.some((p) => p.how === 'air')) return;
   const last = Math.max(...state.players.map((p) => (p.how === 'chute' ? p.openTick : 0)));
   // Kto jeszcze wisi, ten nie zdążył do koła. Reszta nie będzie na niego czekać.
   if (!last || state.tick - Math.max(last, ...state.players.map((p) => p.openTick)) >= RULES.hangTicks) state.phaseEndsAt = state.tick;
+}
+
+/** Po ilu tickach od pociągnięcia linki spadochron zaczyna hamować. */
+export const lateOf = (p: Player): number => (p.rated ? RULES.rated.late : RULES.chute.late) + (p.goose >= 0 ? RULES.goose.late : 0);
+
+function shoo(state: AirdropState, player: number): void {
+  const p = state.players[player]!;
+  if (p.goose < 0) return;
+  p.goose = -1;
+  p.shaken = 0;
+  state.events.push({ type: 'shoo', player });
+}
+
+function perch(state: AirdropState, player: number, from: number): void {
+  const p = state.players[player]!;
+  p.goose = state.tick;
+  p.shaken = 0;
+  p.geese++;
+  state.events.push({ type: 'goose', player, from });
+}
+
+/** Klucz leci w stronę najbliższego, kto na niego spada, i czepia się każdego, kto wpadnie między gęsi. */
+function honk(state: AirdropState, flock: Flock): void {
+  const { geese } = RULES;
+  let prey: Player | undefined;
+  let near = Infinity;
+  for (const p of state.players) {
+    const above = p.z - flock.z;
+    if (p.how !== 'air' || p.goose >= 0 || above < 0 || above > geese.sees) continue;
+    const [x, y] = [p.x - flock.x, p.y - flock.y];
+    if (x * x + y * y < near) [near, prey] = [x * x + y * y, p];
+  }
+  // Celuje tam, gdzie ofiara będzie, gdy spadnie na wysokość klucza. Gdy nikogo nie ma, krąży, nie dalej niż kawałek od koła.
+  const time = prey ? (prey.z - flock.z) / Math.max(20, prey.fall) : 0;
+  const target = prey ? { x: prey.x + prey.vx * time, y: prey.y + prey.vy * time } : state.spot;
+  const [x, y] = [target.x - flock.x, target.y - flock.y];
+  const far = Math.sqrt(x * x + y * y);
+  const speed = prey ? geese.speed : geese.glide;
+  // Klucz nie zawraca w miejscu, więc tuż przy ofierze leci dalej prosto.
+  if (far > (prey ? 2 : 70)) {
+    flock.vx += ((x / far) * speed - flock.vx) * geese.turn * DT;
+    flock.vy += ((y / far) * speed - flock.vy) * geese.turn * DT;
+  }
+  flock.x += flock.vx * DT;
+  flock.y += flock.vy * DT;
+  if (!state.players.some((p) => p.how === 'air' && Math.abs(p.z - flock.z) <= 3)) return;
+  const birds = birdsOf(flock);
+  state.players.forEach((p, id) => {
+    if (p.how !== 'air' || p.goose >= 0 || Math.abs(p.z - flock.z) > 3) return;
+    const bird = birds.findIndex((b, i) => !flock.gone[i] && (b.x - p.x) * (b.x - p.x) + (b.y - p.y) * (b.y - p.y) <= geese.reach * geese.reach);
+    if (bird < 0) return;
+    flock.gone[bird] = true;
+    letGo(state, p);
+    p.tumbleUntil = Math.max(p.tumbleUntil, state.tick + geese.bump);
+    perch(state, id, -1);
+  });
 }
 
 function hoof(state: AirdropState, player: number, whom: number): void {
@@ -254,6 +364,12 @@ function hoof(state: AirdropState, player: number, whom: number): void {
   p.vy -= wayY * kick.back;
   p.kicks++;
   state.events.push({ type: 'kick', player, whom });
+  // Gęś woli tego, kto nie wierzga.
+  if (p.goose >= 0 && other.goose < 0) {
+    p.goose = -1;
+    p.shaken = 0;
+    perch(state, whom, player);
+  }
 }
 
 /** Punkty za to, jak nisko kto otworzył: najniższy z żywych dostaje tyle, ilu jest graczy, następny o jeden mniej. */

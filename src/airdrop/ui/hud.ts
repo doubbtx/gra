@@ -37,6 +37,7 @@ export class Hud {
       <div class="goal"><i></i><b>${TEXTS.circle}</b></div>
       <div class="pops"></div>
       <div class="dial"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47"/>${ticks}<path class="needle" d="M50 56l-3.500-6 3.500-34 3.500 34z"/><circle class="pin" cx="50" cy="50" r="4"/></svg><strong></strong><span></span><em></em></div>
+      <div class="gust" hidden><svg viewBox="0 0 24 24"><path d="M12 2l7 9h-4v11H9V11H5z"/></svg><b></b></div>
       <div class="pot"><small>${TEXTS.pot}</small><b></b></div>
       <div class="ladder"><u></u></div>
       <p class="left"></p>
@@ -88,15 +89,25 @@ export class Hud {
     const y = Math.max(96, Math.min(innerHeight - 60, spot.y));
     goal.style.transform = `translate(${x}px, ${y}px)`;
 
+    const gust = this.find('.gust');
+    const blows = Math.hypot(state.wind.x, state.wind.y);
+    gust.hidden = !flying || blows < 0.5;
+    if (!gust.hidden) {
+      gust.querySelector('svg')!.style.rotate = `${Math.atan2(state.wind.x, -state.wind.y)}rad`;
+      const label = `${TEXTS.wind} ${Math.round(blows)}`;
+      if (gust.querySelector('b')!.textContent !== label) gust.querySelector('b')!.textContent = label;
+    }
+
     const holder = state.players.findIndex((p) => p.tugWhom === human);
     const warn = this.find('.warn');
     const prey = flying && me.how === 'air' && !isTumbling(state, me) ? preyOf(state, human) : -1;
-    const line = holder >= 0 ? TEXTS.held(GENERALS[cast[holder]!]!.name) : me.tugWhom >= 0 || prey >= 0 ? TEXTS.prey : '';
+    const goose = flying && me.how === 'air' && me.goose >= 0;
+    const line = holder >= 0 ? TEXTS.held(GENERALS[cast[holder]!]!.name) : goose ? (me.z > 180 ? TEXTS.goose : TEXTS.gooseLow) : me.tugWhom >= 0 || prey >= 0 ? TEXTS.prey : '';
     warn.hidden = !line;
     if (line && warn.querySelector('span')!.textContent !== line) warn.querySelector('span')!.textContent = line;
-    warn.classList.toggle('bad', holder >= 0);
-    const part = holder >= 0 ? state.players[holder]!.tugged : me.tugged;
-    warn.querySelector<HTMLElement>('i')!.style.width = `${Math.min(100, (100 * part) / RULES.tug.ticks)}%`;
+    warn.classList.toggle('bad', holder >= 0 || goose);
+    const part = holder >= 0 ? state.players[holder]!.tugged / RULES.tug.ticks : goose ? me.shaken / RULES.goose.shake : me.tugged / RULES.tug.ticks;
+    warn.querySelector<HTMLElement>('i')!.style.width = `${Math.min(100, 100 * part)}%`;
 
     this.popups = this.popups.filter((p) => now - p.since < 900);
     this.find('.pops').innerHTML = this.popups.map((p) => `<b style="translate:0 ${-((now - p.since) / 900) * 70}px;opacity:${Math.min(1, 2 - (now - p.since) / 450)}">${p.text}</b>`).join('');
@@ -158,7 +169,7 @@ export class Hud {
     if (state.phase === 'ready') {
       const gauge = state.gauges[state.jump]!;
       const about = gauge === 'sea' ? TEXTS.gauges.sea(state.sea) : TEXTS.gauges[gauge];
-      card.innerHTML = `<b>${TEXTS.jump(state.jump + 1, RULES.jumps)}</b><span>${about}</span>${WEATHER[state.jump]!.deck === null ? '' : `<span>${TEXTS.clouds}</span>`}`;
+      card.innerHTML = `<b>${TEXTS.jump(state.jump + 1, RULES.jumps)}</b><span>${about}</span>${state.jump ? `<span>${TEXTS.windy(Math.round(Math.hypot(state.wind.x, state.wind.y)))}</span>` : `<span>${TEXTS.geese}</span>`}${WEATHER[state.jump]!.deck === null ? '' : `<span>${TEXTS.clouds}</span>`}`;
     }
     if (state.phase !== 'show') return;
     const bravery = braveryOf(state);

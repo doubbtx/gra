@@ -3,8 +3,8 @@ export const TICKS_PER_SECOND = 60;
 /** Wszystkie liczby Chowanego w graty. Długości w metrach, prędkości w metrach na sekundę, czas w tickach po 1/60 sekundy. */
 export const RULES = {
   /** Runda: chowanie, szukanie i chwila, w której wszyscy się pokazują. Szukanie jest dłuższe, gdy graczy jest mniej. */
-  hideTicks: 7 * TICKS_PER_SECOND,
-  huntTicks: (players: number) => Math.round((players >= 8 ? 25 : players === 7 ? 27 : players === 6 ? 30 : 33) * TICKS_PER_SECOND),
+  hideTicks: 12 * TICKS_PER_SECOND,
+  huntTicks: (players: number) => Math.round((players >= 8 ? 35 : players === 7 ? 38 : players === 6 ? 42 : 46) * TICKS_PER_SECOND),
   showTicks: 3.5 * TICKS_PER_SECOND,
   /** Pół boku magazynu. Drzwi są po lewej, na środku. */
   hall: { w: 12, h: 8 },
@@ -12,7 +12,7 @@ export const RULES = {
   lobby: { x: 2.8, y: 1.8 },
   /** Jak daleko od drzwi stoją schowani na początku rundy. */
   start: { near: 1.6, far: 5.2 },
-  /** Kwatermistrz: skąd patrzy, jak szybko chodzi i strzela, i ile czasu traci za prawdziwy grat. */
+  /** Kwatermistrz: skąd patrzy, jak szybko chodzi i strzela, i na ile zacina mu się broń po strzale w prawdziwy grat. Czasu rundy to nie skraca: gdy skracało, szukanie trwało o połowę krócej. */
   seeker: { speed: 4.6, eye: 1.62, radius: 0.36, again: 42, range: 20, slack: 0.07, fine: 2 * TICKS_PER_SECOND },
   /** Schowany: szybko, dopóki się chowa, a potem już tylko drepcze. */
   hider: { rush: 5, creep: 2.2, reach: 4, narrow: 0.82, change: 30, changeAgain: 150 },

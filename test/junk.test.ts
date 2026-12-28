@@ -42,7 +42,7 @@ test('każdy szuka dokładnie raz, a partia nie trwa za długo', () => {
       tick(state);
     }
     assert.deepEqual([...seekers].sort(), state.players.map((_, id) => id));
-    assert.ok(state.tick / 60 > 120 && state.tick / 60 < 300, `${players} graczy: ${state.tick / 60} s`);
+    assert.ok(state.tick / 60 > 120 && state.tick / 60 < 460, `${players} graczy: ${state.tick / 60} s`);
   }
 });
 
@@ -128,9 +128,10 @@ test('strzał w prawdziwy grat zabiera czas i rozwala grat', () => {
   const events = tick(state, { [boss]: { ...aim({ x: t.x - 0.95, y: t.y }, t, KINDS[t.kind]!.h), act: true } });
   const wrong = events.find((e) => e.type === 'wrong');
   assert.ok(wrong);
-  assert.equal(before - state.phaseEndsAt, RULES.seeker.fine);
+  assert.equal(state.phaseEndsAt, before, 'pudło nie skraca rundy');
+  assert.equal(state.players[boss]!.readyAt - state.tick, RULES.seeker.fine, 'ale broń się zacina');
   assert.deepEqual(state.gone, [wrong.thing]);
-  wait(state, RULES.seeker.again);
+  wait(state, RULES.seeker.fine);
   assert.ok(!wait(state, 1, { [boss]: { ...aim(state.players[boss]!, t, KINDS[t.kind]!.h), act: true } }).some((e) => e.type === 'wrong' && e.thing === wrong.thing), 'rozbitego nie da się trafić drugi raz');
 });
 

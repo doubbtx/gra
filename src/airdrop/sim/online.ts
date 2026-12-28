@@ -27,8 +27,8 @@ export const AIRDROP: Rules<AirdropState, Input, BotMind> = {
           ...ahead,
           cans: sure.cans,
           players: ahead.players.map((p, i) => {
-            const { points, gained, loot, kicks, cords, crashes, spited, crashed, inside } = sure.players[i]!;
-            return { ...p, points, gained, loot, kicks, cords, crashes, spited, crashed, inside };
+            const { points, gained, loot, kicks, cords, crashes, geese, spited, crashed, inside } = sure.players[i]!;
+            return { ...p, points, gained, loot, kicks, cords, crashes, geese, spited, crashed, inside };
           }),
         },
   movers: (state) => state.players,

@@ -30,6 +30,9 @@ export type Player = {
   tugWhom: number;
   tugged: number;
   tugAt: number;
+  /** Od którego ticku siedzi na nim gęś, albo -1, i ile ticków z rzędu już ją strząsa. */
+  goose: number;
+  shaken: number;
   /** Puszki i cudze linki w tym skoku, w punktach. Do tego dochodzi miejsce i koło. */
   loot: number;
   gained: number;
@@ -37,6 +40,8 @@ export type Player = {
   kicks: number;
   cords: number;
   crashes: number;
+  /** Ile gęsi złapał w całej partii. */
+  geese: number;
   /** Ile razy ktoś go kopnął albo otworzył mu spadochron. */
   spited: number;
   /** Najniższe udane otwarcie w całej partii, w metrach. 0, gdy żadnego nie było. */
@@ -49,11 +54,19 @@ export type Player = {
 /** `by` to kto ją zabrał, albo -1. `worth` to punkty. */
 export type Can = { x: number; y: number; z: number; worth: number; by: number };
 
+/** Klucz gęsi. `x`, `y` to miejsce przewodnika, a `gone` mówi, które już się kogoś czepiły. Gdzie są pozostałe, liczy `birdsOf`. */
+export type Flock = { x: number; y: number; z: number; vx: number; vy: number; gone: boolean[] };
+
 export type GameEvent =
   /** Wszyscy skaczą ze skrzydła. */
   | { type: 'jump'; jump: number }
   | { type: 'can'; player: number; worth: number; x: number; y: number; z: number }
   | { type: 'kick'; player: number; whom: number }
+  /** Gęś siada na plecach. `from` to gracz, z którego przeskoczyła, albo -1. */
+  | { type: 'goose'; player: number; from: number }
+  /** Gęś zjada graczowi punkt albo odlatuje. */
+  | { type: 'peck'; player: number }
+  | { type: 'shoo'; player: number }
   /** Kopniak w powietrze. */
   | { type: 'swing'; player: number }
   | { type: 'grab'; player: number; whom: number }
@@ -76,6 +89,9 @@ export type AirdropState = {
   /** Środek koła. */
   spot: { x: number; y: number };
   cans: Can[];
+  flocks: Flock[];
+  /** Dokąd i jak szybko wieje, w metrach na sekundę. */
+  wind: { x: number; y: number };
   players: Player[];
   rng: number;
   events: GameEvent[];

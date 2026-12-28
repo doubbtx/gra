@@ -4,7 +4,7 @@ import type { Gauge } from './rules.ts';
 export const TEXTS = {
   title: 'Desant',
   lead: 'Skaczesz ze skrzydła. Kto otworzy spadochron najniżej i przeżyje, dostaje najwięcej punktów.',
-  scoring: 'Po drodze zbieraj puszki. Lądowanie w kole podwaja cały skok, a dziura w ziemi go zeruje. Można kopać innych i szarpać ich za linkę, żeby otworzyli za wcześnie.',
+  scoring: 'Po drodze zbieraj puszki. Lądowanie w kole podwaja cały skok, a dziura w ziemi go zeruje. Można kopać innych i szarpać ich za linkę, żeby otworzyli za wcześnie. Omijaj gęsi: uczepiona pleców spowalnia, zjada punkty i opóźnia spadochron.',
   controls: [
     { keys: ['W', 'A', 'S', 'D'], text: 'lot w bok' },
     { keys: ['Shift'], text: 'głową w dół, czyli szybciej' },
@@ -23,6 +23,10 @@ export const TEXTS = {
     stuck: 'Wysokościomierz się zacina i rusza dopiero po chwili.',
     gone: 'Wysokościomierz przegrano w karty. Patrz na ziemię.',
   } satisfies Record<Exclude<Gauge, 'sea'>, string> & { sea: (sea: number) => string },
+  geese: 'Uwaga na klucze gęsi.',
+  windy: (speed: number) => `Do tego wieje, ${speed} metrów na sekundę. Dym pokazuje dokąd.`,
+  /** Przy strzałce wiatru. */
+  wind: 'wiatr',
   clouds: 'Do tego są niskie chmury. Ziemię widać dopiero pod nimi.',
   units: { fine: 'm', feet: 'stóp', sea: 'm n.p.m.', stuck: 'm', gone: '' } satisfies Record<Gauge, string>,
   noGauge: 'brak',
@@ -35,6 +39,10 @@ export const TEXTS = {
   hintChute: 'Celuj w koło. Shift opada szybciej, ale puść go przed ziemią.',
   held: (who: string) => `${who} ciągnie Cię za linkę! Lewy przycisk: kop`,
   prey: 'Lewy: kopniak. Prawy: szarpnij za linkę',
+  goose: 'Gęś na plecach! Shift: strząśnij. Kopniak: oddaj ją komuś',
+  gooseLow: 'Gęś na plecach! Spadochron otworzy się później',
+  passed: (who: string) => `${who} oddaje Ci gęś`,
+  pecked: '−1',
   kicked: (who: string) => `Kopie Cię ${who}!`,
   forced: (who: string) => `${who} otwiera Ci spadochron`,
   cord: (who: string) => `${who} już wisi. +2`,

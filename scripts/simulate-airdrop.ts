@@ -1,7 +1,7 @@
 // Rozgrywa Desant samymi botami bez przeglądarki i wypisuje, jak wygląda.
 // Użycie: node scripts/simulate-airdrop.ts --games 400 --players 8 --skill normal --seed 1
 // Z --first hard pierwszy gracz jest lepszy od reszty. Tak mierzymy, ile znaczą umiejętności.
-// --first coward otwiera zaraz po skoku, stone nigdy, blind nie zbiera puszek, calm nikogo nie zaczepia, bully tylko zaczepia, a brave i careful otwierają niżej albo wyżej od reszty.
+// --first coward otwiera zaraz po skoku, stone nigdy, blind nie zbiera puszek, calm nikogo nie zaczepia, bully tylko zaczepia, tame nie ucieka przed gęsiami i ich nie strząsa, a brave i careful otwierają niżej albo wyżej od reszty.
 import { parseArgs } from 'node:util';
 import type { Difficulty } from '../src/data/bots.ts';
 import { BOT_SKILLS } from '../src/airdrop/data/bots.ts';
@@ -17,14 +17,14 @@ const players = Number(values.players);
 const first = values.first ?? values.skill;
 const others = BOT_SKILLS[values.skill as Difficulty];
 const TRICKS: Record<string, BotSkill> = {
-  ...Object.fromEntries((['coward', 'stone', 'blind', 'calm', 'bully'] as const).map((trick) => [trick, { ...others, trick }])),
+  ...Object.fromEntries((['coward', 'stone', 'blind', 'calm', 'bully', 'tame'] as const).map((trick) => [trick, { ...others, trick }])),
   brave: { ...others, low: others.low - 40 },
   careful: { ...others, low: others.low + 80 },
 };
 const best = BOT_SKILLS[first as Difficulty] ?? TRICKS[first];
 if (!others || !best) throw new Error(`Nieznany poziom: ${values.skill} albo ${first}`);
 
-let [wins, place, ticks, crashes, mine, kicks, cords, inside, cans, late] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+let [wins, place, ticks, crashes, mine, kicks, cords, inside, cans, late, geese, pecks, swaps, last] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 const opened: number[] = [];
 const falls = [0, 0, 0];
 const scores: number[] = [];
@@ -42,6 +42,9 @@ for (let g = 0; g < games; g++) {
       if (e.type === 'ready' && e.jump === RULES.jumps - 1) leader = placesOf(state).indexOf(1);
       if (e.type === 'open' && e.by < 0) opened.push(e.z);
       if (e.type === 'can') cans += e.worth;
+      if (e.type === 'goose') e.from < 0 ? geese++ : swaps++;
+      if (e.type === 'peck') pecks++;
+      if (e.type === 'open' && state.players[e.player]!.goose >= 0) last++;
       if (e.type === 'land' && e.inside) inside++;
       if (e.type === 'show') falls[state.jump]! += state.tick - from;
     }
@@ -69,3 +72,4 @@ console.log(`${games} gier, ${players} graczy, poziom ${values.skill}, pierwszy 
 console.log(`pierwszy gracz: wygrywa ${share(wins, games)} (po równo ${share(1, players)}), średnie miejsce ${(place / games).toFixed(2)}, punkty ${(ownScore / games).toFixed(1)} (reszta ${(scores.reduce((a, b) => a + b, 0) / Math.max(1, scores.length)).toFixed(1)}), rozbija się w ${share(mine, games * RULES.jumps)} skoków`);
 console.log(`trwa ${(ticks / games / TICKS_PER_SECOND).toFixed(0)} s, spadanie ${falls.map((t) => (t / games / TICKS_PER_SECOND).toFixed(0)).join(', ')} s, ostatni skok zmienia prowadzącego ${share(late, games)}`);
 console.log(`na skok: otwarcie ${at(0.1)}, ${at(0.5)}, ${at(0.9)} m (co dziesiąty, środek, dziewięciu na dziesięciu), rozbite ${share(crashes, jumps)}, w kole ${share(inside, jumps)}, puszki ${(cans / jumps).toFixed(1)} pkt na osobę, kopniaki ${(kicks / games / RULES.jumps).toFixed(1)}, linki ${(cords / games / RULES.jumps).toFixed(1)}`);
+console.log(`gęsi: łapie je ${share(geese, jumps)} skoków, przekopane na innych ${(swaps / games / RULES.jumps).toFixed(1)} na skok, zjedzone punkty ${(pecks / jumps).toFixed(1)} na osobę, z gęsią otwiera ${share(last, jumps)}`);

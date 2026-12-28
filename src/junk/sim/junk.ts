@@ -282,7 +282,7 @@ function shoot(state: JunkState, id: number): void {
     return;
   }
   state.gone.push(thing);
-  state.phaseEndsAt = Math.max(state.tick + 1, state.phaseEndsAt - RULES.seeker.fine);
+  p.readyAt = state.tick + RULES.seeker.fine;
   state.events.push({ type: 'wrong', player: id, thing, tip });
 }
 

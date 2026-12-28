@@ -9,6 +9,7 @@ const GUST_MS = 170;
 export class Sound extends Synth {
   protected override readonly scene = 'amb_meadow';
   private gustAt = 0;
+  private honkAt = 0;
 
   onEvents(events: readonly GameEvent[], human: number, state: AirdropState): void {
     const me = state.players[human]!;
@@ -35,6 +36,12 @@ export class Sound extends Synth {
         this.effect('punch', 0.8 * loud, { pan });
         this.effect('whoosh_light', 0.5 * loud, { pan });
       }
+      if (e.type === 'goose') this.honk(near, pan, 3);
+      if (e.type === 'peck' && mine) {
+        this.honk(0.6, pan, 1);
+        this.effect('hiccup', 0.3);
+      }
+      if (e.type === 'shoo') this.honk(0.7 * near, pan, 2);
       if (e.type === 'swing' && mine) this.whoosh(0.4);
       if (e.type === 'grab' && (mine || e.whom === human)) this.effect('gun_spring', 0.5);
       if (e.type === 'open') {
@@ -52,9 +59,29 @@ export class Sound extends Synth {
     }
   }
 
+  /** Gęganie: chrapliwy ton, który najpierw idzie w górę, a potem opada. */
+  private honk(loud: number, pan: number, times: number): void {
+    if (loud < 0.05) return;
+    for (let i = 0; i < times; i++) {
+      this.tone({ from: 330 + i * 18, to: 470, time: 0.09, type: 'sawtooth', volume: 0.13 * loud, pan, delay: i * 0.2 });
+      this.tone({ from: 470, to: 300, time: 0.13, type: 'square', volume: 0.08 * loud, pan, delay: i * 0.2 + 0.08 });
+    }
+  }
+
+  /** Klucz gęsi słychać, zanim się go zobaczy. */
+  private flock(state: AirdropState, human: number, now: number): void {
+    const me = state.players[human]!;
+    if (now < this.honkAt || me.how !== 'air') return;
+    const near = Math.min(...state.flocks.filter((f) => f.z < me.z).map((f) => me.z - f.z + Math.hypot(f.x - me.x, f.y - me.y)));
+    if (near > 170) return;
+    this.honkAt = now + 340 + near * 2;
+    this.honk(0.55 * (1 - near / 190), 0, 1);
+  }
+
   /** Szum powietrza, tym głośniejszy, im szybciej się spada. */
   wind(state: AirdropState, human: number, now: number): void {
     const me = state.players[human]!;
+    this.flock(state, human, now);
     if (state.phase === 'ready') this.hum('samolot', 'engine_truck', 0.12, 1.5);
     if (now < this.gustAt || (me.how !== 'air' && me.how !== 'chute')) return;
     this.gustAt = now + GUST_MS;

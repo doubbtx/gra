@@ -101,9 +101,9 @@ Procent partii, które wygrywa lepszy bot (`--first hard`) z siedmioma zwykłymi
 |---|---|---|
 | VIP | 47% (60% w pięć osób) | obrona 4,4 i atak 3,7 punktu na osobę i rundę |
 | Warsztat | 60% | kto nigdy nie kradnie, wygrywa 4% |
-| Desant | 61% (68% w pięć osób) | kto za bardzo ryzykuje, wygrywa 14%, a kto otwiera wysoko, 3% |
+| Desant | 59% | kto za bardzo ryzykuje, wygrywa 19%, kto nie przejmuje się gęsiami, 6%, a kto otwiera wysoko, ani razu |
 | Kapral patrzy | 48% (62% w pięć osób) | kto nie patrzy na kaprala albo ciągle się skrada, wygrywa około 1% |
-| Chowany w graty | 33% (tyle samo w pięć osób) | kto stoi w miejscu, nie wygrywa ani razu, a kto gwiżdże, kiedy się da, wygrywa 21% |
+| Chowany w graty | 33% (37% w pięć osób) | kto stoi w miejscu, nie wygrywa ani razu, a kto strzela na oślep, wygrywa 3% |
 | Przetarg | 52% (49% w pięć osób) | kto nie patrzy na własną wskazówkę, wygrywa 5%, a kto nie licytuje, ani razu |
 | Enigma | 59% | |
 | Przemyt | 49% | nagroda za kontrolę musi być niższa od kary |

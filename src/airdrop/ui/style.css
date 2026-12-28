@@ -5,7 +5,7 @@
 .chips svg { display: block; width: 100%; height: 100%; }
 
 .own > * { position: absolute; }
-.own:not(.flying) :is(.dial, .pot, .goal, .pops) { visibility: hidden; }
+.own:not(.flying) :is(.dial, .gust, .pot, .goal, .pops) { visibility: hidden; }
 
 /* Wysokościomierz. */
 .dial { left: 18px; bottom: 18px; width: 150px; height: 150px; color: var(--ink); text-align: center; }
@@ -24,6 +24,11 @@
 .pot { left: 18px; top: 76px; padding: 4px 16px 6px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); text-align: center; }
 .pot small { display: block; font-size: 14px; font-weight: 600; line-height: 1.2; }
 .pot b { font: 900 32px/1 Rubik, system-ui, sans-serif; }
+
+/* Dokąd znosi. */
+.gust { left: 22px; bottom: 180px; display: flex; align-items: center; gap: 8px; }
+.gust svg { width: 44px; height: 44px; fill: #fff; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke fill; overflow: visible; }
+.gust b { font: 800 20px/1 Rubik, system-ui, sans-serif; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 6px var(--ink); }
 
 /* Rywale wyżej i niżej. */
 .ladder { right: 22px; top: 50%; width: 46px; height: min(420px, 60vh); translate: 0 -50%; }
@@ -72,6 +77,9 @@
 
 @media (max-height: 640px) {
   .dial { width: 104px; height: 104px; left: 10px; bottom: 10px; }
+  .gust { left: 12px; bottom: 122px; }
+  .gust svg { width: 30px; height: 30px; }
+  .gust b { font-size: 16px; }
   .dial strong { bottom: 26px; font-size: 32px; }
   .dial span { bottom: 6px; font-size: 14px; }
   .dial em { bottom: 22px; font-size: 9px; }

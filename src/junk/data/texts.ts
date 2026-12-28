@@ -4,7 +4,7 @@ import { KINDS } from './things.ts';
 export const TEXTS = {
   title: 'Chowany w graty',
   lead: 'Jedna osoba szuka, a reszta udaje beczki, worki i kible. Każdy szuka raz.',
-  scoring: 'Kwatermistrz dostaje 2 punkty za znalezionego, ale strzał w prawdziwy grat zabiera mu 2 sekundy. Schowany dostaje punkt za każdą przetrwaną jedną trzecią rundy i punkt, gdy zagwiżdże tuż przy kwatermistrzu. Znaleziony biega i kopie graty: gdy kwatermistrz strzeli w kopnięty, też jest punkt.',
+  scoring: 'Kwatermistrz dostaje 2 punkty za znalezionego, ale strzał w prawdziwy grat zacina mu broń na 2 sekundy. Schowany dostaje punkt za każdą przetrwaną jedną trzecią rundy i punkt, gdy zagwiżdże tuż przy kwatermistrzu. Znaleziony biega i kopie graty: gdy kwatermistrz strzeli w kopnięty, też jest punkt.',
   controls: [
     { keys: ['W', 'A', 'S', 'D'], text: 'chodzenie' },
     { keys: ['Mysz'], text: 'rozglądanie się' },
@@ -33,7 +33,7 @@ export const TEXTS = {
   near: 'Blisko! +1',
   self: 'Wyrwie Ci się za',
   hidden: (n: number) => `Schowanych: ${n}`,
-  fine: '−2 s',
+  fine: 'Zacięta!',
   foundYou: 'Mają Cię! Teraz kop graty',
   found: (who: string) => `${who} wpada! +2`,
   tipped: 'Nabrał się na Twój kopniak! +1',
