@@ -1,3 +1,4 @@
+import { impact } from '../../game/impact.ts';
 import { Color, Fog, Vector3, HemisphereLight } from 'three';
 import { landscape } from '../../airdrop/ui/ground.ts';
 import { bake, group, put, ball, box as block, tube, limb, sign } from '../../ui/kit.ts';
@@ -122,9 +123,35 @@ export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (w
     scene.add(round);
     return round;
   });
-  return ({ ctx: c, label, box, name }, s, h) => {
+  const partsNames = ['Silnik', 'Ogon', 'Lewe skrzydło', 'Prawe skrzydło', 'Kabina'];
+  const last = planes.map(() => ({ hp: [] as number[], hurt: -999, part: 0 }));
+  let tick = -1,
+    eye = -1,
+    score = 0,
+    hits = 0,
+    gain = -999,
+    notice = '';
+  return (brush, s, h) => {
+    const { ctx: c, label, box, name } = brush;
     const me = s.players[h]!,
       { dx, dz, dy } = me;
+    if (s.tick < tick || eye !== h) {
+      last.forEach((q) => {
+        q.hp = [];
+        q.hurt = -999;
+      });
+      score = me.points;
+      hits = me.hits;
+      gain = -999;
+    }
+    tick = s.tick;
+    eye = h;
+    if (me.points > score) {
+      gain = tick;
+      notice = (me.hits > hits ? 'ZESTRZELENIE' : 'CZĘŚĆ ZNISZCZONA') + '  +' + (me.points - score);
+      score = me.points;
+      hits = me.hits;
+    }
     const forward = new Vector3(dx, dy, -dz).normalize(),
       up = new Vector3(-dx * dy, 1, dz * dy).normalize();
     camera.position.set(me.x, me.y, -me.z).addScaledVector(forward, -64).addScaledVector(up, 21);
@@ -135,11 +162,28 @@ export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (w
     mist.forEach((g, i) => {
       g.visible = dist(me, clouds[i]!) > 90;
     });
+    let lead: { x: number; y: number; d: number } | undefined;
+    const tags: { x: number; y: number }[] = [];
     planes.forEach(({ root, parts, prop }, i) => {
       const p = s.players[i];
       smoke[i]!.forEach((o) => (o.visible = false));
       root.visible = !!p && (!p.fall || p.fall > 180) && (i === h || (!hidden(p) && !hidden(me)));
-      if (!p || !root.visible) return;
+      if (!p) return;
+      const prev = last[i]!;
+      const part = p.hp.findIndex((v, j) => v < prev.hp[j]!);
+      if (part >= 0) {
+        prev.hurt = tick;
+        prev.part = part;
+      }
+      prev.hp = p.hp.slice();
+      if (!root.visible) {
+        if (p.fall > 55 && p.fall <= 180 && (i === h || (!hidden(me) && !hidden(p)))) {
+          const v = new Vector3(p.x, p.y, -p.z).project(camera);
+          if (v.z > 0 && v.z < 1)
+            impact(brush, 600 + v.x * 600, 360 - v.y * 360, 180 - p.fall, i === h ? 0.91 : Math.min(0.6, 85 / dist(p, me)));
+        }
+        return;
+      }
       root.position.set(p.x, p.y, -p.z);
       root.rotation.set(
         Math.atan(p.dy),
@@ -171,15 +215,32 @@ export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (w
           );
           o.scale.setScalar(1.35 + age * 0.21 + (p.fall > 450 ? Math.sin(((480 - p.fall) * Math.PI) / 30) * 4 : 0));
         });
-      if (i !== h) {
-        const v = root.position.clone().project(camera);
-        if (v.z < 1 && v.z > 0 && Math.abs(v.x) < 0.96 && Math.abs(v.y) < 0.8) {
-          const x = 600 + 600 * v.x,
-            y = 360 - 360 * v.y - 24 - 5600 / Math.max(30, dist(p, me));
-          box(x - 67, y - 13, 134, 25, '#232338bd');
-          label(name(i) + '  ' + Math.round(dist(me, p)) + ' m', x, y, 15, paper, 122);
-        }
+      const v = root.position.clone().project(camera);
+      if (v.z < 0 || v.z >= 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) return;
+      const x = 600 + 600 * v.x,
+        y = 360 - 360 * v.y,
+        d = dist(p, me);
+      if (p.fall) impact(brush, x, y, 480 - p.fall, i === h ? 0.52 : Math.min(0.52, 65 / d));
+      else if (tick - prev.hurt < 32) impact(brush, x + (i === h ? [0, 0, -94, 94, 0][prev.part]! : 0), y, tick - prev.hurt, 0.24, false);
+      if (i === h || p.fall) return;
+      if (d < 355) {
+        const dt = d / 7;
+        const aim = new Vector3(p.x + p.dx * p.speed * dt, p.y + p.dy * p.speed * dt, -p.z - p.dz * p.speed * dt).project(camera);
+        const delta = Math.hypot(aim.x * 600, aim.y * 360 - 60);
+        if (aim.z < 1 && delta < 260 && (!lead || delta < lead.d)) lead = { x: 600 + aim.x * 600, y: 360 - aim.y * 360, d: delta };
       }
+      const u = Math.max(84, Math.min(1116, x));
+      let w = y - 30 - 5200 / Math.max(30, d);
+      if (u > 915 && w < 282) return;
+      while (tags.some((t) => Math.abs(t.x - u) < 164 && Math.abs(t.y - w) < 43)) w -= 44;
+      if (w < 83 || w > 533) return;
+      tags.push({ x: u, y: w });
+      box(u - 79, w - 17, 158, 35, '#201929ea');
+      label(name(i) + '  ' + Math.round(d) + ' m', u, w - 3, 18, paper, 147);
+      const hp = p.hp.reduce((sum, n) => sum + n, 0);
+      box(u - 69, w + 10, 138, 4, '#56414b');
+      box(u - 69, w + 10, (138 * hp) / 12, 4, hp > 5 ? '#ffbf57' : '#ff6752');
+      label('▼', u, w + 25, 14, ink);
     });
     shots.forEach((round, i) => {
       const b = s.shots[i];
@@ -205,35 +266,95 @@ export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (w
     };
     if (hidden(me)) box(0, 0, 1200, 720, '#f8fbffe0');
     const y = world.point(me.x + dx * 180, me.y + dy * 180, -me.z - dz * 180).y;
-    c.strokeStyle = ink;
-    c.lineWidth = 2;
-    c.beginPath();
-    c.arc(600, y, 15, 0, 7);
-    c.stroke();
-    line(578, y, 622, y, ink, 2);
-    line(600, y - 22, 600, y + 22, ink, 2);
+    const hurt = last[h]!,
+      age = tick - hurt.hurt;
+    if (age < 39) {
+      const g = c.createRadialGradient(600, 360, 195, 600, 360, 640);
+      g.addColorStop(0, 'transparent');
+      g.addColorStop(1, '#e02f13');
+      c.save();
+      c.globalAlpha = 0.88 * (1 - age / 39);
+      c.fillStyle = g;
+      c.fillRect(0, 0, 1200, 720);
+      c.restore();
+    }
+    if (!me.fall) {
+      const target = lead as typeof lead | { x: number; y: number; d: number };
+      if (target && !me.dust) {
+        c.save();
+        c.translate(target.x, target.y);
+        c.rotate(Math.PI / 4);
+        for (const [color, width] of [
+          [ink, 5],
+          ['#ffdb54', 3],
+        ] as const) {
+          c.strokeStyle = color;
+          c.lineWidth = width;
+          c.strokeRect(-9, -9, 18, 18);
+        }
+        c.restore();
+      }
+      for (const [color, width] of [
+        [ink, 5],
+        [me.jam ? '#ff5639' : '#fff6d8', 2],
+      ] as const) {
+        c.strokeStyle = color;
+        c.lineWidth = width;
+        c.beginPath();
+        c.arc(600, y, 17, 0, 7);
+        c.stroke();
+        for (const sign of [-1, 1]) {
+          line(600 + sign * 11, y, 600 + sign * 27, y, color, width);
+          line(600, y + sign * 11, 600, y + sign * 27, color, width);
+        }
+      }
+      oval(600, y, 3, 3, '#e73b23');
+      if (tick - gain < 25)
+        for (const a of [-1, 1]) for (const b of [-1, 1]) line(600 + a * 9, y + b * 9, 600 + a * 23, y + b * 23, '#ff5533', 5);
+    }
     if (me.dust) for (let i = 0; i < 28; i++) oval(600 + 300 * Math.sin(i), 360 + 210 * Math.cos(i * 13), 120, 80, '#ffffe8e0');
-    box(28, 565, 325, 125, ink);
-    label(Math.floor(me.y) + ' m   •   ' + Math.round(me.speed * 216) + ' km/h', 190, 593, 23);
-    ['Silnik', 'Ogon', 'L', 'P', 'Kabina'].forEach((t, i) => {
+    if (tick - gain < 85) {
+      const y = 151 - (tick - gain) * 0.34;
+      box(425, y - 22, 350, 44, ink);
+      label(notice, 600, y, 24, '#ffdb54');
+    }
+    if (age < 89 && !me.fall) {
+      box(406, 544, 388, 48, '#911e17ee');
+      label(partsNames[hurt.part] + (me.hp[hurt.part] ? ' • Trafienie!' : ' • Awaria!'), 600, 568, 24, paper, 368);
+    }
+    box(28, 565, 376, 125, ink);
+    label(Math.floor(me.y) + ' m   •   ' + Math.round(me.speed * 216) + ' km/h', 216, 593, 23);
+    ['Silnik', 'Ogon', 'Lewe', 'Prawe', 'Kabina'].forEach((t, i) => {
       const hp = me.hp[i]!;
-      label(t, 65 + i * 62, 635, 16, hp ? paper : '#ff6141');
-      box(42 + i * 62, 654, 46, 9, hp > 1 ? '#82d895' : hp ? '#ffbf57' : '#d43c31');
+      label(t, 71 + i * 72, 635, 18, hp ? paper : '#ff6141', 62);
+      const max = i === 0 || i === 4 ? 3 : 2;
+      for (let j = 0; j < max; j++)
+        box(45 + i * 72 + (j * 52) / max, 654, 52 / max - 3, 13, j >= hp ? '#61383a' : hp === max ? '#82d895' : '#ffbf57');
     });
     box(850, 565, 320, 125, ink);
     label(me.jam ? 'Przegrzanie!' : 'LPM • karabin', 1010, 590, 19);
     box(878, 610, 264, 12, '#42383c');
     box(878, 610, Math.min(264, me.heat * 2.64), 12, '#ff9b37');
     label(me.bag ? 'F • Zrzuć mąkę' : me.roll ? 'Beczka za ' + Math.ceil(me.roll / 60) + ' s' : 'Spacja • Beczka', 1010, 655, 20);
-    oval(1085, 175, 91, 91, '#152932be');
+    oval(1085, 175, 94, 94, ink);
+    oval(1085, 175, 90, 90, '#244949');
+    c.strokeStyle = '#93c4a484';
+    c.lineWidth = 1.5;
+    for (const r of [40, 80]) {
+      c.beginPath();
+      c.arc(1085, 175, r, 0, 7);
+      c.stroke();
+    }
+    for (const sign of [-1, 1]) line(1085, 175, 1085 + sign * 53, 109, '#93c4a484', 2);
+    label('▲', 1085, 174, 19, paper);
     for (const p of s.players)
-      if (!hidden(p) && !hidden(me) && !p.fall) {
+      if (p !== me && !hidden(p) && !hidden(me) && !p.fall) {
         const x = p.x - me.x,
           z = p.z - me.z,
           k = Math.min(0.14, 80 / Math.max(1, Math.hypot(x, z)));
-        oval(1085 + k * (x * dz - z * dx), 175 - k * (x * dx + z * dz), 5, 5, p === me ? paper : '#ff6d45');
+        oval(1085 + k * (x * dz - z * dx), 175 - k * (x * dx + z * dz), 6, 6, '#ff8058');
       }
-    box(465, 633, 270, 44, '#242632d6');
+    box(426, 625, 348, 58, me.fall ? '#991f19ee' : '#242632ed');
     label(
       me.fall
         ? me.fall > 180
@@ -241,7 +362,11 @@ export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (w
           : 'Nowy samolot za ' + Math.ceil(me.fall / 60)
         : Math.hypot(me.x, me.z) > 455
           ? 'Wiatr zawraca!'
-          : 'W / S  •  Gaz',
+          : hidden(me)
+            ? 'W chmurze • Ukrycie'
+            : lead
+              ? 'Celuj w żółty romb'
+              : 'W / S  •  Gaz',
       600,
       655,
       22,
