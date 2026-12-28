@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Generałowie wojska, w którym jest więcej generałów niż naboi, grają w krótkie minigry, a za wygrane pieniądze budują państwo, zbroją się i napadają na siebie nawzajem.
 
-Status: prototyp. Cała pętla działa z botami: dwadzieścia minigier i mapa.
+Status: prototyp. Cała pętla działa z botami i w pokoju: 23 minigry i mapa.
 
 ## Pętla gry
 
@@ -33,7 +33,7 @@ Status: prototyp. Cała pętla działa z botami: dwadzieścia minigier i mapa.
 ## Otwarte
 
 - Liczby w Wielkiej wojnie: ceny, siły i punkty potęgi są zmierzone na botach, a autor jeszcze w nią nie grał.
-- Wywiad i artyleria: autor chce je dodać. Projekt jest w `IDEAS.md`, czeka na ostatnie „tak”.
+- Wywiad i artyleria: zatwierdzone. Projekt jest w `IDEAS.md`.
 - Nazwa. „Za dużo generałów” na ekranie tytułowym i „gra" w repo są robocze.
 
-Lista minigier i odłożone pomysły są w `IDEAS.md`.
+Lista minigier jest w `CLAUDE.md`, a projekty i pomysły w `IDEAS.md`.

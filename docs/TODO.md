@@ -6,7 +6,7 @@ Stan na 28 grudnia 2026. Gra ma 23 minigry, Wielką wojnę, pokoje i skończony 
 
 To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to przerabiać.
 
-- **Wielka wojna:** wojsko, budynki, tajne rozkazy i zadania na mapie. Najważniejsze pytania: czy trzy rozkazy w 45 sekund to w sam raz, czy widać, kto kogo napadł, i czy między minigrami ktoś się kłóci. Opis i pomiary są w `IDEAS.md`.
+- **Wielka wojna:** wojsko, budynki, tajne rozkazy i zadania na mapie. Najważniejsze pytania: czy trzy rozkazy w 45 sekund to w sam raz, czy widać, kto kogo napadł, i czy między minigrami ktoś się kłóci. Opis i pomiary są w `src/campaign/CLAUDE.md`.
 - Jeden nabój: Dworzec i Magazyn. Czy w Magazynie nie jest za ciasno, a na Dworcu widać, kto gdzie jest.
 - Dyktando: czy nowe trudniejsze słowa nie są za trudne.
 - Nowa mapa: czy głowy w rankingu są czytelne, czy okienko przy prowincji nie zasłania tego, co trzeba, i czy przejścia nie są za szybkie.
@@ -31,26 +31,26 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 ## 2. Co robić teraz, po kolei
 
 1. **Uwagi autora po graniu**, przede wszystkim w Dwupłatowcach, Kłamcy i Rozbrajaniu bomby. Wszystkie trzy były przerobione od nowa 28 grudnia, razem z wyglądem napisów, i autor jeszcze o nich nie napisał.
-2. Nagrania z etapów 1–10 są w grze, w tym 220 słów do Dyktanda.
+2. **Nowe nagrania** (etapy 11 i 12) mają niedługo przyjść. Część starych kwestii autor kazał wyrzucić, bo mu się nie podobały: nie przywracaj ich.
+3. **`BUGS.md`**: błędy, które zgłasza drugie AI. Przejrzyj między większymi zadaniami.
 
-**Czeka na „tak” autora** (projekty w `IDEAS.md`, w „Uwagach i pomysłach autora z 28 grudnia”). Proponowana kolejność:
+**Zatwierdzone 28 grudnia**, projekty są w `IDEAS.md`:
 
-| Kolejność | Co | Ile pracy |
+| Kolejność | Co | Stan |
 |---|---|---|
-| 1 | Odchudzenie dokumentacji, bo potem wszystko jest tańsze | mało |
-| 2 | Ostatni gwóźdź | mało |
-| 3 | Chowany w graty: kradzież z magazynu, dwóch szukających | średnio |
-| 4 | Wywiad i artyleria w Wielkiej wojnie | średnio |
-| 5 | Wojna złomów | dużo |
-| 6 | Zamach na ministra zamiast VIP-a z tortami | dużo |
-| 7 | Nadgenerałowie | najwięcej |
-| 8 | Z nowych: Pociąg pancerny, Okręt podwodny, Golf armatni | według wyboru |
+| 1 | Odchudzenie dokumentacji | Zrobione |
+| 2 | Nadgenerałowie | W pracy |
+| 3 | Ostatni gwóźdź | |
+| 4 | Chowany w graty: kradzież z magazynu, dwóch szukających | |
+| 5 | Wywiad i artyleria w Wielkiej wojnie | |
+| 6 | Wojna złomów | |
+| 7 | Zamach na ministra zamiast VIP-a z tortami | |
 
-Nowy układ ekranów jest skończony: mapa, menu, same minigry, pokój, przebieralnia, przejścia, karta, pauza i podium minigier oraz apel w 3D. Plan i to, dlaczego tak, jest w `IDEAS.md`, w „Nowy układ ekranów, przejścia i apel”.
+Pociąg pancerny, Okręt podwodny i Golf armatni są rozpisane i czekają na „tak”.
 
-**Czekają na decyzję autora:** Nasłuch i Kuchnia polowa (`IDEAS.md`, „Nowe propozycje z 27 grudnia”) oraz Nocna warta z gałęzi `claude/bold-dirac-2gpsam`. Nocna warta powstała dawno, więc przed włączeniem trzeba ją dopasować do dzisiejszych zasad: pokoju, sklepów, medali i nicków.
+Nowy układ ekranów jest skończony: mapa, menu, same minigry, pokój, przebieralnia, przejścia, karta, pauza i podium minigier oraz apel w 3D.
 
-**Odpadły, nie wracaj bez pytania:** Wyścig zbrojeń, cała druga piątka, Kret w sztabie (impostor) i easter eggi. Pętla zostaje bez zmian.
+Co autor jeszcze rozważa i co odpadło, jest na końcu `IDEAS.md`.
 
 ## 3. Decyzje autora
 
@@ -65,10 +65,8 @@ Nowy układ ekranów jest skończony: mapa, menu, same minigry, pokój, przebier
 - `scripts/simulate-gear.ts` nie zna `--seed`, więc nie da się go puścić na kilku ziarnach naraz.
 - Render nie ma dostępu do repozytorium, dlatego serwer wdraża się ręcznie. Gdyby autor dał mu dostęp w ustawieniach GitHuba, zniknąłby najczęstszy powód, dla którego nie da się wejść do pokoju.
 
-## 5. Odłożone albo odrzucone
+## 5. Nie robić
 
 - **Telefony:** autor nie chce, żeby się nimi zajmować.
-- **Musztra i Zawleczka:** odrzucone przez autora.
-- **Kalambury z rysowaniem:** odłożone, bo boty nie zgadną rysunku.
-- **Survivors na dwóch arenach:** odłożone, opis jest w `IDEAS.md`.
 - **Dymki z kwestiami:** usunięte na życzenie autora, nie wracają.
+- Odrzucone pomysły na minigry są na końcu `IDEAS.md`.

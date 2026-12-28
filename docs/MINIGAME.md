@@ -1,0 +1,74 @@
+# Nowa minigra albo nowy widok
+
+## Miejsca do zmiany
+
+Najłatwiej wzorować się na Desancie (`src/airdrop/`). Menu, pauzę, wyniki i pętlę ma gotowe `openShell` z `src/game/shell.ts`, więc zostają zasady, świat i własne napisy. Karta, pauza i podium są jedne dla wszystkich (`src/ui/cards.ts`), więc nie rób własnych.
+
+1. `src/<nazwa>/data/`: liczby, teksty (`texts.ts`), boty (`bots.ts`).
+2. `src/<nazwa>/sim/`: zasady, boty i `online.ts`, czyli zasady dla sieci z `tally` i `outfit`.
+3. `src/<nazwa>/ui/`: `main.ts` z funkcją typu `OpenMinigame`, świat, napisy, sterowanie, dźwięk.
+4. `<nazwa>/index.html` i wpis w `scripts/build.ts`.
+5. `src/net/games.ts`: zasady dla serwera.
+6. `src/campaign/data/minigames.ts`: nazwa, opis i `kind`, czyli rodzaj, którego pilnuje losowanie. Do tego jedno zdanie na kartę w `PITCH` (`src/campaign/data/texts.ts`) i zdjęcie `public/photos/<klucz>.webp`: scenę i kadr dopisz w `scripts/photos.sh`.
+7. `src/campaign/data/shop.ts`: rzecz do kupienia.
+8. `src/game/main.ts`: otwieranie.
+9. `src/ui/pads.ts`: przyciski na telefon. Z tego spisu korzysta też karta z zasadami i strona samej minigry, więc dopisz najprostszy układ.
+10. `src/data/narrator.ts` i `src/ui/announcer.ts`: zapowiedzi pani Halinki, tylko z nagranych kwestii.
+11. `scripts/simulate-<nazwa>.ts` i polecenie w `package.json`.
+12. `test/<nazwa>.test.ts`, a do tego spis w `test/net.test.ts` i `test/wardrobe.test.ts`. Zakupy sprawdzą się same w `test/kits-*.test.ts`.
+13. `src/<nazwa>/CLAUDE.md` z opisem budowy, pomiarem i tym, co mówi autor. Do tego wiersz w tabeli w głównym `CLAUDE.md` i stan w `TODO.md`.
+14. `src/ui/xbox-layout.ts`: przypisania na pada.
+
+Dobra minigra trwa około 90 sekund, wszyscy grają naraz, da się w niej przeszkadzać, a lepszy gracz wygrywa mniej więcej 50–65% partii. Głupia strategia (stanie w miejscu, klikanie byle czego, ciągłe skakanie) ma wyraźnie przegrywać. Dlatego każdy pomiar ma takie głupie boty.
+
+## Skąd minigra bierze mecz
+
+Minigra nie liczy meczu sama. Bierze go z `openRound(ZASADY, party)`, a potem w każdym ticku woła `round.advance(rozkaz)` i czyta `round.state`. Dzięki temu to samo okno gra z botami i ze znajomymi. Dlatego:
+
+- człowiek przy tym komputerze to `round.me`, a nie gracz 0,
+- zdarzenia bierze się z tego, co oddaje `advance`, a nie z `state.events`,
+- stan to zwykłe dane, które przeżywają JSON, a rozkaz to kilka liczb i klawiszy opisanych w `fields`,
+- partia przez internet (`round.live`) nie staje, gdy ktoś otworzy menu,
+- `stop()` zamyka minigrę od razu, bo reszta pokoju gra już dalej.
+
+Wspólna rama nowych minigier: `openShell` w `src/game/shell.ts` ma pętlę, pauzę, menu, wyniki i zdarzenia, a `src/ui/panel.ts` z `panel.css` górną belkę. Minigra oddaje w `act` swój świat, sterowanie, dźwięk i to, co robi w każdym ticku, a własne napisy wstawia w `panel().own`. Korzystają z niej Desant, Przetarg, „Kapral patrzy”, Chowany w graty, Dwupłatowce, Kłamca, Rozbrajanie bomby i każda następna.
+
+Karta z zasadami, pauza i wyniki są jedne dla wszystkich minigier: klasa `Cards` w `src/ui/cards.ts`, wygląd w `cards.css`. Karta bierze nazwę, zdanie, klawisze i punktację po kluczu minigry, a wyniki dostają kolejność, kolumny tabeli i opcjonalnie `unit` (jednostkę punktów) i `lead` (zdanie pod tytułem). Podium rysuje `src/ui/podium.ts`: jedna scena na całą grę. Pod podium leży rozmyte ostatnie zdjęcie z gry (`lastPhoto` z `film.ts`), bo minigra w trybie `results` przestaje rysować. Wypłatę pod podium podaje mapa przez `Party.pay`. Klasy kart (`.press`, `.reverse`, `.picks`, `.slate`, `.feet`, `.ledger`) są zajęte: minigra nie używa ich we własnych stylach.
+
+Kratki z punktami na górnej belce są wspólne: robi je `chip(...)` z `src/ui/chip.ts`, a wygląd jest w `src/ui/chips.css`, który minigra wciąga przez `@import`. Tło kratki to kolor munduru. Minigra dokłada tylko własne klasy i ewentualnie coś obok punktów.
+
+Własny generał gracza ma numer `OWN`, za ósemką z gry, i pojawia się w `GENERALS` dopiero, gdy ktoś go zrobi. Dlatego w każdej minigrze:
+
+- rywali dobiera `rivals(general, ilu)`, a nie lista wszystkich generałów,
+- kwestii i nagrań szuka się po `voiceOf(general)`, a nie po nazwisku, bo własny generał głos pożycza,
+- nazwisko i państwo wchodzą do HTML tylko przez `plain(...)`, bo wpisuje je gracz,
+- przed każdą partią `world.reset()` woła `art.refresh()`, bo generał mógł się przebrać.
+
+Zakupy opisuje `src/net/CLAUDE.md`: `outfit` mówi, co robi rzecz ze sklepu, a `sicken`, co robi grochówka, gdy trzy sekundy to za mało. `tally` oddaje, kto ile trafił i ile razy leżał, bo za to są medale.
+
+## Płynność
+
+Płynności pilnuje `src/ui/quality.ts`, wspólny dla mapy i wszystkich minigier. Mierzy klatki i na słabym komputerze po kolei zabiera ostrość i cienie, a gdy jest zapas, próbuje je oddać. Na mocnym nic nie zmienia. Każdy nowy widok:
+
+- tworzy `new Quality(renderer, [światło rzucające cień])`, w `resize` woła `quality.resize`, a przed każdym rysowaniem `quality.frame()`,
+- górnej belki (`.bar`) nie robi całkiem kryjącej, bo pod taką Chrome bez karty graficznej urywa dół obrazu, gdy nad nim coś się animuje,
+- sam nie ustawia rozdzielczości ani `shadowMap.autoUpdate`,
+- podłogę i dalekie tło przepuszcza przez `paintLast` z `kit.ts`, żeby karta nie malowała tego, co i tak zasłonią postacie.
+
+Ostatnią klatkę do zdjęcia na mapę pamięta `src/ui/film.ts`, który woła `Quality.frame()`, więc nowy widok dostaje to za darmo.
+
+## Klocki
+
+- `src/ui/kit.ts` to klocki do budowania brył, `model.ts` generałowie, czapki i broń, `figure.ts` ruszający się generał.
+- Areny Jednego naboju są w `ARENAS` w `src/data/arena.ts`, a stan pamięta tylko numer (`arena`). Połowę przeszkód układa się ręcznie, a drugą daje obrót (`both`). `src/ui/places.ts` stawia miejsce, `yard.ts` jednostkę i wspólne tło, a `stock.ts` bryły z Dworca i Magazynu. Porę dnia mówi `mood`. Przeszkoda na ekranie ma dokładnie wypełniać swój prostokąt, bo przez szparę widać by było kogoś, kogo nie da się trafić. Nową arenę sprawdza sam `test/arenas.test.ts`.
+- Z `src/ui/` i `src/data/` minigra bierze, co potrzebuje, ale ich nie zmienia przy okazji.
+
+## Dźwięk
+
+Dźwięków nie generujemy sami. Zamówienie dla kogoś z zewnątrz leży w `docs/audio/`, a gotowe głosy wkłada do gry `node scripts/pack-voices.ts <katalog>`: robi pliki w `public/voices/` i spis `src/data/clips.json`, których ręcznie się nie zmienia. Bez nagrania generał milczy, a na ekranie nie ma żadnych dymków: tak chce autor. Odgłosy i tła wkłada tak samo `node scripts/pack-effects.ts <katalog>`: pliki trafiają do `public/sounds/`, a spis do `src/ui/effects.json`. Minigra gra je przez `this.effect('nazwa', głośność)` ze wspólnego `Synth`, a miejsce i podłoże mówią pola `scene` i `ground`. Muzykę mówi pole `music`, a kto stąpa, mówi trzeci argument `step`, bo Kapeć chodzi w kapciach. Równy dźwięk bez końca, na przykład silnik, robi `this.hum(...)`: trzeba go podtrzymywać, a potem sam cichnie. Etapy 1–10 są już w grze. Nazwy, o które prosi kod, sprawdza `test/effects.test.ts`. Słowa do Dyktanda leżą osobno, po jednym pliku w `public/words/`, bo na partię potrzeba siedmiu z 220. Narratorka, pani Halinka z kadr, ma kwestie w `src/data/narrator.ts`, a minigra ogłasza chwilę przez `announcer.say('chwila')`. Nikomu nie wchodzi w słowo.
+
+## Pad i telefon
+
+Pad Xbox działa w kampanii i na osobnych stronach przez `src/ui/xbox.ts`. Wymaga standardowego układu Gamepad API. Przytrzymanie View pokazuje przypisania z `src/ui/xbox-layout.ts`. Przy dodawaniu gry uzupełnij tam tabelę i sprawdź ruch oraz celowanie, które korzystają z pól `stick` i `drag` w `PADS`. Menu otwiera pauzę. Y w polu tekstowym otwiera klawiaturę z polskimi literami. Na telefonie przycisk „Pad Xbox” w menu i na pauzie pozwala wyłączyć obsługę i sprawdzić połączenie. Po odłączeniu pada wracają przyciski dotykowe.
+
+Telefonów nie rozwijamy, ale układ przycisków w `src/ui/pads.ts` musi być, bo korzysta z niego też karta z zasadami i pad. Wystarczy najprostszy.

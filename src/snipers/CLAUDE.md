@@ -1,0 +1,19 @@
+# Zawody snajperskie
+
+Zawody snajperskie. Wszystko jest w metrach: `x` w bok, `y` w głąb łąki, `z` w górę, a celowanie w metrach na metr. Broń jest co partię inna, a po 45 sekundach wszyscy dostają drugą: pięć broni jest w `data/guns.ts`, a `gunOf(state)` mówi, którą się teraz strzela. Krzywą lufę z przetargu losuje `bend`.
+
+Lot pocisku, wiatr, bujanie lunety i krowy liczy `sim/flight.ts`: pocisk hamuje na powietrzu, więc lot z każdej broni jest policzony z góry i daje go `flightOf`. W lunecie są same kreski, bez cyfr i bez odległości, bo to ma się wyczuć. Nie dopisuj ich. Wygląd lunet jest w `SCOPES` w `data/look.ts`. Lunetę podnosi tylko interfejs, symulacja o niej nie wie. Cel z `cart` jeździ na wózku.
+
+Dalekie rzędy łatwo robią się zbyt opłacalne: po zmianie punktów, broni albo powrotów celów sprawdź `--first near` i `far`, a także `stiff`, który nie uczy się broni. `--gun 3` mierzy jedną broń.
+
+## Co mówi autor
+
+- Autor: za łatwo, gdy wie się, na ile strzelać. Dlatego co partię inna broń i kreski bez cyfr. Pocisk leci tam, gdzie się celuje, i dopiero potem opada i skręca.
+
+## Pomiar
+
+`npm run sim:snipers -- --games 400 --players 8 --first hard`
+
+`--first near` i `far` strzelają tylko do najbliższych albo najdalszych celów, `calm` nie patrzy na wiatr, `stiff` nie uczy się broni, a `spite` woli beczki i dzwony.
+
+Ostatni wynik: lepszy bot wygrywa 49% (58% w pięć osób).
