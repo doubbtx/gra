@@ -14,10 +14,8 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Kłamca od nowa: czy kolejki są wystarczająco szybkie i czy „Sprawdzam!” nie gryzie się z cudzym.
 - Rozbrajanie bomby od nowa: czy instrukcja nie jest za trudna na 75 sekund i czy psikusy nie denerwują za bardzo.
 - Desant: gęsi i wiatr. Czy jest już wystarczająco trudny i czy widać klucz, zanim się w niego wpadnie.
-- Chowany w graty: czy rundy mają teraz dobrą długość, czy szukający ma szansę, czy gwizdanie kusi i czy kopanie gratów po wpadce wystarcza, żeby się nie nudzić.
 - Kapral patrzy: czy da się zdążyć stanąć i czy pchanie nie jest za mocne.
 - Przetarg: czy sześć kartek da się przeczytać na czas i czy szepty kogoś nabierają.
-- VIP: list gończy, zamiana ubrań pod Q, strzałka do tortu.
 - Apel z medalami w 3D: czy nie trwa za długo (około półtorej minuty w 8 osób, jest „Przyspiesz”) i czy widać, kto kogo przeskoczył.
 - Przebieralnia: nowe czapki, wąsy, nosy, buty, wzory munduru i bronie.
 - Tor pułapek: co bieg inny tor, skoki w rytmie, naboje i strzał z karabinu do wieży.
@@ -35,6 +33,19 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 1. **Uwagi autora po graniu**, przede wszystkim w Dwupłatowcach, Kłamcy i Rozbrajaniu bomby. Wszystkie trzy były przerobione od nowa 28 grudnia, razem z wyglądem napisów, i autor jeszcze o nich nie napisał.
 2. Nagrania z etapów 1–10 są w grze, w tym 220 słów do Dyktanda.
 
+**Czeka na „tak” autora** (projekty w `IDEAS.md`, w „Uwagach i pomysłach autora z 28 grudnia”). Proponowana kolejność:
+
+| Kolejność | Co | Ile pracy |
+|---|---|---|
+| 1 | Odchudzenie dokumentacji, bo potem wszystko jest tańsze | mało |
+| 2 | Ostatni gwóźdź | mało |
+| 3 | Chowany w graty: kradzież z magazynu, dwóch szukających | średnio |
+| 4 | Wywiad i artyleria w Wielkiej wojnie | średnio |
+| 5 | Wojna złomów | dużo |
+| 6 | Zamach na ministra zamiast VIP-a z tortami | dużo |
+| 7 | Nadgenerałowie | najwięcej |
+| 8 | Z nowych: Pociąg pancerny, Okręt podwodny, Golf armatni | według wyboru |
+
 Nowy układ ekranów jest skończony: mapa, menu, same minigry, pokój, przebieralnia, przejścia, karta, pauza i podium minigier oraz apel w 3D. Plan i to, dlaczego tak, jest w `IDEAS.md`, w „Nowy układ ekranów, przejścia i apel”.
 
 **Czekają na decyzję autora:** Nasłuch i Kuchnia polowa (`IDEAS.md`, „Nowe propozycje z 27 grudnia”) oraz Nocna warta z gałęzi `claude/bold-dirac-2gpsam`. Nocna warta powstała dawno, więc przed włączeniem trzeba ją dopasować do dzisiejszych zasad: pokoju, sklepów, medali i nicków.
@@ -45,7 +56,6 @@ Nowy układ ekranów jest skończony: mapa, menu, same minigry, pokój, przebier
 
 - **Nazwa gry.** „Za dużo generałów” jest robocza.
 - **Długość wojny w pokoju.** Zrobione. Do wyboru 5, 8, 10, 12 i 16 rund. Gra solo nadal ma 8 rund.
-- **Wywiad i artyleria w Wielkiej wojnie.** W projekcie miały dojść po pierwszej wersji. Najpierw niech autor zagra.
 - **Kwestie w Rajdzie.** Autor pisał, że „to co gadają trochę wydaje się cringe”, ale wtedy nie było jeszcze wszystkich nagrań. Zapytaj, jak jest teraz.
 - **Własna domena.** Dziś pamięć przeglądarki jest wspólna z innymi stronami na `doubbtx.github.io`. To koszt, więc decyduje autor.
 

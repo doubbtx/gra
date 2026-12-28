@@ -22,11 +22,11 @@
 
 **Zmierzone na botach (400 wojen po 8 graczy):** kto po trzech rundach sam prowadzi, wygrywa 24% wojen (po równo byłoby 12,5%), a ktoś z ostatnich 7%. Kto wygrywa prawie połowę minigier, wygrywa 74% wojen. Kto nic nie robi, tylko buduje albo nikogo nie napada, nie wygrywa nigdy. Na rundę jest około dziesięciu bitew.
 
-**Następne, jeśli się spodoba:** wywiad (podejrzenie cudzych rozkazów) i artyleria (ostrzał przez granicę).
+**Następne:** wywiad i artyleria. Projekt jest niżej, w „Uwagach i pomysłach autora z 28 grudnia”.
 
 **Pokoje ze znajomymi — zrobione.** Gospodarz wybiera długość, pulę minigier, liczbę graczy, poziom botów, czas na ruch i zakupy. Sklepy i grochówkę można wyłączyć. Gotowość informuje gospodarza, a zmiana ustawień ją zeruje. Rewanż zachowuje pokój. W trybie „Same minigry” za każdego pokonanego rywala jest punkt, a remis rozstrzyga ostatnia minigra. Grochówka w Enigmie zabiera 3 sekundy na miskę tylko przy pierwszym szyfrze.
 
-**Zatwierdzone po zmianach w pokojach.** Desant, Przetarg i Kapral patrzy, w tej kolejności. Wbijanie pali z oceną momentu uderzenia pozostaje propozycją.
+**Zatwierdzone po zmianach w pokojach.** Desant, Przetarg i Kapral patrzy, w tej kolejności. Wbijanie pali jest niżej jako „Ostatni gwóźdź”.
 
 Zapisany pomysł nie jest jeszcze decyzją. Co już ustalone, jest w `PRODUCT.md`.
 
@@ -35,6 +35,117 @@ Kolejność zatwierdzona przez autora: koła i popsuta broń w Rajdzie (zrobione
 Zatwierdzone 26 grudnia: Rajd bez bączków po trafieniu (zrobione), jeden nabój na każdy start (zrobione), przeróbka Zamiany (zrobiona). Opisy są w „Uwagach autora po graniu”.
 
 Pomysły z 26 grudnia, zatwierdzone przez autora: mocniejsze działo w Rajdzie, mapy, które robią się same, oraz dwie minigry: Zawody snajperskie i Dyktando. Proponowana kolejność jest w „Co dalej”.
+
+## Uwagi i pomysły autora z 28 grudnia (do decyzji)
+
+**Status:** spisane i ocenione, nic nie jest zaczęte. Autor prosił, żeby na razie tylko uporządkować. Liczby to pierwszy strzał i wyjdą z pomiarów. Proponowana kolejność jest w `TODO.md`.
+
+### Wojna złomów (pomysł autora: każdy buduje swoje auto, a potem bitwa)
+
+**Ocena: najlepszy pomysł z tej partii.** Decyzje przed walką i walka z ich skutkami to coś, czego nie ma żadna minigra. Pojazdy ma już Rajd, Załoga i Warsztat, więc losowanie musi pilnować, żeby nie trafiały się obok siebie.
+
+1. Auto ma cztery miejsca: podwozie, przód, dach i tył. Z każdego rodzaju losują się trzy części, **te same dla wszystkich**. Nie ma więc jednego najlepszego auta na zawsze, a wygrywa ten, kto zobaczy dobre połączenie.
+2. Składa się 20 sekund. Części ważą, a ciężkie auto jest wolne, ale trudno je zepchnąć.
+3. Trzy bitwy po 45 sekund na dużej arenie. Przed następną każdy widzi cudze auta i wymienia jedną część, a ostatni w tabeli wybiera na końcu, czyli wie najwięcej. Dzięki temu na każde połączenie da się odpowiedzieć.
+4. Części odpadają po trafieniu, tak jak w Rajdzie. Rozbity siada do dźwigu i zrzuca na resztę złom.
+5. **Połączenia mają wynikać z tego, co części robią, a nie z ukrytych premii:**
+
+| Połączenie | Co daje | Co na to pomaga |
+|---|---|---|
+| Rozlewacz oleju i miotacz ognia | Płonąca kałuża | Armatka wodna |
+| Armatka wodna i prądnica | Mokrego kopie dwa razy mocniej | Olej: po nim woda spływa |
+| Magnes i piła | Złapany nie ucieka spod piły | Klin i rakieta |
+| Klin i rakieta | Przewraca na dach | Ciężkie podwozie |
+| Działo i lekkie podwozie | Odrzut robi za napęd | Harpun |
+| Harpun i kolce | Wciąga na kolce | Magnes: wyrywa harpun |
+
+**Balans:** każdą część i każde połączenie mierzy się osobno na botach. Dobre połączenie ma wygrywać około półtora raza częściej niż po równo, żadna pojedyncza część nie więcej niż ćwierć ponad równo, a auto złożone na oślep ma przegrywać.
+
+### Ostatni gwóźdź (pomysł autora: wbijanie gwoździ na refleks)
+
+W notatkach był wcześniej jako „Wbijanie pali”. **Ocena: bierzemy jako pierwszą.** Mała, krótka i jedyna, w której liczy się czysty refleks.
+
+1. Wszyscy stoją wokół trumny i zabijają wieko. Każdy ma swój gwóźdź, a trzyma go szeregowy.
+2. Szeregowy w pewnej chwili puszcza gwóźdź. Kto uderzy najszybciej, temu wchodzi najgłębiej. Kto za wcześnie, ten trafia w palce i traci kolejkę.
+3. Dwanaście gwoździ po około 6 sekund, każdy trochę inny: szeregowy udaje, że puszcza; gwóźdź jest krzywy i trzeba dwóch uderzeń; to śruba, więc nie wolno uderzyć wcale; nieboszczyk puka od środka i wypycha gwoździe.
+4. **Przeszkadzanie:** najszybszy w kolejce wybiera komuś kłopot na następną: podmienia mu młotek na kapeć, trąca łokciem albo podstawia śrubę.
+5. Na ekranie widać czasy w setnych sekundy, bo o nie będą się kłócić.
+
+**Na co uważać:** przez internet czas trzeba liczyć od chwili, w której gracz zobaczył sygnał u siebie, inaczej wygrywa lepsze łącze. Tak samo działa już cyfra przy guziku w Rozbrajaniu bomby.
+
+### Nadgenerałowie (pomysł autora: walka superbohaterów)
+
+**Ocena: bierzemy, ale to najwięcej pracy z całej listy.** Od Zamiany różni się tym, że się lata, a od Dwupłatowców tym, że się bije.
+
+**Styl:** kreskówka o superbohaterach w duchu serialu „Invincible”: czyste płaskie kolory, zatrzymana klatka przy mocnym ciosie, ludzie przelatujący przez budynki, przesadzona krew i tytuł, który wjeżdża w połowie zdania. Postacie, stroje i nazwy są nasze, z serialu niczego nie kopiujemy. Generałowie zostają ci sami, dochodzi peleryna z zasłony, majtki na spodnie i maska.
+
+1. Miasteczko garnizonowe, w którym wszystko da się zburzyć. Każdy lata i ma zwykły cios oraz ciężki, który wyrzuca przez kilka domów.
+2. Dwie połowy po 75 sekund. Przed każdą losują się **trzy moce i bierze się jedną**: po jednej z każdej grupy, żeby nikt nie dostał trzech słabych.
+3. Nikt nie odpada. Pokonany znika za horyzontem i po trzech sekundach spada z nieba, najlepiej komuś na głowę.
+4. Punkty: 3 za pokonanie, 1 za pomoc i 1 za przebicie kimś budynku.
+
+| Siła | Ruch | Podstęp |
+|---|---|---|
+| Laser z oczu: pali, ale samemu nic się wtedy nie widzi | Prędkość: dziesięć ciosów naraz, ale nie umie skręcać | Rozdwojenie: dwie kopie, które biją lekko |
+| Wielka pięść: wyrzuca przez pół miasta | Skok w miejscu: ląduje się za czyimiś plecami | Niewidzialność: peleryny niestety nie obejmuje |
+| Klaśnięcie: fala zrywa dachy i przewraca | Magnes: przyciąga i odpycha | Odrastanie: urwaną ręką można jeszcze bić |
+| Rzut czym popadnie: autem, krową, autobusem | Gumowe ręce: łapią z daleka i strzelają jak proca | Cofnięcie: wraca się o trzy sekundy, razem z siłami |
+| Żywa kula armatnia: przebija wszystko, siebie też | Kolos: dwa razy większy, wolny i łatwy do trafienia | Złodziej: trafiony oddaje swoją moc na 10 sekund |
+
+**Balans:** piętnaście mocy to piętnaście osobnych pomiarów. Zaczynamy od dziewięciu, po trzy z grupy, a resztę dokładamy, gdy te będą równe.
+
+### Zamach na ministra (uwaga autora: VIP ma być prawdziwym zamachem)
+
+**Ocena: zgoda, i ma zastąpić VIP-a z tortami, a nie stanąć obok.** Tort to był mój pomysł, a autor od początku widział strzelców na dachach. Tłum, trasa, zamiana stron i bieganie zostają. Dochodzą dachy, luneta z Zawodów snajperskich i planowanie.
+
+1. Cztery rundy, każdy dwa razy broni i dwa razy atakuje, jak teraz.
+2. **Planowanie, 20 sekund:** ulica z góry, z dachami, oknami i zaułkami. Każda strona widzi tylko swoich. Obrona zna trasę, a zamachowcy wiedzą, że to jedna z dwóch.
+3. **Obrona wybiera miejsce:**
+   - *dach:* luneta, z góry widać okna i tłum, ale strzał do cywila dużo kosztuje. Na dachach są najwyżej dwie osoby,
+   - *przy ministrze:* zasłania go sobą albo powala na ziemię na dwie sekundy,
+   - *w tłumie po cywilnemu:* podchodzi, sprawdza i zatrzymuje. Zamachowcy nie wiedzą, kto to.
+4. **Zamachowiec wybiera sposób:**
+   - *strzelec w oknie:* mierzy trzy sekundy, a wtedy błyszczy mu luneta,
+   - *bomba:* zostawia walizkę albo wózek na trasie i sam ją odpala, ale ktoś może ją wcześniej wynieść,
+   - *z bliska:* pistolet pod gazetą, trzeba podejść na trzy metry.
+5. **Minister ma trzech sobowtórów.** Trafionego wynoszą, a z limuzyny wysiada następny. Jeden dobry strzał nie kończy więc rundy.
+6. Zatrzymany albo zastrzelony wraca po sześciu sekundach z innej strony.
+
+**Na co uważać:** snajper bez celu się nudzi, więc musi móc zejść po drabinie i zmienić dach. Minister jest zmyślony i nie przypomina nikogo prawdziwego.
+
+### Chowany w graty: co z nudą
+
+**Skąd się bierze (pomiar na botach):** schowany rusza się przez 1–2% czasu, czyli po prostu stoi. W osiem osób szuka się raz, a chowa siedem razy, zawsze w tym samym magazynie i tak samo. Znaleziony spędza prawie połowę szukania na kopaniu gratów. Szukanie jest dobre, a chowanie nie ma celu.
+
+- **A. Kradzież z magazynu (zalecana).** Schowani kradną: pod siebie biorą spirytus i konserwy i dreptają z nimi do okna. Punkty są za to, co się wyniesie, a nie za stanie. Szukający widzi beczkę, która była gdzie indziej. Szukają **dwie osoby naraz**, każdy dalej szuka dokładnie raz, więc w osiem osób są cztery rundy zamiast ośmiu. Znaleziony po kilku sekundach wraca przez okno jako inny grat. Każda runda jest w innym miejscu: magazyn, kuchnia, kancelaria.
+- **B. Zaraza.** Szuka jedna osoba, a każdy znaleziony dołącza do niej. Zostaje coraz mniej gratów i coraz więcej łowców. Trzy rundy po minucie. Prostsze, ale nie każdy szuka od początku.
+- **C. To samo, tylko krócej.** Dwóch szukających i połowa rund. Najtańsze, ale schowany dalej stoi.
+
+A i C zmieniają decyzję autora, że szuka jedna osoba.
+
+### Wielka wojna: wywiad i artyleria (autor się zgodził)
+
+**Wywiad.** Rozkaz „Szpieg” za 2 zł, na wybrane państwo. W następnej rundzie, gdy wszyscy wydają rozkazy, **widać na żywo strzałki, które ta osoba właśnie rysuje**, bez liczby wojska, i jej tajne zadanie. Podglądany dowiaduje się dopiero po rundzie, że ktoś patrzył, ale nie kto. Bronić się można tylko zmyłką: narysować jedno i zmienić w ostatniej sekundzie. Szpieg zajmuje jeden z trzech rozkazów, więc kosztuje też czas.
+
+**Artyleria.** Budynek „Bateria” za 5 zł, zamiast fabryki albo koszar. Widać go na mapie, więc sąsiad ma się czego czepiać. Rozkaz „Ostrzał” za 2 zł sięga dwie prowincje dalej i trafia po przerzutach, a przed bitwami: burzy mur, a gdzie muru nie ma, zabiera dwóch żołnierzy. Sama ziemi nie zdobywa. Kto wymaszerował, temu nic nie zrobi.
+
+**Balans:** nowe boty `spy` i `gunner` nie mogą wygrywać częściej niż zwykły, a samotny lider ma dalej wygrywać około jednej wojny na cztery.
+
+### Trzy nowe pomysły
+
+1. **Pociąg pancerny (akcja).** Wszyscy startują na dachu ostatniego wagonu i biegną do lokomotywy. Tunele każą się kłaść, a słupy skakać. **Między wagonami jest dźwignia: kto ją pociągnie, odczepia wagon razem ze wszystkimi, którzy na nim zostali.** Odczepieni gonią na drezynie. Im bliżej lokomotywy, tym ciaśniej, a w środku pędu ktoś musi pociągnąć hamulec. **Ocena: najlepszy z trójki.** Zasada mieści się w jednym zdaniu, a zdrada w jednym klawiszu.
+2. **Okręt podwodny (chaos i kombinowanie).** Każdy ma swój przedział, a kadłub przecieka. **Wody nie da się wylać, można ją tylko przepompować do kogoś.** Łata się dziury, kręci zaworami i wybiera, komu dziś zaleje buty. Komu woda sięgnie sufitu, ten strzela się z wyrzutni torped i dalej wierci dziury z zewnątrz. **Ocena: bardzo dobry na Discorda**, bo co chwilę trzeba się z kimś dogadać i go oszukać. Boty są proste.
+3. **Golf armatni (celność).** Każdy ładuje do armaty samego siebie i strzela w stronę dołka. Gdzie spadnie, tam stoi następna armata. Trzy dołki: przez poligon, przez wieś i przez pole minowe, a gra się naraz. Spadając, można wbić czyjąś armatę w ziemię albo zepchnąć ją do rowu. **Ocena: najtańszy z trójki** i dobry dla tych, którzy nie są szybcy.
+
+### Dokumentacja: co odchudzić
+
+Plik `CLAUDE.md` wczytuje się w całości na początku każdej rozmowy. Ma 55 KB, a do pracy nad jedną minigrą potrzeba z tego około jednej piątej.
+
+1. Opisy minigier (25 KB) przenieść do `src/<minigra>/CLAUDE.md`. Taki plik wczytuje się sam, dopiero gdy ktoś zagląda do tego katalogu.
+2. Z tabeli pomiarów (7 KB) zostawić jeden wiersz, bo te same opisy są na początku każdego skryptu. Spis minigier w „Stanie” (4 KB) skrócić do nazw.
+3. Z `IDEAS.md` (122 KB, z tego co najmniej 72 KB to rzeczy zrobione albo odrzucone) zostawić to, co przed nami, i krótką listę „odpadło, nie proponuj”. Stare opisy zostają w historii repo.
+4. Zamówienia na dźwięki, które są już nagrane, odłożyć osobno, żeby drugie AI czytało tylko to, co ma zrobić.
+5. Dodać `AGENTS.md`, czyli jedną stronę startową dla drugiego AI, i skrypt, który zakłada nową minigrę ze wszystkimi wpisami. Dziś to trzynaście miejsc do poprawienia ręcznie.
 
 ## Co dalej
 
