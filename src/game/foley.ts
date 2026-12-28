@@ -51,7 +51,7 @@ export class Foley extends Synth {
       const s = state as Liar,
         elapsed = s.tick - s.phaseEndsAt + 300;
       if (s.phase !== this.last) {
-        if (s.phase === 'play') this.effect('card_deal', 0.65);
+        if (s.phase === 'play' && !this.effect('card_deal', 0.65) && s.tick < 90) return;
         if (s.phase === 'vote') this.effect('revolver_spin', 0.5);
         if (s.phase === 'show' && s.players.some((p) => p.accuse >= 0)) this.effect('liar_slam', 0.7);
         this.last = s.phase;
