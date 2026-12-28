@@ -313,7 +313,7 @@ Autor: „rework UI, bo wygląda jak straszny AI slop. Kolory mogą zostać, ale
 
 **Kolejność:**
 
-1. Obrazki trzech ekranów do oceny: menu, mapa i karta minigry. Bez zgody autora nic nie jest przerabiane.
+1. Obrazki trzech ekranów do oceny: menu, mapa i karta minigry. Bez zgody autora nic nie jest przerabiane. **Gotowe 28 grudnia, czekają na ocenę:** `docs/makiety/menu.jpg`, `mapa.jpg` i `karta.jpg`. Bryły na nich są prawdziwe, z gry, a liczby i teksty przykładowe.
 2. Mapa z rozkazami i oba przejścia.
 3. Karta minigry, pauza i wyniki, wspólne dla wszystkich minigier. Szesnaście starszych ma własne kopie tych ekranów, więc to największa część pracy.
 4. Menu, same minigry i pokój.
