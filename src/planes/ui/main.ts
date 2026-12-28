@@ -1,170 +1,210 @@
+import { Color, Fog, Vector3, HemisphereLight } from 'three';
+import { landscape } from '../../airdrop/ui/ground.ts';
+import { bake, group, put, ball, box as block, tube, limb, sign } from '../../ui/kit.ts';
 import { board } from '../../game/board.ts';
 import { PLANES, clouds, cables, hidden, kitchen, dist } from '../sim/online.ts';
 const colors = ['#cd3422', '#2584cb', '#e78429', '#834a99', '#af3767', '#198874', '#405aab', '#85604d'];
-const ink = '#202638',
-  paper = '#ffedc5';
-export const openPlanes = board(
-  'planes',
-  PLANES,
-  ({ ctx: c, box, label }, s, h) => {
+const ink = '#262232',
+  paper = '#fff1cb',
+  steel = '#505363';
+function airplane(color: string) {
+  const cabin = group(
+    put(ball(3, color, 'matte', [1, 1, 2.4]), 0, 0, -1),
+    put(tube(1, 2.6, 12, color, 'matte', 14), 0, 0, 6, Math.PI / 2),
+    put(ball(2.1, ink, 'matte', [1, 0.4, 1.3]), 0, 2.4, 0),
+    put(ball(1.7, '#88cddd', 'shiny', [1, 0.8, 0.42]), 0, 3, -2),
+  );
+  for (const x of [-2, 2])
+    cabin.add(
+      limb([x * 0.5, -1, -3], [x, -4, -3], 0.22, steel),
+      put(tube(1.24, 1.24, 0.68, ink, 'matte', 14), x, -4, -3, 0, 0, Math.PI / 2),
+    );
+  const wings = [-1, 1].map((side) => {
+    const wing = group();
+    for (const y of [-1.6, 5]) {
+      const z = y > 0 ? -3.5 : -1;
+      wing.add(put(block(19, 0.72, 5.3, color), side * 10, y, z), put(ball(2.65, color, 'matte', [0.76, 0.14, 1]), side * 19.4, y, z));
+      for (const offset of [14.5, 17]) wing.add(put(block(1.15, 0.84, 5.32, paper), side * offset, y, z));
+      for (let j = 3; j < 14; j += 2) wing.add(put(block(0.08, 0.76, 5.32, ink), side * j, y, z));
+    }
+    for (const x of [4, 12, 18]) {
+      for (const z of [-2, 1]) wing.add(limb([side * x, -1.6, z - 1], [side * x, 5, z - 3.5], 0.18, ink));
+      if (x !== 18) wing.add(limb([side * x, -1.5, 0], [side * (x + 6), 5, -2.5], 0.08, steel));
+    }
+    return bake(wing);
+  });
+  const motor = bake(
+    group(put(tube(2.8, 2.8, 2, steel, 'shiny', 16), 0, 0, -6, Math.PI / 2), put(ball(1.6, '#ffd353', 'shiny'), 0, 0, -8)),
+  );
+  const prop = bake(group(ball(1, ink, 'matte', [0.65, 5.6, 0.24]), ball(1, ink, 'matte', [5.6, 0.65, 0.24])));
+  motor.add(put(prop, 0, 0, -7.7));
+  const tail = bake(
+    group(
+      put(ball(2, color, 'matte', [3, 0.2, 1.2]), 0, 0.2, 10.3),
+      put(ball(2, color, 'matte', [0.25, 1.6, 1.3]), 0, 1.8, 10.4),
+      put(block(1.05, 1, 4.75, paper), 0, 3, 10.5),
+    ),
+  );
+  const parts = [motor, tail, ...wings, bake(cabin)];
+  return { root: group(...parts), prop, parts };
+}
+export const openPlanes = board('planes', PLANES, ['Zestrzelenia', 'Upadki'], (world) => {
+  const { camera, scene } = world;
+  scene.background = new Color('#97d6f1');
+  scene.fog = new Fog('#d3eaf1', 280, 930);
+  camera.fov = 65;
+  camera.near = 0.8;
+  camera.updateProjectionMatrix();
+  scene.add(landscape());
+  scene.children.forEach((o) => {
+    if (o instanceof HemisphereLight) {
+      o.groundColor.set('#b5c7d7');
+      o.intensity = 2.1;
+    }
+  });
+
+  const hills = group();
+  for (let i = 0; i < 70; i++) {
+    const a = i * 0.09;
+    hills.add(put(tube(18, 166, 123 + 70 * Math.sin(i * 17), '#588778', 'matte', 8), Math.cos(a) * 820, 0, Math.sin(a) * 820));
+  }
+  for (let i = 0; i < 104; i++)
+    hills.add(put(block(14, 0.8, 4, paper, 'glow'), Math.sin(i * 0.060415) * 490, 0.9, Math.cos(i * 0.060415) * 490, 0, i * 0.060415));
+  scene.add(bake(hills));
+  const planes = colors.map((color) => {
+    const model = airplane(color);
+    scene.add(model.root);
+    return model;
+  });
+  const balloons = [...cables, kitchen].map((p, i) => {
+    const top = group(
+      put(ball(16, i === 3 ? paper : '#bf4832', 'matte', [1, 1.3, 1]), 0, 0, 0),
+      put(tube(16.2, 16.2, 4.8, i === 3 ? '#d29635' : paper), 0, 0, 0),
+      put(tube(5, 4, 5, '#956535'), 0, -24, 0),
+    );
+    for (const side of [-1, 1]) top.add(limb([side * 4, -23, 0], [side * 10, -13, 0], 0.45, ink));
+    const model = bake(top);
+    if (i === 3)
+      for (let k = 0; k < 4; k++)
+        model.add(
+          put(
+            sign(22, 8, paper, ink, [['MĄKA', 0.49]]),
+            16 * Math.sin((k * Math.PI) / 2),
+            0,
+            16 * Math.cos((k * Math.PI) / 2),
+            0,
+            (k * Math.PI) / 2,
+          ),
+        );
+    scene.add(put(model, p.x, p.y, -p.z));
+    if (i !== 3) scene.add(bake(group(limb([p.x, 0, -p.z], [p.x, p.y, -p.z], 0.85, ink))));
+    return model;
+  });
+  const smoke = Array.from({ length: 8 }, () =>
+    Array.from({ length: 12 }, (_, i) => {
+      const puff = bake(group(ball(1, i < 3 ? '#ff8b16' : '#534d4b', i < 3 ? 'glow' : 'matte')));
+      scene.add(puff);
+      return puff;
+    }),
+  );
+  const mist = clouds.map((p) => {
+    const g = group();
+    for (let j = 0; j < 14; j++)
+      g.add(
+        put(ball(30 + (j % 4) * 4, '#fffffe', 'matte', [1.2, 0.83, 1]), Math.sin(j * 4) * 43, Math.cos(j * 2) * 16, Math.cos(j * 4) * 41),
+      );
+    const model = bake(g);
+    scene.add(put(model, p.x, p.y, -p.z));
+    return model;
+  });
+  const shots = Array.from({ length: 80 }, () => {
+    const round = bake(group(put(tube(0.49, 0.49, 9, '#ffec64', 'glow'), 0, 0, 0, Math.PI / 2)));
+    scene.add(round);
+    return round;
+  });
+  return ({ ctx: c, label, box, name }, s, h) => {
     const me = s.players[h]!,
       { dx, dz, dy } = me;
-    const horizon = 310 + dy * 460;
-    const sky = c.createLinearGradient(0, 0, 0, horizon);
-    sky.addColorStop(0, '#468ec3');
-    sky.addColorStop(1, '#ffefcc');
-    c.fillStyle = sky;
-    c.fillRect(0, 0, 1200, 720);
-    c.fillStyle = '#92aa69';
-    c.fillRect(0, horizon, 1200, 720);
-    function project(x: number, y: number, z: number) {
-      const a = x - me.x,
-        b = z - me.z,
-        d = 62 + a * dx + b * dz;
-      return { x: 600 + ((a * dz - b * dx) * 520) / d, y: horizon + ((me.y + 22 - dy * 62 - y) * 520) / d, d };
-    }
-    function oval(x: number, y: number, w: number, r: number, color: string) {
+    const forward = new Vector3(dx, dy, -dz).normalize(),
+      up = new Vector3(-dx * dy, 1, dz * dy).normalize();
+    camera.position.set(me.x, me.y, -me.z).addScaledVector(forward, -64).addScaledVector(up, 21);
+    camera.position.y = Math.max(9, camera.position.y);
+    camera.lookAt(camera.position.clone().addScaledVector(forward, 100).addScaledVector(up, -10));
+    camera.updateMatrixWorld();
+    balloons[3]!.visible = !s.refill;
+    mist.forEach((g, i) => {
+      g.visible = dist(me, clouds[i]!) > 90;
+    });
+    planes.forEach(({ root, parts, prop }, i) => {
+      const p = s.players[i];
+      smoke[i]!.forEach((o) => (o.visible = false));
+      root.visible = !!p && (!p.fall || p.fall > 180) && (i === h || (!hidden(p) && !hidden(me)));
+      if (!p || !root.visible) return;
+      root.position.set(p.x, p.y, -p.z);
+      root.rotation.set(
+        Math.atan(p.dy),
+        Math.atan2(-p.dx, p.dz),
+        -p.bank * 0.76 + (p.roll > 245 ? ((300 - p.roll) * Math.PI) / 27 : 0) + (p.fall ? s.tick * 0.09 : 0),
+        'YXZ',
+      );
+      prop.rotation.z = s.tick * 0.73;
+      const pilot = world.actor(i, s.tick / 60);
+      if (pilot.parent !== root) root.add(pilot);
+      pilot.rotation.y = Math.PI;
+      pilot.position.set(0, 1, 0.4);
+      pilot.scale.setScalar(1.34);
+      parts.forEach((part, j) => {
+        const age = s.tick - p.lost[j]!;
+        part.visible = !!p.hp[j] || age < 58;
+        const t = p.hp[j] ? 0 : age;
+        part.position.set((j % 2 ? 1 : -1) * t * 0.65, -0.018 * t * t, t * 0.34);
+        part.rotation.set(t * 0.08, 0, t * 0.12);
+      });
+      if (p.fall || !p.hp[0])
+        smoke[i]!.forEach((o, j) => {
+          const age = j + (s.tick % 4) / 4;
+          o.visible = true;
+          o.position.set(
+            p.x - p.dx * age * 2.4 + Math.sin(j) * 1.3 + p.dz * age * 0.75,
+            p.y - p.dy * age * 2.4 + age * 0.25,
+            -p.z + p.dz * age * 2.4 + p.dx * age * 0.75,
+          );
+          o.scale.setScalar(1.35 + age * 0.21 + (p.fall > 450 ? Math.sin(((480 - p.fall) * Math.PI) / 30) * 4 : 0));
+        });
+      if (i !== h) {
+        const v = root.position.clone().project(camera);
+        if (v.z < 1 && v.z > 0 && Math.abs(v.x) < 0.96 && Math.abs(v.y) < 0.8) {
+          const x = 600 + 600 * v.x,
+            y = 360 - 360 * v.y - 24 - 5600 / Math.max(30, dist(p, me));
+          box(x - 67, y - 13, 134, 25, '#232338bd');
+          label(name(i) + '  ' + Math.round(dist(me, p)) + ' m', x, y, 15, paper, 122);
+        }
+      }
+    });
+    shots.forEach((round, i) => {
+      const b = s.shots[i];
+      round.visible = !!b;
+      if (b) {
+        round.position.set(b.x, b.y, -b.z);
+        round.lookAt(b.x + b.dx, b.y + b.dy, -b.z - b.dz);
+      }
+    });
+    const oval = (x: number, y: number, w: number, r: number, color: string) => {
       c.fillStyle = color;
       c.beginPath();
       c.ellipse(x, y, w, r, 0, 0, 7);
       c.fill();
-    }
-    function poly(color: string, ...pts: number[][]) {
-      c.beginPath();
-      for (const [x = 0, y = 0] of pts) c.lineTo(x, y);
-      c.closePath();
-      c.fillStyle = color;
-      c.fill();
-    }
-    function line(x: number, y: number, a: number, b: number, color: string, w: number) {
+    };
+    const line = (x: number, y: number, a: number, b: number, color: string, w: number) => {
       c.strokeStyle = color;
       c.lineWidth = w;
       c.beginPath();
       c.moveTo(x, y);
       c.lineTo(a, b);
       c.stroke();
-    }
-    for (let i = -13; i <= 13; i++)
-      for (let j = -13; j <= 13; j++) {
-        const x = i * 90,
-          z = j * 90,
-          p = project(x, 0, z);
-        if (p.d < 110 || p.x < -500 || p.x > 1700) continue;
-        const field = [
-          [-45, -45],
-          [45, -45],
-          [45, 45],
-          [-45, 45],
-        ].map(([a = 0, b = 0]) => {
-          const t = project(x + a, 0, z + b);
-          return [t.x, t.y];
-        });
-        poly(['#96ae60', '#c7b864', '#80a45f', '#afba75', '#94af70'][Math.abs(31 * i + j * 13) % 5]!, ...field);
-        if ((i + j) % 3 === 0) {
-          const u = 520 / p.d;
-          for (let k = 0; k < 6; k++) oval(p.x + u * k * 6, p.y - u * (3 + (k % 3)), u * 5, u * (9 - (k % 3)), '#41654d');
-        }
-      }
-    for (let i = 0; i < 100; i++) {
-      const a = i * 0.06283,
-        p = project(490 * Math.sin(a), 0, 490 * Math.cos(a));
-      if (p.d > 25) oval(p.x, p.y, 2400 / p.d, 2400 / p.d, '#ffecab');
-    }
-    for (const t of [...cables, kitchen]) {
-      if (t === kitchen && s.refill) continue;
-      const a = project(t.x, t.y, t.z),
-        b = project(t.x, 0, t.z);
-      if (a.d < 20) continue;
-      const k = 520 / a.d;
-      line(a.x, a.y, b.x, b.y, ink, Math.max(1, k));
-      oval(a.x, a.y, 14 * k, 18 * k, t === kitchen ? paper : '#ab4a32');
-      oval(a.x - 4 * k, a.y - 5 * k, 4 * k, 8 * k, '#ffffff66');
-      if (t === kitchen && !s.refill) label('MĄKA', a.x, a.y, 18, ink);
-    }
-    for (const t of clouds) {
-      const a = project(t.x, t.y, t.z);
-      if (a.d > 50)
-        for (let i = -3; i <= 3; i++) oval(a.x + (i * 8500) / a.d, a.y + (Math.cos(i) * 7400) / a.d, 18500 / a.d, 15200 / a.d, '#fffdf4be');
-    }
-    for (const b of s.shots) {
-      const a = project(b.x, b.y, b.z),
-        t = project(b.x - b.dx, b.y - b.dy, b.z - b.dz);
-      if (a.d > 10 && t.d > 10) line(a.x, a.y, t.x, t.y, '#ffed75', 4);
-    }
-    function aircraft(i: number) {
-      const p = s.players[i]!,
-        a = project(p.x, p.y, p.z),
-        own = i === h;
-      if ((p.fall && p.fall <= 180) || (!own && (a.d < 28 || hidden(p) || hidden(me)))) return;
-      const k = 520 / a.d,
-        color = colors[i]!;
-      if (!own) {
-        label('▼  ' + Math.round(dist(me, p)) + ' m', a.x, a.y - 17 * k - 15, 16, ink);
-      }
-      c.save();
-      c.translate(a.x, a.y);
-      c.scale(k, k);
-      p.lost.forEach((when, j) => {
-        const age = s.tick - when;
-        if (age < 0 || age > 85) return;
-        c.save();
-        c.translate((j === 2 || j === 0 ? -1 : 1) * (11 + age * 0.72), age * age * 0.018);
-        c.rotate(age * 0.18);
-        box(-8, -2, 16, 4, color);
-        box(3, -2, 2, 4, paper);
-        c.restore();
-      });
-      c.rotate(p.bank * 0.65 + (p.roll > 245 ? ((300 - p.roll) * Math.PI) / 27 : 0) + (p.fall ? s.tick * 0.09 : 0));
-      const side = p.dx * dz - p.dz * dx;
-      if (!p.hp[0] || p.fall) for (let j = 0; j < 10; j++) oval(j * 1.6, -j * 2, 3 + j * 0.4, 3 + j * 0.4, '#35292680');
-      for (const sign of [-1, 1]) {
-        if (!p.hp[sign < 0 ? 2 : 3]) continue;
-        c.save();
-        c.scale(sign, 1);
-        for (const x of [7, 17]) {
-          line(x, -7, x - 1, 2, ink, 0.55);
-          line(x, -7, x + 2, 2, ink, 0.48);
-        }
-        for (const y of [2, -7]) {
-          box(0, y - 1.6, 22, 3.8, ink);
-          box(0, y - 1.8, 21.8, 3.1, color);
-          box(15, y - 1.8, 2.1, 3.1, paper);
-          box(18, y - 1.8, 0.7, 3.1, paper);
-        }
-        c.restore();
-      }
-      const nose = side * 12,
-        tail = -side * 11;
-      if (p.hp[0]) {
-        c.save();
-        c.translate(nose, -3);
-        c.rotate(s.tick * 0.75);
-        box(-0.6, -8, 1.2, 16, '#29202abb');
-        c.restore();
-      }
-      line(nose, -3, tail, 5, ink, 6);
-      line(nose, -3, tail, 5, color, 5);
-      oval(0, -2, 3.6, 4.2, ink);
-      oval(0, -3, 2.9, 2.9, '#a9d8da');
-      oval(-0.3, -1, 2, 2, '#67412d');
-      box(-2.2, -2.5, 4.4, 0.8, paper);
-      if (p.hp[1]) {
-        box(tail - 7, 4, 14, 2.3, color);
-        box(tail - 1, -1, 2, 8, ink);
-        box(tail - 0.8, -0.7, 1.6, 5, paper);
-        box(tail - 0.8, 1, 1.6, 1.6, color);
-      }
-      c.restore();
-    }
-    s.players
-      .map((_, i) => i)
-      .sort((a, b) => dist(me, s.players[b]!) - dist(me, s.players[a]!))
-      .forEach((i) => {
-        if (i !== h) aircraft(i);
-      });
-    if (hidden(me)) box(-1, -1, 1202, 722, '#fffef1e6');
-    aircraft(h);
-    const y = 310 + dy * 460 + ((22 - dy * 62 - 180 * dy) * 520) / 242;
+    };
+    if (hidden(me)) box(0, 0, 1200, 720, '#f8fbffe0');
+    const y = world.point(me.x + dx * 180, me.y + dy * 180, -me.z - dz * 180).y;
     c.strokeStyle = ink;
     c.lineWidth = 2;
     c.beginPath();
@@ -193,6 +233,7 @@ export const openPlanes = board(
           k = Math.min(0.14, 80 / Math.max(1, Math.hypot(x, z)));
         oval(1085 + k * (x * dz - z * dx), 175 - k * (x * dx + z * dz), 5, 5, p === me ? paper : '#ff6d45');
       }
+    box(465, 633, 270, 44, '#242632d6');
     label(
       me.fall
         ? me.fall > 180
@@ -204,8 +245,7 @@ export const openPlanes = board(
       600,
       655,
       22,
-      ink,
+      paper,
     );
-  },
-  ['Zestrzelenia', 'Upadki'],
-);
+  };
+});

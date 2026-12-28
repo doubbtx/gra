@@ -1,7 +1,7 @@
 import type { MinigameKey } from '../campaign/data/minigames.ts';
 import { GENERALS } from '../data/generals.ts';
 import type { Rules } from '../net/rules.ts';
-import { Art, portraits } from '../ui/figure.ts';
+import { Art } from '../ui/figure.ts';
 import { Synth } from '../ui/synth.ts';
 import type { OpenMinigame } from './minigame.ts';
 import { openShell } from './shell.ts';
@@ -13,14 +13,12 @@ export type Brush = {
   ctx: CanvasRenderingContext2D;
   box: (x: number, y: number, w: number, h: number, color: string, action?: number) => void;
   label: (t: string | number, x: number, y: number, size?: number, color?: string, w?: number) => void;
-  face: (id: number, x: number, y: number, size: number) => void;
 };
 export function board<S extends Match, M>(
   key: MinigameKey,
   rules: Rules<S, Input, M>,
-  draw: (b: Brush, s: S, h: number) => void,
   columns: string[],
-  make?: (screen: Screen) => (brush: Brush, state: S, h: number) => void,
+  make: (screen: Screen) => (brush: Brush, state: S, h: number) => void,
 ): OpenMinigame {
   return (stage) =>
     openShell<S, Input>(stage, {
@@ -31,10 +29,9 @@ export function board<S extends Match, M>(
       act(canvas, desk) {
         const ctx = canvas.getContext('2d')!,
           art = new Art();
-        const screen = make ? new Screen(canvas, art) : null;
-        const render = screen && make ? make(screen) : draw;
+        const screen = new Screen(canvas, art);
+        const render = make(screen);
         let cast: readonly number[] = [],
-          heads: HTMLImageElement[] = [],
           buttons: number[][] = [],
           order = { ...idle };
         const controls = {
@@ -102,12 +99,6 @@ export function board<S extends Match, M>(
             ctx.font = '800 ' + size + 'px Rubik, sans-serif';
             ctx.fillText(String(t), x, y, w);
           },
-          face(i, x, y, size) {
-            const id = cast[i]!,
-              pic = heads[id];
-            if (pic?.naturalWidth) ctx.drawImage(pic, x - size / 2, y - size / 2, size, size);
-            brush.label(GENERALS[id]?.name ?? '', x, y + size / 2 + 10, 16, 'white', 132);
-          },
         };
         const audio = new Synth();
         return {
@@ -127,18 +118,13 @@ export function board<S extends Match, M>(
             art,
             calm: false,
             resize(w, h, r) {
-              screen?.renderer.setSize(w * Math.min(1.5, r), h * Math.min(1.5, r), false);
+              screen.renderer.setSize(w * Math.min(1.5, r), h * Math.min(1.5, r), false);
               canvas.width = w * r;
               canvas.height = h * r;
             },
             reset(ids) {
               cast = ids;
-              screen?.seat(ids);
-              heads = portraits(art).heads.map((src) => {
-                const img = new Image();
-                img.src = src;
-                return img;
-              });
+              screen.seat(ids);
             },
             onEvents() {},
             render({ state, eye }) {
@@ -146,7 +132,7 @@ export function board<S extends Match, M>(
               ctx.setTransform(canvas.width / 1200, 0, 0, canvas.height / 720, 0, 0);
               ctx.clearRect(0, 0, 1200, 720);
               render(brush, state, Math.max(0, eye));
-              screen?.renderer.render(screen.scene, screen.camera);
+              screen.renderer.render(screen.scene, screen.camera);
             },
           },
           input() {
