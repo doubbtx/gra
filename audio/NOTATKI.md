@@ -1,4 +1,25 @@
-# Za dużo generałów — 1048 nagrań
+# Za dużo generałów — 1148 nagrań
+
+## Etap 8
+
+100 plików z ElevenLabs według files.csv z 3ed39b1. Lista etapu jest kompletna. Sprawdzono nazwy, format, początki i szczyty. Głos Halinki B. Whisper PL porównał nagrania w grupach po normalizacji zapisu. Nie oceniono na słuch akcentu i tempa. 
+
+Rozbieżności po dogrywkach do odsłuchu
+
+| Plik | Tekst | Transkrypcja |
+|---|---|---|
+| dictation_141.wav | zżółknąć | zrzuknąć. |
+| dictation_143.wav | ohydny | ochydny, |
+| dictation_147.wav | huncwot | chuncfot, |
+| dictation_157.wav | hołubiec | chołubiec, |
+| dictation_170.wav | hemoroidy | hemorojdy, |
+| dictation_175.wav | różdżka | Ruszczka, |
+| dictation_187.wav | błahostka | błachostka, |
+| dictation_188.wav | wataha | Watacha, |
+| dictation_197.wav | strzemię | Strzemie, |
+| dictation_201.wav | Nie wiem, kto rządzi, ale żąda kawy. | Nie wiem kto rządzi, ale rząda kawy. |
+| dictation_210.wav | Hałas w nocy to mysz, nie pobudka. | Chała z w nocy to mysz, nie pobudka. |
+
 
 ## Etap 9
 
