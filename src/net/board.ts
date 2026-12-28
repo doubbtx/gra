@@ -13,7 +13,7 @@ export const fields = {
 export type Player = { points: number; hits: number; falls: number };
 export type Match = State & { players: Player[]; events: { type: string; player: number }[] };
 export function places(s: Match) {
-  return s.players.map((_, i) => i).sort((a, b) => s.players[b]!.points - s.players[a]!.points);
+  return s.players.map((p) => 1 + s.players.filter((other) => other.points > p.points).length);
 }
 export const common = {
   startedAt: () => 0,

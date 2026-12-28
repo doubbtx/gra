@@ -144,7 +144,7 @@ export const BOMB: Rules<Game, Input, Mind> = {
     }
     const hard = m.skill === 'hard';
     if (part.kind === 3 && s.tick > 700 && (p.boom || Math.ceil(p.time / 60) % 10 === part.code)) return click(1);
-    if (s.tick % (p.progress ? 42 : (m.skill === 'slow' ? 1700 : hard ? 600 : 900) + (m.seed % 200))) return idle;
+    if (s.tick % (p.progress ? 42 : (m.skill === 'slow' ? 1700 : hard ? 530 : 1050) + (m.seed % 200))) return idle;
     if (p.coffee || m.skill === 'rush' || random(m, 100) < (hard ? 3 : m.skill === 'skim' ? 35 : 9)) return click(1 + random(m, 4));
     if (part.kind === 3 && !p.boom && Math.ceil(p.time / 60) % 10 !== part.code) {
       return idle;

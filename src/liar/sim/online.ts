@@ -138,19 +138,23 @@ export const LIAR: Rules<Game, Input, Mind> = {
         return click(10 + pick());
       if (t < 225 || p.chosen.length === 3) return idle;
       const k = p.hand.findIndex((v, j) => !p.chosen.includes(j) && !falseCard(s, v));
+      // Ostrożny gracz nie chce się wyróżniać trzema kartami.
+      if (p.chosen.length >= 2 && (m.skill === 'normal' || m.skill === 'easy') && m.seed % 4 !== 0) return idle;
       if (k >= 0 && m.skill !== 'liar') return click(k + 1);
-      if (hard && p.chosen.length >= 2) return idle;
-      if (m.skill === 'honest' || (p.chosen.length && m.skill !== 'liar' && random(m, 100) < (hard ? 0 : 75))) return idle;
+      if (hard && p.chosen.length >= 2 && p.used) return idle;
+      if (m.skill === 'honest' || (p.chosen.length && m.skill !== 'liar' && random(m, 100) < (hard ? 0 : 90))) return idle;
       return click(1 + p.hand.findIndex((_, j) => !p.chosen.includes(j)));
     }
     if (t !== 90) return idle;
     if (hard && p.plant >= 0) return click(10 + p.plant);
     rivals.push(...rivals.splice(0, random(m, rivals.length)));
-    if (m.skill === 'blind' || (!hard && random(m, 100) < 25)) return click(10 + pick());
+    if (m.skill === 'blind' || (!hard && random(m, 100) < 8)) return click(10 + pick());
     const whisper = s.players.find((q) => q.send === i);
     if (whisper?.lie) return click(10 + whisper.peek);
     const risk = (j: number) => s.players[j]!.pile.length + 0.25 * s.players[j]!.caught;
     const j = rivals.sort((a, b) => risk(b) - risk(a))[0]!;
-    return risk(j) >= (m.skill === 'paranoid' ? 0 : hard ? 2 : 3) ? click(10 + j) : idle;
+    return risk(j) >= (m.skill === 'paranoid' ? 0 : hard ? (p.hand.filter((v) => !falseCard(s, v)).length >= 4 ? 2 : 2.5) : 3)
+      ? click(10 + j)
+      : idle;
   },
 };

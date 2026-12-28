@@ -39,7 +39,7 @@ export const openLiar = board(
         x,
         y + 110,
         21,
-        open && p.pile.some((v) => falseCard(s, v)) ? '#ff8b79' : paper,
+        open && s.players.some((q) => q.accuse === i) && p.pile.some((v) => falseCard(s, v)) ? '#ff8b79' : paper,
         137,
       );
       label(show && p.accuse >= 0 ? '→ ' + (p.accuse === h ? 'Ty' : others.indexOf(p.accuse) + 1) : String(j + 1), x, y + 137, 16);
@@ -63,7 +63,10 @@ export const openLiar = board(
       'Spust ' +
         me.pulls +
         ' / 6' +
-        (play ? '' : '     Twoje karty   ' + me.pile.map((v) => marks[v]).join('  ')) +
+        (play
+          ? ''
+          : '     Twój stos   ' +
+            (show && s.tick > s.phaseEndsAt - 300 + h * 30 ? me.pile.map((v) => marks[v]).join('  ') : '▥ '.repeat(me.pile.length))) +
         (show ? '     Oskarżenia przeciw Tobie: ' + s.players.filter((q) => q.accuse === h).length : ''),
       600,
       474,
@@ -85,9 +88,28 @@ export const openLiar = board(
         label(t, 490 + i * 220, 584, 22, wood);
       });
     }
-    if (vote)
-      for (const p of s.players)
-        if (p.send === h) label('Szept o graczu ' + (others.indexOf(p.peek) + 1) + ' • ' + (p.lie ? 'blef' : 'prawda'), 600, 560, 24, gold);
+    if (vote) {
+      const messages = s.players.filter((p) => p.send === h);
+      messages.forEach((p, n) =>
+        label('Szept o graczu ' + (others.indexOf(p.peek) + 1) + ' • ' + (p.lie ? 'blef' : 'prawda'), 600, 529 + 27 * n, 22, gold),
+      );
+    }
+    if (!play && !me.dead) {
+      ctx.fillStyle = wood;
+      ctx.beginPath();
+      ctx.arc(190, 546, 85, 0, 7);
+      ctx.fill();
+      for (let k = 0; k < 6; k++) {
+        const a = (k * Math.PI) / 3;
+        ctx.fillStyle = k < me.pulls ? '#a95a34' : '#121015';
+        ctx.beginPath();
+        ctx.arc(190 + Math.sin(a) * 52, 546 - Math.cos(a) * 52, 22, 0, 7);
+        ctx.fill();
+      }
+      label('1 / ' + (6 - me.pulls), 190, 546, 16, gold);
+      label('Ryzyko', 190, 657, 19);
+      if (vote && me.pile.length > me.chosen.length - Number(me.plant >= 0)) label('Ktoś podrzucił Ci kartę!', 955, 520, 20, gold);
+    }
   },
   ['Trafne oskarżenia', 'Spust'],
 );

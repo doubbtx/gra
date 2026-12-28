@@ -11,6 +11,6 @@ for (let n = 1; n <= +count; n++) {
       minds.map((m, i) => r.think(m, s, i)),
     );
   if (s.phase !== 'over') throw Error('Brak końca');
-  if (!r.places(s)[0]) wins++;
+  if (r.places(s)[0] === 1) wins++;
 }
 console.log(key, skill, (100 * wins) / +count);

@@ -7,7 +7,7 @@ Dla AI, które przejmuje pracę nad grą „Za dużo generałów”. Stan na 28 
 1. Przeczytaj ten plik, `TODO.md` i `CLAUDE.md`. Resztę otwieraj dopiero, gdy jest potrzebna.
 2. Sprawdź, czy autor napisał coś po graniu. To ma pierwszeństwo.
 3. Sprawdź, czy na gałęzi `dzwieki` są nowe nagrania: `git fetch origin dzwieki`, potem `git log origin/dzwieki -3`. Jeśli są, włóż je według „Podłączania nowych nagrań” na końcu tego pliku.
-4. Zrób następną minigrę z `TODO.md`. Dziś to **Kłamca**, potem **Rozbrajanie bomby** i **Dwupłatowce**. Projekty są w `IDEAS.md`, w „Projekty trzech następnych minigier”.
+4. Kłamca, Rozbrajanie bomby i Dwupłatowce są już w grze. Sprawdź uwagi po graniu i następne zadania w `TODO.md`.
 
 ## Gdzie co jest
 
@@ -28,7 +28,7 @@ Inne gałęzie zostaw w spokoju. `dzwieki` należy do osoby od dźwięku i leż�
 
 ## Co jest zrobione
 
-Gra działa od początku do końca: menu, przebieralnia, pokój z linkiem i nickami, mapa co wojnę inna, losowanie, dwadzieścia minigier, Wielka wojna na mapie (pieniądze, budynki, wojsko, tajne rozkazy i zadania), sklepy i apel z medalami w 3D. Wszystko działa z botami i ze znajomymi. Głosy, odgłosy i muzyka z Etapów 1–6 są nagrane, a nowsze minigry i ekrany grają pożyczonymi.
+Gra działa od początku do końca: menu, przebieralnia, pokój z linkiem i nickami, mapa co wojnę inna, losowanie, 23 minigry, Wielka wojna na mapie (pieniądze, budynki, wojsko, tajne rozkazy i zadania), sklepy i apel z medalami w 3D. Wszystko działa z botami i ze znajomymi. Głosy, odgłosy i muzyka z Etapów 1–6 są nagrane, a nowsze minigry i ekrany grają pożyczonymi.
 
 **Nowy wygląd jest skończony** (28 grudnia) i autor powiedział, że wygląda super. Nie wracaj do paneli z boku ani do pigułek. Zasady są trzy: obraz zajmuje cały ekran, na nim leżą rzeczy ze stołu sztabu (zdjęcia, kartki, pieczątki), a główny przycisk jest zawsze w prawym dolnym rogu, powrót w lewym górnym. Menu, pokój, przebieralnia, mapa, karta minigry, pauza, podium i apel już tak wyglądają.
 
@@ -62,7 +62,7 @@ Na telefonie da się grać w poziomie, ale autor powiedział: **nie zajmować si
 4. Zmień zasady i dane, potem widok, a na końcu teksty. Błąd najpierw odtwórz testem.
 5. Zmierz jeszcze raz.
 6. Obejrzyj zrzuty. Serwer do pracy to `npm run dev`, a zrzuty z wybranych sekund robi `scripts/shots.cjs` (opis jest w pliku). Umie też ustawić scenę, na przykład postawić gracza przy karabinie.
-7. `bash scripts/check-all.sh`. Ma być 0 błędów w typach i 0 niezdanych testów. Dziś testów jest 618: 550 i osobno 68 z Rajdu.
+7. `bash scripts/check-all.sh`. Ma być 0 błędów w typach i 0 niezdanych testów.
 8. Przejdź całą pętlę według `.claude/skills/verify/SKILL.md`: `npm run build`, `npx vite preview --port 5199 --strictPort`, a potem `node .claude/skills/verify/whole.cjs /tmp/zrzuty http://localhost:5199/ "Tor pułapek" quit`. Lista `błędy` ma być pusta.
 9. Popraw dokumentację: akapit w `CLAUDE.md`, stan w `IDEAS.md` i `TODO.md`.
 10. Zapisz zmianę po polsku. Pierwsza linia mówi, co się zmieniło dla gracza.
@@ -108,6 +108,9 @@ Procent partii, które wygrywa lepszy bot (`--first hard`) z siedmioma zwykłymi
 
 | Minigra | Lepszy wygrywa | Uwagi |
 |---|---|---|
+| Kłamca | 61,5% | ciągłe blefowanie 0,5% |
+| Rozbrajanie bomby | 51,5% | losowe próby 0% |
+| Dwupłatowce | 59% | lot prosto bez strzelania 0% |
 | VIP | 47% (60% w pięć osób) | obrona 4,4 i atak 3,7 punktu na osobę i rundę |
 | Warsztat | 60% | kto nigdy nie kradnie, wygrywa 4% |
 | Desant | 59% | kto za bardzo ryzykuje, wygrywa 19%, kto nie przejmuje się gęsiami, 6%, a kto otwiera wysoko, ani razu |
@@ -206,4 +209,4 @@ Kwestie Halinki z obu etapów (`narrator_desant`, `przetarg`, `kapral`, `chowany
 
 **Etap 8:** po włożeniu słów podnieś `RECORDED` w `src/dictation/data/words.ts` ze 120 na 220 i wdróż serwer.
 
-**Etap 10** to dźwięki do trzech minigier, których jeszcze nie ma. Pisz je tak, żeby nazwy się zgadzały (`EFFECTS.md`, Etap 10), a do czasu nagrań pożyczaj podobne.
+**Etap 10** obejmuje Kłamcę, Rozbrajanie bomby i Dwupłatowce. Dopóki nie ma nagrań, korzystają ze wspólnych odgłosów w `src/game/board.ts`. Po dostawie rozdziel je zgodnie z `EFFECTS.md`.
