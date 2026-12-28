@@ -195,10 +195,16 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
 
   const campaign = new CampaignHud(page, art);
   const war = createCampaign(5, 1);
-  campaign.menu({ general: OWN, players: 5, level: 1 }, false, true, 'Nie ma takiego pokoju.');
+  const setup = { general: OWN, players: 5, level: 1 };
+  campaign.front.menu(setup, false, true, 'Nie ma takiego pokoju.');
+  campaign.guests(war, cast, [9, 1, 1, 1, 1], 0);
+  campaign.front.war(setup);
+  campaign.front.photos(setup);
+  campaign.front.game(0);
+  campaign.front.nick('', 'create');
   const room = { t: 'room' as const, code: 'ABC234', key: '', me: 0, host: 1, guests: cast.map((look) => ({ look, nick: '', here: true, ready: true })), options: { ...DEFAULTS, players: 5, level: 1 }, stage: 'lobby' as const };
-  campaign.lobby(room, cast, OWN, OWN, evil);
-  campaign.lobby({ ...room, host: 0 }, cast, OWN, OWN, evil);
+  campaign.front.room(room, cast, OWN, true, evil);
+  campaign.front.room({ ...room, host: 0 }, cast, OWN, true, evil);
   campaign.over(war, cast, 0, { ...room, me: 1, host: 0 });
   campaign.rank(war, cast, [9, 1, 1, 1, 1], 0);
   void campaign.draw(war, cast, true, true);

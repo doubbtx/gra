@@ -29,6 +29,8 @@ import css from './style.css?inline';
 
 const LOBBY = 'generaly:pokoj:1';
 const SAVED = 'mapa-prowincji:1';
+/** Gdzie na stole wiszą przywieszki z menu. */
+const SIGNS: Readonly<Record<string, readonly [number, number, number]>> = { war: [1.4, 0, 5.4], photos: [0.5, 0, 10.9], online: [6, 0, 10.9] };
 const LEVELS: readonly Difficulty[] = ['easy', 'normal', 'hard'];
 
 /**
@@ -129,13 +131,32 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     }
   }
 
-  function menu(problem = '', map?: number): void {
+  /** Ekran przed wojną, na którym jest gracz. Wraca się na niego z minigry i z przebieralni. */
+  let page: 'menu' | 'war' | 'photos' | 'game' = 'menu';
+
+  /** Menu z nową mapą w tle, na przykład na starcie i po wojnie. */
+  function menu(problem = ''): void {
     ceremony.stop();
     ordering = false;
     naming = null;
-    newCampaign(map);
-    hud.menu(setup, sound.muted, Boolean(SERVER), problem);
+    newCampaign();
+    go('menu', problem);
     refresh();
+  }
+
+  /** Przechodzi między menu, wyborem wojny i samymi minigrami. Mapa na stole zostaje ta sama. */
+  function go(to: typeof page, problem = '', game = 0): void {
+    page = to;
+    hud.sweep();
+    board.setHero(setup.general);
+    if (to === 'menu') hud.front.menu(setup, sound.muted, Boolean(SERVER), problem);
+    if (to === 'photos') hud.front.photos(setup);
+    if (to === 'game') hud.front.game(game);
+    if (to === 'war') {
+      hud.guests(state, cast, powers(state), me);
+      hud.front.war(setup);
+    }
+    board.look(to === 'war' ? 'map' : to === 'game' ? 'photos' : to);
     fit();
   }
 
@@ -226,6 +247,8 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     } catch (error) {
       console.error(error);
     }
+    // Zostajemy przy zdjęciach, żeby od razu wybrać następną.
+    go('photos');
   }
 
   /** Z przebieralni wraca się od razu jako własny generał. */
@@ -249,7 +272,10 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       away = false;
       sound.settle();
       if (session?.room) lobby(session.room);
-      else menu();
+      else {
+        newCampaign(state.map);
+        go(page);
+      }
       wake();
       ui.querySelector<HTMLElement>('button[data-act=dress]')?.focus({ preventScroll: true });
     }
@@ -458,10 +484,19 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   /** Pyta o nick, zanim ktoś wejdzie do pokoju, a w poczekalni pozwala go zmienić. */
   function askNick(code: string | null, problem = ''): void {
     naming = { code };
-    const typed = ui.querySelector<HTMLInputElement>('.nick input')?.value;
+    const typed = ui.querySelector<HTMLInputElement>('.scene:not(.gone) .nick input')?.value;
     const seat = session?.room?.guests[session.room.me];
-    hud.nick(typed ?? seat?.nick ?? (savedNick() || (setup.general === OWN && mine ? mine.name : '')), session ? 'rename' : code ? 'join' : 'create', problem);
+    hud.sweep();
+    waitingRoom();
+    hud.front.nick(typed ?? seat?.nick ?? (savedNick() || (setup.general === OWN && mine ? mine.name : '')), session ? 'rename' : code ? 'join' : 'create', problem);
     fit();
+  }
+
+  /** Pusty szereg, zanim serwer powie, kto w nim stoi. */
+  function waitingRoom(): void {
+    if (session?.room) return;
+    board.setLine(cast.map((general, i) => ({ general, human: i === me })));
+    board.look('room');
   }
 
   function giveNick(typed: string): void {
@@ -479,7 +514,9 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   function enterRoom(code: string | null): void {
     mine = GENERALS[OWN] ?? null;
     session = new Session(myLook(), savedNick(), code);
-    hud.wait(ONLINE.connecting);
+    hud.sweep();
+    waitingRoom();
+    hud.front.wait(ONLINE.connecting);
     fit();
     let restore = !code;
     session.onRoom = (room) => {
@@ -497,7 +534,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     };
     session.onLost = (lost) => (hud.lost = lost);
     session.onRefused = (why) => leaveRoom(ONLINE.refused[why]);
-    session.onDozing = () => hud.wait(ONLINE.waking);
+    session.onDozing = () => hud.front.wait(ONLINE.waking);
     session.onQueued = hurry;
     void follow(session);
   }
@@ -533,12 +570,15 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     ordering = false;
     const looks = room.guests.map((g) => g.look);
     const seats = seat(looks, room.guests.map((g) => g.nick));
-    // Na mapie za poczekalnią stoją już ci, którzy przyszli.
+    // Na mapie za szeregiem stoją już ci, którzy przyszli.
     cast = [...seats, ...freeGenerals(looks)].slice(0, room.options.players);
     me = room.me;
     state = createCampaign(cast.length, 1, undefined, room.options);
     show();
-    hud.lobby(room, seats, setup.general, mine ? OWN : OWN - 1, linkTo(room.code));
+    hud.sweep();
+    hud.front.room(room, seats, setup.general, mine !== null, linkTo(room.code));
+    board.setLine(cast.map((general, i) => ({ general, human: i < room.guests.length })));
+    board.look('room');
     fit();
   }
 
@@ -554,8 +594,8 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   }
 
   function copyLink(): void {
-    const input = ui.querySelector<HTMLInputElement>('.link input')!;
-    const done = () => (ui.querySelector('button[data-act=copy]')!.textContent = ONLINE.copied);
+    const input = ui.querySelector<HTMLInputElement>('.scene:not(.gone) .link input')!;
+    const done = () => (ui.querySelector('.scene:not(.gone) button[data-act=copy]')!.textContent = ONLINE.copied);
     input.select();
     // Schowek działa tylko na bezpiecznych stronach. Gdzie indziej zostaje zaznaczony link.
     navigator.clipboard?.writeText(input.value).then(done, () => {});
@@ -583,6 +623,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
         hud.online = true;
         show();
         hud.close();
+        board.look('map');
         hud.rank(state, cast, powers(state), me);
         refresh();
         // Po zerwaniu połączenia ten sam mecz przychodzi drugi raz, a my w nim cały czas jesteśmy.
@@ -662,6 +703,11 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (act === 'nick') return giveNick(value);
     if (act === 'rename') return askNick(null);
     if (act === 'exit') return leaveRoom();
+    if (act === 'unname') {
+      naming = null;
+      return session?.room ? lobby(session.room) : menu();
+    }
+    if (act === 'terms' || act === 'rules') return hud.front.unfold(act);
     if (act === 'copy') return copyLink();
     if (session && act === 'present') return session.present();
     if (session?.room?.stage === 'lobby') {
@@ -680,21 +726,36 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       session.ready();
       return waiting(ONLINE.waiting);
     }
-    if (act === 'general' || act === 'players' || act === 'level') {
+    if (act === 'other') {
+      // Goście z pokoju też są na liście generałów, ale wybiera się tylko z ósemki i własnego.
+      const count = OWN + (mine ? 1 : 0);
+      setup.general = (setup.general + Number(value) + count) % count;
+      saveSetup();
+      sound.tap();
+      if (session) return session.wear(myLook());
+      newCampaign(state.map);
+      return go(page);
+    }
+    if (act === 'players' || act === 'level') {
       setup[act] = Number(value);
       saveSetup();
-      if (session) return session.wear(myLook());
-      menu('', state.map);
-      ui.querySelector<HTMLElement>(`button[data-act="${act}"][value="${value}"]`)?.focus();
+      if (act === 'players') newCampaign(state.map);
+      return go(page);
     }
     if (act === 'start') {
       if (state.phase === 'over') newCampaign();
+      hud.close();
+      board.look('map');
       beforeMinigame();
     }
     if (act === 'menu') {
       if (codeInLink(location.hash)) history.replaceState(null, '', location.pathname + location.search);
-      menu();
+      naming = null;
+      if (state.phase === 'over' || ordering) menu();
+      else go('menu');
     }
+    if (act === 'war' || act === 'photos') go(act);
+    if (act === 'look') go('game', '', Number(value));
     if (act === 'mute') {
       sound.muted = !sound.muted;
       ui.querySelector('button[data-act=mute]')!.textContent = sound.muted ? COMMON.soundOff : COMMON.soundOn;
@@ -714,7 +775,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       else sound.tap();
       return hud.shelf(state, cast, me, buying, asking);
     }
-    if (act === 'exact') return hud.turn();
+    if (act === 'exact') return hud.front.open ? hud.front.turn() : hud.turn();
     if (act === 'draw' && state.phase === 'minigame') {
       closeShops();
       drawResult();
@@ -764,16 +825,36 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     hud.hint(board.project(hover, 1.7), names.place(hover), `${parts.join('. ')}.`);
   }
 
+  /** Co robi kliknięcie w rzecz ze stołu w menu. To samo mówi przywieszka obok. */
+  const WAYS = { hero: 'dress', phone: 'online', photos: 'photos', map: 'war' } as const;
+  function touched(x: number, y: number): string | null {
+    const thing = hud.front.open ? board.thing(x, y) : null;
+    return thing && (thing !== 'phone' || SERVER) ? WAYS[thing] : null;
+  }
+
   canvas.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
+    if (hud.front.open) {
+      const act = touched(e.clientX, e.clientY);
+      hover = -1;
+      canvas.classList.toggle('hot', act !== null);
+      ui.querySelectorAll<HTMLElement>('[data-sign]').forEach((sign) => sign.classList.toggle('hot', sign.dataset.sign === act));
+      return;
+    }
     hover = state.phase === 'over' ? -1 : board.pick(e.clientX, e.clientY);
   });
   canvas.addEventListener('pointerleave', () => (hover = -1));
   canvas.addEventListener('click', (e) => {
+    if (hud.front.open) {
+      const act = touched(e.clientX, e.clientY);
+      if (act) hud.onAct(act, '');
+      return;
+    }
     hover = board.pick(e.clientX, e.clientY);
     click(hover);
   });
   addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !away && hud.front.open) ui.querySelector<HTMLElement>('.scene:not(.gone) .back')?.click();
     if (!ordering || away || !planner) return;
     if (e.key === 'Escape') hud.onAct(planner.desk.kind === 'none' && planner.orders.length ? 'drop' : 'cancel', String(planner.orders.length - 1));
     if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) hud.onAct('confirm', '');
@@ -783,6 +864,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     const { top, bottom, left } = hud.fit(innerWidth, innerHeight);
     board.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), top, bottom, left);
     still = 0;
+    if (hud.front.open) hud.hang((hook) => ('sign' in hook ? board.anchor(...SIGNS[hook.sign]!) : board.seat(hook.seat, hook.of, hook.up)));
     pin();
   }
   addEventListener('resize', () => !away && fit());
@@ -827,7 +909,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   /** Liczby nad mapą: wojsko na każdej prowincji i siła ataków na strzałkach. */
   function marks(): void {
-    if (state.settings.arcade || state.phase === 'over') return hud.marks([]);
+    if (state.settings.arcade || state.phase === 'over' || (hud.front.open && page !== 'war')) return hud.marks([]);
     const list: Mark[] = view.flatMap((land, id) => (unitsOf(land) ? [{ ...board.project(id, 1.05, 2), html: armyMark(land), kind: 'army' as const, color: land.owner < 0 ? '#6f6147' : colour(land.owner) }] : []));
     for (const { from, to, text, color } of charges) list.push({ ...board.middle(from, to), html: text, kind: 'attack', color });
     if (ordering && planner) for (const m of planner.draft.marches) list.push({ ...board.middle(m.from, m.to), html: armyMark(m), kind: 'attack', color: '#ffbf3a' });

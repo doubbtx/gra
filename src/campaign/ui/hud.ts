@@ -1,17 +1,14 @@
-import { settingsPanel } from './settings.ts';
-import { GENERALS, OWN } from '../../data/generals.ts';
-import { TEXTS as COMMON } from '../../data/texts.ts';
+import { printHtml, restHtml, titleSize, turnPrint } from './brief.ts';
+import { Front, type Hook } from './front.ts';
+import { GENERALS } from '../../data/generals.ts';
 import { photoOf } from '../../game/photos.ts';
-import { isTouch } from '../../ui/device.ts';
-import { PADS } from '../../ui/pads.ts';
 import { plain } from '../../ui/plain.ts';
-import { LIMITS } from '../../wardrobe/data/own.ts';
 import { MINIGAMES } from '../data/minigames.ts';
 import { CAMPAIGN } from '../data/rules.ts';
 import type { RoomInfo } from '../../online/session.ts';
 import { MEDALS } from '../data/medals.ts';
 import { GEAR, SHOP_NAMES, SOUP } from '../data/shop.ts';
-import { APEL, BUILDINGS, landText, ONLINE, orderText, orderWords, PITCH, powerText, RULES_TEXT, SHOP, taskText, TEXTS, UNITS, WAR } from '../data/texts.ts';
+import { APEL, BUILDINGS, landText, ONLINE, orderText, orderWords, powerText, SHOP, taskText, TEXTS, UNITS, WAR } from '../data/texts.ts';
 import { armyOf, canBuild, canRecruit, isCapital, landOf, medals, priceOf, ranking, shopFor, unitsOf } from '../sim/campaign.ts';
 import { progressOf } from '../sim/tasks.ts';
 import { medalPicture } from './ceremony.ts';
@@ -52,6 +49,8 @@ export class Hud {
   private readonly label: HTMLElement;
   private readonly curtain: HTMLElement;
   private readonly art: Portraits;
+  /** Menu, same minigry i poczekalnia. */
+  readonly front: Front;
   /** Ile razy układ jest powiększony. */
   private zoom = 1;
   onAct: (act: string, value: string) => void = () => {};
@@ -72,6 +71,7 @@ export class Hud {
         <section class="pop" hidden aria-live="polite"></section>
         <section class="panel" hidden aria-live="polite"></section>
         <section class="draw" hidden></section>
+        <section class="front-table"></section>
         <button type="button" class="link-like exit" data-act="exit" hidden>${ONLINE.leave}</button>
       </div>
       <section class="curtain away"><div class="inside"></div></section>
@@ -89,6 +89,7 @@ export class Hud {
     this.badges = find('.badges');
     this.label = find('.label');
     this.curtain = find('.curtain');
+    this.front = new Front(find('.front-table'));
     root.addEventListener('click', (e) => {
       const button = (e.target as Element).closest<HTMLButtonElement>('button[data-act]');
       if (button) this.onAct(button.dataset.act!, button.value);
@@ -110,6 +111,17 @@ export class Hud {
     return { top: ROOM.top * this.zoom, bottom: ROOM.bottom * this.zoom, left: ROOM.left * this.zoom };
   }
 
+  /** Wiesza przywieszki i podpisy z menu przy rzeczach na stole. */
+  hang(find: (hook: Hook) => { x: number; y: number }): void {
+    this.front.place(find, this.zoom);
+  }
+
+  /** Kto zagra w wojnie, którą gracz właśnie wybiera: sam spis, bez rundy i zdjęć. */
+  guests(state: CampaignState, cast: readonly number[], power: readonly number[], human: number): void {
+    this.rank(state, cast, power, human);
+    this.round.hidden = this.album.hidden = true;
+  }
+
   /** Leży karta minigry, więc mapy pod nią nie trzeba rysować. */
   get covered(): boolean {
     return !this.card.hidden;
@@ -118,88 +130,6 @@ export class Hud {
   /** Zabiera ze stołu wszystko poza rankingiem i zdjęciami. */
   private tidy(): void {
     this.panel.hidden = this.card.hidden = this.pop.hidden = this.hand.hidden = this.secret.hidden = true;
-  }
-
-  private options(act: string, list: readonly (readonly [string, string])[], now: string): string {
-    return `<div class="levels">${list.map(([value, name]) => `<button type="button" data-act="${act}" value="${value}" aria-pressed="${value === now}">${name}</button>`).join('')}</div>`;
-  }
-
-  /** Portrety do wyboru. `last` to numer ostatniego, bo goście z pokoju też są na liście generałów. */
-  private generals(chosen: number, last: number): string {
-    const buttons = GENERALS.slice(0, last + 1).map((g, i) => `<button type="button" data-act="general" value="${i}" aria-pressed="${i === chosen}" aria-label="${plain(g.name)}"><img src="${this.art.generals[i]}" alt="" width="85" height="116"></button>`);
-    return `<div class="generals" style="--n:${buttons.length}">${buttons.join('')}</div>`;
-  }
-
-  /** Ilu graczy i jak mocne boty. */
-  private table(players: number, level: number, least: number = CAMPAIGN.minPlayers): string {
-    const sizes = Array.from({ length: CAMPAIGN.maxPlayers - least + 1 }, (_, i) => String(least + i));
-    return `<div class="pair">
-        <div><h2>${TEXTS.howMany}</h2>${this.options('players', sizes.map((n) => [n, n] as const), String(players))}</div>
-        <div><h2>${TEXTS.rivals}</h2>${this.options('level', Object.values(COMMON.difficulty).map((name, i) => [String(i), name] as const), String(level))}</div>
-      </div>`;
-  }
-
-  /** `online` mówi, czy jest serwer, a `problem` to powód, dla którego nie udało się wejść do pokoju. */
-  menu(setup: Setup, muted: boolean, online: boolean, problem = ''): void {
-    this.clear();
-    const general = GENERALS[setup.general]!;
-    this.open(`
-      <h1>${TEXTS.title}</h1>
-      <p class="lead">${TEXTS.lead}</p>
-      ${problem ? `<p class="problem" role="alert">${problem}</p>` : ''}
-      <div class="who"><h2>${TEXTS.whoAreYou}</h2><div class="levels"><button type="button" data-act="dress">${OWN in GENERALS ? TEXTS.redress : TEXTS.dress}</button></div></div>
-      ${this.generals(setup.general, OWN)}
-      <p>gen. ${plain(general.name)}, ${plain(general.country)}. ${general.role}</p>
-      ${this.table(setup.players, setup.level)}
-      <h2>${TEXTS.practice}</h2>
-      <div class="levels small">${MINIGAMES.map(({ name }, i) => `<button type="button" data-act="practice" value="${i}">${name}</button>`).join('')}</div>
-      <h2>${TEXTS.rules}</h2>
-      <ul class="rules">${RULES_TEXT.map((line) => `<li>${line}</li>`).join('')}</ul>
-      <div class="go"><button type="button" class="main" data-act="start">${TEXTS.start}</button> ${online ? `<button type="button" class="main other" data-act="online">${ONLINE.open}</button>` : ''} <button type="button" class="second" data-act="mute">${muted ? COMMON.soundOff : COMMON.soundOn}</button></div>`);
-  }
-
-  /** Pytanie o nick: przed założeniem pokoju, przed wejściem z linku albo w poczekalni. */
-  nick(now: string, why: 'create' | 'join' | 'rename', problem = ''): void {
-    const { nick } = ONLINE;
-    this.clear();
-    this.open(`
-      <h1>${nick.title}</h1>
-      <p class="lead">${nick.lead}</p>
-      <form class="link nick" autocomplete="off"><input value="${plain(now)}" maxlength="${LIMITS.name}" aria-label="${nick.label}" placeholder="${nick.label}" enterkeyhint="go" spellcheck="false"><button type="submit" class="main">${nick[why]}</button></form>
-      ${problem ? `<p class="problem" role="alert">${problem}</p>` : ''}
-      ${why === 'rename' ? '' : `<div class="go"><button type="button" class="second" data-act="menu">${TEXTS.menu}</button></div>`}`);
-    const input = this.curtain.querySelector<HTMLInputElement>('.nick input')!;
-    input.focus({ preventScroll: true });
-    input.select();
-  }
-
-  /** Poczekalnia. `cast[gracz]` to numer generała, a `mine` ten, którego chciał gracz. */
-  lobby(room: RoomInfo, cast: readonly number[], mine: number, last: number, link: string): void {
-    const { guests, me, host, options } = room;
-    this.clear();
-    const names = cast.map((general) => plain(GENERALS[general]!.name));
-    const open = !!this.curtain.querySelector('.settings details[open]');
-    const people = names.map((name, i) => `<li class="${i === me ? 'me' : ''}"><img src="${this.art.generals[cast[i]!]}" alt="" width="85" height="116"><b>${name}</b>${guests[i]!.ready ? '<span class="confirmed">✓ Gotowość</span>' : ''}${i === me ? `<button type="button" class="second" data-act="rename">${ONLINE.nick.change}</button>` : i === host ? `<span>${ONLINE.host}</span>` : ''}</li>`);
-    this.open(`
-      <h1>${ONLINE.title}</h1>
-      <p class="lead">${ONLINE.lead}</p>
-      <div class="link"><input readonly value="${plain(link)}" aria-label="Link do pokoju"><button type="button" class="main" data-act="copy">${ONLINE.copy}</button></div>
-      <h2>${ONLINE.people(guests.length)}</h2>
-      <ul class="people">${people.join('')}</ul>
-      ${GENERALS[cast[me]!]!.uniform !== GENERALS[mine]!.uniform ? `<p class="problem">${ONLINE.changed}</p>` : ''}
-      <p class="quiet">${ONLINE.bots(options.players - guests.length)}</p>
-      <div class="who"><h2>${TEXTS.whoAreYou}</h2><div class="levels"><button type="button" data-act="dress">${last >= OWN ? TEXTS.redress : TEXTS.dress}</button></div></div>
-      ${this.generals(mine, last)}
-      ${me === host ? this.table(options.players, options.level, Math.max(CAMPAIGN.minPlayers, guests.length)) : `<p>${options.players} graczy · Boty: ${Object.values(COMMON.difficulty)[options.level]}</p>`}
-      ${settingsPanel(room, open)}
-      <div class="go launch"><button class="second" data-act="present">${guests[me]!.ready ? 'Cofnij gotowość' : 'Gotowe'}</button>
-        ${me === host ? `<button type="button" class="main" data-act="start">${TEXTS.start}</button>` : ''} <button type="button" class="second" data-act="exit">${ONLINE.leave}</button></div>`);
-  }
-
-  /** Sam napis na panelu, gdy trzeba na coś poczekać. */
-  wait(text: string): void {
-    this.clear();
-    this.open(`<h1>${TEXTS.title}</h1><p class="lead">${text}</p><div class="go"><button type="button" class="second" data-act="exit">${TEXTS.menu}</button></div>`);
   }
 
   /** Czekanie w trakcie kampanii: `ready` z `all` osób już kliknęło. */
@@ -234,7 +164,15 @@ export class Hud {
     this.curtain.inert = false;
   }
 
+  /** Sam stół, na którym menu ułoży swoje rzeczy. */
+  sweep(): void {
+    this.clear();
+    this.curtain.classList.add('away');
+    this.curtain.inert = true;
+  }
+
   close(): void {
+    if (this.front.open) this.front.close();
     this.curtain.classList.add('away');
     this.curtain.inert = true;
   }
@@ -312,9 +250,8 @@ export class Hud {
     this.shelfHtml = '';
     this.tidy();
     this.card.hidden = false;
-    const { key, name, how, controls: keys } = MINIGAMES[state.minigame]!;
-    this.card.innerHTML = `
-      <div class="print"><figure class="front"><img alt="" width="728" height="452"><figcaption>${TEXTS.round(state.round, state.settings.rounds)}</figcaption></figure><div class="reverse" aria-hidden="true"><h2>${TEXTS.exact}</h2><p>${how}</p></div><button type="button" class="link-like" data-act="exact" aria-pressed="false" hidden>${TEXTS.exact}</button></div>
+    const { name, how } = MINIGAMES[state.minigame]!;
+    this.card.innerHTML = `${printHtml(TEXTS.round(state.round, state.settings.rounds), how)}
       <div class="brief"><h1></h1><div class="rest"></div></div>`;
     const find = <T extends HTMLElement>(what: string) => this.card.querySelector<T>(what)!;
     const [photo, title] = [find<HTMLImageElement>('.print img'), find('h1')];
@@ -322,8 +259,7 @@ export class Hud {
       const { key, name } = MINIGAMES[i]!;
       photo.src = photoOf(key);
       title.textContent = name;
-      // Długie słowa muszą się zmieścić obok zdjęcia.
-      title.style.fontSize = `${Math.min(104, 830 / Math.max(...name.split(' ').map((word) => word.length)))}px`;
+      title.style.fontSize = titleSize(name);
     };
     if (!calm) {
       const turns = 13;
@@ -335,9 +271,7 @@ export class Hud {
         if (!photo.isConnected) return;
       }
     } else show(state.minigame);
-    const controls = isTouch ? PADS[key].how : keys;
-    find('.rest').innerHTML = `<p>${PITCH[key]}</p>
-      <ul class="controls${controls.length > 4 ? ' many' : ''}">${controls.map((c) => `<li><span>${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>${c.text}</li>`).join('')}</ul>`;
+    find('.rest').innerHTML = restHtml(state.minigame);
     this.card.insertAdjacentHTML('beforeend', `<div class="shelf"></div>
       ${online ? `<div class="crowd"><ul>${cast.map((general) => `<li hidden style="--c:${GENERALS[general]!.uniform}"><img src="${this.art.heads[general]}" alt="${plain(GENERALS[general]!.name)}" width="50" height="50"></li>`).join('')}</ul><p class="ready"></p></div>` : ''}
       <div class="foot">
@@ -351,13 +285,7 @@ export class Hud {
 
   /** Odwraca zdjęcie: na drugiej stronie są dokładne zasady. */
   turn(): void {
-    const print = this.card.querySelector<HTMLElement>('.print');
-    const button = this.card.querySelector<HTMLElement>('button[data-act=exact]');
-    if (!print || !button) return;
-    const turned = print.classList.toggle('turned');
-    print.querySelector('.reverse')!.setAttribute('aria-hidden', String(!turned));
-    button.setAttribute('aria-pressed', String(turned));
-    button.textContent = turned ? TEXTS.turnBack : TEXTS.exact;
+    turnPrint(this.card);
   }
 
   private shelfHtml = '';

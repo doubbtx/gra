@@ -1,7 +1,9 @@
 import { GENERALS } from '../../data/generals.ts';
 import type { Army, Building, CampaignEvent, Order, Task } from '../sim/types.ts';
 import { PROVINCE_NAMES } from './map.ts';
-import type { MinigameKey } from './minigames.ts';
+import { TEXTS as COMMON } from '../../data/texts.ts';
+import type { Options } from '../../net/messages.ts';
+import { MINIGAMES, type MinigameKey } from './minigames.ts';
 import { CAMPAIGN } from './rules.ts';
 import { TASKS } from './tasks.ts';
 
@@ -33,13 +35,8 @@ export const RULES_TEXT: readonly string[] = [
 
 export const TEXTS = {
   title: 'Za dużo generałów',
-  lead: 'Minigra, tajne rozkazy i wojna. Kto po ośmiu rundach ma najpotężniejsze państwo, ten wygrywa.',
-  whoAreYou: 'Twój generał',
-  dress: 'Zrób własnego generała',
-  redress: 'Przebierz własnego generała',
   howMany: 'Ilu graczy',
   rivals: 'Rywale',
-  practice: 'Sama minigra, bez mapy',
   start: 'Zaczynamy',
   rules: 'Zasady',
   drawing: 'Losujemy minigrę',
@@ -178,9 +175,32 @@ export const APEL = {
   ties: 'Przy remisie wyżej jest ten, komu lepiej poszła ostatnia minigra.',
 } as const;
 
+/** Ekrany przed wojną: menu, wybór wojny, same minigry i poczekalnia. */
+export const FRONT = {
+  back: 'Wróć',
+  war: 'Wojna',
+  warHow: `Mapa, tajne rozkazy i ${CAMPAIGN.rounds} minigier`,
+  photos: 'Same minigry',
+  photosHow: `${MINIGAMES.length} do wyboru, bez mapy`,
+  online: 'Ze znajomymi',
+  onlineHow: 'Pokój z linkiem, do 8 osób',
+  previous: 'Poprzedni generał',
+  next: 'Następny generał',
+  dress: 'Zrób własnego',
+  redress: 'Przebierz',
+  bot: 'bot',
+  link: 'Link do pokoju',
+  ready: 'Gotowe',
+  notReady: 'Jednak nie',
+  change: 'Zmień',
+  see: 'Zobacz',
+  settings: 'Ustawienia',
+  terms: ({ arcade, rounds, shops, level, excluded }: Options) =>
+    [`<b>${arcade ? 'Same minigry' : 'Wojna'}</b>`, count(rounds, 'runda', 'rundy', 'rund'), ...(arcade ? [] : [shops ? 'sklepy' : 'bez sklepów']), `boty: ${Object.values(COMMON.difficulty)[level]}`, ...(excluded.length ? [`${MINIGAMES.length - excluded.length} z ${MINIGAMES.length} minigier`] : [])].join(', '),
+} as const;
+
 /** Granie ze znajomymi. */
 export const ONLINE = {
-  open: 'Zagraj ze znajomymi',
   connecting: 'Łączymy się z serwerem',
   waking: 'Serwer spał i właśnie się budzi. To trwa najwyżej minutę.',
   title: 'Poczekalnia',
@@ -197,8 +217,6 @@ export const ONLINE = {
   },
   copy: 'Kopiuj link',
   copied: 'Skopiowane',
-  people: (n: number) => `W pokoju: ${count(n, 'osoba', 'osoby', 'osób')}`,
-  bots: (n: number) => (n > 0 ? `Do składu dołączy ${count(n, 'bot', 'boty', 'botów')}.` : 'Komplet, bez botów.'),
   you: 'Ty',
   host: 'zakłada',
   changed: 'Ten kolor już ktoś ma, więc dostajesz inny.',

@@ -2,7 +2,7 @@ import './stages.css';
 
 /**
  * Przełącza części gry. Na stronie jest zawsze tylko jedna, a zmianę coś zasłania.
- * Do minigry prowadzi zdjęcie z karty, które rośnie na cały ekran i ożywa. Z minigry ostatnia klatka spada jako zdjęcie na stół.
+ * Do przebieralni prowadzi kotara. Do minigry prowadzi zdjęcie z karty, które rośnie na cały ekran i ożywa. Z minigry ostatnia klatka spada jako zdjęcie na stół.
  */
 export class Stages {
   private readonly wipe = document.createElement('div');
@@ -116,7 +116,7 @@ export class Stages {
     this.wipe.classList.remove('closed', 'open');
     void this.wipe.offsetWidth;
     this.wipe.classList.add(to);
-    await new Promise((done) => setTimeout(done, this.calm.matches ? 60 : 420));
+    await new Promise((done) => setTimeout(done, this.calm.matches ? 60 : to === 'closed' ? 230 : 270));
     await nextFrame();
   }
 }

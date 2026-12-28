@@ -49,16 +49,18 @@ export interface Wardrobe {
 export function openWardrobe(stage: HTMLElement): Wardrobe {
   stage.innerHTML = `<style>${css}</style><canvas id="room" tabindex="0" role="img" aria-label="${TEXTS.turn}" title="${TEXTS.turn}"></canvas>
     <form class="panel" novalidate>
-      <div class="top"><h1>${TEXTS.title}</h1><div class="tabs" role="tablist">${(Object.keys(TEXTS.tabs) as Tab[]).map((tab) => `<button type="button" role="tab" id="tab-${tab}" aria-controls="rows" data-tab="${tab}">${TEXTS.tabs[tab][0]}<span>${TEXTS.tabs[tab][1]}</span></button>`).join('')}</div></div>
-      <div class="rows" id="rows" role="tabpanel"></div>
-      <div class="bottom"><p class="problem" role="alert" hidden></p>
-        <button type="submit" class="main">${TEXTS.save}</button>
-        <button type="button" class="dice" data-act="random">${TEXTS.random}</button>
-        <button type="button" class="second" data-act="leave">${TEXTS.leave}</button></div>
+      <button type="button" class="back" data-act="leave">${TEXTS.leave}</button>
+      <h1>${TEXTS.title}</h1>
+      <div class="paper"><div class="tabs" role="tablist">${(Object.keys(TEXTS.tabs) as Tab[]).map((tab) => `<button type="button" role="tab" id="tab-${tab}" aria-controls="rows" data-tab="${tab}">${TEXTS.tabs[tab][0]}<span>${TEXTS.tabs[tab][1]}</span></button>`).join('')}</div>
+        <div class="rows" id="rows" role="tabpanel"></div></div>
+      <p class="problem" role="alert" hidden></p>
+      <div class="bottom"><button type="button" class="dice" data-act="random">${TEXTS.random}</button>
+        <button type="submit" class="main">${TEXTS.save}</button></div>
     </form>`;
   const find = <T extends HTMLElement>(name: string) => stage.querySelector<T>(name)!;
   const canvas = find<HTMLCanvasElement>('#room');
   const panel = find<HTMLFormElement>('.panel');
+  const paper = find('.paper');
   const rows = find('.rows');
   const problem = find('.problem');
   const room = new Room(canvas);
@@ -166,7 +168,6 @@ export function openWardrobe(stage: HTMLElement): Wardrobe {
   function complain(text: string): void {
     problem.textContent = text;
     problem.hidden = !text;
-    fit();
   }
 
   function save(): void {
@@ -194,9 +195,9 @@ export function openWardrobe(stage: HTMLElement): Wardrobe {
   }
 
   function fit(): void {
-    // Ten sam warunek co w style.css: w pionowym oknie panel jest na dole.
+    // Ten sam warunek co w style.css: w pionowym oknie kartka jest na dole.
     const below = innerWidth < innerHeight || innerWidth < 640;
-    room.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), below ? 0 : panel.offsetWidth, below ? panel.offsetHeight : 0);
+    room.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), below ? 0 : paper.offsetLeft + paper.offsetWidth, below ? paper.offsetHeight : 0);
   }
 
   function frame(now: number): void {

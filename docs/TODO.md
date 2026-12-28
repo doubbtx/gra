@@ -33,7 +33,7 @@ Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia�
 
 **Zatwierdzone 28 grudnia, w tej kolejności:** Kłamca, Rozbrajanie bomby, Dwupłatowce. Opis jest w `IDEAS.md`, w „Trzecia piątka z 28 grudnia”.
 
-**Zatwierdzone 28 grudnia, teraz w pracy, przed kolejnymi minigrami:** nowy układ ekranów, przejścia i apel z medalami. Mapa, oba przejścia oraz karta, pauza i podium we wszystkich minigrach są już w grze. Zostały menu z pokojem, a na końcu apel w 3D. Plan jest w `IDEAS.md`, w „Nowy układ ekranów, przejścia i apel”. Autor chce zachować kolory i to, że układ jest intuicyjny.
+**Zatwierdzone 28 grudnia, teraz w pracy, przed kolejnymi minigrami:** nowy układ ekranów, przejścia i apel z medalami. Mapa, menu, same minigry, pokój, przebieralnia, przejścia oraz karta, pauza i podium we wszystkich minigrach są już w grze. Został jeszcze apel w 3D. Plan jest w `IDEAS.md`, w „Nowy układ ekranów, przejścia i apel”. Autor chce zachować kolory i to, że układ jest intuicyjny.
 
 Odpadły: Wyścig zbrojeń, cała druga piątka i Kret w sztabie (impostor).
 

@@ -1,40 +1,50 @@
-/* Zasłona między menu a przebieralnią. Wjeżdża z lewej i wyjeżdża w prawo, z brzegami malowanymi jak szlaban. */
+/* Kotara przebieralni. Zasuwa się z obu stron i zaraz rozsuwa. */
 .wipe {
   position: fixed;
-  inset: 0 -40px;
+  inset: 0;
   z-index: 10;
-  display: grid;
-  place-content: center;
-  padding: 0 80px;
+  overflow: hidden;
   visibility: hidden;
-  transform: translateX(-101%);
+}
+.wipe::before,
+.wipe::after {
+  content: '';
+  position: absolute;
+  inset: 0 49.9% 0 0;
   background:
-    repeating-linear-gradient(-45deg, #c32633 0 20px, #f7eedf 20px 40px) left / 28px 100% no-repeat,
-    repeating-linear-gradient(-45deg, #c32633 0 20px, #f7eedf 20px 40px) right / 28px 100% no-repeat,
-    #35493f;
+    linear-gradient(#f0b54a 0 0) bottom / 100% 14px no-repeat,
+    repeating-linear-gradient(90deg, #8e1c26 0, #c32633 22px, #d8404a 34px, #c32633 48px, #8e1c26 70px);
+  transform: translateX(-101%);
 }
-.wipe p {
-  margin: 0;
-  color: #ffbf3a;
-  font: 900 clamp(40px, 9vw, 110px) / 1.05 Rubik, system-ui, sans-serif;
-  letter-spacing: -0.02em;
-  text-align: center;
-  text-wrap: balance;
-}
-.wipe.closed {
-  visibility: visible;
-  transform: none;
-  transition: transform 0.4s cubic-bezier(0.3, 0, 0.2, 1);
-}
-.wipe.open {
-  visibility: visible;
+.wipe::after {
+  inset: 0 0 0 49.9%;
   transform: translateX(101%);
-  transition: transform 0.4s cubic-bezier(0.6, 0, 0.7, 1);
+}
+/* Napis tylko dla czytników. Oczy widzą, dokąd się weszło. */
+.wipe p {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.wipe:is(.closed, .open) {
+  visibility: visible;
+}
+.wipe.closed::before,
+.wipe.closed::after {
+  transform: none;
+  transition: transform 0.22s cubic-bezier(0.3, 0, 0.3, 1);
+}
+.wipe.open::before,
+.wipe.open::after {
+  transition: transform 0.26s cubic-bezier(0.6, 0, 0.8, 1);
 }
 @media (prefers-reduced-motion: reduce) {
-  .wipe.closed,
-  .wipe.open {
-    transition: none;
+  .wipe::before,
+  .wipe::after {
+    transition: none !important;
   }
 }
 /* Zdjęcie między mapą a minigrą */

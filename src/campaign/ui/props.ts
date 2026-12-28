@@ -252,12 +252,5 @@ export function tableMesh(): THREE.Group {
     put(tube(0.09, 0.15, 0.36, DARK_WOOD, 'shiny', 8), 0, 0.32, 0),
     put(ball(0.18, DARK_WOOD, 'shiny'), 0, 0.58, 0),
   ), edge + 0.3, -0.05, 2.4, 0, -0.4, 0));
-  // Czerwony telefon do sojuszników
-  root.add(put(group(
-    put(tube(0.42, 0.75, 0.42, '#c32633', 'shiny', 4), 0, 0.22, 0, 0, Math.PI / 4),
-    put(tube(0.25, 0.25, 0.05, '#f1e7d2', 'matte', 12), 0, 0.42, 0.2, 0.55),
-    limb([-0.62, 0.62, -0.1], [0.62, 0.62, -0.1], 0.1, '#a81e2a', 'shiny'),
-    ...[-1, 1].map((s) => put(ball(0.2, '#a81e2a', 'shiny'), s * 0.62, 0.54, -0.1)),
-  ), edge + 0.2, -0.22, -2.4, 0, -0.5, 0));
   return bake(root, { vary: 0.05 });
 }

@@ -14,6 +14,7 @@ const { chromium } = require('playwright');
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   const shot = (name) => page.screenshot({ path: `${out}/wojna-${name}.png` });
   await page.goto(url);
+  await page.click('[data-act=war]');
   if (part === 'apel') await page.setViewportSize({ width: 480, height: 300 });
   await page.click('[data-act=start]');
   // Rozkazy klika się po kolei w to, co świeci: budowa, pobór i atak, tak jak zrobiłby to człowiek.

@@ -1,4 +1,5 @@
 @import '../../ui/card.css';
+@import './front.css';
 :root {
   --ink: #241f2b;
   --wall: #35493f;
@@ -202,6 +203,8 @@ kbd {
 .rank {
   left: 0;
   top: 78px;
+  /* Paski układają się między sobą, ale nie wchodzą na okienko prowincji. */
+  isolation: isolate;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -942,74 +945,6 @@ kbd {
 .lead {
   font-size: 18px;
 }
-.generals {
-  display: grid;
-  grid-template-columns: repeat(var(--n, 8), 1fr);
-  gap: 4px;
-}
-.generals button {
-  padding: 2px 0 0;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  line-height: 0;
-}
-.generals img {
-  width: 100%;
-  height: auto;
-}
-.generals button[aria-pressed='true'] {
-  background: var(--gold);
-  box-shadow: 0 0 0 3px var(--ink);
-}
-.who {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 16px;
-}
-.pair {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-}
-.levels {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
-}
-.levels button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 2px solid var(--paper);
-  border-radius: 22px;
-  background: none;
-}
-.levels button[aria-pressed='true'] {
-  background: var(--paper);
-  color: var(--ink);
-}
-.pair .levels {
-  gap: 6px;
-}
-.pair .levels button {
-  min-width: 38px;
-  min-height: 38px;
-  padding: 0 10px;
-  font-size: 15px;
-}
-.levels.small {
-  gap: 5px;
-  margin-top: 2px;
-}
-.levels.small button {
-  min-height: 32px;
-  padding: 0 9px;
-  font-size: 13.5px;
-}
 .go button {
   flex: none;
 }
@@ -1018,68 +953,6 @@ kbd {
   font-size: 18px;
 }
 .go .second {
-  font-size: 14px;
-}
-.main.other {
-  background: var(--paper);
-}
-.problem {
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--paper);
-  color: var(--ink);
-}
-
-/* Poczekalnia */
-.link {
-  display: flex;
-  gap: 12px;
-}
-.link input {
-  flex: 1;
-  padding: 0 14px;
-  border: 2px solid var(--paper);
-  border-radius: 14px;
-  background: var(--ink);
-  color: var(--paper);
-  font: 500 16px/1 Rubik, system-ui, sans-serif;
-  user-select: text;
-}
-.nick input {
-  min-height: 54px;
-  font-size: 24px;
-  font-weight: 700;
-}
-.people button.second {
-  font-size: 13px;
-}
-.people {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.people li {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  padding: 4px 4px 8px;
-  border-radius: 12px;
-  background: #28382f;
-  line-height: 1.2;
-}
-.people li.me {
-  background: var(--gold);
-  color: var(--ink);
-}
-.people b {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.people span {
   font-size: 14px;
 }
 .lost {
@@ -1095,16 +968,6 @@ kbd {
   background: var(--paper);
   color: var(--ink);
   font-weight: 700;
-}
-.rules {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding-left: 20px;
-  font-size: 15px;
-}
-.rules li::marker {
-  color: var(--gold);
 }
 .go {
   position: sticky;
@@ -1475,45 +1338,6 @@ tr.me td:last-child {
 }
 @media (prefers-reduced-motion: reduce) {
   .apel * { animation: none !important; transition: none !important; }
-}
-
-.settings {
-  margin: 0;
-  padding: 8px 0;
-  border: 0;
-  border-block: 1px solid #ffffff42;
-}
-.setting {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 39px;
-}
-.settings summary {
-  cursor: pointer;
-  padding: 10px 0 2px;
-  color: var(--gold);
-  font-weight: 700;
-}
-.settings .levels button:disabled {
-  cursor: default;
-  opacity: 0.45;
-}
-.settings .levels button[aria-pressed=true]:disabled {
-  opacity: 1;
-}
-.settings [data-act=pool][aria-pressed=false] {
-  text-decoration: line-through;
-}
-.inside .launch {
-  position: sticky;
-  bottom: 0;
-  padding-block: 10px;
-  background: var(--wall);
-  border-top: 1px solid #ffffff42;
-}
-.people .confirmed {
-  color: var(--gold);
 }
 
 /* Potęga z podziałem na części nie mieści się w zwykłej kurtynie. */

@@ -317,7 +317,7 @@ Autor: „rework UI, bo wygląda jak straszny AI slop. Kolory mogą zostać, ale
 1. Obrazki trzech ekranów do oceny: menu, mapa i karta minigry. **Zatwierdzone 28 grudnia** („UI wygląda super”), z jedną uwagą: w spisie graczy na mapie ma być cała głowa generała, a nie sama czapka. Obrazki: `docs/makiety/menu.jpg`, `mapa.jpg` i `karta.jpg`. Bryły na nich są prawdziwe, z gry, a liczby i teksty przykładowe.
 2. Mapa z rozkazami i oba przejścia. **W grze od 28 grudnia.** Przy okazji nowy wygląd dostała też karta wylosowanej minigry: zdjęcie, jedno zdanie, klawisze, a dokładne zasady na odwrocie.
 3. Karta minigry, pauza i wyniki, wspólne dla wszystkich minigier. **W grze od 28 grudnia.** Wyniki to podium w 3D z wypłatą pod nogami, a tabela jest pod przyciskiem.
-4. Menu, same minigry i pokój.
+4. Menu, same minigry i pokój. **W grze od 28 grudnia.** Kamera jeździ po stole między mapą, zdjęciami i szeregiem w pokoju, a do przebieralni wchodzi się przez kotarę.
 5. Apel.
 
 Najlepiej zrobić to zaraz po Chowanym w graty, a przed Kłamcą. Każda następna minigra to jeden zestaw ekranów więcej do poprawiania.

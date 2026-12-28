@@ -6,6 +6,7 @@ import { bake, group, part } from '../../ui/kit.ts';
 import { Quality } from '../../ui/quality.ts';
 import { mapOf } from '../sim/map.ts';
 import type { Army, Building, CampaignState, Land } from '../sim/types.ts';
+import { Desk, LINE, lineX, type Seat, type Thing } from './desk.ts';
 import { armyMesh, bridgeMesh, buildingMesh, crowdOf, fortMesh, kayakMesh, landMesh, pedestalMesh, poleMesh, shopMesh, tableMesh } from './props.ts';
 import { arrow, center, noise, outline, RIM, shapesOf, type Flat, type Shape } from './shape.ts';
 
@@ -41,6 +42,19 @@ export type Arrow = { from: number; to: number; color?: string };
 
 const smooth = (k: number) => k * k * (3 - 2 * k);
 
+/** Gdzie stoi kamera: nad mapą, w menu, nad pustym suknem ze zdjęciami albo przed szeregiem w poczekalni. */
+export type View = 'map' | 'menu' | 'photos' | 'room';
+type Shot = { from: THREE.Vector3; turn: THREE.Quaternion; fov: number; shift: { x: number; y: number }; fog: readonly [near: number, far: number]; focus: THREE.Vector3 };
+/** Ile sekund kamera jedzie po stole. */
+export const GLIDE = 0.5;
+const CLEAR = [150, 200] as const;
+const VIEWS = {
+  menu: { from: [0.2, 11.4, 23.6], to: [0.2, 0.2, 2.9], fov: 33, fog: [26, 46], focus: [0, 0, 3.4] },
+  photos: { from: [0, 21, 31], to: [0, 0, 25], fov: 33, fog: CLEAR, focus: [0, 0, 3.4] },
+  room: { from: [LINE.x, 5.2, LINE.z + 19.5], to: [LINE.x, 1.7, LINE.z], fov: 33, fog: [24, 58], focus: [LINE.x, 0, LINE.z] },
+} as const;
+const LAMP = new THREE.Vector3(-13, 15, 5);
+
 /** Makieta na stole: rysuje stan kampanii i pokazuje, co się na niej dzieje. */
 export class Board {
   private readonly renderer: THREE.WebGLRenderer;
@@ -73,6 +87,14 @@ export class Board {
   private size = { width: 1, height: 1 };
   private time = 0;
   private dirty = true;
+  private readonly desk: Desk;
+  private readonly lamp = new THREE.DirectionalLight('#ffc08a', 4.1);
+  private readonly fog = new THREE.Fog('#1c1827', ...CLEAR);
+  /** Druga kamera, która stoi już tam, dokąd ta prawdziwa dopiero jedzie. Według niej kładzie się napisy. */
+  private readonly goal = new THREE.PerspectiveCamera(30, 1, 1, 120);
+  private shots!: Record<View, Shot>;
+  private view: View = 'map';
+  private glide: { from: Shot; time: number } | null = null;
   /** Przyspieszenie pokazu. */
   speed = 1;
   calm = false;
@@ -85,10 +107,12 @@ export class Board {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.scene.background = new THREE.Color('#1c1827');
+    this.scene.fog = this.fog;
+    this.desk = new Desk(art);
 
     // Ciepła lampa nad stołem z lewej, chłodne okno z prawej.
-    const lamp = new THREE.DirectionalLight('#ffc08a', 4.1);
-    lamp.position.set(-13, 15, 5);
+    const { lamp } = this;
+    lamp.position.copy(LAMP);
     lamp.castShadow = true;
     lamp.shadow.mapSize.set(2048, 2048);
     lamp.shadow.normalBias = 0.03;
@@ -100,7 +124,7 @@ export class Board {
     this.quality = new Quality(this.renderer, [lamp], 0, 0.8);
     const window = new THREE.DirectionalLight('#7f95ff', 1.5);
     window.position.set(12, 8, -9);
-    this.scene.add(lamp, window, new THREE.HemisphereLight('#a9b4ff', '#7a5648', 1.55), tableMesh(), this.water, this.arrows);
+    this.scene.add(lamp, lamp.target, window, new THREE.HemisphereLight('#a9b4ff', '#7a5648', 1.55), tableMesh(), this.water, this.arrows, this.desk.menu, this.desk.line);
   }
 
   /** Kładzie na stół inną mapę i zdejmuje wszystko, co należało do poprzedniej. */
@@ -144,6 +168,7 @@ export class Board {
   /** Własny generał się przebrał albo weszli goście z własnymi: zdejmuje z makiety wszystko, co zrobiono po staremu. Potem trzeba zawołać `show`. */
   refresh(): void {
     if (!this.art.refresh()) return;
+    this.desk.forget();
     for (const key of [...this.lands.keys()]) if (Number(key.split(':')[1]) >= OWN) this.lands.delete(key);
     for (const key of [...this.armies.keys()]) if (Number(key.split(':')[0]) >= OWN) this.armies.delete(key);
     for (const tile of this.tiles) if (tile.paint >= OWN) [tile.paint, tile.crowd] = [-2, ''];
@@ -432,10 +457,29 @@ export class Board {
     }
   }
 
-  /** Prowincja pod wskaźnikiem albo -1. */
-  pick(x: number, y: number): number {
+  private ray(x: number, y: number): THREE.Raycaster {
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2((x / this.size.width) * 2 - 1, 1 - (y / this.size.height) * 2), this.camera);
+    return ray;
+  }
+
+  /** Co leży w menu pod wskaźnikiem. Kto celuje obok rzeczy, trafia w mapę albo w sam stół. */
+  thing(x: number, y: number): Thing | 'map' | null {
+    if (this.view !== 'menu' || this.glide) return null;
+    return this.desk.pick(this.ray(x, y)) ?? (this.pick(x, y) < 0 ? null : 'map');
+  }
+
+  /** Generał gracza na cokole i szereg w poczekalni. */
+  setHero(general: number): void {
+    if (this.desk.setHero(general, this.calm)) this.dirty = true;
+  }
+  setLine(seats: readonly Seat[]): void {
+    if (this.desk.setLine(seats)) this.dirty = true;
+  }
+
+  /** Prowincja pod wskaźnikiem albo -1. */
+  pick(x: number, y: number): number {
+    const ray = this.ray(x, y);
     let best = -1;
     let distance = Infinity;
     this.tiles.forEach((tile, id) => {
@@ -469,17 +513,19 @@ export class Board {
     this.refit = () => this.resize(width, height, ratio, top, bottom, left);
     this.size = { width, height };
     this.quality.resize(width, height, ratio);
-    this.camera.aspect = width / height;
+    this.camera.aspect = this.goal.aspect = width / height;
+    const { goal } = this;
     const { back, front } = this.extent;
     const edge = [this.extent.left, (this.extent.left + this.extent.right) / 2, this.extent.right].flatMap((x) => [new THREE.Vector3(x, 1.5, back), new THREE.Vector3(x, 0, front)]);
     const [midX, midZ] = [(this.extent.left + this.extent.right) / 2, (back + front) / 2];
+    goal.fov = 30;
     const place = (distance: number) => {
-      this.camera.clearViewOffset();
-      this.camera.position.set(midX, distance * 0.83, midZ + distance * 0.56);
-      this.camera.lookAt(midX, 0, midZ);
-      this.camera.updateProjectionMatrix();
-      this.camera.updateMatrixWorld();
-      const points = edge.map((p) => p.clone().project(this.camera));
+      goal.clearViewOffset();
+      goal.position.set(midX, distance * 0.83, midZ + distance * 0.56);
+      goal.lookAt(midX, 0, midZ);
+      goal.updateProjectionMatrix();
+      goal.updateMatrixWorld();
+      const points = edge.map((p) => p.clone().project(goal));
       const xs = points.map((p) => ((p.x + 1) / 2) * width);
       const ys = points.map((p) => ((1 - p.y) / 2) * height);
       return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
@@ -493,14 +539,98 @@ export class Board {
       else near = middle;
     }
     const seen = place(far);
-    const dx = (seen.left + seen.right) / 2 - (left + (width - left) / 2);
-    const dy = (seen.top + seen.bottom) / 2 - (top + (height - top - bottom) / 2);
-    this.camera.setViewOffset(width, height, dx, dy, width, height);
-    this.camera.updateMatrixWorld();
+    const shift = { x: (seen.left + seen.right) / 2 - (left + (width - left) / 2), y: (seen.top + seen.bottom) / 2 - (top + (height - top - bottom) / 2) };
+    const map: Shot = { from: goal.position.clone(), turn: goal.quaternion.clone(), fov: 30, shift, fog: CLEAR, focus: new THREE.Vector3() };
+    // W węższym oknie kamera odjeżdża, żeby na szerokość było widać tyle samo.
+    const wider = Math.max(1, 16 / 9 / goal.aspect);
+    const still = ({ from, to, fov, fog, focus }: (typeof VIEWS)[keyof typeof VIEWS]): Shot => {
+      const target = new THREE.Vector3(...to);
+      goal.position.set(from[0], from[1], from[2]).sub(target).multiplyScalar(wider).add(target);
+      goal.lookAt(target);
+      return { from: goal.position.clone(), turn: goal.quaternion.clone(), fov, shift: { x: 0, y: 0 }, fog: [fog[0] * wider, fog[1] * wider], focus: new THREE.Vector3(...focus) };
+    };
+    this.shots = { map, menu: still(VIEWS.menu), photos: still(VIEWS.photos), room: still(VIEWS.room) };
+    this.aim(goal, this.shots[this.view]);
+    if (!this.glide) this.settle();
+  }
+
+  private aim(camera: THREE.PerspectiveCamera, { from, turn, fov, shift }: Shot): void {
+    const { width, height } = this.size;
+    camera.position.copy(from);
+    camera.quaternion.copy(turn);
+    camera.fov = fov;
+    camera.setViewOffset(width, height, shift.x, shift.y, width, height);
+    camera.updateMatrixWorld();
+  }
+
+  private stage(shot: Shot): void {
+    this.aim(this.camera, shot);
+    [this.fog.near, this.fog.far] = shot.fog;
+    this.lamp.target.position.copy(shot.focus);
+    this.lamp.position.copy(LAMP).add(shot.focus);
+    this.dirty = true;
+  }
+
+  /** Kamera dojechała: chowa to, czego stąd i tak nie widać. */
+  private settle(): void {
+    this.glide = null;
+    this.desk.menu.visible = this.view === 'menu';
+    this.desk.menu.position.z = 0;
+    this.desk.line.visible = this.view === 'room';
+    this.stage(this.shots[this.view]);
+  }
+
+  /** Kamera przejeżdża po stole w inne miejsce. */
+  look(view: View): void {
+    if (view === this.view) return;
+    const { camera, fog, lamp } = this;
+    const offset = camera.view;
+    const from: Shot = { from: camera.position.clone(), turn: camera.quaternion.clone(), fov: camera.fov, shift: { x: offset?.offsetX ?? 0, y: offset?.offsetY ?? 0 }, fog: [fog.near, fog.far], focus: lamp.target.position.clone() };
+    if (view === 'menu') this.desk.menu.visible = true;
+    if (view === 'room') this.desk.line.visible = true;
+    this.view = view;
+    if (!this.shots) return;
+    this.aim(this.goal, this.shots[view]);
+    if (this.calm) this.settle();
+    else this.glide = { from, time: 0 };
+  }
+
+  private slide(dt: number): void {
+    if (!this.glide) return;
+    const { from } = this.glide;
+    const to = this.shots[this.view];
+    this.glide.time += dt;
+    const k = Math.min(1, this.glide.time / GLIDE);
+    if (k === 1) return this.settle();
+    const e = smooth(k);
+    const mix = (a: number, b: number) => a + (b - a) * e;
+    this.stage({
+      from: from.from.clone().lerp(to.from, e),
+      turn: from.turn.clone().slerp(to.turn, e),
+      fov: mix(from.fov, to.fov),
+      shift: { x: mix(from.shift.x, to.shift.x), y: mix(from.shift.y, to.shift.y) },
+      fog: [mix(from.fog[0], to.fog[0]), mix(from.fog[1], to.fog[1])],
+      focus: from.focus.clone().lerp(to.focus, e),
+    });
+    // Rzeczy z menu zsuwają się z dołu mapy, zamiast zniknąć w miejscu.
+    this.desk.menu.position.z = this.view === 'map' ? 7 * e : 0;
+  }
+
+  /** Gdzie na ekranie jest punkt stołu, gdy kamera już dojedzie. */
+  anchor(x: number, y: number, z: number): { x: number; y: number } {
+    const p = new THREE.Vector3(x, y, z).project(this.goal);
+    return { x: ((p.x + 1) / 2) * this.size.width, y: ((1 - p.y) / 2) * this.size.height };
+  }
+
+  /** Miejsce w szeregu: pod cokołem albo na piersi generała. */
+  seat(i: number, count: number, up: number): { x: number; y: number } {
+    return this.anchor(LINE.x + lineX(i, count), up, LINE.z + (up > 0 ? 0 : 1.6));
   }
 
   update(dt: number): void {
     this.time += dt;
+    this.slide(dt);
+    if (this.desk.update(dt, this.calm)) this.dirty = true;
     const moving = this.dirty || this.tweens.length > 0 || this.bits.length > 0;
     this.dirty = false;
     const fast = dt * this.speed;
