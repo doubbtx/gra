@@ -1,6 +1,6 @@
 # Dla AI, które pomaga przy tym projekcie
 
-1. Przeczytaj `CLAUDE.md` (krótki) i `docs/TODO.md`. Resztę otwieraj dopiero, gdy jest potrzebna.
+1. Przeczytaj `CLAUDE.md` (krótki), `docs/HANDOFF.md` i `docs/TODO.md`. Obowiązują Cię tak samo, choć nazwa pierwszego mówi o innym AI. Resztę otwieraj dopiero, gdy jest potrzebna.
 2. Odpowiadaj autorowi po polsku, krótko i bez żargonu.
 3. Pracuj na gałęzi `claude/practical-edison-0s1scz`. Zacznij od `git pull`, a przed każdym wypchnięciem zrób go jeszcze raz. Nigdy nie wypychaj na siłę. Pracuje na niej jednocześnie drugie AI.
 4. Nagrania idą na gałąź `dzwieki`, a nie tutaj.
