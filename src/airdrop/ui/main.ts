@@ -30,7 +30,7 @@ export const openAirdrop: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: ['start'],
+        opening: ['airdrop'],
         input: () => ({ ...controls.steer, dive: controls.dive, tug: controls.tug, ...controls.presses() }),
         reset: () => own?.reset(),
         onTick(events, state, human, cast, now) {
@@ -44,7 +44,7 @@ export const openAirdrop: OpenMinigame = (stage) =>
             if (e.type === 'kick' && e.whom === human) panel.tell(TEXTS.kicked(name(e.player)));
             if (e.type === 'open' && e.player === human && e.by >= 0) panel.tell(TEXTS.forced(name(e.by)));
             if (e.type === 'open' && e.by === human) panel.tell(TEXTS.cord(name(e.player)));
-            if (e.type === 'ready' && e.jump === RULES.jumps - 1) desk.say('closing');
+            if (e.type === 'ready' && e.jump === RULES.jumps - 1) desk.say('airdropEnd');
             if (e.type === 'show') desk.announcer.watch(state.players.map((p) => p.points));
           }
         },

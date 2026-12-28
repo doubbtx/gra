@@ -30,7 +30,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 ## 2. Co robić teraz, po kolei
 
 1. Gotowe do ogrania są Kłamca, Rozbrajanie bomby i Dwupłatowce. Gotowe projekty są w `IDEAS.md`, w „Projekty trzech następnych minigier”. Lista miejsc do zmiany przy nowej minigrze jest w `HANDOFF.md`.
-2. **Nowe nagrania**, gdy tylko pojawią się na gałęzi `dzwieki`. Etapy 7, 9 i 8 można włożyć od razu, każdy osobno. Co z czym podmienić, jest w `HANDOFF.md`, w „Podłączanie nowych nagrań”.
+2. Nagrania z etapów 1–10 są w grze, w tym 220 słów do Dyktanda.
 3. **Uwagi autora po graniu** mają pierwszeństwo przed punktem 1, jeśli autor napisze, żeby działać.
 
 Nowy układ ekranów jest skończony: mapa, menu, same minigry, pokój, przebieralnia, przejścia, karta, pauza i podium minigier oraz apel w 3D. Plan i to, dlaczego tak, jest w `IDEAS.md`, w „Nowy układ ekranów, przejścia i apel”.
@@ -50,8 +50,6 @@ Nowy układ ekranów jest skończony: mapa, menu, same minigry, pokój, przebier
 ## 4. Drobne rzeczy bez pytania
 
 - Nikt nie odsłuchał uchem wszystkich nagrań. Niepewne są `narrator_vip-zmiana_1` i trudne słowa w Dyktandzie. Jeśli któreś brzmi źle, dopisz je do zamówienia.
-- Do nagrania są cztery etapy, razem 329 plików: 7 (Desant, Przetarg, „Kapral patrzy”, mapa), 9 (gęsi, Chowany w graty, stół sztabu, podium i apel), 8 (słowa do Dyktanda) i 10 (trzy następne minigry). Do tego czasu grają pożyczone.
-- Dyktando czeka na Etap 8, czyli 100 nowych słów (`docs/audio/DICTATION.md`). Po włożeniu nagrań podnieś `RECORDED` w `src/dictation/data/words.ts` ze 120 na 220. Do tego czasu starcza słów na 9 partii bez powtórki.
 - `scripts/simulate-gear.ts` nie zna `--seed`, więc nie da się go puścić na kilku ziarnach naraz.
 - Render nie ma dostępu do repozytorium, dlatego serwer wdraża się ręcznie. Gdyby autor dał mu dostęp w ustawieniach GitHuba, zniknąłby najczęstszy powód, dla którego nie da się wejść do pokoju.
 

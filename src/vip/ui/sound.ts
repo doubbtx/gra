@@ -45,7 +45,7 @@ export class Sound extends Synth {
           // Podrzucony tort brzmi dla obstawy tak samo jak prawdziwy.
           if (ear.guard && Math.hypot(at.x - ear.x, at.y - ear.y) < RULES.alarm) this.effect('crowd_gasp', 0.5, { pan });
           break;
-        case 'dress': if (own) this.effect('cloth_rip', 0.35); break;
+        case 'dress': if (own) this.effect('coat_swap', 0.35); break;
         case 'dressed': if (own) this.effect('hat_pick', 0.7); break;
         case 'clue': if (ear.guard && ear.hunt === e.player) this.effect('guard_radio', 0.6); break;
         case 'mark': if (ear.guard) this.effect('guard_radio', own ? 0.55 : 0.4); break;

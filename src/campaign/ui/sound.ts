@@ -2,25 +2,26 @@ import { Synth } from '../../ui/synth.ts';
 
 /** Dźwięki makiety: figurki, budynki i bitwy na drewnianym stole. */
 export class MapSound extends Synth {
-  protected override readonly scene = 'amb_map';
+  protected override scene: 'amb_map'|'amb_hall'='amb_map';
+  override settle(){this.scene='amb_map';super.settle()}
   protected override readonly music = 'music_menu';
 
   /** Budowa albo rekruci na placu. */
   raise(): void {
-    if (!this.effect('hammer_slam', 0.6)) this.clunk(0.4);
+    if (!this.effect('map_build', 0.7)) this.clunk(0.4);
   }
 
   /** Wszystkie oddziały ruszają naraz. */
   charge(): void {
-    if (!this.effect('march', 0.8)) this.clunk(0.5);
+    if (!this.effect('map_march', 0.7)) this.clunk(0.5);
   }
 
   /** Zderzenie oddziałów. `resisted` to prawda, gdy ktoś się broni. */
   clash(tanks: boolean, resisted: boolean, mine: boolean): void {
     const v = mine ? 1 : 0.55;
     if (!resisted) return;
-    if (!this.effect(tanks ? 'tank_cannon' : 'rifle', 0.7 * v)) this.hiss({ time: 0.12, volume: 0.6 * v, from: 900, filter: 'bandpass', sharp: 1.5 });
-    this.effect('shot_far', 0.5 * v, { delay: 0.16 });
+    if (!this.effect(tanks ? 'tank_cannon' : 'map_battle', 0.7 * v)) this.hiss({ time: 0.12, volume: 0.6 * v, from: 900, filter: 'bandpass', sharp: 1.5 });
+    if (tanks) this.effect('map_battle', 0.6 * v, { delay: 0.16 });
   }
 
   /** Czym skończyła się bitwa: prowincja zdobyta, mury rozwalone albo atak odparty. */
@@ -43,7 +44,7 @@ export class MapSound extends Synth {
 
   /** Marsz na apel z medalami. Gra raz i cichnie, a w menu wraca zwykła muzyka. */
   parade(): void {
-    this.play('music_results', false);
+    this.scene='amb_hall';super.settle();this.play('music_results', false);
   }
 
   /** Werbel, który kończy się za `seconds`, w chwili ogłoszenia złotego medalu. */
@@ -63,8 +64,8 @@ export class MapSound extends Synth {
 
   /** Złoty medal wali w pierś i dzwoni, a kapsel najpierw odbija się od czapki. */
   medal(gold: boolean): void {
-    if (gold) this.effect('hammer_slam', 0.7);
-    else if (this.effect('helmet_bonk', 0.8)) return void this.effect('medal', 0.6, { delay: 0.5 });
+    if (gold) this.effect('medal_slam', 0.7);
+    else if (this.effect('cap_drop', 0.7)) return void this.effect('medal', 0.6, { delay: 0.5 });
     if (this.effect(gold ? 'medal_gold' : 'medal', 0.9)) return;
     this.clunk(gold ? 0.5 : 0.35);
     this.tone({ from: gold ? 1760 : 940, to: gold ? 1740 : 880, time: gold ? 0.5 : 0.09, type: 'sine', volume: gold ? 0.22 : 0.16, delay: 0.05 });
@@ -73,28 +74,28 @@ export class MapSound extends Synth {
 
   /** Wielki medal zjeżdża spod sufitu na łańcuchu. */
   chain(): void {
-    this.effect('lamp_off', 0.6);
-    this.effect('crank_turn', 0.7, { delay: 0.1 });
+    this.effect('medal_chain', 0.7);
+
     this.effect('crowd_gasp', 0.5, { delay: 0.7 });
   }
 
   /** Gaśnie światło i coś nadjeżdża z góry. */
   dark(): void {
-    this.effect('lamp_off', 1);
-    this.effect('shell_whistle', 0.7, { delay: 0.45 });
+    this.effect('hall_dark', 0.7);
+    this.effect('tank_fall', 0.7, { delay: 0.45 });
   }
 
   /** Czołg spada na stos. */
   tank(): void {
-    if (!this.effect('car_crash', 1)) this.clunk(1);
-    this.effect('hammer_slam', 1);
+    if (!this.effect('tank_crash', 0.8)) this.clunk(1);
+
     this.effect('crowd_gasp', 0.8, { delay: 0.15 });
   }
 
   /** Lufa pluje konfetti, a czapki lecą w górę. */
   salute(): void {
-    this.effect('tank_cannon', 0.9);
-    this.effect('hat_throw', 0.8, { delay: 1.9 });
+    this.effect('tank_party', 0.7);
+    this.effect('hats_up', 0.7, { delay: 1.9 });
     this.effect('hats_fall', 0.7, { delay: 3.4 });
   }
 

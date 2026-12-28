@@ -14,6 +14,7 @@ type Hooks = {
   /** Za tyle sekund będzie wiadomo, kto dostaje złoty medal. */
   onDrum: (seconds: number) => void;
   /** Medal zjeżdża na łańcuchu. */
+  onLayer: () => void;
   onChain: () => void;
   onMedal: (gold: boolean) => void;
   /** Gaśnie światło, a po nim spada czołg. */
@@ -139,7 +140,7 @@ export class Ceremony {
   }
 
   /** Cały apel. Oddaje fałsz, gdy ktoś go przerwał. */
-  async play(war: War, speed: number, { onDrum, onChain, onMedal, onDark, onTank, onSalute, onWinner }: Hooks): Promise<boolean> {
+  async play(war: War, speed: number, { onDrum, onLayer, onChain, onMedal, onDark, onTank, onSalute, onWinner }: Hooks): Promise<boolean> {
     const { state, cast, me } = war;
     const awards = awardsOf(state);
     const table = ranking(state, awards);
@@ -229,6 +230,7 @@ export class Ceremony {
       stands[player]!.querySelector('b')!.textContent = String(totals[player]);
       tell(`<b>${name(player)}.</b> ${APEL.total}: ${powerText(totals[player]!)}. ${beaten.length ? `<b>${APEL.passes(beaten.join(', '))}</b>` : ''}`);
       await hall.raise(player, APEL.columns.gold, CAMPAIGN.power.medal, 0.45);
+      if (running()) onLayer();
       await hall.wait(2.3);
     }
     if (!running()) return false;

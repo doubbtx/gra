@@ -74,7 +74,7 @@ export const WORDS: readonly string[] = [
 ];
 
 /** Tyle słów ma już nagranie. Dalsze czekają w zamówieniu i jeszcze się nie losują. Po włożeniu nagrań trzeba tu wpisać 220. */
-export const RECORDED = 120;
+export const RECORDED = 220;
 
 export type Level = 'medium' | 'hard' | 'sentence';
 /** Skąd dokąd w `WORDS` sięga każdy poziom. Pierwsze 36 słów, te łatwe, już się nie losuje. */

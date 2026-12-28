@@ -146,7 +146,7 @@ Mapa: samodzielny lider po trzech rundach wygrywa 24% wojen w osiem osób, a gra
 
 ## Dźwięki
 
-Zamówienie jest w `docs/audio/`: `PROMPT.md` to gotowe polecenie dla AI od dźwięku, `VOICES.md` głosy, `EFFECTS.md` odgłosy, a `files.csv` lista plików. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Etapy 1–6 są nagrane i włożone. Do nagrania są Etapy 7, 9, 8 i 10, w tej kolejności.
+Zamówienie jest w `docs/audio/`: `PROMPT.md` to gotowe polecenie dla AI od dźwięku, `VOICES.md` głosy, `EFFECTS.md` odgłosy, a `files.csv` lista plików. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Etapy 1–10 są włożone do gry (dzwieki 6d83230).
 
 ### Podłączanie nowych nagrań
 
@@ -207,6 +207,6 @@ Zamówienie jest w `docs/audio/`: `PROMPT.md` to gotowe polecenie dla AI od dźw
 
 Kwestie Halinki z obu etapów (`narrator_desant`, `przetarg`, `kapral`, `chowany`, `apel` i ich końcówki) dopisuje się w `src/data/narrator.ts`, a ogłasza przez `announcer.say(...)`, tak jak w Warsztacie.
 
-**Etap 8:** po włożeniu słów podnieś `RECORDED` w `src/dictation/data/words.ts` ze 120 na 220 i wdróż serwer.
+**Etap 8:** Dyktando używa 220 nagrań. Zmiana puli wymaga wdrożenia serwera.
 
-**Etap 10** obejmuje Kłamcę, Rozbrajanie bomby i Dwupłatowce. Dopóki nie ma nagrań, korzystają ze wspólnych odgłosów w `src/game/board.ts`. Po dostawie rozdziel je zgodnie z `EFFECTS.md`.
+**Etap 10** obejmuje Kłamcę, Rozbrajanie bomby i Dwupłatowce. Ich odgłosy obsługuje `src/game/foley.ts`.

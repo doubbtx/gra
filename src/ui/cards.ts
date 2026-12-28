@@ -103,6 +103,7 @@ export class Cards {
       if (act === 'menu') handlers.onMenu();
       if (act === 'leave') handlers.onLeave();
       if (act === 'resume') handlers.onResume();
+      if(act==='exact')this.sound.effect('card_turn',.7);
       if (act === 'exact') this.turn(button!, '.print', 'turned', CARDS.exact, CARDS.photo);
       if (act === 'table') this.turn(button!, '.end', 'listed', CARDS.table, CARDS.podium);
       if (act === 'sound') {

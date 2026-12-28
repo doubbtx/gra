@@ -133,7 +133,8 @@ export function desk(world: Screen) {
     ),
   );
   panel.add(put(crank, -139, -172, 10));
-  return (kind: number, wires: number[], progress: number) => {
+  return (kind: number, wires: number[], progress: number, dx: number, dy: number) => {
+    panel.position.set(dx * panel.scale.x, -dy * panel.scale.y, -1);
     knobs.forEach((v, i) => (v.visible = i === kind));
     cords.forEach((row, i) => row.forEach((v, j) => (v.visible = kind === 0 && wires[i] === j)));
     crank.visible = kind === 5;

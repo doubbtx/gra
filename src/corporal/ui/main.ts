@@ -32,7 +32,7 @@ export const openCorporal: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: ['start'],
+        opening: ['corporal'],
         input: () => ({ ...controls.steer, sneak: controls.sneak, act: controls.press() }),
         reset: () => own?.reset(),
         onTick(events, state, human, cast, now) {
@@ -48,7 +48,7 @@ export const openCorporal: OpenMinigame = (stage) =>
             if (e.type === 'caught' && e.by === human) panel.tell(TEXTS.tip(name(e.player)));
           }
           if (state.phase === 'play' && state.phaseEndsAt - state.tick === CLOSING * TICKS_PER_SECOND) {
-            desk.say('closing');
+            desk.say('corporalEnd');
             panel.tell(TEXTS.hurry);
           }
           if (state.phase === 'play' && state.tick % (5 * TICKS_PER_SECOND) === 0) desk.announcer.watch(state.players.map((p) => p.points));

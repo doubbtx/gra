@@ -6,6 +6,16 @@ export const NARRATOR = 'Halinka';
  * Dwie nagrane nie mają już swojej chwili, bo Tor pułapek ma nowe zasady: o stawianiu pułapek i o własnej pułapce.
  */
 export const NARRATOR_LINES = {
+  airdrop: ['Skaczemy z samolotu do oprysków. Spadochron otwieramy dla siebie, a nie dla rodziny.'],
+  airdropEnd: ['Ostatni skok. Lądowanie w dziurze nie zwalnia z pracy.'],
+  auction: ['Przetarg uważam za uczciwy. Kto rzuci butem, ten wraca bez buta.'],
+  auctionEnd: ['Ostatnia skrzynia, liczona podwójnie. Zwrotów nie przyjmujemy.'],
+  corporal: ['Po ciszy nocnej nikt nie wychodzi. Dla mnie dwie butelki.'],
+  corporalEnd: ['Kapral robi się nerwowy. Ja też, bo sklep zamykają.'],
+  junk: ['Inwentaryzacja magazynu. Kto się rusza, tego skreślam z listy.'],
+  junkEnd: ['Ostatni szuka. Sprzętu ma być tyle, ile było.'],
+  ceremony: ['Rozdanie medali. Kto nie dostał złotego, dostanie kapsel.'],
+  ceremonyTank: ['Czołg jest pożyczony. Do piątku.'],
   /** Początek każdej minigry. */
   start: ['Ćwiczenia uznaje się za rozpoczęte. Kto nie podpisał listy, też bierze udział.', 'Kurwa, znowu oni. A, włączone. Dzień dobry.'],
   oneBullet: ['Uwaga, uwaga. Starczyło po jednym naboju na osobę. Proszę się nie pchać.'],

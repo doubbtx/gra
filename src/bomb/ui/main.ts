@@ -1,3 +1,4 @@
+import { impact } from '../../game/impact.ts';
 import { desk } from './desk.ts';
 import { board } from '../../game/board.ts';
 import { BOMB, titles, signs, allowed } from '../sim/online.ts';
@@ -7,11 +8,58 @@ const paper = '#ffedbb',
   red = '#a93027';
 export const openBomb = board('bomb', BOMB, ['Klapki', 'Pomyłki'], (world) => {
   const change = desk(world);
-  return ({ ctx, box, label, name }, s, h) => {
+  let hits = 0,
+    successAt = -100,
+    tick = -1,
+    book = 0,
+    opened = false,
+    progress = 0,
+    stepAt = -100,
+    hadShield = false,
+    saved = false;
+  const explosions = new Map<number, number>();
+  return (brush, s, h) => {
+    const { ctx, box, label, name } = brush;
     const p = s.players[h]!,
       m = s.modules[Math.min(p.hits, 3)]!,
       { a, b, kind, code } = m;
-    change(kind, m.wires, p.progress);
+    if (s.tick < tick || tick < 0) {
+      hits = p.hits;
+      successAt = -100;
+      explosions.clear();
+      opened = false;
+      progress = 0;
+      stepAt = -100;
+      hadShield = p.shield;
+      saved = false;
+    }
+    tick = s.tick;
+    if (hits !== p.hits) {
+      successAt = tick;
+      hits = p.hits;
+    }
+    if (p.manual !== opened) {
+      opened = p.manual;
+      book = tick;
+    }
+    if (p.progress !== progress) {
+      stepAt = tick;
+      progress = p.progress;
+    }
+    if (p.wait === 0) saved = false;
+    if (hadShield && !p.shield) saved = true;
+    hadShield = p.shield;
+    s.players.forEach((q, i) => {
+      if (q.boom && !explosions.has(i)) explosions.set(i, tick);
+    });
+    const age = tick - (explosions.get(h) ?? -999),
+      cough = age < 360 && p.wait > 0;
+    const shake = age < 38 ? Math.pow(1 - age / 38, 2) : 0;
+    const dx = Math.cos(age * 2.7) * shake * 22,
+      dy = Math.sin(age * 1.6) * shake * 17;
+    change(kind, m.wires, p.progress, dx, dy);
+    ctx.save();
+    ctx.translate(dx, dy);
     s.players
       .map((_, i) => i)
       .filter((i) => i !== h)
@@ -21,10 +69,22 @@ export const openBomb = board('bomb', BOMB, ['Klapki', 'Pomyłki'], (world) => {
         const root = world.actor(i, s.tick / 60);
         root.position.set((x - 600) * 0.009, 0.23 + 0.018 * Math.sin(i + s.tick * 0.05), -4.1);
         root.rotation.y = (600 - x) * 0.00092;
-        root.rotation.x = q.boom ? 0.54 : 0.04 * Math.sin(i + s.tick * 0.036);
+        const since = tick - (explosions.get(i) ?? -999);
+        root.rotation.x = q.boom
+          ? since < 25
+            ? -0.65 + since * 0.04
+            : 0.34 + 0.15 * Math.sin(tick * 0.26)
+          : 0.04 * Math.sin(i + s.tick * 0.036);
+        impact(brush, x, 180, since, 0.32);
         box(x - 72, 199, 144, 46, '#161b1de8');
         label(name(i), x, 211, 16, paper, 138);
-        label(q.done ? 'GOTOWE' : q.hits + '/4  •  ' + Math.max(0, Math.ceil(q.time / 60)) + ' s', x, 232, 20, q.fast ? '#ff7755' : paper);
+        label(
+          q.done ? 'GOTOWE' : q.boom ? 'SADZA' : q.hits + '/4  •  ' + Math.max(0, Math.ceil(q.time / 60)) + ' s',
+          x,
+          232,
+          20,
+          q.fast ? '#ff7755' : paper,
+        );
         if (!q.done) {
           if (p.charge && allowed(s, i)) {
             box(x - 70, 247, 65, 32, red, 10 + i);
@@ -36,10 +96,21 @@ export const openBomb = board('bomb', BOMB, ['Klapki', 'Pomyłki'], (world) => {
           }
         }
       });
-    label(p.boom ? 'SADZA' : Math.max(0, Math.ceil(p.time / 60)) + ' s', 218, 370, 54, p.fast ? '#ff835b' : '#ffd255');
+    ctx.restore();
+    ctx.save();
+    ctx.translate(dx, dy);
+    const danger = (p.time < 900 || p.fast) && !p.boom && !p.done;
+    if (danger) {
+      ctx.shadowBlur = 23;
+      ctx.shadowColor = '#ff3411';
+      box(109, 314, 219, 118, '#761505');
+      ctx.shadowBlur = 0;
+    }
+    label(p.boom ? '½ PKT' : Math.max(0, Math.ceil(p.time / 60)) + ' s', 218, 370, 50, danger ? '#fff1c7' : '#ffd255');
     box(93, 437, 247, 83, '#151616ee');
     label('Klapka ' + Math.min(4, p.hits + 1) + ' / 4', 217, 461, 25);
-    label('Przyspieszenia × ' + p.charge, 217, 507, 18);
+    for (let i = 0; i < 4; i++) box(107 + i * 57, 482, 49, 6, i < p.hits ? '#69ef9a' : i === p.hits ? '#ffd554' : '#58514a');
+    label(p.fast ? 'Zegar ×2   ' + Math.ceil(p.fast / 60) + ' s' : 'Ataki × ' + p.charge, 217, 505, 18, p.fast ? '#ff9b63' : paper);
     box(88, 541, 243, 97, 'transparent', 9);
     label(p.manual ? 'Zamknij' : 'Instrukcja', 218, 594, 23, ink);
 
@@ -73,7 +144,26 @@ export const openBomb = board('bomb', BOMB, ['Klapki', 'Pomyłki'], (world) => {
       } else label(v, x, kind === 4 ? 565 - i * 68 : 540, kind === 5 ? 21 : 32, 'white', 90);
       ctx.restore();
     });
+    if (!p.manual && !p.wait && !p.done) {
+      box(360, 626, 725, 45, ink);
+      label(
+        p.progress
+          ? 'Dobrze! Kontynuuj sekwencję.'
+          : p.charge
+            ? 'Kliknij ×2 przy rywalu, żeby przyspieszyć mu zegar.'
+            : 'Najpierw otwórz instrukcję po lewej.',
+        720,
+        649,
+        20,
+        p.progress ? '#86f5b2' : paper,
+      );
+      if (tick - stepAt < 22 && p.progress) label('✓', 1030, 415 - (tick - stepAt), 36, '#96fc9b');
+    }
     if (p.manual) {
+      ctx.save();
+      ctx.translate(333, 605);
+      ctx.scale(0.05 + 0.95 * Math.min(1, (tick - book) / 11), 1);
+      ctx.translate(-333, -605);
       box(327, 285, 806, 410, '#492820');
       for (let j = 5; j >= 0; j--) box(344 + j * 2, 298 + j * 3, 765, 375, j % 2 ? '#b39a69' : paper);
       for (let i = 0; i < 8; i++) {
@@ -105,10 +195,50 @@ export const openBomb = board('bomb', BOMB, ['Klapki', 'Pomyłki'], (world) => {
         ctx.fill();
         label('Kawa • ' + Math.ceil(p.coffee / 60) + ' s', 720, 500);
       }
+      ctx.restore();
     }
-    if (p.done || p.wait > 35) {
-      box(350, 310, 750, 350, '#221d19f9');
-      label(p.done ? 'Rozbrojono!' : p.boom ? 'Kaszel…' : 'Błąd!', 720, 470, 40);
+    ctx.restore();
+    if (p.boom) {
+      const soot = ctx.createRadialGradient(620, 390, 220, 620, 390, 690);
+      soot.addColorStop(0, 'transparent');
+      soot.addColorStop(1, '#130d0adb');
+      ctx.fillStyle = soot;
+      ctx.fillRect(0, 0, 1200, 720);
+    }
+    impact(brush, 600, 478, age, 1.65);
+    if (age < 100) return;
+    if (p.wait || p.done || tick - successAt < 42) {
+      const good = p.done || (tick - successAt < 42 && p.wait <= 35);
+      const title = p.done ? 'ROZBROJONO' : cough ? 'WYBUCH!' : good ? 'KLAPKA ROZBROJONA' : saved ? 'BEZPIECZNIK' : 'POMYŁKA';
+      ctx.save();
+      ctx.translate(710, 478);
+      ctx.rotate(-0.05);
+      box(-340, -79, 680, 158, '#211917f5');
+      const colour = good ? '#80f4ac' : '#ff9361';
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(-330, -69, 660, 138);
+      label(title, 0, -23, 41, colour, 628);
+      label(
+        p.done
+          ? p.points + ' pkt'
+          : cough
+            ? 'Kaszel jeszcze ' + Math.ceil(p.wait / 60) + ' s. Potem grasz za pół punktów.'
+            : good
+              ? 'Masz przyspieszenie. Wybierz rywala.'
+              : saved
+                ? 'Bez straty czasu'
+                : p.boom
+                  ? 'Spróbuj ponownie'
+                  : '−8 sekund',
+        0,
+        33,
+        23,
+        paper,
+        620,
+      );
+      ctx.restore();
+      if (!good && !cough) impact(brush, 750, 588, 90 - p.wait, 0.35, false);
     }
   };
 });

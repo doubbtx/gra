@@ -32,7 +32,7 @@ export const openAuction: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: ['start'],
+        opening: ['auction'],
         input(state, human) {
           const { duck, at } = controls.presses();
           const aim = at ? world.whoAt(at.x, at.y) : -1;
@@ -53,7 +53,7 @@ export const openAuction: OpenMinigame = (stage) =>
               panel.announce('');
               if (e.crate === RULES.crates - 1) {
                 panel.tell(TEXTS.last);
-                desk.say('closing');
+                desk.say('auctionEnd');
               }
             }
             if (e.type === 'throw' && e.to === human) panel.tell(TEXTS.shoe(name(e.player)));

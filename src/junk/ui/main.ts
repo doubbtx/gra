@@ -41,7 +41,7 @@ export const openJunk: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: ['start'],
+        opening: ['junk'],
         input: (state, human) => (human === seekerOf(state) && state.phase === 'hide' ? (controls.clear(), IDLE_INPUT) : controls.read()),
         reset: () => own?.reset(),
         onTick(events, state, human, cast, now) {
@@ -50,7 +50,7 @@ export const openJunk: OpenMinigame = (stage) =>
           const seeks = human === seekerOf(state);
           if (state.tick === 1) brief(state, human, name);
           for (const e of events) {
-            if (e.type === 'round') {
+            if (e.type === 'round') {if(state.round===state.players.length-1)desk.say('junkEnd');
               hud().reset();
               controls.reset();
               brief(state, human, name);

@@ -292,3 +292,8 @@ test('symulacja nie używa funkcji, które mogą dać różne wyniki w różnych
     }
   }
 });
+
+test('warianty zestawów obejmują całą pulę nagranych zadań', () => {
+  const all = new Set(Array.from({ length: 240 }, (_, page) => wordsOf(page)).flat());
+  assert.deepEqual(all, new Set([...poolOf('medium'), ...poolOf('hard'), ...poolOf('sentence')]));
+});

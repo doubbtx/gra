@@ -97,7 +97,12 @@ export function wordsOf(page: number, decks: Readonly<Record<Level, readonly num
   const drawn = { medium: 0, hard: 0, sentence: 0 };
   return RULES.tasks.map(({ level }) => {
     const deck = decks[level];
-    return deck[(page * RULES.tasks.filter((task) => task.level === level).length + drawn[level]++) % deck.length]!;
+    // Każdy zestaw ma własne słowa. Nadwyżka daje warianty tylko w obrębie tego zestawu.
+    const count = RULES.tasks.filter((task) => task.level === level).length;
+    const slot = (page % PAGES_APART) * count + drawn[level]++;
+    const stride = PAGES_APART * count;
+    const variants = 1 + Math.floor((deck.length - 1 - slot) / stride);
+    return deck[slot + (Math.floor(page / PAGES_APART) % variants) * stride]!;
   });
 }
 

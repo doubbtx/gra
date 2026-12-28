@@ -146,6 +146,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   /** Przechodzi między menu, wyborem wojny i samymi minigrami. Mapa na stole zostaje ta sama. */
   function go(to: typeof page, problem = '', game = 0): void {
+    if(page!==to)sound.effect('table_glide',.6);
     page = to;
     hud.sweep();
     board.setHero(setup.general);
@@ -674,13 +675,14 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     const shown: War = { state, cast, me, photos: hud.photos, room: session?.room ?? null };
     // Same minigry nie mają medali, więc sam finał oglądają wszyscy.
     if (parade || state.settings.arcade) {
-      sound.parade();
+      sound.parade();announcer.say('ceremony');
       const done = await ceremony.play(shown, board.speed, {
         onDrum: (seconds) => sound.roll(seconds / board.speed),
+        onLayer: () => sound.effect('podium_thud', 0.7),
         onChain: () => sound.chain(),
         onMedal: (gold) => sound.medal(gold),
         onDark: () => sound.dark(),
-        onTank: () => sound.tank(),
+        onTank: () => {sound.tank();announcer.say('ceremonyTank')},
         onSalute: () => sound.salute(),
         onWinner: (won) => {
           sound.victory();
@@ -710,7 +712,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     }
     if (act === 'terms' || act === 'rules') return hud.front.unfold(act);
     if (act === 'copy') return copyLink();
-    if (session && act === 'present') return session.present();
+    if(session&&act==='present'){sound.effect('ready_stamp',.7);return session.present()}
     if (session?.room?.stage === 'lobby') {
       const o = session.room.options;
       const n = Number(value);
@@ -732,7 +734,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       const count = OWN + (mine ? 1 : 0);
       setup.general = (setup.general + Number(value) + count) % count;
       saveSetup();
-      sound.tap();
+      sound.effect('stand_turn',.7);
       if (session) return session.wear(myLook());
       newCampaign(state.map);
       return go(page);
@@ -763,7 +765,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     }
     if (away) return;
     if (act === 'dress') void dressUp();
-    if (act === 'online') askNick(null);
+    if (act === 'online'){sound.effect('phone_pick',.7);askNick(null)}
     if (act === 'practice') void practice(Number(value));
     if (act === 'buy' || act === 'victim') {
       // Drugie kliknięcie w to samo odkłada rzecz na półkę.
@@ -776,6 +778,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       else sound.tap();
       return hud.shelf(state, cast, me, buying, asking);
     }
+    if(act==='exact')sound.effect('card_turn',.7);
     if (act === 'exact') return hud.front.open ? hud.front.turn() : hud.turn();
     if (act === 'draw' && state.phase === 'minigame') {
       closeShops();
@@ -796,7 +799,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (act === 'move') planner.move();
     if (act === 'less') planner.step(unit, -1);
     if (act === 'more') planner.step(unit, 1);
-    if (act === 'confirm' && planner.confirm()) sound.tap();
+    if (act === 'confirm' && planner.confirm()) sound.effect('order_paper',.7);
     if (act === 'cancel') planner.cancel();
     if (act === 'drop') planner.drop(Number(value));
     refresh();

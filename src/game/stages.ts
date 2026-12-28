@@ -1,10 +1,12 @@
 import './stages.css';
+import {Synth} from '../ui/synth.ts';
 
 /**
  * Przełącza części gry. Na stronie jest zawsze tylko jedna, a zmianę coś zasłania.
  * Do przebieralni prowadzi kotara. Do minigry prowadzi zdjęcie z karty, które rośnie na cały ekran i ożywa. Z minigry ostatnia klatka spada jako zdjęcie na stół.
  */
 export class Stages {
+  private readonly sound=new Synth();
   private readonly wipe = document.createElement('div');
   private readonly title = document.createElement('p');
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -33,14 +35,14 @@ export class Stages {
    */
   async change(title: string, swap: () => void): Promise<void> {
     this.title.textContent = title;
-    await this.slide('closed');
+    this.sound.effect('curtain_shut',.65);await this.slide('closed');
     try {
       swap();
       // Pierwsza klatka nowej części powstaje jeszcze pod zasłoną.
       await nextFrame();
       await nextFrame();
     } finally {
-      void this.slide('open').then(() => this.wipe.classList.remove('open'));
+      this.sound.effect('curtain_open',.65);void this.slide('open').then(() => this.wipe.classList.remove('open'));
     }
   }
 
@@ -48,7 +50,7 @@ export class Stages {
 
   /** Zdjęcie rośnie z karty na cały ekran, pod nim powstaje minigra, a potem zdjęcie znika. */
   async enter(src: string, title: string, swap: () => void, news: readonly string[] = []): Promise<void> {
-    const photo = new Image();
+    this.sound.effect('photo_open',.65);const photo = new Image();
     photo.src = src;
     // Zdjęcie z karty jest już wczytane. Bez karty czekamy na nie najwyżej chwilę.
     await Promise.race([photo.decode().catch(() => {}), pause(700)]);
@@ -90,7 +92,7 @@ export class Stages {
     // Minigra mogła skończyć się tak szybko, że poprzednie zdjęcie jeszcze znika.
     for (const old of this.shot.getAnimations()) old.cancel();
     this.shot.className = 'shot flash';
-    this.shot.replaceChildren(photo);
+    this.sound.effect('photo_snap',.65);this.shot.replaceChildren(photo);
     document.body.append(this.shot);
     await nextFrame();
     const frame = swap();
@@ -108,7 +110,7 @@ export class Stages {
       ));
     } else await finish(photo.animate({ opacity: [1, 0], transform: ['none', this.calm.matches || frame ? 'none' : 'scale(0.6) rotate(-5deg)'] }, { duration: 300, easing: 'ease-in', fill: 'forwards' }));
     for (const done of photo.getAnimations()) done.cancel();
-    frame?.append(photo);
+    this.sound.effect('photo_drop',.65);frame?.append(photo);
     this.shot.remove();
   }
 

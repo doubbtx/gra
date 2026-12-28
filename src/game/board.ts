@@ -2,7 +2,7 @@ import type { MinigameKey } from '../campaign/data/minigames.ts';
 import { GENERALS } from '../data/generals.ts';
 import type { Rules } from '../net/rules.ts';
 import { Art } from '../ui/figure.ts';
-import { Synth } from '../ui/synth.ts';
+import { Foley } from './foley.ts';
 import type { OpenMinigame } from './minigame.ts';
 import { openShell } from './shell.ts';
 import css from '../ui/panel.css?inline';
@@ -22,7 +22,7 @@ export function board<S extends Match, M>(
 ): OpenMinigame {
   return (stage) =>
     openShell<S, Input>(stage, {
-      css: css + ' :root{--wall:#30241d}',
+      css: css + ' :root{--wall:#30241d} .clock{width:auto;min-width:80px;font-size:23px;white-space:nowrap}',
       save: key + ':1',
       key,
       rules,
@@ -100,20 +100,11 @@ export function board<S extends Match, M>(
             ctx.fillText(String(t), x, y, w);
           },
         };
-        const audio = new Synth();
+        const audio = new Foley(key);
         return {
           controls,
           opening: ['start'],
-          sound: Object.assign(audio, {
-            onEvents(events: S['events'], h: number) {
-              for (const e of events)
-                if (e.player === h || e.player < 0)
-                  audio.effect(
-                    e.type === 'hit' ? 'shot' : e.type === 'bad' ? 'exam_wrong' : e.type === 'ok' ? 'exam_right' : 'paper_pull',
-                    0.52,
-                  );
-            },
-          }),
+          sound: audio,
           world: {
             art,
             calm: false,
@@ -123,6 +114,7 @@ export function board<S extends Match, M>(
               canvas.height = h * r;
             },
             reset(ids) {
+              audio.reset();
               cast = ids;
               screen.seat(ids);
             },
@@ -143,7 +135,7 @@ export function board<S extends Match, M>(
           },
           onTick() {},
           update(s, h, ids) {
-            desk.panel().time(String(Math.ceil((s.phaseEndsAt - s.tick) / 60)));
+            desk.panel().time((key === 'bomb' ? 'Runda ' : '') + Math.ceil((s.phaseEndsAt - s.tick) / 60) + ' s');
             desk.panel().score(
               rules.places(s),
               s.players.map((p) => p.points),
