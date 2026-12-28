@@ -14,11 +14,11 @@ import { GEAR, SHOP_NAMES } from '../data/shop.ts';
 import { armyText, BUILDINGS, describe, generalName, ONLINE, placeName, SHOP, TEXTS, WAR } from '../data/texts.ts';
 import { MAP_LINES, type MapMoment } from '../data/voices.ts';
 import { botBuy, botOrders, createCampaignBot, remember, type CampaignBot } from '../sim/bots.ts';
-import { applyResult, createCampaign, defenceOf, isCapital, medals, powers, provincesOf, ranking, resolve, shop, unitsOf } from '../sim/campaign.ts';
+import { applyResult, createCampaign, defenceOf, isCapital, powers, provincesOf, ranking, resolve, shop, unitsOf } from '../sim/campaign.ts';
 import { oddsOf, randomResult } from '../sim/minigame.ts';
 import type { Buy, CampaignState, Land, MinigameResult, Orders, Unit } from '../sim/types.ts';
 import { Board, type Glow } from './board.ts';
-import { Ceremony } from './ceremony.ts';
+import { Ceremony, type War } from './ceremony.ts';
 import { armyMark, Hud, type Mark, type Setup } from './hud.ts';
 import { icon } from './icons.ts';
 import { Planner } from './planner.ts';
@@ -64,7 +64,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   const art = new Art();
   const board = new Board(canvas, art);
   const hud = new Hud(ui, portraits(art));
-  const ceremony = new Ceremony(ui);
+  const ceremony = new Ceremony(ui, art);
   const sound = new MapSound();
   const announcer = new Announcer((line) => sound.announce(line));
   const setup = load();
@@ -116,8 +116,9 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     show();
   }
 
-  /** Ustawia makietę i znaczki tak, jak mówi stan. */
+  /** Ustawia makietę i znaczki tak, jak mówi stan. Apel po poprzedniej wojnie schodzi z ekranu. */
   function show(): void {
+    ceremony.stop();
     view = state.land;
     charges = [];
     board.show(state, cast);
@@ -136,7 +137,6 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   /** Menu z nową mapą w tle, na przykład na starcie i po wojnie. */
   function menu(problem = ''): void {
-    ceremony.stop();
     ordering = false;
     naming = null;
     newCampaign();
@@ -566,7 +566,6 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   function lobby(room: RoomInfo): void {
     if (away) return;
-    ceremony.stop();
     ordering = false;
     const looks = room.guests.map((g) => g.look);
     const seats = seat(looks, room.guests.map((g) => g.nick));
@@ -668,17 +667,21 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   }
 
 
-  /** Apel z medalami, a po nim tabela. Kto wraca do pokoju po wojnie, widzi od razu tabelę. */
+  /** Apel z medalami, na którym zostaje się aż do następnej wojny. Kto wraca do pokoju po wojnie, widzi od razu ostatni obraz. */
   async function finish(parade = true): Promise<void> {
     const war = state;
-    if (parade) {
-      hud.clear();
-      fit();
+    hud.clear();
+    const shown: War = { state, cast, me, photos: hud.photos, room: session?.room ?? null };
+    // Same minigry nie mają medali, więc sam finał oglądają wszyscy.
+    if (parade || state.settings.arcade) {
       sound.parade();
-      const done = await ceremony.play(state, cast, me, portraits(art), medals(state), fast, {
-        wait: (seconds) => board.wait(seconds),
+      const done = await ceremony.play(shown, board.speed, {
         onDrum: (seconds) => sound.roll(seconds / board.speed),
+        onChain: () => sound.chain(),
         onMedal: (gold) => sound.medal(gold),
+        onDark: () => sound.dark(),
+        onTank: () => sound.tank(),
+        onSalute: () => sound.salute(),
         onWinner: (won) => {
           sound.victory();
           quietUntil = 0;
@@ -686,9 +689,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
         },
       });
       if (!done || state !== war) return;
-    }
-    hud.over(state, cast, me, session?.room ?? null);
-    fit();
+    } else ceremony.show(shown);
     const table = ranking(state);
     quietUntil = 0;
     say(table[table.length - 1]!.player, 'last', true);
@@ -783,8 +784,9 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (act === 'play' && state.phase === 'minigame') void playRound();
     if (act === 'faster') {
       fast = !fast;
-      board.speed = fast ? 3 : 1;
-      ui.querySelector('button[data-act=faster]')?.setAttribute('aria-pressed', String(fast));
+      ceremony.speed = board.speed = fast ? 3 : 1;
+      // Jeden przycisk jest na mapie, a drugi na apelu.
+      ui.querySelectorAll('button[data-act=faster]').forEach((button) => button.setAttribute('aria-pressed', String(fast)));
     }
     if (!ordering || !planner) return;
     const unit = value as Unit;
@@ -854,7 +856,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     click(hover);
   });
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !away && hud.front.open) ui.querySelector<HTMLElement>('.scene:not(.gone) .back')?.click();
+    if (e.key === 'Escape' && !away) ui.querySelector<HTMLElement>('.scene:not(.gone) .back, .apel.done .back')?.click();
     if (!ordering || away || !planner) return;
     if (e.key === 'Escape') hud.onAct(planner.desk.kind === 'none' && planner.orders.length ? 'drop' : 'cancel', String(planner.orders.length - 1));
     if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) hud.onAct('confirm', '');
@@ -864,6 +866,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     const { top, bottom, left } = hud.fit(innerWidth, innerHeight);
     board.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), top, bottom, left);
     still = 0;
+    ceremony.resize(hud.scale);
     if (hud.front.open) hud.hang((hook) => ('sign' in hook ? board.anchor(...SIGNS[hook.sign]!) : board.seat(hook.seat, hook.of, hook.up)));
     pin();
   }
@@ -900,7 +903,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       if (clock && clock.textContent !== left + ' s') clock.textContent = left + ' s';
     }
     still = hud.covered ? still + 1 : 0;
-    if (still < 4) {
+    if (still < 4 && !ceremony.open) {
       board.update(dt);
       marks();
     }

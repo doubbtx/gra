@@ -1,4 +1,4 @@
-// Cała wojna z losowanymi wynikami, aż do apelu z medalami i tabeli.
+// Cała wojna z losowanymi wynikami, aż do apelu z medalami i ostatniego obrazu.
 // Użycie: node .claude/skills/verify/war.cjs <katalog-na-zrzuty> http://localhost:5199/ [rozkazy|apel]
 // `rozkazy` klika przez dwie pierwsze rundy, `apel` przelatuje całą wojnę bez rozkazów. Każde trwa około minuty i można puścić oba naraz.
 const { chromium } = require('playwright');
@@ -60,17 +60,25 @@ const { chromium } = require('playwright');
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.waitForTimeout(700);
   await shot('1apel');
-  await page.waitForSelector('.apel .chest .medal');
+  // Napisy na pasku mówią, w którym miejscu jest apel.
+  const band = (words) => page.waitForFunction((words) => document.querySelector('.apel .award')?.textContent.includes(words), words, { timeout: 60000 });
+  await band('Na pocieszenie');
+  await page.waitForTimeout(500);
   await shot('2pocieszenie');
-  await page.waitForSelector('.apel .stack .gold', { timeout: 30000 });
+  await band('Złoty medal');
+  await page.waitForTimeout(500);
   await shot('3zloty');
-  await page.waitForSelector('.apel .won', { timeout: 30000 });
-  await shot('4zwyciezca');
-  await page.waitForSelector('table.end');
+  await band('Potęga:');
+  await shot('4zlota-plyta');
+  await page.waitForSelector('.apel.done', { timeout: 60000 });
   await page.waitForTimeout(900);
-  await shot('5tabela');
+  await shot('5wynik');
+  await page.locator('.stand').first().hover({ position: { x: 60, y: 200 } });
+  await page.waitForTimeout(300);
+  await shot('6kartka');
   await page.click('[data-act=start]');
   await page.waitForSelector('[data-act=draw]', { timeout: 30000 });
+  await page.waitForTimeout(500);
   console.log('nowa wojna:', await page.textContent('.round'), 'apel zniknął:', !(await page.locator('.apel').count()));
   console.log('błędy', JSON.stringify(errors));
   await browser.close();

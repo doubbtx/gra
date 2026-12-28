@@ -1,0 +1,266 @@
+/* Apel: sala w 3D na cały ekran, a na niej napis przy medalu, podpisy pod stosami i na koniec przyciski. */
+.apel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #1b1722;
+  pointer-events: auto;
+  transition: opacity 0.28s;
+  animation: open 0.4s ease-out;
+}
+.apel.gone {
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes open {
+  from {
+    opacity: 0;
+  }
+}
+.apel > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Napisy w tym samym układzie 1280 na 720 co reszta mapy. */
+.apel .over {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% / var(--zoom));
+  height: calc(100% / var(--zoom));
+  transform: scale(var(--zoom));
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.apel .scene {
+  animation: none;
+}
+.apel .corner {
+  text-shadow: 0 1px 3px var(--ink), 0 0 8px var(--ink);
+}
+.apel h1 {
+  color: var(--gold);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 0.96;
+  paint-order: stroke fill;
+  text-wrap: balance;
+  -webkit-text-stroke: 12px var(--ink);
+}
+/* Jeden pasek na dole przez cały apel, tak samo jak potem wynik i przycisk. Z bliska nie widać krawędzi sceny, więc pasek ma własną. */
+.award {
+  position: absolute;
+  inset: auto 0 0;
+  height: 100px;
+  text-align: center;
+}
+.near .award {
+  height: 132px;
+  padding-top: 26px;
+  background: var(--ink);
+}
+.near .award::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 12px;
+  background: repeating-linear-gradient(90deg, var(--red) 0 32px, var(--paper) 32px 64px);
+}
+.award h1 {
+  margin: 0;
+  font-size: 56px;
+  animation: slam 0.28s cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+.award p {
+  margin: 4px 0 0;
+  font-size: 21px;
+  font-weight: 500;
+}
+.award b {
+  font-weight: 800;
+}
+.award .news {
+  animation: arrive 0.2s ease-out both;
+}
+@keyframes slam {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Podpis zakrywa cały stos, więc kartka z liczbami wychodzi, gdy mysz jest gdziekolwiek nad nim. */
+.stands {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity 0.2s;
+}
+.near .stands {
+  opacity: 0;
+}
+.stand {
+  position: absolute;
+  left: -57px;
+  top: 0;
+  width: 114px;
+  padding-top: var(--tall);
+  transform-origin: 57px 0;
+  text-align: center;
+  outline: none;
+}
+.stand > p {
+  display: grid;
+  justify-items: center;
+  padding: 3px 4px 5px;
+  border-radius: 8px;
+  line-height: 1.1;
+}
+.stand > p b {
+  font-size: 32px;
+  font-weight: 900;
+}
+.stand > p span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stand.me > p {
+  background: var(--uniform);
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.stand .slip {
+  position: absolute;
+  left: 50%;
+  bottom: 78px;
+  z-index: 3;
+  width: 290px;
+  padding: 14px 18px 16px;
+  text-align: left;
+  opacity: 0;
+  transform: translate(-50%, 12px) rotate(-1deg);
+  transition: opacity 0.12s, transform 0.12s;
+  pointer-events: none;
+}
+.stand:first-child .slip {
+  left: 150px;
+}
+.stand:last-child .slip {
+  left: -26px;
+}
+.done .stand:is(:hover, :focus-visible) {
+  z-index: 2;
+}
+.done .stand:is(:hover, :focus-visible) .slip {
+  opacity: 1;
+  transform: translate(-50%, 0) rotate(-1deg);
+}
+.done .stand:is(:hover, :focus-visible) > p span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.stand h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.stand dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 8px 0 0;
+}
+.stand :is(dt, dd) {
+  margin: 0;
+  padding: 3px 0;
+  border-bottom: 1px solid rgb(36 31 43 / 0.16);
+}
+.stand dd {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.stand :is(dt, dd):nth-last-child(-n + 2) {
+  border: 0;
+  font-size: 19px;
+  font-weight: 800;
+}
+.stand .won {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.stand .won b {
+  display: block;
+  font-size: 16px;
+}
+.stand .won .medal {
+  flex: none;
+  height: 52px;
+}
+
+/* Wyniki: kto wygrał, a obok główny przycisk */
+.apel .foot {
+  position: absolute;
+  inset: auto 26px 14px 40px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.foot h1 {
+  margin: 0;
+  font-size: 44px;
+  white-space: nowrap;
+}
+.foot div p {
+  margin: 3px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.foot .press {
+  flex: none;
+  height: 70px;
+  padding: 0 36px;
+  font-size: 27px;
+  pointer-events: auto;
+}
+.foot .wait {
+  max-width: 340px;
+  margin: 0;
+  padding: 11px 18px 13px;
+  font-weight: 600;
+}
+
+/* Medal na kartce: złoty ze wstążką, a kapsel goły */
+.medal .white { fill: #e4d8c2; }
+.medal .red { fill: var(--red); }
+.medal .rim { fill: #9aa2a9; }
+.medal .face,
+.medal .hole { fill: var(--red); }
+.medal .sign { fill: var(--paper); font: 900 21px Rubik, system-ui, sans-serif; }
+.medal.gold .rim { fill: #d98b12; }
+.medal.gold .face,
+.medal.gold .hole { fill: var(--gold); }
+.medal.gold .sign { fill: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .apel * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

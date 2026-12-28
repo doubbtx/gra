@@ -77,7 +77,7 @@ class Touch {
 
   /** Czy na wierzchu jest gra, a nie panel. Klawiaturę widać tylko wtedy, gdy jest gdzie pisać i nic jeszcze nie oddano (`done`). */
   private watch(): void {
-    const panel = this.stage?.querySelector('.panel, .curtain');
+    const panel = this.stage?.querySelector('.panel');
     const playing = Boolean(this.stage?.isConnected && panel?.classList.contains('away'));
     if (this.root.hidden === playing) {
       this.root.hidden = !playing;

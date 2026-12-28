@@ -1,232 +1,292 @@
 import { GENERALS } from '../../data/generals.ts';
+import type { RoomInfo } from '../../online/session.ts';
+import type { Art } from '../../ui/figure.ts';
 import { plain } from '../../ui/plain.ts';
-import { isGold, MEDALS, type Medal } from '../data/medals.ts';
+import { isGold, MEDALS, type Gold } from '../data/medals.ts';
 import { CAMPAIGN } from '../data/rules.ts';
-import { APEL, TEXTS } from '../data/texts.ts';
-import { ranking } from '../sim/campaign.ts';
-import type { Award, CampaignState } from '../sim/types.ts';
-import type { Portraits } from './hud.ts';
+import { APEL, ONLINE, powerText, TEXTS } from '../data/texts.ts';
+import { medals, ranking } from '../sim/campaign.ts';
+import type { Award, CampaignState, Service } from '../sim/types.ts';
+import { Hall, type Spot } from './hall.ts';
+import { medalPicture } from './medal.ts';
 
-/** Znaki na medalach, w kwadracie 24 na 24. */
-const SIGNS: Readonly<Record<Medal, string>> = {
-  minigames: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><g class="hole"><circle cx="8.5" cy="8.5" r="1.7"/><circle cx="15.5" cy="8.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="8.5" cy="15.5" r="1.7"/><circle cx="15.5" cy="15.5" r="1.7"/></g>',
-  conquest: '<path d="M6 3h2.4v18H6zM9 4l11 3.6L9 12z"/>',
-  damage: '<path d="M12 1.5l2.4 5.8 5.8-2.6-2.2 5.6 5 2.2-5 2.3 1.9 5.5-5.4-2.4L12 23l-2.5-5.1-5.4 2.4L6 14.8l-5-2.3 5-2.2-2.2-5.6 5.8 2.6z"/>',
-  losses: '<path d="M5 22V10a7 7 0 0 1 14 0v12zM2 22h20v1.500H2z"/><path class="hole" d="M11 7h2v3h3v2h-3v6h-2v-6H8v-2h3z"/>',
-  hats: '<path d="M2.5 8.5C5 5 8.400 4 12 4s7 1 9.500 4.500L18.500 14h-13zM5 15h14c1.500 1.800 1 3.600-.8 4.200C14.500 17.700 9.500 17.700 5.800 19.200 4 18.600 3.500 16.800 5 15z"/>',
-  saver: '<path d="M7 10V7.500a5 5 0 0 1 10 0V10h1.500v10.500h-13V10zm2.400 0h5.200V7.500a2.600 2.600 0 0 0-5.200 0z"/>',
-  second: '<text x="12" y="19.500" text-anchor="middle">2</text>',
-  hospital: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
-  generous: '<path d="M3 8h8v4H3zM13 8h8v4h-8zM4 13.500h7V21H4zM13 13.500h7V21h-7zM11.500 7C8 7 6 5.500 6.500 3.800S10.500 3 12 6c1.500-3 5-3.900 5.500-2.200S16 7 12.500 7z"/>',
-  last: '<path d="M2 20c0-1.500 1-2.500 3-2.500h12.500V11l-1.800-4 1.700-.7L19 9.600l1.600-3.300 1.700.7-1.800 4v5.500c0 2-1 3.500-3 3.500z"/><circle cx="9.500" cy="12" r="5.700"/><circle class="hole" cx="9.500" cy="12" r="2.200"/>',
-  fence: '<path d="M3 8l2.500-4L8 8v13H3zM9.500 8L12 4l2.500 4v13h-5zM16 8l2.500-4L21 8v13h-5zM2 11h20v2.500H2z"/>',
-  presence: '<path d="M3 12.500l3-3 4 4L18.500 5l3 3L10 19.500z"/>',
-};
-
-const TEETH = 18;
-/** Złoty krążek albo kapsel od piwa, z ząbkami dookoła. */
-const RIM = Array.from({ length: TEETH * 2 }, (_, i) => {
-  const a = (i / (TEETH * 2)) * Math.PI * 2;
-  const r = i % 2 ? 19.6 : 22.5;
-  return `${(24 + Math.sin(a) * r).toFixed(1)},${(42 - Math.cos(a) * r).toFixed(1)}`;
-}).join(' ');
-
-/** Rysunek medalu: biało-czerwona wstążka i krążek ze znakiem. */
-export const medalPicture = (medal: Medal): string => `<svg class="medal ${isGold(medal) ? 'gold' : 'cap'}" viewBox="0 0 48 66" role="img" aria-label="${MEDALS[medal].name}">
-  <path class="white" d="M13 0h22l-6 26H19z"/><path class="red" d="M20.500 0h7l-1.500 26h-4z"/>
-  <polygon class="rim" points="${RIM}"/><circle class="face" cx="24" cy="42" r="16.500"/>
-  <g class="sign" transform="translate(12.500 30.500) scale(.96)">${SIGNS[medal]}</g></svg>`;
-
-type Stage = {
-  /** Czeka tyle sekund, a przy przyspieszeniu krócej. */
-  wait: (seconds: number) => Promise<void>;
+type Hooks = {
   /** Za tyle sekund będzie wiadomo, kto dostaje złoty medal. */
   onDrum: (seconds: number) => void;
+  /** Medal zjeżdża na łańcuchu. */
+  onChain: () => void;
   onMedal: (gold: boolean) => void;
+  /** Gaśnie światło, a po nim spada czołg. */
+  onDark: () => void;
+  onTank: () => void;
+  onSalute: () => void;
   onWinner: (player: number) => void;
 };
+/** Skończona wojna: kto w niej grał, kim jest człowiek przy tym komputerze i zdjęcia z rund. `room` jest tylko w grze przez internet. */
+export type War = { state: CampaignState; cast: readonly number[]; me: number; photos: readonly (HTMLCanvasElement | HTMLImageElement)[]; room: RoomInfo | null };
 
 /** Ile sekund światło stoi na kolejnych osobach, zanim wskaże tę właściwą. Coraz dłużej, tak jak werbel. */
-const HOPS = { medal: [0.26, 0.26, 0.3, 0.34, 0.42, 0.54, 0.78], winner: [0.4, 0.4, 0.5, 0.6, 0.8, 1.1] };
+const HOPS = { medal: [0.24, 0.24, 0.28, 0.34, 0.42, 0.56, 0.8], winner: [0.4, 0.4, 0.5, 0.6, 0.8, 1.1] };
 /** Z czego jest potęga, od dołu stosu. */
 const PARTS = ['land', 'factories', 'battles', 'tasks', 'minigames'] as const;
+/** Kto był blisko złota: ta sama liczba, za którą jest medal. */
+const CHASED: Readonly<Record<Gold, (s: Service) => number>> = { minigames: (s) => s.minigames, conquest: (s) => s.taken, damage: (s) => s.hits };
+/** Same minigry są bez medali: liczą się tylko miejsca. */
+const awardsOf = (state: CampaignState): Award[] => (state.settings.arcade ? [] : medals(state));
 const sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
 
+const scoreOf = ({ state }: Pick<War, 'state'>, { total }: { total: number }) => (state.settings.arcade ? `${total} pkt` : APEL.score(total));
+
+/** Podpisy pod stosami, a w nich kartka z liczbami, która wychodzi po najechaniu. Napisy z nazwisk przechodzą przez `plain`. */
+export function standsHtml({ state, cast, me }: War, awards: readonly Award[]): string {
+  const table = ranking(state, awards);
+  const { arcade } = state.settings;
+  return state.players.map(({ id }) => {
+    const row = table.find((one) => one.player === id)!;
+    const name = plain(GENERALS[cast[id]!]!.name);
+    const won = awards.filter((a) => a.player === id);
+    const rows = arcade ? [[APEL.columns.minigames, row.minigames] as const] : [...PARTS, 'gold' as const].map((key) => [APEL.columns[key], row[key]] as const);
+    return `<li class="stand${id === me ? ' me' : ''}" tabindex="0" style="--uniform:${GENERALS[cast[id]!]!.uniform}">
+      <p><b>${arcade ? row.total : row.total - row.gold}</b><span>${name}</span></p>
+      <div class="slip"><h3>${row.place}. ${name}</h3><p>${plain(GENERALS[cast[id]!]!.country)}</p>
+        ${arcade ? '' : `<dl>${rows.map(([what, n]) => `<dt>${what}</dt><dd>${n}</dd>`).join('')}<dt>${APEL.total}</dt><dd>${row.total}</dd></dl>`}
+        ${won.map(({ medal, n }) => `<div class="won">${medalPicture(medal)}<p><b>${MEDALS[medal].name}</b>${MEDALS[medal].why(n)}</p></div>`).join('')}</div></li>`;
+  }).join('');
+}
+
+/** Kto wygrał i co dalej. Główny przycisk w prawym dolnym rogu, wyjście w lewym górnym. */
+export function endHtml({ state, cast, me, room }: War, awards: readonly Award[]): string {
+  const table = ranking(state, awards);
+  const best = table[0]!;
+  const second = table[1];
+  // Remis widać po tym, że dwie osoby mają tyle samo, a tylko jedna siedzi w czołgu.
+  const tie = second && second.total === best.total ? ` ${APEL.ties}` : '';
+  const main = room
+    ? room.me === room.host ? `<button type="button" class="press" data-act="lobby">${ONLINE.again}</button>` : `<p class="slip wait">${ONLINE.hostStarts(plain(GENERALS[cast[room.host]!]!.name))}</p>`
+    : `<button type="button" class="press" data-act="start">${TEXTS.again}</button>`;
+  return `<button type="button" class="link-like back" data-act="${room ? 'exit' : 'menu'}">${room ? ONLINE.leave : TEXTS.menu}</button>
+    <div class="foot"><div><h1>${best.player === me ? APEL.youWin : APEL.wins(plain(GENERALS[cast[best.player]!]!.name))}</h1><p>${scoreOf({ state }, best)}.${tie}</p></div>${main}</div>`;
+}
+
 /**
- * Apel na koniec wojny. Każdy stoi na stosie tak wysokim jak jego potęga: osobna płyta za ziemię, fabryki, bitwy, zadania i minigry,
- * a złoty medal dokłada następną.
- * Przy złotym gaśnie światło, a reflektor szuka tego, kto go dostał. Zwycięzcę widać dopiero na samym końcu.
+ * Apel na koniec wojny. Każdy stoi na stosie tak wysokim jak jego potęga, a złoty medal dokłada następną płytę.
+ * Kapsle na pocieszenie spadają na czapkę. Przy złotym gaśnie światło, a reflektor szuka tego, kto go dostał. Zwycięzcę widać dopiero na samym końcu.
+ * Ostatni obraz zostaje i jest zarazem wynikami: liczby są na kartce przy każdym stosie.
  */
 export class Ceremony {
   private readonly root: HTMLElement;
+  private readonly art: Art;
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)');
+  private hall: Hall | null = null;
   private section: HTMLElement | null = null;
+  private zoom = 1;
 
-  constructor(root: HTMLElement) {
+  constructor(root: HTMLElement, art: Art) {
     this.root = root;
+    this.art = art;
+  }
+
+  get open(): boolean {
+    return this.section !== null;
+  }
+
+  set speed(speed: number) {
+    if (this.hall) this.hall.speed = speed;
   }
 
   stop(): void {
-    this.section?.remove();
+    const { section } = this;
+    if (!section) return;
     this.section = null;
+    this.hall!.stop();
+    section.inert = true;
+    section.classList.add('gone');
+    setTimeout(() => section.remove(), 300);
   }
 
-  /** Oddaje fałsz, gdy ktoś przerwał apel. */
-  async play(state: CampaignState, cast: readonly number[], me: number, art: Portraits, awards: readonly Award[], fast: boolean, { wait, onDrum, onMedal, onWinner }: Stage): Promise<boolean> {
+  /** `zoom` to powiększenie napisów, takie samo jak na mapie. */
+  resize(zoom: number): void {
+    this.zoom = zoom;
+    this.section?.style.setProperty('--zoom', String(zoom));
+    if (this.section) this.hall!.resize();
+  }
+
+  /** Buduje salę z szeregiem. Złote płyty dochodzą dopiero z medalami. */
+  private build(war: War, awards: readonly Award[]): { section: HTMLElement; hall: Hall } {
     this.stop();
+    const { state, cast, photos } = war;
     const table = ranking(state, awards);
-    const name = (player: number) => plain(GENERALS[cast[player]!]!.name);
-    const paint = (player: number) => [GENERALS[cast[player]!]!.uniform, GENERALS[cast[player]!]!.trim];
-    const tallest = Math.max(...table.map((row) => row.total));
     const section = document.createElement('section');
     section.className = 'apel';
-    section.style.setProperty('--tallest', String(tallest));
-    section.innerHTML = `
-      <div class="award" aria-live="polite"><div class="words"><h2>${APEL.title}</h2><p>${APEL.lead}</p></div></div>
-      <ol class="line">${state.players.map(({ id }) => {
-        const row = table.find((one) => one.player === id)!;
-        const slabs = PARTS.filter((key) => row[key]);
-        const [uniform, trim] = paint(id);
-        return `<li class="${id === me ? 'me' : ''}" style="--uniform:${uniform};--trim:${trim};--n:${id}">
-          <div class="figure"><img src="${art.generals[cast[id]!]}" alt="" width="85" height="116"><div class="chest"></div></div>
-          <div class="stack">${slabs.map((key, i) => `<i style="--i:${i};--high:${row[key]}">${row[key] > 2 ? `<small>${APEL.columns[key]}</small>` : ''}</i>`).join('')}</div>
-          <p><b>${row.total - row.gold}</b><span>${name(id)}</span></p></li>`;
-      }).join('')}</ol>
-      <div class="light"></div>
-      <div class="drape"></div><div class="drape right"></div>
-      <button type="button" class="second" data-act="faster" aria-pressed="${fast}">${TEXTS.faster}</button>`;
+    section.style.setProperty('--zoom', String(this.zoom));
+    section.innerHTML = `<ol class="stands">${standsHtml(war, awards)}</ol><div class="over"><div class="award" aria-live="polite"></div><div class="scene"></div></div>`;
     this.root.append(section);
     this.section = section;
+    const hall = (this.hall ??= new Hall(this.art));
+    hall.calm = this.calm.matches;
+    hall.set(state.players.map(({ id }) => {
+      const row = table.find((one) => one.player === id)!;
+      const slabs = state.settings.arcade ? [{ name: APEL.columns.minigames, high: row.total }] : PARTS.filter((key) => row[key]).map((key) => ({ name: APEL.columns[key], high: row[key] }));
+      return { general: cast[id]!, slabs: slabs.filter((slab) => slab.high > 0) };
+    }), photos);
+    const stands = [...section.querySelectorAll<HTMLElement>('.stand')];
+    hall.onSpots = (spots: readonly Spot[]) => spots.forEach(({ x, y, top }, i) => {
+      const stand = stands[i]!;
+      stand.style.transform = `translate(${x}px, ${top}px) scale(${this.zoom})`;
+      stand.style.setProperty('--tall', `${Math.max(0, y - top) / this.zoom}px`);
+    });
+    return { section, hall };
+  }
+
+  /** Cały apel. Oddaje fałsz, gdy ktoś go przerwał. */
+  async play(war: War, speed: number, { onDrum, onChain, onMedal, onDark, onTank, onSalute, onWinner }: Hooks): Promise<boolean> {
+    const { state, cast, me } = war;
+    const awards = awardsOf(state);
+    const table = ranking(state, awards);
+    const { section, hall } = this.build(war, awards);
+    hall.speed = speed;
+    hall.start(section);
     const running = () => this.section === section;
+    const name = (player: number) => plain(GENERALS[cast[player]!]!.name);
+    const paint = (player: number) => [GENERALS[cast[player]!]!.uniform, GENERALS[cast[player]!]!.trim, '#ffbf3a', '#f7eedf'];
     const board = section.querySelector<HTMLElement>('.award')!;
-    const light = section.querySelector<HTMLElement>('.light')!;
-    const people = [...section.querySelectorAll<HTMLElement>('.line li')];
-    const show = (html: string) => (board.innerHTML = html);
-    const totals = state.players.map(({ id }) => table.find((row) => row.player === id)!).map((row) => row.total - row.gold);
-    const point = (player: number) => {
-      const box = people[player]!.querySelector('.figure')!.getBoundingClientRect();
-      const wall = section.getBoundingClientRect();
-      light.style.transform = `translate(${box.left + box.width / 2 - wall.left}px, ${box.top + box.height * 0.5 - wall.top}px)`;
-    };
-    /** Światło skacze po ludziach i staje na tym, na kogo padło. Oddaje fałsz, gdy ktoś przerwał apel. */
+    const stands = [...section.querySelectorAll<HTMLElement>('.stand')];
+    const totals = state.players.map(({ id }) => table.find((row) => row.player === id)!).map((row) => (state.settings.arcade ? row.total : row.total - row.gold));
+    const show = (title: string, text = '') => (board.innerHTML = `<h1>${title}</h1><p>${text}</p>`);
+    const tell = (text: string) => (board.querySelector('p')!.outerHTML = `<p class="news">${text}</p>`);
+    const far = (on: boolean) => section.classList.toggle('near', !on);
+    /** Światło skacze po ludziach i staje na tym, na kogo padło. */
     const search = async (among: readonly number[], found: number, hops: readonly number[]) => {
-      section.classList.add('dark');
       onDrum(sum(hops));
       let last = -1;
       for (const [i, seconds] of hops.entries()) {
         // Przedostatni przystanek to zawsze ktoś inny, żeby do końca nie było pewne.
         const others = among.filter((id) => id !== last && (i < hops.length - 1 || id !== found));
         last = others[Math.floor(Math.random() * others.length)] ?? found;
-        point(last);
-        await wait(seconds);
-        if (!running()) return false;
+        hall.light(last);
+        await hall.wait(seconds);
+        if (!running()) return;
       }
-      point(found);
-      return true;
+      hall.light(found);
     };
 
-    // Szereg wchodzi po kolei, a pod każdym rosną płyty.
-    await wait(3.4 + people.length * 0.12);
+    section.querySelector('.scene')!.innerHTML = `<button type="button" class="link-like corner" data-act="faster" aria-pressed="${speed > 1}">${TEXTS.faster}</button>`;
+    void hall.all(0);
+    if (awards.length) {
+      show(APEL.title, APEL.lead);
+      await hall.wait(3);
+    }
     for (const { medal, player, n } of awards) {
       if (!running()) return false;
-      const gold = isGold(medal);
-      for (const other of people) other.classList.remove('now');
-      show(`<div class="hung ${gold ? 'rays' : ''}">${medalPicture(medal)}</div>
-        <div class="words"><p>${gold ? APEL.gold : APEL.comfort}</p><h2>${MEDALS[medal].name}</h2><p class="given">${APEL.goesTo}</p></div>`);
-      // Najpierw wiadomo tylko, za co jest medal.
-      await wait(gold ? 1.1 : 0.9);
-      if (!running() || (gold && !(await search(state.players.map((p) => p.id), player, HOPS.medal)))) return false;
-      board.querySelector('.given')!.innerHTML = `<b>${name(player)}</b> ${MEDALS[medal].why(n)}`;
-      const person = people[player]!;
-      person.classList.add('now');
-      this.pin(board.querySelector<HTMLElement>('.medal')!, person.querySelector<HTMLElement>('.chest')!, medal);
-      onMedal(gold);
-      await wait(0.6);
-      if (!running()) return false;
-      section.classList.remove('dark');
-      if (gold) {
-        person.querySelector('.stack')!.insertAdjacentHTML('beforeend', `<i class="gold" style="--high:${CAMPAIGN.power.medal}"></i>`);
-        totals[player]! += CAMPAIGN.power.medal;
-        const count = person.querySelector<HTMLElement>('p b')!;
-        count.textContent = String(totals[player]);
-        count.classList.add('grown');
-        setTimeout(() => count.classList.remove('grown'), 700);
-        this.confetti(section, person, [...paint(player), '#ffbf3a'], 46);
+      const why = `<b>${name(player)}.</b> ${MEDALS[medal].why(n)}`;
+      if (!isGold(medal)) {
+        board.innerHTML = '';
+        far(false);
+        await hall.zoom(player, 0.5);
+        if (!running()) return false;
+        show(MEDALS[medal].name, APEL.comfort);
+        await hall.wait(0.5);
+        if (!running()) return false;
+        await hall.drop(player, medal, () => running() && onMedal(false));
+        if (!running()) return false;
+        tell(why);
+        await hall.wait(1.9);
+        continue;
       }
-      await wait(gold ? 2.7 : 2.1);
+      board.innerHTML = '';
+      hall.dim(1);
+      await hall.all(0.5);
+      if (!running()) return false;
+      far(true);
+      onChain();
+      await hall.lower(medal);
+      if (!running()) return false;
+      // Najpierw wiadomo tylko, za co jest medal.
+      show(MEDALS[medal].name, APEL.gold);
+      await hall.wait(1.4);
+      if (!running()) return false;
+      await hall.lift();
+      if (!running()) return false;
+      const chase = [...state.players].sort((a, b) => CHASED[medal](b.service) - CHASED[medal](a.service)).map((p) => p.id);
+      await search([player, ...chase.filter((id) => id !== player).slice(0, 2)], player, HOPS.medal);
+      if (!running()) return false;
+      far(false);
+      await hall.zoom(player, 0.4);
+      if (!running()) return false;
+      await hall.strike(player, medal);
+      if (!running()) return false;
+      onMedal(true);
+      hall.light(-1);
+      hall.dim(0);
+      hall.confetti(player, paint(player));
+      tell(why);
+      await hall.wait(1);
+      if (!running()) return false;
+      // Złota płyta podnosi całego człowieka i może go postawić wyżej od innych.
+      const before = totals[player]!;
+      totals[player] = before + CAMPAIGN.power.medal;
+      const beaten = totals.flatMap((total, id) => (id !== player && total >= before && total < totals[player]! ? [name(id)] : []));
+      stands[player]!.querySelector('b')!.textContent = String(totals[player]);
+      tell(`<b>${name(player)}.</b> ${APEL.total}: ${powerText(totals[player]!)}. ${beaten.length ? `<b>${APEL.passes(beaten.join(', '))}</b>` : ''}`);
+      await hall.raise(player, APEL.columns.gold, CAMPAIGN.power.medal, 0.45);
+      await hall.wait(2.3);
     }
     if (!running()) return false;
     const winner = table[0]!.player;
-    for (const person of people) person.classList.remove('now');
-    show(`<div class="words"><h2>${APEL.finale}</h2></div>`);
-    if (!(await search(table.slice(0, 3).map((row) => row.player), winner, HOPS.winner))) return false;
-    await wait(0.5);
+    board.innerHTML = '';
+    hall.dim(1);
+    await hall.all(0.6);
     if (!running()) return false;
-    section.classList.remove('dark');
-    people.forEach((person, id) => person.classList.add(id === winner ? 'won' : 'beaten'));
-    show(`<div class="words"><h2>${winner === me ? APEL.youWin : APEL.wins(name(winner))}</h2><p>${APEL.score(table[0]!.total)}</p></div>`);
+    far(true);
+    show(APEL.finale);
+    await search(table.slice(0, 3).map((row) => row.player), winner, HOPS.winner);
+    await hall.wait(0.6);
+    if (!running()) return false;
+    // Gaśnie wszystko, a z ciemności spada czołg.
+    board.innerHTML = '';
+    hall.light(-1);
+    hall.blackout(true);
+    onDark();
+    far(false);
+    await hall.zoom(winner, 0.6, true);
+    await hall.wait(0.5);
+    if (!running()) return false;
+    void hall.wait(0.12).then(() => running() && hall.blackout(false));
+    await hall.crown(winner, 0.45, () => running() && onTank());
+    if (!running()) return false;
+    show(winner === me ? APEL.youWin : APEL.wins(name(winner)), `${scoreOf(war, table[0]!)}.`);
     onWinner(winner);
-    this.rain(section, [...paint(winner), '#ffbf3a', '#f6efdf', '#c32633']);
-    await wait(7);
+    await hall.wait(1.6);
     if (!running()) return false;
-    this.stop();
+    onSalute();
+    hall.salute(paint(winner));
+    await hall.wait(1.7);
+    if (!running()) return false;
+    board.innerHTML = '';
+    await hall.all(0.9);
+    if (!running()) return false;
+    far(true);
+    hall.hats();
+    hall.rain(paint(winner));
+    section.querySelector('.scene')!.innerHTML = endHtml(war, awards);
+    section.classList.add('done');
     return true;
   }
 
-  /** Medal schodzi z tablicy i ląduje na piersi. Na tablicy zostaje po nim puste miejsce, żeby napis nie skoczył. */
-  private pin(hung: HTMLElement, chest: HTMLElement, medal: Medal): void {
-    const from = hung.getBoundingClientRect();
-    chest.insertAdjacentHTML('beforeend', medalPicture(medal));
-    hung.classList.add('gone');
-    if (this.calm.matches) return;
-    const pinned = chest.lastElementChild!;
-    const to = pinned.getBoundingClientRect();
-    const [dx, dy, size] = [from.left + from.width / 2 - to.left - to.width / 2, from.top + from.height / 2 - to.top - to.height / 2, from.height / to.height];
-    pinned.animate(
-      [
-        { transform: `translate(${dx}px, ${dy}px) scale(${size})`, easing: 'cubic-bezier(0.3, 0, 0.5, 1)' },
-        { transform: `translate(${dx * 0.55}px, ${dy * 0.75 - 40}px) scale(${size * 1.05}) rotate(${dx > 0 ? -14 : 14}deg)`, offset: 0.4, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
-        { transform: 'scale(0.8)', offset: 0.82, easing: 'ease-out' },
-        { transform: 'scale(1.12)', offset: 0.92 },
-        { transform: 'none' },
-      ],
-      { duration: 720 },
-    );
-  }
-
-  /** Garść papierków z miejsca, w którym ktoś stoi. */
-  private confetti(section: HTMLElement, person: HTMLElement, colours: readonly (string | undefined)[], count: number): void {
-    const [box, wall] = [person.querySelector('.figure')!.getBoundingClientRect(), section.getBoundingClientRect()];
-    for (let i = 0; i < count; i++) {
-      const angle = (Math.random() - 0.5) * 2.4;
-      const speed = 130 + Math.random() * 260;
-      const [dx, up] = [Math.sin(angle) * speed, -Math.cos(angle) * speed];
-      this.paper(section, box.left + box.width / 2 - wall.left, box.top + box.height * 0.4 - wall.top, colours[i % colours.length]!, [
-        { transform: 'translate(0, 0) rotate(0) scale(0.4)', easing: 'cubic-bezier(0.1, 0.7, 0.4, 1)' },
-        { transform: `translate(${dx}px, ${up}px) rotate(${dx * 2}deg)`, offset: 0.35, easing: 'cubic-bezier(0.5, 0, 0.9, 0.7)' },
-        { transform: `translate(${dx * 1.35}px, ${up + 460}px) rotate(${dx * 5}deg) rotateX(720deg)`, opacity: 0.2 },
-      ], { duration: 1700 + Math.random() * 900 });
+  /** Od razu ostatni obraz, dla kogoś, kto wrócił do pokoju po wojnie. */
+  show(war: War): void {
+    const awards = awardsOf(war.state);
+    const { section, hall } = this.build(war, awards);
+    const table = ranking(war.state, awards);
+    for (const { medal, player } of awards) {
+      hall.pin(player, medal);
+      if (isGold(medal)) void hall.raise(player, APEL.columns.gold, CAMPAIGN.power.medal, 0);
     }
-  }
-
-  /** Papierki sypią się z sufitu do końca apelu. */
-  private rain(section: HTMLElement, colours: readonly (string | undefined)[]): void {
-    const { width, height } = section.getBoundingClientRect();
-    for (let i = 0; i < 90; i++) {
-      const drift = (Math.random() - 0.5) * 160;
-      this.paper(section, Math.random() * width, -24, colours[i % colours.length]!, [
-        { transform: 'translate(0, 0) rotate(0)' },
-        { transform: `translate(${drift}px, ${height * 0.5}px) rotate(${drift * 3}deg) rotateX(540deg)` },
-        { transform: `translate(${drift * 0.3}px, ${height + 60}px) rotate(${drift * 6}deg) rotateX(1080deg)` },
-      ], { duration: 2600 + Math.random() * 1900, delay: Math.random() * 2600, iterations: 2 });
-    }
-  }
-
-  private paper(section: HTMLElement, x: number, y: number, colour: string, moves: Keyframe[], timing: KeyframeAnimationOptions): void {
-    if (this.calm.matches) return;
-    const bit = document.createElement('s');
-    Object.assign(bit.style, { left: `${x}px`, top: `${y}px`, background: colour, width: `${7 + Math.random() * 7}px` });
-    section.append(bit);
-    void bit.animate(moves, { ...timing, fill: 'both' }).finished.then(() => bit.remove(), () => {});
+    section.querySelectorAll('.stand > p b').forEach((b, id) => (b.textContent = String(table.find((row) => row.player === id)!.total)));
+    void hall.crown(table[0]!.player, 0, () => {});
+    void hall.all(0);
+    hall.start(section);
+    section.querySelector('.scene')!.innerHTML = endHtml(war, awards);
+    section.classList.add('done');
   }
 }

@@ -61,12 +61,41 @@ export class MapSound extends Synth {
     if (!this.effect('coins', 0.9)) this.tap();
   }
 
-  /** Medal wbity w mundur. Złoty dzwoni. */
+  /** Złoty medal wali w pierś i dzwoni, a kapsel najpierw odbija się od czapki. */
   medal(gold: boolean): void {
+    if (gold) this.effect('hammer_slam', 0.7);
+    else if (this.effect('helmet_bonk', 0.8)) return void this.effect('medal', 0.6, { delay: 0.5 });
     if (this.effect(gold ? 'medal_gold' : 'medal', 0.9)) return;
     this.clunk(gold ? 0.5 : 0.35);
     this.tone({ from: gold ? 1760 : 940, to: gold ? 1740 : 880, time: gold ? 0.5 : 0.09, type: 'sine', volume: gold ? 0.22 : 0.16, delay: 0.05 });
     if (gold) this.fanfare([659, 784, 1047], 0.09);
+  }
+
+  /** Wielki medal zjeżdża spod sufitu na łańcuchu. */
+  chain(): void {
+    this.effect('lamp_off', 0.6);
+    this.effect('crank_turn', 0.7, { delay: 0.1 });
+    this.effect('crowd_gasp', 0.5, { delay: 0.7 });
+  }
+
+  /** Gaśnie światło i coś nadjeżdża z góry. */
+  dark(): void {
+    this.effect('lamp_off', 1);
+    this.effect('shell_whistle', 0.7, { delay: 0.45 });
+  }
+
+  /** Czołg spada na stos. */
+  tank(): void {
+    if (!this.effect('car_crash', 1)) this.clunk(1);
+    this.effect('hammer_slam', 1);
+    this.effect('crowd_gasp', 0.8, { delay: 0.15 });
+  }
+
+  /** Lufa pluje konfetti, a czapki lecą w górę. */
+  salute(): void {
+    this.effect('tank_cannon', 0.9);
+    this.effect('hat_throw', 0.8, { delay: 1.9 });
+    this.effect('hats_fall', 0.7, { delay: 3.4 });
   }
 
   /** Jedno stuknięcie bębna przy losowaniu minigry. */

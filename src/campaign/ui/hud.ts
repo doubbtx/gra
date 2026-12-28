@@ -5,13 +5,10 @@ import { photoOf } from '../../game/photos.ts';
 import { plain } from '../../ui/plain.ts';
 import { MINIGAMES } from '../data/minigames.ts';
 import { CAMPAIGN } from '../data/rules.ts';
-import type { RoomInfo } from '../../online/session.ts';
-import { MEDALS } from '../data/medals.ts';
 import { GEAR, SHOP_NAMES, SOUP } from '../data/shop.ts';
-import { APEL, BUILDINGS, landText, ONLINE, orderText, orderWords, powerText, SHOP, taskText, TEXTS, UNITS, WAR } from '../data/texts.ts';
-import { armyOf, canBuild, canRecruit, isCapital, landOf, medals, priceOf, ranking, shopFor, unitsOf } from '../sim/campaign.ts';
+import { BUILDINGS, landText, ONLINE, orderText, orderWords, powerText, SHOP, taskText, TEXTS, UNITS, WAR } from '../data/texts.ts';
+import { armyOf, canBuild, canRecruit, isCapital, landOf, priceOf, shopFor, unitsOf } from '../sim/campaign.ts';
 import { progressOf } from '../sim/tasks.ts';
-import { medalPicture } from './ceremony.ts';
 import { icon, type Icon } from './icons.ts';
 import type { Planner } from './planner.ts';
 import type { Army, Buy, CampaignState } from '../sim/types.ts';
@@ -47,7 +44,6 @@ export class Hud {
   private readonly card: HTMLElement;
   private readonly badges: HTMLElement;
   private readonly label: HTMLElement;
-  private readonly curtain: HTMLElement;
   private readonly art: Portraits;
   /** Menu, same minigry i poczekalnia. */
   readonly front: Front;
@@ -74,7 +70,6 @@ export class Hud {
         <section class="front-table"></section>
         <button type="button" class="link-like exit" data-act="exit" hidden>${ONLINE.leave}</button>
       </div>
-      <section class="curtain away"><div class="inside"></div></section>
       <p class="lost" role="status" hidden>${ONLINE.lost}</p>`;
     const find = (name: string) => root.querySelector<HTMLElement>(name)!;
     this.sheet = find('.table');
@@ -88,7 +83,6 @@ export class Hud {
     this.card = find('.draw');
     this.badges = find('.badges');
     this.label = find('.label');
-    this.curtain = find('.curtain');
     this.front = new Front(find('.front-table'));
     root.addEventListener('click', (e) => {
       const button = (e.target as Element).closest<HTMLButtonElement>('button[data-act]');
@@ -106,9 +100,13 @@ export class Hud {
     this.sheet.style.width = `${width / this.zoom}px`;
     this.sheet.style.height = `${height / this.zoom}px`;
     this.sheet.style.transform = `scale(${this.zoom})`;
-    if (!this.curtain.classList.contains('away')) return { top: 0, bottom: 0, left: width > 1000 ? this.curtain.offsetWidth : 0 };
     if (this.list.hidden) return { top: 0, bottom: 0, left: 0 };
     return { top: ROOM.top * this.zoom, bottom: ROOM.bottom * this.zoom, left: ROOM.left * this.zoom };
+  }
+
+  /** Ile razy napisy są większe niż w układzie 1280 na 720. */
+  get scale(): number {
+    return this.zoom;
   }
 
   /** Wiesza przywieszki i podpisy z menu przy rzeczach na stole. */
@@ -155,26 +153,13 @@ export class Hud {
     this.root.querySelector<HTMLElement>('.exit')!.hidden = !online;
   }
 
-  private open(html: string): void {
-    const inside = this.curtain.querySelector<HTMLElement>('.inside')!;
-    const scroll = this.curtain.scrollTop;
-    inside.innerHTML = html;
-    this.curtain.scrollTop = scroll;
-    this.curtain.classList.remove('away');
-    this.curtain.inert = false;
-  }
-
   /** Sam stół, na którym menu ułoży swoje rzeczy. */
   sweep(): void {
     this.clear();
-    this.curtain.classList.add('away');
-    this.curtain.inert = true;
   }
 
   close(): void {
     if (this.front.open) this.front.close();
-    this.curtain.classList.add('away');
-    this.curtain.inert = true;
   }
 
   private readonly strips: HTMLElement[] = [];
@@ -226,6 +211,10 @@ export class Hud {
     li.style.aspectRatio = `${innerWidth} / ${innerHeight}`;
     this.album.append(li);
     return li;
+  }
+  /** Zdjęcia z tej wojny, od pierwszej rundy. */
+  get photos(): (HTMLCanvasElement | HTMLImageElement)[] {
+    return [...this.album.querySelectorAll<HTMLCanvasElement | HTMLImageElement>('canvas, img')];
   }
   /** Pod ostatnim zdjęciem zostaje kolor tego, kto wygrał rundę. */
   won(color: string, text: string): void {
@@ -422,32 +411,6 @@ export class Hud {
   clear(): void {
     this.bare();
     this.round.hidden = this.list.hidden = this.album.hidden = true;
-  }
-
-  /** `room` jest tylko w grze przez internet: następną wojnę zaczyna ten, kto założył pokój. */
-  over(state: CampaignState, cast: readonly number[], human: number, room: RoomInfo | null = null): void {
-    const table = ranking(state);
-    const mine = table.find((row) => row.player === human)!;
-    const winner = GENERALS[cast[table[0]!.player]!]!;
-    if (state.settings.arcade && room) {
-      this.clear();
-      this.open(`<h1>${APEL.wins(plain(winner.name))}</h1>
-        <p class="lead">Punkt za każdego pokonanego rywala. Remis rozstrzyga ostatnia minigra.</p>
-        <table class="end"><tbody>${table.map((row) => `<tr class="${row.player === human ? 'me' : ''}"><td>${row.place}.</td><td>${plain(GENERALS[cast[row.player]!]!.name)}</td><td><b>${row.total} pkt</b></td></tr>`).join('')}</tbody></table>
-        <div class="go">${room.me === room.host ? `<button class="main" data-act="lobby">${ONLINE.again}</button>` : ''}<button class="second" data-act="exit">${ONLINE.leave}</button></div>`);
-      return;
-    }
-    const awards = medals(state);
-    this.clear();
-    this.open(`
-      <h1>${mine.place === 1 ? APEL.youWin : APEL.wins(plain(winner.name))}</h1>
-      <p class="lead">${plain(winner.country)}. ${APEL.score(table[0]!.total)}.</p>
-      <table class="end war"><thead><tr><th></th><th></th>${Object.values(APEL.columns).map((name) => `<th>${name}</th>`).join('')}<th>${APEL.total}</th></tr></thead><tbody>${table.map((row) => `
-        <tr class="${row.player === human ? 'me' : ''}"><td>${row.place}.</td><td><img src="${this.art.heads[cast[row.player]!]}" alt="" width="46" height="46"><span>${plain(GENERALS[cast[row.player]!]!.name)}</span></td>${(['land', 'factories', 'battles', 'tasks', 'minigames'] as const).map((key) => `<td>${row[key]}</td>`).join('')}<td class="won">${awards.filter((a) => a.player === row.player).map((a) => `<span title="${MEDALS[a.medal].name}">${medalPicture(a.medal)}</span>`).join('')}</td><td><b>${row.total}</b></td></tr>`).join('')}</tbody></table>
-      <p class="quiet">${APEL.ties}</p>
-      <div class="go">${room
-        ? `${room.me === room.host ? `<button type="button" class="main" data-act="lobby">${ONLINE.again}</button>` : `<p>${ONLINE.hostStarts(plain(GENERALS[cast[room.host]!]!.name))}</p>`} <button type="button" class="second" data-act="exit">${ONLINE.leave}</button>`
-        : `<button type="button" class="main" data-act="start">${TEXTS.again}</button> <button type="button" class="second" data-act="menu">${TEXTS.menu}</button>`}</div>`);
   }
 
   /** Znaczki nad mapą: wojsko na prowincjach i siły ataków. */

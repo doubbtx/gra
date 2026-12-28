@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { Hud as CampaignHud } from '../src/campaign/ui/hud.ts';
 import { Planner } from '../src/campaign/ui/planner.ts';
-import { createCampaign } from '../src/campaign/sim/campaign.ts';
+import { createCampaign, medals } from '../src/campaign/sim/campaign.ts';
+import { endHtml, standsHtml } from '../src/campaign/ui/ceremony.ts';
 import { colorGap, GENERALS, OWN, rivals, setOwn, voiceOf, type General } from '../src/data/generals.ts';
 import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
 import { BARRACKS_YARD } from '../src/data/arena.ts';
@@ -205,7 +206,7 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   const room = { t: 'room' as const, code: 'ABC234', key: '', me: 0, host: 1, guests: cast.map((look) => ({ look, nick: '', here: true, ready: true })), options: { ...DEFAULTS, players: 5, level: 1 }, stage: 'lobby' as const };
   campaign.front.room(room, cast, OWN, true, evil);
   campaign.front.room({ ...room, host: 0 }, cast, OWN, true, evil);
-  campaign.over(war, cast, 0, { ...room, me: 1, host: 0 });
+  for (const at of [null, { ...room, me: 1, host: 0 }]) written.push(standsHtml({ state: war, cast, me: 0, photos: [], room: at }, medals(war)), endHtml({ state: war, cast, me: 1, photos: [], room: at }, medals(war)));
   campaign.rank(war, cast, [9, 1, 1, 1, 1], 0);
   void campaign.draw(war, cast, true, true);
   campaign.story(`Rusza ${evil}`, evil, false);
@@ -220,7 +221,6 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
     plan.click(at);
     campaign.orders(plan, names);
   }
-  campaign.over(war, cast, 1);
 
   const screens = new Screens(page, choice, { sensitivity: 1 }, art, quiet);
   const match = createMatch(BARRACKS_YARD, 5, 1);

@@ -13,7 +13,7 @@ description: Sprawdza grę w prawdziwej przeglądarce. Użyj po każdej zmianie 
    node .claude/skills/verify/whole.cjs <katalog-na-zrzuty> http://localhost:5199/ "Tor pułapek" quit
    ```
 
-   Po zmianach w mapie albo w medalach przejdź całą wojnę, aż do apelu i tabeli. To dwie części po około minucie, więc puść je naraz:
+   Po zmianach w mapie albo w medalach przejdź całą wojnę, aż do apelu. To dwie części po około minucie, więc puść je naraz:
 
    ```
    node .claude/skills/verify/war.cjs <katalog-na-zrzuty> http://localhost:5199/ rozkazy &

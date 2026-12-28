@@ -164,15 +164,15 @@ export const APEL = {
   lead: 'Im potężniejsze państwo, tym wyżej stoi. Teraz medale.',
   comfort: 'Na pocieszenie',
   gold: `Złoty medal i ${powerText(power.medal)}`,
-  goesTo: 'Dostaje go...',
   finale: 'Wojnę wygrywa...',
   youWin: 'Wygrywasz wojnę',
   wins: (name: string) => `Wojnę wygrywa ${name}`,
   score: (total: number) => `Potęga: ${powerText(total)}`,
   columns: { land: 'Ziemia', factories: 'Fabryki', battles: 'Bitwy', tasks: 'Zadania', minigames: 'Minigry', gold: 'Medale' },
-  medals: 'Medale',
   total: 'Potęga',
-  ties: 'Przy remisie wyżej jest ten, komu lepiej poszła ostatnia minigra.',
+  /** Kogo właśnie przeskoczył dzięki medalowi. */
+  passes: (names: string) => `Wyprzedza: ${names}`,
+  ties: 'Remis rozstrzyga ostatnia minigra.',
 } as const;
 
 /** Ekrany przed wojną: menu, wybór wojny, same minigry i poczekalnia. */

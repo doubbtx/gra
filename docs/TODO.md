@@ -15,7 +15,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Kapral patrzy: czy da się zdążyć stanąć i czy pchanie nie jest za mocne.
 - Przetarg: czy sześć kartek da się przeczytać na czas i czy szepty kogoś nabierają.
 - VIP: list gończy, zamiana ubrań pod Q, strzałka do tortu.
-- Apel z medalami: kurtyna, reflektor, wolniejsze tempo.
+- Apel z medalami w 3D: czy nie trwa za długo (około półtorej minuty w 8 osób, jest „Przyspiesz”) i czy widać, kto kogo przeskoczył.
 - Przebieralnia: nowe czapki, wąsy, nosy, buty, wzory munduru i bronie.
 - Tor pułapek: co bieg inny tor, skoki w rytmie, naboje i strzał z karabinu do wieży.
 - Kto tu jest człowiekiem: Lustro, Inspekcja, Dwa naraz i fałszywa komenda kredą.
@@ -33,7 +33,7 @@ Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia�
 
 **Zatwierdzone 28 grudnia, w tej kolejności:** Kłamca, Rozbrajanie bomby, Dwupłatowce. Opis jest w `IDEAS.md`, w „Trzecia piątka z 28 grudnia”.
 
-**Zatwierdzone 28 grudnia, teraz w pracy, przed kolejnymi minigrami:** nowy układ ekranów, przejścia i apel z medalami. Mapa, menu, same minigry, pokój, przebieralnia, przejścia oraz karta, pauza i podium we wszystkich minigrach są już w grze. Został jeszcze apel w 3D. Plan jest w `IDEAS.md`, w „Nowy układ ekranów, przejścia i apel”. Autor chce zachować kolory i to, że układ jest intuicyjny.
+Nowy układ ekranów jest skończony: mapa, menu, same minigry, pokój, przebieralnia, przejścia, karta, pauza i podium minigier oraz apel w 3D. Plan i to, dlaczego tak, jest w `IDEAS.md`, w „Nowy układ ekranów, przejścia i apel”.
 
 Odpadły: Wyścig zbrojeń, cała druga piątka i Kret w sztabie (impostor).
 
