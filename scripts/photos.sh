@@ -26,7 +26,7 @@ P
 export -f one
 ahead='const s=game.state,m=s.players[game.me];'
 shots=(
-  "planes|7|0.6 set document.querySelector('#world').style.opacity=0; 1 snap a|0.5|0.5|1"
+  "planes|7|5 set $ahead s.players.forEach((q,i)=>{const [d,r,u,...hp]=[[0,0,0,6,5,6,6,8],[66,42,20,6,5,0,6,8],[125,-40,34,2,5,6,6,8],[170,20,40,6,5,6,6,8],[230,70,60,6,5,6,6,8],[70,-44,6,2,2,0,0,3],[250,-90,30,6,5,6,6,8],[290,5,20,6,5,6,6,8]][i];Object.assign(q,{x:60+r,y:-330+d,z:120+u,fx:i%2?-0.6:0.6,fy:0.8,fz:0,tx:0,ty:0,tz:0,bank:i%2?-0.9:0.7,safe:0,hp,how:i===5?'wreck':'fly',since:s.tick})}); Object.assign(m,{fx:0,fy:1,bank:0.5,plane:m.plane+1}); 5.5 snap a|0.5|0.5|1.1"
   "bomb|7|3 snap a|0.5|0.5|1"
   "liar|7|3 snap a|0.5|0.5|1"
   "one-bullet|7|5 set $ahead [[260,-70],[330,60],[520,-10],[620,130]].forEach(([d,w],i)=>{const p=s.players[i+1];p.alive=true;p.protectedUntil=0;p.x=m.x+m.aimX*d-m.aimY*w;p.y=m.y+m.aimY*d+m.aimX*w;p.aimX=-m.aimX;p.aimY=-m.aimY;p.vx=p.vy=0}); 5.05 snap a|0.5|0.5|1"

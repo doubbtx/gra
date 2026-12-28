@@ -1,0 +1,76 @@
+@import '../../ui/panel.css';
+:root { --wall: #3a5a70; }
+.own > * { position: absolute; }
+.own i { font-style: normal; }
+.own:not(.flying) :is(.sight, .dot, .lead, .hull, .tools) { visibility: hidden; }
+
+/* Zasłony na cały ekran: chmura, mąka i trafienie. */
+.mist, .flour, .pain { inset: 0; opacity: 0; }
+.mist { background: #f6fbffd9; transition: opacity 0.25s; }
+.flour {
+  background:
+    radial-gradient(circle at 22% 30%, #fffaf0 0 16%, #0000 26%),
+    radial-gradient(circle at 74% 24%, #fffaf0 0 18%, #0000 29%),
+    radial-gradient(circle at 48% 56%, #fffaf0 0 17%, #0000 27%),
+    radial-gradient(circle at 16% 78%, #fffaf0 0 15%, #0000 25%),
+    radial-gradient(circle at 84% 74%, #fffaf0 0 17%, #0000 27%),
+    #fffaf0a8;
+}
+.pain { background: radial-gradient(ellipse at center, #0000 52%, #c3263399 100%); }
+
+/* Kółko pokazuje, gdzie patrzą lufy, a kropka, dokąd ciągnie mysz. */
+.sight, .dot, .lead { left: 0; top: 0; }
+.sight svg { display: block; width: 78px; height: 78px; margin: -39px; overflow: visible; fill: none; stroke-linecap: round; }
+.sight path { stroke: #fff; stroke-width: 3.4; paint-order: stroke; filter: drop-shadow(0 0 1.200px var(--ink)) drop-shadow(0 0 1.200px var(--ink)); }
+.sight .back { stroke: color-mix(in srgb, var(--ink) 78%, #0000); stroke-width: 7; }
+.sight .heat { stroke: #fff; stroke-width: 3.6; stroke-dasharray: 0 100; }
+.sight .back + .heat { stroke: var(--gold); }
+.sight.hot .heat { stroke: #ff7a3c; }
+.sight.jammed .heat, .sight.jammed path { stroke: #ff5a4a; }
+.sight .hit { opacity: 0; stroke: #ff4b3e; stroke-width: 4.4; }
+.sight.good .hit { opacity: 1; }
+.dot { width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--ink); }
+.lead { width: 26px; height: 26px; margin: -13px; border: 4px solid var(--gold); border-radius: 50%; box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 3px var(--ink); }
+
+.tags { inset: 0; }
+.tags span { position: absolute; left: 0; top: 0; padding: 1px 9px 6px; overflow: hidden; border-radius: 8px; background: color-mix(in srgb, var(--c) 82%, #17131c); box-shadow: 0 0 0 2px var(--ink); color: #fff; font-size: 15px; font-weight: 700; line-height: 1.35; white-space: nowrap; transform-origin: 50% 100%; }
+.tags u { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, var(--paper) var(--left), var(--ink) 0); }
+.tags .wreck { padding-bottom: 2px; background: var(--ink); color: #ffb9a8; }
+
+/* Kto jest poza kadrem i w którą stronę skręcić. */
+.edge { inset: 0; }
+.edge span { position: absolute; left: 0; top: 0; }
+.edge img { position: absolute; width: 50px; translate: -50% -50%; filter: drop-shadow(0 0 1.500px var(--ink)) drop-shadow(0 0 1.500px var(--ink)); }
+.edge i { position: absolute; width: 0; height: 0; }
+.edge i::before { content: ''; position: absolute; left: -12px; top: -50px; border: 12px solid #0000; border-top: 0; border-bottom: 15px solid #fff; filter: drop-shadow(0 0 1.500px var(--ink)) drop-shadow(0 0 1.500px var(--ink)); }
+.edge .bad i::before { border-bottom-color: #ff4b3e; }
+
+.pops { left: 50%; top: 34%; }
+.pops b { position: absolute; transform: translateX(-50%); font: 900 34px/1 Rubik, system-ui, sans-serif; color: var(--gold); paint-order: stroke fill; -webkit-text-stroke: 8px var(--ink); white-space: nowrap; }
+
+/* Własny samolot z góry, z tym, co już odpadło. */
+.hull { left: 18px; bottom: 16px; padding: 8px 12px 6px; rotate: -1.5deg; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); box-shadow: 0 5px 0 var(--ink); }
+.hull svg { display: block; width: 118px; height: 102px; }
+.hull path { fill: #7fa05a; stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; paint-order: stroke; }
+.hull .hurt { fill: var(--gold); }
+.hull .bad { fill: #ee6a3c; }
+.hull .off { fill: none; stroke: #b9ab97; stroke-width: 2.4; stroke-dasharray: 5 5; }
+
+.tools { right: 18px; bottom: 16px; display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.tools li { display: grid; justify-items: center; gap: 3px; opacity: 0.5; }
+.tools .ready { opacity: 1; }
+.tools b { display: grid; place-items: center; width: 62px; height: 62px; overflow: hidden; border: 3px solid var(--ink); border-radius: 50%; background: linear-gradient(0deg, var(--gold) var(--full, 0%), var(--paper) 0); color: var(--ink); }
+.tools .bag.ready b { background: var(--gold); }
+.tools svg { width: 38px; height: 38px; }
+.tools span { font: 800 14px/1 Rubik, system-ui, sans-serif; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 5px var(--ink); }
+
+.warn { left: 50%; bottom: 66px; padding: 6px 22px 8px; translate: -50% 0; border: 3px solid var(--ink); border-radius: 14px; background: var(--paper); color: var(--ink); font-size: 20px; font-weight: 800; text-align: center; white-space: nowrap; }
+.warn.bad { background: #ffd9d3; font-size: 24px; }
+
+@media (max-height: 640px) {
+  .hull { left: 10px; bottom: 10px; padding: 5px 8px 3px; }
+  .hull svg { width: 84px; height: 72px; }
+  .tools { right: 10px; bottom: 10px; }
+  .tools b { width: 48px; height: 48px; }
+  .tools svg { width: 28px; height: 28px; }
+}

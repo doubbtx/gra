@@ -99,7 +99,6 @@ for (const [key, press, there, elsewhere] of [
   ['workshop', 'use', { target: 107, work: 2 }, { target: 12, work: 0 }],
   ['liar', 'press', { action: 2 }, { action: 1 }],
   ['bomb', 'press', { action: 2 }, { action: 1 }],
-  ['planes', 'press', { action: 2 }, { action: 1 }],
   ['junk', 'act', { lookX: 0, lookY: 1, tilt: -0.4 }, { lookX: 1, lookY: 0, tilt: 0 }],
   ['auction', 'act', { aim: 3, claim: 2 }, { aim: 1, claim: 0 }],
   ['one-bullet', 'fire', { lookX: 0, lookY: 1, slope: 0.5 }, { lookX: 1, lookY: 0, slope: 0 }],

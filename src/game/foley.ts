@@ -1,28 +1,22 @@
 import { Synth } from '../ui/synth.ts';
 import type { BOMB } from '../bomb/sim/online.ts';
 import type { LIAR } from '../liar/sim/online.ts';
-import type { PLANES } from '../planes/sim/online.ts';
 import type { Match } from '../net/board.ts';
 type Bomb = ReturnType<typeof BOMB.create>;
 type Liar = ReturnType<typeof LIAR.create>;
-type Flight = ReturnType<typeof PLANES.create>;
 export class Foley extends Synth {
   private key: string;
   private last = '';
   private fast = false;
-  private hp: number[] = [];
-  private fall = 0;
   private previous = -1;
   constructor(key: string) {
     super();
     this.key = key;
-    this.scene = key === 'liar' ? 'amb_canteen' : key === 'planes' ? 'amb_sky' : 'amb_store';
+    this.scene = key === 'liar' ? 'amb_canteen' : 'amb_store';
   }
   reset() {
     this.last = '';
     this.fast = false;
-    this.hp = [];
-    this.fall = 0;
     this.previous = -1;
   }
   onEvents(events: Match['events'], h: number, state: Match) {
@@ -72,21 +66,6 @@ export class Foley extends Synth {
         }
         if (e.player === h && e.type === 'card') this.effect(s.phase === 'vote' ? 'liar_slam' : 'card_place', 0.5);
       }
-    } else {
-      const p = (state as Flight).players[h]!;
-      if (p.fall > 180) this.hum('lot', 'plane_dive', 0.47);
-      else if (!p.fall && p.hp[0]) this.hum('lot', 'biplane', 0.29, 0.65 + p.speed * 0.26);
-      if (this.fall > 180 && p.fall <= 180) this.effect('plane_crash', 0.8);
-      this.fall = p.fall;
-      p.hp.forEach((value, i) => {
-        if (value < this.hp[i]!) {
-          this.effect('canvas_hit', 0.62);
-          if (i === 0) this.effect('biplane_cough', 0.65);
-          if (i === 2 || i === 3) this.effect(value ? 'wing_crack' : 'wing_off', 0.7);
-        }
-      });
-      this.hp = p.hp.slice();
-      for (const e of events) if (e.player === h && e.type === 'hit' && !p.fall && state.tick % 18 === 0) this.effect('plane_gun', 0.5);
     }
   }
 }

@@ -60,7 +60,7 @@ export function board<S extends Match, M>(
         }
         canvas.onpointermove = (e) => {
           brush.hover = move(e) ?? 0;
-          canvas.style.cursor = brush.hover ? 'pointer' : key === 'planes' ? 'crosshair' : 'default';
+          canvas.style.cursor = brush.hover ? 'pointer' : 'default';
         };
         canvas.onpointerdown = (e) => {
           if (!controls.active) return;
@@ -72,18 +72,6 @@ export function board<S extends Match, M>(
           }
         };
         addEventListener('pointerup', () => (order.fire = false));
-        addEventListener('keydown', (e) => {
-          if (!controls.active || key !== 'planes') return;
-          if (e.code === 'KeyW') order.gas = 1;
-          if (e.code === 'KeyS') order.gas = -1;
-          if (!e.repeat && ['Space', 'KeyF'].includes(e.code)) {
-            order.action = e.code === 'Space' ? 1 : 2;
-            order.press = true;
-          }
-        });
-        addEventListener('keyup', (e) => {
-          if (['KeyW', 'KeyS'].includes(e.code)) order.gas = 0;
-        });
         canvas.onpointerleave = () => {
           brush.hover = 0;
         };

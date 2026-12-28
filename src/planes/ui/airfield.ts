@@ -5,6 +5,7 @@ const red = '#cc4332',
   iron = '#36394b',
   blue = '#356c84';
 
+/** Niebo, pas startowy, hangary i ciężarówki. Oddaje funkcję, która tym rusza: dostaje kamerę i czas w tickach. */
 export function airfield(scene: Scene) {
   const sky = new SphereGeometry(1500, 32, 24);
   const tint: number[] = [];
@@ -39,7 +40,8 @@ export function airfield(scene: Scene) {
     for (let j = -2; j <= 2; j++) hangar.add(put(box(1, 2, 2.4, '#ffd56b', 'glow'), -30, 9, z + j * 4));
   }
   const tower = group();
-  tower.position.set(133, 0, 96);
+  // Wieża stoi pod pierwszym balonem, a jej antena przechodzi w linę.
+  tower.position.set(118, 0, 46);
   base.add(tower);
   tower.add(
     put(tube(5, 8, 27, ivory, 'matte', 8), 47, 13.5, 14),
@@ -51,7 +53,7 @@ export function airfield(scene: Scene) {
   const antenna = bake(
     group(put(box(17, 4, 1, iron), 0, 1, 0), put(box(16, 3, 1, ivory), 0, 1, 0.4), put(ball(1.4, red, 'glow'), 0, 4, 0)),
   );
-  scene.add(put(antenna, 180, 42, 110));
+  scene.add(put(antenna, 165, 42, 60));
   base.add(limb([38, 0, -38], [38, 7, -38], 0.55, iron));
   const sock = group();
   for (let i = 0; i < 6; i++)
