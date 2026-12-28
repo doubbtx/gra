@@ -144,6 +144,7 @@ export const PITCH: Readonly<Record<MinigameKey, string>> = {
   auction: 'Licytuj skrzynie w ciemno. Każdy wie o nich co innego i nikt nie musi mówić prawdy.',
   corporal: 'Wymknij się nocą po skrzynki. Gdy kapral świeci latarką, ani drgnij.',
   liar: 'Podrzuć fałszywkę sąsiadowi i oskarż go o blef.',
+  bomb: 'Czytaj drobny druk, zanim przetniesz kabel.',
   junk: 'Jedna osoba szuka ze śrutówką, a reszta udaje beczki, worki i kible.',
 };
 

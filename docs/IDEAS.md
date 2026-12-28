@@ -299,6 +299,8 @@ W grze. Pomiar: npm run sim:liar.
 
 #### Rozbrajanie bomby (rodzaj: czytanie ze zrozumieniem, nowy)
 
+W grze. Pomiar: npm run sim:bomb.
+
 **Pomysł autora:** każdy ma taką samą bombę i instrukcję, którą trzeba dobrze przeczytać. Za rozbrojony kawałek można komuś przyspieszyć zegar.
 
 1. Bunkier, biurko z pierwszej osoby. Przede mną bomba, obok gruba instrukcja, a naprzeciwko reszta przy swoich biurkach, z zegarami, które widać.

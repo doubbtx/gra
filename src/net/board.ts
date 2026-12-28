@@ -16,6 +16,7 @@ export function places(s: Match) {
   return s.players.map((_, i) => i).sort((a, b) => s.players[b]!.points - s.players[a]!.points);
 }
 export const common = {
+  startedAt: () => 0,
   idle,
   fields,
   places,
