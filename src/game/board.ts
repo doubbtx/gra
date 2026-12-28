@@ -9,6 +9,7 @@ import css from '../ui/panel.css?inline';
 import { idle, type Match, type Input } from '../net/board.ts';
 import { Screen } from './screen.ts';
 export type Brush = {
+  hover: number;
   name: (i: number) => string;
   ctx: CanvasRenderingContext2D;
   box: (x: number, y: number, w: number, h: number, color: string, action?: number) => void;
@@ -58,7 +59,8 @@ export function board<S extends Match, M>(
           return buttons.find(([a = 0, b = 0, w = 0, h = 0]) => x >= a && x < a + w && y >= b && y < b + h)?.[4];
         }
         canvas.onpointermove = (e) => {
-          canvas.style.cursor = move(e) ? 'pointer' : key === 'planes' ? 'crosshair' : 'default';
+          brush.hover = move(e) ?? 0;
+          canvas.style.cursor = brush.hover ? 'pointer' : key === 'planes' ? 'crosshair' : 'default';
         };
         canvas.onpointerdown = (e) => {
           if (!controls.active) return;
@@ -82,7 +84,11 @@ export function board<S extends Match, M>(
         addEventListener('keyup', (e) => {
           if (['KeyW', 'KeyS'].includes(e.code)) order.gas = 0;
         });
+        canvas.onpointerleave = () => {
+          brush.hover = 0;
+        };
         const brush: Brush = {
+          hover: 0,
           name: (i) => GENERALS[cast[i]!]!.name,
           ctx,
           box(x, y, w, h, color, a) {

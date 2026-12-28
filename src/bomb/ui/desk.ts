@@ -66,10 +66,22 @@ export function desk(world: Screen) {
     put(block(233, 98, 27, '#56351e'), -369, -229, 20, 0, 0, -0.045),
     put(block(224, 90, 17, '#eed7a0'), -369, -222, 36, 0, 0, -0.045),
   );
+  // Żółte pasy na ramie i tabliczka z numerem seryjnym.
+  for (const x of [-219, 466]) {
+    base.add(put(block(30, 272, 8, iron), x, -116, 0));
+    for (let i = 0; i < 9; i++) base.add(put(block(27, 14, 6, '#e5a331'), x, -232 + i * 29, 5, 0, 0, -0.38));
+  }
+  base.add(put(block(539, 55, 12, '#88714e'), 122, 0, 1), put(block(527, 48, 8, '#202830'), 122, 0, 9));
+  for (const x of [-126, 370]) base.add(put(tube(7, 7, 5, copper, 'shiny'), x, 0, 15, Math.PI / 2));
   panel.add(bake(base));
   const knobs = Array.from({ length: 6 }, (_, kind) => {
     const parts = group();
     const count = [4, 4, 4, 1, 2, 2][kind]!;
+    if (count <= 2)
+      for (const x of [-135, 375]) {
+        parts.add(put(block(80, 143, 12, iron), x, -173, 0));
+        for (let j = 0; j < 7; j++) parts.add(put(block(63, 9, 5, '#141617'), x, -120 - j * 17, 8));
+      }
     for (let j = 0; j < count; j++) {
       const x = 125 + (j - (count - 1) / 2) * 160;
       if (kind === 0) {

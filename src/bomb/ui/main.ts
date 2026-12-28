@@ -1,3 +1,5 @@
+import { gesture } from '../../game/gesture.ts';
+import { surprises } from './surprises.ts';
 import { impact } from '../../game/impact.ts';
 import { desk } from './desk.ts';
 import { board } from '../../game/board.ts';
@@ -8,6 +10,7 @@ const paper = '#ffedbb',
   red = '#a93027';
 export const openBomb = board('bomb', BOMB, ['Klapki', 'Pomyłki'], (world) => {
   const change = desk(world);
+  const fx = surprises(world);
   let hits = 0,
     successAt = -100,
     tick = -1,
@@ -33,6 +36,7 @@ export const openBomb = board('bomb', BOMB, ['Klapki', 'Pomyłki'], (world) => {
       hadShield = p.shield;
       saved = false;
     }
+    fx.begin(tick > s.tick || tick < 0);
     tick = s.tick;
     if (hits !== p.hits) {
       successAt = tick;
@@ -75,6 +79,19 @@ export const openBomb = board('bomb', BOMB, ['Klapki', 'Pomyłki'], (world) => {
             ? -0.65 + since * 0.04
             : 0.34 + 0.15 * Math.sin(tick * 0.26)
           : 0.04 * Math.sin(i + s.tick * 0.036);
+        const panic = q.fast > 0 || (!q.boom && q.time < 900);
+        const jolt = Math.max(0, 1 - since / 32);
+        root.rotation.z = q.done ? 0.13 * Math.sin(tick * 0.17) : q.boom ? -0.16 : panic ? 0.09 * Math.sin(tick * 0.45 + i) : 0;
+        root.position.y += q.done ? 0.17 * Math.abs(Math.sin(tick * 0.13)) : 0;
+        gesture(
+          root,
+          q.done
+            ? 2.36 + 0.3 * Math.sin(tick * 0.24)
+            : jolt * 2 + (panic ? 1.1 + 0.61 * Math.sin(tick * 0.41) : 0.69 + 0.22 * Math.sin(tick * 0.08 + i)),
+          since / 43,
+          q.boom ? -0.41 : 0,
+        );
+        fx.rival(brush, i, x, tick, q.coffee, q.fast, q.done);
         impact(brush, x, 180, since, 0.32);
         box(x - 72, 199, 144, 46, '#161b1de8');
         label(name(i), x, 211, 16, paper, 138);
@@ -87,11 +104,11 @@ export const openBomb = board('bomb', BOMB, ['Klapki', 'Pomyłki'], (world) => {
         );
         if (!q.done) {
           if (p.charge && allowed(s, i)) {
-            box(x - 70, 247, 65, 32, red, 10 + i);
+            box(x - 70, 247, 65, 32, brush.hover === 10 + i ? '#f54721' : red, 10 + i);
             label('×2', x - 37, 263);
           }
-          if (!p.used) {
-            box(x + 4, 247, 65, 32, '#724531', 20 + i);
+          if (!p.used && !q.coffee) {
+            box(x + 4, 247, 65, 32, brush.hover === 20 + i ? '#bd7139' : '#724531', 20 + i);
             label('Kawa', x + 36, 263, 16);
           }
         }
@@ -137,6 +154,14 @@ export const openBomb = board('bomb', BOMB, ['Klapki', 'Pomyłki'], (world) => {
       const x = 725 + (i - (opts.length - 1) / 2) * 160;
       box(x - 72, 461, 144, 158, 'transparent', i + 1);
       ctx.save();
+      if (!p.manual && !p.wait && !p.done && brush.hover === i + 1) {
+        ctx.strokeStyle = '#ffde75';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(x - 63, 465, 126, 150, 15);
+        ctx.stroke();
+        box(x - 63, 465, 126, 150, '#ffef9f22');
+      }
       ctx.shadowColor = ink;
       ctx.shadowBlur = 5;
       if (kind === 0) {
@@ -147,11 +172,18 @@ export const openBomb = board('bomb', BOMB, ['Klapki', 'Pomyłki'], (world) => {
     if (!p.manual && !p.wait && !p.done) {
       box(360, 626, 725, 45, ink);
       label(
-        p.progress
-          ? 'Dobrze! Kontynuuj sekwencję.'
-          : p.charge
-            ? 'Kliknij ×2 przy rywalu, żeby przyspieszyć mu zegar.'
-            : 'Najpierw otwórz instrukcję po lewej.',
+        !p.used && brush.hover >= 20
+          ? 'Zalej instrukcję kawą na 6 sekund'
+          : brush.hover >= 10 && brush.hover < 20 && p.charge
+            ? 'Podwój tempo zegara na 6 sekund'
+            : brush.hover > 0 && brush.hover <= opts.length
+              ? ['Przetnij przewód nr ', 'Ustaw cyfrę ', 'Wciśnij znak ', 'Zadzwoń ', 'Przesuń wajchę ', ''][kind]! +
+                (kind === 0 ? String(brush.hover) : opts[brush.hover - 1]!)
+              : p.progress
+                ? 'Dobrze! Kontynuuj sekwencję.'
+                : p.charge
+                  ? 'Kliknij ×2 przy rywalu, żeby przyspieszyć mu zegar.'
+                  : 'Najpierw otwórz instrukcję po lewej.',
         720,
         649,
         20,
@@ -189,6 +221,7 @@ export const openBomb = board('bomb', BOMB, ['Klapki', 'Pomyłki'], (world) => {
       ][kind]!;
       lines.forEach((v, i) => label(v, 720, 421 + i * 54, 25, ink, 707));
       if (p.coffee) {
+        fx.stain(ctx, p.coffee);
         ctx.fillStyle = '#542508ed';
         ctx.beginPath();
         ctx.ellipse(723, 500, 267, 95, -0.2, 0, 7);
@@ -205,6 +238,7 @@ export const openBomb = board('bomb', BOMB, ['Klapki', 'Pomyłki'], (world) => {
       ctx.fillStyle = soot;
       ctx.fillRect(0, 0, 1200, 720);
     }
+    fx.mine(brush, tick, p.coffee, p.fast, p.done, tick - successAt);
     impact(brush, 600, 478, age, 1.65);
     if (age < 100) return;
     if (p.wait || p.done || tick - successAt < 42) {
