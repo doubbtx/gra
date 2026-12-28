@@ -717,7 +717,7 @@ Propozycja do akceptacji przed nagraniem. 67 plików WAV, 29 rodzajów efektów.
 
 Wszystkie odgłosy są jednorazowe. Mono PCM 48 kHz, 24 lub 16 bitów, szczyt najwyżej −1,5 dB. Bez głosów, muzyki, pogłosu, sztucznej panoramy i tła. Uderzenia i sygnał puszczenia gwoździa zaczynają się w pierwszych 5 ms. Sprawdź każdy plik osobno, a ciosy i przebicia ścian także w serii co 100 ms.
 
-W Nadgenerałach przyjmujemy na próbę pierwsze trzy moce z każdej kolumny w IDEAS.md. Potwierdź wybór przed nagraniem. W Ostatnim gwoździu stuk puszczenia musi być rozpoznawalny na głośniku telefonu. Odtwórz go dopiero wraz z widocznym puszczeniem. Przy zwodzie słychać tylko szuranie.
+W Nadgenerałach jest dziewięć mocy, spisanych w `src/heroes/data/powers.ts`. W Ostatnim gwoździu stuk puszczenia musi być rozpoznawalny na głośniku telefonu. Odtwórz go dopiero wraz z widocznym puszczeniem. Przy zwodzie słychać tylko szuranie.
 
 ### Nadgenerałowie
 
@@ -737,9 +737,9 @@ W Nadgenerałach przyjmujemy na próbę pierwsze trzy moce z każdej kolumny w I
 | `hero_jump_1.wav` `hero_jump_2.wav` | 0,12–0,24 | Skok za plecy | Short inward vacuum gulp followed immediately by a bright air pop. |
 | `hero_pull_1.wav` `hero_pull_2.wav` | 0,2–0,4 | Magnes przyciąga | Metallic vibration rising in pitch and converging into a tight clink. |
 | `hero_push_1.wav` `hero_push_2.wav` | 0,2–0,4 | Magnes odpycha | Sharp metallic clink expanding into a falling vibrating buzz. |
-| `hero_copy_1.wav` `hero_copy_2.wav` | 0,2–0,36 | Rozdwojenie | Two quick hollow rubber pops of slightly different sizes, close together. |
+| `hero_rewind_1.wav` `hero_rewind_2.wav` | 0,25–0,45 | Cofnięcie w czasie | Short whoosh played backwards, swelling up and stopping dead with a small tape click. |
 | `hero_hide_1.wav` `hero_hide_2.wav` | 0,2–0,38 | Zniknięcie pod peleryną | Soft fabric swish dissolving into a thin breath of air. |
-| `hero_regrow_1.wav` `hero_regrow_2.wav` | 0,22–0,4 | Odrastanie ręki | Elastic cartoon stretch ending in a soft suction pop. |
+| `hero_steal_1.wav` `hero_steal_2.wav` | 0,22–0,4 | Kradzież mocy | Fabric snatch and a quick rubbery suck, ending in a small greedy pop. |
 
 ### Ostatni gwóźdź
 

@@ -1,4 +1,5 @@
 import { GENERALS } from '../../data/generals.ts';
+import { apart } from '../../ui/apart.ts';
 import { plain } from '../../ui/plain.ts';
 import { ordered } from '../../ui/cards.ts';
 import { WEATHER } from '../data/look.ts';
@@ -130,16 +131,15 @@ export class Hud {
 
   private tags(state: AirdropState, human: number, cast: readonly number[], world: World, flying: boolean): void {
     const me = state.players[human]!;
-    const html = state.players.map((p, id) => {
-      if (id === human || p.how === 'wing' || (p.how === 'down' && p.crashed && state.phase !== 'show')) return '';
+    const spots = state.players.flatMap((p, id) => {
+      if (id === human || p.how === 'wing' || (p.how === 'down' && p.crashed && state.phase !== 'show')) return [];
       const far = Math.abs(p.z - me.z);
-      if (flying && far > 75) return '';
+      if (flying && far > 75) return [];
       const spot = world.spot(p.x, p.y, p.z + (p.how === 'chute' ? 12 : p.how === 'down' ? 4.4 : 2.4));
-      if (!spot.seen) return '';
-      const held = p.tugWhom === human ? ' class="bad"' : '';
-      return `<span${held} style="--c:${GENERALS[cast[id]!]!.uniform};transform:translate(${spot.x.toFixed(1)}px,${spot.y.toFixed(1)}px) translate(-50%,-100%)">${plain(GENERALS[cast[id]!]!.name)}</span>`;
-    }).join('');
-    this.find('.tags').innerHTML = html;
+      return spot.seen ? [{ x: spot.x, y: spot.y, id, held: p.tugWhom === human ? ' class="bad"' : '' }] : [];
+    });
+    this.find('.tags').innerHTML = apart(spots).map(({ x, y, id, held }) =>
+      `<span${held} style="--c:${GENERALS[cast[id]!]!.uniform};transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)">${plain(GENERALS[cast[id]!]!.name)}</span>`).join('');
   }
 
   private ladder(state: AirdropState, human: number, cast: readonly number[], on: boolean): void {

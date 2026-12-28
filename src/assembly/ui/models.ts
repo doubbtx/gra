@@ -45,7 +45,6 @@ export function roomModel(): THREE.Group {
   }
   things.add(put(box(0.18, 0.18, 14, LOOK.woodDark), -3.4, 5.4, 0), put(box(0.18, 0.18, 14, LOOK.woodDark), 3.4, 5.4, 0));
   root.add(bake(things, { vary: 0.05 }));
-  root.add(put(sign(2.9, 1.5, LOOK.white, LOOK.red, [['BROŃ SKŁADA SIĘ', 0.21], ['W SKUPIENIU', 0.21], ['przeklinać po złożeniu', 0.13]]), 0, 3.75, back + 0.14));
   return root;
 }
 
@@ -113,8 +112,8 @@ export function clothModel(): THREE.Group {
   cloth.add(put(box(w, 0.5, 0.16, LOOK.clothDark), 0, -7, -0.38, 0, 0, -0.004));
   // Drewniane kozły, na których stoi korpus.
   for (const s of [-1, 1]) cloth.add(put(box(2.4, 6, 3, LOOK.woodDark), gun.x + s * 5.4, gun.y, 0.6));
-  const stamp = sign(30, 5.2, LOOK.cloth, LOOK.clothDark, [['WŁASNOŚĆ WOJSKA, NIE KRAŚĆ', 0.4]]);
-  return paintLast(group(bake(cloth, { vary: 0.025 }), put(stamp, -31, 15.5, -0.3, 0, 0, 0.03)));
+  const stamp = sign(30, 5.2, LOOK.cloth, LOOK.clothDark, [['PRZEKLINAĆ PO ZŁOŻENIU', 0.4]]);
+  return paintLast(group(bake(cloth, { vary: 0.025 }), put(stamp, 47, 13.5, -0.3, 0, 0, -0.03)));
 }
 
 /** Własna ręka nad płachtą: palce trzymają to, co jest w (0, 0), a rękaw wychodzi z dołu ekranu. */

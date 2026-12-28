@@ -66,7 +66,7 @@ export const LIES: readonly Lie[] = [
   // Świat.
   lie('Hawajską pizzę wymyślono w ____.', 'kanadzie', 'hawajach, polsce, niemczech, japonii, więzieniu, grecji, meksyku, szpitalu'),
   lie('Jedzeniem, które na świecie kradnie się najczęściej, jest ____.', 'ser', 'czekolada, kiełbasa, kawior, masło, chleb, parówka, banan, miód'),
-  lie('W Singapurze nie kupisz w sklepie ____.', 'gumy do żucia', 'piwa, wykałaczek, czosnku, parasola, klapek, maku, baloników, petard', 'gumy'),
+  lie('W Singapurze nie kupisz w zwykłym sklepie ____.', 'gumy do żucia', 'piwa, wykałaczek, czosnku, parasola, klapek, maku, baloników, petard', 'gumy'),
   lie('W Tajlandii grozi kara za nadepnięcie na ____.', 'pieniądze', 'mrówkę, cień mnicha, ryż, gazetę, chodnik, cudze buty, trawnik, kota', 'banknot, monetę'),
   lie('Na Islandii zmieniano przebieg dróg z powodu ____.', 'elfów', 'owiec, duchów, maskonurów, trolli, gejzerów, wielorybów, pijanych kierowców, foczek', 'elfy'),
   lie('Duńczyka, który w dwudzieste piąte urodziny nie ma ____, koledzy obsypują cynamonem.', 'żony', 'brody, pracy, roweru, domu, samochodu, dziecka, spodni, długów', 'męża, pary, dziewczyny'),
@@ -117,7 +117,7 @@ export const LIES: readonly Lie[] = [
   lie('Szczury cicho się śmieją, gdy się je ____.', 'łaskocze', 'karmi, kąpie, czesze, chwali, goni, maluje, kołysze, przebiera', 'gilgocze, smyra, gilgota'),
   lie('Na jednej z wysp Bahamów turyści pływają w morzu z ____.', 'świniami', 'krowami, kotami, kurami, wielbłądami, osłami, kozami, lamami, ministrami', 'świnkami, dzikimi świniami'),
   // Historia, w której nikt nie był trzeźwy, ciąg dalszy.
-  lie('W 897 roku papież postawił przed sądem ____ swojego poprzednika.', 'trupa', 'żonę, konia, kucharza, sandały, pomnik, psa, cień, fryzjera', 'zwłoki, ciało, nieboszczyka, szkielet, martwego, kości'),
+  lie('W 897 roku papież postawił przed sądem ____ jednego z poprzedników.', 'trupa', 'żonę, konia, kucharza, sandały, pomnik, psa, cień, fryzjera', 'zwłoki, ciało, nieboszczyka, szkielet, martwego, kości'),
   lie('Prezydentowi Jacksonowi przerwała pogrzeb papuga, bo ____.', 'przeklinała', 'śpiewała hymn, zjadła wieniec, była pijana, śmiała się, ugryzła księdza, ukradła szarfę, udawała zmarłego, zniosła jajko', 'klęła, bluzgała, bluźniła, rzucała mięsem, przeklęła'),
   lie('Ajschylos podobno zginął, gdy na głowę spadł mu ____.', 'żółw', 'meteoryt, posąg, dzban, orzeł, kokos, aktor, krytyk, nietoperz', 'zolw'),
   lie('Król Szwecji Adolf Fryderyk umarł, bo zjadł na deser czternaście ____.', 'bułeczek', 'śledzi, homarów, jajek, ostryg, kiełbas, tortów, jabłek, świec', 'bułek, semli, ciastek, pączków, drożdżówek, ciastek z kremem, bułek z kremem'),

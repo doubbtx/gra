@@ -1,4 +1,5 @@
 import { GENERALS } from '../../data/generals.ts';
+import { apart } from '../../ui/apart.ts';
 import { plain } from '../../ui/plain.ts';
 import type { Portraits } from '../../ui/figure.ts';
 import { GROUPS, LASER, POWERS } from '../data/powers.ts';
@@ -172,14 +173,16 @@ export class Hud {
   private tags(state: HeroesState, human: number, cast: readonly number[], world: World): void {
     if (state.phase !== 'play') return this.fill('.tags', '');
     const me = state.players[human]!;
-    this.fill('.tags', state.players.map((p, id) => {
-      if (id === human || p.how === 'gone' || isGhost(state, p)) return '';
+    const spots = state.players.flatMap((p, id) => {
+      if (id === human || p.how === 'gone' || isGhost(state, p)) return [];
       const d = gap(me, p);
       const spot = world.spot(p, 2.9);
-      if (!spot.seen || d > 95) return '';
+      if (!spot.seen || d > 95) return [];
+      return [{ x: spot.x, y: spot.y, id, scale: Math.max(0.62, Math.min(1, 1.15 - d / 120)) }];
+    });
+    this.fill('.tags', apart(spots).map(({ x, y, id, scale }) => {
       const { uniform, name } = GENERALS[cast[id]!]!;
-      const scale = Math.max(0.62, Math.min(1, 1.15 - d / 120));
-      return `<span style="--c:${uniform};--left:${Math.round((100 * p.hp) / RULES.hp)}%;transform:translate(${spot.x.toFixed(0)}px,${spot.y.toFixed(0)}px) translate(-50%,-100%) scale(${scale.toFixed(2)})">${plain(name)}<u></u></span>`;
+      return `<span style="--c:${uniform};--left:${Math.round((100 * state.players[id]!.hp) / RULES.hp)}%;transform:translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-100%) scale(${scale.toFixed(2)})">${plain(name)}<u></u></span>`;
     }).join(''));
   }
 

@@ -62,7 +62,7 @@ export const CHOICES: readonly Choice[] = [
   ['W ilu miesiącach jest dwudziesty ósmy dzień?', 'W dwunastu', 'W jednym', 'W siedmiu', 'W czterech'],
   // Wojna i inne nieporozumienia.
   ['Kogo w 1943 roku brytyjski wywiad wysłał do Hiszpanii z fałszywymi planami?', 'Nieboszczyka', 'Kelnera', 'Sobowtóra Churchilla', 'Papugę'],
-  ['W którym roku japoński żołnierz Onoda dowiedział się, że wojna się skończyła?', 'W 1974', 'W 1946', 'W 1953', 'W 1961'],
+  ['W którym roku poddał się japoński żołnierz Onoda, bo nie wierzył, że wojna się skończyła?', 'W 1974', 'W 1946', 'W 1953', 'W 1961'],
   ['Co brytyjskie czołgi mają w środku od końca II wojny?', 'Czajnik do herbaty', 'Popielniczkę', 'Portret króla', 'Barek'],
   ['Skąd się wzięło angielskie słowo „tank”?', 'Czołg udawał zbiornik na wodę', 'Generał nazywał się Tank', 'Od hałasu silnika', 'Od niemieckiego „danke”'],
   ['Co amerykański bombowiec zgubił w 1961 roku nad Karoliną Północną?', 'Dwie bomby wodorowe', 'Skrzydło i psa', 'Sejf z wypłatą', 'Ładunek piwa'],
@@ -130,7 +130,7 @@ export const CHOICES: readonly Choice[] = [
   ['Jak miał na imię pan Kleks?', 'Ambroży', 'Alojzy', 'Anatol', 'Apoloniusz'],
   ['Jak nazywał się kot Gargamela?', 'Klakier', 'Filemon', 'Mruczek', 'Behemot'],
   ['Co naprawdę mówi po angielsku Darth Vader?', '„No, I am your father”', '„Luke, I am your father”', '„Luke, who is your father?”', '„Luke, I am your teacher”'],
-  ['Czego nie ma Mona Lisa?', 'Brwi', 'Nosa', 'Rąk', 'Uśmiechu'],
+  ['Czego nie widać na portrecie Mony Lisy?', 'Brwi', 'Nosa', 'Rąk', 'Uśmiechu'],
   // Mapa, która kłamie.
   ['Z kim Francja ma najdłuższą granicę?', 'Z Brazylią', 'Z Hiszpanią', 'Z Niemcami', 'Z Belgią'],
   ['Ile krajów graniczy i z Polską, i z Koreą Północną?', 'Jeden', 'Ani jeden', 'Dwa', 'Trzy'],
