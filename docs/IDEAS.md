@@ -266,11 +266,74 @@ Autor: „wszystkie brzmią zajebiście, ale bez Gun Game”. Kolejność robien
    - Szukający dostaje punkty za każdego znalezionego, a schowany za przetrwany czas i za to, jak blisko szukającego stał.
    - **Dłuższe rundy (28 grudnia, autor: „szukanie i chowanie zdecydowanie za krótkie”).** Chowanie trwa 12 sekund zamiast 7, a szukanie od 35 sekund w osiem osób do 46 w pięć. Pomiar pokazał też, skąd to wrażenie: każdy strzał w zwykły grat zabierał z rundy 2 sekundy, więc z 25 sekund zostawało około 14. Teraz pudło tylko zacina broń na 2 sekundy. Cała partia trwa za to około 6,5 minuty w osiem osób i 4 minuty w pięć.
    - **Jak wyszło:** Zanim szukający wejdzie, ogląda zdjęcie magazynu z góry i spis, ile czego stoi, więc może wypatrzyć grat, którego wcześniej nie było. Schowany zmienia się w grat, na który patrzy, i sam wybiera, kiedy zagwizdać: za gwizd tuż za plecami szukającego jest punkt. Znaleziony kopie graty: za kopniak, po którym szukający strzeli w ten grat, też jest punkt, wszystko jedno, czy siedzi w nim kolega.
-2. **Kłamca.** Wszyscy przy jednym stole, z pierwszej osoby. Karty kładzie się zakryte i mówi, co to jest, a następny wierzy albo sprawdza. Kto przegra, pociąga za spust rewolweru z jednym nabojem. Ostatni żywy wygrywa. Trzeba wymyślić, co robią ci, którzy odpadli.
-3. **Rozbrajanie bomby.** Każdy ma przed sobą taką samą bombę: kable, zegary, guziki, i instrukcję, którą trzeba dobrze przeczytać. Co partię inne zagadki. Za rozbrojony kawałek można komuś przyspieszyć zegar.
-4. **Dwupłatowce.** Walka powietrzna nad poligonem: odpadają skrzydła i ogon, a kto spada, może jeszcze celować wrakiem w innych. Nie ma dziś minigry z lataniem.
+2. **Kłamca**, 3. **Rozbrajanie bomby**, 4. **Dwupłatowce**: zatwierdzone, jeszcze niezrobione. Projekty są niżej, w „Projekty trzech następnych minigier”.
 
 **Wyścig zbrojeń (Gun Game) odpadł.** Nie wracaj do niego bez pytania.
+
+### Projekty trzech następnych minigier
+
+Autor zatwierdził pomysły, a szczegóły poniżej są propozycją, od której się zaczyna. Liczby to pierwszy strzał i wyjdą z pomiarów. Wszystkie trzy trzymają się tych samych zasad co reszta: wszyscy grają naraz, da się przeszkadzać, nikt po odpadnięciu nie patrzy w sufit, a głupia strategia przegrywa.
+
+#### Kłamca (rodzaj: blef)
+
+**Pomysł autora:** karty kładzie się zakryte i mówi, co to jest. Kto da się złapać, pociąga za spust rewolweru z jednym nabojem.
+
+**Co zmieniam i dlaczego:** w pierwowzorze gra się po kolei. Przy ośmiu osobach każdy czekałby pół minuty na swój ruch, a u nas nikt nie ma czekać. Dlatego wszyscy kładą naraz i wszyscy oskarżają naraz.
+
+1. Kantyna po godzinach, jeden okrągły stół, widok z pierwszej osoby. Salę, stół i ludzi przy nim można wziąć ze Składania broni.
+2. Karty to stopnie: szeregowy, sierżant, generał i kucharz, który pasuje do wszystkiego. Każdy ma pięć.
+3. Sześć kolejek po około 20 sekund. Na środku leży karta z tym, co się teraz kładzie, na przykład „sierżanci”.
+4. **Kładzenie, 9 sekund:** każdy kładzie zakryte od jednej do trzech kart i tym samym mówi, że to sierżanci. Ręka dopełnia się po każdej kolejce.
+5. **Oskarżanie, 7 sekund:** klika się w jedną osobę albo w nikogo. Widać tylko, ile kto położył. Kto kogo oskarżył, wychodzi dopiero na koniec.
+6. **Okazanie:** karty oskarżonych odkrywają się po kolei. Skłamał: on pociąga za spust. Mówił prawdę: pociągają wszyscy, którzy go oskarżyli.
+7. Rewolwer ma sześć komór i jeden nabój, a bębna nie kręci się od nowa. Szansa rośnie więc z każdym razem i każdy widzi, ile razy kto już pociągał.
+8. **Punkty:** 1 za prawdziwą kartę, 2 za fałszywą, której nikt nie sprawdził, 2 za trafne oskarżenie. Kto dożyje do końca, dostaje 3.
+9. **Przeszkadzanie:** raz na partię można podrzucić swoją kartę na cudzą kupkę i zrobić z prawdomównego kłamcę. Ofiara widzi tylko, że kupka urosła.
+10. **Kto zginął,** leży z głową na stole i gra dalej jako duch: co kolejkę podgląda jedną cudzą kartę i szepcze komuś, że to prawda albo kłamstwo. Punkt dostaje, gdy ten ktoś mu uwierzy. Szept jest gotowy w Przetargu (`whisper`).
+
+**Boty** liczą z własnych kart, ile prawdziwych w ogóle zostało, i pamiętają, kto kłamał. Każdy ma charakter, tak jak w Przetargu, żeby dało się go rozgryźć. **Głupie strategie do pomiaru:** `honest` nigdy nie kłamie, `liar` zawsze, `paranoid` co kolejkę kogoś oskarża, `blind` oskarża byle kogo, `idle` nic nie robi.
+
+**Na co uważać:** rewolwer to czysty los, więc śmierć ma kosztować tylko premię i dalsze kładzenie, a nie zdobyte punkty. Zwykłe kłamanie bez przerwy musi się nie opłacać: gdy tak wyjdzie z pomiaru, obniż punkty za fałszywą kartę.
+
+#### Rozbrajanie bomby (rodzaj: czytanie ze zrozumieniem, nowy)
+
+**Pomysł autora:** każdy ma taką samą bombę i instrukcję, którą trzeba dobrze przeczytać. Za rozbrojony kawałek można komuś przyspieszyć zegar.
+
+1. Bunkier, biurko z pierwszej osoby. Przede mną bomba, obok gruba instrukcja, a naprzeciwko reszta przy swoich biurkach, z zegarami, które widać.
+2. Bomba ma cztery klapki, losowane z sześciu rodzajów:
+   - **Kable:** który przeciąć, zależy od liczby i kolorów. „Są dwa czerwone: przetnij ostatni. Nie ma niebieskiego: przetnij drugi”.
+   - **Pokrętło:** liczbę składa się z numeru seryjnego na obudowie.
+   - **Guziki:** cztery rysunki, a kolejność jest w tabelce, w której pasuje tylko jedna kolumna.
+   - **Dzwonek:** wciska się go, gdy na zegarze jest odpowiednia cyfra.
+   - **Wajchy:** cztery w górę albo w dół, według lampek.
+   - **Korba:** kręci się nią tyle razy, ile wychodzi z pieczątki, i puszcza w dobrym momencie.
+3. Instrukcja ma po jednej stronie na klapkę i jedną otwartą naraz. Trzeba przeczytać, zapamiętać i odłożyć, bo strona zasłania pół bomby. Kto się spieszy, ten nie doczyta wyjątku.
+4. Każdy ma 100 sekund. Błąd zabiera 8 i kłapie klapką.
+5. **Przeszkadzanie:** za każdą rozbrojoną klapkę dostaje się jedno przyspieszenie: klika się w kogoś, a jego zegar przez 6 sekund idzie dwa razy szybciej. Na ostatniego i na tego, kto właśnie dostał, nie działa. Raz na partię można też chlapnąć komuś kawą na instrukcję.
+6. **Wybuch** to sadza i 6 sekund kaszlu, a potem rozbraja się dalej za połowę punktów. Nikt nie odpada.
+7. **Punkty:** 3 za klapkę, a kto skończy całą bombę, dostaje premię za miejsce i za sekundy na zegarze.
+
+**W kodzie:** jedna funkcja `answerOf` mówi, co jest dobrą odpowiedzią, i z niej korzystają symulacja oraz boty, tak jak w Portrecie. Zasady z instrukcji układa się z ziarna razem z bombą, więc co partię są inne. Test na tysiącu ziaren: każda klapka ma dokładnie jedną dobrą odpowiedź, a każda zasada w instrukcji kiedyś się przydaje. Kable, które różnią się kolorem, muszą mieć też inny wzór, bo sam kolor nigdy nie niesie informacji. **Głupie strategie:** `rush` klika byle co, `slow` czyta dwa razy, `peaceful` nikogo nie przyspiesza, `skim` nie czyta wyjątków.
+
+**Na co uważać:** kto szybko czyta, wygra zawsze, więc przeszkadzanie musi bić głównie w prowadzących. Zdania mają być krótkie i jednoznaczne, bo gra się na głos z kolegami.
+
+#### Dwupłatowce (rodzaj: latanie, nowy)
+
+**Pomysł autora:** walka powietrzna nad poligonem, w której odpadają skrzydła i ogon, a kto spada, może jeszcze celować wrakiem w innych.
+
+1. Kamera za samolotem. Samolot leci tam, gdzie celuje mysz, i sam się przechyla. `W` i `S` to gaz, lewy przycisk strzela, spacja robi beczkę, która zrzuca z ogona. Nikt nie ma walczyć ze sterami, tylko z innymi.
+2. Sto sekund nad łąką o średnicy około kilometra. Za brzegiem wiatr zawraca do środka.
+3. Samolot ma pięć kawałków: silnik, ogon, dwa skrzydła i kabinę. Każdy ma własne zdrowie i odpada osobno:
+   - **skrzydło:** ściąga w jedną stronę,
+   - **ogon:** ciężko podnieść nos,
+   - **silnik:** zostaje samo szybowanie.
+4. **Spadanie to 5 sekund zabawy:** wrakiem dalej się trochę steruje. Kto trafi nim w kogoś, zabiera go ze sobą i dostaje 3 punkty. Potem nowy samolot po 3 sekundach.
+5. **Punkty:** 1 za oderwany kawałek, 3 za zestrzelenie, 3 za staranowanie wrakiem. Lufa się grzeje, więc trzeba strzelać seriami, a pociski lecą i trzeba celować z wyprzedzeniem.
+6. **Przeszkadzanie:** nad kuchnią polową wisi worek mąki na balonie. Kto go zabierze, może zrzucić na kogoś pod sobą i zalepić mu szybę na 3 sekundy. W chmurach nie widać nikogo, a balony zaporowe mają liny, które obcinają skrzydła.
+
+**W kodzie:** w `sim` nie wolno używać sinusa, więc przód i górę samolotu trzymaj jako wektory, obracaj małymi krokami i wyrównuj pierwiastkiem. Podobnie działają kierunki w Rajdzie. Teren, niebo i chmury można wziąć z Desantu, a odpadanie części z Rajdu (`ui/loose.ts`). Trafienia licz z dużym zapasem, bo cel jest mały i szybki, a przez internet dochodzi opóźnienie: sprawdź `npm run sim:net`. **Głupie strategie:** `straight` leci prosto, `circle` tylko krąży, `peaceful` nie strzela, `ram` od razu taranuje, `cloud` siedzi w chmurach.
+
+**Na co uważać:** to najwięcej pracy z tej trójki, głównie przez boty, które muszą umieć siadać komuś na ogonie i nie wbijać się w ziemię. Zacznij od lotu i zwykłego strzelania z dwoma botami, a mąkę, balony i chmury dołóż na końcu.
 
 ### Nowy układ ekranów, przejścia i apel (zatwierdzone 28 grudnia)
 

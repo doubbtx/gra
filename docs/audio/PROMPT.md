@@ -44,7 +44,16 @@ Nad grą cały czas pracują inni, więc trzymaj się tych granic:
 
 ## Co jest zrobione, a co teraz
 
-877 plików, czyli Etapy 1–6, jest nagranych. Nie nagrywaj ich od nowa. **Do nagrania jest Etap 7**: 74 odgłosy i 6 kwestii narratorki, razem 80 plików, **oraz Etap 8**: 100 nowych słów do Dyktanda, na końcu `DICTATION.md`. W `files.csv` mają w drugiej kolumnie cyfrę 7 albo 8.
+877 plików, czyli Etapy 1–6, jest nagranych. Nie nagrywaj ich od nowa. Do nagrania są cztery etapy, w tej kolejności:
+
+| Kolejność | Etap | Co | Ile plików |
+|---|---|---|---|
+| 1 | 7 | Desant, Przetarg, „Kapral patrzy”, mapa: 74 odgłosy i 6 kwestii narratorki | 80 |
+| 2 | 9 | Gęsi, Chowany w graty, stół sztabu, podium i apel: 87 odgłosów i 4 kwestie narratorki | 91 |
+| 3 | 8 | 100 nowych słów do Dyktanda, na końcu `DICTATION.md` | 100 |
+| 4 | 10 | Trzy minigry, które dopiero powstaną: Kłamca, Rozbrajanie bomby, Dwupłatowce | 58 |
+
+Numer etapu jest w drugiej kolumnie w `files.csv`. Oddawaj po jednym etapie, bo każdy da się od razu wstawić do gry.
 
 Nowych kwestii nie nagrywaj, dopóki nie pojawią się na liście.
 

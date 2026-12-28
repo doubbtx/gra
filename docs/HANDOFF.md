@@ -2,6 +2,13 @@
 
 Dla AI, które przejmuje pracę nad grą „Za dużo generałów”. Stan na 28 grudnia 2026. Tu jest to, czego nie widać w kodzie. Zasady i budowa są w `CLAUDE.md`, a lista zadań w `TODO.md`.
 
+## Od czego zacząć
+
+1. Przeczytaj ten plik, `TODO.md` i `CLAUDE.md`. Resztę otwieraj dopiero, gdy jest potrzebna.
+2. Sprawdź, czy autor napisał coś po graniu. To ma pierwszeństwo.
+3. Sprawdź, czy na gałęzi `dzwieki` są nowe nagrania: `git fetch origin dzwieki`, potem `git log origin/dzwieki -3`. Jeśli są, włóż je według „Podłączania nowych nagrań” na końcu tego pliku.
+4. Zrób następną minigrę z `TODO.md`. Dziś to **Kłamca**, potem **Rozbrajanie bomby** i **Dwupłatowce**. Projekty są w `IDEAS.md`, w „Projekty trzech następnych minigier”.
+
 ## Gdzie co jest
 
 | Co | Gdzie |
@@ -21,7 +28,9 @@ Inne gałęzie zostaw w spokoju. `dzwieki` należy do osoby od dźwięku i leż�
 
 ## Co jest zrobione
 
-Gra działa od początku do końca: menu, przebieralnia, pokój z linkiem i nickami, mapa co wojnę inna, losowanie, dwadzieścia minigier, Wielka wojna na mapie (pieniądze, budynki, wojsko, tajne rozkazy i zadania), sklepy i apel z medalami. Wszystko działa z botami i ze znajomymi. Głosy, odgłosy i muzyka są nagrane.
+Gra działa od początku do końca: menu, przebieralnia, pokój z linkiem i nickami, mapa co wojnę inna, losowanie, dwadzieścia minigier, Wielka wojna na mapie (pieniądze, budynki, wojsko, tajne rozkazy i zadania), sklepy i apel z medalami w 3D. Wszystko działa z botami i ze znajomymi. Głosy, odgłosy i muzyka z Etapów 1–6 są nagrane, a nowsze minigry i ekrany grają pożyczonymi.
+
+**Nowy wygląd jest skończony** (28 grudnia) i autor powiedział, że wygląda super. Nie wracaj do paneli z boku ani do pigułek. Zasady są trzy: obraz zajmuje cały ekran, na nim leżą rzeczy ze stołu sztabu (zdjęcia, kartki, pieczątki), a główny przycisk jest zawsze w prawym dolnym rogu, powrót w lewym górnym. Menu, pokój, przebieralnia, mapa, karta minigry, pauza, podium i apel już tak wyglądają.
 
 Na telefonie da się grać w poziomie, ale autor powiedział: **nie zajmować się telefonem w ogóle**. Zostaje, jak jest. Sprawdzasz tylko na komputerze.
 
@@ -53,7 +62,7 @@ Na telefonie da się grać w poziomie, ale autor powiedział: **nie zajmować si
 4. Zmień zasady i dane, potem widok, a na końcu teksty. Błąd najpierw odtwórz testem.
 5. Zmierz jeszcze raz.
 6. Obejrzyj zrzuty. Serwer do pracy to `npm run dev`, a zrzuty z wybranych sekund robi `scripts/shots.cjs` (opis jest w pliku). Umie też ustawić scenę, na przykład postawić gracza przy karabinie.
-7. `bash scripts/check-all.sh`. Ma być 0 błędów w typach i 0 niezdanych testów. Dziś testów jest 521.
+7. `bash scripts/check-all.sh`. Ma być 0 błędów w typach i 0 niezdanych testów. Dziś testów jest 618: 550 i osobno 68 z Rajdu.
 8. Przejdź całą pętlę według `.claude/skills/verify/SKILL.md`: `npm run build`, `npx vite preview --port 5199 --strictPort`, a potem `node .claude/skills/verify/whole.cjs /tmp/zrzuty http://localhost:5199/ "Tor pułapek" quit`. Lista `błędy` ma być pusta.
 9. Popraw dokumentację: akapit w `CLAUDE.md`, stan w `IDEAS.md` i `TODO.md`.
 10. Zapisz zmianę po polsku. Pierwsza linia mówi, co się zmieniło dla gracza.
@@ -126,9 +135,75 @@ Mapa: samodzielny lider po trzech rundach wygrywa 24% wojen w osiem osób, a gra
 - **Słowa Dyktanda** mają stałą kolejność, bo numer słowa to numer nagrania.
 - **Boty trafiają lepiej niż ludzie.** Boty znają liczby, a człowiek musi zobaczyć. Jeśli autor mówi, że czegoś nie widać, pomiar tego nie pokaże.
 - **Pomiary z małej liczby partii kłamią.** Przy 60 partiach wynik skacze o kilka punktów procentowych w obie strony. Bierz co najmniej 200, najlepiej na kilku ziarnach naraz.
+- **Apel można przerwać w każdej chwili,** bo w pokoju ktoś może ruszyć dalej w połowie. Dlatego w `src/campaign/ui/ceremony.ts` po każdym `await` sprawdza się `running()`, a `Hall.stop()` kończy wszystkie czekające animacje. Bez tego gra się zawieszała albo grała dźwięki po fakcie.
+- **Przeglądarka trzyma naraz kilkanaście obrazów 3D.** Nowy widok ma się usypiać i budzić tak jak reszta (`rouse` w `src/game/main.ts`), inaczej starsze znikają.
+- **Klasy z arkusza mapy działają także na apelu i w menu**, bo to jedna strona. Nowe zaczynaj od nazwy swojego ekranu, na przykład `.apel` albo `.scene`.
 - **Osobny serwer na porcie 8787** trzeba uruchomić ponownie po zmianie zasad, bo strona i serwer porównują numer zasad.
 - Dwa podobne przyciski w tym samym miejscu i dwa znaczenia jednego klawisza mylą graczy. Klawisz ma być napisany na karcie z zasadami i na ekranie wtedy, gdy jest potrzebny.
 
 ## Dźwięki
 
-Zamówienie jest w `docs/audio/`: `PROMPT.md` to gotowe polecenie dla AI od dźwięku, `VOICES.md` głosy, `EFFECTS.md` odgłosy, a `files.csv` lista plików. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Etapy 1–6 są nagrane i włożone.
+Zamówienie jest w `docs/audio/`: `PROMPT.md` to gotowe polecenie dla AI od dźwięku, `VOICES.md` głosy, `EFFECTS.md` odgłosy, a `files.csv` lista plików. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Etapy 1–6 są nagrane i włożone. Do nagrania są Etapy 7, 9, 8 i 10, w tej kolejności.
+
+### Podłączanie nowych nagrań
+
+1. Wypakuj nagrania poza repozytorium, na przykład `git archive origin/dzwieki audio | tar -x -C /tmp/nagrania`. Skrypty robią wszystko od nowa, więc katalog musi mieć **komplet od Etapu 1**, a nie same nowe pliki.
+2. `node scripts/pack-effects.ts /tmp/nagrania/audio`, a dla głosów `pack-voices.ts`. Potrzebny jest `ffmpeg`.
+3. Podmień nazwy w kodzie według tabel niżej. `effect('nazwa')` bierze nazwę bez numeru i `.wav`. Pętlę gra `hum`, a tło pole `scene`. `test/effects.test.ts` pilnuje, żeby kod nie prosił o coś, czego nie ma w `src/ui/effects.json`, więc podmieniaj tylko to, co już nagrane.
+4. Posłuchaj w grze. Pożyczone dźwięki mają często zmienioną wysokość (`rate`) i głośność dobraną pod siebie: przy nowych zacznij od `rate` 1 i głośności około 0,7.
+5. Zmiana w `ui` nie wymaga wdrożenia serwera. Zmiana w `data/words.ts` już tak.
+
+**Etap 7** (`sound.ts` w katalogu minigry):
+
+| Gdzie | Dziś gra | Nowe |
+|---|---|---|
+| Desant, skok | `whoosh_heavy` | `plane_jump` |
+| Desant, spadochron | `cloth_rip` i `whoosh_heavy` | `chute_open` |
+| Desant, cudza linka | `gun_spring` | `chute_yank` |
+| Desant, puszka | `magnet_clink` | `can_grab` |
+| Desant, lądowanie i dziura | `land`, a przy dziurze `ditch_land` i `kettle_bong` | `chute_land`, `ground_hole` |
+| Desant, samolot i tło | `engine_truck`, `amb_meadow` | `plane_fly`, `amb_sky` |
+| Przetarg, młotek | `hammer_slam` | `gavel` |
+| Przetarg, tabliczka | `paper_pull`, `exam_card` | `paddle_up`, `paddle_down` |
+| Przetarg, cena | `tick` | `price_tick` |
+| Przetarg, but | `hat_throw`, `helmet_bonk` | `boot_throw`, `boot_hit` |
+| Przetarg, szept | `breath_out` | `whisper` |
+| Przetarg, skrzynia | `crate_drop`, `crate_steal` | `crate_nails` tuż przed otwarciem, `crate_burst` |
+| Przetarg, zakup i tło | `exam_right`, `exam_wrong`, `amb_store` | `profit`, `loss`, `amb_depot` |
+| Kapral, chrząknięcie przed odwróceniem | syntezator, w `turn` | `corporal_grunt` |
+| Kapral, latarka i gazeta | `gun_empty`, `paper_pull` | `torch_on`, `paper_back` |
+| Kapral, wpadka i wiadro | `whistle`, `kettle_bong` | `whistle_caught`, `bucket_clang` |
+| Kapral, skrzynki | `bottle_shake` w biegu, `crate_drop` | `bottles_run`, `bottles_set` |
+| Kapral, hamowanie, kara i tło | nic, nic, `amb_yard` | `skid`, `pushup`, `amb_night` |
+| Mapa: budowa, marsz, bitwa (`src/campaign/ui/sound.ts`) | `hammer_slam`, `march`, `rifle` z `shot_far` | `map_build`, `map_march`, `map_battle` |
+| VIP, zamiana ubrań | `cloth_rip` | `coat_swap` |
+| Apel, kolejna warstwa stosu | patrz `hall.raise` w `ceremony.ts` | `podium_thud`, gdy warstwa staje na miejscu |
+
+**Etap 9:**
+
+| Gdzie | Dziś gra | Nowe |
+|---|---|---|
+| Desant, gęganie (`honk`, `flock`) | syntezator | `goose_honk`, z daleka `goose_flock` |
+| Desant, gęś na plecach | `honk` i `hiccup` | `goose_grab`, `goose_peck`, przy strąceniu `goose_off` |
+| Desant, spadochron z gęsią | jak bez gęsi | `chute_goose` |
+| Chowany, zamiana i wyskok z grata | `cloth_rip` | `prop_change`, `prop_out` |
+| Chowany, gwizd | syntezator | `cheeky_whistle` |
+| Chowany, odgłosy zdradzające (`SLIPS`) | czkawka, brzuch i inne | dopisz `hide_sneeze`, `hide_giggle`, `hide_fart`, a wyrzuć te najmniej podobne do człowieka |
+| Chowany, śrutówka | `shot`, `bullet_load` | `pellet_shot`, a po pudle `gun_jam` |
+| Chowany, rozbite graty (`BREAKS`) | różne | `toilet_break`, `sack_burst`, `bust_break` w miejsce kibla, worka i popiersia. Kolejność to `KINDS` |
+| Chowany, kopniak i wejście szukającego | `helmet_bonk`, `garage_gate` | `junk_kick`, `depot_door` |
+| Koniec minigry (`src/game/stages.ts`, `leave`) | cisza | `photo_snap` przy błysku, `photo_drop`, gdy zdjęcie ląduje |
+| Wejście do minigry (`enter`) | cisza | `photo_open` |
+| Kotara (`change`) | cisza | `curtain_shut`, `curtain_open` |
+| Karta z zasadami (`src/ui/cards.ts` i karta na mapie) | cisza albo `ui_tap` | `card_turn` |
+| Rozkaz (`src/campaign/ui/main.ts`) | `ui_tap` | `order_paper` |
+| Ujęcia w menu (`go` w `src/campaign/ui/main.ts`) | cisza | `table_glide`, przy telefonie `phone_pick` |
+| Generał na cokole i „Gotowe” w pokoju | `ui_tap` | `stand_turn`, `ready_stamp` |
+| Podium minigry (`src/ui/podium.ts`) | `body_fall`, `hammer_slam` | `podium_land`, po ostatnim `crowd_cheer` |
+| Apel (`src/campaign/ui/sound.ts`) | `chain`, `medal`, `dark`, `tank`, `salute` z pożyczonych | `medal_chain`, `medal_slam` i `cap_drop`, `hall_dark` z `tank_fall`, `tank_crash`, `tank_party` z `hats_up`. Tło sali: `amb_hall` |
+
+Kwestie Halinki z obu etapów (`narrator_desant`, `przetarg`, `kapral`, `chowany`, `apel` i ich końcówki) dopisuje się w `src/data/narrator.ts`, a ogłasza przez `announcer.say(...)`, tak jak w Warsztacie.
+
+**Etap 8:** po włożeniu słów podnieś `RECORDED` w `src/dictation/data/words.ts` ze 120 na 220 i wdróż serwer.
+
+**Etap 10** to dźwięki do trzech minigier, których jeszcze nie ma. Pisz je tak, żeby nazwy się zgadzały (`EFFECTS.md`, Etap 10), a do czasu nagrań pożyczaj podobne.

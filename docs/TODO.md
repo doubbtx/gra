@@ -1,6 +1,6 @@
 # Do zrobienia
 
-Stan na 28 grudnia 2026. Wielka wojna na mapie, ustawienia pokoju i zakaz powtórek są gotowe. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
+Stan na 28 grudnia 2026. Gra ma dwadzieścia minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
 ## 1. Czeka na wrażenia autora
 
@@ -27,19 +27,17 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Załoga: dwie dźwignie i ładowanie klawiszami.
 - Czołg w Rajdzie po osłabieniu i koniec zaraz za metą.
 
-## 2. Nowe minigry
+## 2. Co robić teraz, po kolei
 
-Pięć propozycji z oceną jest w `IDEAS.md`, w „Nowe propozycje z 27 grudnia”. Po wydaniu zmian w pokojach autor zatwierdził kolejno Desant, Przetarg i Kapral patrzy. Wszystkie trzy są już w grze. Nasłuch i Kuchnia polowa czekają na decyzję.
-
-**Zatwierdzone 28 grudnia, w tej kolejności:** Kłamca, Rozbrajanie bomby, Dwupłatowce. Opis jest w `IDEAS.md`, w „Trzecia piątka z 28 grudnia”.
+1. **Kłamca**, potem **Rozbrajanie bomby**, potem **Dwupłatowce**. Autor zatwierdził wszystkie trzy i tę kolejność. Gotowe projekty są w `IDEAS.md`, w „Projekty trzech następnych minigier”. Lista miejsc do zmiany przy nowej minigrze jest w `HANDOFF.md`.
+2. **Nowe nagrania**, gdy tylko pojawią się na gałęzi `dzwieki`. Etapy 7, 9 i 8 można włożyć od razu, każdy osobno. Co z czym podmienić, jest w `HANDOFF.md`, w „Podłączanie nowych nagrań”.
+3. **Uwagi autora po graniu** mają pierwszeństwo przed punktem 1, jeśli autor napisze, żeby działać.
 
 Nowy układ ekranów jest skończony: mapa, menu, same minigry, pokój, przebieralnia, przejścia, karta, pauza i podium minigier oraz apel w 3D. Plan i to, dlaczego tak, jest w `IDEAS.md`, w „Nowy układ ekranów, przejścia i apel”.
 
-Odpadły: Wyścig zbrojeń, cała druga piątka i Kret w sztabie (impostor).
+**Czekają na decyzję autora:** Nasłuch i Kuchnia polowa (`IDEAS.md`, „Nowe propozycje z 27 grudnia”) oraz Nocna warta z gałęzi `claude/bold-dirac-2gpsam`. Nocna warta powstała dawno, więc przed włączeniem trzeba ją dopasować do dzisiejszych zasad: pokoju, sklepów, medali i nicków.
 
-Odświeżenie minigier jest rozpisane w `IDEAS.md`, w „Odświeżenie minigier, które szybko się znudzą”. Autor zatwierdził je 27 grudnia, a wszystkie cztery są już w grze: Dyktando, Jeden nabój, „Kto tu jest człowiekiem” i Zamiana. Pętla zostaje bez zmian.
-
-Do obejrzenia przez autora czeka też Nocna warta z gałęzi `claude/bold-dirac-2gpsam`. Powstała dawno, więc przed włączeniem trzeba ją dopasować do dzisiejszych zasad: pokoju, sklepów, medali i nicków.
+**Odpadły, nie wracaj bez pytania:** Wyścig zbrojeń, cała druga piątka, Kret w sztabie (impostor) i easter eggi. Pętla zostaje bez zmian.
 
 ## 3. Decyzje autora
 
@@ -52,7 +50,7 @@ Do obejrzenia przez autora czeka też Nocna warta z gałęzi `claude/bold-dirac-
 ## 4. Drobne rzeczy bez pytania
 
 - Nikt nie odsłuchał uchem wszystkich nagrań. Niepewne są `narrator_vip-zmiana_1` i trudne słowa w Dyktandzie. Jeśli któreś brzmi źle, dopisz je do zamówienia.
-- Dźwięki do Desantu, Przetargu, „Kapral patrzy”, mapy i apelu są zamówione jako Etap 7 (80 plików) i czekają na nagranie. Do tego czasu grają pożyczone.
+- Do nagrania są cztery etapy, razem 329 plików: 7 (Desant, Przetarg, „Kapral patrzy”, mapa), 9 (gęsi, Chowany w graty, stół sztabu, podium i apel), 8 (słowa do Dyktanda) i 10 (trzy następne minigry). Do tego czasu grają pożyczone.
 - Dyktando czeka na Etap 8, czyli 100 nowych słów (`docs/audio/DICTATION.md`). Po włożeniu nagrań podnieś `RECORDED` w `src/dictation/data/words.ts` ze 120 na 220. Do tego czasu starcza słów na 9 partii bez powtórki.
 - `scripts/simulate-gear.ts` nie zna `--seed`, więc nie da się go puścić na kilku ziarnach naraz.
 - Render nie ma dostępu do repozytorium, dlatego serwer wdraża się ręcznie. Gdyby autor dał mu dostęp w ustawieniach GitHuba, zniknąłby najczęstszy powód, dla którego nie da się wejść do pokoju.

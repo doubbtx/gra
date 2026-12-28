@@ -2,7 +2,7 @@
 
 Lista wszystkich dźwięków poza głosami. Zasady pracy są w [PROMPT.md](PROMPT.md), głosy w [VOICES.md](VOICES.md), a wszystkie nazwy plików naraz w [files.csv](files.csv).
 
-Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, w tym 13 do Dyktanda. Etap 6, 158 plików, też jest nagrany. **Do nagrania jest Etap 7**, na samym końcu: 74 plików i 6 kwestii narratorki w `VOICES.md`.
+Pierwsze cztery etapy (157, 31, 3 i 133 pliki) są nagrane w całości. Etap 5 na końcu też: 45 plików, w tym 13 do Dyktanda. Etap 6, 158 plików, też jest nagrany. **Do nagrania są Etapy 7, 9 i 10** na samym końcu tego pliku: 74, 87 i 58 plików. Kwestie narratorki do Etapów 7 i 9 są w [VOICES.md](VOICES.md), a Etap 8 to słowa do Dyktanda w [DICTATION.md](DICTATION.md).
 
 ## Jak to ma brzmieć
 
@@ -512,3 +512,127 @@ To, co dziś gra pożyczonymi dźwiękami.
 | `map_battle_1.wav` do `_3` | 0,8–1,4 | Bitwa na mapie | tiny toy battle on a table, pops of small cannons and falling tin soldiers, comedic |
 | `coat_swap_1.wav` do `_2` | 0,4–0,8 | VIP: zamiana ubrań | two people quickly swap coats and hats, cloth rustle, hurried, close |
 | `podium_thud_1.wav` do `_2` | 0,4–0,7 | Apel: kolejna warstwa podium | crate stamped into place under a podium, solid wooden thud, small dust |
+
+## Etap 9: gęsi, Chowany, stół sztabu i apel (do nagrania)
+
+To wszystko jest już w grze i gra pożyczonymi dźwiękami albo cicho, więc po Etapie 7 ten słychać najbardziej. 87 plików. Te same zasady co wyżej.
+
+### Desant: gęsi
+
+Klucze gęsi lecą przez niebo, a kto na nie spadnie, ma gęś na plecach.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `goose_honk_1.wav` do `_4` | 0,3–0,7 | Gęś się drze, z bliska | one annoyed goose honks once or twice in flight, very close, natural bird, comedic timing, outdoors, no wind noise |
+| `goose_flock_1.wav` do `_2` | 1,5–2,5 | Klucz gęsi nadlatuje | flock of about eight geese honking over each other, coming closer fast from below and passing by, high open sky |
+| `goose_grab_1.wav` do `_2` | 0,6–1 | Gęś wczepia się w plecy | big goose slams into the back of a man in a thick uniform, frantic wing flaps, claws on cloth, one furious honk |
+| `goose_peck_1.wav` do `_3` | 0,2–0,4 | Gęś dziobie puszkę | goose beak pecks a tin can twice, quick tinny taps, very close |
+| `goose_off_1.wav` do `_2` | 0,5–0,9 | Gęś strącona | goose shaken off, offended squawk and heavy wing flaps getting further away, a few feathers |
+| `chute_goose_1.wav` do `_2` | 0,8–1,3 | Spadochron otwiera się z gęsią w linkach | canvas parachute tries to open with a goose tangled in the lines, two failed flutters, a squawk, then one late soft whump |
+
+### Chowany w graty
+
+Magazyn pełen gratów. Jedna osoba szuka ze śrutówką, a reszta udaje beczki, worki i kible.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `prop_change_1.wav` do `_3` | 0,3–0,6 | Generał zmienia się w grat | fat man squeezes himself into a barrel very quickly, cloth, wood and one cork-like pop, comedic, no voice |
+| `prop_out_1.wav` do `_2` | 0,3–0,6 | Znaleziony wyskakuje z grata | fat man pops out of a barrel like a cork, wooden rattle and a jingle of medals, comedic, no voice |
+| `cheeky_whistle_1.wav` do `_4` | 0,4–0,7 | Schowany gwiżdże na szukającego | man whistles two cheeky notes through his teeth, up and then down, mocking, dry, close, indoors, not a melody |
+| `hide_sneeze_1.wav` do `_3` | 0,3–0,6 | Schowany nie wytrzymał: kichnięcie | middle-aged man fails to hold a sneeze inside a wooden crate, muffled and short, comedic |
+| `hide_giggle_1.wav` do `_3` | 0,5–0,9 | Schowany nie wytrzymał: chichot | old man giggles through his nose while trying to be quiet inside a barrel, muffled, no words |
+| `hide_fart_1.wav` do `_3` | 0,3–0,7 | Schowany nie wytrzymał: gazy | short embarrassed fart inside a metal milk churn, hollow little echo, comedic, not disgusting |
+| `pellet_shot_1.wav` do `_2` | 0,6–1 | Strzał ze śrutówki | old double-barrelled shotgun fired inside a warehouse, fat boom, pellets rattling on tin behind it |
+| `gun_jam_1.wav` do `_2` | 0,9–1,5 | Śrutówka się zacięła | old shotgun jams, two angry metal clacks, a slap with an open hand, then it finally snaps shut |
+| `junk_kick_1.wav` do `_3` | 0,3–0,5 | Kopnięty grat | army boot kicks a wooden barrel, hollow wooden knock, the barrel rocks and settles |
+| `toilet_break_1.wav` do `_2` | 0,6–1,1 | Rozbity kibel | porcelain toilet bowl hit by pellets shatters on a concrete floor, big ceramic pieces, one last ring of the lid |
+| `sack_burst_1.wav` do `_2` | 0,5–0,9 | Rozerwany worek kartofli | potato sack torn open, thirty potatoes tumble and roll on concrete |
+| `bust_break_1.wav` | 0,6–1,1 | Rozbite popiersie | plaster bust of a general cracks and falls in heavy chunks, dust settles, solemn and silly at once |
+| `depot_door_1.wav` | 1,2–2 | Szukający wchodzi do magazynu | heavy sliding steel warehouse door rumbles open and stops with a boom, ominous, indoor echo |
+
+### Stół sztabu: mapa, menu i przejścia
+
+Cała gra leży na drewnianym stole w sztabie: makieta, zdjęcia, telefon, kartki z rozkazami. Dźwięki mają być małe i bliskie, bo słychać je co chwilę.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `photo_snap_1.wav` do `_2` | 0,3–0,6 | Koniec minigry: gra zamienia się w zdjęcie | old press camera shutter with a flash bulb pop and a tiny fizz, close |
+| `photo_drop_1.wav` do `_3` | 0,15–0,3 | Zdjęcie spada na stół | stiff photographic print lands flat on a wooden table, light papery slap |
+| `photo_open_1.wav` do `_2` | 0,4–0,6 | Zdjęcie rośnie i zamienia się w minigrę | photograph pulled off a table and rushing towards the listener, paper flutter growing into an airy whoosh |
+| `card_turn_1.wav` do `_2` | 0,15–0,3 | Karta odwrócona na drugą stronę | thick cardboard card flipped over on a wooden table, one crisp snap |
+| `order_paper_1.wav` do `_3` | 0,2–0,4 | Rozkaz położony na stole | sheet of thick paper slapped on a wooden table and a pencil tick, confident |
+| `table_glide_1.wav` do `_2` | 0,3–0,5 | Kamera przesuwa się nad stołem | something heavy slides smoothly over a felt covered table, soft low swish, small wooden pieces tremble |
+| `stand_turn_1.wav` do `_2` | 0,25–0,45 | Zmiana generała na cokole | small wooden turntable spins half a turn and clicks into place, a toy soldier wobbles on it |
+| `phone_pick_1.wav` | 0,5–0,9 | Telefon: granie ze znajomymi | heavy bakelite telephone gives half a ring and the handset is lifted, close, 1970s office |
+| `curtain_shut_1.wav` | 0,25–0,45 | Zasuwa się kotara przebieralni | heavy velvet curtain pulled shut fast on brass rings, dense swish with a rattle |
+| `curtain_open_1.wav` | 0,3–0,5 | Kotara się rozsuwa | heavy velvet curtain pulled open fast on brass rings, rattle first and then a swish |
+| `ready_stamp_1.wav` do `_2` | 0,25–0,45 | Pieczątka „Gotowe” w pokoju | big wooden rubber stamp slammed on a sheet of paper on a wooden desk, very satisfying single thump |
+
+### Podium i apel z medalami
+
+Sala apelowa na koniec wojny. Medal zjeżdża na łańcuchu i wali w pierś, kapsle na pocieszenie odbijają się od czapek, a zwycięzca spada na stos w czołgu.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `podium_land_1.wav` do `_3` | 0,3–0,6 | Generał spada na podium | heavy man in full uniform jumps down onto a hollow wooden box and lands on both feet, solid thump, medals jingle |
+| `crowd_cheer_1.wav` do `_3` | 1,5–2,5 | Brawa na podium i na apelu | about eight tired soldiers clap and cheer in a small hall, half-hearted at first and then honest, no recognisable words |
+| `medal_chain_1.wav` do `_2` | 0,8–1,2 | Wielki medal zjeżdża spod sufitu | huge brass medal lowered fast on a rattling chain, ratchet clicks, sudden stop, the chain sways and creaks |
+| `medal_slam_1.wav` do `_2` | 0,5–0,9 | Złoty medal wali w pierś | huge brass medal slams into the chest of a fat man in a thick uniform, padded thump, then a proud ringing tail |
+| `cap_drop_1.wav` do `_3` | 0,7–1,1 | Kapsel na pocieszenie | tin beer bottle cap falls on a hat, bounces once with a cheap little tick, then is pinned to thick wool cloth, pathetic |
+| `hall_dark_1.wav` | 0,6–1 | Gasną światła w sali | big hall lights switched off all at once with a heavy lever, deep clunk, electric hum dies |
+| `tank_fall_1.wav` | 0,5–0,8 | Czołg spada, jeszcze w powietrzu | something enormous falls from the ceiling, short descending whistle with loose metal rattling, ends right before the impact |
+| `tank_crash_1.wav` do `_2` | 1–1,6 | Czołg ląduje na stosie skrzyń | small army tank drops onto a tall stack of wooden crates, gigantic crunch, springs squeak twice, one bolt rolls away, comedic |
+| `tank_party_1.wav` | 0,9–1,4 | Lufa pluje konfetti | tank cannon fires a load of paper confetti, dull boom with a silly party horn hidden inside, paper raining down |
+| `hats_up_1.wav` | 1,2–2 | Wszyscy rzucają czapkami | eight soldiers throw their caps up at once, one short cheer without words, then caps landing one after another |
+| `amb_hall.wav` | 25–35 | Tło: sala apelowa | small provincial military hall before a ceremony, quiet shuffling and coughing, humming microphone speaker, wooden floor creaks, seamless loop, stereo |
+
+## Etap 10: następne trzy minigry (do nagrania na końcu)
+
+Tych minigier jeszcze nie ma, dopiero powstaną. 58 plików. To dźwięki, które będą potrzebne na pewno. Reszta dojdzie, gdy minigry będą gotowe.
+
+### Kłamca
+
+Karty przy jednym stole w kantynie po godzinach. Kto dał się złapać na kłamstwie, pociąga za spust.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `card_place_1.wav` do `_3` | 0,15–0,3 | Zakryta karta położona na stół | worn playing card placed face down on a wooden table with two fingers, sly and quiet |
+| `card_flip_1.wav` do `_2` | 0,2–0,35 | Karta odkryta | worn playing card flipped face up on a wooden table, sharp snap |
+| `card_deal_1.wav` do `_2` | 0,6–1 | Rozdanie kart | five worn cards dealt quickly one after another on a wooden table |
+| `liar_slam_1.wav` do `_3` | 0,4–0,7 | „Sprawdzam”: dłoń wali w stół | open palm slams on a wooden table, glasses and cutlery jump and jingle |
+| `revolver_spin_1.wav` do `_2` | 0,7–1,1 | Obrót bębna rewolweru | old revolver cylinder spun by thumb, fast ratchet slowing down, then snapped shut, very close |
+| `revolver_cock_1.wav` do `_2` | 0,3–0,5 | Odciągnięty kurek | old revolver hammer pulled back slowly, two heavy clicks, very close, tense |
+| `revolver_click_1.wav` do `_3` | 0,2–0,4 | Pusta komora | revolver trigger pulled on an empty chamber, single dry click, very close |
+| `relief_1.wav` do `_3` | 0,5–0,9 | Ulga po pustej komorze | heavy middle-aged man lets out a long held breath, almost a laugh, no words |
+| `amb_canteen.wav` | 25–35 | Tło: kantyna w nocy | empty army canteen at night, humming fridge, one buzzing lamp, clock, rain on the window, seamless loop, stereo |
+
+### Rozbrajanie bomby
+
+Każdy ma przed sobą taką samą bombę i instrukcję. Za rozbrojony kawałek można komuś przyspieszyć zegar.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `wire_cut_1.wav` do `_3` | 0,2–0,35 | Przecięty kabel | thick insulated wire cut with old pliers, firm snip and a tiny spring back, very close |
+| `dial_click_1.wav` do `_3` | 0,1–0,2 | Pokrętło o jeden ząbek | stiff bakelite dial turned by one notch, dry click, very close |
+| `button_push_1.wav` do `_2` | 0,2–0,35 | Wciśnięty guzik | big red industrial button pushed down and released, heavy spring, very close |
+| `page_turn_1.wav` do `_3` | 0,25–0,45 | Następna strona instrukcji | greasy page of a thin military manual turned quickly |
+| `part_safe_1.wav` do `_2` | 0,6–1 | Kawałek rozbrojony | small steel hatch springs open, relieved little bell, a cog stops turning |
+| `part_wrong_1.wav` do `_2` | 0,6–1 | Błąd | angry electric buzzer inside a tin box, sparks fizz, short |
+| `clock_push_1.wav` do `_2` | 0,6–1 | Ktoś przyspieszył ci zegar | clock spring wound up fast with a big key and the ticking suddenly runs faster, mean |
+| `bomb_tick_loop.wav` | 4–6, pętla | Zegar bomby | cheap alarm clock ticking inside a steel case, two ticks per second, perfectly even, close, seamless loop |
+| `bomb_blast_1.wav` do `_2` | 1–1,6 | Bomba wybucha | comedic bomb goes off on a desk, fat boom, papers flying, soot settles, one last cog rolls away and falls, no voice |
+
+### Dwupłatowce
+
+Walka powietrzna nad poligonem w starych samolotach z płótna i drutu.
+
+| Pliki | Sekundy | Kiedy | Prompt |
+|---|---|---|---|
+| `biplane_loop.wav` | 2–4, pętla | Silnik dwupłatowca | old rotary engine of a small biplane heard from the cockpit, brisk even popping, constant pitch, seamless loop |
+| `biplane_cough_1.wav` do `_2` | 0,5–0,9 | Trafiony silnik kaszle | old aircraft engine coughs three times and spits, does not stop |
+| `plane_gun_1.wav` do `_3` | 0,3–0,5 | Krótka seria z karabinu | short burst of four rounds from an old mounted machine gun, close, dry, wooden frame rattles with it |
+| `canvas_hit_1.wav` do `_4` | 0,15–0,3 | Kula przebija płótno | bullet punches through tight canvas of a wing, short drum-like pop with a rip |
+| `wing_crack_1.wav` do `_2` | 0,4–0,7 | Skrzydło trzeszczy | wooden wing spar cracks under load, wires twang, warning sound |
+| `wing_off_1.wav` do `_2` | 0,8–1,3 | Skrzydło odpada | wooden wing of a biplane breaks off, big crack, canvas tears away and flutters into the distance |
+| `plane_dive_loop.wav` | 2–4, pętla | Samolot spada | small damaged biplane in a steep dive, howling wind in the wires, constant pitch, seamless loop |
+| `plane_crash_1.wav` do `_2` | 1–1,6 | Samolot wbija się w ziemię | small wooden biplane crashes into a dry field, crunch of wood and canvas, wheel rolls away, comedic, no voice |

@@ -543,3 +543,14 @@ Ten sam głos co wyżej.
 | `narrator_przetarg-koniec_1.wav` | Przetarg: ostatnia skrzynia | Ostatnia skrzynia, liczona podwójnie. Zwrotów nie przyjmujemy. | dry, slightly hurried |
 | `narrator_kapral_1.wav` | Kapral patrzy: początek | Po ciszy nocnej nikt nie wychodzi. Dla mnie dwie butelki. | strict, then quietly, looking away |
 | `narrator_kapral-koniec_1.wav` | Kapral patrzy: ostatnie 20 sekund | Kapral robi się nerwowy. Ja też, bo sklep zamykają. | tired mother of eight |
+
+### Etap 9: nowe kwestie narratorki (do nagrania)
+
+Ten sam głos co wyżej.
+
+| Plik | Kiedy | Kwestia | Jak zagrać |
+|---|---|---|---|
+| `narrator_chowany_1.wav` | Chowany w graty: początek | Inwentaryzacja magazynu. Kto się rusza, tego skreślam z listy. | reading a rule she wrote herself, bored |
+| `narrator_chowany-koniec_1.wav` | Chowany w graty: ostatnia runda | Ostatni szuka. Sprzętu ma być tyle, ile było. | tired, already sure that it will not be |
+| `narrator_apel_1.wav` | Apel z medalami: początek | Rozdanie medali. Kto nie dostał złotego, dostanie kapsel. | official, the last word quicker and quieter |
+| `narrator_apel-czolg_1.wav` | Apel z medalami: zwycięzca w czołgu | Czołg jest pożyczony. Do piątku. | dry, right after the crash, without any surprise |
