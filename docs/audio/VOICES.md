@@ -570,3 +570,26 @@ Zatwierdzone kwestie Halinki. Numery pochodzą z przeglądu propozycji. Nagrania
 ### Pomysł autora na rozkaz
 
 „Wypierdalać malować trawę na zielono!” Głos i moment do ustalenia.
+
+### Wstępnie wybrane kwestie generałów
+
+Głosy i momenty do ustalenia przed nagraniem.
+
+| Nr | Tekst |
+| --- | --- |
+| 41 | Co się patrzysz? Zakochałeś się? |
+| 43 | Kto wam pozwolił mieć własne zdanie? |
+| 44 | Co to jest za zbiegowisko debili? |
+| 46 | Nie umiesz stać? To będziesz leżał. |
+| 47 | Kurwa, skąd oni was biorą? |
+| 48 | Łopatę połamał. No artysta, kurwa. |
+| 50 | Ty się nie uśmiechaj, ty jesteś następny. |
+| 51 | Kto to tak spierdolił? Przyznać się! |
+| 52 | Zabrać mu broń, zanim się przyzwyczai. |
+| 53 | Panowie, ja pierdolę, panowie... |
+| 54 | Jak skończycie, to zaczniecie od nowa. |
+| 55 | A ty dokąd? Wojna ci się skończyła? |
+| 56 | Wolniej, kurwa, bo się spocisz. |
+| 57 | Matka wie, że ty tu jesteś? |
+| 58 | Jeszcze jeden taki i idę na rentę. |
+| 60 | Kto zajebał drzwi od kibla?! |
