@@ -87,6 +87,7 @@ export const PADS: Record<MinigameKey, Pad> = {
     stick: 'free', buttons: [{ label: 'Pchnij', key: 'Space' }, { label: 'Skradaj się', key: 'ShiftLeft' }],
     how: [{ keys: ['Gałka'], text: 'bieg' }, { keys: ['Skradaj się'], text: 'trzymaj, żeby stanąć prawie od razu' }, { keys: ['Pchnij'], text: 'najbliższego albo wiadro' }],
   },
+  liar: { tap: true, buttons: [], how: [{keys:['Mysz'], text:'karty, podrzut i oskarżenie'}] },
   junk: {
     stick: 'free', drag: 'look', tap: true, buttons: [{ label: 'Klik', key: 'KeyE' }, { label: 'Gwizd', key: 'Space' }],
     how: [STICK, LOOK, { keys: ['Klik'], text: 'strzał, przebranie albo kopniak' }, { keys: ['Gwizd'], text: 'gdy jesteś schowany' }],

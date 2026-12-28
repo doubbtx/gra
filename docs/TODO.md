@@ -1,6 +1,6 @@
 # Do zrobienia
 
-Stan na 28 grudnia 2026. Gra ma dwadzieścia minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
+Stan na 28 grudnia 2026. Gra ma 21 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
 ## 1. Czeka na wrażenia autora
 
@@ -29,7 +29,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 ## 2. Co robić teraz, po kolei
 
-1. **Kłamca**, potem **Rozbrajanie bomby**, potem **Dwupłatowce**. Autor zatwierdził wszystkie trzy i tę kolejność. Gotowe projekty są w `IDEAS.md`, w „Projekty trzech następnych minigier”. Lista miejsc do zmiany przy nowej minigrze jest w `HANDOFF.md`.
+1. ~~Kłamca~~, potem **Rozbrajanie bomby**, potem **Dwupłatowce**. Autor zatwierdził wszystkie trzy i tę kolejność. Gotowe projekty są w `IDEAS.md`, w „Projekty trzech następnych minigier”. Lista miejsc do zmiany przy nowej minigrze jest w `HANDOFF.md`.
 2. **Nowe nagrania**, gdy tylko pojawią się na gałęzi `dzwieki`. Etapy 7, 9 i 8 można włożyć od razu, każdy osobno. Co z czym podmienić, jest w `HANDOFF.md`, w „Podłączanie nowych nagrań”.
 3. **Uwagi autora po graniu** mają pierwszeństwo przed punktem 1, jeśli autor napisze, żeby działać.
 

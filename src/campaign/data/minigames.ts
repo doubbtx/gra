@@ -4,6 +4,7 @@ import { TEXTS as AIRDROP } from '../../airdrop/data/texts.ts';
 import { TEXTS as ASSEMBLY } from '../../assembly/data/texts.ts';
 import { TEXTS as DICTATION } from '../../dictation/data/texts.ts';
 import { TEXTS as CORPORAL } from '../../corporal/data/texts.ts';
+import { TEXTS as LIAR } from '../../liar/data/texts.ts';
 import { TEXTS as JUNK } from '../../junk/data/texts.ts';
 import { TEXTS as CREW } from '../../crew/data/texts.ts';
 import { TEXTS as EXAM } from '../../exam/data/texts.ts';
@@ -19,7 +20,7 @@ import { TEXTS as TRAP_RUN } from '../../trap-run/data/texts.ts';
 import { TEXTS as VIP } from '../../vip/data/texts.ts';
 import { TEXTS as WORKSHOP } from '../../workshop/data/texts.ts';
 
-export type MinigameKey = 'one-bullet' | 'trap-run' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'airdrop' | 'auction' | 'corporal' | 'junk';
+export type MinigameKey = 'one-bullet' | 'trap-run' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'airdrop' | 'auction' | 'corporal' | 'junk' | 'liar';
 
 /** Czego minigra wymaga. Losowanie najpierw daje po jednej z każdego rodzaju, żeby każdy trafił na coś dla siebie. */
 export type Kind = 'shooting' | 'driving' | 'jumping' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs' | 'bluffing' | 'puzzling' | 'handling' | 'teaming' | 'fixing' | 'daring' | 'dealing' | 'sneaking' | 'hiding';
@@ -47,5 +48,6 @@ export const MINIGAMES: readonly Entry[] = [
   { key: 'airdrop', kind: 'daring', name: AIRDROP.title, how: `${AIRDROP.lead} ${AIRDROP.scoring}`, controls: AIRDROP.controls },
   { key: 'auction', kind: 'dealing', name: AUCTION.title, how: `${AUCTION.lead} ${AUCTION.scoring}`, controls: AUCTION.controls },
   { key: 'corporal', kind: 'sneaking', name: CORPORAL.title, how: `${CORPORAL.lead} ${CORPORAL.scoring}`, controls: CORPORAL.controls },
+  { key: 'liar', kind: 'bluffing', name: LIAR.title, how: LIAR.lead, controls: LIAR.controls },
   { key: 'junk', kind: 'hiding', name: JUNK.title, how: `${JUNK.lead} ${JUNK.scoring}`, controls: JUNK.controls },
 ];

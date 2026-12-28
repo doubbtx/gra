@@ -276,6 +276,8 @@ Autor zatwierdził pomysły, a szczegóły poniżej są propozycją, od której 
 
 #### Kłamca (rodzaj: blef)
 
+W grze. Pomiar: npm run sim:liar.
+
 **Pomysł autora:** karty kładzie się zakryte i mówi, co to jest. Kto da się złapać, pociąga za spust rewolweru z jednym nabojem.
 
 **Co zmieniam i dlaczego:** w pierwowzorze gra się po kolei. Przy ośmiu osobach każdy czekałby pół minuty na swój ruch, a u nas nikt nie ma czekać. Dlatego wszyscy kładą naraz i wszyscy oskarżają naraz.
