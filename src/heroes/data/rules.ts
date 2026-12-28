@@ -1,0 +1,46 @@
+/** Wszystkie liczby Nadgenerałów. Odległości w metrach, prędkości w metrach na tick, a czas w tickach, po 60 na sekundę. */
+export const RULES = {
+  maxPlayers: 8,
+  halves: 2,
+  /** Wybór mocy. Gdy wszyscy wybrali, kończy się od razu. */
+  pickTicks: 780,
+  pickedTicks: 50,
+  /** Tytuł i chwila na rozejrzenie się. */
+  readyTicks: 170,
+  playTicks: 4500,
+  /** Po pierwszej połowie: chwila na tablicę z punktami. */
+  restTicks: 200,
+  hp: 130,
+  field: { radius: 90, hard: 96, ceiling: 40, ground: 1.7 },
+  start: { far: 70, height: 13 },
+  body: 1.25,
+  fly: { speed: 0.4, pull: 0.13 },
+  dash: { speed: 1.35, ticks: 10, every: 84, recover: 130, from: 13 },
+  jab: { every: 19, miss: 27, reach: 10, cone: 0.92, near: 4.6, lunge: 11, speed: 1.2, touch: 3.1, damage: 7, last: 9, chain: 46, push: 0.24, throws: 0.85, stun: 15 },
+  heavy: { least: 14, most: 52, slow: 0.45, reach: 16, cone: 0.95, lunge: 9, more: 11, speed: 1.55, touch: 3.5, damage: 14, extra: 18, throws: 1.25, further: 1.15, wait: 34, miss: 30, clash: 0.95 },
+  /** Zryw i mocny cios przebijają ścianę, ale kosztuje to trochę sił i pędu. */
+  ram: { hurt: 3, keeps: 0.85 },
+  /** Lot po mocnym ciosie. `wall` to ile prędkości zostaje po przebiciu ściany. */
+  flung: { drag: 0.973, fall: 0.011, end: 0.42, wall: 0.81, hurt: 6, bowl: 9, crater: 6, hard: 0.85, down: 42 },
+  /** Po trzecim ciosie i po wstaniu przez chwilę nikt nie poprawi. */
+  mercy: 26,
+  goneTicks: 150,
+  drop: { height: 95, speed: 1.3, steer: 0.72, reach: 7.5, damage: 16, throws: 1.05 },
+  safeTicks: 75,
+  /** Kto uderzył w tym czasie przed końcem, dostaje punkt za pomoc. */
+  assistTicks: 300,
+  points: { ko: 3, assist: 1, wall: 1, drop: 1 },
+  heal: { after: 300, rate: 0.05 },
+  soup: { reach: 4, heals: 45, again: 780 },
+  laser: { energy: 90, back: 0.2, rest: 30, reach: 70, wide: 1.8, damage: 0.44, melt: 15, slow: 0.35 },
+  fist: { windup: 24, reach: 10.5, cone: 0.5, damage: 24, throws: 2.3, slow: 0.5 },
+  clap: { windup: 13, reach: 24, cone: 0.6, damage: 8, throws: 1.4, roofs: 5, slow: 0.4 },
+  speed: { ticks: 78, speed: 1.2, turn: 0.055, touch: 3.3, damage: 17, stun: 28, self: 7, dazed: 45 },
+  blink: { reach: 52, cone: 0.9, behind: 3.6, alone: 22, bonus: 1.6, ticks: 50 },
+  magnet: { reach: 48, cone: 0.86, speed: 1.25, ticks: 60, near: 4.8, stun: 30, away: 1.5, damage: 6 },
+  ghost: { ticks: 250, bonus: 1.75, seen: 10 },
+  rewind: { every: 12, keeps: 15, ticks: 110 },
+  thief: { reach: 17, cone: 0.85, damage: 12, ticks: 600 },
+  /** Atest na pelerynę ze sklepu. */
+  kit: { dash: 0.6, charge: 0.9 },
+} as const;

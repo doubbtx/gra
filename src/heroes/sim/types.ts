@@ -1,0 +1,126 @@
+/** Kierunek patrzenia to `x`, `y`, `z`. `go` i `side` to lot w tę stronę i w bok, a `pick` wybrana okładka, od 1 do 3. */
+export type Input = { x: number; y: number; z: number; go: number; side: number; hit: boolean; heavy: boolean; dash: boolean; power: boolean; pick: number };
+
+/**
+ * `fly` lata i bije, `flung` leci po ciosie i nic nie może, `down` leży w kraterze, `gone` jest za horyzontem,
+ * a `drop` spada z nieba.
+ */
+export type How = 'fly' | 'flung' | 'down' | 'gone' | 'drop';
+
+export type Player = {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  /** Dokąd patrzy, długości jeden. */
+  ax: number;
+  ay: number;
+  az: number;
+  how: How;
+  since: number;
+  /** Które to już życie. */
+  life: number;
+  hp: number;
+  /** Do tego ticku nikt go nie ruszy, a do tego drugiego nie działają na niego zwykłe ciosy. */
+  safe: number;
+  mercy: number;
+  /** Do tego ticku nic nie może, bo właśnie dostał albo chybił. */
+  stun: number;
+  /** Od tego ticku może znowu bić. */
+  wait: number;
+  /** Ostatni zamach i to, który to z serii. */
+  swung: number;
+  combo: number;
+  comboAt: number;
+  /** Doskok: do tego ticku, do kogo i z jakim ciosem: 0 zwykły, powyżej siła mocnego, a -1 kradzież mocy. */
+  lunge: number;
+  target: number;
+  blow: number;
+  /** Ile ticków ładuje mocny cios. */
+  charge: number;
+  dashed: number;
+  dx: number;
+  dy: number;
+  dz: number;
+  /** Kto i kiedy ostatnio go trafił, i kiedy zrobił to każdy z osobna. */
+  by: number;
+  byAt: number;
+  marks: number[];
+  /** Budynki przebite w tym locie, po bicie na budynek. */
+  through: number;
+  /** Kto ciągnie go magnesem, albo -1. */
+  tow: number;
+  /** Trzy moce do wyboru, wybrana i to, czy już potwierdzona. */
+  offer: number[];
+  power: number;
+  picked: boolean;
+  /** Cudza moc i do kiedy, a także do kiedy ktoś ma naszą. */
+  lent: number;
+  lentUntil: number;
+  robbed: number;
+  /** Od tego ticku moc jest gotowa, od tego trwa i do tego się kończy. */
+  ready: number;
+  on: number;
+  until: number;
+  held: boolean;
+  energy: number;
+  /** Jak długo laser grzeje tę samą ścianę i dokąd sięga. */
+  melt: number;
+  reach: number;
+  /** Trafieni w tym biegu, po bicie na gracza. */
+  ran: number;
+  /** Mocniejszy następny cios, do tego ticku. */
+  bonus: number;
+  /** Co 12 ticków: miejsce i siły, z ostatnich trzech sekund. */
+  past: number[];
+  kit: boolean;
+  points: number;
+  kos: number;
+  assists: number;
+  walls: number;
+  falls: number;
+};
+
+export type GameEvent =
+  | { type: 'ready' }
+  | { type: 'start'; half: number }
+  | { type: 'half' }
+  | { type: 'over' }
+  | { type: 'pick'; player: number }
+  | { type: 'swing'; player: number; heavy: boolean }
+  | { type: 'dash'; player: number }
+  /** `power` to siła od 0 do 1, a `last` trzeci cios serii. */
+  | { type: 'hit'; player: number; by: number; power: number; heavy: boolean }
+  | { type: 'clash'; player: number; by: number }
+  /** Ściana: ile klocków poszło, gdzie i w którą stronę lecą. */
+  | { type: 'break'; b: number; count: number; x: number; y: number; z: number; vx: number; vy: number; vz: number }
+  | { type: 'through'; player: number; by: number }
+  | { type: 'bowl'; player: number; by: number }
+  | { type: 'crater'; player: number; x: number; y: number }
+  | { type: 'recover'; player: number }
+  | { type: 'ko'; player: number; by: number; vx: number; vy: number; vz: number }
+  | { type: 'assist'; player: number; whom: number }
+  | { type: 'land'; player: number; hits: number }
+  | { type: 'soup'; player: number; pot: number }
+  | { type: 'power'; player: number; power: number }
+  | { type: 'blast'; player: number; power: number }
+  | { type: 'steal'; player: number; by: number; power: number }
+  | { type: 'crash'; player: number };
+
+export type HeroesState = {
+  tick: number;
+  phase: 'pick' | 'ready' | 'play' | 'rest' | 'over';
+  phaseEndsAt: number;
+  startedAt: number;
+  half: number;
+  rng: number;
+  town: number;
+  /** Które klocki każdego budynku jeszcze stoją. */
+  masks: number[];
+  /** Tick, od którego w kotle znowu jest zupa. */
+  soup: number[];
+  players: Player[];
+  events: GameEvent[];
+};

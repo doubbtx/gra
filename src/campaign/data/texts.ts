@@ -146,6 +146,7 @@ export const PITCH: Readonly<Record<MinigameKey, string>> = {
   liar: 'Połóż trzech kucharzy, przysięgnij, że to generałowie, i nie mrugnij.',
   bomb: 'Czytaj drobny druk, zanim przetniesz kabel.',
   planes: 'Odstrzel rywalom skrzydła, a jak spadasz, zabierz kogoś ze sobą.',
+  heroes: 'Załóż pelerynę z zasłony i przebij kogoś przez pół miasta.',
   junk: 'Jedna osoba szuka ze śrutówką, a reszta udaje beczki, worki i kible.',
 };
 

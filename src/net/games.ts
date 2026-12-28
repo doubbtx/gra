@@ -7,6 +7,7 @@ import { CORPORAL } from '../corporal/sim/online.ts';
 import { LIAR } from '../liar/sim/online.ts';
 import { BOMB } from '../bomb/sim/online.ts';
 import { PLANES } from '../planes/sim/online.ts';
+import { HEROES } from '../heroes/sim/online.ts';
 import { JUNK } from '../junk/sim/online.ts';
 import { CREW } from '../crew/sim/online.ts';
 import { SMUGGLE } from '../smuggle/sim/online.ts';
@@ -25,4 +26,4 @@ import { WORKSHOP } from '../workshop/sim/online.ts';
 import type { AnyRules } from './rules.ts';
 
 /** Zasady każdej minigry dla serwera. */
-export const RULES: Record<MinigameKey, AnyRules> = { 'one-bullet': ONE_BULLET, 'trap-run': TRAP_RUN, swap: SWAP, loop: LOOP, parade: PARADE, rally: RALLY, snipers: SNIPERS, portrait: PORTRAIT, dictation: DICTATION, exam: EXAM, crew: CREW, smuggle: SMUGGLE, enigma: ENIGMA, assembly: ASSEMBLY, vip: VIP, workshop: WORKSHOP, airdrop: AIRDROP, auction: AUCTION, corporal: CORPORAL, junk: JUNK, planes: PLANES, bomb: BOMB, liar: LIAR };
+export const RULES: Record<MinigameKey, AnyRules> = { 'one-bullet': ONE_BULLET, 'trap-run': TRAP_RUN, swap: SWAP, loop: LOOP, parade: PARADE, rally: RALLY, snipers: SNIPERS, portrait: PORTRAIT, dictation: DICTATION, exam: EXAM, crew: CREW, smuggle: SMUGGLE, enigma: ENIGMA, assembly: ASSEMBLY, vip: VIP, workshop: WORKSHOP, airdrop: AIRDROP, auction: AUCTION, corporal: CORPORAL, junk: JUNK, planes: PLANES, heroes: HEROES, bomb: BOMB, liar: LIAR };

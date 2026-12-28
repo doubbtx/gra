@@ -23,6 +23,7 @@ export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> 
   liar: { name: 'As z rękawa', how: 'W każdym rozdaniu masz kucharza, a na partię dwa kopniaki.' },
   bomb: { name: 'Bezpiecznik', how: 'Pierwsza pomyłka przy każdej bombie nic nie kosztuje, a zegar ma 6 sekund więcej.' },
   planes: { name: 'Chłodnica', how: 'Karabin stygnie szybciej, ale samolot jest cięższy i wolniejszy.' },
+  heroes: { name: 'Atest na pelerynę', how: 'Zryw wraca szybciej, ale mocny cios ładuje się trochę dłużej.' },
   junk: { name: 'Klamerka na nos', how: 'Rzadziej wyrywa Ci się hałas, gdy siedzisz w gracie. Za to brakuje tchu, więc wolniej biegniesz się schować.' },
   exam: { name: 'Koperta dla komisji', how: 'Skreśla dwie złe odpowiedzi do każdego pytania, ale zła odpowiedź zabiera dwa punkty zamiast jednego.' },
 };

@@ -1,0 +1,175 @@
+import * as THREE from 'three';
+import { GENERALS } from '../../data/generals.ts';
+import type { Figure } from '../../ui/figure.ts';
+import { bake, ball, box, group, lathe, limb, put } from '../../ui/kit.ts';
+
+
+/** Majtki na spodniach: tło, wzór i kolor gumki. */
+const PANTS = [
+  { base: '#fdf6ea', spots: '#d8303c', band: '#d8303c' },
+  { base: '#d8303c', spots: '#fdf6ea', band: '#fdf6ea' },
+  { base: '#ffd23a', spots: '#2b2430', band: '#2b2430' },
+  { base: '#8fd0f0', spots: '#fdf6ea', band: '#2f5fa8' },
+  { base: '#f6a8bf', spots: '#c02f5e', band: '#fdf6ea' },
+  { base: '#9ed36a', spots: '#fdf6ea', band: '#2f6b3a' },
+  { base: '#e8833a', spots: '#4a2a1c', band: '#4a2a1c' },
+  { base: '#c9b8f0', spots: '#5b3f9c', band: '#5b3f9c' },
+] as const;
+
+/** Ubiera generała: majtki na spodnie, maska i karnisz, na którym wisi peleryna z zasłony. */
+export function dress(figure: Figure, general: number, seat: number): THREE.Object3D {
+  const g = GENERALS[general]!;
+  const fat = g.girth;
+  const { base, spots, band } = PANTS[seat % PANTS.length]!;
+  const upper = figure.root.getObjectByName('hat')!.parent!;
+  const pants = group(
+    lathe([[0.3, 0.4], [0.56, 0.45], [0.64, 0.56], [0.635, 0.68]], base, 'matte', 16),
+    lathe([[0.63, 0.67], [0.655, 0.7], [0.63, 0.74]], band, 'matte', 16),
+  );
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * Math.PI * 2;
+    pants.add(put(ball(0.05, spots, 'matte', [1, 1, 0.3], 1), Math.sin(a) * 0.63, 0.53 + (i % 2) * 0.09, Math.cos(a) * 0.63, 0, a));
+  }
+  pants.scale.set(fat, 1, fat);
+  const mask = group();
+  for (const s of [-1, 1]) {
+    mask.add(
+      put(ball(0.155, '#241f2b', 'matte', [1.1, 0.72, 0.5], 2), s * 0.122, 1.783, 0.262, 0, s * 0.3),
+      put(ball(0.078, '#fffdf6', 'glow', [1.15, 0.72, 0.5], 2), s * 0.122, 1.783, 0.322, 0, s * 0.3, s * -0.2),
+      limb([s * 0.2, 1.785, 0.24], [s * 0.345, 1.78, -0.02], 0.045, '#241f2b'),
+    );
+  }
+  const rod = group(limb([-0.62 * fat, 1.43, -0.22], [0.62 * fat, 1.43, -0.22], 0.032, '#d9a441', 'shiny'));
+  for (const s of [-1, 1]) rod.add(put(ball(0.075, '#d9a441', 'shiny'), s * 0.66 * fat, 1.43, -0.22));
+  for (let i = -3; i <= 3; i++) rod.add(put(box(0.03, 0.1, 0.09, '#f2cf6a', 'shiny'), i * 0.16 * fat, 1.43, -0.22));
+  const all = bake(group(pants, mask, rod), { vary: 0.02 });
+  upper.add(all);
+  return all;
+}
+
+const ROWS = 9;
+const COLUMNS = 7;
+const v = new THREE.Vector3();
+const way = new THREE.Vector3();
+
+/** Peleryna z zasłony: łańcuch punktów, który ciągnie się za generałem, i rozpięty na nim materiał. */
+export class Cape {
+  readonly mesh: THREE.Mesh;
+  private readonly spine: THREE.Vector3[] = [];
+  private readonly old: THREE.Vector3[] = [];
+  private readonly at: THREE.BufferAttribute;
+
+  constructor(color: string, trim: string, seat: number) {
+    const geometry = new THREE.PlaneGeometry(1, 1, COLUMNS - 1, ROWS - 1).toNonIndexed();
+    this.at = geometry.getAttribute('position') as THREE.BufferAttribute;
+    this.at.setUsage(THREE.DynamicDrawUsage);
+    // Wzór zasłony: pasy, kratka albo obszycie, zależnie od miejsca przy stole.
+    const paint = new Float32Array(this.at.count * 3);
+    const [base, extra] = [new THREE.Color(color), new THREE.Color(trim)];
+    for (let i = 0; i < this.at.count; i += 6) {
+      const cell = i / 6;
+      const [x, y] = [cell % (COLUMNS - 1), Math.floor(cell / (COLUMNS - 1))];
+      const spot = y === ROWS - 2 || (seat % 3 === 0 ? x % 2 === 1 : seat % 3 === 1 ? (x + y) % 3 === 0 : y % 3 === 1);
+      for (let k = i; k < i + 6; k++) (spot ? extra : base).toArray(paint, k * 3);
+    }
+    geometry.setAttribute('color', new THREE.BufferAttribute(paint, 3));
+    this.mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true }));
+    this.mesh.castShadow = true;
+    this.mesh.frustumCulled = false;
+    for (let i = 0; i < ROWS; i++) {
+      this.spine.push(new THREE.Vector3());
+      this.old.push(new THREE.Vector3());
+    }
+  }
+
+  /** Ustawia pelerynę od nowa, na przykład po skoku w inne miejsce. */
+  reset(from: THREE.Vector3): void {
+    this.spine.forEach((p, i) => this.old[i]!.copy(p.set(from.x, from.y - i * 0.3, from.z)));
+  }
+
+  /** `left` i `right` to końce karnisza, `back` to tył generała. */
+  update(left: THREE.Vector3, right: THREE.Vector3, back: THREE.Vector3, time: number, dt: number, scale: number): void {
+    const { spine, old } = this;
+    const long = (2.05 * scale) / (ROWS - 1);
+    const top = v.copy(left).add(right).multiplyScalar(0.5);
+    if (top.distanceTo(spine[0]!) > 9) this.reset(top);
+    spine[0]!.copy(top);
+    const still = Math.min(1, dt * 60);
+    for (let i = 1; i < ROWS; i++) {
+      const p = spine[i]!;
+      way.copy(p).sub(old[i]!).multiplyScalar(0.9);
+      old[i]!.copy(p);
+      p.add(way.multiplyScalar(still));
+      p.y -= 0.018 * scale * still;
+      // Odpychanie od pleców i trzepotanie.
+      p.addScaledVector(back, (0.022 + 0.018 * Math.sin(time / 90 + i * 0.9)) * scale * still);
+    }
+    for (let pass = 0; pass < 3; pass++) for (let i = 1; i < ROWS; i++) {
+      way.copy(spine[i]!).sub(spine[i - 1]!);
+      const d = way.length() || 1;
+      if (i === 1 || d > long) spine[i]!.copy(spine[i - 1]!).addScaledVector(way, long / d);
+      // Peleryna leży na plecach, a nie w nich.
+      const out = way.copy(spine[i]!).sub(top).dot(back);
+      const least = Math.min(0.44, 0.16 + i * 0.09) * scale;
+      if (out < least) spine[i]!.addScaledVector(back, least - out);
+    }
+    const across = way.copy(right).sub(left);
+    const wide = across.length() || 1;
+    across.divideScalar(wide);
+    let k = 0;
+    const point = (x: number, y: number) => {
+      const s = x / (COLUMNS - 1) - 0.5;
+      const spread = wide * (1 + (y / (ROWS - 1)) * 0.75);
+      const fold = Math.sin(s * 15 + y * 0.5 + time / 160) * 0.07 * scale * (0.3 + y / ROWS);
+      const p = spine[y]!;
+      this.at.setXYZ(k++, p.x + across.x * s * spread + back.x * fold, p.y + across.y * s * spread + back.y * fold, p.z + across.z * s * spread + back.z * fold);
+    };
+    for (let y = 0; y < ROWS - 1; y++) for (let x = 0; x < COLUMNS - 1; x++) {
+      point(x, y);
+      point(x, y + 1);
+      point(x + 1, y);
+      point(x, y + 1);
+      point(x + 1, y + 1);
+      point(x + 1, y);
+    }
+    this.at.needsUpdate = true;
+    this.mesh.geometry.computeVertexNormals();
+  }
+}
+
+const INK = new THREE.MeshBasicMaterial({ color: '#17131c', side: THREE.BackSide, fog: true });
+const inked = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+
+/** Czarny obrys jak w kreskówce: ta sama bryła, trochę większa i wywrócona na lewą stronę. */
+export function outline(root: THREE.Object3D, width: number): void {
+  const meshes: THREE.Mesh[] = [];
+  root.traverse((o) => o instanceof THREE.Mesh && o.material !== INK && meshes.push(o));
+  for (const mesh of meshes) {
+    const source = mesh.geometry as THREE.BufferGeometry;
+    let shell = inked.get(source);
+    if (!shell) {
+      const at = source.getAttribute('position');
+      const normal = source.getAttribute('normal');
+      const sums = new Map<string, THREE.Vector3>();
+      const keyOf = (i: number) => `${Math.round(at.getX(i) * 400)},${Math.round(at.getY(i) * 400)},${Math.round(at.getZ(i) * 400)}`;
+      for (let i = 0; i < at.count; i++) {
+        const key = keyOf(i);
+        const sum = sums.get(key) ?? new THREE.Vector3();
+        sums.set(key, sum.add(v.set(normal.getX(i), normal.getY(i), normal.getZ(i))));
+      }
+      for (const sum of sums.values()) sum.normalize();
+      const out = new Float32Array(at.count * 3);
+      for (let i = 0; i < at.count; i++) {
+        const n = sums.get(keyOf(i))!;
+        out.set([at.getX(i) + n.x * width, at.getY(i) + n.y * width, at.getZ(i) + n.z * width], i * 3);
+      }
+      shell = new THREE.BufferGeometry();
+      shell.setAttribute('position', new THREE.BufferAttribute(out, 3));
+      if (source.index) shell.setIndex(source.index);
+      inked.set(source, shell);
+    }
+    const line = new THREE.Mesh(shell, INK);
+    line.name = 'ink';
+    mesh.add(line);
+  }
+}

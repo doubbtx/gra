@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a za wygrane pieniądze każdy rozwija na wspólnej mapie własne państwo: buduje, zbroi się i napada na resztę. Nazwa „gra” jest robocza.
 
-**Stan:** działa cała pętla, dla jednego człowieka z botami i dla znajomych w pokoju: losuje się minigra, wszyscy grają, za miejsca są pieniądze, a potem każdy po cichu wydaje trzy rozkazy i cała mapa rusza naraz. Są 23 minigry.
+**Stan:** działa cała pętla, dla jednego człowieka z botami i dla znajomych w pokoju: losuje się minigra, wszyscy grają, za miejsca są pieniądze, a potem każdy po cichu wydaje trzy rozkazy i cała mapa rusza naraz. Są 24 minigry.
 
 ## Gdzie szukać
 
@@ -46,6 +46,7 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `liar` | Kłamca | Karty, „Sprawdzam!” i rewolwer |
 | `bomb` | Rozbrajanie bomby | Bomba w rękach i gruba instrukcja |
 | `planes` | Dwupłatowce | Walka samolotów |
+| `heroes` | Nadgenerałowie | Bijatyka superbohaterów w mieście, które się rozpada |
 
 ## Polecenia
 

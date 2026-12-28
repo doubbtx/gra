@@ -4,7 +4,7 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 
 | Projekt | Stan |
 |---|---|
-| Nadgenerałowie, Ostatni gwóźdź, Chowany w graty (kradzież), wywiad i artyleria, Wojna złomów, Zamach na ministra | **Zatwierdzone 28 grudnia.** Kolejność jest w `TODO.md` |
+| Sześć mocy Nadgenerałów, Ostatni gwóźdź, Chowany w graty (kradzież), wywiad i artyleria, Wojna złomów, Zamach na ministra | **Zatwierdzone 28 grudnia.** Kolejność jest w `TODO.md` |
 | Pociąg pancerny, Okręt podwodny, Golf armatni | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
@@ -12,26 +12,14 @@ Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 # Zatwierdzone
 
-## Nadgenerałowie (pomysł autora: walka superbohaterów)
+## Nadgenerałowie: sześć brakujących mocy
 
-**Ocena: bierzemy, ale to najwięcej pracy z całej listy.** Od Zamiany różni się tym, że się lata, a od Dwupłatowców tym, że się bije.
-
-**Styl:** kreskówka o superbohaterach w duchu serialu „Invincible”: czyste płaskie kolory, zatrzymana klatka przy mocnym ciosie, ludzie przelatujący przez budynki, przesadzona krew i tytuł, który wjeżdża w połowie zdania. Postacie, stroje i nazwy są nasze, z serialu niczego nie kopiujemy. Generałowie zostają ci sami, dochodzi peleryna z zasłony, majtki na spodnie i maska.
-
-1. Miasteczko garnizonowe, w którym wszystko da się zburzyć. Każdy lata i ma zwykły cios oraz ciężki, który wyrzuca przez kilka domów.
-2. Dwie połowy po 75 sekund. Przed każdą losują się **trzy moce i bierze się jedną**: po jednej z każdej grupy, żeby nikt nie dostał trzech słabych.
-3. Nikt nie odpada. Pokonany znika za horyzontem i po trzech sekundach spada z nieba, najlepiej komuś na głowę.
-4. Punkty: 3 za pokonanie, 1 za pomoc i 1 za przebicie kimś budynku.
+Gra jest zrobiona, opis ma `src/heroes/CLAUDE.md`. Autor chciał około piętnastu mocy, jest dziewięć równych. Reszta, po dwie z grupy:
 
 | Siła | Ruch | Podstęp |
 |---|---|---|
-| Laser z oczu: pali, ale samemu nic się wtedy nie widzi | Prędkość: dziesięć ciosów naraz, ale nie umie skręcać | Rozdwojenie: dwie kopie, które biją lekko |
-| Wielka pięść: wyrzuca przez pół miasta | Skok w miejscu: ląduje się za czyimiś plecami | Niewidzialność: peleryny niestety nie obejmuje |
-| Klaśnięcie: fala zrywa dachy i przewraca | Magnes: przyciąga i odpycha | Odrastanie: urwaną ręką można jeszcze bić |
-| Rzut czym popadnie: autem, krową, autobusem | Gumowe ręce: łapią z daleka i strzelają jak proca | Cofnięcie: wraca się o trzy sekundy, razem z siłami |
-| Żywa kula armatnia: przebija wszystko, siebie też | Kolos: dwa razy większy, wolny i łatwy do trafienia | Złodziej: trafiony oddaje swoją moc na 10 sekund |
-
-**Balans:** piętnaście mocy to piętnaście osobnych pomiarów. Zaczynamy od dziewięciu, po trzy z grupy, a resztę dokładamy, gdy te będą równe.
+| Rzut czym popadnie: autem, ławką, kawałkiem domu | Gumowe ręce: łapią z daleka i strzelają jak proca | Rozdwojenie: dwie kopie, które biją lekko |
+| Żywa kula armatnia: przebija wszystko, siebie też | Kolos: dwa razy większy, wolny i łatwy do trafienia | Odrastanie: urwaną ręką można jeszcze bić |
 
 ## Ostatni gwóźdź (pomysł autora: wbijanie gwoździ na refleks)
 
@@ -193,7 +181,7 @@ Autor chce tylu minigier, żeby każdy zawsze miał w czym wygrać. Losowanie na
 | Strzelanie | Jeden nabój, Zawody snajperskie |
 | Jazda i latanie | Rajd, Dwupłatowce, dojdzie Wojna złomów |
 | Skakanie | Tor pułapek |
-| Bijatyka | Zamiana, dojdą Nadgenerałowie |
+| Bijatyka | Zamiana, Nadgenerałowie |
 | Oko i pamięć | Portret pamięciowy, Kto tu jest człowiekiem |
 | Planowanie | Pętla |
 | Pisanie, czytanie i wiedza | Dyktando, Rozbrajanie bomby, Egzamin na generała |
