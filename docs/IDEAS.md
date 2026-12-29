@@ -159,6 +159,15 @@ Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 **Praca:** średnio. Jeden widok, mało ruchu, a boty są proste.
 
+# Do rozwinięcia na życzenie autora
+
+Autorowi podobają się poniższe cztery pomysły. Kolejność realizacji pozostaje otwarta. Cel to około 90 sekund wspólnej gry dla 5–8 osób.
+
+- **Złoty interes.** Każdy steruje dźwigiem nad wspólnym transportem. Można przechwycić cudzy ładunek w powietrzu. Każdy kolejny przedmiot zwiększa mnożnik. Rozładunek zabezpiecza pulę, a przeciążenie zrywa linę i odbiera cały niezapisany łup.
+- **Wielka ucieczka.** W przekroju ziemi widać wspólny teren obozu. Kopiesz tunele, łączysz się z cudzymi, zasypujesz przejścia i odkrywasz pomieszczenia. Wybór jednego z trzech narzędzi otwiera różne drogi. Na końcu trzeba ominąć reflektory.
+- **Poczta wojskowa.** Wszyscy przełączają zwrotnice wspólnej sieci taśm. Za serię prawidłowych dostaw rośnie mnożnik. Można zatrzymać cudzą taśmę albo skierować na nią uszkodzoną paczkę. W finale taśmy przyspieszają, część zmienia kierunek.
+- **Artyleria na ślepo.** Działa ukryte we mgle zdradzają się hukiem, błyskiem i śladem pocisku. Ostrzał, ruch i rozpoznanie zużywają wspólny zapas energii gracza. Fałszywy sygnał może sprowokować ostrzał pustego miejsca. Na ostatnie 20 sekund mgła znika.
+
 # Autor nie zdecydował
 
 - **Nasłuch (słuch).** W szumie radia szuka się pani Halinki i zapisuje trzy słowa, które padają. Stacja ucieka, a innych można zagłuszyć disco polo. Ryzyko: znajomi grają z rozmową w tle i mało słyszą.
@@ -171,6 +180,7 @@ Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 | Pomysł | Dlaczego |
 |---|---|
+| Król pontonu | Autor odrzucił. Wypychanie z areny przypomina Zamianę, a powrót z powietrza Nadgenerałów. |
 | Wyścig zbrojeń (Gun Game) | Autor nie chce |
 | Kret w sztabie (impostor ze słowem) | Autorowi się nie podoba |
 | Musztra (powtarzanie ruchów) | Pamięć sprawdza już Portret |
