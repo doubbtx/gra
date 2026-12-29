@@ -10,3 +10,14 @@ Dopisuje je drugie AI albo autor, a poprawia ten, kto zajmuje się minigrami. Po
 | Kłamca · kucharz w obu rozmiarach | Porównaj zachętę „Połóż trzech kucharzy…” z „Dokładnymi zasadami”. | Karta sugeruje blef i mówi o wywołanym stopniu. Nie wyjaśnia, czy kucharz liczy się jako kłamstwo. | Powinno być jasne, że kucharz pasuje do każdego stopnia, więc za samych kucharzy nie można złapać gracza na kłamstwie. |
 | Tor pułapek · karta w obu rozmiarach | Przed biegiem otwórz „Dokładne zasady” i porównaj je z opisem strzału przy sterowaniu. | Karta kończy się na zrzucaniu obsady wieży. Nie wiadomo, jak strzał i dobiegnięcie do mety wpływają na wynik ani co zyskuje obrona. | Gracz powinien wiedzieć, że trafienie z karabinu daje 8 pkt, tyle co pierwsze miejsce na mecie, a przy braku finiszu obrońcy, którzy nie zostali trafieni, dostają po 5 pkt. |
 | Nadgenerałowie · 1280×720 i 1920×1080 | Leć główną ulicą między wieżą a kamienicą. Daj się znokautować przy drzewie na skrzyżowaniu. Obserwuj kamerę przy komunikacie „Wracasz z nieba. Wybierz, komu na głowę”. | W obu próbach przy 0:35 pierwszej połowy korona drzewa zasłoniła środek i prawą część ekranu, w tym miejsce walki. | Powinno być widać rywali i miejsce powrotu, gdy gra każe wybrać cel. |
+
+## Błędy językowe
+
+| Plik | Jest | Powinno być |
+|---|---|---|
+| `src/airdrop/data/texts.ts:26` | Do tego wieje, 5 metrów na sekundę. | Do tego wieje 5 metrów na sekundę. |
+| `src/airdrop/data/texts.ts:30` | 1 stóp, 2 stóp, 23 stóp | 1 stopa, 2 stopy, 23 stopy |
+| `src/airdrop/data/texts.ts:38` | Shift opada szybciej, ale puść go przed ziemią. | Z wciśniętym Shiftem opadasz szybciej, ale puść go przed ziemią. |
+| `src/bomb/data/texts.ts:49` | Baterii jest 2 lub więcej / Baterii jest 3 lub więcej | Są co najmniej 2 baterie / Są co najmniej 3 baterie |
+| `src/liar/data/texts.ts:7` | „Sprawdzam!”, może krzyknąć każdy | „Sprawdzam!” może krzyknąć każdy |
+| `src/nail/data/texts.ts:11` | robisz mu kłopot, gdy jesteś najszybciej | robisz mu kłopot, gdy jesteś najszybszy |
