@@ -181,6 +181,7 @@ Autorowi podobają się poniższe cztery pomysły. Kolejność realizacji pozost
 | Pomysł | Dlaczego |
 |---|---|
 | Król pontonu | Autor odrzucił. Wypychanie z areny przypomina Zamianę, a powrót z powietrza Nadgenerałów. |
+| Krzywa wieża, Zdjęcie do gazety, Helikopter ratunkowy, Wojna na farbę | Autor odrzucił wszystkie cztery. |
 | Wyścig zbrojeń (Gun Game) | Autor nie chce |
 | Kret w sztabie (impostor ze słowem) | Autorowi się nie podoba |
 | Musztra (powtarzanie ruchów) | Pamięć sprawdza już Portret |
