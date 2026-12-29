@@ -1,0 +1,87 @@
+@import '../../ui/panel.css';
+.golf-card,
+.golf-load,
+.golf-pin {
+  position: absolute;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: 3px 4px 0 #241f2b77;
+  font-weight: 700;
+}
+.golf-card,
+.golf-load {
+  bottom: 24px;
+  padding: 12px 19px;
+  line-height: 1.28;
+}
+.golf-card {
+  left: 24px;
+  rotate: -2deg;
+}
+.golf-card small,
+.golf-load small {
+  letter-spacing: 1.6px;
+  font-weight: 800;
+  font-size: 14px;
+}
+.golf-card b,
+.golf-load b {
+  display: block;
+  font-size: 25px;
+  font-weight: 900;
+}
+.golf-card strong {
+  display: block;
+  margin-top: 5px;
+  border-top: 2px solid;
+  padding-top: 5px;
+  color: #24534a;
+  font-size: 18px;
+}
+.golf-load {
+  right: 24px;
+  rotate: 1deg;
+  min-width: 216px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.golf-load div {
+  height: 16px;
+  margin-top: 6px;
+  background: #645966;
+}
+.golf-load span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+.golf-load i {
+  display: inline-block;
+  font: 900 32px Rubik;
+  color: var(--gold);
+}
+.golf-pin {
+  translate: -50% -110%;
+  font-size: 19px;
+  padding: 3px 10px;
+  color: white;
+  background: #c32633;
+  font-weight: 900;
+}
+.golf-pin:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -11px;
+  translate: -50%;
+  border: 5px solid transparent;
+  border-top: 7px solid var(--ink);
+  border-bottom: 0;
+}
+.golf-pin[data-side='left']:before {
+  content: '← ';
+}
+.golf-pin[data-side='right']:before {
+  content: '→ ';
+}

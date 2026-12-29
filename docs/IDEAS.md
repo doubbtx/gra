@@ -5,7 +5,7 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Projekt | Stan |
 |---|---|
 | Chowany w graty (kradzież), wywiad i artyleria, Wojna złomów, Zamach na ministra, na końcu wykończenia w Nadgenerałach | **Zatwierdzone 28 grudnia.** Kolejność jest w `TODO.md` |
-| Pociąg pancerny, Okręt podwodny, Golf armatni | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
+| Pociąg pancerny, Okręt podwodny | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
@@ -158,25 +158,6 @@ Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 **Na co uważać:** dwóch sąsiadów może dogadać się na trzeciego. To ma się dziać, bo o to są kłótnie na Discordzie, ale co rundę każdy siedzi obok kogo innego, a pompa po chwili się przegrzewa.
 
 **Praca:** średnio. Jeden widok, mało ruchu, a boty są proste.
-
-## Golf armatni (celność)
-
-**Cel jednym zdaniem:** traf sobą do dołka najmniejszą liczbą strzałów.
-
-**Widok i sterowanie:** kamera zza armaty, a po strzale za lecącym generałem. Mysz celuje, a trzymanie lewego przycisku nabija prochu.
-
-1. Trzy dołki po 60 sekund, a wszyscy strzelają naraz. Dołki co partię są inne: poligon, wieś, zamarznięte jezioro, pole minowe.
-2. Ładuje się do armaty siebie. Gdzie się spadnie, tam stoi następna armata.
-3. Okolica gra razem z Tobą: od stogu siana i krowy się odbija, błoto zatrzymuje, mina rzuca dalej, a na lodzie się ślizga.
-4. Widać tylko początek łuku, więc siłę i wiatr trzeba wyczuć. Pierwszy strzał jest zwykle zły, a trzeci dobry.
-5. **Przeszkadzanie:** kto spadnie na cudzą armatę, ten odwraca ją tyłem do dołka. Dwóch generałów może się też zderzyć w locie.
-6. Kto już trafił, trzyma chorągiewkę i raz może przesunąć dołek o dwa kroki.
-
-**Punkty:** 5, 3, 2 i 1 za kolejność w dołku, 2 za trafienie jednym strzałem i 1 za odwróconą armatę.
-
-**Na co uważać:** ma być spokojniejszy od reszty, bo szybkich gier jest już dużo. Nie może być jednak wolny, stąd 60 sekund na dołek.
-
-**Praca:** najmniej z trójki. Lot pocisku jest już w Zawodach snajperskich i w Załodze.
 
 # Autor nie zdecydował
 

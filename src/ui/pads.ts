@@ -88,6 +88,7 @@ export const PADS: Record<MinigameKey, Pad> = {
     how: [{ keys: ['Gałka'], text: 'bieg' }, { keys: ['Skradaj się'], text: 'trzymaj, żeby stanąć prawie od razu' }, { keys: ['Pchnij'], text: 'najbliższego albo wiadro' }],
   },
   liar: { tap: true, buttons: [], how: [{ keys: ['Palec'], text: 'karty, oba przyciski i kopniak w generała' }] },
+  golf: { drag: 'look', buttons: [{ label: 'Proch', mouse: 0 }, { label: 'Cel', key: 'KeyR' }], how: [{ keys: ['Palec'], text: 'celujesz' }, { keys: ['Proch'], text: 'przytrzymaj i puść' }] },
   nail: { tap: true, buttons: [{ label: 'Pięść', key: 'KeyE' }], how: [{ keys: ['Palec'], text: 'uderzasz, a po gwoździu wybierasz, komu zrobić kłopot' }] },
   bomb: { tap: true, buttons: [], how: [{ keys: ['Palec'], text: 'klapki, instrukcja i psikusy' }] },
   planes: {

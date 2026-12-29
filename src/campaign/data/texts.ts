@@ -147,6 +147,7 @@ export const PITCH: Readonly<Record<MinigameKey, string>> = {
   bomb: 'Czytaj drobny druk, zanim przetniesz kabel.',
   planes: 'Odstrzel rywalom skrzydła, a jak spadasz, zabierz kogoś ze sobą.',
   heroes: 'Załóż pelerynę z zasłony i przebij kogoś przez pół miasta.',
+  golf: 'Z armaty prosto do dołka. Pociskiem jesteś Ty.',
   nail: 'Szeregowy puszcza gwóźdź, a Ty walisz pierwszy. Uważaj na jego palce.',
   junk: 'Jedna osoba szuka ze śrutówką, a reszta udaje beczki, worki i kible.',
 };

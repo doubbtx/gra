@@ -557,7 +557,7 @@ test('medale: po każdej wojnie każdy coś dostaje, a pocieszenie tylko ten, kt
 test('minigry nie wracają, dopóki nie zagracie we wszystkie, a najpierw jest po jednej z każdego rodzaju', () => {
   const kinds = new Set(MINIGAMES.map((m) => m.kind)).size;
   const seconds = new Set<string>();
-  for (let seed = 1; seed <= 40; seed++) {
+  for (let seed = 1; seed <= 160; seed++) {
     const drawn: number[] = [];
     for (const state = createCampaign(5, seed); state.phase !== 'over'; resolve(state, [])) {
       drawn.push(state.minigame);
@@ -569,7 +569,7 @@ test('minigry nie wracają, dopóki nie zagracie we wszystkie, a najpierw jest p
     assert.equal(new Set(first).size, first.length, `ziarno ${seed}: ${first}`);
     for (const id of drawn) if (MINIGAMES[id]!.kind === 'shooting') seconds.add(MINIGAMES[id]!.key);
   }
-  assert.deepEqual([...seconds].sort(), ['one-bullet', 'snipers'], 'z pary minigier jednego rodzaju trafia się raz jedna, raz druga');
+  assert.deepEqual([...seconds].sort(), ['golf', 'one-bullet', 'snipers'], 'losowanie uwzględnia wszystkie gry strzeleckie');
 });
 
 test('pełna wojna i skrócona pula nigdy nie powtarzają minigry', () => {

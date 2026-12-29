@@ -9,6 +9,7 @@ import { TEXTS as BOMB } from '../../bomb/data/texts.ts';
 import { TEXTS as PLANES } from '../../planes/data/texts.ts';
 import { TEXTS as HEROES } from '../../heroes/data/texts.ts';
 import { TEXTS as NAIL } from '../../nail/data/texts.ts';
+import { TEXTS as GOLF } from '../../golf/data/texts.ts';
 import { TEXTS as JUNK } from '../../junk/data/texts.ts';
 import { TEXTS as CREW } from '../../crew/data/texts.ts';
 import { TEXTS as EXAM } from '../../exam/data/texts.ts';
@@ -24,7 +25,7 @@ import { TEXTS as TRAP_RUN } from '../../trap-run/data/texts.ts';
 import { TEXTS as VIP } from '../../vip/data/texts.ts';
 import { TEXTS as WORKSHOP } from '../../workshop/data/texts.ts';
 
-export type MinigameKey = 'one-bullet' | 'trap-run' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'airdrop' | 'auction' | 'corporal' | 'bomb' | 'planes' | 'junk' | 'liar' | 'heroes' | 'nail';
+export type MinigameKey = 'one-bullet' | 'trap-run' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'airdrop' | 'auction' | 'corporal' | 'bomb' | 'planes' | 'junk' | 'liar' | 'heroes' | 'nail' | 'golf';
 
 /** Czego minigra wymaga. Losowanie najpierw daje po jednej z każdego rodzaju, żeby każdy trafił na coś dla siebie. */
 export type Kind = 'shooting' | 'driving' | 'jumping' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs' | 'bluffing' | 'puzzling' | 'handling' | 'teaming' | 'fixing' | 'daring' | 'dealing' | 'sneaking' | 'reading' | 'flying' | 'hiding' | 'smashing' | 'reacting';
@@ -57,5 +58,6 @@ export const MINIGAMES: readonly Entry[] = [
   { key: 'planes', kind: 'flying', name: PLANES.title, how: PLANES.lead, controls: PLANES.controls },
   { key: 'heroes', kind: 'smashing', name: HEROES.title, how: HEROES.lead, controls: HEROES.controls },
   { key: 'nail', kind: 'reacting', name: NAIL.title, how: `${NAIL.lead} ${NAIL.scoring}`, controls: NAIL.controls },
+  { key: 'golf', kind: 'shooting', name: GOLF.title, how: `${GOLF.lead} ${GOLF.scoring}`, controls: GOLF.controls },
   { key: 'junk', kind: 'hiding', name: JUNK.title, how: `${JUNK.lead} ${JUNK.scoring}`, controls: JUNK.controls },
 ];
