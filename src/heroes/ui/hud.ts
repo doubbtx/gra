@@ -2,7 +2,7 @@ import { GENERALS } from '../../data/generals.ts';
 import { apart } from '../../ui/apart.ts';
 import { plain } from '../../ui/plain.ts';
 import type { Portraits } from '../../ui/figure.ts';
-import { ARMS, BALL, GHOST, GIANT, GROUPS, LASER, POWERS, REGROW, SPEED, TWINS } from '../data/powers.ts';
+import { ARMS, BALL, GHOST, GIANT, KINDS, LASER, POWERS, REGROW, SPEED, TWINS } from '../data/powers.ts';
 import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { canDash, dashWait, facing, gap, has, isBig, isDashing, isGhost, powerOf, twinAt } from '../sim/heroes.ts';
@@ -132,7 +132,7 @@ export class Hud {
       return `<button class="cover ${chosen}" data-choice="${i + 1}" style="--p:${paint}"${me.picked ? ' disabled' : ''}>
         <strong>${name}</strong>
         <span class="art"><i>${ICONS[key]}</i><img src="${this.art.generals[cast[human]!]}" alt=""></span>
-        <em>${GROUPS[group]}</em><kbd>${i + 1}</kbd>
+        <em>${KINDS[group].name}<small>${KINDS[group].gift}</small></em><kbd>${i + 1}</kbd>
         <span class="blurb">${how}<small>${but}</small></span>
       </button>`;
     }).join(''));

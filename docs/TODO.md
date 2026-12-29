@@ -10,7 +10,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Jeden nabój: Dworzec i Magazyn. Czy w Magazynie nie jest za ciasno, a na Dworcu widać, kto gdzie jest.
 - Dyktando: czy nowe trudniejsze słowa nie są za trudne.
 - Nowa mapa: czy głowy w rankingu są czytelne, czy okienko przy prowincji nie zasłania tego, co trzeba, i czy przejścia nie są za szybkie.
-- **Nadgenerałowie:** czy walka jest czytelna w ośmiu, czy nie leci się za długo po ciosie i które z piętnastu mocy są nudne albo za mocne.
+- **Nadgenerałowie:** czy walka jest czytelna w ośmiu, czy nie leci się za długo po ciosie, czy brutalności jest w sam raz, czy różnicę między gatunkami się czuje i które z piętnastu mocy są nudne albo za mocne.
 - Dwupłatowce od nowa: czy lot za myszą jest wygodny i czy widać, komu co odpadło.
 - Kłamca od nowa: czy kolejki są wystarczająco szybkie i czy „Sprawdzam!” nie gryzie się z cudzym.
 - Rozbrajanie bomby od nowa: czy instrukcja nie jest za trudna na 75 sekund i czy psikusy nie denerwują za bardzo.
@@ -40,7 +40,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 | Kolejność | Co | Stan |
 |---|---|---|
 | 1 | Odchudzenie dokumentacji | Zrobione |
-| 2 | Nadgenerałowie | Zrobione, piętnaście mocy |
+| 2 | Nadgenerałowie | Zrobione: piętnaście mocy, trzy gatunki, rany i cztery zakończenia |
 | 3 | Ostatni gwóźdź | |
 | 4 | Chowany w graty: kradzież z magazynu, dwóch szukających | |
 | 5 | Wywiad i artyleria w Wielkiej wojnie | |

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BOT_SKILLS } from '../src/heroes/data/bots.ts';
-import { ARMS, BALL, BLINK, CLAP, FIST, GHOST, GIANT, GROUPS, LASER, MAGNET, POWERS, REGROW, REWIND, SPEED, THIEF, TOSS, TWINS } from '../src/heroes/data/powers.ts';
+import { ARMS, BALL, BLINK, CLAP, FIST, GHOST, GIANT, KINDS, LASER, MAGNET, POWERS, REGROW, REWIND, SPEED, THIEF, TOSS, TWINS } from '../src/heroes/data/powers.ts';
 import { RULES } from '../src/heroes/data/rules.ts';
 import { CHUNK, fullMask, townOf } from '../src/heroes/data/town.ts';
 import { botInput, createBot } from '../src/heroes/sim/bots.ts';
@@ -52,7 +52,7 @@ test('partia botów kończy się po czasie, jest powtarzalna i przeżywa JSON', 
 test('każdy dostaje po jednej mocy z każdej grupy, a w drugiej połowie trzy inne', () => {
   const state = createHeroes(8, 3);
   const first = state.players.map((p) => [...p.offer]);
-  for (const offer of first) assert.deepEqual(offer.map((power) => POWERS[power]!.group), GROUPS.map((_, i) => i));
+  for (const offer of first) assert.deepEqual(offer.map((power) => POWERS[power]!.group), KINDS.map((_, i) => i));
   tick(state, { 2: { pick: 3 } });
   assert.equal(state.players[2]!.power, first[2]![2]);
   tick(state, { 2: { pick: 1 } });
@@ -265,8 +265,8 @@ test('atest na pelerynę: zryw wraca szybciej, ale mocny cios ładuje się dłu�
   assert.deepEqual(events.flatMap((e) => (e.type === 'dash' ? [e.player] : [])), [0]);
 });
 
-test('w każdej grupie jest pięć mocy', () => {
-  for (const [group] of GROUPS.entries()) assert.equal(POWERS.filter((p) => p.group === group).length, 5);
+test('każdy gatunek ma pięć mocy', () => {
+  for (const [group] of KINDS.entries()) assert.equal(POWERS.filter((p) => p.group === group).length, 5);
 });
 
 test('rzut: kawał domu znika, leci i odrzuca trafionego, a kto dostał w trakcie zamachu, ten upuszcza', () => {
@@ -370,9 +370,10 @@ test('kopie mylą celownik, pękają od ciosu i biją razem z generałem', () =>
   assert.equal(twinAt(state, q, near + 1), null);
 
   const pair = fight(7, TWINS);
-  tick(pair, { 0: { ...NORTH, power: true } });
-  while (pair.players[1]!.hp === RULES.hp) tick(pair, { 0: { ...NORTH, hit: true } });
-  assert.equal(pair.players[1]!.hp, RULES.hp - RULES.jab.damage - 2 * RULES.twins.damage);
+  const south = { x: 0, y: -1, z: 0 };
+  tick(pair, { 0: { ...NORTH, power: true }, 1: south });
+  while (pair.players[1]!.hp === RULES.hp) tick(pair, { 0: { ...NORTH, hit: true }, 1: south });
+  assert.ok(Math.abs(pair.players[1]!.hp - (RULES.hp - RULES.jab.damage * RULES.kinds[2].jab - 2 * RULES.twins.damage)) < 1e-6);
   wait(pair, RULES.twins.ticks);
   assert.equal(twinAt(pair, pair.players[0]!, 1), null);
 });
@@ -389,4 +390,23 @@ test('odrastanie: siły wracają, zwykły cios jest mocniejszy, ale mocnego nie 
   assert.ok(RULES.hp - state.players[1]!.hp > RULES.jab.damage * 1.3);
   wait(state, RULES.regrow.ticks);
   assert.ok(p.hp > 80);
+});
+
+test('gatunki: Śmigacz lata szybciej od Osiłka, a Kombinator najmocniej bije w plecy', () => {
+  const far = (power: number) => {
+    const state = fight(40, power);
+    const from = state.players[0]!.y;
+    wait(state, 60, { 0: { ...NORTH, go: 1 } });
+    return state.players[0]!.y - from;
+  };
+  assert.ok(far(SPEED) > far(FIST) * 1.1);
+  const loss = (power: number, look: number) => {
+    const state = fight(7, power);
+    const way = { x: 0, y: look, z: 0 };
+    while (state.players[1]!.hp === RULES.hp) tick(state, { 0: { ...NORTH, hit: true }, 1: way });
+    return RULES.hp - state.players[1]!.hp;
+  };
+  assert.ok(loss(GHOST, 1) > loss(GHOST, -1) * 1.3, 'w plecy boli bardziej');
+  assert.equal(loss(FIST, 1), loss(FIST, -1));
+  assert.ok(loss(FIST, -1) > loss(SPEED, -1), 'Osiłek bije mocniej');
 });

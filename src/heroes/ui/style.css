@@ -64,13 +64,14 @@
 .cover:is(:hover, :focus-visible, .mine) { transform: translateY(-14px) scale(1.030); outline: 5px solid var(--gold); }
 .cover.gone { opacity: 0.3; transform: translateY(26px) scale(0.940); }
 .cover strong { z-index: 2; padding: 12px 12px 0; color: #fff; font: 900 clamp(24px, 2.900vw, 37px)/0.950 Rubik, system-ui, sans-serif; letter-spacing: -0.500px; text-align: center; text-wrap: balance; paint-order: stroke fill; -webkit-text-stroke: 9px var(--ink); transform: skewY(-3deg); }
-.cover .art { position: relative; min-height: 0; overflow: hidden; background: repeating-conic-gradient(from 4deg at 50% 62%, #ffffff47 0 8deg, #0000 8deg 16deg); }
+.cover .art { grid-area: 2 / 1; position: relative; min-height: 0; overflow: hidden; background: repeating-conic-gradient(from 4deg at 50% 62%, #ffffff47 0 8deg, #0000 8deg 16deg); }
 .cover .art i { position: absolute; inset: 4% 0 auto; display: grid; place-items: center; color: #fff; --back: var(--p); }
 .cover .art svg { height: min(23vh, 160px); filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 2px var(--ink)); }
-.cover .art img { position: absolute; left: 50%; bottom: -12%; height: 66%; translate: -50% 0; filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 2px var(--ink)); }
-.cover em { position: absolute; left: -12px; top: 38%; z-index: 3; padding: 3px 12px 4px; border: 3px solid var(--ink); background: var(--gold); font-size: 15px; font-style: normal; font-weight: 800; rotate: -7deg; }
+.cover .art img { position: absolute; left: 50%; bottom: 2%; height: 62%; translate: -50% 0; filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 2px var(--ink)); }
+.cover em { position: relative; left: -12px; grid-area: 2 / 1; align-self: end; justify-self: start; margin-bottom: 7px; z-index: 3; padding: 3px 12px 4px; border: 3px solid var(--ink); background: var(--gold); font-size: 15px; font-style: normal; font-weight: 800; rotate: -4deg; }
+.cover em small { margin: 0; color: inherit; display: block; font-size: 12.500px; font-weight: 600; line-height: 1.150; white-space: nowrap; }
 .cover kbd { position: absolute; right: -14px; top: 27%; z-index: 3; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 3px solid var(--ink); border-radius: 50%; background: var(--paper); color: var(--ink); font: 900 22px/1 Rubik, system-ui, sans-serif; }
-.cover .blurb { z-index: 2; padding: 10px 13px 11px; border-top: 4px solid var(--ink); background: var(--paper); font-size: 15px; font-weight: 600; line-height: 1.260; text-wrap: pretty; }
+.cover .blurb { grid-row: 3; z-index: 2; padding: 10px 13px 11px; border-top: 4px solid var(--ink); background: var(--paper); font-size: 15px; font-weight: 600; line-height: 1.260; text-wrap: pretty; }
 .cover small { display: block; margin-top: 5px; color: #9a2030; font-size: 14px; }
 .shelf .left { width: min(420px, 50vw); height: 12px; overflow: hidden; border: 3px solid var(--ink); border-radius: 4px; background: #17131ca8; }
 .shelf .left u { display: block; width: var(--left); height: 100%; background: var(--gold); }

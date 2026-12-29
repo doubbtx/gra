@@ -569,6 +569,17 @@ const PROFILES: Record<Build, readonly (readonly [r: number, y: number])[]> = {
   pear: [[0.53, 0.46], [0.57, 0.56], [0.57, 0.7], [0.52, 0.86], [0.41, 1.07], [0.35, 1.27], [0.25, 1.41], [0.17, 1.47]],
 };
 
+/** Promień tułowia na danej wysokości, bez tuszy. */
+export function bodyRadius(g: General, y: number): number {
+  const profile = PROFILES[g.build ?? 'egg'];
+  for (let i = 1; i < profile.length; i++) {
+    const [r1, y1] = profile[i - 1]!;
+    const [r2, y2] = profile[i]!;
+    if (y <= y2) return r1 + ((r2 - r1) * (y - y1)) / (y2 - y1);
+  }
+  return 0.2;
+}
+
 export function generalModel(g: General): GeneralModel {
   const fat = g.girth;
   const feet = g.feet ?? 'boots';
@@ -610,14 +621,7 @@ export function generalModel(g: General): GeneralModel {
 
   // Najszersze miejsce ma w każdej sylwetce 0,57 m, więc wszystkich trafia się tak samo.
   const profile = PROFILES[g.build ?? 'egg'];
-  const radius = (y: number) => {
-    for (let i = 1; i < profile.length; i++) {
-      const [r1, y1] = profile[i - 1]!;
-      const [r2, y2] = profile[i]!;
-      if (y <= y2) return r1 + ((r2 - r1) * (y - y1)) / (y2 - y1);
-    }
-    return 0.2;
-  };
+  const radius = (y: number) => bodyRadius(g, y);
   const belt = Math.max(radius(0.68), radius(0.78)) + 0.03;
   const front = g.front ?? 'sash';
   const body = group(

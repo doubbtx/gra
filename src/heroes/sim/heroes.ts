@@ -1,4 +1,4 @@
-import { ARMS, BALL, GHOST, GIANT, GROUPS, LASER, POWERS, REGROW, REWIND, SPEED, THIEF, TOSS, TWINS } from '../data/powers.ts';
+import { ARMS, BALL, GHOST, GIANT, KINDS, LASER, POWERS, REGROW, REWIND, SPEED, THIEF, TOSS, TWINS } from '../data/powers.ts';
 import { RULES } from '../data/rules.ts';
 import { fullMask, LOT, townOf } from '../data/town.ts';
 import { drive, fly as flyThrown, powerStep, startPower, tug } from './powers.ts';
@@ -33,7 +33,9 @@ export const isRunning = (state: { tick: number }, p: Player): boolean => has(st
 export const isBig = (state: { tick: number }, p: Player): boolean => has(state, p, GIANT);
 export const isDashing = (state: { tick: number }, p: Player): boolean => state.tick - p.dashed < RULES.dash.ticks;
 export const isSafe = (state: { tick: number }, p: Player): boolean => p.how === 'gone' || p.how === 'drop' || state.tick < p.safe || isDashing(state, p);
-export const dashWait = (p: Player): number => RULES.dash.every * (p.kit ? RULES.kit.dash : 1);
+/** Gatunek bohatera zależy od własnej mocy, także wtedy, gdy ktoś ją ukradł. */
+export const kindOf = (p: Player): number => POWERS[p.power]!.group;
+export const dashWait = (p: Player): number => RULES.dash.every * RULES.kinds[kindOf(p)]!.dash * (p.kit ? RULES.kit.dash : 1);
 export const canDash = (state: { tick: number }, p: Player): boolean => state.tick - p.dashed >= dashWait(p);
 /** Gdzie jest kopia numer 1 albo 2, a `null`, gdy już jej nie ma. Szereg jest zawsze trzyosobowy, a prawdziwy generał stoi w nim gdziekolwiek. */
 export function twinAt(state: { tick: number }, p: Player, copy: number): Vec | null {
@@ -56,7 +58,7 @@ function fresh(p: Player, tick: number): void {
 
 function deal(state: HeroesState): void {
   for (const p of state.players) {
-    p.offer = GROUPS.map((_, group) => {
+    p.offer = KINDS.map((_, group) => {
       const own = POWERS.flatMap((power, i) => (power.group === group && !p.offer.includes(i) ? [i] : []));
       return own[Math.floor(random(state) * own.length)]!;
     });
@@ -280,7 +282,7 @@ function move(state: HeroesState, p: Player, id: number, input: Input): void {
     else if (state.tick < p.lunge) lunge(state, p, id);
     else if (!drive(state, p, id)) {
       const wish = wishOf(p, input);
-      const pace = fly.speed * (p.charge ? RULES.heavy.slow : 1) * slowBy(state, p) * (state.tick < p.stun ? 0.15 : 1);
+      const pace = fly.speed * RULES.kinds[kindOf(p)]!.fly * (p.charge ? RULES.heavy.slow : 1) * slowBy(state, p) * (state.tick < p.stun ? 0.15 : 1);
       p.vx += (wish.x * pace - p.vx) * fly.pull;
       p.vy += (wish.y * pace - p.vy) * fly.pull;
       p.vz += (wish.z * pace - p.vz) * fly.pull;
@@ -532,7 +534,9 @@ function strike(state: HeroesState, p: Player, id: number, q: Player, other: num
     return;
   }
   if (blow < 0) return steal(state, p, id, q, other);
-  const bonus = state.tick < p.bonus ? RULES.blink.bonus : isGhost(state, p) ? RULES.ghost.bonus : isBig(state, p) ? RULES.giant.damage : has(state, p, REGROW) ? RULES.regrow.damage : 1;
+  const kind = RULES.kinds[kindOf(p)]!;
+  const nature = (blow > 0 ? kind.heavy : kind.jab) * (facing(q, p) < -0.25 ? kind.back : 1);
+  const bonus = nature * (state.tick < p.bonus ? RULES.blink.bonus : isGhost(state, p) ? RULES.ghost.bonus : isBig(state, p) ? RULES.giant.damage : has(state, p, REGROW) ? RULES.regrow.damage : 1);
   p.bonus = 0;
   const big = isBig(state, p);
   if (isGhost(state, p)) endPower(state, p);

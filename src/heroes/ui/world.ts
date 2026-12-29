@@ -8,10 +8,11 @@ import { bake, ball, box, group, limb, put } from '../../ui/kit.ts';
 import { Quality } from '../../ui/quality.ts';
 import { ARMS, BALL, BLINK, CLAP, FIST, GIANT, LASER, REGROW, REWIND, TWINS } from '../data/powers.ts';
 import { RULES } from '../data/rules.ts';
-import { has, isBig, isDashing, isGhost, isRunning, powerOf, twinAt } from '../sim/heroes.ts';
+import { has, isBig, isDashing, isGhost, isRunning, kindOf, powerOf, twinAt } from '../sim/heroes.ts';
 import { look as rayTown, type Vec } from '../sim/town.ts';
 import type { GameEvent, HeroesState, Player } from '../sim/types.ts';
 import { Cape, dress, outline } from './costume.ts';
+import { Gore, holeModel, woundModels } from './gore.ts';
 import { thingModel, TownView } from './town.ts';
 
 export type Spot = { x: number; y: number; seen: boolean; ahead: boolean };
@@ -44,14 +45,29 @@ type Actor = {
   left: boolean;
   swung: number;
   /** Lot za horyzont: kierunek i czas, który już trwa. */
-  off: { from: THREE.Vector3; way: THREE.Vector3; time: number } | null;
+  off: { from: THREE.Vector3; way: THREE.Vector3; time: number; end: End } | null;
+  /** Dodatki do stroju, po jednym na gatunek, rany w trzech stopniach i dziura na wylot. */
+  kits: THREE.Object3D[];
+  wounds: THREE.Object3D[];
+  hole: THREE.Object3D;
+  gloves: THREE.Object3D[];
+  /** Trzeci cios z serii i to, jak bardzo zgniótł go właśnie cudzy. */
+  third: boolean;
+  squash: number;
+  burnt: boolean;
 };
+
+/** Jak ktoś skończył: dziura na wylot i lot za horyzont, popiół, naleśnik na jezdni albo strzępy. */
+type End = 'hole' | 'ash' | 'flat' | 'bits';
 
 /** Generałowie są tu trochę więksi niż w życiu, bo inaczej z daleka nic by nie było widać. */
 const SCALE = 1.6;
 const FEET = RULES.field.ground;
-const MAX_BITS = 380;
-const SPLATS = 70;
+const MAX_BITS = 520;
+/** Poniżej tylu sił widać kolejny stopień ran. */
+const HURT = [100, 66, 34] as const;
+/** Szerokość i długość peleryny każdego gatunku: zasłona, szalik i płaszcz hrabiego. */
+const CAPES = [{ wide: 0.55, long: 1 }, { wide: 0.26, long: 1.4 }, { wide: 0.7, long: 1.12 }] as const;
 const FOV = 66;
 
 const TUBE = new THREE.CylinderGeometry(1, 1, 1, 7, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5);
@@ -90,13 +106,14 @@ export class World {
   private readonly dust: THREE.InstancedMesh;
   private readonly glow: THREE.InstancedMesh;
   private readonly blood: THREE.InstancedMesh;
-  private readonly splats: THREE.InstancedMesh;
+  private readonly gore = new Gore();
   private readonly shades: THREE.InstancedMesh;
   private readonly marks: THREE.InstancedMesh;
   private readonly bits: Bit[] = [];
   private readonly rings: Ring[] = [];
   private readonly bursts: { root: THREE.Group; life: number; size: number }[] = [];
-  private stains = 0;
+  /** Zbliżenie po pokonaniu kogoś, od 1 do 0. */
+  private zoom = 0;
   private actors: Actor[] = [];
   private things: { key: string; root: THREE.Group; used: boolean }[] = [];
   private readonly eye = new THREE.Vector3(0, 40, 90);
@@ -136,13 +153,12 @@ export class World {
     this.dust = instanced(puffGeometry(), new THREE.MeshLambertMaterial({ emissive: '#ffffff', emissiveIntensity: 0.16, flatShading: true }), MAX_BITS);
     this.glow = instanced(puffGeometry(), new THREE.MeshBasicMaterial({ fog: false }), MAX_BITS);
     this.blood = instanced(puffGeometry(), new THREE.MeshBasicMaterial(), MAX_BITS);
-    const disc = new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2);
     const flat = (paint: string, opacity: number, offset: number) => new THREE.MeshBasicMaterial({ color: paint, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset });
-    this.splats = instanced(disc, flat('#a3121c', 0.92, -3), SPLATS);
     this.shades = instanced(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), flat('#2a2430', 0.4, -5), RULES.maxPlayers);
     this.marks = instanced(new THREE.RingGeometry(0.82, 1, 32).rotateX(-Math.PI / 2), flat('#e2231a', 0.95, -6), RULES.maxPlayers);
 
-    scene.add(sun, sun.target, this.fill, this.sky, this.town.root);
+    scene.add(sun, sun.target, this.fill, this.sky, this.town.root, this.gore.root);
+    this.gore.onDrip = (spot) => this.puff(spot, '#c8141f', 0.24, 1.5, 0.9, { up: 1, fall: 26, grow: 0, kind: 'blood' });
     this.town.onFall = (spot, paint) => {
       for (let i = 0; i < 7; i++) this.puff(spot.clone().add(new THREE.Vector3(rand(6), rand(5), rand(6))), i % 3 ? '#efe6da' : paint, 1.15, 7, 0.8, { up: 5, fall: -1, grow: 1.1 });
     };
@@ -169,8 +185,7 @@ export class World {
     this.sun.intensity = sky.power;
     this.fill.intensity = sky.fill;
     this.fill.groundColor.set(sky.ground);
-    this.stains = 0;
-    this.splats.count = 0;
+    this.gore.clear();
   }
 
   reset(cast: readonly number[]): void {
@@ -185,7 +200,7 @@ export class World {
   private make(general: number, seat: number): Actor {
     const g = GENERALS[general]!;
     const figure = new Figure(this.art, general, false);
-    dress(figure, general, seat);
+    const kits = dress(figure, general, seat);
     const upper = figure.root.getObjectByName('hat')!.parent!;
     const fists = [fistModel(g.uniform, g.trim), fistModel(g.uniform, g.trim)] as [THREE.Group, THREE.Group];
     fists.forEach((fist, i) => {
@@ -202,6 +217,15 @@ export class World {
     giant.visible = false;
     outline(figure.root, 0.026);
     outline(giant, 0.05);
+    const wounds = woundModels(g);
+    const hole = holeModel(g.girth);
+    upper.add(...wounds, hole);
+    const gloves = fists.map((fist) => {
+      const blood = put(ball(0.15, '#c8141f', 'matte', [1.1, 0.8, 0.9], 1), 0, 0.04, 1.08);
+      fist.add(blood);
+      return blood;
+    });
+    hole.visible = false;
     const holder = new THREE.Group();
     holder.add(figure.root, giant);
     const cape = new Cape(g.uniform, g.trim, seat);
@@ -222,7 +246,7 @@ export class World {
       return arm;
     });
     this.scene.add(holder, cape.mesh, ...beams, ...rubber);
-    return { holder, figure, fists, arm: figure.root.getObjectByName('arm')!, giant, club, stump, rubber, twins: [], general, seat, size: 1, cape, beams, life: -1, was: new THREE.Vector3(), tilt: new THREE.Quaternion(), spin: 0, left: false, swung: -1, off: null };
+    return { holder, figure, fists, arm: figure.root.getObjectByName('arm')!, giant, club, stump, rubber, twins: [], general, seat, size: 1, cape, beams, life: -1, was: new THREE.Vector3(), tilt: new THREE.Quaternion(), spin: 0, left: false, swung: -1, off: null, kits, wounds, hole, gloves, third: false, squash: 0, burnt: false };
   }
 
   onEvents(events: readonly GameEvent[], state: HeroesState, human: number): void {
@@ -230,6 +254,7 @@ export class World {
       if (e.type === 'crater') {
         this.ring(new THREE.Vector3(e.x, 0.3, -e.y), 9, '#fff6dc');
         for (let i = 0; i < 16; i++) this.puff(new THREE.Vector3(e.x + rand(3), 0.5, -e.y + rand(3)), i % 2 ? '#8d7a68' : '#d8cfc4', 1.3, 16, 0.9, { up: 14, fall: 26 });
+        this.gore.stain(new THREE.Vector3(e.x, 0, -e.y), 1.7);
         if (e.player === human) this.shake = 1;
       }
       if (e.type === 'smash') {
@@ -249,7 +274,9 @@ export class World {
       const spot = actor.holder.position;
       if (e.type === 'hit') {
         const mine = e.player === human || e.by === human;
-        this.bleed(spot, e.heavy ? 16 : 5, e.heavy ? 20 : 11, this.actors[e.by]?.holder.position);
+        this.bleed(spot, e.heavy ? 30 : 9, e.heavy ? 22 : 12, this.actors[e.by]?.holder.position);
+        if (e.heavy || e.power > 0.3) this.gore.teeth(spot, e.heavy ? 3 : 1);
+        actor.squash = e.heavy ? 1 : 0.6;
         this.star(spot, e.heavy ? 2.5 : 1.3);
         if (e.heavy) this.ring(spot, 11, '#ffffff');
         if (mine) this.shake = Math.max(this.shake, e.heavy ? 1.15 : 0.35);
@@ -261,12 +288,21 @@ export class World {
         if (e.player === human || e.by === human) this.impact('#ffffff');
       }
       if (e.type === 'ko') {
-        this.bleed(spot, 34, 26);
+        const killer = state.players[e.by];
+        const same = (type: GameEvent['type']) => events.some((o) => o.type === type && 'player' in o && o.player === e.player && (o.type !== 'hit' || o.heavy));
+        const end: End = killer && powerOf(state, killer) === LASER && state.tick - killer.on < 3 ? 'ash' : same('crater') || (p.z < 3.4 && e.vz < 0.1) ? 'flat' : same('hit') ? 'hole' : 'bits';
+        const way = new THREE.Vector3(e.vx, end === 'hole' ? Math.max(0.42, e.vz) : e.vz, -e.vy).normalize();
+        const { uniform, trim } = GENERALS[actor.general]!;
+        if (end !== 'ash') this.bleed(spot, end === 'bits' ? 70 : 46, 26);
         this.star(spot, 3);
-        const way = new THREE.Vector3(e.vx, Math.max(0.42, e.vz), -e.vy).normalize();
-        actor.off = { from: spot.clone(), way, time: 0 };
+        if (end !== 'ash') this.gore.burst(spot, way, uniform, trim, end === 'bits');
+        if (end === 'flat') for (let i = 0; i < 9; i++) this.gore.stain(spot.clone().add(new THREE.Vector3(rand(6), 0, rand(6))), 1.2 + Math.random() * 1.6);
+        actor.off = { from: spot.clone(), way, time: 0, end };
+        if (e.player === human || e.by === human) this.zoom = 1;
         if (e.player === human || e.by === human) this.impact(e.player === human ? '#ff3b2e' : '#ffe14d');
       }
+      if (e.type === 'through') this.bleed(spot, 14, 13);
+      if (e.type === 'bowl') actor.squash = 0.8;
       if (e.type === 'land') {
         this.ring(at(p), 13, '#ffb52e');
         for (let i = 0; i < 26; i++) this.puff(at(p).add(new THREE.Vector3(rand(5), rand(2), rand(5))), i % 3 ? '#d8cfc4' : '#ffb52e', 1.8, 24, 1, { up: 12, fall: 14 });
@@ -358,6 +394,7 @@ export class World {
     state.players.forEach((p, id) => this.pose(this.actors[id]!, p, id, state, ahead, time, dt, id === eye));
     this.props(state, ahead, time);
     this.shoot(state, eye, dt, time);
+    this.gore.update(state, dt);
     this.particles(state, dt);
     const sky = SKIES[state.half % SKIES.length]!;
     this.sun.position.copy(this.look).add(new THREE.Vector3(...sky.at));
@@ -387,7 +424,10 @@ export class World {
     this.copy(actor, p, id, state, ahead, time, dt);
     const grown = state.phase === 'play' && isBig(state, p) ? RULES.giant.size : 1;
     actor.size += (grown - actor.size) * soft(dt, 9);
-    figure.root.scale.setScalar(SCALE * actor.size);
+    // Po ciosie spłaszcza się i odbija jak piłka.
+    actor.squash = Math.max(0, actor.squash - dt * 3.6);
+    const bend = Math.sin(actor.squash * Math.PI * 2.5) * actor.squash * 0.34;
+    figure.root.scale.set(SCALE * actor.size * (1 + bend), SCALE * actor.size * (1 - bend), SCALE * actor.size * (1 + bend));
     figure.root.position.y = -FEET * actor.size;
     if (actor.life !== p.life) {
       actor.life = p.life;
@@ -400,7 +440,14 @@ export class World {
       if (!off) return;
       const before = off.time;
       off.time += dt;
+      actor.hole.visible = off.end === 'hole';
+      if (off.end !== 'hole') {
+        this.finish(actor, off.end, off.from, before, off.time, time);
+        if (holder.visible) this.wear(actor, time, dt);
+        return;
+      }
       holder.position.copy(off.from).addScaledVector(off.way, off.time * 150);
+      if (off.time < 0.7) this.bleed(holder.position, 3, 5);
       actor.spin += dt * 14;
       holder.quaternion.setFromUnitVectors(UP, off.way).multiply(turn.setFromAxisAngle(new THREE.Vector3(1, 0, 0), actor.spin));
       // Na końcu zostaje gwiazdka na niebie.
@@ -411,6 +458,13 @@ export class World {
       this.wear(actor, time, dt);
       return;
     }
+    actor.hole.visible = false;
+    this.char(actor, false);
+    const nature = CAPES[kindOf(p)]!;
+    cape.long = nature.long;
+    actor.kits.forEach((kit, i) => (kit.visible = i === kindOf(p)));
+    actor.wounds.forEach((wound, i) => (wound.visible = state.phase === 'play' && p.hp < HURT[i]!));
+    for (const glove of actor.gloves) glove.visible = p.kos > 0;
     holder.visible = cape.mesh.visible = !fresh || Math.floor(state.tick / 6) % 2 === 0;
     figure.root.visible = !ghost;
     at({ x: p.x + p.vx * ahead, y: p.y + p.vy * ahead, z: Math.max(p.z + p.vz * ahead, FEET * actor.size) }, holder.position);
@@ -499,6 +553,8 @@ export class World {
     if (isRunning(state, p)) for (let i = 0; i < 3; i++) this.puff(holder.position.clone().add(new THREE.Vector3(rand(1.6), rand(2.4), rand(1.6))), i ? '#ffe14d' : '#ffffff', 0.7, 2, 0.32, { kind: 'glow', fall: 0 });
     if (p.how === 'drop') for (let i = 0; i < 3; i++) this.puff(holder.position.clone().add(new THREE.Vector3(rand(2), 1.6, rand(2))), ['#ffef9a', '#ffb52e', '#ff5a2e'][i]!, 1.5, 3, 0.45, { kind: 'glow', fall: -18 });
     if (p.how === 'flung' && speed > 0.6 && Math.random() < 0.8) this.puff(holder.position, '#ffffff', 0.55, 2, 0.35, { fall: 0 });
+    // Im bardziej pobity, tym bardziej cieknie.
+    if (p.hp < HURT[1] && state.phase === 'play' && Math.random() < (p.how === 'flung' ? 0.9 : p.hp < HURT[2] ? 0.2 : 0.07)) this.puff(holder.position, '#c8141f', 0.28, 2.5, 1.2, { up: 1, fall: 26, grow: 0, kind: 'blood' });
     if (p.tow >= 0 && state.tick % 4 === 0) this.wave(holder.position, at({ x: p.vx, y: p.vy, z: p.vz }).normalize(), 2.6, 0.25, '#ff5a7a');
     if (Math.abs(holder.position.x - actor.was.x) + Math.abs(holder.position.z - actor.was.z) > 9) this.shift(actor, holder.position);
     this.wear(actor, time, dt);
@@ -539,6 +595,47 @@ export class World {
     for (const { root, used } of this.things) root.visible = used;
   }
 
+  /** Ostatnia chwila tego, kto nie poleciał za horyzont. */
+  private finish(actor: Actor, end: End, from: THREE.Vector3, before: number, now: number, time: number): void {
+    const { holder, cape, figure } = actor;
+    holder.position.copy(from);
+    const when = (at: number) => before < at && now >= at;
+    if (end === 'bits') {
+      holder.visible = cape.mesh.visible = false;
+      return;
+    }
+    if (end === 'flat') {
+      // Naleśnik na jezdni, z peleryną.
+      holder.position.y = 0.12;
+      holder.quaternion.setFromAxisAngle(UP, from.x);
+      const k = Math.min(1, now * 12);
+      figure.root.scale.set(SCALE * (1 + k * 0.75), SCALE * (1 - k * 0.93), SCALE * (1 + k * 0.75));
+      figure.root.position.y = 0;
+      return;
+    }
+    // Laser: przez chwilę stoi czarny jak grzanka, a potem się sypie.
+    this.char(actor, true);
+    cape.mesh.visible = false;
+    holder.position.x += Math.sin(time / 14) * 0.07;
+    if (now < 0.8 && Math.random() < 0.35) this.puff(holder.position.clone().add(new THREE.Vector3(rand(1), 1.6, rand(1))), '#6f6a75', 0.4, 1.5, 0.7, { up: 5, fall: -6 });
+    if (when(0.8)) {
+      for (let i = 0; i < 34; i++) this.puff(holder.position.clone().add(new THREE.Vector3(rand(1.4), rand(3), rand(1.4))), i % 3 ? '#2b2430' : '#6f6a75', 0.75, 4, 1.3, { up: 2, fall: 12 });
+      this.gore.burst(holder.position, new THREE.Vector3(), '#2b2430', '#17131c', false);
+    }
+    if (now >= 0.8) holder.visible = false;
+  }
+
+  /** Zwęglony: wszystko, co ma na sobie, robi się czarne. */
+  private char(actor: Actor, on: boolean): void {
+    if (actor.burnt === on) return;
+    actor.burnt = on;
+    actor.figure.root.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || o.name === 'ink') return;
+      o.userData.whole ??= o.material;
+      o.material = on ? SOOT : o.userData.whole;
+    });
+  }
+
   private shift(actor: Actor, to: THREE.Vector3): void {
     actor.cape.reset(to.clone().add(new THREE.Vector3(0, 1.4, 0)));
   }
@@ -549,6 +646,7 @@ export class World {
     if (p.swung !== actor.swung) {
       actor.swung = p.swung;
       actor.left = !actor.left;
+      actor.third = p.combo >= 2 && p.blow <= 0 && state.tick - p.comboAt < RULES.jab.chain;
     }
     const { club, stump, rubber } = actor;
     const torn = has(state, p, REGROW);
@@ -562,8 +660,23 @@ export class World {
     const fly = quick && t >= 14 && p.how === 'fly';
     const right = fists[0];
     const left = fists[1];
-    right.visible = !torn && ((out > 0 && !actor.left) || charging || fly || lifting || p.how === 'drop');
-    left.visible = (out > 0 && actor.left) || torn || lifting || p.how === 'drop';
+    // Cały tułów idzie za ręką: skręt przy ciosie, zamach przy ładowaniu i odgięcie, gdy sam dostaje.
+    const upper = actor.figure.root.getObjectByName('hat')!.parent!;
+    const kind = kindOf(p);
+    const wind = charging ? p.charge / RULES.heavy.most : 0;
+    const ram = actor.third && !torn ? out : 0;
+    upper.rotation.set(-wind * 0.3 - actor.squash * 0.55 + (kind === 2 ? ram * 1.05 : kind === 0 ? ram * 0.5 : ram * -0.55), charging ? wind * 0.85 : ram ? 0 : (actor.left ? -1 : 1) * out * 0.6, 0);
+    // Trzeci cios Śmigacza to kopniak, a Kombinatora z główki.
+    if (ram > 0 && kind === 1) actor.figure.root.children[0]!.rotation.x = -1.75 * ram;
+    const both = ram > 0 && kind === 0;
+    if (ram > 0 && kind > 0) {
+      left.visible = right.visible = false;
+      arm.visible = true;
+      arm.scale.setScalar(1);
+      return;
+    }
+    right.visible = !torn && ((out > 0 && (!actor.left || both)) || charging || fly || lifting || p.how === 'drop');
+    left.visible = (out > 0 && (actor.left || both)) || torn || lifting || p.how === 'drop';
     arm.visible = !right.visible && !stump.visible && !rubber[0]!.visible;
     // Nowa ręka rośnie w ostatniej sekundzie.
     arm.scale.setScalar(torn ? Math.max(0.1, 1 - (p.until - state.tick) / 70) : 1);
@@ -585,6 +698,12 @@ export class World {
         fist.rotation.set(-1.1 + out * 1.5 + Math.sin(time / 260) * 0.08, -0.25, 0);
         return;
       }
+      if (both) {
+        // Osiłek wali z góry obiema pięściami naraz.
+        fist.scale.set(1.45, 1.45, 1.05);
+        fist.rotation.set(-2.5 + Math.min(1, t / 6) * 2.5, side * -0.42, 0);
+        return;
+      }
       const over = fly || p.how === 'drop';
       fist.scale.set(1.15, 1.15, over ? 1.05 : 0.5 + out * (p.blow > 0 ? 1.4 : 0.95));
       // Tułów leci poziomo, więc „do przodu” to dla niego w górę.
@@ -596,11 +715,12 @@ export class World {
 
   private wear(actor: Actor, time: number, dt: number): void {
     const { holder, cape, figure } = actor;
+    const wide = CAPES.find((one) => one.long === cape.long)?.wide ?? 0.55;
     holder.updateMatrixWorld();
     const upper = figure.root.getObjectByName('hat')!.parent!;
     const point = (x: number) => upper.localToWorld(new THREE.Vector3(x, 1.41, -0.26));
     const back = new THREE.Vector3(0, 0, -1).transformDirection(upper.matrixWorld);
-    cape.update(point(-0.55), point(0.55), back, time, dt, SCALE * actor.size);
+    cape.update(point(-wide), point(wide), back, time, dt, SCALE * actor.size);
   }
 
   /** Kamera zza pleców. Gdy generała nie ma, patrzy, jak odlatuje, a potem wraca z nim z nieba. */
@@ -655,10 +775,13 @@ export class World {
       }
     }
     this.shake = Math.max(0, this.shake - dt * 2.6);
+    this.zoom = Math.max(0, this.zoom - dt * 1.7);
+    if (!this.calm) fov -= 20 * this.zoom * this.zoom;
     const jolt = this.calm ? 0 : this.shake * this.shake * 0.7;
     camera.position.copy(this.eye).add(new THREE.Vector3(rand(jolt), rand(jolt), rand(jolt)));
     camera.lookAt(this.look);
-    camera.fov += (fov - camera.fov) * soft(dt, 9);
+    if (!this.calm) camera.rotateZ(this.zoom * this.zoom * 0.09);
+    camera.fov += (fov - camera.fov) * soft(dt, 14);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   }
@@ -672,9 +795,9 @@ export class World {
       b.v.multiplyScalar(1 - dt * (b.kind === 'blood' ? 0.4 : 2));
       b.p.addScaledVector(b.v, dt);
       if (b.kind === 'blood' && b.p.y < 0.1) {
-        this.stain(b.p, b.size);
+        this.gore.stain(b.p, b.size * 1.5);
         b.life = 0;
-      }
+      } else if (b.kind === 'blood' && (i + state.tick) % 3 === 0 && this.gore.hitsWall(state, b.p, b.size * 1.7)) b.life = 0;
       if (b.life <= 0) {
         this.bits.splice(i, 1);
         continue;
@@ -733,17 +856,9 @@ export class World {
     finish(this.shades, shades);
     finish(this.marks, marks);
   }
-
-  private stain(spot: THREE.Vector3, size: number): void {
-    dummy.position.set(spot.x, 0.05 + (this.stains % 7) * 0.004, spot.z);
-    dummy.rotation.set(0, spot.x, 0);
-    dummy.scale.set(size * 1.5, 1, size * (1 + (this.stains % 3) * 0.4));
-    dummy.updateMatrix();
-    this.splats.setMatrixAt(this.stains++ % SPLATS, dummy.matrix);
-    finish(this.splats, Math.min(SPLATS, this.stains));
-  }
 }
 
+const SOOT = new THREE.MeshLambertMaterial({ color: '#241f28', flatShading: true });
 const SILHOUETTE = new THREE.MeshBasicMaterial({ color: '#17131c', fog: false });
 
 /** Obrót, przy którym +z patrzy tam, gdzie gracz. */

@@ -1,7 +1,14 @@
 export type PowerKey = 'laser' | 'fist' | 'clap' | 'speed' | 'blink' | 'magnet' | 'ghost' | 'rewind' | 'thief' | 'toss' | 'ball' | 'arms' | 'giant' | 'twins' | 'regrow';
 
-/** Moce. Przed połową losuje się po jednej z każdej grupy, więc nikt nie dostaje trzech słabych. */
-export const GROUPS = ['Siła', 'Ruch', 'Podstęp'] as const;
+/**
+ * Gatunki bohaterów. Przed połową losuje się po jednej mocy z każdego, więc nikt nie dostaje trzech słabych, a razem
+ * z mocą wybiera się strój, styl bicia i trochę inne liczby (`RULES.kinds`).
+ */
+export const KINDS = [
+  { name: 'Osiłek', gift: 'Bije mocniej, lata wolniej' },
+  { name: 'Śmigacz', gift: 'Lata szybciej, częściej robi zryw' },
+  { name: 'Kombinator', gift: 'Najmocniej bije w plecy' },
+] as const;
 
 export type Power = {
   key: PowerKey;

@@ -47,6 +47,12 @@ export const RULES = {
   giant: { ticks: 330, size: 2, body: 2.5, more: 2.2, slow: 0.72, damage: 1.4, throws: 1.25, firm: 0.55 },
   twins: { ticks: 420, far: 5, damage: 3 },
   regrow: { ticks: 360, costs: 8, heals: 0.13, damage: 1.45, more: 3 },
+  /** Gatunki w kolejności z `KINDS`. `back` to cios w kogoś, kto patrzy w drugą stronę. */
+  kinds: [
+    { fly: 0.92, heavy: 1.06, jab: 1.04, dash: 1.1, back: 1 },
+    { fly: 1.12, heavy: 1, jab: 1, dash: 0.75, back: 1 },
+    { fly: 1, heavy: 0.98, jab: 0.98, dash: 1, back: 1.35 },
+  ],
   /** Atest na pelerynę ze sklepu. */
   kit: { dash: 0.6, charge: 0.9 },
 } as const;

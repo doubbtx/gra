@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { GENERALS } from '../../data/generals.ts';
+import { GENERALS, type General } from '../../data/generals.ts';
 import type { Figure } from '../../ui/figure.ts';
 import { bake, ball, box, group, lathe, limb, put } from '../../ui/kit.ts';
-
+import { bodyRadius } from '../../ui/model.ts';
 
 /** Majtki na spodniach: tło, wzór i kolor gumki. */
 const PANTS = [
@@ -16,8 +16,8 @@ const PANTS = [
   { base: '#c9b8f0', spots: '#5b3f9c', band: '#5b3f9c' },
 ] as const;
 
-/** Ubiera generała: majtki na spodnie, maska i karnisz, na którym wisi peleryna z zasłony. */
-export function dress(figure: Figure, general: number, seat: number): THREE.Object3D {
+/** Ubiera generała: majtki na spodnie, maska i karnisz, na którym wisi peleryna z zasłony. Zwraca trzy dodatki, po jednym na gatunek. */
+export function dress(figure: Figure, general: number, seat: number): THREE.Object3D[] {
   const g = GENERALS[general]!;
   const fat = g.girth;
   const { base, spots, band } = PANTS[seat % PANTS.length]!;
@@ -43,8 +43,33 @@ export function dress(figure: Figure, general: number, seat: number): THREE.Obje
   for (const s of [-1, 1]) rod.add(put(ball(0.075, '#d9a441', 'shiny'), s * 0.66 * fat, 1.43, -0.22));
   for (let i = -3; i <= 3; i++) rod.add(put(box(0.03, 0.1, 0.09, '#f2cf6a', 'shiny'), i * 0.16 * fat, 1.43, -0.22));
   const all = bake(group(pants, mask, rod), { vary: 0.02 });
-  upper.add(all);
-  return all;
+  const kits = kitModels(g);
+  upper.add(all, ...kits);
+  return kits;
+}
+
+/** Osiłek ma pas mistrza i pokrywki na barkach, Śmigacz gogle i błyskawicę, a Kombinator kołnierz hrabiego i znak zapytania. */
+function kitModels(g: General): THREE.Object3D[] {
+  const { girth: fat, uniform, trim } = g;
+  const gold = '#f2cf6a';
+  const front = 0.62 * fat;
+  const strong = group(
+    put(box(0.46, 0.3, 0.09, gold, 'shiny'), 0, 0.72, front), put(ball(0.1, '#d8303c', 'shiny', [1, 1, 0.5], 1), 0, 0.72, front + 0.05), ...[-1, 1].map((s) => put(box(0.2, 0.22, 0.08, gold, 'shiny'), s * 0.34, 0.72, front - 0.07, 0, s * 0.5)),
+    ...[-1, 1].flatMap((s) => [put(ball(0.3, '#c9ced6', 'shiny', [1, 0.36, 1], 2), s * 0.47 * fat, 1.42, 0, 0, 0, s * -0.45), put(ball(0.07, '#2b2430'), s * 0.53 * fat, 1.55, 0)]),
+  );
+  const bolt = [[0.12, 1.3], [-0.06, 1.08], [0.07, 1.06], [-0.1, 0.84]] as const;
+  const chest = (y: number) => (bodyRadius(g, y) + 0.02) * fat;
+  const quick = group(
+    ...[-1, 1].flatMap((s) => [put(ball(0.17, '#2b2430', 'matte', [1, 0.9, 0.6], 2), s * 0.14, 1.79, 0.3, 0, s * 0.3), put(ball(0.125, '#ffd23a', 'glow', [1, 0.9, 0.6], 2), s * 0.145, 1.79, 0.355, 0, s * 0.3)]),
+    ...bolt.slice(1).map(([x, y], i) => limb([bolt[i]![0], bolt[i]![1], chest(bolt[i]![1])], [x, y, chest(y)], 0.055, '#ffd23a', 'glow')),
+    ...[-1, 1].flatMap((s) => [0, 1, 2].map((i) => limb([s * 0.31, 1.74 + i * 0.05, -0.04], [s * (0.43 + i * 0.03), 1.84 + i * 0.13, -0.34 - i * 0.05], 0.05, i % 2 ? '#ffd23a' : '#fffaf0'))),
+  );
+  const hook = [[-0.12, 1.24], [-0.05, 1.33], [0.08, 1.31], [0.11, 1.2], [0.01, 1.11], [0, 1.03]] as const;
+  const sly = group(
+    ...[-2, -1, 0, 1, 2].map((i) => put(box(0.27, 0.56, 0.05, i % 2 ? uniform : trim), Math.sin(i * 0.62) * 0.47 * fat, 1.63, -Math.cos(i * 0.62) * 0.4, 0.22, i * -0.62, 0)),
+    ...hook.slice(1).map(([x, y], i) => limb([hook[i]![0], hook[i]![1], chest(hook[i]![1])], [x, y, chest(y)], 0.045, '#8fe07a', 'glow')), put(ball(0.06, '#8fe07a', 'glow'), 0, 0.92, chest(0.92)),
+  );
+  return [strong, quick, sly].map((one) => bake(one, { vary: 0.02 }));
 }
 
 const ROWS = 9;
@@ -58,6 +83,8 @@ export class Cape {
   private readonly spine: THREE.Vector3[] = [];
   private readonly old: THREE.Vector3[] = [];
   private readonly at: THREE.BufferAttribute;
+  /** Ile razy dłuższa od zwykłej. */
+  long = 1;
 
   constructor(color: string, trim: string, seat: number) {
     const geometry = new THREE.PlaneGeometry(1, 1, COLUMNS - 1, ROWS - 1).toNonIndexed();
@@ -90,7 +117,7 @@ export class Cape {
   /** `left` i `right` to końce karnisza, `back` to tył generała. */
   update(left: THREE.Vector3, right: THREE.Vector3, back: THREE.Vector3, time: number, dt: number, scale: number): void {
     const { spine, old } = this;
-    const long = (2.05 * scale) / (ROWS - 1);
+    const long = (2.05 * scale * this.long) / (ROWS - 1);
     const top = v.copy(left).add(right).multiplyScalar(0.5);
     if (top.distanceTo(spine[0]!) > 9) this.reset(top);
     spine[0]!.copy(top);
