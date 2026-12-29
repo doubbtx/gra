@@ -20,6 +20,7 @@ Bijatyka superbohaterów w miasteczku, które się rozpada. Wszystko jest w metr
 - 28 grudnia: „walka superbohaterów, styl jak najbardziej z serialu invincible, każdy na początku sobie wybiera swoją supermoc, mamy ich z 15 ale do wyboru 3, modele zostają te same ale dostajemy jakąś pelerynę itd żeby to śmiesznie wyglądało”.
 - Styl bierzemy, ale postacie, stroje i nazwy są nasze. Z serialu niczego nie kopiujemy.
 - 29 grudnia: „fajna, podoba mi się, ale więcej brutalności i troszkę więcej tych animacji”, „chciałbym żeby to było jak w Invincible, bo mieliśmy różnych bohaterów, to może jakieś wybranie genre ich?”. Stąd gatunki, rany i cztery zakończenia.
+- 29 grudnia, później: chwyt i krótkie wykończenia, każda moc ma mieć własne. Projekt jest w `docs/IDEAS.md`, robimy później.
 - Bez dymków i bez napisów przy biciu. Zostają punkty, na przykład „+3”.
 
 ## Pomiar

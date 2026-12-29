@@ -46,6 +46,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 | 5 | Wywiad i artyleria w Wielkiej wojnie | |
 | 6 | Wojna złomów | |
 | 7 | Zamach na ministra zamiast VIP-a z tortami | |
+| 8 | Nadgenerałowie: chwyt i krótkie wykończenia | Rozpisane, autor chce to później |
 
 Pociąg pancerny, Okręt podwodny i Golf armatni są rozpisane i czekają na „tak”.
 
