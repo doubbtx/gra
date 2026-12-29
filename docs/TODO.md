@@ -6,7 +6,7 @@ Stan na 29 grudnia 2026. Gra ma 26 minigier, Wielką wojnę, pokoje i skończony
 
 To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to przerabiać.
 
-- **Golf armatni:** czy widać łuk i dołek, czy łatwo dobrać siłę z bliska i czy odwracanie armat bawi.
+- **Golf armatni:** czy tarcze pomagają dobrać siłę i poprawkę na wiatr, czy widać ruch bramy, łopat i pociągu, czy ostrzał po trafieniu jest sprawiedliwy.
 - **Wielka wojna:** wojsko, budynki, tajne rozkazy i zadania na mapie. Najważniejsze pytania: czy trzy rozkazy w 45 sekund to w sam raz, czy widać, kto kogo napadł, i czy między minigrami ktoś się kłóci. Opis i pomiary są w `src/campaign/CLAUDE.md`.
 - Jeden nabój: Dworzec i Magazyn. Czy w Magazynie nie jest za ciasno, a na Dworcu widać, kto gdzie jest.
 - Dyktando: czy nowe trudniejsze słowa nie są za trudne.

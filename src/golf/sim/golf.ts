@@ -1,12 +1,21 @@
+import { elevation, obstacle } from './course.ts';
 import { nextRandom } from '../../sim/rng.ts';
 import { COURSES, LAYOUTS, RULES as R, type Patch } from '../data/rules.ts';
 
-export const IDLE = { x: 0, y: 1, slope: 0.72, hold: false, fire: false };
+export const IDLE = { x: 0, y: 1, slope: 0.72, hold: false, fire: false, blast: false, ax: 0, ay: 0 };
 export type Input = typeof IDLE;
 type Spot = { x: number; y: number };
 export const length = (x: number, y: number) => Math.sqrt(x * x + y * y);
 export const distance = (a: Spot, b: Spot) => length(a.x - b.x, a.y - b.y);
-export type Event = { type: 'out' | 'wall' | 'fire' | 'land' | 'flip' | 'crash' | 'cup' | 'shift' | 'over' | Patch['kind']; player: number; victim?: number };
+export type Event = {
+  type: 'sail' | 'gate' | 'train' | 'blast' | 'out' | 'wall' | 'fire' | 'land' | 'flip' | 'crash' | 'cup' | 'shift' | 'over' | Patch['kind'];
+  player: number;
+  gain?: boolean;
+  victim?: number;
+  x?: number;
+  y?: number;
+  z?: number;
+};
 function player(i: number, n: number) {
   return {
     x: (i - (n - 1) / 2) * 3.6,
@@ -35,6 +44,13 @@ function player(i: number, n: number) {
     moved: false,
     gear: false,
     boosted: false,
+    sliding: false,
+    shotAt: 0,
+    landed: -100,
+    reload: 0,
+    downedAt: 0,
+    hits: 0,
+    flipPoint: false,
   };
 }
 export type Player = ReturnType<typeof player>;
@@ -78,8 +94,9 @@ function setup(s: Golf) {
   s.cup = { x: layout.cup.x + Math.round(nextRandom(s) * 4) - 2, y: layout.cup.y + Math.round(nextRandom(s) * 4) - 2 };
   s.ground = layout.ground.map((a) => ({ ...a }));
   s.players.forEach((p, i) => {
-    const { total, points, finished, flips, falls, gear } = p;
-    Object.assign(p, player(i, s.players.length), { total, points, finished, flips, falls, gear });
+    const { total, points, finished, flips, falls, gear, hits } = p;
+    Object.assign(p, player(i, s.players.length), { total, points, finished, flips, falls, gear, hits });
+    p.z = elevation(s.plan[s.hole]!, p.x, p.y);
     aim(p, s.cup.x - p.x, s.cup.y - p.y);
   });
 }
@@ -110,7 +127,9 @@ function launch(s: Golf, p: Player, i: number, input: Input) {
     p.fromX = p.x;
     p.fromY = p.y;
     p.flying = true;
-    p.z = R.muzzle;
+    p.z = elevation(s.plan[s.hole]!, p.x, p.y) + R.muzzle;
+    p.shotAt = s.tick;
+    p.sliding = false;
     p.shots++;
     p.total++;
     p.boosted = false;
@@ -120,11 +139,12 @@ function launch(s: Golf, p: Player, i: number, input: Input) {
 }
 function land(s: Golf, p: Player, i: number) {
   p.flying = false;
-  p.z = 0;
+  p.landed = s.tick;
+  p.sliding = false;
   p.ready = s.tick + 30;
   p.vx = p.vy = p.vz = 0;
   aim(p, s.cup.x - p.x, s.cup.y - p.y);
-  s.events.push({ type: 'land', player: i });
+  s.events.push({ type: 'land', player: i, x: p.x, y: p.y, z: p.z });
   if (p.shots === 0) return;
   for (const [j, q] of s.players.entries()) {
     if (i === j || q.flying || q.place || q.ready > s.tick || distance(p, q) > 2.1) continue;
@@ -134,41 +154,51 @@ function land(s: Golf, p: Player, i: number) {
     q.ready = s.tick + 60;
     aim(q, q.x - s.cup.x, q.y - s.cup.y);
     p.flips++;
-    p.points++;
-    s.events.push({ type: 'flip', player: i, victim: j });
+    const gain = !p.flipPoint;
+    if (gain) {
+      p.points++;
+      p.flipPoint = true;
+    }
+    s.events.push({ type: 'flip', player: i, victim: j, gain });
     break;
   }
 }
 function fly(s: Golf, p: Player, i: number, already: number) {
-  if (p.z > 0) {
+  if (!p.sliding) {
     p.vx += s.wind / 60;
     p.vz -= R.gravity / 60;
   }
   p.x += p.vx / 60;
   p.y += p.vy / 60;
   p.z += p.vz / 60;
-  const layout = LAYOUTS[s.plan[s.hole]!]!;
-  const wall = layout.blocks.find((b) => Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.y - b.y) < b.d / 2 && p.z < b.h);
-  const gap = p.z <= 0 && layout.islands.length > 0 && !layout.islands.some((a) => distance(p, a) <= a.r);
-  if (wall || gap || Math.abs(p.x) > 33 || p.y < -12 || p.y > layout.cup.y + 17) {
+  const id = s.plan[s.hole]!,
+    layout = LAYOUTS[id]!;
+  const floor = elevation(id, p.x, p.y);
+  const wall = layout.blocks.find((b) => Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.y - b.y) < b.d / 2 && p.z < elevation(id, b.x, b.y) + b.h);
+  const hit = obstacle(id, s.tick, p.x, p.y, p.z + 0.55);
+  const cliff = id === 3 && p.z < floor - 0.9;
+  if (hit || wall || cliff || (floor === -16 && p.z <= -9) || Math.abs(p.x) > 33 || p.y < -12 || p.y > layout.cup.y + 17) {
+    s.events.push({ type: hit ?? (wall ? 'wall' : 'out'), player: i, x: p.x, y: p.y, z: p.z });
     p.x = p.fromX;
     p.y = p.fromY;
-    p.z = p.vx = p.vy = p.vz = 0;
-    p.flying = false;
-    p.ready = s.tick + 45;
+    p.z = elevation(id, p.x, p.y);
+    p.vx = p.vy = p.vz = 0;
+    p.flying = p.sliding = false;
+    p.ready = s.tick + 40;
     p.falls++;
     aim(p, s.cup.x - p.x, s.cup.y - p.y);
-    s.events.push({ type: wall ? 'wall' : 'out', player: i });
     return;
   }
-  if (p.z > 0) return;
-  p.z = 0;
+  if (p.z > floor) return;
+  p.z = floor;
   if (distance(p, s.cup) <= R.cup + (p.gear ? 0.32 : 0)) {
     p.flying = false;
     p.place = already + 1;
     p.finished++;
     p.points += (R.awards[already] ?? 0) + (p.shots === 1 ? 2 : 0);
-    s.events.push({ type: 'cup', player: i });
+    p.sliding = false;
+    p.reload = s.tick + 42;
+    s.events.push({ type: 'cup', player: i, x: p.x, y: p.y, z: p.z });
     return;
   }
   const patch = s.ground
@@ -177,6 +207,7 @@ function fly(s: Golf, p: Player, i: number, already: number) {
     .find((a) => distance(p, a) < a.r);
   if (patch?.kind === 'ice' && length(p.vx, p.vy) > 1) {
     if (p.vz !== 0) s.events.push({ type: 'ice', player: i });
+    p.sliding = true;
     p.vz = 0;
     p.vx *= 0.976;
     p.vy *= 0.976;
@@ -184,12 +215,13 @@ function fly(s: Golf, p: Player, i: number, already: number) {
   }
   if (patch && !p.boosted && patch.kind !== 'mud' && patch.kind !== 'ice') {
     p.boosted = true;
-    p.z = 0.1;
+    p.sliding = false;
+    p.z = floor + 0.1;
     p.vz = patch.kind === 'mine' ? 12 : 7;
     const k = patch.kind === 'mine' ? 1 : -0.43;
     p.vx *= k;
     p.vy *= k;
-    s.events.push({ type: patch.kind, player: i });
+    s.events.push({ type: patch.kind, player: i, x: p.x, y: p.y, z: p.z });
     return;
   }
   if (patch?.kind === 'mud') s.events.push({ type: 'mud', player: i });
@@ -210,10 +242,40 @@ function collisions(s: Golf) {
       q.vx -= x * push;
       q.vy -= y * push;
       p.bumped = q.bumped = s.tick + 40;
-      s.events.push({ type: 'crash', player: i, victim: j });
+      s.events.push({ type: 'crash', player: i, victim: j, x: p.x, y: p.y, z: p.z });
       break;
     }
   }
+}
+// Jeden cel na strzał, jedna utrata wysokości na dołek. Ostatnie sekundy są bezpieczne.
+export function exposed(s: Golf, q: Player) {
+  return q.flying && !q.downedAt && !q.sliding && q.z - elevation(s.plan[s.hole]!, q.x, q.y) > 2.5 && distance(q, s.cup) > 6 && s.phaseEndsAt - s.tick > 300;
+}
+function flak(s: Golf, p: Player, i: number, input: Input) {
+  if (!input.blast || p.reload > s.tick || s.phaseEndsAt - s.tick <= 300) return;
+  p.reload = s.tick + R.reload;
+  const x = input.ax,
+    y = input.ay;
+  let victim = -1,
+    best = R.flakRadius;
+  s.players.forEach((q, j) => {
+    if (!exposed(s, q)) return;
+    const d = length(q.x - x, q.y - y);
+    if (d < best) {
+      victim = j;
+      best = d;
+    }
+  });
+  const q = s.players[victim];
+  if (q) {
+    q.downedAt = s.tick;
+    q.falls++;
+    p.hits++;
+    q.vz = Math.min(-6, q.vz - 5);
+    q.vx *= 0.52;
+    q.vy *= 0.52;
+  }
+  s.events.push({ type: 'blast', player: i, victim, x, y, z: q?.z ?? elevation(s.plan[s.hole]!, x, y) + 3 });
 }
 export function step(s: Golf, inputs: readonly Input[]) {
   s.events = [];
@@ -227,10 +289,14 @@ export function step(s: Golf, inputs: readonly Input[]) {
     return;
   }
   const already = s.players.filter((p) => p.place).length;
+  // Zestrzelenia następują przed ruchem, niezależnie od kolejności graczy.
+  s.players.forEach((p, i) => {
+    if (p.place) flak(s, p, i, inputs[i] ?? IDLE);
+  });
   s.players.forEach((p, i) => {
     const input = inputs[i] ?? IDLE;
     if (p.place) {
-      if (input.fire && !p.moved) {
+      if (input.fire && !p.moved && s.phaseEndsAt - s.tick > 300) {
         aim(p, input.x, input.y);
         p.moved = true;
         const next = { x: s.cup.x + p.dx * R.shift, y: s.cup.y + p.dy * R.shift };
@@ -246,6 +312,7 @@ export function step(s: Golf, inputs: readonly Input[]) {
     else launch(s, p, i, input);
   });
   collisions(s);
+  if (already >= Math.ceil(s.players.length / 2)) s.phaseEndsAt = Math.min(s.phaseEndsAt, s.tick + 60 * R.closing);
   if (s.tick >= s.phaseEndsAt || s.players.every((p) => p.place)) {
     if (s.hole + 1 < R.holes) {
       s.hole++;

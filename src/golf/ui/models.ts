@@ -1,3 +1,4 @@
+import { elevation, TRACK, GATE, MILL } from '../sim/course.ts';
 import { bake, ball, box, group, limb, paintLast, put, tube } from '../../ui/kit.ts';
 import { LAYOUTS, RULES } from '../data/rules.ts';
 const pi = Math.PI;
@@ -137,8 +138,10 @@ export function landscape(id: number) {
     if (i % 2 === 0) for (let k = 0; k < 3; k++) g.add(put(ball(1, '#fff5de', 'glow', [7, 3 + (k % 2) * 2, 5], 1), x * 98 + 7 * k, 24 + (i % 11), z * 98 - 50));
   }
   if (id === 0) {
+    for (const x of [-6.25, 6.25]) g.add(put(box(0.65, 16.3, 1.7, steel), x, 8, -GATE), put(box(0.89, 0.5, 1.83, brass), x, 16.2, -GATE));
+
     // Pas ćwiczeń z transzejami, tarczami i dwiema wieżami.
-    for (let i = 0; i < 10; i++) floor.add(put(box(68, 0.1, 10, i % 2 ? '#8fb453' : '#9abc55'), 0, -0.05, 6 - i * 10));
+    for (let i = 0; i < 10; i++) if (i !== 5 && i !== 6 && i !== 7) floor.add(put(box(68, 0.1, 10, i % 2 ? '#8fb453' : '#9abc55'), 0, -0.05, 6 - i * 10));
     for (const a of [-1, 1]) {
       g.add(put(tower(), a * 34, 0, a < 0 ? -29 : -64));
       for (let j = 0; j < 18; j++) g.add(pine(a * (39 + ((j * 7) % 16)), 12 - j * 6, 7 + ((j * 3) % 7)));
@@ -151,10 +154,12 @@ export function landscape(id: number) {
         floor.add(put(box(0.35, 0.03, 7, cream), a * 21, 0.02, z));
       }
     }
-    for (const y of [10, 37, 59, 80]) floor.add(put(box(51, 0.02, 0.22, cream), 0, 0.015, -y));
+    for (const y of [10, 37, 80]) floor.add(put(box(51, 0.02, 0.22, cream), 0, 0.015, -y));
     for (let i = 0; i < 3; i++) g.add(put(tower(), i * 29 - 29, 0, -94));
   }
   if (id === 1) {
+    g.add(put(tube(0.48, 0.88, 11, wood), MILL.x, 5.5, -MILL.y - 0.82), put(box(2.5, 0.7, 1.72, steel), MILL.x, 11, -MILL.y - 0.72));
+
     // Kręta wiejska droga między pastwiskami.
     for (let i = 0; i < 87; i++) {
       const x = -i * 0.23 + 5 * Math.sin(i * 0.18);
@@ -176,6 +181,9 @@ export function landscape(id: number) {
     for (const x of [-20, 28]) g.add(put(tube(3, 3, 11, '#adb5b6'), x, 5.5, -84), put(tube(0.1, 3.4, 2.5, '#993e33'), x, 12, -84));
   }
   if (snow) {
+    for (const side of [-1, 1]) floor.add(put(box(93, 0.13, 0.24, steel), 0, 0.14, -TRACK + side * 1.36));
+    for (let n = -44; n <= 44; n += 2) floor.add(put(box(0.35, 0.07, 3.65, wood), n, 0.08, -TRACK));
+
     g.add(put(lighthouse(), -32, 0, -89));
     for (const a of [-1, 1]) {
       for (let i = 0; i < 26; i++) g.add(pine(a * (44 + ((i * 5) % 13)), 8 - i * 4.8, 7 + ((i * 19) % 9), true));
@@ -189,17 +197,19 @@ export function landscape(id: number) {
     }
   }
   if (canyon) {
-    for (const { x, y, r } of layout.islands) {
-      for (let k = 0; k < 6; k++)
-        floor.add(put(tube(r + k * 0.6, r + (k + 1) * 0.6, 4.6, ['#f2ac4b', '#b4512d', '#e38d44', '#913c2b'][k % 4]!, undefined, 32), x, -2.3 - k * 4.6, -y));
-      floor.add(put(tube(r, r, 0.35, '#ffc464', undefined, 32), x, -0.17, -y));
+    for (const { x, y, r, z } of layout.islands) {
+      for (let k = 0; k < 10; k++)
+        floor.add(
+          put(tube(r + k * 0.6, r + (k + 1) * 0.6, 4.6, ['#f2ac4b', '#b4512d', '#e38d44', '#913c2b'][k % 4]!, undefined, 32), x, z - 2.3 - k * 4.6, -y),
+        );
+      floor.add(put(tube(r, r, 0.35, '#ffc464', undefined, 32), x, z - 0.17, -y));
       for (const a of [-1, 1]) {
         const u = x + a * (r - 0.65);
         g.add(
-          put(box(0.24, 2.4, 0.24, steel), u, 1.2, -y),
-          put(box(1.8, 1.3, 0.16, brass), u, 2, -y),
-          put(box(0.2, 0.72, 0.19, steel), u, 2.2, -y),
-          put(box(0.2, 0.2, 0.19, steel), u, 1.56, -y),
+          put(box(0.24, 2.4, 0.24, steel), u, z + 1.2, -y),
+          put(box(1.8, 1.3, 0.16, brass), u, z + 2, -y),
+          put(box(0.2, 0.72, 0.19, steel), u, z + 2.2, -y),
+          put(box(0.2, 0.2, 0.19, steel), u, z + 1.56, -y),
         );
       }
     }
@@ -225,20 +235,39 @@ export function landscape(id: number) {
       for (let j = 0; j < Math.floor(w / 2); j++) g.add(put(box(1.75, 0.52, 0.2, j % 2 ? steel : brass), x - w / 2 + 1 + j * 2, h - 0.37, -y + d / 2 + 0.34));
     }
   }
+  if (!canyon) {
+    // Wierzchołki stoku i fizyka lądowania korzystają z tego samego przekroju.
+    const [start, end] = id === 0 ? [52, 64] : id === 1 ? [3, 10] : [1, 6];
+    const y0 = elevation(id, 0, start!),
+      y1 = elevation(id, 0, end!);
+    const mid = (start! + end!) / 2;
+    const run = end! - start!,
+      rise = y1 - y0;
+    const ramp = box(95, 0.1, Math.hypot(run, rise), base);
+    for (const item of [...g.children, ...floor.children.slice(1)]) {
+      const y = -item.position.z;
+      if (item.position.y < 10) item.position.y += elevation(id, item.position.x, y);
+    }
+    floor.add(
+      put(ramp, 0, (y0 + y1) / 2 - 0.054, -mid, Math.atan2(rise, run)),
+      put(box(95, Math.max(y0, y1), 120, base), 0, Math.max(y0, y1) / 2 - 0.02, id === 0 ? -end! - 60 : 60 - start!),
+    );
+  }
   for (const { x, y, r, kind } of layout.ground) {
-    if (kind === 'cow') g.add(put(cow(), x, 0, -y, 0, x * 0.12));
+    const z = elevation(id, x, y);
+    if (kind === 'cow') g.add(put(cow(), x, z, -y, 0, x * 0.12));
     if (kind === 'hay') {
       g.add(put(tube(r, r, r * 1.45, '#f4af29', undefined, 14), x, r * 0.72, -y));
       for (const k of [0.25, 1.1]) g.add(put(tube(r + 0.04, r + 0.04, 0.14, '#b16b29'), x, k * r, -y));
       g.add(put(tube(0.9 * r, r, 0.36, '#ffce57'), x, 1.45 * r, -y));
     }
-    if (kind === 'mud' || kind === 'ice') floor.add(put(tube(r, r, 0.04, kind === 'ice' ? '#75cce4' : '#905238', undefined, 44), x, 0.016, -y));
+    if (kind === 'mud' || kind === 'ice') floor.add(put(tube(r, r, 0.04, kind === 'ice' ? '#75cce4' : '#905238', undefined, 44), x, z + 0.016, -y));
     if (kind === 'mine')
       g.add(
-        put(tube(r, r, 0.26, steel), x, 0.15, -y),
-        put(tube(r * 0.63, r * 0.72, 0.29, '#dd3022'), x, 0.4, -y),
-        put(limb([-0.52, 0, -0.52], [0.52, 0, 0.52], 0.09, cream), x, 0.55, -y),
-        put(limb([-0.52, 0, 0.52], [0.52, 0, -0.52], 0.09, cream), x, 0.55, -y),
+        put(tube(r, r, 0.26, steel), x, z + 0.15, -y),
+        put(tube(r * 0.63, r * 0.72, 0.29, '#dd3022'), x, z + 0.4, -y),
+        put(limb([-0.52, 0, -0.52], [0.52, 0, 0.52], 0.09, cream), x, z + 0.55, -y),
+        put(limb([-0.52, 0, 0.52], [0.52, 0, -0.52], 0.09, cream), x, z + 0.55, -y),
       );
   }
   return group(paintLast(bake(floor, { vary: 0 })), bake(g, { grounded: true }));

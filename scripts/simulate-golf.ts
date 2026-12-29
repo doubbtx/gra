@@ -12,6 +12,7 @@ const { values } = parseArgs({
 });
 const games = Number(values.games),
   n = Number(values.players);
+const tracks = Array.from({ length: 4 }, () => ({ holes: 0, done: 0, hits: 0 }));
 let wins = 0,
   seconds = 0,
   cups = 0,
@@ -20,11 +21,19 @@ for (let g = 0; g < games; g++) {
   const seed = Number(values.seed) + g * 7919;
   const s = createGolf(n, seed);
   const bots = s.players.map((_, i) => createBot(i ? 'normal' : (values.first as keyof typeof SKILL), seed + i + 300));
-  while (s.phase !== 'over')
+  while (s.phase !== 'over') {
+    const hole = s.hole,
+      track = tracks[s.plan[hole]!]!;
     step(
       s,
       bots.map((b, i) => botInput(b, s, i)),
     );
+    if (hole !== s.hole || (s.phase as string) === 'over') track.holes += n;
+    for (const e of s.events) {
+      if (e.type === 'cup') track.done++;
+      if (e.type === 'blast' && e.victim !== -1) track.hits++;
+    }
+  }
   wins += Number(placesOf(s)[0] === 1);
   seconds += s.tick / 60;
   for (const p of s.players) {
@@ -46,3 +55,5 @@ console.log(
   'odwróceń na mecz',
   flips / games,
 );
+
+console.table(tracks.map((t) => ({ ...t, procent: Math.round((t.done * 100) / t.holes) })));

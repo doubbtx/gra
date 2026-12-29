@@ -1,3 +1,4 @@
+import { elevation, obstacle, trainX, TRACK, GATE, MILL } from '../src/golf/sim/course.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGolf, step, IDLE, placesOf, distance } from '../src/golf/sim/golf.ts';
@@ -9,11 +10,11 @@ function start() {
   while (s.phase === 'ready') step(s, []);
   return s;
 }
-test('Golf: trzy różne dołki, po minucie zamyka się nawet pusty dołek', () => {
+test('Golf: trzy różne dołki, po limicie czasu zamyka się nawet pusty dołek', () => {
   const s = start();
   assert.equal(new Set(s.plan).size, 3);
   while (s.phase !== 'over') step(s, []);
-  assert.equal(s.tick, 3 * (RULES.ready + 3600));
+  assert.equal(s.tick, 3 * (RULES.ready + 60 * RULES.seconds));
 });
 test('Golf: proch nabija się do pełna, po puszczeniu leci generał', () => {
   const s = start(),
@@ -30,7 +31,7 @@ test('Golf: proch nabija się do pełna, po puszczeniu leci generał', () => {
 test('Golf: dwa asy w tym samym momencie są równorzędne, flagę wolno przesunąć raz', () => {
   const s = start(),
     cup = { ...s.cup };
-  for (const p of s.players.slice(0, 2)) Object.assign(p, cup, { flying: true, shots: 1 });
+  for (const p of s.players.slice(0, 2)) Object.assign(p, cup, { z: elevation(s.plan[0]!, cup.x, cup.y), flying: true, shots: 1 });
   step(s, []);
   assert.deepEqual(
     s.players.map((p) => p.points),
@@ -95,15 +96,57 @@ test('Golf: różne położenia flagi i faktyczne przeszkody na każdym polu', (
     } else {
       assert.ok(s.cup.y > 100);
       p.y = 26;
+      p.z = -9;
       p.x = 0;
       step(s, []);
       assert.equal(s.events[0]!.type, 'out');
       assert.equal(p.y, 0);
-      Object.assign(p, { flying: true, x: -11, y: 36 });
+      Object.assign(p, { flying: true, x: -11, y: 36, z: 6 });
       step(s, []);
       assert.equal(s.events[0]!.type, 'mine');
       assert.ok(p.vz > 0);
     }
   }
   assert.equal(seen.size, 4);
+});
+test('Golf: brama, pociąg i łopaty w różnym czasie zatrzymują ten sam strzał', () => {
+  assert.equal(obstacle(0, 0, 0, GATE, 6), 'gate');
+  assert.equal(obstacle(0, 180, 0, GATE, 6), null);
+  assert.equal(obstacle(2, 70, trainX(70), TRACK, 4), 'train');
+  assert.equal(obstacle(2, 180, trainX(70), TRACK, 4), null);
+  assert.equal(obstacle(1, 0, MILL.x + 7, MILL.y, MILL.z), 'sail');
+  assert.equal(obstacle(1, 68, MILL.x + 7, MILL.y, MILL.z), null);
+});
+test('Golf: ostrzał wymaga trafienia w locie, nie daje punktów i nie można nękać jednego gracza', () => {
+  const s = start(),
+    a = s.players[0]!,
+    b = s.players[1]!;
+  a.place = 1;
+  Object.assign(b, { flying: true, x: 0, y: 14, z: 18, vz: 3 });
+  const shot = { ...IDLE, ax: 0, ay: 14, blast: true };
+  step(s, [shot]);
+  assert.equal(a.hits, 1);
+  assert.equal(a.points, 0);
+  assert.ok(b.downedAt === s.tick && b.vz < 0);
+  a.reload = 0;
+  step(s, [shot]);
+  assert.equal(a.hits, 1);
+  b.downedAt = 0;
+  s.phaseEndsAt = s.tick + 300;
+  a.reload = 0;
+  step(s, [shot]);
+  assert.equal(a.hits, 1);
+});
+test('Golf: kiedy połowa trafi, skraca się czas, raz przyznany bonus za armatę się nie mnoży', () => {
+  const s = start();
+  for (let k = 0; k < 2; k++) {
+    const [p, q] = s.players;
+    Object.assign(p!, { flying: true, shots: 1, x: q!.x, y: q!.y, z: q!.z });
+    q!.ready = 0;
+    step(s, []);
+  }
+  assert.equal(s.players[0]!.points, 1);
+  for (const p of s.players.slice(0, 3)) p.place = 1;
+  step(s, []);
+  assert.equal(s.phaseEndsAt - s.tick, RULES.closing * 60);
 });
