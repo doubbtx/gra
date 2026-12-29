@@ -1,0 +1,43 @@
+import type { Kind } from './rules.ts';
+
+export const TEXTS = {
+  title: 'Ostatni gwóźdź',
+  lead: 'Szeregowy puszcza gwóźdź, a Ty walisz pierwszy. Za wcześnie to po palcach.',
+  scoring: 'Najszybszy bierze 5 punktów i robi komuś kłopot na następny gwóźdź. Palce kosztują punkt, a ostatni gwóźdź liczy się podwójnie.',
+  controls: [
+    { keys: ['Lewy przycisk'], text: 'uderzasz, ale dopiero gdy szeregowy puści' },
+    { keys: ['Prawy przycisk'], text: 'prawy gwóźdź, gdy są dwa' },
+    { keys: ['E'], text: 'pięścią w wieko: wszystkim podskakują gwoździe. Dwa razy na partię' },
+    { keys: ['Klik'], text: 'w generała: robisz mu kłopot, gdy jesteś najszybciej' },
+  ],
+  columns: { firsts: 'Pierwsze miejsca', best: 'Najszybciej', falls: 'Palce' },
+  nail: (n: number, all: number) => `Gwóźdź ${n} z ${all}`,
+  last: 'Ostatni, punkty razy dwa',
+  kinds: {
+    plain: { name: 'Zwykły gwóźdź', how: 'Wal, jak tylko szeregowy puści. Śrub nie wbijamy.' },
+    screw: { name: 'Zwykły gwóźdź', how: 'Wal, jak tylko szeregowy puści. Śrub nie wbijamy.' },
+    pair: { name: 'Dwa gwoździe', how: 'Uderz w ten, który ktoś puści: lewy albo prawy przycisk.' },
+    bent: { name: 'Krzywy gwóźdź', how: 'Po pierwszym uderzeniu się kiwa. Dobij, gdy stoi prosto.' },
+    long: { name: 'Długi gwóźdź', how: 'Wal, ile wlezie, ale stój, gdy ręka wraca go poprawić.' },
+    knock: { name: 'Ktoś puka od środka', how: 'Trzy puknięcia, a Ty uderz równo na czwarte.' },
+  } satisfies Record<Kind, { name: string; how: string }>,
+  early: 'Po palcach!',
+  wrong: 'Nie ten gwóźdź!',
+  screwed: 'To była śruba',
+  spared: 'Śruby nie ruszasz. Brawo',
+  missed: 'Nie wbity',
+  bounced: 'Krzywo!',
+  slow: 'Zwolnienie lekarskie po grochówce',
+  place: (n: number) => (['', 'Najszybciej!', 'Drugie miejsce', 'Trzecie miejsce'][n] ?? `${n}. miejsce`),
+  soon: 'za wcześnie',
+  late: 'za późno',
+  exact: 'Co do setnej!',
+  troubles: [
+    { name: 'Kapeć', give: 'Kliknij, kto dostanie kapeć zamiast młotka', got: (who: string) => `Kapeć od: ${who}. Wbija dwa razy gorzej` },
+    { name: 'Łokieć', give: 'Kliknij, kogo szturchasz łokciem', got: (who: string) => `Trąca Cię ${who}` },
+    { name: 'Para z grochówki', give: 'Kliknij, komu parują okulary', got: (who: string) => `Paruje Ci. To od: ${who}` },
+  ],
+  fist: 'Pięść w wieko',
+  slam: (who: string) => `${who} wali w wieko`,
+  thimble: 'Naparstek uratował palce. Jeszcze raz!',
+} as const;

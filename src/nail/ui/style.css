@@ -1,0 +1,63 @@
+@import '../../ui/panel.css';
+:root { --wall: #4d6b6b; }
+
+.own > * { position: absolute; }
+.own i { font-style: normal; }
+.own svg { display: block; }
+
+/* Karta z rodzajem gwoździa, przybita u góry. Gdy trzeba patrzeć na ręce, zwija się do samej nazwy. */
+.ticket { left: 18px; bottom: 20px; display: grid; gap: 2px; width: 262px; padding: 12px 16px 14px; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); rotate: -1.500deg; transform-origin: 0 100%; transition: width 0.2s; }
+.ticket::before { content: ''; position: absolute; left: 50%; top: -9px; width: 16px; height: 16px; border: 3px solid var(--ink); border-radius: 50%; background: #c3ccd6; }
+.ticket small { font-size: 14px; font-weight: 600; }
+.ticket strong { font: 900 25px/1.050 Rubik, system-ui, sans-serif; text-wrap: balance; }
+.ticket span { font-size: 16px; font-weight: 600; line-height: 1.280; text-wrap: pretty; }
+.ticket.small { width: 212px; }
+.ticket.small span { font-size: 14px; }
+
+/* Własny czas, zaraz nad gwoździem. */
+.mine { left: 50%; top: 54%; display: grid; justify-items: center; translate: -50% -100%; color: var(--gold); text-align: center; white-space: nowrap; pointer-events: none; }
+.mine strong { font: 900 clamp(40px, 5.600vw, 74px)/1 Rubik, system-ui, sans-serif; font-variant-numeric: tabular-nums; paint-order: stroke fill; -webkit-text-stroke: 12px var(--ink); animation: stamp 0.160s ease-out; }
+.mine p { display: flex; align-items: center; gap: 12px; margin-top: 4px; color: #fff; font-size: 24px; font-weight: 800; paint-order: stroke fill; -webkit-text-stroke: 7px var(--ink); }
+.mine em { color: var(--gold); font: 900 34px/1 Rubik, system-ui, sans-serif; }
+.mine.bad strong, .mine em.bad { color: #ff7a6b; }
+.mine.good strong { color: #9be86f; }
+/* Pod długim gwoździem i pod gęsią, a nad paskiem z kłopotami. */
+.mine.low { top: 87%; }
+.mine.low strong { font-size: clamp(36px, 4.400vw, 60px); }
+@keyframes stamp { from { transform: scale(1.500); opacity: 0; } }
+
+.plates { inset: 0; }
+.plates > div { position: absolute; left: 0; top: 0; min-width: 96px; padding: 3px 10px 4px; border: 3px solid var(--ink); border-radius: 9px; background: color-mix(in srgb, var(--c) 80%, #17131c); color: #fff; text-align: center; white-space: nowrap; }
+.plates b { display: block; max-width: 124px; margin: auto; overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 700; line-height: 1.250; }
+.plates p { display: flex; justify-content: center; gap: 7px; font: 800 17px/1.150 Rubik, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.plates em { color: var(--gold); font-style: normal; }
+.plates em.bad { color: #ffb0a6; }
+.plates .hurt { background: #7d1d22; }
+.plates .top { border-color: var(--gold); }
+.plates .open { animation: nudge 0.500s infinite alternate ease-in-out; }
+.plates .aim { background: var(--gold); color: var(--ink); }
+.plates .aim em { color: var(--ink); }
+.plates i { position: absolute; right: -17px; top: -17px; width: 34px; height: 34px; padding: 3px; border: 3px solid var(--ink); border-radius: 50%; background: var(--paper); color: var(--ink); }
+@keyframes nudge { to { box-shadow: 0 0 0 4px var(--gold); } }
+
+.gift { left: 50%; bottom: 20px; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 330px); padding: 8px 18px 9px 12px; translate: -50% 0; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); font-size: 19px; font-weight: 700; line-height: 1.200; }
+.gift svg { flex: none; width: 36px; height: 36px; }
+.gift.good { background: var(--gold); }
+
+.tools { right: 22px; bottom: 16px; }
+.tools > div { display: grid; justify-items: center; gap: 4px; opacity: 0.620; }
+.tools .can { opacity: 1; }
+.tools .none { opacity: 0.300; }
+.tools i { position: relative; display: grid; place-items: center; width: 74px; height: 74px; border: 3px solid var(--ink); border-radius: 14px; background: var(--red); color: #fff; rotate: -3deg; }
+.tools svg { width: 50px; height: 50px; }
+.tools b { position: absolute; right: -10px; top: -10px; display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid var(--ink); border-radius: 50%; background: var(--gold); color: var(--ink); font: 900 17px/1 Rubik, system-ui, sans-serif; }
+.tools span { font: 800 14px/1.100 Rubik, system-ui, sans-serif; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 5px var(--ink); }
+
+/* Para z grochówki akurat przed własnym gwoździem. */
+.steam { left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity 0.300s; }
+.steam.on { opacity: 1; }
+.steam i { position: absolute; width: 46vh; height: 40vh; margin: -22vh 0 0 -23vh; border-radius: 50%; background: radial-gradient(closest-side, #f6f1e6f2 20%, #f6f1e6b8 58%, #f6f1e600); animation: waft 2.400s infinite ease-in-out alternate; }
+.steam i:nth-child(2) { margin-left: -36vh; animation-delay: -0.900s; animation-duration: 3s; }
+.steam i:nth-child(3) { margin-left: -8vh; animation-delay: -1.700s; animation-duration: 2.700s; }
+@keyframes waft { from { transform: translate(-3vh, 2vh) scale(0.920); opacity: 0.600; } to { transform: translate(4vh, -4vh) scale(1.120); opacity: 0.900; } }
+@media (prefers-reduced-motion: reduce) { .steam i, .plates .open, .mine strong { animation: none; } }

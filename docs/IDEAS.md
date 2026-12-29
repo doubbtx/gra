@@ -4,25 +4,13 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 
 | Projekt | Stan |
 |---|---|
-| Sześć mocy Nadgenerałów, Ostatni gwóźdź, Chowany w graty (kradzież), wywiad i artyleria, Wojna złomów, Zamach na ministra | **Zatwierdzone 28 grudnia.** Kolejność jest w `TODO.md` |
+| Chowany w graty (kradzież), wywiad i artyleria, Wojna złomów, Zamach na ministra, na końcu wykończenia w Nadgenerałach | **Zatwierdzone 28 grudnia.** Kolejność jest w `TODO.md` |
 | Pociąg pancerny, Okręt podwodny, Golf armatni | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 # Zatwierdzone
-
-## Ostatni gwóźdź (pomysł autora: wbijanie gwoździ na refleks)
-
-W notatkach był wcześniej jako „Wbijanie pali”. **Ocena: bierzemy jako pierwszą.** Mała, krótka i jedyna, w której liczy się czysty refleks.
-
-1. Wszyscy stoją wokół trumny i zabijają wieko. Każdy ma swój gwóźdź, a trzyma go szeregowy.
-2. Szeregowy w pewnej chwili puszcza gwóźdź. Kto uderzy najszybciej, temu wchodzi najgłębiej. Kto za wcześnie, ten trafia w palce i traci kolejkę.
-3. Dwanaście gwoździ po około 6 sekund, każdy trochę inny: szeregowy udaje, że puszcza; gwóźdź jest krzywy i trzeba dwóch uderzeń; to śruba, więc nie wolno uderzyć wcale; nieboszczyk puka od środka i wypycha gwoździe.
-4. **Przeszkadzanie:** najszybszy w kolejce wybiera komuś kłopot na następną: podmienia mu młotek na kapeć, trąca łokciem albo podstawia śrubę.
-5. Na ekranie widać czasy w setnych sekundy, bo o nie będą się kłócić.
-
-**Na co uważać:** przez internet czas trzeba liczyć od chwili, w której gracz zobaczył sygnał u siebie, inaczej wygrywa lepsze łącze. Tak samo działa już cyfra przy guziku w Rozbrajaniu bomby.
 
 ## Chowany w graty: kradzież z magazynu
 
@@ -229,5 +217,5 @@ Autor chce tylu minigier, żeby każdy zawsze miał w czym wygrać. Losowanie na
 | Majsterkowanie i sprawne ręce | Warsztat, Składanie broni |
 | Łamigłówka i liczenie | Enigma, Przetarg |
 | Mocne nerwy i skradanie | Desant, Kapral patrzy, Chowany w graty |
-| Czysty refleks | nic, dojdzie Ostatni gwóźdź |
+| Czysty refleks | Ostatni gwóźdź |
 | Słuch | nic |

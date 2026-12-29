@@ -29,7 +29,7 @@ Inne gałęzie zostaw w spokoju. `dzwieki` należy do osoby od dźwięku i leż�
 
 ## Co jest zrobione
 
-Gra działa od początku do końca: menu, przebieralnia, pokój z linkiem i nickami, mapa co wojnę inna, losowanie, 24 minigry, Wielka wojna na mapie (pieniądze, budynki, wojsko, tajne rozkazy i zadania), sklepy i apel z medalami w 3D. Wszystko działa z botami i ze znajomymi. Nagrania z Etapów 1–10 są w grze, poza tymi, które autor kazał wyrzucić (`retired` w `docs/audio/files.csv`).
+Gra działa od początku do końca: menu, przebieralnia, pokój z linkiem i nickami, mapa co wojnę inna, losowanie, 25 minigier, Wielka wojna na mapie (pieniądze, budynki, wojsko, tajne rozkazy i zadania), sklepy i apel z medalami w 3D. Wszystko działa z botami i ze znajomymi. Nagrania z Etapów 1–10 są w grze, poza tymi, które autor kazał wyrzucić (`retired` w `docs/audio/files.csv`).
 
 **Nowy wygląd jest skończony** (28 grudnia) i autor powiedział, że wygląda super. Nie wracaj do paneli z boku ani do pigułek. Zasady są trzy: obraz zajmuje cały ekran, na nim leżą rzeczy ze stołu sztabu (zdjęcia, kartki, pieczątki), a główny przycisk jest zawsze w prawym dolnym rogu, powrót w lewym górnym. Menu, pokój, przebieralnia, mapa, karta minigry, pauza, podium i apel już tak wyglądają.
 

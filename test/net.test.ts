@@ -128,7 +128,7 @@ test('gdy w jednym ticku zejdą się dwa kliknięcia, liczy się cel tego na cza
   assert.deepEqual(addPresses(fields, { ...idle, target: 1, fire: true }, { ...idle, target: 9, fire: true }), { ...idle, target: 1, fire: true });
 });
 
-for (const key of ['liar', 'bomb', 'planes', 'heroes'] as const) {
+for (const key of ['liar', 'bomb', 'planes', 'heroes', 'nail'] as const) {
   test(`${key}: kampania dostaje miejsce każdego gracza, z remisami`, () => {
     const rules = RULES[key];
     const state = rules.create(5, 7);

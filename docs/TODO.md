@@ -1,6 +1,6 @@
 # Do zrobienia
 
-Stan na 28 grudnia 2026. Gra ma 24 minigry, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
+Stan na 29 grudnia 2026. Gra ma 25 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
 ## 1. Czeka na wrażenia autora
 
@@ -11,6 +11,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Dyktando: czy nowe trudniejsze słowa nie są za trudne.
 - Nowa mapa: czy głowy w rankingu są czytelne, czy okienko przy prowincji nie zasłania tego, co trzeba, i czy przejścia nie są za szybkie.
 - **Nadgenerałowie:** czy walka jest czytelna w ośmiu, czy nie leci się za długo po ciosie, czy brutalności jest w sam raz, czy różnicę między gatunkami się czuje i które z piętnastu mocy są nudne albo za mocne.
+- **Ostatni gwóźdź:** czy czasy są sprawiedliwe przez internet, czy zmyłek jest w sam raz i czy kłopoty bawią, a nie wkurzają.
 - Dwupłatowce od nowa: czy lot za myszą jest wygodny i czy widać, komu co odpadło.
 - Kłamca od nowa: czy kolejki są wystarczająco szybkie i czy „Sprawdzam!” nie gryzie się z cudzym.
 - Rozbrajanie bomby od nowa: czy instrukcja nie jest za trudna na 75 sekund i czy psikusy nie denerwują za bardzo.
@@ -41,7 +42,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 |---|---|---|
 | 1 | Odchudzenie dokumentacji | Zrobione |
 | 2 | Nadgenerałowie | Zrobione: piętnaście mocy, trzy gatunki, rany i cztery zakończenia |
-| 3 | Ostatni gwóźdź | |
+| 3 | Ostatni gwóźdź | Zrobione |
 | 4 | Chowany w graty: kradzież z magazynu, dwóch szukających | |
 | 5 | Wywiad i artyleria w Wielkiej wojnie | |
 | 6 | Wojna złomów | |
