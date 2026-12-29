@@ -2,11 +2,14 @@
 
 Stan na 29 grudnia 2026. Gra ma 26 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
+[Audyt 20 mechanik w 26 minigrach](MECHANIKI.md) zawiera pomiary, miejsca w kodzie i pomysły do sprawdzenia. Kolejność zatwierdzonych prac pozostaje bez zmian.
+
+**Golf armatni wymaga poprawek.** Autor przekazał go drugiemu AI. Przed zmianami sprawdź [wyniki audytu Golfa](MECHANIKI.md#golf-armatni). Do zbadania są m.in. informacja po pudle, ostrzał i szansa na odrobienie straty. Autor nie wskazał jeszcze konkretnej przyczyny niezadowolenia.
+
 ## 1. Czeka na wrażenia autora
 
 To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to przerabiać.
 
-- **Golf armatni:** czy tarcze pomagają dobrać siłę i poprawkę na wiatr, czy widać ruch bramy, łopat i pociągu, czy ostrzał po trafieniu jest sprawiedliwy.
 - **Wielka wojna:** wojsko, budynki, tajne rozkazy i zadania na mapie. Najważniejsze pytania: czy trzy rozkazy w 45 sekund to w sam raz, czy widać, kto kogo napadł, i czy między minigrami ktoś się kłóci. Opis i pomiary są w `src/campaign/CLAUDE.md`.
 - Jeden nabój: Dworzec i Magazyn. Czy w Magazynie nie jest za ciasno, a na Dworcu widać, kto gdzie jest.
 - Dyktando: czy nowe trudniejsze słowa nie są za trudne.
@@ -50,7 +53,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 | 7 | Zamach na ministra zamiast VIP-a z tortami | |
 | 8 | Nadgenerałowie: chwyt i krótkie wykończenia | Rozpisane, autor chce to później |
 
-Golf armatni jest gotowy. Pociąg pancerny i Okręt podwodny są rozpisane i czekają na „tak”.
+Pociąg pancerny i Okręt podwodny są rozpisane i czekają na „tak”.
 
 Nowy układ ekranów jest skończony: mapa, menu, same minigry, pokój, przebieralnia, przejścia, karta, pauza i podium minigier oraz apel w 3D.
 
