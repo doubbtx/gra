@@ -50,8 +50,6 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `nail` | Ostatni gwóźdź | Refleks: uderzyć młotkiem, gdy szeregowy puści gwóźdź |
 | `golf` | Golf armatni | Wystrzeliwanie generała do dołka z uwzględnieniem wiatru |
 
-Poza kampanią działa [Wojna złomów](scrap/CLAUDE.md) pod `/scrap/`. Budowa auta, trzy bitwy i dźwig po rozbiciu.
-
 ## Polecenia
 
 | Polecenie | Co robi |

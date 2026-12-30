@@ -31,9 +31,26 @@ Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 **Balans:** nowe boty `spy` i `gunner` nie mogą wygrywać częściej niż zwykły, a samotny lider ma dalej wygrywać około jednej wojny na cztery.
 
-## Wojna złomów
+## Wojna złomów (pomysł autora: każdy buduje swoje auto, a potem bitwa)
 
-Samodzielna wersja z botami pod [/scrap/](https://doubbtx.github.io/gra/scrap/). [Zasady, wyniki pomiarów i historia pomysłu](../scrap/CLAUDE.md). Przy włączaniu do kampanii rozdzielić w losowaniu Rajd, Załogę, Warsztat i Wojnę złomów.
+**Ocena: najlepszy pomysł z tej partii.** Decyzje przed walką i walka z ich skutkami to coś, czego nie ma żadna minigra. Pojazdy ma już Rajd, Załoga i Warsztat, więc losowanie musi pilnować, żeby nie trafiały się obok siebie.
+
+1. Auto ma cztery miejsca: podwozie, przód, dach i tył. Z każdego rodzaju losują się trzy części, **te same dla wszystkich**. Nie ma więc jednego najlepszego auta na zawsze, a wygrywa ten, kto zobaczy dobre połączenie.
+2. Składa się 20 sekund. Części ważą, a ciężkie auto jest wolne, ale trudno je zepchnąć.
+3. Trzy bitwy po 45 sekund na dużej arenie. Przed następną każdy widzi cudze auta i wymienia jedną część, a ostatni w tabeli wybiera na końcu, czyli wie najwięcej. Dzięki temu na każde połączenie da się odpowiedzieć.
+4. Części odpadają po trafieniu, tak jak w Rajdzie. Rozbity siada do dźwigu i zrzuca na resztę złom.
+5. **Połączenia mają wynikać z tego, co części robią, a nie z ukrytych premii:**
+
+| Połączenie | Co daje | Co na to pomaga |
+|---|---|---|
+| Rozlewacz oleju i miotacz ognia | Płonąca kałuża | Armatka wodna |
+| Armatka wodna i prądnica | Mokrego kopie dwa razy mocniej | Olej: po nim woda spływa |
+| Magnes i piła | Złapany nie ucieka spod piły | Klin i rakieta |
+| Klin i rakieta | Przewraca na dach | Ciężkie podwozie |
+| Działo i lekkie podwozie | Odrzut robi za napęd | Harpun |
+| Harpun i kolce | Wciąga na kolce | Magnes: wyrywa harpun |
+
+**Balans:** każdą część i każde połączenie mierzy się osobno na botach. Dobre połączenie ma wygrywać około półtora raza częściej niż po równo, żadna pojedyncza część nie więcej niż ćwierć ponad równo, a auto złożone na oślep ma przegrywać.
 
 ## Zamach na ministra (uwaga autora: VIP ma być prawdziwym zamachem)
 
