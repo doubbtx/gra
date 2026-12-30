@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isTouch } from '../../ui/device.ts';
 import { Art } from '../../ui/figure.ts';
 import { Quality } from '../../ui/quality.ts';
 import { RUN } from '../data/look.ts';
@@ -69,6 +70,8 @@ export class World {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.scene.background = new THREE.Color('#1b2140');
+    // Na ekranach dotykowych pomijamy dekoracyjny stożek. Reflektor nadal oświetla szpiega.
+    this.gate.beam.visible = !isTouch;
     this.key.castShadow = true;
     this.key.shadow.mapSize.set(2048, 2048);
     this.key.shadow.normalBias = 0.03;

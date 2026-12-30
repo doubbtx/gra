@@ -113,7 +113,7 @@ export function gateModel(): Gate {
     side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending,
     uniforms: { color: { value: new THREE.Color(LOOK.beam) }, power: { value: 0 } },
-    vertexShader: 'varying float far; varying float edge; void main() { far = position.z; vec4 at = modelViewMatrix * vec4(position, 1.0); vec3 out_ = normalize(normalMatrix * vec3(position.xy, 0.0)); edge = abs(dot(out_, normalize(-at.xyz))); gl_Position = projectionMatrix * at; }',
+    vertexShader: 'varying float far; varying float edge; void main() { far = position.z; vec4 at = modelViewMatrix * vec4(position, 1.0); vec3 out_ = normalize(normalMatrix * vec3(normal.xy, 0.0)); edge = abs(dot(out_, normalize(-at.xyz))); gl_Position = projectionMatrix * at; }',
     fragmentShader: 'uniform vec3 color; uniform float power; varying float far; varying float edge; void main() { gl_FragColor = vec4(color * power * edge * edge * mix(0.55, 0.16, far), 1.0); }',
   }));
   beam.position.copy(LAMP);
