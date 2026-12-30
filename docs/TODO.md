@@ -49,7 +49,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 | 3 | Ostatni gwóźdź | Zrobione |
 | 4 | Chowany w graty: kradzież z magazynu, dwóch szukających | |
 | 5 | Wywiad i artyleria w Wielkiej wojnie | |
-| 6 | Wojna złomów | |
+| 6 | Wojna złomów | [Osobna wersja z botami](../scrap/CLAUDE.md). Poza losowaniem i pokojami |
 | 7 | Zamach na ministra zamiast VIP-a z tortami | |
 | 8 | Nadgenerałowie: chwyt i krótkie wykończenia | Rozpisane, autor chce to później |
 

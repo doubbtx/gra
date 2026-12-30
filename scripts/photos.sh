@@ -26,6 +26,7 @@ P
 export -f one
 ahead='const s=game.state,m=s.players[game.me];'
 shots=(
+  "scrap|11|0.6 set game.state.phaseEndsAt=game.state.tick+1;game.state.yard=0;game.state.players[3].kit=[6,4,-1,-1,10,-1,15,-1,0];game.state.players[4].kit=[-1,4,4,-1,11,-1,13,-1,2]; 2.52 snap a|0.52|0.5|1.22"
   "heroes|9|3 press Digit1; 5 set game.state.players.forEach(p=>p.picked=true); 8 set $ahead const L=Math.hypot(m.ax,m.ay),f=(id,d,r,u,o)=>Object.assign(s.players[id],{x:m.x+m.ax/L*d+m.ay/L*r,y:m.y+m.ay/L*d-m.ax/L*r,z:9+u,vx:0,vy:0,vz:0,ax:-m.ax/L,ay:-m.ay/L,az:0,how:'fly',stun:s.tick+200,safe:0,hp:130},o);Object.assign(m,{x:m.x+m.ax/L*18,y:m.y+m.ay/L*18,z:9,safe:0});f(1,7,2,1,{power:1,on:s.tick+14,stun:0});f(2,11,-4,3,{how:'flung',vx:-m.ay*.9,vy:m.ax*.9,vz:.1});f(3,16,5,5,{power:0});f(4,22,-1,9,{how:'drop',z:22});f(5,24,7,1,{});f(6,30,-6,8,{});f(7,34,3,12,{}); 8.2 snap a|0.28|0.52|1.55"
   "golf|11|2.6 down Space; 4.1 up Space; 5.2 snap a|0.5|0.54|1.5"
   "nail|11|0.5 set const s=game.state;s.nail=4;Object.assign(s.plan[5],{kind:'plain',wait:60,side:0,fakes:[[48,2]],backs:[]});s.phase='score';s.phaseEndsAt=s.tick+2; 1.9 set game.state.phaseEndsAt=game.state.tick+2; 2.9 set for(const i of [2,5])Object.assign(game.state.players[i],{done:2}); 3.22 snap a|0.5|0.5|1.12"

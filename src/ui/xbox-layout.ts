@@ -34,6 +34,7 @@ const actions: Record<MinigameKey, Bindings> = {
 };
 const pointer: Bindings = { 0: ['left', 'Wybierz'], 7: ['left', 'Kliknij / przeciągnij'] };
 export function bindings(game?: MinigameKey): Bindings {
+  if (String(game) === 'scrap') return { 0: ['Enter','Montaż'], 7: ['Space','Ogień lub dźwig'], 6: ['KeyE','Sprzęt'], 4: ['KeyQ','Celuj w lewo'], 5: ['KeyF','Celuj w prawo'] };
   if (!game)
     return {
       ...pointer,
