@@ -285,7 +285,7 @@ export class Cards {
     }
     const unlock = (button: HTMLButtonElement, delay: number) => {
       button.disabled = true;
-      window.setTimeout(() => {
+      setTimeout(() => {
         if (!root.isConnected || this.panel.inert) return;
         button.disabled = false;
         if (button.offsetWidth) button.focus({ preventScroll: true });
@@ -313,7 +313,7 @@ export class Cards {
           arrange(root.querySelector('.honours')!, awards, order, xs, root.clientWidth, root.clientHeight);
         });
         root.querySelectorAll<HTMLElement>('.honours .commend').forEach((el, i) => {
-          window.setTimeout(
+          setTimeout(
             () => {
               if (!root.isConnected || this.panel.inert) return;
               el.classList.add('pinned');
