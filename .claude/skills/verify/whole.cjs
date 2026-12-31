@@ -21,8 +21,9 @@ const { chromium } = require('playwright');
   log('gra', await p.evaluate(() => ({ canvases: [...document.querySelectorAll('canvas')].map((c) => c.id), chips: document.querySelectorAll('.chips li').length, styles: document.querySelectorAll('body style').length })));
   await p.keyboard.down('KeyW'); await p.waitForTimeout(3500); await p.keyboard.up('KeyW'); await shot('6gra');
   if (how === 'quit') { await p.keyboard.press('Escape'); await p.waitForTimeout(700); await shot('7pauza'); await p.click('[data-act=leave]'); }
-  else { await p.setViewportSize({ width: 300, height: 200 }); await p.waitForSelector('[data-act=leave]:not([disabled])', { timeout: 420000 }); await p.setViewportSize({ width: 1100, height: 680 }); await p.waitForTimeout(1200); await shot('7wyniki');
-    log('wyniki', await p.evaluate(() => [...document.querySelectorAll('tr.me td')].map((c) => c.textContent.trim()).join('|'))); await p.click('[data-act=leave]'); }
+  else { await p.setViewportSize({ width: 300, height: 200 }); await p.waitForSelector('[data-act=podium]:not([disabled])', { timeout: 420000 }); await p.setViewportSize({ width: 1100, height: 680 }); await p.waitForTimeout(1200); await shot('7wyniki');
+    log('wyniki', await p.evaluate(() => [...document.querySelectorAll('tr.me td')].map((c) => c.textContent.trim()).join('|')));
+    await p.click('[data-act=podium]'); await p.waitForTimeout(3000); await shot('7podium'); await p.click('[data-act=leave]'); }
   await p.waitForSelector('[data-act=ready]', { timeout: 20000 }); await p.waitForTimeout(900); await shot('8rozkazy');
   log('mapa', await p.textContent('.round'), '| zdjęcia:', await p.locator('.album li :is(canvas, img)').count(), '| ranking:', await p.locator('.rank li').count());
   await p.click('[data-act=ready]'); await p.click('[data-act=faster]', { timeout: 3000 }).catch(() => {}); await p.waitForSelector('[data-act=draw]', { timeout: 60000 }); log('następna', await p.textContent('.draw h1'), await p.textContent('.round'));

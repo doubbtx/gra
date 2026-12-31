@@ -652,6 +652,10 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (live?.match.seed !== match.seed) return;
     playing = match.seed;
     const online: Party['online'] = {
+      readiness() {
+        const here = room.room?.guests.filter(g => g.here);
+        return room.room?.stage === 'result' && here ? ONLINE.waitFor(here.filter(g => g.ready).length, here.length) : '';
+      },
       open(rules) {
         const round = live.open(rules);
         room.ready();

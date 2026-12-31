@@ -1,3 +1,5 @@
+import { format, type Report } from '../results/book.ts';
+import { arrange, commendation, fact, medal } from './awards.ts';
 import { MINIGAMES, type MinigameKey } from '../campaign/data/minigames.ts';
 import { PITCH } from '../campaign/data/texts.ts';
 import type { Difficulty } from '../data/bots.ts';
@@ -68,7 +70,11 @@ export const ordered = (places: readonly number[]): number[] => places.map((_, i
 
 /** Ile zarabia kto w tej partii. Podaje to mapa, a bez niej nikt nic nie zarabia. */
 let prize: ((place: number, players: number) => string) | null = null;
-export const setPrize = (pay: typeof prize): void => {
+let getReport: () => Report | null = () => null;
+let readiness: (() => string) | undefined;
+export const setPrize = (pay: typeof prize, results: typeof getReport, ready?: () => string): void => {
+  getReport = results;
+  readiness = ready;
   prize = pay;
 };
 
@@ -81,6 +87,12 @@ export class Cards {
   private readonly art: Portraits;
   private readonly sound = new Synth();
   private zoom = 1;
+  private refreshReady?: number;
+  private clearResults(): void {
+    clearInterval(this.refreshReady);
+    this.panel.parentElement?.querySelector('.match-record')?.remove();
+    stopPodium();
+  }
   /** Partia jest częścią kampanii, więc zamiast menu i powtórki jest powrót na mapę. */
   linked = false;
 
@@ -103,9 +115,8 @@ export class Cards {
       if (act === 'menu') handlers.onMenu();
       if (act === 'leave') handlers.onLeave();
       if (act === 'resume') handlers.onResume();
-      if(act==='exact')this.sound.effect('card_turn',.7);
+      if (act === 'exact') this.sound.effect('card_turn', 0.7);
       if (act === 'exact') this.turn(button!, '.print', 'turned', CARDS.exact, CARDS.photo);
-      if (act === 'table') this.turn(button!, '.end', 'listed', CARDS.table, CARDS.podium);
       if (act === 'sound') {
         this.sound.muted = !this.sound.muted;
         button!.textContent = this.sound.muted ? CARDS.soundOn : CARDS.soundOff;
@@ -120,30 +131,33 @@ export class Cards {
   }
 
   private fit(): void {
-    this.zoom = Math.max(DESIGN.least, Math.min(innerWidth / DESIGN.width, innerHeight / DESIGN.height));
+    this.zoom = Math.max(
+      this.panel.classList.contains('is-results') ? 0 : DESIGN.least,
+      Math.min(innerWidth / DESIGN.width, innerHeight / DESIGN.height),
+    );
     this.inside.style.width = `${innerWidth / this.zoom}px`;
     this.inside.style.height = `${innerHeight / this.zoom}px`;
     this.inside.style.transform = `scale(${this.zoom})`;
   }
 
   private open(kind: 'card' | 'pause' | 'results', html: string): void {
-    stopPodium();
+    this.clearResults();
+    this.panel.className = `panel is-${kind}`;
     this.fit();
     this.inside.innerHTML = html;
     this.panel.querySelector(':scope > canvas')?.remove();
-    this.panel.className = `panel is-${kind}`;
     this.panel.inert = false;
     this.panel.querySelector<HTMLElement>('.press')?.focus({ preventScroll: true });
   }
 
   close(): void {
-    stopPodium();
+    this.clearResults();
     this.panel.classList.add('away');
     this.panel.inert = true;
     (document.activeElement as HTMLElement | null)?.blur();
   }
 
-  /** Odwraca zdjęcie na zasady albo podium na tabelę i z powrotem. */
+  /** Odwraca zdjęcie na zasady i z powrotem. */
   private turn(button: HTMLElement, what: string, how: string, off: string, on: string): void {
     const turned = this.panel.querySelector(what)!.classList.toggle(how);
     button.setAttribute('aria-pressed', String(turned));
@@ -159,24 +173,36 @@ export class Cards {
   /** Karta z zasadami i wyborem generała. Widać ją tylko na stronie samej minigry: w całej grze to samo pokazuje mapa. */
   showMenu(): void {
     const { name, how, controls } = MINIGAMES.find((game) => game.key === this.key)!;
-    const generals = GENERALS.map((g, i) => `<button type="button" data-act="general" value="${i}" aria-pressed="${i === this.choice.general}" aria-label="${plain(g.name)}" style="--c:${g.uniform}"><img src="${this.art.heads[i]}" alt="" width="60" height="60"></button>`).join('');
-    const levels = DIFFICULTIES.map((d) => `<button type="button" data-act="difficulty" value="${d}" aria-pressed="${d === this.choice.difficulty}">${COMMON.difficulty[d]}</button>`).join('');
-    this.open('card', `
+    const generals = GENERALS.map(
+      (g, i) =>
+        `<button type="button" data-act="general" value="${i}" aria-pressed="${i === this.choice.general}" aria-label="${plain(g.name)}" style="--c:${g.uniform}"><img src="${this.art.heads[i]}" alt="" width="60" height="60"></button>`,
+    ).join('');
+    const levels = DIFFICULTIES.map(
+      (d) =>
+        `<button type="button" data-act="difficulty" value="${d}" aria-pressed="${d === this.choice.difficulty}">${COMMON.difficulty[d]}</button>`,
+    ).join('');
+    this.open(
+      'card',
+      `
       <div class="print"><figure class="front"><img src="${photoOf(this.key)}" alt="" width="728" height="452"></figure><div class="reverse"><h2>${CARDS.exact}</h2><p>${how}</p></div><button type="button" class="link-like" data-act="exact" aria-pressed="false">${CARDS.exact}</button></div>
       <div class="brief"><h1 style="font-size:${Math.min(104, 830 / Math.max(...name.split(' ').map((word) => word.length)))}px">${name}</h1><div class="rest"><p>${PITCH[this.key]}</p>
       <ul class="controls${controls.length > 4 ? ' many' : ''}">${controls.map((c) => `<li><span>${c.keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span>${c.text}</li>`).join('')}</ul></div></div>
       <div class="picks"><div class="generals" role="group" aria-label="${CARDS.chooseGeneral}">${generals}</div><p class="chosen"></p></div>
       <div class="rivals"><h2>${CARDS.chooseRivals}</h2><div class="levels">${levels}</div></div>
-      <div class="foot"><button type="button" class="press" data-act="play">${CARDS.play}</button></div>`);
+      <div class="foot"><button type="button" class="press" data-act="play">${CARDS.play}</button></div>`,
+    );
     this.nameGeneral();
   }
 
   /** `live` mówi, że to partia przez internet, która trwa dalej. `more` to ustawienia samej minigry. */
   showPause(live = false, more = ''): void {
-    this.open('pause', `<div class="slate"><h1>${live ? COMMON.live : CARDS.paused}</h1>${live ? `<p>${COMMON.liveLead}</p>` : ''}${more}
+    this.open(
+      'pause',
+      `<div class="slate"><h1>${live ? COMMON.live : CARDS.paused}</h1>${live ? `<p>${COMMON.liveLead}</p>` : ''}${more}
       <button type="button" class="press" data-act="resume">${CARDS.resume}</button>
       <div class="row"><button type="button" class="link-like" data-act="sound">${this.sound.muted ? CARDS.soundOn : CARDS.soundOff}</button>
-      ${this.linked ? `<button type="button" class="link-like" data-act="leave">${CARDS.giveUp}</button>` : `<button type="button" class="link-like" data-act="menu">${CARDS.menu}</button>`}</div></div>`);
+      ${this.linked ? `<button type="button" class="link-like" data-act="leave">${CARDS.giveUp}</button>` : `<button type="button" class="link-like" data-act="menu">${CARDS.menu}</button>`}</div></div>`,
+    );
   }
 
   showResults({ places, points, columns, cells, unit, lead = '', more = '' }: Results, cast: readonly number[], human: number): void {
@@ -185,37 +211,128 @@ export class Cards {
     const nameOf = (id: number) => plain(GENERALS[cast[id]!]!.name);
     const title = winners.length > 1 ? CARDS.draw : winners[0] === human ? CARDS.youWin : CARDS.someoneWins(nameOf(winners[0]!));
     const count = unit?.count ?? pointsOf;
-    const row = (id: number) => `<tr${id === human ? ' class="me"' : ''}><td>${places[id]}</td>
-        <td><img src="${this.art.heads[cast[id]!]}" alt="" width="34" height="34">${nameOf(id)}${id === human ? ` (${CARDS.you})` : ''}</td>
-        ${cells(id).map((cell) => `<td>${cell}</td>`).join('')}<td><b>${unit ? unit.count(points[id]!) : signed(points[id]!)}</b></td></tr>`;
+    const report = getReport();
+    const awards = report?.awards ?? [];
+    const headings = report?.columns.map((c) => c.label) ?? columns;
+    const vehicle = this.key === 'rally' && !!report;
+    const row = (id: number) => {
+      const fields = report
+        ? report.columns
+            .map((c, j) => {
+              const value = format(report.values[id]![j]!, c.unit);
+              const a = awards.find((a) => a.index === j && a.winners.includes(id));
+              return a ? `<td><span class="best-result" title="${a.column.title} · ${fact(a)}">${medal(a)}${value}</span></td>` : `<td>${value}</td>`;
+            })
+            .join('')
+        : cells(id)
+            .map((v) => `<td>${v}</td>`)
+            .join('');
+      return `<tr${id === human ? ' class="me"' : ''}><td>${places[id]}</td>
+        <td><img src="${this.art.heads[cast[id]!]}" alt="" width="34" height="34"><span title="${nameOf(id)}">${nameOf(id)}</span>${id === human ? ' (Ty)' : ''}</td>
+        ${vehicle ? `<td>${cells(id)[0]}</td>` : ''}${fields}<td><b>${unit ? unit.count(points[id]!) : signed(points[id]!)}</b></td></tr>`;
+    };
+    const game = MINIGAMES.find((g) => g.key === this.key)!;
+    const hint =
+      report &&
+      (
+        {
+          'one-bullet': 'Celność od 5 strzałów',
+          snipers: 'Celność od 5 strzałów',
+          crew: 'Średnia od 2 załadowań',
+          exam: 'Średni czas od 3 trafień, skuteczność od 5 odpowiedzi',
+          dictation: 'Średni czas od 3 poprawnych słów',
+          nail: 'Średnia od 3 reakcji',
+          enigma: 'Średnia od 2 rozwiązanych szyfrów',
+          portrait: 'Zgodność od 5 elementów',
+        } as Partial<Record<MinigameKey, string>>
+      )[this.key];
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.open('results', `<div class="end">
-      <h1>${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}
-      <ol class="feet">${order.map((id) => `<li${id === human ? ' class="me"' : ''} style="--c:${GENERALS[cast[id]!]!.uniform}"><b>${places[id]}. ${nameOf(id)}</b><span>${count(points[id]!)}</span>${prize ? `<em>${prize(places[id]!, places.length)}</em>` : ''}</li>`).join('')}</ol>
-      <div class="ledger"><table><thead><tr><th></th><th></th>${[...columns, unit?.column ?? CARDS.points].map((name) => `<th>${name}</th>`).join('')}</tr></thead>
-      <tbody>${order.map(row).join('')}</tbody></table>${more}</div>
-      <div class="more"><button type="button" class="link-like" data-act="table" aria-pressed="false">${CARDS.table}</button>${this.linked ? '' : `<button type="button" class="link-like" data-act="menu">${CARDS.menu}</button>`}</div>
-      <div class="foot"><button type="button" class="press" data-act="${this.linked ? 'leave' : 'play'}">${this.linked ? CARDS.next : CARDS.again}</button></div></div>`);
+    const badges = awards.map((a, i) => commendation(a, i, nameOf)).join('');
+    this.open(
+      'results',
+      `<div class="end listed">
+      <h1 class="result-title">${title}</h1>
+      <h2 class="table-title">Wyniki <span>· ${game.name}</span></h2>
+      ${hint ? `<p class="award-hint">Order · ${hint}</p>` : ''}
+      ${lead ? `<p class="lead">${lead}</p>` : ''}
+      <ol class="feet">${order.map((id) => `<li${id === human ? ' class="me"' : ''} style="--c:${GENERALS[cast[id]!]!.uniform}"><b title="${nameOf(id)}">${places[id]}. ${nameOf(id)}</b><span>${count(points[id]!)}</span>${prize ? `<em>${prize(places[id]!, places.length)}</em>` : ''}</li>`).join('')}</ol>
+      <div class="honours">${badges}</div>
+      <div class="ledger"><table><thead><tr><th>#</th><th>Generał</th>${vehicle ? '<th>Pojazd</th>' : ''}${[...headings, unit?.column ?? CARDS.points].map((label) => `<th>${label}</th>`).join('')}</tr></thead>
+      <tbody>${order.map(row).join('')}</tbody></table>${more}
+      ${badges ? `<div class="distinctions">${badges}</div>` : ''}</div>
+      <div class="more">${this.linked ? '' : `<button type="button" class="link-like" data-act="menu">${CARDS.menu}</button>`}<span class="ready-count"></span></div>
+      <div class="foot">
+        <button type="button" class="press" data-act="podium" disabled>Dalej <span aria-hidden="true">➜</span></button>
+        <button type="button" class="press" data-act="table">Statystyki</button>
+        <button type="button" class="press" data-act="${this.linked ? 'leave' : 'play'}">${this.linked ? 'Gotowe ✓' : CARDS.again}</button>
+      </div></div>`,
+    );
     const photo = lastPhoto();
     if (photo) this.panel.prepend(photo);
-    try {
-      podium().show(this.panel, order, places, cast, calm, (spots) => {
-        this.fit();
-        this.panel.querySelectorAll<HTMLElement>('.feet li').forEach((li, i) => {
-          li.style.left = `${spots[i]!.x / this.zoom}px`;
-          li.style.top = `${spots[i]!.y / this.zoom}px`;
-        });
-      });
-    } catch (error) {
-      // Karta graficzna może nie dać kolejnego obrazu 3D. Wtedy zostaje sama tabela.
-      console.error(error);
-      this.turn(this.panel.querySelector('button[data-act="table"]')!, '.end', 'listed', CARDS.table, CARDS.podium);
+    const root = this.panel.querySelector<HTMLElement>('.end')!;
+    const next = root.querySelector<HTMLButtonElement>('[data-act=podium]')!;
+    const back = root.querySelector<HTMLButtonElement>('[data-act=table]')!;
+    const finish = root.querySelector<HTMLButtonElement>('.foot button:last-child')!;
+    const ready = readiness;
+    if (ready) {
+      const label = root.querySelector<HTMLElement>('.ready-count')!;
+      const refresh = () => {
+        if (!root.isConnected) clearInterval(this.refreshReady);
+        else label.textContent = ready();
+      };
+      refresh();
+      this.refreshReady = window.setInterval(refresh, 400);
     }
-    const next = this.panel.querySelector<HTMLButtonElement>('.foot .press')!;
-    next.disabled = true;
-    setTimeout(() => {
-      next.disabled = false;
-      if (next.isConnected) next.focus({ preventScroll: true });
-    }, RESULTS_LOCK_MS);
+    const unlock = (button: HTMLButtonElement, delay: number) => {
+      button.disabled = true;
+      window.setTimeout(() => {
+        if (!root.isConnected || this.panel.inert) return;
+        button.disabled = false;
+        if (button.offsetWidth) button.focus({ preventScroll: true });
+      }, delay);
+    };
+    unlock(next, RESULTS_LOCK_MS);
+    let shown = false;
+    next.onclick = () => {
+      root.classList.remove('listed');
+      this.sound.effect('card_turn', 0.6);
+      if (shown) {
+        finish.focus();
+        return;
+      }
+      shown = true;
+      unlock(finish, calm ? 300 : 900);
+      try {
+        podium().show(this.panel, order, places, cast, calm, (spots) => {
+          this.fit();
+          const xs = spots.map((s) => s.x / this.zoom);
+          root.querySelectorAll<HTMLElement>('.feet li').forEach((li, i) => {
+            li.style.left = xs[i] + 'px';
+            li.style.top = spots[i]!.y / this.zoom + 'px';
+          });
+          arrange(root.querySelector('.honours')!, awards, order, xs, root.clientWidth, root.clientHeight);
+        });
+        root.querySelectorAll<HTMLElement>('.honours .commend').forEach((el, i) => {
+          window.setTimeout(
+            () => {
+              if (!root.isConnected || this.panel.inert) return;
+              el.classList.add('pinned');
+              if (!root.classList.contains('listed')) this.sound.effect('medal', 0.65);
+            },
+            calm ? 0 : 1350 + i * 540,
+          );
+        });
+      } catch (error) {
+        console.error(error);
+        root.classList.add('listed', 'flat-results');
+        next.hidden = true;
+      }
+    };
+    back.onclick = () => {
+      root.classList.add('listed');
+      this.sound.effect('card_turn', 0.6);
+      next.textContent = 'Wróć na podium';
+      next.focus();
+    };
   }
 }

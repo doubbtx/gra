@@ -118,7 +118,7 @@ export const openParade: OpenMinigame = (stage) => {
 
   function newGame(party: Party): void {
     cast = [...party.cast];
-    round = openRound(PARADE, party);
+    round = openRound(PARADE, party, 'parade');
     ({ state, me: human } = round);
     sight.reset(state);
     show = state;

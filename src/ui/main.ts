@@ -142,7 +142,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
 
   function newMatch(party: Party): void {
     cast = [...party.cast];
-    round = openRound(ONE_BULLET, party);
+    round = openRound(ONE_BULLET, party, 'one-bullet');
     ({ state, me: human } = round);
     previous = positionsOf(state);
     world.lay(ARENAS[state.arena]!);

@@ -127,7 +127,7 @@ export const openSwap: OpenMinigame = (stage) => {
 
   function newGame(party: Party): void {
     cast = [...party.cast];
-    round = openRound(SWAP, party);
+    round = openRound(SWAP, party, 'swap');
     ({ state, me: human } = round);
     pick = -1;
     swappedAt = calledAt = -Infinity;

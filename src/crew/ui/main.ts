@@ -108,7 +108,7 @@ export const openCrew: OpenMinigame = (stage) => {
 
   function newGame(party: Party): void {
     cast = [...party.cast];
-    round = openRound(CREW, party);
+    round = openRound(CREW, party, 'crew');
     ({ state, me: human } = round);
     controls.clear();
     popups = [];

@@ -96,7 +96,7 @@ export const openWorkshop: OpenMinigame = (stage) => {
 
   function newGame(party: Party): void {
     cast = [...party.cast];
-    round = openRound(WORKSHOP, party);
+    round = openRound(WORKSHOP, party, 'workshop');
     ({ state, me: human } = round);
     controls.clear();
     carry = 0;

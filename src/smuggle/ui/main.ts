@@ -143,7 +143,7 @@ export const openSmuggle: OpenMinigame = (stage) => {
 
   function newGame(party: Party): void {
     cast = [...party.cast];
-    round = openRound(SMUGGLE, party);
+    round = openRound(SMUGGLE, party, 'smuggle');
     ({ state, me: human } = round);
     packing.begin(state, human);
     pressed = false;

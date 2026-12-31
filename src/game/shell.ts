@@ -131,7 +131,7 @@ export function openShell<S extends State, I extends Record<string, number | boo
 
   function newGame(party: Party): void {
     cast = [...party.cast];
-    round = openRound(rules, party);
+    round = openRound(rules, party, key);
     ({ state, me: human } = round);
     controls.reset();
     carry = 0;

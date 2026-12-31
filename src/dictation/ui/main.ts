@@ -96,7 +96,7 @@ export const openDictation: OpenMinigame = (stage) => {
 
   function newGame(party: Party): void {
     cast = [...party.cast];
-    round = openRound(DICTATION, party);
+    round = openRound(DICTATION, party, 'dictation');
     ({ state, me: human } = round);
     controls.reset();
     carry = 0;

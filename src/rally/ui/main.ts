@@ -131,7 +131,7 @@ export const openRally: OpenMinigame = (stage) => {
 
   function newGame(party: Party): void {
     cast = [...party.cast];
-    round = openRound(RALLY, party);
+    round = openRound(RALLY, party, 'rally');
     ({ state, me: human } = round);
     pick = choice.vehicle;
     taking = wasFull = false;

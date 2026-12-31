@@ -1,3 +1,6 @@
+import type { MinigameKey } from '../campaign/data/minigames.ts';
+import { track } from '../results/track.ts';
+import { showRecord } from '../ui/awards.ts';
 import type { MinigameResult } from '../campaign/sim/types.ts';
 import type { Difficulty } from '../data/bots.ts';
 import { equip, type Kit } from '../net/kits.ts';
@@ -21,14 +24,19 @@ export type Party = {
   /** Ile kto zarobi za które miejsce. Bez tego minigra nie pokazuje wypłaty. */
   pay?: (place: number, players: number) => string;
   /** Partia przez internet: tędy minigra dostaje mecz liczony przez serwer. */
-  online?: { open<S extends State, I extends Record<string, number | boolean>>(rules: Rules<S, I>): Round<S, I> };
+  online?: { readiness?: () => string; open<S extends State, I extends Record<string, number | boolean>>(rules: Rules<S, I>): Round<S, I> };
 };
 
 /** Własny mecz albo ten z serwera. Minigra używa obu tak samo. */
-export const openRound = <S extends State, I extends Record<string, number | boolean>>(rules: Rules<S, I>, { cast, seed, difficulty, kits, pay, online }: Party): Round<S, I> => {
-  setPrize(pay ?? null);
+export const openRound = <S extends State, I extends Record<string, number | boolean>>(
+  rules: Rules<S, I>,
+  { cast, seed, difficulty, kits, pay, online }: Party,
+  key: MinigameKey,
+): Round<S, I> => {
   loadFilm();
-  const equipped = equip(rules, kits);
+  const stats = track(key, equip(rules, kits), cast.length, (award) => showRecord(award, cast));
+  const equipped = stats.rules;
+  setPrize(pay ?? null, stats.report, online?.readiness);
   const round = online ? online.open(equipped) : new LocalRound(equipped, cast.length, newSeed(rules, cast.length, seed), difficulty);
   if (kits?.[round.me]?.soup) watchSoup(() => (round.state.phase === 'over' ? 0 : equipped.stuck!(round.state, round.me)));
   return round;

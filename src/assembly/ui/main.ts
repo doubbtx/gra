@@ -93,7 +93,7 @@ export const openAssembly: OpenMinigame = (stage) => {
 
   function newGame(party: Party): void {
     cast = [...party.cast];
-    round = openRound(ASSEMBLY, party);
+    round = openRound(ASSEMBLY, party, 'assembly');
     ({ state, me: human } = round);
     controls.clear();
     carry = 0;

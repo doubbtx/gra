@@ -103,7 +103,7 @@ export const openSnipers: OpenMinigame = (stage) => {
 
   function newGame(party: Party): void {
     cast = [...party.cast];
-    round = openRound(SNIPERS, party);
+    round = openRound(SNIPERS, party, 'snipers');
     ({ state, me: human } = round);
     controls.reset();
     popups = [];

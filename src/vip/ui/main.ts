@@ -95,7 +95,7 @@ export const openVip: OpenMinigame = (stage) => {
 
   function newGame(party: Party): void {
     cast = [...party.cast];
-    round = openRound(VIP, party);
+    round = openRound(VIP, party, 'vip');
     ({ state, me: human } = round);
     controls.clear();
     carry = 0;

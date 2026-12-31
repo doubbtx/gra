@@ -22,12 +22,13 @@ Najłatwiej wzorować się na Desancie (`src/airdrop/`). Menu, pauzę, wyniki i 
 12. `test/<nazwa>.test.ts`, a do tego spis w `test/net.test.ts` i `test/wardrobe.test.ts`. Zakupy sprawdzą się same w `test/kits-*.test.ts`.
 13. `src/<nazwa>/CLAUDE.md` z opisem budowy, pomiarem i tym, co mówi autor. Do tego wiersz w tabeli w głównym `CLAUDE.md` i stan w `TODO.md`.
 14. `src/ui/xbox-layout.ts`: przypisania na pada.
+15. Dodaj arkusz wyników do odpowiedniego pliku w `src/results/`. Sprawdź go poleceniem `node --test test/results.test.ts`.
 
 [Karty 26 gier, kolory i testy na PC](UI-PC.md) pomagają sprawdzić, co już jest na ekranie. Około 90 sekund jest punktem odniesienia. Dłuższa rozgrywka może działać dobrze, jeśli każdy podejmuje decyzje. Przeszkadzanie dobierz do celu gry, w Portrecie autor chce usunąć podmiany. Lepszy gracz powinien wygrywać mniej więcej 50–65% partii. Głupia strategia (stanie w miejscu, klikanie byle czego, ciągłe skakanie) ma wyraźnie przegrywać. Dlatego każdy pomiar ma takie głupie boty.
 
 ## Skąd minigra bierze mecz
 
-Minigra nie liczy meczu sama. Bierze go z `openRound(ZASADY, party)`, a potem w każdym ticku woła `round.advance(rozkaz)` i czyta `round.state`. Dzięki temu to samo okno gra z botami i ze znajomymi. Dlatego:
+Minigra nie liczy meczu sama. Bierze go z `openRound(ZASADY, party, kluczMinigry)`, a potem w każdym ticku woła `round.advance(rozkaz)` i czyta `round.state`. Dzięki temu to samo okno gra z botami i ze znajomymi. Dlatego:
 
 - człowiek przy tym komputerze to `round.me`, a nie gracz 0,
 - zdarzenia bierze się z tego, co oddaje `advance`, a nie z `state.events`,
@@ -38,6 +39,12 @@ Minigra nie liczy meczu sama. Bierze go z `openRound(ZASADY, party)`, a potem w 
 Wspólna rama nowych minigier: `openShell` w `src/game/shell.ts` ma pętlę, pauzę, menu, wyniki i zdarzenia, a `src/ui/panel.ts` z `panel.css` górną belkę. Minigra oddaje w `act` swój świat, sterowanie, dźwięk i to, co robi w każdym ticku, a własne napisy wstawia w `panel().own`. Korzystają z niej Desant, Przetarg, „Kapral patrzy”, Chowany w graty, Dwupłatowce, Kłamca, Rozbrajanie bomby i każda następna.
 
 Karta z zasadami, pauza i wyniki są jedne dla wszystkich minigier: klasa `Cards` w `src/ui/cards.ts`, wygląd w `cards.css`. Karta bierze nazwę, zdanie, klawisze i punktację po kluczu minigry, a wyniki dostają kolejność, kolumny tabeli i opcjonalnie `unit` (jednostkę punktów) i `lead` (zdanie pod tytułem). Podium rysuje `src/ui/podium.ts`: jedna scena na całą grę. Pod podium leży rozmyte ostatnie zdjęcie z gry (`lastPhoto` z `film.ts`), bo minigra w trybie `results` przestaje rysować. Wypłatę pod podium podaje mapa przez `Party.pay`. Klasy kart (`.press`, `.reverse`, `.picks`, `.slate`, `.feet`, `.ledger`) są zajęte: minigra nie używa ich we własnych stylach.
+
+**Wyniki minigry.** Najpierw każdy widzi tabelę, swój wiersz i maksymalnie trzy kategorie wyróżnień. „Dalej” pokazuje podium, „Statystyki” wracają do tabeli. Dopiero „Gotowe” kończy oglądanie wyników w kampanii. W pokoju obowiązuje dotychczasowy limit czasu serwera. Na osobnej stronie zostają rewanż i wybór generała.
+
+- `src/results/track.ts` obserwuje potwierdzone kroki meczu. Przy luce po wznowieniu pokazuje się dotychczasowa tabela z `Results`. Zachowaj jej kolumny. Obserwacja nie może zmieniać stanu, miejsc, wypłaty ani medali za kampanię.
+- W arkuszu `sheet` opisz kolumny, zbieranie zdarzeń i wartości w tej samej kolejności. Dla każdej minigry wybierz przynajmniej pięć kategorii. Brak pomiaru to `null`. Wyróżnienie wymaga tytułu i dodatniej wartości. Dla rekordów czasu ustaw `low`, a przy procentach i średnich rozważ minimalną liczbę prób i opisz ją na ekranie. Tylko jawne wyniki można oznaczać jako `live`.
+- `src/results/book.ts` wybiera kategorie. Remis daje wyróżnienie wszystkim najlepszym w kategorii, chyba że obejmuje całą stawkę. W tabeli i na podium korzystaj z tych samych liczb. Przetestuj osiem osób, remis, brak trafień, długi pseudonim oraz przełączenie tabeli i podium w obie strony.
 
 Kratki z punktami na górnej belce są wspólne: robi je `chip(...)` z `src/ui/chip.ts`, a wygląd jest w `src/ui/chips.css`, który minigra wciąga przez `@import`. Tło kratki to kolor munduru. Minigra dokłada tylko własne klasy i ewentualnie coś obok punktów.
 

@@ -98,7 +98,7 @@ export const openPortrait: OpenMinigame = (stage) => {
 
   function newGame(party: Party): void {
     cast = [...party.cast];
-    round = openRound(PORTRAIT, party);
+    round = openRound(PORTRAIT, party, 'portrait');
     ({ state, me: human } = round);
     controls.clear();
     carry = 0;

@@ -119,7 +119,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
 
   function newGame(party: Party): void {
     cast = [...party.cast];
-    round = openRound(TRAP_RUN, party);
+    round = openRound(TRAP_RUN, party, 'trap-run');
     ({ state, me: human } = round);
     previous = positionsOf(state);
     carry = 0;

@@ -109,7 +109,7 @@ export const openLoop: OpenMinigame = (stage) => {
   function newGame(party: Party): void {
     cast = [...party.cast];
     floor = floorFor(cast.length);
-    round = openRound(LOOP, party);
+    round = openRound(LOOP, party, 'loop');
     ({ state, me: human } = round);
     previous = positionsOf(state);
     popups = [];

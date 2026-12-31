@@ -3,10 +3,8 @@ import { hatsCount, TEXTS } from '../data/texts.ts';
 import { Cards, type CardHandlers, type Choice } from './cards.ts';
 import { chip } from './chip.ts';
 import type { Portraits } from './figure.ts';
-import { plain } from './plain.ts';
 import { standings } from '../sim/match.ts';
-import { TICKS_PER_SECOND } from '../data/rules.ts';
-import type { GameEvent, MatchState, Player } from '../sim/types.ts';
+import type { GameEvent, MatchState } from '../sim/types.ts';
 
 type Handlers = Omit<CardHandlers, 'onChoice'> & { onSensitivity: (value: number) => void; onChoice: (choice: Choice) => void };
 
@@ -80,25 +78,7 @@ export class Screens {
       unit: { column: TEXTS.resultColumns.hats, count: hatsCount },
       columns: [TEXTS.resultColumns.kills],
       cells: (id) => [table[id]!.kills],
-      more: `<ul class="medals">${this.medals(state, cast)}</ul>`,
     }, cast, human);
-  }
-
-  /** Ordery za najgorsze wyniki. Kto nie zasłużył, ten nie dostaje. */
-  private medals(state: MatchState, cast: readonly number[]): string {
-    const worst = (rate: (p: Player) => number) =>
-      state.players.reduce((best, p) => (rate(p) > rate(best) ? p : best));
-    const dead = worst((p) => p.deaths);
-    const blind = worst((p) => (p.shots >= 3 ? 1 - p.kills / p.shots : -1));
-    const unarmed = worst((p) => p.unarmedTicks);
-    const list: [Player, { name: string; why: string }][] = [];
-    if (dead.deaths > 0) list.push([dead, TEXTS.medals.deaths(dead.deaths)]);
-    if (blind.shots >= 3) list.push([blind, TEXTS.medals.accuracy(Math.round((100 * blind.kills) / blind.shots))]);
-    const seconds = Math.round(unarmed.unarmedTicks / TICKS_PER_SECOND);
-    if (seconds > 0) list.push([unarmed, TEXTS.medals.unarmed(seconds)]);
-    return list
-      .map(([p, medal]) => `<li><b>${medal.name}</b> ${plain(GENERALS[cast[p.id]!]!.name)}, ${medal.why}</li>`)
-      .join('');
   }
 
   setPlaying(on: boolean): void {
