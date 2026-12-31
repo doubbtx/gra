@@ -4,6 +4,35 @@
 
 Stan kodu `c8177a6` · mysz i klawiatura · Chromium 1366×768 · 26 osobnych stron i ekran rozkazów. Pełny kadr każdej gry sprawdzony przy jednym momencie partii. Pozostałe sytuacje opisano na podstawie kodu i wskazano próby do wykonania. **Żadna z propozycji nie została włączona do gry.** Telefon służy autorowi do podglądu.
 
+## Standard UI dla wszystkich minigier
+
+Stosuj przy poprawianiu obecnych minigier i projektowaniu nowych. Na PC gracz powinien rozumieć sytuację bez otwierania instrukcji i bez dźwięku.
+
+### Legenda kolorów
+
+| Kolor komunikatu | Znaczenie | Przykład na ekranie |
+|---|---|---|
+| Żółty lub złoty | Twoja kolej, dostępna akcja lub ważna wskazówka | „Twój ruch · 5 s” przy kartach |
+| Zielony | Potwierdzenie, sukces lub ukończone zadanie | „✓ Głos oddany” po przyjęciu głosu |
+| Czerwony | Zagrożenie, błąd lub strata | „−10 s za błąd” przy zegarze bomby |
+| Biały lub kremowy | Neutralna informacja na ciemnym tle | „Gra Guzik” |
+
+Na jasnym tle używaj ciemnych liter. Kolor uzupełnij słowem, symbolem lub kształtem, żeby komunikat był czytelny także w szarości. Przy blokadzie pokaż kłódkę i powód, np. „Brakuje 15 zł”. Kolory mundurów i przedmiotów zachowują swoje znaczenie w grze.
+
+### Siedem pytań kontrolnych
+
+Sprawdź każdą fazę z perspektywy gracza. Odpowiedź powinna być widoczna wtedy, gdy jest potrzebna, blisko miejsca decyzji.
+
+1. **Czy teraz moja kolej?** Wskaż, kto działa lub czy wszyscy grają jednocześnie.
+2. **Co mogę zrobić?** Pokaż dostępną akcję i aktualny klawisz.
+3. **Ile mam czasu?** Oddziel czas na decyzję od czasu rundy.
+4. **Dlaczego coś nie działa?** Przy zablokowanej akcji podaj brakujący warunek lub czas oczekiwania.
+5. **Co właśnie się wydarzyło?** Pokaż skutek akcji. Rozróżnij wysłanie i przyjęcie odpowiedzi.
+6. **Kto mi to zrobił?** Wskaż sprawcę, jeśli zasady pozwalają ujawnić jego tożsamość.
+7. **Ile zyskałem albo straciłem?** Przy odpowiednim liczniku pokaż zmianę ze znakiem i jednostką.
+
+Jeden komunikat może odpowiedzieć na kilka pytań. W Kłamcy „Twój ruch · 5 s” przy kartach wystarczy, by gracz wiedział, kto gra i ile czasu zostało.
+
 ## Instrukcja dla kolejnego AI
 
 1. Sprawdź `git diff c8177a6 HEAD -- src/ui src/game src/<gra>` i lokalne zmiany. Otwórz odpowiedni rozdział poniżej, lokalny `CLAUDE.md` oraz [zgłoszenia](BUGS.md). Jeśli kod się zmienił, powtórz tylko scenę, której dotyczy zmiana. [Poprzednie pięć opisów](KOMUNIKATY.md) rozwija te same przypadki.
@@ -322,4 +351,4 @@ Numeracja według `src/campaign/data/minigames.ts`. W nagłówku jest klucz stro
 2. Przykład Kłamcy ustawia po 3,4 s `game.state.turn=game.me` i zatrzymuje grę w 8,6 s. To kontrolowane ustawienie sceny do oceny UI. Portret przy 12 s wybiera drugą czapkę, po 0,2 s czwarty przedmiot na plecy, po 0,3 s zapisuje widok. Drugi obraz w każdej parze to lokalny podgląd wyglądu.
 3. **Sprawdzenie wykonane dodatkowo dla gwoździa.** `createNail(8,11)`, bez wejścia do początku `wait` w kroku 136, następnie tylko gracz 0 wysyła `fist`, dalej puste wejścia. W kroku 137 ikony graczy 0 i 1 spełniają warunek `can`, oba wyniki `canFist` są fałszywe. Warunek symulacji zaczyna zezwalać graczowi 1 w kroku 159, graczowi 0 dopiero w 163. Po poprawce stan ikony i możliwość użycia mają zgadzać się w każdym kroku.
 4. **Do wykonania po wdrożeniu.** Sprawdź 1280×720 i 1920×1080, pełny ekran i okno, 5 i 8 osób, długie nicki, klawiaturę, mysz oraz wyciszenie. Odtwórz akcję, jej odrzucenie i powrót do gry. Sprawdź też pokój po utracie połączenia. Nie wykonano tu próby ze znajomymi ani pełnego przejścia wszystkich wariantów. Telefon wymaga tylko krótkiej kontroli podglądu.
-5. Przy pierwszej próbie bez instrukcji zapytaj „Kto działa?”, „Co da się zrobić teraz?”, „Dlaczego ostatnia akcja się nie udała?”. Brak odpowiedzi zapisz przy konkretnej fazie. Jeśli sam interfejs jest czytelny, sprawdź czas lub reguły zamiast dokładać komunikaty.
+5. Przy pierwszej próbie bez instrukcji przejdź przez [siedem pytań kontrolnych](#siedem-pytań-kontrolnych). Pomiń pytania, które nie dotyczą danej sytuacji. Brak odpowiedzi zapisz przy konkretnej fazie. Jeśli sam interfejs jest czytelny, sprawdź czas lub reguły zamiast dokładać komunikaty.

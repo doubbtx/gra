@@ -2,6 +2,8 @@
 
 Przed projektem lub poprawką zajrzyj do [20 mechanik i audytu minigier](MECHANIKI.md). Wybierz te, które pasują do głównej decyzji gracza. Sprawdź, co widać przed ryzykownym ruchem, jak gra wyjaśnia porażkę i kiedy można spróbować ponownie.
 
+Przy każdej nowej minigrze i poprawce widoku stosuj [wspólny standard UI](UI-PC.md#standard-ui-dla-wszystkich-minigier). Przy projektowaniu użyj legendy kolorów, a podczas próby na PC sprawdź siedem pytań kontrolnych.
+
 ## Miejsca do zmiany
 
 Najłatwiej wzorować się na Desancie (`src/airdrop/`). Menu, pauzę, wyniki i pętlę ma gotowe `openShell` z `src/game/shell.ts`, więc zostają zasady, świat i własne napisy. Karta, pauza i podium są jedne dla wszystkich (`src/ui/cards.ts`), więc nie rób własnych.
