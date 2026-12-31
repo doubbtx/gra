@@ -1,5 +1,7 @@
 # Dyktando
 
+[Nowe zamówienie dla Halinki · etap 14, pliki 221–320](DYKTANDO-14.md) czeka na nagrania. Poniżej są pozycje 1–220 podłączone do gry.
+
 Słowa, które pani Halinka dyktuje w nowej minigrze. Głos i postać są w [VOICES.md](VOICES.md) pod „Narratorka: pani Halinka z kadr”, a zasady pracy w [PROMPT.md](PROMPT.md).
 
 **Jak czytać.** Jak w szkole na dyktandzie: powoli, wyraźnie, spokojnie i raz. Gracz musi usłyszeć słowo, ale nie może usłyszeć, jak się je pisze, więc:

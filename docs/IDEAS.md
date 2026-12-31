@@ -121,6 +121,14 @@ Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 # Czekają na „tak” autora
 
+## [Na pełnej petardzie](PETARDA.md)
+
+Zjazd wojskowymi wózkami bez hamulców. Przeskakujesz między fotelami, po pudle wracasz do wyścigu na hełmie. Wygrywa pierwszy na mecie. Zapisany pomysł, bez decyzji o wymianie Toru pułapek.
+
+## [Przetarg · Wciśnij mi złom](PRZETARG.md)
+
+Każdy pakuje i sprzedaje własną skrzynię oraz licytuje cudze. Trzy rundy, wygra największy majątek. Do prototypu po decyzji autora.
+
 ## Pociąg pancerny (akcja)
 
 **Cel jednym zdaniem:** dobiegnij do lokomotywy, zanim ktoś odczepi Twój wagon.

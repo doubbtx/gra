@@ -2,12 +2,12 @@
 
 Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Generałowie wojska, w którym jest więcej generałów niż naboi, grają w krótkie minigry, a za wygrane pieniądze budują państwo, zbroją się i napadają na siebie nawzajem.
 
-Status: prototyp. Cała pętla działa z botami i w pokoju: 23 minigry i mapa.
+Status: prototyp. Cała pętla działa z botami i w pokoju: 26 minigier i mapa.
 
 ## Pętla gry
 
 1. Każdy zaczyna ze stolicą, dwiema prowincjami i paroma żołnierzami.
-2. Wszyscy naraz grają minigrę, około 90 sekund. Nikt nie czeka na swoją kolej.
+2. Grupa gra w minigrę. Około 90 sekund to orientacyjny punkt wyjścia. Dłuższy mecz jest w porządku, gdy uczestnicy nadal mają co robić. W grach turowych sprawdzamy też czas faktycznie dostępny na ruch.
 3. Im lepsze miejsce, tym więcej pieniędzy. Dokładają się do nich fabryki, a duża armia kosztuje.
 4. Potem przez 45 sekund wszyscy naraz i po cichu wydają najwyżej trzy rozkazy: budowa, pobór, marsz. Rozkazy wykonują się jednocześnie, a mapa pokazuje, kto kogo napadł.
 5. Minigrę losuje się jak z worka: nic się nie powtórzy, dopóki nie zagracie we wszystko, a najpierw wypada po jednej z każdego rodzaju (strzelanie, jazda, pisanie i tak dalej).
@@ -15,7 +15,7 @@ Status: prototyp. Cała pętla działa z botami i w pokoju: 23 minigry i mapa.
 
 ## Ustalone
 
-- Komputer, klawiatura i mysz. Na telefonie też da się grać: w poziomie, palcami, z gałką i przyciskami na ekranie.
+- Projektujemy pod PC, klawiaturę i mysz. Telefon służy do sprawdzania gry. Zachowujemy istniejące sterowanie dotykowe.
 - 5–8 osób. Wolne miejsca zajmują boty.
 - Pół na pół: minigrę zwykle wygrywa lepszy, a mapa, tajne zadania i rozsypane łupy pozwalają wrócić do gry.
 - Generała wybiera się w menu albo składa własnego w przebieralni: czapka, wąsy, włosy, nos, coś na twarz, kolory, przód, plecy, buty, kształt, tusza, broń, głos, nazwisko i państwo. Wygląd nie daje przewagi. Własny generał gra na mapie i w każdej minigrze. Boty to zawsze generałowie z gry.

@@ -33,7 +33,7 @@ Gra działa od początku do końca: menu, przebieralnia, pokój z linkiem i nick
 
 **Nowy wygląd jest skończony** (28 grudnia) i autor powiedział, że wygląda super. Nie wracaj do paneli z boku ani do pigułek. Zasady są trzy: obraz zajmuje cały ekran, na nim leżą rzeczy ze stołu sztabu (zdjęcia, kartki, pieczątki), a główny przycisk jest zawsze w prawym dolnym rogu, powrót w lewym górnym. Menu, pokój, przebieralnia, mapa, karta minigry, pauza, podium i apel już tak wyglądają.
 
-Na telefonie da się grać w poziomie, ale autor powiedział: **nie zajmować się telefonem w ogóle**. Zostaje, jak jest. Sprawdzasz tylko na komputerze.
+**Główną platformą jest PC z myszą i klawiaturą.** Telefon służy do podglądu. Przed zmianami przeczytaj właściwą kartę w [audycie UI na PC](UI-PC.md). Uwagi ze zrzutów rozmowy są już przekazane. Zachowaj kolejność zatwierdzonych prac.
 
 ## Jak pracować z autorem
 

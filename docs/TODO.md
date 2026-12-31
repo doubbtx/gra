@@ -2,9 +2,11 @@
 
 Stan na 29 grudnia 2026. Gra ma 26 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
-[Audyt 20 mechanik w 26 minigrach](MECHANIKI.md) zawiera pomiary, miejsca w kodzie i pomysły do sprawdzenia. Kolejność zatwierdzonych prac pozostaje bez zmian.
+[Audyt 20 mechanik w 26 minigrach](MECHANIKI.md) zawiera pomiary, miejsca w kodzie i pomysły do sprawdzenia. [Co zachęci do rewanżu](ZAANGAZOWANIE.md) omawia kolejne 20 pomysłów. Kolejność zatwierdzonych prac pozostaje bez zmian.
 
 **Golf armatni wymaga poprawek.** Autor przekazał go drugiemu AI. Przed zmianami sprawdź [wyniki audytu Golfa](MECHANIKI.md#golf-armatni). Do zbadania są m.in. informacja po pudle, ostrzał i szansa na odrobienie straty. Autor nie wskazał jeszcze konkretnej przyczyny niezadowolenia.
+
+[Audyt UI na PC](UI-PC.md) obejmuje 26 minigier i mapę, zrzuty, kontrast i próby do powtórzenia. Zawiera osobną listę uwag, które autor przekazał już drugiemu AI. Pomysły [Przetarg](PRZETARG.md) i [Na pełnej petardzie](PETARDA.md) są zapisane bez zmiany kolejki prac.
 
 ## 1. Czeka na wrażenia autora
 
@@ -17,7 +19,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - **Nadgenerałowie:** czy walka jest czytelna w ośmiu, czy nie leci się za długo po ciosie, czy brutalności jest w sam raz, czy różnicę między gatunkami się czuje i które z piętnastu mocy są nudne albo za mocne.
 - **Ostatni gwóźdź:** czy czasy są sprawiedliwe przez internet, czy zmyłek jest w sam raz i czy kłopoty bawią, a nie wkurzają.
 - Dwupłatowce od nowa: czy lot za myszą jest wygodny i czy widać, komu co odpadło.
-- Kłamca od nowa: czy kolejki są wystarczająco szybkie i czy „Sprawdzam!” nie gryzie się z cudzym.
+- Kłamca. Autor zgłosił za mało czasu i automatyczne zagranie bez wyboru. Patrz karta 20 w audycie UI.
 - Rozbrajanie bomby od nowa: czy instrukcja nie jest za trudna na 75 sekund i czy psikusy nie denerwują za bardzo.
 - Desant: gęsi i wiatr. Czy jest już wystarczająco trudny i czy widać klucz, zanim się w niego wpadnie.
 - Kapral patrzy: czy da się zdążyć stanąć i czy pchanie nie jest za mocne.
@@ -36,8 +38,8 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 ## 2. Co robić teraz, po kolei
 
-1. **Uwagi autora po graniu**, przede wszystkim w Dwupłatowcach, Kłamcy i Rozbrajaniu bomby. Wszystkie trzy były przerobione od nowa 28 grudnia, razem z wyglądem napisów, i autor jeszcze o nich nie napisał.
-2. **Nowych nagrań nie będzie** (autor, 29 grudnia). Zamówienia z etapów 11–13 zostają w `audio/`, ale na nie nie czekaj: używaj tego, co jest w `src/ui/effects.json`. Części starych kwestii autor nie chciał, więc ich nie przywracaj.
+1. **Uwagi autora po graniu**, przede wszystkim w Dwupłatowcach, Kłamcy i Rozbrajaniu bomby. Wszystkie trzy były przerobione od nowa 28 grudnia. Uwagi o Kłamcy są już przekazane.
+2. **Dyktando ma osobne [zamówienie na 100 nagrań Halinki](audio/DYKTANDO-14.md)** w etapie 14. Do czasu dostawy w grze pozostaje 220 nagrań. Zamówienia z etapów 11–13 zostają w `audio/`, ale na nie nie czekaj: używaj tego, co jest w `src/ui/effects.json`. Części starych kwestii autor nie chciał, więc ich nie przywracaj.
 3. **`BUGS.md`**: błędy, które zgłasza drugie AI. Przejrzyj między większymi zadaniami.
 
 **Zatwierdzone 28 grudnia**, projekty są w `IDEAS.md`:

@@ -21,7 +21,7 @@ Najłatwiej wzorować się na Desancie (`src/airdrop/`). Menu, pauzę, wyniki i 
 13. `src/<nazwa>/CLAUDE.md` z opisem budowy, pomiarem i tym, co mówi autor. Do tego wiersz w tabeli w głównym `CLAUDE.md` i stan w `TODO.md`.
 14. `src/ui/xbox-layout.ts`: przypisania na pada.
 
-Dobra minigra trwa około 90 sekund, wszyscy grają naraz, da się w niej przeszkadzać, a lepszy gracz wygrywa mniej więcej 50–65% partii. Głupia strategia (stanie w miejscu, klikanie byle czego, ciągłe skakanie) ma wyraźnie przegrywać. Dlatego każdy pomiar ma takie głupie boty.
+[Karty 26 gier, kolory i testy na PC](UI-PC.md) pomagają sprawdzić, co już jest na ekranie. Około 90 sekund jest punktem odniesienia. Dłuższa rozgrywka może działać dobrze, jeśli każdy podejmuje decyzje. Przeszkadzanie dobierz do celu gry, w Portrecie autor chce usunąć podmiany. Lepszy gracz powinien wygrywać mniej więcej 50–65% partii. Głupia strategia (stanie w miejscu, klikanie byle czego, ciągłe skakanie) ma wyraźnie przegrywać. Dlatego każdy pomiar ma takie głupie boty.
 
 ## Skąd minigra bierze mecz
 
