@@ -2,7 +2,7 @@
 
 **Zacznij od wspólnej belki i konkretnej gry, którą masz zmienić.** Jeden arkusz odpowiada za słaby kontrast nicków w wielu grach. W Kłamcy już istnieje napis „Twój ruch”, a w Portrecie już jest licznik braków. Doprecyzuj je tam, gdzie gracz patrzy przed kliknięciem.
 
-Stan kodu `c8177a6` · mysz i klawiatura · Chromium 1366×768 · 26 osobnych stron i ekran rozkazów. Pełny kadr każdej gry sprawdzony przy jednym momencie partii. Pozostałe sytuacje opisano na podstawie kodu i wskazano próby do wykonania. **Żadna z propozycji nie została włączona do gry.** Telefon służy autorowi do podglądu.
+Stan kodu `c8177a6` · mysz i klawiatura · Chromium 1366×768 · 26 osobnych stron i ekran rozkazów. Pełny kadr każdej gry sprawdzony przy jednym momencie partii. Pozostałe sytuacje opisano na podstawie kodu i wskazano próby do wykonania. To historyczny pomiar. Późniejsze zmiany w Egzaminie i próby dla wszystkich gier opisuje [audyt czasu i decyzji](AUDYT-CZASU.md). Telefon służy autorowi do podglądu.
 
 ## Standard UI dla wszystkich minigier
 
@@ -190,7 +190,7 @@ Numeracja według `src/campaign/data/minigames.ts`. W nagłówku jest klucz stro
 
 **Kadr i kod.** Cztery opcje na tablicy, status każdego gracza na ławce. Późniejsze fałszywki wymagają dwóch działań. `ui/hud.ts` → `hint`, `data/texts.ts`, `data/rules.ts`.
 
-**Próba.** W fałszywce nadaj kroki „1/2 · Zmyśl”, „Oddane · potem głos”, „2/2 · Wskaż prawdę”. Po trafieniu prawdy w pierwszym kroku zachowaj istniejące ostrzeżenie. Sprawdź wejście w głosowanie po upływie czasu. Na wynikach oddziel trafienie od nagrody za bliskość liczby. Zgłoszenie o zasadach jest już w BUGS.
+**Wdrożone po tym kadrze.** [Licznik na tablicy](AUDYT-CZASU.md#egzamin-na-generała), wyjaśnienie skrócenia, oznaczenie obu etapów fałszywki, potwierdzenie oddania i poprawiona karta zasad. Zachowano ostrzeżenie o trafieniu prawdy w pierwszym etapie. Przy kolejnych pracach sprawdź jeszcze rozróżnienie trafienia w punkt od nagrody za bliskość liczby na wynikach.
 
 ### 11 · Załoga · crew · 8 s
 

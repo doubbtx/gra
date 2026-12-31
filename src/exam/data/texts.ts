@@ -4,7 +4,7 @@ import type { Kind } from './rules.ts';
 export const TEXTS = {
   title: 'Egzamin na generała',
   lead: 'Siedem pytań od komisji. Raz wybierasz odpowiedź, raz strzelasz na oko, a raz zmyślasz tak, żeby inni uwierzyli.',
-  scoring: 'Punkty są za dobre odpowiedzi, za szybkość i za każdego, kto się na Ciebie nabrał. Zła odpowiedź zabiera punkt.',
+  scoring: 'Przy czterech odpowiedziach liczy się szybkość, a błąd kosztuje punkty. Przy liczbach wygrywają najbliżsi. W fałszywce punktujesz za prawdę i za każdego nabranego. Gdy odpowie połowa, czas może się skrócić.',
   controls: [
     { keys: ['1–9'], text: 'odpowiedź, można też kliknąć' },
     { keys: ['1–4'], text: 'po odpowiedzi: kartka z podpowiedzią dla reszty' },
@@ -21,7 +21,14 @@ export const TEXTS = {
     number: 'Punkty dla tych, którzy będą najbliżej',
     lie: 'Zmyśl odpowiedź, w którą uwierzą inni',
   } satisfies Record<Kind, string>,
-  double: 'Punkty liczą się podwójnie',
+  double: 'Punkty ×2',
+  action: { choice: 'Wybór odpowiedzi', number: 'Na oko', lie: '1/2 · Zmyślanie' } satisfies Record<Kind, string>,
+  voting: '2/2 · Głosowanie',
+  left: (seconds: number) => `${seconds} s`,
+  handed: (done: number, all: number) => `Oddano ${done}/${all}`,
+  shortened: 'Połowa oddała → czas skrócony',
+  waitForVote: 'Oddane. Za chwilę wybierasz prawdę',
+  voted: 'Głos oddany. Czekamy na resztę',
 
   number: 'Twoja liczba',
   hand: 'Oddaję',

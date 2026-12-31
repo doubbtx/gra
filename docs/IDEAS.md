@@ -8,6 +8,13 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Pociąg pancerny, Okręt podwodny | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
+## Po rozgrywce i podczas czekania
+
+Oba pomysły spodobały się autorowi. Do realizacji później, bez zmiany ustalonej kolejności.
+
+- **Podsumowanie całego wieczoru.** Po zakończeniu Wielkiej wojny pokaż wspólną tabelę. Dla każdej osoby podaj wygrane minigry, zdobyte ordery, średnie miejsce, zarobione pieniądze, najczęściej pokonywanego rywala i największy awans w klasyfikacji. Wyróżnij najlepsze osiągnięcia i remisy. Bez ocen graczy i wpływu na wynik wojny. Przed pracą ustal, jak liczyć remisy z rywalem i czy łączyć kilka wojen.
+- **Reakcje generałów.** Gdy ktoś skończył i czeka na innych, może kliknąć salut, śmiech, oklaski, ziewnięcie albo rzut czapką. Krótka animacja własnego generała ma być widoczna dla reszty. Nie może zasłaniać gry, ujawniać ukrytej odpowiedzi, przyspieszać gotowości ani blokować przejścia dalej. Sprawdź równoczesne reakcje ośmiu osób i ograniczenie ruchu.
+
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 # Zatwierdzone

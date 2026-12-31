@@ -8,6 +8,8 @@ Stan na 29 grudnia 2026. Gra ma 26 minigier, Wielką wojnę, pokoje i skończony
 
 [Audyt UI na PC](UI-PC.md) obejmuje 26 minigier i mapę, zrzuty, kontrast i próby do powtórzenia. Zawiera osobną listę uwag, które autor przekazał już drugiemu AI. Pomysły [Przetarg](PRZETARG.md) i [Na pełnej petardzie](PETARDA.md) są zapisane bez zmiany kolejki prac.
 
+[Audyt czasu i decyzji](AUDYT-CZASU.md) zawiera 52 przebiegi, propozycje dla 26 gier i próby od menu do kolejnej rundy. Licznik Egzaminu i wyjaśnienie skrócenia są gotowe. Przy następnych poprawkach sprawdź przede wszystkim Kłamcę, Przemyt, Enigmę, Golf i Dyktando. [Podsumowanie wieczoru i reakcje generałów](IDEAS.md#po-rozgrywce-i-podczas-czekania) spodobały się autorowi i czekają na realizację.
+
 ## 1. Czeka na wrażenia autora
 
 To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to przerabiać.

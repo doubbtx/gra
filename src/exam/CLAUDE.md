@@ -6,8 +6,13 @@ Zmyślone odpowiedzi wędrują w kawałkach, tak jak kartka w Dyktandzie (`encod
 
 Kartki mają się opłacać, ale kłamać i mówić prawdę ma być równie dobrze: sprawdź `--first liar`, `honest` i `silent`.
 
+## Zegar na tablicy
+
+Widok bierze czas z `ui/timing.ts`. Po oddaniu przez co najmniej połowę graczy symulacja może skrócić czas wyboru do 5 s, liczby do 6 s, zmyślania do 11 s i głosowania do 6 s. Komunikat pokaż tylko przy faktycznym skróceniu. Przy pytaniach 4 i 7 zacznij głosowanie z nowym zegarem. Pilnuj miejsca nad trzema rzędami odpowiedzi. [Pomiar i próby](../../docs/AUDYT-CZASU.md#egzamin-na-generała), `node --test test/exam-clock.test.ts`.
+
 ## Co mówi autor
 
+- Autor zauważył nagły przeskok czasu i poprosił o licznik oraz wyjaśnienie przy pytaniu.
 - Autor chciał dużo pytań, i to „naprawdę zajebistych”.
 
 ## Pomiar

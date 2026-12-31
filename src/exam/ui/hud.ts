@@ -4,7 +4,8 @@ import { Cards, type CardHandlers, type Choice } from '../../ui/cards.ts';
 import type { Portraits } from '../../ui/figure.ts';
 import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
-import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { timing } from './timing.ts';
+import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { answersOf, canPick, canShow, crossedOf, isOpen, lieOf, numberOf, placesOf, questionOf, rightOf, taskOf } from '../sim/exam.ts';
 import type { ExamState } from '../sim/types.ts';
@@ -47,6 +48,9 @@ export class Hud {
   private readonly hint: HTMLElement;
   private readonly letters: HTMLElement;
   private readonly time: HTMLElement;
+  private readonly stage: HTMLElement;
+  private readonly remaining: HTMLElement;
+  private readonly progress: HTMLElement;
   private readonly plates: HTMLElement;
   private readonly big: HTMLElement;
   private readonly hats: readonly string[];
@@ -61,7 +65,11 @@ export class Hud {
       <div class="plates"></div>
       <header class="bar" hidden><span class="clock"></span><ol class="chips"></ol></header>
       <section class="board" hidden>
-        <p class="top"><span class="task"></span><b class="worth"></b></p>
+        <div class="top">
+          <p><span class="task"></span> <b class="worth"></b></p>
+          <p class="deadline"><span class="stage"></span><b class="remaining"></b></p>
+          <p class="progress" aria-live="polite"></p>
+        </div>
         <div class="middle">
           <h2 class="question" aria-live="polite"></h2>
           <div class="options"></div>
@@ -93,6 +101,9 @@ export class Hud {
     this.hint = find('.hint');
     this.letters = find('.cards');
     this.time = find('.time');
+    this.stage = find('.stage');
+    this.remaining = find('.remaining');
+    this.progress = find('.progress');
     this.plates = find('.plates');
     this.big = find('.big');
     // Kliknięcie obok pola nie zabiera mu klawiatury.
@@ -134,17 +145,19 @@ export class Hud {
   }
 
   update(state: ExamState, cast: readonly number[], human: number, view: View): void {
-    const open = isOpen(state);
-    const left = state.phaseEndsAt - state.tick;
-    const seconds = Math.ceil(left / TICKS_PER_SECOND);
-    set(this.clock, open ? `0:${String(seconds).padStart(2, '0')}` : `${state.round + 1}/${RULES.tasks.length}`);
-    this.clock.classList.toggle('late', open && seconds <= 5);
+    const clock = timing(state);
+    const late = !!clock && clock.seconds <= 5;
+    set(this.clock, clock ? `0:${String(clock.seconds).padStart(2, '0')}` : `${state.round + 1}/${RULES.tasks.length}`);
+    this.clock.classList.toggle('late', late);
     this.updateChips(state, cast, human, view.shown);
     this.updateBoard(state, cast, human, view);
-    // Kreska pod pytaniem ściera się razem z czasem.
-    const whole = state.phase === 'vote' ? RULES.voteTicks : RULES.askTicks[taskOf(state).kind];
-    this.time.style.transform = `scaleX(${open ? Math.max(0, Math.min(1, left / whole)).toFixed(4) : 0})`;
-    this.time.classList.toggle('late', open && seconds <= 5);
+    set(this.stage, clock ? (state.phase === 'vote' ? TEXTS.voting : TEXTS.action[taskOf(state).kind]) : '');
+    set(this.remaining, clock ? TEXTS.left(clock.seconds) : '');
+    this.remaining.classList.toggle('late', late);
+    set(this.progress, !clock ? '' : clock.shortened ? TEXTS.shortened : TEXTS.handed(clock.done, state.players.length));
+    this.progress.classList.toggle('shortened', !!clock?.shortened);
+    this.time.style.transform = `scaleX(${(clock?.fraction ?? 0).toFixed(4)})`;
+    this.time.classList.toggle('late', late);
   }
 
   private updateChips(state: ExamState, cast: readonly number[], human: number, shown: number): void {
@@ -203,7 +216,7 @@ export class Hud {
     else if (phase === 'ask' && view.refused && me.doneAt < 0) hint = TEXTS.tooTrue;
     else if (showing) hint = TEXTS.show;
     else if (me.card >= 0 && phase === 'ask') hint = TEXTS.shown(LETTERS[me.card]!);
-    else if (isOpen(state) && me.doneAt >= 0) hint = TEXTS.waiting;
+    else if (isOpen(state) && me.doneAt >= 0) hint = phase === 'vote' ? TEXTS.voted : kind === 'lie' ? TEXTS.waitForVote : TEXTS.waiting;
     else if (phase === 'reveal' && me.doneAt < 0) hint = TEXTS.timeUp;
     set(this.hint, hint);
     this.hint.classList.toggle('refused', hint === TEXTS.tooTrue);
