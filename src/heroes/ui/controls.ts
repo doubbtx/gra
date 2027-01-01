@@ -2,13 +2,14 @@ import type { Input } from '../sim/types.ts';
 
 const SENSE = 0.0023;
 const STEEP = 1.35;
-const KEYS = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyE', 'ShiftLeft', 'Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3']);
+const KEYS = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyE', 'KeyF', 'ShiftLeft', 'Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3']);
 
 /** Mysz obraca wzrok, a klawisze latają. Przy wyborze mocy kursor jest wolny. */
 export class Controls {
   private readonly surface: HTMLElement;
   private readonly held = new Set<string>();
   private dash = false;
+  private grab = false;
   /** Kliknięcie krótsze niż tick też ma się liczyć. */
   private tapped = { hit: false, heavy: false, power: false };
   private buttons = { hit: false, heavy: false };
@@ -29,6 +30,7 @@ export class Controls {
       if (e.repeat) return;
       this.held.add(e.code);
       if (e.code === 'Space') this.dash = true;
+      if (e.code === 'KeyF') this.grab = true;
       if (e.code === 'KeyE' || e.code === 'ShiftLeft') this.tapped.power = true;
       if (/[123]$/.test(e.code)) this.pick(Number(e.code.at(-1)));
     });
@@ -91,7 +93,7 @@ export class Controls {
 
   clear(): void {
     this.held.clear();
-    this.dash = false;
+    this.dash = this.grab = false;
     this.tapped = { hit: false, heavy: false, power: false };
     this.buttons = { hit: false, heavy: false };
   }
@@ -115,12 +117,12 @@ export class Controls {
 
   read(): Input {
     const on = (...codes: string[]) => (codes.some((code) => this.held.has(code)) ? 1 : 0);
-    const { tapped, buttons, dash, choice } = this;
+    const { tapped, buttons, dash, grab, choice } = this;
     this.tapped = { hit: false, heavy: false, power: false };
-    this.dash = false;
+    this.dash = this.grab = false;
     return {
       ...this.way, go: on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown'), side: on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'),
-      hit: buttons.hit || tapped.hit, heavy: buttons.heavy || tapped.heavy, power: Boolean(on('KeyE', 'ShiftLeft')) || tapped.power, dash, pick: choice,
+      hit: buttons.hit || tapped.hit, heavy: buttons.heavy || tapped.heavy, power: Boolean(on('KeyE', 'ShiftLeft')) || tapped.power, dash, grab, pick: choice,
     };
   }
 }

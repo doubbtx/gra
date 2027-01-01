@@ -1,6 +1,8 @@
+import { END } from '../data/ends.ts';
 import { ARMS, BALL, BLINK, CLAP, FIST, GHOST, GIANT, LASER, MAGNET, POWERS, REGROW, REWIND, SPEED, THIEF, TOSS, TWINS } from '../data/powers.ts';
 import { RULES } from '../data/rules.ts';
 import { CHUNK, townOf } from '../data/town.ts';
+import { finish, isWeak } from './grapple.ts';
 import { facing, gap, has, hurt, isFree, isRunning, isSafe, NOBODY, pickTarget, powerOf, recover, throwOff } from './heroes.ts';
 import { chunkAt, crush, long, look, touch, type Vec } from './town.ts';
 import type { HeroesState, Input, Player } from './types.ts';
@@ -196,9 +198,13 @@ export function powerStep(state: HeroesState, p: Player, id: number, input: Inpu
   if (!rule) return;
   state.events.push({ type: 'blast', player: id, power });
   const ahead = { x: p.ax, y: p.ay, z: p.az };
+  // Najbliższego, który ledwo żyje, wykańcza, a resztę tylko rozrzuca.
+  const close = state.players.map((q, other) => ({ other, d: other !== id && isWeak(q) && !isSafe(state, q) && facing(p, q) > rule.cone ? gap(p, q) : Infinity })).sort((a, b) => a.d - b.d)[0]!;
+  const ending = close.d < RULES.finish.close ? close.other : NOBODY;
+  if (ending >= 0) finish(state, p, id, ending, power === FIST ? END.pile : END.clap);
   state.players.forEach((q, other) => {
     const d = gap(p, q);
-    if (other === id || isSafe(state, q) || d > rule.reach || (d > 4 && facing(p, q, d) < rule.cone)) return;
+    if (other === id || other === ending || isSafe(state, q) || d > rule.reach || (d > 4 && facing(p, q, d) < rule.cone)) return;
     // Pięść wyrzuca tam, gdzie się patrzy, a fala na wszystkie strony.
     throwOff(state, q, id, power === FIST ? ahead : wayTo(p, q), rule.throws);
     state.events.push({ type: 'hit', player: other, by: id, power: power === FIST ? 1 : 0.4, heavy: power === FIST });
@@ -287,6 +293,7 @@ function swing(state: HeroesState, p: Player, id: number, q: Player): void {
   }
   const by = p.tow;
   if (state.tick >= q.until) {
+    if (isWeak(p)) return finish(state, q, by, id, END.rubber);
     state.events.push({ type: 'hit', player: id, by, power: 0.6, heavy: true });
     q.ready = Math.min(q.ready, state.tick + POWERS[ARMS]!.wait);
     throwOff(state, p, by, { x: q.ax, y: q.ay, z: q.az }, rule.throws);

@@ -4,7 +4,7 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 
 | Projekt | Stan |
 |---|---|
-| Chwyt i wykończenia w Nadgenerałach | **Zatwierdzone 29 grudnia.** Kolejność jest w `TODO.md` |
+| Wykończenia dziewięciu pozostałych mocy w Nadgenerałach | Zatwierdzone 29 grudnia, po pograniu |
 | Pociąg pancerny, Okręt podwodny | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
@@ -18,53 +18,21 @@ Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 # Zatwierdzone
 
-## Nadgenerałowie: chwyt i wykończenia (pomysł autora, robimy później)
+## Nadgenerałowie: wykończenia pozostałych mocy
 
-29 grudnia autor zapytał, czy bardziej zaawansowana walka to przesada, i podał przykłady: łapanie, podbródkowe, klaśnięcie z bliska, od którego pęka głowa, i mocny cios w brzuch na wylot. Zgodził się na chwyt i krótkie wykończenia: „wymyśl ich więcej, zapisz teraz i dodamy później”. Komba, blok i lista ruchów do zapamiętania to przesada, bo minigra trwa parę minut, a część osób gra w nią pierwszy raz.
-
-**Zasady**
-
-- **Chwyt** to jeden nowy klawisz. Złapany wisi najwyżej sekundę, potem leci tam, gdzie patrzy łapiący: przez budynek albo w innego gracza. Zryw wyrywa z chwytu, a cios od kogoś z boku go przerywa. Chwyt przegrywa ze zwykłym ciosem, a wygrywa z ładowaniem mocnego.
-- **Wykończenie** działa tylko z bliska i tylko na kimś, komu zostało najwyżej 25% sił. Nie ma osobnego klawisza: decyduje to, czym się bije i z której strony.
-- Trwa najwyżej 0,7 s. Bijący stoi wtedy w miejscu i można go trafić. Trafiony puszcza, a ofiara ucieka i przez chwilę nikt jej nie poprawi.
-- Kamera ofiary pokazuje jej koniec, a reszcie nikt kamery nie zabiera.
-- Punkty jak za zwykłe pokonanie. Inaczej wszyscy czekaliby z ostatnim ciosem.
-- W zasadach to jeden stan i numer wykończenia. Każde następne to już tylko widok w `ui/world.ts` i części z `ui/gore.ts`, więc można je dokładać po jednym. Dźwięki z tego, co jest.
-
-**Dla każdego**
-
-| Kiedy | Co się dzieje |
-|---|---|
-| Naładowany mocny w brzuch | Pięść wychodzi plecami. Rywal wisi na ręce, patrzy na dziurę i dopiero z niej zjeżdża |
-| Zwykły z serii, od dołu | Podbródkowy: głowa odlatuje w górę, a ciało jeszcze stoi i salutuje. Głowa spada po chwili |
-| Chwyt z przodu | Osiłek wbija głową w jezdnię, zostają nogi. Śmigacz zabiera w górę i puszcza. Kombinator wyrywa wąsy, a za nimi idzie cała głowa |
-| Chwyt od tyłu | Złamanie na kolanie, dwa kawałki lecą w dwie strony |
-| Zryw w leżącego | Ląduje na nim obiema nogami. Zostają buty, czapka i kałuża |
-| Rywal przy ścianie | Głowa przez ścianę. Z drugiej strony budynku widać samą głowę, zdziwioną |
-
-**Dla mocy, każda ma własne**
+Chwyt i czternaście wykończeń już są, opis w `src/heroes/CLAUDE.md`. Te dziewięć robimy po pograniu, jeśli tamte się spodobają.
 
 | Moc | Co się dzieje |
 |---|---|
 | Laser z oczu | Świeci mu z bliska w oczy, światło wychodzi uszami, a potem stoi pusty mundur |
-| Wielka pięść | Wbija go w ziemię jak pal, w trzech uderzeniach, aż zostaje sama czapka |
-| Klaśnięcie | Głowa między dłońmi pęka, a czapka wylatuje w górę i siada z powrotem na szyi |
 | Rzut czym popadnie | Bierze go za nogi, kręci jak młotem i puszcza. W ścianie zostaje dziura w jego kształcie |
 | Żywa kula | Przejeżdża po nim i zwija go za sobą jak dywan |
 | Prędkość | Przebiega na wylot. Przez sekundę nic, a potem rywal rozjeżdża się w plastry |
 | Skok w miejscu | Pojawia się w środku rywala, więc rywal pęka jak balon |
 | Magnes | Wyrywa z niego wszystko z metalu: medale, guziki i sztuczną szczękę, a potem to wszystko wraca prosto w niego |
-| Gumowe ręce | Łapie za głowę i za nogi, rozciąga jak gumę i nie puszcza na czas |
-| Kolos | Bierze go w dwa palce i pstryka za horyzont albo zgniata jak puszkę |
 | Niewidzialność | Rywal unosi się za gardło, widać tylko pelerynę. Głowa robi dwa pełne obroty |
 | Cofnięcie | Ten sam cios trzy razy, za każdym razem odpada co innego |
-| Złodziej | Wyciąga mu serce, ogląda i chowa do kieszeni, a rywal jeszcze klepie się po swojej |
-| Rozdwojenie | Jedna kopia ciągnie za ręce, druga za nogi |
 | Odrastanie | Wbija mu własną urwaną rękę na wylot, a ona z drugiej strony macha na pożegnanie |
-
-**Kolejność:** najpierw chwyt, brzuch, podbródkowy i Klaśnięcie, czyli to, o co prosił autor. Potem Rozdwojenie, Gumowe ręce, Wielka pięść, Kolos i Złodziej, bo najbardziej widać je z daleka. Reszta po pograniu, jeśli pierwsze się spodobają.
-
-**Do sprawdzenia:** czy lepszy gracz nadal wygrywa 50–65% i czy nikt nie czeka z ciosem, aż rywal spadnie do 25%.
 
 # Czekają na „tak” autora
 

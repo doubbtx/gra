@@ -6,7 +6,6 @@ Dopisuje je drugie AI albo autor, a poprawia ten, kto zajmuje się minigrami. Po
 |---|---|---|---|
 | Kapral patrzy · 1280×720 i 1920×1080 | Zacznij partię z botami. Gdy kapral oświetla sklep, obserwuj gracza, który podchodzi do skrzynek skrajnie po prawej. W obu próbach było to przy 1:17 na zegarze. | Postać nadal jest na ekranie, ale prawa krawędź ucina końcówkę imienia „Pompa”. | Nad widocznym graczem mieści się całe imię. |
 | Tor pułapek · karta w obu rozmiarach | Przed biegiem otwórz „Dokładne zasady” i porównaj je z opisem strzału przy sterowaniu. | Karta kończy się na zrzucaniu obsady wieży. Nie wiadomo, jak strzał i dobiegnięcie do mety wpływają na wynik ani co zyskuje obrona. | Gracz powinien wiedzieć, że trafienie z karabinu daje 8 pkt, tyle co pierwsze miejsce na mecie, a przy braku finiszu obrońcy, którzy nie zostali trafieni, dostają po 5 pkt. |
-| Nadgenerałowie · 1280×720 i 1920×1080 | Leć główną ulicą między wieżą a kamienicą. Daj się znokautować przy drzewie na skrzyżowaniu. Obserwuj kamerę przy komunikacie „Wracasz z nieba. Wybierz, komu na głowę”. | W obu próbach przy 0:35 pierwszej połowy korona drzewa zasłoniła środek i prawą część ekranu, w tym miejsce walki. | Powinno być widać rywali i miejsce powrotu, gdy gra każe wybrać cel. |
 | Belka graczy · własny nick | Wybierz żółty mundur. | Złoty nick na mieszanym tle ma kontrast 1,66 do 1. | Zachować kolor i obrys, zwiększyć kontrast tekstu zgodnie z [pomiarem](UI-PC.md). |
 
 ## Błędy językowe

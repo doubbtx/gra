@@ -113,6 +113,8 @@ export class TownView {
   private pots: { root: THREE.Object3D; soup: THREE.Object3D }[] = [];
   private masks: number[] = [];
   private seed = -1;
+  /** Korony drzew w mieście: środek na ziemi i wielkość. */
+  private crowns: { x: number; z: number; size: number }[] = [];
   /** Wołane dla każdego zburzonego klocka: miejsce i kolor. */
   onFall: (spot: THREE.Vector3, paint: string) => void = () => {};
 
@@ -287,12 +289,19 @@ export class TownView {
       this.yards.add(root);
       return { root, soup };
     });
+    this.crowns = town.yards.flatMap(({ x, y, look }) => (TREES[look % YARDS.length] ?? []).map(([left, deep, size]) => ({ x: x + left, z: deep - y, size })));
     town.yards.forEach(({ x, y, look }) => {
       const yard = YARDS[look % YARDS.length]!();
       yard.position.set(x, 0, -y);
       this.yards.add(yard);
     });
     this.root.add(this.yards);
+  }
+
+  /** Podnosi kamerę nad drzewo, w którego koronie by stanęła. */
+  clear(eye: THREE.Vector3): THREE.Vector3 {
+    for (const { x, z, size } of this.crowns) if (Math.hypot(eye.x - x, eye.z - z) < 3.4 * size) eye.y = Math.max(eye.y, 6.4 * size);
+    return eye;
   }
 }
 
@@ -332,11 +341,14 @@ const car = (x: number, z: number, turn: number, paint: string) => put(group(
   ...[-1, 1].flatMap((s) => [-1.2, 1.2].map((at) => put(tube(0.42, 0.42, 0.3, '#2a2430', 'matte', 9), s * 0.9, 0.42, at, 0, 0, Math.PI / 2))),
 ), x, 0, z, 0, turn);
 
+/** Drzewa na działkach, w kolejności z `YARDS`: w prawo, w głąb i wielkość. */
+const TREES: readonly (readonly (readonly [number, number, number])[])[] = [[[-7, -7, 1], [7, -6, 1.2], [-6, 7, 1.4], [8, 7, 1], [0, -9, 1.2]], [], [], [[-9, 6, 1], [9, -7, 1.3]]];
+
 const YARDS: readonly (() => THREE.Object3D)[] = [
-  () => bake(group(...[[-7, -7], [7, -6], [-6, 7], [8, 7], [0, -9]].map(([x, z], i) => tree(x!, z!, 1 + (i % 3) * 0.2)), put(box(3, 0.2, 0.9, '#b5763c'), 5, 0.7, 0), put(box(2.6, 0.7, 0.2, INK), 5, 0.35, 0)), { grounded: true }),
+  () => bake(group(...TREES[0]!.map((at) => tree(...at)), put(box(3, 0.2, 0.9, '#b5763c'), 5, 0.7, 0), put(box(2.6, 0.7, 0.2, INK), 5, 0.35, 0)), { grounded: true }),
   () => bake(group(car(-6, -5, 0.1, '#e8c51d'), car(-2, -5, -0.05, '#d8303c'), car(6, -5, 0, '#3f7fd0'), car(4, 7, 1.5, '#79be62')), { grounded: true }),
   () => bake(group(...[-1, 1].flatMap((s) => [limb([s * 9, 0, -2.4], [s * 9, 2.6, -2.4], 0.12, '#fffaf0'), limb([s * 9, 0, 2.4], [s * 9, 2.6, 2.4], 0.12, '#fffaf0'), limb([s * 9, 2.6, -2.4], [s * 9, 2.6, 2.4], 0.12, '#fffaf0')]), put(ball(0.5, '#fffaf0'), 4, 0.5, 3)), { grounded: true }),
-  () => bake(group(put(box(4.4, 1.3, 7, '#6f8a56'), 0, 1.3, 0), put(box(3, 1.1, 3, '#7f9a62'), 0, 2.4, 0.2), limb([0, 2.5, 1], [0, 2.9, 6.4], 0.24, '#5a7048'), ...[-1, 1].map((s) => put(box(1, 1.3, 7.4, '#3a3540'), s * 2.2, 0.7, 0)), tree(-9, 6), tree(9, -7, 1.3)), { grounded: true }),
+  () => bake(group(put(box(4.4, 1.3, 7, '#6f8a56'), 0, 1.3, 0), put(box(3, 1.1, 3, '#7f9a62'), 0, 2.4, 0.2), limb([0, 2.5, 1], [0, 2.9, 6.4], 0.24, '#5a7048'), ...[-1, 1].map((s) => put(box(1, 1.3, 7.4, '#3a3540'), s * 2.2, 0.7, 0)), ...TREES[3]!.map((at) => tree(...at))), { grounded: true }),
 ];
 
 /** Pomnik na rynku: cokół i generał bez konia. Dwa klocki, więc dwie części. */

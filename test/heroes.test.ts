@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BOT_SKILLS } from '../src/heroes/data/bots.ts';
+import { END, ENDS } from '../src/heroes/data/ends.ts';
 import { ARMS, BALL, BLINK, CLAP, FIST, GHOST, GIANT, KINDS, LASER, MAGNET, POWERS, REGROW, REWIND, SPEED, THIEF, TOSS, TWINS } from '../src/heroes/data/powers.ts';
 import { RULES } from '../src/heroes/data/rules.ts';
 import { CHUNK, fullMask, townOf } from '../src/heroes/data/town.ts';
@@ -409,4 +410,104 @@ test('gatunki: Śmigacz lata szybciej od Osiłka, a Kombinator najmocniej bije w
   assert.ok(loss(GHOST, 1) > loss(GHOST, -1) * 1.3, 'w plecy boli bardziej');
   assert.equal(loss(FIST, 1), loss(FIST, -1));
   assert.ok(loss(FIST, -1) > loss(SPEED, -1), 'Osiłek bije mocniej');
+});
+
+/** To samo tuż pod sufitem, żeby w pierwszym ticku nikogo nie ściągało w dół. */
+function close(far: number, power = SPEED): HeroesState {
+  const state = fight(far, power);
+  for (const p of state.players) p.z = 38;
+  return state;
+}
+const ko = (events: GameEvent[]) => events.find((e) => e.type === 'ko');
+
+test('chwyt: złapany wisi przed łapiącym, a potem leci tam, gdzie tamten patrzy', () => {
+  const state = close(6);
+  const [p, q] = [state.players[0]!, state.players[1]!];
+  const events = wait(state, RULES.grab.lunge, { 0: { ...NORTH, grab: true } });
+  assert.ok(events.some((e) => e.type === 'seize' && e.player === 1));
+  assert.equal(q.how, 'held');
+  const east = { x: 1, y: 0, z: 0 };
+  wait(state, 14, { 0: east });
+  assert.ok(gap(p, { ...q, x: q.x - RULES.grab.near }) < 1, 'wisi po tej stronie, w którą patrzy łapiący');
+  const thrown = wait(state, RULES.grab.most, { 0: east });
+  assert.ok(thrown.some((e) => e.type === 'hurl'), 'po sekundzie i tak rzuca');
+  assert.ok(q.x - p.x > 10 && q.hp < RULES.hp);
+});
+
+test('zryw wyrywa z chwytu, a łapiący przez chwilę nic nie może', () => {
+  const state = close(6);
+  wait(state, RULES.grab.lunge, { 0: { ...NORTH, grab: true } });
+  assert.equal(state.players[1]!.how, 'held');
+  assert.ok(!tick(state, { 0: NORTH, 1: { dash: true } }).some((e) => e.type === 'free'), 'nie od razu');
+  wait(state, RULES.grab.escape, { 0: NORTH });
+  assert.ok(tick(state, { 0: NORTH, 1: { dash: true } }).some((e) => e.type === 'free' && e.player === 1));
+  assert.equal(state.players[1]!.how, 'fly');
+  assert.ok(state.players[0]!.hold < 0 && state.players[0]!.stun > state.tick);
+});
+
+test('cios z boku przerywa chwyt', () => {
+  const state = close(6);
+  wait(state, RULES.grab.lunge, { 0: { ...NORTH, grab: true } });
+  hurt(state, 0, 2, 5);
+  assert.equal(state.players[1]!.how, 'fly');
+  assert.equal(state.players[0]!.hold, -1);
+});
+
+test('chwyt przegrywa ze zwykłym ciosem, a wygrywa z ładowaniem mocnego', () => {
+  const south = { x: 0, y: -1, z: 0 };
+  const jab = close(6);
+  tick(jab, { 0: { ...NORTH, grab: true }, 1: { ...south, hit: true } });
+  wait(jab, 20, { 0: NORTH, 1: south });
+  assert.ok(jab.players.every((p) => p.how !== 'held'));
+  assert.ok(jab.players[0]!.hp < RULES.hp && jab.players[1]!.hp === RULES.hp);
+  const heavy = close(6);
+  wait(heavy, RULES.grab.lunge, { 0: { ...NORTH, grab: true }, 1: { ...south, heavy: true } });
+  assert.equal(heavy.players[1]!.how, 'held');
+  assert.equal(heavy.players[1]!.charge, 0);
+});
+
+test('wykończenie: tylko na kimś, komu została ćwierć sił, i zależy od tego, czym się bije', () => {
+  const strong = { 0: { ...NORTH, heavy: true } };
+  const healthy = close(6);
+  wait(healthy, RULES.heavy.most, strong);
+  assert.ok(!wait(healthy, 30, { 0: NORTH }).some((e) => e.type === 'finish'));
+
+  const gut = close(6);
+  wait(gut, RULES.heavy.most, strong);
+  gut.players[1]!.hp = RULES.hp * RULES.finish.part - 2;
+  const events = wait(gut, 90, { 0: NORTH });
+  assert.ok(events.some((e) => e.type === 'finish' && e.player === 1 && e.end === END.gut));
+  const end = ko(events);
+  assert.ok(end?.type === 'ko' && end.end === END.gut && end.by === 0);
+  assert.equal(gut.players[0]!.points, RULES.points.ko, 'punkty jak za zwykłe pokonanie');
+
+  const grab = (ay: number) => {
+    const state = close(6);
+    Object.assign(state.players[1]!, { hp: 20, ay });
+    const done = ko(wait(state, 90, { 0: { ...NORTH, grab: true } }));
+    return done?.type === 'ko' ? done.end : -1;
+  };
+  assert.equal(grab(1), END.knee, 'od tyłu łamie na kolanie');
+  assert.ok([END.slam, END.lift, END.whiskers].includes(grab(-1)), 'z przodu zależy od gatunku');
+
+  const clap = close(4, CLAP);
+  clap.players[1]!.hp = 20;
+  const done = ko(wait(clap, 90, { 0: { ...NORTH, power: true } }));
+  assert.ok(done?.type === 'ko' && done.end === END.clap);
+});
+
+test('w czasie wykończenia ofiary nikt inny nie ruszy, a trafiony bijący ją puszcza', () => {
+  const state = close(6);
+  state.players[1]!.hp = 20;
+  wait(state, RULES.grab.lunge, { 0: { ...NORTH, grab: true } });
+  const q = state.players[1]!;
+  assert.ok(state.players[0]!.end >= 0 && isSafe(state, q));
+  hurt(state, 0, 2, 5);
+  assert.equal(q.how, 'fly');
+  assert.ok(isSafe(state, q), 'przez chwilę nikt jej nie poprawi');
+  assert.ok(!wait(state, 90).some((e) => e.type === 'ko'));
+});
+
+test('żadne wykończenie nie trwa dłużej niż 0,7 s', () => {
+  for (const { key, ticks } of ENDS) assert.ok(ticks <= 42, key);
 });

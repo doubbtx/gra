@@ -26,7 +26,7 @@ const actions: Record<MinigameKey, Bindings> = {
   corporal: { 0: ['Space', 'Pchnij'], 6: ['ShiftLeft', 'Skradanie'] },
   junk: { 0: ['Space', 'Gwizd'], 7: ['KeyE', 'Akcja'] },
   planes: { 0: ['Space', 'Beczka'], 2: ['KeyF', 'Mąka'], 6: ['right', 'Zbliżenie'], 7: ['left', 'Ogień'] },
-  heroes: { 0: ['Space', 'Zryw'], 2: ['KeyE', 'Moc'], 6: ['right', 'Mocny cios'], 7: ['left', 'Cios'], 12: ['Digit2', 'Druga moc'], 14: ['Digit1', 'Pierwsza moc'], 15: ['Digit3', 'Trzecia moc'] },
+  heroes: { 0: ['Space', 'Zryw'], 1: ['KeyF', 'Chwyt'], 2: ['KeyE', 'Moc'], 6: ['right', 'Mocny cios'], 7: ['left', 'Cios'], 12: ['Digit2', 'Druga moc'], 14: ['Digit1', 'Pierwsza moc'], 15: ['Digit3', 'Trzecia moc'] },
   scrap: { 0: ['Space', 'Tył'], 6: ['right', 'Przód'], 7: ['left', 'Dach / dźwig'] },
   golf: { 3: ['KeyQ', 'Widok z góry'], 0: ['KeyR', 'Na dołek / przesuń flagę'], 7: ['left', 'Proch / parasol / ostrzał'] },
   nail: { 0: ['left', 'Lewy gwóźdź'], 1: ['right', 'Prawy gwóźdź'], 3: ['KeyE', 'Pięść w wieko'] },

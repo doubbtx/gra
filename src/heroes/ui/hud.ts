@@ -5,6 +5,7 @@ import type { Portraits } from '../../ui/figure.ts';
 import { ARMS, BALL, GHOST, GIANT, KINDS, LASER, POWERS, REGROW, SPEED, TWINS } from '../data/powers.ts';
 import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
+import { isFinishing, isWeak } from '../sim/grapple.ts';
 import { canDash, dashWait, facing, gap, has, isBig, isDashing, isGhost, powerOf, twinAt } from '../sim/heroes.ts';
 import type { HeroesState } from '../sim/types.ts';
 import { ICONS } from './icons.ts';
@@ -16,6 +17,7 @@ const CUT = 88;
 const LASTS: Record<number, number> = { [GHOST]: RULES.ghost.ticks, [SPEED]: RULES.speed.ticks, [BALL]: RULES.ball.ticks, [ARMS]: RULES.arms.ticks, [GIANT]: RULES.giant.ticks, [TWINS]: RULES.twins.ticks, [REGROW]: RULES.regrow.ticks };
 const EDGE = { x: 0.42, y: 0.38 };
 const GUST = '<svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 18h7" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>';
+const HAND = '<svg viewBox="0 0 24 24"><path d="M7 12V6.500a1.500 1.500 0 0 1 3 0V11V4.500a1.500 1.500 0 0 1 3 0V11V5.500a1.500 1.500 0 0 1 3 0V12V8.500a1.500 1.500 0 0 1 3 0V15c0 4-3 6.500-6.500 6.500S8 20 6.500 17.500L3.600 13.200c-.9-1.500 1-2.800 2.100-1.600L7 13z" fill="currentColor"/></svg>';
 
 type Popup = { text: string; since: number };
 
@@ -40,7 +42,7 @@ export class Hud {
       <div class="sight"><svg viewBox="-30 -30 60 60"><circle class="load" r="22" pathLength="100" transform="rotate(-90)"/><path class="hit" d="M-10-10l-6-6M10-10l6-6M-10 10l-6 6M10 10l6 6"/></svg></div>
       <div class="pops"></div>
       <div class="health"><b></b><i><u></u></i></div>
-      <ul class="tools"><li class="gust"><b>${GUST}</b><kbd>Spacja</kbd><span>${TEXTS.dash}</span></li><li class="power"><b></b><kbd>E</kbd><span></span></li></ul>
+      <ul class="tools"><li class="gust"><b>${GUST}</b><kbd>Spacja</kbd><span>${TEXTS.dash}</span></li><li class="grab"><b>${HAND}</b><kbd>F</kbd><span>${TEXTS.grab}</span></li><li class="power"><b></b><kbd>E</kbd><span></span></li></ul>
       <p class="warn" hidden></p>
       <section class="shelf" hidden><h2></h2><div class="covers"></div><div class="left"><u></u></div></section>
       <div class="splash" hidden><p></p><h1></h1></div>`;
@@ -106,6 +108,7 @@ export class Hud {
     const text = state.phase !== 'play' ? ''
       : me.how === 'gone' ? TEXTS.gone
       : me.how === 'drop' ? TEXTS.drop
+      : me.how === 'held' && !isFinishing(state.players[me.tow] ?? me) && canDash(state, me) ? TEXTS.held
       : me.how === 'flung' && canDash(state, me) ? TEXTS.flung
       : state.tick < me.robbed ? TEXTS.robbed(Math.ceil((me.robbed - state.tick) / 60))
       : '';
@@ -160,6 +163,10 @@ export class Hud {
     const wait = Math.max(0, Math.min(1, (state.tick - me.dashed) / dashWait(me)));
     gust.classList.toggle('ready', wait >= 1);
     gust.style.setProperty('--full', `${Math.round(wait * 100)}%`);
+    const grab = this.find('.grab');
+    const rest = Math.max(0, Math.min(1, 1 - (me.grab - state.tick) / RULES.grab.every));
+    grab.classList.toggle('ready', rest >= 1);
+    grab.style.setProperty('--full', `${Math.round(rest * 100)}%`);
     const box = this.find('.power');
     const power = powerOf(state, me);
     const kind = POWERS[power];
@@ -187,7 +194,7 @@ export class Hud {
     });
     this.fill('.tags', apart(spots).map(({ x, y, id, scale }) => {
       const { uniform, name } = GENERALS[cast[id]!]!;
-      return `<span style="--c:${uniform};--left:${Math.round((100 * state.players[id]!.hp) / RULES.hp)}%;transform:translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-100%) scale(${scale.toFixed(2)})">${plain(name)}<u></u></span>`;
+      return `<span class="${isWeak(state.players[id]!) ? 'weak' : ''}" style="--c:${uniform};--left:${Math.round((100 * state.players[id]!.hp) / RULES.hp)}%;transform:translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-100%) scale(${scale.toFixed(2)})">${plain(name)}<u></u></span>`;
     }).join(''));
   }
 

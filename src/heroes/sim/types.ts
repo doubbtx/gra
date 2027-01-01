@@ -1,11 +1,11 @@
 /** Kierunek patrzenia to `x`, `y`, `z`. `go` i `side` to lot w tę stronę i w bok, a `pick` wybrana okładka, od 1 do 3. */
-export type Input = { x: number; y: number; z: number; go: number; side: number; hit: boolean; heavy: boolean; dash: boolean; power: boolean; pick: number };
+export type Input = { x: number; y: number; z: number; go: number; side: number; hit: boolean; heavy: boolean; grab: boolean; dash: boolean; power: boolean; pick: number };
 
 /**
  * `fly` lata i bije, `flung` leci po ciosie i nic nie może, `down` leży w kraterze, `gone` jest za horyzontem,
- * a `drop` spada z nieba.
+ * `drop` spada z nieba, a `held` wisi w cudzych rękach.
  */
-export type How = 'fly' | 'flung' | 'down' | 'gone' | 'drop';
+export type How = 'fly' | 'flung' | 'down' | 'gone' | 'drop' | 'held';
 
 export type Player = {
   x: number;
@@ -34,7 +34,7 @@ export type Player = {
   swung: number;
   combo: number;
   comboAt: number;
-  /** Doskok: do tego ticku, do kogo i z jakim ciosem: 0 zwykły, powyżej siła mocnego, a -1 kradzież mocy. */
+  /** Doskok: do tego ticku, do kogo i z jakim ciosem: 0 zwykły, powyżej siła mocnego, -1 kradzież mocy, a -2 chwyt. */
   lunge: number;
   target: number;
   blow: number;
@@ -50,8 +50,13 @@ export type Player = {
   marks: number[];
   /** Budynki przebite w tym locie, po bicie na budynek. */
   through: number;
-  /** Kto ciągnie go magnesem, albo -1. */
+  /** Kto ciągnie go magnesem albo trzyma, albo -1. */
   tow: number;
+  /** Kogo sam trzyma, do którego ticku i od którego może łapać znowu. `end` to numer wykończenia, a -1 zwykły chwyt. */
+  hold: number;
+  grip: number;
+  end: number;
+  grab: number;
   /** Trzy moce do wyboru, wybrana i to, czy już potwierdzona. */
   offer: number[];
   power: number;
@@ -104,7 +109,13 @@ export type GameEvent =
   | { type: 'bowl'; player: number; by: number }
   | { type: 'crater'; player: number; x: number; y: number }
   | { type: 'recover'; player: number }
-  | { type: 'ko'; player: number; by: number; vx: number; vy: number; vz: number }
+  /** Chwyt, rzut złapanym i wyrwanie się. */
+  | { type: 'seize'; player: number; by: number }
+  | { type: 'hurl'; player: number; by: number }
+  | { type: 'free'; player: number; by: number }
+  | { type: 'finish'; player: number; by: number; end: number }
+  /** `end` to numer wykończenia albo -1. */
+  | { type: 'ko'; player: number; by: number; end: number; vx: number; vy: number; vz: number }
   | { type: 'assist'; player: number; whom: number }
   | { type: 'land'; player: number; hits: number }
   | { type: 'soup'; player: number; pot: number }

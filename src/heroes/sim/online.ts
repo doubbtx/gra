@@ -14,7 +14,7 @@ export const HEROES: Rules<HeroesState, Input, BotMind> = {
   idle: IDLE_INPUT,
   fields: {
     x: { scale: 1000, limit: 1000 }, y: { scale: 1000, limit: 1000 }, z: { scale: 1000, limit: 1000 },
-    go: { scale: 100, limit: 100 }, side: { scale: 100, limit: 100 }, hit: 'held', heavy: 'held', dash: 'press', power: 'held', pick: { scale: 1, limit: 3 },
+    go: { scale: 100, limit: 100 }, side: { scale: 100, limit: 100 }, hit: 'held', heavy: 'held', grab: 'press', dash: 'press', power: 'held', pick: { scale: 1, limit: 3 },
   },
   create: createHeroes,
   step,

@@ -2,6 +2,7 @@ import { ARMS, BALL, BLINK, CLAP, FIST, GHOST, GIANT, LASER, MAGNET, REGROW, REW
 import type { BotSkill } from '../data/bots.ts';
 import { RULES } from '../data/rules.ts';
 import { townOf } from '../data/town.ts';
+import { isFinishing, isWeak } from './grapple.ts';
 import { canDash, facing, gap, has, IDLE_INPUT, isDashing, isFree, isGhost, isSafe, powerOf, twinAt } from './heroes.ts';
 import { long, look, type Vec } from './town.ts';
 import type { HeroesState, Input, Player } from './types.ts';
@@ -93,6 +94,7 @@ export function botInput(mind: BotMind, state: HeroesState, id: number): Input {
     const act = skill.dodge * 0.09;
     return { ...IDLE_INPUT, x: p.ax, y: p.ay, z: p.az, dash: p.how === 'flung' && random(mind) < act, power: skill.odd !== 'plain' && power === REWIND && p.hp < 55 && random(mind) < act };
   }
+  if (p.how === 'held') return { ...IDLE_INPUT, x: p.ax, y: p.ay, z: p.az, dash: random(mind) < 0.02 + skill.dodge * 0.07 };
   if (p.how === 'drop') return q ? order(wayTo(p, { ...q, z: p.z }), { go: Math.min(1, long(q.x - p.x, q.y - p.y) / 6) }) : IDLE_INPUT;
   if (!q) return order(wayTo(p, { x: 0, y: 0, z: 14 }), { go: 0.6 });
 
@@ -109,10 +111,12 @@ export function botInput(mind: BotMind, state: HeroesState, id: number): Input {
     if (pot >= 0) return order(route(state, mind, p, { ...spots[pot]!, z: 2 }), { go: 1, dash: gap(p, q) < 9 && random(mind) < 0.03, power: power === REWIND && p.hp < 40 && random(mind) < 0.05 });
   }
 
-  // Kogo trzyma gumowymi rękami, tym celuje w najbliższy dom.
-  if (has(state, p, ARMS)) {
+  // Kogo trzyma, tym celuje w najbliższy dom.
+  if (has(state, p, ARMS) || (p.hold >= 0 && !isFinishing(p))) {
     const homes = townOf(state.town).buildings.filter((b, i) => b.h > 2 && state.masks[i]).map((b) => ({ x: b.x, y: b.y, z: 9 })).sort((a, b) => gap(p, a) - gap(p, b));
-    return order(wayTo(p, skill.clever ? homes[0] ?? q : q), { go: 0.4 });
+    const way = wayTo(p, skill.clever || p.hold >= 0 ? homes[0] ?? q : q);
+    const ripe = p.grip - state.tick < RULES.grab.most - (skill.clever ? 18 : 34);
+    return order(way, { go: 0.4, hit: p.hold >= 0 && ripe && p.ax * way.x + p.ay * way.y + p.az * way.z > 0.9 });
   }
   // Rozdwojonego bierze za tego, kto akurat wpadł mu w oko, więc często za kopię.
   const guess = Math.floor((state.tick + id * 67) / 130) % 3;
@@ -139,6 +143,10 @@ export function botInput(mind: BotMind, state: HeroesState, id: number): Input {
   }
   const near = open && state.tick >= p.wait && front > 0.86 && d < RULES.jab.reach;
   if (!near) mind.seen = state.tick;
+  // Chwyt: na tego, kto ładuje cios, kto ledwo żyje albo stoi za blisko.
+  const catches = skill.odd === 'plain' || skill.odd === 'charger' || skill.odd === 'jabber' || state.tick < p.grab || !near || d > RULES.grab.reach - 1 ? 0
+    : isWeak(q) ? 0.05 : q.charge > 0 || state.tick < q.stun ? 0.07 : 0.008;
+  if (random(mind) < catches * (skill.clever ? 1.4 : 0.7)) return { ...input, grab: true };
   const strong = has(state, p, REGROW) ? 0 : skill.odd === 'charger' ? 1 : skill.odd === 'jabber' ? 0 : skill.heavy;
   // Ogłuszony rywal to okazja na mocny cios, podobnie jak ktoś daleko, kto jeszcze nie patrzy.
   if (state.tick >= p.wait && d < 24 && (state.tick < q.stun - 12 || d > 9 || skill.odd === 'charger') && random(mind) < strong * 0.09) {

@@ -22,6 +22,9 @@
 .tags, .edge { inset: 0; }
 .tags span { position: absolute; left: 0; top: 0; padding: 1px 9px 7px; overflow: hidden; border-radius: 7px; background: color-mix(in srgb, var(--c) 82%, #17131c); box-shadow: 0 0 0 2.500px var(--ink); color: #fff; font-size: 15px; font-weight: 700; line-height: 1.350; white-space: nowrap; transform-origin: 50% 100%; }
 .tags u { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: linear-gradient(90deg, var(--paper) var(--left), var(--ink) 0); }
+/* Kogo da się już wykończyć z bliska. */
+.tags .weak { box-shadow: 0 0 0 3px #ff4b3e; }
+.tags .weak u { background: linear-gradient(90deg, #ff4b3e var(--left), var(--ink) 0); }
 .edge span { position: absolute; left: 0; top: 0; }
 .edge img { position: absolute; width: 50px; translate: -50% -50%; filter: drop-shadow(0 0 1.500px var(--ink)) drop-shadow(0 0 1.500px var(--ink)); }
 .edge i { position: absolute; width: 0; height: 0; }

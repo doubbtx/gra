@@ -1,9 +1,12 @@
 import { Synth } from '../../ui/synth.ts';
 import type { Effect } from '../../ui/effects.ts';
 import { ARMS, BALL, BLINK, CLAP, FIST, GHOST, GIANT, LASER, MAGNET, POWERS, REGROW, REWIND, SPEED, THIEF, TOSS, TWINS } from '../data/powers.ts';
+import { ENDS } from '../data/ends.ts';
+import { isFinishing } from '../sim/grapple.ts';
 import { gap, isRunning, placesOf, powerOf } from '../sim/heroes.ts';
 import type { Vec } from '../sim/town.ts';
 import type { GameEvent, HeroesState } from '../sim/types.ts';
+import { BEATS } from './ends.ts';
 
 const CASTS: Record<number, Effect> = { [FIST]: 'storm_horn', [CLAP]: 'whoosh_heavy', [SPEED]: 'whoosh_heavy', [BLINK]: 'swap', [MAGNET]: 'magnet_catch', [GHOST]: 'whoosh_light', [REWIND]: 'rewind', [THIEF]: 'crate_steal', [LASER]: 'wires_spark', [TOSS]: 'part_heavy', [BALL]: 'cannon', [ARMS]: 'glove_spring', [GIANT]: 'storm_horn', [TWINS]: 'swap', [REGROW]: 'cloth_rip' };
 
@@ -12,6 +15,8 @@ export class Sound extends Synth {
   protected override readonly scene = 'amb_sky';
   private crashed = -99;
   private dashed = -999;
+  /** Do którego ticku zagrały już trzaski wykończeń. */
+  private beaten = 0;
 
   onEvents(events: readonly GameEvent[], human: number, state: HeroesState): void {
     const me = state.players[human]!;
@@ -47,11 +52,19 @@ export class Sound extends Synth {
         this.effect('punch', 0.75 * loud, { pan, rate: e.heavy ? 0.8 : 1 });
         if (e.heavy) this.effect('hammer_slam', 0.8 * loud, { pan, wet: 0.25 });
       }
+      if (e.type === 'seize') {
+        this.effect('punch', 0.5 * loud, { pan, rate: 0.7 });
+        this.effect('cloth_rip', 0.35 * loud, { pan, rate: 1.4 });
+      }
+      if (e.type === 'hurl') this.effect('whoosh_heavy', 0.8 * loud, { pan, rate: 0.8 });
+      if (e.type === 'free') this.effect('glove_spring', 0.6 * loud, { pan });
       if (e.type === 'clash') this.effect('blast', 0.7 * Math.max(near, loud), { pan, wet: 0.3 });
       if (e.type === 'bowl') this.effect('helmet_bonk', 0.7 * loud, { pan });
       if (e.type === 'crater') this.effect('ditch_land', 0.9 * Math.max(near * 0.7, loud), { pan });
       if (e.type === 'ko') {
-        this.effect('mine_fly', 0.85 * Math.max(near * 0.5, loud), { pan, wet: 0.3 });
+        // Wykończenie z bliska ma własne trzaski, a tu słychać tylko lot za horyzont.
+        if (e.end < 0) this.effect('mine_fly', 0.85 * Math.max(near * 0.5, loud), { pan, wet: 0.3 });
+        else this.effect(ENDS[e.end]!.key === 'crush' ? 'mine_fly' : 'body_fall', 0.7 * loud, { pan, delay: ENDS[e.end]!.key === 'crush' ? 0 : 0.5 });
         if (byMe) this.effect('medal', 0.5, { delay: 0.25 });
       }
       if (e.type === 'land') this.effect('mine_blast', (mine ? 0.8 : 0.6 * near), { pan });
@@ -74,6 +87,18 @@ export class Sound extends Synth {
     const speed = Math.sqrt(me.vx * me.vx + me.vy * me.vy + me.vz * me.vz);
     if (me.how === 'drop') this.hum('lot', 'plane_dive', 0.4);
     else if (me.how !== 'gone') this.hum('lot', 'plane_fly', Math.min(0.26, 0.04 + speed * 0.13), isRunning(state, me) ? 1.6 : 0.8 + speed * 0.3);
+    const last = Math.min(this.beaten, state.tick);
+    this.beaten = state.tick;
+    state.players.forEach((p, id) => {
+      if (!isFinishing(p)) return;
+      const q = state.players[p.hold]!;
+      const { key, ticks } = ENDS[p.end]!;
+      const near = id === human || p.hold === human ? 1 : Math.max(0, 1 - gap(me, q) / 60) ** 2 * 0.7;
+      for (const { at, sound, rate = 1, loud = 1 } of BEATS[key]) {
+        const due = q.since + 1 + Math.round(at * ticks);
+        if (due > last && due <= state.tick) this.effect(sound, 0.8 * near * loud, { rate, wet: 0.2 });
+      }
+    });
     state.players.forEach((p, id) => {
       if (powerOf(state, p) !== LASER || state.tick - p.on > 2) return;
       this.hum(`laser${id}`, 'target_cart', id === human ? 0.5 : 0.35 * Math.max(0, 1 - gap(me, p) / 60), 2.2);

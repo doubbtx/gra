@@ -20,7 +20,7 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 | 5 | Wojna złomów | Widok zza kierownicy, z lusterkiem. Cztery place z maszynami na czerwony przycisk. Sześć miejsc na części: doszły silnik i boki, trzy podwozia i dziewięć broni | **Zrobione** |
 | 6 | Więcej osób w pokoju | Autor: „to zróbmy lobby takie bez limitu, jak się da”. Do 16 osób. Kto przyjdzie w trakcie, przejmuje bota, a dla kogo nie ma miejsca, ten ogląda i wchodzi, gdy się zwolni. Doszło ośmiu generałów i dwie większe mapy | **Zrobione** |
 | 7 | Zamach na ministra | Zamiast VIP-a z tortami: strzelcy w oknach, snajperzy na dachach, bomba w kartonie po torcie, pistolet pod gazetą i sobowtóry ze studzienki | **Zrobione** |
-| 8 | Nadgenerałowie: chwyt i wykończenia | | |
+| 8 | Nadgenerałowie: chwyt i wykończenia | Klawisz F łapie i rzuca, a kto ma ćwierć sił, tego wykańcza się na czternaście sposobów | **Zrobione** |
 | 9 | Podsumowanie wieczoru | `IDEAS.md` | |
 
 [Pięć reakcji generałów](../src/campaign/CLAUDE.md#reakcje-generałów) jest w poczekalni i na podium. Wspólne gesty wymagają serwera z obsługą reakcji. Na starszym serwerze z tym samym numerem zasad widzi je tylko nadawca.
@@ -43,7 +43,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Jeden nabój: Dworzec i Magazyn. Czy w Magazynie nie jest za ciasno, a na Dworcu widać, kto gdzie jest.
 - Dyktando: czy nowe trudniejsze słowa nie są za trudne.
 - Nowa mapa: czy głowy w rankingu są czytelne, czy okienko przy prowincji nie zasłania tego, co trzeba, i czy przejścia nie są za szybkie.
-- **Nadgenerałowie:** czy walka jest czytelna w ośmiu, czy nie leci się za długo po ciosie, czy brutalności jest w sam raz, czy różnicę między gatunkami się czuje i które z piętnastu mocy są nudne albo za mocne.
+- **Nadgenerałowie:** czy walka jest czytelna w ośmiu, czy nie leci się za długo po ciosie, czy brutalności jest w sam raz, czy różnicę między gatunkami się czuje i które z piętnastu mocy są nudne albo za mocne. Czy chwyt łatwo trafić, czy da się z niego wyrwać i czy wykończenia nie nudzą po paru partiach. W pomiarach samo klepanie zwykłym ciosem jest za dobre, zob. `src/heroes/CLAUDE.md`.
 - **Ostatni gwóźdź:** czy czasy są sprawiedliwe przez internet.
 - **Chowany w graty od nowa:** czy wynoszenie łupu wciąga dłużej niż trzy rundy, czy dwóch szukających to nie za dużo i czy w magazynie bez prądu cokolwiek widać.
 - Dwupłatowce od nowa: czy lot za myszą jest wygodny i czy widać, komu co odpadło.

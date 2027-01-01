@@ -18,6 +18,13 @@ export const RULES = {
   dash: { speed: 1.35, ticks: 10, every: 84, recover: 130, from: 13 },
   jab: { every: 19, miss: 27, reach: 10, cone: 0.92, near: 4.6, lunge: 11, speed: 1.2, touch: 3.1, damage: 7, last: 9, chain: 46, push: 0.24, throws: 0.85, stun: 15 },
   heavy: { least: 14, most: 52, slow: 0.45, reach: 16, cone: 0.95, lunge: 9, more: 11, speed: 1.55, touch: 3.5, damage: 14, extra: 18, throws: 1.25, further: 1.15, wait: 34, miss: 30, clash: 0.95 },
+  /**
+   * Chwyt: `least` i `most` to jak krótko i jak długo można trzymać, po `escape` da się wyrwać zrywem, a wtedy trzymający
+   * przez `loose` nic nie może. Pudło kosztuje `miss`.
+   */
+  grab: { reach: 9, cone: 0.88, lunge: 12, speed: 1.2, touch: 3.1, every: 170, miss: 26, least: 18, most: 60, escape: 10, loose: 24, near: 2.5, slow: 0.5, damage: 8, throws: 1.45 },
+  /** Wykończyć można kogoś, komu została taka część sił. Uratowanego przez `spare` nikt nie ruszy. */
+  finish: { part: 0.25, charge: 0.55, close: 5.5, stomp: 3.2, wall: 10, push: 0.55, spare: 50 },
   /** Zryw i mocny cios przebijają ścianę, ale kosztuje to trochę sił i pędu. */
   ram: { hurt: 3, keeps: 0.85 },
   /** Lot po mocnym ciosie. `wall` to ile prędkości zostaje po przebiciu ściany. */

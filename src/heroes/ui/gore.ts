@@ -83,14 +83,19 @@ export class Gore {
   /** Części pokonanego. `all` rozrywa go na kawałki, bez tego odpada tylko to i owo. */
   burst(spot: THREE.Vector3, way: THREE.Vector3, sleeve: string, cuff: string, all: boolean): void {
     const parts = all ? [arm(sleeve, cuff), arm(sleeve, cuff), boot(), boot(), jaw(), sausages(), sausages(), bone(), bone(), eye()] : [Math.random() < 0.5 ? arm(sleeve, cuff) : boot(), jaw(), Math.random() < 0.5 ? sausages() : bone()];
-    for (const part of parts) this.fling(part, spot, way.clone().multiplyScalar(all ? 7 : 12), all ? 15 : 9, 9);
+    for (const part of parts) this.throw(part, spot, way.clone().multiplyScalar(all ? 7 : 12), all ? 15 : 9, 9);
   }
 
   teeth(spot: THREE.Vector3, count: number): void {
-    for (let i = 0; i < count; i++) this.fling(tooth(), spot, new THREE.Vector3(), 9, 3);
+    for (let i = 0; i < count; i++) this.throw(tooth(), spot, new THREE.Vector3(), 9, 3);
   }
 
-  private fling(root: THREE.Object3D, spot: THREE.Vector3, way: THREE.Vector3, speed: number, life: number): void {
+  /** Jedna wybrana część. */
+  fling(part: 'boot' | 'jaw' | 'sausages' | 'bone' | 'eye', spot: THREE.Vector3, way: THREE.Vector3, speed: number): void {
+    this.throw({ boot, jaw, sausages, bone, eye }[part](), spot, way.clone(), speed, 9);
+  }
+
+  private throw(root: THREE.Object3D, spot: THREE.Vector3, way: THREE.Vector3, speed: number, life: number): void {
     if (this.loose.length >= LOOSE) this.root.remove(this.loose.shift()!.root);
     root.position.copy(spot);
     root.scale.setScalar(1.75);

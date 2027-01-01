@@ -5,6 +5,9 @@ Bijatyka superbohaterów w miasteczku, które się rozpada. Wszystko jest w metr
 - **Miasto** (`data/town.ts`): budynek to klocki 6 × 6 × 5 m, a to, które jeszcze stoją, trzyma jedna liczba, bit na klocek. Dlatego budynek ma najwyżej 27 klocków. Kawałek bez podparcia zdejmuje `crush` w `sim/town.ts`.
 - **`how`**: `fly` lata i bije, `flung` leci po ciosie i przebija ściany, `down` leży w kraterze, `gone` jest za horyzontem, a `drop` spada z nieba.
 - **Zwykły cios** sam doskakuje do rywala przed celownikiem, a trzeci z serii odrzuca. **Mocny** ładuje się przytrzymaniem: im dłużej, tym dalej się leci. Dwa mocne naraz odrzucają obu. **Zryw** omija cios, a w locie po ciosie hamuje.
+- **Chwyt** (`sim/grapple.ts`, klawisz F): doskok jak przy ciosie, tylko `blow` ma wartość `GRAB`. Złapany (`held`) wisi najwyżej sekundę tam, gdzie patrzy łapiący, a potem tam leci. Zryw albo Cofnięcie wyrywa, a cios z boku przerywa. Chwyt przegrywa ze zwykłym ciosem i wygrywa z ładowaniem mocnego.
+- **Wykończenia** (`data/ends.ts`, jest ich czternaście): tylko z bliska i tylko na kimś, komu zostało najwyżej 25% sił. Które to będzie, zależy od tego, czym się bije i z której strony (`endOf` w `sim/heroes.ts`, reszta w `grapple.ts` i `powers.ts`). Trwa najwyżej 0,7 s. Bijący stoi wtedy w miejscu, a trafiony puszcza, i ofiara jest przez chwilę nietykalna (`finish.spare`). Punkty jak za zwykłe pokonanie.
+- **Widok wykończeń** jest w `ui/ends.ts`: `Doll` tnie bryłę generała na części, `DURING` i `AFTER` to ruch w trakcie i po, `BEATS` dźwięki, a `ANGLES` kamera ofiary. Kamera bijącego odjeżdża w bok (`isFinishing` w `ui/world.ts`), bo inaczej zasłaniał sobie wszystko plecami. Nowe wykończenie to wpis w `data/ends.ts` i w tych trzech tabelach.
 - **Moce** są w `data/powers.ts` (tekst na okładkę, haczyk i odnowienie) i `sim/powers.ts`. Jest ich piętnaście, po pięć na gatunek. Losuje się po jednej z każdego, a w drugiej połowie żadna się nie powtarza. Które działają przez jakiś czas, mówi `has`, a ile trwają, `LASTS` w `ui/hud.ts`. Nowa moc potrzebuje: wpisu tam, znaku w `ui/icons.ts`, odgałęzienia w `sim/bots.ts` i testu.
 - **Gatunki** (`KINDS` w `data/powers.ts`, liczby w `RULES.kinds`): Osiłek bije mocniej i lata wolniej, Śmigacz odwrotnie, a Kombinator najmocniej bije w plecy. Gatunek wynika z wybranej mocy, więc nie ma osobnego wyboru. Każdy ma swój strój (`kitModels` w `ui/costume.ts`), szerokość peleryny (`CAPES`) i własny trzeci cios: obie pięści z góry, kopniak albo główka.
 - **Krew i części** są w `ui/gore.ts`: plamy na jezdni i na ścianach (znikają razem ze ścianą), lecące ręce, buty, kiełbasy i sztuczne szczęki oraz rany w trzech stopniach, zależnie od sił. To tylko widok, zasady o tym nie wiedzą.
@@ -20,13 +23,15 @@ Bijatyka superbohaterów w miasteczku, które się rozpada. Wszystko jest w metr
 - 28 grudnia: „walka superbohaterów, styl jak najbardziej z serialu invincible, każdy na początku sobie wybiera swoją supermoc, mamy ich z 15 ale do wyboru 3, modele zostają te same ale dostajemy jakąś pelerynę itd żeby to śmiesznie wyglądało”.
 - Styl bierzemy, ale postacie, stroje i nazwy są nasze. Z serialu niczego nie kopiujemy.
 - 29 grudnia: „fajna, podoba mi się, ale więcej brutalności i troszkę więcej tych animacji”, „chciałbym żeby to było jak w Invincible, bo mieliśmy różnych bohaterów, to może jakieś wybranie genre ich?”. Stąd gatunki, rany i cztery zakończenia.
-- 29 grudnia, później: chwyt i krótkie wykończenia, każda moc ma mieć własne. Projekt jest w `docs/IDEAS.md`, robimy później.
+- 29 grudnia, później: chwyt i krótkie wykończenia: „mocny cios w brzuch przebija na wylot”, „klaśnięcie wystarczająco blisko zgniata głowę”. Zrobione 1 stycznia dla każdego i dla sześciu mocy. Pozostałe dziewięć jest w `docs/IDEAS.md`, po pograniu.
 - Bez dymków i bez napisów przy biciu. Zostają punkty, na przykład „+3”.
 
 ## Pomiar
 
 `npm run sim:heroes -- --games 40 --players 8 --first hard`
 
-Ostatnio (29 grudnia, z gatunkami, 39 partii): lepszy gracz wygrywa około 50%, a w 48 partiach bez gatunków było 67%. Moce mają od 88 do 120% średniej, najsłabsze Rozdwojenie, najmocniejszy Rzut czym popadnie.
+Ostatnio (1 stycznia, z chwytem, 90 partii w osiem osób): lepszy gracz wygrywa 49–53%, w pięć 63%, a w szesnaście 33%. Każdy pada 5 razy na partię, żyje średnio 20 s, a 66% pokonanych kończy się wykończeniem. Łapie się 3,7 raza na osobę, połowa się wyrywa.
+
+**Do poprawy:** `jabber`, czyli samo klepanie zwykłym ciosem, wygrywa około 50%, tyle co bot, który używa wszystkiego. Przed chwytem było tak samo. `charger` wygrywa 18%, `coward` 0%, a `plain` 54%.
 
 Ostatni wiersz porównuje moce. Każda ma być między 80 a 120% średniej, a jedna partia na moc mocno skacze, więc patrz na kilka ziaren. `--power laser` daje pierwszemu graczowi zawsze tę moc. Głupie strategie do `--first`: `still` nic nie robi, `jabber` bije tylko zwykłym ciosem, `charger` tylko mocnym, `coward` ucieka, `plain` nie używa mocy, a `camper` wisi pod chmurami.

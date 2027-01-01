@@ -1,11 +1,13 @@
+import { END } from '../data/ends.ts';
 import { ARMS, BALL, GHOST, GIANT, KINDS, LASER, POWERS, REGROW, REWIND, SPEED, THIEF, TOSS, TWINS } from '../data/powers.ts';
 import { RULES } from '../data/rules.ts';
 import { fullMask, LOT, townOf } from '../data/town.ts';
+import { carry, dangle, drift, finish, GRAB, isFinishing, isWeak, letGo, seize, stomp } from './grapple.ts';
 import { drive, fly as flyThrown, powerStep, startPower, tug } from './powers.ts';
-import { crush, long, touch, type Vec } from './town.ts';
+import { crush, long, look, touch, type Vec } from './town.ts';
 import type { HeroesState, Input, Player } from './types.ts';
 
-export const IDLE_INPUT: Input = { x: 0, y: 0, z: 0, go: 0, side: 0, hit: false, heavy: false, dash: false, power: false, pick: 0 };
+export const IDLE_INPUT: Input = { x: 0, y: 0, z: 0, go: 0, side: 0, hit: false, heavy: false, grab: false, dash: false, power: false, pick: 0 };
 export const NOBODY = -1;
 
 export const gap = (a: Vec, b: Vec): number => long(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -45,14 +47,14 @@ export function twinAt(state: { tick: number }, p: Player, copy: number): Vec | 
   return { x: p.x + p.rowX * step * RULES.twins.far, y: p.y + p.rowY * step * RULES.twins.far, z: p.z };
 }
 /** Czy może teraz bić, ładować i używać mocy. */
-export const isFree = (state: { tick: number }, p: Player): boolean => p.how === 'fly' && state.tick >= p.stun && state.tick >= p.lunge && !isRunning(state, p) && !has(state, p, ARMS);
+export const isFree = (state: { tick: number }, p: Player): boolean => p.how === 'fly' && state.tick >= p.stun && state.tick >= p.lunge && p.hold < 0 && !isRunning(state, p) && !has(state, p, ARMS);
 export const isPlaying = (state: { phase: string }): boolean => state.phase === 'play';
 export const placesOf = (state: HeroesState): number[] => state.players.map((p) => 1 + state.players.filter((o) => o.points > p.points).length);
 
 function fresh(p: Player, tick: number): void {
   Object.assign(p, {
     vx: 0, vy: 0, vz: 0, since: tick, life: p.life + 1, hp: RULES.hp, mercy: 0, stun: 0, wait: 0, swung: -999, combo: 0, comboAt: -999, lunge: 0, target: NOBODY, blow: 0, charge: 0,
-    dashed: -999, dx: 0, dy: 0, dz: 0, by: NOBODY, byAt: -9999, marks: p.marks.map(() => -9999), through: 0, tow: NOBODY, on: -999, until: 0, held: true, energy: RULES.laser.energy, melt: 0, reach: 0, ran: 0, bonus: 0, past: [], twins: 0, rowX: 1, rowY: 0,
+    dashed: -999, dx: 0, dy: 0, dz: 0, by: NOBODY, byAt: -9999, marks: p.marks.map(() => -9999), through: 0, tow: NOBODY, hold: NOBODY, grip: 0, end: -1, grab: 0, on: -999, until: 0, held: true, energy: RULES.laser.energy, melt: 0, reach: 0, ran: 0, bonus: 0, past: [], twins: 0, rowX: 1, rowY: 0,
   } satisfies Partial<Player>);
 }
 
@@ -144,10 +146,11 @@ export function step(state: HeroesState, inputs: readonly Input[]): void {
   state.players.forEach((p, id) => {
     const input = inputs[id] ?? IDLE_INPUT;
     const size = long(input.x, input.y, input.z);
-    if (size > 0.1) [p.ax, p.ay, p.az] = [input.x / size, input.y / size, input.z / size];
+    if (size > 0.1 && !isFinishing(p)) [p.ax, p.ay, p.az] = [input.x / size, input.y / size, input.z / size];
     if (state.phase === 'ready') return;
     if (p.how === 'gone') return away(state, p);
     if (p.how === 'drop') return fallDown(state, p, id, input);
+    if (p.how === 'held') return dangle(state, p, id, input);
     if (p.how === 'down' && state.tick - p.since >= RULES.flung.down) recover(state, p, id);
     act(state, p, id, input);
     move(state, p, id, input);
@@ -162,6 +165,7 @@ function act(state: HeroesState, p: Player, id: number, input: Input): void {
   const pressed = input.power && !p.held;
   p.held = input.power;
   if (powerOf(state, p) === REWIND || p.power === REWIND) remember(state, p);
+  if (carry(state, p, id, input)) return;
   if (input.dash) dash(state, p, id, input);
   if (pressed) startPower(state, p, id, input);
   powerStep(state, p, id, input);
@@ -170,7 +174,18 @@ function act(state: HeroesState, p: Player, id: number, input: Input): void {
     if (state.tick < p.stun) p.charge = 0;
     return;
   }
-  const { heavy, jab } = RULES;
+  const { heavy, jab, grab } = RULES;
+  if (input.grab && state.tick >= p.grab && state.tick >= p.wait) {
+    p.charge = 0;
+    p.target = pickTarget(state, id, grab.reach, grab.cone, true);
+    p.blow = GRAB;
+    p.lunge = state.tick + grab.lunge;
+    p.grab = state.tick + grab.every;
+    p.wait = p.lunge + 8;
+    p.swung = state.tick;
+    state.events.push({ type: 'swing', player: id, heavy: false });
+    return;
+  }
   if (input.heavy && state.tick >= p.wait && !has(state, p, REGROW)) {
     p.charge = Math.min(heavy.most, p.charge + (p.kit ? RULES.kit.charge : 1));
     return;
@@ -253,7 +268,7 @@ function dash(state: HeroesState, p: Player, id: number, input: Input): void {
     p.vz *= 0.25;
     return;
   }
-  if (p.how !== 'fly' || state.tick < p.stun || state.tick < p.lunge || isRunning(state, p)) return;
+  if (p.how !== 'fly' || p.hold >= 0 || state.tick < p.stun || state.tick < p.lunge || isRunning(state, p)) return;
   let way = wishOf(p, input);
   if (long(way.x, way.y, way.z) < 0.2) way = { x: p.ax, y: p.ay, z: p.az };
   const size = long(way.x, way.y, way.z);
@@ -278,7 +293,8 @@ const isGone = (p: Player): boolean => p.how === 'gone';
 function move(state: HeroesState, p: Player, id: number, input: Input): void {
   const { fly, field } = RULES;
   if (p.how === 'fly') {
-    if (isDashing(state, p)) [p.vx, p.vy, p.vz] = [p.dx * RULES.dash.speed, p.dy * RULES.dash.speed, p.dz * RULES.dash.speed];
+    if (isFinishing(p)) ({ x: p.vx, y: p.vy, z: p.vz } = drift(state, p));
+    else if (isDashing(state, p)) [p.vx, p.vy, p.vz] = [p.dx * RULES.dash.speed, p.dy * RULES.dash.speed, p.dz * RULES.dash.speed];
     else if (state.tick < p.lunge) lunge(state, p, id);
     else if (!drive(state, p, id)) {
       const wish = wishOf(p, input);
@@ -306,6 +322,7 @@ function move(state: HeroesState, p: Player, id: number, input: Input): void {
   if (p.how === 'flung') fling(state, p, id);
   else slide(state, p, id);
   if (isGone(p)) return;
+  if (isDashing(state, p) && p.how === 'fly') stomp(state, p, id);
 
   const far = long(p.x, p.y);
   if (far > field.radius) {
@@ -346,6 +363,7 @@ const slowBy = (state: HeroesState, p: Player): number => {
   const power = powerOf(state, p);
   if (state.tick === p.on && power === LASER) return RULES.laser.slow;
   if (state.tick < p.on) return power === TOSS ? RULES.toss.slow : RULES.fist.slow;
+  if (p.hold >= 0) return RULES.grab.slow;
   if (isBig(state, p)) return RULES.giant.slow;
   if (has(state, p, ARMS)) return RULES.arms.slow;
   return 1;
@@ -440,6 +458,7 @@ export function throwOff(state: HeroesState, p: Player, by: number, way: Vec, sp
   p.through = 0;
   p.charge = 0;
   p.lunge = 0;
+  if (p.hold >= 0) letGo(state, p);
   p.on = Math.min(p.on, state.tick);
   if (isRunning(state, p)) p.until = state.tick;
   const pace = speed * (isBig(state, p) ? RULES.giant.firm : 1);
@@ -453,11 +472,13 @@ function mark(state: HeroesState, p: Player, by: number): void {
   p.marks[by] = state.tick;
 }
 
-/** Zabiera siły, a gdy ich zabraknie, wysyła za horyzont. */
-export function hurt(state: HeroesState, id: number, by: number, damage: number): void {
+/** Zabiera siły, a gdy ich zabraknie, wysyła za horyzont. `end` to numer wykończenia. */
+export function hurt(state: HeroesState, id: number, by: number, damage: number, end = -1): void {
   const p = state.players[id]!;
   if (p.how === 'gone' || p.how === 'drop') return;
   if (by >= 0) mark(state, p, by);
+  // Kto sam dostanie, ten puszcza.
+  if (p.hold >= 0) letGo(state, p);
   p.hp -= damage;
   if (p.hp > 0) return;
   p.hp = 0;
@@ -477,7 +498,7 @@ export function hurt(state: HeroesState, id: number, by: number, damage: number)
     state.events.push({ type: 'assist', player: helper, whom: id });
   }
   const size = long(p.vx, p.vy, p.vz) || 1;
-  state.events.push({ type: 'ko', player: id, by, vx: p.vx / size, vy: p.vy / size, vz: p.vz / size });
+  state.events.push({ type: 'ko', player: id, by, end, vx: p.vx / size, vy: p.vy / size, vz: p.vz / size });
   p.how = 'gone';
   p.since = state.tick;
   p.tow = NOBODY;
@@ -487,12 +508,13 @@ export function hurt(state: HeroesState, id: number, by: number, damage: number)
 
 /** Doskok do rywala. Bez rywala mocny cios leci tam, gdzie patrzy. */
 function lunge(state: HeroesState, p: Player, id: number): void {
-  const { jab, heavy } = RULES;
+  const { jab, heavy, grab } = RULES;
   const other = p.target < 0 ? NOBODY : p.target % state.players.length;
   const copy = p.target < 0 ? 0 : Math.floor(p.target / state.players.length);
   const q = state.players[other];
   const strong = p.blow > 0;
-  const speed = strong ? heavy.speed : jab.speed;
+  const grabs = p.blow === GRAB;
+  const speed = strong ? heavy.speed : grabs ? grab.speed : jab.speed;
   const spot = !q || q.how === 'gone' || q.how === 'drop' ? null : copy ? twinAt(state, q, copy) : q;
   if (!spot) p.target = NOBODY;
   let way: Vec = { x: p.ax, y: p.ay, z: p.az };
@@ -505,7 +527,7 @@ function lunge(state: HeroesState, p: Player, id: number): void {
   [p.vx, p.vy, p.vz] = [way.x * speed, way.y * speed, way.z * speed];
   if (state.tick < p.lunge - 1) return;
   // Pudło z rozpędu zostawia na chwilę bezbronnego.
-  if (strong) p.stun = state.tick + heavy.miss;
+  if (strong || grabs) p.stun = state.tick + (strong ? heavy : grab).miss;
   p.vx *= 0.4;
   p.vy *= 0.4;
   p.vz *= 0.4;
@@ -518,6 +540,7 @@ function pop(state: HeroesState, p: Player, id: number, q: Player, other: number
   q.twins &= ~(1 << copy);
   p.lunge = state.tick;
   if (p.blow > 0) p.stun = state.tick + RULES.heavy.miss;
+  if (p.blow === GRAB) p.stun = state.tick + RULES.grab.miss;
   p.blow = 0;
   [p.vx, p.vy, p.vz] = [0, 0, 0];
   state.events.push({ type: 'pop', player: other, by: id, ...spot });
@@ -530,10 +553,16 @@ function strike(state: HeroesState, p: Player, id: number, q: Player, other: num
   p.blow = 0;
   [p.vx, p.vy, p.vz] = [q.vx * 0.5, q.vy * 0.5, q.vz * 0.5];
   if (isSafe(state, q) || (state.tick < q.mercy && blow <= 0)) {
-    if (blow > 0) p.stun = state.tick + heavy.miss;
+    if (blow > 0 || blow === GRAB) p.stun = state.tick + (blow > 0 ? heavy : RULES.grab).miss;
     return;
   }
+  if (blow === GRAB) return seize(state, p, id, q, other);
   if (blow < 0) return steal(state, p, id, q, other);
+  const end = endOf(state, p, q, blow);
+  if (end >= 0) {
+    p.combo = 0;
+    return finish(state, p, id, other, end);
+  }
   const kind = RULES.kinds[kindOf(p)]!;
   const nature = (blow > 0 ? kind.heavy : kind.jab) * (facing(q, p) < -0.25 ? kind.back : 1);
   const bonus = nature * (state.tick < p.bonus ? RULES.blink.bonus : isGhost(state, p) ? RULES.ghost.bonus : isBig(state, p) ? RULES.giant.damage : has(state, p, REGROW) ? RULES.regrow.damage : 1);
@@ -568,6 +597,7 @@ function strike(state: HeroesState, p: Player, id: number, q: Player, other: num
     q.vz += way.z * jab.push;
     // Kto już leci z mocnym ciosem, tego zwykły nie zatrzyma.
     if (!(state.tick < q.lunge && q.blow > 0) && !isBig(state, q)) {
+      if (q.blow === GRAB) q.lunge = Math.min(q.lunge, state.tick);
       q.stun = Math.max(q.stun, state.tick + jab.stun);
       q.charge = 0;
       if (state.tick < q.on) {
@@ -581,8 +611,22 @@ function strike(state: HeroesState, p: Player, id: number, q: Player, other: num
   hurt(state, other, id, (last ? jab.last : jab.damage) * bonus + helpers * RULES.twins.damage);
 }
 
+/** Którym wykończeniem kończy się ten cios, albo -1, gdy to zwykły cios. */
+function endOf(state: HeroesState, p: Player, q: Player, blow: number): number {
+  if (!isWeak(q) || (state.tick < q.lunge && q.blow > 0)) return -1;
+  const third = blow <= 0 && p.combo >= 2 && state.tick - p.comboAt < RULES.jab.chain;
+  if (blow < RULES.finish.charge && !third) return -1;
+  if (isBig(state, p)) return END.crush;
+  if (has(state, p, TWINS) && (twinAt(state, p, 1) || twinAt(state, p, 2))) return END.twins;
+  if (third) return END.upper;
+  const way = { x: p.ax, y: p.ay, z: p.az };
+  return Math.abs(p.az) < 0.5 && look(state, q, way, RULES.finish.wall) ? END.wall : END.gut;
+}
+
 function steal(state: HeroesState, p: Player, id: number, q: Player, other: number): void {
   const power = powerOf(state, q);
+  // Komu ledwo bije serce, ten traci serce.
+  if (isWeak(q)) return finish(state, p, id, other, END.heart);
   hurt(state, other, id, RULES.thief.damage);
   state.events.push({ type: 'steal', player: other, by: id, power });
   if (power < 0 || power === THIEF) return;
