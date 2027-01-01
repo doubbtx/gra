@@ -973,6 +973,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     return thing && (thing !== 'phone' || SERVER) ? WAYS[thing] : null;
   }
 
+  const aimed = (e: MouseEvent): number => board.pick(e.clientX, e.clientY, ordering ? planner?.targets() : []);
   canvas.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
     if (hud.front.open) {
@@ -982,7 +983,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       ui.querySelectorAll<HTMLElement>('[data-sign]').forEach((sign) => sign.classList.toggle('hot', sign.dataset.sign === act));
       return;
     }
-    hover = state.phase === 'over' ? -1 : board.pick(e.clientX, e.clientY);
+    hover = state.phase === 'over' ? -1 : aimed(e);
   });
   canvas.addEventListener('pointerleave', () => (hover = -1));
   canvas.addEventListener('click', (e) => {
@@ -991,7 +992,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       if (act) hud.onAct(act, '');
       return;
     }
-    hover = board.pick(e.clientX, e.clientY);
+    hover = aimed(e);
     click(hover);
   });
   addEventListener('keydown', (e) => {

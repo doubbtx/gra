@@ -63,7 +63,9 @@ const VIEWS = {
 const LAMP = new THREE.Vector3(-13, 15, 5);
 const WINDOW = new THREE.Vector3(12, 8, -9);
 /** Zza stołu: jak stromo patrzy kamera, jak blisko i jak daleko staje i jak mocno może obejść stół z boku. */
-const SEAT = { rise: 0.72, near: 12.5, far: 20, side: 0.75 } as const;
+const SEAT = { rise: 1.08, near: 12.5, far: 20, side: 0.75 } as const;
+/** O tyle pikseli można chybić prowincji, którą da się teraz kliknąć. */
+const SLACK = 26;
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** Makieta na stole: rysuje stan kampanii i pokazuje, co się na niej dzieje. */
@@ -674,16 +676,33 @@ export class Board {
     if (this.desk.setLine(seats, reactions)) this.dirty = true;
   }
 
-  /** Prowincja pod wskaźnikiem albo -1. */
-  pick(x: number, y: number): number {
+  /**
+   * Prowincja pod wskaźnikiem albo -1. Generał albo wojsko zasłania czasem ziemię za sobą, więc gdy to dwie różne prowincje,
+   * wygrywa ta z `wanted`, czyli ta, którą teraz można kliknąć. Klik w wodę tuż obok niej też się liczy.
+   */
+  pick(x: number, y: number, wanted: readonly number[] = []): number {
     const ray = this.ray(x, y);
-    let best = -1;
-    let distance = Infinity;
-    this.tiles.forEach((tile, id) => {
-      const hit = ray.intersectObject(tile.root, true)[0];
-      if (hit && hit.distance < distance) [best, distance] = [id, hit.distance];
-    });
-    return best;
+    const first = (part: 'root' | 'land'): number => {
+      let best = -1;
+      let distance = Infinity;
+      this.tiles.forEach((tile, id) => {
+        const hit = ray.intersectObject(tile[part], true)[0];
+        if (hit && hit.distance < distance) [best, distance] = [id, hit.distance];
+      });
+      return best;
+    };
+    const thing = first('root');
+    if (wanted.includes(thing)) return thing;
+    const land = first('land');
+    if (thing >= 0) return wanted.includes(land) ? land : thing;
+    const near = wanted.map((id) => ({ id, d: Math.min(...this.shapes[id]!.rim.map((p) => this.apart(p, x, y))) })).sort((a, b) => a.d - b.d)[0];
+    return near && near.d < SLACK ? near.id : -1;
+  }
+
+  /** Ile pikseli dzieli brzeg prowincji od tego miejsca na ekranie. */
+  private apart(at: Flat, x: number, y: number): number {
+    const p = new THREE.Vector3(at.x, RIM, at.z).project(this.camera);
+    return Math.hypot(((p.x + 1) / 2) * this.size.width - x, ((1 - p.y) / 2) * this.size.height - y);
   }
 
   /** Środek prowincji na stole. */

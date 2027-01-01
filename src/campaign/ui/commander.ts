@@ -3,7 +3,7 @@ import { Figure, type Art } from '../../ui/figure.ts';
 import { bake, box, group, put, tube } from '../../ui/kit.ts';
 
 /** Gdzie przed kamerą stoi generał: w prawo, w dół i w głąb, a także jak daleko jest jego głowa. Widać go od pasa, tyłem. */
-const PLACE = { right: 1.86, down: 1.98, deep: 6.6, head: 5.4 } as const;
+const PLACE = { right: 1.9, down: 1.8, deep: 6.6, head: 5.4 } as const;
 const SIZE = 1.02;
 /** Skąd wychodzi kij: sprzed brzucha, więc drugi koniec chowa się za plecami. */
 const HAND = { right: 2.05, down: 1.3, deep: 6.9, head: 6.9 } as const;

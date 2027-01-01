@@ -35,6 +35,7 @@ Minigra płaci od 6 do 4 zł, fabryka dokłada 2 zł, a armia powyżej ośmiu lu
 - Mapa ma być rozwijaniem własnego państwa i dawać powody do kłótni. Dyplomacja jest na Discordzie, więc w grze nie ma sojuszy ani przelewów.
 - Nowy układ ekranów „wygląda super”. Obraz zajmuje cały ekran, a na nim leżą rzeczy ze stołu sztabu. Nie wracaj do paneli z boku ani do pigułek.
 - Widok zza stołu i mgła to pomysł autora: „żeby było odczucie wydawania rozkazów”, skupienie na własnych granicach i wiedza o reszcie „tylko nie za dużo, chyba że coś tam mamy”. Ale „żeby to też nie było jakieś trudne”, więc nie dokładaj poziomów widoczności.
+- O niskiej kamerze zza stołu: „trochę bardziej od góry, bo ciężko coś się tam klika”. Dlatego `SEAT.rise` to 62°, a `Board.pick` dostaje listę prowincji do kliknięcia: wygrywa ta, która jest za generałem albo wojskiem, i liczy się klik w wodę tuż obok.
 - Medale mają nagradzać całą wojnę, tak żeby każdy mógł coś dostać.
 
 ## Pomiar
