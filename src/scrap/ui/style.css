@@ -6,8 +6,10 @@
 .own:not(.craning) .goal { visibility: hidden; }
 
 /* Na szybie: pęknięcia, dym i ból. */
-.cracks, .haze, .pain { inset: 0; width: 100%; height: 100%; opacity: 0; }
+.cracks, .haze, .pain, .soup { inset: 0; width: 100%; height: 100%; opacity: 0; }
 .cracks path { fill: none; stroke: #ffffffd0; stroke-width: 2.500; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+/* Grochówka powoli spływa. */
+.soup { scale: 1.080; }
 .haze { background: #cfc8cc; transition: opacity 0.25s; }
 .pain { background: radial-gradient(ellipse at center, #0000 50%, #c32633a6 100%); }
 .blows { left: 50%; top: 50%; }
@@ -45,17 +47,21 @@
 .gauges.low b { color: #ff8a74; }
 .gauges.flat .power i { --fill: #ff8a3a; }
 
-.tools { right: 20px; bottom: 14px; display: flex; align-items: end; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.tools li { display: grid; justify-items: center; gap: 4px; width: 112px; }
-.tools b { position: relative; display: block; width: 104px; height: 70px; overflow: hidden; border: 3px solid var(--ink); border-radius: 6px; background: linear-gradient(0deg, var(--gold) var(--full), #b9a98e 0); }
+.tools { right: 20px; bottom: 14px; display: flex; align-items: start; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tools li { display: grid; justify-items: center; gap: 4px; width: 106px; }
+.tools b { position: relative; display: block; width: 98px; height: 66px; overflow: hidden; border: 3px solid var(--ink); border-radius: 6px; background: linear-gradient(0deg, var(--gold) var(--full), #b9a98e 0); }
 .tools .ready b { background: var(--paper); }
 .tools .on b { background: var(--gold); }
 .tools img { position: absolute; inset: -2px 0 4px; width: 100%; height: 100%; object-fit: contain; }
+/* Silnik i boki: tylko to, czy jeszcze są. */
+.tools .built { width: 58px; gap: 6px; }
+.tools .built b { width: 58px; height: 42px; background: var(--paper); }
+.tools .built u { height: 6px; }
 /* Kreska na dole kafelka: ile ta część jeszcze wytrzyma. */
 .tools u { position: absolute; inset: auto 0 0; height: 7px; border-top: 2px solid var(--ink); background: linear-gradient(90deg, #7cc95c var(--left), #5a5160 0); }
 .tools .weak u { background: linear-gradient(90deg, #ff4b3e var(--left), #5a5160 0); }
 .tools kbd { padding: 1px 6px; font-size: 12.500px; white-space: nowrap; }
-.tools span { color: #fff; font: 800 14px/1.100 Rubik, system-ui, sans-serif; text-align: center; white-space: nowrap; paint-order: stroke fill; -webkit-text-stroke: 5px var(--ink); }
+.tools span { min-height: 2.100em; color: #fff; font: 800 14px/1.050 Rubik, system-ui, sans-serif; text-align: center; paint-order: stroke fill; -webkit-text-stroke: 5px var(--ink); }
 .tools .gone b { background: #6b6270; }
 .tools .gone img { opacity: 0.25; filter: grayscale(1); }
 .tools .gone kbd { visibility: hidden; }
@@ -70,17 +76,21 @@
 
 /* Warsztat: po lewej regał z częściami, po prawej auto, a pod nim parking z cudzymi. */
 .garage { inset: 60px 0 0; display: grid; grid-template-columns: minmax(0, 54fr) minmax(0, 46fr); pointer-events: auto; }
-.shelves { display: grid; grid-template-rows: auto 1fr; gap: 8px; min-height: 0; padding: 12px 16px 14px 18px; background: linear-gradient(90deg, #241f2bf2 0 94%, #241f2b00); }
+.shelves { display: grid; grid-template-rows: auto 1fr auto; gap: 8px; min-height: 0; padding: 12px 16px 14px 18px; background: linear-gradient(90deg, #241f2bf2 0 94%, #241f2b00); }
 .shelves h2 { color: var(--gold); font: 900 clamp(22px, 3.600vh, 32px)/1 Rubik, system-ui, sans-serif; }
-.rows { display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 9px; min-height: 0; }
-.row { display: grid; grid-template-columns: 84px repeat(3, minmax(0, 1fr)); gap: 8px; min-height: 0; padding-bottom: 7px; border-bottom: 7px solid #6f4a33; }
+.rows { display: grid; grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 6px; min-height: 0; }
+.row { display: grid; grid-template-columns: 84px repeat(3, minmax(0, 1fr)); gap: 8px; min-height: 0; padding-bottom: 5px; border-bottom: 5px solid #6f4a33; }
 .row h3 { align-self: center; margin: 0; color: #fff; font: 800 18px/1.100 Rubik, system-ui, sans-serif; }
 .row h3 small { display: block; margin-top: 4px; color: #d9cbb8; font-size: 14px; font-weight: 500; line-height: 1.200; }
-.tile { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: 1px; min-height: 0; padding: 0 9px 6px; overflow: hidden; border: 3px solid var(--ink); border-radius: 5px; background: #cdbda4; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: transform 0.120s; }
-.tile img { width: calc(100% + 12px); height: 100%; margin: 0 -6px; min-height: 0; object-fit: contain; }
-.tile strong { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 17px; font-weight: 800; line-height: 1.100; }
-.tile span { font-size: 13.500px; font-weight: 500; line-height: 1.180; text-wrap: pretty; }
-.tile em { color: #7a4326; font-size: 13px; font-style: normal; font-weight: 600; white-space: nowrap; }
+.tile { position: relative; min-height: 0; padding: 0; overflow: hidden; border: 3px solid var(--ink); border-radius: 5px; background: #cdbda4; color: var(--ink); font: inherit; cursor: pointer; transition: transform 0.120s; }
+.tile img { position: absolute; inset: 3px 0 auto; width: 100%; height: calc(100% - 25px); object-fit: contain; }
+.tile strong { position: absolute; inset: auto 0 0; padding: 0 4px 3px; font-size: 15.500px; font-weight: 800; line-height: 1.200; text-align: center; white-space: nowrap; }
+/* Złoty róg: z tym, co już masz, złoży się połączenie. */
+.tile.hint::after { content: ''; position: absolute; top: 0; right: 0; border: 11px solid; border-color: var(--gold) var(--gold) #0000 #0000; filter: drop-shadow(-1.500px 1.500px 0 var(--ink)); }
+.about { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 2px 12px; min-height: 2.700em; margin: 0; color: #fff; font-size: 16.500px; line-height: 1.300; }
+.about b { color: var(--gold); font-weight: 800; }
+.about span { text-wrap: pretty; }
+.about em { color: #ffdf8c; font-style: normal; font-weight: 700; white-space: nowrap; }
 .tile:is(:hover, :focus-visible):not(:disabled) { background: var(--paper); transform: translateY(-2px); }
 .tile.on { background: var(--paper); outline: 4px solid var(--gold); outline-offset: -1px; }
 .tile.pair { background: linear-gradient(#ffdf8c, var(--paper) 70%); }
@@ -98,21 +108,23 @@
 .go:hover:not(:disabled) { background: #dd3a47; }
 .go:disabled { background: #6b6270; cursor: default; }
 .left { max-width: 46ch; color: #fff; font-size: 16px; font-weight: 700; line-height: 1.200; text-align: center; paint-order: stroke fill; -webkit-text-stroke: 5px var(--ink); }
-.lot { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.lot { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 92px); justify-content: center; gap: 6px; width: 100%; }
 .lot .car { display: grid; justify-items: center; gap: 1px; padding: 2px 3px 4px; border: 3px solid var(--ink); border-radius: 5px; background: #cdbda4; color: var(--ink); }
 .lot .me { background: var(--gold); }
 .lot .set { box-shadow: inset 0 -6px 0 #7cc95c; padding-bottom: 9px; }
 .lot .hat { height: 25px; }
 .lot b { max-width: 100%; overflow: hidden; font-size: 12.500px; line-height: 1.200; text-overflow: ellipsis; white-space: nowrap; }
-.lot span { display: grid; grid-template-columns: 1fr; width: 100%; }
+.lot span { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
 .lot span img { width: 100%; aspect-ratio: 264 / 150; object-fit: cover; }
 
 @media (max-height: 700px) {
-  .tile span { font-size: 12.500px; line-height: 1.120; }
-  .tile strong { font-size: 15px; }
-  .lot span { grid-template-columns: 1fr 1fr; }
+  .tile strong { font-size: 13.500px; }
+  .tile img { height: calc(100% - 20px); }
+  .about { font-size: 14.500px; }
   .tools b { width: 84px; height: 56px; }
-  .tools li { width: 96px; }
+  .tools li { width: 92px; }
+  .tools .built { width: 50px; }
+  .tools .built b { width: 50px; height: 36px; }
   .warn { bottom: 108px; }
 }
 @media (prefers-reduced-motion: reduce) { .ribbon:not(:empty) { animation: none; } .tile { transition: none; } }

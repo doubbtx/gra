@@ -334,7 +334,7 @@ export class Yard {
     });
     state.barrels.forEach((barrel, i) => {
       const mesh = (this.pool[i] ??= this.root.add(this.barrel.clone()).children.at(-1)!);
-      mesh.visible = true;
+      mesh.visible = !(clear && blocks(clear, barrel.x, -barrel.y, 5));
       const hot = barrel.at > 0;
       mesh.position.set(barrel.x, 0, -barrel.y);
       mesh.scale.setScalar(hot ? 1.1 + Math.sin(time / 12) * 0.12 : 1);

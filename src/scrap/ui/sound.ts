@@ -1,16 +1,16 @@
 import { Synth } from '../../ui/synth.ts';
 import type { Effect } from '../../ui/effects.ts';
 import type { Hum } from '../../ui/effects.ts';
-import { CANNON, FLAME, FRONT, GUN, HARPOON, HOVER, JEEP, MAGNET, MINES, OIL, ROCKET, ROOF, SAW, SMOKE, TRACKS, TRUCK, WATER } from '../data/parts.ts';
+import { BALL, BIKE, CANNON, COIL, DRILL, ENGINE, FLAME, FRONT, GUN, HARPOON, HOVER, JEEP, MAGNET, MINES, MORTAR, OIL, REAR, ROCKET, ROLLER, ROOF, SAW, SIDES, SMOKE, SOUP, SPRING, TOOLS, TRACKS, TRACTOR, TRUCK, WATER } from '../data/parts.ts';
 import { RULES } from '../data/rules.ts';
 import { machinesOf, phaseOf } from '../sim/machines.ts';
 import { MACHINES } from '../data/yards.ts';
 import { gap, has, isIn, placesOf } from '../sim/scrap.ts';
 import type { GameEvent, ScrapState } from '../sim/types.ts';
 
-const ENGINES: Record<number, { hum: Hum; rate: number }> = { [JEEP]: { hum: 'engine_jeep', rate: 1 }, [TRUCK]: { hum: 'engine_truck', rate: 1 }, [TRACKS]: { hum: 'engine_tank', rate: 1 }, [HOVER]: { hum: 'plane_fly', rate: 0.75 } };
-const SHOTS: Partial<Record<number, Effect>> = { [CANNON]: 'tank_cannon', [HARPOON]: 'hook' };
-const TAILS: Partial<Record<number, Effect>> = { [OIL]: 'soup_splash', [ROCKET]: 'rocket', [MINES]: 'part_heavy', [SMOKE]: 'smoke_barrel' };
+const ENGINES: Record<number, { hum: Hum; rate: number }> = { [JEEP]: { hum: 'engine_jeep', rate: 1 }, [TRUCK]: { hum: 'engine_truck', rate: 1 }, [TRACKS]: { hum: 'engine_tank', rate: 1 }, [HOVER]: { hum: 'plane_fly', rate: 0.75 }, [BIKE]: { hum: 'engine_bike', rate: 1 }, [TRACTOR]: { hum: 'engine_kitchen', rate: 0.9 }, [ROLLER]: { hum: 'engine_tank', rate: 0.75 } };
+const SHOTS: Partial<Record<number, Effect>> = { [CANNON]: 'tank_cannon', [HARPOON]: 'hook', [MORTAR]: 'cannon', [SOUP]: 'kettle_bong' };
+const TAILS: Partial<Record<number, Effect>> = { [OIL]: 'soup_splash', [ROCKET]: 'rocket', [MINES]: 'part_heavy', [SMOKE]: 'smoke_barrel', [SPRING]: 'gun_spring_fly', [TOOLS]: 'wrench_turn' };
 
 /** Dźwięki Wojny złomów. Wszystkie są pożyczone z innych minigier. */
 export class Sound extends Synth {
@@ -18,6 +18,7 @@ export class Sound extends Synth {
   /** Kiedy ostatnio brzęknęło, żeby seria z karabinu nie zagłuszyła reszty. */
   private clinked = -99;
   private sizzled = -99;
+  private drilled = -99;
 
   onEvents(events: readonly GameEvent[], human: number, state: ScrapState): void {
     const me = state.players[human]!;
@@ -44,7 +45,12 @@ export class Sound extends Synth {
       }
       if (e.type === 'boom') {
         const { near, pan } = place(e);
-        this.effect(e.what === 'mine' ? 'mine_blast' : e.what === 'barrel' ? 'bomb_blast' : 'blast', (e.what === 'wreck' ? 1 : 0.7) * near, { pan, wet: 0.3 });
+        this.effect(e.what === 'mine' || e.what === 'mortar' ? 'mine_blast' : e.what === 'barrel' ? 'bomb_blast' : 'blast', (e.what === 'wreck' ? 1 : 0.7) * near, { pan, wet: 0.3 });
+      }
+      if (e.type === 'splat') {
+        const { near, pan } = place(e);
+        this.effect('cake_splat', e.player === human ? 1 : 0.8 * near, { pan, rate: 0.85 });
+        this.effect('soup_splash', e.player === human ? 0.7 : 0.4 * near, { pan, delay: 0.06 });
       }
       if (e.type === 'ignite') this.effect('whoosh_heavy', 0.8 * place(e).near, { pan: place(e).pan, rate: 0.7 });
       if (e.type === 'junk') {
@@ -64,6 +70,9 @@ export class Sound extends Synth {
       if (e.type === 'pick') this.effect(mine ? 'part_fit' : 'wrench_turn', mine ? 0.7 : 0.08);
       if (e.type === 'done') this.effect('ready_stamp', mine ? 0.7 : 0.25);
       if (e.type === 'fire') {
+        // Własny pocisk z moździerza słychać dopiero nad celem, a cudzy gwiżdże temu, na kogo leci.
+        const bomb = e.roof === MORTAR ? state.junk.filter((junk) => junk.by === e.player && junk.look < 0).at(-1) : undefined;
+        if (bomb) this.effect('shell_whistle', 0.7 * place(bomb).near, { pan: place(bomb).pan, delay: 0.3 });
         if (e.roof === GUN) this.effect('plane_gun', mine ? 0.3 : 0.22 * near, { pan });
         else if (SHOTS[e.roof]) this.effect(SHOTS[e.roof]!, 0.75 * loud, { pan, wet: 0.2 });
       }
@@ -73,12 +82,28 @@ export class Sound extends Synth {
         this.sizzled = tick;
         this.effect('wires_spark', 0.45 * Math.max(loud, near * 0.5), { pan, rate: 0.7 });
       }
+      if (e.type === 'hit' && (e.cause === 'drill' || e.cause === 'blades') && tick - this.drilled > 12) {
+        this.drilled = tick;
+        this.effect(e.cause === 'drill' ? 'gun_screw' : 'sabre_hit', 0.45 * Math.max(loud, near * 0.5), { pan, rate: e.cause === 'drill' ? 1.5 : 1.1 });
+      }
+      if (e.type === 'punch') {
+        this.effect('glove_spring', 0.85 * loud, { pan });
+        this.effect('whoosh_heavy', 0.4 * loud, { pan });
+      }
+      if (e.type === 'hit' && e.cause === 'fist') this.effect('punch', 0.9 * Math.max(loud, near * 0.6), { pan, rate: 0.75 });
+      if (e.type === 'grab') this.effect('gun_slide', 0.9 * loud, { pan, rate: 0.7 });
+      if (e.type === 'arc') {
+        this.effect('wires_spark', 0.8 * Math.max(loud, near * 0.5), { pan, rate: 1.2 });
+        this.effect('hook_hit', 0.3 * loud, { pan, rate: 1.6 });
+      }
+      if (e.type === 'fix') this.effect('repair', 0.8 * loud, { pan, delay: 0.1 });
+      if (e.type === 'clang') this.effect('bucket_clang', Math.min(1, 0.4 + e.power) * Math.max(loud, near * 0.7), { pan, rate: 0.6 });
       if (e.type === 'zap') this.effect('wires_spark', 0.85 * loud, { pan });
       if (e.type === 'flip') this.effect('car_land', 0.9 * loud, { pan, delay: 0.45 });
       if (e.type === 'hook') this.effect('hook_hit', 0.8 * loud, { pan });
       if (e.type === 'crush') this.effect('car_crash', Math.max(loud, near * 0.7), { pan, rate: 0.75 });
       if (e.type === 'land') this.effect('car_land', Math.max(loud, near * 0.7), { pan, rate: 0.85 });
-      if (e.type === 'tear') this.effect(e.slot === ROOF ? 'gun_broken' : 'wheel_off', 0.8 * Math.max(loud, near * 0.5), { pan });
+      if (e.type === 'tear') this.effect(e.slot === ROOF ? 'gun_broken' : e.slot === ENGINE ? 'engine_choke' : e.slot === SIDES ? 'fence_crush' : 'wheel_off', 0.8 * Math.max(loud, near * 0.5), { pan });
       if (e.type === 'wreck') {
         this.effect('wreck', 0.9 * Math.max(loud, near * 0.7), { pan });
         this.effect(e.player === human ? 'crowd_gasp' : 'crowd_cheer', 0.3, { delay: 0.25 });
@@ -106,7 +131,11 @@ export class Sound extends Synth {
       const { hum, rate } = ENGINES[p.car[0]!]!;
       if (state.tick >= p.stun) this.hum(`silnik${id}`, hum, (mine ? 0.26 : 0.3) * near * (0.55 + speed * 1.6), rate * (0.7 + speed * 2.1), pan);
       if (side > 0.06 && p.car[0] !== HOVER) this.hum(`poślizg${id}`, 'tyre_squeal', Math.min(0.22, side * 1.1) * near, 1, pan);
-      if (p.front && (has(p, FRONT, SAW) || has(p, FRONT, FLAME))) this.hum(`przód${id}`, has(p, FRONT, SAW) ? 'engine_bike' : 'plane_dive', 0.3 * near, has(p, FRONT, SAW) ? 2.4 : 0.6, pan);
+      const cuts = has(p, FRONT, SAW) ? 2.4 : has(p, FRONT, DRILL) ? 1.7 + p.grind * 0.006 : 0;
+      if (p.front && (cuts || has(p, FRONT, FLAME))) this.hum(`przód${id}`, cuts ? 'engine_bike' : 'plane_dive', 0.3 * near, cuts || 0.6, pan);
+      if (p.roof && has(p, ROOF, COIL)) this.hum(`dach${id}`, 'bomb_tick', 0.2 * near, 2, pan);
+      const rolling = has(p, REAR, BALL) ? Math.hypot(p.ball.vx, p.ball.vy) : 0;
+      if (rolling > 0.08) this.hum(`kula${id}`, 'target_cart', Math.min(0.2, rolling * 0.6) * near, 0.6 + rolling, pan);
       if (p.roof && (has(p, ROOF, WATER) || has(p, ROOF, MAGNET))) this.hum(`dach${id}`, has(p, ROOF, WATER) ? 'plane_dive' : 'target_cart', 0.26 * near, has(p, ROOF, WATER) ? 1.5 : 1.8, pan);
     });
     machinesOf(state).forEach((machine, k) => {

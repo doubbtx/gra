@@ -17,10 +17,11 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 | 2 | Jeden nabój | Trafienie to punkt na stałe, prowadzący (gwiazda nad głową) to trzy, czapka na głowie po gwizdku to jeden. Mecz 2:30 | **Zrobione** |
 | 3 | Golf armatni | Strzelanie od nowa: obręcz w miejscu lądowania, tarcza z metrami, parasol w locie, kartka z tym, o ile się chybiło, i zapowiadany ostrzał. Cztery dołki, ostatni podwójnie | **Zrobione** |
 | 4 | Wywiad i artyleria, a z nimi nowy widok mapy | Rozkazy wydaje się zza pleców własnego generała, dalekie kraje są pod mgłą, doszła bateria, ostrzał i szpieg | **Zrobione** |
-| 5 | Wojna złomów | Widok zza kierownicy, z lusterkiem. Autor prosi jeszcze o ładniejszą arenę i pułapki, które się uruchamia | **Zrobione**, a w toku druga wersja: ładniejsza arena z pułapkami, więcej miejsc na części, broni i podwozi |
-| 6 | Zamach na ministra | | |
-| 7 | Nadgenerałowie: chwyt i wykończenia | | |
-| 8 | Podsumowanie wieczoru | `IDEAS.md` | |
+| 5 | Wojna złomów | Widok zza kierownicy, z lusterkiem. Cztery place z maszynami na czerwony przycisk. Sześć miejsc na części: doszły silnik i boki, trzy podwozia i dziewięć broni | **Zrobione** |
+| 6 | Więcej osób w pokoju | Autor: „to zróbmy lobby takie bez limitu, jak się da”. Do 16 osób, a kto przyjdzie później, ogląda i wchodzi, gdy zwolni się miejsce. Szczegóły [niżej](#więcej-osób-w-pokoju) | **W toku** |
+| 7 | Zamach na ministra | | |
+| 8 | Nadgenerałowie: chwyt i wykończenia | | |
+| 9 | Podsumowanie wieczoru | `IDEAS.md` | |
 
 [Pięć reakcji generałów](../src/campaign/CLAUDE.md#reakcje-generałów) jest w poczekalni i na podium. Wspólne gesty wymagają serwera z obsługą reakcji. Na starszym serwerze z tym samym numerem zasad widzi je tylko nadawca.
 
@@ -30,11 +31,23 @@ Przy okazji: 90 pytań z `QUESTIONS.md` do Egzaminu i błędy z `BUGS.md`.
 
 **Czas minigier.** 90 sekund było tylko punktem odniesienia. Autor: „nie mamy problemu mieć długiej rozgrywki”. Celuj w 2–4 minuty. Za krótkie są Kapral patrzy, Zawody snajperskie i Kto tu jest człowiekiem (80–95 s), a za długi był Chowany (już poprawiony).
 
+### Więcej osób w pokoju
+
+Próba z 1 stycznia: 23 z 27 minigier działa z dwunastoma botami bez zmian. Padają Jeden nabój, Tor pułapek, Pętla (rzucają „Nieobsługiwana liczba graczy”) i Warsztat (brakuje miejsc startu). Poza tym trzeba:
+
+- ośmiu nowych generałów, każdy z własnym kolorem i nazwiskiem,
+- mapy, która rośnie z liczbą graczy (dla ośmiu zostają 32 prowincje),
+- większych plansz tam, gdzie robi się ciasno, i dwóch stołów w grach na kolejki,
+- list graczy, które mieszczą szesnaście osób,
+- oglądania dla tych, którzy się nie zmieścili.
+
+Limit ośmiu osób siedzi w `src/campaign/data/rules.ts` i `src/data/rules.ts` (`maxPlayers`), `src/net/room.ts`, `src/net/messages.ts` i `src/campaign/sim/campaign.ts`.
+
 ## 1. Czeka na wrażenia autora
 
 To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to przerabiać.
 
-- **Wojna złomów:** czy z kabiny widać, co się dzieje, czy bitwa (około 33 s) nie jest za krótka i które części są za mocne.
+- **Wojna złomów:** czy z kabiny widać, co się dzieje, czy 28 sekund na sześć miejsc wystarcza, czy bitwa (około 35 s) nie jest za krótka i które części są za mocne.
 - **Mapa zza stołu:** czy czuć, że wydaje się rozkazy, czy mgła nie zabiera za dużo, czy ktoś w ogóle wysyła szpiegów i czy prowincji nie jest za mało. Następny krok, gdyby było za ciasno: 40 prowincji i cztery rozkazy, razem.
 - **Wielka wojna:** wojsko, budynki, tajne rozkazy i zadania na mapie. Najważniejsze pytania: czy trzy rozkazy w 45 sekund to w sam raz, czy widać, kto kogo napadł, i czy między minigrami ktoś się kłóci. Opis i pomiary są w `src/campaign/CLAUDE.md`.
 - Jeden nabój: Dworzec i Magazyn. Czy w Magazynie nie jest za ciasno, a na Dworcu widać, kto gdzie jest.

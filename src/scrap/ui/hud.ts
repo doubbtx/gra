@@ -2,19 +2,51 @@ import { GENERALS } from '../../data/generals.ts';
 import { apart } from '../../ui/apart.ts';
 import type { Portraits } from '../../ui/figure.ts';
 import { plain } from '../../ui/plain.ts';
-import { CANNON, combosOf, FRONT, GUN, HARPOON, KEYS, PARTS, PROD, REAR, ROOF, SLOTS } from '../data/parts.ts';
+import { CANNON, CHASSIS, CLAWS, COIL, combosOf, ENGINE, FIST, FRONT, GUN, HARPOON, KEYS, MORTAR, ORDER, PARTS, PROD, REAR, ROOF, SIDES, SLOTS, SOUP } from '../data/parts.ts';
 import { RULES as R } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { MACHINES } from '../data/yards.ts';
 import { inZone, machinesOf, phaseOf, works } from '../sim/machines.ts';
-import { aloft, fullHp, gap, smokeAt } from '../sim/scrap.ts';
-import type { ScrapState } from '../sim/types.ts';
+import { aloft, fullEnergy, fullHp, gap, smokeAt } from '../sim/scrap.ts';
+import type { Player, ScrapState } from '../sim/types.ts';
 import { pictures } from './pictures.ts';
 import type { World } from './world.ts';
 
 type Popup = { text: string; since: number };
 type Blow = { x: number; y: number; power: number; since: number };
 const CRACKS = 'M0 0L220 96L262 210L398 262M220 96L352 74L470 120M262 210L236 330L292 420M1000 600L842 520L812 420L690 380M842 520L720 556L610 530M1000 0L890 84L868 190L780 236M890 84L770 52L690 92M0 600L96 496L204 470M96 496L120 390';
+
+/** Ile ticków ładuje się broń z tego miejsca. Zero to broń na prąd albo taka, która działa sama. */
+const WAITS: Record<number, Record<number, number>> = {
+  [FRONT]: { [PROD]: R.prod.wait, [FIST]: R.fist.wait, [CLAWS]: R.claws.wait },
+  [ROOF]: { [CANNON]: R.cannon.wait, [HARPOON]: R.harpoon.wait, [MORTAR]: R.mortar.wait, [COIL]: R.coil.wait, [SOUP]: R.soup.wait },
+  [REAR]: Object.fromEntries([R.oil.wait, R.rocket.wait, R.mines.wait, R.smoke.wait, 0, R.spring.wait, 0, R.tools.wait].entries()),
+};
+const waitOf = (p: Player, slot: number): number => WAITS[slot]?.[p.car[slot]!] ?? 0;
+/** Broń na dachu, która trafia w jeden punkt. Reszta łapie szerszy pas i ma większe kółko. */
+const NARROW = [CANNON, GUN, HARPOON, SOUP];
+
+/** Grochówka na szybie: kleksy, groch i plasterki kiełbasy. Zawsze tak samo rozchlapana, a od środka widać przez dziury. */
+const SOUPY = (() => {
+  let seed = 11;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const blot = (x: number, y: number, size: number, fill: string) => {
+    const spots = Array.from({ length: 11 }, (_, i) => {
+      const [a, far] = [(i / 11) * Math.PI * 2, size * (0.74 + random() * 0.42)];
+      return [x + Math.cos(a) * far * 1.15, y + Math.sin(a) * far] as const;
+    });
+    const middle = spots.map(([ax, ay], i) => [(ax + spots[(i + 1) % 11]![0]) / 2, (ay + spots[(i + 1) % 11]![1]) / 2] as const);
+    return `<path fill="${fill}" d="M${middle[10]!.map((n) => n.toFixed(0)).join(' ')}${spots.map(([ax, ay], i) => `Q${ax.toFixed(0)} ${ay.toFixed(0)} ${middle[i]!.map((n) => n.toFixed(0)).join(' ')}`).join('')}Z"/>`;
+  };
+  const blots = [[500, 236, 138], [262, 160, 122], [760, 150, 130], [368, 418, 108], [676, 398, 124], [110, 360, 92], [908, 372, 100], [520, 60, 66]] as const;
+  const drips = blots.map(([x, y, size], i) => `<path stroke="#b0913a" d="M${x + (i % 2 ? 40 : -50)} ${y + size * 0.5}v${(size * (0.7 + random() * 0.6)).toFixed(0)}"/>`);
+  const peas = Array.from({ length: 46 }, (_, i) => {
+    const [x, y, size] = blots[i % blots.length]!;
+    const [a, far] = [random() * 6.3, Math.sqrt(random()) * size * 0.8];
+    return `<circle cx="${(x + Math.cos(a) * far).toFixed(0)}" cy="${(y + Math.sin(a) * far).toFixed(0)}" r="${i % 7 ? 11 : 21}" fill="${i % 7 ? '#8fa03c' : '#a8503a'}"/>`;
+  });
+  return `<g stroke-width="30" stroke-linecap="round">${drips.join('')}</g><g>${blots.map(([x, y, size]) => blot(x, y, size, '#b0913a')).join('')}</g><g>${blots.map(([x, y, size]) => blot(x - 6, y - 8, size * 0.86, '#c9a640')).join('')}</g><g stroke="#17131c" stroke-opacity="0.35" stroke-width="3">${peas.join('')}</g>`;
+})();
 
 /** Warsztat ze składaniem auta i wszystko, co w bitwie leży na szybie. */
 export class Hud {
@@ -26,13 +58,15 @@ export class Hud {
   private hitAt = -Infinity;
   private keys: Record<string, string> = {};
   private pics: string[][] = [];
+  /** Numer kafelka, który opisuje napis pod półkami. Zero to jeszcze żaden. */
+  private look = 0;
 
   constructor(root: HTMLElement, art: Portraits, onPick: (tile: number) => void, onReady: () => void) {
     this.root = root;
     this.art = art;
     root.innerHTML = `
       <svg class="cracks" viewBox="0 0 1000 600" preserveAspectRatio="none"><path d="${CRACKS}"/></svg>
-      <div class="haze"></div><div class="pain"></div><div class="tags"></div><div class="blows"></div>
+      <div class="haze"></div><div class="tags"></div><svg class="soup" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice">${SOUPY}</svg><div class="pain"></div><div class="blows"></div>
       <div class="sight"><svg viewBox="-30 -30 60 60"><circle class="load" r="20" pathLength="100" transform="rotate(-90)"/><path class="hit" d="M-10-10l-6-6M10-10l6-6M-10 10l-6 6M10 10l6 6"/></svg></div>
       <div class="nose"><svg viewBox="0 0 24 34"><path d="M5 9l2-7h10l2 7v20l-3 3H8l-3-3z" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.500" stroke-linejoin="round"/><path d="M8 11h8v5H8z" fill="var(--ink)"/></svg></div>
       <div class="goal"><i></i></div>
@@ -41,7 +75,7 @@ export class Hud {
       <ul class="tools"></ul>
       <p class="warn" hidden></p>
       <section class="garage" hidden>
-        <div class="shelves"><h2></h2><div class="rows"></div></div>
+        <div class="shelves"><h2></h2><div class="rows"></div><p class="about"></p></div>
         <div class="stand"><p class="ribbon"></p><div class="sign"><button class="go" type="button"></button><p class="left"></p></div><div class="lot"></div></div>
       </section>`;
     this.find = (name) => this.root.querySelector<HTMLElement>(name)!;
@@ -50,6 +84,13 @@ export class Hud {
       const one = tile(e);
       if (one && !one.hasAttribute('disabled')) onPick(Number(one.dataset.tile));
     });
+    // Opis jest jeden, pod półkami, i zmienia się razem z tym, na co ktoś patrzy.
+    for (const kind of ['pointerover', 'focusin']) {
+      this.find('.rows').addEventListener(kind, (e) => {
+        const one = tile(e);
+        if (one) this.look = Number(one.dataset.tile);
+      });
+    }
     this.find('.go').addEventListener('click', onReady);
   }
 
@@ -58,6 +99,7 @@ export class Hud {
     this.blows = [];
     this.keys = {};
     this.hitAt = -Infinity;
+    this.look = 0;
   }
 
   pop(text: string, now: number): void {
@@ -93,6 +135,8 @@ export class Hud {
 
     const life = Math.max(0, me.hp / fullHp(me));
     this.find('.cracks').style.opacity = driving && life < 0.5 ? String(Math.min(0.9, (0.5 - life) * 2.4)) : '0';
+    this.find('.soup').style.opacity = driving ? String(Math.max(0, Math.min(1, (me.blind - state.tick) / 90))) : '0';
+    this.find('.soup').style.translate = `0 ${driving ? Math.max(0, 6 - (me.blind - state.tick) / 45).toFixed(2) : 0}%`;
     this.find('.haze').style.opacity = driving && smokeAt(state, me) ? '0.55' : '0';
     this.blows = this.blows.filter((b) => now - b.since < 900);
     const last = this.blows.at(-1);
@@ -100,17 +144,18 @@ export class Hud {
     this.fill('.blows', driving ? this.blows.map((b) => `<i style="rotate:${world.bearing(b).toFixed(2)}rad;opacity:${(1 - (now - b.since) / 900).toFixed(2)};--w:${Math.min(1.6, 0.6 + b.power / 30).toFixed(2)}"></i>`).join('') : '');
 
     const sight = this.find('.sight');
-    const wait = [CANNON, HARPOON].includes(me.car[ROOF]!) ? { [CANNON]: R.cannon.wait, [HARPOON]: R.harpoon.wait }[me.car[ROOF]!]! : 0;
-    const load = me.parts[ROOF]! <= 0 ? 0 : wait ? 1 - Math.max(0, me.waits[ROOF]! - state.tick) / wait : me.energy / R.energy.full;
+    const wait = waitOf(me, ROOF);
+    const power = me.energy / fullEnergy(me);
+    const load = me.parts[ROOF]! <= 0 ? 0 : wait ? 1 - Math.max(0, me.waits[ROOF]! - state.tick) / wait : power;
     sight.querySelector<SVGElement>('.load')!.style.strokeDasharray = `${(100 * Math.max(0, Math.min(1, load))).toFixed(1)} 100`;
-    sight.classList.toggle('wide', me.car[ROOF] !== CANNON && me.car[ROOF] !== GUN && me.car[ROOF] !== HARPOON);
+    sight.classList.toggle('wide', !NARROW.includes(me.car[ROOF]!));
     sight.classList.toggle('dead', me.parts[ROOF]! <= 0);
     sight.classList.toggle('good', now - this.hitAt < 130);
     this.find('.nose').style.rotate = `${(-world.gaze.turn).toFixed(3)}rad`;
 
     const gauges = this.find('.gauges');
     gauges.style.setProperty('--life', `${Math.round(life * 100)}%`);
-    gauges.style.setProperty('--power', `${Math.round(me.energy)}%`);
+    gauges.style.setProperty('--power', `${Math.round(power * 100)}%`);
     gauges.classList.toggle('low', life < 0.3);
     gauges.classList.toggle('flat', me.energy < 20);
     this.fill('.armour b', String(Math.ceil(Math.max(0, me.hp))));
@@ -133,17 +178,21 @@ export class Hud {
     if (state.phase !== 'fight') return '';
     if (me.how === 'crane') return tick - me.since < 260 ? TEXTS.crane : '';
     if (me.how !== 'drive') return '';
-    if (state.junk.some((junk) => junk.by !== human && gap(junk, me) < R.crane.r + 2.6)) return TEXTS.junk;
-    if (aloft(state, me)) return TEXTS.aloft;
+    const falling = state.junk.find((junk) => junk.by !== human && gap(junk, me) < (junk.look < 0 ? R.mortar.r : R.crane.r) + 2.4);
+    if (falling) return falling.look < 0 ? TEXTS.bomb : TEXTS.junk;
+    if (aloft(state, me)) return me.hop ? '' : TEXTS.aloft;
     const under = machinesOf(state).findIndex((machine, k) => phaseOf(state, k).phase !== 'idle' && works(state, machine) && inZone(machine, me, 1));
     if (under >= 0) return TEXTS.under(MACHINES[machinesOf(state)[under]!.kind]!.name);
     if (tick < me.tipped) return TEXTS.flipped;
     if (tick < me.stun) return TEXTS.stunned;
+    if (tick < me.gripped) return TEXTS.gripped;
     if (state.players.some((p) => p.hooked === human)) return TEXTS.hooked;
     if (tick < me.burning) return TEXTS.burning;
     if (tick < me.oily) return TEXTS.oily;
     if (me.energy < 6) return TEXTS.flat;
     if (tick < me.wet) return TEXTS.wet;
+    if (tick < me.blind) return TEXTS.blind;
+    if (me.parts[ENGINE]! <= 0) return TEXTS.choked;
     return '';
   }
 
@@ -159,14 +208,18 @@ export class Hud {
     const swapping = state.battle > 0;
     this.fill('.shelves h2', swapping ? TEXTS.swap(me.swaps) : TEXTS.build);
     const combos = combosOf(me.car);
-    this.fill('.rows', SLOTS.map((name, slot) => `<section class="row"><h3>${name}${KEYS[slot] ? `<small>${KEYS[slot]}</small>` : ''}</h3>${state.offer[slot]!.map((part, i) => {
-      const { name: title, how, passive } = PARTS[slot]![part]!;
+    this.fill('.rows', ORDER.map((slot) => `<section class="row"><h3>${SLOTS[slot]}${KEYS[slot] ? `<small>${KEYS[slot]}</small>` : ''}</h3>${state.offer[slot]!.map((part, i) => {
       const on = me.car[slot] === part;
       const pair = combos.some(({ parts }) => parts.some(([at, one]) => at === slot && one === part));
       const fresh = swapping && on && me.base[slot] !== part;
-      return `<button type="button" class="tile${on ? ' on' : ''}${on && pair ? ' pair' : ''}${fresh ? ' fresh' : ''}" data-tile="${slot * 3 + i + 1}"${locked ? ' disabled' : ''} aria-pressed="${on}">
-        <img src="${this.pics[slot]![part]}" alt=""><strong>${title}${passive ? `<em>${TEXTS.passive}</em>` : ''}</strong><span>${how}</span></button>`;
+      const hint = !on && Boolean(this.completes(me.car, slot, part));
+      return `<button type="button" class="tile${on ? ' on' : ''}${on && pair ? ' pair' : ''}${fresh ? ' fresh' : ''}${hint ? ' hint' : ''}" data-tile="${slot * 3 + i + 1}"${locked ? ' disabled' : ''} aria-pressed="${on}"><img src="${this.pics[slot]![part]}" alt=""><strong>${PARTS[slot]![part]!.name}</strong></button>`;
     }).join('')}</section>`).join(''));
+    const at = this.look ? Math.floor((this.look - 1) / 3) : CHASSIS;
+    const seen = this.look ? state.offer[at]![(this.look - 1) % 3]! : me.car[CHASSIS]!;
+    const { name, how, passive } = PARTS[at]![seen]!;
+    const combo = me.car[at] === seen ? undefined : this.completes(me.car, at, seen);
+    this.fill('.about', `<b>${name}</b><span>${how}</span>${combo ? `<em>${TEXTS.completes(combo)}</em>` : passive && KEYS[at] ? `<em>${TEXTS.passive}</em>` : ''}`);
     this.fill('.ribbon', combos.length ? combos.map((c) => `<b>${c.name}</b><span>${c.how}</span>`).join('') : '');
     const go = this.find('.go') as HTMLButtonElement;
     go.disabled = locked;
@@ -175,8 +228,14 @@ export class Hud {
     this.fill('.left', swapping && !locked ? TEXTS.swapsLeft(me.swaps - me.changed.length) : '');
     this.fill('.lot', state.players.map((p, id) => {
       const general = cast[id]!;
-      return `<div class="car${id === human ? ' me' : ''}${p.done || state.tick >= p.lockAt ? ' set' : ''}"><img class="hat" src="${this.art.hats[general]}" alt=""><b>${plain(GENERALS[general]!.name)}</b><span>${p.car.map((part, slot) => `<img src="${this.pics[slot]![part]}" alt="${PARTS[slot]![part]!.name}" title="${PARTS[slot]![part]!.name}">`).join('')}</span></div>`;
+      return `<div class="car${id === human ? ' me' : ''}${p.done || state.tick >= p.lockAt ? ' set' : ''}"><img class="hat" src="${this.art.hats[general]}" alt=""><b>${plain(GENERALS[general]!.name)}</b><span>${ORDER.map((slot) => [slot, p.car[slot]!] as const).map(([slot, part]) => `<img src="${this.pics[slot]![part]}" alt="${PARTS[slot]![part]!.name}" title="${PARTS[slot]![part]!.name}">`).join('')}</span></div>`;
     }).join(''));
+  }
+
+  /** Połączenie, które złożyłoby się po wzięciu tej części. */
+  private completes(car: readonly number[], slot: number, part: number): string | undefined {
+    const had = combosOf(car);
+    return combosOf(car.map((one, at) => (at === slot ? part : one))).find((combo) => !had.includes(combo))?.name;
   }
 
   // ——— Bitwa ———
@@ -184,16 +243,18 @@ export class Hud {
   private tools(state: ScrapState, human: number): void {
     const me = state.players[human]!;
     const { tick } = state;
-    const waits: Record<number, number> = { [FRONT]: me.car[FRONT] === PROD ? R.prod.wait : 0, [ROOF]: me.car[ROOF] === CANNON ? R.cannon.wait : me.car[ROOF] === HARPOON ? R.harpoon.wait : 0, [REAR]: [R.oil.wait, R.rocket.wait, R.mines.wait, R.smoke.wait, 0][me.car[REAR]!]! };
-    this.fill('.tools', [ROOF, FRONT, REAR].map((slot) => {
+    const strip = (slot: number) => `--left:${Math.max(0, Math.round((me.parts[slot]! / R.partHp[slot]!) * 25) * 4)}%`;
+    const look = (slot: number) => (me.parts[slot]! <= 0 ? 'gone' : me.parts[slot]! < R.partHp[slot]! * 0.4 ? 'weak' : '');
+    const icon = (slot: number) => `<b><img src="${this.pics[slot]![me.car[slot]!]}" alt="${PARTS[slot]![me.car[slot]!]!.name}"><u></u></b>`;
+    const own = [ENGINE, SIDES].map((slot) => `<div class="${look(slot)}" style="--full:100%;${strip(slot)}">${icon(slot)}</div>`).join('');
+    this.fill('.tools', `<li class="built">${own}</li>${[ROOF, FRONT, REAR].map((slot) => {
       const part = PARTS[slot]![me.car[slot]!]!;
-      const left = me.parts[slot]! / R.partHp[slot]!;
-      const gone = left <= 0;
-      const wait = waits[slot]!;
+      const gone = me.parts[slot]! <= 0;
+      const wait = waitOf(me, slot);
       const full = wait ? 1 - Math.max(0, me.waits[slot]! - tick) / wait : 1;
       const on = !gone && ((slot === ROOF && me.roof) || (slot === FRONT && me.front));
-      return `<li class="${gone ? 'gone' : full >= 1 ? 'ready' : ''}${on ? ' on' : ''}${left < 0.4 ? ' weak' : ''}" style="--full:${Math.round(full * 20) * 5}%;--left:${Math.max(0, Math.round(left * 25) * 4)}%"><b><img src="${this.pics[slot]![me.car[slot]!]}" alt=""><u></u></b><kbd>${part.passive ? TEXTS.passive : KEYS[slot]}</kbd><span>${gone ? TEXTS.tornOff : part.name}</span></li>`;
-    }).join(''));
+      return `<li class="${look(slot)}${!gone && full >= 1 ? ' ready' : ''}${on ? ' on' : ''}" style="--full:${Math.round(full * 20) * 5}%;${strip(slot)}">${icon(slot)}<kbd>${part.passive ? TEXTS.passive : KEYS[slot]}</kbd><span>${gone ? TEXTS.tornOff : part.name}</span></li>`;
+    }).join('')}`);
   }
 
   private tags(state: ScrapState, human: number, cast: readonly number[], world: World): void {

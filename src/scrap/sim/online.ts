@@ -10,7 +10,7 @@ const pedal = { scale: 100, limit: 100 };
 /** Wojna złomów dla sieci. */
 export const SCRAP: Rules<ScrapState, Input, BotMind> = {
   idle: IDLE_INPUT,
-  fields: { gas: pedal, steer: pedal, x: unit, y: unit, roof: 'held', front: 'held', rear: 'press', pick: { scale: 1, limit: 12 }, done: 'press' },
+  fields: { gas: pedal, steer: pedal, x: unit, y: unit, roof: 'held', front: 'held', rear: 'press', pick: { scale: 1, limit: 18 }, done: 'press' },
   create: createScrap,
   step,
   outfit: (state, player) => void (state.players[player]!.kit = true),
@@ -19,7 +19,7 @@ export const SCRAP: Rules<ScrapState, Input, BotMind> = {
   tally: (state) => state.players.map((p) => ({ hits: p.wrecks, falls: p.falls })),
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),
   think: botInput,
-  mine: (e, _state, player) => (e.type === 'fire' || e.type === 'rear' || e.type === 'drop' || e.type === 'pick') && e.player === player,
+  mine: (e, _state, player) => (e.type === 'fire' || e.type === 'rear' || e.type === 'drop' || e.type === 'pick' || e.type === 'punch') && e.player === player,
   // Jazdę i składanie widać od razu, a życie, części i punkty mówi serwer.
   view: (ahead, sure) => ({
     ...ahead,
@@ -30,8 +30,8 @@ export const SCRAP: Rules<ScrapState, Input, BotMind> = {
     players: ahead.players.map((p, i) => {
       const q = sure.players[i]!;
       if (p.how !== q.how) return { ...q };
-      const { hp, parts, points, wrecks, torn, survived, falls, dealt, crushed, tipped, stun, airAt, airUntil, airBy } = q;
-      return { ...p, hp, parts, points, wrecks, torn, survived, falls, dealt, crushed, tipped, stun, airAt, airUntil, airBy };
+      const { hp, parts, points, wrecks, torn, survived, falls, dealt, crushed, tipped, stun, airAt, airUntil, airBy, hop, grab, gripped, blind, ball } = q;
+      return { ...p, hp, parts, points, wrecks, torn, survived, falls, dealt, crushed, tipped, stun, airAt, airUntil, airBy, hop, grab, gripped, blind, ball };
     }),
   }),
   movers: (state) => state.players,

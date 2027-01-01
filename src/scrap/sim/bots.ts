@@ -1,11 +1,11 @@
 import type { BotSkill } from '../data/bots.ts';
 import {
-  CANNON, COMBOS, FLAME, FRONT, GUN, HARPOON, MAGNET, MINES, OIL, PROD, REAR, ROCKET, ROOF, SAW, SMOKE, SPIKES, WATER, WEDGE,
+  BALL, CANNON, CHASSIS, CLAWS, COIL, COMBOS, DRILL, FIST, FLAME, FRONT, GUN, HARPOON, MAGNET, MINES, MORTAR, OIL, PROD, REAR, ROCKET, ROLLER, ROOF, SAW, SLOTS, SMOKE, SOUP, SPIKES, SPRING, TOOLS, WATER, WEDGE,
 } from '../data/parts.ts';
 import { RULES as R } from '../data/rules.ts';
 import { BARREL, GRILL, MACHINES } from '../data/yards.ts';
 import { inZone, machinesOf, phaseOf, works } from './machines.ts';
-import { driveOf, floats, gap, halfOf, has, IDLE_INPUT, isIn, pilesOf, ray, smokeAt, standing } from './scrap.ts';
+import { driveOf, floats, fullHp, gap, halfOf, has, IDLE_INPUT, isIn, pilesOf, ray, smokeAt, standing } from './scrap.ts';
 import type { Input, Player, ScrapState } from './types.ts';
 
 type Point = { x: number; y: number };
@@ -50,11 +50,12 @@ function random(mind: BotMind): number {
 function design(state: ScrapState, mind: BotMind, p: Player): number[] {
   const pickOf = (slot: number) => state.offer[slot]![Math.floor(random(mind) * 3)]!;
   const possible = COMBOS.filter(({ parts }) => parts.every(([slot, part]) => state.offer[slot]!.includes(part)) && parts.filter(([slot, part]) => p.base[slot] !== part).length <= p.swaps);
-  const want = state.battle ? [...p.base] : [0, 1, 2, 3].map(pickOf);
+  const want = state.battle ? [...p.base] : SLOTS.map((_, slot) => pickOf(slot));
   if (possible.length && random(mind) < mind.skill.combo) for (const [slot, part] of possible[Math.floor(random(mind) * possible.length)]!.parts) want[slot] = part;
-  else if (state.battle && random(mind) < 0.6) {
-    const slot = Math.floor(random(mind) * 4);
-    want[slot] = pickOf(slot);
+  // Resztę wymian zużywa na chybił trafił.
+  if (state.battle) for (let left = p.swaps - want.filter((part, slot) => part !== p.base[slot]).length; left > 0; left--) {
+    const slot = Math.floor(random(mind) * SLOTS.length);
+    if (random(mind) < 0.6 && want[slot] === p.base[slot] && !COMBOS.some(({ parts }) => parts.some(([at]) => at === slot) && parts.every(([at, part]) => want[at] === part))) want[slot] = pickOf(slot);
   }
   return want;
 }
@@ -66,7 +67,7 @@ function build(state: ScrapState, mind: BotMind, p: Player): Input {
     mind.next = state.tick + 50 + Math.floor(random(mind) * 120);
   }
   if (p.done || state.tick < mind.next) return IDLE_INPUT;
-  mind.next = state.tick + 25 + Math.floor(random(mind) * 70);
+  mind.next = state.tick + 20 + Math.floor(random(mind) * 60);
   const slot = mind.want.findIndex((part, at) => p.car[at] !== part);
   if (slot < 0) return { ...IDLE_INPUT, done: true };
   return { ...IDLE_INPUT, pick: 1 + slot * 3 + state.offer[slot]!.indexOf(mind.want[slot]!) };
@@ -88,7 +89,7 @@ function choose(state: ScrapState, mind: BotMind, id: number): number {
     if (mind.skill.clever) {
       // Woli kogoś odwróconego bokiem albo tyłem, stojącego i już przez siebie obitego.
       const d = gap(p, q) || 1;
-      cost += (((p.x - q.x) * q.hx + (p.y - q.y) * q.hy) / d) * 12 - (1 - q.hp / driveOf(q).hp) * 12 + Math.sqrt(q.vx * q.vx + q.vy * q.vy) * 12;
+      cost += (((p.x - q.x) * q.hx + (p.y - q.y) * q.hy) / d) * 12 - (1 - q.hp / fullHp(q)) * 12 + Math.sqrt(q.vx * q.vx + q.vy * q.vy) * 12;
     }
     if (cost < least) [best, least] = [other, cost];
   });
@@ -189,6 +190,17 @@ function crane(state: ScrapState, mind: BotMind, id: number): Input {
   return { ...IDLE_INPUT, x: goal.x / R.yard.half, y: goal.y / R.yard.half, roof: gap(p, goal) < (mind.skill.clever ? 1 : 2.4) };
 }
 
+/** Najbliższa maszyna, pod którą warto kogoś podrzucić. */
+function delivery(state: ScrapState, p: Player): Point | null {
+  let best: Point | null = null;
+  let near = 24;
+  machinesOf(state).forEach((machine) => {
+    const d = gap(p, machine);
+    if (d < near && works(state, machine)) [best, near] = [{ x: machine.x, y: machine.y }, d];
+  });
+  return best;
+}
+
 export function botInput(mind: BotMind, state: ScrapState, id: number): Input {
   const { skill } = mind;
   const p = state.players[id]!;
@@ -231,16 +243,18 @@ export function botInput(mind: BotMind, state: ScrapState, id: number): Input {
   const q = state.players[mind.target];
   if (!q) return IDLE_INPUT;
   const d = gap(p, q) || 1;
-  if (tick >= mind.saw.at + skill.lag || mind.saw.who !== mind.target) mind.saw = { x: q.x, y: q.y, vx: q.vx, vy: q.vy, at: tick, who: mind.target };
+  // Przez szybę w grochówce widzi tylko od czasu do czasu i byle jak.
+  const dirty = tick < p.blind;
+  if (tick >= mind.saw.at + skill.lag + (dirty ? 50 : 0) || mind.saw.who !== mind.target) mind.saw = { x: q.x, y: q.y, vx: q.vx, vy: q.vy, at: tick, who: mind.target };
   const { saw } = mind;
   const nose = ((q.x - p.x) * p.hx + (q.y - p.y) * p.hy) / d;
   const behind = state.players.some((other, k) => k !== id && isIn(other) && gap(p, other) < 13 && ((other.x - p.x) * p.hx + (other.y - p.y) * p.hy) / gap(p, other) < -0.7);
   const input: Input = { ...IDLE_INPUT, gas: 1 };
 
   // Dokąd jedzie: z bronią na styk prosto w cel, bez niej trzyma się z daleka i krąży.
-  const contact = p.parts[FRONT]! > 0;
+  const contact = p.parts[FRONT]! > 0 || p.car[CHASSIS] === ROLLER;
   const coward = skill.odd === 'coward';
-  const hurt = skill.clever && p.hp < driveOf(p).hp * 0.2 && !contact;
+  const hurt = skill.clever && p.hp < fullHp(p) * 0.2 && !contact;
   let goal: Point;
   if (tick < mind.roam) goal = mind.spot;
   else if (coward || hurt) goal = { x: p.x * 2 - q.x, y: p.y * 2 - q.y };
@@ -257,6 +271,8 @@ export function botInput(mind: BotMind, state: ScrapState, id: number): Input {
     else goal = mind.lever;
   }
   goal = escape(state, mind, p) ?? goal;
+  // Złapanego w szczypce bystry wiezie pod najbliższą maszynę.
+  if (skill.clever && p.grab >= 0) goal = delivery(state, p) ?? goal;
   const half = halfOf(state) - 3;
   if (Math.max(Math.abs(goal.x), Math.abs(goal.y)) > half + 4) goal = { x: goal.x * 0.3 + q.hy * 5, y: goal.y * 0.3 - q.hx * 5 };
   const to = dodge(state, mind, id, goal);
@@ -274,6 +290,11 @@ export function botInput(mind: BotMind, state: ScrapState, id: number): Input {
   }
   // Po zderzeniu cofa się i nabiera rozpędu, jeśli ma broń na rozpęd.
   if (pressing && speed < 0.05 && (has(p, FRONT, SPIKES) || has(p, FRONT, WEDGE) || (skill.clever && tick < p.waits[FRONT]!)) && tick > mind.back + 60) mind.back = tick + 55;
+  // Z kulą na łańcuchu gąsienice kręcą bączka, a reszta ostro skręca tuż przed celem.
+  if (has(p, REAR, BALL) && d < 7.5 && tick >= mind.back && (skill.clever || d < 5) && !(contact && nose > 0.8 && d < 4.6)) {
+    input.steer = mind.side > 0 ? 1 : -1;
+    if (driveOf(p).pivot) input.gas = 0.2;
+  }
   if (tick < mind.back) {
     input.gas = -1;
     input.steer = mind.side * 0.6;
@@ -282,33 +303,40 @@ export function botInput(mind: BotMind, state: ScrapState, id: number): Input {
 
   // Celowanie z poprawką na ruch.
   const kind = p.car[ROOF]!;
-  const flight = kind === CANNON ? d / R.cannon.speed : kind === HARPOON ? d / R.harpoon.speed : 0;
+  const flight = kind === CANNON ? d / R.cannon.speed : kind === HARPOON ? d / R.harpoon.speed : kind === SOUP ? d / R.soup.speed : 0;
   const lead = flight * (skill.clever ? 0.95 : 0.6);
   let [x, y] = [saw.x + saw.vx * lead - p.x, saw.y + saw.vy * lead - p.y];
   const long = Math.sqrt(x * x + y * y) || 1;
-  [x, y] = [x / long + (y / long) * mind.error, y / long - (x / long) * mind.error];
+  const miss = mind.error + (dirty ? mind.side * 0.3 : 0);
+  [x, y] = [x / long + (y / long) * miss, y / long - (x / long) * miss];
   Object.assign(input, { x, y });
 
   const clear = !smokeAt(state, q) && ray(state, p.x, p.y, (q.x - p.x) / d, (q.y - p.y) / d, d, id).player === mind.target;
-  if (!clear) mind.seen = tick;
+  // Moździerz strzela ponad stertami.
+  if (!clear && (kind !== MORTAR || smokeAt(state, q))) mind.seen = tick;
   const ready = tick - mind.seen > skill.react;
-  const range = [R.cannon.range * 0.7, R.gun.range * 0.75, R.water.range, R.magnet.range, R.harpoon.range * 0.8][kind]!;
+  const range = [R.cannon.range * 0.7, R.gun.range * 0.75, R.water.range, R.magnet.range, R.harpoon.range * 0.8, R.mortar.range, R.coil.range, R.soup.range * 0.8][kind]!;
   // Prąd na broń z przodu musi zostać.
-  const keep = !skill.clever || !contact ? 0 : p.car[FRONT] === PROD ? R.prod.cost + 4 : p.car[FRONT] === SAW || p.car[FRONT] === FLAME ? 22 : 0;
+  const keep = !skill.clever || !contact ? 0 : p.car[FRONT] === PROD ? R.prod.cost + 4 : p.car[FRONT] === SAW || p.car[FRONT] === FLAME || p.car[FRONT] === DRILL ? 22 : p.car[FRONT] === FIST ? R.fist.cost : p.car[FRONT] === CLAWS ? R.claws.cost + 10 : 0;
   if (ready && d < range && p.energy > keep) {
     if (kind === WATER) input.roof = !skill.clever || q.wet - tick < 60 || d < 9 || tick < p.burning;
     else if (kind === MAGNET) input.roof = nose > 0.5 && d > 2.5;
     else if (kind === HARPOON) input.roof = p.hooked < 0 && d > 5 && (nose > 0.3 || !contact);
     else if (kind === CANNON) input.roof = d > 3.5;
-    else input.roof = kind === GUN;
+    else if (kind === MORTAR) input.roof = d > R.mortar.least + 1;
+    else if (kind === SOUP) input.roof = q.blind < tick + 60;
+    else input.roof = kind === GUN || kind === COIL;
   }
 
   const front = p.car[FRONT]!;
-  if (front === SAW) input.front = d < 5 && nose > 0.5;
+  if (front === SAW || front === DRILL) input.front = d < 5 && nose > 0.5;
   // Ogniem najlepiej trzymać się kilka metrów za celem, zamiast się z nim przepychać.
   if (skill.clever && front === FLAME && contact && d < 5 && nose > 0.8 && tick >= mind.back && tick >= q.tipped) input.gas = -0.4;
   if (front === FLAME) input.front = (d < R.flame.range && nose > R.flame.cone - 0.05) || (skill.clever && state.spots.some((s) => s.kind === 'oil' && gap(s, q) < s.r + 1 && gap(s, p) > s.r + 1.5 && gap(s, p) < R.flame.range + 1 && ((s.x - p.x) * p.hx + (s.y - p.y) * p.hy) / gap(s, p) > 0.9));
   if (front === PROD) input.front = d < 5.2 && nose > 0.6 && (!skill.clever || p.waits[FRONT]! <= tick);
+
+  if (front === FIST) input.front = d < 5.6 && nose > 0.8;
+  if (front === CLAWS) input.front = p.grab >= 0 || (d < 5 && nose > 0.7);
 
   // Na broń z przodu też trzeba zauważyć, że ktoś jest przed maską.
   if (!input.front) mind.near = tick;
@@ -316,7 +344,10 @@ export function botInput(mind: BotMind, state: ScrapState, id: number): Input {
 
   const held = state.players.some((other) => other.hooked === id || other.held === id);
   const rear = p.car[REAR]!;
-  const wish = (rear === OIL || rear === MINES) ? behind : rear === ROCKET ? contact && nose > 0.96 && d > 6 && d < 20 && clear : rear === SMOKE ? held || (d < 14 && p.hp < driveOf(p).hp * 0.5) : false;
+  const wish = (rear === OIL || rear === MINES) ? behind : rear === ROCKET ? contact && nose > 0.96 && d > 6 && d < 20 && clear : rear === SMOKE ? held || (d < 14 && p.hp < fullHp(p) * 0.5)
+    // Skacze komuś na dach, gdy wychodzi mu z rachunku odległość, albo ucieka z liny.
+    : rear === SPRING ? (nose > 0.9 && Math.abs(d - speed * R.spring.ticks - R.spring.push * R.spring.ticks) < 2.2) || (skill.clever && held && random(mind) < 0.1)
+    : rear === TOOLS ? p.hp < fullHp(p) - R.tools.hp || p.parts.some((left, slot) => slot > 0 && left <= 0) : false;
   input.rear = wish && tick - mind.seen > skill.react * 0.5 && p.energy > 25 && random(mind) < (skill.clever ? 0.25 : 0.06);
   return input;
 }

@@ -54,6 +54,7 @@ export const openScrap: OpenMinigame = (stage) =>
             if (e.type === 'tear' && e.player === human) panel.tell(TEXTS.lost(slotName(me.car, e.slot)));
             if (e.type === 'wreck' && e.by === human) panel.tell(TEXTS.wreck(name(e.player)));
             if (e.type === 'wreck' && e.player === human) panel.tell(e.by < 0 ? TEXTS.wrecked : TEXTS.wreckedBy(name(e.by)));
+            if (e.type === 'fix' && e.player === human) panel.tell(e.slot < 0 ? TEXTS.patched : TEXTS.fixed(slotName(me.car, e.slot)));
             if (e.type === 'squeeze') panel.tell(TEXTS.squeeze);
             if (e.type === 'alive' && e.player === human) panel.tell(TEXTS.alive);
           }

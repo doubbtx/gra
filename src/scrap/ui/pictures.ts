@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { photos } from '../../ui/figure.ts';
-import { CHASSIS, PARTS, REAR, ROOF } from '../data/parts.ts';
-import { bare, gearOf } from './cars.ts';
+import { CHASSIS, PARTS, REAR, ROOF, SIDES } from '../data/parts.ts';
+import { bare } from './cars.ts';
+import { shown } from './gears.ts';
 
 const [WIDE, HIGH] = [264, 150];
 /** Kadr obcina się do samej rzeczy, więc mała mina i wielka ciężarówka zajmują cały kafelek. */
@@ -38,8 +39,8 @@ export function pictures(paint: string, trim: string): string[][] {
         car.rotation.y = 0.75;
         return frame(shoot, car);
       }
-      const { root } = gearOf(slot, part);
-      root.rotation.y = slot === REAR ? Math.PI + 0.7 : slot === ROOF ? 0.95 : 0.6;
+      const root = shown(slot, part);
+      root.rotation.y = slot === REAR ? Math.PI + 0.7 : slot === ROOF ? 0.95 : slot === SIDES ? -0.95 : 0.6;
       return frame(shoot, root);
     }))));
   }

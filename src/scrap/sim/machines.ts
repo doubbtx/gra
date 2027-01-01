@@ -1,6 +1,6 @@
 import { RULES as R } from '../data/rules.ts';
 import { BARREL, BEAM, BUTTON, GRILL, HOIST, LIFT, MACHINES, PRESS, SPIN, YARDS, type Machine } from '../data/yards.ts';
-import { aloft, blast, gap, halfOf, hurt, ignite, isIn, kindle, shove, turn } from './scrap.ts';
+import { aloft, blast, gap, halfOf, hurt, ignite, isIn, kindle, massOf, shove, turn } from './scrap.ts';
 import type { Player, ScrapState } from './types.ts';
 
 type Point = { x: number; y: number };
@@ -132,6 +132,14 @@ function hoist(state: ScrapState, machine: Machine, by: number, age: number): vo
 /** Kto wisiał, ten spada, a ci pod spodem dostają nim po dachu. */
 function land(state: ScrapState, p: Player, id: number): void {
   const by = p.airBy;
+  if (p.hop) {
+    // Zeskok ze sprężyny: im cięższe auto, tym gorzej dla tego na dole.
+    Object.assign(p, { hop: false, airUntil: 0, airBy: -1, spin: 0 });
+    state.events.push({ type: 'land', player: id });
+    blast(state, p.x, p.y, R.spring.r, R.spring.damage + R.spring.mass * massOf(p), R.spring.knock, id, 'land', id);
+    lightAround(state, p, 1.6, id);
+    return;
+  }
   state.events.push({ type: 'land', player: id });
   Object.assign(p, { airUntil: 0, airBy: -1, vx: 0, vy: 0, spin: 0 });
   p.stun = Math.max(p.stun, state.tick + MACHINES[LIFT]!.stun);

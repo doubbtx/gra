@@ -1,17 +1,20 @@
 # Wojna złomów
 
-Każdy składa auto z tych samych dwunastu kafelków (po trzy na podwozie, przód, dach i tył), a potem wszyscy wjeżdżają na złomowisko. Trzy bitwy, a między nimi wymiana jednej części. Ostatni w tabeli wymienia dwie i ma na to dłużej. Wszystko jest w metrach: `x` na wschód, `y` na północ. Fazy: `build` → `ready` → `fight` → `rest` → znowu `build` … → `over`.
+Każdy składa auto z tych samych osiemnastu kafelków (po trzy na podwozie, silnik, przód, boki, dach i tył), a potem wszyscy wjeżdżają na złomowisko. Trzy bitwy, a między nimi wymiana dwóch części. Ostatni w tabeli wymienia trzy i ma na to dłużej. Części jest razem 41, więc co partię na kafelkach leży co innego. Wszystko jest w metrach: `x` na wschód, `y` na północ. Fazy: `build` → `ready` → `fight` → `rest` → znowu `build` … → `over`.
 
-- **Części** są w `data/parts.ts`, a liczby w `data/rules.ts`. Nowa część potrzebuje wpisu tam, odgałęzienia w `sim/scrap.ts` i `sim/bots.ts`, bryły w `ui/cars.ts` i testu. Numer miejsca (`CHASSIS`, `FRONT`, `ROOF`, `REAR`) to też indeks w `car`, `parts` i `waits`.
+- **Części** są w `data/parts.ts`, a liczby w `data/rules.ts`. Nowa część potrzebuje wpisu tam, odgałęzienia w `sim/scrap.ts` i `sim/bots.ts`, bryły w `ui/gears.ts` (podwozie w `ui/cars.ts`) i testu. Numer miejsca (`CHASSIS`, `FRONT`, `ROOF`, `REAR`, `ENGINE`, `SIDES`) to też indeks w `car` i `parts`, a na ekranie miejsca idą w kolejności `ORDER`.
+- **Walec, kosy i kula na łańcuchu** biją samym dotykiem i są w `sim/contact.ts`. Kula jest na sztywnym ramieniu (`R.ball.arm`), bo na luźnym łańcuchu zwijała się do środka.
+- **W locie** (`airAt`, `airUntil`) jest ten, kto wisi na magnesie, i ten, kto skoczył na sprężynie. Odróżnia ich `hop`.
+- **Moździerz** używa listy `junk`, tej od złomu z dźwigu. Jego pociski mają ujemne `look`.
 - **Połączenia** (`COMBOS`) nie mają własnych premii. Wynikają z tego, co części robią, a wstążka tylko je nazywa. Losowanie zawsze zostawia na kafelkach co najmniej dwa.
-- **Blacha:** z przodu trafienia bolą o połowę mniej, z tyłu dużo mocniej. Trafienie psuje też część po tej stronie, a bok psuje dach. Część, która padnie, odpada i daje punkt.
+- **Blacha:** z przodu trafienia bolą o połowę mniej, z tyłu dużo mocniej. Trafienie psuje też część po tej stronie. Broń z przodu osłania silnik, a boki osłaniają dach: dopóki pierwsze się trzyma, drugie jest całe. Część, która padnie, odpada i daje punkt. Bez silnika jedzie się powoli.
 - **Złomowisko:** cztery place w `data/yards.ts`, co bitwę inny. Sterty, maszyny, przyciski i beczki to liczby, więc nowy plac nie wymaga kodu, tylko wpisu tam i nastroju w `ui/moods.ts`. Test pilnuje, żeby nic na niczym nie stało i żeby pod każdy przycisk dało się podjechać.
 - **Maszyny** (`sim/machines.ts`): zgniatarka, ruszt, kręcioła i elektromagnes. Uruchamia je czerwony przycisk: najechany, trafiony pociskiem albo przygnieciony złomem z dźwigu. Najpierw jest syrena (`warn`), potem maszyna działa (`on`), a potem odpoczywa (`wait`). Obrażenia liczą się temu, kto wcisnął. Kto wisi na magnesie (`airAt`, `airUntil`), ten nie jedzie i nic na ziemi go nie dotyka, ale może strzelać.
 - **Beczki** wybuchają po trafieniu, od ognia i pod prasą, i zapalają sąsiednie.
 - **Wygląd placu:** ziemia malowana na obrazku (`ui/ground.ts`), maszyny i przyciski (`ui/machines.ts`), a prasa, trybuny z widownią i okolica w `ui/yard.ts`. W garażu znika to, co zasłania auto (`blocks`).
 - **Skręt w prawo jest dodatni**, a w scenie przód auta patrzy w stronę `+z`, więc po lewej ręce kierowcy jest dodatnie `x`.
 - **Rozbity** (`how: 'wreck'`, potem `'crane'`) siada do dźwigu: `x` i `y` gracza to wtedy cień na placu, a nie auto.
-- **Widok z kabiny** jest w `shoot` w `ui/world.ts`. Kamera siedzi w aucie (`EYE`), mysz obraca głowę względem maski, a gdy odpoczywa 1,3 s, głowa sama wraca do przodu. Własna broń z dachu stoi przy prawym ramieniu, żeby było ją widać. Lusterko to drugi obraz z kamery nad tyłem, rysowany co drugą klatkę.
+- **Widok z kabiny** jest w `shoot` w `ui/world.ts`. Kamera siedzi w aucie (`EYE`), mysz obraca głowę względem maski, a gdy odpoczywa 1,3 s, głowa sama wraca do przodu. Własna broń z dachu stoi przy prawym ramieniu, silnik jest niższy, a broń z przodu wyżej, żeby było je widać zza maski. Lusterko to drugi obraz z kamery nad tyłem, rysowany co drugą klatkę.
 - **Maska** odpada przy 60% życia, a od 30% auto dymi i pęka szyba. To tylko widok.
 - **Dźwięki** są pożyczone z innych minigier. Nowych nagrań nie będzie.
 
@@ -24,6 +27,6 @@ Każdy składa auto z tych samych dwunastu kafelków (po trzy na podwozie, przó
 
 `npm run sim:scrap -- --games 100 --players 8 --first hard`
 
-Wypisuje, ile wygrywa pierwszy gracz, i siłę każdej części oraz połączenia (× po równo, ma być mniej więcej 0,75–1,35). Ostatnio (1 stycznia): lepszy gracz wygrywa 24–27% w osiem osób i 43% w pięć, bo w tłoku dużo zależy od tego, kto do kogo podjedzie. Bitwa trwa 33 s, a cała partia około 2:45. Głupie strategie do `--first`: `still` stoi, `blind` nie celuje, `spam` używa wszystkiego naraz, `coward` ucieka, a `unarmed` jeździ bez broni. Wszystkie przegrywają.
+Wypisuje, ile wygrywa pierwszy gracz, i siłę każdej części oraz połączenia (× po równo, ma być mniej więcej 0,75–1,35). Jeden przebieg kłamie o jedną piątą, więc porównuj średnią z trzech ziaren (`--seed`). Ostatnio (1 stycznia, sześć miejsc na części): lepszy gracz wygrywa 27% w osiem osób i 38% w pięć, bo w tłoku dużo zależy od tego, kto do kogo podjedzie. Bitwa trwa 34–37 s, a cała partia około 3:10. Odstają lekko Moździerz (0,77), Złomiarz (0,67), Narzędzia (1,27) i Suszarka w wannie (1,36). Głupie strategie do `--first`: `still` stoi, `blind` nie celuje, `spam` używa wszystkiego naraz, `coward` ucieka, a `unarmed` jeździ bez broni. Wszystkie przegrywają.
 
 Sprawdzone i szkodliwe dla botów: odjeżdżanie po uderzeniu, zachodzenie od tyłu i obracanie się w miejscu.

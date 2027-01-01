@@ -4,14 +4,15 @@ import { createCampaign } from '../src/campaign/sim/campaign.ts';
 import { MINIGAMES } from '../src/campaign/data/minigames.ts';
 import { BOT_SKILLS } from '../src/scrap/data/bots.ts';
 import {
-  CANNON, CHASSIS, COMBOS, combosOf, FLAME, FRONT, HARPOON, HOVER, JEEP, MAGNET, MINES, OIL, PARTS, PLATE, PROD, REAR, ROCKET, ROOF, SAW, SMOKE, SPIKES, TRACKS, TRUCK, WATER, WEDGE,
+  BALL, BASKET, BATTERY, BIKE, BLADES, CANNON, CLAWS, COIL, COMBOS, combosOf, DIESEL, DRILL, ELECTRIC, ENGINE, FIST, FLAME, FRONT, HARPOON, HOVER, JEEP, MAGNET, MINES, MOONSHINE, MORTAR, OIL,
+  ORDER, PARTS, PLATE, PROD, RACE, REAR, ROCKET, ROLLER, ROOF, RUBBER, SAW, SHEETS, SIDES, SLOTS, SMOKE, SOUP, SPIKES, SPRING, TOOLS, TRACKS, TRACTOR, TRUCK, TYRES, WATER, WEDGE,
 } from '../src/scrap/data/parts.ts';
 import { RULES as R } from '../src/scrap/data/rules.ts';
 import { botInput, createBot } from '../src/scrap/sim/bots.ts';
 import { SCRAP } from '../src/scrap/sim/online.ts';
 import { BARREL, BEAM, BUTTON, GRILL, LIFT, MACHINES, PRESS, YARDS } from '../src/scrap/data/yards.ts';
 import { inZone, machinesOf, phaseOf } from '../src/scrap/sim/machines.ts';
-import { aloft, createScrap, fullHp, gap, halfOf, IDLE_INPUT, pilesOf, placesOf, step } from '../src/scrap/sim/scrap.ts';
+import { aloft, createScrap, fullEnergy, fullHp, gap, halfOf, IDLE_INPUT, pilesOf, placesOf, step } from '../src/scrap/sim/scrap.ts';
 import type { GameEvent, Input, ScrapState } from '../src/scrap/sim/types.ts';
 
 const input = (more: Partial<Input> = {}): Input => ({ ...IDLE_INPUT, ...more });
@@ -27,7 +28,10 @@ const pass = (state: ScrapState, ticks: number, inputs: readonly Partial<Input>[
 function duel(cars: readonly (readonly number[])[], d = 8, turned = 1, yard = 1): ScrapState {
   const state = createScrap(Math.max(3, cars.length), 5);
   state.yard = yard;
-  state.players.forEach((p, id) => Object.assign(p, { done: true, car: [...(cars[id] ?? [JEEP, SAW, CANNON, OIL])] }));
+  state.players.forEach((p, id) => {
+    const [chassis = JEEP, front = SAW, roof = CANNON, rear = OIL, engine = BATTERY, sides = BASKET] = cars[id] ?? [];
+    Object.assign(p, { done: true, car: [chassis, front, roof, rear, engine, sides] });
+  });
   while (state.phase !== 'fight') step(state, state.players.map(() => input()));
   state.players.forEach((p, id) => Object.assign(p, { x: id > 1 ? 30 : 0, y: id > 1 ? 30 - id * 5 : id * d - 4, hx: 0, hy: id === 1 ? turned : 1, ax: 0, ay: 1, vx: 0, vy: 0 }));
   return state;
@@ -73,9 +77,11 @@ test('Wojna złomów: przy wymianie ponad limit wraca najstarsza zmiana, a ostat
   const other = (slot: number) => state.offer[slot]!.findIndex((part) => part !== was[slot]) + 1 + slot * 3;
   pass(state, 1, [{}, {}, { pick: other(FRONT) }]);
   pass(state, 1, [{}, {}, { pick: other(ROOF) }]);
+  assert.deepEqual(first!.changed, [FRONT, ROOF]);
+  pass(state, 1, [{}, {}, { pick: other(SIDES) }]);
   assert.equal(first!.car[FRONT], was[FRONT]);
   assert.notEqual(first!.car[ROOF], was[ROOF]);
-  assert.deepEqual(first!.changed, [ROOF]);
+  assert.deepEqual(first!.changed, [ROOF, SIDES]);
 });
 
 test('Wojna złomów: blacha z przodu chroni, a tył boli, chyba że jest pancerz', () => {
@@ -275,7 +281,6 @@ test('Wojna złomów: rzecz ze sklepu daje prąd, ale dokłada wagi', () => {
 test('Wojna złomów: połączenie rozpoznaje się po częściach', () => {
   assert.deepEqual(combosOf([JEEP, SPIKES, HARPOON, PLATE]).map((c) => c.name), ['Szaszłyk']);
   assert.deepEqual(combosOf([JEEP, FLAME, CANNON, OIL]).map((c) => c.name), ['Płonąca kałuża', 'Odrzutowiec']);
-  assert.equal(PARTS[CHASSIS]!.length, 4);
 });
 
 test('jeżdżące minigry nie idą w wojnie jedna po drugiej', () => {
@@ -285,4 +290,182 @@ test('jeżdżące minigry nie idą w wojnie jedna po drugiej', () => {
     const order = [...state.bag, state.minigame].map((id) => wheels.includes(MINIGAMES[id]!.key));
     assert.ok(!order.some((on, i) => on && order[i + 1]), `ziarno ${seed}`);
   }
+});
+
+// ——— Nowe części ———
+
+/** Ile życia traci drugi, gdy pierwszy przez tyle ticków robi to samo. */
+const lost = (state: ScrapState, ticks: number, input: Partial<Input>): number => {
+  const before = state.players[1]!.hp;
+  pass(state, ticks, [input]);
+  return before - state.players[1]!.hp;
+};
+
+test('Wojna złomów: każde miejsce ma nazwę i klawisz, a na ekranie każde jest raz', () => {
+  assert.equal(PARTS.length, SLOTS.length);
+  assert.deepEqual([...ORDER].sort(), SLOTS.map((_, slot) => slot));
+  for (const { parts } of COMBOS) assert.ok(parts.every(([slot, part]) => PARTS[slot]![part]));
+  const keys = PARTS.flat().map((part) => part.key);
+  assert.equal(new Set(keys).size, keys.length);
+});
+
+test('Wojna złomów: bok zasłania dach, a przód silnik', () => {
+  const state = duel([[JEEP, SAW, MAGNET, OIL], [TRUCK, SAW, CANNON, MINES]], 8);
+  const q = state.players[1]!;
+  q.hp = 9999;
+  Object.assign(q, { hx: 1, hy: 0 });
+  q.parts[SIDES] = 1;
+  const slots = pass(state, 400, [{ roof: true }, { x: 0, y: 1 }]).flatMap((e) => (e.type === 'tear' && e.player === 1 ? [e.slot] : []));
+  assert.equal(slots[0], SIDES);
+  const other = duel([[JEEP, DRILL], [TRUCK]], 4.6, -1);
+  other.players[1]!.hp = 9999;
+  other.players[1]!.parts[FRONT] = 1;
+  const torn = pass(other, 500, [{ gas: 1, front: true }]).flatMap((e) => (e.type === 'tear' && e.player === 1 ? [e.slot] : []));
+  assert.deepEqual(torn.slice(0, 2), [FRONT, ENGINE]);
+});
+
+test('Wojna złomów: wiertło wchodzi coraz głębiej i nie przeszkadza mu blacha z przodu', () => {
+  const state = duel([[TRUCK, DRILL], [TRUCK]], 4.6, -1);
+  const first = lost(state, 30, { front: true, gas: 1 });
+  const later = lost(state, 30, { front: true, gas: 1 });
+  assert.ok(later > first * 1.3, `najpierw ${first}, potem ${later}`);
+  const saw = duel([[TRUCK, SAW], [TRUCK]], 4.6, -1);
+  assert.ok(first + later > lost(saw, 60, { front: true, gas: 1 }) * 1.5);
+});
+
+test('Wojna złomów: pięść odrzuca daleko, a uderzona w przycisk go wciska', () => {
+  const state = duel([[TRUCK, FIST], [JEEP]], 5.5);
+  const { y } = state.players[1]!;
+  assert.ok(pass(state, 60, [{ front: true }]).some((e) => e.type === 'punch'));
+  assert.ok(state.players[1]!.y - y > 7, `${state.players[1]!.y - y}`);
+  const other = duel([[TRUCK, FIST]]);
+  const [bx, by] = machinesOf(other)[0]!.buttons[0]!;
+  Object.assign(other.players[0]!, { x: bx, y: by - 5 });
+  assert.ok(pass(other, 2, [{ front: true }]).some((e) => e.type === 'machine' && e.by === 0));
+});
+
+test('Wojna złomów: szczypce trzymają i wiozą, a puszczają z przyciskiem albo gdy złapany odpali rakietę', () => {
+  const grab = (own: number) => {
+    const state = duel([[TRUCK, CLAWS], [JEEP, SAW, CANNON, own]], 5);
+    assert.ok(pass(state, 3, [{ front: true }]).some((e) => e.type === 'grab' && e.player === 1));
+    return state;
+  };
+  const state = grab(MINES);
+  const [p, q] = state.players;
+  pass(state, 70, [{ front: true, gas: 1, steer: 0.4 }, { gas: -1 }]);
+  assert.equal(p!.grab, 1);
+  assert.ok(gap(p!, q!) < 5.5 && p!.y > -1, `${gap(p!, q!)}`);
+  pass(state, 2, [{}]);
+  assert.equal(p!.grab, -1);
+  const other = grab(ROCKET);
+  pass(other, 4, [{ front: true }, { rear: true }]);
+  assert.equal(other.players[0]!.grab, -1);
+});
+
+test('Wojna złomów: moździerz trafia zza sterty, a grochówka oślepia, dopóki jej nie zmyje woda', () => {
+  const state = duel([[JEEP, SAW, MORTAR]], 20, 1, 2);
+  Object.assign(state.players[0]!, { x: 0, y: 2 });
+  Object.assign(state.players[1]!, { x: 0, y: 22 });
+  assert.ok(pilesOf(state).some((pile) => pile.heap && pile.x === 0 && pile.y > 2 && pile.y < 22));
+  assert.ok(pass(state, R.mortar.fall + 4, [{ roof: true }]).some((e) => e.type === 'hit' && e.player === 1 && e.cause === 'mortar'));
+  const soup = duel([[JEEP, SAW, SOUP], [TRUCK]], 12);
+  assert.ok(pass(soup, 30, [{ roof: true }]).some((e) => e.type === 'splat' && e.player === 1));
+  const q = soup.players[1]!;
+  assert.ok(q.blind > soup.tick + 200);
+  soup.players[0]!.car[ROOF] = WATER;
+  pass(soup, 35, [{ roof: true }]);
+  assert.ok(q.blind < soup.tick);
+});
+
+test('Wojna złomów: piorun skacze z auta na auto, a guma na bokach osłabia prąd i ogień', () => {
+  const state = duel([[JEEP, SAW, COIL], [TRUCK], [TRUCK], [TRUCK]], 9);
+  Object.assign(state.players[2]!, { x: 6, y: 8 });
+  Object.assign(state.players[3]!, { x: 12, y: 8 });
+  const arc = pass(state, 1, [{ roof: true }]).find((e) => e.type === 'arc');
+  assert.deepEqual(arc?.type === 'arc' && arc.path, [1, 2, 3]);
+  const burnt = (sides: number) => lost(duel([[JEEP, FLAME], [TRUCK, SAW, CANNON, MINES, ELECTRIC, sides]], 9), 60, { front: true });
+  assert.ok(burnt(RUBBER) < burnt(SHEETS) * 0.65);
+});
+
+test('Wojna złomów: sprężyna przeskakuje nad stertą i ląduje komuś na dachu, a ciężarówka boli mocniej', () => {
+  const jump = (chassis: number) => {
+    const state = duel([[chassis, SAW, CANNON, SPRING], [TRUCK]], 9);
+    state.players[0]!.vy = 0.1;
+    const before = state.players[1]!.hp;
+    const events = pass(state, R.spring.ticks + 2, [{ rear: true }]);
+    assert.ok(events.some((e) => e.type === 'land' && e.player === 0));
+    assert.equal(state.players[0]!.hp, fullHp(state.players[0]!));
+    return before - state.players[1]!.hp;
+  };
+  assert.ok(jump(TRUCK) > jump(JEEP) && jump(JEEP) > 10);
+  const state = duel([[JEEP, SAW, CANNON, SPRING]], 20, 1, 2);
+  const pile = pilesOf(state).find((one) => one.heap && one.x === 0 && one.y > 0)!;
+  Object.assign(state.players[0]!, { x: 0, y: pile.y - 5, vy: 0.15 });
+  pass(state, R.spring.ticks + 2, [{ rear: true }]);
+  assert.ok(state.players[0]!.y > pile.y + pile.r);
+});
+
+test('Wojna złomów: kula na łańcuchu kosi, gdy gąsienice kręcą się w miejscu', () => {
+  const state = duel([[TRACKS, SAW, CANNON, BALL], [TRUCK]], 7.4);
+  const events = pass(state, 240, [{ steer: 1 }]);
+  assert.ok(events.some((e) => e.type === 'clang' && e.player === 1));
+  assert.ok(state.players[1]!.hp < fullHp(state.players[1]!) - 15);
+  const { ball, x, y, hx, hy } = state.players[0]!;
+  assert.ok(gap(ball, { x: x - hx * 2.4, y: y - hy * 2.4 }) < R.ball.chain + 1.5);
+});
+
+test('Wojna złomów: skrzynka z narzędziami łata blachę i przykręca to, co odpadło', () => {
+  const state = duel([[JEEP, SAW, CANNON, TOOLS]], 30);
+  const p = state.players[0]!;
+  p.hp = 100;
+  p.parts[FRONT] = 0;
+  assert.ok(pass(state, 1, [{ rear: true }]).some((e) => e.type === 'fix' && e.slot === FRONT));
+  assert.deepEqual([p.hp, p.parts[FRONT]! > 0], [100 + R.tools.hp, true]);
+});
+
+test('Wojna złomów: silniki różnią się naprawdę', () => {
+  const speed = (engine: number, more: Record<string, number> = {}, chassis = JEEP) => {
+    const state = duel([[chassis, SAW, CANNON, PLATE, engine]], 60);
+    Object.assign(state.players[0]!, { y: -30 }, more);
+    pass(state, 120, [{ gas: 1 }]);
+    return Math.hypot(state.players[0]!.vx, state.players[0]!.vy);
+  };
+  assert.ok(speed(RACE) > speed(BATTERY) * 1.1);
+  assert.ok(speed(DIESEL) > speed(BATTERY));
+  assert.ok(speed(MOONSHINE, { hp: 60 }) > speed(MOONSHINE) * 1.1);
+  const wet = duel([[JEEP, SAW, CANNON, OIL, ELECTRIC]], 60);
+  Object.assign(wet.players[0]!, { wet: wet.tick + 999, energy: 10 });
+  const dry = duel([[JEEP, SAW, CANNON, OIL, ELECTRIC]], 60);
+  dry.players[0]!.energy = 10;
+  pass(wet, 60);
+  pass(dry, 60);
+  assert.ok(dry.players[0]!.energy > wet.players[0]!.energy + 5);
+  assert.equal(fullEnergy(duel([[JEEP, SAW, CANNON, OIL, BATTERY]]).players[0]!), R.battery.full);
+});
+
+test('Wojna złomów: walec rozjeżdża, kosy tną obok, opony chronią przy zderzeniu, a kosz oddaje blachę', () => {
+  const flat = duel([[ROLLER, WEDGE], [JEEP]], 5.2);
+  assert.ok(pass(flat, 60, [{ gas: 1 }]).some((e) => e.type === 'crush' && e.player === 1));
+  const side = duel([[RACE, SAW, CANNON, OIL, RACE, BLADES], [TRUCK]], 0);
+  Object.assign(side.players[1]!, { x: 2.7, y: -4 });
+  assert.ok(lost(side, 20, {}) > 3);
+  const crash = (sides: number) => {
+    const state = duel([[TRUCK, SAW, CANNON, OIL, DIESEL, SHEETS], [JEEP, SAW, CANNON, MINES, ELECTRIC, sides]], 9);
+    state.players[0]!.vy = 0.4;
+    return lost(state, 40, { gas: 1 });
+  };
+  assert.ok(crash(TYRES) < crash(RUBBER) * 0.6);
+  const greedy = duel([[JEEP, SAW, CANNON, OIL, ELECTRIC, BASKET], [TRUCK]], 10);
+  greedy.players[0]!.hp = 50;
+  pass(greedy, 40, [{ roof: true }]);
+  assert.ok(greedy.players[0]!.hp > 52);
+});
+
+test('Wojna złomów: traktor ciągnie na linie mocniej niż motocykl', () => {
+  const drag = (chassis: number) => {
+    const state = duel([[chassis, SAW, HARPOON], [TRUCK]], 16);
+    pass(state, 90, [{ roof: true }]);
+    return 12 - state.players[1]!.y;
+  };
+  assert.ok(drag(TRACTOR) > drag(BIKE) * 1.3, `${drag(TRACTOR)} i ${drag(BIKE)}`);
 });

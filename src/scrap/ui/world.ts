@@ -4,14 +4,15 @@ import type { Look } from '../../game/shell.ts';
 import { Art } from '../../ui/figure.ts';
 import { bake, ball, box, group, limb, put, tube } from '../../ui/kit.ts';
 import { Quality } from '../../ui/quality.ts';
-import { FLAME, FRONT, GUN, HARPOON, HOVER, MAGNET, PROD, REAR, ROOF, SAW, WATER } from '../data/parts.ts';
+import { BALL, COIL, DRILL, ENGINE, FLAME, FRONT, GUN, HARPOON, HOVER, MAGNET, MORTAR, PROD, RACE, REAR, ROOF, SAW, SIDES, SOUP, WATER } from '../data/parts.ts';
 import { RULES as R } from '../data/rules.ts';
-import { fullHp, gap, halfOf, has, isIn, smokeAt } from '../sim/scrap.ts';
-import type { GameEvent, Player, ScrapState } from '../sim/types.ts';
+import { fullHp, gap, halfOf, has, isIn, mortarAt, smokeAt } from '../sim/scrap.ts';
+import type { GameEvent, Junk, Player, ScrapState } from '../sim/types.ts';
 import { MACHINES, LIFT } from '../data/yards.ts';
 import { machinesOf } from '../sim/machines.ts';
 import { Beams, Bits } from './bits.ts';
-import { Car, EYE, gearOf } from './cars.ts';
+import { Car, EYE } from './cars.ts';
+import { ballModel, flank, gearOf, linkModel } from './gears.ts';
 import { liftOf } from './machines.ts';
 import { MOODS } from './moods.ts';
 import { JUNK, Yard } from './yard.ts';
@@ -32,6 +33,9 @@ type Seat = {
   dust: number;
   smoke: number;
   recoil: number;
+  /** Pięść: jedynka to chwila ciosu. Szczypce: jedynka to szeroko otwarte. */
+  punch: number;
+  jaw: number;
   /** Jak wysoko nad ziemią jest teraz. */
   high: number;
   /** Jak bardzo zgniotła je zgniatarka. */
@@ -39,12 +43,15 @@ type Seat = {
 };
 type Loose = { root: THREE.Object3D; v: THREE.Vector3; w: THREE.Vector3; until: number; sink: number };
 type Flash = { from: THREE.Vector3; to: THREE.Vector3; life: number };
+/** Piorun z cewki, który idzie po kolei przez te auta. */
+type Bolt = { player: number; path: readonly number[]; life: number };
 
 const FOV = 74;
 const FIRE = ['#ffe07a', '#ff9a2e', '#ff5a1f', '#c9331a'] as const;
 const SPARK = ['#fff3c4', '#ffd25a', '#ff9a2e'] as const;
 const DUST = ['#c3a079', '#b18d68', '#d4b48c'] as const;
 const WATERY = ['#d8f3ff', '#8fd3f4', '#bfe9fb'] as const;
+const PEAS = ['#c9a640', '#b0913a', '#8fa03c', '#e0c368'] as const;
 const SOOT = ['#4a434d', '#36313a', '#5d5560'] as const;
 const CHARRED = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#51464a' });
 const soft = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
@@ -56,6 +63,9 @@ const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 const mineModel = () => bake(group(put(tube(0.5, 0.58, 0.2, '#55604a', 'matte', 14), 0, 0.1, 0), put(tube(0.16, 0.16, 0.12, '#2f2b36', 'matte', 8), 0, 0.24, 0), ...[0, 1, 2, 3].map((i) => put(box(0.12, 0.08, 0.2, '#2f2b36'), Math.sin(i * 1.571) * 0.42, 0.2, Math.cos(i * 1.571) * 0.42, 0, i * 1.571))));
 const hookModel = () => bake(group(limb([0, 0, -0.7], [0, 0, 0.2], 0.05, '#98a0aa', 'shiny'), put(tube(0, 0.14, 0.4, '#f4eee2', 'shiny', 6), 0, 0, 0.36, Math.PI / 2), limb([0.02, 0, 0.14], [0.26, 0, -0.12], 0.04, '#f4eee2', 'shiny'), limb([-0.02, 0, 0.14], [-0.26, 0, -0.12], 0.04, '#f4eee2', 'shiny')));
 const shellModel = () => bake(group(put(tube(0.17, 0.17, 0.46, '#d9a441', 'shiny', 10), 0, 0, -0.1, Math.PI / 2), put(ball(0.17, '#2f2b36', 'matte', [1, 1, 1.7]), 0, 0, 0.14)));
+const soupModel = () => bake(group(put(ball(0.3, '#c9a640', 'matte', [1, 0.9, 1.5]), 0, 0, 0), put(ball(0.13, '#8fa03c'), 0.16, 0.12, 0.1), put(ball(0.12, '#8fa03c'), -0.14, -0.06, 0.22), put(tube(0.1, 0.1, 0.08, '#a8503a', 'matte', 8), 0.04, 0.2, -0.16)));
+/** Pocisk z moździerza leci nosem w dół. */
+const bombModel = () => bake(group(put(ball(0.34, '#2f2b36', 'matte', [1, 1.5, 1]), 0, 0, 0), put(tube(0.35, 0.35, 0.14, '#f2b632', 'matte', 12), 0, 0.06, 0), put(tube(0.1, 0.16, 0.5, '#55604a', 'matte', 8), 0, 0.66, 0), ...[0, 1, 2, 3].map((i) => put(box(0.34, 0.3, 0.05, '#c32633'), Math.cos(i * 1.571) * 0.2, 0.8, Math.sin(i * 1.571) * 0.2, 0, -i * 1.571))));
 /** Magnes dźwigu na linie, nad placem. */
 const clawModel = () => bake(group(put(tube(1.5, 1.6, 0.5, '#f2b632', 'matte', 16), 0, 0, 0), put(tube(1.3, 1.3, 0.16, '#2f2b36', 'matte', 16), 0, -0.3, 0), put(tube(0.5, 0.8, 0.5, '#2f2b36', 'matte', 10), 0, 0.45, 0), limb([0, 0.6, 0], [0, 40, 0], 0.07, '#2f2b36')), { shadows: false });
 
@@ -97,6 +107,7 @@ export class World {
   private seats: Seat[] = [];
   private loose: Loose[] = [];
   private flashes: Flash[] = [];
+  private bolts: Bolt[] = [];
   private readonly pool = new Map<string, { root: THREE.Object3D; used: boolean }>();
   private readonly blobs = [0, 1, 2, 3].map((seed) => blob(1, seed * 1.7));
   private readonly puff = new THREE.IcosahedronGeometry(1, 1);
@@ -111,7 +122,7 @@ export class World {
   };
   private readonly hoop = new THREE.RingGeometry(0.86, 1, 36).rotateX(-Math.PI / 2);
   private readonly lamp = new THREE.SphereGeometry(0.11, 8, 6);
-  private readonly models = { mine: mineModel(), hook: hookModel(), shell: shellModel(), claw: clawModel(), junk: JUNK.map((make) => make()) };
+  private readonly models = { mine: mineModel(), hook: hookModel(), shell: shellModel(), claw: clawModel(), soup: soupModel(), bomb: bombModel(), ball: ballModel(), link: linkModel(), junk: JUNK.map((make) => make()) };
   private readonly eye = new THREE.Vector3(0, 30, 50);
   private readonly target = new THREE.Vector3();
   private shake = 0;
@@ -183,7 +194,7 @@ export class World {
       const { uniform, trim } = GENERALS[general]!;
       const car = new Car(this.art, general, uniform, trim);
       this.scene.add(car.root);
-      return { car, tick: -1, angle: 0, swing: 0, speed: 0, lean: 0, nod: 0, hood: true, burnt: false, dust: 0, smoke: 0, recoil: 0, flat: 0, high: 0 };
+      return { car, tick: -1, angle: 0, swing: 0, speed: 0, lean: 0, nod: 0, hood: true, burnt: false, dust: 0, smoke: 0, recoil: 0, punch: 0, jaw: 0.6, flat: 0, high: 0 };
     });
     this.sweep();
     this.shown = '';
@@ -196,6 +207,7 @@ export class World {
     this.loose = [];
     this.pool.clear();
     this.flashes = [];
+    this.bolts = [];
     this.bits.clear();
     for (const seat of this.seats) seat.hood = true;
   }
@@ -227,9 +239,31 @@ export class World {
         if (e.roof === GUN) this.bits.add(spot, [p.ax * 2, 0.5, -p.ay * 2], '#ffe07a', { life: 0.06, from: 0.2, to: 0.05, fall: 0 });
         else {
           seat.recoil = 1;
-          for (let i = 0; i < 12; i++) this.bits.add(spot, [p.ax * (4 + Math.random() * 9) + around(1.6), around(1.6), -p.ay * (4 + Math.random() * 9) + around(1.6)], i < 5 ? FIRE[i % 4]! : '#e8dfd2', { life: 0.4, from: 0.16, to: 0.5, fall: -1, drag: 4 });
+          const up = e.roof === MORTAR ? 8 : 0;
+          for (let i = 0; i < 12; i++) this.bits.add(spot, [p.ax * (4 + Math.random() * 9) + around(1.6), up + around(1.6), -p.ay * (4 + Math.random() * 9) + around(1.6)], e.roof === SOUP ? PEAS[i % 4]! : i < 5 ? FIRE[i % 4]! : '#e8dfd2', { life: 0.4, from: 0.16, to: e.roof === SOUP ? 0.1 : 0.5, fall: e.roof === SOUP ? 8 : -1, drag: 4 });
           if (e.player === human) this.shake = Math.max(this.shake, 0.3);
         }
+      }
+      if (e.type === 'punch') {
+        const p = state.players[e.player]!;
+        this.seats[e.player]!.punch = 1;
+        this.bits.burst(new THREE.Vector3(p.x + p.hx * 4, 1, -(p.y + p.hy * 4)), 10, 5, ['#f4eee2', '#ffe07a'], { from: 0.14, life: 0.3 });
+        if (e.player === human) this.shake = Math.max(this.shake, 0.4);
+      }
+      if (e.type === 'grab') this.bits.burst(at(state.players[e.player]!, 1, spot), 16, 5, SPARK, { from: 0.1, up: 1 });
+      if (e.type === 'arc') {
+        this.bolts.push({ player: e.player, path: e.path, life: 0.24 });
+        for (const id of e.path) this.bits.burst(at(state.players[id]!, 1.4, spot), 10, 5, ['#dff3ff', '#8fdcff', '#ffffff'], { from: 0.1, life: 0.35, up: 1 });
+        if (e.path.includes(human)) this.shake = Math.max(this.shake, 0.35);
+      }
+      if (e.type === 'splat') {
+        this.bits.burst(at(e, 1.3, spot), 34, 7, PEAS, { from: 0.26, to: 0.08, life: 0.9, up: 0.9 });
+        if (e.player === human) this.shake = Math.max(this.shake, 0.4);
+      }
+      if (e.type === 'fix') this.bits.burst(at(state.players[e.player]!, 1.5, spot), 20, 4, SPARK, { from: 0.09, up: 1.4, life: 0.7 });
+      if (e.type === 'clang') {
+        this.bits.burst(at(e, 0.9, spot), 14 + e.power * 30, 6 + e.power * 10, SPARK, { from: 0.13, up: 1, life: 0.5 });
+        if (e.player === human) this.shake = Math.max(this.shake, Math.min(0.9, e.power * 2.4));
       }
       if (e.type === 'ray') {
         const from = this.seats[e.player]!.car.muzzle(ROOF, new THREE.Vector3());
@@ -252,7 +286,7 @@ export class World {
         if (e.player === human || e.other === human) this.shake = Math.max(this.shake, Math.min(0.9, e.power * 2.2));
       }
       if (e.type === 'boom') {
-        const big = e.what === 'wreck' ? 1.6 : e.what === 'barrel' ? 1.5 : e.what === 'mine' ? 1.1 : 0.9;
+        const big = e.what === 'wreck' ? 1.6 : e.what === 'barrel' ? 1.5 : e.what === 'mortar' ? 1.3 : e.what === 'mine' ? 1.1 : 0.9;
         if (e.what === 'wreck') this.yard.cheer(0.9);
         at(e, 0.9, spot);
         this.bits.burst(spot, 26 * big, 13 * big, FIRE, { from: 0.55 * big, to: 0.1, fall: 4, life: 0.55, up: 0.9 });
@@ -278,11 +312,16 @@ export class World {
         const p = state.players[e.player]!;
         const seat = this.seats[e.player]!;
         const old = seat.car.gears[e.slot];
-        const copy = gearOf(e.slot, p.car[e.slot]!).root;
-        const side = Math.random() < 0.5 ? -1 : 1;
-        this.throwOff(copy, old?.root ?? seat.car.body, [e.vx * 4 + p.vx * 50 + e.vy * side * 3, 8 + Math.random() * 3, -e.vy * 4 - p.vy * 50 + e.vx * side * 3]);
-        copy.scale.setScalar(1);
-        this.bits.burst(copy.position, 18, 7, SPARK, { from: 0.12, up: 1.2, life: 0.7 });
+        // Boki odpadają osobno, każdy w swoją stronę. Po lewej ręce kierowcy jest dodatnie `x`.
+        const both = e.slot === SIDES;
+        for (const side of both ? [1, -1] : [Math.random() < 0.5 ? -1 : 1]) {
+          const copy = both ? flank(p.car[SIDES]!, side) : gearOf(e.slot, p.car[e.slot]!).root;
+          const far = both ? 7 : 3;
+          const away = both ? ([-p.hy * side * far, -p.hx * side * far] as const) : ([e.vy * side * far, e.vx * side * far] as const);
+          this.throwOff(copy, old?.root ?? seat.car.body, [e.vx * 4 + p.vx * 50 + away[0], 8 + Math.random() * 3, -e.vy * 4 - p.vy * 50 + away[1]]);
+          copy.scale.setScalar(1);
+          this.bits.burst(both ? at(p, 1, spot) : copy.position, 18, 7, SPARK, { from: 0.12, up: 1.2, life: 0.7 });
+        }
       }
       if (e.type === 'zap') this.seats[e.player]!.nod = 0.08;
       if (e.type === 'junk') {
@@ -322,6 +361,16 @@ export class World {
     this.things(state, ahead, time, eye);
     this.flashes = this.flashes.filter((f) => (f.life -= dt) > 0);
     for (const { from, to } of this.flashes) this.beams.line(from, to, 0.03, '#fff0b0');
+    this.bolts = this.bolts.filter((b) => (b.life -= dt) > 0);
+    for (const { player, path } of this.bolts) {
+      let from = this.seats[player]!.car.muzzle(ROOF, new THREE.Vector3());
+      for (const id of path) {
+        const to = at(state.players[id]!, 1.3 + this.seats[id]!.high);
+        const wild = Math.max(0.3, Math.min(1, from.distanceTo(to) * 0.09));
+        for (let i = 0; i < 3; i++) this.beams.arc(from, to, i ? 0.025 : 0.055, i ? '#8fdcff' : '#ffffff', wild);
+        from = to;
+      }
+    }
     this.beams.end();
     this.tumble(dt);
     this.bits.draw(dt, this.camera.position);
@@ -357,6 +406,8 @@ export class World {
     seat.lean += (THREE.MathUtils.clamp(seat.swing * Math.abs(along) * 9 + side * 0.25, -0.14, 0.14) - seat.lean) * soft(dt, 9);
     seat.nod += (THREE.MathUtils.clamp(-push * 0.0022, -0.07, 0.07) - seat.nod) * soft(dt, 8);
     seat.recoil = Math.max(0, seat.recoil - dt * 5);
+    seat.punch = Math.max(0, seat.punch - dt * 2.6);
+    seat.jaw += ((p.grab >= 0 ? 0.05 : p.front ? 0.35 : 0.8) - seat.jaw) * soft(dt, 16);
     const { root, body } = car;
     root.position.set(p.x + p.vx * ahead, 0, -(p.y + p.vy * ahead));
     root.rotation.y = angle + seat.swing * ahead;
@@ -370,8 +421,15 @@ export class World {
       roll = Math.PI * over;
       high = gone < 32 ? Math.sin((gone / 32) * Math.PI) * 2.2 : left < 24 ? Math.sin((left / 24) * Math.PI) * 0.8 : 0;
     }
-    // Na elektromagnesie kołysze się i powoli kręci.
-    if (tick < p.airUntil) {
+    let pitch = seat.nod;
+    let leap = 0;
+    if (tick < p.airUntil && p.hop) {
+      const k = Math.min(1, (tick - p.airAt + ahead) / R.spring.ticks);
+      high += R.spring.high * 4 * k * (1 - k);
+      pitch += (k - 0.5) * 0.5;
+      leap = k < 0.14 ? k / 0.14 : Math.max(0, 1 - (k - 0.14) * 2.4);
+    } else if (tick < p.airUntil) {
+      // Na elektromagnesie kołysze się i powoli kręci.
       high += liftOf(tick - p.airAt + ahead, MACHINES[LIFT]!.on);
       roll += Math.sin(time / 420 + id) * 0.12;
     }
@@ -385,14 +443,14 @@ export class World {
         this.need('claw' + id, this.models.claw, (claw) => claw.position.set(root.position.x, Math.max(high + 2.9, 2.9 + Math.max(0, 42 - gone) * 1.2), root.position.z));
       }
     }
-    body.rotation.set(seat.nod, 0, roll);
+    body.rotation.set(pitch, 0, roll);
     body.position.set(Math.sin(roll) * 1.1, 1.1 - Math.cos(roll) * 1.1 + high, 0);
     // Zgniecione auto jest płaskie i szersze, a po chwili sprężyny prostują je z powrotem.
     const flat = Math.min(1, seat.flat * 1.6) * (inside ? 0.25 : 0.55);
     body.scale.set(1 + flat * 0.3, 1 - flat, 1 + flat * 0.2);
     const aim = Math.atan2(p.ax, -p.ay);
     const yaw = own && inside ? -this.gaze.turn : wrap(aim - angle);
-    car.move({ roll: along * (dt * 60), steer: THREE.MathUtils.clamp(seat.swing * -24, -1, 1), yaw, saw: p.front, gun: p.roof, dt });
+    car.move({ roll: along * (dt * 60), steer: THREE.MathUtils.clamp(seat.swing * -24, -1, 1), yaw, saw: p.front, gun: p.roof, punch: seat.punch > 0.8 ? (1 - seat.punch) * 5 : seat.punch / 0.8, jaw: seat.jaw, leap, dt });
     car.turret.rotation.x = own && inside ? -this.gaze.pitch * 0.7 : 0;
     car.turret.rotation.order = 'YXZ';
     if (car.gears[ROOF]) car.gears[ROOF].root.position.z = (inside ? 0.34 : 0) - seat.recoil * 0.3;
@@ -428,7 +486,8 @@ export class World {
       seat.dust -= 1;
       bits.add(world(around(1), 0.2, -1.3 + around(0.5)), [around(1) - p.vx * 12, 0.8 + Math.random(), around(1) + p.vy * 12], tick < p.oily ? '#2a242f' : DUST[Math.floor(Math.random() * 3)]!, { life: 0.7, from: 0.14, to: 0.62, fall: -0.4, drag: 2 });
     }
-    if (p.how === 'wreck' || life < 0.3) {
+    const choked = p.parts[ENGINE]! <= 0;
+    if (p.how === 'wreck' || life < 0.3 || choked) {
       seat.smoke += dt * (p.how === 'wreck' ? 34 : 15);
       while (seat.smoke > 1) {
         seat.smoke -= 1;
@@ -452,7 +511,7 @@ export class World {
       const tips = [-0.34, 0.34].map((x) => world(x, 0.78, 2.92));
       this.beams.arc(tips[0]!, tips[1]!, 0.025, '#bfeaff', 0.3);
     }
-    if (p.front && has(p, FRONT, SAW) && Math.random() < 0.3) bits.add(world(around(0.1), 0.7, 3.1), [around(2), 2, around(2)], '#ffd25a', { life: 0.25, from: 0.05 });
+    if (p.front && (has(p, FRONT, SAW) || has(p, FRONT, DRILL)) && Math.random() < (p.grind > 4 ? 0.9 : 0.3)) bits.add(world(around(0.1), 0.7, 3.1), [around(2), 2, around(2)], '#ffd25a', { life: 0.25, from: 0.05 });
     if (p.roof && has(p, ROOF, WATER)) {
       car.muzzle(ROOF, from);
       for (let i = 0; i < 5; i++) {
@@ -460,6 +519,12 @@ export class World {
         bits.add(from, [ride[0] + p.ax * k + around(1.1), 1.6 + around(0.7), ride[1] - p.ay * k + around(1.1)], WATERY[i % 3]!, { life: 0.6, from: 0.1, to: 0.26, fall: 7 });
       }
     }
+    if (p.roof && has(p, ROOF, COIL)) {
+      car.muzzle(ROOF, from);
+      for (let i = 0; i < 2; i++) this.beams.arc(from, from.clone().add(new THREE.Vector3(p.ax * 2 + around(1.6), around(0.9), -p.ay * 2 + around(1.6))), 0.016, i ? '#8fdcff' : '#ffffff', 0.5);
+    }
+    // Z rur wyścigowego silnika strzela ogień, kiedy jedzie na całego.
+    if (has(p, ENGINE, RACE) && along > 0.2 && Math.random() < dt * 30) bits.add(world(Math.random() < 0.5 ? 0.78 : -0.78, 1.24, 0.8 + around(0.3)), [around(0.6) - p.vx * 20, 0.8, around(0.6) + p.vy * 20], FIRE[Math.floor(Math.random() * 3)]!, { life: 0.16, from: 0.13, to: 0.03, fall: -2 });
     if (p.roof && has(p, ROOF, MAGNET)) {
       car.muzzle(ROOF, from);
       const held = state.players[p.held];
@@ -527,14 +592,19 @@ export class World {
       const key = `${shot.kind}:${shot.by}`;
       const x = shot.x + shot.vx * ahead;
       const y = shot.y + shot.vy * ahead;
-      this.need(key, shot.kind === 'shell' ? this.models.shell : this.models.hook, (root) => {
+      this.need(key, this.models[shot.kind], (root) => {
         root.position.set(x, 1.5, -y);
         root.rotation.y = Math.atan2(shot.vx, -shot.vy);
       });
       if (shot.kind === 'shell') this.bits.add(new THREE.Vector3(x, 1.5, -y), [around(0.5), 0.3, around(0.5)], '#cfc4b6', { life: 0.5, from: 0.14, to: 0.34, fall: -0.5 });
+      else if (shot.kind === 'soup') this.bits.add(new THREE.Vector3(x, 1.5, -y), [around(1), 0.4, around(1)], PEAS[Math.floor(Math.random() * 4)]!, { life: 0.5, from: 0.13, to: 0.05, fall: 8 });
       else this.beams.line(this.seats[shot.by]!.car.muzzle(ROOF, new THREE.Vector3()), new THREE.Vector3(x, 1.5, -y), 0.04, '#3a3440');
     });
     for (const junk of state.junk) {
+      if (junk.look < 0) {
+        this.bomb(junk, tick + ahead);
+        continue;
+      }
       const left = Math.max(0, junk.at - tick - ahead);
       const key = `junk:${junk.by}:${junk.at}`;
       this.need(`${key}:cień`, () => group(new THREE.Mesh(this.blobs[0], mats.shade), new THREE.Mesh(this.hoop, mats.ring)), (root) => {
@@ -545,6 +615,16 @@ export class World {
       this.need(key, this.models.junk[junk.look % 4]!, (root) => {
         root.position.set(junk.x, 1 + (left / R.crane.fall) ** 1.6 * 34, -junk.y);
         root.rotation.set(left * 0.02, junk.look + left * 0.03, left * 0.015);
+      });
+    }
+    this.balls(state, ahead);
+    const me = state.players[eye];
+    // Własny moździerz pokazuje, gdzie spadnie pocisk.
+    if (me && state.phase === 'fight' && isIn(me) && has(me, ROOF, MORTAR) && tick >= me.waits[ROOF]!) {
+      const goal = mortarAt(state, eye);
+      this.need('moździerz', () => new THREE.Mesh(this.hoop, mats.own), (root) => {
+        root.position.set(goal.x, 0.09, -goal.y);
+        root.scale.setScalar(R.mortar.r * (0.94 + Math.sin(time / 130) * 0.05));
       });
     }
     state.players.forEach((p, id) => {
@@ -571,6 +651,52 @@ export class World {
         }
       }
     }
+  }
+
+  /** Pocisk z moździerza: najpierw idzie w niebo z lufy, a potem spada na swój cień. */
+  private bomb(junk: Junk, now: number): void {
+    const left = Math.max(0, junk.at - now);
+    const key = `pocisk:${junk.by}:${junk.at}`;
+    const gone = 1 - left / R.mortar.fall;
+    this.need(`${key}:cień`, () => group(new THREE.Mesh(this.blobs[2], this.mats.shade), new THREE.Mesh(this.hoop, this.mats.ring)), (root) => {
+      root.position.set(junk.x, 0.09, -junk.y);
+      root.children[0]!.scale.setScalar(R.mortar.r * (0.3 + gone * 0.7));
+      root.children[1]!.scale.setScalar(R.mortar.r);
+    });
+    this.need(key, this.models.bomb, (root) => {
+      const rising = gone < 0.35;
+      const from = this.seats[junk.by]!.car.root.position;
+      if (rising) root.position.set(from.x + (junk.x - from.x) * gone * 0.5, 3 + (gone / 0.35) * 44, from.z + (-junk.y - from.z) * gone * 0.5);
+      else root.position.set(junk.x, 0.6 + (left / R.mortar.fall / 0.65) ** 1.3 * 46, -junk.y);
+      root.rotation.set(rising ? Math.PI : 0, gone * 9, 0);
+      this.bits.add(root.position, [around(0.4), 0.3, around(0.4)], '#cfc4b6', { life: 0.5, from: 0.2, to: 0.42, fall: -0.4 });
+    });
+  }
+
+  /** Kule na łańcuchach, razem z ogniwami do zaczepu. */
+  private balls(state: ScrapState, ahead: number): void {
+    if (state.phase !== 'fight' && state.phase !== 'rest') return;
+    const hook = new THREE.Vector3();
+    state.players.forEach((p, id) => {
+      if (!isIn(p) || !has(p, REAR, BALL)) return;
+      const seat = this.seats[id]!;
+      const where = new THREE.Vector3(p.ball.x + p.ball.vx * ahead, R.ball.r + seat.high * 0.7, -(p.ball.y + p.ball.vy * ahead));
+      seat.car.muzzle(REAR, hook);
+      this.need(`kula:${id}`, () => group(this.models.ball.clone(), ...Array.from({ length: LINKS }, () => this.models.link.clone())), (root) => {
+        const [iron, ...links] = root.children;
+        iron!.position.copy(where);
+        iron!.lookAt(hook);
+        links.forEach((link, i) => {
+          const k = (i + 0.5) / LINKS;
+          link.position.lerpVectors(hook, where, k * 0.84);
+          link.position.y -= Math.sin(k * Math.PI) * 0.16;
+          link.lookAt(where);
+          link.rotateZ(i % 2 ? Math.PI / 2 : 0);
+        });
+      });
+      const speed = Math.hypot(p.ball.vx, p.ball.vy);
+      if (speed > 0.1 && seat.high < 0.5 && Math.random() < speed * 1.6) this.bits.add(where.clone().setY(0.15), [around(1.4), 1 + Math.random(), around(1.4)], DUST[Math.floor(Math.random() * 3)]!, { life: 0.6, from: 0.14, to: 0.5, fall: 0, drag: 2 });
+    });
   }
 
   /** Oderwane części i maski: lecą, toczą się, a po chwili zapadają w błoto. */
@@ -702,5 +828,7 @@ export class World {
   }
 }
 
+/** Ile ogniw ma łańcuch. */
+const LINKS = 9;
 /** Ile ticków kamera wsiada do auta przed bitwą. */
 const CLIMB = 56;

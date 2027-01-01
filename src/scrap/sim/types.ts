@@ -1,6 +1,6 @@
 /**
  * `gas` i `steer` prowadzą, `x` i `y` to kierunek celowania, a w dźwigu miejsce na placu jako część połowy złomowiska.
- * `pick` przy składaniu to numer kafelka od 1 do 12, po trzy na miejsce.
+ * `pick` przy składaniu to numer kafelka od 1 do 18, po trzy na miejsce.
  */
 export type Input = { gas: number; steer: number; x: number; y: number; roof: boolean; front: boolean; rear: boolean; pick: number; done: boolean };
 
@@ -59,6 +59,21 @@ export type Player = {
   airAt: number;
   airUntil: number;
   airBy: number;
+  /** Skoczył sam, na sprężynie. */
+  hop: boolean;
+  /** Kogo trzyma w szczypcach i do kiedy, albo -1. */
+  grab: number;
+  grabUntil: number;
+  /** Do tego ticku ktoś trzyma jego w szczypcach. */
+  gripped: number;
+  /** Jak długo wiertło siedzi już w kimś. */
+  grind: number;
+  /** Do tego ticku ma szybę w grochówce. */
+  blind: number;
+  /** Od tego ticku walec może go znowu rozpłaszczyć. */
+  flatAt: number;
+  /** Kula na łańcuchu. */
+  ball: Ball;
   kit: boolean;
   points: number;
   wrecks: number;
@@ -69,9 +84,12 @@ export type Player = {
   crushed: number;
 };
 
-export type Shot = { kind: 'shell' | 'hook'; by: number; x: number; y: number; vx: number; vy: number; left: number };
+/** `at` to tick, od którego kula może znowu kogoś uderzyć. */
+export type Ball = { x: number; y: number; vx: number; vy: number; at: number };
+
+export type Shot = { kind: 'shell' | 'hook' | 'soup'; by: number; x: number; y: number; vx: number; vy: number; left: number };
 export type Spot = { kind: 'oil' | 'fire' | 'mine' | 'smoke'; by: number; x: number; y: number; r: number; since: number; until: number };
-/** Złom z dźwigu. Uderza w ticku `at`. */
+/** Złom z dźwigu albo, gdy `look` jest ujemne, pocisk z moździerza. Uderza w ticku `at`. */
 export type Junk = { by: number; x: number; y: number; at: number; look: number };
 
 /** Maszyna na placu: kto ją uruchomił, kiedy (ujemne to jeszcze nikt) i od kiedy można znowu. Kręcioła pamięta też swój obrót i kogo kiedy uderzyła. */
@@ -79,7 +97,7 @@ export type Engine = { by: number; at: number; next: number; hx: number; hy: num
 /** Beczka. `at` większe od zera to tick wybuchu. */
 export type Barrel = { x: number; y: number; at: number; by: number };
 
-export type Cause = 'ram' | 'saw' | 'flame' | 'fire' | 'prod' | 'shell' | 'gun' | 'water' | 'hook' | 'mine' | 'junk' | 'wall' | 'flip' | 'machine' | 'barrel';
+export type Cause = 'ram' | 'saw' | 'flame' | 'fire' | 'prod' | 'shell' | 'gun' | 'water' | 'hook' | 'mine' | 'junk' | 'wall' | 'flip' | 'machine' | 'barrel' | 'drill' | 'fist' | 'claws' | 'mortar' | 'coil' | 'soup' | 'land' | 'ball' | 'roller' | 'blades';
 
 export type GameEvent =
   | { type: 'ready'; battle: number }
@@ -99,7 +117,7 @@ export type GameEvent =
   | { type: 'hook'; player: number; by: number }
   | { type: 'snap'; player: number }
   | { type: 'ignite'; x: number; y: number }
-  | { type: 'boom'; x: number; y: number; what: 'shell' | 'mine' | 'wreck' | 'barrel' }
+  | { type: 'boom'; x: number; y: number; what: 'shell' | 'mine' | 'wreck' | 'barrel' | 'mortar' }
   | { type: 'tear'; player: number; slot: number; by: number; vx: number; vy: number }
   | { type: 'wreck'; player: number; by: number }
   | { type: 'drop'; player: number; x: number; y: number }
@@ -108,7 +126,15 @@ export type GameEvent =
   | { type: 'machine'; machine: number; by: number }
   | { type: 'slam'; machine: number }
   | { type: 'crush'; player: number; by: number }
-  | { type: 'land'; player: number };
+  | { type: 'land'; player: number }
+  | { type: 'punch'; player: number }
+  | { type: 'grab'; player: number; by: number }
+  /** Piorun: kto strzelił i przez kogo po kolei przeszedł. */
+  | { type: 'arc'; player: number; path: number[] }
+  /** Grochówka: na kogo, albo -1 i gdzie. */
+  | { type: 'splat'; player: number; x: number; y: number }
+  | { type: 'fix'; player: number; slot: number }
+  | { type: 'clang'; player: number; x: number; y: number; power: number };
 
 export type ScrapState = {
   tick: number;
