@@ -55,6 +55,10 @@ export type Player = {
   /** Ile części wolno mu teraz wymienić i do kiedy. */
   swaps: number;
   lockAt: number;
+  /** W powietrzu: od kiedy, do kiedy i kto go tam wsadził. */
+  airAt: number;
+  airUntil: number;
+  airBy: number;
   kit: boolean;
   points: number;
   wrecks: number;
@@ -70,7 +74,12 @@ export type Spot = { kind: 'oil' | 'fire' | 'mine' | 'smoke'; by: number; x: num
 /** Złom z dźwigu. Uderza w ticku `at`. */
 export type Junk = { by: number; x: number; y: number; at: number; look: number };
 
-export type Cause = 'ram' | 'saw' | 'flame' | 'fire' | 'prod' | 'shell' | 'gun' | 'water' | 'hook' | 'mine' | 'junk' | 'wall' | 'flip';
+/** Maszyna na placu: kto ją uruchomił, kiedy (ujemne to jeszcze nikt) i od kiedy można znowu. Kręcioła pamięta też swój obrót i kogo kiedy uderzyła. */
+export type Engine = { by: number; at: number; next: number; hx: number; hy: number; hits: number[] };
+/** Beczka. `at` większe od zera to tick wybuchu. */
+export type Barrel = { x: number; y: number; at: number; by: number };
+
+export type Cause = 'ram' | 'saw' | 'flame' | 'fire' | 'prod' | 'shell' | 'gun' | 'water' | 'hook' | 'mine' | 'junk' | 'wall' | 'flip' | 'machine' | 'barrel';
 
 export type GameEvent =
   | { type: 'ready'; battle: number }
@@ -90,12 +99,16 @@ export type GameEvent =
   | { type: 'hook'; player: number; by: number }
   | { type: 'snap'; player: number }
   | { type: 'ignite'; x: number; y: number }
-  | { type: 'boom'; x: number; y: number; what: 'shell' | 'mine' | 'wreck' }
+  | { type: 'boom'; x: number; y: number; what: 'shell' | 'mine' | 'wreck' | 'barrel' }
   | { type: 'tear'; player: number; slot: number; by: number; vx: number; vy: number }
   | { type: 'wreck'; player: number; by: number }
   | { type: 'drop'; player: number; x: number; y: number }
   | { type: 'junk'; x: number; y: number; hits: number; by: number }
-  | { type: 'alive'; player: number };
+  | { type: 'alive'; player: number }
+  | { type: 'machine'; machine: number; by: number }
+  | { type: 'slam'; machine: number }
+  | { type: 'crush'; player: number; by: number }
+  | { type: 'land'; player: number };
 
 export type ScrapState = {
   tick: number;
@@ -111,5 +124,7 @@ export type ScrapState = {
   shots: Shot[];
   spots: Spot[];
   junk: Junk[];
+  machines: Engine[];
+  barrels: Barrel[];
   events: GameEvent[];
 };

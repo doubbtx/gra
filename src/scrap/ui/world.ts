@@ -8,8 +8,12 @@ import { FLAME, FRONT, GUN, HARPOON, HOVER, MAGNET, PROD, REAR, ROOF, SAW, WATER
 import { RULES as R } from '../data/rules.ts';
 import { fullHp, gap, halfOf, has, isIn, smokeAt } from '../sim/scrap.ts';
 import type { GameEvent, Player, ScrapState } from '../sim/types.ts';
+import { MACHINES, LIFT } from '../data/yards.ts';
+import { machinesOf } from '../sim/machines.ts';
 import { Beams, Bits } from './bits.ts';
 import { Car, EYE, gearOf } from './cars.ts';
+import { liftOf } from './machines.ts';
+import { MOODS } from './moods.ts';
 import { JUNK, Yard } from './yard.ts';
 
 export type Spot = { x: number; y: number; seen: boolean };
@@ -28,6 +32,10 @@ type Seat = {
   dust: number;
   smoke: number;
   recoil: number;
+  /** Jak wysoko nad ziemią jest teraz. */
+  high: number;
+  /** Jak bardzo zgniotła je zgniatarka. */
+  flat: number;
 };
 type Loose = { root: THREE.Object3D; v: THREE.Vector3; w: THREE.Vector3; until: number; sink: number };
 type Flash = { from: THREE.Vector3; to: THREE.Vector3; life: number };
@@ -74,7 +82,12 @@ export class World {
   private readonly quality: Quality;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.08, 420);
-  private readonly sun = new THREE.DirectionalLight('#ffdfae', 3.1);
+  private readonly sun = new THREE.DirectionalLight();
+  private readonly fill = new THREE.HemisphereLight();
+  private readonly dome = new THREE.Mesh(new THREE.SphereGeometry(330, 20, 12), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+  private readonly disc = new THREE.Mesh(new THREE.CircleGeometry(13, 28), new THREE.MeshBasicMaterial({ fog: false, depthWrite: false }));
+  private readonly fog = new THREE.Fog('#f3cf9c', 80, 210);
+  private mood = -1;
   private readonly yard = new Yard();
   private readonly bits = new Bits();
   private readonly beams = new Beams();
@@ -113,21 +126,15 @@ export class World {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     const { sun, scene } = this;
     sun.castShadow = true;
-    sun.position.set(-46, 62, 34);
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.normalBias = 0.05;
     sun.shadow.bias = -0.0006;
-    Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 10, far: 150 });
+    Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 10, far: 170 });
     this.quality = new Quality(this.renderer, [sun]);
-    scene.fog = new THREE.Fog('#f3cf9c', 80, 210);
-
-    const dome = new THREE.SphereGeometry(330, 20, 12);
-    const spots = dome.getAttribute('position');
-    const paint = new THREE.BufferAttribute(new Float32Array(spots.count * 3), 3);
-    const [top, low] = [new THREE.Color('#5f9fce'), new THREE.Color('#f3cf9c')];
-    for (let i = 0; i < spots.count; i++) low.clone().lerp(top, THREE.MathUtils.clamp(spots.getY(i) / 170, 0, 1)).toArray(paint.array, i * 3);
-    dome.setAttribute('color', paint);
-    scene.add(sun, new THREE.HemisphereLight('#dfeeff', '#a98560', 1.9), new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })), this.yard.root, this.bits.mesh, this.beams.root);
+    scene.fog = this.fog;
+    this.dome.renderOrder = -2;
+    this.disc.renderOrder = -1;
+    scene.add(sun, this.fill, this.dome, this.disc, this.yard.root, this.bits.mesh, this.beams.root);
 
     this.mirror = new THREE.WebGLRenderTarget(560, 160, { colorSpace: THREE.SRGBColorSpace });
     const { texture } = this.mirror;
@@ -138,6 +145,29 @@ export class World {
     this.glass = group(bake(group(put(box(0.53, 0.173, 0.02, '#2f2b36'), 0, 0, 0), limb([0, 0.07, -0.02], [0, 0.34, -0.05], 0.012, '#2f2b36')), { shadows: false }), plane);
     this.glass.rotation.set(-0.2, Math.PI, 0, 'YXZ');
     this.glass.position.set(0, 2.235, 0.14);
+  }
+
+  /** Niebo, słońce i mgła tego placu. */
+  private light(yard: number): void {
+    if (this.mood === yard) return;
+    this.mood = yard;
+    const { top, low, fog, sun, power, from, sky, earth, fill } = MOODS[yard]!;
+    const spots = this.dome.geometry.getAttribute('position');
+    const paint = new THREE.BufferAttribute(new Float32Array(spots.count * 3), 3);
+    const [a, b] = [new THREE.Color(low), new THREE.Color(top)];
+    for (let i = 0; i < spots.count; i++) a.clone().lerp(b, THREE.MathUtils.clamp(spots.getY(i) / 170, 0, 1)).toArray(paint.array, i * 3);
+    this.dome.geometry.setAttribute('color', paint);
+    this.fog.color.set(low);
+    [this.fog.near, this.fog.far] = fog;
+    this.sun.color.set(sun);
+    this.sun.intensity = power;
+    this.sun.position.set(...from);
+    this.fill.color.set(sky);
+    this.fill.groundColor.set(earth);
+    this.fill.intensity = fill;
+    this.disc.material.color.set(sun).lerp(new THREE.Color('#ffffff'), 0.5);
+    this.disc.position.set(...from).setLength(310);
+    this.disc.lookAt(0, 0, 0);
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -153,7 +183,7 @@ export class World {
       const { uniform, trim } = GENERALS[general]!;
       const car = new Car(this.art, general, uniform, trim);
       this.scene.add(car.root);
-      return { car, tick: -1, angle: 0, swing: 0, speed: 0, lean: 0, nod: 0, hood: true, burnt: false, dust: 0, smoke: 0, recoil: 0 };
+      return { car, tick: -1, angle: 0, swing: 0, speed: 0, lean: 0, nod: 0, hood: true, burnt: false, dust: 0, smoke: 0, recoil: 0, flat: 0, high: 0 };
     });
     this.sweep();
     this.shown = '';
@@ -222,12 +252,26 @@ export class World {
         if (e.player === human || e.other === human) this.shake = Math.max(this.shake, Math.min(0.9, e.power * 2.2));
       }
       if (e.type === 'boom') {
-        const big = e.what === 'wreck' ? 1.6 : e.what === 'mine' ? 1.1 : 0.9;
+        const big = e.what === 'wreck' ? 1.6 : e.what === 'barrel' ? 1.5 : e.what === 'mine' ? 1.1 : 0.9;
+        if (e.what === 'wreck') this.yard.cheer(0.9);
         at(e, 0.9, spot);
         this.bits.burst(spot, 26 * big, 13 * big, FIRE, { from: 0.55 * big, to: 0.1, fall: 4, life: 0.55, up: 0.9 });
         this.bits.burst(spot, 16 * big, 7 * big, SOOT, { from: 0.4, to: 1.3 * big, fall: -2, life: 1.3, up: 1, drag: 2 });
         const me = state.players[human];
         if (me) this.shake = Math.max(this.shake, Math.max(0, 0.9 * big - gap(me, e) / 22));
+      }
+      if (e.type === 'slam') {
+        const machine = machinesOf(state)[e.machine]!;
+        for (let i = 0; i < 26; i++) this.bits.add(at(machine, 0.3, spot).add(new THREE.Vector3(around(3.4), 0, around(3.4))), [around(7), 2, around(7)], DUST[i % 3]!, { life: 0.8, from: 0.3, to: 0.8, fall: 1, drag: 2 });
+        const me = state.players[human];
+        if (me) this.shake = Math.max(this.shake, Math.max(0, 1 - gap(me, machine) / 26));
+      }
+      if (e.type === 'crush') this.seats[e.player]!.flat = 1;
+      if (e.type === 'land') {
+        this.bits.burst(at(state.players[e.player]!, 0.3, spot), 30, 10, DUST, { from: 0.35, to: 0.9, fall: 2, life: 0.9, drag: 2 });
+        this.seats[e.player]!.flat = 0.7;
+        const me = state.players[human];
+        if (me) this.shake = Math.max(this.shake, Math.max(0, 1 - gap(me, state.players[e.player]!) / 20));
       }
       if (e.type === 'ignite') this.bits.burst(at(e, 0.3, spot), 24, 7, FIRE, { from: 0.5, to: 0.1, fall: -3, life: 0.7 });
       if (e.type === 'tear') {
@@ -257,6 +301,11 @@ export class World {
     return { x: ((v.x + 1) / 2) * this.size.width, y: ((1 - v.y) / 2) * this.size.height, seen: ahead && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 };
   }
 
+  /** Jak wysoko trzeba zawiesić podpis nad tym autem. */
+  over(id: number): number {
+    return 3.5 + (this.seats[id]?.high ?? 0);
+  }
+
   /** W którą stronę trzeba się obrócić, żeby to zobaczyć. Zero to przed siebie, w prawo na plus. */
   bearing(p: { x: number; y: number }): number {
     const v = at(p).sub(this.camera.position).applyQuaternion(this.camera.quaternion.clone().invert());
@@ -265,9 +314,10 @@ export class World {
 
   render({ state, alpha, time, dt, eye }: Look<ScrapState>): void {
     const ahead = state.phase === 'fight' || state.phase === 'rest' ? alpha : 0;
-    const half = halfOf(state);
-    this.yard.set(state.yard, half, half < R.yard.half && state.phase === 'fight' ? 1 : 0);
-    this.beams.start();
+    this.light(state.yard);
+    this.beams.start(this.camera.position);
+    const mine = this.seats[eye];
+    this.yard.update(state, time, dt, this.bits, this.beams, state.phase === 'build' && mine ? { from: this.eye, to: mine.car.root.position } : null);
     state.players.forEach((p, id) => this.drive(state, p, id, ahead, time, dt, id === eye));
     this.things(state, ahead, time, eye);
     this.flashes = this.flashes.filter((f) => (f.life -= dt) > 0);
@@ -320,6 +370,13 @@ export class World {
       roll = Math.PI * over;
       high = gone < 32 ? Math.sin((gone / 32) * Math.PI) * 2.2 : left < 24 ? Math.sin((left / 24) * Math.PI) * 0.8 : 0;
     }
+    // Na elektromagnesie kołysze się i powoli kręci.
+    if (tick < p.airUntil) {
+      high += liftOf(tick - p.airAt + ahead, MACHINES[LIFT]!.on);
+      roll += Math.sin(time / 420 + id) * 0.12;
+    }
+    seat.high = high;
+    seat.flat = Math.max(0, seat.flat - dt * 0.55);
     if (p.how === 'wreck') {
       const gone = tick - p.since + ahead;
       roll = Math.min(0.25, gone * 0.03);
@@ -330,6 +387,9 @@ export class World {
     }
     body.rotation.set(seat.nod, 0, roll);
     body.position.set(Math.sin(roll) * 1.1, 1.1 - Math.cos(roll) * 1.1 + high, 0);
+    // Zgniecione auto jest płaskie i szersze, a po chwili sprężyny prostują je z powrotem.
+    const flat = Math.min(1, seat.flat * 1.6) * (inside ? 0.25 : 0.55);
+    body.scale.set(1 + flat * 0.3, 1 - flat, 1 + flat * 0.2);
     const aim = Math.atan2(p.ax, -p.ay);
     const yaw = own && inside ? -this.gaze.turn : wrap(aim - angle);
     car.move({ roll: along * (dt * 60), steer: THREE.MathUtils.clamp(seat.swing * -24, -1, 1), yaw, saw: p.front, gun: p.roof, dt });

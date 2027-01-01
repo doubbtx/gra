@@ -5,7 +5,9 @@ import { plain } from '../../ui/plain.ts';
 import { CANNON, combosOf, FRONT, GUN, HARPOON, KEYS, PARTS, PROD, REAR, ROOF, SLOTS } from '../data/parts.ts';
 import { RULES as R } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { fullHp, gap, smokeAt } from '../sim/scrap.ts';
+import { MACHINES } from '../data/yards.ts';
+import { inZone, machinesOf, phaseOf, works } from '../sim/machines.ts';
+import { aloft, fullHp, gap, smokeAt } from '../sim/scrap.ts';
 import type { ScrapState } from '../sim/types.ts';
 import { pictures } from './pictures.ts';
 import type { World } from './world.ts';
@@ -132,6 +134,9 @@ export class Hud {
     if (me.how === 'crane') return tick - me.since < 260 ? TEXTS.crane : '';
     if (me.how !== 'drive') return '';
     if (state.junk.some((junk) => junk.by !== human && gap(junk, me) < R.crane.r + 2.6)) return TEXTS.junk;
+    if (aloft(state, me)) return TEXTS.aloft;
+    const under = machinesOf(state).findIndex((machine, k) => phaseOf(state, k).phase !== 'idle' && works(state, machine) && inZone(machine, me, 1));
+    if (under >= 0) return TEXTS.under(MACHINES[machinesOf(state)[under]!.kind]!.name);
     if (tick < me.tipped) return TEXTS.flipped;
     if (tick < me.stun) return TEXTS.stunned;
     if (state.players.some((p) => p.hooked === human)) return TEXTS.hooked;
@@ -196,7 +201,7 @@ export class Hud {
     const me = state.players[human]!;
     const spots = state.players.flatMap((p, id) => {
       if (id === human || world.hidden(state, id, human)) return [];
-      const spot = world.spot(p, 3.5);
+      const spot = world.spot(p, world.over(id));
       return spot.seen ? [{ x: spot.x, y: spot.y, id, scale: me.how === 'drive' ? Math.max(0.66, Math.min(1, 1.15 - gap(me, p) / 90)) : 0.8 }] : [];
     });
     this.fill('.tags', apart(spots).map(({ x, y, id, scale }) => {

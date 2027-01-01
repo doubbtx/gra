@@ -73,7 +73,8 @@ export const openScrap: OpenMinigame = (stage) =>
           const clock = phase === 'fight' || phase === 'build' ? left : phase === 'ready' ? RULES.fightTicks : 0;
           panel.time(clockOf(Math.max(0, Math.ceil(clock / 60))), (phase === 'fight' && left < RULES.yard.squeezeTicks) || (phase === 'build' && left < 300));
           panel.score(placesOf(state), state.players.map((p) => p.points), cast, human);
-          panel.hint(phase === 'fight' && !state.battle && left > RULES.fightTicks - 500 && me.how === 'drive' ? TEXTS.rear : '');
+          const gone = RULES.fightTicks - left;
+          panel.hint(phase !== 'fight' || state.battle || me.how !== 'drive' ? '' : gone < 300 ? TEXTS.button : gone < 620 ? TEXTS.rear : '');
           sound.engines(state, human);
           hud().update(state, human, cast, world, now);
         },

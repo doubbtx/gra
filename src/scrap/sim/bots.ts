@@ -3,6 +3,8 @@ import {
   CANNON, COMBOS, FLAME, FRONT, GUN, HARPOON, MAGNET, MINES, OIL, PROD, REAR, ROCKET, ROOF, SAW, SMOKE, SPIKES, WATER, WEDGE,
 } from '../data/parts.ts';
 import { RULES as R } from '../data/rules.ts';
+import { BARREL, GRILL, MACHINES } from '../data/yards.ts';
+import { inZone, machinesOf, phaseOf, works } from './machines.ts';
 import { driveOf, floats, gap, halfOf, has, IDLE_INPUT, isIn, pilesOf, ray, smokeAt, standing } from './scrap.ts';
 import type { Input, Player, ScrapState } from './types.ts';
 
@@ -30,11 +32,14 @@ export type BotMind = {
   /** Przejażdżka: do kiedy jedzie byle gdzie i dokąd. */
   roam: number;
   spot: Point;
+  /** Przycisk, do którego jedzie, i do kiedy mu się chce. */
+  lever: Point | null;
+  tired: number;
   /** Gdzie ostatnio widział cel. */
   saw: { x: number; y: number; vx: number; vy: number; at: number; who: number };
 };
 
-export const createBot = (skill: BotSkill, seed: number): BotMind => ({ skill, rng: seed >>> 0, want: [], battle: -1, next: 40, target: -1, chosen: -999, seen: 0, near: 0, error: 0, shaken: 0, back: 0, side: 1, stuck: 0, way: 0, roam: 0, spot: { x: 0, y: 0 }, saw: { x: 0, y: 0, vx: 0, vy: 0, at: -999, who: -1 } });
+export const createBot = (skill: BotSkill, seed: number): BotMind => ({ skill, rng: seed >>> 0, want: [], battle: -1, next: 40, target: -1, chosen: -999, seen: 0, near: 0, error: 0, shaken: 0, back: 0, side: 1, stuck: 0, way: 0, roam: 0, spot: { x: 0, y: 0 }, lever: null, tired: 0, saw: { x: 0, y: 0, vx: 0, vy: 0, at: -999, who: -1 } });
 
 function random(mind: BotMind): number {
   mind.rng = (Math.imul(mind.rng, 1664525) + 1013904223) >>> 0;
@@ -113,6 +118,15 @@ function dodge(state: ScrapState, mind: BotMind, id: number, goal: Point): Point
   const d = gap(p, goal) || 1;
   const [x, y] = [(goal.x - p.x) / d, (goal.y - p.y) / d];
   const things = pilesOf(state).filter((pile) => standing(pile, half + 3)).map((pile) => ({ x: pile.x, y: pile.y, r: pile.r + 1.5 }));
+  for (const barrel of state.barrels) things.push({ x: barrel.x, y: barrel.y, r: BARREL.r + 1.4 });
+  machinesOf(state).forEach((machine, k) => {
+    // Słaby ucieka dopiero, gdy maszyna już działa, a bystry słyszy syrenę.
+    const { phase } = phaseOf(state, k);
+    if (phase === 'idle' || (phase === 'warn' && !mind.skill.clever) || inZone(machine, p, 1)) return;
+    const { long } = MACHINES[machine.kind]!;
+    if (machine.kind !== GRILL) things.push({ x: machine.x, y: machine.y, r: long + 1.2 });
+    else for (const k of [-0.7, 0, 0.7]) things.push({ x: machine.x + machine.hx * long * k, y: machine.y + machine.hy * long * k, r: 3.2 });
+  });
   if (mind.skill.clever) {
     for (const spot of state.spots) if (!floats(p) && spot.kind !== 'smoke' && !(spot.kind === 'mine' && spot.by === id)) things.push({ x: spot.x, y: spot.y, r: spot.r + 0.4 });
     for (const junk of state.junk) things.push({ x: junk.x, y: junk.y, r: R.crane.r + 1.2 });
@@ -129,6 +143,37 @@ function dodge(state: ScrapState, mind: BotMind, id: number, goal: Point): Point
   }
   const to = aside ?? goal;
   return { x: Math.max(-half, Math.min(half, to.x)), y: Math.max(-half, Math.min(half, to.y)) };
+}
+
+/** Przycisk w pobliżu, przy którego maszynie ktoś właśnie stoi. */
+function leverFor(state: ScrapState, mind: BotMind, id: number): Point | null {
+  const p = state.players[id]!;
+  let best: Point | null = null;
+  let near = mind.skill.clever ? 15 : 11;
+  machinesOf(state).forEach((machine, k) => {
+    if (state.tick < state.machines[k]!.next || !works(state, machine) || inZone(machine, p, 1)) return;
+    if (!state.players.some((q, other) => other !== id && isIn(q) && inZone(machine, q, 1.5))) return;
+    for (const [x, y] of machine.buttons) {
+      const d = gap(p, { x, y });
+      if (d < near && works(state, { x, y })) [best, near] = [{ x, y }, d];
+    }
+  });
+  return best;
+}
+
+/** Ucieka spod maszyny, która już wyje. */
+function escape(state: ScrapState, mind: BotMind, p: Player): Point | null {
+  if (!mind.skill.clever) return null;
+  const k = machinesOf(state).findIndex((machine, at) => phaseOf(state, at).phase !== 'idle' && works(state, machine) && inZone(machine, p, 1.2));
+  if (k < 0) return null;
+  const { x, y, hx, hy, kind } = machinesOf(state)[k]!;
+  if (kind === GRILL) {
+    const way = (p.x - x) * hy - (p.y - y) * hx >= 0 ? 1 : -1;
+    return { x: p.x + hy * way * 8, y: p.y - hx * way * 8 };
+  }
+  // Najszybciej jest tam, dokąd już patrzy maska.
+  const out = (p.x - x) * p.hx + (p.y - y) * p.hy > -1 ? 1 : -1;
+  return { x: p.x + p.hx * out * 12, y: p.y + p.hy * out * 12 };
 }
 
 function crane(state: ScrapState, mind: BotMind, id: number): Input {
@@ -168,6 +213,8 @@ export function botInput(mind: BotMind, state: ScrapState, id: number): Input {
       mind.roam = tick + 50 + Math.floor(random(mind) * 90);
       mind.spot = { x: (random(mind) * 2 - 1) * halfOf(state) * 0.8, y: (random(mind) * 2 - 1) * halfOf(state) * 0.8 };
     }
+    mind.lever = random(mind) < skill.lever ? leverFor(state, mind, id) : null;
+    mind.tired = tick + 150;
   }
   if (tick >= mind.shaken) {
     mind.shaken = tick + skill.shake;
@@ -205,6 +252,11 @@ export function botInput(mind: BotMind, state: ScrapState, id: number): Input {
     const off = d < 11 ? -1 : d > 20 ? 1 : 0.1;
     goal = { x: p.x + ((q.x - p.x) / d) * off * 12 + ((q.y - p.y) / d) * 10 * mind.side, y: p.y + ((q.y - p.y) / d) * off * 12 - ((q.x - p.x) / d) * 10 * mind.side };
   }
+  if (mind.lever && !coward) {
+    if (tick >= mind.tired || gap(p, mind.lever) < 1.4) mind.lever = null;
+    else goal = mind.lever;
+  }
+  goal = escape(state, mind, p) ?? goal;
   const half = halfOf(state) - 3;
   if (Math.max(Math.abs(goal.x), Math.abs(goal.y)) > half + 4) goal = { x: goal.x * 0.3 + q.hy * 5, y: goal.y * 0.3 - q.hx * 5 };
   const to = dodge(state, mind, id, goal);

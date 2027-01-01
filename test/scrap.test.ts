@@ -9,7 +9,9 @@ import {
 import { RULES as R } from '../src/scrap/data/rules.ts';
 import { botInput, createBot } from '../src/scrap/sim/bots.ts';
 import { SCRAP } from '../src/scrap/sim/online.ts';
-import { createScrap, fullHp, gap, halfOf, IDLE_INPUT, placesOf, step } from '../src/scrap/sim/scrap.ts';
+import { BARREL, BEAM, BUTTON, GRILL, LIFT, MACHINES, PRESS, YARDS } from '../src/scrap/data/yards.ts';
+import { inZone, machinesOf, phaseOf } from '../src/scrap/sim/machines.ts';
+import { aloft, createScrap, fullHp, gap, halfOf, IDLE_INPUT, pilesOf, placesOf, step } from '../src/scrap/sim/scrap.ts';
 import type { GameEvent, Input, ScrapState } from '../src/scrap/sim/types.ts';
 
 const input = (more: Partial<Input> = {}): Input => ({ ...IDLE_INPUT, ...more });
@@ -21,9 +23,10 @@ const pass = (state: ScrapState, ticks: number, inputs: readonly Partial<Input>[
   }
   return events;
 };
-/** Bitwa na środku placu: pierwszy patrzy na północ, drugi stoi przed nim w odległości `d` i też patrzy na północ, czyli tyłem do niego. */
-function duel(cars: readonly (readonly number[])[], d = 8, turned = 1): ScrapState {
+/** Bitwa na środku placu, na którym nic tam nie stoi: pierwszy patrzy na północ, drugi stoi przed nim w odległości `d` i też patrzy na północ, czyli tyłem do niego. */
+function duel(cars: readonly (readonly number[])[], d = 8, turned = 1, yard = 1): ScrapState {
   const state = createScrap(Math.max(3, cars.length), 5);
+  state.yard = yard;
   state.players.forEach((p, id) => Object.assign(p, { done: true, car: [...(cars[id] ?? [JEEP, SAW, CANNON, OIL])] }));
   while (state.phase !== 'fight') step(state, state.players.map(() => input()));
   state.players.forEach((p, id) => Object.assign(p, { x: id > 1 ? 30 : 0, y: id > 1 ? 30 - id * 5 : id * d - 4, hx: 0, hy: id === 1 ? turned : 1, ax: 0, ay: 1, vx: 0, vy: 0 }));
@@ -128,6 +131,94 @@ test('Wojna złomów: klin przewraca lżejszego, a harpun z kolcami nabija', () 
   const events = pass(other, 150, [{ roof: true }]);
   assert.ok(events.some((e) => e.type === 'hook' && e.player === 1));
   assert.ok(gap(other.players[0]!, other.players[1]!) < 8 || other.players[1]!.how !== 'drive');
+});
+
+/** Ustawia pierwszego na przycisku, a drugiego pod maszyną tego rodzaju. */
+function trapped(kind: number): { state: ScrapState; k: number } {
+  const yard = YARDS.findIndex((one) => one.machines.some((machine) => machine.kind === kind));
+  const state = duel([], 8, 1, yard);
+  const k = machinesOf(state).findIndex((machine) => machine.kind === kind);
+  const { x, y, buttons, hx, hy } = machinesOf(state)[k]!;
+  Object.assign(state.players[0]!, { x: buttons[0]![0], y: buttons[0]![1] });
+  // Przy kręciole drugi stoi na końcu belki, bo w środku jest słup.
+  const off = kind === BEAM ? 6 : 0;
+  Object.assign(state.players[1]!, { x: x + hy * off, y: y - hx * off });
+  return { state, k };
+}
+
+test('Wojna złomów: na każdym placu da się wszędzie wjechać, a nic na niczym nie stoi', () => {
+  for (const [yard, { machines, barrels }] of YARDS.entries()) {
+    const state = duel([], 8, 1, yard);
+    const buttons = machines.flatMap((m) => m.buttons.map(([x, y]) => ({ x, y, r: BUTTON })));
+    const heaps = pilesOf(state).filter((pile) => pile.heap);
+    const solid = [...heaps, ...barrels.map(([x, y]) => ({ x, y, r: BARREL.r }))];
+    for (const spot of buttons) {
+      for (const other of pilesOf(state)) assert.ok(gap(spot, other) > spot.r + other.r + 2.3, `plac ${yard}: przycisk ${spot.x},${spot.y} przy stercie ${other.x},${other.y}`);
+      for (const machine of machines) assert.ok(!inZone(machine, spot, 2), `plac ${yard}: przycisk ${spot.x},${spot.y} leży pod maszyną`);
+    }
+    for (const machine of machines) for (const pile of solid) assert.ok(!inZone(machine, pile, pile.r + 0.6), `plac ${yard}: ${pile.x},${pile.y} stoi pod maszyną ${machine.x},${machine.y}`);
+    solid.forEach((one, i) => solid.slice(i + 1).forEach((other) => assert.ok(gap(one, other) > one.r + other.r || (one.r === BARREL.r && other.r === BARREL.r), `plac ${yard}: ${one.x},${one.y} wchodzi na ${other.x},${other.y}`)));
+    for (const one of [...solid, ...buttons]) assert.ok(Math.max(Math.abs(one.x), Math.abs(one.y)) + one.r < R.yard.half);
+    for (const p of state.players) assert.ok(solid.every((pile) => gap(p, pile) > pile.r));
+  }
+});
+
+test('Wojna złomów: co bitwę inny plac', () => {
+  const state = duel([]);
+  const yards = [state.yard];
+  while (state.phase !== 'over') {
+    const { battle } = state;
+    state.phaseEndsAt = state.tick + 1;
+    pass(state, 1);
+    if (state.battle !== battle) yards.push(state.yard);
+  }
+  assert.equal(new Set(yards).size, 3);
+});
+
+test('Wojna złomów: najechany przycisk uruchamia maszynę, a ta po syrenie rani tego, kto pod nią stoi', () => {
+  for (const kind of [PRESS, GRILL, BEAM, LIFT]) {
+    const { state, k } = trapped(kind);
+    const { warn, on } = MACHINES[kind]!;
+    pass(state, 1);
+    assert.equal(phaseOf(state, k).phase, 'warn');
+    const hp = state.players[1]!.hp;
+    pass(state, warn - 2);
+    assert.equal(state.players[1]!.hp, hp, `${MACHINES[kind]!.name} rani przed końcem syreny`);
+    if (kind === LIFT) {
+      pass(state, 30);
+      assert.ok(aloft(state, state.players[1]!));
+    }
+    pass(state, on + 20);
+    assert.ok(state.players[1]!.hp < hp - 15, `${MACHINES[kind]!.name}: ${hp - state.players[1]!.hp}`);
+    assert.ok(state.players[0]!.dealt > 15);
+    assert.equal(phaseOf(state, k).phase, 'idle');
+  }
+});
+
+test('Wojna złomów: przycisk można trafić z działa i przygnieść złomem z dźwigu', () => {
+  const state = duel([[JEEP, SAW, CANNON, OIL]]);
+  const [x, y] = machinesOf(state)[0]!.buttons[0]!;
+  Object.assign(state.players[0]!, { x, y: y + 2.5 + R.cannon.range / 4 });
+  state.shots.push({ kind: 'shell', by: 0, x, y: y + 3, vx: 0, vy: -0.72, left: 3 });
+  assert.ok(pass(state, 6).some((e) => e.type === 'machine' && e.by === 0));
+  const other = duel([]);
+  other.players[2]!.y = -30;
+  other.junk.push({ by: 2, x, y, at: other.tick + 2, look: 0 });
+  assert.ok(pass(other, 4).some((e) => e.type === 'machine' && e.by === 2));
+});
+
+test('Wojna złomów: trafiona beczka wybucha i zapala sąsiednią', () => {
+  const state = duel([[JEEP, SAW, CANNON, OIL]]);
+  const [a] = state.barrels;
+  const near = state.barrels.filter((barrel) => barrel !== a && gap(a!, barrel) < BARREL.blast).length;
+  assert.ok(near);
+  Object.assign(state.players[1]!, { x: a!.x - 2.5, y: a!.y });
+  state.shots.push({ kind: 'shell', by: 0, x: a!.x, y: a!.y - 3, vx: 0, vy: 0.72, left: 20 });
+  const count = state.barrels.length;
+  const events = pass(state, BARREL.fuse * 2 + 8);
+  assert.equal(events.filter((e) => e.type === 'boom' && e.what === 'barrel').length, near + 1);
+  assert.equal(state.barrels.length, count - near - 1);
+  assert.ok(events.some((e) => e.type === 'hit' && e.player === 1 && e.cause === 'barrel' && e.by === 0));
 });
 
 test('Wojna złomów: dym zrywa linę i magnes', () => {

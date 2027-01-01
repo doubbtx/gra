@@ -21,6 +21,7 @@ const combos = COMBOS.map(empty);
 const all = empty();
 const causes: Record<string, number> = {};
 const cost: Record<string, number> = {};
+let [pressed, barrels] = [0, 0];
 let [wins, place, seconds, flips, torn, wrecks, crushed, fights] = [0, 0, 0, 0, 0, 0, 0, 0];
 const first = empty();
 
@@ -50,6 +51,8 @@ for (let g = 0; g < games; g++) {
         cost[e.cause] = (cost[e.cause] ?? 0) + e.damage;
       }
       if (e.type === 'flip') flips++;
+      if (e.type === 'machine') pressed++;
+      if (e.type === 'boom' && e.what === 'barrel') barrels++;
       if (e.type === 'tear') torn++;
       if (e.type === 'wreck') {
         wrecks++;
@@ -84,7 +87,7 @@ for (let g = 0; g < games; g++) {
 
 const show = (name: string, row: Row) => `  ${name.padEnd(24)} ${String(row.used).padStart(5)} razy, wygrywa bitwę ${((row.won / row.used) * n).toFixed(2).padStart(5)}× po równo, punkty ${(row.points / row.used).toFixed(2).padStart(5)}, dożywa ${Math.round((row.lived / row.used) * 100)}%`;
 console.log(`${values.first} na ${n} graczy, ${games} partii: wygrywa ${((wins / games) * 100).toFixed(1)}%, średnie miejsce ${(place / games).toFixed(2)}, dożywa końca bitwy ${Math.round((first.lived / first.used) * 100)}%`);
-console.log(`Bitwa trwa ${(seconds / fights).toFixed(1)} s, a w niej: wraków ${(wrecks / fights).toFixed(1)}, oderwanych części ${(torn / fights).toFixed(1)}, przewrotek ${(flips / fights).toFixed(1)}, trafień z dźwigu ${(crushed / fights).toFixed(1)}`);
+console.log(`Bitwa trwa ${(seconds / fights).toFixed(1)} s, a w niej: wraków ${(wrecks / fights).toFixed(1)}, oderwanych części ${(torn / fights).toFixed(1)}, przewrotek ${(flips / fights).toFixed(1)}, trafień z dźwigu ${(crushed / fights).toFixed(1)}, uruchomionych maszyn ${(pressed / fights).toFixed(1)}, wybuchów beczek ${(barrels / fights).toFixed(1)}`);
 PARTS.forEach((list, slot) => console.log([SLOTS[slot], ...list.flatMap((part, i) => (parts[slot]![i]!.used ? [show(part.name, parts[slot]![i]!)] : []))].join('\n')));
 console.log(['Połączenia', ...COMBOS.flatMap((combo, i) => (combos[i]!.used ? [show(combo.name, combos[i]!)] : []))].join('\n'));
 const share = (from: Record<string, number>) => Object.entries(from).sort((a, b) => b[1] - a[1]).map(([name, v]) => `${name} ${Math.round((v / Object.values(from).reduce((a, b) => a + b, 0)) * 100)}%`).join(', ');

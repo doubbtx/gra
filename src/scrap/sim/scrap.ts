@@ -2,7 +2,9 @@ import { nextRandom } from '../../sim/rng.ts';
 import {
   CANNON, CHASSIS, COMBOS, FLAME, FRONT, GUN, HARPOON, HOVER, MAGNET, MINES, OIL, PARTS, PLATE, PROD, REAR, ROCKET, ROOF, SAW, SMOKE, SPIKES, TRACKS, WATER, WEDGE,
 } from '../data/parts.ts';
-import { DRIVE, RULES as R, YARDS } from '../data/rules.ts';
+import { DRIVE, RULES as R } from '../data/rules.ts';
+import { BARREL, MACHINES, PRESS, BEAM, YARDS } from '../data/yards.ts';
+import { light, lightAround, pressAt, run } from './machines.ts';
 import type { Cause, Input, Player, ScrapState, Spot } from './types.ts';
 
 export const IDLE_INPUT: Input = { gas: 0, steer: 0, x: 0, y: 1, roof: false, front: false, rear: false, pick: 0, done: false };
@@ -12,7 +14,7 @@ export const gap = (a: Point, b: Point): number => Math.sqrt((a.x - b.x) * (a.x 
 const clamp = (value: number, least: number, most: number): number => Math.max(least, Math.min(most, value));
 
 /** Mały obrót kierunku bez funkcji trygonometrycznych. W prawo jest dodatni. */
-function turn(p: Player, angle: number): void {
+export function turn(p: { hx: number; hy: number }, angle: number): void {
   const t = angle / 2;
   const down = 1 + t * t;
   const cos = (1 - t * t) / down;
@@ -42,10 +44,23 @@ export const floats = (p: Player): boolean => p.car[CHASSIS] === HOVER;
 export const isIn = (p: Player): boolean => p.how === 'drive';
 /** Może jechać i używać broni. */
 export const awake = (state: ScrapState, p: Player): boolean => isIn(p) && state.tick >= p.tipped && state.tick >= p.stun;
+/** Wisi na elektromagnesie albo leci. Nic z ziemi go nie dosięgnie. */
+export const aloft = (state: ScrapState, p: Player): boolean => state.tick < p.airUntil;
+/** Można go trafić. */
+const open = (state: ScrapState, p: Player): boolean => isIn(p) && !aloft(state, p);
 
 // ——— Złomowisko ———
 
-const piles = YARDS.map((yard) => yard.flatMap(([x, y, r]) => [{ x, y, r }, { x: y, y: -x, r }, { x: -x, y: -y, r }, { x: -y, y: x, r }]));
+/** Wszystko, w co się wjeżdża: sterty, słupy zgniatarki i oś kręcioły. Słup jest maszyną, więc widok rysuje go osobno. */
+const piles = YARDS.map((yard) => [
+  ...yard.piles.map(([x, y, r]) => ({ x, y, r, heap: true })),
+  ...yard.machines.flatMap(({ kind, x, y, hx, hy }) => {
+    const { long, wide } = MACHINES[kind]!;
+    if (kind === BEAM) return [{ x, y, r: 1, heap: false }];
+    if (kind !== PRESS) return [];
+    return [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => ({ x: x + hx * a! * long + hy * b! * (wide + 0.5), y: y + hy * a! * long - hx * b! * (wide + 0.5), r: 0.45, heap: false }));
+  }),
+]);
 export const pilesOf = (state: ScrapState) => piles[state.yard]!;
 /** Połowa boku placu. W ostatnich sekundach bitwy ściany zjeżdżają się jak prasa. */
 export function halfOf(state: ScrapState): number {
@@ -61,26 +76,27 @@ export const standing = (pile: { x: number; y: number; r: number }, half: number
 export const smokeAt = (state: ScrapState, at: Point): Spot | undefined => state.spots.find((s) => s.kind === 'smoke' && state.tick < s.until && gap(s, at) < s.r);
 
 /** Pierwsza rzecz na drodze promienia: gracz, sterta albo ściana. */
-export function ray(state: ScrapState, x: number, y: number, dx: number, dy: number, range: number, skip: number, wide = 0): { d: number; player: number } {
-  let best = { d: range, player: -1 };
-  const ring = (cx: number, cy: number, r: number, player: number) => {
+export function ray(state: ScrapState, x: number, y: number, dx: number, dy: number, range: number, skip: number, wide = 0): { d: number; player: number; barrel: number } {
+  let best = { d: range, player: -1, barrel: -1 };
+  const ring = (cx: number, cy: number, r: number, player: number, barrel = -1) => {
     const along = (cx - x) * dx + (cy - y) * dy;
     if (along < 0) return;
     const off = (cx - x) * dy - (cy - y) * dx;
     if (Math.abs(off) >= r) return;
     const d = along - Math.sqrt(r * r - off * off);
-    if (d < best.d && d > -r) best = { d: Math.max(0, d), player };
+    if (d < best.d && d > -r) best = { d: Math.max(0, d), player, barrel };
   };
   const half = halfOf(state);
   for (const pile of pilesOf(state)) if (standing(pile, half)) ring(pile.x, pile.y, pile.r, -1);
+  state.barrels.forEach((barrel, k) => ring(barrel.x, barrel.y, BARREL.r, -1, k));
   state.players.forEach((p, id) => {
-    if (id === skip || !isIn(p)) return;
+    if (id === skip || !open(state, p)) return;
     for (const side of [1, -1]) ring(p.x + p.hx * R.car.long * side, p.y + p.hy * R.car.long * side, R.car.r + wide, id);
   });
   for (const [at, way] of [[x, dx], [y, dy]] as const) {
     if (Math.abs(way) < 1e-6) continue;
     const d = ((way > 0 ? half : -half) - at) / way;
-    if (d >= 0 && d < best.d) best = { d, player: -1 };
+    if (d >= 0 && d < best.d) best = { d, player: -1, barrel: -1 };
   }
   return best;
 }
@@ -109,7 +125,7 @@ function drawOffer(state: { rng: number }): number[][] {
 export function createScrap(players: number, seed: number): ScrapState {
   const state: ScrapState = {
     tick: 0, phase: 'build', phaseEndsAt: R.buildTicks, startedAt: R.buildTicks + R.readyTicks, battle: 0, rng: seed | 0, yard: 0,
-    offer: [], players: [], shots: [], spots: [], junk: [], events: [],
+    offer: [], players: [], shots: [], spots: [], junk: [], machines: [], barrels: [], events: [],
   };
   state.yard = Math.floor(nextRandom(state) * YARDS.length);
   state.offer = drawOffer(state);
@@ -118,7 +134,7 @@ export function createScrap(players: number, seed: number): ScrapState {
     state.players.push({
       x: 0, y: 0, vx: 0, vy: 0, hx: 0, hy: 1, spin: 0, ax: 0, ay: 1, how: 'drive', since: 0, hp: 1, car, parts: [...R.partHp], energy: R.energy.full, waits: [0, 0, 0, 0],
       roof: false, front: false, wet: 0, oily: 0, burning: 0, stun: 0, tipped: 0, boost: 0, steady: 0, hooked: -1, rope: 0, held: -1, by: -1, byAt: -R.credit, lit: -1,
-      base: [...car], changed: [], done: false, swaps: 4, lockAt: R.buildTicks, kit: false, points: 0, wrecks: 0, torn: 0, survived: 0, falls: 0, dealt: 0, crushed: 0,
+      base: [...car], changed: [], done: false, swaps: 4, lockAt: R.buildTicks, airAt: 0, airUntil: 0, airBy: -1, kit: false, points: 0, wrecks: 0, torn: 0, survived: 0, falls: 0, dealt: 0, crushed: 0,
     });
   }
   lineUp(state);
@@ -132,6 +148,8 @@ function lineUp(state: ScrapState): void {
   const edge = 27;
   const shift = nextRandom(state);
   const order = shuffled(state, count);
+  const { machines, barrels } = YARDS[state.yard]!;
+  const taken = [...pilesOf(state), ...barrels.map(([x, y]) => ({ x, y, r: BARREL.r })), ...machines.flatMap((m) => m.buttons.map(([x, y]) => ({ x, y, r: 1 })))];
   state.players.forEach((p, id) => {
     const along = (((order[id]! + shift) / count) * 4) % 4;
     const side = Math.floor(along);
@@ -140,7 +158,7 @@ function lineUp(state: ScrapState): void {
     const far = Math.sqrt(x * x + y * y);
     const long = edge / Math.max(1, far * 0.86);
     Object.assign(p, { x: x * long, y: y * long, vx: 0, vy: 0, hx: -x / far, hy: -y / far, ax: -x / far, ay: -y / far, spin: 0 });
-    for (const pile of pilesOf(state)) {
+    for (const pile of taken) {
       const d = gap(p, pile);
       const least = pile.r + 3;
       if (d < least) {
@@ -150,9 +168,11 @@ function lineUp(state: ScrapState): void {
     }
     Object.assign(p, {
       how: 'drive', since: state.tick, hp: fullHp(p), parts: [...R.partHp], energy: R.energy.full, waits: [0, 0, 0, 0], roof: false, front: false,
-      wet: 0, oily: 0, burning: 0, stun: 0, tipped: 0, boost: 0, steady: 0, hooked: -1, rope: 0, held: -1, by: -1, byAt: state.tick - R.credit, lit: -1,
+      wet: 0, oily: 0, burning: 0, stun: 0, tipped: 0, boost: 0, steady: 0, hooked: -1, rope: 0, held: -1, by: -1, byAt: state.tick - R.credit, lit: -1, airAt: 0, airUntil: 0, airBy: -1,
     });
   });
+  state.machines = machines.map(({ hx, hy }) => ({ by: -1, at: -1, next: 0, hx, hy, hits: state.players.map(() => 0) }));
+  state.barrels = barrels.map(([x, y]) => ({ x, y, at: 0, by: -1 }));
   state.shots = [];
   state.spots = [];
   state.junk = [];
@@ -201,6 +221,7 @@ function openSwap(state: ScrapState): void {
   const places = placesOf(state);
   const last = Math.max(...places);
   state.battle++;
+  state.yard = (state.yard + 1) % YARDS.length;
   state.players.forEach((p, id) => {
     const behind = places[id] === last && last > 1;
     Object.assign(p, { base: [...p.car], changed: [], done: false, swaps: behind ? R.swapsLast : R.swaps, lockAt: state.tick + R.swapTicks + (behind ? R.swapExtra : 0) });
@@ -222,7 +243,7 @@ function credit(state: ScrapState, p: Player): number {
 }
 
 /** Trafienie z miejsca (x, y). `by` ujemne to ściana albo własna głupota. */
-function hurt(state: ScrapState, id: number, by: number, damage: number, cause: Cause, x: number, y: number, { share = R.partShare, body = 1 }: { share?: number; body?: number } = {}): void {
+export function hurt(state: ScrapState, id: number, by: number, damage: number, cause: Cause, x: number, y: number, { share = R.partShare, body = 1 }: { share?: number; body?: number } = {}): void {
   const p = state.players[id]!;
   if (!isIn(p) || state.phase !== 'fight') return;
   if (by >= 0 && by !== id) {
@@ -279,18 +300,18 @@ function wreck(state: ScrapState, id: number): void {
   state.events.push({ type: 'wreck', player: id, by }, { type: 'boom', x: p.x, y: p.y, what: 'wreck' });
 }
 
-function shove(p: Player, x: number, y: number, force: number): void {
+export function shove(p: Player, x: number, y: number, force: number): void {
   const mass = massOf(p);
   p.vx += (x * force) / mass;
   p.vy += (y * force) / mass;
 }
 
 /** Wybuch: boli i rozrzuca. Zwraca, ilu trafił. */
-function blast(state: ScrapState, x: number, y: number, r: number, damage: number, knock: number, by: number, cause: Cause, skip = -1): number {
+export function blast(state: ScrapState, x: number, y: number, r: number, damage: number, knock: number, by: number, cause: Cause, skip = -1): number {
   let hits = 0;
   state.players.forEach((p, id) => {
     const d = gap(p, { x, y });
-    if (!isIn(p) || id === skip || d > r + R.car.r) return;
+    if (!open(state, p) || id === skip || d > r + R.car.r) return;
     const near = clamp(1.25 - d / (r + R.car.r), 0.35, 1);
     const [dx, dy] = d > 0.05 ? [(p.x - x) / d, (p.y - y) / d] : [p.hx, p.hy];
     shove(p, dx, dy, knock * near);
@@ -314,7 +335,7 @@ function touching(state: ScrapState, id: number, reach: number): number[] {
   const p = state.players[id]!;
   const tip = { x: p.x + p.hx * R.car.nose, y: p.y + p.hy * R.car.nose };
   return state.players.flatMap((q, other) => {
-    if (other === id || !isIn(q)) return [];
+    if (other === id || !open(state, q)) return [];
     const near = [1, -1].some((side) => gap(tip, { x: q.x + q.hx * R.car.long * side, y: q.y + q.hy * R.car.long * side }) < R.car.r + reach);
     return near ? [other] : [];
   });
@@ -326,7 +347,7 @@ export function inCone(state: ScrapState, id: number, x: number, y: number, rang
   let best = -1;
   let least = range;
   state.players.forEach((q, other) => {
-    if (other === id || !isIn(q) || smokeAt(state, q)) return;
+    if (other === id || !open(state, q) || smokeAt(state, q)) return;
     const d = gap(p, q);
     if (d >= least || ((q.x - p.x) * x + (q.y - p.y) * y) / (d || 1) < cone) return;
     if (ray(state, p.x, p.y, (q.x - p.x) / (d || 1), (q.y - p.y) / (d || 1), d, id).player !== other) return;
@@ -363,6 +384,7 @@ function roof(state: ScrapState, id: number, on: boolean): void {
       const at = { x: p.x + x * hit.d, y: p.y + y * hit.d };
       state.events.push({ type: 'fire', player: id, roof: GUN }, { type: 'ray', player: id, ...from, tx: at.x, ty: at.y, hit: hit.player >= 0 });
       if (hit.player >= 0) hurt(state, hit.player, id, R.gun.damage, 'gun', p.x, p.y);
+      if (hit.barrel >= 0) light(state, hit.barrel, id);
     }
   }
   if (kind === WATER && pay(p, R.water.cost)) {
@@ -437,13 +459,14 @@ function front(state: ScrapState, id: number, on: boolean): void {
       return d < R.flame.range + more && ((at.x - p.x) * p.hx + (at.y - p.y) * p.hy) / (d || 1) > R.flame.cone;
     };
     state.players.forEach((q, other) => {
-      if (other === id || !isIn(q) || !inside(q, R.car.r)) return;
+      if (other === id || !open(state, q) || !inside(q, R.car.r)) return;
       const d = gap(p, q);
       if (ray(state, p.x, p.y, (q.x - p.x) / d, (q.y - p.y) / d, d, id).player !== other) return;
       ignite(state, other, id);
       hurt(state, other, id, R.flame.damage, 'flame', p.x, p.y);
     });
     for (const spot of state.spots) if (spot.kind === 'oil' && inside(spot, spot.r)) kindle(state, spot, id);
+    state.barrels.forEach((barrel, k) => inside(barrel) && light(state, k, id));
   }
   if (kind === PROD && tick >= p.waits[FRONT]! && p.energy >= R.prod.cost) {
     const near = touching(state, id, R.prod.reach);
@@ -463,7 +486,7 @@ function front(state: ScrapState, id: number, on: boolean): void {
   }
 }
 
-function ignite(state: ScrapState, id: number, by: number): void {
+export function ignite(state: ScrapState, id: number, by: number): void {
   const p = state.players[id]!;
   if (state.tick < p.wet) {
     p.wet -= 6;
@@ -474,7 +497,7 @@ function ignite(state: ScrapState, id: number, by: number): void {
 }
 
 /** Olej się zapala, a od niego każda kałuża, która go dotyka. */
-function kindle(state: ScrapState, spot: Spot, by: number): void {
+export function kindle(state: ScrapState, spot: Spot, by: number): void {
   spot.kind = 'fire';
   spot.by = by;
   spot.since = state.tick;
@@ -509,7 +532,7 @@ function rear(state: ScrapState, id: number): void {
   if (kind === ROCKET && use(R.rocket.cost, R.rocket.wait)) {
     p.boost = tick + R.rocket.ticks;
     state.players.forEach((q, other) => {
-      if (other === id || !isIn(q) || gap(q, { x: p.x - p.hx * R.rocket.burn, y: p.y - p.hy * R.rocket.burn }) > 3.4) return;
+      if (other === id || !open(state, q) || gap(q, { x: p.x - p.hx * R.rocket.burn, y: p.y - p.hy * R.rocket.burn }) > 3.4) return;
       ignite(state, other, id);
       hurt(state, other, id, R.rocket.heat, 'flame', p.x, p.y);
     });
@@ -584,6 +607,16 @@ function bounds(state: ScrapState, id: number): void {
       const deep = pile.r + R.car.r - d;
       if (deep > 0) bounce(state, id, end, (end.x - pile.x) / (d || 1), (end.y - pile.y) / (d || 1), deep, 0);
     }
+    state.barrels.forEach((barrel, k) => {
+      const end = at();
+      const d = gap(end, barrel);
+      const deep = BARREL.r + R.car.r - d;
+      if (deep <= 0) return;
+      const [nx, ny] = [(end.x - barrel.x) / (d || 1), (end.y - barrel.y) / (d || 1)];
+      // Kto w beczkę walnie, a nie tylko się otrze, ten wylatuje razem z nią.
+      if (-(p.vx * nx + p.vy * ny) > BARREL.speed) light(state, k, Math.max(credit(state, p), -1) < 0 ? id : credit(state, p));
+      bounce(state, id, end, nx, ny, deep, 0);
+    });
     for (const [nx, ny] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const end = at();
       const deep = R.car.r - (end.x * nx + end.y * ny + half);
@@ -667,6 +700,8 @@ function fly(state: ScrapState): void {
       }
       blast(state, shot.x, shot.y, R.cannon.radius, R.cannon.splash, R.cannon.knock * 0.6, shot.by, 'shell', hit.player);
       for (const spot of state.spots) if (spot.kind === 'oil' && gap(spot, shot) < spot.r + 1) kindle(state, spot, shot.by);
+      lightAround(state, shot, R.cannon.radius, shot.by);
+      pressAt(state, shot, 1, shot.by);
       return false;
     }
     if (shot.kind === 'hook' && stopped) {
@@ -696,7 +731,7 @@ function lie(state: ScrapState): void {
   for (const spot of state.spots) {
     if (tick >= spot.until || spot.kind === 'smoke') continue;
     state.players.forEach((p, id) => {
-      if (!isIn(p) || floats(p)) return;
+      if (!open(state, p) || floats(p)) return;
       const near = gap(p, spot);
       if (spot.kind === 'mine') {
         if (tick - spot.since < R.mines.arm || near > R.car.r + 1 || tick >= spot.until) return;
@@ -758,14 +793,26 @@ function crane(state: ScrapState, id: number, input: Input): void {
 function fall(state: ScrapState): void {
   state.junk = state.junk.filter((junk) => {
     if (state.tick < junk.at) return true;
-    const near = state.players.filter((p, id) => id !== junk.by && isIn(p) && gap(p, junk) < R.crane.r + R.car.r);
+    const near = state.players.filter((p, id) => id !== junk.by && open(state, p) && gap(p, junk) < R.crane.r + R.car.r);
     for (const p of near) p.stun = Math.max(p.stun, state.tick + R.crane.stun);
     const hits = blast(state, junk.x, junk.y, R.crane.r, R.crane.damage, R.crane.knock, junk.by, 'junk');
     state.players[junk.by]!.points += hits * R.points.junk;
     state.players[junk.by]!.crushed += hits;
+    lightAround(state, junk, R.crane.r, junk.by);
+    pressAt(state, junk, R.crane.r, junk.by);
     state.events.push({ type: 'junk', x: junk.x, y: junk.y, hits, by: junk.by });
     return false;
   });
+}
+
+/** Wisi: leci tam, dokąd go niesie, i nic nie zrobi z kołami. */
+function hang(state: ScrapState, p: Player): void {
+  p.x += p.vx;
+  p.y += p.vy;
+  p.vx *= 0.97;
+  p.vy *= 0.97;
+  turn(p, p.spin);
+  p.oily = Math.min(p.oily, state.tick);
 }
 
 // ——— Tick ———
@@ -786,13 +833,15 @@ function fight(state: ScrapState, inputs: readonly Input[]): void {
     roof(state, id, live && input.roof);
     if (!isIn(p)) return;
     front(state, id, live && input.front);
-    if (live && input.rear) rear(state, id);
+    if (live && input.rear && !aloft(state, p)) rear(state, id);
+    if (aloft(state, p)) return hang(state, p);
     drive(state, id, input);
     // Rakieta podpala to, co z tyłu.
     if (tick < p.boost) for (const spot of state.spots) if (spot.kind === 'oil' && gap(spot, { x: p.x - p.hx * R.rocket.burn, y: p.y - p.hy * R.rocket.burn }) < spot.r) kindle(state, spot, id);
   });
-  for (let a = 0; a < state.players.length; a++) for (let b = a + 1; b < state.players.length; b++) if (isIn(state.players[a]!) && isIn(state.players[b]!)) collide(state, a, b);
-  state.players.forEach((p, id) => isIn(p) && bounds(state, id));
+  for (let a = 0; a < state.players.length; a++) for (let b = a + 1; b < state.players.length; b++) if (open(state, state.players[a]!) && open(state, state.players[b]!)) collide(state, a, b);
+  state.players.forEach((p, id) => open(state, p) && bounds(state, id));
+  run(state);
   fly(state);
   lie(state);
   fall(state);

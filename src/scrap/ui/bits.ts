@@ -77,8 +77,11 @@ export class Beams {
   private used = 0;
   private readonly shape = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true).rotateX(Math.PI / 2);
 
-  start(): void {
+  private readonly eye = new THREE.Vector3();
+
+  start(eye: THREE.Vector3): void {
     this.used = 0;
+    this.eye.copy(eye);
   }
 
   line(from: THREE.Vector3, to: THREE.Vector3, r: number, color: string): void {
@@ -93,7 +96,12 @@ export class Beams {
     mesh.material.color.set(color);
     mesh.position.copy(from).add(to).multiplyScalar(0.5);
     mesh.lookAt(to);
-    mesh.scale.set(r, r, Math.max(0.01, from.distanceTo(to)));
+    // Kreska tuż przy oku byłaby gruba jak belka, więc z bliska cienieje.
+    const long = from.distanceToSquared(to) || 1;
+    const t = THREE.MathUtils.clamp(this.eye.clone().sub(from).dot(to.clone().sub(from)) / long, 0, 1);
+    const near = this.eye.distanceTo(from.clone().lerp(to, t));
+    const thin = r * THREE.MathUtils.clamp(near / 4, 0.12, 1);
+    mesh.scale.set(thin, thin, Math.max(0.01, Math.sqrt(long)));
   }
 
   /** Zygzak, czyli prąd. */

@@ -58,11 +58,3 @@ export const DRIVE: Record<number, Drive> = {
   [TRACKS]: { hp: 360, top: 0.22, acc: 0.0062, turn: 0.038, grip: 0.45, pivot: true },
   [HOVER]: { hp: 322, top: 0.33, acc: 0.0054, turn: 0.05, grip: 0.022, pivot: true },
 };
-
-/** Sterty złomu: ćwiartka złomowiska, a resztę dają obroty o ćwierć koła. */
-export const YARDS: readonly (readonly (readonly [x: number, y: number, r: number])[])[] = [
-  [[11, 6, 1.9], [22, 19, 2.4]],
-  [[9, 9, 2.2], [24, 4, 1.8], [18, 24, 1.7]],
-  [[0, 12, 1.8], [18, 13, 2.5]],
-  [[7, 2, 1.5], [16, 17, 2.1], [26, 12, 1.7]],
-];
