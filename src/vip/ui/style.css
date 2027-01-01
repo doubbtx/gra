@@ -69,24 +69,42 @@ kbd {
 .road > i b { display: block; height: 100%; background: var(--gold); }
 .road .flag { position: absolute; right: -9px; top: -9px; width: 8px; height: 32px; border: 3px solid var(--ink); border-radius: 4px; background: repeating-linear-gradient(#fff 0 6px, var(--red) 6px 12px); box-sizing: content-box; }
 .road p { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; font-size: 17px; font-weight: 800; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
-.hits, .cakes { display: flex; gap: 4px; }
-.hits i { width: 28px; height: 25px; }
-.hits i:not(.full), .cakes i:not(.full) { opacity: 0.32; filter: grayscale(1); }
-svg .plate { fill: #e9edf0; stroke: var(--ink); stroke-width: 1.5; }
-svg .sponge { fill: #c98a4b; stroke: var(--ink); stroke-width: 1.5; }
-svg .cream { fill: #fff8ea; stroke: var(--ink); stroke-width: 1.5; }
-svg .cherry { fill: #d5263a; stroke: var(--ink); stroke-width: 1.5; }
+.heads { display: flex; gap: 3px; }
+.heads i { width: 27px; height: 29px; }
+.heads svg { overflow: visible; }
+.heads .face { fill: #f1bd96; stroke: var(--ink); stroke-width: 2; }
+.heads .hat, .heads .hair { fill: #2b2733; stroke: var(--ink); stroke-width: 1; }
+.heads .lost { display: none; stroke: #ff4b3a; stroke-width: 5; stroke-linecap: round; fill: none; }
+.heads .gone .lost { display: block; }
+.heads .gone .face { fill: #8d8894; }
 
-/* Karta przed rundą. Obstawa ma ją jak przepustkę, a zamachowcy jak liścik na serwetce. */
-.card { position: absolute; left: 24px; top: 84px; width: min(390px, 42vw); padding: 14px 84px 18px 20px; border: 3px solid var(--ink); }
+/* Karta przed rundą. Obstawa ma ją jak przepustkę, a zamachowcy jak liścik na serwetce z cukierni. */
+.card { position: absolute; left: 20px; top: 78px; width: 350px; padding: 14px 16px 14px 18px; border: 3px solid var(--ink); }
 .card small { font-size: 16px; font-weight: 600; }
-.card h2 { font-size: 29px; font-weight: 900; line-height: 1.1; }
-.card p { margin-top: 6px; font-size: 17px; line-height: 1.35; min-height: 2.7em; }
-.card .time { position: absolute; right: 18px; top: 16px; font-size: 50px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.card h2 { padding-right: 62px; font-size: 27px; font-weight: 900; line-height: 1.05; }
+.card p { margin-top: 6px; font-size: 16px; line-height: 1.3; }
+.card .time { position: absolute; right: 16px; top: 16px; font-size: 46px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.card ul { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.card li { display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px 8px 9px; border: 2px solid #8a8fa655; border-radius: 9px; }
+.card li svg { flex: none; width: 19px; height: 25px; margin-top: 2px; }
+.card li rect { fill: none; stroke: currentColor; stroke-width: 2.4; }
+.card li .on { fill: var(--gold); }
+.card li b { display: block; font-size: 18px; font-weight: 800; line-height: 1.15; }
+.card li em { display: block; margin-top: 1px; font-size: 15px; font-style: normal; font-weight: 700; line-height: 1.25; color: var(--gold); }
+.card.attack li em { color: var(--red); }
+.card li.picked em { color: inherit; }
+.card li span { font-size: 15px; line-height: 1.25; display: block; margin-top: 2px; }
+.card li.picked { border-color: var(--gold); background: var(--gold); color: var(--ink); }
+.card li.picked .on { fill: var(--ink); }
+.card .warn { min-height: 1.3em; font-weight: 800; }
 .card.guard { border-radius: 14px; background: #262a3a; color: #fff; box-shadow: inset 0 9px 0 var(--red); }
-.card.attack { border-radius: 4px; background: repeating-linear-gradient(90deg, #0000 0 17px, #d5263a14 17px 34px), repeating-linear-gradient(#0000 0 17px, #d5263a14 17px 34px), var(--paper); color: var(--ink); rotate: -1.2deg; }
-.card.close p { color: #ff6a5c; font-weight: 800; }
-.card.attack.close p { color: var(--red); }
+.card.guard .warn { color: #ff8a7c; }
+.card.attack { border-radius: 4px; background: repeating-linear-gradient(90deg, #0000 0 17px, #d5263a14 17px 34px), repeating-linear-gradient(#0000 0 17px, #d5263a14 17px 34px), var(--paper); color: var(--ink); rotate: -1deg; }
+.card.attack li { background: #fffaf0c4; border-color: #241f2b40; }
+.card.attack li .on { fill: var(--red); }
+.card.attack li.picked { background: var(--red); border-color: var(--red); color: #fff; }
+.card.attack li.picked .on { fill: #fff; }
+.card.attack .warn { color: var(--red); }
 .pointer { position: absolute; left: 0; top: 0; }
 .pointer::before { content: ''; position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; box-sizing: border-box; border: 4px solid #fff; border-radius: 50%; box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 2px var(--ink); }
 
@@ -98,13 +116,27 @@ svg .cherry { fill: #d5263a; stroke: var(--ink); stroke-width: 1.5; }
 .cross.ready .arc { stroke: #58c04a; }
 .cross.far .arc { stroke: #ff6a5c; }
 
+/* Luneta: ciemno dookoła, kreski i kółko, w które poleci kula. */
+.scope { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #0000 0 43vh, #0b0a0f 43.6vh); }
+.scope svg { position: absolute; left: 50%; top: 50%; width: 100vh; height: 100vh; translate: -50% -50%; clip-path: circle(43.5%); }
+.scope path { stroke: #120f18; stroke-width: 2.6; fill: none; }
+.scope .aim { fill: none; stroke: #ff6a5c; stroke-width: 4; }
+.scope .eye { fill: #e5261f; }
+.scope.ready .aim { stroke: #43c03a; stroke-width: 6; }
+.scope.empty .aim { stroke: #c9c4cf; stroke-dasharray: 10 8; }
+/* Schowany w oknie: parapet, rama i firanki po bokach. */
+.sill { position: absolute; inset: 60px 0 0; background:
+  linear-gradient(#0000, #0000 calc(100% - 15vh), #f6e7c8 0, #f6e7c8 calc(100% - 12vh), #c8b48c 0, #a8946d),
+  linear-gradient(90deg, #17141c 0 3vw, #f6e7c8 3vw 4.4vw, #0000 4.4vw calc(100% - 4.4vw), #f6e7c8 0 calc(100% - 3vw), #17141c 0); }
+.sill::before, .sill::after { content: ''; position: absolute; top: 0; bottom: 15vh; width: 9vw; background: repeating-linear-gradient(90deg, #fbf3e2 0 1.1vw, #e9dcc0 1.1vw 1.8vw); }
+.sill::before { left: 4.4vw; clip-path: polygon(0 0, 100% 0, 42% 62%, 50% 100%, 0 100%); }
+.sill::after { right: 4.4vw; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 100%, 58% 62%); }
+
 .keys { position: absolute; left: 18px; bottom: 18px; display: grid; gap: 7px; justify-items: start; }
 .keys p { display: flex; align-items: center; gap: 9px; padding: 4px 13px 4px 8px; border-radius: 10px; background: var(--ink); font-size: 16px; font-weight: 600; }
 .keys p > svg { width: 18px; height: 24px; }
 .keys rect { fill: none; stroke: #fff; stroke-width: 2.4; }
 .keys .on { fill: var(--gold); }
-.keys p.cakes { padding: 0; background: none; }
-.cakes i { width: 62px; height: 54px; filter: drop-shadow(0 3px 0 #241f2b66); }
 .hint { position: absolute; left: 50%; bottom: 84px; translate: -50% 0; padding: 5px 20px; border-radius: 12px; background: var(--ink); color: #fff; font-size: 21px; font-weight: 700; line-height: 1.3; text-align: center; }
 .hint:empty { display: none; }
 .hint.bad { background: var(--red); }
@@ -140,6 +172,9 @@ svg .cherry { fill: #d5263a; stroke: var(--ink); stroke-width: 1.5; }
 .jail h2 { font-size: 34px; font-weight: 900; line-height: 1.1; }
 .jail p { font-size: 20px; font-weight: 600; }
 .jail .left { margin-bottom: 8px; }
+/* Zastrzelonemu robi się ciemno, a nie kraciasto. */
+.jail.dead { background: radial-gradient(circle, #5b0f1a66, #1c0a10e6); }
+.jail.dead div { box-shadow: inset 0 -11px 0 var(--red); }
 
 .complaint { position: absolute; left: 50%; top: 27%; width: min(410px, 78vw); translate: -50% 0; padding: 18px 26px 20px; background: repeating-linear-gradient(#0000 0 27px, #2f5fae2e 27px 28px), #fdfaf0; color: var(--ink); box-shadow: 0 6px 0 #241f2b55; rotate: -2deg; animation: slap 0.18s ease-out; }
 .complaint h2 { font-size: 27px; font-weight: 900; color: var(--red); }
@@ -157,11 +192,13 @@ svg .cherry { fill: #d5263a; stroke: var(--ink); stroke-width: 1.5; }
 @media (max-width: 1100px) {
   .bar { gap: 6px; padding: 0 8px; }
   .hint { font-size: 18px; }
-  .card h2 { font-size: 24px; }
+  .card { width: 300px; }
+  .card h2 { font-size: 23px; }
 }
 @media (max-height: 700px) {
 
   .hint { bottom: 60px; font-size: 18px; }
+  .card li span { display: none; }
   .poster { width: 176px; padding: 9px 10px; }
   .poster h2 { font-size: 19px; }
   .poster svg { width: 82px; height: 94px; }

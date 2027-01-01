@@ -19,7 +19,7 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 | 4 | Wywiad i artyleria, a z nimi nowy widok mapy | Rozkazy wydaje się zza pleców własnego generała, dalekie kraje są pod mgłą, doszła bateria, ostrzał i szpieg | **Zrobione** |
 | 5 | Wojna złomów | Widok zza kierownicy, z lusterkiem. Cztery place z maszynami na czerwony przycisk. Sześć miejsc na części: doszły silnik i boki, trzy podwozia i dziewięć broni | **Zrobione** |
 | 6 | Więcej osób w pokoju | Autor: „to zróbmy lobby takie bez limitu, jak się da”. Do 16 osób. Kto przyjdzie w trakcie, przejmuje bota, a dla kogo nie ma miejsca, ten ogląda i wchodzi, gdy się zwolni. Doszło ośmiu generałów i dwie większe mapy | **Zrobione** |
-| 7 | Zamach na ministra | | |
+| 7 | Zamach na ministra | Zamiast VIP-a z tortami: strzelcy w oknach, snajperzy na dachach, bomba w kartonie po torcie, pistolet pod gazetą i sobowtóry ze studzienki | **Zrobione** |
 | 8 | Nadgenerałowie: chwyt i wykończenia | | |
 | 9 | Podsumowanie wieczoru | `IDEAS.md` | |
 
@@ -53,6 +53,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Przetarg: czy sześć kartek da się przeczytać na czas i czy szepty kogoś nabierają.
 - Apel z medalami w 3D: czy nie trwa za długo (około półtorej minuty w 8 osób, jest „Przyspiesz”) i czy widać, kto kogo przeskoczył.
 - Przebieralnia: nowe czapki, wąsy, nosy, buty, wzory munduru i bronie.
+- **Zamach na ministra:** czy snajper na dachu się nie nudzi, czy okno nie jest za łatwe i czy z planowania wiadomo, co kliknąć. Od projektu różnią się dwie rzeczy: bomba jest w kartonie po torcie, a sobowtór wychodzi ze studzienki.
 - Tor pułapek: co bieg inny tor, skoki w rytmie, naboje i strzał z karabinu do wieży.
 - Kto tu jest człowiekiem: Lustro, Inspekcja, Dwa naraz i fałszywa komenda kredą.
 - Zamiana: dach koszar.
@@ -79,7 +80,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 ## 4. Drobne rzeczy bez pytania
 
-- Nikt nie odsłuchał uchem wszystkich nagrań. Niepewne są `narrator_vip-zmiana_1` i trudne słowa w Dyktandzie. Jeśli któreś brzmi źle, dopisz je do zamówienia.
+- Nikt nie odsłuchał uchem wszystkich nagrań. Niepewne są trudne słowa w Dyktandzie. Jeśli któreś brzmi źle, dopisz je do zamówienia.
 - `scripts/simulate-gear.ts` nie zna `--seed`, więc nie da się go puścić na kilku ziarnach naraz.
 - Render nie ma dostępu do repozytorium, dlatego serwer wdraża się ręcznie. Gdyby autor dał mu dostęp w ustawieniach GitHuba, zniknąłby najczęstszy powód, dla którego nie da się wejść do pokoju.
 

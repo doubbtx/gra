@@ -47,7 +47,7 @@ shots=(
   "smuggle|7|44 snap a|0.5|0.5|1"
   "enigma|7|7 snap a|0.42|0.5|1.5"
   "assembly|7|7 snap a|0.42|0.5|1.1"
-  "vip|7|34 snap a|0.35|0.55|1.15"
+  "vip|7|1 set import('/src/vip/sim/crowd.ts').then(c=>window.crowd=c); 1.1 snap x; 1.2 snap x; 38 set const s=game.state,m=crowd.ministerAt(s),me=s.players[game.me],X=m.dirX,Y=m.dirY,at=(a,b)=>({x:m.x+X*a-Y*b,y:m.y+Y*a+X*b});Object.assign(me,{role:'suit',...at(2.6,-2.2)});s.players.filter((p,i)=>p.guard&&i!==game.me).forEach((p,i)=>Object.assign(p,{role:'suit',roof:false,...at(...[[-0.3,1.5],[-1.4,-1.3],[-1.9,1.6]][i%3])}));s.boxes.push({id:990,by:s.players.findIndex(p=>!p.guard),...at(-4.5,-2),firedAt:s.tick});const e=new PointerEvent('pointermove',{bubbles:true});Object.defineProperty(e,'movementX',{value:250});window.dispatchEvent(e); 38.62 snap a|0.3|0.6|1.3"
   "workshop|7|18 snap a|0.42|0.5|1"
   "airdrop|7|44 snap a|0.5|0.5|1.05"
   "auction|7|18 snap a|0.5|0.55|1.05"

@@ -1,69 +1,91 @@
 export const TICKS_PER_SECOND = 60;
 const s = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);
 
-/** Zasady VIP-a. Odległości są w metrach, a prędkości w metrach na sekundę. */
+/** Zasady Zamachu. Odległości są w metrach, a prędkości w metrach na sekundę. */
 export const RULES = {
   maxPlayers: 16,
   rounds: 4,
   countdownTicks: s(3),
-  /** Tyle jest na wybranie miejsca, zanim minister wysiądzie. */
-  planTicks: s(8),
+  /** Tyle jest na wybranie miejsca i roli. Za pierwszym razem trzeba jeszcze przeczytać, co jest co. */
+  planTicks: [s(20), s(14)],
   /** Najdłużej tyle trwa spacer. Zwykle minister dochodzi wcześniej. */
-  playTicks: s(75),
+  playTicks: s(80),
   tallyTicks: s(5.5),
   /** Atak nie może zacząć bliżej ministra niż tyle metrów. */
   startGap: 9,
   body: 0.36,
   walk: 1.5,
-  /** Atak biegnie szybciej, niż chodzi tłum, i po tym go widać. Obstawa jest odrobinę szybsza. */
+  /** Atak biegnie szybciej, niż chodzi tłum, i po tym go widać. Obstawa w garniturze jest odrobinę szybsza. */
   run: 3.5,
   guardRun: 3.95,
   /** Tyle razy na sekundę ciało dogania to, czego chce gracz. */
   grip: 9,
 
   minister: {
-    speed: 1.3,
+    speed: 1.4,
     body: 0.5,
+    tall: 1.95,
     /** Ile razy przystaje i jak długo ściska rękę. */
     stops: 3,
     greetTicks: s(2.6),
-    /** Po torcie wyciera twarz. Wtedy drugi tort się nie liczy. */
-    wipeTicks: s(3),
-    /** Po tylu tortach ma dość i wraca do limuzyny. */
-    most: 3,
-    face: 0.62,
+    /** Trafionego wciągają do studzienki, a wychodzi z niej sobowtór. */
+    swapTicks: s(3.8),
+    /** Tyle sobowtór jest jeszcze nietykalny, zanim ruszy dalej. */
+    safeTicks: s(3),
+    /** Powalony przez obstawę leży tyle i kule przelatują nad nim, a potem tyle nie da się położyć go znowu. */
+    downTicks: s(2),
+    againTicks: s(5),
   },
 
-  cake: {
-    /** Z tyloma tortami się zaczyna i tyle najwyżej się mieści pod płaszczem. */
-    count: 2,
-    /** Wyjmowanie trwa tyle i wszyscy to widzą. */
-    raiseTicks: s(1.1),
-    speed: 12,
-    range: [1.4, 9],
-    /** Po rzucie tyle trzeba odczekać, zanim wyjmie się następny. */
-    againTicks: s(1.2),
-    /** Jak blisko toru lotu trzeba stać, żeby dostać za kogoś. */
-    crowd: 0.42,
-    guard: 0.62,
-    lunge: 0.95,
-    /** Dosypka w cukierni: jak blisko i jak długo. */
-    shop: 2.4,
-    refillTicks: s(2),
+  /** Karabin w oknie i na dachu. Im dłużej się mierzy, tym celniej, a pocisk leci od razu. */
+  rifle: {
+    /** Z okna mierzy się tyle i przez cały ten czas błyszczy luneta. Na dachu idzie szybciej. */
+    steadyTicks: { window: s(3), roof: s(1.1) },
+    /** O tyle metrów na metr ucieka strzał zaraz po przyłożeniu oka i tyle po wymierzeniu do końca. */
+    loose: { window: 0.24, roof: 0.16 },
+    steady: 0.0015,
+    reloadTicks: { window: s(6), roof: s(1.6) },
+    /** Kula z dachu, która przeleci tak blisko, i tak chowa strzelca pod parapet na tyle. */
+    scare: { gap: 1, ticks: s(1.6) },
+    far: 70,
+    /** Na samym początku spaceru strzelcy dopiero ładują, żeby minister zdążył chociaż wysiąść. */
+    firstTicks: s(6),
+    /** Okno zamyka się dopiero chwilę po strzale. */
+    exposedTicks: s(0.5),
   },
-  /** Podrzucony tort: do kogo sięga ręka i jak długo stoi z nim ktoś z tłumu. */
-  plant: { reach: 2.4, ticks: s(6), raiseTicks: s(0.5) },
+  /** Pistolet pod gazetą: podnosi się go na oczach wszystkich i strzela tylko z bliska. */
+  gun: { raiseTicks: s(1.15), range: 3.6, againTicks: s(7) },
+  bomb: {
+    /** Z tak daleka działa pilot i tyle czasu piszczy, zanim wybuchnie. */
+    reach: 17,
+    fuseTicks: s(0.45),
+    blast: 2.8,
+    /** Tak długo stawia się karton, podnosi swój i wynosi cudzy. Nowy dostaje się po wybuchu po tylu. */
+    dropTicks: s(0.7),
+    carryTicks: s(1.3),
+    againTicks: s(7),
+    grab: 1.7,
+    /** Z tak bliska słychać, że w kartonie tyka. */
+    ticking: 2.9,
+    /** Tyle kartonów może naraz stać na ulicy. */
+    most: 2,
+    /** Ile zwykłych tortów stoi na ulicy. */
+    cakes: 8,
+    knockTicks: s(1.8),
+  },
+  /** Brama: jak blisko, jak długo się wchodzi na górę i jak długo strzelec ucieka. */
+  gate: { reach: 1.9, upTicks: s(2.4), outTicks: s(1.4), shiftTicks: s(0.7) },
+  /** Ilu z obstawy mieści się na dachach. */
+  roofs: (players: number): number => (players > 12 ? 4 : players > 8 ? 3 : 2),
+  /** Ilu ministrów można stracić: prawdziwy i trzech sobowtórów, a w większej ekipie więcej. */
+  lives: (players: number): number => (players > 12 ? 6 : players > 8 ? 5 : 4),
 
-  /**
-   * List gończy. Każdy z obstawy szuka jednego zamachowca, a sztab co chwilę dopisuje cechę: płaszcz, nakrycie głowy, twarz.
-   * Gdy ktoś się przebierze, sztab orientuje się dopiero przy następnym meldunku i zaczyna list od nowa.
-   */
-  clue: { firstTicks: s(5), everyTicks: s(7) },
-  /** Zamiana płaszcza i czapki z kimś z tłumu: jak blisko, jak długo i po ilu tickach znowu wolno. */
-  dress: { reach: 3, ticks: s(2), againTicks: s(5) },
-  /** Z tak daleka obstawa słyszy, że ktoś wyjmuje tort, i widzi strzałkę. */
+  /** List gończy. Każdy z obstawy na ulicy szuka jednego zamachowca, a sztab co chwilę dopisuje cechę: płaszcz, nakrycie głowy, twarz. */
+  clue: { firstTicks: s(7), everyTicks: s(9) },
+  /** Z tak daleka obstawa słyszy, że ktoś wyciąga broń, i widzi strzałkę. */
   alarm: 13,
 
+  /** Skok człowieka w garniturze. */
   lunge: {
     ticks: s(0.42),
     speed: 8.6,
@@ -77,17 +99,26 @@ export const RULES = {
     /** Tak długo leży ktoś z tłumu. */
     lieTicks: s(3.4),
   },
-  /** Złapany siedzi w radiowozie, a potem wraca w innym przebraniu. */
-  jailTicks: s(5),
+  /** Kontrola dokumentów przez tajniaka: trzeba stać obok i trzymać. Kto odejdzie dalej niż `keep`, ten uciekł. */
+  check: { reach: 2.1, keep: 2.8, ticks: s(1.2), againTicks: s(0.7) },
+  /** Człowiek w garniturze tuż przy ministrze rozkłada ręce: z tak bliska i na tyle metrów w bok zasłania go przed kulami. */
+  shield: { near: 1.9, wide: 0.72 },
+  /** Kto z obstawy dostanie kulę, ten przez tyle leży. */
+  shotTicks: s(2),
+  /** Złapany albo zastrzelony wraca po tylu w innym przebraniu i z innej strony. */
+  jailTicks: s(6),
   mark: { ticks: s(5), reach: 1.3, far: 24 },
   /** Energetyk ze sklepu: wszystko szybciej, ale ręce się trzęsą i sięga się bliżej. */
-  fizz: { time: 0.5, range: 0.74 },
+  fizz: { time: 0.78, range: 0.8, shake: 0.014 },
   /** Zepsuta grochówka: tyle stoi się na początku każdej rundy. */
   soupTicks: s(8),
 
-  /** `wanted` to złapanie tego z własnego listu, a `caught` kogokolwiek innego. */
-  points: { splat: 6, team: 2, wanted: 3, caught: 1, saved: 3, clean: 2, fooled: 1, wrong: -1 },
+  /** `hit` dostaje ten, kto trafił ministra, a `team` reszta zamachowców. `wanted` to złapanie tego z własnego listu, a `reach` minister przy wstędze. */
+  points: { hit: 4, team: 1, wanted: 3, caught: 1, shot: 4, saved: 3, bomb: 1, reach: 1, clean: 2, guard: 1, wrong: -1, civil: -3, stray: -1 },
 } as const;
+
+/** Ile trwa planowanie w tej rundzie. */
+export const planOf = (round: number): number => RULES.planTicks[round ? 1 : 0]!;
 
 /** Ilu osób jest w tłumie. */
 export const CROWD = 60;

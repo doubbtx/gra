@@ -37,7 +37,7 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `smuggle` | Przemyt | Pakowanie i prześwietlanie walizek |
 | `enigma` | Enigma | Łamanie szyfru |
 | `assembly` | Składanie broni | Kto pierwszy złoży, ten strzela |
-| `vip` | VIP | Ochrona ministra w tłumie |
+| `vip` | Zamach na ministra | Jedni go pilnują, drudzy zdejmują z okna, bombą albo z bliska |
 | `workshop` | Warsztat | Składanie pojazdu z kradzieżą części |
 | `airdrop` | Desant | Kto najniżej otworzy spadochron |
 | `auction` | Przetarg | Licytacja skrzyń z szeptami |

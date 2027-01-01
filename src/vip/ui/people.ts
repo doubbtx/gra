@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { bake, ball, box, group, lathe, limb, put, tube } from '../../ui/kit.ts';
+import { rifleParts } from './models.ts';
 import { FACES, HEADS, LOOK, PROPS, styleOf, type Face, type Head, type Prop } from '../data/look.ts';
 
 const HIP = 0.74;
@@ -10,21 +11,8 @@ const WHITE = '#ffffff';
 
 const one = (root: THREE.Object3D): THREE.BufferGeometry => (bake(root, { only: 'matte' }).children[0] as THREE.Mesh).geometry;
 
-/** O tyle tort jest większy niż prawdziwy. Z drugiego końca placu ma być widać, że ktoś go wyjął. */
-const HUGE = 1.6;
-/** Tort na dłoni albo w locie. Środek jest na spodzie. */
-export function cakeParts(): THREE.Group {
-  const cake = plainCake();
-  cake.scale.setScalar(HUGE);
-  return group(cake);
-}
-const plainCake = (): THREE.Group => group(
-  put(tube(0.24, 0.2, 0.05, '#e9e4da', 'matte', 12), 0, 0.02, 0),
-  put(tube(0.2, 0.2, 0.13, LOOK.sponge, 'matte', 12), 0, 0.1, 0),
-  put(ball(0.21, LOOK.cream, 'matte', [1, 0.42, 1], 1), 0, 0.17, 0),
-  ...[0, 1, 2, 3, 4, 5].map((i) => put(ball(0.05, LOOK.cream, 'matte', [1, 1, 1], 1), Math.sin(i * 1.047) * 0.16, 0.2, Math.cos(i * 1.047) * 0.16)),
-  put(ball(0.055, LOOK.cherry, 'matte', [1, 1, 1], 1), 0, 0.28, 0),
-);
+/** Pistolet w wyciągniętej ręce, trochę za duży, żeby z drugiego końca ulicy było widać, że ktoś go wyjął. */
+const pistol = (): THREE.Group => group(put(box(0.09, 0.12, 0.5, '#2b2b33'), 0, 0.06, 0.2), put(box(0.08, 0.24, 0.13, '#54402f'), 0, -0.07, 0.02, 0.2), put(box(0.05, 0.05, 0.05, '#c4cad2'), 0, 0.14, 0.42));
 
 // Białe części barwi dopiero kolor konkretnej osoby, a ciemne zostają ciemne.
 const parts = () => ({
@@ -50,7 +38,8 @@ const parts = () => ({
   )),
   arm: one(group(limb([0, -0.02, 0], [0, -ARM + 0.08, 0], 0.075, WHITE))),
   hand: one(group(put(ball(0.082, LOOK.skin, 'matte', [1, 1, 1], 1), 0, -ARM, 0))),
-  cake: one(cakeParts()),
+  pistol: one(pistol()),
+  rifle: one(rifleParts()),
 });
 
 type Hat = Exclude<Head, 'bare'>;
@@ -86,19 +75,25 @@ export type Shape = {
   gait: number;
   /** Jak bardzo leży, od 0 do 1. */
   lie: number;
-  /** Jak wysoko trzyma tort: 0 to wcale, 1 to nad głową. */
-  cake: number;
+  /** Wysokość podłogi, na której stoi. */
+  y?: number;
+  /** Jak bardzo wyciąga przed siebie pistolet, od 0 do 1. */
+  gun: number;
+  /** Mierzy z karabinu przez okno. */
+  rifle?: boolean;
   /** Macha ręką albo chorągiewką, od 0 do 1. */
   wave: number;
-  /** Szarpie się z rękawami przy zamianie ubrań, od 0 do 1. */
+  /** Szuka po kieszeniach dowodu, od 0 do 1. */
   fuss: number;
+  /** Kuli się, bo ktoś strzela, od 0 do 1. */
+  duck?: number;
   time: number;
 };
 
 /** Cały tłum razem z ukrytymi zamachowcami. Rysuje jedną bryłą na część ciała, więc nikt nie wyróżnia się niczym poza tym, co robi. */
 export class People {
   readonly root = new THREE.Group();
-  private readonly limbs: Record<'leg' | 'torso' | 'face' | 'hair' | 'arm' | 'hand' | 'cake', THREE.InstancedMesh>;
+  private readonly limbs: Record<'leg' | 'torso' | 'face' | 'hair' | 'arm' | 'hand' | 'pistol' | 'rifle', THREE.InstancedMesh>;
   private readonly tops: Record<Hat, THREE.InstancedMesh>;
   private readonly masks: Record<Exclude<Face, 'plain'>, THREE.InstancedMesh>;
   private readonly things: Record<Exclude<Prop, 'none'>, THREE.InstancedMesh>;
@@ -121,7 +116,7 @@ export class People {
       return mesh;
     };
     const p = parts();
-    this.limbs = { leg: many(p.leg, most * 2, true), torso: many(p.torso, most, true), face: many(p.face, most, false), hair: many(one(HAIR()), most, true), arm: many(p.arm, most * 2, true), hand: many(p.hand, most * 2, false), cake: many(p.cake, 24, false) };
+    this.limbs = { leg: many(p.leg, most * 2, true), torso: many(p.torso, most, true), face: many(p.face, most, false), hair: many(one(HAIR()), most, true), arm: many(p.arm, most * 2, true), hand: many(p.hand, most * 2, false), pistol: many(p.pistol, 20, false), rifle: many(p.rifle, 20, false) };
     this.tops = Object.fromEntries(HEADS.filter((x) => x !== 'bare').map((head) => [head, many(one(TOPS[head]()), most, true)])) as typeof this.tops;
     this.masks = Object.fromEntries(FACES.filter((x) => x !== 'plain').map((face) => [face, many(one(MASKS[face]()), most, true)])) as typeof this.masks;
     this.things = Object.fromEntries(PROPS.filter((x) => x !== 'none').map((prop) => [prop, many(one(THINGS[prop]()), most, false)])) as typeof this.things;
@@ -148,36 +143,41 @@ export class People {
     const { frame, limbs } = this;
     const step = Math.sin(s.walk) * s.gait;
     const bob = Math.abs(Math.cos(s.walk)) * 0.045 * Math.min(1, s.gait);
-    frame.position.set(s.x, s.lie * 0.16, s.z);
-    const tug = Math.sin(s.time / 55 + s.look) * s.fuss;
-    frame.rotation.set(-s.lie * 1.5, s.turn + tug * 0.35, tug * 0.12);
-    frame.scale.set(style.wide, style.tall, style.wide);
+    frame.position.set(s.x, (s.y ?? 0) + s.lie * 0.16, s.z);
+    const tug = Math.sin(s.time / 90 + s.look) * s.fuss;
+    frame.rotation.set(-s.lie * 1.5, s.turn + tug * 0.12, tug * 0.05);
+    frame.scale.set(style.wide, style.tall * (1 - 0.36 * (s.duck ?? 0)), style.wide);
     frame.updateMatrix();
     const kick = s.lie > 0.5 ? Math.sin(s.time / 90 + s.look) * 0.35 : 0;
-    this.place(limbs.leg, style.trousers, -0.115, HIP + bob, 0, step * 0.62 + kick);
-    this.place(limbs.leg, style.trousers, 0.115, HIP + bob, 0, -step * 0.62 - kick);
+    // Kto celuje z okna, temu nogi zostają za parapetem.
+    if (!s.rifle) {
+      this.place(limbs.leg, style.trousers, -0.115, HIP + bob, 0, step * 0.62 + kick);
+      this.place(limbs.leg, style.trousers, 0.115, HIP + bob, 0, -step * 0.62 - kick);
+    }
     const lean = Math.min(0.2, s.gait * 0.05 + Math.max(0, s.gait - 1) * 0.18);
     this.place(limbs.torso, style.coat, 0, HIP - 0.04 + bob, 0, lean);
     const [ny, nz] = [NECK + bob, lean * 0.66];
     this.place(limbs.face, null, 0, ny, nz, lean * 0.4);
     this.place(limbs.hair, style.hair, 0, ny, nz, lean * 0.4);
-    if (style.head !== 'bare') this.place(this.tops[style.head], style.top, 0, ny + s.fuss * (0.18 + 0.12 * Math.sin(s.time / 90 + s.look)), nz, lean * 0.4);
+    if (style.head !== 'bare') this.place(this.tops[style.head], style.top, 0, ny, nz, lean * 0.4);
     if (style.face !== 'plain') this.place(this.masks[style.face], style.face === 'shades' ? WHITE : style.hair, 0, ny, nz, lean * 0.4);
     const [sy, sz] = [SHOULDER + bob, lean * 0.56];
-    // Lewa ręka tylko macha w marszu. Prawa trzyma to, co ktoś przyniósł, albo tort.
-    const left = -step * 0.55 + (s.lie > 0.5 ? kick * 2 - 2 : 0) - s.fuss * (2.1 + 0.6 * Math.sin(s.time / 70 + s.look));
-    this.place(limbs.arm, style.coat, -0.29, sy, sz, left, -0.14);
-    this.place(limbs.hand, null, -0.29, sy, sz, left, -0.14);
+    // Lewa ręka tylko macha w marszu. Prawa trzyma to, co ktoś przyniósł, albo broń.
+    const aim = s.rifle ? 1 : 0;
+    const left = (-step * 0.55 + (s.lie > 0.5 ? kick * 2 - 2 : 0) - s.fuss * (1.15 + 0.3 * Math.sin(s.time / 70 + s.look))) * (1 - aim) - 1.5 * aim;
+    this.place(limbs.arm, style.coat, -0.29, sy, sz, left, aim ? 0.34 : -0.14 + s.fuss * 0.5);
+    this.place(limbs.hand, null, -0.29, sy, sz, left, aim ? 0.34 : -0.14 + s.fuss * 0.5);
     const flutter = Math.sin(s.time / 130 + s.look) * 0.32 * s.wave;
-    const raise = Math.max(s.cake * 2.75, s.wave * 2.5);
-    const right = step * 0.55 * (1 - s.cake) - raise + (s.lie > 0.5 ? -2 : 0) - s.fuss * (2.1 - 0.6 * Math.sin(s.time / 70 + s.look));
-    const out = 0.14 + flutter - s.cake * 0.2;
+    const raise = Math.max(s.gun * 1.52, s.wave * 2.5, aim * 1.35);
+    const right = step * 0.55 * (1 - Math.max(s.gun, aim)) - raise + (s.lie > 0.5 ? -2 : 0) - s.fuss * (1.15 - 0.3 * Math.sin(s.time / 70 + s.look));
+    const out = (0.14 + flutter) * (1 - s.gun) - s.fuss * 0.5 - aim * 0.25;
     this.place(limbs.arm, style.coat, 0.29, sy, sz, right, out);
     this.place(limbs.hand, null, 0.29, sy, sz, right, out);
-    if (s.cake > 0.02) {
-      // Tort stoi prosto, choć ręka się obraca.
+    if (s.rifle) this.place(limbs.rifle, null, 0.12, sy + 0.1, sz + 0.42);
+    else if (s.gun > 0.05) {
+      // Pistolet patrzy przed siebie, choć ręka się jeszcze podnosi.
       const long = ARM + 0.06;
-      this.place(limbs.cake, null, 0.29 + Math.sin(out) * long * 0.6, sy - Math.cos(right) * long, sz - Math.sin(right) * long);
+      this.place(limbs.pistol, null, 0.29, sy - Math.cos(right) * long, sz - Math.sin(right) * long, (1 - s.gun) * 1.2);
     } else if (style.prop !== 'none' && s.lie < 0.5) {
       const long = ARM;
       const hang = style.prop === 'bag' || s.wave < 0.4 ? 0 : 0.15;

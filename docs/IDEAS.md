@@ -4,7 +4,7 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 
 | Projekt | Stan |
 |---|---|
-| Zamach na ministra, na końcu wykończenia w Nadgenerałach | **Zatwierdzone 28 grudnia.** Kolejność jest w `TODO.md` |
+| Chwyt i wykończenia w Nadgenerałach | **Zatwierdzone 29 grudnia.** Kolejność jest w `TODO.md` |
 | Pociąg pancerny, Okręt podwodny | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
@@ -17,25 +17,6 @@ Do realizacji później, bez zmiany ustalonej kolejności.
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 # Zatwierdzone
-
-## Zamach na ministra (uwaga autora: VIP ma być prawdziwym zamachem)
-
-**Ocena: zgoda, i ma zastąpić VIP-a z tortami, a nie stanąć obok.** Tort to był mój pomysł, a autor od początku widział strzelców na dachach. Tłum, trasa, zamiana stron i bieganie zostają. Dochodzą dachy, luneta z Zawodów snajperskich i planowanie.
-
-1. Cztery rundy, każdy dwa razy broni i dwa razy atakuje, jak teraz.
-2. **Planowanie, 20 sekund:** ulica z góry, z dachami, oknami i zaułkami. Każda strona widzi tylko swoich. Obrona zna trasę, a zamachowcy wiedzą, że to jedna z dwóch.
-3. **Obrona wybiera miejsce:**
-   - *dach:* luneta, z góry widać okna i tłum, ale strzał do cywila dużo kosztuje. Na dachach są najwyżej dwie osoby,
-   - *przy ministrze:* zasłania go sobą albo powala na ziemię na dwie sekundy,
-   - *w tłumie po cywilnemu:* podchodzi, sprawdza i zatrzymuje. Zamachowcy nie wiedzą, kto to.
-4. **Zamachowiec wybiera sposób:**
-   - *strzelec w oknie:* mierzy trzy sekundy, a wtedy błyszczy mu luneta,
-   - *bomba:* zostawia walizkę albo wózek na trasie i sam ją odpala, ale ktoś może ją wcześniej wynieść,
-   - *z bliska:* pistolet pod gazetą, trzeba podejść na trzy metry.
-5. **Minister ma trzech sobowtórów.** Trafionego wynoszą, a z limuzyny wysiada następny. Jeden dobry strzał nie kończy więc rundy.
-6. Zatrzymany albo zastrzelony wraca po sześciu sekundach z innej strony.
-
-**Na co uważać:** snajper bez celu się nudzi, więc musi móc zejść po drabinie i zmienić dach. Minister jest zmyślony i nie przypomina nikogo prawdziwego.
 
 ## Nadgenerałowie: chwyt i wykończenia (pomysł autora, robimy później)
 
@@ -205,7 +186,7 @@ Autor chce tylu minigier, żeby każdy zawsze miał w czym wygrać. Losowanie na
 | Planowanie | Pętla |
 | Pisanie, czytanie i wiedza | Dyktando, Rozbrajanie bomby, Egzamin na generała |
 | Blef i znajomość kolegów | Przemyt, Kłamca |
-| Granie w parze albo w drużynie | Załoga, VIP |
+| Granie w parze albo w drużynie | Załoga, Zamach na ministra |
 | Majsterkowanie i sprawne ręce | Warsztat, Składanie broni |
 | Łamigłówka i liczenie | Enigma, Przetarg |
 | Mocne nerwy i skradanie | Desant, Kapral patrzy, Chowany w graty |

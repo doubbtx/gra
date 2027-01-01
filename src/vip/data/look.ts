@@ -36,9 +36,6 @@ export const fits = (look: number, seen: number, known: number): boolean => {
   const [mine, wanted] = [traitsOf(look), traitsOf(seen)];
   return wanted.every((trait, i) => i >= known || trait === mine[i]);
 };
-/** Ten sam człowiek w cudzym płaszczu i cudzej czapce. Twarz i spodnie zostają. */
-export const inClothesOf = (look: number, other: number): number => look - (look % CLOTHES) + (other % CLOTHES);
-
 const styles = new Map<number, Style>();
 /** Wygląd z numeru. Ten sam numer to zawsze ta sama osoba, a zamachowcy mają takie same numery co tłum. */
 export function styleOf(look: number): Style {

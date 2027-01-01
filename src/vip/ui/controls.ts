@@ -1,4 +1,4 @@
-import type { Input } from '../sim/types.ts';
+import type { Input, Point } from '../sim/types.ts';
 
 const MOVE_KEYS: Record<string, readonly [forward: number, side: number]> = {
   KeyW: [1, 0], ArrowUp: [1, 0],
@@ -13,16 +13,20 @@ const MEMORY_MS = 130;
 
 type Button = { down: boolean; at: number };
 
-/** Mysz obraca kamerę, a przed rundą przesuwa kursor po placu. Widok trzyma, dokąd patrzy gracz. */
+/** Mysz obraca kamerę, a przed rundą przesuwa kursor po ulicy. Widok trzyma, dokąd patrzy gracz. */
 export class Controls {
   private readonly surface: HTMLElement;
   private readonly held = new Set<string>();
   private readonly act: Button = { down: false, at: -Infinity };
   private readonly trick: Button = { down: false, at: -Infinity };
-  private readonly dress: Button = { down: false, at: -Infinity };
+  private readonly use: Button = { down: false, at: -Infinity };
   private locked = false;
   yaw = 0;
   pitch = -0.12;
+  /** W lunecie mysz obraca wolniej, tyle razy, ile razy przybliża. */
+  zoom = 1;
+  /** Z okna nie da się wyjrzeć za ścianę: środek i tyle radianów na boki. Null na ulicy i na dachu. */
+  window: { yaw: number; side: number } | null = null;
   readonly cursor = { x: 0, y: 0 };
   active = false;
   /** Gracz wyszedł z trybu rozglądania się, np. klawiszem Esc. */
@@ -33,9 +37,9 @@ export class Controls {
     addEventListener('keydown', (e) => {
       if (!this.active || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'KeyE') {
-        if (!e.repeat) this.press(this.trick);
+        if (!e.repeat) this.press(this.use);
       } else if (e.code === 'KeyQ') {
-        if (!e.repeat) this.press(this.dress);
+        if (!e.repeat) this.press(this.trick);
       } else if (e.code === 'Space') {
         if (!e.repeat) this.press(this.act);
       } else if (!(e.code in MOVE_KEYS) && e.code !== 'ShiftLeft' && e.code !== 'ShiftRight') return;
@@ -44,16 +48,15 @@ export class Controls {
     });
     addEventListener('keyup', (e) => {
       this.held.delete(e.code);
-      if (e.code === 'KeyE') this.trick.down = false;
-      if (e.code === 'KeyQ') this.dress.down = false;
+      if (e.code === 'KeyE') this.use.down = false;
+      if (e.code === 'KeyQ') this.trick.down = false;
       if (e.code === 'Space') this.act.down = false;
     });
     addEventListener('pointermove', (e) => {
       if (!this.active) return;
       // Przeglądarki czasem zgłaszają jeden ogromny skok.
-      const move = (by: number) => Math.max(-250, Math.min(250, by));
-      this.yaw -= move(e.movementX) * SENSE;
-      this.pitch = Math.max(-0.75, Math.min(0.3, this.pitch - move(e.movementY) * SENSE * 0.8));
+      const move = (by: number) => Math.max(-250, Math.min(250, by)) * SENSE * this.zoom;
+      this.turn(this.yaw - move(e.movementX), this.pitch - move(e.movementY) * 0.8);
       if (this.locked) {
         this.cursor.x = Math.max(0, Math.min(innerWidth, this.cursor.x + e.movementX));
         this.cursor.y = Math.max(0, Math.min(innerHeight, this.cursor.y + e.movementY));
@@ -81,6 +84,16 @@ export class Controls {
     });
   }
 
+  turn(yaw: number, pitch: number): void {
+    const { window } = this;
+    if (window) {
+      const off = Math.atan2(Math.sin(yaw - window.yaw), Math.cos(yaw - window.yaw));
+      yaw = window.yaw + Math.max(-window.side, Math.min(window.side, off));
+    }
+    this.yaw = yaw;
+    this.pitch = Math.max(-0.95, Math.min(0.42, pitch));
+  }
+
   private press(button: Button): void {
     Object.assign(button, { down: true, at: performance.now() });
   }
@@ -103,7 +116,7 @@ export class Controls {
 
   clear(): void {
     this.held.clear();
-    for (const button of [this.act, this.trick, this.dress]) Object.assign(button, { down: false, at: -Infinity });
+    for (const button of [this.act, this.trick, this.use]) Object.assign(button, { down: false, at: -Infinity });
   }
 
   /** Kursor na środku ekranu, żeby po zmianie widoku nie uciekł na brzeg. */
@@ -111,8 +124,8 @@ export class Controls {
     Object.assign(this.cursor, { x: innerWidth / 2, y: innerHeight / 2 });
   }
 
-  /** Rozkaz z tego, co teraz wciśnięte. `at` to punkt na placu, na który patrzy gracz. */
-  read(at: { x: number; y: number }): Input {
+  /** Rozkaz z tego, co teraz wciśnięte. `at` to punkt, na który patrzy gracz. */
+  read(at: Point): Input {
     let forward = 0;
     let side = 0;
     for (const code of this.held) {
@@ -127,12 +140,11 @@ export class Controls {
     return {
       moveX: (sin * f - cos * s) / long,
       moveY: (cos * f + sin * s) / long,
-      x: at.x,
-      y: at.y,
+      ...at,
       run: this.held.has('ShiftLeft') || this.held.has('ShiftRight'),
       act: on(this.act),
       trick: on(this.trick),
-      dress: on(this.dress),
+      use: on(this.use),
     };
   }
 }

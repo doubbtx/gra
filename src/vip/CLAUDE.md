@@ -1,21 +1,32 @@
-# VIP
+# Zamach na ministra
 
-VIP, ochrona ministra. Kto kiedy broni, mówi `guardsIn` w `sim/vip.ts`. Tłumu (`CROWD`, 60 osób) nie ma w stanie: `sim/crowd.ts` układa go raz na rundę z ziarna, a `personAt` liczy, gdzie kto jest w danym ticku. Stan pamięta tylko tych, których coś spotkało (`bystanders`: powaleni, ci z podrzuconym tortem i ci w cudzym ubraniu).
+Dawny VIP, stąd katalog i klucz `vip`. Minister idzie otworzyć rondo, jedni go pilnują, drudzy próbują go zdjąć. Kto kiedy broni, mówi `guardsIn` w `sim/vip.ts`: cztery rundy, każdy dwa razy po każdej stronie. Liczby są w `data/rules.ts`, a ulica, okna i dachy w `data/square.ts`.
 
-Trasa ministra jest z góry znana (`planned`), więc tłum schodzi mu z drogi, a przystanki na wycieranie tylko ją opóźniają. Gracz w ataku ma wygląd (`look`) z tych samych numerów co tłum, a `styleOf` w `data/look.ts` mówi, jak je narysować, więc nie da się go odróżnić. Dlatego interfejs podpisuje tylko swoich. Numer wyglądu to trzy cechy: płaszcz, nakrycie głowy i twarz (`traitsOf`).
+## Zasady
 
-Dopisuje je po kolei list gończy: `hunt` przy obrońcy mówi, kogo szuka, a `seen` i `known` przy zamachowcu, jaki wygląd zapisał sztab i ile cech z niego już zna. Zamiana ubrań (`changes` w `sim/vip.ts`) przekłada płaszcz i czapkę między graczem a przechodniem, a sztab orientuje się dopiero przy następnym meldunku.
+- **Planowanie** (20 s, potem 14 s): widok z góry i jedno kliknięcie. Zamachowcy widzą dwie trasy (`falseRouteOf` to ta zmyślona), obstawa zna prawdziwą. Obie mają ten sam początek i koniec.
+- **Zamachowiec:** okno (`window`, trzy sekundy mierzenia i wtedy błyszczy luneta), tort z niespodzianką (`bomb`, stoi na trasie, a odpala go pilot) albo pistolet pod gazetą (`gun`, z trzech metrów). Na ulicy może w każdej chwili wejść do kamienicy i zostać strzelcem.
+- **Obstawa:** dach (`roof`, mieszczą się na nich dwie osoby, a w większej ekipie trzy albo cztery), garnitur (`suit`, zasłania sobą, skacze, kładzie ministra na ziemię) albo tajniak (`plain`, trzyma lewy i sprawdza dokumenty). Z dachu można zejść i wejść na inny. Kto wejdzie do kamienicy z bramy, ten łapie wszystkich strzelców w środku, ale oni słyszą kroki i mogą uciec.
+- **Bomba to karton po torcie**, bo taki sam stoi w kilku miejscach na ulicy i nagrana zapowiedź mówi o „osobach z tortem”. Tykanie słychać dopiero z bliska.
+- **Sobowtóry** (`lives`) wychodzą ze studzienki tam, gdzie padł poprzedni, a nie z limuzyny: inaczej każdy strzał cofałby spacer na początek. Przez `swapTicks` i `safeTicks` są nietykalni.
+- Złapany albo zastrzelony wraca po sześciu sekundach w innym przebraniu i z innej strony.
 
-Kształty i kolory mają się różnić z daleka: nowe nakrycie głowy trzeba dopisać w `ui/people.ts` i na rysunku w `ui/poster.ts`. Skok celuje w jedną osobę (`lungeWho`), a gdy leci tort, nikogo nie powala. Tłum rysuje `ui/people.ts` jedną partią brył. Obrona i atak mają zarabiać po równo: po zmianie zasad patrz na wiersz „punkty na osobę i rundę” i sprawdź `--first lazy`, `mad`, `same` i `deaf`.
+## Budowa
+
+- Tłumu (`CROWD`, 60 osób) nie ma w stanie: `sim/crowd.ts` układa go raz na rundę z ziarna, a `personAt` liczy, gdzie kto jest w danym ticku. Stan pamięta tylko tych, których coś spotkało (`bystanders`). Trasa jest z góry znana (`planned`), więc tłum schodzi ministrowi z drogi.
+- Strzały liczy `sim/shots.ts`. Kula leci od razu, a `trace` mówi, w co trafi. **Oko strzelca w oknie jest przed fasadą** (`SILL.out`, `eyeOf`) i w widoku, i w zasadach. Bez tego zasłaniały mu okiennice, a kula szła obok celownika.
+- Gracz na ulicy wygląda jak tłum (`look`, `styleOf` w `data/look.ts`), więc interfejs podpisuje tylko swoich. Numer wyglądu to trzy cechy: płaszcz, nakrycie głowy i twarz (`traitsOf`). Dopisuje je po kolei list gończy: `hunt` przy obrońcy mówi, kogo szuka, a `known` przy zamachowcu, ile cech sztab już zna.
+- Nowe nakrycie głowy trzeba dopisać w `ui/people.ts` i na rysunku w `ui/poster.ts`. Ministra i sześć jego sobowtórów rysuje `ui/models.ts`.
+- Obrona i atak mają zarabiać po równo: po zmianie zasad patrz na wiersz „punkty na osobę i rundę” i na role pod nim.
 
 ## Co mówi autor
 
-- **Do zastąpienia „Zamachem na ministra”** (projekt w `docs/IDEAS.md`). Autor chciał prawdziwego zamachu ze snajperami na dachach, a nie tortów.
+- „bardziej sobie wyobrażałem faktyczny zamach, rozmieszczenie graczy po dachach jako snajperzy, przy VIPie, gdzieś z boku, a zamachowcy gdzieś tam mają planowanie krótkie”. Stąd cała przeróbka: wcześniej rzucało się tortami i autor uznał, że to nie to.
 
 ## Pomiar
 
 `npm run sim:vip -- --games 60 --players 8 --first hard`
 
-Wypisuje wyniki z podziałem na obronę i atak. `--first runner` w ataku zawsze biega, `lazy` w obronie nie skacze, `mad` skacze na każdego, `peaceful` nie rzuca, `sly` ciągle podrzuca torty, `same` nigdy się nie przebiera, `deaf` w obronie nie czyta listu gończego, a `idle` nie robi nic.
+`--first runner` w ataku zawsze biega, `lazy` w obronie nic nie robi, `mad` w garniturze skacze na każdego, `peaceful` nie strzela i nie odpala, `hasty` strzela bez mierzenia, a `idle` nie robi nic. `--role roof` (albo inna) zawsze bierze tę rolę.
 
-Ostatni wynik: lepszy bot wygrywa 47% (60% w pięć osób); obrona 4,4 i atak 3,7 punktu na osobę i rundę.
+Ostatni wynik: lepszy bot wygrywa 47% w osiem osób, 56% w pięć i 32% w czternaście. Partia trwa 5 minut, spacer 56 s, a minister dostaje 2,8 raza na cztery możliwe. Obrona ma 5,1, a atak 5,0 punktu na osobę i rundę (w pięć osób 4,5 i 6,3, w czternaście 5,6 i 4,6). `lazy`, `mad`, `peaceful` i `hasty` wygrywają najwyżej 2%, za to `runner` 16%, czyli tyle co wszyscy: boty słabo pilnują biegnących. Energetyk daje 19% wygranych zamiast 13%.

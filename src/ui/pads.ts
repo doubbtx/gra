@@ -68,8 +68,8 @@ export const PADS: Record<MinigameKey, Pad> = {
     how: [{ keys: ['Palec'], text: 'bierze, wkłada i mocuje' }, { keys: ['Obróć', 'Odłóż'], text: 'część w ręku' }, { keys: ['Pod stół'], text: 'trzymaj, żeby się schować' }, { keys: ['Pięść'], text: 'w stół, sąsiadom wypada' }],
   },
   vip: {
-    stick: 'run', drag: 'look', tap: true, buttons: [{ label: 'Akcja', key: 'Space' }, { label: 'Podstęp', key: 'KeyE' }],
-    how: [{ keys: ['Gałka'], text: 'chodzisz, a wychylona do końca biegniesz' }, LOOK, { keys: ['Akcja'], text: 'atak: trzymaj tort i puść. Obrona: skok' }, { keys: ['Podstęp'], text: 'podrzuć tort albo pokaż podejrzanego' }],
+    stick: 'run', drag: 'look', tap: true, buttons: [{ label: 'Akcja', key: 'Space' }, { label: 'Luneta', mouse: 2 }, { label: 'Brama', key: 'KeyE' }],
+    how: [{ keys: ['Gałka'], text: 'chodzisz, a wychylona do końca biegniesz' }, LOOK, { keys: ['Akcja'], text: 'strzał, bomba, skok albo dokumenty' }, { keys: ['Luneta'], text: 'trzymaj i mierz, a przy ministrze: na ziemię' }, { keys: ['Brama'], text: 'kamienice i torty na ulicy' }],
   },
   workshop: {
     stick: 'free', drag: 'look', tap: true, buttons: [{ label: 'Ręka', key: 'Space' }, { label: 'Klucz', key: 'KeyQ' }],

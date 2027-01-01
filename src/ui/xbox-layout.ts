@@ -19,7 +19,7 @@ const actions: Record<MinigameKey, Bindings> = {
   crew: { 0: ['Space', 'Zryw'], 6: ['right', 'Luneta'], 7: ['left', 'Strzał'] },
   smuggle: { 2: ['Space', 'Kontrola / kopnij'], 4: ['KeyQ', 'Obrót w lewo'], 5: ['KeyE', 'Obrót w prawo'] },
   assembly: { 1: ['right', 'Odłóż'], 2: ['KeyE', 'Obróć'], 3: ['KeyF', 'Pięść'], 6: ['Space', 'Pod stół'] },
-  vip: { 0: ['Space', 'Akcja'], 2: ['KeyE', 'Podstęp'], 3: ['KeyQ', 'Przebranie'], 7: ['left', 'Akcja'] },
+  vip: { 0: ['Space', 'Akcja'], 2: ['KeyE', 'Brama / tort'], 6: ['right', 'Luneta / na ziemię'], 7: ['left', 'Strzał / akcja'] },
   workshop: { 0: ['Space', 'Ręka'], 6: ['right', 'Klucz'], 7: ['left', 'Ręka'] },
   airdrop: { 0: ['Space', 'Spadochron'], 2: ['ShiftLeft', 'W dół'], 6: ['right', 'Linka'], 7: ['left', 'Kopnij'] },
   auction: { 2: ['Space', 'Licytuj'], 1: ['KeyS', 'Schyl się'] },

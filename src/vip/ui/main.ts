@@ -8,7 +8,8 @@ import { Voices } from '../../portrait/ui/voices.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
 import { CROWD, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { hasCake, ministerAt } from '../sim/crowd.ts';
+import { ministerAt } from '../sim/crowd.ts';
+import { isOnStreet } from '../sim/shots.ts';
 import { VIP } from '../sim/online.ts';
 import type { Input, VipState } from '../sim/types.ts';
 import { IDLE_INPUT, placesOf } from '../sim/vip.ts';
@@ -22,7 +23,7 @@ import { World } from './world.ts';
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'vip:1';
 
-/** VIP jako część gry. */
+/** Zamach na ministra jako część gry. */
 export const openVip: OpenMinigame = (stage) => {
   stage.innerHTML = `<style>${css}</style><canvas id="square"></canvas><div id="ui"></div>`;
   const canvas = stage.querySelector<HTMLCanvasElement>('#square')!;
@@ -151,17 +152,19 @@ export const openVip: OpenMinigame = (stage) => {
     hud.cards.close();
   }
 
-  /** Na początku spaceru gracz patrzy w stronę ministra. */
+  /** Na początku spaceru gracz patrzy w stronę ministra, a z okna na ulicę. */
   function face(): void {
     const p = state.players[human]!;
     const m = ministerAt(state);
-    controls.yaw = Math.atan2(m.x - p.x, m.y - p.y);
-    controls.pitch = -0.2;
+    const window = p.window >= 0;
+    controls.window = window ? { yaw: p.y < 0 ? 0 : Math.PI, side: 1.3 } : null;
+    controls.zoom = 1;
+    controls.turn(Math.atan2(m.x - p.x, m.y - p.y), window || p.roof ? -Math.atan2(p.roof ? 10 : 5, Math.max(8, Math.hypot(m.x - p.x, m.y - p.y))) : -0.2);
     controls.centre();
   }
 
-  /** Miejsce na placu, które wskazuje mysz: przed rundą kursorem, a potem środkiem ekranu. */
-  const aim = () => (state.phase === 'plan' ? world.groundAt(controls.cursor) : world.aimAt(state, human, controls.yaw, controls.pitch));
+  /** Punkt, który wskazuje mysz: przed rundą kursorem, a potem środkiem ekranu. */
+  const aim = () => (state.phase === 'plan' ? world.pickAt(state, human, controls.cursor) : world.aimAt(state, human, controls.yaw, controls.pitch));
 
   function advance(now: number): void {
     // W menu gra sam bot. Kto otworzył pauzę w partii ze znajomymi, ten tylko patrzy.
@@ -176,8 +179,8 @@ export const openVip: OpenMinigame = (stage) => {
     sound.walk(state, human);
     hud.onEvents(events, state, cast, human);
     for (const e of events) {
-      if (e.type === 'plan' && e.round % 2) announcer.say('vipSwap');
-      if (e.type === 'arrive' || e.type === 'plan' || (e.type === 'back' && e.player === human)) face();
+      if (e.type === 'arrive' || e.type === 'plan' || ((e.type === 'back' || e.type === 'arrived') && e.player === human)) face();
+      if (e.type === 'stairs' && e.player === human) controls.window = null;
     }
     const left = state.phaseEndsAt - state.tick;
     if (state.phase === 'countdown' && left > 0 && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
@@ -190,11 +193,11 @@ export const openVip: OpenMinigame = (stage) => {
     }
   }
 
-  /** Skąd obstawa słyszy wyjmowany tort. Podrzucony komuś brzmi tak samo jak prawdziwy. */
+  /** Skąd obstawa na ulicy słyszy wyjmowany pistolet. */
   function alarms(): { angle: number; near: number }[] {
     const p = state.players[human]!;
-    if (state.phase !== 'play' || !p.guard || state.tick < p.sorryUntil) return [];
-    const holders = [...state.players.flatMap((o, i) => (!o.guard && o.outAt >= 0 ? [CROWD + i] : [])), ...state.bystanders.flatMap((b) => (hasCake(b, state.tick) ? [b.who] : []))];
+    if (state.phase !== 'play' || !p.guard || !isOnStreet(state, p) || state.tick < p.sorryUntil) return [];
+    const holders = state.players.flatMap((o, i) => (!o.guard && o.outAt >= 0 ? [CROWD + i] : []));
     const [sin, cos] = [Math.sin(controls.yaw), Math.cos(controls.yaw)];
     return holders.flatMap((who) => {
       const at = world.spotOf(who);
@@ -208,7 +211,7 @@ export const openVip: OpenMinigame = (stage) => {
 
   function show(alpha: number): void {
     const plan = state.phase === 'plan';
-    if (mode === 'play') hud.update(state, cast, human, state.phase === 'plan' || state.phase === 'play' ? aim() : null, alpha);
+    if (mode === 'play') hud.update(state, cast, human, plan ? aim() : null, alpha, world.zoom, (slope) => world.pixels(slope));
     hud.label(state, cast, human, (who) => world.overHead(who));
     hud.alarm(mode === 'play' ? alarms() : []);
     hud.point(plan && mode === 'play' ? controls.cursor : null);
@@ -238,6 +241,8 @@ export const openVip: OpenMinigame = (stage) => {
     }
     const playing = mode === 'play' || mode === 'paused';
     const alpha = running() ? carry / TICK_MS : 1;
+    // W lunecie ta sama mysz obraca wolniej, tyle razy, ile razy przybliża.
+    controls.zoom = 1 - world.zoom * 0.74;
     const { yaw, pitch, cursor } = controls;
     world.render({ state, human, alpha, time: now, dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000, playing, yaw, pitch, cursor });
     if (playing) show(alpha);

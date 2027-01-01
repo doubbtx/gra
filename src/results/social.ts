@@ -142,17 +142,17 @@ export const social = {
 
   vip: sheet<VipState>(
     [
-      col('Torty w VIP-a', 'Cukiernik'),
+      col('Trafienia w ministra', 'Etatowy zamachowiec'),
       col('Osłony', 'Osobista tarcza'),
       col('Zatrzymani', 'Agent specjalny'),
-      col('Zmyleni', 'Mistrz kamuflażu'),
-      col('W jednej rundzie', 'Tortowy nalot'),
+      col('Bomby', 'Saper cukiernik'),
+      col('W jednej rundzie', 'Trzech za jednym spacerem'),
       col('Skargi'),
     ],
     (s, rows) => {
       for (const e of s.events) {
         if (e.type === 'plan') rows.forEach((r) => r.set('round', 0));
-        if (e.type === 'splat') {
+        if (e.type === 'hit') {
           const r = rows[e.player]!;
           r.add('round');
           r.max('most', r.get('round'));
@@ -161,7 +161,7 @@ export const social = {
     },
     (s, i, r) => {
       const p = s.players[i]!;
-      return [p.splats, p.saved, p.caught, p.fooled, r.get('most'), p.wrong];
+      return [p.hits, p.saved, p.caught, p.bombs, r.get('most'), p.wrong];
     },
   ),
 

@@ -2,14 +2,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { equip } from '../src/net/kits.ts';
 import { BOT_SKILLS } from '../src/vip/data/bots.ts';
-import { COATS, fits, inClothesOf, LOOKS, traitsOf } from '../src/vip/data/look.ts';
+import { LOOKS, traitsOf } from '../src/vip/data/look.ts';
 import { CROWD, RULES, TICKS_PER_SECOND } from '../src/vip/data/rules.ts';
-import { POSTS, SQUARE } from '../src/vip/data/square.ts';
+import { HOUSES, POSTS, SQUARE, WINDOWS, windowSpot } from '../src/vip/data/square.ts';
 import { botInput, createBot } from '../src/vip/sim/bots.ts';
-import { along, dist, hasCake, isDown, lookOf, ministerAt, peopleAt, personAt, planned, roundTick, ROUTE_COUNT, routeOf } from '../src/vip/sim/crowd.ts';
+import { along, dist, falseRouteOf, isDown, ministerAt, peopleAt, personAt, planned, roundTick, ROUTE_COUNT, routeOf } from '../src/vip/sim/crowd.ts';
 import { VIP } from '../src/vip/sim/online.ts';
-import type { GameEvent, Input, VipState } from '../src/vip/sim/types.ts';
-import { bakeryAt, canStart, createVip, dressTarget, guardsIn, IDLE_INPUT, isChanged, isHunted, isJailed, isRaised, landing, placesOf, raiseTicks, step } from '../src/vip/sim/vip.ts';
+import { eyeOf, isExposed, isJailed, isSwapped, spreadOf, trace } from '../src/vip/sim/shots.ts';
+import type { GameEvent, Input, Player, Role, VipState } from '../src/vip/sim/types.ts';
+import { canStart, checkTicks, createVip, guardsIn, IDLE_INPUT, isHunted, livesOf, lungeReach, placesOf, raiseTicks, rangeOf, step } from '../src/vip/sim/vip.ts';
 
 /** Jeden tick, w którym coś robi tylko `player`. Oddaje zdarzenia. */
 const tick = (state: VipState, player = 0, input: Partial<Input> = {}): GameEvent[] => {
@@ -28,51 +29,30 @@ function playing(players = 6, seed = 4, round = 0): VipState {
 }
 const guardOf = (state: VipState) => state.players.findIndex((p) => p.guard);
 const foeOf = (state: VipState) => state.players.findIndex((p) => !p.guard);
-/** Zabiera wszystkich w róg placu, żeby nikt nie przeszkadzał. */
-const clear = (state: VipState): void => state.players.forEach((p, i) => Object.assign(p, { x: SQUARE.w - 1, y: SQUARE.h - 1 - i, vx: 0, vy: 0 }));
-/** Stawia kogoś w takim miejscu koło ministra, żeby tłum nie zasłaniał rzutu. */
-function open(state: VipState, player: number, far: number): void {
-  const m = ministerAt(state);
-  const people = peopleAt(state);
-  let best = -1;
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    const [x, y] = [m.x + Math.sin(a) * far, m.y + Math.cos(a) * far];
-    const room = Math.min(...people.map((o) => {
-      const t = Math.max(0, Math.min(1, ((o.x - x) * (m.x - x) + (o.y - y) * (m.y - y)) / (far * far)));
-      return dist(o.x, o.y, x + (m.x - x) * t, y + (m.y - y) * t);
-    }));
-    if (Math.abs(x) > SQUARE.w - 1 || Math.abs(y) > SQUARE.h - 1 || POSTS.some((p) => dist(x, y, p.x, p.y) < p.r + 1) || room <= best) continue;
-    best = room;
-    Object.assign(state.players[player]!, { x, y, vx: 0, vy: 0 });
-  }
-  assert.ok(best > RULES.cake.crowd, `za ciasno: ${best}`);
-}
-/** Szuka partii, w której koło ministra jest dość miejsca na czysty rzut. */
-function clean(far: number): VipState {
-  for (let seed = 1; seed < 60; seed++) {
+/** Zabiera wszystkich w róg ulicy, żeby nikt nie przeszkadzał. */
+const clear = (state: VipState): void => state.players.forEach((p, i) => Object.assign(p, { x: SQUARE.w - 1, y: SQUARE.h - 1 - i * 0.8, vx: 0, vy: 0 }));
+const give = (p: Player, role: Role, more: Partial<Player> = {}): Player => Object.assign(p, { role, window: -1, roof: false, box: false, readyAt: 0, vx: 0, vy: 0 }, more);
+const put = (p: Player, window: number): Player => give(p, 'window', { window, house: WINDOWS[window]!.house, x: windowSpot(window).x, y: windowSpot(window).y });
+/** Minister stoi, a gracz `player` siedzi w oknie, z którego go widać. Tłum czasem zasłania, więc szukamy partii, w której nie. */
+function aimed(seed = 1): { state: VipState; foe: number; at: { x: number; y: number; z: number } } {
+  for (; seed < 60; seed++) {
     const state = playing(6, seed);
     clear(state);
-    wait(state, 240);
-    try {
-      open(state, foeOf(state), far);
-      return state;
-    } catch {
-      // Tłok. Następna partia.
+    state.minister.waitUntil = state.tick + 9000;
+    const foe = foeOf(state);
+    wait(state, 200);
+    const m = ministerAt(state);
+    const at = { x: m.x, y: m.y, z: 1.5 };
+    for (let w = 0; w < WINDOWS.length; w++) {
+      const p = put(state.players[foe]!, w);
+      if (trace(state, foe, eyeOf(p), at, RULES.rifle.far, peopleAt(state)).target === 'minister') return { state, foe, at };
     }
   }
-  throw new Error('nigdzie nie ma miejsca');
-}
-/** Wyjmuje tort i rzuca w ministra, stojąc w miejscu. */
-function throwAt(state: VipState, player: number): GameEvent[] {
-  state.minister.waitUntil = state.tick + 400;
-  const m = ministerAt(state);
-  const events = wait(state, raiseTicks(state.players[player]!) + 2, player, { act: true, x: m.x, y: m.y });
-  return [...events, ...wait(state, 90, player, { x: m.x, y: m.y })];
+  throw new Error('znikąd nie widać ministra');
 }
 
 test('każdy broni dwa razy i dwa razy atakuje, a co drugą rundę strony się zamieniają', () => {
-  for (const players of [2, 3, 5, 6, 7, 8]) for (const seed of [1, 77, 1234]) {
+  for (const players of [2, 3, 5, 6, 7, 8, 13, 16]) for (const seed of [1, 77, 1234]) {
     const rounds = [0, 1, 2, 3].map((round) => guardsIn(players, seed, round));
     for (let i = 0; i < players; i++) assert.equal(rounds.filter((r) => r[i]).length, 2, `${players} graczy, gracz ${i}`);
     for (const r of rounds) assert.ok(Math.abs(r.filter(Boolean).length * 2 - players) <= 1);
@@ -91,7 +71,7 @@ test('żadna trasa ministra nie wchodzi na pomnik ani w budkę, a wszystkie są 
     }
     return route.length;
   });
-  assert.ok(Math.max(...lengths) - Math.min(...lengths) < 9, `długości ${lengths.map(Math.round)}`);
+  assert.ok(Math.max(...lengths) - Math.min(...lengths) < 10, `długości ${lengths.map(Math.round)}`);
   assert.equal(new Set(createVip(5, 9).routes).size, RULES.rounds);
 });
 
@@ -140,185 +120,223 @@ test('powalony leży, a potem rusza dalej z tego samego miejsca', () => {
   }
 });
 
-test('tort wyjmuje się przez chwilę, a za wcześnie puszczony wraca pod płaszcz', () => {
-  const state = playing();
-  const foe = foeOf(state);
+test('przed rundą okno, dach i ulica dają różne role, a zajętego okna ani pełnego dachu nie da się wziąć', () => {
+  const state = createVip(8, 5);
+  until(state, () => state.phase === 'plan');
+  const foes = state.players.flatMap((p, i) => (p.guard ? [] : [i]));
+  const guards = state.players.flatMap((p, i) => (p.guard ? [i] : []));
+  const click = (player: number, input: Partial<Input>) => {
+    tick(state, player, input);
+    tick(state);
+    return state.players[player]!;
+  };
+  const spot = windowSpot(3);
+  assert.equal(click(foes[0]!, { act: true, ...spot }).window, 3);
+  assert.equal(click(foes[1]!, { act: true, ...spot }).window, -1, 'okno jest zajęte');
+  const far = { x: falseRouteOf(state).points.at(-1)!.x, y: 6 };
+  assert.equal(click(foes[1]!, { trick: true, ...far }).role, 'bomb');
+  assert.ok(state.boxes.some((b) => b.by === foes[1]));
+  assert.equal(click(foes[1]!, { act: true, ...far }).role, 'gun');
+  assert.ok(!state.boxes.some((b) => b.by === foes[1]), 'karton znika razem ze zmianą roli');
+  for (const g of guards) click(g, { act: true, x: 3, y: -15, z: 10 });
+  assert.equal(guards.filter((g) => state.players[g]!.roof).length, RULES.roofs(8));
+  assert.equal(click(guards[0]!, { trick: true, x: 3, y: 9 }).role, 'plain');
+  assert.equal(click(guards[0]!, { act: true, x: 3, y: 9 }).role, 'suit');
+});
+
+test('strzał z okna zdejmuje sobowtóra dopiero po wymierzeniu, a następny wychodzi ze studzienki i przez chwilę jest nietykalny', () => {
+  const { state, foe, at } = aimed();
   const p = state.players[foe]!;
-  wait(state, 10, foe, { act: true });
-  assert.ok(p.outAt >= 0 && !isRaised(state, p));
-  assert.deepEqual(tick(state, foe).map((e) => e.type), ['hide']);
-  assert.equal(p.cakes, RULES.cake.count);
+  assert.ok(spreadOf(p, 0) > 20 * spreadOf(p, 1), 'bez mierzenia kula leci byle gdzie');
+  wait(state, RULES.rifle.steadyTicks.window + 2, foe, { trick: true, ...at });
+  assert.ok(isExposed(state, p));
+  const events = tick(state, foe, { trick: true, act: true, ...at });
+  assert.ok(events.some((e) => e.type === 'hit' && e.player === foe && e.left === livesOf(state) - 1), JSON.stringify(events));
+  for (const [i, o] of state.players.entries()) assert.equal(o.points, o.guard ? 0 : i === foe ? RULES.points.hit : RULES.points.team);
+  assert.ok(isSwapped(state));
+  const again = wait(state, RULES.minister.swapTicks, foe, { trick: true, ...at });
+  assert.ok(!again.some((e) => e.type === 'hit'));
+  assert.equal(state.minister.hits, 1);
+  wait(state, 40);
+  assert.ok(!isExposed(state, p), 'po odłożeniu lunety siedzi pod parapetem');
 });
 
-test('celny tort daje cztery punkty rzucającemu i jeden reszcie ataku', () => {
-  const state = clean(4);
-  const foe = foeOf(state);
-  const events = throwAt(state, foe);
-  assert.ok(events.some((e) => e.type === 'splat' && e.player === foe), JSON.stringify(events));
-  state.players.forEach((p, i) => assert.equal(p.points, p.guard ? 0 : i === foe ? RULES.points.splat : RULES.points.team));
-  assert.equal(state.minister.splats, 1);
-  assert.ok(state.minister.waitUntil > state.tick, 'minister powinien się wycierać');
-});
-
-test('obrońca na drodze tortu bierze go na garnitur', () => {
-  const state = clean(6);
-  const [foe, guard] = [foeOf(state), guardOf(state)];
-  const [m, p] = [ministerAt(state), state.players[foe]!];
-  Object.assign(state.players[guard]!, { x: p.x + (m.x - p.x) * 0.5, y: p.y + (m.y - p.y) * 0.5 });
-  const events = throwAt(state, foe);
+test('garnitur przy ministrze bierze kulę na siebie', () => {
+  const { state, foe, at } = aimed();
+  const guard = guardOf(state);
+  const g = give(state.players[guard]!, 'suit');
+  const eye = eyeOf(state.players[foe]!);
+  const far = dist(eye.x, eye.y, at.x, at.y);
+  Object.assign(g, { x: at.x + ((eye.x - at.x) / far) * 1, y: at.y + ((eye.y - at.y) / far) * 1 });
+  wait(state, RULES.rifle.steadyTicks.window + 2, foe, { trick: true, ...at });
+  const events = tick(state, foe, { trick: true, act: true, ...at, z: 1.2 });
   assert.ok(events.some((e) => e.type === 'saved' && e.by === guard), JSON.stringify(events));
-  assert.equal(state.minister.splats, 0);
-  assert.equal(state.players[guard]!.points, RULES.points.saved);
-  assert.ok(state.players[guard]!.dirtyAt >= 0);
+  assert.equal(g.points, RULES.points.saved);
+  assert.equal(state.minister.hits, 0);
 });
 
-test('złapany zamachowiec siedzi, a potem wraca w innym przebraniu z jednym tortem', () => {
-  const state = playing(6, 5);
-  clear(state);
-  const [foe, guard] = [foeOf(state), guardOf(state)];
-  const p = state.players[foe]!;
-  const { look } = p;
-  Object.assign(p, { x: SQUARE.w - 5, y: SQUARE.h - 3 });
-  Object.assign(state.players[guard]!, { x: SQUARE.w - 7.5, y: SQUARE.h - 3 });
-  const events = [...tick(state, guard, { act: true, x: p.x, y: p.y }), ...wait(state, 30, guard)];
-  assert.ok(events.some((e) => e.type === 'caught' && e.whom === foe), JSON.stringify(events));
-  assert.equal(state.players[guard]!.points, RULES.points.caught);
-  assert.ok(isJailed(state, p));
-  const back = wait(state, RULES.jailTicks + 2, foe, { moveX: 1 });
-  assert.ok(back.some((e) => e.type === 'back' && e.player === foe));
-  assert.ok(!isJailed(state, p) && p.look !== look && p.cakes === 1);
+test('minister położony na ziemi przepuszcza kulę nad sobą', () => {
+  const { state, foe, at } = aimed();
+  const guard = guardOf(state);
+  give(state.players[guard]!, 'suit', { x: at.x + 1.2, y: at.y });
+  wait(state, RULES.rifle.steadyTicks.window + 2, foe, { trick: true, ...at });
+  assert.ok(tick(state, guard, { trick: true }).some((e) => e.type === 'push'));
+  const events = [...tick(state, foe, { trick: true, ...at }), ...tick(state, foe, { trick: true, act: true, ...at })];
+  assert.ok(!events.some((e) => e.type === 'hit'));
 });
 
-test('wygląd to trzy cechy, a zamiana ubrań zostawia twarz', () => {
-  for (const look of [0, 5, 77, 1234, LOOKS - 1]) {
-    for (const other of [3, 40, 2001]) {
-      const [now, mine, his] = [traitsOf(inClothesOf(look, other)), traitsOf(look), traitsOf(other)];
-      assert.deepEqual(now, [his[0], his[1], mine[2]]);
-      assert.ok(inClothesOf(look, other) < LOOKS);
-    }
-    assert.ok(fits(look, look, 3) && fits(look, look + 1, 0) && !fits(look, (look + 1) % COATS.length, 1));
-  }
+test('snajper z dachu zdejmuje strzelca tylko wtedy, gdy ten wystaje, a kula obok chowa go pod parapet', () => {
+  const { state, foe, at } = aimed();
+  const guard = guardOf(state);
+  const o = state.players[foe]!;
+  const side = o.y < 0 ? 1 : -1;
+  const g = give(state.players[guard]!, 'roof', { roof: true, x: o.x, y: side * (SQUARE.h + 1) });
+  const body = { x: o.x, y: o.y, z: WINDOWS[o.window]!.z + 1.3 };
+  const people = peopleAt(state);
+  assert.notEqual(trace(state, guard, eyeOf(g), body, RULES.rifle.far, people).who, CROWD + foe, 'schowanego nie widać');
+  // Obaj mierzą naraz.
+  const both = (foeAct: Partial<Input>, guardAct: Partial<Input>) => {
+    step(state, state.players.map((_, i) => ({ ...IDLE_INPUT, ...(i === foe ? { trick: true, ...at, ...foeAct } : i === guard ? { trick: true, ...body, ...guardAct } : {}) })));
+    return state.events;
+  };
+  for (let i = 0; i < RULES.rifle.steadyTicks.roof + 2; i++) both({}, {});
+  both({}, { act: true, x: body.x + 0.9 });
+  assert.equal(o.scopeAt, -1, 'kula obok głowy przerywa mierzenie');
+  while (state.tick < g.readyAt + RULES.rifle.steadyTicks.roof || o.scopeAt < 0) both({}, {});
+  const events = both({}, { act: true });
+  assert.ok(events.some((e) => e.type === 'killed' && e.whom === foe && e.player === guard), JSON.stringify(events));
+  assert.equal(g.points, RULES.points.shot);
+  assert.ok(isJailed(state, o) && o.shot);
+  const house = o.house;
+  until(state, () => !isJailed(state, o));
+  assert.ok(o.window >= 0 && WINDOWS[o.window]!.house !== house, 'następny siada w innej kamienicy');
 });
 
-test('sztab dopisuje po jednej cesze temu, kogo ktoś szuka', () => {
-  const state = playing(6, 5);
-  clear(state);
-  const foe = state.players[guardOf(state)]!.hunt;
-  const p = state.players[foe]!;
-  assert.ok(isHunted(state, foe) && !p.guard && p.known === 0);
-  const clues = wait(state, RULES.clue.firstTicks + 5 * RULES.clue.everyTicks).filter((e) => e.type === 'clue' && e.player === foe);
-  assert.deepEqual(clues.map((e) => e.type === 'clue' && [e.known, e.fresh]), [[1, false], [2, false], [3, false]]);
-  assert.equal(p.seen, p.look);
-});
-
-test('zamiana ubrań trwa dwie sekundy, psuje list, a sztab orientuje się dopiero przy następnym meldunku', () => {
-  let state!: VipState;
-  let foe = -1;
-  let who = -1;
-  for (let seed = 1; who < 0 && seed < 40; seed++) {
-    state = playing(6, seed);
-    clear(state);
-    foe = state.players[guardOf(state)]!.hunt;
-    wait(state, RULES.clue.firstTicks + RULES.clue.everyTicks + 5);
-    const near = peopleAt(state).find((o) => !o.walking && dist(o.x, o.y, 0, 0) > 4)!;
-    if (near) Object.assign(state.players[foe]!, { x: near.x + 0.7, y: near.y });
-    who = dressTarget(state, state.players[foe]!, peopleAt(state));
-  }
-  const p = state.players[foe]!;
-  const [mine, his] = [p.look, lookOf(state, who)];
-  assert.equal(p.known, 2);
-  // Puszczony klawisz zostawia każdego w swoim.
-  assert.ok(wait(state, 30, foe, { dress: true }).some((e) => e.type === 'dress' && e.who === who));
-  tick(state, foe);
-  assert.ok(p.dressAt < 0 && p.look === mine && lookOf(state, who) === his);
-  const at = p.x;
-  const events = wait(state, RULES.dress.ticks + 2, foe, { dress: true, moveX: 1 });
-  const swapped = events.find((e) => e.type === 'dressed');
-  assert.ok(swapped && swapped.type === 'dressed');
-  assert.ok(Math.abs(p.x - at) < 1.2, 'nie da się iść, gdy zdejmuje się płaszcz');
-  assert.ok(isChanged(p) && fits(lookOf(state, swapped.who), p.seen, 2), 'ktoś z tłumu ma teraz to, czego szuka obstawa');
-  assert.ok(tick(state, foe, {}) && tick(state, foe, { dress: true }).some((e) => e.type === 'alone'), 'od razu drugi raz nie wolno');
-  const clue = wait(state, RULES.clue.everyTicks).find((e) => e.type === 'clue' && e.player === foe);
-  assert.ok(clue && clue.type === 'clue' && clue.fresh && clue.known === 1 && !isChanged(p));
-});
-
-test('złapanie tego z własnego listu płaci więcej, a list przechodzi na kogoś, kogo nikt nie szuka', () => {
-  for (const own of [true, false]) {
-    const state = playing(6, 9);
-    clear(state);
-    const guard = guardOf(state);
-    const p = state.players[guard]!;
-    const whom = own ? p.hunt : state.players.findIndex((o, i) => !o.guard && i !== p.hunt);
-    const foe = state.players[whom]!;
-    Object.assign(p, { x: SQUARE.w - 6, y: SQUARE.h - 2 });
-    Object.assign(foe, { x: SQUARE.w - 4, y: SQUARE.h - 2 });
-    const events = [...tick(state, guard, { act: true, x: foe.x, y: foe.y }), ...wait(state, 30, guard)];
-    if (!events.some((e) => e.type === 'caught')) continue;
-    assert.ok(events.some((e) => e.type === 'caught' && e.whom === whom && e.wanted === own));
-    assert.equal(p.gained, own ? RULES.points.wanted : RULES.points.caught);
-    assert.ok(state.players.every((o) => !o.guard || (o.hunt >= 0 && !state.players[o.hunt]!.guard)));
-  }
-});
-
-test('skok pod lecący tort nikogo nie powala', () => {
+test('pistolet podnosi się przez chwilę i sięga tylko z bliska', () => {
   const state = playing(6, 3);
   clear(state);
-  const guard = guardOf(state);
-  const who = peopleAt(state).findIndex((o) => o.x < 0 && dist(o.x, o.y, ministerAt(state).x, ministerAt(state).y) > 6);
-  const target = peopleAt(state)[who]!;
-  Object.assign(state.players[guard]!, { x: target.x + 2, y: target.y });
-  state.cakes.push({ by: foeOf(state), x: 20, y: 10, toX: 20, toY: 12, at: state.tick, lands: state.tick + 60 });
-  const events = [...tick(state, guard, { act: true, x: target.x, y: target.y }), ...wait(state, 40, guard)];
-  assert.ok(events.some((e) => e.type === 'lunge') && !events.some((e) => e.type === 'wrong'));
+  state.minister.waitUntil = state.tick + 9000;
+  const foe = foeOf(state);
+  const p = give(state.players[foe]!, 'gun');
+  const m = ministerAt(state);
+  let hit = false;
+  for (let i = 0; i < 24 && !hit; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    Object.assign(p, { x: m.x + Math.sin(a) * 1.6, y: m.y + Math.cos(a) * 1.6, vx: 0, vy: 0, readyAt: 0 });
+    hit = trace(state, foe, eyeOf(p), { x: m.x, y: m.y, z: 1.35 }, rangeOf(p), peopleAt(state)).target === 'minister';
+  }
+  assert.ok(hit);
+  tick(state, foe, { act: true, x: m.x, y: m.y });
+  assert.ok(wait(state, 20, foe, { act: true, x: m.x, y: m.y }).concat(tick(state, foe, { x: m.x, y: m.y })).some((e) => e.type === 'hide'), 'za wcześnie puszczony wraca pod gazetę');
+  wait(state, raiseTicks(p) + 2, foe, { act: true, x: m.x, y: m.y });
+  assert.ok(tick(state, foe, { x: m.x, y: m.y }).some((e) => e.type === 'hit' && !e.bomb));
+  assert.ok(rangeOf(p) < 4);
 });
 
-test('kto nabierze obstawę na podrzucony tort, dostaje punkt', () => {
-  const state = playing(6, 6);
+test('bomba w torcie wybucha po chwili, kładzie ludzi dookoła i zdejmuje ministra, a wyniesiona daje punkt obstawie', () => {
+  const state = playing(6, 3);
+  clear(state);
+  state.minister.waitUntil = state.tick + 9000;
+  const [foe, guard] = [foeOf(state), guardOf(state)];
+  const m = ministerAt(state);
+  const inwards = m.x > 0 ? -9 : 9;
+  const p = give(state.players[foe]!, 'bomb', { x: m.x + inwards, y: m.y, boxAt: state.tick + 9000 });
+  const near = peopleAt(state).filter((o) => dist(o.x, o.y, m.x, m.y) < 5).sort((a, b) => dist(a.x, a.y, m.x, m.y) - dist(b.x, b.y, m.x, m.y))[0]!;
+  state.boxes = [{ id: 900, by: foe, x: (m.x + near.x) / 2, y: (m.y + near.y) / 2, firedAt: -1 }];
+  assert.ok(tick(state, foe, { act: true }).some((e) => e.type === 'fire'));
+  const events = wait(state, RULES.bomb.fuseTicks + 2, foe);
+  assert.ok(events.some((e) => e.type === 'blast') && events.some((e) => e.type === 'hit' && e.bomb));
+  assert.ok(state.bystanders.length > 0 && state.boxes.length === 0);
+  const before = p.points;
+
+  const spot = { x: m.x + inwards, y: m.y };
+  state.boxes = [{ id: 901, by: foe, ...spot, firedAt: -1 }, { id: 902, by: -1, x: spot.x - 3, y: spot.y, firedAt: -1 }];
+  Object.assign(p, { x: 0, y: 8 });
+  const g = give(state.players[guard]!, 'suit', { x: spot.x + 0.8, y: spot.y, stuckUntil: 0, downAt: -1 });
+  const points = g.points;
+  const done = wait(state, RULES.bomb.carryTicks + 2, guard, { use: true });
+  assert.ok(done.some((e) => e.type === 'carried' && e.by === foe), JSON.stringify(done));
+  assert.deepEqual([g.points - points, g.bombs, p.points], [RULES.points.bomb, 1, before]);
+  assert.deepEqual(state.boxes.map((b) => b.id), [902]);
+});
+
+test('obstawa wbiega do kamienicy i łapie strzelca, a ten może wcześniej uciec schodami', () => {
+  for (const runs of [false, true]) {
+    const state = playing(6, 3);
+    clear(state);
+    const [foe, guard] = [foeOf(state), guardOf(state)];
+    const house = 2;
+    const o = put(state.players[foe]!, WINDOWS.findIndex((w) => w.house === house));
+    const { x, side } = HOUSES[house]!;
+    const g = give(state.players[guard]!, 'suit', { x, y: side * (SQUARE.h - 0.8) });
+    assert.ok(tick(state, guard, { use: true }).some((e) => e.type === 'stairs' && e.house === house));
+    if (runs) tick(state, foe, { use: true });
+    const events = wait(state, RULES.gate.upTicks + 2);
+    assert.equal(events.some((e) => e.type === 'caught' && e.whom === foe), !runs);
+    assert.equal(o.window, -1);
+    assert.ok(g.stairsAt < 0 && Math.abs(g.y) < SQUARE.h, 'po kontroli stoi znowu przed bramą');
+  }
+});
+
+test('kontrola dokumentów łapie zamachowca, niewinnego puszcza, a kto odejdzie, ten ucieka', () => {
+  const state = playing(6, 3);
   clear(state);
   const [foe, guard] = [foeOf(state), guardOf(state)];
-  const who = peopleAt(state).findIndex((o) => Math.abs(o.x) < SQUARE.w - 4 && dist(o.x, o.y, ministerAt(state).x, ministerAt(state).y) > 6 && !POSTS.some((p) => dist(o.x, o.y, p.x, p.y) < p.r + 4));
-  const target = peopleAt(state)[who]!;
-  Object.assign(state.players[foe]!, { x: target.x - 0.7, y: target.y, dirX: 1, dirY: 0 });
-  const plant = tick(state, foe, { trick: true }).find((e) => e.type === 'plant');
-  assert.ok(plant);
-  assert.equal(state.players[foe]!.cakes, RULES.cake.count - 1);
-  assert.ok(hasCake(state.bystanders[0]!, state.tick));
-  const at = peopleAt(state)[plant.who]!;
-  Object.assign(state.players[guard]!, { x: at.x + 2, y: at.y });
-  Object.assign(state.players[foe]!, { x: SQUARE.w - 1, y: 0 });
-  const events = [...tick(state, guard, { act: true, x: at.x, y: at.y }), ...wait(state, 30, guard)];
-  assert.ok(events.some((e) => e.type === 'wrong' && e.by === foe), JSON.stringify(events));
-  assert.equal(state.players[foe]!.points, RULES.points.fooled);
+  const p = give(state.players[guard]!, 'plain', { x: 24, y: -3 });
+  const o = give(state.players[foe]!, 'gun', { x: 25.4, y: -3 });
+  const at = () => ({ x: o.x, y: o.y });
+  tick(state, guard, { act: true, ...at() });
+  assert.equal(p.checkWho, CROWD + foe);
+  for (let i = 0; i < 65; i++) step(state, state.players.map((_, id) => ({ ...IDLE_INPUT, ...(id === guard ? { act: true, ...at() } : id === foe ? { moveY: 1, run: true } : {}) })));
+  assert.equal(p.checkAt, -1, 'uciekł');
+  assert.ok(!isJailed(state, o));
+  tick(state);
+  Object.assign(p, { readyAt: 0, x: o.x - 1.2, y: o.y });
+  const events = wait(state, checkTicks(p) + 3, guard, { act: true, ...at() });
+  assert.ok(events.some((e) => e.type === 'caught' && e.whom === foe), JSON.stringify(events));
+  const who = peopleAt(state).findIndex((a) => Math.abs(a.x) < 20 && Math.abs(a.y) < 11 && dist(a.x, a.y, ministerAt(state).x, ministerAt(state).y) > 6);
+  const a = peopleAt(state)[who]!;
+  Object.assign(p, { readyAt: 0, x: a.x + 1, y: a.y, held: false });
+  const points = p.points;
+  const calm = wait(state, checkTicks(p) + 3, guard, { act: true, x: a.x, y: a.y });
+  assert.ok(calm.some((e) => e.type === 'papers'), JSON.stringify(calm));
+  assert.equal(p.points, points, 'pomyłka z dokumentami nic nie kosztuje');
 });
 
-test('przy cukierni dobiera się tort', () => {
-  const state = playing(6, 7);
-  const foe = foeOf(state);
-  Object.assign(state.players[foe]!, { x: -9.5, y: -12.3, cakes: 0 });
-  assert.ok(bakeryAt(state.players[foe]!));
-  wait(state, RULES.cake.refillTicks + 2, foe);
-  assert.equal(state.players[foe]!.cakes, 1);
+test('sztab dopisuje cechy tylko temu, kogo ktoś szuka i kto chodzi po ulicy', () => {
+  const state = playing(6, 3);
+  clear(state);
+  const hunted = state.players.findIndex((p, i) => !p.guard && isHunted(state, i));
+  assert.ok(hunted >= 0);
+  for (const g of state.players) if (g.guard) assert.ok(g.hunt < 0 || !state.players[g.hunt]!.guard);
+  const p = state.players[hunted]!;
+  assert.ok(p.look < LOOKS && traitsOf(p.look).length === 3);
+  const events = wait(state, RULES.clue.firstTicks + RULES.clue.everyTicks + 5);
+  assert.equal(events.filter((e) => e.type === 'clue' && e.player === hunted).length, 2);
+  assert.equal(p.known, 2);
 });
 
-test('czysty minister przy wstędze to punkty dla całej obstawy, a trzy torty odsyłają go do domu', () => {
+test('minister bez szwanku przy wstędze daje punkty całej obstawie, a gdy skończą się sobowtórzy, runda też się kończy', () => {
   const state = playing(6, 2);
   clear(state);
   until(state, () => state.phase === 'tally');
-  for (const p of state.players) assert.equal(p.gained, p.guard ? RULES.points.clean : 0);
-  const dirty = playing(6, 2);
-  clear(dirty);
-  dirty.minister.splats = RULES.minister.most;
-  assert.ok(tick(dirty).some((e) => e.type === 'enough'));
-  assert.equal(dirty.phase, 'tally');
-  assert.ok(dirty.players.every((p) => p.gained === 0));
+  for (const p of state.players) assert.equal(p.gained, p.guard ? RULES.points.reach + RULES.points.clean : 0);
+  const over = playing(6, 2);
+  clear(over);
+  over.minister.hits = livesOf(over);
+  assert.ok(tick(over).some((e) => e.type === 'enough'));
+  assert.equal(over.phase, 'tally');
+  assert.ok(over.players.every((p) => p.gained === 0));
 });
 
-test('spacer mieści się w czasie nawet z dwoma przystankami na wycieranie', () => {
+test('spacer mieści się w czasie, nawet gdy po drodze zmieni się kilku sobowtórów', () => {
   for (let i = 0; i < ROUTE_COUNT; i++) {
     const route = routeOf({ routes: [i], round: 0 });
     let ticks = 0;
     while (planned(route, ticks) < route.length) ticks += 10;
-    assert.ok(ticks + 2 * RULES.minister.wipeTicks < RULES.playTicks, `trasa ${i}: ${ticks / TICKS_PER_SECOND} s`);
+    assert.ok(ticks + (RULES.lives(8) - 1) * RULES.minister.swapTicks < RULES.playTicks, `trasa ${i}: ${ticks / TICKS_PER_SECOND} s`);
+    const twin = falseRouteOf({ routes: [i], round: 0 });
+    for (const end of [0, -1]) assert.equal(dist(twin.points.at(end)!.x, twin.points.at(end)!.y, route.points.at(end)!.x, route.points.at(end)!.y), 0, 'z początku i z końca nie widać, która trasa jest prawdziwa');
   }
 });
 
@@ -335,13 +353,12 @@ test('atak nie może zacząć przy limuzynie, a obrona może', () => {
   assert.ok(guard.placed && guard.x === start.x);
 });
 
-test('energetyk przyspiesza ręce, ale skraca rzut, a grochówka zabiera początek każdej rundy', () => {
+test('energetyk przyspiesza ręce, ale skraca zasięg, a grochówka zabiera początek każdej rundy', () => {
   const rules = equip(VIP, [{ gear: true, soup: 0 }, { gear: false, soup: 1 }, { gear: false, soup: 0 }, { gear: false, soup: 0 }, { gear: false, soup: 0 }]);
   const state = rules.create(5, 3);
-  const [fizzy, , plain] = state.players;
-  assert.ok(raiseTicks(fizzy!) < raiseTicks(plain!));
-  const throwFar = (p: typeof fizzy) => dist(p!.x, p!.y, landing(p!, p!.x + 30, p!.y).x, p!.y);
-  assert.ok(throwFar(fizzy) < throwFar(plain));
+  const [fizzy, , plain] = state.players as [Player, Player, Player];
+  assert.ok(raiseTicks(fizzy) < raiseTicks(plain) && checkTicks(fizzy) < checkTicks(plain));
+  assert.ok(rangeOf(fizzy) < rangeOf(plain) && lungeReach(fizzy) < lungeReach(plain) && spreadOf(fizzy, 1) > spreadOf(plain, 1));
   for (const round of [0, 1]) {
     while (!(state.phase === 'play' && state.round === round)) rules.step(state, state.players.map(() => IDLE_INPUT));
     const from = { ...state.players[1]! };
@@ -353,22 +370,23 @@ test('energetyk przyspiesza ręce, ale skraca rzut, a grochówka zabiera począt
 });
 
 test('partia botów kończy się, jest powtarzalna i przeżywa JSON', () => {
-  const game = (reload: boolean): VipState => {
-    let state = createVip(7, 21);
+  const game = (players: number, reload: boolean): VipState => {
+    let state = createVip(players, 21);
     const minds = state.players.map((_, id) => createBot(BOT_SKILLS.normal, id * 7 + 1));
     while (state.phase !== 'over') {
       if (reload && state.tick % 500 === 0) state = JSON.parse(JSON.stringify(state)) as VipState;
       step(state, minds.map((mind, id) => botInput(mind, state, id)));
-      assert.ok(state.tick < 5 * 60 * TICKS_PER_SECOND);
-      for (const p of state.players) assert.ok(Math.abs(p.x) <= SQUARE.w && Math.abs(p.y) <= SQUARE.h);
+      assert.ok(state.tick < 9 * 60 * TICKS_PER_SECOND);
+      for (const p of state.players) assert.ok(Math.abs(p.x) <= SQUARE.w && Math.abs(p.y) <= SQUARE.h + 4);
     }
     return state;
   };
-  const [a, b] = [game(false), game(true)];
+  const [a, b] = [game(7, false), game(7, true)];
   assert.deepEqual(a, b);
   const places = placesOf(a);
   assert.ok(places.includes(1) && places.every((place) => place >= 1 && place <= 7));
   assert.ok(a.bystanders.every((o) => o.who >= 0 && o.who < CROWD));
+  assert.equal(placesOf(game(16, false)).length, 16);
 });
 
 test('widok z sieci pokazuje własny ruch od razu, a punkty i areszty dopiero z serwera', () => {

@@ -1,7 +1,7 @@
 import { nextRandom } from '../../sim/rng.ts';
 import type { Vec } from '../../sim/types.ts';
 import { LOOKS } from '../data/look.ts';
-import { CROWD, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { CROWD, planOf, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { POSTS, ROUTES, SQUARE } from '../data/square.ts';
 import type { VipState } from './types.ts';
 
@@ -29,9 +29,13 @@ function makeRoute(index: number): Route {
   return { points, at, length, stops: Array.from({ length: RULES.minister.stops }, (_, i) => (length * (i + 1)) / (RULES.minister.stops + 1)) };
 }
 
+/** Ta sama trasa odbita w górę i w dół. Zamachowcy nie wiedzą, która z dwóch jest prawdziwa. */
+export const twinOf = (index: number): number => index ^ 2;
 const ROUTE_LIST: readonly Route[] = Array.from({ length: ROUTES.length * 4 }, (_, i) => makeRoute(i));
 export const ROUTE_COUNT = ROUTE_LIST.length;
+export const routeBy = (index: number): Route => ROUTE_LIST[index]!;
 export const routeOf = (state: Pick<VipState, 'routes' | 'round'>): Route => ROUTE_LIST[state.routes[state.round]!]!;
+export const falseRouteOf = (state: Pick<VipState, 'routes' | 'round'>): Route => ROUTE_LIST[twinOf(state.routes[state.round]!)]!;
 
 /** Miejsce i kierunek po tylu metrach trasy. */
 export function along(route: Route, walked: number): Vec & { dirX: number; dirY: number } {
@@ -81,17 +85,18 @@ type Way = { at: number[]; to: number[]; x: number[]; y: number[]; look: number 
 /** Co ile ticków tłum sprawdza, czy nie wchodzi ministrowi w drogę. */
 const GLANCE = 12;
 /** Tyle ticków trwa runda razem z wybieraniem miejsca, z zapasem. */
-const LONGEST = RULES.planTicks + RULES.playTicks + RULES.tallyTicks;
+const LONGEST = planOf(0) + RULES.playTicks + RULES.tallyTicks;
 
 function makeCrowd(seed: number, round: number, route: Route): Way[] {
   const holder = { rng: (seed ^ Math.imul(round + 1, 0x9e3779b1)) | 0 };
+  const plan = planOf(round);
   for (let i = 0; i < 4; i++) nextRandom(holder);
   const random = () => nextRandom(holder);
   const between = (low: number, high: number) => low + (high - low) * random();
   // Gdzie według planu będzie minister, co kilka ticków. Tłum schodzi mu z drogi, zamiast na niego wpadać.
-  const visits = Array.from({ length: Math.ceil(LONGEST / GLANCE) + 1 }, (_, i) => along(route, planned(route, i * GLANCE - RULES.planTicks)));
+  const visits = Array.from({ length: Math.ceil(LONGEST / GLANCE) + 1 }, (_, i) => along(route, planned(route, i * GLANCE - plan)));
   const isApart = (ax: number, ay: number, bx: number, by: number, from: number, to: number, till: number) => {
-    for (let tick = Math.max(RULES.planTicks, from); tick <= Math.min(LONGEST, till); tick += GLANCE) {
+    for (let tick = Math.max(plan, from); tick <= Math.min(LONGEST, till); tick += GLANCE) {
       const t = clamp((tick - from) / (to - from), 0, 1);
       const m = visits[Math.floor(tick / GLANCE)]!;
       if (dist(ax + (bx - ax) * t, ay + (by - ay) * t, m.x, m.y) < 1.9) return false;
@@ -105,7 +110,7 @@ function makeCrowd(seed: number, round: number, route: Route): Way[] {
       for (let i = 0; i < 12; i++) {
         let [x, y] = [between(-SQUARE.w, SQUARE.w), between(-SQUARE.h, SQUARE.h)];
         if (fan) {
-          const near = along(route, planned(route, tick - RULES.planTicks) + between(-3, 6));
+          const near = along(route, planned(route, tick - plan) + between(-3, 6));
           const a = between(-1, 1);
           const b = Math.sqrt(1 - a * a) * (random() < 0.5 ? -1 : 1);
           const far = between(2.6, 11);
@@ -162,7 +167,7 @@ export type Person = Vec & { dirX: number; dirY: number; walking: boolean; runni
 const PUSH = { from: 1.25, to: 2.3 };
 
 /** Ile ticków minęło w tej rundzie, licząc od wybierania miejsc. */
-export const roundTick = (state: Pick<VipState, 'tick' | 'phase' | 'phaseAt'>): number => (state.phase === 'countdown' ? 0 : state.phase === 'plan' ? state.tick - state.phaseAt : RULES.planTicks + state.tick - state.phaseAt);
+export const roundTick = (state: Pick<VipState, 'tick' | 'phase' | 'phaseAt' | 'round'>): number => (state.phase === 'countdown' ? 0 : state.phase === 'plan' ? state.tick - state.phaseAt : planOf(state.round) + state.tick - state.phaseAt);
 
 /** Gdzie jest ktoś z tłumu o tej godzinie. `clock` może być ułamkiem, żeby obraz był płynny. */
 export function personAt(state: VipState, who: number, clock: number, minister: Vec | null): Person {
@@ -189,21 +194,16 @@ export function personAt(state: VipState, who: number, clock: number, minister: 
   return person;
 }
 
-/** Zegar kogoś, kto się przewrócił albo stoi z cudzym tortem: staje na ten czas, a potem idzie dalej, jakby nic się nie stało. */
+/** Zegar kogoś, kto się przewrócił albo pokazuje dokumenty: staje na ten czas, a potem idzie dalej, jakby nic się nie stało. */
 function bystanderClock(state: VipState, b: VipState['bystanders'][number], clock: number): number {
   const now = clock - roundTick(state) + state.tick;
   const pause = (from: number, ticks: number) => (from < 0 ? 0 : clamp(now - from, 0, ticks));
-  return clock - b.delay - pause(b.fellAt, RULES.lunge.lieTicks) - pause(b.cakeAt, RULES.plant.ticks) - pause(b.dressAt, RULES.dress.ticks);
+  return clock - b.delay - pause(b.fellAt, RULES.lunge.lieTicks) - pause(b.checkAt, RULES.check.ticks);
 }
 
-/** Wygląd kogoś z tłumu. Kto zamienił się ubraniem, chodzi już w cudzym. */
-export function lookOf(state: Pick<VipState, 'seed' | 'round' | 'routes' | 'bystanders'>, who: number): number {
-  const changed = state.bystanders.find((b) => b.who === who)?.look ?? -1;
-  return changed < 0 ? crowdOf(state)[who]!.look : changed;
-}
+export const lookOf = (state: Pick<VipState, 'seed' | 'round' | 'routes'>, who: number): number => crowdOf(state)[who]!.look;
 
 export const isDown = (b: VipState['bystanders'][number], tick: number): boolean => b.fellAt >= 0 && tick < b.fellAt + RULES.lunge.lieTicks;
-export const hasCake = (b: VipState['bystanders'][number], tick: number): boolean => b.cakeAt >= 0 && tick < b.cakeAt + RULES.plant.ticks && !isDown(b, tick);
 
 /** Cały tłum w tym ticku. */
 export function peopleAt(state: VipState): Person[] {

@@ -170,7 +170,7 @@ export const PITCH: Readonly<Record<MinigameKey, string>> = {
   smuggle: 'Schowaj bimber w walizce, a potem wypatruj cudzego na prześwietleniu.',
   enigma: 'Wszyscy łamią ten sam szyfr. Podglądaj cudze próby, ale nie wierz we wszystkie.',
   assembly: 'Złóż broń z części szybciej niż reszta. Kto pierwszy, ten strzela, do kogo chce.',
-  vip: 'Połowa pilnuje ministra, a połowa chce mu wsadzić tort w twarz.',
+  vip: 'Połowa pilnuje ministra, a połowa na niego poluje: z okna, tortem albo z bliska.',
   workshop: 'Każdemu brakuje innej części. Znajdź ją, wygrzeb ze złomu albo wykręć koledze.',
   airdrop: 'Otwórz spadochron najniżej ze wszystkich, ale nie za nisko. I uważaj na gęsi.',
   auction: 'Licytuj skrzynie w ciemno. Każdy wie o nich co innego i nikt nie musi mówić prawdy.',

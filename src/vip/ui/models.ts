@@ -4,9 +4,6 @@ import { bake, ball, box, group, lathe, limb, path, put, sign, tube } from '../.
 import { HIP } from '../../ui/model.ts';
 import { LOOK } from '../data/look.ts';
 import { TEXTS } from '../data/texts.ts';
-import { cakeParts } from './people.ts';
-
-export const cakeModel = (): THREE.Group => bake(cakeParts());
 
 /** Garnitur, okulary i słuchawka obstawy. Epolety i tak wystają. */
 export function agentKit(general: number): THREE.Group {
@@ -26,14 +23,36 @@ export function agentKit(general: number): THREE.Group {
   return bake(group(suit, shades));
 }
 
-/** Tort na garniturze. */
-export const stainModel = (general: number): THREE.Group => {
-  const fat = GENERALS[general]!.girth;
-  return bake(group(
-    ...([[0, 1.08, 0.17], [0.16, 0.98, 0.1], [-0.17, 1.13, 0.1], [0.06, 0.85, 0.09], [-0.08, 0.93, 0.08], [0.02, 1.3, 0.08]] as const).map(([x, y, r]) => put(ball(r, LOOK.cream, 'matte', [1.1, 0.9, 0.45], 1), x * fat, y, 0.58 * fat - (y > 1.2 ? 0.14 : 0))),
-    put(ball(0.05, LOOK.cherry), 0.05, 1.14, 0.68 * fat),
-  ));
-};
+/** Karabin z lunetą. Lufa patrzy w rosnące z, a uchwyt jest w zerze. */
+export const rifleParts = (): THREE.Group => group(
+  limb([0, 0, -0.1], [0, 0.02, 0.95], 0.028, '#4a4f5c'),
+  put(box(0.07, 0.1, 0.5, LOOK.wood), 0, -0.03, 0.12),
+  put(box(0.065, 0.16, 0.34, LOOK.wood), 0, -0.07, -0.26, 0.16),
+  put(tube(0.045, 0.045, 0.34, '#2a2733', 'matte', 8), 0, 0.1, 0.12, Math.PI / 2),
+  put(tube(0.06, 0.045, 0.08, '#2a2733', 'matte', 8), 0, 0.1, 0.32, Math.PI / 2),
+);
+/** Karabin w rękach snajpera na dachu, liczony od ziemi. */
+export const guardRifle = (general: number): THREE.Group => bake(put(rifleParts(), 0.3, 1.16, 0.55 * GENERALS[general]!.girth, 0, -0.06));
+
+/** Karton z tortem i różową kokardą. Zwykły i z bombą wyglądają tak samo. */
+export const boxModel = (): THREE.Group => bake(group(
+  put(box(0.72, 0.42, 0.72, LOOK.white), 0, 0.21, 0),
+  put(box(0.78, 0.12, 0.78, '#f6b7c6'), 0, 0.42, 0),
+  put(box(0.12, 0.5, 0.8, '#d6407f'), 0, 0.24, 0),
+  put(box(0.8, 0.5, 0.12, '#d6407f'), 0, 0.24, 0),
+  ...[-1, 1].map((s) => put(ball(0.15, '#d6407f', 'matte', [1.25, 0.7, 0.55], 1), s * 0.15, 0.56, 0, 0, s * 0.5, s * 0.5)),
+  put(ball(0.07, '#d6407f'), 0, 0.53, 0),
+));
+/** Lont z iskrą, który widać dopiero po odpaleniu. */
+export const sparkModel = (): THREE.Group => bake(group(put(ball(0.16, '#ff5a2c', 'glow', [1, 1, 1], 1), 0, 0.72, 0), put(ball(0.09, '#fff3c4', 'glow', [1, 1, 1], 1), 0, 0.8, 0)));
+
+/** Studzienka, z której wychodzi sobowtór, i klapa obok. */
+export const holeModel = (): THREE.Group => bake(group(
+  put(tube(0.82, 0.82, 0.03, '#6c6a74', 'matte', 24), 0, 0.03, 0),
+  put(tube(0.7, 0.7, 0.03, '#17151c', 'matte', 24), 0, 0.045, 0),
+  put(tube(0.72, 0.72, 0.07, '#7d7b86', 'matte', 24), 1.25, 0.06, 0.4),
+  ...[-0.3, 0, 0.3].map((x) => put(box(0.1, 0.02, 0.9, '#5d5b66'), 1.25 + x, 0.1, 0.4)),
+));
 
 /** Puszka energetyka przy pasie. */
 export const canModel = (general: number): THREE.Group => {
@@ -54,8 +73,7 @@ export class Minister {
   private readonly legs: THREE.Object3D[];
   private readonly upper = new THREE.Group();
   private readonly arms: THREE.Object3D[];
-  private readonly face: THREE.Object3D;
-  private readonly rest: THREE.Object3D;
+  private readonly faces: THREE.Object3D[];
   private readonly tool: THREE.Object3D;
   private gait = 0;
   private walk = 0;
@@ -99,9 +117,17 @@ export class Minister {
       put(ball(0.09, '#e0705c', 'matte', [1, 1, 1], 1), 0, -0.02, 0.35),
       put(box(0.16, 0.03, 0.03, '#7c3a30'), 0, -0.185, 0.3),
     ), 0, 1.76, 0.02));
-    const splash = (list: readonly (readonly [number, number, number, number])[]) => list.map(([x, y, r, z]) => put(ball(r, LOOK.cream, 'matte', [1.1, 1, 0.6], 1), x, 1.76 + y, z));
-    this.face = bake(group(...splash([[0, 0.02, 0.25, 0.27], [0.2, 0.12, 0.14, 0.24], [-0.2, 0.1, 0.15, 0.24], [0.12, -0.18, 0.13, 0.28], [-0.14, -0.2, 0.14, 0.27], [0, 0.26, 0.12, 0.2], [0.02, -0.34, 0.09, 0.27]]), put(ball(0.05, LOOK.cherry), 0.06, 1.86, 0.46)));
-    this.rest = bake(group(...splash([[0.24, 0.2, 0.07, 0.2], [-0.26, 0.14, 0.06, 0.18], [0.17, -0.24, 0.06, 0.27], [-0.08, -0.28, 0.05, 0.3], [0, -0.62, 0.08, 0.5], [0.12, -0.72, 0.06, 0.55]])));
+    // Im dalszy sobowtór, tym gorszy: doklejone wąsy i okulary, papierowa torba z gębą, a na końcu pachołek i miska.
+    const shades = [-1, 1].map((s) => put(ball(0.11, LOOK.dark, 'matte', [1.15, 0.85, 0.4], 1), s * 0.135, 1.84, 0.32));
+    const bag = (color: string) => group(put(box(0.78, 0.92, 0.74, color), 0, 1.84, 0.03), ...[-1, 1].map((s) => put(ball(0.07, LOOK.dark, 'matte', [1, 1.2, 0.35], 1), s * 0.16, 1.93, 0.41)), put(box(0.3, 0.05, 0.02, LOOK.red), 0, 1.68, 0.41), put(box(0.09, 0.05, 0.02, LOOK.red), 0.17, 1.71, 0.41, 0, 0, 0.6));
+    this.faces = [
+      group(),
+      bake(group(...shades, limb([-0.05, 1.86, 0.37], [0.05, 1.86, 0.37], 0.02, LOOK.dark), ...[-1, 1].map((s) => put(ball(0.11, LOOK.dark, 'matte', [1.9, 0.75, 0.6], 1), s * 0.14, 1.62, 0.36, 0, 0, s * 0.35)))),
+      bake(bag('#c99f6b')),
+      bake(group(...shades, put(tube(0.06, 0.34, 0.8, '#e8622c', 'matte', 12), 0, 2.45, 0), put(tube(0.17, 0.25, 0.2, LOOK.white, 'matte', 12), 0, 2.45, 0), put(box(0.8, 0.07, 0.8, '#e8622c'), 0, 2.07, 0))),
+      bake(group(bag('#e9e4da'), put(ball(0.5, LOOK.steel, 'shiny', [1, 0.5, 1], 2), 0, 2.3, 0))),
+      bake(group(...[0, 1, 2, 3, 4].map((i) => put(box(0.8, 0.14, 0.72, i % 2 ? '#e9e4da' : '#f6f1e7'), 0, 1.52 + i * 0.14, 0.02, 0, i * 0.3, 0)), ...[-1, 1].map((s) => put(ball(0.08, LOOK.dark, 'matte', [1, 1.2, 0.4], 1), s * 0.16, 1.9, 0.42)))),
+    ];
     const arm = (s: number) => {
       const a = bake(group(limb([0, 0, 0], [s * 0.1, -0.52, 0], 0.115, LOOK.ministerSuit), put(tube(0.115, 0.12, 0.05, LOOK.white, 'matte', 8), s * 0.105, -0.55, 0), put(ball(0.12, LOOK.skin, 'matte', [1, 1, 1], 1), s * 0.11, -0.65, 0)));
       return put(group(a), s * 0.52, 1.27 - HIP, 0);
@@ -110,34 +136,29 @@ export class Minister {
     this.tool = put(bake(scissors()), 0.11, -0.65, 0.1, 1.5);
     this.arms[1]!.add(this.tool);
     this.upper.position.y = HIP;
-    this.upper.add(put(body, 0, -HIP, 0), put(head, 0, -HIP, 0), put(this.face, 0, -HIP, 0), put(this.rest, 0, -HIP, 0), ...this.arms);
+    this.upper.add(put(body, 0, -HIP, 0), put(head, 0, -HIP, 0), ...this.faces.map((f) => put(f, 0, -HIP, 0)), ...this.arms);
     this.root.add(...this.legs, this.upper);
     this.root.scale.setScalar(1.08);
   }
 
-  /** `act` mówi, co robi rękami: macha, ściska dłoń, wyciera twarz albo tnie wstęgę. */
-  pose({ moving, act, dirty, splats, time, dt }: { moving: boolean; act: 'wave' | 'shake' | 'wipe' | 'cut'; dirty: boolean; splats: number; time: number; dt: number }): void {
+  /** `act` mówi, co robi rękami: macha, ściska dłoń, tnie wstęgę albo leży jak długi. `copy` to który to już sobowtór. */
+  pose({ moving, act, copy, time, dt }: { moving: boolean; act: 'wave' | 'shake' | 'cut' | 'lie'; copy: number; time: number; dt: number }): void {
     this.gait += ((moving ? 0.55 : 0) - this.gait) * (1 - Math.exp(-dt * 10));
     this.walk += dt * 7.4;
     const step = Math.sin(this.walk) * this.gait;
     this.legs[0]!.rotation.x = step;
     this.legs[1]!.rotation.x = -step;
     this.upper.position.y = HIP + Math.abs(Math.cos(this.walk)) * 0.05 * this.gait;
-    this.upper.rotation.set(act === 'wipe' ? 0.22 : 0, 0, Math.sin(this.walk) * 0.09 * this.gait + (act === 'wipe' ? Math.sin(time / 70) * 0.05 : 0));
+    this.upper.rotation.set(0, 0, Math.sin(this.walk) * 0.09 * this.gait);
     const [left, right] = this.arms as [THREE.Object3D, THREE.Object3D];
     const wag = Math.sin(time / 170);
-    if (act === 'wipe') {
-      left.rotation.set(-2.3, 0, -0.5 + Math.sin(time / 60) * 0.2);
-      right.rotation.set(-2.3, 0, 0.5 - Math.sin(time / 60) * 0.2);
-    } else {
-      left.rotation.set(-step * 0.6, 0, -0.1);
-      if (act === 'shake') right.rotation.set(-1.25 + Math.sin(time / 75) * 0.22, 0, -0.1);
-      else if (act === 'cut') right.rotation.set(-1.15 + Math.abs(wag) * 0.2, 0, -0.35);
-      else right.rotation.set(-2.6, 0, 0.25 + wag * 0.32);
-    }
+    left.rotation.set(act === 'lie' ? -2.7 : -step * 0.6, 0, act === 'lie' ? -0.5 : -0.1);
+    if (act === 'lie') right.rotation.set(-2.7, 0, 0.5);
+    else if (act === 'shake') right.rotation.set(-1.25 + Math.sin(time / 75) * 0.22, 0, -0.1);
+    else if (act === 'cut') right.rotation.set(-1.15 + Math.abs(wag) * 0.2, 0, -0.35);
+    else right.rotation.set(-2.6, 0, 0.25 + wag * 0.32);
     this.tool.visible = act === 'cut';
-    this.face.visible = dirty;
-    this.rest.visible = splats > 0 && !dirty;
+    this.faces.forEach((f, i) => (f.visible = i === Math.min(copy, this.faces.length - 1)));
   }
 }
 

@@ -339,10 +339,10 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   const vip = new VipHud(page, choice, art, quiet);
   const square = createVip(5, 1);
   vip.cards.showMenu();
-  vip.onEvents([0, 1, 2, 3, 4].flatMap((id) => [{ type: 'splat', player: id, splats: 1 }, { type: 'caught', player: id, whom: 1, wanted: false, x: 0, y: 0 }] as const), square, cast, 1);
+  vip.onEvents([0, 1, 2, 3, 4].flatMap((id) => [{ type: 'hit', player: id, left: 2, bomb: false }, { type: 'caught', player: id, whom: 1, wanted: false, x: 0, y: 0 }, { type: 'killed', player: id, whom: 1, x: 0, y: 0, z: 0 }] as const), square, cast, 1);
   for (const phase of ['plan', 'play', 'tally'] as const) {
     Object.assign(square, { phase, phaseAt: -900, phaseEndsAt: 999 });
-    vip.update(square, cast, 1, { x: 0, y: 0 }, 0);
+    vip.update(square, cast, 1, { x: 0, y: 0, z: 0 }, 0);
     vip.label(square, cast, 1, () => ({ x: 0, y: 0, behind: false }));
   }
   vip.showResults(square, cast, 1);
