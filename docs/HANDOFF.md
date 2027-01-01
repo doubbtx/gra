@@ -103,7 +103,7 @@ Po kwadransie bez gry serwer zasypia i budzi się około minuty. To normalne na 
 
 ## Dźwięki
 
-**Etapy 11–15 są zamówione.** 1 stycznia 2027 autor poprosił, żeby nagrał je drugi czat Claude przez ElevenLabs. To 304 pliki. Polecenie i sposób pracy są w `docs/audio/PROMPT.md`. Gdy przyjdą na gałąź `dzwieki`, podłącz je tak, jak niżej.
+**Etapy 11–21 są zamówione.** 1 stycznia 2027 autor poprosił, żeby drugi czat Claude nagrał przez ElevenLabs wszystko, czego brakuje. To 1419 plików. Polecenie i sposób pracy są w `docs/audio/PROMPT.md`. Gdy przyjdą na gałąź `dzwieki`, podłącz je tak, jak niżej.
 
 **Etap 11 czeka na nagrania.** W `docs/audio/VOICES.md` i `files.csv` jest 45 nowych kwestii. Przed pakowaniem dopisz je do odpowiednich list w grze i przypisz do zdarzeń. Skrypt pomija teksty spoza list. Po pakowaniu sprawdź wszystkie 45 par głos–tekst, zachowaj wykluczenia `retired` i sprawdź w grze, czy nie wracają te same żarty w kolejnych minigrach.
 
@@ -111,7 +111,16 @@ Po kwadransie bez gry serwer zasypia i budzi się około minuty. To normalne na 
 
 **Etap 13 czeka na nagrania.** To 55 plików do Nadgenerałów i 28 do Ostatniego gwoździa. W Nadgenerałach każda moc gra teraz pożyczony dźwięk: spis jest w `CASTS` w `src/heroes/ui/sound.ts`, więc po spakowaniu wystarczy podmienić tam nazwy.
 
-Zamówienie jest w `docs/audio/`: `PROMPT.md` to polecenie dla czatu od dźwięku razem z ustawieniem ElevenLabs, `VOICES.md` głosy, `EFFECTS.md` odgłosy, a `files.csv` lista plików. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Etapy 1–10 są włożone do gry (dzwieki 6d83230).
+**Etapy 16–21 czekają na nagrania.** Opis odgłosów, teł i muzyki jest w `docs/audio/EFEKTY-16.md`, a głosów w `docs/audio/GLOSY-19.md`. Przy podłączaniu:
+
+- **Podziel paczkę odgłosów.** Teraz wszystkie są w jednym pliku, rozpakowanym do pamięci. Po dołożeniu kilkuset byłoby to około 229 MB (dziś 94). Niech `pack-effects.ts` zrobi jedną paczkę wspólną i po jednej na minigrę, dociąganą przy jej otwarciu.
+- **Wykończenia w Nadgenerałach** składa `BEATS` w `src/heroes/ui/ends.ts`. Wystarczy podmienić tam nazwy na `gore_…`.
+- **Halinka (etap 19):** dopisz kwestie do `src/data/narrator.ts` razem z chwilą, w której je mówi. Kwestie o torcie w `vip` i `vipSwap` są nieaktualne i zastępują je nowe.
+- **Nowi generałowie (etap 20):** ich kwestie idą do `OWN_LINES` w `src/data/voices.ts`, a pole `voice` w `src/data/generals.ts` znika. Autor mógł coś skreślić, więc dopisz tylko to, co ma nagranie.
+- **Odgłosy bez słów** mają w `files.csv` rodzaj `grunt`. Skrypty go jeszcze nie znają.
+- **Muzyka:** daj osobny suwak i puszczaj ją cicho. Gra nie ma reklam ani opłat, a na tym opiera się licencja.
+
+Zamówienie jest w `docs/audio/`: `PROMPT.md` to polecenie dla czatu od dźwięku razem z ustawieniem ElevenLabs, `VOICES.md` głosy, `EFFECTS.md` i `EFEKTY-16.md` odgłosy, `GLOSY-19.md` nowe głosy, a `files.csv` lista plików. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Etapy 1–10 są włożone do gry (dzwieki 6d83230).
 
 ### Podłączanie nowych nagrań
 

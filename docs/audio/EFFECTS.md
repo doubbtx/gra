@@ -2,7 +2,7 @@
 
 Lista wszystkich dźwięków poza głosami. Zasady pracy są w [PROMPT.md](PROMPT.md), głosy w [VOICES.md](VOICES.md), a wszystkie nazwy plików naraz w [files.csv](files.csv).
 
-Nagrania z etapów 1–10 są dostarczone. Bieżące zamówienie efektów jest na końcu w etapie 12.
+Nagrania z etapów 1–10 są dostarczone. Czekają etapy 12 i 13 na końcu tego pliku oraz wszystko z [EFEKTY-16.md](EFEKTY-16.md).
 
 ## Jak to ma brzmieć
 

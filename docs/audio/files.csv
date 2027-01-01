@@ -1509,3 +1509,1118 @@ time_last2.wav,15,effect,Ekrany i sygnały,"Ostatnie pięć sekund, po jednym na
 time_last1.wav,15,effect,Ekrany i sygnały,"Ostatnie pięć sekund, po jednym na każdą",,"Single wooden mallet hit on an empty army cooking pot. File last5 is the lowest and softest, each next one is a little higher and harder, last1 is the brightest. Same pot in all five.","0,15-0,3"
 time_up_1.wav,15,effect,Ekrany i sygnały,Czas minął,,"Referee whistle blown short and hard by an out-of-breath man, cut off by one dull hit on a big metal lid. Dry, decisive ending.","0,7-1,3"
 time_up_2.wav,15,effect,Ekrany i sygnały,Czas minął,,"Referee whistle blown short and hard by an out-of-breath man, cut off by one dull hit on a big metal lid. Dry, decisive ending.","0,7-1,3"
+golf_crank_loop.wav,16,effect,Golf armatni,Obracanie lufy,,"hand crank turning an old bronze cannon on a wooden carriage, steady wooden creak and iron ratchet clicks, constant speed, seamless loop","2–4, pętla"
+golf_fuse_1.wav,16,effect,Golf armatni,"Przytrzymany strzał, lont",,"short rope fuse fizzing into a cannon touch hole, dry sparkling hiss that speeds up and stops dead","0,5–0,8"
+golf_fuse_2.wav,16,effect,Golf armatni,"Przytrzymany strzał, lont",,"short rope fuse fizzing into a cannon touch hole, dry sparkling hiss that speeds up and stops dead","0,5–0,8"
+golf_fire_1.wav,16,effect,Golf armatni,Własny wystrzał z armaty,,"old bronze cannon firing something big and soft, round hollow boom, then a heavy coat flapping away into the distance","0,7–1,1"
+golf_fire_2.wav,16,effect,Golf armatni,Własny wystrzał z armaty,,"old bronze cannon firing something big and soft, round hollow boom, then a heavy coat flapping away into the distance","0,7–1,1"
+golf_fire_3.wav,16,effect,Golf armatni,Własny wystrzał z armaty,,"old bronze cannon firing something big and soft, round hollow boom, then a heavy coat flapping away into the distance","0,7–1,1"
+golf_far_1.wav,16,effect,Golf armatni,Cudzy wystrzał z daleka,,"old cannon thump heard from across a field, dull and round, tiny flutter of cloth after it","0,5–0,9"
+golf_far_2.wav,16,effect,Golf armatni,Cudzy wystrzał z daleka,,"old cannon thump heard from across a field, dull and round, tiny flutter of cloth after it","0,5–0,9"
+golf_flight_loop.wav,16,effect,Golf armatni,Lot nad polem,,"strong air rushing past a flying heavy man, coat tails and medals flapping fast, no engine, constant, seamless loop","3–4, pętla"
+golf_umbrella_1.wav,16,effect,Golf armatni,Parasol w locie,,"big old black umbrella snapping open in strong wind, wire ribs click, canvas pulls tight with a whump","0,25–0,45"
+golf_umbrella_2.wav,16,effect,Golf armatni,Parasol w locie,,"big old black umbrella snapping open in strong wind, wire ribs click, canvas pulls tight with a whump","0,25–0,45"
+golf_shut_1.wav,16,effect,Golf armatni,Parasol pęka albo się składa,,"umbrella turned inside out by wind, wire ribs popping, wet canvas flap","0,2–0,35"
+golf_turf_1.wav,16,effect,Golf armatni,Lądowanie na trawie,,"heavy uniformed man ploughs into soft turf, low earthy thud, grass tearing, medals jingling once","0,35–0,6"
+golf_turf_2.wav,16,effect,Golf armatni,Lądowanie na trawie,,"heavy uniformed man ploughs into soft turf, low earthy thud, grass tearing, medals jingling once","0,35–0,6"
+golf_turf_3.wav,16,effect,Golf armatni,Lądowanie na trawie,,"heavy uniformed man ploughs into soft turf, low earthy thud, grass tearing, medals jingling once","0,35–0,6"
+golf_turf_4.wav,16,effect,Golf armatni,Lądowanie na trawie,,"heavy uniformed man ploughs into soft turf, low earthy thud, grass tearing, medals jingling once","0,35–0,6"
+golf_roll_1.wav,16,effect,Golf armatni,Turlanie się po trawie,,"round heavy body rolling a few turns over grass, soft uneven thumps, buttons and medals rattling, slowing down","0,5–0,9"
+golf_roll_2.wav,16,effect,Golf armatni,Turlanie się po trawie,,"round heavy body rolling a few turns over grass, soft uneven thumps, buttons and medals rattling, slowing down","0,5–0,9"
+golf_cup_1.wav,16,effect,Golf armatni,Wpada do dołka,,"heavy body dropping feet first into a narrow earth hole, hollow plop, flag pole rattling around its socket","0,5–0,8"
+golf_cup_2.wav,16,effect,Golf armatni,Wpada do dołka,,"heavy body dropping feet first into a narrow earth hole, hollow plop, flag pole rattling around its socket","0,5–0,8"
+golf_ace_1.wav,16,effect,Golf armatni,Trafienie za pierwszym strzałem,,"hollow plop into a hole, flag pole rattling, then a small brass ship bell struck twice, bright and proud","0,9–1,4"
+golf_mud_1.wav,16,effect,Golf armatni,Lądowanie w błocie,,"heavy man belly flops into deep mud, fat wet slap, slow sucking bubble at the end","0,4–0,7"
+golf_mud_2.wav,16,effect,Golf armatni,Lądowanie w błocie,,"heavy man belly flops into deep mud, fat wet slap, slow sucking bubble at the end","0,4–0,7"
+golf_stuck_1.wav,16,effect,Golf armatni,Armata grzęźnie w błocie,,"iron cannon wheel sinking into thick mud, wet squelch and a tired wooden creak","0,3–0,5"
+golf_stuck_2.wav,16,effect,Golf armatni,Armata grzęźnie w błocie,,"iron cannon wheel sinking into thick mud, wet squelch and a tired wooden creak","0,3–0,5"
+golf_out_1.wav,16,effect,Golf armatni,Wypada poza pole,,"body crashing through a wooden fence and into bushes, one plank cracks, twigs snap, leaves settle","0,5–0,8"
+golf_out_2.wav,16,effect,Golf armatni,Wypada poza pole,,"body crashing through a wooden fence and into bushes, one plank cracks, twigs snap, leaves settle","0,5–0,8"
+golf_wall_1.wav,16,effect,Golf armatni,Uderza w mur,,"big soft body hitting a brick wall flat, padded slap, then a slow squeaky slide down the bricks","0,5–0,9"
+golf_wall_2.wav,16,effect,Golf armatni,Uderza w mur,,"big soft body hitting a brick wall flat, padded slap, then a slow squeaky slide down the bricks","0,5–0,9"
+golf_roof_1.wav,16,effect,Golf armatni,Zjeżdża z dachu,,"body sliding down clay roof tiles, rattling clatter getting faster, one tile slips off at the end","0,7–1,1"
+golf_roof_2.wav,16,effect,Golf armatni,Zjeżdża z dachu,,"body sliding down clay roof tiles, rattling clatter getting faster, one tile slips off at the end","0,7–1,1"
+golf_gate_1.wav,16,effect,Golf armatni,Zamknięta brama,,"heavy body bouncing off a closed iron gate, big ringing clang, loose bolt rattling","0,4–0,7"
+golf_gate_2.wav,16,effect,Golf armatni,Zamknięta brama,,"heavy body bouncing off a closed iron gate, big ringing clang, loose bolt rattling","0,4–0,7"
+golf_sail_1.wav,16,effect,Golf armatni,Łopata wiatraka,,"large wooden windmill sail batting a heavy body away, broad plank smack with a swinging whoosh","0,35–0,6"
+golf_sail_2.wav,16,effect,Golf armatni,Łopata wiatraka,,"large wooden windmill sail batting a heavy body away, broad plank smack with a swinging whoosh","0,35–0,6"
+golf_mill_loop.wav,16,effect,Golf armatni,Wiatrak na polu,,"old wooden windmill turning slowly, regular creak of the shaft and soft canvas swish, seamless loop","3–4, pętla"
+golf_train_loop.wav,16,effect,Golf armatni,Jadąca kolejka,,"tiny narrow gauge steam train passing at constant distance, quick light chuffs and wheel clicks, seamless loop","3–4, pętla"
+golf_train_1.wav,16,effect,Golf armatni,Uderza w pociąg,,short angry steam whistle peep cut off by a heavy body thudding against a small iron locomotive,"0,5–0,8"
+golf_train_2.wav,16,effect,Golf armatni,Uderza w pociąg,,short angry steam whistle peep cut off by a heavy body thudding against a small iron locomotive,"0,5–0,8"
+golf_hay_1.wav,16,effect,Golf armatni,Odbicie od siana,,"body bouncing off a big haystack, dry crunchy whump, straw springing back","0,35–0,6"
+golf_hay_2.wav,16,effect,Golf armatni,Odbicie od siana,,"body bouncing off a big haystack, dry crunchy whump, straw springing back","0,35–0,6"
+golf_cow_1.wav,16,effect,Golf armatni,Odbicie od krowy,,"soft fat thud against a cow's side followed by one short offended moo, small bell clank","0,5–0,9"
+golf_cow_2.wav,16,effect,Golf armatni,Odbicie od krowy,,"soft fat thud against a cow's side followed by one short offended moo, small bell clank","0,5–0,9"
+golf_ice_1.wav,16,effect,Golf armatni,Ślizg po lodzie,,"heavy body sliding on its stomach over smooth ice, long squeaky glide, light crackle","0,5–0,8"
+golf_ice_2.wav,16,effect,Golf armatni,Ślizg po lodzie,,"heavy body sliding on its stomach over smooth ice, long squeaky glide, light crackle","0,5–0,8"
+golf_flip_1.wav,16,effect,Golf armatni,Odwrócenie cudzej armaty,,"wooden cannon carriage knocked round on its squeaky axle, half a turn, ending in a heavy clunk","0,4–0,65"
+golf_flip_2.wav,16,effect,Golf armatni,Odwrócenie cudzej armaty,,"wooden cannon carriage knocked round on its squeaky axle, half a turn, ending in a heavy clunk","0,4–0,65"
+golf_flag_1.wav,16,effect,Golf armatni,Flaga zmienia miejsce,,"flag pole yanked out of the ground with an earthy pop, canvas flutter, then rammed back into turf","0,5–0,8"
+golf_flag_2.wav,16,effect,Golf armatni,Flaga zmienia miejsce,,"flag pole yanked out of the ground with an earthy pop, canvas flutter, then rammed back into turf","0,5–0,8"
+golf_shell_1.wav,16,effect,Golf armatni,Ostrzał lecących,,"small mortar tube thump from behind a bush, hollow and short, no whistle","0,25–0,45"
+golf_shell_2.wav,16,effect,Golf armatni,Ostrzał lecących,,"small mortar tube thump from behind a bush, hollow and short, no whistle","0,25–0,45"
+golf_flak_1.wav,16,effect,Golf armatni,Pocisk pęka obok lecącego,,"flak shell bursting close in the air, dry puffy crack, a few light fragments whizzing away","0,35–0,6"
+golf_flak_2.wav,16,effect,Golf armatni,Pocisk pęka obok lecącego,,"flak shell bursting close in the air, dry puffy crack, a few light fragments whizzing away","0,35–0,6"
+golf_flak_3.wav,16,effect,Golf armatni,Pocisk pęka obok lecącego,,"flak shell bursting close in the air, dry puffy crack, a few light fragments whizzing away","0,35–0,6"
+golf_power_1.wav,16,effect,Golf armatni,Obręcz w najlepszym miejscu,,"one clear small brass click, like a tape measure stopping at the right mark","0,12–0,2"
+golf_power_2.wav,16,effect,Golf armatni,Obręcz w najlepszym miejscu,,"one clear small brass click, like a tape measure stopping at the right mark","0,12–0,2"
+scrap_part_1.wav,16,effect,Wojna złomów: warsztat i jazda,Wybrana część przykręcona,,"heavy scrap metal part slammed onto a car frame, two quick ratchet clicks, solid clunk","0,25–0,45"
+scrap_part_2.wav,16,effect,Wojna złomów: warsztat i jazda,Wybrana część przykręcona,,"heavy scrap metal part slammed onto a car frame, two quick ratchet clicks, solid clunk","0,25–0,45"
+scrap_part_3.wav,16,effect,Wojna złomów: warsztat i jazda,Wybrana część przykręcona,,"heavy scrap metal part slammed onto a car frame, two quick ratchet clicks, solid clunk","0,25–0,45"
+scrap_swap_1.wav,16,effect,Wojna złomów: warsztat i jazda,Zmiana wyboru części,,"metal part dragged off a steel workbench and another one set down, short clank","0,2–0,35"
+scrap_swap_2.wav,16,effect,Wojna złomów: warsztat i jazda,Zmiana wyboru części,,"metal part dragged off a steel workbench and another one set down, short clank","0,2–0,35"
+scrap_ready_1.wav,16,effect,Wojna złomów: warsztat i jazda,Auto gotowe,,"car bonnet slammed shut and slapped twice with an open hand, tin body shivers","0,4–0,7"
+scrap_ready_2.wav,16,effect,Wojna złomów: warsztat i jazda,Auto gotowe,,"car bonnet slammed shut and slapped twice with an open hand, tin body shivers","0,4–0,7"
+scrap_truck_loop.wav,16,effect,Wojna złomów: warsztat i jazda,Silnik ciężarówki,,"old army truck diesel at medium revs, heavy knocking, loose tailgate rattle, constant pitch, seamless loop","2–4, pętla"
+scrap_tracks_loop.wav,16,effect,Wojna złomów: warsztat i jazda,Silnik na gąsienicach,,"small tracked vehicle, low diesel drone with steady clanking of steel tracks, constant pitch, seamless loop","2–4, pętla"
+scrap_hover_loop.wav,16,effect,Wojna złomów: warsztat i jazda,Poduszkowiec,,"home made hovercraft, big fan blowing under a flapping rubber skirt, hollow roar, constant pitch, seamless loop","2–4, pętla"
+scrap_tractor_loop.wav,16,effect,Wojna złomów: warsztat i jazda,Traktor,,"old one cylinder farm tractor, slow separate popping strokes, tin exhaust flap clicking, constant speed, seamless loop","2–4, pętla"
+scrap_roller_loop.wav,16,effect,Wojna złomów: warsztat i jazda,Walec,,"road roller, very low slow diesel and a heavy steel drum grinding gravel, constant pitch, seamless loop","2–4, pętla"
+scrap_race_loop.wav,16,effect,Wojna złomów: warsztat i jazda,Silnik wyścigowy,,"tuned racing engine without exhaust pipe, hoarse high snarl, constant pitch, seamless loop","2–4, pętla"
+scrap_electric_loop.wav,16,effect,Wojna złomów: warsztat i jazda,Silnik elektryczny,,"milk float electric motor under load, clean whine with a worn bearing, constant pitch, seamless loop","2–4, pętla"
+scrap_moonshine_1.wav,16,effect,Wojna złomów: warsztat i jazda,Silnik na bimber czka,,"engine running on home made alcohol hiccups, wet cough, loud backfire pop and a small burp of flame","0,4–0,7"
+scrap_moonshine_2.wav,16,effect,Wojna złomów: warsztat i jazda,Silnik na bimber czka,,"engine running on home made alcohol hiccups, wet cough, loud backfire pop and a small burp of flame","0,4–0,7"
+scrap_horn_1.wav,16,effect,Wojna złomów: warsztat i jazda,Klakson,,"broken old car horn, sour brassy honk that dies halfway","0,3–0,7"
+scrap_horn_2.wav,16,effect,Wojna złomów: warsztat i jazda,Klakson,,"broken old car horn, sour brassy honk that dies halfway","0,3–0,7"
+scrap_horn_3.wav,16,effect,Wojna złomów: warsztat i jazda,Klakson,,"broken old car horn, sour brassy honk that dies halfway","0,3–0,7"
+scrap_skid_loop.wav,16,effect,Wojna złomów: warsztat i jazda,Poślizg na żwirze i blasze,,"worn tyres sliding over gravel and bits of scrap metal, steady rasp, constant level, seamless loop","2–3, pętla"
+scrap_saw_loop.wav,16,effect,Wojna złomów: bronie,Piła kręci się,,"big circular saw blade spinning free on a car front, singing steel whirr, constant pitch, seamless loop","2–4, pętla"
+scrap_saw_cut_1.wav,16,effect,Wojna złomów: bronie,Piła tnie blachę,,"circular saw biting into car sheet metal, harsh bright shriek with sparks spraying, abrupt end","0,3–0,6"
+scrap_saw_cut_2.wav,16,effect,Wojna złomów: bronie,Piła tnie blachę,,"circular saw biting into car sheet metal, harsh bright shriek with sparks spraying, abrupt end","0,3–0,6"
+scrap_saw_cut_3.wav,16,effect,Wojna złomów: bronie,Piła tnie blachę,,"circular saw biting into car sheet metal, harsh bright shriek with sparks spraying, abrupt end","0,3–0,6"
+scrap_spikes_1.wav,16,effect,Wojna złomów: bronie,Kolce wbijają się w auto,,"several thick steel spikes punching through a tin car door at once, sharp crunch and a dull stop","0,3–0,5"
+scrap_spikes_2.wav,16,effect,Wojna złomów: bronie,Kolce wbijają się w auto,,"several thick steel spikes punching through a tin car door at once, sharp crunch and a dull stop","0,3–0,5"
+scrap_wedge_1.wav,16,effect,Wojna złomów: bronie,Klin podważa auto,,"steel ramp scraping under a car and flipping it up, grinding slide ending with a springy lift","0,35–0,6"
+scrap_wedge_2.wav,16,effect,Wojna złomów: bronie,Klin podważa auto,,"steel ramp scraping under a car and flipping it up, grinding slide ending with a springy lift","0,35–0,6"
+scrap_flame_loop.wav,16,effect,Wojna złomów: bronie,Miotacz ognia,,"close flamethrower jet burning steadily, deep fluttering roar, hissing nozzle, constant, seamless loop","2–4, pętla"
+scrap_flame_on_1.wav,16,effect,Wojna złomów: bronie,Zapłon miotacza,,gas nozzle clicks twice and lights with a heavy fwoomp,"0,25–0,4"
+scrap_flame_on_2.wav,16,effect,Wojna złomów: bronie,Zapłon miotacza,,gas nozzle clicks twice and lights with a heavy fwoomp,"0,25–0,4"
+scrap_zap_1.wav,16,effect,Wojna złomów: bronie,Paralizator,,"huge cattle prod discharge, fat electric crack, short angry buzz, metal hull twitching","0,3–0,55"
+scrap_zap_2.wav,16,effect,Wojna złomów: bronie,Paralizator,,"huge cattle prod discharge, fat electric crack, short angry buzz, metal hull twitching","0,3–0,55"
+scrap_zap_3.wav,16,effect,Wojna złomów: bronie,Paralizator,,"huge cattle prod discharge, fat electric crack, short angry buzz, metal hull twitching","0,3–0,55"
+scrap_wet_zap_1.wav,16,effect,Wojna złomów: bronie,Paralizator trafia w mokrego,,"big electric discharge into a soaked car, loud crack, sizzling steam and water spitting","0,4–0,7"
+scrap_wet_zap_2.wav,16,effect,Wojna złomów: bronie,Paralizator trafia w mokrego,,"big electric discharge into a soaked car, loud crack, sizzling steam and water spitting","0,4–0,7"
+scrap_drill_loop.wav,16,effect,Wojna złomów: bronie,Wiertło kręci się,,"large industrial drill turning slowly under load, grinding screw rhythm, constant pitch, seamless loop","2–4, pętla"
+scrap_drill_bite_1.wav,16,effect,Wojna złomów: bronie,Wiertło wchodzi głębiej,,"drill breaking through one more layer of thick steel, groan, then a sudden crunchy lurch","0,3–0,6"
+scrap_drill_bite_2.wav,16,effect,Wojna złomów: bronie,Wiertło wchodzi głębiej,,"drill breaking through one more layer of thick steel, groan, then a sudden crunchy lurch","0,3–0,6"
+scrap_fist_1.wav,16,effect,Wojna złomów: bronie,Pięść na sprężynie strzela,,"giant coil spring released with a deep twang, big leather boxing glove shooting forward","0,3–0,5"
+scrap_fist_2.wav,16,effect,Wojna złomów: bronie,Pięść na sprężynie strzela,,"giant coil spring released with a deep twang, big leather boxing glove shooting forward","0,3–0,5"
+scrap_fist_hit_1.wav,16,effect,Wojna złomów: bronie,Pięść trafia,,"massive leather boxing glove hitting a tin car, deep padded boom with the whole body ringing","0,35–0,6"
+scrap_fist_hit_2.wav,16,effect,Wojna złomów: bronie,Pięść trafia,,"massive leather boxing glove hitting a tin car, deep padded boom with the whole body ringing","0,35–0,6"
+scrap_claws_1.wav,16,effect,Wojna złomów: bronie,Szczypce łapią,,"hydraulic steel jaws snapping shut on a car body, hiss and a hard crunch, metal creaking","0,3–0,5"
+scrap_claws_2.wav,16,effect,Wojna złomów: bronie,Szczypce łapią,,"hydraulic steel jaws snapping shut on a car body, hiss and a hard crunch, metal creaking","0,3–0,5"
+scrap_cannon_1.wav,16,effect,Wojna złomów: bronie,Działo na dachu,,"small old tank gun fired from a car roof, hard round bang, recoil clank, shell case dropping","0,5–0,9"
+scrap_cannon_2.wav,16,effect,Wojna złomów: bronie,Działo na dachu,,"small old tank gun fired from a car roof, hard round bang, recoil clank, shell case dropping","0,5–0,9"
+scrap_cannon_3.wav,16,effect,Wojna złomów: bronie,Działo na dachu,,"small old tank gun fired from a car roof, hard round bang, recoil clank, shell case dropping","0,5–0,9"
+scrap_gun_1.wav,16,effect,Wojna złomów: bronie,Jeden strzał karabinu,,"one single dry shot of a rattling roof machine gun, short bolt clack, no tail","0,1–0,18"
+scrap_gun_2.wav,16,effect,Wojna złomów: bronie,Jeden strzał karabinu,,"one single dry shot of a rattling roof machine gun, short bolt clack, no tail","0,1–0,18"
+scrap_gun_3.wav,16,effect,Wojna złomów: bronie,Jeden strzał karabinu,,"one single dry shot of a rattling roof machine gun, short bolt clack, no tail","0,1–0,18"
+scrap_gun_4.wav,16,effect,Wojna złomów: bronie,Jeden strzał karabinu,,"one single dry shot of a rattling roof machine gun, short bolt clack, no tail","0,1–0,18"
+scrap_gun_low_1.wav,16,effect,Wojna złomów: bronie,Zabrakło prądu,,"weapon motor winding down, two weak clicks, disappointed whirr","0,2–0,35"
+scrap_gun_low_2.wav,16,effect,Wojna złomów: bronie,Zabrakło prądu,,"weapon motor winding down, two weak clicks, disappointed whirr","0,2–0,35"
+scrap_water_loop.wav,16,effect,Wojna złomów: bronie,Armatka wodna,,"fire engine water cannon at full pressure, dense roaring jet with pump hum, constant, seamless loop","2–4, pętla"
+scrap_water_hit_1.wav,16,effect,Wojna złomów: bronie,Woda zalewa auto,,"hard water jet slapping a tin car door, loud splash and drumming","0,3–0,5"
+scrap_water_hit_2.wav,16,effect,Wojna złomów: bronie,Woda zalewa auto,,"hard water jet slapping a tin car door, loud splash and drumming","0,3–0,5"
+scrap_magnet_loop.wav,16,effect,Wojna złomów: bronie,Magnes działa,,"huge electromagnet humming low with small loose screws trembling on steel, constant, seamless loop","2–4, pętla"
+scrap_harpoon_1.wav,16,effect,Wojna złomów: bronie,Wystrzał harpuna,,"harpoon gun fired with compressed air, sharp pop, steel rope whipping off a reel","0,3–0,5"
+scrap_harpoon_2.wav,16,effect,Wojna złomów: bronie,Wystrzał harpuna,,"harpoon gun fired with compressed air, sharp pop, steel rope whipping off a reel","0,3–0,5"
+scrap_harpoon_hit_1.wav,16,effect,Wojna złomów: bronie,Harpun wbity,,"harpoon punching into a car door with a hard thunk, steel rope snapping tight","0,25–0,45"
+scrap_harpoon_hit_2.wav,16,effect,Wojna złomów: bronie,Harpun wbity,,"harpoon punching into a car door with a hard thunk, steel rope snapping tight","0,25–0,45"
+scrap_rope_1.wav,16,effect,Wojna złomów: bronie,Lina pęka,,"tight steel rope snapping, high metallic twang and a whipping end","0,3–0,5"
+scrap_rope_2.wav,16,effect,Wojna złomów: bronie,Lina pęka,,"tight steel rope snapping, high metallic twang and a whipping end","0,3–0,5"
+scrap_mortar_1.wav,16,effect,Wojna złomów: bronie,Moździerz strzela,,"fat mortar tube on a car roof, hollow deep thump, springs squeaking","0,35–0,6"
+scrap_mortar_2.wav,16,effect,Wojna złomów: bronie,Moździerz strzela,,"fat mortar tube on a car roof, hollow deep thump, springs squeaking","0,35–0,6"
+scrap_coil_1.wav,16,effect,Wojna złomów: bronie,Piorun z cewki,,"tesla coil bolt jumping through three cars, three fast crackling snaps, last one the biggest","0,4–0,7"
+scrap_coil_2.wav,16,effect,Wojna złomów: bronie,Piorun z cewki,,"tesla coil bolt jumping through three cars, three fast crackling snaps, last one the biggest","0,4–0,7"
+scrap_coil_3.wav,16,effect,Wojna złomów: bronie,Piorun z cewki,,"tesla coil bolt jumping through three cars, three fast crackling snaps, last one the biggest","0,4–0,7"
+scrap_coil_loop.wav,16,effect,Wojna złomów: bronie,Cewka się ładuje,,"tesla coil idling, nervous low buzz with tiny irregular sparks, constant, seamless loop","2–4, pętla"
+scrap_soup_1.wav,16,effect,Wojna złomów: bronie,Kocioł strzela grochówką,,"heavy pot lid clanging open and a thick load of pea soup thrown out, wet gulp","0,35–0,6"
+scrap_soup_2.wav,16,effect,Wojna złomów: bronie,Kocioł strzela grochówką,,"heavy pot lid clanging open and a thick load of pea soup thrown out, wet gulp","0,35–0,6"
+scrap_soup_hit_1.wav,16,effect,Wojna złomów: bronie,Grochówka na szybie,,"bucket of thick pea soup splattering on a windscreen, heavy wet slap, peas pattering on tin","0,4–0,7"
+scrap_soup_hit_2.wav,16,effect,Wojna złomów: bronie,Grochówka na szybie,,"bucket of thick pea soup splattering on a windscreen, heavy wet slap, peas pattering on tin","0,4–0,7"
+scrap_oil_1.wav,16,effect,Wojna złomów: bronie,Wylany olej,,"drum of thick oil glugging out onto gravel, two fat gulps and a slippery spread","0,4–0,7"
+scrap_oil_2.wav,16,effect,Wojna złomów: bronie,Wylany olej,,"drum of thick oil glugging out onto gravel, two fat gulps and a slippery spread","0,4–0,7"
+scrap_rocket_1.wav,16,effect,Wojna złomów: bronie,Rakieta z tyłu,,"home made rocket booster igniting behind a car, tearing whoosh with rattling bolts, fading","0,6–1,0"
+scrap_rocket_2.wav,16,effect,Wojna złomów: bronie,Rakieta z tyłu,,"home made rocket booster igniting behind a car, tearing whoosh with rattling bolts, fading","0,6–1,0"
+scrap_mine_1.wav,16,effect,Wojna złomów: bronie,Mina zostaje na ziemi,,"heavy metal disc dropped on gravel, clank and one small arming click","0,25–0,45"
+scrap_mine_2.wav,16,effect,Wojna złomów: bronie,Mina zostaje na ziemi,,"heavy metal disc dropped on gravel, clank and one small arming click","0,25–0,45"
+scrap_smoke_1.wav,16,effect,Wojna złomów: bronie,Zasłona dymna,,"smoke canister popping open, thick rushing hiss that softens into a cloud","0,5–0,9"
+scrap_smoke_2.wav,16,effect,Wojna złomów: bronie,Zasłona dymna,,"smoke canister popping open, thick rushing hiss that softens into a cloud","0,5–0,9"
+scrap_spring_1.wav,16,effect,Wojna złomów: bronie,Auto wyskakuje na sprężynie,,"giant suspension springs launching a whole car, deep boing with rattling tin","0,35–0,6"
+scrap_spring_2.wav,16,effect,Wojna złomów: bronie,Auto wyskakuje na sprężynie,,"giant suspension springs launching a whole car, deep boing with rattling tin","0,35–0,6"
+scrap_slam_1.wav,16,effect,Wojna złomów: bronie,Auto spada na auto,,"whole car falling flat onto another car, enormous tin crunch, glass and hubcaps jumping","0,5–0,8"
+scrap_slam_2.wav,16,effect,Wojna złomów: bronie,Auto spada na auto,,"whole car falling flat onto another car, enormous tin crunch, glass and hubcaps jumping","0,5–0,8"
+scrap_chain_loop.wav,16,effect,Wojna złomów: bronie,Kula wlecze się na łańcuchu,,"heavy iron ball dragged by a chain over gravel, steady scrape and chain clinks, seamless loop","2–4, pętla"
+scrap_ball_1.wav,16,effect,Wojna złomów: bronie,Kula trafia,,"iron wrecking ball hitting a car side, deep boom, door caving in, chain rattle","0,35–0,6"
+scrap_ball_2.wav,16,effect,Wojna złomów: bronie,Kula trafia,,"iron wrecking ball hitting a car side, deep boom, door caving in, chain rattle","0,35–0,6"
+scrap_fix_1.wav,16,effect,Wojna złomów: bronie,Narzędzia naprawiają,,"three fast hammer taps, ratchet burst and a part snapping back in place, satisfied clunk","0,5–0,8"
+scrap_fix_2.wav,16,effect,Wojna złomów: bronie,Narzędzia naprawiają,,"three fast hammer taps, ratchet burst and a part snapping back in place, satisfied clunk","0,5–0,8"
+scrap_blades_1.wav,16,effect,Wojna złomów: bronie,Kosy na kołach tną,,"scythe blades on wheel hubs slashing along a passing car, fast row of sharp metal scrapes","0,25–0,45"
+scrap_blades_2.wav,16,effect,Wojna złomów: bronie,Kosy na kołach tną,,"scythe blades on wheel hubs slashing along a passing car, fast row of sharp metal scrapes","0,25–0,45"
+scrap_bounce_1.wav,16,effect,Wojna złomów: bronie,Odbicie od opon,,"car bouncing off a wall of old tyres, fat rubber boing, slightly hollow","0,25–0,4"
+scrap_bounce_2.wav,16,effect,Wojna złomów: bronie,Odbicie od opon,,"car bouncing off a wall of old tyres, fat rubber boing, slightly hollow","0,25–0,4"
+scrap_foam_1.wav,16,effect,Wojna złomów: bronie,Gaśnica,,"fire extinguisher blast, thick dry whoosh and flames choking out","0,4–0,7"
+scrap_foam_2.wav,16,effect,Wojna złomów: bronie,Gaśnica,,"fire extinguisher blast, thick dry whoosh and flames choking out","0,4–0,7"
+scrap_basket_1.wav,16,effect,Wojna złomów: bronie,Kosz zbiera złom,,"scrap pieces clattering into a wire basket, quick cheerful rattle","0,25–0,4"
+scrap_basket_2.wav,16,effect,Wojna złomów: bronie,Kosz zbiera złom,,"scrap pieces clattering into a wire basket, quick cheerful rattle","0,25–0,4"
+scrap_button_1.wav,16,effect,Wojna złomów: plac i zniszczenia,Czerwony przycisk maszyny,,"big red industrial button punched with a fist, heavy spring clunk","0,2–0,35"
+scrap_alarm_1.wav,16,effect,Wojna złomów: plac i zniszczenia,Maszyna zaraz ruszy,,"old factory warning buzzer, two hoarse short bursts","0,6–1,0"
+scrap_alarm_2.wav,16,effect,Wojna złomów: plac i zniszczenia,Maszyna zaraz ruszy,,"old factory warning buzzer, two hoarse short bursts","0,6–1,0"
+scrap_press_1.wav,16,effect,Wojna złomów: plac i zniszczenia,Zgniatarka uderza,,"hydraulic car crusher slamming down, deep hiss, colossal crunch of steel, short settling creak","0,7–1,1"
+scrap_press_2.wav,16,effect,Wojna złomów: plac i zniszczenia,Zgniatarka uderza,,"hydraulic car crusher slamming down, deep hiss, colossal crunch of steel, short settling creak","0,7–1,1"
+scrap_grill_loop.wav,16,effect,Wojna złomów: plac i zniszczenia,Rozgrzany ruszt,,"large red hot iron grate, low gas roar with crackling grease, constant, seamless loop","2–4, pętla"
+scrap_beam_loop.wav,16,effect,Wojna złomów: plac i zniszczenia,Kręcioła się obraca,,"long steel girder spinning on a rusty motor, heavy repeated whoosh with a grinding bearing, seamless loop","2–4, pętla"
+scrap_beam_1.wav,16,effect,Wojna złomów: plac i zniszczenia,Kręcioła trafia auto,,"spinning steel girder sweeping a car away, deep clang and a flying tin body","0,4–0,7"
+scrap_beam_2.wav,16,effect,Wojna złomów: plac i zniszczenia,Kręcioła trafia auto,,"spinning steel girder sweeping a car away, deep clang and a flying tin body","0,4–0,7"
+scrap_lift_loop.wav,16,effect,Wojna złomów: plac i zniszczenia,Elektromagnes trzyma auto,,"big yard crane magnet, strong transformer hum, hanging car creaking and swinging, seamless loop","2–4, pętla"
+scrap_lift_drop_1.wav,16,effect,Wojna złomów: plac i zniszczenia,Elektromagnes puszcza auto,,"magnet switch clunks off, short falling whistle of a car, massive flat crash","0,7–1,1"
+scrap_lift_drop_2.wav,16,effect,Wojna złomów: plac i zniszczenia,Elektromagnes puszcza auto,,"magnet switch clunks off, short falling whistle of a car, massive flat crash","0,7–1,1"
+scrap_barrel_1.wav,16,effect,Wojna złomów: plac i zniszczenia,Beczka wybucha,,"petrol barrel exploding, tight punchy bang with a fire burst, barrel lid clanging down later","0,6–1,0"
+scrap_barrel_2.wav,16,effect,Wojna złomów: plac i zniszczenia,Beczka wybucha,,"petrol barrel exploding, tight punchy bang with a fire burst, barrel lid clanging down later","0,6–1,0"
+scrap_bump_1.wav,16,effect,Wojna złomów: plac i zniszczenia,Lekkie zderzenie,,"two tin cars nudging each other, short dull clunk with a loose panel rattle","0,2–0,35"
+scrap_bump_2.wav,16,effect,Wojna złomów: plac i zniszczenia,Lekkie zderzenie,,"two tin cars nudging each other, short dull clunk with a loose panel rattle","0,2–0,35"
+scrap_bump_3.wav,16,effect,Wojna złomów: plac i zniszczenia,Lekkie zderzenie,,"two tin cars nudging each other, short dull clunk with a loose panel rattle","0,2–0,35"
+scrap_bump_4.wav,16,effect,Wojna złomów: plac i zniszczenia,Lekkie zderzenie,,"two tin cars nudging each other, short dull clunk with a loose panel rattle","0,2–0,35"
+scrap_crash_1.wav,16,effect,Wojna złomów: plac i zniszczenia,Mocne zderzenie,,"two scrap cars ramming at full speed, big crunchy metal hit, glass tinkle and a bouncing bolt","0,45–0,8"
+scrap_crash_2.wav,16,effect,Wojna złomów: plac i zniszczenia,Mocne zderzenie,,"two scrap cars ramming at full speed, big crunchy metal hit, glass tinkle and a bouncing bolt","0,45–0,8"
+scrap_crash_3.wav,16,effect,Wojna złomów: plac i zniszczenia,Mocne zderzenie,,"two scrap cars ramming at full speed, big crunchy metal hit, glass tinkle and a bouncing bolt","0,45–0,8"
+scrap_crash_4.wav,16,effect,Wojna złomów: plac i zniszczenia,Mocne zderzenie,,"two scrap cars ramming at full speed, big crunchy metal hit, glass tinkle and a bouncing bolt","0,45–0,8"
+scrap_tear_1.wav,16,effect,Wojna złomów: plac i zniszczenia,Część się odrywa,,"bolted car part ripped off, tearing sheet metal shriek, part clattering away","0,35–0,6"
+scrap_tear_2.wav,16,effect,Wojna złomów: plac i zniszczenia,Część się odrywa,,"bolted car part ripped off, tearing sheet metal shriek, part clattering away","0,35–0,6"
+scrap_tear_3.wav,16,effect,Wojna złomów: plac i zniszczenia,Część się odrywa,,"bolted car part ripped off, tearing sheet metal shriek, part clattering away","0,35–0,6"
+scrap_tear_4.wav,16,effect,Wojna złomów: plac i zniszczenia,Część się odrywa,,"bolted car part ripped off, tearing sheet metal shriek, part clattering away","0,35–0,6"
+scrap_flip_1.wav,16,effect,Wojna złomów: plac i zniszczenia,Auto ląduje na dachu,,"car rolling over and landing on its roof, creaking turn, flat tin crash, wheels spinning free","0,7–1,1"
+scrap_flip_2.wav,16,effect,Wojna złomów: plac i zniszczenia,Auto ląduje na dachu,,"car rolling over and landing on its roof, creaking turn, flat tin crash, wheels spinning free","0,7–1,1"
+scrap_wreck_1.wav,16,effect,Wojna złomów: plac i zniszczenia,Auto zniszczone,,"scrap car falling apart completely, engine cough, short blast, doors, wheels and springs dropping one by one","0,8–1,3"
+scrap_wreck_2.wav,16,effect,Wojna złomów: plac i zniszczenia,Auto zniszczone,,"scrap car falling apart completely, engine cough, short blast, doors, wheels and springs dropping one by one","0,8–1,3"
+scrap_wreck_3.wav,16,effect,Wojna złomów: plac i zniszczenia,Auto zniszczone,,"scrap car falling apart completely, engine cough, short blast, doors, wheels and springs dropping one by one","0,8–1,3"
+scrap_ignite_1.wav,16,effect,Wojna złomów: plac i zniszczenia,Kałuża oleju się zapala,,"oil puddle catching fire, wide soft fwoomp spreading across the ground","0,35–0,6"
+scrap_ignite_2.wav,16,effect,Wojna złomów: plac i zniszczenia,Kałuża oleju się zapala,,"oil puddle catching fire, wide soft fwoomp spreading across the ground","0,35–0,6"
+scrap_burn_loop.wav,16,effect,Wojna złomów: plac i zniszczenia,Auto płonie,,"burning car close by, crackling fire, popping paint and hissing rubber, constant, seamless loop","3–5, pętla"
+scrap_low_loop.wav,16,effect,Wojna złomów: plac i zniszczenia,Twoje auto ledwo żyje,,"dying engine warning inside a cabin, loose belt squeal and a tired rhythmic knocking, seamless loop","2–3, pętla"
+scrap_squeeze_1.wav,16,effect,Wojna złomów: plac i zniszczenia,Ściany złomowiska się zsuwają,,"huge steel press walls starting to move, long rusty groan and a deep clunk of chains","1,0–1,6"
+scrap_squeeze_2.wav,16,effect,Wojna złomów: plac i zniszczenia,Ściany złomowiska się zsuwają,,"huge steel press walls starting to move, long rusty groan and a deep clunk of chains","1,0–1,6"
+scrap_squeeze_loop.wav,16,effect,Wojna złomów: plac i zniszczenia,Ściany jadą,,"massive steel walls sliding slowly inwards, deep rumble with regular chain links, seamless loop","3–5, pętla"
+hero_swing_1.wav,16,effect,Nadgenerałowie: walka,Zwykły zamach,,"fast fist cutting the air, tight crisp whoosh with a cape edge","0,12–0,22"
+hero_swing_2.wav,16,effect,Nadgenerałowie: walka,Zwykły zamach,,"fast fist cutting the air, tight crisp whoosh with a cape edge","0,12–0,22"
+hero_swing_3.wav,16,effect,Nadgenerałowie: walka,Zwykły zamach,,"fast fist cutting the air, tight crisp whoosh with a cape edge","0,12–0,22"
+hero_swing_heavy_1.wav,16,effect,Nadgenerałowie: walka,Mocny zamach,,"huge slow haymaker wind up and swing, deep pressure whoosh, glove leather creaking","0,3–0,5"
+hero_swing_heavy_2.wav,16,effect,Nadgenerałowie: walka,Mocny zamach,,"huge slow haymaker wind up and swing, deep pressure whoosh, glove leather creaking","0,3–0,5"
+hero_charge_loop.wav,16,effect,Nadgenerałowie: walka,Ładowanie mocnego ciosu,,"fist trembling with strain, rising leather creak held steady, low air pressure rumble, seamless loop","2–3, pętla"
+hero_charged_1.wav,16,effect,Nadgenerałowie: walka,Cios naładowany do końca,,"knuckles cracking once, sharp and close, tiny shockwave puff","0,15–0,3"
+hero_dash_1.wav,16,effect,Nadgenerałowie: walka,Zryw,,"body breaking into sudden flight, cape cracking like a whip, short sonic pop","0,2–0,35"
+hero_dash_2.wav,16,effect,Nadgenerałowie: walka,Zryw,,"body breaking into sudden flight, cape cracking like a whip, short sonic pop","0,2–0,35"
+hero_dash_3.wav,16,effect,Nadgenerałowie: walka,Zryw,,"body breaking into sudden flight, cape cracking like a whip, short sonic pop","0,2–0,35"
+hero_seize_1.wav,16,effect,Nadgenerałowie: walka,Chwyt za mundur,,"two big gloves grabbing thick uniform cloth and medals, hard jerk","0,2–0,35"
+hero_seize_2.wav,16,effect,Nadgenerałowie: walka,Chwyt za mundur,,"two big gloves grabbing thick uniform cloth and medals, hard jerk","0,2–0,35"
+hero_free_1.wav,16,effect,Nadgenerałowie: walka,Wyrwanie się z chwytu,,"uniform cloth ripped out of a grip, buttons popping off, quick slap","0,2–0,35"
+hero_free_2.wav,16,effect,Nadgenerałowie: walka,Wyrwanie się z chwytu,,"uniform cloth ripped out of a grip, buttons popping off, quick slap","0,2–0,35"
+hero_hurl_1.wav,16,effect,Nadgenerałowie: walka,Rzut przeciwnikiem,,"heavy man swung around and thrown, rising swinging whoosh and a cape flutter leaving fast","0,45–0,7"
+hero_hurl_2.wav,16,effect,Nadgenerałowie: walka,Rzut przeciwnikiem,,"heavy man swung around and thrown, rising swinging whoosh and a cape flutter leaving fast","0,45–0,7"
+hero_clash_1.wav,16,effect,Nadgenerałowie: walka,Dwie pięści się spotykają,,"two gigantic fists colliding in the air, hard crack and a round shockwave rolling out, windows rattling","0,5–0,9"
+hero_clash_2.wav,16,effect,Nadgenerałowie: walka,Dwie pięści się spotykają,,"two gigantic fists colliding in the air, hard crack and a round shockwave rolling out, windows rattling","0,5–0,9"
+hero_clash_3.wav,16,effect,Nadgenerałowie: walka,Dwie pięści się spotykają,,"two gigantic fists colliding in the air, hard crack and a round shockwave rolling out, windows rattling","0,5–0,9"
+hero_counter_1.wav,16,effect,Nadgenerałowie: walka,Blok albo kontra,,"open palm catching a heavy punch, tight leather slap and a low thump, sudden silence","0,3–0,5"
+hero_counter_2.wav,16,effect,Nadgenerałowie: walka,Blok albo kontra,,"open palm catching a heavy punch, tight leather slap and a low thump, sudden silence","0,3–0,5"
+hero_bowl_1.wav,16,effect,Nadgenerałowie: walka,Lecący zbija kogoś z nóg,,"flying body bowling over another man, two padded thuds and a helmet knock","0,35–0,6"
+hero_bowl_2.wav,16,effect,Nadgenerałowie: walka,Lecący zbija kogoś z nóg,,"flying body bowling over another man, two padded thuds and a helmet knock","0,35–0,6"
+hero_through_1.wav,16,effect,Nadgenerałowie: walka,Przebicie na wylot przez dom,,"man smashed through a whole brick house, two quick walls breaking and furniture crashing between them","0,45–0,8"
+hero_through_2.wav,16,effect,Nadgenerałowie: walka,Przebicie na wylot przez dom,,"man smashed through a whole brick house, two quick walls breaking and furniture crashing between them","0,45–0,8"
+hero_through_3.wav,16,effect,Nadgenerałowie: walka,Przebicie na wylot przez dom,,"man smashed through a whole brick house, two quick walls breaking and furniture crashing between them","0,45–0,8"
+hero_collapse_1.wav,16,effect,Nadgenerałowie: walka,Dom się zawala,,"old tenement house collapsing, cracking beams, sliding bricks, long dust fall, tight ending","1,0–1,8"
+hero_collapse_2.wav,16,effect,Nadgenerałowie: walka,Dom się zawala,,"old tenement house collapsing, cracking beams, sliding bricks, long dust fall, tight ending","1,0–1,8"
+hero_chunk_1.wav,16,effect,Nadgenerałowie: walka,Odpada kawał domu,,chunk of plaster and bricks breaking off a facade and hitting the street,"0,3–0,55"
+hero_chunk_2.wav,16,effect,Nadgenerałowie: walka,Odpada kawał domu,,chunk of plaster and bricks breaking off a facade and hitting the street,"0,3–0,55"
+hero_chunk_3.wav,16,effect,Nadgenerałowie: walka,Odpada kawał domu,,chunk of plaster and bricks breaking off a facade and hitting the street,"0,3–0,55"
+hero_chunk_4.wav,16,effect,Nadgenerałowie: walka,Odpada kawał domu,,chunk of plaster and bricks breaking off a facade and hitting the street,"0,3–0,55"
+hero_glass_1.wav,16,effect,Nadgenerałowie: walka,Szyby pękają,,"row of apartment windows bursting from a shockwave, bright tinkle, short","0,35–0,6"
+hero_glass_2.wav,16,effect,Nadgenerałowie: walka,Szyby pękają,,"row of apartment windows bursting from a shockwave, bright tinkle, short","0,35–0,6"
+hero_car_1.wav,16,effect,Nadgenerałowie: walka,Auto zgniecione,,"small old car crushed by a flying body, tin crunch, alarm chirping once and dying","0,5–0,9"
+hero_car_2.wav,16,effect,Nadgenerałowie: walka,Auto zgniecione,,"small old car crushed by a flying body, tin crunch, alarm chirping once and dying","0,5–0,9"
+hero_crater_1.wav,16,effect,Nadgenerałowie: walka,Wbicie w ziemię,,"man slammed into a street leaving a crater, massive low thump, paving stones jumping and settling","0,5–0,9"
+hero_crater_2.wav,16,effect,Nadgenerałowie: walka,Wbicie w ziemię,,"man slammed into a street leaving a crater, massive low thump, paving stones jumping and settling","0,5–0,9"
+hero_crater_3.wav,16,effect,Nadgenerałowie: walka,Wbicie w ziemię,,"man slammed into a street leaving a crater, massive low thump, paving stones jumping and settling","0,5–0,9"
+hero_recover_1.wav,16,effect,Nadgenerałowie: walka,Zatrzymanie się w locie,,"flying body braking hard in the air, reversed rushing wind and a snap of a cape","0,3–0,5"
+hero_recover_2.wav,16,effect,Nadgenerałowie: walka,Zatrzymanie się w locie,,"flying body braking hard in the air, reversed rushing wind and a snap of a cape","0,3–0,5"
+hero_soup_1.wav,16,effect,Nadgenerałowie: walka,Wypita grochówka leczy,,"quick huge gulps from a metal bowl, bowl slammed down, satisfied breath without voice","0,4–0,7"
+hero_soup_2.wav,16,effect,Nadgenerałowie: walka,Wypita grochówka leczy,,"quick huge gulps from a metal bowl, bowl slammed down, satisfied breath without voice","0,4–0,7"
+hero_revenge_1.wav,16,effect,Nadgenerałowie: walka,"Odegrany na tym, kto Cię zabił",,"bell hammer struck once on a helmet, dark and pleased, short","0,5–0,8"
+hero_giant_step_1.wav,16,effect,Nadgenerałowie: walka,Krok Kolosa,,"one footstep of a giant in army boots on a street, deep thud, manhole cover rattling","0,35–0,6"
+hero_giant_step_2.wav,16,effect,Nadgenerałowie: walka,Krok Kolosa,,"one footstep of a giant in army boots on a street, deep thud, manhole cover rattling","0,35–0,6"
+hero_giant_step_3.wav,16,effect,Nadgenerałowie: walka,Krok Kolosa,,"one footstep of a giant in army boots on a street, deep thud, manhole cover rattling","0,35–0,6"
+hero_ground_1.wav,16,effect,Nadgenerałowie: walka,Zwykłe lądowanie,,"flying man landing on rooftop tiles with both boots, firm thump, cape settling","0,3–0,5"
+hero_ground_2.wav,16,effect,Nadgenerałowie: walka,Zwykłe lądowanie,,"flying man landing on rooftop tiles with both boots, firm thump, cape settling","0,3–0,5"
+hero_flight_loop.wav,16,effect,Nadgenerałowie: walka,Lot,,"wind rushing past a man flying at medium speed, cape fluttering steadily, seamless loop","3–4, pętla"
+hero_fast_loop.wav,16,effect,Nadgenerałowie: walka,Szybki lot,,"very fast flight, dense tearing wind and hard cape flapping, seamless loop","3–4, pętla"
+hero_fall_loop.wav,16,effect,Nadgenerałowie: walka,Spadanie bez kontroli,,"tumbling fall from high up, wobbling whistling air, coat slapping around, seamless loop","3–4, pętla"
+hero_beam_loop.wav,16,effect,Nadgenerałowie: walka,Laser z oczu świeci,,"twin hot energy beams burning steadily, dense sizzling buzz, constant pitch, seamless loop","2–3, pętla"
+hero_cannonball_loop.wav,16,effect,Nadgenerałowie: walka,Żywa kula leci,,"round heavy body spinning through the air very fast, fluttering whirr, seamless loop","2–3, pętla"
+hero_last_1.wav,16,effect,Nadgenerałowie: walka,Zostało Ci mało siły,,"two slow muffled heartbeats under a ringing ear tone, close, inside the head","0,8–1,3"
+gore_through_1.wav,16,effect,Nadgenerałowie: wykończenia,Pięść wychodzi plecami,,"fist punched straight through a watermelon, hollow crack and wet burst","0,2–0,35"
+gore_through_2.wav,16,effect,Nadgenerałowie: wykończenia,Pięść wychodzi plecami,,"fist punched straight through a watermelon, hollow crack and wet burst","0,2–0,35"
+gore_through_3.wav,16,effect,Nadgenerałowie: wykończenia,Pięść wychodzi plecami,,"fist punched straight through a watermelon, hollow crack and wet burst","0,2–0,35"
+gore_out_1.wav,16,effect,Nadgenerałowie: wykończenia,Ręka wyjęta z dziury,,"arm pulled slowly out of a pumpkin, long sucking squelch ending in a plop","0,3–0,5"
+gore_out_2.wav,16,effect,Nadgenerałowie: wykończenia,Ręka wyjęta z dziury,,"arm pulled slowly out of a pumpkin, long sucking squelch ending in a plop","0,3–0,5"
+gore_pop_1.wav,16,effect,Nadgenerałowie: wykończenia,Głowa pęka,,"ripe melon bursting between two palms, tight pop with juicy spray","0,2–0,35"
+gore_pop_2.wav,16,effect,Nadgenerałowie: wykończenia,Głowa pęka,,"ripe melon bursting between two palms, tight pop with juicy spray","0,2–0,35"
+gore_pop_3.wav,16,effect,Nadgenerałowie: wykończenia,Głowa pęka,,"ripe melon bursting between two palms, tight pop with juicy spray","0,2–0,35"
+gore_splat_1.wav,16,effect,Nadgenerałowie: wykończenia,Coś mokrego ląduje,,"handful of wet tomatoes thrown on pavement, fat splat with small drips","0,2–0,4"
+gore_splat_2.wav,16,effect,Nadgenerałowie: wykończenia,Coś mokrego ląduje,,"handful of wet tomatoes thrown on pavement, fat splat with small drips","0,2–0,4"
+gore_splat_3.wav,16,effect,Nadgenerałowie: wykończenia,Coś mokrego ląduje,,"handful of wet tomatoes thrown on pavement, fat splat with small drips","0,2–0,4"
+gore_splat_4.wav,16,effect,Nadgenerałowie: wykończenia,Coś mokrego ląduje,,"handful of wet tomatoes thrown on pavement, fat splat with small drips","0,2–0,4"
+gore_rip_1.wav,16,effect,Nadgenerałowie: wykończenia,Oderwanie kawałka,,"uniform sleeve and something rubbery torn off together, cloth rip over a stretchy wet snap","0,3–0,5"
+gore_rip_2.wav,16,effect,Nadgenerałowie: wykończenia,Oderwanie kawałka,,"uniform sleeve and something rubbery torn off together, cloth rip over a stretchy wet snap","0,3–0,5"
+gore_rip_3.wav,16,effect,Nadgenerałowie: wykończenia,Oderwanie kawałka,,"uniform sleeve and something rubbery torn off together, cloth rip over a stretchy wet snap","0,3–0,5"
+gore_snap_1.wav,16,effect,Nadgenerałowie: wykończenia,Trzask na kolanie,,"thick bunch of celery snapped in half, dry and loud","0,1–0,2"
+gore_snap_2.wav,16,effect,Nadgenerałowie: wykończenia,Trzask na kolanie,,"thick bunch of celery snapped in half, dry and loud","0,1–0,2"
+gore_snap_3.wav,16,effect,Nadgenerałowie: wykończenia,Trzask na kolanie,,"thick bunch of celery snapped in half, dry and loud","0,1–0,2"
+gore_press_1.wav,16,effect,Nadgenerałowie: wykończenia,Zgniecenie,,"large cabbage squashed flat by a boot, crunch turning into mush","0,4–0,7"
+gore_press_2.wav,16,effect,Nadgenerałowie: wykończenia,Zgniecenie,,"large cabbage squashed flat by a boot, crunch turning into mush","0,4–0,7"
+gore_flat_1.wav,16,effect,Nadgenerałowie: wykończenia,Zostaje placek,,"thick wet pancake slapped on stone, edges flapping","0,3–0,5"
+gore_flat_2.wav,16,effect,Nadgenerałowie: wykończenia,Zostaje placek,,"thick wet pancake slapped on stone, edges flapping","0,3–0,5"
+gore_heart_1.wav,16,effect,Nadgenerałowie: wykończenia,Wyrwane serce,,"rubber plunger pulled off wet tiles, deep suction pop","0,3–0,5"
+gore_heart_2.wav,16,effect,Nadgenerałowie: wykończenia,Wyrwane serce,,"rubber plunger pulled off wet tiles, deep suction pop","0,3–0,5"
+gore_beat_1.wav,16,effect,Nadgenerałowie: wykończenia,Serce w ręku zwalnia,,"two small wet squeezes of a rubber ball in a fist, second one weaker","0,5–0,8"
+gore_beat_2.wav,16,effect,Nadgenerałowie: wykończenia,Serce w ręku zwalnia,,"two small wet squeezes of a rubber ball in a fist, second one weaker","0,5–0,8"
+gore_moustache_1.wav,16,effect,Nadgenerałowie: wykończenia,Wąsy naciągane i oderwane,,"thick elastic bristles stretched with a rising creak, then sharp plaster rip","0,4–0,6"
+gore_moustache_2.wav,16,effect,Nadgenerałowie: wykończenia,Wąsy naciągane i oderwane,,"thick elastic bristles stretched with a rising creak, then sharp plaster rip","0,4–0,6"
+gore_stretch_1.wav,16,effect,Nadgenerałowie: wykończenia,Gumowe ręce rozciągają,,"thick rubber glove stretched further and further, squeaky strain, held at the limit","0,5–0,8"
+gore_stretch_2.wav,16,effect,Nadgenerałowie: wykończenia,Gumowe ręce rozciągają,,"thick rubber glove stretched further and further, squeaky strain, held at the limit","0,5–0,8"
+gore_split_1.wav,16,effect,Nadgenerałowie: wykończenia,Rozerwanie na pół,,"big loaf of bread and a wet towel torn in half at once, short and final","0,35–0,6"
+gore_split_2.wav,16,effect,Nadgenerałowie: wykończenia,Rozerwanie na pół,,"big loaf of bread and a wet towel torn in half at once, short and final","0,35–0,6"
+gore_hammer_1.wav,16,effect,Nadgenerałowie: wykończenia,Wbijanie jak pal,,"huge fist hammering a post into wet ground, deep mallet thud with a squelch","0,2–0,35"
+gore_hammer_2.wav,16,effect,Nadgenerałowie: wykończenia,Wbijanie jak pal,,"huge fist hammering a post into wet ground, deep mallet thud with a squelch","0,2–0,35"
+gore_hammer_3.wav,16,effect,Nadgenerałowie: wykończenia,Wbijanie jak pal,,"huge fist hammering a post into wet ground, deep mallet thud with a squelch","0,2–0,35"
+gore_drip_1.wav,16,effect,Nadgenerałowie: wykończenia,"Chwila ciszy, kapie",,"three thick drops falling into a puddle, uneven, very close","0,6–1,0"
+gore_drip_2.wav,16,effect,Nadgenerałowie: wykończenia,"Chwila ciszy, kapie",,"three thick drops falling into a puddle, uneven, very close","0,6–1,0"
+gore_sizzle_1.wav,16,effect,Nadgenerałowie: wykończenia,Laser: pusty mundur,,"hot iron pressed on wet cloth, hissing steam, then an empty uniform falling in a heap","0,5–0,8"
+gore_sizzle_2.wav,16,effect,Nadgenerałowie: wykończenia,Laser: pusty mundur,,"hot iron pressed on wet cloth, hissing steam, then an empty uniform falling in a heap","0,5–0,8"
+gore_spin_1.wav,16,effect,Nadgenerałowie: wykończenia,Rzut za nogi jak młotem,,"heavy body swung round and round by the legs, whooshes getting faster, released","0,8–1,2"
+gore_spin_2.wav,16,effect,Nadgenerałowie: wykończenia,Rzut za nogi jak młotem,,"heavy body swung round and round by the legs, whooshes getting faster, released","0,8–1,2"
+gore_shape_1.wav,16,effect,Nadgenerałowie: wykończenia,Dziura w ścianie w kształcie generała,,"body punched cleanly through plaster, crisp break, a last small brick falling out late","0,5–0,8"
+gore_shape_2.wav,16,effect,Nadgenerałowie: wykończenia,Dziura w ścianie w kształcie generała,,"body punched cleanly through plaster, crisp break, a last small brick falling out late","0,5–0,8"
+gore_carpet_1.wav,16,effect,Nadgenerałowie: wykończenia,Żywa kula zwija go jak dywan,,"heavy rug rolled up very fast over a wooden floor, thumping, ending in a dusty slap","0,6–0,9"
+gore_carpet_2.wav,16,effect,Nadgenerałowie: wykończenia,Żywa kula zwija go jak dywan,,"heavy rug rolled up very fast over a wooden floor, thumping, ending in a dusty slap","0,6–0,9"
+gore_slices_1.wav,16,effect,Nadgenerałowie: wykończenia,Prędkość: rozjeżdża się w plastry,,"one thin blade swish, short pause, then several wet slices sliding apart and plopping down","0,6–1,0"
+gore_slices_2.wav,16,effect,Nadgenerałowie: wykończenia,Prędkość: rozjeżdża się w plastry,,"one thin blade swish, short pause, then several wet slices sliding apart and plopping down","0,6–1,0"
+gore_burst_1.wav,16,effect,Nadgenerałowie: wykończenia,Skok do środka: pęka jak balon,,"big water balloon bursting from inside, pop and a heavy splash","0,3–0,5"
+gore_burst_2.wav,16,effect,Nadgenerałowie: wykończenia,Skok do środka: pęka jak balon,,"big water balloon bursting from inside, pop and a heavy splash","0,3–0,5"
+gore_buttons_1.wav,16,effect,Nadgenerałowie: wykończenia,Magnes wyrywa guziki i medale,,"many buttons, medals and a set of dentures ripped off cloth and flying to a magnet, rattling clinks","0,5–0,8"
+gore_buttons_2.wav,16,effect,Nadgenerałowie: wykończenia,Magnes wyrywa guziki i medale,,"many buttons, medals and a set of dentures ripped off cloth and flying to a magnet, rattling clinks","0,5–0,8"
+gore_rain_1.wav,16,effect,Nadgenerałowie: wykończenia,To wszystko wraca w niego,,"handful of metal buttons and medals shot into a mattress, fast burst of dull hits","0,5–0,8"
+gore_rain_2.wav,16,effect,Nadgenerałowie: wykończenia,To wszystko wraca w niego,,"handful of metal buttons and medals shot into a mattress, fast burst of dull hits","0,5–0,8"
+gore_neck_1.wav,16,effect,Nadgenerałowie: wykończenia,Głowa robi dwa obroty,,"stiff wooden ratchet turned two full rounds, cracking clicks, tiny squeak at the end","0,5–0,9"
+gore_neck_2.wav,16,effect,Nadgenerałowie: wykończenia,Głowa robi dwa obroty,,"stiff wooden ratchet turned two full rounds, cracking clicks, tiny squeak at the end","0,5–0,9"
+gore_wave_1.wav,16,effect,Nadgenerałowie: wykończenia,Urwana ręka macha na pożegnanie,,"empty rubber glove flapped left and right three times, silly and polite","0,5–0,8"
+vip_car_1.wav,16,effect,Zamach na ministra,Limuzyna podjeżdża,,"old black state limousine rolling up on cobblestones, soft brakes, heavy door opened","1,6–2,4"
+vip_gun_out_1.wav,16,effect,Zamach na ministra,Broń wyjęta spod gazety,,"folded newspaper pulled aside and a pistol cocked quietly, two small clicks","0,35–0,6"
+vip_gun_out_2.wav,16,effect,Zamach na ministra,Broń wyjęta spod gazety,,"folded newspaper pulled aside and a pistol cocked quietly, two small clicks","0,35–0,6"
+vip_gun_in_1.wav,16,effect,Zamach na ministra,Broń schowana,,"pistol slipped into a coat pocket, newspaper folded again quickly","0,3–0,5"
+vip_scope_1.wav,16,effect,Zamach na ministra,Snajper przykłada oko,,"rifle stock settling on a window sill, scope ring clicking one step","0,2–0,35"
+vip_scope_2.wav,16,effect,Zamach na ministra,Snajper przykłada oko,,"rifle stock settling on a window sill, scope ring clicking one step","0,2–0,35"
+vip_shot_1.wav,16,effect,Zamach na ministra,Strzał z pistoletu na rynku,,"old service pistol fired on a market square, dry crack with a short slap from the house walls","0,5–0,8"
+vip_shot_2.wav,16,effect,Zamach na ministra,Strzał z pistoletu na rynku,,"old service pistol fired on a market square, dry crack with a short slap from the house walls","0,5–0,8"
+vip_shot_3.wav,16,effect,Zamach na ministra,Strzał z pistoletu na rynku,,"old service pistol fired on a market square, dry crack with a short slap from the house walls","0,5–0,8"
+vip_papers_1.wav,16,effect,Zamach na ministra,Ochrona sprawdza dokumenty,,"small identity booklet snapped open, one page turned, snapped shut","0,3–0,5"
+vip_papers_2.wav,16,effect,Zamach na ministra,Ochrona sprawdza dokumenty,,"small identity booklet snapped open, one page turned, snapped shut","0,3–0,5"
+vip_clean_1.wav,16,effect,Zamach na ministra,Dokumenty w porządku,,booklet stamped lightly and slapped back into a hand,"0,25–0,4"
+vip_clean_2.wav,16,effect,Zamach na ministra,Dokumenty w porządku,,booklet stamped lightly and slapped back into a hand,"0,25–0,4"
+vip_grab_1.wav,16,effect,Zamach na ministra,Zamachowiec złapany,,"two heavy men pinning a third on cobblestones, cloth scuffle, knee thud","0,4–0,7"
+vip_grab_2.wav,16,effect,Zamach na ministra,Zamachowiec złapany,,"two heavy men pinning a third on cobblestones, cloth scuffle, knee thud","0,4–0,7"
+vip_cuffs_1.wav,16,effect,Zamach na ministra,Kajdanki,,"old steel handcuffs closing, two fast ratchet rows and a click","0,35–0,55"
+vip_cuffs_2.wav,16,effect,Zamach na ministra,Kajdanki,,"old steel handcuffs closing, two fast ratchet rows and a click","0,35–0,55"
+vip_wrong_1.wav,16,effect,Zamach na ministra,Zatrzymany niewinny,,"shopping bag dropped, apples rolling over cobblestones","0,5–0,8"
+vip_wrong_2.wav,16,effect,Zamach na ministra,Zatrzymany niewinny,,"shopping bag dropped, apples rolling over cobblestones","0,5–0,8"
+vip_lid_1.wav,16,effect,Zamach na ministra,Klapa studzienki,,"heavy iron manhole cover dragged open over stone, hollow shaft underneath","0,6–1,0"
+vip_lid_2.wav,16,effect,Zamach na ministra,Klapa studzienki,,"heavy iron manhole cover dragged open over stone, hollow shaft underneath","0,6–1,0"
+vip_double_1.wav,16,effect,Zamach na ministra,Wychodzi sobowtór,,"man climbing out of a manhole, two dusting slaps on a coat, small brooch pinned on","0,7–1,1"
+vip_double_2.wav,16,effect,Zamach na ministra,Wychodzi sobowtór,,"man climbing out of a manhole, two dusting slaps on a coat, small brooch pinned on","0,7–1,1"
+vip_shield_1.wav,16,effect,Zamach na ministra,Ochroniarz zasłania ministra,,"big man jumping in front of a bullet, thick vest thump, medal clink","0,35–0,6"
+vip_shield_2.wav,16,effect,Zamach na ministra,Ochroniarz zasłania ministra,,"big man jumping in front of a bullet, thick vest thump, medal clink","0,35–0,6"
+vip_case_1.wav,16,effect,Zamach na ministra,Walizka z bombą postawiona,,"heavy leather briefcase set down on stone, hidden clock starting to tick twice","0,35–0,55"
+vip_case_2.wav,16,effect,Zamach na ministra,Walizka z bombą postawiona,,"heavy leather briefcase set down on stone, hidden clock starting to tick twice","0,35–0,55"
+vip_defuse_1.wav,16,effect,Zamach na ministra,Walizka rozbrojona,,"briefcase latches opened, one wire snipped, ticking stops","0,4–0,7"
+vip_defuse_2.wav,16,effect,Zamach na ministra,Walizka rozbrojona,,"briefcase latches opened, one wire snipped, ticking stops","0,4–0,7"
+vip_blast_1.wav,16,effect,Zamach na ministra,Walizka wybucha,,"sharp explosion on a cobbled square, papers, cream cake and pigeons flying, short tail","0,8–1,3"
+vip_blast_2.wav,16,effect,Zamach na ministra,Walizka wybucha,,"sharp explosion on a cobbled square, papers, cream cake and pigeons flying, short tail","0,8–1,3"
+vip_panic_1.wav,16,effect,Zamach na ministra,Tłum wpada w panikę,,"crowd on a square starting to run, many shoes, gasps without words, a dropped umbrella","1,2–2,0"
+vip_panic_2.wav,16,effect,Zamach na ministra,Tłum wpada w panikę,,"crowd on a square starting to run, many shoes, gasps without words, a dropped umbrella","1,2–2,0"
+vip_panic_loop.wav,16,effect,Zamach na ministra,Tłum biega,,"frightened crowd running around a market square, shoes and breathless murmurs without words, seamless loop","4–6, pętla"
+vip_wanted_1.wav,16,effect,Zamach na ministra,Nowy ślad w liście gończym,,"paper poster slapped on a wall with a wet brush, edge smoothed by hand","0,4–0,7"
+vip_wanted_2.wav,16,effect,Zamach na ministra,Nowy ślad w liście gończym,,"paper poster slapped on a wall with a wet brush, edge smoothed by hand","0,4–0,7"
+vip_full_1.wav,16,effect,Zamach na ministra,To okno jest zajęte,,"window handle rattled from outside, locked, one annoyed knock","0,3–0,5"
+corporal_feint_1.wav,16,effect,Brakujące odgłosy w starszych minigrach,"Kapral udaje, że się odwraca",,"big man's boots turning half way on gravel, pause, leather belt creak, turning back","0,4–0,7"
+corporal_feint_2.wav,16,effect,Brakujące odgłosy w starszych minigrach,"Kapral udaje, że się odwraca",,"big man's boots turning half way on gravel, pause, leather belt creak, turning back","0,4–0,7"
+crew_seats_1.wav,16,effect,Brakujące odgłosy w starszych minigrach,Zmiana miejsc w czołgu,,"two heavy men swapping places inside a tank, hatch clank, boots on steel, seat springs","0,6–1,0"
+crew_seats_2.wav,16,effect,Brakujące odgłosy w starszych minigrach,Zmiana miejsc w czołgu,,"two heavy men swapping places inside a tank, hatch clank, boots on steel, seat springs","0,6–1,0"
+plane_spawn_1.wav,16,effect,Brakujące odgłosy w starszych minigrach,Nowy samolot wchodzi do walki,,"old biplane engine catching on the third try and rising, propeller whirling up","0,7–1,1"
+plane_spawn_2.wav,16,effect,Brakujące odgłosy w starszych minigrach,Nowy samolot wchodzi do walki,,"old biplane engine catching on the third try and rising, propeller whirling up","0,7–1,1"
+plane_smoke_1.wav,16,effect,Brakujące odgłosy w starszych minigrach,Samolot spada w dymie,,"dying radial engine coughing three times, wind whistle rising, no crash","0,7–1,1"
+plane_smoke_2.wav,16,effect,Brakujące odgłosy w starszych minigrach,Samolot spada w dymie,,"dying radial engine coughing three times, wind whistle rising, no crash","0,7–1,1"
+swap_shaky_1.wav,16,effect,Brakujące odgłosy w starszych minigrach,Zaraz nastąpi zamiana ciał,,"hats trembling on heads, felt rustle and two nervous medal jingles","0,4–0,7"
+swap_shaky_2.wav,16,effect,Brakujące odgłosy w starszych minigrach,Zaraz nastąpi zamiana ciał,,"hats trembling on heads, felt rustle and two nervous medal jingles","0,4–0,7"
+swap_up_1.wav,16,effect,Brakujące odgłosy w starszych minigrach,Ktoś wstaje z podłogi,,"heavy man getting up from creaking parquet, knee crack, uniform brushed once","0,35–0,6"
+swap_up_2.wav,16,effect,Brakujące odgłosy w starszych minigrach,Ktoś wstaje z podłogi,,"heavy man getting up from creaking parquet, knee crack, uniform brushed once","0,35–0,6"
+garage_rush_1.wav,16,effect,Brakujące odgłosy w starszych minigrach,"Pierwszy pojazd wyjechał, zostało 20 sekund",,"old truck roaring out of a garage, tools falling off a shelf behind it","0,7–1,1"
+garage_rush_2.wav,16,effect,Brakujące odgłosy w starszych minigrach,"Pierwszy pojazd wyjechał, zostało 20 sekund",,"old truck roaring out of a garage, tools falling off a shelf behind it","0,7–1,1"
+garage_loot_1.wav,16,effect,Brakujące odgłosy w starszych minigrach,Ukradziona część jest już u złodzieja,,"greasy metal part shoved under a coat, small guilty clink","0,3–0,5"
+garage_loot_2.wav,16,effect,Brakujące odgłosy w starszych minigrach,Ukradziona część jest już u złodzieja,,"greasy metal part shoved under a coat, small guilty clink","0,3–0,5"
+smuggle_slot_1.wav,16,effect,Brakujące odgłosy w starszych minigrach,Rzecz wciśnięta do walizki,,"object pressed into a packed suitcase, clothes squeezed, lid bump","0,15–0,3"
+smuggle_slot_2.wav,16,effect,Brakujące odgłosy w starszych minigrach,Rzecz wciśnięta do walizki,,"object pressed into a packed suitcase, clothes squeezed, lid bump","0,15–0,3"
+smuggle_slot_3.wav,16,effect,Brakujące odgłosy w starszych minigrach,Rzecz wciśnięta do walizki,,"object pressed into a packed suitcase, clothes squeezed, lid bump","0,15–0,3"
+liar_nap_1.wav,16,effect,Brakujące odgłosy w starszych minigrach,Gracz zasnął i przepada mu kolejka,,"heavy forehead dropping on a card table, glasses jump, one short snore without voice","0,5–0,8"
+liar_nap_2.wav,16,effect,Brakujące odgłosy w starszych minigrach,Gracz zasnął i przepada mu kolejka,,"heavy forehead dropping on a card table, glasses jump, one short snore without voice","0,5–0,8"
+loot_out_1.wav,16,effect,Brakujące odgłosy w starszych minigrach,Chowany: łup leci przez okno,,"canvas bag thrown out of an open window, flutter, soft landing in bushes outside","0,35–0,6"
+loot_out_2.wav,16,effect,Brakujące odgłosy w starszych minigrach,Chowany: łup leci przez okno,,"canvas bag thrown out of an open window, flutter, soft landing in bushes outside","0,35–0,6"
+loot_out_3.wav,16,effect,Brakujące odgłosy w starszych minigrach,Chowany: łup leci przez okno,,"canvas bag thrown out of an open window, flutter, soft landing in bushes outside","0,35–0,6"
+loot_clink_1.wav,16,effect,Brakujące odgłosy w starszych minigrach,Chowany: łup brzęczy pod płaszczem,,"few bottles and tins knocking together under a coat while walking, muffled","0,2–0,35"
+loot_clink_2.wav,16,effect,Brakujące odgłosy w starszych minigrach,Chowany: łup brzęczy pod płaszczem,,"few bottles and tins knocking together under a coat while walking, muffled","0,2–0,35"
+loot_clink_3.wav,16,effect,Brakujące odgłosy w starszych minigrach,Chowany: łup brzęczy pod płaszczem,,"few bottles and tins knocking together under a coat while walking, muffled","0,2–0,35"
+loot_clink_4.wav,16,effect,Brakujące odgłosy w starszych minigrach,Chowany: łup brzęczy pod płaszczem,,"few bottles and tins knocking together under a coat while walking, muffled","0,2–0,35"
+loot_take_1.wav,16,effect,Brakujące odgłosy w starszych minigrach,Chowany: podniesiony łup,,"tin and bottle quickly grabbed from a wooden shelf, small scrape","0,2–0,35"
+loot_take_2.wav,16,effect,Brakujące odgłosy w starszych minigrach,Chowany: podniesiony łup,,"tin and bottle quickly grabbed from a wooden shelf, small scrape","0,2–0,35"
+loot_take_3.wav,16,effect,Brakujące odgłosy w starszych minigrach,Chowany: podniesiony łup,,"tin and bottle quickly grabbed from a wooden shelf, small scrape","0,2–0,35"
+portrait_wrong_1.wav,16,effect,Brakujące odgłosy w starszych minigrach,Portret: część nie pasuje,,"paper nose slapped on a board and peeled off again, limp flap","0,3–0,5"
+sub_leak_1.wav,17,effect,Okręt podwodny,W kadłubie pęka dziura,,rivet shooting out of a steel hull and a hard water jet bursting in,"0,4–0,7"
+sub_leak_2.wav,17,effect,Okręt podwodny,W kadłubie pęka dziura,,rivet shooting out of a steel hull and a hard water jet bursting in,"0,4–0,7"
+sub_leak_3.wav,17,effect,Okręt podwodny,W kadłubie pęka dziura,,rivet shooting out of a steel hull and a hard water jet bursting in,"0,4–0,7"
+sub_leak_loop.wav,17,effect,Okręt podwodny,Woda leje się z dziury,,"strong water jet spraying into a small iron room, steady splashing, seamless loop","3–4, pętla"
+sub_patch_1.wav,17,effect,Okręt podwodny,Dziura zatkana kapciem,,"wet felt slipper slapped into a hole under water pressure, squelch, spray choked off","0,25–0,45"
+sub_patch_2.wav,17,effect,Okręt podwodny,Dziura zatkana kapciem,,"wet felt slipper slapped into a hole under water pressure, squelch, spray choked off","0,25–0,45"
+sub_patch_3.wav,17,effect,Okręt podwodny,Dziura zatkana kapciem,,"wet felt slipper slapped into a hole under water pressure, squelch, spray choked off","0,25–0,45"
+sub_bread_1.wav,17,effect,Okręt podwodny,Dziura zatkana chlebem,,"soft bread loaf stuffed into a wet hole with a fist, doughy squash","0,25–0,45"
+sub_bread_2.wav,17,effect,Okręt podwodny,Dziura zatkana chlebem,,"soft bread loaf stuffed into a wet hole with a fist, doughy squash","0,25–0,45"
+sub_medal_1.wav,17,effect,Okręt podwodny,Dziura zatkana orderem,,"metal medal hammered over a hole with two quick hits, drip stops","0,25–0,45"
+sub_medal_2.wav,17,effect,Okręt podwodny,Dziura zatkana orderem,,"metal medal hammered over a hole with two quick hits, drip stops","0,25–0,45"
+sub_patch_bad_1.wav,17,effect,Okręt podwodny,Prowizorka zaraz puści,,"wet patch trembling under pressure, squeaking and spitting small drops","0,5–0,8"
+sub_patch_bad_2.wav,17,effect,Okręt podwodny,Prowizorka zaraz puści,,"wet patch trembling under pressure, squeaking and spitting small drops","0,5–0,8"
+sub_patch_off_1.wav,17,effect,Okręt podwodny,Prowizorka wypada,,"plug shot out of a hull like a cork, slap on the opposite wall, water jet back","0,35–0,6"
+sub_patch_off_2.wav,17,effect,Okręt podwodny,Prowizorka wypada,,"plug shot out of a hull like a cork, slap on the opposite wall, water jet back","0,35–0,6"
+sub_pump_1.wav,17,effect,Okręt podwodny,Dobry ruch pompą,,"old hand pump lever pulled down fully, iron clunk and a fat gulp of water moving through a pipe","0,3–0,5"
+sub_pump_2.wav,17,effect,Okręt podwodny,Dobry ruch pompą,,"old hand pump lever pulled down fully, iron clunk and a fat gulp of water moving through a pipe","0,3–0,5"
+sub_pump_3.wav,17,effect,Okręt podwodny,Dobry ruch pompą,,"old hand pump lever pulled down fully, iron clunk and a fat gulp of water moving through a pipe","0,3–0,5"
+sub_pump_4.wav,17,effect,Okręt podwodny,Dobry ruch pompą,,"old hand pump lever pulled down fully, iron clunk and a fat gulp of water moving through a pipe","0,3–0,5"
+sub_pump_bad_1.wav,17,effect,Okręt podwodny,Ruch nie w rytmie,,"hand pump sucking air, dry wheeze and a loose iron rattle","0,3–0,5"
+sub_pump_bad_2.wav,17,effect,Okręt podwodny,Ruch nie w rytmie,,"hand pump sucking air, dry wheeze and a loose iron rattle","0,3–0,5"
+sub_pump_hot_1.wav,17,effect,Okręt podwodny,Pompa się przegrzewa,,"overheated hand pump hissing steam, seized lever squeal","0,5–0,8"
+sub_pump_hot_2.wav,17,effect,Okręt podwodny,Pompa się przegrzewa,,"overheated hand pump hissing steam, seized lever squeal","0,5–0,8"
+sub_pipe_loop.wav,17,effect,Okręt podwodny,Woda płynie rurą do sąsiada,,"water rushing through a thick iron pipe on a wall, hollow gurgle, constant, seamless loop","2–4, pętla"
+sub_pipe_fight_loop.wav,17,effect,Okręt podwodny,Dwie pompy przeciw sobie,,"iron pipe shaking under pressure from both ends, groaning, knocking and gurgling, seamless loop","2–4, pętla"
+sub_backflow_1.wav,17,effect,Okręt podwodny,"Woda wraca do tego, kto pompował",,"pressure knocked back through a pipe, heavy water hammer bang and a big splash at the end","0,5–0,8"
+sub_backflow_2.wav,17,effect,Okręt podwodny,"Woda wraca do tego, kto pompował",,"pressure knocked back through a pipe, heavy water hammer bang and a big splash at the end","0,5–0,8"
+sub_valve_1.wav,17,effect,Okręt podwodny,Zakręcony zawór,,"rusty wheel valve spun shut, squeaky turns ending in a hard stop","0,4–0,65"
+sub_valve_2.wav,17,effect,Okręt podwodny,Zakręcony zawór,,"rusty wheel valve spun shut, squeaky turns ending in a hard stop","0,4–0,65"
+sub_valve_open_1.wav,17,effect,Okręt podwodny,Zawór znów otwarty,,rusty wheel valve loosening with a clank and water sighing through,"0,35–0,6"
+sub_step_1.wav,17,effect,Okręt podwodny,Krok w płytkiej wodzie,,"single step of an army boot in ankle deep water on a steel floor, small splash","0,2–0,35"
+sub_step_2.wav,17,effect,Okręt podwodny,Krok w płytkiej wodzie,,"single step of an army boot in ankle deep water on a steel floor, small splash","0,2–0,35"
+sub_step_3.wav,17,effect,Okręt podwodny,Krok w płytkiej wodzie,,"single step of an army boot in ankle deep water on a steel floor, small splash","0,2–0,35"
+sub_step_4.wav,17,effect,Okręt podwodny,Krok w płytkiej wodzie,,"single step of an army boot in ankle deep water on a steel floor, small splash","0,2–0,35"
+sub_wade_1.wav,17,effect,Okręt podwodny,Krok w głębokiej wodzie,,"one slow stride of a heavy man in waist deep water, thick sloshing","0,3–0,5"
+sub_wade_2.wav,17,effect,Okręt podwodny,Krok w głębokiej wodzie,,"one slow stride of a heavy man in waist deep water, thick sloshing","0,3–0,5"
+sub_wade_3.wav,17,effect,Okręt podwodny,Krok w głębokiej wodzie,,"one slow stride of a heavy man in waist deep water, thick sloshing","0,3–0,5"
+sub_wade_4.wav,17,effect,Okręt podwodny,Krok w głębokiej wodzie,,"one slow stride of a heavy man in waist deep water, thick sloshing","0,3–0,5"
+sub_high_1.wav,17,effect,Okręt podwodny,Woda sięga szyi,,"water lapping against a low steel ceiling, air pocket gurgling, close","0,6–1,0"
+sub_high_2.wav,17,effect,Okręt podwodny,Woda sięga szyi,,"water lapping against a low steel ceiling, air pocket gurgling, close","0,6–1,0"
+sub_creak_1.wav,17,effect,Okręt podwodny,Okręt trzeszczy,,"submarine hull groaning under pressure, long deep metal moan, one pop","0,8–1,5"
+sub_creak_2.wav,17,effect,Okręt podwodny,Okręt trzeszczy,,"submarine hull groaning under pressure, long deep metal moan, one pop","0,8–1,5"
+sub_creak_3.wav,17,effect,Okręt podwodny,Okręt trzeszczy,,"submarine hull groaning under pressure, long deep metal moan, one pop","0,8–1,5"
+sub_creak_4.wav,17,effect,Okręt podwodny,Okręt trzeszczy,,"submarine hull groaning under pressure, long deep metal moan, one pop","0,8–1,5"
+sub_sonar_1.wav,17,effect,Okręt podwodny,Sonar: zaraz bomba,,"single old sonar ping, clean and lonely, short natural decay","0,9–1,5"
+sub_sonar_2.wav,17,effect,Okręt podwodny,Sonar: zaraz bomba,,"single old sonar ping, clean and lonely, short natural decay","0,9–1,5"
+sub_drop_1.wav,17,effect,Okręt podwodny,Bomba głębinowa opada,,"heavy metal drum sinking through water, slow bubbling tumble, getting closer","0,7–1,1"
+sub_drop_2.wav,17,effect,Okręt podwodny,Bomba głębinowa opada,,"heavy metal drum sinking through water, slow bubbling tumble, getting closer","0,7–1,1"
+sub_charge_1.wav,17,effect,Okręt podwodny,Bomba głębinowa wybucha,,"underwater explosion next to a steel hull, deep muffled boom, whole room rattling, dishes and bolts","0,8–1,4"
+sub_charge_2.wav,17,effect,Okręt podwodny,Bomba głębinowa wybucha,,"underwater explosion next to a steel hull, deep muffled boom, whole room rattling, dishes and bolts","0,8–1,4"
+sub_charge_3.wav,17,effect,Okręt podwodny,Bomba głębinowa wybucha,,"underwater explosion next to a steel hull, deep muffled boom, whole room rattling, dishes and bolts","0,8–1,4"
+sub_alarm_1.wav,17,effect,Okręt podwodny,Woda prawie pod sufitem,,"old submarine klaxon, one hoarse dive call, cut short","0,8–1,4"
+sub_launch_1.wav,17,effect,Okręt podwodny,Wylot wyrzutnią torped,,"torpedo tube firing something big and soft, compressed air blast, water swallowing it, bubbles","0,7–1,1"
+sub_launch_2.wav,17,effect,Okręt podwodny,Wylot wyrzutnią torped,,"torpedo tube firing something big and soft, compressed air blast, water swallowing it, bubbles","0,7–1,1"
+sub_suit_loop.wav,17,effect,Okręt podwodny,Oddech w skafandrze,,"slow breathing valve of an old brass diving helmet, mechanical hiss and bubbles, no voice, seamless loop","3–5, pętla"
+sub_swim_1.wav,17,effect,Okręt podwodny,Ruch w wodzie na zewnątrz,,"heavy diver pushing forward under water, soft whoosh and a trail of bubbles","0,35–0,6"
+sub_swim_2.wav,17,effect,Okręt podwodny,Ruch w wodzie na zewnątrz,,"heavy diver pushing forward under water, soft whoosh and a trail of bubbles","0,35–0,6"
+sub_swim_3.wav,17,effect,Okręt podwodny,Ruch w wodzie na zewnątrz,,"heavy diver pushing forward under water, soft whoosh and a trail of bubbles","0,35–0,6"
+sub_drill_loop.wav,17,effect,Okręt podwodny,Wiercenie dziury z zewnątrz,,"hand drill grinding through a steel hull, heard under water, dull buzzing with bubbles, seamless loop","2–4, pętla"
+sub_drill_done_1.wav,17,effect,Okręt podwodny,Dziura przewiercona,,"drill breaking through a hull, sudden crunch, air screaming out in bubbles","0,4–0,7"
+sub_drill_done_2.wav,17,effect,Okręt podwodny,Dziura przewiercona,,"drill breaking through a hull, sudden crunch, air screaming out in bubbles","0,4–0,7"
+sub_drown_1.wav,17,effect,Okręt podwodny,Przedział zalany,,"last air bubble leaving a flooded room, big gurgle closing into silence, no voice","0,8–1,3"
+sub_drown_2.wav,17,effect,Okręt podwodny,Przedział zalany,,"last air bubble leaving a flooded room, big gurgle closing into silence, no voice","0,8–1,3"
+sub_safe_1.wav,17,effect,Okręt podwodny,Przedział suchy na koniec,,"last water sucked out through a floor drain, comic slurp and a dry pop","0,5–0,8"
+sub_safe_2.wav,17,effect,Okręt podwodny,Przedział suchy na koniec,,"last water sucked out through a floor drain, comic slurp and a dry pop","0,5–0,8"
+sub_round_1.wav,17,effect,Okręt podwodny,"Nowa runda, zanurzenie",,"ballast tanks filling, rushing air and water, one iron hatch slammed and wheel spun","0,9–1,5"
+cart_push_1.wav,17,effect,Na pełnej petardzie,Start z górki,,"heavy wooden army cart pushed over the edge of a hill, two running steps, wheels starting to rumble","0,5–0,9"
+cart_push_2.wav,17,effect,Na pełnej petardzie,Start z górki,,"heavy wooden army cart pushed over the edge of a hill, two running steps, wheels starting to rumble","0,5–0,9"
+cart_roll_loop.wav,17,effect,Na pełnej petardzie,Wózek jedzie po drodze,,"wooden army cart with iron wheels rolling fast on a dirt road, steady rumble and light rattle, constant speed, seamless loop","2–4, pętla"
+cart_fast_loop.wav,17,effect,Na pełnej petardzie,Wózek jedzie za szybko,,"wooden cart at crazy speed, wheels screaming, loose boards and bolts shaking, constant speed, seamless loop","2–4, pętla"
+cart_stone_loop.wav,17,effect,Na pełnej petardzie,Wózek na bruku,,"iron cart wheels hammering over cobblestones, fast hard rattle, constant speed, seamless loop","2–4, pętla"
+cart_turn_1.wav,17,effect,Na pełnej petardzie,Skręt,,"heavy cart leaning into a turn, wheel rims squealing on stones, wood creaking","0,35–0,6"
+cart_turn_2.wav,17,effect,Na pełnej petardzie,Skręt,,"heavy cart leaning into a turn, wheel rims squealing on stones, wood creaking","0,35–0,6"
+cart_turn_3.wav,17,effect,Na pełnej petardzie,Skręt,,"heavy cart leaning into a turn, wheel rims squealing on stones, wood creaking","0,35–0,6"
+cart_ramp_1.wav,17,effect,Na pełnej petardzie,Wjazd na rampę,,"cart wheels thundering up a short wooden ramp, last plank springing","0,35–0,6"
+cart_ramp_2.wav,17,effect,Na pełnej petardzie,Wjazd na rampę,,"cart wheels thundering up a short wooden ramp, last plank springing","0,35–0,6"
+cart_air_1.wav,17,effect,Na pełnej petardzie,Wózek w powietrzu,,"cart flying through the air, wheels spinning free with a light whirr, wind, loose chain jingling","0,4–0,7"
+cart_air_2.wav,17,effect,Na pełnej petardzie,Wózek w powietrzu,,"cart flying through the air, wheels spinning free with a light whirr, wind, loose chain jingling","0,4–0,7"
+cart_land_1.wav,17,effect,Na pełnej petardzie,Lądowanie wózka,,"cart dropping back onto a road, heavy wooden crash, springs, all four wheels bouncing","0,4–0,7"
+cart_land_2.wav,17,effect,Na pełnej petardzie,Lądowanie wózka,,"cart dropping back onto a road, heavy wooden crash, springs, all four wheels bouncing","0,4–0,7"
+cart_land_3.wav,17,effect,Na pełnej petardzie,Lądowanie wózka,,"cart dropping back onto a road, heavy wooden crash, springs, all four wheels bouncing","0,4–0,7"
+cart_bump_1.wav,17,effect,Na pełnej petardzie,Zderzenie wózków,,"two wooden carts banging sides, hollow knock, iron rims scraping","0,2–0,4"
+cart_bump_2.wav,17,effect,Na pełnej petardzie,Zderzenie wózków,,"two wooden carts banging sides, hollow knock, iron rims scraping","0,2–0,4"
+cart_bump_3.wav,17,effect,Na pełnej petardzie,Zderzenie wózków,,"two wooden carts banging sides, hollow knock, iron rims scraping","0,2–0,4"
+cart_bump_4.wav,17,effect,Na pełnej petardzie,Zderzenie wózków,,"two wooden carts banging sides, hollow knock, iron rims scraping","0,2–0,4"
+cart_eject_1.wav,17,effect,Na pełnej petardzie,Wyskok z fotela,,"seat spring firing a heavy man into the air, big twang and a flapping coat","0,3–0,5"
+cart_eject_2.wav,17,effect,Na pełnej petardzie,Wyskok z fotela,,"seat spring firing a heavy man into the air, big twang and a flapping coat","0,3–0,5"
+cart_eject_3.wav,17,effect,Na pełnej petardzie,Wyskok z fotela,,"seat spring firing a heavy man into the air, big twang and a flapping coat","0,3–0,5"
+cart_seat_1.wav,17,effect,Na pełnej petardzie,Lądowanie w cudzym fotelu,,"heavy man dropping into a worn leather seat, springs squeaking, dust puff","0,3–0,5"
+cart_seat_2.wav,17,effect,Na pełnej petardzie,Lądowanie w cudzym fotelu,,"heavy man dropping into a worn leather seat, springs squeaking, dust puff","0,3–0,5"
+cart_seat_3.wav,17,effect,Na pełnej petardzie,Lądowanie w cudzym fotelu,,"heavy man dropping into a worn leather seat, springs squeaking, dust puff","0,3–0,5"
+cart_steal_1.wav,17,effect,Na pełnej petardzie,Przejęcie wózka,,"brake lever yanked, hands grabbing a wooden wheel, seat spring squeak, quick and cheeky","0,3–0,55"
+cart_steal_2.wav,17,effect,Na pełnej petardzie,Przejęcie wózka,,"brake lever yanked, hands grabbing a wooden wheel, seat spring squeak, quick and cheeky","0,3–0,55"
+cart_kick_1.wav,17,effect,Na pełnej petardzie,"Spór o ten sam fotel, wypchnięty",,"boot pushing a fat man off a leather seat, slide, cloth flap leaving","0,3–0,5"
+cart_kick_2.wav,17,effect,Na pełnej petardzie,"Spór o ten sam fotel, wypchnięty",,"boot pushing a fat man off a leather seat, slide, cloth flap leaving","0,3–0,5"
+cart_midair_1.wav,17,effect,Na pełnej petardzie,Dwóch zderza się w locie,,"two flying heavy men colliding chest to chest, padded smack, medals jingling","0,3–0,5"
+cart_midair_2.wav,17,effect,Na pełnej petardzie,Dwóch zderza się w locie,,"two flying heavy men colliding chest to chest, padded smack, medals jingling","0,3–0,5"
+helmet_fall_1.wav,17,effect,Na pełnej petardzie,Po pudle ląduje na hełmie,,"heavy man landing on his steel helmet on a road, hollow bonk and a skid starting","0,35–0,6"
+helmet_fall_2.wav,17,effect,Na pełnej petardzie,Po pudle ląduje na hełmie,,"heavy man landing on his steel helmet on a road, hollow bonk and a skid starting","0,35–0,6"
+helmet_slide_loop.wav,17,effect,Na pełnej petardzie,Ślizg na hełmie,,"steel helmet sliding fast on asphalt with a heavy man on top, bright grinding scrape, sparks, constant, seamless loop","2–4, pętla"
+helmet_grab_1.wav,17,effect,Na pełnej petardzie,Złapany wózek w biegu,,"hand slapping onto a passing wooden cart rail, body jerked along, boots dragging","0,3–0,5"
+helmet_grab_2.wav,17,effect,Na pełnej petardzie,Złapany wózek w biegu,,"hand slapping onto a passing wooden cart rail, body jerked along, boots dragging","0,3–0,5"
+cart_wreck_1.wav,17,effect,Na pełnej petardzie,Wózek się rozpada,,"wooden cart hitting an obstacle and exploding into planks, wheels rolling away separately","0,7–1,1"
+cart_wreck_2.wav,17,effect,Na pełnej petardzie,Wózek się rozpada,,"wooden cart hitting an obstacle and exploding into planks, wheels rolling away separately","0,7–1,1"
+cart_wreck_3.wav,17,effect,Na pełnej petardzie,Wózek się rozpada,,"wooden cart hitting an obstacle and exploding into planks, wheels rolling away separately","0,7–1,1"
+cart_empty_1.wav,17,effect,Na pełnej petardzie,Pusty wózek z bocznego zjazdu,,"empty light cart rattling in from a side road, loose and hollow","0,5–0,8"
+cart_empty_2.wav,17,effect,Na pełnej petardzie,Pusty wózek z bocznego zjazdu,,"empty light cart rattling in from a side road, loose and hollow","0,5–0,8"
+barrier_down_1.wav,17,effect,Na pełnej petardzie,Szlaban opada,,"railway barrier dropping fast, small warning bell twice, wooden arm bouncing on its rest","0,5–0,8"
+barrier_down_2.wav,17,effect,Na pełnej petardzie,Szlaban opada,,"railway barrier dropping fast, small warning bell twice, wooden arm bouncing on its rest","0,5–0,8"
+barrier_break_1.wav,17,effect,Na pełnej petardzie,Szlaban złamany,,"wooden railway barrier snapped by a speeding cart, dry crack, splinters","0,35–0,6"
+barrier_break_2.wav,17,effect,Na pełnej petardzie,Szlaban złamany,,"wooden railway barrier snapped by a speeding cart, dry crack, splinters","0,35–0,6"
+cart_truck_1.wav,17,effect,Na pełnej petardzie,Lądowanie na dachu ciężarówki,,"body and cart wheels landing on a canvas truck roof, drum like thump, metal hoops ringing","0,4–0,7"
+cart_truck_2.wav,17,effect,Na pełnej petardzie,Lądowanie na dachu ciężarówki,,"body and cart wheels landing on a canvas truck roof, drum like thump, metal hoops ringing","0,4–0,7"
+cart_truck_horn_1.wav,17,effect,Na pełnej petardzie,Ciężarówka trąbi,,"big old truck horn passing by, offended low honk with a falling pitch","0,6–1,0"
+cart_truck_horn_2.wav,17,effect,Na pełnej petardzie,Ciężarówka trąbi,,"big old truck horn passing by, offended low honk with a falling pitch","0,6–1,0"
+cart_train_1.wav,17,effect,Na pełnej petardzie,Pociąg na przejeździe,,"steam train crossing right in front, violent whistle and heavy wheels rushing by, short","0,8–1,3"
+cart_train_2.wav,17,effect,Na pełnej petardzie,Pociąg na przejeździe,,"steam train crossing right in front, violent whistle and heavy wheels rushing by, short","0,8–1,3"
+cart_stall_1.wav,17,effect,Na pełnej petardzie,Przez stragan z kapustą,,"cart ploughing through a market stall, planks, cabbages bouncing, canvas tearing","0,5–0,8"
+cart_stall_2.wav,17,effect,Na pełnej petardzie,Przez stragan z kapustą,,"cart ploughing through a market stall, planks, cabbages bouncing, canvas tearing","0,5–0,8"
+cart_hens_1.wav,17,effect,Na pełnej petardzie,Przez kurnik,,"cart bursting through a hen house, thin boards, panicked hens, feathers","0,6–1,0"
+cart_hens_2.wav,17,effect,Na pełnej petardzie,Przez kurnik,,"cart bursting through a hen house, thin boards, panicked hens, feathers","0,6–1,0"
+cart_fence_1.wav,17,effect,Na pełnej petardzie,Przez płot,,"wooden fence pickets snapped one after another by a speeding cart, fast rattling cracks","0,35–0,6"
+cart_fence_2.wav,17,effect,Na pełnej petardzie,Przez płot,,"wooden fence pickets snapped one after another by a speeding cart, fast rattling cracks","0,35–0,6"
+cart_petard_1.wav,17,effect,Na pełnej petardzie,Petarda wybucha za wózkiem,,"big firecracker exploding behind a cart, dry sharp bang with a cardboard flutter","0,35–0,6"
+cart_petard_2.wav,17,effect,Na pełnej petardzie,Petarda wybucha za wózkiem,,"big firecracker exploding behind a cart, dry sharp bang with a cardboard flutter","0,35–0,6"
+cart_petard_3.wav,17,effect,Na pełnej petardzie,Petarda wybucha za wózkiem,,"big firecracker exploding behind a cart, dry sharp bang with a cardboard flutter","0,35–0,6"
+cart_boost_1.wav,17,effect,Na pełnej petardzie,Rozpęd z petardy,,"bundle of firecrackers pushing a cart forward, rapid bangs and a rising wheel rumble","0,6–1,0"
+cart_boost_2.wav,17,effect,Na pełnej petardzie,Rozpęd z petardy,,"bundle of firecrackers pushing a cart forward, rapid bangs and a rising wheel rumble","0,6–1,0"
+cart_fuse_1.wav,17,effect,Na pełnej petardzie,Zapalony lont,,match struck on a boot and a fast hissing fuse,"0,5–0,8"
+cart_brake_1.wav,17,effect,Na pełnej petardzie,Hamulec zostaje w ręku,,"rusty brake lever pulled, long squeal, then the lever snaps off","0,4–0,7"
+cart_brake_2.wav,17,effect,Na pełnej petardzie,Hamulec zostaje w ręku,,"rusty brake lever pulled, long squeal, then the lever snaps off","0,4–0,7"
+cart_crowd_1.wav,17,effect,Na pełnej petardzie,Przejazd obok kibiców,,"small village crowd cheering as a cart flies past, quick approach and departure, no words","0,8–1,3"
+cart_crowd_2.wav,17,effect,Na pełnej petardzie,Przejazd obok kibiców,,"small village crowd cheering as a cart flies past, quick approach and departure, no words","0,8–1,3"
+cart_finish_1.wav,17,effect,Na pełnej petardzie,Meta,,"cart tearing through a paper finish ribbon, cow bells shaken, wheels fading","0,7–1,1"
+cart_finish_2.wav,17,effect,Na pełnej petardzie,Meta,,"cart tearing through a paper finish ribbon, cow bells shaken, wheels fading","0,7–1,1"
+cart_hay_1.wav,17,effect,Na pełnej petardzie,Zatrzymanie w stogu za metą,,"cart crashing into a huge haystack, soft crunchy stop, one wheel still spinning","0,6–1,0"
+map_pick_1.wav,18,effect,Wielka wojna: stół sztabu,Podniesiony oddział,,"small wooden soldier figure lifted from a table, tiny scrape","0,1–0,18"
+map_pick_2.wav,18,effect,Wielka wojna: stół sztabu,Podniesiony oddział,,"small wooden soldier figure lifted from a table, tiny scrape","0,1–0,18"
+map_pick_3.wav,18,effect,Wielka wojna: stół sztabu,Podniesiony oddział,,"small wooden soldier figure lifted from a table, tiny scrape","0,1–0,18"
+map_drop_1.wav,18,effect,Wielka wojna: stół sztabu,Oddział odstawiony,,small wooden soldier figure set down firmly on a paper map over wood,"0,12–0,22"
+map_drop_2.wav,18,effect,Wielka wojna: stół sztabu,Oddział odstawiony,,small wooden soldier figure set down firmly on a paper map over wood,"0,12–0,22"
+map_drop_3.wav,18,effect,Wielka wojna: stół sztabu,Oddział odstawiony,,small wooden soldier figure set down firmly on a paper map over wood,"0,12–0,22"
+map_tank_go_1.wav,18,effect,Wielka wojna: stół sztabu,Czołg rusza po stole,,"tin toy tank rolling over a wooden table, small ratchet wheels","0,5–0,8"
+map_tank_go_2.wav,18,effect,Wielka wojna: stół sztabu,Czołg rusza po stole,,"tin toy tank rolling over a wooden table, small ratchet wheels","0,5–0,8"
+map_recruits_1.wav,18,effect,Wielka wojna: stół sztabu,Rekruci,,"handful of wooden soldiers set in a row on a table, quick even taps","0,5–0,8"
+map_recruits_2.wav,18,effect,Wielka wojna: stół sztabu,Rekruci,,"handful of wooden soldiers set in a row on a table, quick even taps","0,5–0,8"
+map_tank_new_1.wav,18,effect,Wielka wojna: stół sztabu,Nowy czołg,,tin toy tank wound up with a key and put down heavily,"0,5–0,8"
+map_tank_new_2.wav,18,effect,Wielka wojna: stół sztabu,Nowy czołg,,tin toy tank wound up with a key and put down heavily,"0,5–0,8"
+map_factory_1.wav,18,effect,Wielka wojna: stół sztabu,Zbudowana fabryka,,"small wooden model building placed on a table, little steam whistle toot","0,6–1,0"
+map_factory_2.wav,18,effect,Wielka wojna: stół sztabu,Zbudowana fabryka,,"small wooden model building placed on a table, little steam whistle toot","0,6–1,0"
+map_barracks_1.wav,18,effect,Wielka wojna: stół sztabu,Zbudowane koszary,,"small wooden barracks model placed down, tiny flag unfolded, two taps","0,5–0,8"
+map_barracks_2.wav,18,effect,Wielka wojna: stół sztabu,Zbudowane koszary,,"small wooden barracks model placed down, tiny flag unfolded, two taps","0,5–0,8"
+map_battery_1.wav,18,effect,Wielka wojna: stół sztabu,Zbudowana bateria,,"small brass cannon model rolled into position, wheel squeak and clack","0,5–0,8"
+map_battery_2.wav,18,effect,Wielka wojna: stół sztabu,Zbudowana bateria,,"small brass cannon model rolled into position, wheel squeak and clack","0,5–0,8"
+map_fort_1.wav,18,effect,Wielka wojna: stół sztabu,Zbudowane fortyfikacje,,"row of little stone blocks stacked quickly on a wooden table, last one clicks in","0,5–0,8"
+map_fort_2.wav,18,effect,Wielka wojna: stół sztabu,Zbudowane fortyfikacje,,"row of little stone blocks stacked quickly on a wooden table, last one clicks in","0,5–0,8"
+map_fort_fall_1.wav,18,effect,Wielka wojna: stół sztabu,Fortyfikacje rozwalone,,"little stone block wall knocked over on a table, blocks rolling","0,5–0,8"
+map_fort_fall_2.wav,18,effect,Wielka wojna: stół sztabu,Fortyfikacje rozwalone,,"little stone block wall knocked over on a table, blocks rolling","0,5–0,8"
+map_shell_1.wav,18,effect,Wielka wojna: stół sztabu,Bateria strzela,,"toy brass cannon popping a cork, small smoky thump","0,35–0,6"
+map_shell_2.wav,18,effect,Wielka wojna: stół sztabu,Bateria strzela,,"toy brass cannon popping a cork, small smoky thump","0,35–0,6"
+map_shell_hit_1.wav,18,effect,Wielka wojna: stół sztabu,Pocisk spada na stół,,"heavy cork ball hitting a table among wooden figures, several fall over","0,3–0,5"
+map_shell_hit_2.wav,18,effect,Wielka wojna: stół sztabu,Pocisk spada na stół,,"heavy cork ball hitting a table among wooden figures, several fall over","0,3–0,5"
+map_fight_1.wav,18,effect,Wielka wojna: stół sztabu,Bitwa oddziałów,,"two groups of wooden soldiers pushed into each other, clattering knocks, tin scrape","0,6–1,0"
+map_fight_2.wav,18,effect,Wielka wojna: stół sztabu,Bitwa oddziałów,,"two groups of wooden soldiers pushed into each other, clattering knocks, tin scrape","0,6–1,0"
+map_fight_3.wav,18,effect,Wielka wojna: stół sztabu,Bitwa oddziałów,,"two groups of wooden soldiers pushed into each other, clattering knocks, tin scrape","0,6–1,0"
+map_fallen_1.wav,18,effect,Wielka wojna: stół sztabu,Oddział pada,,few wooden figures tipping over one after another on a table,"0,3–0,5"
+map_fallen_2.wav,18,effect,Wielka wojna: stół sztabu,Oddział pada,,few wooden figures tipping over one after another on a table,"0,3–0,5"
+map_fallen_3.wav,18,effect,Wielka wojna: stół sztabu,Oddział pada,,few wooden figures tipping over one after another on a table,"0,3–0,5"
+map_own_1.wav,18,effect,Wielka wojna: stół sztabu,Zdobyta prowincja,,"small metal flag stuck into a wooden table, firm stab and quiver","0,45–0,7"
+map_own_2.wav,18,effect,Wielka wojna: stół sztabu,Zdobyta prowincja,,"small metal flag stuck into a wooden table, firm stab and quiver","0,45–0,7"
+map_lost_1.wav,18,effect,Wielka wojna: stół sztabu,Stracona prowincja,,"small flag pulled out of wood and dropped, sad little roll","0,45–0,7"
+map_lost_2.wav,18,effect,Wielka wojna: stół sztabu,Stracona prowincja,,"small flag pulled out of wood and dropped, sad little roll","0,45–0,7"
+map_spy_1.wav,18,effect,Wielka wojna: stół sztabu,Wysłany szpieg,,"door opened a crack, two soft slipper steps, door closed carefully","0,6–1,0"
+map_spy_2.wav,18,effect,Wielka wojna: stół sztabu,Wysłany szpieg,,"door opened a crack, two soft slipper steps, door closed carefully","0,6–1,0"
+map_report_1.wav,18,effect,Wielka wojna: stół sztabu,Raport szpiega,,"morse key tapped five times, dry mechanical clicks without any beeps, paper strip torn off","0,5–0,8"
+map_report_2.wav,18,effect,Wielka wojna: stół sztabu,Raport szpiega,,"morse key tapped five times, dry mechanical clicks without any beeps, paper strip torn off","0,5–0,8"
+map_fog_1.wav,18,effect,Wielka wojna: stół sztabu,Mgła odsłania kawałek mapy,,"thin cloth drawn off a table, soft sweep, brass lamp clicking on","0,6–1,0"
+map_fog_2.wav,18,effect,Wielka wojna: stół sztabu,Mgła odsłania kawałek mapy,,"thin cloth drawn off a table, soft sweep, brass lamp clicking on","0,6–1,0"
+map_order_1.wav,18,effect,Wielka wojna: stół sztabu,Rozkaz dopisany,,"fountain pen scratching one short line, paper slid aside","0,25–0,45"
+map_order_2.wav,18,effect,Wielka wojna: stół sztabu,Rozkaz dopisany,,"fountain pen scratching one short line, paper slid aside","0,25–0,45"
+map_order_3.wav,18,effect,Wielka wojna: stół sztabu,Rozkaz dopisany,,"fountain pen scratching one short line, paper slid aside","0,25–0,45"
+map_undo_1.wav,18,effect,Wielka wojna: stół sztabu,Rozkaz cofnięty,,paper crumpled once and tossed into a tin bin,"0,25–0,45"
+map_undo_2.wav,18,effect,Wielka wojna: stół sztabu,Rozkaz cofnięty,,paper crumpled once and tossed into a tin bin,"0,25–0,45"
+map_orders_done_1.wav,18,effect,Wielka wojna: stół sztabu,Rozkazy oddane,,folded order slapped on a table and stamped,"0,45–0,7"
+map_orders_done_2.wav,18,effect,Wielka wojna: stół sztabu,Rozkazy oddane,,folded order slapped on a table and stamped,"0,45–0,7"
+map_wait_1.wav,18,effect,Wielka wojna: stół sztabu,Ktoś jeszcze myśli,,"fingers drumming impatiently on a wooden table, one short run","0,5–0,8"
+map_reveal_1.wav,18,effect,Wielka wojna: stół sztabu,Wszystkie rozkazy naraz na stół,,"sheaf of papers dropped on a table, curtain ring slide, brief hush","0,8–1,3"
+map_money_1.wav,18,effect,Wielka wojna: stół sztabu,Wypłata po minigrze,,"several coins counted quickly onto a wooden table, neat stack at the end","0,45–0,7"
+map_money_2.wav,18,effect,Wielka wojna: stół sztabu,Wypłata po minigrze,,"several coins counted quickly onto a wooden table, neat stack at the end","0,45–0,7"
+map_upkeep_1.wav,18,effect,Wielka wojna: stół sztabu,Żołd zabiera pieniądze,,coins swept off a table into a leather pouch,"0,45–0,7"
+map_poor_1.wav,18,effect,Wielka wojna: stół sztabu,Nie stać Cię,,"empty tin cash box opened and shut, one lonely coin","0,25–0,45"
+map_poor_2.wav,18,effect,Wielka wojna: stół sztabu,Nie stać Cię,,"empty tin cash box opened and shut, one lonely coin","0,25–0,45"
+map_task_1.wav,18,effect,Wielka wojna: stół sztabu,Wykonane tajne zadanie,,"sealed envelope ripped open, stamp, two coins dropped on it","0,7–1,1"
+map_lead_1.wav,18,effect,Wielka wojna: stół sztabu,Nowy prowadzący na mapie,,brass crown shaped paperweight moved and put down with weight,"0,6–1,0"
+map_last_round_1.wav,18,effect,Wielka wojna: stół sztabu,Ostatnia runda wojny,,"big old wall clock striking once, low and final, staff room","1,0–1,6"
+ui_ok_1.wav,18,effect,"Pokój, menu i ekrany",Przycisk „dalej”,,"solid wooden drawer button pressed, warm short click","0,06–0,12"
+ui_ok_2.wav,18,effect,"Pokój, menu i ekrany",Przycisk „dalej”,,"solid wooden drawer button pressed, warm short click","0,06–0,12"
+ui_ok_3.wav,18,effect,"Pokój, menu i ekrany",Przycisk „dalej”,,"solid wooden drawer button pressed, warm short click","0,06–0,12"
+ui_back_1.wav,18,effect,"Pokój, menu i ekrany",Wstecz,,"same wooden button released, softer and lower","0,06–0,12"
+ui_back_2.wav,18,effect,"Pokój, menu i ekrany",Wstecz,,"same wooden button released, softer and lower","0,06–0,12"
+ui_switch_1.wav,18,effect,"Pokój, menu i ekrany",Przełącznik tak albo nie,,old bakelite light switch flicked,"0,08–0,15"
+ui_switch_2.wav,18,effect,"Pokój, menu i ekrany",Przełącznik tak albo nie,,old bakelite light switch flicked,"0,08–0,15"
+ui_slide_1.wav,18,effect,"Pokój, menu i ekrany","Suwak, liczba graczy",,one soft tick of a wooden abacus bead,"0,04–0,08"
+ui_slide_2.wav,18,effect,"Pokój, menu i ekrany","Suwak, liczba graczy",,one soft tick of a wooden abacus bead,"0,04–0,08"
+ui_slide_3.wav,18,effect,"Pokój, menu i ekrany","Suwak, liczba graczy",,one soft tick of a wooden abacus bead,"0,04–0,08"
+ui_no_1.wav,18,effect,"Pokój, menu i ekrany",Tego nie można,,dull double knock on a closed wooden drawer,"0,15–0,28"
+ui_no_2.wav,18,effect,"Pokój, menu i ekrany",Tego nie można,,dull double knock on a closed wooden drawer,"0,15–0,28"
+ui_type_1.wav,18,effect,"Pokój, menu i ekrany",Wpisywanie nicku,,single light key of a small portable typewriter,"0,04–0,09"
+ui_type_2.wav,18,effect,"Pokój, menu i ekrany",Wpisywanie nicku,,single light key of a small portable typewriter,"0,04–0,09"
+ui_type_3.wav,18,effect,"Pokój, menu i ekrany",Wpisywanie nicku,,single light key of a small portable typewriter,"0,04–0,09"
+ui_type_4.wav,18,effect,"Pokój, menu i ekrany",Wpisywanie nicku,,single light key of a small portable typewriter,"0,04–0,09"
+ui_card_1.wav,18,effect,"Pokój, menu i ekrany",Karta minigry się odsłania,,thick cardboard card flipped on felt,"0,2–0,35"
+ui_card_2.wav,18,effect,"Pokój, menu i ekrany",Karta minigry się odsłania,,thick cardboard card flipped on felt,"0,2–0,35"
+ui_card_3.wav,18,effect,"Pokój, menu i ekrany",Karta minigry się odsłania,,thick cardboard card flipped on felt,"0,2–0,35"
+room_make_1.wav,18,effect,"Pokój, menu i ekrany",Pokój założony,,"key turned in an old door, door opened, room light switched on","0,6–1,0"
+room_join_1.wav,18,effect,"Pokój, menu i ekrany",Ktoś wchodzi do pokoju,,"wooden door opened, two boot steps, chair pulled out","0,45–0,75"
+room_join_2.wav,18,effect,"Pokój, menu i ekrany",Ktoś wchodzi do pokoju,,"wooden door opened, two boot steps, chair pulled out","0,45–0,75"
+room_join_3.wav,18,effect,"Pokój, menu i ekrany",Ktoś wchodzi do pokoju,,"wooden door opened, two boot steps, chair pulled out","0,45–0,75"
+room_leave_1.wav,18,effect,"Pokój, menu i ekrany",Ktoś wychodzi,,"chair pushed back, two boot steps, door shut","0,45–0,75"
+room_leave_2.wav,18,effect,"Pokój, menu i ekrany",Ktoś wychodzi,,"chair pushed back, two boot steps, door shut","0,45–0,75"
+room_lost_1.wav,18,effect,"Pokój, menu i ekrany",Komuś zerwało połączenie,,"telephone line going dead, crackle and one loose plug click","0,6–0,9"
+room_back_1.wav,18,effect,"Pokój, menu i ekrany",Wrócił do gry,,"telephone plug pushed back in, short crackle, line alive","0,5–0,8"
+room_ready_1.wav,18,effect,"Pokój, menu i ekrany",Ktoś jest gotowy,,"boot heels clicked together, medal jingle","0,25–0,45"
+room_ready_2.wav,18,effect,"Pokój, menu i ekrany",Ktoś jest gotowy,,"boot heels clicked together, medal jingle","0,25–0,45"
+room_unready_1.wav,18,effect,"Pokój, menu i ekrany",Jednak nie jest gotowy,,"boot sliding back on a floor, tired creak of leather","0,25–0,45"
+room_start_1.wav,18,effect,"Pokój, menu i ekrany",Gospodarz zaczyna wojnę,,"heavy double doors opened, chairs moving, brass bell hit once","0,9–1,4"
+room_copy_1.wav,18,effect,"Pokój, menu i ekrany",Skopiowany link do pokoju,,carbon paper pulled quickly from between two sheets,"0,15–0,3"
+gest_salute_1.wav,18,effect,"Pokój, menu i ekrany",Gest: salut,,"stiff sleeve snapping up, fingers tapping a cap visor","0,25–0,45"
+gest_salute_2.wav,18,effect,"Pokój, menu i ekrany",Gest: salut,,"stiff sleeve snapping up, fingers tapping a cap visor","0,25–0,45"
+gest_laugh_1.wav,18,effect,"Pokój, menu i ekrany",Gest: śmiech,,"hand slapping a thigh twice and a belt buckle jumping, no voice","0,5–0,9"
+gest_laugh_2.wav,18,effect,"Pokój, menu i ekrany",Gest: śmiech,,"hand slapping a thigh twice and a belt buckle jumping, no voice","0,5–0,9"
+gest_clap_1.wav,18,effect,"Pokój, menu i ekrany",Gest: oklaski,,"one man clapping slowly in leather gloves, four claps","0,8–1,3"
+gest_clap_2.wav,18,effect,"Pokój, menu i ekrany",Gest: oklaski,,"one man clapping slowly in leather gloves, four claps","0,8–1,3"
+gest_yawn_1.wav,18,effect,"Pokój, menu i ekrany",Gest: ziewanie,,"long tired stretch, chair creak, joints popping, no voice","0,8–1,3"
+gest_hat_1.wav,18,effect,"Pokój, menu i ekrany",Gest: rzut czapką,,"felt cap thrown up with a twirl, soft landing","0,6–1,0"
+gest_hat_2.wav,18,effect,"Pokój, menu i ekrany",Gest: rzut czapką,,"felt cap thrown up with a twirl, soft landing","0,6–1,0"
+cue_turn_1.wav,18,effect,Wspólne sygnały w każdej minigrze,Twoja kolej,,"small brass desk bell tapped once, clean and friendly","0,25–0,4"
+cue_turn_2.wav,18,effect,Wspólne sygnały w każdej minigrze,Twoja kolej,,"small brass desk bell tapped once, clean and friendly","0,25–0,4"
+cue_point_1.wav,18,effect,Wspólne sygnały w każdej minigrze,Punkt dla Ciebie,,"single coin flipped onto a wooden counter, bright, each take a little higher","0,12–0,22"
+cue_point_2.wav,18,effect,Wspólne sygnały w każdej minigrze,Punkt dla Ciebie,,"single coin flipped onto a wooden counter, bright, each take a little higher","0,12–0,22"
+cue_point_3.wav,18,effect,Wspólne sygnały w każdej minigrze,Punkt dla Ciebie,,"single coin flipped onto a wooden counter, bright, each take a little higher","0,12–0,22"
+cue_point_4.wav,18,effect,Wspólne sygnały w każdej minigrze,Punkt dla Ciebie,,"single coin flipped onto a wooden counter, bright, each take a little higher","0,12–0,22"
+cue_big_1.wav,18,effect,Wspólne sygnały w każdej minigrze,Dużo punktów naraz,,"small stack of coins slammed on a counter, bright rattle","0,4–0,65"
+cue_big_2.wav,18,effect,Wspólne sygnały w każdej minigrze,Dużo punktów naraz,,"small stack of coins slammed on a counter, bright rattle","0,4–0,65"
+cue_minus_1.wav,18,effect,Wspólne sygnały w każdej minigrze,Strata punktów,,"coin dropped down a metal drain, falling pitch","0,2–0,35"
+cue_minus_2.wav,18,effect,Wspólne sygnały w każdej minigrze,Strata punktów,,"coin dropped down a metal drain, falling pitch","0,2–0,35"
+cue_minus_3.wav,18,effect,Wspólne sygnały w każdej minigrze,Strata punktów,,"coin dropped down a metal drain, falling pitch","0,2–0,35"
+cue_hurt_1.wav,18,effect,Wspólne sygnały w każdej minigrze,Oberwał gracz,,"dull close punch on a padded jacket, slight ear pressure","0,15–0,28"
+cue_hurt_2.wav,18,effect,Wspólne sygnały w każdej minigrze,Oberwał gracz,,"dull close punch on a padded jacket, slight ear pressure","0,15–0,28"
+cue_hurt_3.wav,18,effect,Wspólne sygnały w każdej minigrze,Oberwał gracz,,"dull close punch on a padded jacket, slight ear pressure","0,15–0,28"
+cue_kill_1.wav,18,effect,Wspólne sygnały w każdej minigrze,Gracz kogoś załatwił,,"heavy rubber stamp slammed on a file, decisive","0,2–0,35"
+cue_kill_2.wav,18,effect,Wspólne sygnały w każdej minigrze,Gracz kogoś załatwił,,"heavy rubber stamp slammed on a file, decisive","0,2–0,35"
+cue_kill_3.wav,18,effect,Wspólne sygnały w każdej minigrze,Gracz kogoś załatwił,,"heavy rubber stamp slammed on a file, decisive","0,2–0,35"
+cue_dead_1.wav,18,effect,Wspólne sygnały w każdej minigrze,Gracz odpada,,"deep muffled thud, medal rolling away on a floor and falling flat","0,6–1,0"
+cue_dead_2.wav,18,effect,Wspólne sygnały w każdej minigrze,Gracz odpada,,"deep muffled thud, medal rolling away on a floor and falling flat","0,6–1,0"
+cue_back_1.wav,18,effect,Wspólne sygnały w każdej minigrze,Gracz wraca do gry,,"jacket buttoned in one quick pull, boots stamped twice","0,45–0,7"
+cue_back_2.wav,18,effect,Wspólne sygnały w każdej minigrze,Gracz wraca do gry,,"jacket buttoned in one quick pull, boots stamped twice","0,45–0,7"
+cue_lead_1.wav,18,effect,Wspólne sygnały w każdej minigrze,Wychodzisz na prowadzenie,,"two rising hits on brass shell cases, proud and short","0,5–0,8"
+cue_lead_lost_1.wav,18,effect,Wspólne sygnały w każdej minigrze,Tracisz prowadzenie,,"two falling hits on brass shell cases, second one dull","0,5–0,8"
+cue_danger_1.wav,18,effect,Wspólne sygnały w każdej minigrze,Zaraz stanie Ci się krzywda,,"two fast low knocks on a hollow metal door, urgent","0,35–0,6"
+cue_danger_2.wav,18,effect,Wspólne sygnały w każdej minigrze,Zaraz stanie Ci się krzywda,,"two fast low knocks on a hollow metal door, urgent","0,35–0,6"
+cue_item_1.wav,18,effect,Wspólne sygnały w każdej minigrze,Podniesiona rzecz,,"small leather pouch grabbed, buckle click","0,2–0,35"
+cue_item_2.wav,18,effect,Wspólne sygnały w każdej minigrze,Podniesiona rzecz,,"small leather pouch grabbed, buckle click","0,2–0,35"
+cue_empty_1.wav,18,effect,Wspólne sygnały w każdej minigrze,Nie masz czego użyć,,empty tin lunch box tapped with a knuckle,"0,15–0,28"
+cue_empty_2.wav,18,effect,Wspólne sygnały w każdej minigrze,Nie masz czego użyć,,empty tin lunch box tapped with a knuckle,"0,15–0,28"
+cue_ready_1.wav,18,effect,Wspólne sygnały w każdej minigrze,Umiejętność znów gotowa,,"spring latch catching, bright and small","0,2–0,35"
+cue_ready_2.wav,18,effect,Wspólne sygnały w każdej minigrze,Umiejętność znów gotowa,,"spring latch catching, bright and small","0,2–0,35"
+cue_row_1.wav,18,effect,Wspólne sygnały w każdej minigrze,Następne miejsce w wynikach,,wooden name plate hung on a hook,"0,15–0,25"
+cue_row_2.wav,18,effect,Wspólne sygnały w każdej minigrze,Następne miejsce w wynikach,,wooden name plate hung on a hook,"0,15–0,25"
+cue_row_3.wav,18,effect,Wspólne sygnały w każdej minigrze,Następne miejsce w wynikach,,wooden name plate hung on a hook,"0,15–0,25"
+cue_first_1.wav,18,effect,Wspólne sygnały w każdej minigrze,Pierwsze miejsce w wynikach,,"heavy brass plate slammed on a board, short proud ring, hats thrown","0,8–1,3"
+evening_open_1.wav,18,effect,Podsumowanie wieczoru,Kartka wjeżdża na stół,,"large paper sheet unrolled on a table, glasses placed on two corners","0,7–1,1"
+evening_row_1.wav,18,effect,Podsumowanie wieczoru,Kolejny wiersz,,"pencil line drawn along a ruler, quick","0,2–0,35"
+evening_row_2.wav,18,effect,Podsumowanie wieczoru,Kolejny wiersz,,"pencil line drawn along a ruler, quick","0,2–0,35"
+evening_row_3.wav,18,effect,Podsumowanie wieczoru,Kolejny wiersz,,"pencil line drawn along a ruler, quick","0,2–0,35"
+evening_feat_1.wav,18,effect,Podsumowanie wieczoru,Kolejny wyczyn,,brass drawing pin pressed through a photograph into a cork board,"0,35–0,6"
+evening_feat_2.wav,18,effect,Podsumowanie wieczoru,Kolejny wyczyn,,brass drawing pin pressed through a photograph into a cork board,"0,35–0,6"
+evening_feat_3.wav,18,effect,Podsumowanie wieczoru,Kolejny wyczyn,,brass drawing pin pressed through a photograph into a cork board,"0,35–0,6"
+evening_crown_1.wav,18,effect,Podsumowanie wieczoru,Zwycięzca wojny,,"bottle crown cap prised off, glass filled, two glasses clinked","0,9–1,4"
+evening_again_1.wav,18,effect,Podsumowanie wieczoru,Gramy jeszcze raz,,"table cleared with one sweep of an arm, cards and medals falling, fresh paper slapped down","0,7–1,1"
+amb_golf.wav,18,ambience,Tła,Golf armatni,,"wide open field on a windy day, grass, distant windmill creak, one faraway lark, seamless loop, stereo","25–35, pętla"
+amb_scrapyard.wav,18,ambience,Tła,Wojna złomów,,"big scrapyard, wind through empty car bodies, loose tin sheet, far crane hum, seamless loop, stereo","25–35, pętla"
+amb_city.wav,18,ambience,Tła,Nadgenerałowie,,"old town heard from above the rooftops, soft wind, faint trams and pigeons, seamless loop, stereo","25–35, pętla"
+amb_undertaker.wav,18,ambience,Tła,Ostatni gwóźdź,,"small carpenter's workshop at night, slow wall clock, wood settling, candle flicker, seamless loop, stereo","25–35, pętla"
+amb_submarine.wav,18,ambience,Tła,Okręt podwodny,,"inside an old submarine, low electric hum, dripping water, distant hull creaks, seamless loop, stereo","25–35, pętla"
+amb_hill.wav,18,ambience,Tła,Na pełnej petardzie,,"hilltop village road, steady wind, far cow bells, flapping bunting, seamless loop, stereo","25–35, pętla"
+amb_room.wav,18,ambience,Tła,Pokój przed grą,,"small officers' club before a party, quiet stove, rain on a window, chairs creaking now and then, no voices, seamless loop, stereo","25–35, pętla"
+amb_rooftop.wav,18,ambience,Tła,Zamiana: dach koszar,,"flat barracks roof at night, wind, humming antenna, distant dog, seamless loop, stereo","25–35, pętla"
+amb_station.wav,18,ambience,Tła,Jeden nabój: Dworzec,,"abandoned railway station hall, draught, flapping timetable, far shunting engine, seamless loop, stereo","25–35, pętla"
+music_war_loop.wav,21,music,Muzyka,Wielka wojna: wydawanie rozkazów,,"sly tactical march for pizzicato strings, bassoon, soft snare with brushes and muted tuba, 84 bpm, scheming generals around a table, original melody, instrumental, seamless loop","80–100, pętla"
+music_battle_loop.wav,21,music,Muzyka,Wielka wojna: wszystkie ruchy naraz,,"same scheming small brass band suddenly marching, snare, trombones and piccolo, 126 bpm, comic tension, original melody, instrumental, seamless loop","50–70, pętla"
+music_last_loop.wav,21,music,Muzyka,Wielka wojna: ostatnia runda,,"faster darker brass march with timpani and a nervous clarinet, 132 bpm, everything at stake, original melody, instrumental, seamless loop","60–80, pętla"
+music_lobby_loop.wav,21,music,Muzyka,Pokój przed grą,,"lazy officers' club foxtrot for accordion, muted trumpet, double bass and brushes, 100 bpm, warm and slightly out of tune, original melody, instrumental, seamless loop","70–90, pętla"
+music_chase_loop.wav,21,music,Muzyka,"Rajd, Na pełnej petardzie, Dwupłatowce",,"breakneck village brass band polka with frantic clarinet, tuba and snare, 160 bpm, about to fall apart but never does, original melody, instrumental, seamless loop","70–90, pętla"
+music_fight_loop.wav,21,music,Muzyka,"Jeden nabój, Wojna złomów",,"heavy stomping brass and distorted tuba over junk percussion, oil drums and chains, 118 bpm, mean and funny, original melody, instrumental, seamless loop","70–90, pętla"
+music_hero_loop.wav,21,music,Muzyka,Nadgenerałowie,,"pompous superhero overture played by a cheap garrison brass band, big drums, heroic trombones slightly off, 138 bpm, original melody, instrumental, seamless loop","70–90, pętla"
+music_sneak_loop.wav,21,music,Muzyka,"Kapral patrzy, Chowany, Zamach, Przemyt",,"tiptoe night music for bassoon, pizzicato strings, woodblock and a shy muted trumpet, 92 bpm, long pauses, original melody, instrumental, seamless loop","70–90, pętla"
+music_table_loop.wav,21,music,Muzyka,"Kłamca, Przetarg, Egzamin, Ostatni gwóźdź",,"smoky back room tango for accordion, violin and upright piano with one dead key, 112 bpm, everyone is lying, original melody, instrumental, seamless loop","70–90, pętla"
+music_work_loop.wav,21,music,Muzyka,"Warsztat, Składanie broni, Pętla, Rozbrajanie bomby, Enigma, Dyktando",,"ticking mechanical groove for xylophone, plucked bass, typewriter and wrench percussion, 124 bpm, hurried office worker energy, original melody, instrumental, seamless loop","70–90, pętla"
+music_field_loop.wav,21,music,Muzyka,"Golf armatni, Desant, Zawody snajperskie, Załoga",,"sunny comic picnic march for whistling, tuba, banjo and light snare, 104 bpm, nothing can go wrong, original melody, instrumental, seamless loop","70–90, pętla"
+music_water_loop.wav,21,music,Muzyka,Okręt podwodny,,"wobbly sea shanty for accordion, tuba, marimba and a leaking pump rhythm, 116 bpm, slowly sinking but cheerful, original melody, instrumental, seamless loop","70–90, pętla"
+music_medals.wav,21,music,Muzyka,Apel z medalami,,"ceremonial medal march for a small brass band, dignified opening, grows with each section, one cracked trumpet note, ends on a big final chord, original melody, instrumental",60–80
+music_evening_loop.wav,21,music,Muzyka,Podsumowanie wieczoru,,"last waltz at four in the morning for tired accordion, clarinet and soft double bass, 88 bpm, tender and drunk, original melody, instrumental, seamless loop","70–90, pętla"
+jingle_war_1.wav,21,effect,Krótkie sygnały orkiestry,Początek wojny,,small brass band fanfare that starts proud and ends with one wrong note,"2,5–4"
+jingle_second_1.wav,21,effect,Krótkie sygnały orkiestry,Drugie i trzecie miejsce,,"short polite brass phrase, almost a victory, tuba shrugs at the end","1,2–2"
+jingle_last_1.wav,21,effect,Krótkie sygnały orkiestry,Ostatnie miejsce,,tired trombone slide downwards and one single bass drum hit,"1,2–2"
+jingle_final_1.wav,21,effect,Krótkie sygnały orkiestry,Ostatnia runda albo ostatni dołek,,"snare roll with two rising low brass hits, tense, cut off","1,5–2,5"
+jingle_steal_1.wav,21,effect,Krótkie sygnały orkiestry,Ktoś wyszedł na prowadzenie na mapie,,cheeky clarinet run up with a cymbal choke,"0,8–1,4"
+jingle_sub_1.wav,21,effect,Krótkie sygnały orkiestry,Karta: Okręt podwodny,,two bars of a wobbly sea shanty for accordion and tuba ending in a bubble like marimba roll,"1,5–2,5"
+jingle_cart_1.wav,21,effect,Krótkie sygnały orkiestry,Karta: Na pełnej petardzie,,two bars of frantic polka for clarinet and tuba ending in a firecracker snare hit,"1,5–2,5"
+jingle_night_1.wav,21,effect,Krótkie sygnały orkiestry,Koniec wieczoru,,"soft accordion chord, double bass note and a sleepy clarinet sigh","1,5–2,5"
+narrator_petarda_1.wav,19,narrator,Halinka,Na pełnej petardzie: początek,Wózki nie mają hamulców. Mają za to numery inwentarzowe.,"official comfort, as if the second fact fixed the first",2-5
+narrator_petarda_2.wav,19,narrator,Halinka,Na pełnej petardzie: początek,"Zjeżdżamy pojedynczo. Czyli wszyscy naraz, jak zwykle.","starts with the rule, gives up on it mid breath",2-5
+narrator_petarda-koniec_1.wav,19,narrator,Halinka,Na pełnej petardzie: ostatni zjazd,"Ostatni zjazd. Karetka stoi na dole, żeby nie wracać.",purely practical logistics,2-5
+narrator_okret_1.wav,19,narrator,Halinka,Okręt podwodny: początek,Okręt przecieka. Wodę proszę oddawać sąsiadowi.,like a notice about recycling,2-5
+narrator_okret_2.wav,19,narrator,Halinka,Okręt podwodny: początek,Schodzimy pod wodę. Okna proszę zamknąć.,"routine safety reminder, no idea that it is absurd",2-5
+narrator_okret-zmiana_1.wav,19,narrator,Halinka,Okręt podwodny: druga runda,"Druga runda. Kto utonął, ten się wytrze i siada.","motherly, slightly impatient",2-5
+narrator_okret-bomba_1.wav,19,narrator,Halinka,Okręt podwodny: zaraz spadnie bomba głębinowa,"Bomba głębinowa. Kto ma sucho, ten będzie miał mokro.",weather forecast tone,2-5
+narrator_golf_1.wav,19,narrator,Halinka,Golf armatni: początek,"Golf. Piłek nie ma, więc panowie wiedzą, co robić.","short stock report, expects no questions",2-5
+narrator_golf_2.wav,19,narrator,Halinka,Golf armatni: początek,Do armaty wchodzimy nogami. Głowa jeszcze się przyda. Komuś.,"safety instruction, tiny pause before the last word",2-5
+narrator_golf-ostatni_1.wav,19,narrator,Halinka,Golf armatni: ostatni dołek,"Ostatni dołek, za podwójne punkty. Krowa jest ubezpieczona.",reassuring about the wrong thing,2-5
+narrator_zlom_1.wav,19,narrator,Halinka,Wojna złomów: składanie aut,"Auta składamy z tego, co leży. Przegląd ważny do końca ulicy.",stamping a document while speaking,2-5
+narrator_zlom_2.wav,19,narrator,Halinka,Wojna złomów: składanie aut,Prawa jazdy nie sprawdzam. Nie chcę wiedzieć.,"flat, then honest and quiet",2-5
+narrator_zlom-przerwa_1.wav,19,narrator,Halinka,Wojna złomów: przerwa między bitwami,Przerwa. Można się pozbierać. Także z placu.,"kind for one second, then literal",2-5
+narrator_zlom-prasa_1.wav,19,narrator,Halinka,Wojna złomów: ściany się zsuwają,"Ściany ruszyły. Kto nie zdąży, idzie na wagę.",scrapyard price list tone,2-5
+narrator_bohaterowie_1.wav,19,narrator,Halinka,Nadgenerałowie: początek,Przyznano moce. Peleryny proszę oddać wyprane.,handing out equipment against a signature,2-5
+narrator_bohaterowie_2.wav,19,narrator,Halinka,Nadgenerałowie: początek,Latamy nad miastem. Kamienice potrącamy z żołdu.,calm financial warning,2-5
+narrator_bohaterowie-polowa_1.wav,19,narrator,Halinka,Nadgenerałowie: druga połowa,Druga połowa. Miasta zostało mniej niż czasu.,"looking out of the window, dry observation",2-5
+narrator_gwozdz_1.wav,19,narrator,Halinka,Ostatni gwóźdź: początek,Wieko samo się nie przybije. Palce liczymy przed i po.,"workshop safety training, bored",2-5
+narrator_gwozdz-ostatni_1.wav,19,narrator,Halinka,Ostatni gwóźdź: ostatni gwóźdź,Ostatni gwóźdź. Ten w środku prosi o ciszę.,lower the voice out of respect,2-5
+narrator_klamca_1.wav,19,narrator,Halinka,Kłamca: początek,"Gramy w karty. Kłamać wolno, dać się złapać nie.",reading the house rules,2-5
+narrator_klamca_2.wav,19,narrator,Halinka,Kłamca: początek,Rewolwer jest służbowy. Po użyciu proszę odłożyć.,"office equipment tone, no irony at all",2-5
+narrator_bomba_1.wav,19,narrator,Halinka,Rozbrajanie bomby: początek,Bomba jest prawdziwa. Instrukcja trochę mniej.,"honest correction, slight embarrassment for the office",2-5
+narrator_bomba_2.wav,19,narrator,Halinka,Rozbrajanie bomby: początek,"Kto się boi, niech stanie dalej. W Niemczech na przykład.","practical advice, last words after thinking",2-5
+narrator_samoloty_1.wav,19,narrator,Halinka,Dwupłatowce: początek,Samoloty starsze ode mnie. Proszę nie szarpać.,"protective, like about old furniture",2-5
+narrator_rajd_1.wav,19,narrator,Halinka,Rajd: początek,Trasa przejezdna. Krowy uprzedzono na piśmie.,traffic bulletin,2-5
+narrator_rajd-koniec_1.wav,19,narrator,Halinka,Rajd: ostatnie okrążenie,Ostatnie okrążenie. Hamulców i tak nikt nie używa.,resigned statistic,2-5
+narrator_petla_1.wav,19,narrator,Halinka,Pętla: początek,"Zaczynamy zmianę. Kto się zdubluje, ten robi za dwóch.","delighted with the savings, hides it",2-5
+narrator_defilada_1.wav,19,narrator,Halinka,Kto tu jest człowiekiem: początek,Defilada. Generałów proszę udawać ludzi.,"polite request, knows that it is a lot to ask",2-5
+narrator_portret_1.wav,19,narrator,Halinka,Portret pamięciowy: początek,"Świadek widział sprawcę. Rysujemy, zanim wytrzeźwieje.","brisk, time pressure",2-5
+narrator_zamach_1.wav,19,narrator,Halinka,Zamach na ministra: początek,Pan minister wita się z ludem. Nie wszyscy się ucieszą.,"ceremonial opening, small cold ending",2-5
+narrator_zamach-zmiana_1.wav,19,narrator,Halinka,Zamach na ministra: zmiana stron,"Zmiana stron. Kto pilnował, ten teraz celuje.",staffing rota,2-5
+narrator_zamach-sobowtor_1.wav,19,narrator,Halinka,Zamach na ministra: wychodzi sobowtór,Minister cały i zdrowy. Wyjęliśmy następnego.,"good news for the press, second sentence slips out",2-5
+narrator_wojna_1.wav,19,narrator,Halinka,Mapa: początek wojny,Wojna otwarta. Faktury zbieram od razu.,"opens an event, holds out a hand",2-5
+narrator_rozkazy_1.wav,19,narrator,Halinka,Mapa: wydawanie rozkazów,"Wydajemy rozkazy. Po cichu, ściany mają szwagrów.","confidential, almost a whisper at the end",2-5
+narrator_rozkazy_2.wav,19,narrator,Halinka,Mapa: wydawanie rozkazów,"Czas na rozkazy. Kto nie umie czytać mapy, niech atakuje.",helpful alternative for the less gifted,2-5
+narrator_ostatnia-runda_1.wav,19,narrator,Halinka,Mapa: ostatnia runda wojny,"Ostatnia runda wojny. Co kto ma zepsuć, to teraz.",like last orders in a bar,2-5
+narrator_ostrzal_1.wav,19,narrator,Halinka,Mapa: ktoś strzela z baterii,Ostrzał. Pranie proszę zebrać z balkonów.,neighbourhood notice,2-5
+narrator_dwoch_1.wav,19,narrator,Halinka,Mapa: dwóch na pierwszym miejscu,Dwóch na pierwszym miejscu. Biurko mam jedno.,"administrative problem, mildly annoyed",2-5
+narrator_pokoj_1.wav,19,narrator,Halinka,Pokój: ktoś dołącza,Kolejny generał. Krzeseł już nie mam.,tired look up from the desk,2-5
+narrator_pokoj_2.wav,19,narrator,Halinka,Pokój: ktoś dołącza,"Nowy przyszedł. Proszę mu nie mówić, co tu robimy.","aside to the others, protective",2-5
+narrator_wyszedl_1.wav,19,narrator,Halinka,Pokój: ktoś wychodzi,Ktoś wyszedł. Liczymy łyżeczki.,"instant suspicion, calm routine",2-5
+narrator_wrocil_1.wav,19,narrator,Halinka,Pokój: ktoś wraca po zerwaniu połączenia,Wrócił. Bez usprawiedliwienia.,school register tone,2-5
+narrator_czekamy_1.wav,19,narrator,Halinka,Pokój: wszyscy gotowi oprócz jednej osoby,Czekamy na jednego. Jak zawsze tego samego.,"deep patience, tapping a pencil",2-5
+narrator_rezerwa_1.wav,19,narrator,Halinka,Pokój: dochodzą boty,"Brakuje ludzi, więc dosiada się rezerwa.","plain information, no enthusiasm",2-5
+narrator_remis_1.wav,19,narrator,Halinka,Każda minigra: remis na szczycie,Remis. Nagrodę przetnę na pół.,scissors already in hand,2-5
+narrator_ostatni-pierwszy_1.wav,19,narrator,Halinka,Każda minigra: ostatni wychodzi na prowadzenie,Ostatni wyszedł na pierwszego. Kontrola w drodze.,bureaucratic suspicion,2-5
+narrator_wszyscy_1.wav,19,narrator,Halinka,Każda minigra: odpadli wszyscy naraz,Nikt nie przeżył. Nareszcie cicho.,"genuine relief, short",2-5
+narrator_o-wlos_1.wav,19,narrator,Halinka,Każda minigra: wygrana o punkt,Jeden punkt różnicy. Ja bym się wstydziła.,"dry, aimed at both of them",2-5
+narrator_wieczor_1.wav,19,narrator,Halinka,Podsumowanie wieczoru: otwarcie,Podsumowanie wieczoru. Rodzin prosimy nie zawiadamiać.,reading a formal letter,2-5
+narrator_wieczor_2.wav,19,narrator,Halinka,Podsumowanie wieczoru: otwarcie,"Wszystko policzone. Kto wygrał, ten wynosi butelki.",closing the folder,2-5
+narrator_jeszcze-raz_1.wav,19,narrator,Halinka,Podsumowanie wieczoru: gramy dalej,"Jeszcze raz? Dobrze, ale piszę nadgodziny.","sigh, then paper being turned",2-5
+szpachla_start_1.wav,20,voice,Szpachla,Początek meczu,"Dobra, kto ma mapę? Nikt? Zajebiście.","organised for one second, then resigned",1-4
+szpachla_kill_1.wav,20,voice,Szpachla,Trafił rywala,"Widzisz, a mówili, że nie wybuchnie.","proud, showing his work to a colleague",1-4
+szpachla_kill_2.wav,20,voice,Szpachla,Trafił rywala,"Nie deptać trawnika, mówiłem, kurwa.","told you so, zero guilt",1-4
+szpachla_kill_3.wav,20,voice,Szpachla,Trafił rywala,"Czerwony kabel. A nie, to był ten drugi.","calm instruction, tiny correction too late",1-4
+szpachla_kill_4.wav,20,voice,Szpachla,Trafił rywala,"O kurwa, trafiłem. No nie wierzę.",more shocked than the victim,1-4
+szpachla_miss_1.wav,20,voice,Szpachla,Spudłował,"To nie ja, to fabryka tak daje.","professional excuse, instant",1-4
+szpachla_miss_2.wav,20,voice,Szpachla,Spudłował,"Zaraz, ja to policzę na palcach. Chuj, nie.","starts counting, remembers how many he has left",1-4
+szpachla_miss_3.wav,20,voice,Szpachla,Spudłował,"Kurwa, za długi lont.","technical diagnosis, annoyed",1-4
+szpachla_miss_4.wav,20,voice,Szpachla,Spudłował,"Krzywe to jakieś, chuja się tym trafi.","inspecting the barrel, blaming the equipment",1-4
+szpachla_die_1.wav,20,voice,Szpachla,Został trafiony,O. Czyli jednak był podłączony.,"interested, learns something new",1-4
+szpachla_die_2.wav,20,voice,Szpachla,Został trafiony,"Nic się nie stało, mam jeszcze siedem.","checking his fingers, cheerful",1-4
+szpachla_self_1.wav,20,voice,Szpachla,Trafił sam siebie,Kto mi to w ogóle dał do ręki?,seriously looking for someone to blame,1-4
+szpachla_tackle_1.wav,20,voice,Szpachla,Staranował kogoś,Ja z rozpędu. Samo poszło.,fake innocence,1-4
+szpachla_knocked_1.wav,20,voice,Szpachla,Ktoś strącił mu czapki,"No weź, no. Tak ładnie stały.",whining over ruined work,1-4
+szpachla_back_1.wav,20,voice,Szpachla,Wraca do gry,"Dobra, na czym skończyliśmy?","cheerful, as if after a coffee break",1-4
+szpachla_empty_1.wav,20,voice,Szpachla,Broń jest pusta,"Zacięło się, kurwa, czy jak?",shaking the gun next to his ear,1-4
+szpachla_win_1.wav,20,voice,Szpachla,Wygrał,"No, to kto dzisiaj stawia?","warm, ready to go to the bar",1-4
+szpachla_map-take_1.wav,20,voice,Szpachla,Mapa: zajął pustą prowincję,Tu się postawi garaż i chuj.,development plan finished,1-4
+szpachla_map-steal_1.wav,20,voice,Szpachla,Mapa: zabrał komuś prowincję,No co? Trzeba było pilnować.,"innocent, not sorry at all",1-4
+szpachla_map-robbed_1.wav,20,voice,Szpachla,Mapa: stracił prowincję,Ale tam były moje kapcie!,the only real loss of the war,1-4
+szpachla_map-breach_1.wav,20,voice,Szpachla,Mapa: rozwalił mury,Kto to stawiał? Bo chujowo.,craftsman judging another craftsman,1-4
+szpachla_map-blocked_1.wav,20,voice,Szpachla,Mapa: atak odparty,"No nie, blachę dał. No weź.",offended that somebody defended himself,1-4
+szpachla_map-item_1.wav,20,voice,Szpachla,Mapa: dostał pieniądze,"Biorę, zanim się ktoś doliczy.","fast, hiding it under the coat",1-4
+oscypek_start_1.wav,20,voice,Oscypek,Początek meczu,"Dobra, chuj, miejmy to z głowy.","sigh, sleeves up, wants to be done before lunch",1-4
+oscypek_kill_1.wav,20,voice,Oscypek,Trafił rywala,"W góry się idzie w butach, nie w klapkach.",patient lesson for a tourist,1-4
+oscypek_kill_2.wav,20,voice,Oscypek,Trafił rywala,"Za zdjęcie płacisz, za leżenie też.","price list, friendly and firm",1-4
+oscypek_kill_3.wav,20,voice,Oscypek,Trafił rywala,Halny cię zwiał. Tak się napisze.,agreeing on the official version,1-4
+oscypek_kill_4.wav,20,voice,Oscypek,Trafił rywala,No i po chuj było się wychylać?,disappointed in the dead man,1-4
+oscypek_miss_1.wav,20,voice,Oscypek,Spudłował,"Halny, kurwa. Zawsze halny.","looking at the sky, old grudge",1-4
+oscypek_miss_2.wav,20,voice,Oscypek,Spudłował,Z dołu to inaczej wyglądało.,"scratching his head, honest",1-4
+oscypek_miss_3.wav,20,voice,Oscypek,Spudłował,Baran by trafił. Mam wołać barana?,offended by an imagined comment,1-4
+oscypek_miss_4.wav,20,voice,Oscypek,Spudłował,"No i teraz zapierdalaj po niego, człowieku.","complaining about the walk, not about the miss",1-4
+oscypek_die_1.wav,20,voice,Oscypek,Został trafiony,"I znowu na dół, ja pierdolę.",rolling downhill in his mind,1-4
+oscypek_die_2.wav,20,voice,Oscypek,Został trafiony,Bacówki nie sprzedawać. Nikomu.,"last will, deadly serious",1-4
+oscypek_self_1.wav,20,voice,Oscypek,Trafił sam siebie,"Nie pytajcie. Sam, kurwa, nie wiem.","holding up a hand, lost",1-4
+oscypek_tackle_1.wav,20,voice,Oscypek,Staranował kogoś,"Gdzie się, kurwa, pchasz, jak ja idę?",right of way is sacred,1-4
+oscypek_knocked_1.wav,20,voice,Oscypek,Ktoś strącił mu czapki,"No i od nowa, ja pierdolę.","long breath out, bends down to start again",1-4
+oscypek_back_1.wav,20,voice,Oscypek,Wraca do gry,Teraz to się wkurwiłem.,"quiet, that is why it is scary",1-4
+oscypek_empty_1.wav,20,voice,Oscypek,Broń jest pusta,"No i chuj, nie ma.","checking the empty barrel, shrug",1-4
+oscypek_win_1.wav,20,voice,Oscypek,Wygrał,Zajebiście. To mogę już iść do domu?,"not interested in glory, looking for his coat",1-4
+oscypek_map-take_1.wav,20,voice,Oscypek,Mapa: zajął pustą prowincję,"Ładnie tu. Znaczy chujowo, ale moje.","looking around, correcting himself proudly",1-4
+oscypek_map-steal_1.wav,20,voice,Oscypek,Mapa: zabrał komuś prowincję,Zostaw klucze i wypierdalaj.,calm landlord,1-4
+oscypek_map-robbed_1.wav,20,voice,Oscypek,Mapa: stracił prowincję,"Dobra. Dobra, kurwa. Zapamiętam.","slow nod, writing it down in his head",1-4
+oscypek_map-breach_1.wav,20,voice,Oscypek,Mapa: rozwalił mury,Nowy był? No to już nie jest.,fake sympathy over a broken wall,1-4
+oscypek_map-blocked_1.wav,20,voice,Oscypek,Mapa: atak odparty,"Dobra, to ja może jutro przyjdę.",backing out politely,1-4
+oscypek_map-item_1.wav,20,voice,Oscypek,Mapa: dostał pieniądze,"O, dla mnie? No nie trzeba było.","fake modesty, already holding it",1-4
+smalec_start_1.wav,20,voice,Smalec,Początek meczu,"Gdzie tu się podpisuje, że się było?","looking for a desk, wants only the signature",1-4
+smalec_kill_1.wav,20,voice,Smalec,Trafił rywala,Zdolny. To znaczy był.,"reading a stamp, correcting the form",1-4
+smalec_kill_2.wav,20,voice,Smalec,Trafił rywala,Proszę nie umierać w kolejce.,tired rule from the waiting room,1-4
+smalec_kill_3.wav,20,voice,Smalec,Trafił rywala,"Jakby bolało bardziej, to proszę wrócić.",automatic goodbye to every patient,1-4
+smalec_kill_4.wav,20,voice,Smalec,Trafił rywala,"Dobra, następny.","short, like at a counter",1-4
+smalec_miss_1.wav,20,voice,Smalec,Spudłował,Na prywatnej wizycie bym trafił.,matter of fact about the two price lists,1-4
+smalec_miss_2.wav,20,voice,Smalec,Spudłował,"Kurwa, okulary zostały w kimś.","patting his pockets, sudden memory",1-4
+smalec_miss_3.wav,20,voice,Smalec,Spudłował,Ręce mi się trzęsą dopiero od wczoraj.,"calming the patient, making it worse",1-4
+smalec_miss_4.wav,20,voice,Smalec,Spudłował,No i cały przydział poszedł.,"watching the last bullet go, quiet grief",1-4
+smalec_die_1.wav,20,voice,Smalec,Został trafiony,Najbliższy termin mam w październiku.,flipping a calendar even now,1-4
+smalec_die_2.wav,20,voice,Smalec,Został trafiony,Tylko nie do naszego szpitala.,the first real emotion in his life,1-4
+smalec_self_1.wav,20,voice,Smalec,Trafił sam siebie,"Dobra, to zostaje między nami.","low voice, making a deal",1-4
+smalec_tackle_1.wav,20,voice,Smalec,Staranował kogoś,No i czego leżysz? Wstawaj.,"annoyed, as if the other one chose to lie down",1-4
+smalec_knocked_1.wav,20,voice,Smalec,Ktoś strącił mu czapki,"Własnych, kurwa, nie masz?","hissed, moral high ground",1-4
+smalec_back_1.wav,20,voice,Smalec,Wraca do gry,"I znowu to samo, ja pierdolę.",groundhog day tiredness,1-4
+smalec_empty_1.wav,20,voice,Smalec,Broń jest pusta,No i po chuj ja to w ogóle noszę?,looking at the weapon as at a useless employee,1-4
+smalec_win_1.wav,20,voice,Smalec,Wygrał,Zajebiście. To mogę już iść do domu?,"not interested in glory, looking for his coat",1-4
+smalec_map-take_1.wav,20,voice,Smalec,Mapa: zajął pustą prowincję,"Dobra, biorę. Kto to będzie kosił?","owner for a second, first worry already",1-4
+smalec_map-steal_1.wav,20,voice,Smalec,Mapa: zabrał komuś prowincję,"Nie płacz, i tak tu nic nie było.",comforting the robbed one,1-4
+smalec_map-robbed_1.wav,20,voice,Smalec,Mapa: stracił prowincję,Ale tam były moje kapcie!,the only real loss of the war,1-4
+smalec_map-breach_1.wav,20,voice,Smalec,Mapa: rozwalił mury,Ja tylko oglądam. Samo się urwało.,hands behind his back,1-4
+smalec_map-blocked_1.wav,20,voice,Smalec,Mapa: atak odparty,"Dobra, to ja może jutro przyjdę.",backing out politely,1-4
+smalec_map-item_1.wav,20,voice,Smalec,Mapa: dostał pieniądze,"O, dla mnie? No nie trzeba było.","fake modesty, already holding it",1-4
+szept_start_1.wav,20,voice,Szept,Początek meczu,Ja tu tylko za kolegę.,"apologetic, already regrets coming",1-4
+szept_kill_1.wav,20,voice,Szept,Trafił rywala,Mnie tu nie było. Ciebie też już nie ma.,"official version, both sentences equally calm",1-4
+szept_kill_2.wav,20,voice,Szept,Trafił rywala,"Wiedziałem, że tu będziesz. No, zgadłem.","professional pride, small confession",1-4
+szept_kill_3.wav,20,voice,Szept,Trafił rywala,"Miałeś teczkę. Chujową, ale miałeś.",a kind word at the funeral,1-4
+szept_kill_4.wav,20,voice,Szept,Trafił rywala,"Przepraszam. A nie, jednak nie.","sincere apology, thinks about it, takes it back",1-4
+szept_miss_1.wav,20,voice,Szept,Spudłował,Kurwa. Znaczy: bez komentarza.,"slip of the tongue, mask back on",1-4
+szept_miss_2.wav,20,voice,Szept,Spudłował,Tego strzału nie było.,erasing it from the record,1-4
+szept_miss_3.wav,20,voice,Szept,Spudłował,To celowo. Nie mogę powiedzieć czemu.,"mysterious, buying time",1-4
+szept_miss_4.wav,20,voice,Szept,Spudłował,To był ostrzegawczy.,"too quick, clearly a lie",1-4
+szept_die_1.wav,20,voice,Szept,Został trafiony,Hasło to „dupa”. Nikomu nie mówcie.,the last secret handed over with full weight,1-4
+szept_die_2.wav,20,voice,Szept,Został trafiony,Teczkę spalić. Kanapki zostawić.,"two orders, second one more important",1-4
+szept_self_1.wav,20,voice,Szept,Trafił sam siebie,"Nic nie mówcie. Ani, kurwa, słowa.",quiet threat through clenched teeth,1-4
+szept_tackle_1.wav,20,voice,Szept,Staranował kogoś,"O, coś ci wypadło.","helpful tone, already picking it up",1-4
+szept_knocked_1.wav,20,voice,Szept,Ktoś strącił mu czapki,Co ty odpierdalasz? To moje!,"outrage, voice going up",1-4
+szept_back_1.wav,20,voice,Szept,Wraca do gry,"Dobra, który to był?","walks back in, rolling up sleeves",1-4
+szept_empty_1.wav,20,voice,Szept,Broń jest pusta,"Zacięło się, kurwa, czy jak?",shaking the gun next to his ear,1-4
+szept_win_1.wav,20,voice,Szept,Wygrał,"No, to kto dzisiaj stawia?","warm, ready to go to the bar",1-4
+szept_map-take_1.wav,20,voice,Szept,Mapa: zajął pustą prowincję,"Stało puste, to wziąłem, nie?","obvious logic, hands spread",1-4
+szept_map-steal_1.wav,20,voice,Szept,Mapa: zabrał komuś prowincję,"Tylko na chwilę biorę. No, może dwie.","lying badly, already moving in",1-4
+szept_map-robbed_1.wav,20,voice,Szept,Mapa: stracił prowincję,"Dobra. Dobra, kurwa. Zapamiętam.","slow nod, writing it down in his head",1-4
+szept_map-breach_1.wav,20,voice,Szept,Mapa: rozwalił mury,Ja tylko oglądam. Samo się urwało.,hands behind his back,1-4
+szept_map-blocked_1.wav,20,voice,Szept,Mapa: atak odparty,"No nie, blachę dał. No weź.",offended that somebody defended himself,1-4
+szept_map-item_1.wav,20,voice,Szept,Mapa: dostał pieniądze,"Biorę, zanim się ktoś doliczy.","fast, hiding it under the coat",1-4
+wiatrak_start_1.wav,20,voice,Wiatrak,Początek meczu,"Kto to, kurwa, w ogóle wymyślił?",tired question to nobody,1-4
+wiatrak_kill_1.wav,20,voice,Wiatrak,Trafił rywala,"Pasy to się, kurwa, zapina.",safety briefing after the fact,1-4
+wiatrak_kill_2.wav,20,voice,Wiatrak,Trafił rywala,Z góry by to ładniej wyszło.,unsatisfied artist,1-4
+wiatrak_kill_3.wav,20,voice,Wiatrak,Trafił rywala,"Pilot na ziemi też potrafi, nie?","looking for approval, pretends not to",1-4
+wiatrak_kill_4.wav,20,voice,Wiatrak,Trafił rywala,Tobie to już i tak niepotrzebna.,reasonable and friendly,1-4
+wiatrak_miss_1.wav,20,voice,Wiatrak,Spudłował,W symulatorze to siedziało.,blames reality,1-4
+wiatrak_miss_2.wav,20,voice,Wiatrak,Spudłował,"Turbulencje były. Tu, nisko.","waves a hand around, tries to believe it",1-4
+wiatrak_miss_3.wav,20,voice,Wiatrak,Spudłował,Skrzydło mi zasłoniło.,"there is no wing, full confidence",1-4
+wiatrak_miss_4.wav,20,voice,Wiatrak,Spudłował,"Blisko. Kurwa, nawet dość blisko.",trying to be fair to himself,1-4
+wiatrak_die_1.wav,20,voice,Wiatrak,Został trafiony,"Części miały być we wtorek. W którym, kurwa?",three years of waiting in one sentence,1-4
+wiatrak_die_2.wav,20,voice,Wiatrak,Został trafiony,Skrzydła zostawcie. Skrzydła są moje.,"last order, childish",1-4
+wiatrak_self_1.wav,20,voice,Wiatrak,Trafił sam siebie,Tylko żonie nie mówcie.,"pleading, looking around",1-4
+wiatrak_tackle_1.wav,20,voice,Wiatrak,Staranował kogoś,"Przepraszam, pan tu nie stał.","queue politeness, steel underneath",1-4
+wiatrak_knocked_1.wav,20,voice,Wiatrak,Ktoś strącił mu czapki,"Własnych, kurwa, nie masz?","hissed, moral high ground",1-4
+wiatrak_back_1.wav,20,voice,Wiatrak,Wraca do gry,"Dobra, na czym skończyliśmy?","cheerful, as if after a coffee break",1-4
+wiatrak_empty_1.wav,20,voice,Wiatrak,Broń jest pusta,No i po chuj ja to w ogóle noszę?,looking at the weapon as at a useless employee,1-4
+wiatrak_win_1.wav,20,voice,Wiatrak,Wygrał,"No, to kto dzisiaj stawia?","warm, ready to go to the bar",1-4
+wiatrak_map-take_1.wav,20,voice,Wiatrak,Mapa: zajął pustą prowincję,"Ładnie tu. Znaczy chujowo, ale moje.","looking around, correcting himself proudly",1-4
+wiatrak_map-steal_1.wav,20,voice,Wiatrak,Mapa: zabrał komuś prowincję,Od dzisiaj moje. Pismo ci przyjdzie.,office tone for a theft,1-4
+wiatrak_map-robbed_1.wav,20,voice,Wiatrak,Mapa: stracił prowincję,"Dobra. Dobra, kurwa. Zapamiętam.","slow nod, writing it down in his head",1-4
+wiatrak_map-breach_1.wav,20,voice,Wiatrak,Mapa: rozwalił mury,Kto to stawiał? Bo chujowo.,craftsman judging another craftsman,1-4
+wiatrak_map-blocked_1.wav,20,voice,Wiatrak,Mapa: atak odparty,"Dobra, to ja może jutro przyjdę.",backing out politely,1-4
+wiatrak_map-item_1.wav,20,voice,Wiatrak,Mapa: dostał pieniądze,"O, dla mnie? No nie trzeba było.","fake modesty, already holding it",1-4
+kajak_start_1.wav,20,voice,Kajak,Początek meczu,"Dobra, kto komu i za co?","brisk, as if splitting a bill",1-4
+kajak_kill_1.wav,20,voice,Kajak,Trafił rywala,"Poszedł na dno. Na trawniku, ale na dno.",ship log entry with a correction,1-4
+kajak_kill_2.wav,20,voice,Kajak,Trafił rywala,"Kapok się nosi, a nie czapeczkę.",old sailor scolding a tourist,1-4
+kajak_kill_3.wav,20,voice,Kajak,Trafił rywala,Człowiek za burtą. No i niech tam siedzi.,"loud alarm, immediate loss of interest",1-4
+kajak_kill_4.wav,20,voice,Kajak,Trafił rywala,No i po chuj było się wychylać?,disappointed in the dead man,1-4
+kajak_miss_1.wav,20,voice,Kajak,Spudłował,"Wiosłem, kurwa, bym trafił.",nostalgia for a real weapon,1-4
+kajak_miss_2.wav,20,voice,Kajak,Spudłował,"Bujało. Co z tego, że na lądzie.",ends the discussion before it starts,1-4
+kajak_miss_3.wav,20,voice,Kajak,Spudłował,Na wodzie by mi nie uciekł.,pointing at a puddle,1-4
+kajak_miss_4.wav,20,voice,Kajak,Spudłował,"Ja pierdolę, no obok samego łba.",showing the distance with two fingers,1-4
+kajak_die_1.wav,20,voice,Kajak,Został trafiony,"Ktoś mi, kurwa, korek wyjął.","feels himself deflating, puzzled",1-4
+kajak_die_2.wav,20,voice,Kajak,Został trafiony,Okręt dopompujcie. I przykryjcie.,"tender about the boat, nothing else matters",1-4
+kajak_self_1.wav,20,voice,Kajak,Trafił sam siebie,Ja to jednak głupi chuj jestem.,sudden calm self knowledge,1-4
+kajak_tackle_1.wav,20,voice,Kajak,Staranował kogoś,"Gdzie się, kurwa, pchasz, jak ja idę?",right of way is sacred,1-4
+kajak_knocked_1.wav,20,voice,Kajak,Ktoś strącił mu czapki,"No i od nowa, ja pierdolę.","long breath out, bends down to start again",1-4
+kajak_back_1.wav,20,voice,Kajak,Wraca do gry,Teraz to się wkurwiłem.,"quiet, that is why it is scary",1-4
+kajak_empty_1.wav,20,voice,Kajak,Broń jest pusta,"No i chuj, nie ma.","checking the empty barrel, shrug",1-4
+kajak_win_1.wav,20,voice,Kajak,Wygrał,"No, to kto dzisiaj stawia?","warm, ready to go to the bar",1-4
+kajak_map-take_1.wav,20,voice,Kajak,Mapa: zajął pustą prowincję,"Dobra, biorę. Kto to będzie kosił?","owner for a second, first worry already",1-4
+kajak_map-steal_1.wav,20,voice,Kajak,Mapa: zabrał komuś prowincję,Zostaw klucze i wypierdalaj.,calm landlord,1-4
+kajak_map-robbed_1.wav,20,voice,Kajak,Mapa: stracił prowincję,Ale tam były moje kapcie!,the only real loss of the war,1-4
+kajak_map-breach_1.wav,20,voice,Kajak,Mapa: rozwalił mury,Nowy był? No to już nie jest.,fake sympathy over a broken wall,1-4
+kajak_map-blocked_1.wav,20,voice,Kajak,Mapa: atak odparty,"No nie, blachę dał. No weź.",offended that somebody defended himself,1-4
+kajak_map-item_1.wav,20,voice,Kajak,Mapa: dostał pieniądze,"Biorę, zanim się ktoś doliczy.","fast, hiding it under the coat",1-4
+zurek_start_1.wav,20,voice,Żurek,Początek meczu,Ja tu tylko za kolegę.,"apologetic, already regrets coming",1-4
+zurek_kill_1.wav,20,voice,Żurek,Trafił rywala,"Ja tylko po zaświadczenie, przepraszam.","embarrassed, backing away from the body",1-4
+zurek_kill_2.wav,20,voice,Żurek,Trafił rywala,Pan tu czekał? To już pan nie czeka.,trying to be helpful,1-4
+zurek_kill_3.wav,20,voice,Żurek,Trafił rywala,No i znowu nadgodziny. Kto mi to odda?,"looking at the watch, small despair",1-4
+zurek_kill_4.wav,20,voice,Żurek,Trafił rywala,"O kurwa, trafiłem. No nie wierzę.",more shocked than the victim,1-4
+zurek_miss_1.wav,20,voice,Żurek,Spudłował,Ja tu w ogóle nie pracuję.,as if that explained everything,1-4
+zurek_miss_2.wav,20,voice,Żurek,Spudłował,"Na komisji mówiłem, że nie widzę.","quiet, he was right all along",1-4
+zurek_miss_3.wav,20,voice,Żurek,Spudłował,Mnie tu miało być na godzinę.,"three years later, still polite",1-4
+zurek_miss_4.wav,20,voice,Żurek,Spudłował,"Dobra, wiem, gdzie leży. Chyba wiem.",confidence leaking out,1-4
+zurek_die_1.wav,20,voice,Żurek,Został trafiony,To teraz dostanę to zaświadczenie?,sudden real hope,1-4
+zurek_die_2.wav,20,voice,Żurek,Został trafiony,"Żona myśli, że jestem po bułki.","soft panic, the only problem that matters",1-4
+zurek_self_1.wav,20,voice,Żurek,Trafił sam siebie,"Nic nie mówcie. Ani, kurwa, słowa.",quiet threat through clenched teeth,1-4
+zurek_tackle_1.wav,20,voice,Żurek,Staranował kogoś,"Przepraszam, pan tu nie stał.","queue politeness, steel underneath",1-4
+zurek_knocked_1.wav,20,voice,Żurek,Ktoś strącił mu czapki,"No weź, no. Tak ładnie stały.",whining over ruined work,1-4
+zurek_back_1.wav,20,voice,Żurek,Wraca do gry,"I znowu to samo, ja pierdolę.",groundhog day tiredness,1-4
+zurek_empty_1.wav,20,voice,Żurek,Broń jest pusta,"Zacięło się, kurwa, czy jak?",shaking the gun next to his ear,1-4
+zurek_win_1.wav,20,voice,Żurek,Wygrał,Zajebiście. To mogę już iść do domu?,"not interested in glory, looking for his coat",1-4
+zurek_map-take_1.wav,20,voice,Żurek,Mapa: zajął pustą prowincję,"Stało puste, to wziąłem, nie?","obvious logic, hands spread",1-4
+zurek_map-steal_1.wav,20,voice,Żurek,Mapa: zabrał komuś prowincję,"Tylko na chwilę biorę. No, może dwie.","lying badly, already moving in",1-4
+zurek_map-robbed_1.wav,20,voice,Żurek,Mapa: stracił prowincję,Ale tam były moje kapcie!,the only real loss of the war,1-4
+zurek_map-breach_1.wav,20,voice,Żurek,Mapa: rozwalił mury,Ja tylko oglądam. Samo się urwało.,hands behind his back,1-4
+zurek_map-blocked_1.wav,20,voice,Żurek,Mapa: atak odparty,"Dobra, to ja może jutro przyjdę.",backing out politely,1-4
+zurek_map-item_1.wav,20,voice,Żurek,Mapa: dostał pieniądze,"O, dla mnie? No nie trzeba było.","fake modesty, already holding it",1-4
+cekin_start_1.wav,20,voice,Cekin,Początek meczu,"Kto to, kurwa, w ogóle wymyślił?",tired question to nobody,1-4
+cekin_kill_1.wav,20,voice,Cekin,Trafił rywala,"Ciszej tam umieraj, próba jest.",conductor tapping the stand,1-4
+cekin_kill_2.wav,20,voice,Cekin,Trafił rywala,"I proszę bardzo, finał. Kłaniamy się.","bows, expects flowers",1-4
+cekin_kill_3.wav,20,voice,Cekin,Trafił rywala,"Na bis to już nie wstaniesz, co?",genuinely disappointed,1-4
+cekin_kill_4.wav,20,voice,Cekin,Trafił rywala,Tobie to już i tak niepotrzebna.,reasonable and friendly,1-4
+cekin_miss_1.wav,20,voice,Cekin,Spudłował,"Fałsz. Jeden mały, kurwa, fałsz.",wounded perfectionist,1-4
+cekin_miss_2.wav,20,voice,Cekin,Spudłował,To przez akustykę.,looks at the walls with contempt,1-4
+cekin_miss_3.wav,20,voice,Cekin,Spudłował,Trąbką bym trafił. I by bolało.,fond memory,1-4
+cekin_miss_4.wav,20,voice,Cekin,Spudłował,No żesz kurwa mać!,"one burst, through the teeth",1-4
+cekin_die_1.wav,20,voice,Cekin,Został trafiony,"I nawet, kurwa, nikt nie klaszcze.","the real tragedy, listening to the silence",1-4
+cekin_die_2.wav,20,voice,Cekin,Został trafiony,"Marsza mi zagrajcie. Raz, kurwa, równo.","last wish, does not believe in it",1-4
+cekin_self_1.wav,20,voice,Cekin,Trafił sam siebie,Kto mi to w ogóle dał do ręki?,seriously looking for someone to blame,1-4
+cekin_tackle_1.wav,20,voice,Cekin,Staranował kogoś,Spierdalaj mi stąd z tym!,short shove of a sentence,1-4
+cekin_knocked_1.wav,20,voice,Cekin,Ktoś strącił mu czapki,Co ty odpierdalasz? To moje!,"outrage, voice going up",1-4
+cekin_back_1.wav,20,voice,Cekin,Wraca do gry,Teraz to się wkurwiłem.,"quiet, that is why it is scary",1-4
+cekin_empty_1.wav,20,voice,Cekin,Broń jest pusta,No i po chuj ja to w ogóle noszę?,looking at the weapon as at a useless employee,1-4
+cekin_win_1.wav,20,voice,Cekin,Wygrał,"No, to kto dzisiaj stawia?","warm, ready to go to the bar",1-4
+cekin_map-take_1.wav,20,voice,Cekin,Mapa: zajął pustą prowincję,"Ładnie tu. Znaczy chujowo, ale moje.","looking around, correcting himself proudly",1-4
+cekin_map-steal_1.wav,20,voice,Cekin,Mapa: zabrał komuś prowincję,Od dzisiaj moje. Pismo ci przyjdzie.,office tone for a theft,1-4
+cekin_map-robbed_1.wav,20,voice,Cekin,Mapa: stracił prowincję,"Dobra. Dobra, kurwa. Zapamiętam.","slow nod, writing it down in his head",1-4
+cekin_map-breach_1.wav,20,voice,Cekin,Mapa: rozwalił mury,Kto to stawiał? Bo chujowo.,craftsman judging another craftsman,1-4
+cekin_map-blocked_1.wav,20,voice,Cekin,Mapa: atak odparty,"No nie, blachę dał. No weź.",offended that somebody defended himself,1-4
+cekin_map-last_1.wav,20,voice,Cekin,Mapa: ostatni na koniec,"Dobra, pierdolę, idę na emeryturę.","decision of a lifetime, no regrets",1-4
+klopsik_x-oberwal_1.wav,20,grunt,Klopsik,Dostaje cios,Uch!,"one short hit reaction, more offended than hurt; keeps it down, as if someone in the store could hear","0,2–0,5"
+klopsik_x-oberwal_2.wav,20,grunt,Klopsik,Dostaje cios,Au!,"one short hit reaction, more offended than hurt; keeps it down, as if someone in the store could hear","0,2–0,5"
+klopsik_x-oberwal_3.wav,20,grunt,Klopsik,Dostaje cios,Ych!,"one short hit reaction, more offended than hurt; keeps it down, as if someone in the store could hear","0,2–0,5"
+klopsik_x-wysilek_1.wav,20,grunt,Klopsik,"Skacze, rzuca, dźwiga",Hyyp!,"short physical effort of a heavy man; keeps it down, as if someone in the store could hear","0,2–0,6"
+klopsik_x-wysilek_2.wav,20,grunt,Klopsik,"Skacze, rzuca, dźwiga",Yyych!,"short physical effort of a heavy man; keeps it down, as if someone in the store could hear","0,2–0,6"
+klopsik_x-lot_1.wav,20,grunt,Klopsik,Leci przez pół mapy albo spada,Aaaaaa!,"flying through the air against his will, one long continuous yell; keeps it down, as if someone in the store could hear","1,2–2,2"
+klopsik_x-lot_2.wav,20,grunt,Klopsik,Leci przez pół mapy albo spada,Ooooooo!,"flying through the air against his will, one long continuous yell; keeps it down, as if someone in the store could hear","1,2–2,2"
+klopsik_x-smiech_1.wav,20,grunt,Klopsik,Cieszy się z cudzego nieszczęścia,"He, he, he.","short private laugh; keeps it down, as if someone in the store could hear","0,6–1,4"
+klopsik_x-zlosc_1.wav,20,grunt,Klopsik,Coś mu przepadło,Wrrr!,"annoyed growl through closed teeth; keeps it down, as if someone in the store could hear","0,4–0,9"
+klopsik_x-ulga_1.wav,20,grunt,Klopsik,Uszło mu na sucho,Uff.,"relieved breath out; keeps it down, as if someone in the store could hear","0,5–1,0"
+klopsik_x-woda_1.wav,20,grunt,Klopsik,Mówi pod wodą,"Bul, bul, blu!","trying to complain with a mouth full of water, no understandable words; keeps it down, as if someone in the store could hear","0,8–1,5"
+klopsik_x-brawo_1.wav,20,grunt,Klopsik,Wygrana,Ha!,"one triumphant shout; keeps it down, as if someone in the store could hear","0,3–0,8"
+pompa_x-oberwal_1.wav,20,grunt,Pompa,Dostaje cios,Uch!,"one short hit reaction, more offended than hurt; dignified and offended, even falls with style","0,2–0,5"
+pompa_x-oberwal_2.wav,20,grunt,Pompa,Dostaje cios,Au!,"one short hit reaction, more offended than hurt; dignified and offended, even falls with style","0,2–0,5"
+pompa_x-oberwal_3.wav,20,grunt,Pompa,Dostaje cios,Ych!,"one short hit reaction, more offended than hurt; dignified and offended, even falls with style","0,2–0,5"
+pompa_x-wysilek_1.wav,20,grunt,Pompa,"Skacze, rzuca, dźwiga",Hyyp!,"short physical effort of a heavy man; dignified and offended, even falls with style","0,2–0,6"
+pompa_x-wysilek_2.wav,20,grunt,Pompa,"Skacze, rzuca, dźwiga",Yyych!,"short physical effort of a heavy man; dignified and offended, even falls with style","0,2–0,6"
+pompa_x-lot_1.wav,20,grunt,Pompa,Leci przez pół mapy albo spada,Aaaaaa!,"flying through the air against his will, one long continuous yell; dignified and offended, even falls with style","1,2–2,2"
+pompa_x-lot_2.wav,20,grunt,Pompa,Leci przez pół mapy albo spada,Ooooooo!,"flying through the air against his will, one long continuous yell; dignified and offended, even falls with style","1,2–2,2"
+pompa_x-smiech_1.wav,20,grunt,Pompa,Cieszy się z cudzego nieszczęścia,"He, he, he.","short private laugh; dignified and offended, even falls with style","0,6–1,4"
+pompa_x-zlosc_1.wav,20,grunt,Pompa,Coś mu przepadło,Wrrr!,"annoyed growl through closed teeth; dignified and offended, even falls with style","0,4–0,9"
+pompa_x-ulga_1.wav,20,grunt,Pompa,Uszło mu na sucho,Uff.,"relieved breath out; dignified and offended, even falls with style","0,5–1,0"
+pompa_x-woda_1.wav,20,grunt,Pompa,Mówi pod wodą,"Bul, bul, blu!","trying to complain with a mouth full of water, no understandable words; dignified and offended, even falls with style","0,8–1,5"
+pompa_x-brawo_1.wav,20,grunt,Pompa,Wygrana,Ha!,"one triumphant shout; dignified and offended, even falls with style","0,3–0,8"
+kartofel_x-oberwal_1.wav,20,grunt,Kartofel,Dostaje cios,Uch!,"one short hit reaction, more offended than hurt; deep, wheezing, out of breath from the start","0,2–0,5"
+kartofel_x-oberwal_2.wav,20,grunt,Kartofel,Dostaje cios,Au!,"one short hit reaction, more offended than hurt; deep, wheezing, out of breath from the start","0,2–0,5"
+kartofel_x-oberwal_3.wav,20,grunt,Kartofel,Dostaje cios,Ych!,"one short hit reaction, more offended than hurt; deep, wheezing, out of breath from the start","0,2–0,5"
+kartofel_x-wysilek_1.wav,20,grunt,Kartofel,"Skacze, rzuca, dźwiga",Hyyp!,"short physical effort of a heavy man; deep, wheezing, out of breath from the start","0,2–0,6"
+kartofel_x-wysilek_2.wav,20,grunt,Kartofel,"Skacze, rzuca, dźwiga",Yyych!,"short physical effort of a heavy man; deep, wheezing, out of breath from the start","0,2–0,6"
+kartofel_x-lot_1.wav,20,grunt,Kartofel,Leci przez pół mapy albo spada,Aaaaaa!,"flying through the air against his will, one long continuous yell; deep, wheezing, out of breath from the start","1,2–2,2"
+kartofel_x-lot_2.wav,20,grunt,Kartofel,Leci przez pół mapy albo spada,Ooooooo!,"flying through the air against his will, one long continuous yell; deep, wheezing, out of breath from the start","1,2–2,2"
+kartofel_x-smiech_1.wav,20,grunt,Kartofel,Cieszy się z cudzego nieszczęścia,"He, he, he.","short private laugh; deep, wheezing, out of breath from the start","0,6–1,4"
+kartofel_x-zlosc_1.wav,20,grunt,Kartofel,Coś mu przepadło,Wrrr!,"annoyed growl through closed teeth; deep, wheezing, out of breath from the start","0,4–0,9"
+kartofel_x-ulga_1.wav,20,grunt,Kartofel,Uszło mu na sucho,Uff.,"relieved breath out; deep, wheezing, out of breath from the start","0,5–1,0"
+kartofel_x-woda_1.wav,20,grunt,Kartofel,Mówi pod wodą,"Bul, bul, blu!","trying to complain with a mouth full of water, no understandable words; deep, wheezing, out of breath from the start","0,8–1,5"
+kartofel_x-brawo_1.wav,20,grunt,Kartofel,Wygrana,Ha!,"one triumphant shout; deep, wheezing, out of breath from the start","0,3–0,8"
+ogorek_x-oberwal_1.wav,20,grunt,Ogórek,Dostaje cios,Uch!,"one short hit reaction, more offended than hurt; tipsy, half a second late, cheerful","0,2–0,5"
+ogorek_x-oberwal_2.wav,20,grunt,Ogórek,Dostaje cios,Au!,"one short hit reaction, more offended than hurt; tipsy, half a second late, cheerful","0,2–0,5"
+ogorek_x-oberwal_3.wav,20,grunt,Ogórek,Dostaje cios,Ych!,"one short hit reaction, more offended than hurt; tipsy, half a second late, cheerful","0,2–0,5"
+ogorek_x-wysilek_1.wav,20,grunt,Ogórek,"Skacze, rzuca, dźwiga",Hyyp!,"short physical effort of a heavy man; tipsy, half a second late, cheerful","0,2–0,6"
+ogorek_x-wysilek_2.wav,20,grunt,Ogórek,"Skacze, rzuca, dźwiga",Yyych!,"short physical effort of a heavy man; tipsy, half a second late, cheerful","0,2–0,6"
+ogorek_x-lot_1.wav,20,grunt,Ogórek,Leci przez pół mapy albo spada,Aaaaaa!,"flying through the air against his will, one long continuous yell; tipsy, half a second late, cheerful","1,2–2,2"
+ogorek_x-lot_2.wav,20,grunt,Ogórek,Leci przez pół mapy albo spada,Ooooooo!,"flying through the air against his will, one long continuous yell; tipsy, half a second late, cheerful","1,2–2,2"
+ogorek_x-smiech_1.wav,20,grunt,Ogórek,Cieszy się z cudzego nieszczęścia,"He, he, he.","short private laugh; tipsy, half a second late, cheerful","0,6–1,4"
+ogorek_x-zlosc_1.wav,20,grunt,Ogórek,Coś mu przepadło,Wrrr!,"annoyed growl through closed teeth; tipsy, half a second late, cheerful","0,4–0,9"
+ogorek_x-ulga_1.wav,20,grunt,Ogórek,Uszło mu na sucho,Uff.,"relieved breath out; tipsy, half a second late, cheerful","0,5–1,0"
+ogorek_x-woda_1.wav,20,grunt,Ogórek,Mówi pod wodą,"Bul, bul, blu!","trying to complain with a mouth full of water, no understandable words; tipsy, half a second late, cheerful","0,8–1,5"
+ogorek_x-brawo_1.wav,20,grunt,Ogórek,Wygrana,Ha!,"one triumphant shout; tipsy, half a second late, cheerful","0,3–0,8"
+wasalski_x-oberwal_1.wav,20,grunt,Wąsalski,Dostaje cios,Uch!,"one short hit reaction, more offended than hurt; old, creaky, disapproving","0,2–0,5"
+wasalski_x-oberwal_2.wav,20,grunt,Wąsalski,Dostaje cios,Au!,"one short hit reaction, more offended than hurt; old, creaky, disapproving","0,2–0,5"
+wasalski_x-oberwal_3.wav,20,grunt,Wąsalski,Dostaje cios,Ych!,"one short hit reaction, more offended than hurt; old, creaky, disapproving","0,2–0,5"
+wasalski_x-wysilek_1.wav,20,grunt,Wąsalski,"Skacze, rzuca, dźwiga",Hyyp!,"short physical effort of a heavy man; old, creaky, disapproving","0,2–0,6"
+wasalski_x-wysilek_2.wav,20,grunt,Wąsalski,"Skacze, rzuca, dźwiga",Yyych!,"short physical effort of a heavy man; old, creaky, disapproving","0,2–0,6"
+wasalski_x-lot_1.wav,20,grunt,Wąsalski,Leci przez pół mapy albo spada,Aaaaaa!,"flying through the air against his will, one long continuous yell; old, creaky, disapproving","1,2–2,2"
+wasalski_x-lot_2.wav,20,grunt,Wąsalski,Leci przez pół mapy albo spada,Ooooooo!,"flying through the air against his will, one long continuous yell; old, creaky, disapproving","1,2–2,2"
+wasalski_x-smiech_1.wav,20,grunt,Wąsalski,Cieszy się z cudzego nieszczęścia,"He, he, he.","short private laugh; old, creaky, disapproving","0,6–1,4"
+wasalski_x-zlosc_1.wav,20,grunt,Wąsalski,Coś mu przepadło,Wrrr!,"annoyed growl through closed teeth; old, creaky, disapproving","0,4–0,9"
+wasalski_x-ulga_1.wav,20,grunt,Wąsalski,Uszło mu na sucho,Uff.,"relieved breath out; old, creaky, disapproving","0,5–1,0"
+wasalski_x-woda_1.wav,20,grunt,Wąsalski,Mówi pod wodą,"Bul, bul, blu!","trying to complain with a mouth full of water, no understandable words; old, creaky, disapproving","0,8–1,5"
+wasalski_x-brawo_1.wav,20,grunt,Wąsalski,Wygrana,Ha!,"one triumphant shout; old, creaky, disapproving","0,3–0,8"
+guzik_x-oberwal_1.wav,20,grunt,Guzik,Dostaje cios,Uch!,"one short hit reaction, more offended than hurt; high and fast, like a customer who will complain","0,2–0,5"
+guzik_x-oberwal_2.wav,20,grunt,Guzik,Dostaje cios,Au!,"one short hit reaction, more offended than hurt; high and fast, like a customer who will complain","0,2–0,5"
+guzik_x-oberwal_3.wav,20,grunt,Guzik,Dostaje cios,Ych!,"one short hit reaction, more offended than hurt; high and fast, like a customer who will complain","0,2–0,5"
+guzik_x-wysilek_1.wav,20,grunt,Guzik,"Skacze, rzuca, dźwiga",Hyyp!,"short physical effort of a heavy man; high and fast, like a customer who will complain","0,2–0,6"
+guzik_x-wysilek_2.wav,20,grunt,Guzik,"Skacze, rzuca, dźwiga",Yyych!,"short physical effort of a heavy man; high and fast, like a customer who will complain","0,2–0,6"
+guzik_x-lot_1.wav,20,grunt,Guzik,Leci przez pół mapy albo spada,Aaaaaa!,"flying through the air against his will, one long continuous yell; high and fast, like a customer who will complain","1,2–2,2"
+guzik_x-lot_2.wav,20,grunt,Guzik,Leci przez pół mapy albo spada,Ooooooo!,"flying through the air against his will, one long continuous yell; high and fast, like a customer who will complain","1,2–2,2"
+guzik_x-smiech_1.wav,20,grunt,Guzik,Cieszy się z cudzego nieszczęścia,"He, he, he.","short private laugh; high and fast, like a customer who will complain","0,6–1,4"
+guzik_x-zlosc_1.wav,20,grunt,Guzik,Coś mu przepadło,Wrrr!,"annoyed growl through closed teeth; high and fast, like a customer who will complain","0,4–0,9"
+guzik_x-ulga_1.wav,20,grunt,Guzik,Uszło mu na sucho,Uff.,"relieved breath out; high and fast, like a customer who will complain","0,5–1,0"
+guzik_x-woda_1.wav,20,grunt,Guzik,Mówi pod wodą,"Bul, bul, blu!","trying to complain with a mouth full of water, no understandable words; high and fast, like a customer who will complain","0,8–1,5"
+guzik_x-brawo_1.wav,20,grunt,Guzik,Wygrana,Ha!,"one triumphant shout; high and fast, like a customer who will complain","0,3–0,8"
+traba_x-oberwal_1.wav,20,grunt,Trąba,Dostaje cios,Uch!,"one short hit reaction, more offended than hurt; full volume from the chest, like a drill command","0,2–0,5"
+traba_x-oberwal_2.wav,20,grunt,Trąba,Dostaje cios,Au!,"one short hit reaction, more offended than hurt; full volume from the chest, like a drill command","0,2–0,5"
+traba_x-oberwal_3.wav,20,grunt,Trąba,Dostaje cios,Ych!,"one short hit reaction, more offended than hurt; full volume from the chest, like a drill command","0,2–0,5"
+traba_x-wysilek_1.wav,20,grunt,Trąba,"Skacze, rzuca, dźwiga",Hyyp!,"short physical effort of a heavy man; full volume from the chest, like a drill command","0,2–0,6"
+traba_x-wysilek_2.wav,20,grunt,Trąba,"Skacze, rzuca, dźwiga",Yyych!,"short physical effort of a heavy man; full volume from the chest, like a drill command","0,2–0,6"
+traba_x-lot_1.wav,20,grunt,Trąba,Leci przez pół mapy albo spada,Aaaaaa!,"flying through the air against his will, one long continuous yell; full volume from the chest, like a drill command","1,2–2,2"
+traba_x-lot_2.wav,20,grunt,Trąba,Leci przez pół mapy albo spada,Ooooooo!,"flying through the air against his will, one long continuous yell; full volume from the chest, like a drill command","1,2–2,2"
+traba_x-smiech_1.wav,20,grunt,Trąba,Cieszy się z cudzego nieszczęścia,"He, he, he.","short private laugh; full volume from the chest, like a drill command","0,6–1,4"
+traba_x-zlosc_1.wav,20,grunt,Trąba,Coś mu przepadło,Wrrr!,"annoyed growl through closed teeth; full volume from the chest, like a drill command","0,4–0,9"
+traba_x-ulga_1.wav,20,grunt,Trąba,Uszło mu na sucho,Uff.,"relieved breath out; full volume from the chest, like a drill command","0,5–1,0"
+traba_x-woda_1.wav,20,grunt,Trąba,Mówi pod wodą,"Bul, bul, blu!","trying to complain with a mouth full of water, no understandable words; full volume from the chest, like a drill command","0,8–1,5"
+traba_x-brawo_1.wav,20,grunt,Trąba,Wygrana,Ha!,"one triumphant shout; full volume from the chest, like a drill command","0,3–0,8"
+kapec_x-oberwal_1.wav,20,grunt,Kapeć,Dostaje cios,Uch!,"one short hit reaction, more offended than hurt; flat and bored, cannot be bothered to react properly, even the scream is monotone","0,2–0,5"
+kapec_x-oberwal_2.wav,20,grunt,Kapeć,Dostaje cios,Au!,"one short hit reaction, more offended than hurt; flat and bored, cannot be bothered to react properly, even the scream is monotone","0,2–0,5"
+kapec_x-oberwal_3.wav,20,grunt,Kapeć,Dostaje cios,Ych!,"one short hit reaction, more offended than hurt; flat and bored, cannot be bothered to react properly, even the scream is monotone","0,2–0,5"
+kapec_x-wysilek_1.wav,20,grunt,Kapeć,"Skacze, rzuca, dźwiga",Hyyp!,"short physical effort of a heavy man; flat and bored, cannot be bothered to react properly, even the scream is monotone","0,2–0,6"
+kapec_x-wysilek_2.wav,20,grunt,Kapeć,"Skacze, rzuca, dźwiga",Yyych!,"short physical effort of a heavy man; flat and bored, cannot be bothered to react properly, even the scream is monotone","0,2–0,6"
+kapec_x-lot_1.wav,20,grunt,Kapeć,Leci przez pół mapy albo spada,Aaaaaa!,"flying through the air against his will, one long continuous yell; flat and bored, cannot be bothered to react properly, even the scream is monotone","1,2–2,2"
+kapec_x-lot_2.wav,20,grunt,Kapeć,Leci przez pół mapy albo spada,Ooooooo!,"flying through the air against his will, one long continuous yell; flat and bored, cannot be bothered to react properly, even the scream is monotone","1,2–2,2"
+kapec_x-smiech_1.wav,20,grunt,Kapeć,Cieszy się z cudzego nieszczęścia,"He, he, he.","short private laugh; flat and bored, cannot be bothered to react properly, even the scream is monotone","0,6–1,4"
+kapec_x-zlosc_1.wav,20,grunt,Kapeć,Coś mu przepadło,Wrrr!,"annoyed growl through closed teeth; flat and bored, cannot be bothered to react properly, even the scream is monotone","0,4–0,9"
+kapec_x-ulga_1.wav,20,grunt,Kapeć,Uszło mu na sucho,Uff.,"relieved breath out; flat and bored, cannot be bothered to react properly, even the scream is monotone","0,5–1,0"
+kapec_x-woda_1.wav,20,grunt,Kapeć,Mówi pod wodą,"Bul, bul, blu!","trying to complain with a mouth full of water, no understandable words; flat and bored, cannot be bothered to react properly, even the scream is monotone","0,8–1,5"
+kapec_x-brawo_1.wav,20,grunt,Kapeć,Wygrana,Ha!,"one triumphant shout; flat and bored, cannot be bothered to react properly, even the scream is monotone","0,3–0,8"
+szpachla_x-oberwal_1.wav,20,grunt,Szpachla,Dostaje cios,Uch!,"one short hit reaction, more offended than hurt; loud and pleased, as if it had been planned","0,2–0,5"
+szpachla_x-oberwal_2.wav,20,grunt,Szpachla,Dostaje cios,Au!,"one short hit reaction, more offended than hurt; loud and pleased, as if it had been planned","0,2–0,5"
+szpachla_x-oberwal_3.wav,20,grunt,Szpachla,Dostaje cios,Ych!,"one short hit reaction, more offended than hurt; loud and pleased, as if it had been planned","0,2–0,5"
+szpachla_x-wysilek_1.wav,20,grunt,Szpachla,"Skacze, rzuca, dźwiga",Hyyp!,"short physical effort of a heavy man; loud and pleased, as if it had been planned","0,2–0,6"
+szpachla_x-wysilek_2.wav,20,grunt,Szpachla,"Skacze, rzuca, dźwiga",Yyych!,"short physical effort of a heavy man; loud and pleased, as if it had been planned","0,2–0,6"
+szpachla_x-lot_1.wav,20,grunt,Szpachla,Leci przez pół mapy albo spada,Aaaaaa!,"flying through the air against his will, one long continuous yell; loud and pleased, as if it had been planned","1,2–2,2"
+szpachla_x-lot_2.wav,20,grunt,Szpachla,Leci przez pół mapy albo spada,Ooooooo!,"flying through the air against his will, one long continuous yell; loud and pleased, as if it had been planned","1,2–2,2"
+szpachla_x-smiech_1.wav,20,grunt,Szpachla,Cieszy się z cudzego nieszczęścia,"He, he, he.","short private laugh; loud and pleased, as if it had been planned","0,6–1,4"
+szpachla_x-zlosc_1.wav,20,grunt,Szpachla,Coś mu przepadło,Wrrr!,"annoyed growl through closed teeth; loud and pleased, as if it had been planned","0,4–0,9"
+szpachla_x-ulga_1.wav,20,grunt,Szpachla,Uszło mu na sucho,Uff.,"relieved breath out; loud and pleased, as if it had been planned","0,5–1,0"
+szpachla_x-woda_1.wav,20,grunt,Szpachla,Mówi pod wodą,"Bul, bul, blu!","trying to complain with a mouth full of water, no understandable words; loud and pleased, as if it had been planned","0,8–1,5"
+szpachla_x-brawo_1.wav,20,grunt,Szpachla,Wygrana,Ha!,"one triumphant shout; loud and pleased, as if it had been planned","0,3–0,8"
+oscypek_x-oberwal_1.wav,20,grunt,Oscypek,Dostaje cios,Uch!,"one short hit reaction, more offended than hurt; sing-song, long highland vowels, unhurried","0,2–0,5"
+oscypek_x-oberwal_2.wav,20,grunt,Oscypek,Dostaje cios,Au!,"one short hit reaction, more offended than hurt; sing-song, long highland vowels, unhurried","0,2–0,5"
+oscypek_x-oberwal_3.wav,20,grunt,Oscypek,Dostaje cios,Ych!,"one short hit reaction, more offended than hurt; sing-song, long highland vowels, unhurried","0,2–0,5"
+oscypek_x-wysilek_1.wav,20,grunt,Oscypek,"Skacze, rzuca, dźwiga",Hyyp!,"short physical effort of a heavy man; sing-song, long highland vowels, unhurried","0,2–0,6"
+oscypek_x-wysilek_2.wav,20,grunt,Oscypek,"Skacze, rzuca, dźwiga",Yyych!,"short physical effort of a heavy man; sing-song, long highland vowels, unhurried","0,2–0,6"
+oscypek_x-lot_1.wav,20,grunt,Oscypek,Leci przez pół mapy albo spada,Aaaaaa!,"flying through the air against his will, one long continuous yell; sing-song, long highland vowels, unhurried","1,2–2,2"
+oscypek_x-lot_2.wav,20,grunt,Oscypek,Leci przez pół mapy albo spada,Ooooooo!,"flying through the air against his will, one long continuous yell; sing-song, long highland vowels, unhurried","1,2–2,2"
+oscypek_x-smiech_1.wav,20,grunt,Oscypek,Cieszy się z cudzego nieszczęścia,"He, he, he.","short private laugh; sing-song, long highland vowels, unhurried","0,6–1,4"
+oscypek_x-zlosc_1.wav,20,grunt,Oscypek,Coś mu przepadło,Wrrr!,"annoyed growl through closed teeth; sing-song, long highland vowels, unhurried","0,4–0,9"
+oscypek_x-ulga_1.wav,20,grunt,Oscypek,Uszło mu na sucho,Uff.,"relieved breath out; sing-song, long highland vowels, unhurried","0,5–1,0"
+oscypek_x-woda_1.wav,20,grunt,Oscypek,Mówi pod wodą,"Bul, bul, blu!","trying to complain with a mouth full of water, no understandable words; sing-song, long highland vowels, unhurried","0,8–1,5"
+oscypek_x-brawo_1.wav,20,grunt,Oscypek,Wygrana,Ha!,"one triumphant shout; sing-song, long highland vowels, unhurried","0,3–0,8"
+smalec_x-oberwal_1.wav,20,grunt,Smalec,Dostaje cios,Uch!,"one short hit reaction, more offended than hurt; tired clinical sigh, as if he had just found a diagnosis","0,2–0,5"
+smalec_x-oberwal_2.wav,20,grunt,Smalec,Dostaje cios,Au!,"one short hit reaction, more offended than hurt; tired clinical sigh, as if he had just found a diagnosis","0,2–0,5"
+smalec_x-oberwal_3.wav,20,grunt,Smalec,Dostaje cios,Ych!,"one short hit reaction, more offended than hurt; tired clinical sigh, as if he had just found a diagnosis","0,2–0,5"
+smalec_x-wysilek_1.wav,20,grunt,Smalec,"Skacze, rzuca, dźwiga",Hyyp!,"short physical effort of a heavy man; tired clinical sigh, as if he had just found a diagnosis","0,2–0,6"
+smalec_x-wysilek_2.wav,20,grunt,Smalec,"Skacze, rzuca, dźwiga",Yyych!,"short physical effort of a heavy man; tired clinical sigh, as if he had just found a diagnosis","0,2–0,6"
+smalec_x-lot_1.wav,20,grunt,Smalec,Leci przez pół mapy albo spada,Aaaaaa!,"flying through the air against his will, one long continuous yell; tired clinical sigh, as if he had just found a diagnosis","1,2–2,2"
+smalec_x-lot_2.wav,20,grunt,Smalec,Leci przez pół mapy albo spada,Ooooooo!,"flying through the air against his will, one long continuous yell; tired clinical sigh, as if he had just found a diagnosis","1,2–2,2"
+smalec_x-smiech_1.wav,20,grunt,Smalec,Cieszy się z cudzego nieszczęścia,"He, he, he.","short private laugh; tired clinical sigh, as if he had just found a diagnosis","0,6–1,4"
+smalec_x-zlosc_1.wav,20,grunt,Smalec,Coś mu przepadło,Wrrr!,"annoyed growl through closed teeth; tired clinical sigh, as if he had just found a diagnosis","0,4–0,9"
+smalec_x-ulga_1.wav,20,grunt,Smalec,Uszło mu na sucho,Uff.,"relieved breath out; tired clinical sigh, as if he had just found a diagnosis","0,5–1,0"
+smalec_x-woda_1.wav,20,grunt,Smalec,Mówi pod wodą,"Bul, bul, blu!","trying to complain with a mouth full of water, no understandable words; tired clinical sigh, as if he had just found a diagnosis","0,8–1,5"
+smalec_x-brawo_1.wav,20,grunt,Smalec,Wygrana,Ha!,"one triumphant shout; tired clinical sigh, as if he had just found a diagnosis","0,3–0,8"
+szept_x-oberwal_1.wav,20,grunt,Szept,Dostaje cios,Uch!,"one short hit reaction, more offended than hurt; everything whispered, even the scream","0,2–0,5"
+szept_x-oberwal_2.wav,20,grunt,Szept,Dostaje cios,Au!,"one short hit reaction, more offended than hurt; everything whispered, even the scream","0,2–0,5"
+szept_x-oberwal_3.wav,20,grunt,Szept,Dostaje cios,Ych!,"one short hit reaction, more offended than hurt; everything whispered, even the scream","0,2–0,5"
+szept_x-wysilek_1.wav,20,grunt,Szept,"Skacze, rzuca, dźwiga",Hyyp!,"short physical effort of a heavy man; everything whispered, even the scream","0,2–0,6"
+szept_x-wysilek_2.wav,20,grunt,Szept,"Skacze, rzuca, dźwiga",Yyych!,"short physical effort of a heavy man; everything whispered, even the scream","0,2–0,6"
+szept_x-lot_1.wav,20,grunt,Szept,Leci przez pół mapy albo spada,Aaaaaa!,"flying through the air against his will, one long continuous yell; everything whispered, even the scream","1,2–2,2"
+szept_x-lot_2.wav,20,grunt,Szept,Leci przez pół mapy albo spada,Ooooooo!,"flying through the air against his will, one long continuous yell; everything whispered, even the scream","1,2–2,2"
+szept_x-smiech_1.wav,20,grunt,Szept,Cieszy się z cudzego nieszczęścia,"He, he, he.","short private laugh; everything whispered, even the scream","0,6–1,4"
+szept_x-zlosc_1.wav,20,grunt,Szept,Coś mu przepadło,Wrrr!,"annoyed growl through closed teeth; everything whispered, even the scream","0,4–0,9"
+szept_x-ulga_1.wav,20,grunt,Szept,Uszło mu na sucho,Uff.,"relieved breath out; everything whispered, even the scream","0,5–1,0"
+szept_x-woda_1.wav,20,grunt,Szept,Mówi pod wodą,"Bul, bul, blu!","trying to complain with a mouth full of water, no understandable words; everything whispered, even the scream","0,8–1,5"
+szept_x-brawo_1.wav,20,grunt,Szept,Wygrana,Ha!,"one triumphant shout; everything whispered, even the scream","0,3–0,8"
+wiatrak_x-oberwal_1.wav,20,grunt,Wiatrak,Dostaje cios,Uch!,"one short hit reaction, more offended than hurt; cool and short, panic slips out only at the very end","0,2–0,5"
+wiatrak_x-oberwal_2.wav,20,grunt,Wiatrak,Dostaje cios,Au!,"one short hit reaction, more offended than hurt; cool and short, panic slips out only at the very end","0,2–0,5"
+wiatrak_x-oberwal_3.wav,20,grunt,Wiatrak,Dostaje cios,Ych!,"one short hit reaction, more offended than hurt; cool and short, panic slips out only at the very end","0,2–0,5"
+wiatrak_x-wysilek_1.wav,20,grunt,Wiatrak,"Skacze, rzuca, dźwiga",Hyyp!,"short physical effort of a heavy man; cool and short, panic slips out only at the very end","0,2–0,6"
+wiatrak_x-wysilek_2.wav,20,grunt,Wiatrak,"Skacze, rzuca, dźwiga",Yyych!,"short physical effort of a heavy man; cool and short, panic slips out only at the very end","0,2–0,6"
+wiatrak_x-lot_1.wav,20,grunt,Wiatrak,Leci przez pół mapy albo spada,Aaaaaa!,"flying through the air against his will, one long continuous yell; cool and short, panic slips out only at the very end","1,2–2,2"
+wiatrak_x-lot_2.wav,20,grunt,Wiatrak,Leci przez pół mapy albo spada,Ooooooo!,"flying through the air against his will, one long continuous yell; cool and short, panic slips out only at the very end","1,2–2,2"
+wiatrak_x-smiech_1.wav,20,grunt,Wiatrak,Cieszy się z cudzego nieszczęścia,"He, he, he.","short private laugh; cool and short, panic slips out only at the very end","0,6–1,4"
+wiatrak_x-zlosc_1.wav,20,grunt,Wiatrak,Coś mu przepadło,Wrrr!,"annoyed growl through closed teeth; cool and short, panic slips out only at the very end","0,4–0,9"
+wiatrak_x-ulga_1.wav,20,grunt,Wiatrak,Uszło mu na sucho,Uff.,"relieved breath out; cool and short, panic slips out only at the very end","0,5–1,0"
+wiatrak_x-woda_1.wav,20,grunt,Wiatrak,Mówi pod wodą,"Bul, bul, blu!","trying to complain with a mouth full of water, no understandable words; cool and short, panic slips out only at the very end","0,8–1,5"
+wiatrak_x-brawo_1.wav,20,grunt,Wiatrak,Wygrana,Ha!,"one triumphant shout; cool and short, panic slips out only at the very end","0,3–0,8"
+kajak_x-oberwal_1.wav,20,grunt,Kajak,Dostaje cios,Uch!,"one short hit reaction, more offended than hurt; booming, hearty, like across a harbour","0,2–0,5"
+kajak_x-oberwal_2.wav,20,grunt,Kajak,Dostaje cios,Au!,"one short hit reaction, more offended than hurt; booming, hearty, like across a harbour","0,2–0,5"
+kajak_x-oberwal_3.wav,20,grunt,Kajak,Dostaje cios,Ych!,"one short hit reaction, more offended than hurt; booming, hearty, like across a harbour","0,2–0,5"
+kajak_x-wysilek_1.wav,20,grunt,Kajak,"Skacze, rzuca, dźwiga",Hyyp!,"short physical effort of a heavy man; booming, hearty, like across a harbour","0,2–0,6"
+kajak_x-wysilek_2.wav,20,grunt,Kajak,"Skacze, rzuca, dźwiga",Yyych!,"short physical effort of a heavy man; booming, hearty, like across a harbour","0,2–0,6"
+kajak_x-lot_1.wav,20,grunt,Kajak,Leci przez pół mapy albo spada,Aaaaaa!,"flying through the air against his will, one long continuous yell; booming, hearty, like across a harbour","1,2–2,2"
+kajak_x-lot_2.wav,20,grunt,Kajak,Leci przez pół mapy albo spada,Ooooooo!,"flying through the air against his will, one long continuous yell; booming, hearty, like across a harbour","1,2–2,2"
+kajak_x-smiech_1.wav,20,grunt,Kajak,Cieszy się z cudzego nieszczęścia,"He, he, he.","short private laugh; booming, hearty, like across a harbour","0,6–1,4"
+kajak_x-zlosc_1.wav,20,grunt,Kajak,Coś mu przepadło,Wrrr!,"annoyed growl through closed teeth; booming, hearty, like across a harbour","0,4–0,9"
+kajak_x-ulga_1.wav,20,grunt,Kajak,Uszło mu na sucho,Uff.,"relieved breath out; booming, hearty, like across a harbour","0,5–1,0"
+kajak_x-woda_1.wav,20,grunt,Kajak,Mówi pod wodą,"Bul, bul, blu!","trying to complain with a mouth full of water, no understandable words; booming, hearty, like across a harbour","0,8–1,5"
+kajak_x-brawo_1.wav,20,grunt,Kajak,Wygrana,Ha!,"one triumphant shout; booming, hearty, like across a harbour","0,3–0,8"
+zurek_x-oberwal_1.wav,20,grunt,Żurek,Dostaje cios,Uch!,"one short hit reaction, more offended than hurt; embarrassed, would rather not disturb anyone","0,2–0,5"
+zurek_x-oberwal_2.wav,20,grunt,Żurek,Dostaje cios,Au!,"one short hit reaction, more offended than hurt; embarrassed, would rather not disturb anyone","0,2–0,5"
+zurek_x-oberwal_3.wav,20,grunt,Żurek,Dostaje cios,Ych!,"one short hit reaction, more offended than hurt; embarrassed, would rather not disturb anyone","0,2–0,5"
+zurek_x-wysilek_1.wav,20,grunt,Żurek,"Skacze, rzuca, dźwiga",Hyyp!,"short physical effort of a heavy man; embarrassed, would rather not disturb anyone","0,2–0,6"
+zurek_x-wysilek_2.wav,20,grunt,Żurek,"Skacze, rzuca, dźwiga",Yyych!,"short physical effort of a heavy man; embarrassed, would rather not disturb anyone","0,2–0,6"
+zurek_x-lot_1.wav,20,grunt,Żurek,Leci przez pół mapy albo spada,Aaaaaa!,"flying through the air against his will, one long continuous yell; embarrassed, would rather not disturb anyone","1,2–2,2"
+zurek_x-lot_2.wav,20,grunt,Żurek,Leci przez pół mapy albo spada,Ooooooo!,"flying through the air against his will, one long continuous yell; embarrassed, would rather not disturb anyone","1,2–2,2"
+zurek_x-smiech_1.wav,20,grunt,Żurek,Cieszy się z cudzego nieszczęścia,"He, he, he.","short private laugh; embarrassed, would rather not disturb anyone","0,6–1,4"
+zurek_x-zlosc_1.wav,20,grunt,Żurek,Coś mu przepadło,Wrrr!,"annoyed growl through closed teeth; embarrassed, would rather not disturb anyone","0,4–0,9"
+zurek_x-ulga_1.wav,20,grunt,Żurek,Uszło mu na sucho,Uff.,"relieved breath out; embarrassed, would rather not disturb anyone","0,5–1,0"
+zurek_x-woda_1.wav,20,grunt,Żurek,Mówi pod wodą,"Bul, bul, blu!","trying to complain with a mouth full of water, no understandable words; embarrassed, would rather not disturb anyone","0,8–1,5"
+zurek_x-brawo_1.wav,20,grunt,Żurek,Wygrana,Ha!,"one triumphant shout; embarrassed, would rather not disturb anyone","0,3–0,8"
+cekin_x-oberwal_1.wav,20,grunt,Cekin,Dostaje cios,Uch!,"one short hit reaction, more offended than hurt; sung on a note, then the note cracks","0,2–0,5"
+cekin_x-oberwal_2.wav,20,grunt,Cekin,Dostaje cios,Au!,"one short hit reaction, more offended than hurt; sung on a note, then the note cracks","0,2–0,5"
+cekin_x-oberwal_3.wav,20,grunt,Cekin,Dostaje cios,Ych!,"one short hit reaction, more offended than hurt; sung on a note, then the note cracks","0,2–0,5"
+cekin_x-wysilek_1.wav,20,grunt,Cekin,"Skacze, rzuca, dźwiga",Hyyp!,"short physical effort of a heavy man; sung on a note, then the note cracks","0,2–0,6"
+cekin_x-wysilek_2.wav,20,grunt,Cekin,"Skacze, rzuca, dźwiga",Yyych!,"short physical effort of a heavy man; sung on a note, then the note cracks","0,2–0,6"
+cekin_x-lot_1.wav,20,grunt,Cekin,Leci przez pół mapy albo spada,Aaaaaa!,"flying through the air against his will, one long continuous yell; sung on a note, then the note cracks","1,2–2,2"
+cekin_x-lot_2.wav,20,grunt,Cekin,Leci przez pół mapy albo spada,Ooooooo!,"flying through the air against his will, one long continuous yell; sung on a note, then the note cracks","1,2–2,2"
+cekin_x-smiech_1.wav,20,grunt,Cekin,Cieszy się z cudzego nieszczęścia,"He, he, he.","short private laugh; sung on a note, then the note cracks","0,6–1,4"
+cekin_x-zlosc_1.wav,20,grunt,Cekin,Coś mu przepadło,Wrrr!,"annoyed growl through closed teeth; sung on a note, then the note cracks","0,4–0,9"
+cekin_x-ulga_1.wav,20,grunt,Cekin,Uszło mu na sucho,Uff.,"relieved breath out; sung on a note, then the note cracks","0,5–1,0"
+cekin_x-woda_1.wav,20,grunt,Cekin,Mówi pod wodą,"Bul, bul, blu!","trying to complain with a mouth full of water, no understandable words; sung on a note, then the note cracks","0,8–1,5"
+cekin_x-brawo_1.wav,20,grunt,Cekin,Wygrana,Ha!,"one triumphant shout; sung on a note, then the note cracks","0,3–0,8"
+narrator_x-westchnienie_1.wav,20,grunt,Halinka,Westchnienie do mikrofonu,Ech.,"long sigh close to the microphone, she has seen it all","0,8–1,5"
+narrator_x-herbata_1.wav,20,grunt,Halinka,Siorbie herbatę,"Sss, aaa.","sips hot tea next to an open microphone, small satisfied breath","0,8–1,6"
+narrator_x-chrzakniecie_1.wav,20,grunt,Halinka,Chrząka przed komunikatem,Yhm.,clears her throat officially before an announcement,"0,3–0,8"
+narrator_x-ziewniecie_1.wav,20,grunt,Halinka,Ziewa,Aaach.,yawn she does not even try to hide,"1,0–1,8"
