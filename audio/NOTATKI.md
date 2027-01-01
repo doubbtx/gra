@@ -1,4 +1,18 @@
-# Za dużo generałów — 1238 nagrań
+# Za dużo generałów — 1338 nagrań
+
+## Etap 14
+
+100 plików z ElevenLabs według files.csv z gałęzi gry. Lista etapu jest kompletna. Sprawdzono cyfrowo nazwy, format, długość i szczyty. Nie oceniono na słuch. 
+
+Do odsłuchania:
+
+| Plik | Uwaga |
+|---|---|
+| dictation_221.wav | transkrypcja: Mustra. |
+| dictation_228.wav | transkrypcja: Nuska. |
+| dictation_254.wav | transkrypcja: Przygrożny |
+| dictation_277.wav | transkrypcja: Wzdusz. |
+| dictation_315.wav | transkrypcja: Kto ma obie lewe ręce, salutuję prawą. |
 
 ## Etap 15
 
