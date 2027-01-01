@@ -42,7 +42,6 @@ Do odsłuchania:
 | Plik | Uwaga |
 |---|---|
 | golf_crank_loop.wav | długość 3.10 s, zamówione 2–4, pętla |
-| liar_nap_1.wav | długość 0.22 s, zamówione 0,5–0,8 |
 
 ## Etap 13
 
