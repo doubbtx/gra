@@ -58,19 +58,23 @@ export const openHeroes: OpenMinigame = (stage) =>
             if (e.type === 'through' && e.by === human) hud().pop(`+${points.wall}`, now);
             if (e.type === 'ko' && e.by === human) {
               hud().pop(`+${points.ko}`, now);
-              panel.tell(TEXTS.ko(name(e.player)));
+              panel.tell(TEXTS.ko(name(e.player)), 'good');
             }
-            if (e.type === 'ko' && e.player === human) panel.tell(e.by < 0 ? TEXTS.koSelf : TEXTS.koBy(name(e.by)));
+            if (e.type === 'revenge' && e.player === human) {
+              hud().pop(`+${points.revenge}`, now);
+              panel.tell(TEXTS.revenge(name(e.whom)), 'good');
+            }
+            if (e.type === 'ko' && e.player === human) panel.tell(e.by < 0 ? TEXTS.koSelf : TEXTS.koBy(name(e.by), points.revenge), 'bad');
             if (e.type === 'assist' && e.player === human) {
               hud().pop(`+${points.assist}`, now);
-              panel.tell(TEXTS.assist(name(e.whom)));
+              panel.tell(TEXTS.assist(name(e.whom)), 'good');
             }
             if (e.type === 'land' && e.player === human && e.hits) {
               hud().pop(`+${points.drop * e.hits}`, now);
-              panel.tell(TEXTS.land);
+              panel.tell(TEXTS.land, 'good');
             }
-            if (e.type === 'steal' && e.by === human && e.power >= 0) panel.tell(TEXTS.stole(POWERS[e.power]!.name));
-            if (e.type === 'steal' && e.player === human) panel.tell(TEXTS.stolen(name(e.by)));
+            if (e.type === 'steal' && e.by === human && e.power >= 0) panel.tell(TEXTS.stole(POWERS[e.power]!.name), 'good');
+            if (e.type === 'steal' && e.player === human) panel.tell(TEXTS.stolen(name(e.by)), 'bad');
             // Po skoku za plecy wzrok ma być od razu na rywalu.
             if (e.type === 'power' && e.power === BLINK && e.player === human) {
               const me = state.players[human]!;

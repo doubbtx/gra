@@ -12,7 +12,7 @@ import { botInput, createBot } from '../src/scrap/sim/bots.ts';
 import { SCRAP } from '../src/scrap/sim/online.ts';
 import { BARREL, BEAM, BUTTON, GRILL, LIFT, MACHINES, PRESS, YARDS } from '../src/scrap/data/yards.ts';
 import { inZone, machinesOf, phaseOf } from '../src/scrap/sim/machines.ts';
-import { aloft, createScrap, fullEnergy, fullHp, gap, halfOf, IDLE_INPUT, pilesOf, placesOf, step } from '../src/scrap/sim/scrap.ts';
+import { aloft, createScrap, fullEnergy, fullHp, gap, halfOf, hurt, IDLE_INPUT, pilesOf, placesOf, step } from '../src/scrap/sim/scrap.ts';
 import type { GameEvent, Input, ScrapState } from '../src/scrap/sim/types.ts';
 
 const input = (more: Partial<Input> = {}): Input => ({ ...IDLE_INPUT, ...more });
@@ -50,7 +50,7 @@ test('Wojna złomów: ta sama partia dwa razy daje to samo i przeżywa JSON', ()
   const one = run(false);
   assert.deepEqual(one, run(true));
   const seconds = one.tick / 60;
-  assert.ok(seconds > 90 && seconds < 240, `partia trwa ${seconds} s`);
+  assert.ok(seconds > 120 && seconds < 400, `partia trwa ${seconds} s`);
 });
 
 test('Wojna złomów: kafelki są po trzy, bez powtórek, i zawsze da się złożyć co najmniej dwa połączenia', () => {
@@ -178,7 +178,32 @@ test('Wojna złomów: co bitwę inny plac', () => {
     pass(state, 1);
     if (state.battle !== battle) yards.push(state.yard);
   }
-  assert.equal(new Set(yards).size, 3);
+  assert.equal(yards.length, R.battles);
+  assert.equal(new Set(yards).size, R.battles);
+});
+
+test('Wojna złomów: odwet na tym, kto Cię rozbił, daje punkt więcej, i to raz', () => {
+  const state = duel([]);
+  const fall = (id: number, by: number) => {
+    Object.assign(state.players[id]!, { how: 'drive', hp: 0.5, by, byAt: state.tick });
+    const before = state.players[by]!.points;
+    hurt(state, id, by, 1, 'saw', 0, 0);
+    return { won: state.players[by]!.points - before, revenge: state.events.some((e) => e.type === 'revenge' && e.player === by && e.whom === id) };
+  };
+  assert.deepEqual(fall(0, 1), { won: R.points.wreck, revenge: false });
+  assert.equal(state.players[0]!.foe, 1);
+  state.players[0]!.how = 'drive';
+  assert.deepEqual(fall(1, 0), { won: R.points.wreck + R.points.revenge, revenge: true });
+  assert.equal(state.players[0]!.foe, -1);
+});
+
+test('Wojna złomów: żadne jedno zderzenie nie zabiera pół auta', () => {
+  const state = duel([[TRUCK, SPIKES, CANNON, OIL, RACE, SHEETS], [BIKE]], 14);
+  Object.assign(state.players[0]!, { vy: 0.9 });
+  const before = state.players[1]!.hp;
+  const hits = pass(state, 40, [{ gas: 1 }]).filter((e) => e.type === 'hit' && e.player === 1);
+  assert.ok(hits.length > 0);
+  for (const e of hits) assert.ok(e.type === 'hit' && e.damage < before / 3, JSON.stringify(e));
 });
 
 test('Wojna złomów: najechany przycisk uruchamia maszynę, a ta po syrenie rani tego, kto pod nią stoi', () => {

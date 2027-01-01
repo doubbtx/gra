@@ -81,7 +81,7 @@ Kolumny **8** i **5** podają sekundy całej partii w dwóch próbach opisanych 
 | [Ostatni gwóźdź](../src/nail) | 101 | 111 | **Gotowe.** Pasek blokady i powód niedostępności E. |
 | [Rozbrajanie bomby](../src/bomb/data/rules.ts) | 150 | 150 | Oddziel zegar partii i zapalnik. Sprawdź dwa zdarzenia „−10 s”, własny błąd i psikus rywala. Przy zapalniku dopisz przyczynę, przy błędzie też koniec blokady. |
 | [Portret pamięciowy](../src/portrait/ui/hud.ts) | 135 | 190 | Podczas oglądania jest numer rundy, przy składaniu zegar i braki. Dodaj spokojne „Zapamiętaj · 3 s” poza twarzą. Po oddaniu pokaż potwierdzenie. Nie zmieniaj zapamiętywanego wzoru. |
-| [Nadgenerałowie](../src/heroes/ui/hud.ts) | 168 | 185 | Wybór mocy ma pasek, walka ma zegar. Przy kartach dopisz sekundy do końca wyboru. Po pełnym wyborze 10 → 1 jest naturalne. Po nokaucie sprawdź widoczność miejsca powrotu pod drzewem. |
+| [Nadgenerałowie](../src/heroes/ui/hud.ts) | 168 | 185 | Wybór mocy ma pasek i **sekundy (gotowe)**, walka ma zegar. Po pełnym wyborze 10 → 1 jest naturalne. Po nokaucie sprawdź widoczność miejsca powrotu pod drzewem. |
 | [Zamiana](../src/swap/ui/hud.ts) | 98 | 108 | 11 → 1 po wyborze wszystkich. Przy zamianie ciał sprawdź, czy gracz od razu znajduje siebie i nową broń. Pokaż nad postacią „Ty · 2 serca” i ikonę przejętej broni. |
 | [Jeden nabój](../src/data/texts.ts) | 93 | 93 | Po pudle spróbuj ponownie strzelić. Przy celowniku rozróżnij brak naboju i chwilową blokadę strzału. Zostaw istniejącą wskazówkę, gdzie odzyskać nabój. |
 | [Pętla](../src/loop) | 111 | 111 | Przy pierwszym powtórzeniu oddziel żywą postać od kopii. Przy zegarze zmiany pokaż liczbę aktywnych kopii. Przy dostawie przez kopię podpisz źródło punktu. |

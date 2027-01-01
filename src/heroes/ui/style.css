@@ -1,4 +1,5 @@
 @import '../../ui/panel.css';
+@import '../../ui/duel.css';
 :root { --wall: #3f7fd0; }
 .own > * { position: absolute; }
 .own i { font-style: normal; }
@@ -32,7 +33,7 @@
 .edge .bad i::before { border-bottom-color: #ff4b3e; }
 
 .pops { left: 50%; top: 34%; }
-.pops b { position: absolute; transform: translateX(-50%); font: 900 38px/1 Rubik, system-ui, sans-serif; color: var(--gold); paint-order: stroke fill; -webkit-text-stroke: 9px var(--ink); white-space: nowrap; }
+.pops b { position: absolute; transform: translateX(-50%); font: 900 38px/1 Rubik, system-ui, sans-serif; paint-order: stroke fill; -webkit-text-stroke: 9px var(--ink); white-space: nowrap; }
 
 /* Siły: skośny pasek jak w komiksie. */
 .health { left: 26px; bottom: 24px; display: flex; align-items: center; gap: 12px; }
@@ -41,6 +42,9 @@
 .health u { position: absolute; inset: 0; width: var(--left); background: linear-gradient(#8fdc6a 50%, #6cbf4b 0); transition: width 0.12s; }
 .health.low u { background: linear-gradient(#ff6a54 50%, #e2331f 0); }
 .health.low b { color: #ff8a74; }
+.losses { left: 104px; bottom: 62px; }
+/* Węższa, bo po lewej jest pasek życia. */
+.note { font-size: 24px; }
 
 .tools { right: 22px; bottom: 16px; display: flex; align-items: end; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .tools li { display: grid; justify-items: center; gap: 3px; opacity: 0.6; }
@@ -77,6 +81,7 @@
 .cover .blurb { grid-row: 3; z-index: 2; padding: 10px 13px 11px; border-top: 4px solid var(--ink); background: var(--paper); font-size: 15px; font-weight: 600; line-height: 1.260; text-wrap: pretty; }
 .cover small { display: block; margin-top: 5px; color: #9a2030; font-size: 14px; }
 .shelf .left { width: min(420px, 50vw); height: 12px; overflow: hidden; border: 3px solid var(--ink); border-radius: 4px; background: #17131ca8; }
+.shelf .clock { width: auto; margin-top: -8px; font-size: 24px; color: #fff; }
 .shelf .left u { display: block; width: var(--left); height: 100%; background: var(--gold); }
 
 /* Zapowiedź i tytuł, który wchodzi jej w słowo. */

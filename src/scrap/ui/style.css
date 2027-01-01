@@ -1,4 +1,5 @@
 @import '../../ui/panel.css';
+@import '../../ui/duel.css';
 :root { --wall: #a3582f; }
 .own > * { position: absolute; }
 .own i { font-style: normal; }
@@ -33,9 +34,10 @@
 .tags u { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: linear-gradient(90deg, var(--paper) var(--left), var(--ink) 0); }
 
 .pops { left: 50%; top: 32%; }
-.pops b { position: absolute; transform: translateX(-50%); font: 900 38px/1 Rubik, system-ui, sans-serif; color: var(--gold); paint-order: stroke fill; -webkit-text-stroke: 9px var(--ink); white-space: nowrap; }
+.pops b { position: absolute; transform: translateX(-50%); font: 900 38px/1 Rubik, system-ui, sans-serif; paint-order: stroke fill; -webkit-text-stroke: 9px var(--ink); white-space: nowrap; }
 
 /* Zegary z deski rozdzielczej. */
+.losses { left: 92px; bottom: 86px; }
 .gauges { left: 22px; bottom: 20px; display: grid; gap: 7px; }
 .gauges p { display: grid; grid-template-columns: 62px min(250px, 21vw) auto; align-items: center; gap: 8px; }
 .gauges span { color: #fff; font-size: 16px; font-weight: 800; text-align: right; paint-order: stroke fill; -webkit-text-stroke: 5px var(--ink); }

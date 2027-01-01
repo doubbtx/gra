@@ -23,7 +23,7 @@ export type Player = {
   /** Które to już życie. */
   life: number;
   hp: number;
-  /** Do tego ticku nikt go nie ruszy, a do tego drugiego nie działają na niego zwykłe ciosy. */
+  /** Do tego ticku nikt go nie ruszy. To drugie to oddech po wstaniu, który kończy się od własnego ataku. */
   safe: number;
   mercy: number;
   /** Do tego ticku nic nie może, bo właśnie dostał albo chybił. */
@@ -47,6 +47,8 @@ export type Player = {
   /** Kto i kiedy ostatnio go trafił, i kiedy zrobił to każdy z osobna. */
   by: number;
   byAt: number;
+  /** Kto go ostatnio pokonał, a jeszcze za to nie zapłacił, albo -1. Zostaje na następne życia. */
+  foe: number;
   marks: number[];
   /** Budynki przebite w tym locie, po bicie na budynek. */
   through: number;
@@ -99,6 +101,7 @@ export type GameEvent =
   | { type: 'over' }
   | { type: 'pick'; player: number }
   | { type: 'swing'; player: number; heavy: boolean }
+  | { type: 'revenge'; player: number; whom: number }
   | { type: 'dash'; player: number }
   /** `power` to siła od 0 do 1, a `last` trzeci cios serii. */
   | { type: 'hit'; player: number; by: number; power: number; heavy: boolean }

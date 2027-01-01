@@ -51,12 +51,13 @@ export const openScrap: OpenMinigame = (stage) =>
           for (const e of events) {
             if (e.type === 'hit' && e.by === human && e.player !== human) hud().hit(now);
             if (e.type === 'hit' && e.player === human) hud().blow(e.x, e.y, e.damage, now);
-            if (e.type === 'tear' && e.player === human) panel.tell(TEXTS.lost(slotName(me.car, e.slot)));
-            if (e.type === 'wreck' && e.by === human) panel.tell(TEXTS.wreck(name(e.player)));
-            if (e.type === 'wreck' && e.player === human) panel.tell(e.by < 0 ? TEXTS.wrecked : TEXTS.wreckedBy(name(e.by)));
-            if (e.type === 'fix' && e.player === human) panel.tell(e.slot < 0 ? TEXTS.patched : TEXTS.fixed(slotName(me.car, e.slot)));
+            if (e.type === 'tear' && e.player === human) panel.tell(TEXTS.lost(slotName(me.car, e.slot)), 'bad');
+            if (e.type === 'wreck' && e.by === human) panel.tell(TEXTS.wreck(name(e.player)), 'good');
+            if (e.type === 'revenge' && e.player === human) panel.tell(TEXTS.revenge(name(e.whom)), 'good');
+            if (e.type === 'wreck' && e.player === human) panel.tell(e.by < 0 ? TEXTS.wrecked : TEXTS.wreckedBy(name(e.by), RULES.points.revenge), 'bad');
+            if (e.type === 'fix' && e.player === human) panel.tell(e.slot < 0 ? TEXTS.patched : TEXTS.fixed(slotName(me.car, e.slot)), 'good');
             if (e.type === 'squeeze') panel.tell(TEXTS.squeeze);
-            if (e.type === 'alive' && e.player === human) panel.tell(TEXTS.alive);
+            if (e.type === 'alive' && e.player === human) panel.tell(TEXTS.alive, 'good');
           }
           if (me.points > points) hud().pop(`+${me.points - points}`, now);
           points = me.points;

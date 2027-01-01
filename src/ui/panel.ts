@@ -66,8 +66,10 @@ export class Panel {
     this.clock.classList.toggle('late', late);
   }
 
-  tell(text: string): void {
+  /** `tone` to kolor według docs/UI-PC.md: `good` coś się udało, `bad` coś straciłeś. */
+  tell(text: string, tone: '' | 'good' | 'bad' = ''): void {
     this.note.textContent = text;
+    this.note.className = `note ${tone}`.trim();
     clearTimeout(this.noteTimer);
     if (text) this.noteTimer = window.setTimeout(() => this.tell(''), 1900);
   }

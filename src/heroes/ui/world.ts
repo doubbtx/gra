@@ -10,7 +10,7 @@ import { END, ENDS, type EndKey } from '../data/ends.ts';
 import { ARMS, BALL, BLINK, CLAP, FIST, GIANT, LASER, REGROW, REWIND, TWINS } from '../data/powers.ts';
 import { RULES } from '../data/rules.ts';
 import { GRAB, isFinishing } from '../sim/grapple.ts';
-import { has, isBig, isDashing, isGhost, isRunning, kindOf, powerOf, twinAt } from '../sim/heroes.ts';
+import { gap, has, isBig, isDashing, isGhost, isRunning, kindOf, powerOf, twinAt } from '../sim/heroes.ts';
 import { look as rayTown, type Vec } from '../sim/town.ts';
 import type { GameEvent, HeroesState, Player } from '../sim/types.ts';
 import { Cape, dress, outline } from './costume.ts';
@@ -130,6 +130,8 @@ export class World {
   private readonly gaze = new THREE.Vector3(0, 0, -1);
   private riding = '';
   private shake = 0;
+  /** Jaka część efektów naprawdę się pokazuje, bo cudze i dalekie są skromniejsze. */
+  private share = 1;
   private half = -1;
   /** To, czym wykończenia chlapią i sypią. */
   private readonly kit: Stage = {
@@ -264,7 +266,12 @@ export class World {
   }
 
   onEvents(events: readonly GameEvent[], state: HeroesState, human: number): void {
+    const me = state.players[human];
     for (const e of events) {
+      // Cudza bójka daleko ma mniejsze gwiazdki i mniej krwi, żeby było widać własną.
+      const own = ('player' in e && e.player === human) || ('by' in e && e.by === human);
+      const where = 'player' in e ? state.players[e.player] : 'x' in e ? e : undefined;
+      this.share = own || !me || !where || me.how === 'gone' ? 1 : Math.max(0.3, Math.min(1, 1.3 - gap(me, where) / 45));
       if (e.type === 'crater') {
         this.ring(new THREE.Vector3(e.x, 0.3, -e.y), 9, '#fff6dc');
         for (let i = 0; i < 16; i++) this.puff(new THREE.Vector3(e.x + rand(3), 0.5, -e.y + rand(3)), i % 2 ? '#8d7a68' : '#d8cfc4', 1.3, 16, 0.9, { up: 14, fall: 26 });
@@ -352,6 +359,7 @@ export class World {
         for (const from of [actor.was, at(p)]) for (let i = 0; i < 16; i++) this.puff(from.clone().add(new THREE.Vector3(rand(2.4), rand(3), rand(2.4))), i % 3 ? paint : '#ffffff', 0.9, 7, 0.55, { kind: 'glow', fall: 0 });
       }
     }
+    this.share = 1;
   }
 
   /** Jedna klatka jak z komiksu: czarne sylwetki na jednym kolorze. Nie częściej niż raz na sekundę, żeby nie migało. */
@@ -363,7 +371,7 @@ export class World {
 
   private bleed(spot: THREE.Vector3, count: number, speed: number, from?: THREE.Vector3): void {
     const away = from ? spot.clone().sub(from).normalize().multiplyScalar(speed * 0.7) : new THREE.Vector3();
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < count * this.share; i++) {
       this.puff(spot, i % 4 ? '#c8141f' : '#8d0d16', 0.32, speed, 1.5, { up: speed * 0.7, fall: 30, grow: 0, kind: 'blood' });
       this.bits.at(-1)!.v.add(away);
     }
@@ -375,11 +383,11 @@ export class World {
     root.scale.setScalar(0.01);
     root.rotation.z = Math.random() * 3;
     this.scene.add(root);
-    this.bursts.push({ root, life: 0.2, size });
+    this.bursts.push({ root, life: 0.2, size: size * (0.4 + 0.6 * this.share) });
   }
 
   private ring(spot: THREE.Vector3, size: number, paint: string): void {
-    this.wave(spot, UP, size, 0.42, paint);
+    this.wave(spot, UP, size * (0.4 + 0.6 * this.share), 0.42, paint);
   }
 
   private wave(spot: THREE.Vector3, normal: THREE.Vector3, size: number, life: number, paint = '#ffffff'): void {

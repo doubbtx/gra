@@ -296,6 +296,8 @@ Numeracja według `src/campaign/data/minigames.ts`. W nagłówku jest klucz stro
 
 **Próba.** Przy wyborze sprawdź najdłuższe opisy. Po odrzucie „Spacja · hamuj” ma pierwszeństwo przed opisem zrywu. Po kradzieży mocy wskaż, kto ją ma, i oznacz stan E. Po powrocie sprawdź widok przy wieży zgodnie z BUGS. Napis nie naprawi zasłoniętej kamery.
 
+**Poprawione 1 stycznia.** [Kadr po zmianie](ui/kadry/heroes-behind.webp). Imię ma tylko ten, w kogo poleci cios, z kim się bijesz i na kim masz odwet. Bliscy są przygaszeni, a dalecy to same paski życia. Nad życiem stoi „−38 Ogórek”, czyli ile i od kogo. Czerwony pasek znaczy „reaguj teraz” (atak zza pleców, „Spacja hamuje”, „wyrwij się”), a papierowy tylko informuje. Po kradzieży mocy widać, kto ją ma, a przy okładkach są sekundy. Po pierwszej połowie jest „Brakuje 3 pkt”.
+
 ### 24 · Ostatni gwóźdź · nail · 5,3 s
 
 [Zobacz kadr z gry](ui/kadry/nail.webp)
@@ -321,6 +323,14 @@ Numeracja według `src/campaign/data/minigames.ts`. W nagłówku jest klucz stro
 **Kadr i kod.** Podczas ukrywania widać 0:03 i „Runda 1 z 8”. Etykieta Wąsalskiego przy lewym brzegu ma zakres około −63 do 10 px. `ui/hud.ts` → `.tags` filtruje widoczność i rolę, ale podpis centruje na pozycji obiektu. Znaleziony ma już kopanie gratów. `ui/main.ts` rozdziela podpowiedzi.
 
 **Próba.** Najpierw sprawdź uprawnienie do zobaczenia postaci, potem pomiń podpis poza ekranem lub dosuń go do brzegu widocznego obiektu. Nigdy nie pokazuj schowanych szukającemu. W planowanym wariancie kradzieży komunikat ma zależeć od tego, czy niesiesz łup, jesteś przy oknie czy dopiero wracasz. Nie wdrażaj równolegle zmian do nieaktualnych zasad.
+
+### 27 · Wojna złomów · scrap
+
+[Zobacz kadr z gry](ui/kadry/scrap-clear.webp)
+
+**Poprawione 1 stycznia.** Te same zasady co w Nadgenerałach, wspólne w `src/ui/duel.ts` i `duel.css`: imiona tylko przy tych, którzy się liczą, „−30 Kapeć” nad blachą, złoty znaczek przy osobie, na której masz odwet, czerwony pasek przy zagrożeniu i „Brakuje 2 pkt” po bitwie. Iskry i dźwięki z dalekich bójek są słabsze.
+
+**Próba.** Czy w ośmiu wiadomo, kto Cię bije, i czy w kabinie przy pękniętej szybie da się to przeczytać.
 
 ### Mapa · Wielka wojna · campaign
 

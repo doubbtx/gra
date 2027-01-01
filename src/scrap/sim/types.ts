@@ -47,6 +47,8 @@ export type Player = {
   /** Kto ostatnio go trafił i kiedy, i kto go podpalił. */
   by: number;
   byAt: number;
+  /** Kto go ostatnio rozbił, a jeszcze za to nie zapłacił, albo -1. Zostaje na następne bitwy. */
+  foe: number;
   lit: number;
   /** Auto sprzed wymiany, kolejno zmienione miejsca i „gotowe”. */
   base: number[];
@@ -132,6 +134,7 @@ export type GameEvent =
   /** Piorun: kto strzelił i przez kogo po kolei przeszedł. */
   | { type: 'arc'; player: number; path: number[] }
   /** Grochówka: na kogo, albo -1 i gdzie. */
+  | { type: 'revenge'; player: number; whom: number }
   | { type: 'splat'; player: number; x: number; y: number }
   | { type: 'fix'; player: number; slot: number }
   | { type: 'clang'; player: number; x: number; y: number; power: number };

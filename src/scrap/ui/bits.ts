@@ -10,6 +10,8 @@ export class Bits {
   private readonly dummy = new THREE.Object3D();
   private readonly colors = new Map<string, THREE.Color>();
   private time = 0;
+  /** Jaka część iskier naprawdę leci. Cudza bójka na drugim końcu placu nie musi zasłaniać własnej. */
+  share = 1;
 
   constructor() {
     this.mesh.frustumCulled = false;
@@ -30,7 +32,7 @@ export class Bits {
   /** Rozprysk we wszystkie strony. */
   burst(at: THREE.Vector3, count: number, speed: number, colors: readonly string[], more: Parameters<Bits['add']>[3] & { up?: number } = {}): void {
     const { up = 0.6, life = 0.6, ...rest } = more;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < count * this.share; i++) {
       const a = Math.random() * Math.PI * 2;
       const s = speed * (0.35 + Math.random() * 0.65);
       this.add(at, [Math.sin(a) * s, s * up * (0.3 + Math.random()), Math.cos(a) * s], colors[i % colors.length]!, { ...rest, life: life * (0.6 + Math.random() * 0.6) });

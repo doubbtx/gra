@@ -2,7 +2,7 @@ import { BIKE, HOVER, JEEP, ROLLER, TRACKS, TRACTOR, TRUCK } from './parts.ts';
 
 /** Wszystkie liczby. Czas w tickach, sześćdziesiąt na sekundę, a odległości w metrach. */
 export const RULES = {
-  battles: 3,
+  battles: 2,
   /** Składanie na początku, a potem wymiana części. Ostatni w tabeli ma na nią `extra` więcej i widzi, co zrobiła reszta. */
   buildTicks: 1680,
   swapTicks: 840,
@@ -11,21 +11,22 @@ export const RULES = {
   swaps: 2,
   swapsLast: 3,
   readyTicks: 180,
-  fightTicks: 3000,
+  fightTicks: 9000,
   restTicks: 210,
-  /** Punkt za każde `damage` obrażeń, a oprócz tego za dobicie, oderwaną część, dotrwanie do końca i trafienie z dźwigu. */
-  points: { damage: 50, wreck: 2, part: 1, alive: 3, junk: 1 },
-  yard: { half: 34, squeezed: 14, squeezeTicks: 900 },
+  /** Punkt za każde `damage` obrażeń, a oprócz tego za dobicie, odwet na tym, kto ostatnio rozbił Ciebie, oderwaną część, dotrwanie do końca i trafienie z dźwigu. */
+  points: { damage: 190, wreck: 2, revenge: 1, part: 1, alive: 3, junk: 1 },
+  yard: { half: 34, squeezed: 14, squeezeTicks: 1500 },
   /** Auto to dwa koła na osi: odległość od środka i promień. */
   car: { long: 1.05, r: 1.15, nose: 2.3 },
   energy: { full: 100, regen: 0.32 },
   /** Wytrzymałość części: przód, dach, tył, silnik, boki. Podwozie ma zdrowie całego auta. */
-  partHp: [0, 104, 86, 84, 76, 84],
+  partHp: [0, 340, 285, 275, 250, 275],
   /** Ile obrażeń z tej strony bierze na siebie część. Blacha z przodu jest gruba, a z tyłu jej nie ma. */
   partShare: 0.8,
   front: 0.5,
   rear: 1.7,
-  ram: { least: 0.11, power: 114, nose: 0.35, bounce: 0.3, spikes: 3, spikesFlat: 10, spikesTake: 0.1 },
+  /** `most` i `wall` to najwięcej, ile boli jedno zderzenie z autem i ze ścianą, zanim doliczy się tył i dach. Bez tego kolce z rozpędu zabierały całe auto. */
+  ram: { most: 180, wall: 90, least: 0.11, power: 114, nose: 0.35, bounce: 0.3, spikes: 3, spikesFlat: 10, spikesTake: 0.1 },
   wedge: { speed: 0.1, head: 0.17, mass: 2.4, ticks: 125, safe: 200, hurt: 1.5, damage: 26 },
   /** Nabity na kolce na linie traci tyle co tick. Trzymanego magnesem piła tnie o tyle mocniej. */
   skewer: 0.8,
@@ -43,17 +44,17 @@ export const RULES = {
   rocket: { ticks: 26, push: 0.0135, wait: 130, cost: 22, top: 2, burn: 4.2, heat: 16 },
   mines: { damage: 54, r: 2.5, arm: 40, ticks: 1500, wait: 140, cost: 16, most: 5, knock: 0.15 },
   smoke: { r: 6, ticks: 360, wait: 260, cost: 16 },
-  plate: { rear: 0.57 },
+  plate: { rear: 0.48 },
   /** Wiertło zaczyna od `damage` i przez `ticks` rośnie o `more`. */
-  drill: { damage: 0.42, more: 0.85, ticks: 100, cost: 0.3, reach: 1.15, drag: 0.94 },
+  drill: { damage: 0.4, more: 0.74, ticks: 100, cost: 0.3, reach: 1.15, drag: 0.94 },
   fist: { damage: 37, knock: 0.66, reach: 2.6, wait: 92, cost: 18, recoil: 0.08 },
-  claws: { damage: 0.2, reach: 1.5, ticks: 150, wait: 150, cost: 14, hold: 0.2, pull: 0.25, throw: 0.16 },
-  mortar: { damage: 50, r: 3.6, knock: 0.16, fall: 62, wait: 118, cost: 22, range: 46, least: 7, cone: 0.9, blind: 20, lead: 0.75 },
+  claws: { damage: 0.15, reach: 1.5, ticks: 130, wait: 170, cost: 14, hold: 0.2, pull: 0.25, throw: 0.16 },
+  mortar: { damage: 58, r: 3.6, knock: 0.16, fall: 62, wait: 118, cost: 22, range: 46, least: 7, cone: 0.9, blind: 20, lead: 0.75 },
   coil: { damage: 10, drain: 9, range: 15, cone: 0.84, hop: 9, hops: 3, fade: 0.8, wait: 48, cost: 19, wet: 2, stun: 14 },
-  soup: { damage: 25, speed: 0.62, range: 34, wait: 96, cost: 18, blind: 270, knock: 0.08 },
+  soup: { damage: 32, speed: 0.62, range: 34, wait: 96, cost: 18, blind: 270, knock: 0.08 },
   spring: { ticks: 46, high: 4.6, push: 0.09, damage: 13, mass: 14, r: 2.7, knock: 0.13, wait: 165, cost: 20 },
   ball: { chain: 4, r: 0.75, least: 0.12, power: 120, most: 42, knock: 0.9, again: 24, slow: 0.97, arm: 0.012 },
-  tools: { hp: 19, part: 0.45, wait: 420, cost: 30 },
+  tools: { hp: 70, part: 0.45, wait: 420, cost: 30 },
   tractor: { pull: 1.9, own: 0.4 },
   roller: { damage: 0.5, flat: 2.2, stun: 22, again: 150, reach: 0.45 },
   diesel: { mass: 0.35, acc: 1.04 },
@@ -66,7 +67,7 @@ export const RULES = {
   tyres: { take: 0.4, bounce: 0.9, wall: 0.3 },
   rubber: { take: 0.5 },
   basket: { back: 0.2 },
-  crane: { first: 150, wait: 300, fall: 66, damage: 24, r: 2.1, speed: 0.34, stun: 24, knock: 0.08 },
+  crane: { first: 150, wait: 300, fall: 66, damage: 60, r: 2.1, speed: 0.34, stun: 24, knock: 0.08 },
   /** Kto ostatnio trafił, ten dobił, jeśli nie minęło tyle ticków. */
   credit: 420,
   kit: { regen: 1.25, mass: 0.3 },
@@ -75,11 +76,11 @@ export const RULES = {
 /** Zdrowie, szybkość, przyspieszenie, skręt i przyczepność, a `pivot` znaczy, że skręca w miejscu. */
 export type Drive = { hp: number; top: number; acc: number; turn: number; grip: number; pivot: boolean };
 export const DRIVE: Record<number, Drive> = {
-  [JEEP]: { hp: 440, top: 0.31, acc: 0.0062, turn: 0.044, grip: 0.13, pivot: false },
-  [TRUCK]: { hp: 452, top: 0.235, acc: 0.0044, turn: 0.032, grip: 0.16, pivot: false },
-  [TRACKS]: { hp: 430, top: 0.22, acc: 0.0062, turn: 0.038, grip: 0.45, pivot: true },
-  [HOVER]: { hp: 385, top: 0.33, acc: 0.0054, turn: 0.05, grip: 0.022, pivot: true },
-  [BIKE]: { hp: 430, top: 0.355, acc: 0.0074, turn: 0.05, grip: 0.12, pivot: false },
-  [TRACTOR]: { hp: 430, top: 0.215, acc: 0.0062, turn: 0.036, grip: 0.2, pivot: false },
-  [ROLLER]: { hp: 415, top: 0.2, acc: 0.0042, turn: 0.029, grip: 0.3, pivot: false },
+  [JEEP]: { hp: 1870, top: 0.31, acc: 0.0062, turn: 0.044, grip: 0.13, pivot: false },
+  [TRUCK]: { hp: 2100, top: 0.235, acc: 0.0044, turn: 0.032, grip: 0.16, pivot: false },
+  [TRACKS]: { hp: 1840, top: 0.22, acc: 0.0062, turn: 0.038, grip: 0.45, pivot: true },
+  [HOVER]: { hp: 1500, top: 0.33, acc: 0.0054, turn: 0.05, grip: 0.022, pivot: true },
+  [BIKE]: { hp: 1840, top: 0.355, acc: 0.0074, turn: 0.05, grip: 0.12, pivot: false },
+  [TRACTOR]: { hp: 1840, top: 0.215, acc: 0.0062, turn: 0.036, grip: 0.2, pivot: false },
+  [ROLLER]: { hp: 1770, top: 0.2, acc: 0.0042, turn: 0.029, grip: 0.3, pivot: false },
 };

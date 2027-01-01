@@ -61,6 +61,8 @@ tr.me td { background: var(--gold); color: var(--ink); }
 .big.pop { animation: pop 0.3s ease-out; }
 .big.small { font-size: clamp(48px, 7vw, 84px); -webkit-text-stroke-width: 10px; }
 .note { top: auto; bottom: 26px; font: 800 28px/1.2 Rubik, system-ui, sans-serif; color: #fff; -webkit-text-stroke: 7px var(--ink); }
+.note.good { color: #a5e887; }
+.note.bad { color: #ff9d8a; }
 /* Podpowiedź i wiadomość mają jedno miejsce, na dole. */
 .note:not(:empty) + .tip { display: none; }
 .tip {

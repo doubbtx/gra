@@ -44,7 +44,7 @@ export class Sound extends Synth {
       const mine = e.player === human;
       const byMe = 'by' in e && e.by === human;
       const { near, pan } = place(state.players[e.player]!);
-      const loud = mine || byMe ? 1 : near * near * 0.6;
+      const loud = mine || byMe ? 1 : near * near * near * 0.5;
       if (e.type === 'pick' && mine) this.effect('ready_stamp', 0.8);
       if (e.type === 'swing') this.effect(e.heavy ? 'whoosh_heavy' : 'whoosh_light', (mine ? 0.45 : 0.3 * near) * (e.heavy ? 1.2 : 1), { pan });
       if (e.type === 'dash' && !mine) this.effect('cloth_rip', 0.15 * near, { pan, rate: 1.3 });

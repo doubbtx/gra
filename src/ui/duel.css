@@ -1,0 +1,25 @@
+/* Podpisy nad głowami w tłoku. Wyraźny jest ten, z kim się bijesz, a reszta tylko jest. */
+.tags span { transition: opacity 0.2s; }
+.tags .far { padding: 0; width: 34px; height: 9px; border-radius: 4px; opacity: 0.8; }
+.tags .far u { height: 9px; background: linear-gradient(90deg, var(--c) var(--left), var(--ink) 0); }
+.tags .dim { opacity: 0.72; }
+/* Dopiero co wstał i na razie nikt go nie ruszy. */
+.tags .safe { opacity: 0.45; }
+.tags .aim { box-shadow: 0 0 0 2.500px var(--ink), 0 0 0 5px var(--paper); }
+.tags .foe { padding-left: 26px; }
+.tags .foe::before { content: ''; position: absolute; left: 6px; top: 4px; width: 14px; height: 14px; box-sizing: border-box; border: 3.500px solid var(--gold); border-radius: 50%; background: radial-gradient(circle, var(--gold) 0 1.800px, #0000 2.200px); }
+.tags .bad { box-shadow: 0 0 0 3px #ff4b3e, 0 0 0 5.500px var(--ink); animation: struck 0.28s ease-out; }
+@keyframes struck { from { rotate: -5deg; } 50% { rotate: 4deg; } }
+
+/* Ile i od kogo, tuż nad własnym życiem. */
+.losses p { display: flex; align-items: baseline; gap: 8px; margin: 0; color: #fff; font: 800 20px/1.250 Rubik, system-ui, sans-serif; paint-order: stroke fill; -webkit-text-stroke: 6px var(--ink); white-space: nowrap; }
+.losses b { color: #ff8a74; font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+/* Czerwony pasek znaczy: reaguj teraz. Papierowy tylko mówi, co się z Tobą dzieje. */
+.warn.bad { background: #c32633; color: #fff; }
+.warn.bad::before { content: '!'; display: inline-block; margin-right: 10px; font-weight: 900; }
+.pops b { color: #8fdc6a; }
+
+/* Między bitwami: kogo gonisz. */
+.chase { left: 0; right: 0; top: 54%; margin: 0; color: #fff; font: 800 28px/1.200 Rubik, system-ui, sans-serif; text-align: center; paint-order: stroke fill; -webkit-text-stroke: 8px var(--ink); }
+@media (prefers-reduced-motion: reduce) { .tags .bad { animation: none; } }

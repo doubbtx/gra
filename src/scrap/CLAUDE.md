@@ -1,6 +1,6 @@
 # Wojna złomów
 
-Każdy składa auto z tych samych osiemnastu kafelków (po trzy na podwozie, silnik, przód, boki, dach i tył), a potem wszyscy wjeżdżają na złomowisko. Trzy bitwy, a między nimi wymiana dwóch części. Ostatni w tabeli wymienia trzy i ma na to dłużej. Części jest razem 41, więc co partię na kafelkach leży co innego. Wszystko jest w metrach: `x` na wschód, `y` na północ. Fazy: `build` → `ready` → `fight` → `rest` → znowu `build` … → `over`.
+Każdy składa auto z tych samych osiemnastu kafelków (po trzy na podwozie, silnik, przód, boki, dach i tył), a potem wszyscy wjeżdżają na złomowisko. Dwie bitwy, a między nimi wymiana dwóch części. Ostatni w tabeli wymienia trzy i ma na to dłużej. Części jest razem 41, więc co partię na kafelkach leży co innego. Wszystko jest w metrach: `x` na wschód, `y` na północ. Fazy: `build` → `ready` → `fight` → `rest` → znowu `build` … → `over`.
 
 - **Części** są w `data/parts.ts`, a liczby w `data/rules.ts`. Nowa część potrzebuje wpisu tam, odgałęzienia w `sim/scrap.ts` i `sim/bots.ts`, bryły w `ui/gears.ts` (podwozie w `ui/cars.ts`) i testu. Numer miejsca (`CHASSIS`, `FRONT`, `ROOF`, `REAR`, `ENGINE`, `SIDES`) to też indeks w `car` i `parts`, a na ekranie miejsca idą w kolejności `ORDER`.
 - **Walec, kosy i kula na łańcuchu** biją samym dotykiem i są w `sim/contact.ts`. Kula jest na sztywnym ramieniu (`R.ball.arm`), bo na luźnym łańcuchu zwijała się do środka.
@@ -14,6 +14,9 @@ Każdy składa auto z tych samych osiemnastu kafelków (po trzy na podwozie, sil
 - **Wygląd placu:** ziemia malowana na obrazku (`ui/ground.ts`), maszyny i przyciski (`ui/machines.ts`), a prasa, trybuny z widownią i okolica w `ui/yard.ts`. W garażu znika to, co zasłania auto (`blocks`).
 - **Skręt w prawo jest dodatni**, a w scenie przód auta patrzy w stronę `+z`, więc po lewej ręce kierowcy jest dodatnie `x`.
 - **Rozbity** (`how: 'wreck'`, potem `'crane'`) siada do dźwigu: `x` i `y` gracza to wtedy cień na placu, a nie auto.
+- **Odwet** (`foe`): dobicie tego, kto ostatnio rozbił Ciebie, daje punkt więcej. Pamięta się to też w następnej bitwie.
+- **Jedno zderzenie** boli najwyżej `ram.most`, a ściana `ram.wall`. Bez tego kolce z rozpędu zabierały całe auto naraz.
+- **Czytelność** (`tags` w `ui/hud.ts` i wspólne `src/ui/duel.ts`): imię ma tylko ten na celowniku, ten, z kim się bijesz, i ten, na kim masz odwet. Dalej niż 24 m zostaje sam pasek życia. Czerwony pasek na dole znaczy „reaguj teraz” (`danger`), a papierowy tylko informuje (`trouble`). Cudze dalekie bójki sypią mniej iskier (`share` w `ui/bits.ts`).
 - **Widok z kabiny** jest w `shoot` w `ui/world.ts`. Kamera siedzi w aucie (`EYE`), mysz obraca głowę względem maski, a gdy odpoczywa 1,3 s, głowa sama wraca do przodu. Własna broń z dachu stoi przy prawym ramieniu, silnik jest niższy, a broń z przodu wyżej, żeby było je widać zza maski. Lusterko to drugi obraz z kamery nad tyłem, rysowany co drugą klatkę.
 - **Maska** odpada przy 60% życia, a od 30% auto dymi i pęka szyba. To tylko widok.
 - **Dźwięki** są pożyczone z innych minigier. Nowych nagrań nie będzie.
@@ -22,6 +25,7 @@ Każdy składa auto z tych samych osiemnastu kafelków (po trzy na podwozie, sil
 
 - 28 grudnia: „każdy tworzy swoje auto, fajne jakby duży wpływ to miało na przebieg, ale żeby był dobry balans, ale dobre combo dużo daje, potem jest sporą arena i bitwa stworzonych aut”.
 - 1 stycznia: „w wojnie złomów chciałbym, żeby był widok z auta”. Później: „fajnie jakbyś poprawił jeszcze mapę z wyglądu i dodał do mapy jakieś pułapki, które można aktywować” (chodzi o złomowisko), „chciałbym trochę więcej konfiguracji auta”, „więcej broni też może być i podwozi, żeby za szybko się nie znudziło”.
+- 1 stycznia, po graniu: „bardziej wytrzymałe wszystko, bo bitwa trwa parę sekund, i trochę bardziej czytelne”, „auta mogą mieć nawet więcej hp i więcej czasu”, a o 45 sekundach życia: „to i tak mało”. Dlatego auto żyje teraz około 80 s. Żeby partia nie trwała ośmiu minut, bitwy są dwie.
 
 ## Pomiar
 

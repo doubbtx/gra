@@ -222,7 +222,12 @@ export class World {
 
   onEvents(events: readonly GameEvent[], state: ScrapState, human: number): void {
     const spot = new THREE.Vector3();
+    const me = state.players[human];
     for (const e of events) {
+      // Cudza bójka daleko sypie połową iskier, a na drugim końcu placu ledwo co. Własną widać w całości.
+      const own = ('player' in e && e.player === human) || ('by' in e && e.by === human) || ('other' in e && e.other === human);
+      const where = 'player' in e ? state.players[e.player] : 'x' in e ? e : undefined;
+      this.bits.share = own || !me || !where || me.how !== 'drive' ? 1 : Math.max(0.3, Math.min(1, 1.35 - gap(me, where) / 30));
       if (e.type === 'pick' || e.type === 'done') {
         if (e.type === 'pick') {
           const seat = this.seats[e.player]!;
@@ -291,20 +296,17 @@ export class World {
         at(e, 0.9, spot);
         this.bits.burst(spot, 26 * big, 13 * big, FIRE, { from: 0.55 * big, to: 0.1, fall: 4, life: 0.55, up: 0.9 });
         this.bits.burst(spot, 16 * big, 7 * big, SOOT, { from: 0.4, to: 1.3 * big, fall: -2, life: 1.3, up: 1, drag: 2 });
-        const me = state.players[human];
         if (me) this.shake = Math.max(this.shake, Math.max(0, 0.9 * big - gap(me, e) / 22));
       }
       if (e.type === 'slam') {
         const machine = machinesOf(state)[e.machine]!;
         for (let i = 0; i < 26; i++) this.bits.add(at(machine, 0.3, spot).add(new THREE.Vector3(around(3.4), 0, around(3.4))), [around(7), 2, around(7)], DUST[i % 3]!, { life: 0.8, from: 0.3, to: 0.8, fall: 1, drag: 2 });
-        const me = state.players[human];
         if (me) this.shake = Math.max(this.shake, Math.max(0, 1 - gap(me, machine) / 26));
       }
       if (e.type === 'crush') this.seats[e.player]!.flat = 1;
       if (e.type === 'land') {
         this.bits.burst(at(state.players[e.player]!, 0.3, spot), 30, 10, DUST, { from: 0.35, to: 0.9, fall: 2, life: 0.9, drag: 2 });
         this.seats[e.player]!.flat = 0.7;
-        const me = state.players[human];
         if (me) this.shake = Math.max(this.shake, Math.max(0, 1 - gap(me, state.players[e.player]!) / 20));
       }
       if (e.type === 'ignite') this.bits.burst(at(e, 0.3, spot), 24, 7, FIRE, { from: 0.5, to: 0.1, fall: -3, life: 0.7 });
@@ -326,10 +328,10 @@ export class World {
       if (e.type === 'zap') this.seats[e.player]!.nod = 0.08;
       if (e.type === 'junk') {
         this.bits.burst(at(e, 0.3, spot), 34, 11, DUST, { from: 0.35, to: 0.9, fall: 2, life: 0.9, drag: 2 });
-        const me = state.players[human];
         if (me) this.shake = Math.max(this.shake, Math.max(0, 0.8 - gap(me, e) / 20));
       }
     }
+    this.bits.share = 1;
   }
 
   /** Gdzie na ekranie jest ten punkt placu. */

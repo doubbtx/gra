@@ -75,13 +75,16 @@ function build(state: ScrapState, mind: BotMind, p: Player): Input {
 
 function choose(state: ScrapState, mind: BotMind, id: number): number {
   const p = state.players[id]!;
-  const lead = Math.max(...state.players.map((q) => q.points));
   let best = -1;
   let least = Infinity;
   state.players.forEach((q, other) => {
     if (other === id || !isIn(q)) return;
-    let cost = gap(p, q) + random(mind) * 14 + q.hp * (mind.skill.clever ? 0.12 : 0.05);
-    if (lead > 0 && q.points === lead) cost -= 8;
+    let cost = gap(p, q) + random(mind) * 14 + (q.hp / fullHp(q)) * (mind.skill.clever ? 50 : 21);
+    // Kogoś, przy kim już ktoś jest, zostawia w spokoju. Inaczej wszyscy zjeżdżali się w jedną kupę.
+    state.players.forEach((o, k) => {
+      if (k !== id && k !== other && isIn(o) && gap(o, q) < 13 && gap(o, q) < gap(p, q)) cost += 16;
+    });
+    if (p.foe === other) cost -= 14;
     if (p.hooked === other) cost -= 40;
     if (mind.skill.clever && state.tick < q.tipped) cost -= 12;
     if (mind.skill.clever && has(p, FRONT, FLAME) && state.tick < q.oily) cost -= 8;

@@ -29,14 +29,14 @@ export const RULES = {
   ram: { hurt: 3, keeps: 0.85 },
   /** Lot po mocnym ciosie. `wall` to ile prędkości zostaje po przebiciu ściany. */
   flung: { drag: 0.973, fall: 0.011, end: 0.42, wall: 0.81, hurt: 6, bowl: 9, crater: 6, hard: 0.85, down: 42 },
-  /** Po trzecim ciosie i po wstaniu przez chwilę nikt nie poprawi. */
-  mercy: 26,
+  /** Chwila oddechu po wstaniu: nikt nie ruszy, póki sam nie zaatakuje. Bez niej co drugi wstający od razu obrywał znowu. */
+  mercy: 54,
   goneTicks: 150,
   drop: { height: 95, speed: 1.3, steer: 0.72, reach: 7.5, damage: 16, throws: 1.05 },
   safeTicks: 75,
   /** Kto uderzył w tym czasie przed końcem, dostaje punkt za pomoc. */
   assistTicks: 300,
-  points: { ko: 3, assist: 1, wall: 1, drop: 1 },
+  points: { ko: 3, assist: 1, wall: 1, drop: 1, revenge: 1 },
   heal: { after: 300, rate: 0.05 },
   soup: { reach: 4, heals: 45, again: 780 },
   laser: { energy: 90, back: 0.2, rest: 30, reach: 70, wide: 1.8, damage: 0.44, melt: 15, slow: 0.35 },

@@ -139,7 +139,7 @@ export function createScrap(players: number, seed: number): ScrapState {
     state.players.push({
       x: 0, y: 0, vx: 0, vy: 0, hx: 0, hy: 1, spin: 0, ax: 0, ay: 1, how: 'drive', since: 0, hp: 1, car, parts: [...R.partHp], energy: R.energy.full, waits: [0, 0, 0, 0],
       hop: false, grab: -1, grabUntil: 0, gripped: 0, grind: 0, blind: 0, flatAt: 0, ball: { x: 0, y: 0, vx: 0, vy: 0, at: 0 },
-      roof: false, front: false, wet: 0, oily: 0, burning: 0, stun: 0, tipped: 0, boost: 0, steady: 0, hooked: -1, rope: 0, held: -1, by: -1, byAt: -R.credit, lit: -1,
+      roof: false, front: false, wet: 0, oily: 0, burning: 0, stun: 0, tipped: 0, boost: 0, steady: 0, hooked: -1, rope: 0, held: -1, by: -1, byAt: -R.credit, foe: -1, lit: -1,
       base: [...car], changed: [], done: false, swaps: SLOTS.length, lockAt: R.buildTicks, airAt: 0, airUntil: 0, airBy: -1, kit: false, points: 0, wrecks: 0, torn: 0, survived: 0, falls: 0, dealt: 0, crushed: 0,
     });
   }
@@ -312,8 +312,15 @@ function wreck(state: ScrapState, id: number): void {
   p.falls++;
   p.waits[ROOF] = state.tick + R.crane.first;
   if (by >= 0) {
-    state.players[by]!.points += R.points.wreck;
-    state.players[by]!.wrecks++;
+    const q = state.players[by]!;
+    q.points += R.points.wreck;
+    q.wrecks++;
+    if (q.foe === id) {
+      q.points += R.points.revenge;
+      q.foe = -1;
+      state.events.push({ type: 'revenge', player: by, whom: id });
+    }
+    p.foe = by;
   }
   state.events.push({ type: 'wreck', player: id, by }, { type: 'boom', x: p.x, y: p.y, what: 'wreck' });
 }
@@ -750,7 +757,7 @@ function bounce(state: ScrapState, id: number, at: Point, nx: number, ny: number
   p.spin = clamp(p.spin - arm * into * 0.12, -0.12, 0.12);
   if (into < R.ram.least * 1.9) return;
   state.events.push({ type: 'bump', player: id, other: -1, power: into, x: at.x - nx * R.car.r, y: at.y - ny * R.car.r });
-  hurt(state, id, credit(state, p), (into - R.ram.least * 1.9) * R.ram.power * 0.45 * (soft ? R.tyres.wall : 1), 'wall', at.x - nx * R.car.r, at.y - ny * R.car.r);
+  hurt(state, id, credit(state, p), Math.min(R.ram.wall, (into - R.ram.least * 1.9) * R.ram.power * 0.45 * (soft ? R.tyres.wall : 1)), 'wall', at.x - nx * R.car.r, at.y - ny * R.car.r);
 }
 
 function bounds(state: ScrapState, id: number): void {
@@ -836,7 +843,7 @@ function collide(state: ScrapState, one: number, two: number): void {
       damage += R.wedge.damage;
       state.events.push({ type: 'flip', player: id, by: other });
     }
-    hurt(state, id, other, damage, 'ram', x, y);
+    hurt(state, id, other, Math.min(R.ram.most, damage), 'ram', x, y);
   };
   strike(one, two, facing[0], facing[1], mb / all);
   strike(two, one, facing[1], facing[0], ma / all);

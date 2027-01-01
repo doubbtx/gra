@@ -6,7 +6,7 @@ import { ARMS, BALL, BLINK, CLAP, FIST, GHOST, GIANT, KINDS, LASER, MAGNET, POWE
 import { RULES } from '../src/heroes/data/rules.ts';
 import { CHUNK, fullMask, townOf } from '../src/heroes/data/town.ts';
 import { botInput, createBot } from '../src/heroes/sim/bots.ts';
-import { createHeroes, gap, hurt, IDLE_INPUT, isGhost, isSafe, pickTarget, powerOf, step, twinAt } from '../src/heroes/sim/heroes.ts';
+import { createHeroes, gap, hurt, IDLE_INPUT, isGhost, isSafe, pickTarget, powerOf, recover, step, twinAt } from '../src/heroes/sim/heroes.ts';
 import { HEROES } from '../src/heroes/sim/online.ts';
 import { chunkAt } from '../src/heroes/sim/town.ts';
 import type { GameEvent, HeroesState, Input } from '../src/heroes/sim/types.ts';
@@ -510,4 +510,35 @@ test('w czasie wykończenia ofiary nikt inny nie ruszy, a trafiony bijący ją p
 
 test('żadne wykończenie nie trwa dłużej niż 0,7 s', () => {
   for (const { key, ticks } of ENDS) assert.ok(ticks <= 42, key);
+});
+
+test('po wstaniu nikt go nie ruszy, dopóki sam nie zaatakuje', () => {
+  const calm = fight(4);
+  recover(calm, calm.players[1]!, 1);
+  const before = calm.players[1]!.hp;
+  wait(calm, 40, { 0: { ...NORTH, hit: true } });
+  assert.equal(calm.players[1]!.hp, before);
+  wait(calm, 60, { 0: { ...NORTH, hit: true } });
+  assert.ok(calm.players[1]!.hp < before, 'oddech w końcu mija');
+  const eager = fight(4);
+  recover(eager, eager.players[1]!, 1);
+  assert.ok(isSafe(eager, eager.players[1]!));
+  tick(eager, { 1: { ...NORTH, hit: true } });
+  assert.ok(!isSafe(eager, eager.players[1]!), 'własny cios kończy oddech');
+});
+
+test('odwet na tym, kto Cię pokonał, daje punkt więcej, i to raz', () => {
+  const state = fight(4);
+  const fall = (id: number, by: number): number => {
+    const before = state.players[by]!.points;
+    hurt(state, id, by, RULES.hp * 2);
+    return state.players[by]!.points - before;
+  };
+  assert.equal(fall(0, 1), RULES.points.ko);
+  assert.equal(state.players[0]!.foe, 1);
+  wait(state, RULES.goneTicks + 1);
+  assert.equal(state.players[0]!.foe, 1, 'nowe życie pamięta');
+  assert.equal(fall(1, 0), RULES.points.ko + RULES.points.revenge);
+  assert.ok(state.events.some((e) => e.type === 'revenge' && e.player === 0 && e.whom === 1));
+  assert.equal(state.players[0]!.foe, -1);
 });

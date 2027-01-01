@@ -34,7 +34,7 @@ export const has = (state: { tick: number }, p: Player, power: number): boolean 
 export const isRunning = (state: { tick: number }, p: Player): boolean => has(state, p, SPEED) || has(state, p, BALL);
 export const isBig = (state: { tick: number }, p: Player): boolean => has(state, p, GIANT);
 export const isDashing = (state: { tick: number }, p: Player): boolean => state.tick - p.dashed < RULES.dash.ticks;
-export const isSafe = (state: { tick: number }, p: Player): boolean => p.how === 'gone' || p.how === 'drop' || state.tick < p.safe || isDashing(state, p);
+export const isSafe = (state: { tick: number }, p: Player): boolean => p.how === 'gone' || p.how === 'drop' || state.tick < p.safe || state.tick < p.mercy || isDashing(state, p);
 /** Gatunek bohatera zależy od własnej mocy, także wtedy, gdy ktoś ją ukradł. */
 export const kindOf = (p: Player): number => POWERS[p.power]!.group;
 export const dashWait = (p: Player): number => RULES.dash.every * RULES.kinds[kindOf(p)]!.dash * (p.kit ? RULES.kit.dash : 1);
@@ -91,7 +91,7 @@ export function createHeroes(players: number, seed: number): HeroesState {
   // `Infinity` nie przeżywa JSON-a, więc „jeszcze nie” to bardzo daleki tick.
   state.startedAt = 1e9;
   for (let id = 0; id < players; id++) {
-    state.players.push({ life: 0, marks: Array.from({ length: players }, () => -9999), offer: [], kit: false, points: 0, kos: 0, assists: 0, walls: 0, falls: 0 } as unknown as Player);
+    state.players.push({ life: 0, foe: NOBODY, marks: Array.from({ length: players }, () => -9999), offer: [], kit: false, points: 0, kos: 0, assists: 0, walls: 0, falls: 0 } as unknown as Player);
   }
   open(state);
   return state;
@@ -153,6 +153,8 @@ export function step(state: HeroesState, inputs: readonly Input[]): void {
     if (p.how === 'held') return dangle(state, p, id, input);
     if (p.how === 'down' && state.tick - p.since >= RULES.flung.down) recover(state, p, id);
     act(state, p, id, input);
+    // Kto sam atakuje, ten przestaje być nietykalny.
+    if (p.charge || p.swung === state.tick || p.on >= state.tick) p.mercy = 0;
     move(state, p, id, input);
     if (state.tick - p.byAt > RULES.heal.after && p.hp < RULES.hp) p.hp = Math.min(RULES.hp, p.hp + RULES.heal.rate);
     eat(state, p, id);
@@ -226,17 +228,18 @@ export function pickTarget(state: HeroesState, id: number, reach: number, cone: 
   const p = state.players[id]!;
   let best = NOBODY;
   let least = Infinity;
-  const check = (spot: Vec, target: number, more: number) => {
+  // Nietykalny przegrywa z każdym, kogo da się uderzyć.
+  const check = (spot: Vec, target: number, more: number, extra = 0) => {
     const d = gap(p, spot);
     if (d > reach + more) return;
     const look = facing(p, spot, d);
     if (look < (d < RULES.jab.near + more ? 0.7 : cone)) return;
-    const cost = d * (2.2 - look);
+    const cost = d * (2.2 - look) + extra;
     if (cost < least) [best, least] = [target, cost];
   };
   state.players.forEach((q, other) => {
     if (other === id || q.how === 'gone' || q.how === 'drop' || (isGhost(state, q) && gap(p, q) > RULES.ghost.seen)) return;
-    check(q, other, isBig(state, q) ? RULES.giant.more : 0);
+    check(q, other, isBig(state, q) ? RULES.giant.more : 0, isSafe(state, q) ? 9 : 0);
     if (!copies || !q.twins) return;
     for (const k of [1, 2]) {
       const twin = twinAt(state, q, k);
@@ -433,7 +436,7 @@ function fling(state: HeroesState, p: Player, id: number): void {
   }
   const speed = long(p.vx, p.vy, p.vz);
   if (p.tow < 0 && speed > 0.7) {
-    const other = state.players.findIndex((q, i) => i !== id && i !== by && q.how === 'fly' && !isSafe(state, q) && state.tick >= q.mercy && gap(p, q) < 2.6);
+    const other = state.players.findIndex((q, i) => i !== id && i !== by && q.how === 'fly' && !isSafe(state, q) && gap(p, q) < 2.6);
     if (other >= 0) {
       const q = state.players[other]!;
       state.events.push({ type: 'bowl', player: other, by });
@@ -484,8 +487,15 @@ export function hurt(state: HeroesState, id: number, by: number, damage: number,
   p.hp = 0;
   p.falls++;
   if (by >= 0) {
-    state.players[by]!.points += RULES.points.ko;
-    state.players[by]!.kos++;
+    const q = state.players[by]!;
+    q.points += RULES.points.ko;
+    q.kos++;
+    if (q.foe === id) {
+      q.points += RULES.points.revenge;
+      q.foe = NOBODY;
+      state.events.push({ type: 'revenge', player: by, whom: id });
+    }
+    p.foe = by;
   }
   // Za pomoc płaci się tylko ostatniemu, kto bił przed zwycięzcą.
   let helper = NOBODY;
@@ -552,7 +562,7 @@ function strike(state: HeroesState, p: Player, id: number, q: Player, other: num
   p.lunge = state.tick;
   p.blow = 0;
   [p.vx, p.vy, p.vz] = [q.vx * 0.5, q.vy * 0.5, q.vz * 0.5];
-  if (isSafe(state, q) || (state.tick < q.mercy && blow <= 0)) {
+  if (isSafe(state, q)) {
     if (blow > 0 || blow === GRAB) p.stun = state.tick + (blow > 0 ? heavy : RULES.grab).miss;
     return;
   }

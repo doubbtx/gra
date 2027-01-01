@@ -44,6 +44,7 @@ export function startPower(state: HeroesState, p: Player, id: number, input: Inp
     if (target < 0 || isSafe(state, state.players[target]!)) return;
   }
   p.ready = state.tick + wait;
+  p.mercy = 0;
   state.events.push({ type: 'power', player: id, power });
   if (power === TOSS) grab(state, p, id);
   if (power === ARMS) {

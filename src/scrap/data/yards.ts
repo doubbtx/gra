@@ -6,13 +6,13 @@ export const LIFT = 3;
 
 /** Jak długo ostrzega, jak długo działa i po ilu tickach od wciśnięcia przycisk znowu zadziała. */
 export const MACHINES = [
-  { name: 'Zgniatarka', warn: 54, on: 66, wait: 620, long: 3.7, wide: 2.9, damage: 64, stun: 44 },
-  { name: 'Ruszt', warn: 42, on: 200, wait: 700, long: 8, wide: 1.8, damage: 0.72, stun: 0 },
-  { name: 'Kręcioła', warn: 48, on: 300, wait: 760, long: 8.6, wide: 0.4, damage: 22, stun: 0 },
-  { name: 'Elektromagnes', warn: 50, on: 150, wait: 760, long: 4.4, wide: 4.4, damage: 46, stun: 40 },
+  { name: 'Zgniatarka', warn: 54, on: 66, wait: 620, long: 3.7, wide: 2.9, damage: 165, stun: 44 },
+  { name: 'Ruszt', warn: 42, on: 200, wait: 700, long: 8, wide: 1.8, damage: 1.7, stun: 0 },
+  { name: 'Kręcioła', warn: 48, on: 300, wait: 760, long: 8.6, wide: 0.4, damage: 54, stun: 0 },
+  { name: 'Elektromagnes', warn: 50, on: 150, wait: 760, long: 4.4, wide: 4.4, damage: 118, stun: 40 },
 ] as const;
 export const BUTTON = 1.5;
-export const BARREL = { r: 0.55, blast: 4.1, damage: 38, knock: 0.17, fuse: 11, speed: 0.12 } as const;
+export const BARREL = { r: 0.55, blast: 4.1, damage: 84, knock: 0.17, fuse: 11, speed: 0.12 } as const;
 /** Kręcioła: obrót na tick i jak mocno odrzuca. Elektromagnes: jak wysoko i jak mocno ciągnie, zanim złapie. */
 export const SPIN = { speed: 0.05, knock: 0.4, again: 26 } as const;
 export const HOIST = { high: 9, up: 64, fall: 34, pull: 0.0125, under: 20 } as const;

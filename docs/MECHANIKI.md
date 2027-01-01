@@ -117,6 +117,8 @@ Poniżej własne streszczenie w kolejności plansz. Pytania i oceny dotyczą nas
 | Golf armatni | − | · | − | + | · | · | ~ | ~ | · | + |
 | Chowany w graty | · | · | · | · | · | · | · | + | · | + |
 
+**Wojna złomów** doszła później, więc nie ma jej w tabelach i w liczbach wyżej. Stan z 1 stycznia: `+` ma 1 (czerwony przycisk i szarża), 5 i 6 (części po trzy do wyboru i połączenia), 8 (prąd na jazdę i broń), 9 (syrena przed maszyną), 11 (ostatni wymienia trzy części i ma na to dłużej), 12 (prasa zaciska plac), 13 („Brakuje 2 pkt”), 18 (warsztat między bitwami) i 20. `~` ma 7, bo auto zmienia się dopiero po bitwie, i 14, bo rozbity od razu siada do dźwigu. Reszta nie pasuje. **Nadgenerałowie** dostali tego dnia 13 i chwilę oddechu po wstaniu (18).
+
 ## Próby w symulacji
 
 78 partii, po jednej dla 5, 6 i 8 zwykłych botów w każdej minigrze. Każda osiągnęła stan końcowy i zwróciła miejsce dla wszystkich graczy, w tym co najmniej jedno pierwsze. Czasy obejmują fazy symulacji od startu do końca, bez menu i ładowania. To pojedyncze obserwacje, bez pomiaru średniej ani testu z ludźmi.

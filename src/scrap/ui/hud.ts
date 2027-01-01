@@ -1,5 +1,6 @@
 import { GENERALS } from '../../data/generals.ts';
 import { apart } from '../../ui/apart.ts';
+import { chase, Duel } from '../../ui/duel.ts';
 import type { Portraits } from '../../ui/figure.ts';
 import { plain } from '../../ui/plain.ts';
 import { CANNON, CHASSIS, CLAWS, COIL, combosOf, ENGINE, FIST, FRONT, GUN, HARPOON, KEYS, MORTAR, ORDER, PARTS, PROD, REAR, ROOF, SIDES, SLOTS, SOUP } from '../data/parts.ts';
@@ -7,7 +8,7 @@ import { RULES as R } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { MACHINES } from '../data/yards.ts';
 import { inZone, machinesOf, phaseOf, works } from '../sim/machines.ts';
-import { aloft, fullEnergy, fullHp, gap, smokeAt } from '../sim/scrap.ts';
+import { aloft, fullEnergy, fullHp, gap, isIn, placesOf, smokeAt } from '../sim/scrap.ts';
 import type { Player, ScrapState } from '../sim/types.ts';
 import { pictures } from './pictures.ts';
 import type { World } from './world.ts';
@@ -25,6 +26,8 @@ const WAITS: Record<number, Record<number, number>> = {
 const waitOf = (p: Player, slot: number): number => WAITS[slot]?.[p.car[slot]!] ?? 0;
 /** Broń na dachu, która trafia w jeden punkt. Reszta łapie szerszy pas i ma większe kółko. */
 const NARROW = [CANNON, GUN, HARPOON, SOUP];
+/** Kto jest „na celowniku”: jak daleko i jak szeroko. Dalej niż `near` zostaje sam pasek życia. */
+const AIMS = { far: 50, wide: 0.5, near: 24 };
 
 /** Grochówka na szybie: kleksy, groch i plasterki kiełbasy. Zawsze tak samo rozchlapana, a od środka widać przez dziury. */
 const SOUPY = (() => {
@@ -56,6 +59,7 @@ export class Hud {
   private popups: Popup[] = [];
   private blows: Blow[] = [];
   private hitAt = -Infinity;
+  private readonly duel = new Duel();
   private keys: Record<string, string> = {};
   private pics: string[][] = [];
   /** Numer kafelka, który opisuje napis pod półkami. Zero to jeszcze żaden. */
@@ -71,6 +75,7 @@ export class Hud {
       <div class="nose"><svg viewBox="0 0 24 34"><path d="M5 9l2-7h10l2 7v20l-3 3H8l-3-3z" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.500" stroke-linejoin="round"/><path d="M8 11h8v5H8z" fill="var(--ink)"/></svg></div>
       <div class="goal"><i></i></div>
       <div class="pops"></div>
+      <div class="losses"></div><p class="chase"></p>
       <div class="gauges"><p class="armour"><span>${TEXTS.armour}</span><i></i><b></b></p><p class="power"><span>${TEXTS.power}</span><i></i></p></div>
       <ul class="tools"></ul>
       <p class="warn" hidden></p>
@@ -100,6 +105,7 @@ export class Hud {
     this.keys = {};
     this.hitAt = -Infinity;
     this.look = 0;
+    this.duel.reset();
   }
 
   pop(text: string, now: number): void {
@@ -133,6 +139,11 @@ export class Hud {
     this.pics = pictures(uniform, trim);
     this.garage(state, human, cast);
 
+    this.duel.watch(state.players, human, state.tick, now);
+    this.fill('.losses', state.phase === 'fight' ? this.duel.losses(cast) : '');
+    const over = state.phase === 'rest' ? chase(placesOf(state), state.players.map((p) => p.points), cast, human) : '';
+    if (this.find('.chase').textContent !== over) this.find('.chase').textContent = over;
+
     const life = Math.max(0, me.hp / fullHp(me));
     this.find('.cracks').style.opacity = driving && life < 0.5 ? String(Math.min(0.9, (0.5 - life) * 2.4)) : '0';
     this.find('.soup').style.opacity = driving ? String(Math.max(0, Math.min(1, (me.blind - state.tick) / 90))) : '0';
@@ -160,34 +171,45 @@ export class Hud {
     gauges.classList.toggle('flat', me.energy < 20);
     this.fill('.armour b', String(Math.ceil(Math.max(0, me.hp))));
     this.tools(state, human);
-    this.tags(state, human, cast, world);
+    this.tags(state, human, cast, world, now);
     this.crane(state, human, world);
 
-    const text = this.warning(state, human);
+    const danger = this.danger(state, human);
+    const text = danger || this.trouble(state, human);
     const warn = this.find('.warn');
     warn.hidden = !text;
+    warn.classList.toggle('bad', !!danger);
     if (warn.textContent !== text) warn.textContent = text;
 
     this.popups = this.popups.filter((p) => now - p.since < 1000);
     this.fill('.pops', this.popups.map((p, i, all) => `<b style="translate:0 ${(-((now - p.since) / 1000) * 40 - (all.length - 1 - i) * 36).toFixed(0)}px;opacity:${Math.min(1, 2.4 - (now - p.since) / 420).toFixed(2)}">${p.text}</b>`).join(''));
   }
 
-  private warning(state: ScrapState, human: number): string {
+  /** Przed czym trzeba uciec albo z czego się wyrwać w tej chwili. Ma czerwony pasek. */
+  private danger(state: ScrapState, human: number): string {
+    const me = state.players[human]!;
+    const { tick } = state;
+    if (state.phase !== 'fight' || me.how !== 'drive') return '';
+    const falling = state.junk.find((junk) => junk.by !== human && gap(junk, me) < (junk.look < 0 ? R.mortar.r : R.crane.r) + 2.4);
+    if (falling) return falling.look < 0 ? TEXTS.bomb : TEXTS.junk;
+    if (aloft(state, me)) return '';
+    const under = machinesOf(state).findIndex((machine, k) => phaseOf(state, k).phase !== 'idle' && works(state, machine) && inZone(machine, me, 1));
+    if (under >= 0) return TEXTS.under(MACHINES[machinesOf(state)[under]!.kind]!.name);
+    if (tick < me.gripped) return TEXTS.gripped;
+    if (state.players.some((p) => p.hooked === human)) return TEXTS.hooked;
+    return tick < me.burning ? TEXTS.burning : '';
+  }
+
+  /** Co się z autem dzieje, gdy nic pilnego. */
+  private trouble(state: ScrapState, human: number): string {
     const me = state.players[human]!;
     const { tick } = state;
     if (state.phase !== 'fight') return '';
     if (me.how === 'crane') return tick - me.since < 260 ? TEXTS.crane : '';
     if (me.how !== 'drive') return '';
-    const falling = state.junk.find((junk) => junk.by !== human && gap(junk, me) < (junk.look < 0 ? R.mortar.r : R.crane.r) + 2.4);
-    if (falling) return falling.look < 0 ? TEXTS.bomb : TEXTS.junk;
     if (aloft(state, me)) return me.hop ? '' : TEXTS.aloft;
-    const under = machinesOf(state).findIndex((machine, k) => phaseOf(state, k).phase !== 'idle' && works(state, machine) && inZone(machine, me, 1));
-    if (under >= 0) return TEXTS.under(MACHINES[machinesOf(state)[under]!.kind]!.name);
     if (tick < me.tipped) return TEXTS.flipped;
     if (tick < me.stun) return TEXTS.stunned;
-    if (tick < me.gripped) return TEXTS.gripped;
-    if (state.players.some((p) => p.hooked === human)) return TEXTS.hooked;
-    if (tick < me.burning) return TEXTS.burning;
     if (tick < me.oily) return TEXTS.oily;
     if (me.energy < 6) return TEXTS.flat;
     if (tick < me.wet) return TEXTS.wet;
@@ -257,18 +279,27 @@ export class Hud {
     }).join('')}`);
   }
 
-  private tags(state: ScrapState, human: number, cast: readonly number[], world: World): void {
+  /** Wyraźnie podpisany jest ten, kogo masz na celowniku, z kim się bijesz i na kim masz odwet. Dalecy to tylko paski życia. */
+  private tags(state: ScrapState, human: number, cast: readonly number[], world: World, now: number): void {
     if (state.phase !== 'fight' && state.phase !== 'ready') return this.fill('.tags', '');
     const me = state.players[human]!;
+    const driving = me.how === 'drive';
     const spots = state.players.flatMap((p, id) => {
-      if (id === human || world.hidden(state, id, human)) return [];
+      if (id === human || !isIn(p) || world.hidden(state, id, human)) return [];
       const spot = world.spot(p, world.over(id));
-      return spot.seen ? [{ x: spot.x, y: spot.y, id, scale: me.how === 'drive' ? Math.max(0.66, Math.min(1, 1.15 - gap(me, p) / 90)) : 0.8 }] : [];
+      if (!spot.seen) return [];
+      const d = gap(me, p);
+      const aimed = driving && d < AIMS.far && ((p.x - me.x) * me.ax + (p.y - me.y) * me.ay) / (d || 1) > 1 - AIMS.wide / (d + 8);
+      const bad = this.duel.strikes(id, now);
+      const foe = me.foe === id;
+      const main = aimed || bad || foe || this.duel.fights(id, now);
+      const kind = [main ? '' : driving && d > AIMS.near ? 'far' : 'dim', aimed && !bad ? 'aim' : '', bad ? 'bad' : '', foe ? 'foe' : ''].filter(Boolean).join(' ');
+      return [{ x: spot.x, y: spot.y, id, kind, scale: main ? Math.max(0.9, Math.min(1.1, 1.25 - d / 90)) : driving ? Math.max(0.72, Math.min(1, 1.15 - d / 90)) : 0.8 }];
     });
-    this.fill('.tags', apart(spots).map(({ x, y, id, scale }) => {
+    this.fill('.tags', apart(spots).map(({ x, y, id, kind, scale }) => {
       const { uniform, name } = GENERALS[cast[id]!]!;
       const p = state.players[id]!;
-      return `<span style="--c:${uniform};--left:${Math.round((100 * p.hp) / fullHp(p))}%;transform:translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-100%) scale(${scale.toFixed(2)})">${plain(name)}<u></u></span>`;
+      return `<span class="${kind}" style="--c:${uniform};--left:${Math.round((100 * p.hp) / fullHp(p))}%;transform:translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-100%) scale(${scale.toFixed(2)})">${kind.includes('far') ? '' : plain(name)}<u></u></span>`;
     }).join(''));
   }
 

@@ -196,10 +196,12 @@ export const action = {
       col('Ściany', 'Deweloper'),
       col('Odrzut', 'Kosmonauta', 'm', { live: true }),
       col('Pokonani', 'Gladiator'),
+      col('Odwety', 'Mściciel'),
       col('Asysty', 'Prawa ręka'),
       col('Porażki'),
     ],
     (s, rows) => {
+      for (const e of s.events) if (e.type === 'revenge') rows[e.player]!.add('revenge');
       s.players.forEach((p, i) => {
         const r = rows[i]!;
         const by = rows[p.by];
@@ -222,25 +224,33 @@ export const action = {
     },
     (s, i, r) => {
       const p = s.players[i]!;
-      return [Math.round(r.get('damage')), p.walls, r.get('distance') || null, p.kos, p.assists, p.falls];
+      return [Math.round(r.get('damage')), p.walls, r.get('distance') || null, p.kos, r.get('revenge'), p.assists, p.falls];
     },
   ),
 
   scrap: sheet<ScrapState>(
     [
-      col('Obrażenia', 'Ciężka noga', '', { live: true }),
+      col('Obrażenia', 'Ciężka noga'),
+      col('Najmocniejszy cios', 'Prasa hydrauliczna', '', { live: true }),
       col('Dobici', 'Kasacja pojazdu'),
-      col('Oderwane części', 'Dawca części'),
-      col('Na dachu', 'Przewracacz'),
+      col('Odwety', 'Pamiętliwy'),
+      col('Oderwane części', 'Dziupla'),
+      col('Maszynami', 'Behapowiec'),
       col('Z dźwigu', 'Z góry na dół'),
-      col('Wraki'),
+      col('Na kołach', 'Nie do zdarcia', 's'),
     ],
     (s, rows) => {
-      for (const e of s.events) if (e.type === 'flip') rows[e.by]!.add('flips');
+      for (const e of s.events) {
+        if (e.type === 'revenge') rows[e.player]!.add('revenge');
+        if (e.type !== 'hit' || e.by < 0 || e.by === e.player) continue;
+        rows[e.by]!.max('blow', Math.round(e.damage));
+        if (e.cause === 'machine') rows[e.by]!.add('machines', e.damage);
+      }
+      if (s.phase === 'fight') s.players.forEach((p, id) => p.how === 'drive' && rows[id]!.add('alive'));
     },
     (s, i, r) => {
       const p = s.players[i]!;
-      return [Math.round(p.dealt), p.wrecks, p.torn, r.get('flips'), p.crushed, p.falls];
+      return [Math.round(p.dealt), r.get('blow'), p.wrecks, r.get('revenge'), p.torn, Math.round(r.get('machines')), p.crushed, Math.round(r.get('alive') / 60)];
     },
   ),
 

@@ -47,10 +47,11 @@ function choose(state: HeroesState, mind: BotMind, id: number): number {
   let best = -1;
   let least = Infinity;
   state.players.forEach((q, other) => {
-    if (other === id || q.how === 'gone' || q.how === 'drop' || state.tick < q.safe || (isGhost(state, q) && gap(p, q) > 14)) return;
-    // Bliski, poobijany i najlepiej prowadzący.
-    const cost = gap(p, q) + q.hp * (mind.skill.clever ? 0.45 : 0.15) - (mind.skill.clever && (q.how !== 'fly' || state.tick < q.stun) ? 10 : 0) - (lead > 0 && q.points === lead ? 14 : 0) + random(mind) * 16;
-    if (cost < least) [best, least] = [other, cost];
+    if (other === id || q.how === 'gone' || q.how === 'drop' || isSafe(state, q) || (isGhost(state, q) && gap(p, q) > 14)) return;
+    // Bliski i poobijany, najlepiej prowadzący albo ten, na kim ma odwet. Kogo już ktoś bije, tego zostawia, bo inaczej wszyscy lecieli w jedno miejsce.
+    const cost = gap(p, q) + q.hp * (mind.skill.clever ? 0.45 : 0.15) - (mind.skill.clever && (q.how !== 'fly' || state.tick < q.stun) ? 10 : 0) - (p.foe === other ? 10 : 0) - (lead > 0 && q.points === lead ? 8 : 0) + random(mind) * 16;
+    const taken = state.players.filter((o, k) => k !== id && k !== other && o.how === 'fly' && gap(o, q) < 16 && gap(o, q) < gap(p, q)).length;
+    if (cost + taken * 22 < least) [best, least] = [other, cost + taken * 22];
   });
   return best;
 }

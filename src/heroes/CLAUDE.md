@@ -5,6 +5,8 @@ Bijatyka superbohaterów w miasteczku, które się rozpada. Wszystko jest w metr
 - **Miasto** (`data/town.ts`): budynek to klocki 6 × 6 × 5 m, a to, które jeszcze stoją, trzyma jedna liczba, bit na klocek. Dlatego budynek ma najwyżej 27 klocków. Kawałek bez podparcia zdejmuje `crush` w `sim/town.ts`.
 - **`how`**: `fly` lata i bije, `flung` leci po ciosie i przebija ściany, `down` leży w kraterze, `gone` jest za horyzontem, a `drop` spada z nieba.
 - **Zwykły cios** sam doskakuje do rywala przed celownikiem, a trzeci z serii odrzuca. **Mocny** ładuje się przytrzymaniem: im dłużej, tym dalej się leci. Dwa mocne naraz odrzucają obu. **Zryw** omija cios, a w locie po ciosie hamuje.
+- **Oddech** (`mercy`): po wstaniu przez 0,9 s nikt go nie ruszy, chyba że sam zaatakuje. **Odwet** (`foe`): pokonanie tego, kto ostatnio pokonał Ciebie, daje punkt więcej.
+- **Czytelność** (`ui/hud.ts` i wspólne `src/ui/duel.ts`): imię ma tylko ten, w kogo poleci cios, z kim się bijesz i na kim masz odwet. Reszta jest przygaszona, a dalej niż 30 m zostaje pasek życia. Cudze dalekie bójki mają mniejsze efekty (`share` w `ui/world.ts`) i ciszej grają.
 - **Chwyt** (`sim/grapple.ts`, klawisz F): doskok jak przy ciosie, tylko `blow` ma wartość `GRAB`. Złapany (`held`) wisi najwyżej sekundę tam, gdzie patrzy łapiący, a potem tam leci. Zryw albo Cofnięcie wyrywa, a cios z boku przerywa. Chwyt przegrywa ze zwykłym ciosem i wygrywa z ładowaniem mocnego.
 - **Wykończenia** (`data/ends.ts`, jest ich czternaście): tylko z bliska i tylko na kimś, komu zostało najwyżej 25% sił. Które to będzie, zależy od tego, czym się bije i z której strony (`endOf` w `sim/heroes.ts`, reszta w `grapple.ts` i `powers.ts`). Trwa najwyżej 0,7 s. Bijący stoi wtedy w miejscu, a trafiony puszcza, i ofiara jest przez chwilę nietykalna (`finish.spare`). Punkty jak za zwykłe pokonanie.
 - **Widok wykończeń** jest w `ui/ends.ts`: `Doll` tnie bryłę generała na części, `DURING` i `AFTER` to ruch w trakcie i po, `BEATS` dźwięki, a `ANGLES` kamera ofiary. Kamera bijącego odjeżdża w bok (`isFinishing` w `ui/world.ts`), bo inaczej zasłaniał sobie wszystko plecami. Nowe wykończenie to wpis w `data/ends.ts` i w tych trzech tabelach.
@@ -24,14 +26,15 @@ Bijatyka superbohaterów w miasteczku, które się rozpada. Wszystko jest w metr
 - Styl bierzemy, ale postacie, stroje i nazwy są nasze. Z serialu niczego nie kopiujemy.
 - 29 grudnia: „fajna, podoba mi się, ale więcej brutalności i troszkę więcej tych animacji”, „chciałbym żeby to było jak w Invincible, bo mieliśmy różnych bohaterów, to może jakieś wybranie genre ich?”. Stąd gatunki, rany i cztery zakończenia.
 - 29 grudnia, później: chwyt i krótkie wykończenia: „mocny cios w brzuch przebija na wylot”, „klaśnięcie wystarczająco blisko zgniata głowę”. Zrobione 1 stycznia dla każdego i dla sześciu mocy. Pozostałe dziewięć jest w `docs/IDEAS.md`, po pograniu.
-- Bez dymków i bez napisów przy biciu. Zostają punkty, na przykład „+3”.
+- 1 stycznia: „frajda jest, chaos trochę potrzebny, ale na razie mam wrażenie, jakby był jeden wielki chaos”, „to nawet nie chodzi o te boty”. Stąd oddech, odwet i porządek w podpisach. Maszyn, wybuchów i walących się domów nie ubyło.
+- Bez dymków i bez napisów przy biciu. Zostają punkty, na przykład „+3”, i to, ile i od kogo się dostało.
 
 ## Pomiar
 
 `npm run sim:heroes -- --games 40 --players 8 --first hard`
 
-Ostatnio (1 stycznia, z chwytem, 90 partii w osiem osób): lepszy gracz wygrywa 49–53%, w pięć 63%, a w szesnaście 33%. Każdy pada 5 razy na partię, żyje średnio 20 s, a 66% pokonanych kończy się wykończeniem. Łapie się 3,7 raza na osobę, połowa się wyrywa.
+Ostatnio (1 stycznia, po uporządkowaniu, 44 partie w osiem osób): lepszy gracz wygrywa 58%, każdy pada 4,5 raza na partię i żyje średnio 22 s, a 70% pokonanych kończy się wykończeniem. Odrzuca go co 6,5 s, a po wstaniu obrywa w ciągu sekundy 19% razy (przed oddechem 25%). Trzech naraz celuje w jednego przez 35% czasu, a wcześniej było 56%.
 
-**Do poprawy:** `jabber`, czyli samo klepanie zwykłym ciosem, wygrywa około 50%, tyle co bot, który używa wszystkiego. Przed chwytem było tak samo. `charger` wygrywa 18%, `coward` 0%, a `plain` 54%.
+**Do poprawy:** `jabber`, czyli samo klepanie zwykłym ciosem, wygrywa 36%. Wcześniej było 50%. `charger` wygrywał 18%, `coward` 0%, a `plain` 54%.
 
 Ostatni wiersz porównuje moce. Każda ma być między 80 a 120% średniej, a jedna partia na moc mocno skacze, więc patrz na kilka ziaren. `--power laser` daje pierwszemu graczowi zawsze tę moc. Głupie strategie do `--first`: `still` nic nie robi, `jabber` bije tylko zwykłym ciosem, `charger` tylko mocnym, `coward` ucieka, `plain` nie używa mocy, a `camper` wisi pod chmurami.

@@ -33,8 +33,8 @@ export const HEROES: Rules<HeroesState, Input, BotMind> = {
     players: ahead.players.map((p, i) => {
       const q = sure.players[i]!;
       if (p.life !== q.life || q.how === 'gone' || (p.how === 'gone' && (q.how as string) !== 'gone')) return { ...q };
-      const { hp, points, kos, assists, walls, falls, lent, lentUntil, robbed } = q;
-      return { ...p, hp, points, kos, assists, walls, falls, lent, lentUntil, robbed };
+      const { hp, foe, points, kos, assists, walls, falls, lent, lentUntil, robbed } = q;
+      return { ...p, hp, foe, points, kos, assists, walls, falls, lent, lentUntil, robbed };
     }),
   }),
   movers: (state) => [...state.players, ...state.players.map(heightOf)],

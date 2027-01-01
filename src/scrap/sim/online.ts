@@ -30,8 +30,8 @@ export const SCRAP: Rules<ScrapState, Input, BotMind> = {
     players: ahead.players.map((p, i) => {
       const q = sure.players[i]!;
       if (p.how !== q.how) return { ...q };
-      const { hp, parts, points, wrecks, torn, survived, falls, dealt, crushed, tipped, stun, airAt, airUntil, airBy, hop, grab, gripped, blind, ball } = q;
-      return { ...p, hp, parts, points, wrecks, torn, survived, falls, dealt, crushed, tipped, stun, airAt, airUntil, airBy, hop, grab, gripped, blind, ball };
+      const { hp, parts, foe, points, wrecks, torn, survived, falls, dealt, crushed, tipped, stun, airAt, airUntil, airBy, hop, grab, gripped, blind, ball } = q;
+      return { ...p, hp, parts, foe, points, wrecks, torn, survived, falls, dealt, crushed, tipped, stun, airAt, airUntil, airBy, hop, grab, gripped, blind, ball };
     }),
   }),
   movers: (state) => state.players,
