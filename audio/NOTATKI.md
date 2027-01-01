@@ -1,4 +1,10 @@
-# Za dużo generałów — 2627 nagrań
+# Za dużo generałów — 2628 nagrań
+
+## Etap 21
+
+22 pliki według files.csv: 14 utworów (Eleven Music) i 8 krótkich sygnałów (Sound Effects). Styl pierwszego utworu zaakceptował autor. Pętle zamknięte przenikaniem 2 s, nie oceniono na słuch.
+
+Dodatkowo, na życzenie autora (żeby muzyka się nie nudziła): `music_war_loop_2.wav`, `music_war_loop_3.wav`, `music_lobby_loop_2.wav`. Nie ma ich w files.csv; czat od gry musi je podłączyć, najlepiej losując lub zmieniając po kolei z wersją podstawową.
 
 ## Etap 18
 
@@ -40,7 +46,7 @@ Do odsłuchania:
 
 ## Etap 13
 
-82 plików z ElevenLabs według files.csv z gałęzi gry. Brakuje: nail_release_3.wav. Sprawdzono cyfrowo nazwy, format, długość i szczyty. Nie oceniono na słuch. 
+83 plików z ElevenLabs według files.csv z gałęzi gry. Lista etapu jest kompletna. Sprawdzono cyfrowo nazwy, format, długość i szczyty. Nie oceniono na słuch. 
 
 ## Etap 12
 
