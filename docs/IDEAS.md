@@ -5,7 +5,8 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Projekt | Stan |
 |---|---|
 | Wykończenia dziewięciu pozostałych mocy w Nadgenerałach | Zatwierdzone 29 grudnia, po pograniu |
-| Pociąg pancerny, Okręt podwodny | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
+| Pociąg pancerny, Okręt podwodny, Artyleria na ślepo, Wielka ucieczka, Złoty interes, Poczta wojskowa | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
+| Na pełnej petardzie (zamiast Toru pułapek), Przetarg „Wciśnij mi złom” (zamiast Przetargu) | Rozpisane w osobnych plikach, czekają na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
 ## Po rozgrywce i podczas czekania
@@ -97,14 +98,77 @@ Każdy pakuje i sprzedaje własną skrzynię oraz licytuje cudze. Trzy rundy, wy
 
 **Praca:** średnio. Jeden widok, mało ruchu, a boty są proste.
 
-# Do rozwinięcia na życzenie autora
+## Artyleria na ślepo (strzelanie i nasłuch)
 
-Autorowi podobają się poniższe cztery pomysły. Kolejność realizacji pozostaje otwarta. Cel to około 90 sekund wspólnej gry dla 5–8 osób.
+**Cel jednym zdaniem:** rozwal cudze działo, zanim ktoś usłyszy Twoje.
 
-- **Złoty interes.** Każdy steruje dźwigiem nad wspólnym transportem. Można przechwycić cudzy ładunek w powietrzu. Każdy kolejny przedmiot zwiększa mnożnik. Rozładunek zabezpiecza pulę, a przeciążenie zrywa linę i odbiera cały niezapisany łup.
-- **Wielka ucieczka.** W przekroju ziemi widać wspólny teren obozu. Kopiesz tunele, łączysz się z cudzymi, zasypujesz przejścia i odkrywasz pomieszczenia. Wybór jednego z trzech narzędzi otwiera różne drogi. Na końcu trzeba ominąć reflektory.
-- **Poczta wojskowa.** Wszyscy przełączają zwrotnice wspólnej sieci taśm. Za serię prawidłowych dostaw rośnie mnożnik. Można zatrzymać cudzą taśmę albo skierować na nią uszkodzoną paczkę. W finale taśmy przyspieszają, część zmienia kierunek.
-- **Artyleria na ślepo.** Działa ukryte we mgle zdradzają się hukiem, błyskiem i śladem pocisku. Ostrzał, ruch i rozpoznanie zużywają wspólny zapas energii gracza. Fałszywy sygnał może sprowokować ostrzał pustego miejsca. Na ostatnie 20 sekund mgła znika.
+**Widok i sterowanie:** poligon z góry, cały we mgle. Widać tylko własne działo i kawałek trawy wokół. WASD pcha działo, myszą wskazuje się miejsce na mapie, lewy przycisk strzela, prawy rzuca petardę.
+
+1. Trzy rundy po około 70 sekund. Nikt nikogo nie widzi, ale każdy strzał zdradza strzelca: wszyscy widzą błysk we mgle i słyszą, z której strony huknęło.
+2. Pocisk leci około dwóch sekund i na chwilę rozwiewa mgłę tam, gdzie spadł. Kto tam stoi, tego widać.
+3. **Pchanie działa skrzypi.** Słyszą to najbliżsi, więc albo się strzela, albo ucieka, ale ucieczkę też słychać.
+4. **Petarda** udaje Twój wystrzał w innym miejscu. Po mgle chodzą też krowy, które skrzypią tak samo jak działo.
+5. Trafiony siada do balonu. Widzi kawałek pola z góry i może raz na kilka sekund zapalić racę nad wybranym miejscem. Może pokazać prawdę albo skłamać.
+6. Na ostatnie 20 sekund mgła się podnosi i wszyscy strzelają do wszystkich.
+
+**Punkty:** 3 za rozwalone działo, 1 za trafienie tuż obok, 2 za przeżycie rundy, 1 dla balonu za racę, po której ktoś trafił.
+
+**Na co uważać:** strzelanie w ciemno nie może być loterią, więc pole jest małe, a każdy strzał coś mówi. Kto tylko siedzi cicho, ma przegrywać.
+
+**Praca:** średnio mało. Jeden widok, mało modeli, proste boty. Pierwsza minigra na słuch, a takiej nie mamy.
+
+## Wielka ucieczka (kopanie i kradzież)
+
+**Cel jednym zdaniem:** wykop się za płot z łupem, zanim ktoś przyjdzie Twoim tunelem na gotowe.
+
+**Widok i sterowanie:** przekrój ziemi pod obozem, jeden wspólny dla wszystkich. WASD kopie i chodzi, E podnosi i zasypuje, spacja daje łopatą po głowie.
+
+1. Na początku jedno narzędzie z trzech: duża łopata kopie szybko, dynamit robi wielką dziurę i hałas, a taczka zasypuje tunel za plecami.
+2. Kopie się półtorej minuty. W ziemi są skrytki z łupem, kamienie, rura z wodą i latryna.
+3. **Tunele się łączą.** Można wejść w cudzy, zabrać łup z drogi, zasypać komuś wyjście albo puścić na niego wodę.
+4. Kapral chodzi po górze i nasłuchuje. Kto hałasuje tuż pod nim, temu wrzuca świecę dymną.
+5. Na końcu wychodzi się za płotem i przebiega między reflektorami. Złapany zostawia połowę łupu na trawie.
+
+**Punkty:** za wyniesiony łup i za kolejność za płotem.
+
+**Na co uważać:** boty muszą umieć znaleźć drogę w ziemi, którą wszyscy ciągle zmieniają, a całą ziemię trzeba przesyłać przez internet.
+
+**Praca:** najwięcej z całej listy.
+
+## Złoty interes (ryzyko i zręczność)
+
+**Cel jednym zdaniem:** nabierz na hak jak najwięcej i odłóż, zanim zerwie się lina albo ktoś Cię trąci.
+
+**Widok i sterowanie:** jeden plac widziany z góry pod kątem, a dookoła niego dźwigi. Mysz prowadzi hak, lewy przycisk łapie i puszcza, prawy szarpie liną.
+
+1. Trzy rundy po minucie. Środkiem jedzie pociąg ze złomem, sztabkami, fortepianem i krową. Lepsze rzeczy są cięższe.
+2. **Każda kolejna rzecz na haku podnosi mnożnik:** dwie liczą się podwójnie, trzy potrójnie. Lina coraz głośniej trzeszczy i coraz mocniej się buja.
+3. Punkty są pewne dopiero na własnej wadze. Zerwana lina rozsypuje wszystko po placu i każdy może to zebrać.
+4. Bujającym się ładunkiem można trącić cudzy hak i strącić z niego ostatnią rzecz, a nawet złapać ją w powietrzu.
+5. Bombę z pociągu opłaca się odłożyć na cudzą wagę.
+6. Ostatni wagon wiezie złoto i jedzie dwa razy szybciej.
+
+**Punkty:** wartość tego, co leży na wadze.
+
+**Na co uważać:** bujanie liny musi być proste, żeby przez internet nie skakało. W szesnaście osób potrzebne są dwa tory.
+
+**Praca:** średnio. Jeden widok i proste boty, ale trzeba długo stroić bujanie.
+
+## Poczta wojskowa (zręczność i podrzucanie)
+
+Najsłabsza z tej czwórki: w pierwotnej wersji każdy klika zwrotnice i patrzy na taśmy, a nie na ludzi. Żeby się z nią kłócić, trzeba ją odwrócić.
+
+**Cel jednym zdaniem:** dobre paczki do siebie, tykające do kolegi.
+
+**Widok i sterowanie:** sortownia z góry, pełna ruchomych taśm. WASD biega, spacja podnosi i rzuca, E przestawia zwrotnicę, przy której się stoi.
+
+1. Dwie rundy po 80 sekund. Każdy ma swoje okienko, a paczki jadą wspólnymi taśmami.
+2. Paczka z Twoim kolorem daje punkty, a cudza tylko właścicielowi. Chyba że ją podbijesz pieczątką, wtedy jest Twoja.
+3. Tykająca wybucha w okienku, do którego wjedzie, i zamyka je na chwilę. Zwrotnicą wysyła się ją komu trzeba.
+4. Kilka dobrych paczek z rzędu podnosi mnożnik, a wybuch go zeruje.
+5. Pod koniec taśmy przyspieszają i połowa zmienia kierunek.
+
+**Praca:** średnio. Blisko jej do Pętli (noszenie skrzyń), więc brałbym ją na końcu.
 
 # Autor nie zdecydował
 

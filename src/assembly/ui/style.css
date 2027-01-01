@@ -183,3 +183,5 @@ kbd {
   .paper { transition: none; }
   .big.pop, .paper.big-sheet, .alarm, .blind svg { animation: none; }
 }
+/* Pod tabliczkami z postępem. */
+.ending { top: 20%; }

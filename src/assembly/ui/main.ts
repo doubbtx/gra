@@ -4,6 +4,7 @@ import { openRound, resultOf, type MinigameResult, type Minigame, type OpenMinig
 import type { Round } from '../../net/round.ts';
 import { portraits } from '../../ui/figure.ts';
 import { Announcer } from '../../ui/announcer.ts';
+import { Ending } from '../../ui/ending.ts';
 import { Voices } from '../../portrait/ui/voices.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
@@ -53,6 +54,7 @@ export const openAssembly: OpenMinigame = (stage) => {
     onResume: resume,
     onChoice: saveChoice,
   });
+  const ending = new Ending(stage.querySelector('#ui')!, sound, announcer);
   const controls = new Controls(world);
 
   function openWorld(): World {
@@ -99,6 +101,7 @@ export const openAssembly: OpenMinigame = (stage) => {
     carry = 0;
     voices.reset();
     announcer.reset();
+    ending.reset();
     world.reset(cast, human);
   }
 
@@ -160,6 +163,7 @@ export const openAssembly: OpenMinigame = (stage) => {
     hud.onEvents(events, state, cast, human);
     if (events.some((e) => e.type === 'show')) hud.draw(state, world.drawing(state));
     const left = state.phaseEndsAt - state.tick;
+    ending.watch(state.phase === 'build' ? { left, whole: RULES.buildTicks, last: state.round === RULES.rounds.length - 1 } : null);
     if (state.phase === 'countdown' && left > 0 && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
     if (state.phase === 'over') {
       mode = 'results';

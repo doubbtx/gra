@@ -16,6 +16,7 @@ import { Hud, pointsOf, type Choice } from './hud.ts';
 import { Overlay } from './overlay.ts';
 import { Sound } from './sound.ts';
 import { Announcer } from '../../ui/announcer.ts';
+import { Ending } from '../../ui/ending.ts';
 import { Voices } from './speech.ts';
 import css from './style.css?inline';
 import { positionsOf, World, type Positions } from './world.ts';
@@ -91,6 +92,7 @@ export const openRally: OpenMinigame = (stage) => {
     onPick: look,
     onTake: take,
   });
+  const ending = new Ending(stage.querySelector('#ui')!, sound, announcer);
 
   function openWorld(): World {
     try {
@@ -141,6 +143,7 @@ export const openRally: OpenMinigame = (stage) => {
     previous = positionsOf(state);
     voices.reset();
     announcer.reset();
+    ending.reset();
     world.reset(cast, state.course);
     overlay.lay(trackOf(state.course));
   }
@@ -239,6 +242,7 @@ export const openRally: OpenMinigame = (stage) => {
       hud.closeGarage();
     }
     sound.onEvents(events, state, human, input?.gas ?? 0);
+    ending.watch(state.phase === 'race' ? { left: state.phaseEndsAt - state.tick, whole: RULES.raceTicks } : state.phase === 'garage' ? { left: state.phaseEndsAt - state.tick, whole: RULES.garageTicks } : null);
     if (state.phase === 'race') {
       announcer.watch(state.racers.map((r) => r.score));
       if (events.some((e) => e.type === 'finish' && e.place === 1)) announcer.say('closing');

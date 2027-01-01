@@ -219,3 +219,5 @@ kbd {
 
   .big.pop, .hint.refused, .option i img, .scale li, .scale strong, .question u.truth { animation: none; }
 }
+/* Na dole tablicy, pod odpowiedziami. */
+.ending { top: 46%; }

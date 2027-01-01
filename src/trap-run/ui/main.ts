@@ -15,6 +15,7 @@ import { Hud, type Card } from './hud.ts';
 import type { Choice } from '../../ui/cards.ts';
 import { Sound } from './sound.ts';
 import { Announcer } from '../../ui/announcer.ts';
+import { Ending } from '../../ui/ending.ts';
 import { Voices } from './speech.ts';
 import css from './style.css?inline';
 import { generalOf, positionsOf, World, type Positions, type View } from './world.ts';
@@ -69,6 +70,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     onResume: resume,
     onChoice: saveChoice,
   });
+  const ending = new Ending(stage.querySelector('#ui')!, sound, announcer);
 
   function openWorld(): World {
     try {
@@ -129,6 +131,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     sound.track = trackOf(state.track);
     voices.reset();
     announcer.reset();
+    ending.reset();
   }
 
   function openMenu(): void {
@@ -237,6 +240,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
     }
     for (const event of events) onHumanEvent(event);
     sound.onEvents(events, state, human);
+    ending.watch(state.phase === 'race' ? { left: state.phaseEndsAt - state.tick, whole: RULES.raceTicks, last: state.round === roundsFor(cast.length) - 1 } : null);
     voices.onEvents(events, state, cast, now, (player) => hearing(player).volume > 0.08);
     if (nextRun) announcer.say(state.round === roundsFor(cast.length) - 1 ? 'lastRun' : 'run');
     report(events);

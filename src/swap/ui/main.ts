@@ -17,6 +17,7 @@ import { Overlay } from './overlay.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
 import { Announcer } from '../../ui/announcer.ts';
+import { Ending } from '../../ui/ending.ts';
 import { Voices } from './voices.ts';
 import { weaponPhotos } from './weapons.ts';
 import { positionsOf, World, type Positions } from './world.ts';
@@ -83,6 +84,7 @@ export const openSwap: OpenMinigame = (stage) => {
       sound.pick();
     },
   });
+  const ending = new Ending(stage.querySelector('#ui')!, sound, announcer);
 
   /** Sala, w której trwa ta partia. */
   function hall(): Hall {
@@ -142,6 +144,7 @@ export const openSwap: OpenMinigame = (stage) => {
     carry = 0;
     voices.reset();
     announcer.reset();
+    ending.reset();
     world.reset(cast, hall());
     hud.place(hall());
   }
@@ -230,7 +233,7 @@ export const openSwap: OpenMinigame = (stage) => {
     }
     sound.onEvents(events, state, human, pan);
     const left = state.phaseEndsAt - state.tick;
-    if (state.phase === 'play' && left > 0 && left <= RULES.warningTicks && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
+    ending.watch(state.phase === 'play' ? { left, whole: RULES.playTicks, last: true } : state.phase === 'choose' ? { left, whole: RULES.chooseTicks } : null);
     if (events.some((e) => e.type === 'swap' && (e.player === human || e.victim === human))) swappedAt = state.tick;
     if (events.some((e) => e.type === 'ready')) controls.clear();
     const last = state.bodies[state.players[human]!.body]!.health === 1;

@@ -34,6 +34,7 @@ export const openGolf: OpenMinigame = (stage) =>
           hud = undefined;
           opened = false;
         },
+        clock: (s) => (s.phase === 'play' ? { left: s.phaseEndsAt - s.tick, whole: R.seconds * 60, last: s.hole === R.holes - 1 } : null),
         onTick(events, s, i) {
           const panel = desk.panel(),
             me = s.players[i]!;

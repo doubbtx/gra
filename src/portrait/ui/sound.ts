@@ -1,6 +1,6 @@
 import { Synth } from '../../ui/synth.ts';
 import { RUN } from '../data/look.ts';
-import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { RULES } from '../data/rules.ts';
 import { answerOf, placesOf } from '../sim/portrait.ts';
 import type { GameEvent, PortraitState } from '../sim/types.ts';
 
@@ -41,9 +41,4 @@ export class Sound extends Synth {
     if (gone === Math.round(showTicks * RUN.stop)) this.effect('whistle', 0.45, { wet: 0.25 });
   }
 
-  /** Ostatnie sekundy składania. */
-  hurry(state: PortraitState): void {
-    const left = state.phaseEndsAt - state.tick;
-    if (state.phase === 'build' && left > 0 && left <= 5 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) this.tick(left === TICKS_PER_SECOND);
-  }
 }

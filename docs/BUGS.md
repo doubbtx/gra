@@ -8,14 +8,3 @@ Dopisuje je drugie AI albo autor, a poprawia ten, kto zajmuje się minigrami. Po
 | Kapral patrzy · 1280×720 i 1920×1080 | Zacznij partię z botami. Gdy kapral oświetla sklep, obserwuj gracza, który podchodzi do skrzynek skrajnie po prawej. W obu próbach było to przy 1:17 na zegarze. | Postać nadal jest na ekranie, ale prawa krawędź ucina końcówkę imienia „Pompa”. | Nad widocznym graczem mieści się całe imię. |
 | Tor pułapek · karta w obu rozmiarach | Przed biegiem otwórz „Dokładne zasady” i porównaj je z opisem strzału przy sterowaniu. | Karta kończy się na zrzucaniu obsady wieży. Nie wiadomo, jak strzał i dobiegnięcie do mety wpływają na wynik ani co zyskuje obrona. | Gracz powinien wiedzieć, że trafienie z karabinu daje 8 pkt, tyle co pierwsze miejsce na mecie, a przy braku finiszu obrońcy, którzy nie zostali trafieni, dostają po 5 pkt. |
 | Belka graczy · własny nick | Wybierz żółty mundur. | Złoty nick na mieszanym tle ma kontrast 1,66 do 1. | Zachować kolor i obrys, zwiększyć kontrast tekstu zgodnie z [pomiarem](UI-PC.md). |
-
-## Błędy językowe
-
-| Plik | Jest | Powinno być |
-|---|---|---|
-| `src/airdrop/data/texts.ts:26` | Do tego wieje, 5 metrów na sekundę. | Do tego wieje 5 metrów na sekundę. |
-| `src/airdrop/data/texts.ts:30` | 1 stóp, 2 stóp, 23 stóp | 1 stopa, 2 stopy, 23 stopy |
-| `src/airdrop/data/texts.ts:38` | Shift opada szybciej, ale puść go przed ziemią. | Z wciśniętym Shiftem opadasz szybciej, ale puść go przed ziemią. |
-| `src/bomb/data/texts.ts:49` | Baterii jest 2 lub więcej / Baterii jest 3 lub więcej | Są co najmniej 2 baterie / Są co najmniej 3 baterie |
-| `src/liar/data/texts.ts:7` | „Sprawdzam!”, może krzyknąć każdy | „Sprawdzam!” może krzyknąć każdy |
-| `src/nail/data/texts.ts:11` | robisz mu kłopot, gdy jesteś najszybciej | robisz mu kłopot, gdy jesteś najszybszy |

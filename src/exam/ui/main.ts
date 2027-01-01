@@ -4,11 +4,12 @@ import { openRound, resultOf, type MinigameResult, type Minigame, type OpenMinig
 import type { Round } from '../../net/round.ts';
 import { portraits } from '../../ui/figure.ts';
 import { Announcer } from '../../ui/announcer.ts';
+import { Ending } from '../../ui/ending.ts';
 import { Voices } from '../../portrait/ui/voices.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
 import { RULES, SUSPENSE, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { IDLE_INPUT, placesOf, taskOf } from '../sim/exam.ts';
+import { IDLE_INPUT, isOpen, placesOf, taskOf } from '../sim/exam.ts';
 import { EXAM } from '../sim/online.ts';
 import type { ExamState, Input } from '../sim/types.ts';
 import { Controls } from './controls.ts';
@@ -56,6 +57,7 @@ export const openExam: OpenMinigame = (stage) => {
     onSend: () => controls.send(),
     onLetter: (letter) => controls.insert(letter),
   });
+  const ending = new Ending(stage.querySelector('#ui')!, sound, announcer);
   const controls = new Controls(hud.field, hud.slider);
 
   function openWorld(): World {
@@ -102,6 +104,7 @@ export const openExam: OpenMinigame = (stage) => {
     carry = 0;
     voices.reset();
     announcer.reset();
+    ending.reset();
     world.reset(cast);
   }
 
@@ -159,8 +162,8 @@ export const openExam: OpenMinigame = (stage) => {
     }
     sound.onEvents(events, human, state);
     if (events.some((e) => e.type === 'ready' && e.round === RULES.tasks.length - 1)) announcer.say('examLast');
-    sound.hurry(state);
     const left = state.phaseEndsAt - state.tick;
+    ending.watch(isOpen(state) ? { left, whole: state.phase === 'vote' ? RULES.voteTicks : RULES.askTicks[taskOf(state).kind] } : null);
     if (state.phase === 'countdown' && left > 0 && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
     if (state.phase === 'reveal' && shown() === 0) sound.verdict(state, human);
     if (state.phase === 'over') {

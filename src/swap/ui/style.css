@@ -124,3 +124,5 @@ kbd {
 
   .big.pop { animation: none; }
 }
+/* Pod podpowiedzią. */
+.ending { top: 116px; }

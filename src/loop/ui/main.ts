@@ -16,6 +16,7 @@ import type { Choice } from '../../ui/cards.ts';
 import { Overlay, POPUP_MS, type Popup } from './overlay.ts';
 import { panOf, Sound } from './sound.ts';
 import { Announcer } from '../../ui/announcer.ts';
+import { Ending } from '../../ui/ending.ts';
 import { C } from '../../ui/palette.ts';
 import { Voices } from './speech.ts';
 import css from './style.css?inline';
@@ -27,7 +28,6 @@ const SAVE_KEY = 'petla:1';
 /** Tak długo po starcie zmiany widać podpowiedź. */
 const HINT_TICKS = 6 * TICKS_PER_SECOND;
 /** Od tylu sekund do końca zmiany widać i słychać odliczanie. */
-const LATE = 3;
 
 /** Pętla jako część gry. */
 export const openLoop: OpenMinigame = (stage) => {
@@ -69,6 +69,7 @@ export const openLoop: OpenMinigame = (stage) => {
     onResume: resume,
     onChoice: saveChoice,
   });
+  const ending = new Ending(stage.querySelector('#ui')!, sound, announcer);
 
   function openWorld(): World {
     try {
@@ -117,6 +118,7 @@ export const openLoop: OpenMinigame = (stage) => {
     carry = 0;
     voices.reset();
     announcer.reset();
+    ending.reset();
     world.reset(floor, cast, mode === 'menu' ? NOBODY : human);
   }
 
@@ -190,10 +192,10 @@ export const openLoop: OpenMinigame = (stage) => {
       copiesBefore = state.players[human]!.copyPoints;
     }
     const left = state.phaseEndsAt - state.tick;
-    if ((state.phase === 'work' || state.phase === 'countdown') && left > 0 && left <= LATE * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
+    ending.watch(state.phase === 'work' ? { left, whole: RULES.workTicks } : null);
+    if (state.phase === 'countdown' && left > 0 && left <= 3 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
     if (state.phase === 'work') {
       announcer.watch(state.players.map((p) => p.points));
-      if (state.round === RULES.rounds - 1 && left === 20 * TICKS_PER_SECOND) announcer.say('lastSeconds');
     }
     for (const event of events) onHumanEvent(event, now);
     if (state.phase === 'over') {
@@ -222,7 +224,7 @@ export const openLoop: OpenMinigame = (stage) => {
     const since = state.phase === 'work' ? state.tick - state.startedAt : 0;
     if (state.phase === 'countdown') hud.announce(String(left));
     else if (state.phase === 'work' && since < TICKS_PER_SECOND * 0.7) hud.announce(TEXTS.go);
-    else hud.announce(state.phase === 'work' && left <= LATE ? String(left) : '', true);
+    else hud.announce('');
     hud.hint((state.phase === 'countdown' || state.phase === 'work') && since < HINT_TICKS ? (TEXTS.hints[state.round] ?? '') : '');
     hud.update(state, cast, human, state.phase === 'work' ? left : state.phase === 'countdown' ? RULES.workTicks / TICKS_PER_SECOND : 0);
   }

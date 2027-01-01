@@ -8,7 +8,7 @@ export const TEXTS = {
     { keys: ['Lewy przycisk'], text: 'uderzasz, gdy szeregowy otworzy dłoń' },
     { keys: ['Prawy przycisk'], text: 'prawy gwóźdź, gdy są dwa' },
     { keys: ['E'], text: 'pięścią w wieko: skrzynia podskakuje i komuś puszczą nerwy. Dwa razy na partię' },
-    { keys: ['Klik'], text: 'w generała: robisz mu kłopot, gdy jesteś najszybciej' },
+    { keys: ['Klik'], text: 'w generała: robisz mu kłopot, gdy masz najlepszy czas' },
   ],
   columns: { firsts: 'Pierwsze miejsca', best: 'Najszybciej', falls: 'Palce' },
   nail: (n: number, all: number) => `Gwóźdź ${n} z ${all}`,

@@ -25,7 +25,7 @@ Sprawdź każdą fazę z perspektywy gracza. Odpowiedź powinna być widoczna wt
 
 1. **Czy teraz moja kolej?** Wskaż, kto działa lub czy wszyscy grają jednocześnie.
 2. **Co mogę zrobić?** Pokaż dostępną akcję i aktualny klawisz.
-3. **Ile mam czasu?** Oddziel czas na decyzję od czasu rundy.
+3. **Ile mam czasu?** Oddziel czas na decyzję od czasu rundy. Koniec czasu wygląda wszędzie tak samo: na 20 sekund przed końcem czerwony pasek „Zostało 20 sekund”, a potem duże cyfry od dziesięciu (w fazach krótszych niż 35 sekund od pięciu). Robi to `src/ui/ending.ts`, więc nie dodawaj własnego odliczania. Jeśli cyfry coś zasłaniają, przesuń `.ending` w stylu tej minigry.
 4. **Dlaczego coś nie działa?** Przy zablokowanej akcji podaj brakujący warunek lub czas oczekiwania.
 5. **Co właśnie się wydarzyło?** Pokaż skutek akcji. Rozróżnij wysłanie i przyjęcie odpowiedzi.
 6. **Kto mi to zrobił?** Wskaż sprawcę, jeśli zasady pozwalają ujawnić jego tożsamość.

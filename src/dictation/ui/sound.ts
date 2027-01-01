@@ -67,9 +67,4 @@ export class Sound extends Synth {
     });
   }
 
-  /** Ostatnie sekundy na kartkę. */
-  hurry(state: DictationState): void {
-    const left = state.phaseEndsAt - state.tick;
-    if (state.phase === 'write' && left > 0 && left <= 5 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) this.tick(left === TICKS_PER_SECOND);
-  }
 }

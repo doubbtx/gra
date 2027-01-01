@@ -33,6 +33,7 @@ export const openBomb: OpenMinigame = (stage) =>
         opening: [],
         input: (state, human) => controls.take(state, human),
         reset: () => own?.reset(),
+        clock: (state) => ({ left: RULES.playTicks - state.tick, whole: RULES.playTicks, last: true }),
         onTick(events, state, human, cast, now) {
           const name = (player: number) => GENERALS[cast[player]!]!.name;
           const panel = desk.panel();
@@ -41,7 +42,6 @@ export const openBomb: OpenMinigame = (stage) =>
               panel.announce(TEXTS.start, true);
               if (state.players[human]!.wait) panel.hint(TEXTS.sick);
             }
-            if (e.type === 'last') panel.tell(TEXTS.last);
             if (e.type === 'over') desk.announcer.watch(state.players.map((p) => p.points));
             if (e.type === 'prank' && e.on === human) {
               panel.tell(TEXTS.hitMe[e.what]!(name(e.player)));

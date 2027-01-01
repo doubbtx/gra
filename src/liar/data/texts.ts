@@ -48,6 +48,5 @@ export const TEXTS = {
   awayMe: 'Grochówka była nieświeża. To rozdanie spędzasz w latrynie.',
   laid: (count: number) => (count === 1 ? 'kładzie 1 kartę' : `kładzie ${count} karty`),
   kickedMe: (name: string) => `${name} kopie Cię pod stołem!`,
-  last: 'Ostatnie 15 sekund',
   columns: { hits: 'Złapani kłamcy', lies: 'Przemycone fałszywki', pulls: 'Pociągnięcia za spust' },
 };

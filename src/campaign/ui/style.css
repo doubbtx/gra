@@ -1,6 +1,7 @@
 @import '../../ui/card.css';
 @import './front.css';
 @import './apel.css';
+@import '../../ui/ending.css';
 :root {
   --ink: #241f2b;
   --wall: #35493f;

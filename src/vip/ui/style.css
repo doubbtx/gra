@@ -209,3 +209,5 @@ kbd {
 
   .big.pop, .mark, .complaint, .poster.stamp, .alarms svg { animation: none; }
 }
+/* Pod paskiem drogi ministra. */
+.ending { top: 104px; }

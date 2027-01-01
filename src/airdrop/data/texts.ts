@@ -23,11 +23,14 @@ export const TEXTS = {
     gone: 'Wysokościomierz przegrano w karty. Patrz na ziemię.',
   } satisfies Record<Exclude<Gauge, 'sea'>, string> & { sea: (sea: number) => string },
   geese: 'Uwaga na klucze gęsi.',
-  windy: (speed: number) => `Do tego wieje, ${speed} metrów na sekundę. Dym pokazuje dokąd.`,
+  windy: (speed: number) => `Do tego wieje ${speed} metrów na sekundę. Dym pokazuje dokąd.`,
   /** Przy strzałce wiatru. */
   wind: 'wiatr',
   clouds: 'Do tego są niskie chmury. Ziemię widać dopiero pod nimi.',
-  units: { fine: 'm', feet: 'stóp', sea: 'm n.p.m.', stuck: 'm', gone: '' } satisfies Record<Gauge, string>,
+  unit: (gauge: Gauge, n: number): string => {
+    if (gauge !== 'feet') return { fine: 'm', sea: 'm n.p.m.', stuck: 'm', gone: '' }[gauge];
+    return n === 1 ? 'stopa' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'stopy' : 'stóp';
+  },
   noGauge: 'brak',
   field: (sea: number) => `poligon: ${sea}`,
   pot: 'Ten skok',
@@ -35,7 +38,7 @@ export const TEXTS = {
   alone: 'Zostajesz ostatni! Otwieraj!',
   hintSteer: 'Leć po puszki, a potem nad koło. Dym pokazuje, gdzie jest.',
   hintOpen: 'Spacja otwiera spadochron. Potrzebuje około 40 metrów, a głową w dół 60.',
-  hintChute: 'Celuj w koło. Shift opada szybciej, ale puść go przed ziemią.',
+  hintChute: 'Celuj w koło. Z wciśniętym Shiftem opadasz szybciej, ale puść go przed ziemią.',
   held: (who: string) => `${who} ciągnie Cię za linkę! Lewy przycisk: kop`,
   prey: 'Lewy: kopniak. Prawy: szarpnij za linkę',
   goose: 'Gęś na plecach! Shift: strząśnij. Kopniak: oddaj ją komuś',

@@ -35,6 +35,7 @@ export const openCorporal: OpenMinigame = (stage) =>
         opening: ['corporal'],
         input: () => ({ ...controls.steer, sneak: controls.sneak, act: controls.press() }),
         reset: () => own?.reset(),
+        clock: (state) => (state.phase === 'play' ? { left: state.phaseEndsAt - state.tick, whole: RULES.playTicks } : null),
         onTick(events, state, human, cast, now) {
           const name = (player: number) => GENERALS[cast[player]!]!.name;
           const panel = desk.panel();

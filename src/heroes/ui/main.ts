@@ -48,6 +48,7 @@ export const openHeroes: OpenMinigame = (stage) =>
           }
           return controls.read();
         },
+        clock: (state) => (state.phase === 'play' ? { left: state.phaseEndsAt - state.tick, whole: RULES.playTicks, last: state.half === 1 } : state.phase === 'pick' ? { left: state.phaseEndsAt - state.tick, whole: RULES.pickTicks } : null),
         onTick(events, state, human, cast, now) {
           const name = (player: number) => GENERALS[cast[player]!]!.name;
           const panel = desk.panel();

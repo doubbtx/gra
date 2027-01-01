@@ -4,6 +4,7 @@ import { openRound, resultOf, type MinigameResult, type Minigame, type OpenMinig
 import type { Round } from '../../net/round.ts';
 import { portraits } from '../../ui/figure.ts';
 import { Announcer } from '../../ui/announcer.ts';
+import { Ending } from '../../ui/ending.ts';
 import { Voices } from '../../portrait/ui/voices.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
 import { firstRound, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
@@ -58,6 +59,7 @@ export const openSmuggle: OpenMinigame = (stage) => {
     onReady: ready,
     onHit: hit,
   });
+  const ending = new Ending(stage.querySelector('#ui')!, sound, announcer);
   const packing = new Packing();
   /** Czy w tym ticku gracz wcisnął Spację. */
   let pressed = false;
@@ -150,6 +152,7 @@ export const openSmuggle: OpenMinigame = (stage) => {
     carry = 0;
     voices.reset();
     announcer.reset();
+    ending.reset();
     world.reset(cast, human);
   }
 
@@ -206,9 +209,9 @@ export const openSmuggle: OpenMinigame = (stage) => {
     }
     sound.onEvents(events, human, state);
     if (events.some((e) => e.type === 'pack' && e.round === RULES.rounds - 1)) announcer.say('smuggleLast');
-    sound.hurry(state);
     sound.watch(state, human);
     const left = state.phaseEndsAt - state.tick;
+    ending.watch(state.phase === 'pack' ? { left: left - RULES.settleTicks, whole: RULES.packTicks[0] } : null);
     if (state.phase === 'countdown' && left > 0 && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
     for (const e of events) {
       // W chwili, gdy zaczyna się następna walizka, stara Spacja już się nie liczy.

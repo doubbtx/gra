@@ -1,6 +1,5 @@
 import { Synth } from '../../ui/synth.ts';
-import { TICKS_PER_SECOND } from '../data/rules.ts';
-import { isOpen, placesOf } from '../sim/exam.ts';
+import { placesOf } from '../sim/exam.ts';
 import type { ExamState, GameEvent } from '../sim/types.ts';
 
 /** Dźwięki Egzaminu. */
@@ -29,9 +28,4 @@ export class Sound extends Synth {
     if (wrong) this.effect('soup_splash', me.doneAt >= 0 && !me.good ? 0.7 : 0.35, { delay: 0.23 });
   }
 
-  /** Ostatnie sekundy na odpowiedź. */
-  hurry(state: ExamState): void {
-    const left = state.phaseEndsAt - state.tick;
-    if (isOpen(state) && left > 0 && left <= 5 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) this.tick(left === TICKS_PER_SECOND);
-  }
 }

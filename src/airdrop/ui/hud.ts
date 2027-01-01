@@ -125,7 +125,7 @@ export class Hud {
     const jitter = gauge === 'stuck' && state.phase === 'fall' ? Math.sin(state.tick * 1.3) * 3 : 0;
     dial.querySelector<SVGElement>('.needle')!.style.transform = `rotate(${(this.shown % 1000) * 0.36 + jitter}deg)`;
     dial.querySelector('strong')!.textContent = number;
-    dial.querySelector('span')!.textContent = TEXTS.units[gauge];
+    dial.querySelector('span')!.textContent = TEXTS.unit(gauge, Math.round(this.shown));
     dial.querySelector('em')!.textContent = gauge === 'sea' ? TEXTS.field(state.sea) : '';
   }
 

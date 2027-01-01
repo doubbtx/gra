@@ -63,8 +63,7 @@ export class Sound extends Synth {
   hurry(state: AssemblyState, human: number): void {
     if (state.phase !== 'build') return;
     const p = state.players[human]!;
-    const left = state.phaseEndsAt - state.tick;
     const shot = p.armedAt >= 0 && p.spentAt < 0 && p.outAt < 0 ? p.armedAt + RULES.aim.raise + RULES.aim.ticks - state.tick : 0;
-    if ((left > 0 && left <= 5 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) || (shot > 0 && shot <= 3 * TICKS_PER_SECOND && shot % TICKS_PER_SECOND === 0)) this.tick(left === TICKS_PER_SECOND || shot === TICKS_PER_SECOND);
+    if (shot > 0 && shot <= 3 * TICKS_PER_SECOND && shot % TICKS_PER_SECOND === 0) this.tick(shot === TICKS_PER_SECOND);
   }
 }

@@ -15,6 +15,7 @@ import type { Choice } from './cards.ts';
 import { anyOf, Screens } from './screens.ts';
 import { Sound } from './sound.ts';
 import { Announcer } from './announcer.ts';
+import { Ending } from './ending.ts';
 import { Voices } from './voices.ts';
 import css from './style.css?inline';
 import { positionsOf, World, type Eye } from './world.ts';
@@ -26,8 +27,6 @@ const FOV = 64;
 
 /** Tyle trafień z rzędu ogłasza narratorka. */
 const STREAK = 3;
-/** Tyle sekund przed końcem uprzedza, że zaraz koniec. */
-const LAST_SECONDS = 20;
 
 /** Jeden nabój jako część gry. */
 export const openOneBullet: OpenMinigame = (stage) => {
@@ -89,6 +88,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
       saveSettings();
     },
   });
+  const ending = new Ending(stage.querySelector('#ui')!, sound, announcer);
 
   function openWorld(): World {
     try {
@@ -151,6 +151,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
     overlay.reset();
     voices.reset();
     announcer.reset();
+    ending.reset();
     streaks = cast.map(() => 0);
     flight = null;
     carry = 0;
@@ -268,7 +269,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
       else if (announcer.leads(e.victim)) announcer.say('leadDown');
     }
     announcer.watch(state.players.map(pointsOf));
-    if (state.phaseEndsAt - state.tick === LAST_SECONDS * TICKS_PER_SECOND) announcer.say('lastSeconds');
+    ending.watch(state.phase === 'play' ? { left: state.phaseEndsAt - state.tick, whole: RULES.matchTicks, last: true } : null);
   }
 
   function onHumanEvent(e: GameEvent, now: number): void {
@@ -298,7 +299,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
     const sinceStart = RULES.matchTicks - (state.phaseEndsAt - state.tick);
     if (inCountdown) screens.announce(String(seconds));
     else screens.announce(sinceStart < TICKS_PER_SECOND * 0.8 ? TEXTS.go : '');
-    if (seconds !== lastSecond && (inCountdown || seconds <= 10)) sound.tick(!inCountdown && seconds <= 3);
+    if (seconds !== lastSecond && inCountdown) sound.tick(false);
     lastSecond = seconds;
 
     const me = state.players[human]!;

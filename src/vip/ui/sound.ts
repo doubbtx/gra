@@ -88,10 +88,8 @@ export class Sound extends Synth {
     }
   }
 
-  /** Własne kroki, tykanie w kartonie obok i ostatnie sekundy ustawiania się. */
+  /** Własne kroki, i tykanie w kartonie obok. */
   walk(state: VipState, human: number): void {
-    const left = state.phaseEndsAt - state.tick;
-    if (state.phase === 'plan' && left > 0 && left <= 3 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) this.tick(left === TICKS_PER_SECOND);
     if (state.phase !== 'play') return;
     const p = state.players[human]!;
     if (isJailed(state, p)) return;

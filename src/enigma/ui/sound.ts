@@ -1,5 +1,4 @@
 import { Synth } from '../../ui/synth.ts';
-import { TICKS_PER_SECOND } from '../data/rules.ts';
 import { cipherOf, placesOf, victimsOf } from '../sim/enigma.ts';
 import type { EnigmaState, GameEvent } from '../sim/types.ts';
 
@@ -40,9 +39,4 @@ export class Sound extends Synth {
     this.effect('enigma_key', 0.6, { wet: 0.03 });
   }
 
-  /** Ostatnie sekundy na złamanie szyfru. */
-  hurry(state: EnigmaState): void {
-    const left = state.phaseEndsAt - state.tick;
-    if (state.phase === 'crack' && left > 0 && left <= 10 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) this.tick(left === TICKS_PER_SECOND);
-  }
 }

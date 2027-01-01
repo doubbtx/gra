@@ -46,7 +46,7 @@ export const TEXTS = {
     even: 'Numer kończy się cyfrą parzystą',
     lamp: 'Kontrolka świeci',
     nolamp: 'Kontrolka nie świeci',
-    cells: (n: number) => `Baterii jest ${n} lub więcej`,
+    cells: (n: number) => `Są co najmniej ${n} baterie`,
     sticker: (n: number) => `Na naklejce jest ${STICKER[n]}`,
   },
   wires: {
@@ -119,7 +119,6 @@ export const TEXTS = {
   wrong: 'Źle! Bomba iskrzy, zaczekaj chwilę',
   loss: '−10 s',
   shield: 'Bezpiecznik uratował sprawę',
-  last: 'Ostatnie 15 sekund!',
   hitMe: [(who: string) => `${who} zabiera Ci 10 sekund`, (who: string) => `${who} wyrywa Ci stronę`, (who: string) => `${who} gasi Ci lampę`],
   waiting: 'czeka na bombę',
   sooty: 'kaszle',

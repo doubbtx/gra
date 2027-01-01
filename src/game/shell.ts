@@ -8,6 +8,7 @@ import { Announcer } from '../ui/announcer.ts';
 import { portraits, type Art } from '../ui/figure.ts';
 import type { MinigameKey } from '../campaign/data/minigames.ts';
 import type { Choice, Results } from '../ui/cards.ts';
+import { Ending, type Clock } from '../ui/ending.ts';
 import { PANEL, Panel } from '../ui/panel.ts';
 import type { Synth } from '../ui/synth.ts';
 import { openRound, resultOf, type Minigame, type MinigameResult, type Party } from './minigame.ts';
@@ -45,6 +46,8 @@ export type Act<S extends State, I> = {
   reset?(): void;
   /** Po każdym ticku, w którym gra człowiek. */
   onTick(events: readonly EventOf<S>[], state: S, human: number, cast: readonly number[], now: number): void;
+  /** Co się właśnie kończy. Z tego rama robi ostrzeżenie i odliczanie. */
+  clock?(state: S, human: number): Clock | null;
   /** Przed każdym rysowaniem, gdy gra człowiek. */
   update(state: S, human: number, cast: readonly number[], now: number): void;
   results(state: S): Omit<Results, 'places'>;
@@ -92,6 +95,7 @@ export function openShell<S extends State, I extends Record<string, number | boo
     onResume: resume,
     onChoice: saveChoice,
   });
+  const ending = new Ending(stage.querySelector('#ui')!, sound, announcer);
 
   function open(): Act<S, I> {
     try {
@@ -137,6 +141,7 @@ export function openShell<S extends State, I extends Record<string, number | boo
     carry = 0;
     voices.reset();
     announcer.reset();
+    ending.reset();
     parts.reset?.();
     world.reset(cast, state, human);
   }
@@ -200,6 +205,7 @@ export function openShell<S extends State, I extends Record<string, number | boo
     }
     sound.onEvents(events, human, state);
     parts.onTick(events, state, human, cast, now);
+    ending.watch(parts.clock?.(state, human) ?? null);
     if (state.phase !== 'over') return;
     mode = 'results';
     controls.release();

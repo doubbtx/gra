@@ -241,3 +241,5 @@ kbd {
 
   .big.pop, .news.pop { animation: none; }
 }
+/* Pod podpowiedzią i napisem o wypadnięciu z trasy. */
+.ending { top: 132px; }

@@ -4,6 +4,7 @@ import { openRound, resultOf, type MinigameResult, type Minigame, type OpenMinig
 import type { Round } from '../../net/round.ts';
 import { portraits } from '../../ui/figure.ts';
 import { Announcer } from '../../ui/announcer.ts';
+import { Ending } from '../../ui/ending.ts';
 import { Voices } from '../../portrait/ui/voices.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
@@ -56,6 +57,7 @@ export const openDictation: OpenMinigame = (stage) => {
     onLetter: (letter) => controls.insert(letter),
     onToss: toss,
   });
+  const ending = new Ending(stage.querySelector('#ui')!, sound, announcer);
   const controls = new Controls(hud.field, { toss: (index) => toss(hud.rival(state, human, index)), repeat, typed: () => sound.strike() });
 
   function openWorld(): World {
@@ -102,6 +104,7 @@ export const openDictation: OpenMinigame = (stage) => {
     carry = 0;
     voices.reset();
     announcer.reset();
+    ending.reset();
     world.reset(cast, human);
   }
 
@@ -171,12 +174,12 @@ export const openDictation: OpenMinigame = (stage) => {
       return;
     }
     sound.onEvents(events, human, state);
-    sound.hurry(state);
     const waits = state.players[human]!.doneAt < 0;
     if (events.some((e) => e.type === 'write') || (waits && sound.repeats(state))) repeat();
     // Nagranie mogło się jeszcze nie pobrać.
     else if (hud.silent && !sound.muted && state.tick % 30 === 0) repeat();
     const left = state.phaseEndsAt - state.tick;
+    ending.watch(state.phase === 'write' ? { left, whole: RULES.tasks[state.round]!.ticks } : null);
     if (state.phase === 'countdown' && left > 0 && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
     for (const event of events) onHumanEvent(event);
     if (state.phase === 'over') {

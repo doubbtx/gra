@@ -37,6 +37,11 @@ export const openLiar: OpenMinigame = (stage) =>
           return { ...rest, kick, whom: kick ? whom : 0 };
         },
         reset: () => own?.reset(),
+        clock(state, human) {
+          const mine = state.phase === 'turn' && state.turn === human ? state.phaseEndsAt - state.tick : Infinity;
+          const left = state.endsAt - state.tick;
+          return mine < left || left <= 0 ? (mine < Infinity ? { left: mine, whole: RULES.turnTicks } : null) : { left, whole: RULES.playTicks, last: true };
+        },
         onTick(events, state, human, cast) {
           const name = (player: number) => GENERALS[cast[player]!]!.name;
           const panel = desk.panel();
@@ -48,7 +53,6 @@ export const openLiar: OpenMinigame = (stage) =>
             if (e.type === 'shot') panel.announce(TEXTS.bang);
             if (e.type === 'kick' && e.on === human) panel.tell(TEXTS.kickedMe(name(e.player)));
             if (e.type === 'nap' && e.player === human) panel.tell(TEXTS.napMe);
-            if (e.type === 'last') panel.tell(TEXTS.last);
             if (e.type === 'over') desk.announcer.watch(state.players.map((p) => p.points));
           }
           const { shot } = RULES.check;

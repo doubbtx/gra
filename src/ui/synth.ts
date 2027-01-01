@@ -436,6 +436,11 @@ export class Synth {
     if (!this.effect(last ? 'tick_last' : 'tick', 1.1)) this.tone({ from: last ? 1050 : 700, time: 0.06, type: 'triangle', volume: 0.3 });
   }
 
+  /** Zaraz koniec czasu. Dzwonek jest zastępczy: etap 15 zamawia własny, `time_warn`. */
+  warning(): void {
+    if (!this.effect('control_bell', 0.45)) this.fanfare([784, 784], 0.16);
+  }
+
   fanfare(notes: number[], gap: number): void {
     notes.forEach((from, i) => {
       this.tone({ from, time: gap * 2.6, type: 'sawtooth', volume: 0.16, delay: i * gap, wet: 0.4 });

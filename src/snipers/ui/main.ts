@@ -19,6 +19,7 @@ import { Overlay, POPUP_MS, type Popup } from './overlay.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
 import { Announcer } from '../../ui/announcer.ts';
+import { Ending } from '../../ui/ending.ts';
 import { Voices } from './voices.ts';
 import { World } from './world.ts';
 
@@ -64,6 +65,7 @@ export const openSnipers: OpenMinigame = (stage) => {
     onResume: resume,
     onChoice: saveChoice,
   });
+  const ending = new Ending(stage.querySelector('#ui')!, sound, announcer);
 
   function openWorld(): World {
     try {
@@ -110,6 +112,7 @@ export const openSnipers: OpenMinigame = (stage) => {
     carry = 0;
     voices.reset();
     announcer.reset();
+    ending.reset();
     world.reset(cast, state, human);
   }
 
@@ -186,10 +189,10 @@ export const openSnipers: OpenMinigame = (stage) => {
     if (events.some((e) => e.type === 'rearm')) announcer.say('rearm');
     if (state.phase === 'shoot') {
       announcer.watch(state.players.map((p) => p.points));
-      if (state.phaseEndsAt - state.tick === 20 * TICKS_PER_SECOND) announcer.say('lastSeconds');
     }
     const left = state.phaseEndsAt - state.tick;
-    if (left > 0 && left <= 3 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
+    ending.watch(state.phase === 'shoot' ? { left, whole: RULES.shootTicks, last: true } : null);
+    if (state.phase === 'countdown' && left > 0 && left <= 3 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
     for (const event of events) onHumanEvent(event, now);
     if (state.phase === 'over') {
       mode = 'results';

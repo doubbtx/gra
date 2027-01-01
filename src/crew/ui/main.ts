@@ -16,6 +16,7 @@ import { HURT_MS, Overlay, POPUP_MS, type Hurt, type Popup } from './overlay.ts'
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
 import { Announcer } from '../../ui/announcer.ts';
+import { Ending } from '../../ui/ending.ts';
 import { Voices } from '../../portrait/ui/voices.ts';
 import { positionsOf, World, type Positions } from './world.ts';
 
@@ -69,6 +70,7 @@ export const openCrew: OpenMinigame = (stage) => {
     onResume: resume,
     onChoice: saveChoice,
   });
+  const ending = new Ending(stage.querySelector('#ui')!, sound, announcer);
 
   function openWorld(): World {
     try {
@@ -118,6 +120,7 @@ export const openCrew: OpenMinigame = (stage) => {
     carry = 0;
     voices.reset();
     announcer.reset();
+    ending.reset();
     world.reset(cast, state);
   }
 
@@ -208,9 +211,8 @@ export const openCrew: OpenMinigame = (stage) => {
       sound.engines(state, human, world.heading || 0);
       announcer.watch(state.players.map((p) => p.points));
     }
-    if (state.round === RULES.rounds - 1 && state.phase === 'play' && state.phaseEndsAt - state.tick === 20 * TICKS_PER_SECOND) announcer.say('lastSeconds');
     const left = state.phaseEndsAt - state.tick;
-    if ((state.phase === 'play' || state.phase === 'seats') && left > 0 && left <= 3 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
+    ending.watch(state.phase === 'play' ? { left, whole: RULES.playTicks, last: state.round === RULES.rounds - 1 } : state.phase === 'seats' ? { left, whole: RULES.seatsTicks } : null);
     for (const event of events) onHumanEvent(event, now);
     if (state.phase === 'over') {
       mode = 'results';

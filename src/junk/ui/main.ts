@@ -46,6 +46,7 @@ export const openJunk: OpenMinigame = (stage) =>
         opening: ['junk'],
         input: (state, human) => (seeksNow(state, human) && state.phase === 'hide' ? (controls.clear(), IDLE_INPUT) : controls.read()),
         reset: () => own?.reset(),
+        clock: (state) => (state.phase === 'hunt' ? { left: state.phaseEndsAt - state.tick, whole: RULES.huntTicks(1), last: state.round === roundsOf(state.players.length) - 1 } : state.phase === 'hide' ? { left: state.phaseEndsAt - state.tick, whole: RULES.hideTicks } : null),
         onTick(events, state, human, cast, now) {
           const name = (player: number) => GENERALS[cast[player]!]!.name;
           const panel = desk.panel();

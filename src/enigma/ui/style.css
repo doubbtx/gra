@@ -167,3 +167,5 @@ kbd {
 
   .big.pop, .strip li.fresh, .code .cap { animation: none; }
 }
+/* Na czapkach, bo wyżej są meldunki wszystkich. */
+.ending { top: 43%; }

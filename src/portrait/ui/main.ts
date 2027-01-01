@@ -16,6 +16,7 @@ import type { Choice } from '../../ui/cards.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
 import { Announcer } from '../../ui/announcer.ts';
+import { Ending } from '../../ui/ending.ts';
 import { Voices } from './voices.ts';
 import { World } from './world.ts';
 
@@ -59,6 +60,7 @@ export const openPortrait: OpenMinigame = (stage) => {
     onChoice: saveChoice,
     onInput: (input) => controls.push(input),
   });
+  const ending = new Ending(stage.querySelector('#ui')!, sound, announcer);
 
   function openWorld(): World {
     try {
@@ -104,6 +106,7 @@ export const openPortrait: OpenMinigame = (stage) => {
     carry = 0;
     voices.reset();
     announcer.reset();
+    ending.reset();
     world.reset(cast.length, human);
   }
 
@@ -163,9 +166,9 @@ export const openPortrait: OpenMinigame = (stage) => {
       return;
     }
     sound.onEvents(events, human, state);
-    sound.hurry(state);
     if (events.some((e) => e.type === 'scored')) announcer.watch(state.players.map((p) => p.points));
     const left = state.phaseEndsAt - state.tick;
+    ending.watch(state.phase === 'build' ? { left, whole: RULES.rounds[state.round]!.buildTicks } : null);
     if (state.phase === 'countdown' && left > 0 && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
     for (const event of events) onHumanEvent(event);
     if (state.phase === 'over') {

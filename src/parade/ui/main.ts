@@ -18,6 +18,7 @@ import { Sight } from './sight.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
 import { Announcer } from '../../ui/announcer.ts';
+import { Ending } from '../../ui/ending.ts';
 import { Voices } from './voices.ts';
 import { World } from './world.ts';
 
@@ -79,6 +80,7 @@ export const openParade: OpenMinigame = (stage) => {
     onResume: resume,
     onChoice: saveChoice,
   });
+  const ending = new Ending(stage.querySelector('#ui')!, sound, announcer);
 
   function openWorld(): World {
     try {
@@ -128,6 +130,7 @@ export const openParade: OpenMinigame = (stage) => {
     carry = 0;
     voices.reset();
     announcer.reset();
+    ending.reset();
     world.reset(cast, state.recruits.length, state.kind);
   }
 
@@ -214,11 +217,11 @@ export const openParade: OpenMinigame = (stage) => {
     sound.onEvents(events, human, state, pan);
     if (state.phase === 'march') {
       announcer.watch(state.players.map((p) => p.points));
-      if (state.phaseEndsAt - state.tick === 20 * TICKS_PER_SECOND) announcer.say('lastSeconds');
     }
     if (state.phase === 'march' && state.tick % BEAT === 0) sound.beat(state.tick % (2 * BEAT) === 0);
     const left = state.phaseEndsAt - state.tick;
-    if (left > 0 && left <= 3 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
+    ending.watch(state.phase === 'march' ? { left, whole: RULES.marchTicks, last: true } : null);
+    if (state.phase === 'countdown' && left > 0 && left <= 3 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
     for (const event of events) onHumanEvent(event, now, led);
     if (state.phase === 'over') {
       mode = 'results';

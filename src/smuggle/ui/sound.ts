@@ -1,5 +1,4 @@
 import { Synth } from '../../ui/synth.ts';
-import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import type { Stuff } from '../data/things.ts';
 import { bottlesOf, ownerOf, placesOf } from '../sim/smuggle.ts';
 import type { GameEvent, SmuggleState } from '../sim/types.ts';
@@ -63,9 +62,4 @@ export class Sound extends Synth {
     if (state.phase === 'scan' && ownerOf(state) === human && state.tick - state.phaseAt === 14 && bottlesOf(state.players[human]!)) this.effect('bottle_shake', 0.4);
   }
 
-  /** Ostatnie sekundy pakowania. */
-  hurry(state: SmuggleState): void {
-    const left = state.phaseEndsAt - state.tick;
-    if (state.phase === 'pack' && left > RULES.settleTicks && left <= 5 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) this.tick(left === TICKS_PER_SECOND);
-  }
 }

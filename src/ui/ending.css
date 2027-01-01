@@ -1,0 +1,24 @@
+/* Koniec czasu, wspólny dla wszystkich minigier. Stoi pod górną belką, żeby nie zasłaniać celownika. */
+.ending { position: absolute; inset: 66px 0 auto; display: grid; justify-items: center; pointer-events: none; }
+.ending > * { grid-area: 1 / 1; }
+.ending b {
+  color: #ff5a4f;
+  font: 900 92px/1 Rubik, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: 12px var(--ink, #241f2b);
+  paint-order: stroke fill;
+}
+.ending b.soft { color: var(--paper, #f7eedf); font-size: 64px; }
+.ending b.thump { animation: ending-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.ending span {
+  margin-top: 6px;
+  padding: 8px 18px;
+  border-radius: 10px;
+  background: var(--red, #c32633);
+  color: #fff;
+  font: 800 22px/1.2 Rubik, system-ui, sans-serif;
+}
+.ending span:not(:empty)::before { content: '! '; }
+.ending span:empty { display: none; }
+@keyframes ending-pop { from { transform: scale(1.6); } }
+@media (prefers-reduced-motion: reduce) { .ending b.thump { animation: none; } }

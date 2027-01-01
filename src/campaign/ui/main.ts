@@ -26,6 +26,7 @@ import { icon } from './icons.ts';
 import { Planner } from './planner.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import { Announcer } from '../../ui/announcer.ts';
+import { Ending } from '../../ui/ending.ts';
 import { MapSound } from './sound.ts';
 import css from './style.css?inline';
 
@@ -77,6 +78,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   const ceremony = new Ceremony(ui, art);
   const sound = new MapSound();
   const announcer = new Announcer((line) => sound.announce(line));
+  const ending = new Ending(ui, sound, announcer);
   const setup = load();
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   board.calm = calm.matches;
@@ -106,6 +108,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   let buying: Buy | null = null;
   let asking = false;
   let secondsLeft = 0;
+  let turnSeconds = 0;
   let ordering = false;
   let fast = false;
   let hover = -1;
@@ -336,7 +339,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     }
     planner = new Planner(state, me);
     ordering = true;
-    secondsLeft = seconds;
+    secondsLeft = turnSeconds = seconds;
     plans = session ? [] : botPlans(bots, state);
     peeked = [];
     peekIn = PEEK;
@@ -1110,6 +1113,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     }
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
+    ending.watch(ordering ? { left: secondsLeft * 60, whole: turnSeconds * 60 } : null);
     if (ordering) {
       secondsLeft -= dt;
       hud.clock(secondsLeft);

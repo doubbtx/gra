@@ -14,6 +14,12 @@ import { Sound } from './sound.ts';
 import css from './style.css?inline';
 import { World } from './world.ts';
 
+/** Kto składa auto, ten ma własny zegar, a kto skończył, ten widzi, kiedy rusza reszta. */
+const clockEnd = (state: ScrapState, human: number): number => {
+  const me = state.players[human]!;
+  return state.phase === 'build' && !me.done && state.tick < me.lockAt ? me.lockAt : state.phaseEndsAt;
+};
+
 /** Wojna złomów jako część gry. */
 export const openScrap: OpenMinigame = (stage) =>
   openShell<ScrapState, Input>(stage, {
@@ -44,6 +50,11 @@ export const openScrap: OpenMinigame = (stage) =>
           controls.sit(state.phase === 'build' ? 'build' : me.how === 'drive' ? 'drive' : 'crane', { x: me.x / half, y: me.y / half });
           return controls.read(me);
         },
+        clock(state, human) {
+          const { phase } = state;
+          if (phase === 'build') return { left: clockEnd(state, human) - state.tick, whole: state.battle ? RULES.swapTicks : RULES.buildTicks };
+          return phase === 'fight' ? { left: state.phaseEndsAt - state.tick, whole: RULES.fightTicks, last: state.battle === RULES.battles - 1 } : null;
+        },
         onTick(events, state, human, cast, now) {
           const name = (player: number) => GENERALS[cast[player]!]!.name;
           const me = state.players[human]!;
@@ -71,7 +82,7 @@ export const openScrap: OpenMinigame = (stage) =>
           world.aim = controls.spot;
           const { phase } = state;
           panel.announce(phase === 'ready' ? TEXTS.battle(state.battle + 1, RULES.battles) : phase === 'rest' ? TEXTS.rest : '', true);
-          const left = (phase === 'build' && !me.done && state.tick < me.lockAt ? me.lockAt : state.phaseEndsAt) - state.tick;
+          const left = clockEnd(state, human) - state.tick;
           const clock = phase === 'fight' || phase === 'build' ? left : phase === 'ready' ? RULES.fightTicks : 0;
           panel.time(clockOf(Math.max(0, Math.ceil(clock / 60))), (phase === 'fight' && left < RULES.yard.squeezeTicks) || (phase === 'build' && left < 300));
           panel.score(placesOf(state), state.players.map((p) => p.points), cast, human);

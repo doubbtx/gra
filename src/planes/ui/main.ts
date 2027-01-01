@@ -46,6 +46,7 @@ export const openPlanes: OpenMinigame = (stage) =>
           }
           return controls.read(me, me.x * me.x + me.y * me.y > RULES.field.radius ** 2);
         },
+        clock: (state) => (state.phase === 'play' ? { left: state.phaseEndsAt - state.tick, whole: RULES.playTicks, last: true } : null),
         onTick(events, _state, human, cast, now) {
           const name = (player: number) => GENERALS[cast[player]!]!.name;
           const panel = desk.panel();

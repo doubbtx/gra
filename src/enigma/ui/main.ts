@@ -4,6 +4,7 @@ import { openRound, resultOf, type MinigameResult, type Minigame, type OpenMinig
 import type { Round } from '../../net/round.ts';
 import { portraits } from '../../ui/figure.ts';
 import { Announcer } from '../../ui/announcer.ts';
+import { Ending } from '../../ui/ending.ts';
 import { Voices } from '../../portrait/ui/voices.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
@@ -55,6 +56,7 @@ export const openEnigma: OpenMinigame = (stage) => {
     onInput: (input) => controls.push(input),
     onKey: () => sound.key(),
   });
+  const ending = new Ending(stage.querySelector('#ui')!, sound, announcer);
   const controls = new Controls(hud);
 
   function openWorld(): World {
@@ -101,6 +103,7 @@ export const openEnigma: OpenMinigame = (stage) => {
     carry = 0;
     voices.reset();
     announcer.reset();
+    ending.reset();
     world.reset(cast);
   }
 
@@ -157,8 +160,8 @@ export const openEnigma: OpenMinigame = (stage) => {
     }
     sound.onEvents(events, human, state);
     if (events.some((e) => e.type === 'cipher' && e.round === RULES.ciphers.length - 1)) announcer.say('enigmaLast');
-    sound.hurry(state);
     const left = state.phaseEndsAt - state.tick;
+    ending.watch(state.phase === 'crack' ? { left, whole: RULES.crackTicks, last: state.round === RULES.ciphers.length - 1 } : null);
     if (state.phase === 'countdown' && left > 0 && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
     if (events.some((e) => e.type === 'cipher')) controls.clear();
     if (state.phase === 'over') {

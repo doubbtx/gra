@@ -25,16 +25,17 @@ export class Announcer {
     this.spokeAt = -Infinity;
   }
 
-  /** Kilka chwil naraz łączy ich kwestie w jedną pulę. */
-  say(...moments: Announcement[]): void {
+  /** Kilka chwil naraz łączy ich kwestie w jedną pulę. Oddaje, czy coś powiedziała. */
+  say(...moments: Announcement[]): boolean {
     const now = performance.now();
-    if (now - this.spokeAt < QUIET_MS && !moments.some((moment) => URGENT.has(moment))) return;
+    if (now - this.spokeAt < QUIET_MS && !moments.some((moment) => URGENT.has(moment))) return false;
     const fresh = recorded(NARRATOR, moments.flatMap((moment) => NARRATOR_LINES[moment])).filter((line) => !recent.includes(line));
     const line = fresh[Math.floor(Math.random() * fresh.length)];
-    if (!line || !this.play(line)) return;
+    if (!line || !this.play(line)) return false;
     recent.push(line);
     if (recent.length > REMEMBERED) recent.shift();
     this.spokeAt = now;
+    return true;
   }
 
   leads(player: number): boolean {
