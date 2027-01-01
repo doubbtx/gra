@@ -110,7 +110,8 @@ export class Doll {
   /** Dzieli bryły figurki, ścianka po ściance, między części lalki. */
   private carve(figure: Figure): void {
     const { root } = figure;
-    root.updateWorldMatrix(true, true);
+    root.updateWorldMatrix(true, false);
+    root.updateMatrixWorld(true);
     const back = root.matrixWorld.clone().invert();
     const named = [root.getObjectByName('hat'), root.getObjectByName('arm')];
     const [hips, torso, skull, hat, arm] = [this.hips, this.torso, this.skull, this.hat, this.arm];
@@ -130,7 +131,7 @@ export class Doll {
         const count = source.index ? source.index.count : at.count;
         for (let i = 0; i < count; i += 3) {
           const corners = [0, 1, 2].map((k) => (source.index ? source.index.getX(i + k) : i + k));
-          const spots = corners.map((k) => v.fromBufferAttribute(at, k).applyMatrix4(matrix).clone());
+          const spots = corners.map((k) => object.getVertexPosition(k, v).applyMatrix4(matrix).clone());
           const [x, y, z] = (['x', 'y', 'z'] as const).map((axis) => (spots[0]![axis] + spots[1]![axis] + spots[2]![axis]) / 3) as [number, number, number];
           // Naramienniki i karnisz od peleryny zostają przy torsie, choć sięgają ponad szyję.
           const shoulder = (Math.abs(x) > 0.4 && y < 1.62) || (z < -0.15 && y < 1.5);

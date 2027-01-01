@@ -43,7 +43,7 @@ Gra działa od początku do końca: menu, przebieralnia, pokój z linkiem i nick
 - Drobne decyzje podejmuj bez pytania. Pytaj o pieniądze, nowe usługi i duże zmiany w rozgrywce.
 - Po graniu opisuje wrażenia, a nie przyczyny. „Nie czuję frajdy” zwykle znaczy, że jest za mało decyzji albo za mało przeszkadzania innym.
 - Lubi rywalizację, przeszkadzanie sobie nawzajem, umiejętności, które trzeba wyćwiczyć, i dużą różnorodność, żeby każdy miał w czym wygrać.
-- Każdy skończony kawałek od razu wypuszczaj. Autor testuje na stronie, a nie u siebie. **Od 1 stycznia 2027 wstrzymane:** znajomi grają, więc autor chce dostać więcej zmian naraz. Do jego „wrzucaj” wypychaj z `[skip ci]` w treści commitu (strona się nie podmieni) i nie wdrażaj serwera. Strona i serwer muszą mieć te same zasady, więc zawsze idą razem.
+- Każdy skończony kawałek od razu wypuszczaj. Autor testuje na stronie, a nie u siebie. Gdy znajomi grają, autor mówi, żeby poczekać: wtedy wypychaj z `[skip ci]` w treści commitu (strona się nie podmieni) i nie wdrażaj serwera. Strona i serwer muszą mieć te same zasady, więc zawsze idą razem.
 
 ## Czego nie robić
 

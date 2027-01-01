@@ -15,7 +15,7 @@ Bijatyka superbohaterów w miasteczku, które się rozpada. Wszystko jest w metr
 - **Rozdwojenie:** kopie nie są graczami. Ich miejsce liczy `twinAt` z miejsca generała, a w `p.target` kopia numer `k` gracza `i` ma numer `i + k * liczba graczy`. Moce kopii nie łapią.
 - **Gumowe ręce i Magnes** korzystają z tego samego pola `tow`, a o tym, które z nich ciągnie, decyduje moc trzymającego.
 - **Rzucone rzeczy** są w `state.thrown`, a do ticku `go` wiszą nad głową rzucającego.
-- **Obrys jak w kreskówce** robi `outline` w `ui/costume.ts`: ta sama bryła, trochę większa i wywrócona na lewą stronę. Peleryna to łańcuszek punktów, który odpycha się od pleców.
+- **Obrys jak w kreskówce** robi `outline` w `ui/costume.ts`: ta sama bryła, trochę większa i wywrócona na lewą stronę. Generał ma szkielet (`src/ui/rig.ts`), więc obrys dostaje ten sam, a lalka z wykończeń bierze punkty przez `getVertexPosition`. Peleryna to łańcuszek punktów, który odpycha się od pleców.
 - **Czarna klatka przy mocnym ciosie** (`impact` w `ui/world.ts`) jest najwyżej raz na sekundę, a przy ograniczonym ruchu wcale. Nie przyspieszaj tego, bo mocno miga.
 
 ## Co mówi autor

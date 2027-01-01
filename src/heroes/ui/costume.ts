@@ -193,9 +193,12 @@ export function outline(root: THREE.Object3D, width: number): void {
       shell = new THREE.BufferGeometry();
       shell.setAttribute('position', new THREE.BufferAttribute(out, 3));
       if (source.index) shell.setIndex(source.index);
+      for (const name of ['skinIndex', 'skinWeight']) if (source.hasAttribute(name)) shell.setAttribute(name, source.getAttribute(name));
       inked.set(source, shell);
     }
-    const line = new THREE.Mesh(shell, INK);
+    // Obrys zgina się w tych samych stawach co generał.
+    const line = mesh instanceof THREE.SkinnedMesh ? new THREE.SkinnedMesh(shell, INK) : new THREE.Mesh(shell, INK);
+    if (line instanceof THREE.SkinnedMesh) line.bind((mesh as THREE.SkinnedMesh).skeleton, (mesh as THREE.SkinnedMesh).bindMatrix);
     line.name = 'ink';
     mesh.add(line);
   }

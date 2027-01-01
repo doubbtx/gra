@@ -2,7 +2,7 @@
 
 Autor chce, żeby modele lepiej się ruszały. Poniżej jest, co widać dziś, co zrobić i w jakiej kolejności. Niczego nie trzeba kupować ani nagrywać. Modele są z brył składanych w kodzie, więc ruch też robimy w kodzie, bez plików z animacjami i bez nowych bibliotek.
 
-**Punkt 1 gotowy do oceny.** [Podgląd biegu, osiem klatek każdego ruchu, zrzuty i pomiary](animacje/README.md). Czekamy na „tak” autora przed punktem 2.
+**Punkt 1 jest na stronie od 1 stycznia**, za zgodą autora. [Podgląd biegu, osiem klatek każdego ruchu, zrzuty i pomiary](animacje/README.md). Przed punktem 2 poczekaj, aż autor pogra i powie, czy bieg mu się podoba.
 
 ## Stan przed rozpoczęciem prac
 
