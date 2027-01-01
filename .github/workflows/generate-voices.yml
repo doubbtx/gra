@@ -1,0 +1,58 @@
+name: Generate ElevenLabs voices
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Number of CSV lines to generate (1-1000)"
+        required: true
+        default: "100"
+      model:
+        description: "ElevenLabs TTS model"
+        required: true
+        default: "eleven_multilingual_v2"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: elevenlabs-voices
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      ELEVENLABS_VOICES_JSON: ${{ secrets.ELEVENLABS_VOICES_JSON }}
+      ELEVENLABS_MODEL: ${{ inputs.model }}
+      VOICE_LIMIT: ${{ inputs.limit }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check secrets
+        run: |
+          test -n "$ELEVENLABS_API_KEY" || { echo "Missing ELEVENLABS_API_KEY"; exit 1; }
+          test -n "$ELEVENLABS_VOICES_JSON" || { echo "Missing ELEVENLABS_VOICES_JSON"; exit 1; }
+      - name: Generate individual MP3 and WAV
+        run: python scripts/generate-elevenlabs.py
+      - name: Pack game voices
+        run: node scripts/pack-voices.ts generated-voices
+      - name: Upload source clips and game-ready assets
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: elevenlabs-voices-${{ github.run_number }}
+          path: |
+            generated-voices/
+            public/voices/
+            public/words/
+            src/data/clips.ts
+          if-no-files-found: warn
+          retention-days: 14
