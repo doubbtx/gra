@@ -10,7 +10,7 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 
 | Kolejność | Co | Jak | Stan |
 |---|---|---|---|
-| 1 | Chowany w graty | Wersja A z `IDEAS.md`, partia około 4,5 min zamiast 6:44 | W toku |
+| 1 | Chowany w graty | Kradzież z magazynu, dwóch szukających, cztery miejsca, partia 4:40 zamiast 6:44 | **Zrobione** |
 | 2 | Ostatni gwóźdź | Przy zmyłce nr 1 i po pięści w wieko widok pokazuje tę samą otwartą dłoń co przy prawdziwym puszczeniu. Otwarta dłoń ma znaczyć tylko „bij”. Ze szturchaniem koniec: wylatuje łokieć i zmyłka z odrywaniem palców | |
 | 2 | Kłamca | Po czasie gra nie kładzie karty za gracza. Więcej czasu na ruch, a kto zaśpi, traci kolejkę i punkty | |
 | 2 | Portret pamięciowy | Bez podmieniania cudzych portretów. Samo zapamiętanie wystarczy | |
@@ -24,7 +24,7 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 
 Przy okazji: 90 pytań z `QUESTIONS.md` do Egzaminu i błędy z `BUGS.md`.
 
-**Czas minigier.** 90 sekund było tylko punktem odniesienia. Autor: „nie mamy problemu mieć długiej rozgrywki”. Celuj w 2–4 minuty. Za krótkie są Jeden nabój, Kapral patrzy, Zawody snajperskie i Kto tu jest człowiekiem (80–95 s), a za długi był Chowany.
+**Czas minigier.** 90 sekund było tylko punktem odniesienia. Autor: „nie mamy problemu mieć długiej rozgrywki”. Celuj w 2–4 minuty. Za krótkie są Jeden nabój, Kapral patrzy, Zawody snajperskie i Kto tu jest człowiekiem (80–95 s), a za długi był Chowany (już poprawiony).
 
 ## 1. Czeka na wrażenia autora
 
@@ -36,6 +36,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Nowa mapa: czy głowy w rankingu są czytelne, czy okienko przy prowincji nie zasłania tego, co trzeba, i czy przejścia nie są za szybkie.
 - **Nadgenerałowie:** czy walka jest czytelna w ośmiu, czy nie leci się za długo po ciosie, czy brutalności jest w sam raz, czy różnicę między gatunkami się czuje i które z piętnastu mocy są nudne albo za mocne.
 - **Ostatni gwóźdź:** czy czasy są sprawiedliwe przez internet.
+- **Chowany w graty od nowa:** czy wynoszenie łupu wciąga dłużej niż trzy rundy, czy dwóch szukających to nie za dużo i czy w magazynie bez prądu cokolwiek widać.
 - Dwupłatowce od nowa: czy lot za myszą jest wygodny i czy widać, komu co odpadło.
 - Rozbrajanie bomby od nowa: czy instrukcja nie jest za trudna na 75 sekund i czy psikusy nie denerwują za bardzo.
 - Desant: gęsi i wiatr. Czy jest już wystarczająco trudny i czy widać klucz, zanim się w niego wpadnie.

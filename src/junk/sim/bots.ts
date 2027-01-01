@@ -1,28 +1,20 @@
 import { nextRandom } from '../../sim/rng.ts';
 import type { Vec } from '../../sim/types.ts';
 import { RULES } from '../data/rules.ts';
-import { KINDS } from '../data/things.ts';
-import { IDLE_INPUT, isHidden, isIn, likeAt, seekerOf } from './junk.ts';
-import { dist, middleOf, nearestOpen, routeTo, sightOf, stashOf } from './stash.ts';
+import { DARK, KINDS, PLACES } from '../data/things.ts';
+import { exitBy, IDLE_INPUT, isHidden, isIn, likeAt, palAt, roomOf, seekersOf, seeks } from './junk.ts';
+import { dist, middleOf, nearestOpen, placeOf, routeTo, sightOf, stashOf } from './stash.ts';
 import type { Input, JunkState } from './types.ts';
 
+/**
+ * Jak bot gra. Szukając: `turn` to szybkość obracania, `shaky` drżenie ręki, `memory` jak pamięta, co gdzie stało,
+ * `ears` o ile myli się, skąd słyszał hałas, a `sure`, ile podejrzeń potrzebuje do strzału.
+ * Kradnąc: `hide` to, jak mądrze staje, `wary`, jak często zauważa, że ktoś na niego patrzy, `cheek` gwizdy, a `kick` kopniaki.
+ * `trick` włącza strategię do pomiarów.
+ */
 export type BotSkill = {
-  /** Jak szybko obraca się szukający (część różnicy na tick) i o ile metrów się myli. */
-  turn: number;
-  shaky: number;
-  /** Szansa, że zauważy nadliczbowy grat, i jak dokładnie słyszy, skąd dobiega hałas (w metrach). */
-  memory: number;
-  ears: number;
-  /** Od jakiego podejrzenia strzela. */
-  sure: number;
-  /** Czy chowa się za pospolity grat i obok takich samych. */
-  hide: number;
-  /** Szansa na tick, że zagwiżdże za plecami kwatermistrza. */
-  cheek: number;
-  /** Jak często znaleziony zdradza schowanych, zamiast kopać puste graty. */
-  snitch: number;
-  /** Dziwactwa do pomiarów. */
-  trick?: 'idle' | 'mad' | 'shy' | 'loud' | 'runner' | 'rare' | 'snitch' | 'bluff' | 'calm' | 'deaf';
+  turn: number; shaky: number; memory: number; ears: number; sure: number; hide: number; wary: number; cheek: number; kick: number;
+  trick?: 'idle' | 'statue' | 'greedy' | 'single' | 'runner' | 'loud' | 'kicker' | 'mad' | 'deaf' | 'camper';
 };
 
 export type BotMind = {
@@ -31,42 +23,52 @@ export type BotMind = {
   round: number;
   phase: string;
   path: Vec[];
-  /** Dokąd idzie i kiedy sprawdzi to jeszcze raz. */
   goal: Vec | null;
   thinkAt: number;
-  /** Rodzaj grata, za który chce się przebrać. */
+  /** W co chce się przebrać, albo -1. */
   want: number;
-  /** Podejrzenia: numer grata, a dla graczy 1000 i numer. */
+  /** Schowany: do kiedy stoi, bo ktoś patrzy, ile chce zebrać, zanim pójdzie do okna, i czy już do niego idzie. */
+  freeze: number;
+  greed: number;
+  home: boolean;
+  /** Szukający: podejrzenia wobec gratów i graczy, i na co już zwrócił uwagę. */
   doubt: Record<number, number>;
   seen: Record<number, boolean>;
   target: number;
   lag: number;
   off: Vec;
-  foot: { thing: number; whom: number } | null;
   lookX: number;
   lookY: number;
 };
 
+/** Gracze i graty mają osobne numery w podejrzeniach. */
 const WHO = 1000;
 const NOTICE = 7.5;
 
 export const createBot = (skill: BotSkill, seed: number): BotMind => ({
-  skill, rng: seed | 0, round: -1, phase: '', path: [], goal: null, thinkAt: 0, want: -1, doubt: {}, seen: {}, target: -1, lag: 0, off: { x: 0, y: 0 }, foot: null, lookX: 1, lookY: 0,
+  skill, rng: seed | 0, round: -1, phase: '', path: [], goal: null, thinkAt: 0, want: -1, freeze: 0, greed: 1, home: false, doubt: {}, seen: {}, target: -1, lag: 0, off: { x: 0, y: 0 }, lookX: 1, lookY: 0,
 });
 
 export function botInput(mind: BotMind, state: JunkState, id: number): Input {
-  if (mind.round !== state.round || mind.phase !== state.phase) {
-    Object.assign(mind, { round: state.round, phase: state.phase, path: [], goal: null, thinkAt: state.tick, doubt: {}, seen: {}, target: -1, foot: null });
-    if (state.phase === 'hide') mind.want = -1;
-  }
   const me = state.players[id]!;
+  if (mind.round !== state.round || mind.phase !== state.phase) {
+    Object.assign(mind, { round: state.round, phase: state.phase, path: [], goal: null, thinkAt: state.tick, doubt: {}, seen: {}, target: -1, freeze: 0, home: false, lookX: 1, lookY: 0 });
+    if (state.phase === 'hide') mind.want = -1;
+    mind.greed = greedOf(mind, state, id);
+  }
   if (mind.skill.trick === 'idle' || state.phase === 'show' || state.phase === 'over' || !isIn(state, id)) return IDLE_INPUT;
-  if (id === seekerOf(state)) return seek(mind, state, id);
-  if (me.foundAt >= 0) return roam(mind, state, id);
-  return state.phase === 'hide' ? hide(mind, state, id) : lurk(mind, state, id);
+  if (seeks(state, id)) return seek(mind, state, id);
+  if (me.foundAt >= 0) return IDLE_INPUT;
+  return state.phase === 'hide' ? hide(mind, state, id) : sneak(mind, state, id);
 }
 
 const pick = <T>(mind: BotMind, list: readonly T[]): T => list[Math.floor(nextRandom(mind) * list.length)]!;
+/** Ile rzeczy zbiera, zanim ruszy do okna. */
+function greedOf(mind: BotMind, state: JunkState, id: number): number {
+  const most = roomOf(state.players[id]!);
+  const { trick } = mind.skill;
+  return trick === 'greedy' ? most : trick === 'single' ? 1 : 1 + Math.floor(nextRandom(mind) * most);
+}
 
 /** Idzie po drodze do celu. */
 function walk(mind: BotMind, state: JunkState, id: number, near = 0.12): { moveX: number; moveY: number } {
@@ -79,21 +81,21 @@ function walk(mind: BotMind, state: JunkState, id: number, near = 0.12): { moveX
 }
 
 function send(mind: BotMind, state: JunkState, id: number, goal: Vec): void {
-  const me = state.players[id]!;
   mind.goal = goal;
-  mind.path = routeTo(stashOf(state.stash), me, goal);
+  mind.path = routeTo(stashOf(state.stash), state.players[id]!, goal);
 }
 
-/** Chowanie: wybiera, czym będzie, podchodzi do wzoru, przebiera się i staje tam, gdzie taki grat pasuje. */
+/** Chowanie: wybiera, czym będzie, podchodzi do wzoru, przebiera się i staje niedaleko łupu, tam gdzie taki grat pasuje. */
 function hide(mind: BotMind, state: JunkState, id: number): Input {
   const { skill } = mind;
   const me = state.players[id]!;
   const { things } = stashOf(state.stash);
+  const { counts } = PLACES[placeOf(state.stash)]!;
   if (mind.want < 0) {
     const wise = nextRandom(mind) < skill.hide;
     const near = things.map((t, i) => ({ i, t, far: dist(me.x, me.y, t.x, t.y) })).filter(({ t, far }) => far < 9 && t.x > -7);
-    const common = near.filter(({ t }) => (skill.trick === 'rare' ? KINDS[t.kind]!.count[1] <= 3 : KINDS[t.kind]!.count[1] >= 8));
-    const { t } = pick(mind, wise || skill.trick === 'rare' ? (common.length ? common : near) : near) ?? { t: things[0]! };
+    const common = near.filter(({ t }) => counts[t.kind]![1] >= 8);
+    const { t } = pick(mind, wise && common.length ? common : near) ?? { t: things[0]! };
     mind.want = t.kind;
     send(mind, state, id, t);
   }
@@ -107,124 +109,142 @@ function hide(mind: BotMind, state: JunkState, id: number): Input {
     }
   } else if (mind.goal && mind.thinkAt <= state.tick) {
     mind.thinkAt = state.tick + 9999;
-    send(mind, state, id, spotFor(mind, state, id));
+    send(mind, state, id, spotFor(mind, state, id, 6));
   }
   return { ...IDLE_INPUT, ...walk(mind, state, id), lookX, lookY, act };
 }
 
-/** Wolne miejsce, w którym nikt nie zdziwi się tym gratem: przy innym takim samym albo pod ścianą, daleko od drzwi. */
-function spotFor(mind: BotMind, state: JunkState, id: number): Vec {
+/** Wolne miejsce, w którym nikt nie zdziwi się tym gratem: przy innym takim samym albo pod ścianą, blisko łupu, daleko od drzwi. */
+function spotFor(mind: BotMind, state: JunkState, id: number, wide: number): Vec {
   const me = state.players[id]!;
   const stash = stashOf(state.stash);
   let best: Vec = me;
   let most = -99;
-  for (let i = 0; i < 26; i++) {
-    const cell = nearestOpen(stash, { x: me.x + (nextRandom(mind) * 2 - 1) * 6, y: me.y + (nextRandom(mind) * 2 - 1) * 6 });
+  for (let i = 0; i < 22; i++) {
+    const cell = nearestOpen(stash, { x: me.x + (nextRandom(mind) * 2 - 1) * wide, y: me.y + (nextRandom(mind) * 2 - 1) * wide });
     if (cell < 0) continue;
     const at = middleOf(cell);
     const close = stash.things.filter((t) => dist(t.x, t.y, at.x, at.y) < 1.5);
-    const score = Math.min(2, close.length) + (close.some((t) => t.kind === me.kind) ? 1.5 * mind.skill.hide : 0) + (at.x + RULES.hall.w) * 0.05 + nextRandom(mind) * 2
+    const prize = Math.min(9, ...state.loot.map((l) => dist(l.x, l.y, at.x, at.y)));
+    const score = Math.min(2, close.length) + (close.some((t) => t.kind === me.kind) ? 1.5 * mind.skill.hide : 0) + (at.x + RULES.hall.w) * 0.05 - prize * 0.25 + nextRandom(mind) * 2
       - state.players.filter((o, other) => other !== id && isHidden(state, other) && dist(o.x, o.y, at.x, at.y) < 2).length * 2;
     if (score > most) [best, most] = [at, score];
   }
   return best;
 }
 
-/** Schowany w trakcie szukania: stoi, a gdy kwatermistrz jest blisko i patrzy gdzie indziej, gwiżdże. */
-function lurk(mind: BotMind, state: JunkState, id: number): Input {
+/** Czy któryś szukający patrzy w stronę tego miejsca i nic mu nie zasłania. */
+function watched(state: JunkState, x: number, y: number, long: number): boolean {
+  const { racks } = stashOf(state.stash);
+  return seekersOf(state).some((boss) => {
+    const b = state.players[boss]!;
+    const far = dist(b.x, b.y, x, y);
+    return far < long && (far < 1 || ((x - b.x) * b.lookX + (y - b.y) * b.lookY) / far > 0.6) && sightOf(racks, b.x, b.y, x, y) === 1;
+  });
+}
+
+/** Złodziej: idzie po łup i do okna, ale zastyga, gdy ktoś patrzy. Gdy kwatermistrz stoi tyłem i blisko, gwiżdże. */
+function sneak(mind: BotMind, state: JunkState, id: number): Input {
   const { skill } = mind;
+  const { trick } = skill;
   const me = state.players[id]!;
-  const seeker = state.players[seekerOf(state)]!;
-  const far = dist(me.x, me.y, seeker.x, seeker.y);
-  const faced = far > 1e-6 ? ((me.x - seeker.x) * seeker.lookX + (me.y - seeker.y) * seeker.lookY) / far : 1;
+  const bosses = seekersOf(state).map((boss) => state.players[boss]!);
+  const near = Math.min(...bosses.map((b) => dist(b.x, b.y, me.x, me.y)));
+  const eyed = watched(state, me.x, me.y, placeOf(state.stash) === DARK ? RULES.dark : 13);
   const ready = state.tick >= me.noiseAt + RULES.noise.again;
-  let sing = ready && far < RULES.noise.near - 0.3 && faced < 0.35 && nextRandom(mind) < skill.cheek;
-  if (skill.trick === 'shy') sing = false;
-  if (skill.trick === 'loud') sing = ready && far < RULES.noise.near;
-  if (skill.trick === 'runner' && !mind.path.length) send(mind, state, id, spotFor(mind, state, id));
-  // Po hałasie w cudzym zasięgu dobrze jest przejść gdzie indziej, ale tylko za plecami.
-  const hidden = sightOf(stashOf(state.stash).racks, seeker.x, seeker.y, me.x, me.y) < 1;
-  if (!mind.path.length && me.noiseAt === state.tick - 1 && hidden && nextRandom(mind) < 0.35 * skill.hide) send(mind, state, id, spotFor(mind, state, id));
-  const go = hidden || skill.trick === 'runner' ? walk(mind, state, id) : {};
-  return { ...IDLE_INPUT, ...go, sing };
-}
+  const sing = ready && near < RULES.noise.near - 0.3 && !eyed && (trick === 'loud' || nextRandom(mind) < skill.cheek);
+  if (trick === 'statue') return { ...IDLE_INPUT, lookX: me.lookX, lookY: me.lookY, sing };
 
-/** Znaleziony kopie graty: czasem pusty, żeby nabrać kwatermistrza, a czasem kolegę. */
-function roam(mind: BotMind, state: JunkState, id: number): Input {
-  const { skill } = mind;
-  const me = state.players[id]!;
-  if (skill.trick === 'calm') return IDLE_INPUT;
-  const seeker = state.players[seekerOf(state)]!;
-  const { things } = stashOf(state.stash);
-  const at = (foot: { thing: number; whom: number }) => (foot.whom >= 0 ? state.players[foot.whom]! : things[foot.thing]!);
-  const gone = mind.foot && (mind.foot.whom >= 0 ? !isHidden(state, mind.foot.whom) : state.gone.includes(mind.foot.thing));
-  if (!mind.foot || gone || state.tick >= mind.thinkAt) {
-    const honest = skill.trick === 'snitch' ? 1 : skill.trick === 'bluff' ? 0 : skill.snitch;
-    const pals = state.players.flatMap((_, whom) => (isHidden(state, whom) ? [{ thing: -1, whom }] : []));
-    const junk = things.flatMap((_, thing) => (state.gone.includes(thing) ? [] : [{ thing, whom: -1 }]));
-    const list = nextRandom(mind) < honest && pals.length ? pals : junk;
-    // Kopie to, co kwatermistrz zobaczy i do czego sam ma blisko.
-    mind.foot = list.map((foot) => ({ foot, far: dist(at(foot).x, at(foot).y, seeker.x, seeker.y) + dist(at(foot).x, at(foot).y, me.x, me.y) + nextRandom(mind) * 4 })).sort((a, b) => a.far - b.far)[0]?.foot ?? null;
-    mind.thinkAt = state.tick + 210;
-    if (mind.foot) send(mind, state, id, at(mind.foot));
+  const pal = palAt(state, id);
+  const act = pal >= 0 && state.tick >= me.readyAt && near < 9 && (trick === 'kicker' || nextRandom(mind) < skill.kick);
+  const left = state.phaseEndsAt - state.tick;
+  const { far } = exitBy(me.x, me.y);
+  mind.home = me.loot.length > 0 && (me.loot.length >= mind.greed || mind.home || (far + 2) * 26 > left);
+  if (!me.loot.length && mind.home === false && state.events.some((e) => e.type === 'out' && e.player === id)) mind.greed = greedOf(mind, state, id);
+
+  if (state.tick >= mind.thinkAt || !mind.path.length) {
+    mind.thinkAt = state.tick + 40 + Math.floor(nextRandom(mind) * 40);
+    if (mind.home) {
+      // Okno, przy którym nikt nie stoi.
+      const exits = RULES.exits.map((e) => ({ e, score: dist(e.x, e.y, me.x, me.y) + Math.max(0, 5 - Math.min(...bosses.map((b) => dist(b.x, b.y, e.x, e.y)))) * 2.5 * skill.wary })).sort((a, b) => a.score - b.score);
+      send(mind, state, id, exits[0]!.e);
+    } else {
+      const loot = state.loot.filter((l) => state.tick >= l.at - 60).map((l) => ({ l, score: dist(l.x, l.y, me.x, me.y) + Math.max(0, 5 - Math.min(...bosses.map((b) => dist(b.x, b.y, l.x, l.y)))) * 1.5 * skill.wary - (l.kind === 2 ? 4 : 0) })).sort((a, b) => a.score - b.score)[0];
+      if (loot) send(mind, state, id, loot.l);
+      else if (!mind.path.length) send(mind, state, id, spotFor(mind, state, id, 4));
+    }
   }
-  if (!mind.foot) return IDLE_INPUT;
-  const { x, y } = at(mind.foot);
-  const far = Math.max(0.01, dist(me.x, me.y, x, y));
-  const [lookX, lookY] = [(x - me.x) / far, (y - me.y) / far];
-  const wide = (mind.foot.whom >= 0 ? KINDS[state.players[mind.foot.whom]!.kind]! : KINDS[things[mind.foot.thing]!.kind]!).r;
-  const act = state.tick >= me.readyAt && far - wide < RULES.found.reach - 0.15;
-  if (act) mind.thinkAt = state.tick + 45;
-  const go = act ? {} : mind.path.length ? walk(mind, state, id, 0.2) : { moveX: lookX, moveY: lookY };
-  return { ...IDLE_INPUT, ...go, lookX, lookY, act };
+  // Kto widzi, że na niego patrzą, ten staje. Słaby bot zauważa to później i krócej wytrzymuje.
+  if (trick !== 'runner' && eyed) {
+    if (state.tick < mind.freeze ? state.tick > mind.freeze - 6 && nextRandom(mind) < skill.wary : nextRandom(mind) < 0.03 + skill.wary * 0.12) mind.freeze = state.tick + 24 + Math.floor(nextRandom(mind) * 30);
+  }
+  // Gdy zaraz nie wytrzyma, lepiej przejść choć kawałek.
+  const urge = me.nextNoise - state.tick < 50 && near > 3;
+  const stop = state.tick < mind.freeze && !urge;
+  const go = stop ? { moveX: 0, moveY: 0 } : walk(mind, state, id);
+  let [lookX, lookY] = go.moveX || go.moveY ? [go.moveX, go.moveY] : [me.lookX, me.lookY];
+  if (act) {
+    const o = state.players[pal]!;
+    const long = Math.max(0.01, dist(o.x, o.y, me.x, me.y));
+    [lookX, lookY] = [(o.x - me.x) / long, (o.y - me.y) / long];
+  }
+  return { ...IDLE_INPUT, ...go, lookX, lookY, act, sing };
 }
 
-/** Szukający: chodzi po magazynie i zbiera podejrzenia z tego, co widać i słychać. */
+/** Szukający: chodzi od łupu do okien i zbiera podejrzenia z tego, co widać i słychać. */
 function seek(mind: BotMind, state: JunkState, id: number): Input {
   const { skill } = mind;
   const me = state.players[id]!;
   const stash = stashOf(state.stash);
+  const reach = placeOf(state.stash) === DARK ? RULES.dark : 14;
+  const { counts } = PLACES[placeOf(state.stash)]!;
   const spots = [
     ...stash.things.flatMap((t, i) => (state.gone.includes(i) ? [] : [{ key: i, x: t.x, y: t.y, h: KINDS[t.kind]!.h, fake: -1 }])),
     ...state.players.flatMap((p, other) => (isHidden(state, other) ? [{ key: WHO + other, x: p.x, y: p.y, h: KINDS[p.kind]!.h, fake: other }] : [])),
   ];
   const seesAt = (x: number, y: number) => {
     const far = dist(me.x, me.y, x, y);
-    return far < 0.8 || (((x - me.x) * mind.lookX + (y - me.y) * mind.lookY) / far > 0.55 && sightOf(stash.racks, me.x, me.y, x, y) === 1);
+    return far < 0.8 || (far < reach && ((x - me.x) * mind.lookX + (y - me.y) * mind.lookY) / far > 0.55 && sightOf(stash.racks, me.x, me.y, x, y) === 1);
   };
   const add = (key: number, by: number) => (mind.doubt[key] = Math.min(6, (mind.doubt[key] ?? 0) + by));
+  const hear = (x: number, y: number, far: number, by: number, blur: number) => {
+    if (skill.trick === 'deaf' || dist(x, y, me.x, me.y) > far) return;
+    const heard = { x: x + (nextRandom(mind) * 2 - 1) * skill.ears * blur, y: y + (nextRandom(mind) * 2 - 1) * skill.ears * blur };
+    for (const s of spots) add(s.key, by / (0.6 + dist(s.x, s.y, heard.x, heard.y)));
+  };
   for (const e of state.events) {
-    if (e.type === 'noise' && skill.trick !== 'deaf') {
-      const p = state.players[e.player]!;
-      if (dist(p.x, p.y, me.x, me.y) > 11) continue;
-      // Umyślny gwizd jest głośniejszy, więc łatwiej trafić, skąd idzie.
-      const ears = skill.ears * (e.own ? 0.6 : 1);
-      const heard = { x: p.x + (nextRandom(mind) * 2 - 1) * ears, y: p.y + (nextRandom(mind) * 2 - 1) * ears };
-      for (const s of spots) add(s.key, 1.5 / (0.6 + dist(s.x, s.y, heard.x, heard.y)));
+    // Kto wrócił oknem albo się przebrał, o tym nic się jeszcze nie wie.
+    if (e.type === 'found' || e.type === 'back' || e.type === 'change') {
+      const key = WHO + (e.type === 'found' ? e.whom : e.player);
+      delete mind.doubt[key];
+      delete mind.seen[key];
     }
-    if (e.type === 'kick') {
-      const { x, y } = e.whom >= 0 ? state.players[e.whom]! : stash.things[e.thing]!;
-      if (seesAt(x, y)) add(e.whom >= 0 ? WHO + e.whom : e.thing, 0.5 + nextRandom(mind) * 1.4);
-    }
+    // Umyślny gwizd jest głośniejszy, więc łatwiej trafić, skąd idzie.
+    if (e.type === 'noise') hear(state.players[e.player]!.x, state.players[e.player]!.y, 11, 1.5, e.own ? 0.6 : 1);
+    if (e.type === 'clink') hear(state.players[e.player]!.x, state.players[e.player]!.y, 6 + e.count, 0.35, 1.2);
+    if (e.type === 'kick') hear(state.players[e.whom]!.x, state.players[e.whom]!.y, 10, 1.4, 0.8);
+    if (e.type === 'out') hear(RULES.exits[e.exit]!.x, RULES.exits[e.exit]!.y, 12, 0.7, 0.8);
   }
   for (const s of spots) {
-    if (s.fake < 0) continue;
+    if (s.fake < 0 || !seesAt(s.x, s.y)) continue;
     const p = state.players[s.fake]!;
     const far = dist(s.x, s.y, me.x, me.y);
-    if (!seesAt(s.x, s.y)) continue;
-    if (p.vx * p.vx + p.vy * p.vy > 0.3) add(s.key, 0.12);
+    // Dreptający grat z butami rzuca się w oczy, tym bardziej, im jest bliżej.
+    if (p.vx * p.vx + p.vy * p.vy > 0.3) add(s.key, (0.03 + skill.memory * 0.09) * Math.min(1, 4 / Math.max(1, far)));
     if (far > NOTICE || mind.seen[s.key]) continue;
     mind.seen[s.key] = true;
     // Rzadki grat łatwiej policzyć ze spisem, a samotny na środku przejścia rzuca się w oczy.
-    const count = KINDS[p.kind]!.count[1];
+    const count = counts[p.kind]![1];
     const close = stash.things.filter((t, i) => !state.gone.includes(i) && dist(t.x, t.y, s.x, s.y) < 1.5);
     const odd = !close.length ? 2.2 : close.some((t) => t.kind === p.kind) ? 0.6 : 1.1;
     if (nextRandom(mind) < skill.memory * odd * (count <= 3 ? 2.2 : count <= 5 ? 1.4 : 1)) add(s.key, 2.2);
   }
+  // Co się nie rusza, o tym powoli się zapomina.
+  if (state.tick % 30 === 0) for (const key in mind.doubt) mind.doubt[key] = mind.doubt[key]! * 0.95;
 
   const left = state.phaseEndsAt - state.tick;
   // Pod koniec nie ma już czego oszczędzać.
-  const sure = skill.trick === 'mad' ? 0 : left < 180 ? skill.sure * 0.55 : skill.sure;
+  const sure = skill.trick === 'mad' ? 0 : left < 180 ? skill.sure * 0.6 : skill.sure;
   if (state.tick >= mind.thinkAt || !spots.some((s) => s.key === mind.target)) {
     mind.thinkAt = state.tick + 24;
     let most = sure * 0.55;
@@ -241,15 +261,12 @@ function seek(mind: BotMind, state: JunkState, id: number): Input {
       const spot = spots.find((s) => s.key === best);
       if (spot) send(mind, state, id, spot);
     }
-    if (best < 0 && !mind.path.length) {
-      // Obchód: za każdym razem w inne miejsce, raczej dalekie.
-      const goals = Array.from({ length: 4 }, () => pick(mind, stash.things)).sort((a, b) => dist(b.x, b.y, me.x, me.y) - dist(a.x, a.y, me.x, me.y));
-      send(mind, state, id, goals[0]!);
-    }
+    if (best < 0 && !mind.path.length) patrol(mind, state, id);
   }
   const target = spots.find((s) => s.key === mind.target);
   const ahead = mind.path[0];
-  const aim = target && sightOf(stash.racks, me.x, me.y, target.x, target.y) === 1 ? { x: target.x + mind.off.x, y: target.y + mind.off.y } : (ahead ?? target);
+  const guard = skill.trick === 'camper' && !target && mind.path.length < 2 ? { x: 0, y: 0 } : null;
+  const aim = target && sightOf(stash.racks, me.x, me.y, target.x, target.y) === 1 ? { x: target.x + mind.off.x, y: target.y + mind.off.y } : (guard ?? ahead ?? target);
   if (aim) {
     const far = Math.max(0.05, dist(me.x, me.y, aim.x, aim.y));
     const [wx, wy] = [(aim.x - me.x) / far, (aim.y - me.y) / far];
@@ -268,7 +285,7 @@ function seek(mind: BotMind, state: JunkState, id: number): Input {
     const on = ((target.x + mind.off.x - me.x) * mind.lookX + (target.y + mind.off.y - me.y) * mind.lookY) / Math.max(0.3, dist(me.x, me.y, target.x + mind.off.x, target.y + mind.off.y));
     tilt = (target.h * 0.55 - RULES.seeker.eye) / far;
     const enough = skill.trick === 'mad' || (mind.doubt[target.key] ?? 0) >= sure;
-    act = clear && enough && on > 0.992 && far < 7 && state.tick >= me.readyAt && state.tick >= mind.lag;
+    act = clear && enough && on > 0.992 && far < Math.min(7, reach) && state.tick >= me.readyAt && state.tick >= mind.lag;
     if (act) {
       // Trafi albo nie: w obu razach patrzy na to od nowa.
       mind.doubt[target.key] = (mind.doubt[target.key] ?? 0) * 0.45;
@@ -282,4 +299,15 @@ function seek(mind: BotMind, state: JunkState, id: number): Input {
     }
   }
   return { ...IDLE_INPUT, ...go, lookX: mind.lookX, lookY: mind.lookY, tilt: Math.max(-2, Math.min(1, tilt)), act };
+}
+
+/** Obchód: raz do łupu, raz do okna, a dwóch szukających trzyma się z dala od siebie. */
+function patrol(mind: BotMind, state: JunkState, id: number): void {
+  const me = state.players[id]!;
+  if (mind.skill.trick === 'camper') return send(mind, state, id, RULES.exits[seekersOf(state).indexOf(id)]!);
+  const pals = seekersOf(state).filter((other) => other !== id).map((other) => state.players[other]!);
+  const { things } = stashOf(state.stash);
+  const goals: Vec[] = [pick(mind, things), pick(mind, things), ...(state.loot.length ? [pick(mind, state.loot), pick(mind, state.loot)] : []), pick(mind, RULES.exits)];
+  const score = (at: Vec) => dist(at.x, at.y, me.x, me.y) + Math.min(6, ...pals.map((p) => dist(p.x, p.y, at.x, at.y))) * 1.3 + nextRandom(mind) * 6;
+  send(mind, state, id, goals.map((at) => ({ at, by: score(at) })).sort((a, b) => b.by - a.by)[0]!.at);
 }

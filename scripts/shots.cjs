@@ -29,7 +29,7 @@ const fs = require('fs');
     const gl = WebGL2RenderingContext.prototype;
     for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'clear']) {
       const real = gl[name];
-      gl[name] = function (...args) { if (!window.dry) return real.apply(this, args); };
+      gl[name] = function (...args) { if (!window.dry || !this.canvas.isConnected) return real.apply(this, args); };
     }
     window.tickTo = (end) => { while (now < end - 0.01) { now += 1000 / 60; for (const f of queue.splice(0)) f(now); } };
   }, Number(option('--seed', 11)));

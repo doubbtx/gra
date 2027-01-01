@@ -4,7 +4,7 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 
 | Projekt | Stan |
 |---|---|
-| Chowany w graty (kradzież), wywiad i artyleria, Wojna złomów, Zamach na ministra, na końcu wykończenia w Nadgenerałach | **Zatwierdzone 28 grudnia.** Kolejność jest w `TODO.md` |
+| Wywiad i artyleria, Wojna złomów, Zamach na ministra, na końcu wykończenia w Nadgenerałach | **Zatwierdzone 28 grudnia.** Kolejność jest w `TODO.md` |
 | Widok mapy zza stołu i mgła wojny | Pomysł autora z 1 stycznia, oceniony niżej, czeka na „tak” |
 | Pociąg pancerny, Okręt podwodny | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
@@ -19,17 +19,6 @@ Oba pomysły spodobały się autorowi. Do realizacji później, bez zmiany ustal
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 # Zatwierdzone
-
-## Chowany w graty: kradzież z magazynu
-
-**Skąd nuda (pomiar na botach):** schowany rusza się przez 1–2% czasu, czyli po prostu stoi. W osiem osób szuka się raz, a chowa siedem razy, zawsze w tym samym magazynie i tak samo. Znaleziony spędza prawie połowę szukania na kopaniu gratów. Szukanie jest dobre, a chowanie nie ma celu.
-
-**Autor wybrał wersję A:**
-
-1. Schowani kradną: pod siebie biorą spirytus i konserwy i dreptają z nimi do okna. Punkty są za to, co się wyniesie, a nie za stanie. Szukający widzi beczkę, która przed chwilą stała gdzie indziej.
-2. Szukają **dwie osoby naraz**, a każdy dalej szuka dokładnie raz. W osiem osób są więc cztery rundy zamiast ośmiu. Przy nieparzystej liczbie w ostatniej rundzie szuka jedna osoba i ma więcej czasu.
-3. Znaleziony po kilku sekundach wraca przez okno jako inny grat.
-4. Każda runda jest w innym miejscu: magazyn, kuchnia, kancelaria generała.
 
 ## Wielka wojna: wywiad i artyleria (autor się zgodził)
 

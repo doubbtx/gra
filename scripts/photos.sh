@@ -51,7 +51,7 @@ shots=(
   "airdrop|7|44 snap a|0.5|0.5|1.05"
   "auction|7|18 snap a|0.5|0.55|1.05"
   "corporal|7|34 snap a|0.62|0.55|1.4"
-  "junk|7|44 snap a|0.55|0.55|1.05"
+  "junk|24|0.6 set game.state.stash=Math.floor(game.state.stash/4)*4+13; 12 set $ahead const hid=s.players.map((_,i)=>i).filter(i=>s.order.indexOf(i)>1&&i!==game.me),put=(i,x,y,o)=>Object.assign(s.players[i],{x,y,vx:0,vy:0,stunUntil:s.tick+99},o);s.loot=[[6.3,-5.1,0],[6.5,-3.6,1],[7.4,-4.9,0]].map(([x,y,kind])=>({x,y,kind,at:0}));put(game.me,4.3,-4.5,{kind:1,loot:[2,0],stunUntil:0});put(s.order[0],6.9,-5.9,{lookX:0.2,lookY:0.98,dirX:0.2,dirY:0.98,tilt:-0.12,actAt:-99});put(hid[0],7.5,-3.3,{kind:-1,foundAt:s.tick,lookX:-0.6,lookY:-0.3,dirX:-0.8,dirY:-0.5});put(hid[1],5.9,-3,{kind:0});[s.order[1],hid[2],hid[3],hid[4]].forEach((id,i)=>put(id,-8+i,6,{})); 12.02 down KeyW; 12.2 snap a|0.47|0.56|1.25"
 )
 for shot in "${shots[@]}"; do
   if (( $# == 0 )) || [[ " $* " == *" ${shot%%|*} "* ]]; then printf '%s\0' "$shot"; fi

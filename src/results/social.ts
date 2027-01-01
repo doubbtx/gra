@@ -8,7 +8,7 @@ import type { ParadeState } from '../parade/sim/types.ts';
 import { dutyOf } from '../parade/sim/parade.ts';
 import type { VipState } from '../vip/sim/types.ts';
 import type { JunkState } from '../junk/sim/types.ts';
-import { col, sheet, seconds } from './book.ts';
+import { col, sheet } from './book.ts';
 
 export const social = {
   liar: sheet<LiarState>(
@@ -169,26 +169,22 @@ export const social = {
   junk: sheet<JunkState>(
     [
       col('Znalezieni', 'Oko sokoła'),
-      col('Przetrwane', 'Element wyposażenia'),
+      col('Wyniesione', 'Magazynier roku'),
+      col('Jeden kurs', 'Pełne ręce'),
       col('Gwizdy', 'Bez strachu'),
-      col('Zmyłki', 'Poltergeist'),
-      col('W ukryciu', 'Kameleon', 's'),
+      col('Kopniaki', 'Dobry kolega'),
       col('Pudła'),
     ],
     (s, rows) => {
       for (const e of s.events) {
-        if (e.type === 'wrong' || e.type === 'miss') rows[e.player]!.add('miss');
-        if (e.type === 'show')
-          s.players.forEach((p, i) => {
-            if (i === s.order[s.round]) return;
-            if (p.foundAt < 0) rows[i]!.add('survived');
-            rows[i]!.add('hidden', (p.foundAt < 0 ? s.tick : p.foundAt) - s.huntAt);
-          });
+        if (e.type === 'wrong') rows[e.player]!.add('miss');
+        if (e.type === 'kick') rows[e.player]!.add('kicks');
+        if (e.type === 'out') rows[e.player]!.max('course', e.points);
       }
     },
     (s, i, r) => {
       const p = s.players[i]!;
-      return [p.finds, r.get('survived'), p.cheek, p.tips, seconds(r.get('hidden')), r.get('miss')];
+      return [p.finds, p.stole, r.get('course'), p.cheek, r.get('kicks'), r.get('miss')];
     },
   ),
 };

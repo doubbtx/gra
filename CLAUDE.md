@@ -42,7 +42,7 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `airdrop` | Desant | Kto najniżej otworzy spadochron |
 | `auction` | Przetarg | Licytacja skrzyń z szeptami |
 | `corporal` | Kapral patrzy | Nocne skradanie po skrzynki |
-| `junk` | Chowany w graty | Prop hunt w magazynie |
+| `junk` | Chowany w graty | Prop hunt: graty wynoszą łup oknem, dwie osoby pilnują |
 | `liar` | Kłamca | Karty, „Sprawdzam!” i rewolwer |
 | `bomb` | Rozbrajanie bomby | Bomba w rękach i gruba instrukcja |
 | `planes` | Dwupłatowce | Walka samolotów |

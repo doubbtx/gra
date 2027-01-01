@@ -14,64 +14,75 @@ export type Player = {
   tilt: number;
   /** Za co jest przebrany (numer w `KINDS`), albo -1, gdy stoi jako generał. */
   kind: number;
-  /** Tick, w którym go znaleziono, albo -1. */
+  /** Tick, w którym go znaleziono, albo -1, gdy jest w grze. */
   foundAt: number;
   /** Ostatni strzał, kopniak albo zmiana przebrania, i to, od kiedy znowu wolno. */
   actAt: number;
   readyAt: number;
-  /** Do tego ticku nie steruje: właśnie go znaleziono albo dostał śrutem. */
+  /** Do tego ticku nie steruje: właśnie go znaleziono albo dostał śrutem od drugiego szukającego. */
   stunUntil: number;
-  /** Ostatni hałas, który to był, i kiedy zdradzi się sam. */
+  /** Co niesie: numery z `LOOT`. */
+  loot: number[];
+  /** Kiedy łup znowu brzęknie. */
+  clinkAt: number;
+  /** Ostatni hałas, który to był, miejsce, od którego liczy się stanie, i kiedy nie wytrzyma. */
   noiseAt: number;
   noise: number;
+  restX: number;
+  restY: number;
   nextNoise: number;
   points: number;
   /** Punkty z tej rundy. */
   gained: number;
-  /** Ile osób znalazł, ile razy go znaleziono, ile razy zagwizdał z bliska i ile razy kwatermistrz strzelił w to, co kopnął. */
+  /** Ile osób znalazł, ile razy go znaleziono, ile rzeczy wyniósł i ile razy zagwizdał z bliska. */
   finds: number;
   caught: number;
+  stole: number;
   cheek: number;
-  tips: number;
-  /** Klamerka na nos ze sklepu. */
-  peg: boolean;
+  /** Skarpety na butelki ze sklepu. */
+  socks: boolean;
   /** Ile porcji zepsutej grochówki zatrzyma go w drzwiach, gdy zacznie szukać. */
   sick: number;
 };
 
-/** Kopnięty grat (`thing`) albo schowany gracz (`whom`). Drugie pole ma wtedy -1. */
-export type Kick = { by: number; thing: number; whom: number; at: number };
+/** Rzecz do wyniesienia. Przed tickiem `at` jeszcze jej nie ma. */
+export type Loot = { x: number; y: number; kind: number; at: number };
 
 export type GameEvent =
   | { type: 'round' }
   | { type: 'hunt' }
   | { type: 'change'; player: number }
-  /** Gwizd z własnej woli (`own`) albo taki, który sam się wyrwał. `paid`, gdy kwatermistrz był blisko. */
+  /** Gwizd z własnej woli (`own`) albo hałas, bo za długo się stało. `paid`, gdy kwatermistrz był blisko. */
   | { type: 'noise'; player: number; own: boolean; paid: boolean }
+  | { type: 'clink'; player: number; count: number }
+  | { type: 'pick'; player: number; kind: number }
+  | { type: 'out'; player: number; exit: number; count: number; points: number }
   | { type: 'shot'; player: number; far: number }
-  | { type: 'found'; player: number; whom: number; tip: number }
-  | { type: 'wrong'; player: number; thing: number; tip: number }
+  | { type: 'found'; player: number; whom: number; points: number }
+  | { type: 'back'; player: number }
+  | { type: 'wrong'; player: number; thing: number }
   | { type: 'pellet'; player: number; whom: number }
-  | { type: 'kick'; player: number; thing: number; whom: number }
-  | { type: 'miss'; player: number }
-  | { type: 'show'; all: boolean }
+  | { type: 'kick'; player: number; whom: number; lost: number }
+  | { type: 'show' }
   | { type: 'over' };
 
 export type JunkState = {
-  version: 1;
+  version: 2;
   tick: number;
   phase: 'hide' | 'hunt' | 'show' | 'over';
   phaseEndsAt: number;
   /** Tick, w którym zaczęło się szukanie w tej rundzie. */
   huntAt: number;
   round: number;
-  /** Kto szuka w kolejnych rundach. Każdy dokładnie raz. */
+  /** Kto szuka: po dwie osoby na rundę, po kolei. Każdy dokładnie raz. */
   order: number[];
-  /** Ziarno ustawienia gratów w tej rundzie. Samo ustawienie liczy `stashOf`. */
+  /** Miejsca kolejnych rund, numery z `PLACES`. */
+  route: number[];
+  /** Ziarno ustawienia gratów w tej rundzie razem z numerem miejsca. Samo ustawienie liczy `stashOf`. */
   stash: number;
   /** Numery rozstrzelanych gratów. */
   gone: number[];
-  kicks: Kick[];
+  loot: Loot[];
   players: Player[];
   rng: number;
   events: GameEvent[];

@@ -1,24 +1,40 @@
 import type { Effect } from '../../ui/effects.ts';
 import { Synth } from '../../ui/synth.ts';
+import type { Scene } from '../../ui/effects.ts';
 import { TICKS_PER_SECOND } from '../data/rules.ts';
-import { placesOf, seekerOf } from '../sim/junk.ts';
-import { stashOf } from '../sim/stash.ts';
+import { DARK } from '../data/things.ts';
+import { placesOf, seekersOf, seeks as seeksNow } from '../sim/junk.ts';
+import { placeOf, stashOf } from '../sim/stash.ts';
 import type { GameEvent, JunkState } from '../sim/types.ts';
 
 const STRIDE = 1.25;
 /** Czym schowany się zdradza, gdy nie wytrzyma. */
 const SLIPS: readonly Effect[]=['hiccup','tummy','effort','hide_sneeze','hide_giggle','hide_fart'];
 /** Jak brzmi rozpadający się grat, w kolejności z `KINDS`. */
-const BREAKS: readonly Effect[] = ['part_heavy', 'fence_crush', 'sack_burst', 'body_thud', 'kettle_swing', 'chair_crash', 'kettle_bong', 'toilet_break', 'bust_break'];
+const BREAKS: readonly Effect[] = ['part_heavy', 'fence_crush', 'sack_burst', 'body_thud', 'kettle_swing', 'chair_crash', 'kettle_bong', 'toilet_break', 'bust_break', 'kettle_swing', 'cardboard_fall', 'table_break', 'part_heavy', 'sack_burst', 'chair_crash'];
+/** Tło i podłoga, w kolejności z `PLACES`. */
+const SCENES: readonly Scene[] = ['amb_store', 'amb_canteen', 'amb_office', 'amb_night'];
+const FLOORS = ['step_concrete', 'step_concrete', 'step_parquet', 'step_concrete'] as const;
+/** Co słychać, gdy podnosi się łup, w kolejności z `LOOT`. */
+const PICKS: readonly Effect[] = ['pack_bottle', 'can_grab', 'pack_soft'];
 
 /** Dźwięki magazynu. Hałas dobiega z tej strony, z której naprawdę jest schowany, więc słuch pomaga szukać. */
 export class Sound extends Synth {
-  protected override readonly scene = 'amb_store';
-  protected override readonly ground = 'step_concrete';
+  protected override scene: Scene = 'amb_store';
+  protected override ground: (typeof FLOORS)[number] = 'step_concrete';
   /** Dokąd patrzy gracz, żeby wiedzieć, co jest po lewej, a co po prawej. */
   yaw = 0;
   private walked = 0;
-  private stalked = 0;
+  private stalked: number[] = [];
+
+  /** Inne miejsce, więc i inne tło. */
+  place(state: JunkState): void {
+    const site = placeOf(state.stash);
+    this.ground = FLOORS[site]!;
+    if (this.scene === SCENES[site]) return;
+    this.scene = SCENES[site]!;
+    this.settle();
+  }
 
   /** Głośność i strona dla dźwięku z danego miejsca. */
   private from(state: JunkState, human: number, x: number, y: number): { loud: number; pan: number } {
@@ -30,16 +46,19 @@ export class Sound extends Synth {
   }
 
   onEvents(events: readonly GameEvent[], human: number, state: JunkState): void {
-    const seeks = human === seekerOf(state);
+    const seeks = seeksNow(state, human);
     const { things } = stashOf(state.stash);
     for (const e of events) {
       if (e.type === 'over') this.finale(placesOf(state)[human]!, state.players.length);
-      if (e.type === 'round') this.effect('jingle_round', 0.6);
+      if (e.type === 'round') {
+        this.effect('jingle_round', 0.6);
+        if (placeOf(state.stash) === DARK) this.effect('hall_dark', 0.7, { delay: 0.5 });
+      }
       if (e.type === 'hunt') {
         this.effect('depot_door', 0.7);
         this.effect('bullet_load', 0.7, { delay: 0.35 });
       }
-      if (e.type === 'show') this.effect(e.all ? 'jingle_win' : 'shift_bell', 0.6);
+      if (e.type === 'show') this.effect('shift_bell', 0.6);
       if (!('player' in e)) continue;
       const p = state.players[e.player]!;
       const { loud, pan } = this.from(state, human, p.x, p.y);
@@ -65,29 +84,38 @@ export class Sound extends Synth {
         if (mine) this.effect('exam_right', 0.6, { delay: 0.1 });
         if (e.whom === human) this.effect('jingle_lose', 0.45, { delay: 0.15 });
       }
-      if ((e.type === 'found' || e.type === 'wrong') && e.tip === human) this.effect('coins', 0.6, { delay: 0.25 });
+      // Własny łup brzęczy cicho, a cudzy tym głośniej, im go więcej. Po tym szuka się najłatwiej.
+      if (e.type === 'clink') this.effect('bottle_shake', (mine ? 0.28 : 0.3 + e.count * 0.13) * loud, { pan, rate: 0.9 + Math.random() * 0.2 });
+      if (e.type === 'pick') this.effect(PICKS[e.kind]!, (mine ? 0.6 : 0.2) * loud, { pan });
+      if (e.type === 'out') {
+        this.effect('window_out', 0.55 * loud, { pan });
+        if (mine) this.effect('coins', 0.65, { delay: 0.2 });
+      }
+      if (e.type === 'back' && mine) this.effect('prop_change', 0.5);
       if (e.type === 'pellet') this.effect('punch', 0.7 * loud, { pan });
       if (e.type === 'kick') this.effect('junk_kick', 0.65 * loud, { pan });
-      if (e.type === 'miss' && mine) this.whoosh(0.35);
     }
   }
 
-  /** Własne kroki, a u schowanych także kroki kwatermistrza. */
+  /** Własne kroki, a u schowanych także kroki kwatermistrzów. */
   walk(state: JunkState, human: number): void {
     if (state.phase !== 'hide' && state.phase !== 'hunt') return;
     const me = state.players[human]!;
-    const seeker = seekerOf(state);
+    const seeks = seeksNow(state, human);
     this.walked += Math.hypot(me.vx, me.vy) / TICKS_PER_SECOND;
     if (this.walked > STRIDE) {
       this.walked = 0;
-      this.step(human === seeker ? 0.17 : 0.13, 0, human);
+      this.step(seeks ? 0.17 : 0.13, 0, human);
     }
-    if (human === seeker || state.phase !== 'hunt') return;
-    const boss = state.players[seeker]!;
-    this.stalked += Math.hypot(boss.vx, boss.vy) / TICKS_PER_SECOND;
-    if (this.stalked < STRIDE) return;
-    this.stalked = 0;
-    const { loud, pan } = this.from(state, human, boss.x, boss.y);
-    this.step(0.34 * loud * loud, pan, seeker);
+    if (state.phase !== 'hunt') return;
+    seekersOf(state).forEach((id, i) => {
+      if (id === human) return;
+      const boss = state.players[id]!;
+      this.stalked[i] = (this.stalked[i] ?? 0) + Math.hypot(boss.vx, boss.vy) / TICKS_PER_SECOND;
+      if (this.stalked[i]! < STRIDE) return;
+      this.stalked[i] = 0;
+      const { loud, pan } = this.from(state, human, boss.x, boss.y);
+      this.step((seeks ? 0.2 : 0.34) * loud * loud, pan, id);
+    });
   }
 }

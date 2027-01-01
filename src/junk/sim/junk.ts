@@ -1,35 +1,46 @@
 import { nextRandom } from '../../sim/rng.ts';
 import type { Vec } from '../../sim/types.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
-import { KINDS } from '../data/things.ts';
-import { dist, DOOR, middleOf, settle, sightOf, stashOf } from './stash.ts';
+import { DARK, KINDS, LOOT, PLACES } from '../data/things.ts';
+import { dist, DOOR, middleOf, nearestOpen, placeOf, settle, sightOf, stashOf } from './stash.ts';
 import type { Input, JunkState, Player } from './types.ts';
 
 export const IDLE_INPUT: Input = { moveX: 0, moveY: 0, lookX: 1, lookY: 0, tilt: 0, act: false, sing: false };
 const DT = 1 / TICKS_PER_SECOND;
 
+export const roundsOf = (players: number): number => Math.ceil(players / RULES.seekers);
+
 export function createJunk(count: number, seed: number): JunkState {
   const holder = { rng: seed | 0 };
-  const order = Array.from({ length: count }, (_, i) => i);
-  for (let i = count - 1; i > 0; i--) {
-    const j = Math.floor(nextRandom(holder) * (i + 1));
-    [order[i], order[j]] = [order[j]!, order[i]!];
-  }
+  const mix = <T>(list: T[]): T[] => {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(nextRandom(holder) * (i + 1));
+      [list[i], list[j]] = [list[j]!, list[i]!];
+    }
+    return list;
+  };
+  const order = mix(Array.from({ length: count }, (_, i) => i));
+  // Prąd wysiada dopiero, gdy magazyn już się zna, więc nigdy na początku.
+  const bright = mix(PLACES.map((_, i) => i).filter((i) => i !== DARK));
+  const rounds = roundsOf(count);
+  const route = rounds > bright.length ? [...bright.slice(0, rounds - 1), DARK] : bright.slice(0, rounds);
   const state: JunkState = {
-    version: 1,
+    version: 2,
     tick: 0,
     phase: 'hide',
     phaseEndsAt: 0,
     huntAt: 0,
     round: 0,
     order,
+    route,
     stash: 0,
     gone: [],
-    kicks: [],
+    loot: [],
     players: order.map((): Player => ({
       x: 0, y: 0, vx: 0, vy: 0, dirX: 1, dirY: 0, lookX: 1, lookY: 0, tilt: 0,
-      kind: -1, foundAt: -1, actAt: -999, readyAt: 0, stunUntil: 0, noiseAt: -999, noise: 0, nextNoise: 0,
-      points: 0, gained: 0, finds: 0, caught: 0, cheek: 0, tips: 0, peg: false, sick: 0,
+      kind: -1, foundAt: -1, actAt: -999, readyAt: 0, stunUntil: 0, loot: [], clinkAt: 0,
+      noiseAt: -999, noise: 0, restX: 0, restY: 0, nextNoise: 0,
+      points: 0, gained: 0, finds: 0, caught: 0, stole: 0, cheek: 0, socks: false, sick: 0,
     })),
     rng: holder.rng,
     events: [],
@@ -38,19 +49,31 @@ export function createJunk(count: number, seed: number): JunkState {
   return state;
 }
 
-/** Kto szuka w tej rundzie. */
-export const seekerOf = (state: JunkState): number => state.order[state.round]!;
-/** Schowany, którego jeszcze nie znaleziono. */
-export const isHidden = (state: JunkState, id: number): boolean => id !== seekerOf(state) && state.players[id]!.foundAt < 0;
+/** Kto szuka w tej rundzie: dwie osoby, a przy nieparzystej liczbie graczy na końcu jedna. */
+export const seekersOf = (state: JunkState): number[] => state.order.slice(state.round * RULES.seekers, (state.round + 1) * RULES.seekers);
+export const seeks = (state: JunkState, id: number): boolean => Math.floor(state.order.indexOf(id) / RULES.seekers) === state.round;
+/** Schowany, który jest teraz w grze. */
+export const isHidden = (state: JunkState, id: number): boolean => !seeks(state, id) && state.players[id]!.foundAt < 0;
+/** Znaleziony, który wyszedł już za okno i czeka na powrót. Nikt go nie widzi ani nie trafi. */
+export const isOut = (state: JunkState, id: number): boolean => state.players[id]!.foundAt >= 0 && state.phase === 'hunt' && state.tick >= state.players[id]!.foundAt + RULES.found.dazed;
 export const bodyOf = (p: Player): number => (p.kind < 0 ? RULES.found.radius : KINDS[p.kind]!.r);
-/** Szuka już, a nie czeka za drzwiami. */
-export const isIn = (state: JunkState, id: number): boolean => id !== seekerOf(state) || state.phase !== 'hide';
+/** Jest w sali: nie czeka za drzwiami ani za oknem. */
+export const isIn = (state: JunkState, id: number): boolean => (seeks(state, id) ? state.phase !== 'hide' : !isOut(state, id));
+/** Ile rzeczy uniesie. */
+export const roomOf = (p: Player): number => (p.socks ? RULES.socks.most : RULES.loot.most);
+export const worthOf = (loot: readonly number[]): number => loot.reduce((sum, kind) => sum + LOOT[kind]!.worth, 0);
+/** Najbliższe okno i odległość do niego. */
+export function exitBy(x: number, y: number): { exit: number; far: number } {
+  const all = RULES.exits.map((e) => dist(x, y, e.x, e.y));
+  const far = Math.min(...all);
+  return { exit: all.indexOf(far), far };
+}
 
-/** Nowa runda: inny magazyn. Schowani zaczynają tuż przy drzwiach, już jako graty, więc kto zostanie na miejscu, wpada pierwszy. */
+/** Nowa runda: inne miejsce. Schowani zaczynają przy drzwiach, już jako graty. */
 function lay(state: JunkState): void {
-  state.stash = Math.floor(nextRandom(state) * 2147483647);
+  state.stash = Math.floor(nextRandom(state) * 500_000_000) * PLACES.length + state.route[state.round]!;
   state.gone = [];
-  state.kicks = [];
+  state.loot = [];
   const { open } = stashOf(state.stash);
   const free: Vec[] = [];
   open.forEach((on, cell) => {
@@ -60,20 +83,45 @@ function lay(state: JunkState): void {
   });
   const taken: Vec[] = [];
   state.players.forEach((p, id) => {
-    const seeks = id === seekerOf(state);
-    let at: Vec = DOOR;
-    for (let tries = 0; !seeks && tries < 40; tries++) {
+    const boss = seeks(state, id);
+    // Szukający stoją w drzwiach jeden obok drugiego.
+    let at: Vec = { x: DOOR.x, y: DOOR.y + (seekersOf(state).indexOf(id) - (seekersOf(state).length - 1) / 2) * 0.9 };
+    for (let tries = 0; !boss && tries < 40; tries++) {
       at = free[Math.floor(nextRandom(state) * free.length)]!;
       if (taken.every((o) => dist(o.x, o.y, at.x, at.y) > 0.9)) break;
     }
     taken.push(at);
     Object.assign(p, {
       x: at.x, y: at.y, vx: 0, vy: 0, dirX: 1, dirY: 0, lookX: 1, lookY: 0, tilt: 0,
-      kind: seeks ? -1 : Math.floor(nextRandom(state) * 5), foundAt: -1, actAt: -999, readyAt: 0, stunUntil: 0, noiseAt: -999, nextNoise: 0, gained: 0,
+      kind: boss ? -1 : common(state), foundAt: -1, actAt: -999, readyAt: 0, stunUntil: 0, loot: [], clinkAt: 0, noiseAt: -999, restX: at.x, restY: at.y, nextNoise: 0, gained: 0,
     });
   });
+  const hiders = state.players.length - seekersOf(state).length;
+  for (let i = 0; i < hiders + RULES.loot.spare; i++) drop(state, 0);
   state.phase = 'hide';
   state.phaseEndsAt = state.tick + RULES.hideTicks;
+}
+
+/** Losowy pospolity grat z tego miejsca. */
+function common(state: JunkState): number {
+  const often = PLACES[placeOf(state.stash)]!.counts.flatMap(([, to], kind) => (to >= 5 ? [kind] : []));
+  return often[Math.floor(nextRandom(state) * often.length)]!;
+}
+
+/** Kładzie nową rzecz gdzieś daleko od okien i od innych. */
+function drop(state: JunkState, wait: number): void {
+  const { open } = stashOf(state.stash);
+  const { apart, fromExit, prize } = RULES.loot;
+  let at: Vec = DOOR;
+  for (let tries = 0; tries < 60; tries++) {
+    const cell = Math.floor(nextRandom(state) * open.length);
+    if (!open[cell]) continue;
+    at = middleOf(cell);
+    if (at.x > DOOR.x + 2 && exitBy(at.x, at.y).far > fromExit && state.loot.every((o) => dist(o.x, o.y, at.x, at.y) > apart)) break;
+  }
+  const roll = nextRandom(state);
+  const kind = roll < prize ? 2 : roll < 0.6 ? 0 : 1;
+  state.loot.push({ ...at, kind, at: state.tick + wait });
 }
 
 /** Miejsca: punkty, potem ilu znalazł, a potem kto rzadziej wpadł. */
@@ -89,7 +137,7 @@ export function step(state: JunkState, inputs: readonly Input[]): void {
   const stash = stashOf(state.stash);
   if (state.phase === 'show') {
     if (state.tick < state.phaseEndsAt) return;
-    if (state.round + 1 >= state.players.length) {
+    if (state.round + 1 >= roundsOf(state.players.length)) {
       state.phase = 'over';
       state.events.push({ type: 'over' });
       return;
@@ -103,6 +151,8 @@ export function step(state: JunkState, inputs: readonly Input[]): void {
     const input = inputs[id] ?? IDLE_INPUT;
     if (state.tick < p.stunUntil || !isIn(state, id)) {
       p.vx = p.vy = 0;
+      // Za oknem można się już rozglądać.
+      if (isOut(state, id)) turn(state, p, id, input);
       return;
     }
     turn(state, p, id, input);
@@ -111,37 +161,39 @@ export function step(state: JunkState, inputs: readonly Input[]): void {
   });
   bump(state);
   state.players.forEach((p, id) => isIn(state, id) && settle(stash, state.gone, p, bodyOf(p)));
-  if (state.phase === 'hunt') noises(state, inputs);
   if (state.phase === 'hide') {
     if (state.tick >= state.phaseEndsAt) open(state);
     return;
   }
-  state.kicks = state.kicks.filter((k) => state.tick < k.at + RULES.found.blame);
-  const all = state.players.every((_, id) => !isHidden(state, id));
-  if (all || state.tick >= state.phaseEndsAt) close(state, all);
+  state.players.forEach((p, id) => {
+    if (seeks(state, id)) return;
+    if (p.foundAt >= 0) return comeBack(state, id);
+    steal(state, id);
+    noises(state, id, inputs[id]?.sing === true);
+  });
+  if (state.tick >= state.phaseEndsAt) close(state);
 }
 
-/** Drzwi się otwierają i kwatermistrz wchodzi. Zepsuta grochówka zatrzymuje go na progu. */
+/** Drzwi się otwierają i kwatermistrze wchodzą. Zepsuta grochówka zatrzymuje na progu. */
 function open(state: JunkState): void {
   state.phase = 'hunt';
   state.huntAt = state.tick;
-  state.phaseEndsAt = state.tick + RULES.huntTicks(state.players.length);
-  const { noise, peg } = RULES;
-  for (const p of state.players) p.nextNoise = state.tick + Math.round((noise.first + nextRandom(state) * noise.every * 0.5) * (p.peg ? peg.every : 1));
-  const seeker = state.players[seekerOf(state)]!;
-  seeker.stunUntil = state.tick + seeker.sick * 3 * TICKS_PER_SECOND;
-  seeker.sick = 0;
+  const bosses = seekersOf(state);
+  state.phaseEndsAt = state.tick + RULES.huntTicks(bosses.length);
+  for (const p of state.players) Object.assign(p, { restX: p.x, restY: p.y, nextNoise: state.tick + RULES.noise.still });
+  for (const id of bosses) {
+    const p = state.players[id]!;
+    p.stunUntil = state.tick + p.sick * 3 * TICKS_PER_SECOND;
+    p.sick = 0;
+  }
   state.events.push({ type: 'hunt' });
 }
 
-/** Koniec szukania: punkty za przetrwane części rundy i pokazanie wszystkich. */
-function close(state: JunkState, all: boolean): void {
-  state.players.forEach((_, id) => isHidden(state, id) && gain(state, id, 3 * RULES.points.third));
-  if (all) gain(state, seekerOf(state), RULES.points.all);
+function close(state: JunkState): void {
   for (const p of state.players) p.vx = p.vy = 0;
   state.phase = 'show';
   state.phaseEndsAt = state.tick + RULES.showTicks;
-  state.events.push({ type: 'show', all });
+  state.events.push({ type: 'show' });
 }
 
 function gain(state: JunkState, id: number, points: number): void {
@@ -158,9 +210,8 @@ function turn(state: JunkState, p: Player, id: number, { lookX, lookY, tilt }: I
 
 export function topOf(state: JunkState, id: number): number {
   const p = state.players[id]!;
-  if (id === seekerOf(state)) return RULES.seeker.speed;
-  if (p.foundAt >= 0) return RULES.found.speed;
-  return state.phase === 'hide' ? RULES.hider.rush * (p.peg ? RULES.peg.rush : 1) : RULES.hider.creep;
+  if (seeks(state, id)) return RULES.seeker.speed;
+  return state.phase === 'hide' ? RULES.hider.rush : RULES.hider.creep * (1 - p.loot.length * RULES.loot.slow);
 }
 
 function move(state: JunkState, p: Player, id: number, { moveX, moveY }: Input): void {
@@ -179,8 +230,9 @@ function move(state: JunkState, p: Player, id: number, { moveX, moveY }: Input):
 
 function act(state: JunkState, id: number): void {
   const p = state.players[id]!;
-  if (id === seekerOf(state)) return shoot(state, id);
-  if (p.foundAt >= 0) return kick(state, id);
+  if (seeks(state, id)) return shoot(state, id);
+  const pal = palAt(state, id);
+  if (pal >= 0) return kick(state, id, pal);
   const like = likeAt(state, id);
   if (like < 0 || like === p.kind) return;
   p.kind = like;
@@ -211,10 +263,39 @@ export function modelAt(state: JunkState, id: number): number {
   return best;
 }
 
+/** Schowany kolega tuż przed nosem, którego można kopnąć w trakcie szukania. Albo -1. */
+export function palAt(state: JunkState, id: number): number {
+  if (state.phase !== 'hunt') return -1;
+  const p = state.players[id]!;
+  let best = -1;
+  let least: number = RULES.kick.reach;
+  state.players.forEach((o, other) => {
+    if (other === id || !isHidden(state, other)) return;
+    const [dx, dy] = [o.x - p.x, o.y - p.y];
+    const far = Math.sqrt(dx * dx + dy * dy);
+    const gap = far - bodyOf(p) - bodyOf(o);
+    if (gap < least && far > 1e-6 && (dx * p.lookX + dy * p.lookY) / far > 0.5) [best, least] = [other, gap];
+  });
+  return best;
+}
+
+/** Kopniak w kolegę: chwieje się, brzęczy i gubi jedną rzecz pod nogi tego, kto kopnął. */
+function kick(state: JunkState, id: number, whom: number): void {
+  const [p, o] = [state.players[id]!, state.players[whom]!];
+  p.actAt = state.tick;
+  p.readyAt = state.tick + RULES.kick.again;
+  const kind = o.loot.pop() ?? -1;
+  if (kind >= 0) {
+    const cell = nearestOpen(stashOf(state.stash), { x: p.x + (o.x - p.x) * 0.25, y: p.y + (o.y - p.y) * 0.25 });
+    const at = cell < 0 ? { x: p.x, y: p.y } : middleOf(cell);
+    state.loot.push({ ...at, kind, at: state.tick + 18 });
+  }
+  state.events.push({ type: 'kick', player: id, whom, lost: kind });
+}
+
 export type Hit = { far: number; thing: number; whom: number };
 /** W co trafi śrut: pierwszy grat albo gracz na drodze, a `far` to odległość do niego, do regału albo do ściany. */
-export function hitOf(state: JunkState): Hit {
-  const id = seekerOf(state);
+export function hitOf(state: JunkState, id: number): Hit {
   const { x, y, lookX, lookY, tilt } = state.players[id]!;
   const { eye, range, slack } = RULES.seeker;
   const { racks, things } = stashOf(state.stash);
@@ -242,7 +323,7 @@ export function hitOf(state: JunkState): Hit {
   };
   things.forEach((t, i) => state.gone.includes(i) || offer(t.x, t.y, KINDS[t.kind]!.r, KINDS[t.kind]!.h, i, -1));
   state.players.forEach((p, other) => {
-    if (other === id) return;
+    if (other === id || !isIn(state, other)) return;
     offer(p.x, p.y, bodyOf(p), p.kind < 0 ? 1.9 : KINDS[p.kind]!.h, -1, other);
   });
   return hit;
@@ -252,93 +333,96 @@ function shoot(state: JunkState, id: number): void {
   const p = state.players[id]!;
   p.actAt = state.tick;
   p.readyAt = state.tick + RULES.seeker.again;
-  const { far, thing, whom } = hitOf(state);
+  const { far, thing, whom } = hitOf(state, id);
   state.events.push({ type: 'shot', player: id, far });
-  if (whom >= 0 && state.players[whom]!.foundAt >= 0) {
-    // Znaleziony dostaje śrutem i przez chwilę nie przeszkadza.
-    const o = state.players[whom]!;
-    if (state.tick < o.stunUntil) return;
-    o.stunUntil = state.tick + RULES.found.pellet;
+  if (whom < 0 && thing < 0) return;
+  if (whom < 0) {
+    state.gone.push(thing);
+    p.readyAt = state.tick + RULES.seeker.fine;
+    state.events.push({ type: 'wrong', player: id, thing });
+    return;
+  }
+  const o = state.players[whom]!;
+  if (o.kind < 0) {
+    // Drugi szukający dostaje śrutem i przez chwilę stoi, a znaleziony i tak już ma ręce w górze.
+    if (!seeks(state, whom) || state.tick < o.stunUntil) return;
+    o.stunUntil = state.tick + RULES.seeker.pellet;
     state.events.push({ type: 'pellet', player: id, whom });
     return;
   }
-  if (whom < 0 && thing < 0) return;
-  // Kto to kopnął, ten ma punkt, obojętnie, czy zdradził kolegę, czy nabrał kwatermistrza.
-  const tip = state.kicks.find((k) => k.thing === thing && k.whom === whom)?.by ?? -1;
-  if (tip >= 0) {
-    gain(state, tip, RULES.points.tip);
-    state.players[tip]!.tips++;
-  }
-  state.kicks = state.kicks.filter((k) => k.thing !== thing || k.whom !== whom);
-  if (whom >= 0) {
-    const o = state.players[whom]!;
-    const whole = state.phaseEndsAt - state.huntAt;
-    gain(state, whom, Math.floor((3 * (state.tick - state.huntAt)) / whole) * RULES.points.third);
-    Object.assign(o, { foundAt: state.tick, kind: -1, stunUntil: state.tick + RULES.found.dazed, readyAt: state.tick + RULES.found.dazed, vx: 0, vy: 0 });
-    o.caught++;
-    p.finds++;
-    gain(state, id, RULES.points.found);
-    state.events.push({ type: 'found', player: id, whom, tip });
-    return;
-  }
-  state.gone.push(thing);
-  p.readyAt = state.tick + RULES.seeker.fine;
-  state.events.push({ type: 'wrong', player: id, thing, tip });
+  // Odzyskany łup też jest coś wart, więc z pełnymi rękami wpada się drożej.
+  const points = RULES.points.found + worthOf(o.loot);
+  for (const _ of o.loot) drop(state, RULES.loot.again);
+  Object.assign(o, { foundAt: state.tick, kind: -1, stunUntil: state.tick + RULES.found.dazed, vx: 0, vy: 0, loot: [] });
+  o.caught++;
+  p.finds++;
+  p.readyAt = state.tick + RULES.seeker.caught;
+  gain(state, id, points);
+  state.events.push({ type: 'found', player: id, whom, points });
 }
 
-/** Co kopnie znaleziony, gdy teraz kliknie: grat albo schowany, ten bliżej. */
-export function footAt(state: JunkState, id: number): { thing: number; whom: number } {
+/** Znaleziony wychodzi, a po chwili wchodzi oknem, które jest najdalej od szukających. */
+function comeBack(state: JunkState, id: number): void {
   const p = state.players[id]!;
-  const best = { thing: -1, whom: -1 };
-  let least: number = RULES.found.reach;
-  const offer = (x: number, y: number, r: number, thing: number, whom: number) => {
-    const [dx, dy] = [x - p.x, y - p.y];
-    const far = Math.sqrt(dx * dx + dy * dy);
-    // To, na co się patrzy, wygrywa z tym, co stoi za plecami.
-    const score = far - r - (far > 1e-6 ? ((dx * p.lookX + dy * p.lookY) / far) * 0.25 : 0);
-    if (far - r < RULES.found.reach && score < least) {
-      least = score;
-      Object.assign(best, { thing, whom });
-    }
-  };
-  stashOf(state.stash).things.forEach((t, i) => state.gone.includes(i) || offer(t.x, t.y, KINDS[t.kind]!.r, i, -1));
-  state.players.forEach((o, other) => isHidden(state, other) && offer(o.x, o.y, bodyOf(o), -1, other));
-  return best;
-}
-
-function kick(state: JunkState, id: number): void {
-  const p = state.players[id]!;
-  const { thing, whom } = footAt(state, id);
-  p.actAt = state.tick;
-  if (thing < 0 && whom < 0) {
-    p.readyAt = state.tick + 30;
-    state.events.push({ type: 'miss', player: id });
-    return;
+  const since = state.tick - p.foundAt;
+  if (since === RULES.found.dazed) {
+    const bosses = seekersOf(state).map((boss) => state.players[boss]!);
+    const safe = RULES.exits.map((e) => Math.min(...bosses.map((b) => dist(b.x, b.y, e.x, e.y))) + nextRandom(state));
+    const { x, y } = RULES.exits[safe.indexOf(Math.max(...safe))]!;
+    // Pół metra od ściany, tyłem do okna.
+    const at = { x: Math.max(-RULES.hall.w + 0.6, Math.min(RULES.hall.w - 0.6, x)), y: Math.max(-RULES.hall.h + 0.6, Math.min(RULES.hall.h - 0.6, y)) };
+    const side = Math.abs(x) >= RULES.hall.w;
+    const [dirX, dirY] = side ? [x > 0 ? -1 : 1, 0] : [0, y > 0 ? -1 : 1];
+    Object.assign(p, { ...at, dirX, dirY });
   }
-  p.readyAt = state.tick + RULES.found.again;
-  state.kicks = [...state.kicks.filter((k) => k.thing !== thing || k.whom !== whom), { by: id, thing, whom, at: state.tick }];
-  state.events.push({ type: 'kick', player: id, thing, whom });
+  if (since < RULES.found.back) return;
+  Object.assign(p, { foundAt: -1, kind: common(state), readyAt: state.tick + 20, restX: p.x, restY: p.y, nextNoise: state.tick + RULES.noise.still });
+  state.events.push({ type: 'back', player: id });
 }
 
-/** Schowany hałasuje sam z siebie albo z własnej woli. Za bezczelność tuż przy kwatermistrzu jest punkt. */
-function noises(state: JunkState, inputs: readonly Input[]): void {
-  const { noise, points, peg } = RULES;
-  const seeker = state.players[seekerOf(state)]!;
-  state.players.forEach((p, id) => {
-    if (!isHidden(state, id)) return;
-    const own = inputs[id]?.sing === true && state.tick >= p.noiseAt + noise.again;
-    if (!own && state.tick < p.nextNoise) return;
-    const paid = own && dist(p.x, p.y, seeker.x, seeker.y) < noise.near;
-    if (paid) {
-      gain(state, id, points.cheek);
-      p.cheek++;
+/** Podnosi to, na czym stoi, a przy oknie wyrzuca wszystko na zewnątrz. */
+function steal(state: JunkState, id: number): void {
+  const p = state.players[id]!;
+  if (p.loot.length < roomOf(p)) {
+    const at = state.loot.findIndex((l) => state.tick >= l.at && dist(l.x, l.y, p.x, p.y) < bodyOf(p) + RULES.loot.touch);
+    if (at >= 0) {
+      const { kind } = state.loot.splice(at, 1)[0]!;
+      p.loot.push(kind);
+      p.clinkAt = state.tick + RULES.loot.clink;
+      state.events.push({ type: 'pick', player: id, kind });
     }
-    p.noiseAt = state.tick;
-    p.noise = Math.floor(nextRandom(state) * noise.count);
-    const every = state.phaseEndsAt - state.tick < noise.last ? noise.late : noise.every;
-    p.nextNoise = state.tick + Math.round(every * (p.peg ? peg.every : 1));
-    state.events.push({ type: 'noise', player: id, own, paid });
-  });
+  }
+  if (!p.loot.length) return;
+  const { exit, far } = exitBy(p.x, p.y);
+  if (far > RULES.exit.reach) return;
+  const points = worthOf(p.loot);
+  gain(state, id, points);
+  p.stole += p.loot.length;
+  state.events.push({ type: 'out', player: id, exit, count: p.loot.length, points });
+  for (const _ of p.loot) drop(state, RULES.loot.again);
+  p.loot = [];
+}
+
+/** Łup brzęczy w ruchu, a kto za długo stoi, nie wytrzymuje. Za gwizd tuż przy kwatermistrzu jest punkt. */
+function noises(state: JunkState, id: number, sing: boolean): void {
+  const { noise, points, loot, socks } = RULES;
+  const p = state.players[id]!;
+  if (dist(p.x, p.y, p.restX, p.restY) > noise.far) Object.assign(p, { restX: p.x, restY: p.y, nextNoise: Math.max(p.nextNoise, state.tick + noise.still) });
+  if (p.loot.length && state.tick >= p.clinkAt && p.vx * p.vx + p.vy * p.vy > 0.5) {
+    p.clinkAt = state.tick + Math.round(loot.clink * (p.socks ? socks.clink : 1));
+    state.events.push({ type: 'clink', player: id, count: p.loot.length });
+  }
+  const own = sing && state.tick >= p.noiseAt + noise.again;
+  if (!own && state.tick < p.nextNoise) return;
+  const paid = own && seekersOf(state).some((boss) => dist(p.x, p.y, state.players[boss]!.x, state.players[boss]!.y) < noise.near);
+  if (paid) {
+    gain(state, id, points.cheek);
+    p.cheek++;
+  }
+  p.noiseAt = state.tick;
+  p.noise = Math.floor(nextRandom(state) * noise.count);
+  p.nextNoise = Math.max(p.nextNoise, state.tick + noise.next);
+  state.events.push({ type: 'noise', player: id, own, paid });
 }
 
 /** Nikt przez nikogo nie przechodzi. Grat udaje grat, więc odsuwa się ten, kto nim nie jest. */
@@ -360,4 +444,3 @@ function bump(state: JunkState): void {
     b.y += ny * deep * (1 - share);
   }
 }
-

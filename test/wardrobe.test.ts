@@ -388,9 +388,12 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   new CorporalHud(page).update(night, 1, cast, lamps, 0);
 
   const store = createJunk(5, 1);
-  const shelves = { spot: () => ({ x: 0, y: 0 }), sees: () => true, yaw: 0 } as unknown as Parameters<JunkHud['update']>[3];
+  const shelves = { spot: () => ({ x: 300, y: 300 }), sees: () => true, yaw: 0 } as unknown as Parameters<JunkHud['update']>[3];
   store.phase = 'show';
-  new JunkHud(page, []).update(store, 1, cast, shelves, 0);
+  // Podpisy przy krawędzi okna się chowają, więc trzeba znać jego szerokość.
+  Object.assign(globalThis, { window: { innerWidth: 1280, innerHeight: 720 } });
+  new JunkHud(page, [], []).update(store, 1, cast, shelves, 0);
+  Reflect.deleteProperty(globalThis, 'window');
 
   const shown = written.filter((html) => html.includes('onerror=alert(1)'));
   assert.ok(shown.length >= 39, `nazwisko jest tylko w ${shown.length} miejscach`);

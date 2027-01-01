@@ -149,7 +149,7 @@ export const PITCH: Readonly<Record<MinigameKey, string>> = {
   heroes: 'Załóż pelerynę z zasłony i przebij kogoś przez pół miasta.',
   golf: 'Z armaty prosto do dołka. Pociskiem jesteś Ty.',
   nail: 'Szeregowy puszcza gwóźdź, a Ty walisz pierwszy. Uważaj na jego palce.',
-  junk: 'Jedna osoba szuka ze śrutówką, a reszta udaje beczki, worki i kible.',
+  junk: 'Przebierz się za beczkę i wynieś oknem spirytus. Dwie osoby pilnują ze śrutówkami.',
 };
 
 /** Sklepy przed minigrą. */

@@ -1,19 +1,28 @@
 # Chowany w graty
 
-Chowany w graty. Wszystko jest w metrach: drzwi są po lewej (`x` ujemne), a `y` rośnie w stronę kamery. Magazyn układa z ziarna `stashOf` w `sim/stash.ts`, a stan pamięta tylko numer (`stash`) i rozbite graty (`gone`). Kto kiedy szuka, mówi `order`, a pyta się o to `seekerOf`. `kind` przy graczu to numer grata z `KINDS` w `data/things.ts`, a -1 to zwykły generał.
+Schowani udają graty i wynoszą oknem spirytus, konserwy i kiełbasę generała, a dwie osoby pilnują ze śrutówkami. Wszystko jest w metrach: drzwi są po lewej (`x` ujemne), a `y` rośnie w stronę kamery.
 
-Nowy grat potrzebuje tam rozmiaru i liczby sztuk, bryły w `ui/models.ts` i koloru odłamków w `BITS`. W co trafi strzał, liczy `hitOf`, w co zmieni się schowany, `likeAt`, a co kopnie znaleziony, `footAt`: z tego samego rysują się obwódka i napis. Śrut leci wysoko, więc niski grat trzeba brać z góry. Interfejs nie pokazuje szukającemu podpisów ani butów spod nieruszającego się grata.
+## Budowa
 
-Każdy schowany co jakiś czas hałasuje (`nextNoise`), a gwizd na własne życzenie daje punkt tylko blisko szukającego i odsuwa następny hałas. Kopnięty grat przez chwilę jest na koncie tego, kto go kopnął (`kicks`). Pudło zacina broń (`fine`), ale nie skraca rundy. Schowani zaczynają rundę tuż przy drzwiach, bo inaczej stanie w miejscu dawało tyle samo co granie: po zmianie liczb sprawdź `--first idle` i `loud`.
+- **Miejsce i układ.** `stash` w stanie to ziarno razem z numerem miejsca: `placeOf(stash)` oddaje numer z `PLACES` (magazyn, kuchnia, kancelaria, magazyn bez prądu), a `stashOf` w `sim/stash.ts` układa graty. Stan pamięta poza tym tylko rozbite graty (`gone`). Miejsca kolejnych rund są w `route`, a prąd wysiada dopiero w ostatniej.
+- **Kto szuka:** `order` po dwie osoby na rundę, pyta się o to `seekersOf` i `seeks`. Przy nieparzystej liczbie ostatni szuka sam i ma więcej czasu.
+- **Nowy grat** potrzebuje wpisu w `KINDS`, liczby sztuk w każdym miejscu (`PLACES[…].counts`), bryły w `ui/models.ts`, koloru odłamków w `BITS` i dźwięku w `BREAKS` (`ui/sound.ts`). Nowe miejsce: `PLACES`, kolory w `THEMES` (`data/look.ts`), napisy w `TEXTS.signs`, `places` i `photo`, tło w `SCENES`.
+- **Łup** leży w `loot` (przed tickiem `at` jeszcze go nie ma), a niesiony jest w `p.loot`. Podnosi się samym wejściem na niego, punkty daje dopiero okno (`steal`).
+- **Strzał** liczy `hitOf`, zmianę w grat `likeAt`, a kopniaka `palAt`. Z tego samego rysują się obwódka i napis. Śrut leci wysoko, więc niski grat trzeba brać z góry.
+- **Znaleziony** stoi z rękami w górze, potem jest za oknem (`isOut`: nikt go nie widzi ani nie trafi) i wraca jako inny grat przez okno najdalej od szukających.
+- Interfejs nie pokazuje szukającemu podpisów ani butów spod nieruszającego się grata. Łup i okna ze znaczkami widzą tylko schowani.
+
+Kto stoi w miejscu, tego po 9 sekundach słychać (`nextNoise`), a przejście półtora metra liczy czas od nowa. Łup brzęczy w ruchu (`clink`). Gwizd na własne życzenie daje punkt tylko tuż przy szukającym.
 
 ## Co mówi autor
 
-- **Do przeróbki na kradzież z magazynu z dwoma szukającymi** (projekt w `docs/IDEAS.md`). Autor: szukanie spoko, ale po dwóch, trzech rundach nuda.
+- Poprzednia wersja (jedna osoba szuka, reszta stoi): szukanie spoko, ale po dwóch, trzech rundach nuda, a całość za długa. Stąd wybrana przez autora wersja A z kradzieżą, dwoma szukającymi i powrotem przez okno. Partia w osiem osób trwa 4:40 zamiast 6:44.
+- Nie wiemy jeszcze, co autor sądzi o nowej wersji.
 
 ## Pomiar
 
-`npm run sim:junk -- --games 100 --players 8 --first hard`
+`npm run sim:junk -- --games 24 --players 8 --first hard` (około minuty; puść dwa naraz z różnym `--seed`)
 
-`--first mad` strzela na oślep, `deaf` nie słucha, `runner` ciągle się przenosi, `shy` nigdy nie gwiżdże, `loud` gwiżdże, kiedy się da, `rare` udaje tylko rzadkie graty, `calm` po znalezieniu stoi, `snitch` kopie tylko kolegów, `bluff` tylko puste graty, a `idle` nie robi nic.
+Głupie strategie do `--first`: `idle` nic nie robi, `statue` tylko się chowa, `greedy` bierze pełne kieszenie, `single` nosi po jednej rzeczy, `runner` ciągle biega, `kicker` kopie kolegów, `loud` gwiżdże, kiedy się da, a szukając `mad` strzela na oślep, `deaf` nie słucha, `camper` pilnuje okna.
 
-Ostatni wynik: lepszy bot wygrywa 33% (37% w pięć osób); kto stoi w miejscu, nie wygrywa ani razu, a kto strzela na oślep, wygrywa 3%.
+Ostatni wynik, osiem osób: lepszy bot wygrywa 50–63%, zwykły 17%, kto stoi 0%, kto strzela na oślep 8%. Na rundę wypada około 10 znalezionych i 12 wyniesionych rzeczy, szukający zdobywa 14,5 punktu, a schowany 3,5 w każdej z trzech rund.

@@ -1,7 +1,7 @@
 import { nextRandom } from '../../sim/rng.ts';
 import type { Vec } from '../../sim/types.ts';
 import { RULES } from '../data/rules.ts';
-import { KINDS, RACKS, type Box } from '../data/things.ts';
+import { KINDS, PLACES, RACKS, type Box } from '../data/things.ts';
 
 export type Thing = { x: number; y: number; kind: number; /** Obrót jako kierunek długości 1. */ dirX: number; dirY: number };
 export type Stash = { racks: readonly Box[]; things: readonly Thing[]; /** Kratki, na których da się stać i do których da się dojść od drzwi. */ open: Uint8Array };
@@ -24,8 +24,11 @@ const clamp = (v: number, low: number, high: number): number => Math.max(low, Ma
 /** Odległość punktu od prostokąta. W środku zero. */
 const toBox = (x: number, y: number, box: Box): number => dist(x, y, clamp(x, box.x - box.w, box.x + box.w), clamp(y, box.y - box.h, box.y + box.h));
 
+/** Numer miejsca, w którym jest ta runda. Siedzi w ziarnie. */
+export const placeOf = (seed: number): number => seed % PLACES.length;
+
 const known = new Map<number, Stash>();
-/** Magazyn z ziarna: regały i graty. Zawsze taki sam dla tego samego ziarna, więc w stanie wystarczy ziarno. */
+/** Sala z ziarna: regały i graty. Zawsze taki sam dla tego samego ziarna, więc w stanie wystarczy ziarno. */
 export function stashOf(seed: number): Stash {
   let stash = known.get(seed);
   if (!stash) {
@@ -40,7 +43,7 @@ function build(seed: number): Stash {
   const random = () => nextRandom(holder);
   const flip = random() < 0.5 ? -1 : 1;
   const racks = RACKS[Math.floor(random() * RACKS.length)]!.map((b) => ({ ...b, y: b.y * flip }));
-  const kinds = KINDS.flatMap((k, kind) => Array.from({ length: k.count[0] + Math.floor(random() * (k.count[1] - k.count[0] + 1)) }, () => kind));
+  const kinds = PLACES[placeOf(seed)]!.counts.flatMap(([from, to], kind) => Array.from({ length: from + Math.floor(random() * (to - from + 1)) }, () => kind));
   for (let i = kinds.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [kinds[i], kinds[j]] = [kinds[j]!, kinds[i]!];
@@ -48,6 +51,8 @@ function build(seed: number): Stash {
   const things: Thing[] = [];
   const fits = (x: number, y: number, r: number): boolean => {
     if (Math.abs(x) > hall.w - r || Math.abs(y) > hall.h - r || (x < -hall.w + lobby.x && Math.abs(y) < lobby.y)) return false;
+    // Pod oknami jest pusto, żeby dało się podejść.
+    if (RULES.exits.some((e) => dist(x, y, e.x, e.y) < RULES.exit.reach + r + 0.25)) return false;
     const gaps = [hall.w - Math.abs(x) - r, hall.h - Math.abs(y) - r, ...racks.map((b) => toBox(x, y, b) - r), ...things.map((t) => dist(x, y, t.x, t.y) - r - KINDS[t.kind]!.r)];
     return gaps.every((gap) => gap >= -0.001 && (gap < TOUCH || gap > GAP));
   };

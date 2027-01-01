@@ -2,15 +2,15 @@ import { GENERALS } from '../../data/generals.ts';
 import type { OpenMinigame } from '../../game/minigame.ts';
 import { openShell } from '../../game/shell.ts';
 import { clockOf } from '../../ui/panel.ts';
-import { TICKS_PER_SECOND } from '../data/rules.ts';
+import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { IDLE_INPUT, isHidden, placesOf, seekerOf } from '../sim/junk.ts';
+import { IDLE_INPUT, isOut, placesOf, roundsOf, seekersOf, seeks as seeksNow } from '../sim/junk.ts';
 import { JUNK } from '../sim/online.ts';
 import { stashOf } from '../sim/stash.ts';
 import type { Input, JunkState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { Hud } from './hud.ts';
-import { thingIcons } from './models.ts';
+import { prizeIcons, thingIcons } from './models.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
 import { World } from './world.ts';
@@ -27,14 +27,16 @@ export const openJunk: OpenMinigame = (stage) =>
       const controls = new Controls(canvas);
       const sound = new Sound();
       let own: Hud | null = null;
-      const hud = () => (own ??= new Hud(desk.panel().own, thingIcons()));
+      const hud = () => (own ??= new Hud(desk.panel().own, thingIcons(), prizeIcons()));
       let quiet = 0;
       /** Kto szuka, a kto się chowa: na początku każdej rundy. */
       const brief = (state: JunkState, human: number, name: (id: number) => string) => {
-        const seeker = seekerOf(state);
         const panel = desk.panel();
-        panel.announce(human === seeker ? TEXTS.youSeek : TEXTS.hideNow, true);
-        if (human !== seeker) panel.tell(TEXTS.someoneSeeks(name(seeker)));
+        const mine = seeksNow(state, human);
+        const pals = seekersOf(state).filter((id) => id !== human);
+        panel.announce(mine ? TEXTS.youSeek : TEXTS.hideNow, true);
+        if (!mine) panel.tell(TEXTS.seekers(pals.map(name)));
+        sound.place(state);
         quiet = state.tick + 110;
       };
       return {
@@ -42,15 +44,16 @@ export const openJunk: OpenMinigame = (stage) =>
         controls,
         sound,
         opening: ['junk'],
-        input: (state, human) => (human === seekerOf(state) && state.phase === 'hide' ? (controls.clear(), IDLE_INPUT) : controls.read()),
+        input: (state, human) => (seeksNow(state, human) && state.phase === 'hide' ? (controls.clear(), IDLE_INPUT) : controls.read()),
         reset: () => own?.reset(),
         onTick(events, state, human, cast, now) {
           const name = (player: number) => GENERALS[cast[player]!]!.name;
           const panel = desk.panel();
-          const seeks = human === seekerOf(state);
+          const seeks = seeksNow(state, human);
           if (state.tick === 1) brief(state, human, name);
           for (const e of events) {
-            if (e.type === 'round') {if(state.round===state.players.length-1)desk.say('junkEnd');
+            if (e.type === 'round') {
+              if (state.round === roundsOf(state.players.length) - 1) desk.say('junkEnd');
               hud().reset();
               controls.reset();
               brief(state, human, name);
@@ -61,26 +64,37 @@ export const openJunk: OpenMinigame = (stage) =>
               quiet = state.tick + 80;
             }
             if (e.type === 'show') {
-              panel.announce(e.all ? TEXTS.showAll : TEXTS.show, true);
+              panel.announce(TEXTS.show, true);
               quiet = state.tick + 65;
             }
             if (e.type === 'noise') {
               const { x, y } = state.players[e.player]!;
-              if (seeks) hud().hear(state, x, y, now);
+              if (seeks) hud().hear(state, human, x, y, now);
               else if (e.paid) hud().pop('+1', x, y, 1.6, 'gold', now);
               else hud().pop('♪', x, y, 1.3, 'note', now);
+            }
+            if (e.type === 'clink' && seeks) hud().hear(state, human, state.players[e.player]!.x, state.players[e.player]!.y, now, 5 + e.count * 1.5);
+            if (e.type === 'pick' && e.player === human) hud().pop(TEXTS.picked[e.kind]!, state.players[human]!.x, state.players[human]!.y, 1.4, e.kind === 2 ? 'gold' : '', now);
+            if (e.type === 'out') {
+              const { x, y } = RULES.exits[e.exit]!;
+              if (seeks) hud().hear(state, human, x, y, now);
+              else hud().pop(`+${e.points}`, x, y, 1.7, 'gold', now);
+              if (e.player === human) panel.tell(TEXTS.outNow(e.points));
+            }
+            if (e.type === 'kick') {
+              const { x, y } = state.players[e.whom]!;
+              if (seeks) hud().hear(state, human, x, y, now);
+              if (e.whom === human) panel.tell(TEXTS.kickedYou(name(e.player), e.lost >= 0));
             }
             if (e.type === 'wrong') {
               const { x, y } = stashOf(state.stash).things[e.thing]!;
               hud().pop(TEXTS.fine, x, y, 1.2, 'red', now);
-              if (e.tip === human) panel.tell(TEXTS.tipped);
             }
             if (e.type === 'found') {
               const { x, y } = state.players[e.whom]!;
-              hud().pop('+2', x, y, 1.9, 'gold', now);
-              if (e.whom === human) panel.tell(e.tip >= 0 ? TEXTS.betrayed(name(e.tip)) : TEXTS.foundYou);
-              else if (seeks) panel.tell(TEXTS.found(name(e.whom)));
-              else if (e.tip === human) panel.tell(TEXTS.tipped);
+              hud().pop(`+${e.points}`, x, y, 1.9, 'gold', now);
+              if (e.whom === human) panel.tell(TEXTS.foundYou(name(e.player)));
+              else if (e.player === human) panel.tell(TEXTS.found(name(e.whom), e.points));
             }
             if (e.type === 'pellet' && e.whom === human) panel.tell(TEXTS.pellet);
           }
@@ -100,18 +114,21 @@ export const openJunk: OpenMinigame = (stage) =>
           panel.score(placesOf(state), state.players.map((p) => p.points), cast, human, (id) => Hud.badge(state, id));
           const { hints } = TEXTS;
           const me = state.players[human]!;
-          const seeks = human === seekerOf(state);
-          const text = state.phase === 'hide' ? (seeks ? '' : hints.hide) : state.phase !== 'hunt' ? '' : seeks ? hints.seek : isHidden(state, human) ? (state.tick - state.huntAt < 5 * TICKS_PER_SECOND ? hints.still : hints.sing) : hints.found;
-          // Każdą podpowiedź widać tylko przez pierwsze dwie rundy, potem wiadomo.
-          panel.hint(state.round < 2 || (seeks && !me.finds) ? text : '');
+          const seeks = seeksNow(state, human);
+          // Za oknem odlicza się powrót.
+          if (isOut(state, human) && !quiet) panel.announce(String(Math.max(1, Math.ceil((me.foundAt + RULES.found.back - state.tick) / TICKS_PER_SECOND))));
+          else if (!quiet) panel.announce('');
+          const text = state.phase === 'hide' ? (seeks ? '' : hints.hide) : state.phase !== 'hunt' ? '' : seeks ? hints.seek : me.foundAt >= 0 ? hints.out : me.loot.length ? hints.full : hints.steal;
+          // Podpowiedzi widać, dopóki ktoś nie pokaże, że już wie: raz wyniesie łup albo kogoś znajdzie.
+          panel.hint(seeks ? (me.finds ? '' : text) : me.stole && !isOut(state, human) ? '' : text);
           hud().update(state, human, cast, world, now);
         },
         results: (state) => ({
           points: state.players.map((p) => p.points),
-          columns: [TEXTS.columns.finds, TEXTS.columns.cheek, TEXTS.columns.tips, TEXTS.columns.caught],
+          columns: [TEXTS.columns.finds, TEXTS.columns.stole, TEXTS.columns.cheek, TEXTS.columns.caught],
           cells: (id) => {
             const p = state.players[id]!;
-            return [p.finds, p.cheek, p.tips, p.caught];
+            return [p.finds, p.stole, p.cheek, p.caught];
           },
         }),
       };

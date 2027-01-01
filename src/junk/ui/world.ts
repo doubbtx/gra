@@ -3,13 +3,13 @@ import type { Look } from '../../game/shell.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { Quality } from '../../ui/quality.ts';
 import { glow } from '../../ui/yard.ts';
-import { BITS, LOOK } from '../data/look.ts';
+import { BITS, LOOK, THEMES } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
-import { KINDS } from '../data/things.ts';
-import { footAt, isHidden, modelAt, seekerOf } from '../sim/junk.ts';
-import { sightOf, stashOf } from '../sim/stash.ts';
+import { DARK, KINDS, LOOT, PLACES } from '../data/things.ts';
+import { isHidden, isOut, modelAt, palAt, seekersOf, seeks } from '../sim/junk.ts';
+import { placeOf, sightOf, stashOf } from '../sim/stash.ts';
 import type { GameEvent, JunkState, Player } from '../sim/types.ts';
-import { bootModel, hallModel, rackModel, shotgunModel, thingModel } from './models.ts';
+import { bootModel, hallModel, prizeModel, rackModel, shotgunModel, thingModel, type Hall } from './models.ts';
 
 type Mode = 'menu' | 'photo' | 'gun' | 'behind' | 'show';
 type Man = { plain: Figure; armed: Figure; boots: THREE.Object3D[]; walked: number; yaw: number; yell: number };
@@ -18,12 +18,16 @@ type Wobble = { since: number; x: number; y: number };
 
 const MAX_BITS = 320;
 const MAX_MEN = 8;
+const MAX_LOOT = 12;
 const { eye: EYE } = RULES.seeker;
 const { w: W, h: H } = RULES.hall;
 const WHO = 1000;
 const soft = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
 
-/** Magazyn, graty, generałowie i trzy sposoby patrzenia: z góry, z oczu kwatermistrza i zza grata. */
+/** Latarka kwatermistrza, gdy nie ma prądu: światło i smuga, którą widzą schowani. */
+type Torch = { light: THREE.SpotLight; beam: THREE.Mesh };
+
+/** Sala, graty, łup, generałowie i trzy sposoby patrzenia: z góry, z oczu kwatermistrza i zza grata. */
 export class World {
   readonly art = new Art();
   calm = false;
@@ -34,7 +38,15 @@ export class World {
   private readonly quality: Quality;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(60, 1, 0.05, 70);
-  private readonly hall = hallModel();
+  /** Sale buduje się przy pierwszym wejściu. Numer to miejsce z `PLACES`. */
+  private readonly halls: (Hall | undefined)[] = PLACES.map(() => undefined);
+  private hall: Hall;
+  private site = -1;
+  private readonly sun = new THREE.DirectionalLight('#fff0d2', 2.5);
+  private readonly sky = new THREE.HemisphereLight('#eaf4ff', '#a99a82', 1.9);
+  private readonly torches: Torch[];
+  private readonly prizes: THREE.InstancedMesh[][];
+  private readonly rings: THREE.InstancedMesh;
   private readonly racks = new THREE.Group();
   /** Każdy rodzaj grata to jedna partia brył. Przebrani generałowie są w tej samej partii, więc niczym się nie różnią. */
   private readonly kinds: THREE.InstancedMesh[][];
@@ -65,7 +77,7 @@ export class World {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.scene.background = new THREE.Color(LOOK.dark);
     // Dach nie rzuca cienia, więc światło wpada jak przez świetlik.
-    const sun = new THREE.DirectionalLight('#fff0d2', 2.5);
+    const { sun } = this;
     sun.position.set(6, 15, 8);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -74,16 +86,28 @@ export class World {
     sun.shadow.bias = -0.0008;
     this.quality = new Quality(this.renderer, [sun]);
 
-    this.kinds = KINDS.map((k, kind) => {
-      const model = thingModel(kind);
-      return model.children.map((child) => {
-        const { geometry, material, castShadow } = child as THREE.Mesh;
-        const mesh = new THREE.InstancedMesh(geometry, material as THREE.Material, k.count[1] + MAX_MEN);
-        mesh.castShadow = mesh.receiveShadow = castShadow;
-        mesh.frustumCulled = false;
-        this.scene.add(mesh);
-        return mesh;
-      });
+    const many = (model: THREE.Group, most: number) => model.children.map((child) => {
+      const { geometry, material, castShadow } = child as THREE.Mesh;
+      const mesh = new THREE.InstancedMesh(geometry, material as THREE.Material, most);
+      mesh.castShadow = mesh.receiveShadow = castShadow;
+      mesh.frustumCulled = false;
+      this.scene.add(mesh);
+      return mesh;
+    });
+    this.kinds = KINDS.map((_, kind) => many(thingModel(kind), Math.max(...PLACES.map((place) => place.counts[kind]![1])) + MAX_MEN));
+    this.prizes = LOOT.map((_, kind) => many(prizeModel(kind), MAX_LOOT));
+    this.rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.26, 0.33, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: LOOK.gold, transparent: true, opacity: 0.85, depthWrite: false }), MAX_LOOT);
+    this.rings.frustumCulled = false;
+    this.torches = Array.from({ length: RULES.seekers }, () => {
+      const light = new THREE.SpotLight('#ffe9b8', 95, 17, 0.44, 0.55, 1.5);
+      light.castShadow = true;
+      light.shadow.mapSize.set(1024, 1024);
+      light.shadow.camera.near = 0.3;
+      light.shadow.bias = -0.002;
+      const beam = new THREE.Mesh(new THREE.ConeGeometry(1.75, 5, 20, 1, true).rotateX(-Math.PI / 2).translate(0, 0, 2.5), new THREE.MeshBasicMaterial({ color: '#ffe9b8', transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      light.visible = beam.visible = false;
+      this.scene.add(light, light.target, beam);
+      return { light, beam };
     });
     const gold = new THREE.MeshBasicMaterial({ color: LOOK.gold, side: THREE.BackSide });
     this.outlines = this.kinds.map(([mesh], kind) => {
@@ -105,7 +129,8 @@ export class World {
     this.flash.visible = false;
     this.gun.add(shotgunModel(), this.flash);
     this.camera.add(this.gun);
-    this.scene.add(sun, new THREE.HemisphereLight('#eaf4ff', '#a99a82', 1.9), this.hall.root, this.racks, this.ring, this.dust, this.camera);
+    this.hall = this.enter(0);
+    this.scene.add(sun, this.sky, this.racks, this.ring, this.rings, this.dust, this.camera);
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -129,12 +154,31 @@ export class World {
     this.mode = null;
   }
 
+  /** Pokazuje salę, w której jest ta runda, i zmienia światło. */
+  private enter(site: number): Hall {
+    if (site === this.site) return this.hall;
+    if (this.site >= 0) this.hall.root.visible = false;
+    this.site = site;
+    let hall = this.halls[site];
+    if (!hall) this.scene.add((hall = this.halls[site] = hallModel(site)).root);
+    hall.root.visible = true;
+    const look = THEMES[site]!;
+    this.sun.color.set(look.sun);
+    this.sun.intensity = look.sunlight;
+    this.sky.color.set(look.sky);
+    this.sky.groundColor.set(look.ground);
+    this.sky.intensity = look.fill;
+    this.scene.background = new THREE.Color(look.back);
+    return hall;
+  }
+
   private lay(state: JunkState): void {
     if (state.stash === this.stash) return;
     this.stash = state.stash;
+    this.hall = this.enter(placeOf(state.stash));
     for (const rack of this.racks.children) for (const mesh of rack.children) (mesh as THREE.Mesh).geometry.dispose();
     this.racks.clear();
-    stashOf(state.stash).racks.forEach((rack, i) => this.racks.add(rackModel(rack, 11 + i * 7 + (state.stash % 89))));
+    stashOf(state.stash).racks.forEach((rack, i) => this.racks.add(rackModel(rack, 11 + i * 7 + (state.stash % 89), THEMES[this.site]!.shelves)));
     this.wobbles.clear();
     this.bits.length = 0;
   }
@@ -160,17 +204,26 @@ export class World {
       if (e.type === 'pellet' && e.whom === human) this.shake = 0.8;
       if (e.type === 'change') {
         const p = state.players[e.player]!;
-        if (state.phase === 'hide' && human === seekerOf(state)) continue;
+        if (state.phase === 'hide' && seeks(state, human)) continue;
         for (let i = 0; i < 12; i++) this.spray(p.x, 0.3 + Math.random() * 0.7, p.y, 1.8, LOOK.smoke, 0.16, true);
       }
       if (e.type === 'kick') {
         const p = state.players[e.player]!;
-        const at = e.whom >= 0 ? state.players[e.whom]! : stashOf(state.stash).things[e.thing]!;
+        const at = state.players[e.whom]!;
         const far = Math.hypot(at.x - p.x, at.y - p.y) || 1;
-        this.wobbles.set(e.whom >= 0 ? WHO + e.whom : e.thing, { since: state.tick, x: (at.x - p.x) / far, y: (at.y - p.y) / far });
+        this.wobbles.set(WHO + e.whom, { since: state.tick, x: (at.x - p.x) / far, y: (at.y - p.y) / far });
         for (let i = 0; i < 5; i++) this.spray(at.x, 0.2, at.y, 1.6, LOOK.smoke, 0.11, true);
+        if (e.whom === human) this.shake = 0.5;
       }
       if (e.type === 'noise') this.men[e.player]!.yell = 1;
+      if (e.type === 'pick') {
+        const p = state.players[e.player]!;
+        for (let i = 0; i < 8; i++) this.spray(p.x, 0.15, p.y, 1.4, LOOK.gold, 0.05, false);
+      }
+      if (e.type === 'out') {
+        const at = RULES.exits[e.exit]!;
+        for (let i = 0; i < 20; i++) this.spray(at.x, 1 + Math.random() * 0.6, at.y, 2.6, i % 3 ? LOOK.gold : LOOK.smoke, 0.07, i % 3 === 0);
+      }
       if (e.type === 'show' && state.phase === 'show') state.players.forEach((p, id) => isHidden(state, id) && Array.from({ length: 14 }, () => this.spray(p.x, 0.3 + Math.random() * 0.9, p.y, 2.4, LOOK.smoke, 0.17, true)));
     }
   }
@@ -203,22 +256,23 @@ export class World {
 
   render({ state, alpha, time, dt, eye }: Look<JunkState>): void {
     this.lay(state);
-    const seeker = seekerOf(state);
     const over = state.phase === 'show' || state.phase === 'over';
-    const mode: Mode = eye < 0 ? 'menu' : over ? 'show' : eye !== seeker ? 'behind' : state.phase === 'hide' ? 'photo' : 'gun';
+    const mode: Mode = eye < 0 ? 'menu' : over ? 'show' : !seeks(state, eye) ? 'behind' : state.phase === 'hide' ? 'photo' : 'gun';
     const now = state.tick + (state.phase === 'over' ? 0 : alpha);
     const back = (alpha - 1) / 60;
     const at = (p: Player) => ({ x: p.x + p.vx * back, y: p.y + p.vy * back });
     this.used.length = 0;
     KINDS.forEach(() => this.used.push(0));
     const { things } = stashOf(state.stash);
-    things.forEach((t, i) => state.gone.includes(i) || this.place(t.kind, t.x, t.y, Math.atan2(t.dirX, t.dirY), 0, 0, i, now));
+    things.forEach((t, i) => state.gone.includes(i) || this.stand(t.kind, t.x, t.y, Math.atan2(t.dirX, t.dirY), 0, 0, i, now));
     this.people(state, at, now, time, dt, mode, eye);
     this.kinds.forEach((list, kind) => list.forEach((mesh) => {
       mesh.count = this.used[kind]!;
       mesh.instanceMatrix.needsUpdate = true;
     }));
     this.pointOut(state, eye, mode, at, now);
+    this.lootOn(state, mode, now, time);
+    this.lights(state, at, mode, eye);
     this.scatter(dt);
     this.shoot(state, at, mode, eye, time, dt);
     this.hall.lid.visible = mode === 'gun' || mode === 'behind';
@@ -228,7 +282,7 @@ export class World {
 
   private readonly dummy = new THREE.Object3D();
   /** Stawia grat. Kopnięty chwieje się tak samo, czy jest prawdziwy, czy ktoś w nim siedzi. */
-  private place(kind: number, x: number, y: number, yaw: number, up: number, roll: number, key: number, now: number): void {
+  private stand(kind: number, x: number, y: number, yaw: number, up: number, roll: number, key: number, now: number): void {
     const { dummy } = this;
     dummy.position.set(x, up, y);
     dummy.rotation.set(0, yaw, 0);
@@ -246,24 +300,24 @@ export class World {
   }
 
   private people(state: JunkState, at: (p: Player) => { x: number; y: number }, now: number, time: number, dt: number, mode: Mode, eye: number): void {
-    const seeker = seekerOf(state);
     const shown = state.phase === 'show' || state.phase === 'over';
     this.men.forEach((man, id) => {
       const p = state.players[id]!;
       const { x, y } = at(p);
       const speed = Math.hypot(p.vx, p.vy);
       const disguised = p.kind >= 0 && !shown;
-      // Kwatermistrz czeka za drzwiami, a na zdjęciu sprzed inwentaryzacji nie ma nikogo.
-      const away = mode === 'photo' || (id === seeker && state.phase === 'hide') || (mode === 'gun' && id === eye);
-      const figure = id === seeker ? man.armed : man.plain;
-      (id === seeker ? man.plain : man.armed).root.visible = false;
+      const boss = seeks(state, id);
+      // Kwatermistrze czekają za drzwiami, znaleziony za oknem, a na zdjęciu sprzed inwentaryzacji nie ma nikogo.
+      const away = mode === 'photo' || (boss && state.phase === 'hide') || (mode === 'gun' && id === eye) || isOut(state, id);
+      const figure = boss ? man.armed : man.plain;
+      (boss ? man.plain : man.armed).root.visible = false;
       figure.root.visible = !away && !disguised;
       const moving = disguised && speed > 0.25 && !away;
       man.yell = Math.max(0, man.yell - dt * 2.6);
       if (disguised && !away) {
         man.walked += dt * speed * 5.5;
         // Podniesiony grat kołysze się na boki.
-        this.place(p.kind, x, y, Math.atan2(p.dirX, p.dirY), moving ? 0.13 + Math.abs(Math.sin(man.walked)) * 0.05 : 0, moving ? Math.sin(man.walked) * 0.07 : 0, WHO + id, now);
+        this.stand(p.kind, x, y, Math.atan2(p.dirX, p.dirY), moving ? 0.13 + Math.abs(Math.sin(man.walked)) * 0.05 : 0, moving ? Math.sin(man.walked) * 0.07 : 0, WHO + id, now);
       }
       man.boots.forEach((boot, i) => {
         boot.visible = moving;
@@ -277,11 +331,11 @@ export class World {
       if (!figure.root.visible) return;
       const front = shown ? 0 : Math.atan2(p.lookX, p.lookY);
       man.yaw += Math.atan2(Math.sin(front - man.yaw), Math.cos(front - man.yaw)) * (dt ? soft(dt, 16) : 1);
-      const joy = shown && p.foundAt < 0 && id !== seeker ? Math.abs(Math.sin(time / 180 + id)) * 0.22 : 0;
+      const joy = shown && p.gained > 0 ? Math.abs(Math.sin(time / 180 + id)) * 0.22 : 0;
       figure.root.position.set(x, joy, y);
       figure.root.rotation.y = man.yaw;
       const side = -(p.vx * Math.cos(man.yaw) - p.vy * Math.sin(man.yaw));
-      figure.pose({ loaded: true, speed: shown ? 0 : speed, sideSpeed: shown ? 0 : side, forward: p.vx * Math.sin(man.yaw) + p.vy * Math.cos(man.yaw), slope: id === seeker ? p.tilt : 0, charging: false, stunned: !shown && now < p.stunUntil, stack: [], time: time + id * 300, dt });
+      figure.pose({ loaded: true, speed: shown ? 0 : speed, sideSpeed: shown ? 0 : side, forward: p.vx * Math.sin(man.yaw) + p.vy * Math.cos(man.yaw), slope: boss ? p.tilt : 0, charging: false, stunned: !shown && now < p.stunUntil, stack: [], time: time + id * 300, dt });
     });
   }
 
@@ -289,7 +343,7 @@ export class World {
   private pointOut(state: JunkState, eye: number, mode: Mode, at: (p: Player) => { x: number; y: number }, now: number): void {
     for (const outline of this.outlines) outline.visible = false;
     this.ring.visible = false;
-    if (mode !== 'behind') return;
+    if (mode !== 'behind' || isOut(state, eye)) return;
     const me = state.players[eye]!;
     const spot = at(me);
     this.ring.visible = true;
@@ -297,10 +351,10 @@ export class World {
     if (now < me.readyAt) return;
     const { things } = stashOf(state.stash);
     let target: { x: number; y: number; dirX: number; dirY: number; kind: number } | null = null;
-    if (me.foundAt >= 0) {
-      const { thing, whom } = footAt(state, eye);
-      target = whom >= 0 ? { ...state.players[whom]!, ...at(state.players[whom]!) } : (things[thing] ?? null);
-    } else {
+    const pal = palAt(state, eye);
+    if (me.foundAt >= 0) return;
+    if (pal >= 0) target = { ...state.players[pal]!, ...at(state.players[pal]!) };
+    else {
       const like = modelAt(state, eye);
       if (like >= 0 && things[like]!.kind !== me.kind) target = things[like]!;
     }
@@ -309,6 +363,60 @@ export class World {
     outline.visible = true;
     outline.position.set(target.x, 0, target.y);
     outline.rotation.y = Math.atan2(target.dirX, target.dirY);
+  }
+
+  /** Łup leży na podłodze. Schowani widzą przy nim złote kółko, a kwatermistrz tylko to, co leży. */
+  private lootOn(state: JunkState, mode: Mode, now: number, time: number): void {
+    const { dummy } = this;
+    const used = LOOT.map(() => 0);
+    let rings = 0;
+    for (const l of state.loot.slice(0, MAX_LOOT)) {
+      // Nowa rzecz wyrasta z podłogi, zamiast pojawić się znikąd.
+      const grown = Math.max(0, Math.min(1, (now - l.at + 20) / 20));
+      if (!grown) continue;
+      dummy.position.set(l.x, 0, l.y);
+      dummy.rotation.set(0, l.x * 7 + l.y * 3, 0);
+      dummy.scale.setScalar(grown);
+      dummy.updateMatrix();
+      const at = used[l.kind]!++;
+      for (const mesh of this.prizes[l.kind]!) mesh.setMatrixAt(at, dummy.matrix);
+      dummy.position.y = 0.025;
+      dummy.scale.setScalar(grown * (this.calm ? 1 : 1 + Math.sin(time / 260 + l.x) * 0.09) * (l.kind === 2 ? 1.25 : 1));
+      dummy.updateMatrix();
+      this.rings.setMatrixAt(rings++, dummy.matrix);
+    }
+    dummy.scale.setScalar(1);
+    this.prizes.forEach((list, kind) => list.forEach((mesh) => {
+      mesh.count = used[kind]!;
+      mesh.instanceMatrix.needsUpdate = true;
+    }));
+    this.rings.visible = mode === 'behind' || mode === 'menu';
+    this.rings.count = rings;
+    this.rings.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Po ciemku kwatermistrze świecą latarkami, a schowani widzą trochę lepiej, bo inaczej nie znaleźliby drogi. */
+  private lights(state: JunkState, at: (p: Player) => { x: number; y: number }, mode: Mode, eye: number): void {
+    const night = this.site === DARK;
+    const bosses = seekersOf(state);
+    this.torches.forEach(({ light, beam }, i) => {
+      const id = bosses[i] ?? -1;
+      light.visible = night;
+      const on = night && id >= 0 && state.phase === 'hunt';
+      light.intensity = on ? 95 : 0;
+      beam.visible = on && id !== eye;
+      if (!on) return;
+      const p = state.players[id]!;
+      const { x, y } = at(p);
+      // Własną latarkę widać z oczu, więc trochę obok lufy i tam, gdzie się patrzy w tej klatce.
+      const own = mode === 'gun' && id === eye;
+      const [lx, ly, tilt] = own ? [Math.sin(this.yaw), Math.cos(this.yaw), Math.tan(this.pitch)] : [p.lookX, p.lookY, p.tilt];
+      light.position.set(x - ly * 0.15 + lx * (own ? 0.75 : 0.3), EYE - (own ? 0.1 : 0.22), y + lx * 0.15 + ly * (own ? 0.75 : 0.3));
+      light.target.position.set(light.position.x + lx * 5, light.position.y + tilt * 5, light.position.z + ly * 5);
+      beam.position.copy(light.position);
+      beam.lookAt(light.target.position);
+    });
+    if (night) this.sky.intensity = THEMES[DARK]!.fill * (mode === 'gun' ? 0.62 : mode === 'behind' ? 1.5 : 1.9);
   }
 
   private scatter(dt: number): void {
@@ -375,7 +483,7 @@ export class World {
         const { x, y } = at(state.players[eye]!);
         // Kamera krąży wokół grata i nie wchodzi w regały ani w ściany.
         // Za generałem jest wyżej niż za gratem, bo generał zasłania to, co kopie.
-        const tall = state.players[eye]!.foundAt >= 0 ? 0.6 : 0;
+        const tall = state.players[eye]!.foundAt >= 0 ? 0.6 : Math.max(0, (KINDS[state.players[eye]!.kind]?.h ?? 1) - 1.1);
         const lift = Math.max(0.06, Math.min(1.25, 0.5 + tall * 0.3 - this.pitch * 0.9));
         const [dx, dz] = [-Math.sin(this.yaw) * Math.cos(lift), -Math.cos(this.yaw) * Math.cos(lift)];
         const { racks } = stashOf(state.stash);
@@ -383,8 +491,11 @@ export class World {
         const seen = sightOf(racks, x, y, x + dx * 3.7, y + dz * 3.7);
         const room = Math.max(0.7, seen < 1 ? Math.min(most, seen * 3.7 - 0.25) : most);
         this.back += (room - this.back) * (fresh || room < this.back ? 1 : soft(dt, 5));
-        from.set(x + dx * this.back, 0.75 + tall + Math.sin(lift) * 3.5 * Math.max(0.55, this.back / 3.5), y + dz * this.back);
-        to.set(x + Math.sin(this.yaw) * 1.6, 0.85 + tall * 0.6, y + Math.cos(this.yaw) * 1.6);
+        // Pod ścianą nie ma miejsca za plecami, więc kamera idzie w górę i patrzy bardziej pod nogi.
+        const tight = Math.max(0, 1 - this.back / 2.4);
+        const ahead = 1.6 - tight * 0.9;
+        from.set(x + dx * this.back, 0.75 + tall + Math.sin(lift) * 3.5 * Math.max(0.55, this.back / 3.5) + tight * 1.5, y + dz * this.back);
+        to.set(x + Math.sin(this.yaw) * ahead, 0.85 + tall * 0.6 - tight * 0.5, y + Math.cos(this.yaw) * ahead);
       } else {
         const tilt = mode === 'photo' ? 0.1 : mode === 'show' ? 0.5 : 0.72;
         fov = 38;

@@ -26,7 +26,7 @@ export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> 
   heroes: { name: 'Atest na pelerynę', how: 'Zryw wraca szybciej, ale mocny cios ładuje się trochę dłużej.' },
   golf: { name: 'Magnes', how: 'Dołek przyciąga Cię z dodatkowych 32 cm.' },
   nail: { name: 'Naparstek', how: 'Pierwsze uderzenie po palcach przy każdym gwoździu uchodzi na sucho i wolno poprawić, ale pięścią walniesz w wieko tylko raz.' },
-  junk: { name: 'Klamerka na nos', how: 'Rzadziej wyrywa Ci się hałas, gdy siedzisz w gracie. Za to brakuje tchu, więc wolniej biegniesz się schować.' },
+  junk: { name: 'Skarpety na butelki', how: 'Łup pod spodem brzęczy dwa razy rzadziej, więc trudniej Cię usłyszeć. Za to mieszczą się dwie rzeczy zamiast trzech.' },
   exam: { name: 'Koperta dla komisji', how: 'Skreśla dwie złe odpowiedzi do każdego pytania, ale zła odpowiedź zabiera dwa punkty zamiast jednego.' },
 };
 
