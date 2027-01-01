@@ -26,6 +26,8 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 
 Przy okazji: 90 pytań z `QUESTIONS.md` do Egzaminu i błędy z `BUGS.md`.
 
+**Animacje generałów** robi drugie AI, zlecenie jest w [ANIMACJE.md](ANIMACJE.md). Do czasu jego końca nie zmieniaj `src/ui/figure.ts`, `model.ts` ani `gesture.ts`.
+
 **Czas minigier.** 90 sekund było tylko punktem odniesienia. Autor: „nie mamy problemu mieć długiej rozgrywki”. Celuj w 2–4 minuty. Za krótkie są Kapral patrzy, Zawody snajperskie i Kto tu jest człowiekiem (80–95 s), a za długi był Chowany (już poprawiony).
 
 ## 1. Czeka na wrażenia autora
