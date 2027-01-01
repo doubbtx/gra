@@ -70,6 +70,14 @@ Mowa: `eleven_v4`, `POST /v1/text-to-dialogue`, `stability` 0.5, wskazówka akto
 | Trąba | Trąba B | 7jaArqowa4tfcVGl7efW |
 | Kapeć | Kapeć C | KbyPYj26Of7Tlc8j0p9n |
 | Halinka | Halinka B | H3pwtT1m5SShuA0WO1Iq |
+| szpachla | Za dużo generałów — szpachla (wybrany) | 7Kl8n2GVu9YqYEi5Ixe8 |
+| oscypek | Za dużo generałów — oscypek (wybrany) | 4vvn5erHbMA6XTG39JlS |
+| smalec | Za dużo generałów — smalec (wybrany) | V7P2btxYouZn1CXDYlHF |
+| szept | Za dużo generałów — szept (wybrany) | Zu0wHEZo0XyNVjyZrbZW |
+| wiatrak | Za dużo generałów — wiatrak (wybrany) | 25QadZWu1a8EYHBEzCwP |
+| kajak | Za dużo generałów — kajak (wybrany) | vbBwLn1I2WY1rIC2Zzox |
+| zurek | Za dużo generałów — zurek (wybrany) | dGZZ2fnlmhjVBkJ0LyHR |
+| cekin | Za dużo generałów — cekin (wybrany) | Tre4HaNsdldDtXZJy3yt |
 
 ## Etap 10
 
