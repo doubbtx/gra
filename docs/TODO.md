@@ -15,7 +15,7 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 | 2 | Kłamca | 14 sekund na ruch, a po czasie gra nic nie kładzie, tylko przepada kolejka i 2 punkty. Sprawdza tylko następna osoba, a reszta może zgłosić „Ściema!”. Partia 3 minuty | **Zrobione** |
 | 2 | Portret pamięciowy | Bez podmieniania cudzych portretów, a szpiega widać trochę dłużej | **Zrobione** |
 | 2 | Jeden nabój | Trafienie to punkt na stałe, prowadzący (gwiazda nad głową) to trzy, czapka na głowie po gwizdku to jeden. Mecz 2:30 | **Zrobione** |
-| 3 | Golf armatni | Naprawa. Pomiar z 1 stycznia: żeby trafić za pierwszym razem, trzeba puścić przycisk z dokładnością do 33–50 ms, a losowy strzał trafia w 0,1–0,3% prób. Do tego po pudle nic się nie wie, a ostrzał spada bez zapowiedzi | |
+| 3 | Golf armatni | Strzelanie od nowa: obręcz w miejscu lądowania, tarcza z metrami, parasol w locie, kartka z tym, o ile się chybiło, i zapowiadany ostrzał. Cztery dołki, ostatni podwójnie | **Zrobione** |
 | 4 | Wywiad i artyleria, a z nimi nowy widok mapy | Projekt w `IDEAS.md`. Widok mapy czeka na „tak” | |
 | 5 | Wojna złomów | Widok zza kierownicy, z lusterkiem. Mechaniki wybrane w `IDEAS.md` | |
 | 6 | Zamach na ministra | | |

@@ -1,8 +1,10 @@
 import { Instruments } from './instruments.ts';
 import type { OpenMinigame } from '../../game/minigame.ts';
 import { openShell } from '../../game/shell.ts';
+import { clockOf } from '../../ui/panel.ts';
 import { LAYOUTS, RULES as R } from '../data/rules.ts';
-import { type Golf, type Input, placesOf } from '../sim/golf.ts';
+import { TEXTS } from '../data/texts.ts';
+import { canBrake, type Golf, type Input, placesOf, worth } from '../sim/golf.ts';
 import { GOLF } from '../sim/online.ts';
 import { World } from './world.ts';
 import { Controls } from './controls.ts';
@@ -19,6 +21,8 @@ export const openGolf: OpenMinigame = (stage) =>
       const world = new World(canvas),
         controls = new Controls(canvas);
       let hud: Instruments | undefined;
+      /** Kto raz otworzył parasol, temu już nie trzeba o nim mówić. */
+      let opened = false;
       return {
         world,
         controls,
@@ -28,23 +32,30 @@ export const openGolf: OpenMinigame = (stage) =>
         reset() {
           world.marker = null;
           hud = undefined;
+          opened = false;
         },
         onTick(events, s, i) {
+          const panel = desk.panel(),
+            me = s.players[i]!;
+          hud?.onEvents(events, s, i);
           for (const e of events) {
-            if (e.type === 'blast' && e.victim === i) desk.panel().tell('Zestrzelenie! Teraz masz ochronę');
-            if (e.type === 'shift') desk.panel().tell('Dołek zmienił miejsce!');
-            if (e.type === 'flip' && e.victim === i) desk.panel().tell('Armata odwrócona! R przywraca cel');
+            if (e.type === 'hurry') panel.tell(TEXTS.hurry);
+            if (e.type === 'shift') panel.tell(TEXTS.shift);
+            if (e.type === 'blast' && e.victim === i) panel.tell(TEXTS.downed);
+            if (e.type === 'flip' && e.victim === i) panel.tell(TEXTS.flipped);
+            // Pocisk, który ma wybuchnąć tam, gdzie właśnie lecę.
+            if (e.type === 'shell' && e.player !== i && me.flying && !me.downedAt) {
+              const t = R.flak.delay / 60;
+              if (Math.hypot(me.x + me.vx * t - e.x!, me.y + me.vy * t - e.y!) < R.flak.radius + 4) panel.tell(TEXTS.shell);
+            }
             if (e.player !== i) continue;
-            if (e.type === 'cup') desk.panel().tell(s.players[i]!.shots === 1 ? 'Za pierwszym! +2' : 'W dołku!');
-            if (e.type === 'flip') desk.panel().tell(e.gain ? 'Odwrócona armata! +1' : 'Armata odwrócona!');
-            if (e.type === 'blast') desk.panel().tell(e.victim === -1 ? 'Pudło!' : 'Trafienie!');
-            if (e.type === 'gate') desk.panel().tell('Brama zamknięta!');
-            if (e.type === 'sail') desk.panel().tell('W łopatę wiatraka!');
-            if (e.type === 'train') desk.panel().tell('Pociąg miał pierwszeństwo!');
-            if (e.type === 'crash') desk.panel().tell('Zderzenie!');
-            if (e.type === 'wall') desk.panel().tell('Przeszkoda! Celuj wyżej');
-            if (e.type === 'out') desk.panel().tell('Poza polem! Powrót do armaty');
-            if (e.type === 'mine') desk.panel().tell('Mina!');
+            if (e.type === 'umbrella') opened = true;
+            if (e.type === 'cup') panel.tell(TEXTS.cup(e.gain!, me.shots === 1));
+            if (e.type === 'flip') panel.tell(TEXTS.flip(e.gain!));
+            if (e.type === 'blast') panel.tell(e.victim === -1 ? TEXTS.missed : TEXTS.hit);
+            if (e.type === 'out') panel.tell(TEXTS.out);
+            const bounce = TEXTS.bounce[e.type as keyof typeof TEXTS.bounce];
+            if (bounce) panel.tell(bounce);
           }
         },
         update(s, i, cast) {
@@ -53,10 +64,10 @@ export const openGolf: OpenMinigame = (stage) =>
             p = s.players[i]!;
           hud ??= new Instruments(panel.own);
           world.marker = hud.marker;
-          hud.update(s, i, controls);
+          hud.update(s, i, controls, world.aimed);
           const ready = s.phase === 'ready';
           const sec = Math.ceil((s.phaseEndsAt - s.tick) / 60);
-          panel.time('0:' + String(ready ? R.seconds : sec).padStart(2, '0'), !ready && sec <= 10);
+          panel.time(clockOf(ready ? R.seconds : sec), !ready && sec <= 10);
           panel.score(
             placesOf(s),
             s.players.map((q) => q.points),
@@ -64,21 +75,31 @@ export const openGolf: OpenMinigame = (stage) =>
             i,
             (j) => (s.players[j]!.place ? ' ✓' : ''),
           );
-          panel.announce(ready ? String(sec) : '');
+          panel.announce(ready && sec <= 3 ? String(sec) : '');
+          const tip = LAYOUTS[s.plan[s.hole]!]!.tip;
+          const first = s.hole === 0 && !p.shots;
           panel.hint(
-            !p.place && !p.flying && !p.shots
-              ? s.hole === 0 && !ready
-                ? 'Mysz – celuj   ·   Przytrzymaj i puść lewy przycisk'
-                : LAYOUTS[s.plan[s.hole]!]!.tip
-              : '',
+            ready
+              ? worth(s) > 1
+                ? TEXTS.double
+                : tip
+              : p.place
+                ? ''
+                : first && !p.flying
+                  ? TEXTS.aim
+                  : !opened && canBrake(s, p)
+                    ? TEXTS.umbrella
+                    : !p.shots
+                      ? tip
+                      : '',
           );
         },
         results: (s) => ({
           points: s.players.map((p) => p.points),
-          columns: ['Dołki', 'Strzały', 'Zestrzelenia'],
+          columns: ['Dołki', 'Za pierwszym', 'Strzały', 'Zestrzelenia'],
           cells: (i) => {
             const p = s.players[i]!;
-            return [p.finished, p.total, p.hits];
+            return [p.finished, p.aces, p.total, p.hits];
           },
         }),
       };

@@ -1,4 +1,5 @@
 import { elevation, TRACK, GATE, MILL } from '../sim/course.ts';
+import { ConeGeometry } from 'three';
 import { bake, ball, box, group, limb, paintLast, put, tube } from '../../ui/kit.ts';
 import { LAYOUTS, RULES } from '../data/rules.ts';
 const pi = Math.PI;
@@ -29,6 +30,19 @@ export function gun(color: string, gear: boolean) {
   for (const z of [0.43, -0.5, -1.69]) barrel.add(put(tube(0.84, 0.84, 0.12, gear ? '#60faff' : brass), 0, 0, z, -pi / 2));
   const pivot = put(bake(barrel), 0, 1.35, 0);
   return { root: group(bake(base), pivot), pivot };
+}
+/** Parasol nad głową. Trzonek zaczyna się w ręce. */
+export function umbrella(color: string, trim: string) {
+  const g = group(put(tube(0.05, 0.05, 2.3, steel), 0, 1.15, 0), put(ball(0.11, brass), 0, 2.5, 0));
+  for (let k = 0; k < 8; k++) {
+    const wedge = put(tube(0, 2.15, 0.85, k % 2 ? color : trim, undefined, 1), 0, 2, 0);
+    wedge.geometry = new ConeGeometry(2.15, 0.85, 1, 1, true, (k * pi) / 4, pi / 4);
+    g.add(wedge);
+    const under = put(tube(0, 2.15, 0.85, steel), 0, 1.96, 0);
+    under.geometry = new ConeGeometry(2.12, 0.83, 1, 1, true, (k * pi) / 4, pi / 4).scale(-1, 1, 1);
+    g.add(under);
+  }
+  return bake(g);
 }
 export function flag() {
   const g = group(

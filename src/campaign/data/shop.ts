@@ -24,7 +24,7 @@ export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> 
   bomb: { name: 'Bezpiecznik', how: 'Pierwsza pomyłka przy każdej bombie nic nie kosztuje, a zegar ma 6 sekund więcej.' },
   planes: { name: 'Chłodnica', how: 'Karabin stygnie szybciej, ale samolot jest cięższy i wolniejszy.' },
   heroes: { name: 'Atest na pelerynę', how: 'Zryw wraca szybciej, ale mocny cios ładuje się trochę dłużej.' },
-  golf: { name: 'Magnes', how: 'Dołek przyciąga Cię z dodatkowych 32 cm.' },
+  golf: { name: 'Magnes', how: 'Dołek łapie Cię o 35 cm szerzej.' },
   nail: { name: 'Naparstek', how: 'Pierwsze uderzenie po palcach przy każdym gwoździu uchodzi na sucho i wolno poprawić, ale pięścią walniesz w wieko tylko raz.' },
   junk: { name: 'Skarpety na butelki', how: 'Łup pod spodem brzęczy dwa razy rzadziej, więc trudniej Cię usłyszeć. Za to mieszczą się dwie rzeczy zamiast trzech.' },
   exam: { name: 'Koperta dla komisji', how: 'Skreśla dwie złe odpowiedzi do każdego pytania, ale zła odpowiedź zabiera dwa punkty zamiast jednego.' },

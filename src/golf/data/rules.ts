@@ -1,17 +1,31 @@
 export const RULES = {
-  holes: 3,
-  seconds: 42,
-  flakRadius: 4,
-  reload: 180,
-  closing: 14,
-  ready: 120,
-  charge: 96,
-  speed: 34,
+  holes: 4,
+  seconds: 60,
+  /** Tyle zostaje, gdy połowa jest już w dołku. */
+  closing: 20,
+  /** Przelot kamery od flagi do armat, w tickach. */
+  ready: 210,
+  /** Największa prędkość wylotu i ciążenie, w metrach. */
+  speed: 36,
   gravity: 13,
   muzzle: 2,
-  cup: 1.65,
-  shift: 2,
-  awards: [5, 3, 2, 1],
+  /** Trzymany przycisk przesuwa miejsce lądowania o tyle metrów na tick, tam i z powrotem. */
+  sweep: 0.5,
+  shortest: 4,
+  slope: { min: 0.25, max: 2.6 },
+  /** Promień dołka i dodatek z magnesu. */
+  cup: 2.1,
+  magnet: 0.35,
+  /** Parasol: po ilu tickach lotu, ile zostaje z rozpędu i jak szybko się z nim spada. */
+  umbrella: { after: 20, keep: 0.2, fall: 8 },
+  /** Ostrzał z dołka. Pocisk leci `delay` ticków, więc trzeba celować przed lecącego. */
+  flak: { radius: 5, delay: 42, reload: 150, safe: 300 },
+  shift: 3,
+  awards: [8, 6, 5, 4, 3, 2, 1, 1],
+  ace: 3,
+  flip: 1,
+  /** Punkty na ostatnim dołku, żeby do końca dało się wszystko odrobić. */
+  last: 2,
 };
 export type Patch = { kind: 'hay' | 'cow' | 'mud' | 'mine' | 'ice'; x: number; y: number; r: number };
 export const COURSES = ['Poligon', 'Wieś', 'Zamarznięte jezioro', 'Pole minowe'];
@@ -26,14 +40,14 @@ const rock = (x: number, y: number, w: number, h: number): Block => ({ kind: 'ro
 export const LAYOUTS: Layout[] = [
   {
     cup: { x: 13, y: 72 },
-    tip: 'Poczekaj na otwarcie bramy albo strzel nad nią',
+    tip: 'Strzel w otwartą bramę albo przerzuć ją górą',
     blocks: [fort(-18, 24, 24, 6), fort(16, 28, 21, 9), fort(0, 49, 26, 8), fort(-25, 61, 10, 5)],
     ground: [patch('mud', 0, 17, 5), patch('mud', -11, 39, 7), patch('mud', 17, 47, 5)],
     islands: [],
   },
   {
     cup: { x: -18, y: 55 },
-    tip: 'Przeleć między łopatami wiatraka',
+    tip: 'Omiń łopaty wiatraka. Od siana się odbijesz',
     blocks: [barn(-14, 28), barn(7, 18), barn(15, 46), barn(-29, 42), barn(1, 63)],
     ground: [
       patch('hay', -4, 14, 2.5),
@@ -49,14 +63,14 @@ export const LAYOUTS: Layout[] = [
   },
   {
     cup: { x: -9, y: 91 },
-    tip: 'Uważaj na pociąg, po lodzie suniesz dalej',
+    tip: 'Po lodzie suniesz dalej. Na torach nie stój',
     blocks: [rock(14, 32, 8, 7), rock(-18, 49, 6, 9), rock(3, 68, 6, 6)],
     ground: [patch('ice', 0, 48, 42)],
     islands: [],
   },
   {
     cup: { x: 12, y: 108 },
-    tip: 'Przeskocz przepaść lub odbij się od miny',
+    tip: 'Skacz z półki na półkę. Mina wyrzuci Cię dalej',
     blocks: [],
     islands: [
       { x: 0, y: -4, z: 0, r: 22 },

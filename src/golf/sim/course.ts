@@ -1,4 +1,4 @@
-import { LAYOUTS } from '../data/rules.ts';
+import { LAYOUTS, type Block } from '../data/rules.ts';
 
 // Zawsze wysokość w świecie, także przy locie nad przepaścią.
 export function elevation(id: number, x: number, y: number) {
@@ -15,6 +15,11 @@ export function elevation(id: number, x: number, y: number) {
   if (id === 1) return 6 * ramp((10 - y) / 7);
   return 8 * ramp((6 - y) / 5);
 }
+
+/** Bryła, nad którą albo w której jest ten punkt. */
+export const blockAt = (id: number, x: number, y: number) => LAYOUTS[id]!.blocks.find((b) => Math.abs(x - b.x) < b.w / 2 && Math.abs(y - b.y) < b.d / 2);
+/** Wysokość dachu. Stodoła ma dach spadzisty, reszta płaski, więc można na nim stanąć. */
+export const roofOf = (id: number, b: Block, x: number) => elevation(id, b.x, b.y) + (b.kind === 'barn' ? 7.6 - 0.57 * Math.abs(x - b.x) : b.h);
 
 // Liczby dla widoku i kolizji liczymy z tego samego zegara.
 export const gateHeight = (tick: number) => 16 * Math.min(1, Math.max(0, (Math.abs((tick % 360) - 180) - 40) / 95));

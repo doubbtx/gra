@@ -27,7 +27,7 @@ export -f one
 ahead='const s=game.state,m=s.players[game.me];'
 shots=(
   "heroes|9|3 press Digit1; 5 set game.state.players.forEach(p=>p.picked=true); 8 set $ahead const L=Math.hypot(m.ax,m.ay),f=(id,d,r,u,o)=>Object.assign(s.players[id],{x:m.x+m.ax/L*d+m.ay/L*r,y:m.y+m.ay/L*d-m.ax/L*r,z:9+u,vx:0,vy:0,vz:0,ax:-m.ax/L,ay:-m.ay/L,az:0,how:'fly',stun:s.tick+200,safe:0,hp:130},o);Object.assign(m,{x:m.x+m.ax/L*18,y:m.y+m.ay/L*18,z:9,safe:0});f(1,7,2,1,{power:1,on:s.tick+14,stun:0});f(2,11,-4,3,{how:'flung',vx:-m.ay*.9,vy:m.ax*.9,vz:.1});f(3,16,5,5,{power:0});f(4,22,-1,9,{how:'drop',z:22});f(5,24,7,1,{});f(6,30,-6,8,{});f(7,34,3,12,{}); 8.2 snap a|0.28|0.52|1.55"
-  "golf|11|2.6 down Space; 4.1 up Space; 5.2 snap a|0.5|0.54|1.5"
+  "golf|12|4.6 down Space; 5.75 up Space; 7.2 press Space; 8.2 snap a|0.47|0.5|1.2"
   "nail|11|0.5 set const s=game.state;s.nail=4;Object.assign(s.plan[5],{kind:'plain',wait:60,side:0,fakes:[[48,2]],backs:[]});s.phase='score';s.phaseEndsAt=s.tick+2; 1.9 set game.state.phaseEndsAt=game.state.tick+2; 2.9 set for(const i of [2,5])Object.assign(game.state.players[i],{done:2}); 3.22 snap a|0.5|0.5|1.12"
   "planes|7|5 set $ahead s.players.forEach((q,i)=>{const [d,r,u,...hp]=[[0,0,0,6,5,6,6,8],[66,42,20,6,5,0,6,8],[125,-40,34,2,5,6,6,8],[170,20,40,6,5,6,6,8],[230,70,60,6,5,6,6,8],[70,-44,6,2,2,0,0,3],[250,-90,30,6,5,6,6,8],[290,5,20,6,5,6,6,8]][i];Object.assign(q,{x:60+r,y:-330+d,z:120+u,fx:i%2?-0.6:0.6,fy:0.8,fz:0,tx:0,ty:0,tz:0,bank:i%2?-0.9:0.7,safe:0,hp,how:i===5?'wreck':'fly',since:s.tick})}); Object.assign(m,{fx:0,fy:1,bank:0.5,plane:m.plane+1}); 5.5 snap a|0.5|0.5|1.1"
   "bomb|7|3 set $ahead s.seed=5;m.bomb=1;s.players[4].fuse=54;s.players[2].fuse=20; 3.1 press KeyA; 3.8 move 575 515; 4 snap a|0.43|0.475|1.28"

@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util';
 import { createGolf, placesOf, step } from '../src/golf/sim/golf.ts';
 import { botInput, createBot } from '../src/golf/sim/bots.ts';
 import { SKILL } from '../src/golf/data/bots.ts';
+import { COURSES } from '../src/golf/data/rules.ts';
 const { values } = parseArgs({
   options: {
     games: { type: 'string', default: '200' },
@@ -12,7 +13,7 @@ const { values } = parseArgs({
 });
 const games = Number(values.games),
   n = Number(values.players);
-const tracks = Array.from({ length: 4 }, () => ({ holes: 0, done: 0, hits: 0 }));
+const tracks = COURSES.map((pole) => ({ pole, holes: 0, done: 0, aces: 0, shots: 0, outs: 0, walls: 0, umbrellas: 0, shells: 0, hits: 0, seconds: 0 }));
 let wins = 0,
   seconds = 0,
   cups = 0,
@@ -28,9 +29,18 @@ for (let g = 0; g < games; g++) {
       s,
       bots.map((b, i) => botInput(b, s, i)),
     );
-    if (hole !== s.hole || (s.phase as string) === 'over') track.holes += n;
+    if (hole !== s.hole || (s.phase as string) === 'over') track.holes++;
+    track.seconds += 1 / 60;
     for (const e of s.events) {
-      if (e.type === 'cup') track.done++;
+      if (e.type === 'cup') {
+        track.done++;
+        track.aces += Number(s.players[e.player]!.shots === 1);
+      }
+      if (e.type === 'fire') track.shots++;
+      if (e.type === 'out') track.outs++;
+      if (e.type === 'wall') track.walls++;
+      if (e.type === 'umbrella') track.umbrellas++;
+      if (e.type === 'shell') track.shells++;
       if (e.type === 'blast' && e.victim !== -1) track.hits++;
     }
   }
@@ -56,4 +66,17 @@ console.log(
   flips / games,
 );
 
-console.table(tracks.map((t) => ({ ...t, procent: Math.round((t.done * 100) / t.holes) })));
+console.table(
+  tracks.map((t) => ({
+    pole: t.pole,
+    'w dołku %': Math.round((t.done * 100) / t.holes / n),
+    'za pierwszym %': Math.round((t.aces * 100) / t.holes / n),
+    'strzałów na osobę': +(t.shots / t.holes / n).toFixed(1),
+    'poza pole': +(t.outs / t.holes).toFixed(1),
+    'w mur': +(t.walls / t.holes).toFixed(1),
+    parasole: +(t.umbrellas / t.holes).toFixed(1),
+    ostrzał: +(t.shells / t.holes).toFixed(1),
+    zestrzeleni: +(t.hits / t.holes).toFixed(1),
+    sekund: Math.round(t.seconds / t.holes),
+  })),
+);

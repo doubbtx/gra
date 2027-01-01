@@ -8,6 +8,7 @@ export const GOLF: Rules<Golf, Input, ReturnType<typeof createBot>> = {
     x: axis,
     y: axis,
     slope: { ...axis, limit: 3000 },
+    reach: { scale: 100, limit: 12000, with: 'fire' },
     hold: 'held',
     fire: 'press',
     blast: 'press',
@@ -23,7 +24,7 @@ export const GOLF: Rules<Golf, Input, ReturnType<typeof createBot>> = {
     s.players[i]!.gear = true;
   },
   tally: (s) => s.players.map((p) => ({ hits: p.finished + p.flips + p.hits, falls: p.falls })),
-  mine: (e, s, i) => e.type === 'fire' && e.player === i && s.phase === 'play',
+  mine: (e, s, i) => (e.type === 'fire' || e.type === 'umbrella') && e.player === i && s.phase === 'play',
   view: (ahead, sure) => ({ ...ahead, players: ahead.players.map((p, i) => ({ ...p, points: sure.players[i]!.points })) }),
   movers: (s) => s.players,
 };

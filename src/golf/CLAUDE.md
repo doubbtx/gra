@@ -1,24 +1,35 @@
 # Golf armatni
 
-Na /golf/ i w losowaniu. Autor chciał wyraźnie różnych tras, ruchomych przeszkód, ciekawszego lotu, przyrządów przy armacie i zajęcia po trafieniu. Każdy z trzech dołków trwa do 42 s. Gdy przynajmniej połowa trafi, zostaje najwyżej 14 s. Kolejność daje 5, 3, 2 i 1 pkt, as daje +2, pierwsze odwrócenie armaty na polu +1. Przy remisie najpierw licz dołki, potem mniej strzałów. Trafienia w tym samym ticku są równorzędne.
+Każdy strzela sobą z armaty do flagi. Gdzie spadnie, tam stoi jego następna armata. Cztery dołki, każdy na innym polu i w losowej kolejności, po 60 s. Gdy połowa jest w dołku, zostaje 20 s i gra o tym mówi.
 
-- Mysz zmienia kierunek i kąt. Lewy przycisk nabija proch, puszczenie strzela. R obraca na dołek. Przytrzymaj Q, aby zobaczyć trasę. Zamiast myszy działają też strzałki i spacja. Wiatr jest przyspieszeniem wzdłuż x. Na obrotowej tarczy kierunek zależy od ustawienia kamery.
-- Po trafieniu widok z góry. Klik w czerwony okrąg strąca lecącego generała. R przesuwa flagę o 2 m w stronę celownika raz na dołek. Ostrzał nie daje punktów. Przeładowanie trwa 3 s. Kto już raz dostał na tym dołku, jest bezpieczny. Ochrona obejmuje też lot nisko nad ziemią i ostatnie 6 m od flagi. Na 5 s przed końcem blokujemy ostrzał i przesuwanie dołka.
-- W sim/golf.ts x rośnie na wschód, y w głąb pola, z to wysokość nad poziomem odniesienia w metrach. Nie odejmuj gruntu drugi raz. Z velocity korzystają lot i kropki nad lufą. Siłę liczy gra w tickach trzymania, fire to pojedyncze puszczenie albo przesunięcie flagi. Osobny rozkaz blast niesie współrzędne ax i ay. W widoku z góry guardView w ui/world.ts daje rozmiar i środek dla kamery i celownika.
-- Dołki są bez powtórzeń w partii. LAYOUTS w data/rules.ts i sim/course.ts opisują teren dla symulacji i makiety. Ruchome części w ui/mechanisms.ts mają ten sam zegar co kolizje. Wiatrak liczony bez sinusa. Magnes ze sklepu dodaje 32 cm do promienia trafienia. Po lądowaniu armata sama patrzy w stronę dołka.
-- Nagrania są z istniejącej puli. Nie ma nowych kwestii.
+Punkty: 8, 6, 5, 4, 3, 2, 1, 1 za kolejność, +3 za pierwszy strzał, +1 raz na dołek za odwrócenie cudzej armaty. Ostatni dołek liczy się podwójnie, żeby dało się odrobić. Przy remisie najpierw liczą się dołki, potem mniej strzałów.
 
-## Trasy
+## Strzał
 
-- Poligon. Brama pomiędzy bunkrami i flaga 9 m ponad startem.
-- Wieś. Start 6 m nad wsią, wiatrak na torze lotu, stodoły, odbijające siano i krowy.
-- Zamarznięte jezioro. Start 8 m nad taflą, rozpęd na lodzie i przejeżdżający pociąg.
-- Pole minowe. Pięć skał, od 4 m poniżej startu do 17 m nad nim. Miny wyrzucają dalej. Boty celują w pośrednią półkę.
+- Mysz obraca lufę i ją podnosi. Trzymany przycisk przesuwa miejsce lądowania równo o pół metra na tick, do końca zasięgu i z powrotem (`reachOf`). Puszczenie strzela. Krótkie kliknięcie nic nie robi, prawy przycisk odkłada proch.
+- Zielona obręcz i tarcza z metrami pokazują lądowanie **bez wiatru i ruchomych przeszkód** (`landing`). Poprawka na wiatr należy do gracza i to jest tu cała sztuka. Czerwona obręcz to mur, przepaść albo koniec pola.
+- Klik w locie otwiera parasol, raz na lot. Hamuje i zrzuca w białą obręcz (`dropping`). Tak poprawia się za długi strzał albo ucieka przed ostrzałem.
+- Po strzale nad tarczą z metrami wisi kartka: o ile za krótko, o ile w bok i ile dołożył wiatr (`missOf`).
+- Mur odbija, na płaskim dachu się staje, ze stodoły się zjeżdża. Siano i mina wyrzucają dalej, krowa oddaje. W błocie armata rusza później. Kto stoi na torach, tego zabiera pociąg. Kto wypadnie z pola, wraca do ostatniej armaty.
+
+## Po trafieniu
+
+Widok z góry. Klik wysyła pocisk, który wybucha po 0,7 s, więc trzeba celować przed lecącego. Cel widzi czerwony słup i słyszy gwizd. Jeden lot można zestrzelić raz. R przesuwa flagę o 3 m, raz na dołek, a flaga idzie tam powoli. W ostatnich 5 sekundach ostrzału nie ma.
+
+## Kod
+
+- `sim/flight.ts` to fizyka lotu. Tej samej funkcji `advance` używa gra, podgląd i bot, więc obręcz nie kłamie.
+- `sim/course.ts` i `LAYOUTS` w `data/rules.ts` opisują teren dla symulacji i makiety. x rośnie na wschód, y w głąb pola, z to wysokość w świecie. Nie odejmuj gruntu drugi raz.
+- `reach` idzie przez sieć razem z `fire`, więc strzał leci tak daleko, jak gracz widział, nawet przy opóźnieniu.
+- Na początku dołka kamera leci od flagi do własnej armaty (`R.ready`), a przy nabijaniu idzie w górę.
+
+## Co mówi autor
+
+- Chciał różnych tras, ruchomych przeszkód, ciekawszego lotu, przyrządów przy armacie i zajęcia po trafieniu.
+- 1 stycznia o poprzedniej wersji: „wciąż mnie nie zadowolił”. Żeby trafić za pierwszym razem, trzeba było puścić przycisk z dokładnością do 33–50 ms, po pudle nic się nie wiedziało, a ostrzał spadał bez zapowiedzi.
 
 ## Pomiar
 
-npm run sim:golf -- --games 200 --players 8 --first hard
+`npm run sim:golf -- --games 200 --players 8 --first hard`. Głupie strategie: `full` (zawsze pełna moc), `windless` (nie poprawia na wiatr), `peaceful` (nie strzela z dołka), `idle`.
 
-W ośmiu lepszy bot wygrał 62% (przed zmianami 54%). Partia trwała średnio 103 s (wcześniej 121 s). Dołki kończyło odpowiednio 85%, 85%, 88% i 83% graczy. --first full zawsze strzela z pełną mocą, --first idle nic nie robi, --first peaceful nie strzela do innych ani nie przesuwa flagi.
-
-W pozostałych próbach po 200 partii na ośmiu graczy zwykły bot wygrał 11,5%, grający bez ostrzału i przesuwania flagi 17,5%, a strzelający wyłącznie z pełną mocą 0%.
+Ostatni wynik: lepszy bot wygrywa 52% w ośmiu i 65% w pięciu, `full` 0%, `windless` 4%, `peaceful` 15% (po równo 13%). Dołek kończy 91–94% graczy, za pierwszym razem trafia co czwarty, na Polu minowym nikt, bo są tam co najmniej dwa skoki. Partia botów trwa 2:30. Okno na trafienie przy dobrej poprawce na wiatr ma 120–230 ms.

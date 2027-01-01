@@ -1,4 +1,12 @@
+import { RULES as R } from '../data/rules.ts';
+import { farthest, reachOf } from '../sim/flight.ts';
 import { IDLE, type Golf } from '../sim/golf.ts';
+
+const LOW = Math.atan(R.slope.min),
+  HIGH = Math.atan(R.slope.max);
+/** Krótsze kliknięcie to pomyłka, a nie strzał pod nogi. */
+const BRIEF = 7;
+
 export class Controls {
   active = false;
   onRelease = () => {};
@@ -12,8 +20,9 @@ export class Controls {
   ax = 0;
   ay = 0;
   private guard = false;
+  private air = false;
   yaw = 0;
-  pitch = 0.7;
+  pitch = 0.75;
   constructor(surface: HTMLElement) {
     this.surface = surface;
     addEventListener('pointermove', (e) => {
@@ -23,14 +32,19 @@ export class Controls {
         this.ay -= e.movementY * 0.115;
         return;
       }
-      this.yaw += e.movementX * 0.003;
-      this.pitch -= e.movementY * 0.002;
+      if (this.air) return;
+      this.yaw += e.movementX * 0.0022;
+      this.pitch -= e.movementY * 0.0017;
     });
     surface.addEventListener('mousedown', (e) => {
-      if (!this.active || e.button !== 0) return;
+      if (!this.active) return;
+      // Prawy przycisk odkłada proch z powrotem.
+      if (e.button === 2) this.hold = false;
+      if (e.button !== 0) return;
       if (!this.locked) this.capture();
-      this.hold = true;
+      this.press();
     });
+    surface.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mouseup', (e) => {
       if (e.button === 0) this.shoot();
     });
@@ -40,7 +54,7 @@ export class Controls {
       if (e.code === 'KeyR') this.home = true;
       if (e.code === 'Space') {
         e.preventDefault();
-        this.hold = true;
+        this.press();
       }
     });
     addEventListener('keyup', (e) => {
@@ -55,6 +69,11 @@ export class Controls {
   }
   get overview() {
     return this.keys.has('KeyQ');
+  }
+  /** W locie i przy fladze liczy się samo naciśnięcie, przy armacie dopiero puszczenie. */
+  private press() {
+    if (this.air || this.guard) this.fire = true;
+    else this.hold = true;
   }
   private shoot() {
     if (this.hold) this.fire = true;
@@ -82,19 +101,25 @@ export class Controls {
   }
   take(s: Golf, i: number) {
     const p = s.players[i]!;
-    const stamp = [s.hole, p.total, p.turned, p.place, p.flying].join('/');
+    const stamp = [s.hole, p.total, p.turned, p.place, p.flying, p.landed].join('/');
     if (stamp !== this.stamp) {
       this.stamp = stamp;
       this.guard = !!p.place;
+      this.air = p.flying;
       if (this.guard) {
         this.ax = s.cup.x;
         this.ay = s.cup.y - 16;
       }
       this.yaw = Math.atan2(p.dx, p.dy);
-      if (!p.shots) this.pitch = 0.7;
+      if (!p.shots) this.pitch = 0.75;
       this.fire = this.hold = this.home = false;
     }
-    if (p.flying || p.ready > s.tick) {
+    if (p.flying) {
+      const fire = this.fire;
+      this.fire = false;
+      return fire ? { ...IDLE, x: p.dx, y: p.dy, fire } : IDLE;
+    }
+    if (p.ready > s.tick || s.phase !== 'play') {
       this.fire = false;
       return IDLE;
     }
@@ -107,10 +132,11 @@ export class Controls {
       this.home = this.fire = false;
       return shot;
     }
-    this.yaw += 0.019 * (key('Right') - key('Left'));
-    this.pitch = Math.max(0.15, Math.min(1.24, this.pitch + 0.012 * (key('Up') - key('Down'))));
-    const fire = this.fire;
+    this.yaw += 0.014 * (key('Right') - key('Left'));
+    this.pitch = Math.max(LOW, Math.min(HIGH, this.pitch + 0.01 * (key('Up') - key('Down'))));
+    const slope = Math.tan(this.pitch);
+    const fire = this.fire && p.charge >= BRIEF;
     this.home = this.fire = false;
-    return { ...IDLE, x: Math.sin(this.yaw), y: Math.cos(this.yaw), slope: Math.tan(this.pitch), hold: this.hold, fire };
+    return { ...IDLE, x: Math.sin(this.yaw), y: Math.cos(this.yaw), slope, reach: fire ? reachOf(p.charge, slope) : farthest(slope), hold: this.hold, fire };
   }
 }

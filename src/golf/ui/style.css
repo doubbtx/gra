@@ -4,7 +4,6 @@
   --edge: clamp(10px, 1.5vw, 25px);
 }
 .golf-map,
-.golf-shot,
 .golf-pin,
 .golf-command,
 .golf-status {
@@ -28,14 +27,14 @@
   font-size: clamp(18px, 1.6vw, 25px);
   font-weight: 900;
 }
+.golf-map span,
 .golf-map small {
-  font-weight: 850;
-  font-size: 13px;
-  letter-spacing: 1.5px;
-  color: #a52c21;
+  display: block;
+  font-size: 15px;
 }
-.golf-map span {
-  font-size: 14px;
+.golf-map small {
+  font-size: 13px;
+  opacity: 0.75;
 }
 .golf-dial {
   position: absolute;
@@ -73,18 +72,34 @@
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
-.golf-shot {
-  bottom: calc(var(--edge) + var(--dial) + 12px);
+.golf-dial strong.bad {
+  color: #ff8a76;
+}
+/* Kartka z tym, o ile chybił ostatni strzał. */
+.golf-miss {
+  position: absolute;
   right: var(--edge);
-  width: var(--dial);
-  text-align: center;
-  rotate: 2deg;
-  font-size: clamp(13px, 1.15vw, 19px);
+  bottom: calc(var(--edge) + var(--dial) + 24px);
+  rotate: 1deg;
+  padding: 7px 18px 9px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: 3px 4px 0 #241f2b77;
+  line-height: 1.25;
+}
+.golf-miss b {
+  display: block;
+  font-size: clamp(18px, 1.55vw, 25px);
   font-weight: 900;
-  white-space: pre;
+}
+.golf-miss span {
+  font-size: clamp(14px, 1.1vw, 18px);
+  font-weight: 650;
 }
 .golf-pin {
   translate: -50% -110%;
+  white-space: nowrap;
   font-size: 19px;
   padding: 3px 10px;
   color: white;
@@ -148,6 +163,22 @@
 .golf-target {
   width: 3.3vh;
   border-color: #ff5440;
+}
+.golf-shell {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  background: #ff3a2444;
+  border: 3px solid #ff3a24;
+}
+.golf-shell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  scale: var(--left);
 }
 .golf-command,
 .golf-status {
