@@ -1,4 +1,8 @@
-# Za dużo generałów — 1384 nagrań
+# Za dużo generałów — 1466 nagrań
+
+## Etap 13
+
+82 plików z ElevenLabs według files.csv z gałęzi gry. Brakuje: nail_release_3.wav. Sprawdzono cyfrowo nazwy, format, długość i szczyty. Nie oceniono na słuch. 
 
 ## Etap 12
 
