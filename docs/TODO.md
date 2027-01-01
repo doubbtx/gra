@@ -1,6 +1,6 @@
 # Do zrobienia
 
-Stan na 1 stycznia 2027. Gra ma 26 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
+Stan na 1 stycznia 2027. Gra ma 27 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
 Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 26 minigrach](MECHANIKI.md), [UI na PC](UI-PC.md), [czas i decyzje](AUDYT-CZASU.md), [rewanż](ZAANGAZOWANIE.md), [Przetarg](PRZETARG.md), [Na pełnej petardzie](PETARDA.md). To propozycje, a nie ustalenia. Ustalone jest to, co niżej.
 
@@ -17,7 +17,7 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 | 2 | Jeden nabój | Trafienie to punkt na stałe, prowadzący (gwiazda nad głową) to trzy, czapka na głowie po gwizdku to jeden. Mecz 2:30 | **Zrobione** |
 | 3 | Golf armatni | Strzelanie od nowa: obręcz w miejscu lądowania, tarcza z metrami, parasol w locie, kartka z tym, o ile się chybiło, i zapowiadany ostrzał. Cztery dołki, ostatni podwójnie | **Zrobione** |
 | 4 | Wywiad i artyleria, a z nimi nowy widok mapy | Rozkazy wydaje się zza pleców własnego generała, dalekie kraje są pod mgłą, doszła bateria, ostrzał i szpieg | **Zrobione** |
-| 5 | Wojna złomów | Widok zza kierownicy, z lusterkiem. Mechaniki wybrane w `IDEAS.md` | |
+| 5 | Wojna złomów | Widok zza kierownicy, z lusterkiem. Autor prosi jeszcze o ładniejszą arenę i pułapki, które się uruchamia | **Zrobione**, a w toku druga wersja: ładniejsza arena z pułapkami, więcej miejsc na części, broni i podwozi |
 | 6 | Zamach na ministra | | |
 | 7 | Nadgenerałowie: chwyt i wykończenia | | |
 | 8 | Podsumowanie wieczoru | `IDEAS.md` | |
@@ -34,6 +34,7 @@ Przy okazji: 90 pytań z `QUESTIONS.md` do Egzaminu i błędy z `BUGS.md`.
 
 To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to przerabiać.
 
+- **Wojna złomów:** czy z kabiny widać, co się dzieje, czy bitwa (około 33 s) nie jest za krótka i które części są za mocne.
 - **Mapa zza stołu:** czy czuć, że wydaje się rozkazy, czy mgła nie zabiera za dużo, czy ktoś w ogóle wysyła szpiegów i czy prowincji nie jest za mało. Następny krok, gdyby było za ciasno: 40 prowincji i cztery rozkazy, razem.
 - **Wielka wojna:** wojsko, budynki, tajne rozkazy i zadania na mapie. Najważniejsze pytania: czy trzy rozkazy w 45 sekund to w sam raz, czy widać, kto kogo napadł, i czy między minigrami ktoś się kłóci. Opis i pomiary są w `src/campaign/CLAUDE.md`.
 - Jeden nabój: Dworzec i Magazyn. Czy w Magazynie nie jest za ciasno, a na Dworcu widać, kto gdzie jest.

@@ -7,6 +7,7 @@ import type { CrewState } from '../crew/sim/types.ts';
 import type { PlanesState } from '../planes/sim/types.ts';
 import type { HeroesState } from '../heroes/sim/types.ts';
 import type { Golf } from '../golf/sim/golf.ts';
+import type { ScrapState } from '../scrap/sim/types.ts';
 import { totalsOf } from '../rally/sim/race.ts';
 import { LEFT, RIGHT } from '../planes/data/rules.ts';
 import { col, fastest, percent, sheet } from './book.ts';
@@ -222,6 +223,24 @@ export const action = {
     (s, i, r) => {
       const p = s.players[i]!;
       return [Math.round(r.get('damage')), p.walls, r.get('distance') || null, p.kos, p.assists, p.falls];
+    },
+  ),
+
+  scrap: sheet<ScrapState>(
+    [
+      col('Obrażenia', 'Ciężka noga', '', { live: true }),
+      col('Dobici', 'Kasacja pojazdu'),
+      col('Oderwane części', 'Dawca części'),
+      col('Na dachu', 'Przewracacz'),
+      col('Z dźwigu', 'Z góry na dół'),
+      col('Wraki'),
+    ],
+    (s, rows) => {
+      for (const e of s.events) if (e.type === 'flip') rows[e.by]!.add('flips');
+    },
+    (s, i, r) => {
+      const p = s.players[i]!;
+      return [Math.round(p.dealt), p.wrecks, p.torn, r.get('flips'), p.crushed, p.falls];
     },
   ),
 

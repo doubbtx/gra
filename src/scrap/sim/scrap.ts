@@ -1,0 +1,844 @@
+import { nextRandom } from '../../sim/rng.ts';
+import {
+  CANNON, CHASSIS, COMBOS, FLAME, FRONT, GUN, HARPOON, HOVER, MAGNET, MINES, OIL, PARTS, PLATE, PROD, REAR, ROCKET, ROOF, SAW, SMOKE, SPIKES, TRACKS, WATER, WEDGE,
+} from '../data/parts.ts';
+import { DRIVE, RULES as R, YARDS } from '../data/rules.ts';
+import type { Cause, Input, Player, ScrapState, Spot } from './types.ts';
+
+export const IDLE_INPUT: Input = { gas: 0, steer: 0, x: 0, y: 1, roof: false, front: false, rear: false, pick: 0, done: false };
+
+type Point = { x: number; y: number };
+export const gap = (a: Point, b: Point): number => Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+const clamp = (value: number, least: number, most: number): number => Math.max(least, Math.min(most, value));
+
+/** Mały obrót kierunku bez funkcji trygonometrycznych. W prawo jest dodatni. */
+function turn(p: Player, angle: number): void {
+  const t = angle / 2;
+  const down = 1 + t * t;
+  const cos = (1 - t * t) / down;
+  const sin = (2 * t) / down;
+  const { hx, hy } = p;
+  const x = hx * cos + hy * sin;
+  const y = hy * cos - hx * sin;
+  const long = Math.sqrt(x * x + y * y);
+  p.hx = x / long;
+  p.hy = y / long;
+}
+
+// ——— Co ma auto ———
+
+export const has = (p: Player, slot: number, part: number): boolean => p.car[slot] === part && p.parts[slot]! > 0;
+export const driveOf = (p: Player) => DRIVE[p.car[CHASSIS]!]!;
+/** Masa z częściami, które jeszcze się trzymają. */
+export function massOf(p: Player): number {
+  let mass = PARTS[CHASSIS]![p.car[CHASSIS]!]!.mass + (p.kit ? R.kit.mass : 0);
+  for (let slot = FRONT; slot <= REAR; slot++) if (p.parts[slot]! > 0) mass += PARTS[slot]![p.car[slot]!]!.mass;
+  return mass;
+}
+/** O ile części zwalniają to podwozie. Ciężarówka prawie nie czuje ich wagi, a łazik bardzo. */
+const loadOf = (p: Player): number => PARTS[CHASSIS]![p.car[CHASSIS]!]!.mass / massOf(p);
+export const fullHp = (p: Player): number => driveOf(p).hp;
+export const floats = (p: Player): boolean => p.car[CHASSIS] === HOVER;
+export const isIn = (p: Player): boolean => p.how === 'drive';
+/** Może jechać i używać broni. */
+export const awake = (state: ScrapState, p: Player): boolean => isIn(p) && state.tick >= p.tipped && state.tick >= p.stun;
+
+// ——— Złomowisko ———
+
+const piles = YARDS.map((yard) => yard.flatMap(([x, y, r]) => [{ x, y, r }, { x: y, y: -x, r }, { x: -x, y: -y, r }, { x: -y, y: x, r }]));
+export const pilesOf = (state: ScrapState) => piles[state.yard]!;
+/** Połowa boku placu. W ostatnich sekundach bitwy ściany zjeżdżają się jak prasa. */
+export function halfOf(state: ScrapState): number {
+  if (state.phase !== 'fight' && state.phase !== 'rest') return R.yard.half;
+  const left = state.phase === 'rest' ? 0 : state.phaseEndsAt - state.tick;
+  const k = clamp(1 - left / R.yard.squeezeTicks, 0, 1);
+  return R.yard.half - (R.yard.half - R.yard.squeezed) * k;
+}
+/** Sterta, którą prasa już zgarnęła, nikomu nie przeszkadza. */
+export const standing = (pile: { x: number; y: number; r: number }, half: number): boolean => Math.max(Math.abs(pile.x), Math.abs(pile.y)) < half;
+
+/** Dym, w którym stoi ten punkt. */
+export const smokeAt = (state: ScrapState, at: Point): Spot | undefined => state.spots.find((s) => s.kind === 'smoke' && state.tick < s.until && gap(s, at) < s.r);
+
+/** Pierwsza rzecz na drodze promienia: gracz, sterta albo ściana. */
+export function ray(state: ScrapState, x: number, y: number, dx: number, dy: number, range: number, skip: number, wide = 0): { d: number; player: number } {
+  let best = { d: range, player: -1 };
+  const ring = (cx: number, cy: number, r: number, player: number) => {
+    const along = (cx - x) * dx + (cy - y) * dy;
+    if (along < 0) return;
+    const off = (cx - x) * dy - (cy - y) * dx;
+    if (Math.abs(off) >= r) return;
+    const d = along - Math.sqrt(r * r - off * off);
+    if (d < best.d && d > -r) best = { d: Math.max(0, d), player };
+  };
+  const half = halfOf(state);
+  for (const pile of pilesOf(state)) if (standing(pile, half)) ring(pile.x, pile.y, pile.r, -1);
+  state.players.forEach((p, id) => {
+    if (id === skip || !isIn(p)) return;
+    for (const side of [1, -1]) ring(p.x + p.hx * R.car.long * side, p.y + p.hy * R.car.long * side, R.car.r + wide, id);
+  });
+  for (const [at, way] of [[x, dx], [y, dy]] as const) {
+    if (Math.abs(way) < 1e-6) continue;
+    const d = ((way > 0 ? half : -half) - at) / way;
+    if (d >= 0 && d < best.d) best = { d, player: -1 };
+  }
+  return best;
+}
+
+// ——— Początek ———
+
+function shuffled(state: { rng: number }, size: number): number[] {
+  const list = Array.from({ length: size }, (_, i) => i);
+  for (let i = size - 1; i > 0; i--) {
+    const k = Math.floor(nextRandom(state) * (i + 1));
+    [list[i], list[k]] = [list[k]!, list[i]!];
+  }
+  return list;
+}
+
+/** Po trzy części na miejsce. Zawsze da się z nich złożyć co najmniej dwa połączenia. */
+function drawOffer(state: { rng: number }): number[][] {
+  const wanted = shuffled(state, COMBOS.length).slice(0, 2).flatMap((i) => COMBOS[i]!.parts);
+  return PARTS.map((list, slot) => {
+    const must = [...new Set(wanted.filter(([at]) => at === slot).map(([, part]) => part))];
+    const rest = shuffled(state, list.length).filter((part) => !must.includes(part));
+    return [...must, ...rest].slice(0, 3).sort((a, b) => a - b);
+  });
+}
+
+export function createScrap(players: number, seed: number): ScrapState {
+  const state: ScrapState = {
+    tick: 0, phase: 'build', phaseEndsAt: R.buildTicks, startedAt: R.buildTicks + R.readyTicks, battle: 0, rng: seed | 0, yard: 0,
+    offer: [], players: [], shots: [], spots: [], junk: [], events: [],
+  };
+  state.yard = Math.floor(nextRandom(state) * YARDS.length);
+  state.offer = drawOffer(state);
+  for (let id = 0; id < players; id++) {
+    const car = state.offer.map((three) => three[Math.floor(nextRandom(state) * 3)]!);
+    state.players.push({
+      x: 0, y: 0, vx: 0, vy: 0, hx: 0, hy: 1, spin: 0, ax: 0, ay: 1, how: 'drive', since: 0, hp: 1, car, parts: [...R.partHp], energy: R.energy.full, waits: [0, 0, 0, 0],
+      roof: false, front: false, wet: 0, oily: 0, burning: 0, stun: 0, tipped: 0, boost: 0, steady: 0, hooked: -1, rope: 0, held: -1, by: -1, byAt: -R.credit, lit: -1,
+      base: [...car], changed: [], done: false, swaps: 4, lockAt: R.buildTicks, kit: false, points: 0, wrecks: 0, torn: 0, survived: 0, falls: 0, dealt: 0, crushed: 0,
+    });
+  }
+  lineUp(state);
+  return state;
+}
+
+/** Wszyscy stoją w kręgu, przodem do środka, z całymi autami. */
+function lineUp(state: ScrapState): void {
+  const count = state.players.length;
+  // Miejsca na obwodzie kwadratu, bo krąg wymagałby sinusów.
+  const edge = 27;
+  const shift = nextRandom(state);
+  const order = shuffled(state, count);
+  state.players.forEach((p, id) => {
+    const along = (((order[id]! + shift) / count) * 4) % 4;
+    const side = Math.floor(along);
+    const t = (along - side) * 2 - 1;
+    const [x, y] = ([[t, 1], [1, -t], [-t, -1], [-1, t]] as const)[side]!;
+    const far = Math.sqrt(x * x + y * y);
+    const long = edge / Math.max(1, far * 0.86);
+    Object.assign(p, { x: x * long, y: y * long, vx: 0, vy: 0, hx: -x / far, hy: -y / far, ax: -x / far, ay: -y / far, spin: 0 });
+    for (const pile of pilesOf(state)) {
+      const d = gap(p, pile);
+      const least = pile.r + 3;
+      if (d < least) {
+        p.x = pile.x + ((p.x - pile.x) / (d || 1)) * least;
+        p.y = pile.y + ((p.y - pile.y) / (d || 1)) * least;
+      }
+    }
+    Object.assign(p, {
+      how: 'drive', since: state.tick, hp: fullHp(p), parts: [...R.partHp], energy: R.energy.full, waits: [0, 0, 0, 0], roof: false, front: false,
+      wet: 0, oily: 0, burning: 0, stun: 0, tipped: 0, boost: 0, steady: 0, hooked: -1, rope: 0, held: -1, by: -1, byAt: state.tick - R.credit, lit: -1,
+    });
+  });
+  state.shots = [];
+  state.spots = [];
+  state.junk = [];
+}
+
+/** Miejsce w tabeli. Przy równych punktach liczą się wraki, potem oderwane części, a na końcu zadane obrażenia. */
+export function placesOf(state: ScrapState): number[] {
+  const worth = (p: Player) => [p.points, p.wrecks, p.torn, Math.round(p.dealt)];
+  const better = (a: Player, b: Player) => {
+    const [x, y] = [worth(a), worth(b)];
+    const i = x.findIndex((value, k) => value !== y[k]);
+    return i >= 0 && x[i]! > y[i]!;
+  };
+  return state.players.map((p) => 1 + state.players.filter((other) => better(other, p)).length);
+}
+
+// ——— Składanie ———
+
+function build(state: ScrapState, inputs: readonly Input[]): void {
+  state.players.forEach((p, id) => {
+    const { pick, done } = inputs[id] ?? IDLE_INPUT;
+    if (p.done || state.tick >= p.lockAt) return;
+    const slot = Math.floor((pick - 1) / 3);
+    const part = pick > 0 ? state.offer[slot]?.[(pick - 1) % 3] : undefined;
+    if (part !== undefined && p.car[slot] !== part) {
+      p.car[slot] = part;
+      p.changed = p.changed.filter((at) => at !== slot);
+      if (part !== p.base[slot]) p.changed.push(slot);
+      // Ponad limit: najstarsza zmiana się cofa.
+      if (p.changed.length > p.swaps) {
+        const back = p.changed.shift()!;
+        p.car[back] = p.base[back]!;
+      }
+      p.hp = fullHp(p);
+      state.events.push({ type: 'pick', player: id, slot });
+    }
+    if (done) {
+      p.done = true;
+      state.events.push({ type: 'done', player: id });
+    }
+  });
+  if (state.players.every((p) => p.done)) state.phaseEndsAt = Math.min(state.phaseEndsAt, state.tick + 30);
+}
+
+function openSwap(state: ScrapState): void {
+  const places = placesOf(state);
+  const last = Math.max(...places);
+  state.battle++;
+  state.players.forEach((p, id) => {
+    const behind = places[id] === last && last > 1;
+    Object.assign(p, { base: [...p.car], changed: [], done: false, swaps: behind ? R.swapsLast : R.swaps, lockAt: state.tick + R.swapTicks + (behind ? R.swapExtra : 0) });
+  });
+  lineUp(state);
+}
+
+// ——— Obrażenia ———
+
+/** Gdzie na aucie jest miejsce, w które trafiono: przód, tył albo bok. Bok psuje to, co na dachu. */
+function slotOf(p: Player, x: number, y: number): number {
+  const d = gap(p, { x, y }) || 1;
+  const facing = ((x - p.x) * p.hx + (y - p.y) * p.hy) / d;
+  return facing > 0.6 ? FRONT : facing < -0.6 ? REAR : ROOF;
+}
+
+function credit(state: ScrapState, p: Player): number {
+  return p.by >= 0 && state.tick - p.byAt < R.credit ? p.by : -1;
+}
+
+/** Trafienie z miejsca (x, y). `by` ujemne to ściana albo własna głupota. */
+function hurt(state: ScrapState, id: number, by: number, damage: number, cause: Cause, x: number, y: number, { share = R.partShare, body = 1 }: { share?: number; body?: number } = {}): void {
+  const p = state.players[id]!;
+  if (!isIn(p) || state.phase !== 'fight') return;
+  if (by >= 0 && by !== id) {
+    p.by = by;
+    p.byAt = state.tick;
+  }
+  const slot = slotOf(p, x, y);
+  let force = damage * (state.tick < p.tipped ? R.wedge.hurt : 1);
+  if (slot === FRONT) force *= R.front;
+  if (slot === REAR) force *= R.rear * (has(p, REAR, PLATE) ? R.plate.rear : 1);
+  const before = p.hp;
+  p.hp -= force * body;
+  if (by >= 0 && by !== id) {
+    const q = state.players[by]!;
+    const scored = Math.floor(q.dealt / R.points.damage);
+    q.dealt += before - Math.max(0, p.hp);
+    q.points += Math.floor(q.dealt / R.points.damage) - scored;
+  }
+  if (force >= 1) state.events.push({ type: 'hit', player: id, by, damage: force, cause, x, y });
+  if (p.parts[slot]! > 0) {
+    p.parts[slot]! -= force * share;
+    if (p.parts[slot]! <= 0) tear(state, id, slot, x, y);
+  }
+  if (p.hp <= 0) wreck(state, id);
+}
+
+function tear(state: ScrapState, id: number, slot: number, x: number, y: number): void {
+  const p = state.players[id]!;
+  p.parts[slot] = 0;
+  if (slot === ROOF) {
+    p.hooked = -1;
+    p.roof = false;
+  }
+  if (slot === FRONT) p.front = false;
+  const by = credit(state, p);
+  if (by >= 0) {
+    state.players[by]!.points += R.points.part;
+    state.players[by]!.torn++;
+  }
+  const d = gap(p, { x, y }) || 1;
+  state.events.push({ type: 'tear', player: id, slot, by, vx: (p.x - x) / d, vy: (p.y - y) / d });
+}
+
+function wreck(state: ScrapState, id: number): void {
+  const p = state.players[id]!;
+  const by = credit(state, p);
+  Object.assign(p, { how: 'wreck', since: state.tick, hp: 0, roof: false, front: false, hooked: -1, held: -1, burning: 0 });
+  p.falls++;
+  p.waits[ROOF] = state.tick + R.crane.first;
+  if (by >= 0) {
+    state.players[by]!.points += R.points.wreck;
+    state.players[by]!.wrecks++;
+  }
+  state.events.push({ type: 'wreck', player: id, by }, { type: 'boom', x: p.x, y: p.y, what: 'wreck' });
+}
+
+function shove(p: Player, x: number, y: number, force: number): void {
+  const mass = massOf(p);
+  p.vx += (x * force) / mass;
+  p.vy += (y * force) / mass;
+}
+
+/** Wybuch: boli i rozrzuca. Zwraca, ilu trafił. */
+function blast(state: ScrapState, x: number, y: number, r: number, damage: number, knock: number, by: number, cause: Cause, skip = -1): number {
+  let hits = 0;
+  state.players.forEach((p, id) => {
+    const d = gap(p, { x, y });
+    if (!isIn(p) || id === skip || d > r + R.car.r) return;
+    const near = clamp(1.25 - d / (r + R.car.r), 0.35, 1);
+    const [dx, dy] = d > 0.05 ? [(p.x - x) / d, (p.y - y) / d] : [p.hx, p.hy];
+    shove(p, dx, dy, knock * near);
+    p.spin += (dx * p.hy - dy * p.hx) * 0.05 * near;
+    hurt(state, id, by, damage * near, cause, x, y);
+    if (id !== by) hits++;
+  });
+  return hits;
+}
+
+// ——— Broń ———
+
+const pay = (p: Player, cost: number): boolean => {
+  if (p.energy < cost) return false;
+  p.energy -= cost;
+  return true;
+};
+
+/** Auta przed maską, w tym zasięgu od jej czubka. */
+function touching(state: ScrapState, id: number, reach: number): number[] {
+  const p = state.players[id]!;
+  const tip = { x: p.x + p.hx * R.car.nose, y: p.y + p.hy * R.car.nose };
+  return state.players.flatMap((q, other) => {
+    if (other === id || !isIn(q)) return [];
+    const near = [1, -1].some((side) => gap(tip, { x: q.x + q.hx * R.car.long * side, y: q.y + q.hy * R.car.long * side }) < R.car.r + reach);
+    return near ? [other] : [];
+  });
+}
+
+/** Cel w stożku, najbliższy. Przez sterty i dym nie sięga. */
+export function inCone(state: ScrapState, id: number, x: number, y: number, range: number, cone: number): number {
+  const p = state.players[id]!;
+  let best = -1;
+  let least = range;
+  state.players.forEach((q, other) => {
+    if (other === id || !isIn(q) || smokeAt(state, q)) return;
+    const d = gap(p, q);
+    if (d >= least || ((q.x - p.x) * x + (q.y - p.y) * y) / (d || 1) < cone) return;
+    if (ray(state, p.x, p.y, (q.x - p.x) / (d || 1), (q.y - p.y) / (d || 1), d, id).player !== other) return;
+    least = d;
+    best = other;
+  });
+  return best;
+}
+
+function roof(state: ScrapState, id: number, on: boolean): void {
+  const p = state.players[id]!;
+  const { tick } = state;
+  p.roof = false;
+  p.held = -1;
+  if (!on || p.parts[ROOF]! <= 0) return;
+  const kind = p.car[ROOF];
+  const { ax, ay } = p;
+  const from = { x: p.x + ax * 1.2, y: p.y + ay * 1.2 };
+  const ready = tick >= p.waits[ROOF]!;
+  if (kind === CANNON && ready && pay(p, R.cannon.cost)) {
+    p.waits[ROOF] = tick + R.cannon.wait;
+    state.shots.push({ kind: 'shell', by: id, ...from, vx: ax * R.cannon.speed, vy: ay * R.cannon.speed, left: R.cannon.range / R.cannon.speed });
+    shove(p, -ax, -ay, R.cannon.recoil);
+    state.events.push({ type: 'fire', player: id, roof: CANNON });
+  }
+  if (kind === GUN) {
+    p.roof = p.energy >= R.gun.cost;
+    if (ready && pay(p, R.gun.cost)) {
+      p.waits[ROOF] = tick + R.gun.wait;
+      const off = (nextRandom(state) + nextRandom(state) - 1) * R.gun.spread;
+      const long = Math.sqrt(1 + off * off);
+      const [x, y] = [(ax + ay * off) / long, (ay - ax * off) / long];
+      const hit = ray(state, p.x, p.y, x, y, R.gun.range, id);
+      const at = { x: p.x + x * hit.d, y: p.y + y * hit.d };
+      state.events.push({ type: 'fire', player: id, roof: GUN }, { type: 'ray', player: id, ...from, tx: at.x, ty: at.y, hit: hit.player >= 0 });
+      if (hit.player >= 0) hurt(state, hit.player, id, R.gun.damage, 'gun', p.x, p.y);
+    }
+  }
+  if (kind === WATER && pay(p, R.water.cost)) {
+    p.roof = true;
+    const target = inCone(state, id, ax, ay, R.water.range, R.water.cone);
+    for (const spot of state.spots) {
+      const d = gap(p, spot);
+      if ((spot.kind === 'fire' || spot.kind === 'oil') && d < R.water.range && (d < spot.r || ((spot.x - p.x) * ax + (spot.y - p.y) * ay) / d > R.water.cone)) spot.until -= spot.kind === 'fire' ? 30 : 8;
+    }
+    p.burning = Math.min(p.burning, tick + 20);
+    if (target >= 0) {
+      const q = state.players[target]!;
+      shove(q, ax, ay, R.water.push);
+      q.burning = 0;
+      // Po oleju woda spływa, ale go zmywa.
+      if (tick < q.oily) q.oily -= 4;
+      else q.wet = tick + R.water.wet;
+      hurt(state, target, id, R.water.damage, 'water', p.x, p.y);
+    }
+  }
+  if (kind === MAGNET && pay(p, R.magnet.cost)) {
+    p.roof = true;
+    const target = inCone(state, id, ax, ay, R.magnet.range, R.magnet.cone);
+    p.held = target;
+    if (target >= 0) {
+      const q = state.players[target]!;
+      pull(p, q, R.magnet.pull);
+      // Magnes wyrywa harpun, nieważne czyj.
+      for (const [other, one] of state.players.entries()) if (one.hooked === target || (other === target && one.hooked >= 0)) one.hooked = -1;
+      hurt(state, target, id, R.magnet.tear, 'hook', p.x, p.y, { share: 1, body: 0.15 });
+    }
+  }
+  if (kind === HARPOON && ready && p.hooked < 0 && pay(p, R.harpoon.cost)) {
+    p.waits[ROOF] = tick + R.harpoon.wait;
+    state.shots.push({ kind: 'hook', by: id, ...from, vx: ax * R.harpoon.speed, vy: ay * R.harpoon.speed, left: R.harpoon.range / R.harpoon.speed });
+    state.events.push({ type: 'fire', player: id, roof: HARPOON });
+  }
+}
+
+/** Ciągnie `q` przed maskę `p`, a `p` trochę do niego, każdego według masy. */
+function pull(p: Player, q: Player, force: number): void {
+  const goal = { x: p.x + p.hx * 3, y: p.y + p.hy * 3 };
+  const d = gap(goal, q);
+  if (d < 0.4) return;
+  const [x, y] = [(goal.x - q.x) / d, (goal.y - q.y) / d];
+  shove(q, x, y, force * 1.5);
+  shove(p, -x, -y, force * 0.35);
+}
+
+function front(state: ScrapState, id: number, on: boolean): void {
+  const p = state.players[id]!;
+  const { tick } = state;
+  p.front = false;
+  if (p.parts[FRONT]! <= 0) return;
+  const kind = p.car[FRONT];
+  if (kind === SPIKES && p.hooked >= 0 && touching(state, id, 0.9).includes(p.hooked)) hurt(state, p.hooked, id, R.skewer, 'ram', p.x, p.y);
+  if (!on) return;
+  if (kind === SAW && pay(p, R.saw.cost)) {
+    p.front = true;
+    for (const other of touching(state, id, R.saw.reach)) {
+      const q = state.players[other]!;
+      hurt(state, other, id, R.saw.damage * (p.held === other ? R.pinned : 1), 'saw', p.x + p.hx * R.car.nose, p.y + p.hy * R.car.nose);
+      // Piła trzyma: trudniej się wyrwać.
+      q.vx = p.vx + (q.vx - p.vx) * R.saw.drag;
+      q.vy = p.vy + (q.vy - p.vy) * R.saw.drag;
+    }
+  }
+  if (kind === FLAME && pay(p, R.flame.cost)) {
+    p.front = true;
+    const inside = (at: Point, more = 0) => {
+      const d = gap(p, at);
+      return d < R.flame.range + more && ((at.x - p.x) * p.hx + (at.y - p.y) * p.hy) / (d || 1) > R.flame.cone;
+    };
+    state.players.forEach((q, other) => {
+      if (other === id || !isIn(q) || !inside(q, R.car.r)) return;
+      const d = gap(p, q);
+      if (ray(state, p.x, p.y, (q.x - p.x) / d, (q.y - p.y) / d, d, id).player !== other) return;
+      ignite(state, other, id);
+      hurt(state, other, id, R.flame.damage, 'flame', p.x, p.y);
+    });
+    for (const spot of state.spots) if (spot.kind === 'oil' && inside(spot, spot.r)) kindle(state, spot, id);
+  }
+  if (kind === PROD && tick >= p.waits[FRONT]! && p.energy >= R.prod.cost) {
+    const near = touching(state, id, R.prod.reach);
+    p.front = true;
+    if (!near.length) return;
+    pay(p, R.prod.cost);
+    p.waits[FRONT] = tick + R.prod.wait;
+    for (const other of near) {
+      const q = state.players[other]!;
+      const wet = tick < q.wet;
+      const k = wet ? R.prod.wet : 1;
+      q.stun = Math.max(q.stun, tick + R.prod.stun * k);
+      q.energy = Math.max(0, q.energy - R.prod.drain * k);
+      state.events.push({ type: 'zap', player: other, by: id, wet });
+      hurt(state, other, id, R.prod.damage * k, 'prod', p.x, p.y);
+    }
+  }
+}
+
+function ignite(state: ScrapState, id: number, by: number): void {
+  const p = state.players[id]!;
+  if (state.tick < p.wet) {
+    p.wet -= 6;
+    return;
+  }
+  p.burning = state.tick + R.flame.burn;
+  p.lit = by;
+}
+
+/** Olej się zapala, a od niego każda kałuża, która go dotyka. */
+function kindle(state: ScrapState, spot: Spot, by: number): void {
+  spot.kind = 'fire';
+  spot.by = by;
+  spot.since = state.tick;
+  spot.until = Math.min(spot.until, state.tick + 420);
+  state.events.push({ type: 'ignite', x: spot.x, y: spot.y });
+  for (const other of state.spots) if (other.kind === 'oil' && gap(other, spot) < other.r + spot.r) kindle(state, other, by);
+}
+
+function rear(state: ScrapState, id: number): void {
+  const p = state.players[id]!;
+  const { tick } = state;
+  if (p.parts[REAR]! <= 0 || tick < p.waits[REAR]!) return;
+  const kind = p.car[REAR]!;
+  const back = { x: p.x - p.hx * 3.2, y: p.y - p.hy * 3.2 };
+  const drop = (spot: 'oil' | 'mine' | 'smoke', r: number, ticks: number) => state.spots.push({ kind: spot, by: id, ...back, r, since: tick, until: tick + ticks });
+  const use = (cost: number, wait: number) => {
+    if (!pay(p, cost)) return false;
+    p.waits[REAR] = tick + wait;
+    state.events.push({ type: 'rear', player: id, rear: kind });
+    return true;
+  };
+  if (kind === OIL && use(R.oil.cost, R.oil.wait)) drop('oil', R.oil.r, R.oil.ticks);
+  if (kind === MINES && use(R.mines.cost, R.mines.wait)) {
+    const mine = state.spots.filter((s) => s.kind === 'mine' && s.by === id);
+    if (mine.length >= R.mines.most) mine[0]!.until = tick;
+    drop('mine', R.mines.r, R.mines.ticks);
+  }
+  if (kind === SMOKE && use(R.smoke.cost, R.smoke.wait)) {
+    state.spots.push({ kind: 'smoke', by: id, x: p.x, y: p.y, r: R.smoke.r, since: tick, until: tick + R.smoke.ticks });
+    for (const q of state.players) if (q.hooked === id) q.hooked = -1;
+  }
+  if (kind === ROCKET && use(R.rocket.cost, R.rocket.wait)) {
+    p.boost = tick + R.rocket.ticks;
+    state.players.forEach((q, other) => {
+      if (other === id || !isIn(q) || gap(q, { x: p.x - p.hx * R.rocket.burn, y: p.y - p.hy * R.rocket.burn }) > 3.4) return;
+      ignite(state, other, id);
+      hurt(state, other, id, R.rocket.heat, 'flame', p.x, p.y);
+    });
+  }
+}
+
+// ——— Ruch ———
+
+function drive(state: ScrapState, id: number, input: Input): void {
+  const p = state.players[id]!;
+  const { tick } = state;
+  const { top, acc, turn: bend, grip, pivot } = driveOf(p);
+  const up = tick >= p.tipped;
+  const live = awake(state, p) && state.phase === 'fight';
+  const load = loadOf(p);
+  const gas = live ? clamp(input.gas, -1, 1) : 0;
+  const steer = live ? clamp(input.steer, -1, 1) : 0;
+  let along = p.vx * p.hx + p.vy * p.hy;
+  let side = p.vx * p.hy - p.vy * p.hx;
+  const slick = tick < p.oily && p.car[CHASSIS] !== TRACKS && !floats(p);
+  const boosted = tick < p.boost;
+  if (up) {
+    const most = top * (0.72 + 0.28 * load) * (boosted ? R.rocket.top : 1);
+    const push = acc * (0.55 + 0.45 * load) * (slick ? 0.45 : 1);
+    if (gas * along < 0) along += clamp(-along, -push * 2.4, push * 2.4);
+    else if (gas && Math.abs(along) < most * (gas < 0 ? 0.55 : 1)) along += gas * push;
+    else along *= gas ? 0.985 : 0.988;
+    if (boosted) along += R.rocket.push;
+    side *= 1 - (slick ? R.oil.grip : grip);
+    const pace = pivot ? 1 : clamp(along / 0.09, -1, 1);
+    turn(p, steer * bend * pace * (slick ? 1.25 : 1) * (0.7 + 0.3 * load) + p.spin);
+  } else {
+    along *= 0.955;
+    side *= 0.955;
+    turn(p, p.spin);
+  }
+  p.spin *= slick ? 0.965 : 0.9;
+  p.vx = p.hx * along + p.hy * side;
+  p.vy = p.hy * along - p.hx * side;
+  p.x += p.vx;
+  p.y += p.vy;
+}
+
+const ends = (p: Player): Point[] => [1, -1].map((side) => ({ x: p.x + p.hx * R.car.long * side, y: p.y + p.hy * R.car.long * side }));
+
+/** Uderzenie w coś, co się nie rusza. (nx, ny) to kierunek od przeszkody. */
+function bounce(state: ScrapState, id: number, at: Point, nx: number, ny: number, deep: number, wall: number): void {
+  const p = state.players[id]!;
+  p.x += nx * deep;
+  p.y += ny * deep;
+  const into = -(p.vx * nx + p.vy * ny) + wall;
+  if (into <= 0) return;
+  p.vx += nx * into * (1 + R.ram.bounce);
+  p.vy += ny * into * (1 + R.ram.bounce);
+  const arm = (at.x - p.x) * ny - (at.y - p.y) * nx;
+  p.spin = clamp(p.spin - arm * into * 0.12, -0.12, 0.12);
+  if (into < R.ram.least * 1.9) return;
+  state.events.push({ type: 'bump', player: id, other: -1, power: into, x: at.x - nx * R.car.r, y: at.y - ny * R.car.r });
+  hurt(state, id, credit(state, p), (into - R.ram.least * 1.9) * R.ram.power * 0.45, 'wall', at.x - nx * R.car.r, at.y - ny * R.car.r);
+}
+
+function bounds(state: ScrapState, id: number): void {
+  const p = state.players[id]!;
+  const half = halfOf(state);
+  const moving = state.phase === 'fight' && half < R.yard.half ? (R.yard.half - R.yard.squeezed) / R.yard.squeezeTicks : 0;
+  for (const side of [0, 1]) {
+    const at = () => ends(p)[side]!;
+    for (const pile of pilesOf(state)) {
+      if (!standing(pile, half)) continue;
+      const end = at();
+      const d = gap(end, pile);
+      const deep = pile.r + R.car.r - d;
+      if (deep > 0) bounce(state, id, end, (end.x - pile.x) / (d || 1), (end.y - pile.y) / (d || 1), deep, 0);
+    }
+    for (const [nx, ny] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const end = at();
+      const deep = R.car.r - (end.x * nx + end.y * ny + half);
+      if (deep > 0) bounce(state, id, end, nx, ny, deep, moving);
+    }
+  }
+}
+
+function collide(state: ScrapState, one: number, two: number): void {
+  const a = state.players[one]!;
+  const b = state.players[two]!;
+  if (gap(a, b) > 2 * (R.car.long + R.car.r)) return;
+  let best = { deep: 0, x: 0, y: 0, nx: 0, ny: 0 };
+  for (const s of ends(a)) for (const t of ends(b)) {
+    const d = gap(s, t);
+    const deep = 2 * R.car.r - d;
+    if (deep > best.deep) best = { deep, x: (s.x + t.x) / 2, y: (s.y + t.y) / 2, nx: (t.x - s.x) / (d || 1), ny: (t.y - s.y) / (d || 1) };
+  }
+  if (!best.deep) return;
+  const { deep, x, y, nx, ny } = best;
+  const [ma, mb] = [massOf(a), massOf(b)];
+  const all = ma + mb;
+  a.x -= (nx * deep * mb) / all;
+  a.y -= (ny * deep * mb) / all;
+  b.x += (nx * deep * ma) / all;
+  b.y += (ny * deep * ma) / all;
+  const speed = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+  if (speed <= 0) return;
+  const impulse = ((1 + R.ram.bounce) * speed * ma * mb) / all;
+  a.vx -= (nx * impulse) / ma;
+  a.vy -= (ny * impulse) / ma;
+  b.vx += (nx * impulse) / mb;
+  b.vy += (ny * impulse) / mb;
+  const twist = (p: Player, mass: number, way: number) => {
+    const arm = (x - p.x) * ny - (y - p.y) * nx;
+    p.spin = clamp(p.spin + (way * arm * impulse * 0.16) / mass, -0.13, 0.13);
+  };
+  twist(a, ma, -1);
+  twist(b, mb, 1);
+  if (speed < R.ram.least) return;
+  state.events.push({ type: 'bump', player: one, other: two, power: speed, x, y });
+  const facing = [(nx * a.hx + ny * a.hy) > 0.72, -(nx * b.hx + ny * b.hy) > 0.72] as const;
+  const force = (speed - R.ram.least) * R.ram.power;
+  const strike = (id: number, other: number, nose: boolean, theirs: boolean, share: number) => {
+    const p = state.players[id]!;
+    const q = state.players[other]!;
+    // Kto jedzie przodem, ten boli, a nie jego.
+    let damage = force * share * 2 * (nose ? R.ram.nose : 1);
+    if (theirs && has(q, FRONT, SPIKES)) damage = damage * R.ram.spikes + R.ram.spikesFlat;
+    if (nose && has(p, FRONT, SPIKES)) damage *= R.ram.spikesTake;
+    if (theirs && has(q, FRONT, WEDGE) && speed > (nose ? R.wedge.head : R.wedge.speed) && massOf(p) < massOf(q) * R.wedge.mass && state.tick >= p.steady) {
+      p.tipped = state.tick + R.wedge.ticks;
+      p.steady = p.tipped + R.wedge.safe;
+      p.hooked = -1;
+      damage += R.wedge.damage;
+      state.events.push({ type: 'flip', player: id, by: other });
+    }
+    hurt(state, id, other, damage, 'ram', x, y);
+  };
+  strike(one, two, facing[0], facing[1], mb / all);
+  strike(two, one, facing[1], facing[0], ma / all);
+}
+
+// ——— To, co leży i leci ———
+
+function fly(state: ScrapState): void {
+  const half = halfOf(state);
+  state.shots = state.shots.filter((shot) => {
+    const speed = Math.sqrt(shot.vx * shot.vx + shot.vy * shot.vy);
+    const [x, y] = [shot.vx / speed, shot.vy / speed];
+    const hit = ray(state, shot.x, shot.y, x, y, speed, shot.by, 0.2);
+    shot.x += x * hit.d;
+    shot.y += y * hit.d;
+    shot.left--;
+    const stopped = hit.d < speed - 1e-6;
+    if (shot.kind === 'shell' && (stopped || shot.left <= 0)) {
+      state.events.push({ type: 'boom', x: shot.x, y: shot.y, what: 'shell' });
+      if (hit.player >= 0) {
+        shove(state.players[hit.player]!, x, y, R.cannon.knock);
+        hurt(state, hit.player, shot.by, R.cannon.damage, 'shell', shot.x - x, shot.y - y);
+      }
+      blast(state, shot.x, shot.y, R.cannon.radius, R.cannon.splash, R.cannon.knock * 0.6, shot.by, 'shell', hit.player);
+      for (const spot of state.spots) if (spot.kind === 'oil' && gap(spot, shot) < spot.r + 1) kindle(state, spot, shot.by);
+      return false;
+    }
+    if (shot.kind === 'hook' && stopped) {
+      const by = state.players[shot.by]!;
+      if (hit.player >= 0 && isIn(by) && by.parts[ROOF]! > 0) {
+        by.hooked = hit.player;
+        by.rope = state.tick + R.harpoon.ticks;
+        state.events.push({ type: 'hook', player: hit.player, by: shot.by });
+        hurt(state, hit.player, shot.by, R.harpoon.damage, 'hook', shot.x - x, shot.y - y);
+      }
+      return false;
+    }
+    return shot.left > 0 && Math.max(Math.abs(shot.x), Math.abs(shot.y)) <= half;
+  });
+  state.players.forEach((p, id) => {
+    if (p.hooked < 0) return;
+    const q = state.players[p.hooked]!;
+    if (!isIn(p) || !isIn(q) || state.tick > p.rope || gap(p, q) > R.harpoon.range + 6) {
+      p.hooked = -1;
+      state.events.push({ type: 'snap', player: id });
+    } else pull(p, q, R.harpoon.pull);
+  });
+}
+
+function lie(state: ScrapState): void {
+  const { tick } = state;
+  for (const spot of state.spots) {
+    if (tick >= spot.until || spot.kind === 'smoke') continue;
+    state.players.forEach((p, id) => {
+      if (!isIn(p) || floats(p)) return;
+      const near = gap(p, spot);
+      if (spot.kind === 'mine') {
+        if (tick - spot.since < R.mines.arm || near > R.car.r + 1 || tick >= spot.until) return;
+        spot.until = tick;
+        state.events.push({ type: 'boom', x: spot.x, y: spot.y, what: 'mine' });
+        blast(state, spot.x, spot.y, spot.r, R.mines.damage, R.mines.knock, spot.by, 'mine');
+        return;
+      }
+      if (near > spot.r + 0.5) return;
+      if (spot.kind === 'oil' && p.car[CHASSIS] !== TRACKS) {
+        // Pierwszy wjazd zakręca autem.
+        if (tick >= p.oily) p.spin += (nextRandom(state) < 0.5 ? -1 : 1) * 0.035;
+        p.oily = tick + R.oil.oily;
+        p.wet = 0;
+        if (spot.by !== id && tick - p.byAt > 60) Object.assign(p, { by: spot.by, byAt: tick });
+      }
+      if (spot.kind === 'fire') {
+        ignite(state, id, spot.by);
+        hurt(state, id, spot.by, R.burn.spot, 'fire', p.x, p.y, { share: 0.3 });
+      }
+      // Płonący, który wjedzie w olej, podpala go pod sobą.
+      if (spot.kind === 'oil' && tick < p.burning) kindle(state, spot, p.lit);
+    });
+  }
+  state.spots = state.spots.filter((spot) => tick < spot.until);
+  state.players.forEach((p, id) => {
+    if (!isIn(p) || tick >= p.burning) return;
+    hurt(state, id, p.lit, tick < p.oily ? R.burn.oily : R.burn.damage, 'fire', p.x, p.y, { share: 0.3 });
+  });
+}
+
+/** Rozbity siedzi w dźwigu: ma cień na placu i co kilka sekund zrzuca złom. */
+function crane(state: ScrapState, id: number, input: Input): void {
+  const p = state.players[id]!;
+  const half = halfOf(state);
+  if (p.how === 'wreck') {
+    p.vx *= 0.93;
+    p.vy *= 0.93;
+    p.x += p.vx;
+    p.y += p.vy;
+    if (state.tick - p.since >= 75) Object.assign(p, { how: 'crane', since: state.tick, vx: 0, vy: 0, spin: 0 });
+    return;
+  }
+  const goal = { x: clamp(input.x, -1, 1) * R.yard.half, y: clamp(input.y, -1, 1) * R.yard.half };
+  const d = gap(p, goal);
+  const go = Math.min(d, R.crane.speed);
+  if (d > 0.01) {
+    p.x += ((goal.x - p.x) / d) * go;
+    p.y += ((goal.y - p.y) / d) * go;
+  }
+  p.x = clamp(p.x, -half, half);
+  p.y = clamp(p.y, -half, half);
+  if (!input.roof || state.tick < p.waits[ROOF]!) return;
+  p.waits[ROOF] = state.tick + R.crane.wait;
+  state.junk.push({ by: id, x: p.x, y: p.y, at: state.tick + R.crane.fall, look: Math.floor(nextRandom(state) * 4) });
+  state.events.push({ type: 'drop', player: id, x: p.x, y: p.y });
+}
+
+function fall(state: ScrapState): void {
+  state.junk = state.junk.filter((junk) => {
+    if (state.tick < junk.at) return true;
+    const near = state.players.filter((p, id) => id !== junk.by && isIn(p) && gap(p, junk) < R.crane.r + R.car.r);
+    for (const p of near) p.stun = Math.max(p.stun, state.tick + R.crane.stun);
+    const hits = blast(state, junk.x, junk.y, R.crane.r, R.crane.damage, R.crane.knock, junk.by, 'junk');
+    state.players[junk.by]!.points += hits * R.points.junk;
+    state.players[junk.by]!.crushed += hits;
+    state.events.push({ type: 'junk', x: junk.x, y: junk.y, hits, by: junk.by });
+    return false;
+  });
+}
+
+// ——— Tick ———
+
+function fight(state: ScrapState, inputs: readonly Input[]): void {
+  const { tick } = state;
+  if (tick === state.phaseEndsAt - R.yard.squeezeTicks) state.events.push({ type: 'squeeze' });
+  state.players.forEach((p, id) => {
+    const input = inputs[id] ?? IDLE_INPUT;
+    if (!isIn(p)) return crane(state, id, input);
+    p.energy = Math.min(R.energy.full, p.energy + R.energy.regen * (p.kit ? R.kit.regen : 1));
+    const long = Math.sqrt(input.x * input.x + input.y * input.y);
+    if (long > 0.1) {
+      p.ax = input.x / long;
+      p.ay = input.y / long;
+    }
+    const live = awake(state, p);
+    roof(state, id, live && input.roof);
+    if (!isIn(p)) return;
+    front(state, id, live && input.front);
+    if (live && input.rear) rear(state, id);
+    drive(state, id, input);
+    // Rakieta podpala to, co z tyłu.
+    if (tick < p.boost) for (const spot of state.spots) if (spot.kind === 'oil' && gap(spot, { x: p.x - p.hx * R.rocket.burn, y: p.y - p.hy * R.rocket.burn }) < spot.r) kindle(state, spot, id);
+  });
+  for (let a = 0; a < state.players.length; a++) for (let b = a + 1; b < state.players.length; b++) if (isIn(state.players[a]!) && isIn(state.players[b]!)) collide(state, a, b);
+  state.players.forEach((p, id) => isIn(p) && bounds(state, id));
+  fly(state);
+  lie(state);
+  fall(state);
+  const left = state.players.filter(isIn).length;
+  if (left <= 1) state.phaseEndsAt = Math.min(state.phaseEndsAt, tick + 45);
+}
+
+function rest(state: ScrapState): void {
+  state.players.forEach((p, id) => {
+    if (!isIn(p)) return;
+    p.points += R.points.alive;
+    p.survived++;
+    p.roof = p.front = false;
+    state.events.push({ type: 'alive', player: id });
+  });
+  state.phase = 'rest';
+  state.phaseEndsAt = state.tick + R.restTicks;
+  state.events.push({ type: 'rest' });
+}
+
+export function step(state: ScrapState, inputs: readonly Input[]): void {
+  state.events = [];
+  if (state.phase === 'over') return;
+  state.tick++;
+  if (state.phase === 'build') build(state, inputs);
+  if (state.phase === 'fight') fight(state, inputs);
+  if (state.phase === 'rest') state.players.forEach((p, id) => isIn(p) && (drive(state, id, IDLE_INPUT), bounds(state, id)));
+  if (state.tick < state.phaseEndsAt) return;
+  const { phase } = state;
+  if (phase === 'build') {
+    lineUp(state);
+    state.phase = 'ready';
+    state.phaseEndsAt = state.tick + R.readyTicks;
+    state.events.push({ type: 'ready', battle: state.battle });
+  } else if (phase === 'ready') {
+    state.phase = 'fight';
+    if (!state.battle) state.startedAt = state.tick;
+    state.phaseEndsAt = state.tick + R.fightTicks;
+    state.events.push({ type: 'start' });
+  } else if (phase === 'fight') rest(state);
+  else if (state.battle >= R.battles - 1) {
+    state.phase = 'over';
+    state.events.push({ type: 'over' });
+  } else {
+    openSwap(state);
+    state.phase = 'build';
+    state.phaseEndsAt = Math.max(...state.players.map((p) => p.lockAt));
+  }
+}

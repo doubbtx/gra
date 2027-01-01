@@ -691,6 +691,17 @@ test('minigry nie wracają, dopóki nie zagracie we wszystkie, a najpierw jest p
   assert.deepEqual([...seconds].sort(), ['golf', 'one-bullet', 'snipers'], 'losowanie uwzględnia wszystkie gry strzeleckie');
 });
 
+test('każda minigra wypada mniej więcej tak samo często, także z rodzaju, który ma ich kilka', () => {
+  const count = MINIGAMES.map(() => 0);
+  const wars = 1500;
+  for (let seed = 1; seed <= wars; seed++) {
+    const state = createCampaign(5, seed);
+    for (const id of [state.minigame, ...state.bag.slice(1 - CAMPAIGN.rounds)]) count[id]!++;
+  }
+  const even = (wars * CAMPAIGN.rounds) / MINIGAMES.length;
+  count.forEach((n, id) => assert.ok(n > even * 0.7 && n < even * 1.4, `${MINIGAMES[id]!.key}: ${n} razy, a po równo byłoby ${even.toFixed(0)}`));
+});
+
 test('pełna wojna i skrócona pula nigdy nie powtarzają minigry', () => {
   for (const rounds of [5, 8, 10, 12, 16]) {
     const excluded = Array.from({ length: 16 - rounds }, (_, i) => i);

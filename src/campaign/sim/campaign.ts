@@ -1,6 +1,6 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { CONSOLATION, GOLD, isGold, type Medal } from '../data/medals.ts';
-import { MINIGAMES } from '../data/minigames.ts';
+import { MINIGAMES, type MinigameKey } from '../data/minigames.ts';
 import { CAMPAIGN, DEFAULTS, payFor } from '../data/rules.ts';
 import { mapCount, mapOf, seatsOf, shopsOf, type Province } from './map.ts';
 import { checkTasks, giveTask } from './tasks.ts';
@@ -79,13 +79,28 @@ function settle(state: CampaignState): void {
   }
 }
 
+/** Jeżdżące minigry nie idą jedna po drugiej. Ta, która wypada zaraz po innej, zamienia się z najbliższą dalszą. */
+const WHEELS: readonly MinigameKey[] = ['rally', 'crew', 'workshop', 'scrap'];
+function spread(bag: number[]): void {
+  const rolls = (i: number) => i < bag.length && WHEELS.includes(MINIGAMES[bag[i]!]!.key);
+  for (let i = bag.length - 2; i >= 0; i--) {
+    if (!rolls(i) || !rolls(i + 1)) continue;
+    for (let j = i - 1; j >= 0; j--) {
+      if (rolls(j)) continue;
+      [bag[i], bag[j]] = [bag[j]!, bag[i]!];
+      break;
+    }
+  }
+}
+
 /** Losuje jak z worka: nic nie wróci, dopóki nie zagracie we wszystko. Na wierzchu leży po jednej minigrze z każdego rodzaju. */
 function drawMinigame(state: CampaignState): number {
   if (state.round === 1) {
     const drawn = shuffle(state, [...MINIGAMES.keys()].filter((id) => !state.settings.excluded.includes(id)));
-    const isFirst = (id: number, i: number) => drawn.findIndex((other) => MINIGAMES[other]!.kind === MINIGAMES[id]!.kind) === i;
-    // Bierze się od końca.
+    // Bierze się od końca, więc z każdego rodzaju na wierzch idzie ta, która leży najdalej. Gdyby szła najbliższa, rodzaje z kilkoma grami prawie by nie wypadały.
+    const isFirst = (id: number, i: number) => !drawn.some((other, k) => k > i && MINIGAMES[other]!.kind === MINIGAMES[id]!.kind);
     state.bag = [...drawn.filter((id, i) => !isFirst(id, i)), ...drawn.filter(isFirst)];
+    spread(state.bag);
   }
   return state.bag.pop()!;
 }

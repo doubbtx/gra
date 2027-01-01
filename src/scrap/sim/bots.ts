@@ -1,0 +1,270 @@
+import type { BotSkill } from '../data/bots.ts';
+import {
+  CANNON, COMBOS, FLAME, FRONT, GUN, HARPOON, MAGNET, MINES, OIL, PROD, REAR, ROCKET, ROOF, SAW, SMOKE, SPIKES, WATER, WEDGE,
+} from '../data/parts.ts';
+import { RULES as R } from '../data/rules.ts';
+import { driveOf, floats, gap, halfOf, has, IDLE_INPUT, isIn, pilesOf, ray, smokeAt, standing } from './scrap.ts';
+import type { Input, Player, ScrapState } from './types.ts';
+
+type Point = { x: number; y: number };
+
+export type BotMind = {
+  skill: BotSkill;
+  rng: number;
+  /** Auto, które chce mieć, i numer bitwy, na którą je wymyślił. */
+  want: number[];
+  battle: number;
+  next: number;
+  target: number;
+  chosen: number;
+  /** Od którego ticku ma okazję do strzału. */
+  seen: number;
+  near: number;
+  error: number;
+  shaken: number;
+  /** Cofanie po zaklinowaniu: do kiedy i w którą stronę. */
+  back: number;
+  side: number;
+  stuck: number;
+  way: number;
+  /** Przejażdżka: do kiedy jedzie byle gdzie i dokąd. */
+  roam: number;
+  spot: Point;
+  /** Gdzie ostatnio widział cel. */
+  saw: { x: number; y: number; vx: number; vy: number; at: number; who: number };
+};
+
+export const createBot = (skill: BotSkill, seed: number): BotMind => ({ skill, rng: seed >>> 0, want: [], battle: -1, next: 40, target: -1, chosen: -999, seen: 0, near: 0, error: 0, shaken: 0, back: 0, side: 1, stuck: 0, way: 0, roam: 0, spot: { x: 0, y: 0 }, saw: { x: 0, y: 0, vx: 0, vy: 0, at: -999, who: -1 } });
+
+function random(mind: BotMind): number {
+  mind.rng = (Math.imul(mind.rng, 1664525) + 1013904223) >>> 0;
+  return mind.rng / 4294967296;
+}
+
+/** Auto na tę bitwę. Przy wymianie zmienia najwyżej tyle części, ile wolno. */
+function design(state: ScrapState, mind: BotMind, p: Player): number[] {
+  const pickOf = (slot: number) => state.offer[slot]![Math.floor(random(mind) * 3)]!;
+  const possible = COMBOS.filter(({ parts }) => parts.every(([slot, part]) => state.offer[slot]!.includes(part)) && parts.filter(([slot, part]) => p.base[slot] !== part).length <= p.swaps);
+  const want = state.battle ? [...p.base] : [0, 1, 2, 3].map(pickOf);
+  if (possible.length && random(mind) < mind.skill.combo) for (const [slot, part] of possible[Math.floor(random(mind) * possible.length)]!.parts) want[slot] = part;
+  else if (state.battle && random(mind) < 0.6) {
+    const slot = Math.floor(random(mind) * 4);
+    want[slot] = pickOf(slot);
+  }
+  return want;
+}
+
+function build(state: ScrapState, mind: BotMind, p: Player): Input {
+  if (mind.battle !== state.battle) {
+    mind.battle = state.battle;
+    mind.want = design(state, mind, p);
+    mind.next = state.tick + 50 + Math.floor(random(mind) * 120);
+  }
+  if (p.done || state.tick < mind.next) return IDLE_INPUT;
+  mind.next = state.tick + 25 + Math.floor(random(mind) * 70);
+  const slot = mind.want.findIndex((part, at) => p.car[at] !== part);
+  if (slot < 0) return { ...IDLE_INPUT, done: true };
+  return { ...IDLE_INPUT, pick: 1 + slot * 3 + state.offer[slot]!.indexOf(mind.want[slot]!) };
+}
+
+function choose(state: ScrapState, mind: BotMind, id: number): number {
+  const p = state.players[id]!;
+  const lead = Math.max(...state.players.map((q) => q.points));
+  let best = -1;
+  let least = Infinity;
+  state.players.forEach((q, other) => {
+    if (other === id || !isIn(q)) return;
+    let cost = gap(p, q) + random(mind) * 14 + q.hp * (mind.skill.clever ? 0.12 : 0.05);
+    if (lead > 0 && q.points === lead) cost -= 8;
+    if (p.hooked === other) cost -= 40;
+    if (mind.skill.clever && state.tick < q.tipped) cost -= 12;
+    if (mind.skill.clever && has(p, FRONT, FLAME) && state.tick < q.oily) cost -= 8;
+    if (mind.skill.clever && has(p, FRONT, PROD) && state.tick < q.wet) cost -= 10;
+    if (mind.skill.clever) {
+      // Woli kogoś odwróconego bokiem albo tyłem, stojącego i już przez siebie obitego.
+      const d = gap(p, q) || 1;
+      cost += (((p.x - q.x) * q.hx + (p.y - q.y) * q.hy) / d) * 12 - (1 - q.hp / driveOf(q).hp) * 12 + Math.sqrt(q.vx * q.vx + q.vy * q.vy) * 12;
+    }
+    if (cost < least) [best, least] = [other, cost];
+  });
+  return best;
+}
+
+/** Czy ktoś zaraz wjedzie w `p`. */
+function charging(p: Player, other: Player): boolean {
+  const d = gap(p, other) || 1;
+  const [x, y] = [(p.x - other.x) / d, (p.y - other.y) / d];
+  return d < 10 && other.hx * x + other.hy * y > 0.85 && (other.vx - p.vx) * x + (other.vy - p.vy) * y > 0.09;
+}
+
+/** Kierownica w stronę punktu. */
+function steerTo(p: Player, goal: Point): number {
+  const d = gap(p, goal) || 1;
+  const cross = ((goal.x - p.x) * p.hy - (goal.y - p.y) * p.hx) / d;
+  const ahead = ((goal.x - p.x) * p.hx + (goal.y - p.y) * p.hy) / d;
+  if (ahead < 0) return cross >= 0 ? 1 : -1;
+  return Math.max(-1, Math.min(1, cross * 3.2));
+}
+
+/** Omija sterty, ściany, a bystry także miny, ogień i cień z dźwigu. */
+function dodge(state: ScrapState, mind: BotMind, id: number, goal: Point): Point {
+  const p = state.players[id]!;
+  const half = halfOf(state) - 2.6;
+  const d = gap(p, goal) || 1;
+  const [x, y] = [(goal.x - p.x) / d, (goal.y - p.y) / d];
+  const things = pilesOf(state).filter((pile) => standing(pile, half + 3)).map((pile) => ({ x: pile.x, y: pile.y, r: pile.r + 1.5 }));
+  if (mind.skill.clever) {
+    for (const spot of state.spots) if (!floats(p) && spot.kind !== 'smoke' && !(spot.kind === 'mine' && spot.by === id)) things.push({ x: spot.x, y: spot.y, r: spot.r + 0.4 });
+    for (const junk of state.junk) things.push({ x: junk.x, y: junk.y, r: R.crane.r + 1.2 });
+  }
+  let near = Math.min(d, 11);
+  let aside: Point | null = null;
+  for (const thing of things) {
+    const along = (thing.x - p.x) * x + (thing.y - p.y) * y;
+    const off = (thing.x - p.x) * y - (thing.y - p.y) * x;
+    if (along < 0.5 || along - thing.r > near || Math.abs(off) > thing.r + 1.2) continue;
+    near = along - thing.r;
+    const way = off > 0 ? -1 : 1;
+    aside = { x: thing.x + y * way * (thing.r + 2.2), y: thing.y - x * way * (thing.r + 2.2) };
+  }
+  const to = aside ?? goal;
+  return { x: Math.max(-half, Math.min(half, to.x)), y: Math.max(-half, Math.min(half, to.y)) };
+}
+
+function crane(state: ScrapState, mind: BotMind, id: number): Input {
+  const p = state.players[id]!;
+  if (state.tick >= mind.chosen + 200 || !state.players[mind.target] || !isIn(state.players[mind.target]!)) {
+    mind.chosen = state.tick;
+    mind.target = choose(state, mind, id);
+  }
+  const q = state.players[mind.target];
+  if (!q) return IDLE_INPUT;
+  const ahead = R.crane.fall * (mind.skill.clever ? 0.6 : 0.35);
+  const goal = { x: q.x + q.vx * ahead, y: q.y + q.vy * ahead };
+  return { ...IDLE_INPUT, x: goal.x / R.yard.half, y: goal.y / R.yard.half, roof: gap(p, goal) < (mind.skill.clever ? 1 : 2.4) };
+}
+
+export function botInput(mind: BotMind, state: ScrapState, id: number): Input {
+  const { skill } = mind;
+  const p = state.players[id]!;
+  const { tick } = state;
+  if (state.phase === 'build') return build(state, mind, p);
+  if (state.phase !== 'fight' || skill.odd === 'still') return IDLE_INPUT;
+  if (!isIn(p)) return crane(state, mind, id);
+  if (skill.odd === 'blind' || skill.odd === 'spam') {
+    if (tick >= mind.chosen + 70) {
+      mind.chosen = tick;
+      mind.way = random(mind) * 2 - 1;
+      mind.side = random(mind) < 0.2 ? -1 : 1;
+    }
+    const spam = skill.odd === 'spam';
+    return { ...IDLE_INPUT, gas: mind.side, steer: mind.way, x: p.hx, y: p.hy, roof: spam, front: spam, rear: spam };
+  }
+
+  if (tick >= mind.chosen + 170 || !state.players[mind.target] || !isIn(state.players[mind.target]!)) {
+    mind.chosen = tick;
+    mind.target = choose(state, mind, id);
+    if (random(mind) < skill.roam) {
+      mind.roam = tick + 50 + Math.floor(random(mind) * 90);
+      mind.spot = { x: (random(mind) * 2 - 1) * halfOf(state) * 0.8, y: (random(mind) * 2 - 1) * halfOf(state) * 0.8 };
+    }
+  }
+  if (tick >= mind.shaken) {
+    mind.shaken = tick + skill.shake;
+    mind.error = (random(mind) + random(mind) - 1) * skill.error;
+  }
+  if (skill.clever && !skill.odd) {
+    // Ktoś pędzi na niego z boku albo z tyłu: odwraca się do niego maską.
+    const rush = state.players.findIndex((other, k) => k !== id && isIn(other) && charging(p, other));
+    if (rush >= 0 && rush !== mind.target) {
+      mind.target = rush;
+      mind.chosen = tick - 110;
+    }
+  }
+  const q = state.players[mind.target];
+  if (!q) return IDLE_INPUT;
+  const d = gap(p, q) || 1;
+  if (tick >= mind.saw.at + skill.lag || mind.saw.who !== mind.target) mind.saw = { x: q.x, y: q.y, vx: q.vx, vy: q.vy, at: tick, who: mind.target };
+  const { saw } = mind;
+  const nose = ((q.x - p.x) * p.hx + (q.y - p.y) * p.hy) / d;
+  const behind = state.players.some((other, k) => k !== id && isIn(other) && gap(p, other) < 13 && ((other.x - p.x) * p.hx + (other.y - p.y) * p.hy) / gap(p, other) < -0.7);
+  const input: Input = { ...IDLE_INPUT, gas: 1 };
+
+  // Dokąd jedzie: z bronią na styk prosto w cel, bez niej trzyma się z daleka i krąży.
+  const contact = p.parts[FRONT]! > 0;
+  const coward = skill.odd === 'coward';
+  const hurt = skill.clever && p.hp < driveOf(p).hp * 0.2 && !contact;
+  let goal: Point;
+  if (tick < mind.roam) goal = mind.spot;
+  else if (coward || hurt) goal = { x: p.x * 2 - q.x, y: p.y * 2 - q.y };
+  else if (contact) {
+    // Z bliska celuje prosto w niego, inaczej przejechałby mu przed maską.
+    const ahead = skill.clever && d < 7 ? 4 : Math.min(40, d / 0.35) * (skill.clever ? 0.7 : 0.35);
+    goal = { x: saw.x + saw.vx * ahead, y: saw.y + saw.vy * ahead };
+  } else {
+    const off = d < 11 ? -1 : d > 20 ? 1 : 0.1;
+    goal = { x: p.x + ((q.x - p.x) / d) * off * 12 + ((q.y - p.y) / d) * 10 * mind.side, y: p.y + ((q.y - p.y) / d) * off * 12 - ((q.x - p.x) / d) * 10 * mind.side };
+  }
+  const half = halfOf(state) - 3;
+  if (Math.max(Math.abs(goal.x), Math.abs(goal.y)) > half + 4) goal = { x: goal.x * 0.3 + q.hy * 5, y: goal.y * 0.3 - q.hx * 5 };
+  const to = dodge(state, mind, id, goal);
+  input.steer = steerTo(p, to);
+  // Za ostry zakręt na pełnym gazie to kółko w miejscu.
+  if (Math.abs(input.steer) > 0.95 && gap(p, to) < 7 && p.vx * p.hx + p.vy * p.hy > 0.14) input.gas = 0;
+
+  const speed = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+  const pressing = contact && d < 4.6 && nose > 0.7;
+  mind.stuck = speed < 0.04 && !pressing ? mind.stuck + 1 : 0;
+  if (mind.stuck > 40) {
+    mind.back = tick + 45;
+    mind.stuck = 0;
+    mind.side = -mind.side;
+  }
+  // Po zderzeniu cofa się i nabiera rozpędu, jeśli ma broń na rozpęd.
+  if (pressing && speed < 0.05 && (has(p, FRONT, SPIKES) || has(p, FRONT, WEDGE) || (skill.clever && tick < p.waits[FRONT]!)) && tick > mind.back + 60) mind.back = tick + 55;
+  if (tick < mind.back) {
+    input.gas = -1;
+    input.steer = mind.side * 0.6;
+  }
+  if (skill.odd === 'unarmed') return input;
+
+  // Celowanie z poprawką na ruch.
+  const kind = p.car[ROOF]!;
+  const flight = kind === CANNON ? d / R.cannon.speed : kind === HARPOON ? d / R.harpoon.speed : 0;
+  const lead = flight * (skill.clever ? 0.95 : 0.6);
+  let [x, y] = [saw.x + saw.vx * lead - p.x, saw.y + saw.vy * lead - p.y];
+  const long = Math.sqrt(x * x + y * y) || 1;
+  [x, y] = [x / long + (y / long) * mind.error, y / long - (x / long) * mind.error];
+  Object.assign(input, { x, y });
+
+  const clear = !smokeAt(state, q) && ray(state, p.x, p.y, (q.x - p.x) / d, (q.y - p.y) / d, d, id).player === mind.target;
+  if (!clear) mind.seen = tick;
+  const ready = tick - mind.seen > skill.react;
+  const range = [R.cannon.range * 0.7, R.gun.range * 0.75, R.water.range, R.magnet.range, R.harpoon.range * 0.8][kind]!;
+  // Prąd na broń z przodu musi zostać.
+  const keep = !skill.clever || !contact ? 0 : p.car[FRONT] === PROD ? R.prod.cost + 4 : p.car[FRONT] === SAW || p.car[FRONT] === FLAME ? 22 : 0;
+  if (ready && d < range && p.energy > keep) {
+    if (kind === WATER) input.roof = !skill.clever || q.wet - tick < 60 || d < 9 || tick < p.burning;
+    else if (kind === MAGNET) input.roof = nose > 0.5 && d > 2.5;
+    else if (kind === HARPOON) input.roof = p.hooked < 0 && d > 5 && (nose > 0.3 || !contact);
+    else if (kind === CANNON) input.roof = d > 3.5;
+    else input.roof = kind === GUN;
+  }
+
+  const front = p.car[FRONT]!;
+  if (front === SAW) input.front = d < 5 && nose > 0.5;
+  // Ogniem najlepiej trzymać się kilka metrów za celem, zamiast się z nim przepychać.
+  if (skill.clever && front === FLAME && contact && d < 5 && nose > 0.8 && tick >= mind.back && tick >= q.tipped) input.gas = -0.4;
+  if (front === FLAME) input.front = (d < R.flame.range && nose > R.flame.cone - 0.05) || (skill.clever && state.spots.some((s) => s.kind === 'oil' && gap(s, q) < s.r + 1 && gap(s, p) > s.r + 1.5 && gap(s, p) < R.flame.range + 1 && ((s.x - p.x) * p.hx + (s.y - p.y) * p.hy) / gap(s, p) > 0.9));
+  if (front === PROD) input.front = d < 5.2 && nose > 0.6 && (!skill.clever || p.waits[FRONT]! <= tick);
+
+  // Na broń z przodu też trzeba zauważyć, że ktoś jest przed maską.
+  if (!input.front) mind.near = tick;
+  else if (tick - mind.near < skill.react * 0.6) input.front = false;
+
+  const held = state.players.some((other) => other.hooked === id || other.held === id);
+  const rear = p.car[REAR]!;
+  const wish = (rear === OIL || rear === MINES) ? behind : rear === ROCKET ? contact && nose > 0.96 && d > 6 && d < 20 && clear : rear === SMOKE ? held || (d < 14 && p.hp < driveOf(p).hp * 0.5) : false;
+  input.rear = wish && tick - mind.seen > skill.react * 0.5 && p.energy > 25 && random(mind) < (skill.clever ? 0.25 : 0.06);
+  return input;
+}

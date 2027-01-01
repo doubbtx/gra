@@ -4,7 +4,7 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 
 | Projekt | Stan |
 |---|---|
-| Wojna złomów, Zamach na ministra, na końcu wykończenia w Nadgenerałach | **Zatwierdzone 28 grudnia.** Kolejność jest w `TODO.md` |
+| Zamach na ministra, na końcu wykończenia w Nadgenerałach | **Zatwierdzone 28 grudnia.** Kolejność jest w `TODO.md` |
 | Pociąg pancerny, Okręt podwodny | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
@@ -17,38 +17,6 @@ Do realizacji później, bez zmiany ustalonej kolejności.
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 # Zatwierdzone
-
-## Wojna złomów (pomysł autora: każdy buduje swoje auto, a potem bitwa)
-
-**Ocena: najlepszy pomysł z tej partii.** Decyzje przed walką i walka z ich skutkami to coś, czego nie ma żadna minigra. Pojazdy ma już Rajd, Załoga i Warsztat, więc losowanie musi pilnować, żeby nie trafiały się obok siebie.
-
-1. Auto ma cztery miejsca: podwozie, przód, dach i tył. Z każdego rodzaju losują się trzy części, **te same dla wszystkich**. Nie ma więc jednego najlepszego auta na zawsze, a wygrywa ten, kto zobaczy dobre połączenie.
-2. Składa się 20 sekund. Części ważą, a ciężkie auto jest wolne, ale trudno je zepchnąć.
-3. **Widok z auta** (autor, 1 stycznia): siedzi się za kierownicą. Przed sobą widać własną maskę z tym, co się na niej zamontowało, a u góry lusterko, w którym widać, kto siedzi na ogonie. Gdy odpadnie drzwi albo dach, widać przez dziurę.
-4. Trzy bitwy po 45 sekund na dużej arenie. Przed następną każdy widzi cudze auta i wymienia jedną część, a ostatni w tabeli wybiera na końcu, czyli wie najwięcej. Dzięki temu na każde połączenie da się odpowiedzieć.
-5. Części odpadają po trafieniu, tak jak w Rajdzie. Rozbity siada do dźwigu i zrzuca na resztę złom.
-6. **Połączenia mają wynikać z tego, co części robią, a nie z ukrytych premii:**
-
-| Połączenie | Co daje | Co na to pomaga |
-|---|---|---|
-| Rozlewacz oleju i miotacz ognia | Płonąca kałuża | Armatka wodna |
-| Armatka wodna i prądnica | Mokrego kopie dwa razy mocniej | Olej: po nim woda spływa |
-| Magnes i piła | Złapany nie ucieka spod piły | Klin i rakieta |
-| Klin i rakieta | Przewraca na dach | Ciężkie podwozie |
-| Działo i lekkie podwozie | Odrzut robi za napęd | Harpun |
-| Harpun i kolce | Wciąga na kolce | Magnes: wyrywa harpun |
-
-**Z 20 mechanik drugiego AI biorę siedem**, bo reszta tylko dołożyłaby zamieszania:
-
-| Mechanika | W tej grze |
-|---|---|
-| Jedna z trzech (5), zestawy (6), kontry (7) | Składanie auta i tabela połączeń wyżej |
-| Jeden zasób, dwa użycia (8) | Akumulator napędza i broń, i dopalacz. Strzelasz albo uciekasz |
-| Zapowiedź zagrożenia (9) | Dźwig rzuca cień, zanim spadnie złom |
-| Szansa na odrobienie (11) | Ostatni wybiera część po wszystkich i dostaje jedną dodatkową do wyboru |
-| Kurcząca się strefa (12) | Ściany złomowiska zjeżdżają się jak prasa. W ostatnich 15 sekundach nie ma gdzie uciekać |
-
-**Balans:** każdą część i każde połączenie mierzy się osobno na botach. Dobre połączenie ma wygrywać około półtora raza częściej niż po równo, żadna pojedyncza część nie więcej niż ćwierć ponad równo, a auto złożone na oślep ma przegrywać.
 
 ## Zamach na ministra (uwaga autora: VIP ma być prawdziwym zamachem)
 
@@ -230,7 +198,7 @@ Autor chce tylu minigier, żeby każdy zawsze miał w czym wygrać. Losowanie na
 | Umiejętność | Mamy |
 |---|---|
 | Strzelanie | Jeden nabój, Zawody snajperskie |
-| Jazda i latanie | Rajd, Dwupłatowce, dojdzie Wojna złomów |
+| Jazda i latanie | Rajd, Dwupłatowce, Wojna złomów |
 | Skakanie | Tor pułapek |
 | Bijatyka | Zamiana, Nadgenerałowie |
 | Oko i pamięć | Portret pamięciowy, Kto tu jest człowiekiem |

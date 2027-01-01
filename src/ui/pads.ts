@@ -95,6 +95,10 @@ export const PADS: Record<MinigameKey, Pad> = {
     stick: 'free', drag: 'look', buttons: [{ label: 'Ogień', mouse: 0 }, { label: 'Beczka', key: 'Space' }, { label: 'Mąka', key: 'KeyF' }],
     how: [{ keys: ['Palec na ekranie'], text: 'dokąd lecieć' }, { keys: ['Gałka'], text: 'w górę szybciej, w dół wolniej' }, { keys: ['Beczka'], text: 'przez chwilę nikt Cię nie trafi' }, { keys: ['Mąka'], text: 'oślepia tego, kto Cię goni' }],
   },
+  scrap: {
+    stick: 'free', drag: 'look', tap: true, chooser: '.garage', buttons: [{ label: 'Dach', mouse: 0 }, { label: 'Przód', mouse: 2 }, { label: 'Tył', key: 'Space' }],
+    how: [{ keys: ['Gałka'], text: 'jazda' }, { keys: ['Palec na ekranie'], text: 'celowanie' }, { keys: ['Dach', 'Przód', 'Tył'], text: 'to, co masz w tych miejscach' }],
+  },
   heroes: {
     stick: 'free', drag: 'look', tap: true, buttons: [{ label: 'Cios', mouse: 0 }, { label: 'Mocny', mouse: 2 }, { label: 'Zryw', key: 'Space' }, { label: 'Moc', key: 'KeyE' }],
     how: [STICK, LOOK, { keys: ['Mocny'], text: 'trzymaj i puść' }, { keys: ['Moc'], text: 'to, co wybierzesz z okładki' }],
