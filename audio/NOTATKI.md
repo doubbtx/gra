@@ -61,7 +61,6 @@ Do odsłuchania:
 |---|---|
 | dictation_221.wav | transkrypcja: Mustra. |
 | dictation_228.wav | transkrypcja: Nuska. |
-| dictation_254.wav | transkrypcja: Przygrożny |
 | dictation_277.wav | transkrypcja: Wzdusz. |
 | dictation_315.wav | transkrypcja: Kto ma obie lewe ręce, salutuję prawą. |
 
