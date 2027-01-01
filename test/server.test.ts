@@ -61,10 +61,10 @@ test('dwie osoby spotykają się w pokoju przez kod, a po zerwaniu wraca się kl
   const again = await connect(port);
   again.say(hello({ code: mine.code, key: yours.key }));
   assert.equal((await again.next('campaign')).me, 1);
-  // Cudzy klucz nie istnieje, a gra już trwa.
+  // Cudzy klucz nic nie daje: kto przychodzi w trakcie gry, siada na miejscu bota.
   const stranger = await connect(port);
   stranger.say(hello({ code: mine.code, key: '0'.repeat(32) }));
-  assert.equal((await stranger.next('no')).why, 'playing');
+  assert.equal((await stranger.next('campaign')).me, 2);
 });
 
 test('serwer nie wpuszcza obcych stron ani starej gry', { timeout: 10_000 }, async () => {

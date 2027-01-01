@@ -12,6 +12,8 @@ Drift nie jest trybem, tylko tym, co wychodzi, gdy tył puści, a punkty za nieg
 
 `style` przy pojeździe wyrównuje szanse: to przelicznik punktów.
 
+**Duża grupa:** premie za metę rozciągają się na wszystkich (`prizeOf`), ostatni zawsze dostaje zero.
+
 ## Co mówi autor
 
 - Autor: „teraz spoko”. Bez obracania pojazdu po trafieniu. Koło ma widocznie odpadać. Działo ma być trudne w trafieniu, ale mocne. Czołg był za szybki i za dobry.

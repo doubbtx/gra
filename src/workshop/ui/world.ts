@@ -3,13 +3,13 @@ import { GENERALS } from '../../data/generals.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { bake, ball, group, limb, put, sign, tube } from '../../ui/kit.ts';
 import { Quality } from '../../ui/quality.ts';
-import { BAYS, HEAP } from '../data/hall.ts';
+import { BAYS, hallsFor, NEXT_HALL, shiftAt } from '../data/hall.ts';
 import { LOOK } from '../data/look.ts';
 import { PARTS, SLOTS } from '../data/parts.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { CRANK, dist } from '../sim/hall.ts';
 import type { GameEvent, Part, Player, WorkshopState } from '../sim/types.ts';
-import { deedAt, emptyFor, hammerAt, inReach, isGone, isStunned, isWhole, partTarget, slotTarget, spotsOf, TARGET } from '../sim/workshop.ts';
+import { deedAt, emptyFor, hammerAt, heapBy, inReach, isGone, isStunned, isWhole, partTarget, slotTarget, spotsOf, TARGET } from '../sim/workshop.ts';
 import { carModel, crankModel } from './cars.ts';
 import { GATE, gateModel, hallModel } from './hall.ts';
 import { ghost, loose, lying, mounted, wrenchModel } from './parts.ts';
@@ -52,6 +52,8 @@ export class World {
   private readonly quality: Quality;
   private readonly scene = new THREE.Scene();
   private readonly sun = new THREE.DirectionalLight('#fff0d2', 2.5);
+  /** Druga hala stoi tylko wtedy, gdy graczy jest więcej niż stanowisk w jednej. */
+  private readonly halls = [hallModel()];
   private readonly dust: THREE.InstancedMesh;
   private readonly bits: Bit[] = [];
   /** Cień miejsca na część, która jest w rękach. Widać go przez karoserię. */
@@ -102,7 +104,7 @@ export class World {
     this.dust.count = 0;
     this.dust.setColorAt(0, new THREE.Color());
     this.camera.add(this.hands);
-    this.scene.add(sun, new THREE.HemisphereLight('#eaf2ff', '#b7a184', 1.85), hallModel(), this.dust, this.camera);
+    this.scene.add(sun, sun.target, new THREE.HemisphereLight('#eaf2ff', '#b7a184', 1.85), this.halls[0]!, this.dust, this.camera);
     const arrow = new THREE.ConeGeometry(0.12, 0.22, 4).rotateX(Math.PI);
     const lit = new THREE.MeshBasicMaterial({ color: LOOK.green, depthTest: false, transparent: true });
     const dark = new THREE.MeshBasicMaterial({ color: LOOK.dark, depthTest: false, transparent: true });
@@ -197,8 +199,15 @@ export class World {
       this.scene.add(root, plate, ...doors);
       return { root, body, slots, ghosts, crank, doors, plate, loosened: false };
     });
+    const halls = hallsFor(state.players.length);
+    if (halls > this.halls.length) {
+      const second = this.halls[0]!.clone();
+      second.position.x = NEXT_HALL;
+      this.halls.push(second);
+      this.scene.add(second);
+    }
     // Puste stanowiska mają zamknięte bramy.
-    BAYS.forEach((bay, k) => {
+    BAYS.slice(0, halls * 8).forEach((bay, k) => {
       if (state.players.some((p) => p.bay === k)) return;
       const doors = [-1, 1].map((s) => put(gateModel(), bay.x + s * GATE.w, 0, bay.side * 9.66, 0, s > 0 ? Math.PI : 0));
       this.scene.add(...doors);
@@ -253,9 +262,10 @@ export class World {
     }
     // Sterta jest duża: wystarczy patrzeć mniej więcej na nią.
     if (best === TARGET.none) {
-      const near = Math.max(0.1, dist(p.x, p.y, HEAP.x, HEAP.y));
+      const heap = heapBy(p.x);
+      const near = Math.max(0.1, dist(p.x, p.y, heap.x, heap.y));
       const k = Math.max(0, 1 - 0.8 / near);
-      at.set(p.x + (HEAP.x - p.x) * (1 - k * 0.6), 0.6, p.y + (HEAP.y - p.y) * (1 - k * 0.6));
+      at.set(p.x + (heap.x - p.x) * (1 - k * 0.6), 0.6, p.y + (heap.y - p.y) * (1 - k * 0.6));
       offer(TARGET.heap, 1.25);
     }
     return best;
@@ -481,6 +491,9 @@ export class World {
     }
     const p = state.players[human]!;
     const { x, y } = this.seats[human]!;
+    // Słońce świeci w tej hali, w której się stoi.
+    this.sun.position.x = shiftAt(x) + 5;
+    this.sun.target.position.x = shiftAt(x);
     const speed = Math.hypot(p.vx, p.vy);
     this.walked += speed * dt;
     const bob = this.calm ? 0 : Math.min(1, speed / 3);

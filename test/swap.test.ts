@@ -73,7 +73,7 @@ test('tę samą broń biorą najwyżej dwie osoby, a kto nie wybrał, dostaje ja
   run(state, RULES.chooseTicks, [pick(1), pick(3), pick(3)]);
   assert.equal(state.phase, 'countdown');
   for (const p of state.players) assert.equal(state.bodies[p.body]!.weapon, p.pick);
-  for (let w = 0; w < WEAPONS.length; w++) assert.ok(state.players.filter((p) => p.pick === w).length <= RULES.sameWeapon);
+  for (let w = 0; w < WEAPONS.length; w++) assert.ok(state.players.filter((p) => p.pick === w).length <= RULES.sameWeapon(5));
   assert.ok(state.players.every((p) => p.pick >= 0));
 });
 
@@ -235,10 +235,13 @@ test('wyrzucony przez okno daje punkt i wraca z pełnym zdrowiem, a kto wyskoczy
 });
 
 test('sala zależy od ziarna, a dwa razy z rzędu nie trafia się ta sama', () => {
-  const seen = HALLS.map(() => 0);
-  for (let seed = 0; seed < 400; seed++) seen[hallOf(seed)]!++;
-  for (const count of seen) assert.ok(count > 140, String(seen));
-  assert.equal(SWAP.create(5, 77).hall, hallOf(77));
+  // Przy większej grupie te same sale są szersze.
+  for (const [players, halls] of [[5, [0, 1]], [8, [0, 1]], [9, [2, 3]], [16, [2, 3]]] as const) {
+    const seen = HALLS.map(() => 0);
+    for (let seed = 0; seed < 400; seed++) seen[hallOf(seed, players)]!++;
+    seen.forEach((count, hall) => assert.ok((halls as readonly number[]).includes(hall) ? count > 140 : count === 0, `${players} osób: ${seen}`));
+  }
+  assert.equal(SWAP.create(5, 77).hall, hallOf(77, 5));
   const past = {};
   let roll = 1;
   const halls = Array.from({ length: 8 }, () => SWAP.create(5, freshSeed(SWAP, 5, past, () => (roll += 13))).hall);

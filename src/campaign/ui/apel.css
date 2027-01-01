@@ -140,6 +140,18 @@
   background: var(--uniform);
   box-shadow: 0 0 0 3px var(--gold);
 }
+/* Przy większej grupie stosy stoją gęściej, więc podpisy są węższe i nie wchodzą na sąsiada. */
+.stands:has(> :nth-child(10)) .stand {
+  left: -42px;
+  width: 84px;
+  transform-origin: 42px 0;
+}
+.stands:has(> :nth-child(10)) .stand > p {
+  padding-inline: 1px;
+}
+.stands:has(> :nth-child(10)) .stand > p span {
+  font-size: 15px;
+}
 .stand .slip {
   position: absolute;
   left: 50%;

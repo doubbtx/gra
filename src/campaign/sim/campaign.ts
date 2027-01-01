@@ -2,7 +2,7 @@ import { nextRandom } from '../../sim/rng.ts';
 import { CONSOLATION, GOLD, isGold, type Medal } from '../data/medals.ts';
 import { MINIGAMES, type MinigameKey } from '../data/minigames.ts';
 import { CAMPAIGN, DEFAULTS, payFor } from '../data/rules.ts';
-import { mapCount, mapOf, seatsOf, shopsOf, type Province } from './map.ts';
+import { mapOf, mapsFor, seatsOf, shopsOf, sizeFor, type Province } from './map.ts';
 import { checkTasks, giveTask } from './tasks.ts';
 import type { Army, Award, Building, Buy, CampaignState, Country, Income, Land, MinigameResult, Order, Orders } from './types.ts';
 
@@ -22,9 +22,15 @@ export function shuffle<T>(random: Random, list: readonly T[]): T[] {
 /** Prowincje na mapie tej wojny. */
 export const provincesOf = (state: CampaignState): readonly Province[] => mapOf(state.map).provinces;
 
-/** Mapę losuje samo ziarno, więc przy innej liczbie graczy jest ta sama. */
-export function createCampaign(players: number, seed: number, map = Math.floor(nextRandom({ rng: seed ^ 0x2f6b1d }) * mapCount()), settings = DEFAULTS): CampaignState {
+/** Mapę losuje ziarno spośród map na tylu graczy. */
+function drawMap(players: number, seed: number): number {
+  const { first, count } = mapsFor(sizeFor(players));
+  return first + Math.floor(nextRandom({ rng: seed ^ 0x2f6b1d }) * count);
+}
+
+export function createCampaign(players: number, seed: number, map?: number, settings = DEFAULTS): CampaignState {
   if (!(players >= CAMPAIGN.minPlayers && players <= CAMPAIGN.maxPlayers)) throw new Error(`Kampania jest dla ${CAMPAIGN.minPlayers}–${CAMPAIGN.maxPlayers} graczy`);
+  map ??= drawMap(players, seed);
   const { provinces } = mapOf(map);
   const shops = settings.shops && !settings.arcade ? shopsOf(map, players) : [];
   const state: CampaignState = {

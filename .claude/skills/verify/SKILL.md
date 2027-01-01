@@ -20,6 +20,8 @@ description: Sprawdza grę w prawdziwej przeglądarce. Użyj po każdej zmianie 
    node .claude/skills/verify/war.cjs <katalog-na-zrzuty> http://localhost:5199/ apel & wait
    ```
 
+   Gra ma działać także w 9–16 osób. `PLAYERS=16` przed `node` rozgrywa wojnę w tylu, a samą minigrę otwiera adres z `?players=16` (`/swap/?players=16`, także w `scripts/shots.cjs`).
+
    Po zmianach w Jednym naboju rozegraj też cały mecz skryptem. Bez karty graficznej gra zwalnia, więc trwa to kilka minut. Uruchom go w tle:
 
    ```

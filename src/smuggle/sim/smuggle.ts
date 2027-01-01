@@ -1,5 +1,5 @@
 import { nextRandom } from '../../sim/rng.ts';
-import { BOTTLES, CASE, RULES, SEE_THROUGH, TURNS } from '../data/rules.ts';
+import { BOTTLES, CASE, firstRound, RULES, SEE_THROUGH, TURNS } from '../data/rules.ts';
 import { BOOZE, HEAP, THINGS, type Thing } from '../data/things.ts';
 import type { Input, Place, Player, SmuggleState } from './types.ts';
 
@@ -31,7 +31,7 @@ export function createSmuggle(players: number, seed: number): SmuggleState {
     phase: 'countdown',
     phaseAt: 0,
     phaseEndsAt: RULES.countdownTicks,
-    round: 0,
+    round: firstRound(players),
     piles,
     queue: [],
     at: 0,
@@ -57,7 +57,7 @@ export const bottlePay = ({ round }: Pick<SmuggleState, 'round'>): number => RUL
 export const findPay = ({ round }: Pick<SmuggleState, 'round'>): number => RULES.find[round]!;
 export const fineOf = ({ round }: Pick<SmuggleState, 'round'>): number => RULES.fine[round]!;
 /** Czy zepsuta grochówka męczy go jeszcze w tej rundzie. */
-export const isSick = (state: Pick<SmuggleState, 'round'>, p: Pick<Player, 'sick'>): boolean => state.round < p.sick;
+export const isSick = (state: Pick<SmuggleState, 'round' | 'players'>, p: Pick<Player, 'sick'>): boolean => state.round - firstRound(state.players.length) < p.sick;
 /** Czy może już pakować. */
 export const canPack = (state: SmuggleState, player: number): boolean => state.phase === 'pack' && (!isSick(state, state.players[player]!) || state.tick >= state.phaseAt + RULES.sickTicks);
 /** Czy może teraz zrobić kontrolę tej walizki. */
@@ -136,7 +136,9 @@ function startPacking(state: SmuggleState): void {
   state.queue = [];
   state.at = 0;
   state.by = NOBODY;
-  enter(state, 'pack', RULES.packTicks[state.round]!);
+  // W pierwszej rundzie jest więcej czasu, bo wszystko jest nowe.
+  const first = state.round === firstRound(state.players.length);
+  enter(state, 'pack', RULES.packTicks[first ? 0 : state.round]!);
   state.events.push({ type: 'pack', round: state.round });
 }
 

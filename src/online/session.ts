@@ -45,6 +45,7 @@ class Live {
   readonly match: Match;
   private readonly me: number;
   private readonly players: number;
+  private readonly watch: boolean;
   private readonly send: (message: unknown) => void;
   private round: RemoteRound<State, Order> | null = null;
   private snapshot: State | null = null;
@@ -52,12 +53,12 @@ class Live {
   private prints: [number, number][] = [];
   lead = 4;
 
-  constructor(match: Match, me: number, players: number, send: (message: unknown) => void) {
-    [this.match, this.me, this.players, this.send] = [match, me, players, send];
+  constructor(match: Match, me: number, players: number, watch: boolean, send: (message: unknown) => void) {
+    [this.match, this.me, this.players, this.watch, this.send] = [match, me, players, watch, send];
   }
 
   open<S extends State, I extends Order>(rules: Rules<S, I>): Round<S, I> {
-    const setup = { players: this.players, seed: this.match.seed, me: this.me, lead: this.lead };
+    const setup = { players: this.players, seed: this.match.seed, me: this.me, lead: this.lead, watch: this.watch };
     const round = new RemoteRound<S, I>(rules, setup, (tick, order) => this.send([tick, ...order]), () => this.send({ t: 'sync' }));
     if (this.snapshot) round.restore(this.snapshot as S);
     for (const frames of this.frames) round.receive(frames);
@@ -133,7 +134,7 @@ export class Session {
       this.say({ t: 'hello', version: __RULES__, look: this.look, nick: this.nick, ...(this.code ? { code: this.code } : {}), ...(key ? { key } : {}) });
       this.say({ t: 'ping', at: performance.now() });
     };
-    socket.onmessage = (e) => this.hear(JSON.parse(String(e.data)) as FromServer | [number, number, number[][][]]);
+    socket.onmessage = (e) => this.hear(JSON.parse(String(e.data)) as FromServer | [number, number, Frames['orders']]);
     socket.onclose = () => {
       clearInterval(this.pinger);
       if (this.closed || this.socket !== socket) return;
@@ -149,7 +150,7 @@ export class Session {
     this.pinger = setInterval(() => this.say({ t: 'ping', at: performance.now() }), 5000);
   }
 
-  private hear(m: FromServer | Signal | [number, number, number[][][]]): void {
+  private hear(m: FromServer | Signal | [number, number, Frames['orders']]): void {
     if (Array.isArray(m)) return this.live?.receive({ first: m[0], margin: m[1], orders: m[2] });
     switch (m.t) {
       case 'reaction': {
@@ -210,7 +211,7 @@ export class Session {
   }
 
   private begin(match: Match): void {
-    this.live = new Live(match, this.me, this.players, (message) => this.raw(message));
+    this.live = new Live(match, this.me, this.players, this.watching, (message) => this.raw(message));
     this.live.lead = Math.min(24, Math.round(this.rtt / (1000 / 60)));
   }
 
@@ -227,6 +228,10 @@ export class Session {
       await new Promise<void>((done) => (this.wake = done));
     }
     return this.steps.shift()!;
+  }
+  /** Dla mnie nie ma miejsca, więc tylko oglądam. */
+  get watching(): boolean {
+    return (this.room?.place ?? 0) > 0;
   }
   /** Czy czeka już coś nowszego. */
   get behind(): boolean {

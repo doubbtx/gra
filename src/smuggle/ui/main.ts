@@ -1,12 +1,12 @@
 import type { Difficulty } from '../../data/bots.ts';
-import { GENERALS, OWN, rivals } from '../../data/generals.ts';
+import { company, GENERALS, rivals } from '../../data/generals.ts';
 import { openRound, resultOf, type MinigameResult, type Minigame, type OpenMinigame, type Party } from '../../game/minigame.ts';
 import type { Round } from '../../net/round.ts';
 import { portraits } from '../../ui/figure.ts';
 import { Announcer } from '../../ui/announcer.ts';
 import { Voices } from '../../portrait/ui/voices.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
-import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { firstRound, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { canCheck, canKick, canPack, IDLE_INPUT, placesOf, thingOf, turnOf } from '../sim/smuggle.ts';
 import { SMUGGLE } from '../sim/online.ts';
@@ -138,7 +138,7 @@ export const openSmuggle: OpenMinigame = (stage) => {
   }
 
   function ownParty(difficulty: Difficulty): Party {
-    return { cast: [choice.general, ...rivals(choice.general, OWN - 1)], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
+    return { cast: [choice.general, ...rivals(choice.general, company.rivals)], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
   }
 
   function newGame(party: Party): void {
@@ -233,7 +233,7 @@ export const openSmuggle: OpenMinigame = (stage) => {
 
   function updateHud(): void {
     if (state.phase === 'countdown') hud.announce(String(Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND)));
-    else if (state.phase === 'pack' && state.tick < titleUntil) hud.announce(TEXTS.round(state.round + 1, RULES.rounds), TEXTS.stakes(RULES.bottle[state.round]!));
+    else if (state.phase === 'pack' && state.tick < titleUntil) hud.announce(TEXTS.round(state.round + 1 - firstRound(state.players.length), RULES.rounds - firstRound(state.players.length)), TEXTS.stakes(RULES.bottle[state.round]!));
     else hud.announce('');
     hud.update(state, cast, human, packing);
   }

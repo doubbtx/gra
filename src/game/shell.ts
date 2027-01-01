@@ -1,5 +1,5 @@
 import type { Difficulty } from '../data/bots.ts';
-import { GENERALS, OWN, rivals } from '../data/generals.ts';
+import { company, GENERALS, rivals } from '../data/generals.ts';
 import type { Announcement } from '../data/narrator.ts';
 import type { Round } from '../net/round.ts';
 import type { EventOf, Rules, State } from '../net/rules.ts';
@@ -126,7 +126,7 @@ export function openShell<S extends State, I extends Record<string, number | boo
   }
 
   function ownParty(difficulty: Difficulty): Party {
-    return { cast: [choice.general, ...rivals(choice.general, OWN - 1)], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
+    return { cast: [choice.general, ...rivals(choice.general, company.rivals)], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
   }
 
   function newGame(party: Party): void {

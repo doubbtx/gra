@@ -114,13 +114,13 @@ test('gra zgaduje odmianę nazwiska', () => {
   for (const [name] of NAMES) assert.ok(cleanText('nameAcc', guessAccusative(name)), name);
 });
 
-test('własny generał dochodzi jako dziewiąty, a ósemka się nie zmienia', () => {
-  assert.equal(OWN, 8);
+test('własny generał dochodzi na koniec, a ci z gry się nie zmieniają', () => {
+  assert.equal(OWN, 16);
   const before = [...GENERALS];
   setOwn(sample());
-  assert.equal(GENERALS.length, 9);
+  assert.equal(GENERALS.length, OWN + 1);
   setOwn({ ...sample(), name: 'Drugi' });
-  assert.equal(GENERALS.length, 9);
+  assert.equal(GENERALS.length, OWN + 1);
   assert.equal(GENERALS[OWN]!.name, 'Drugi');
   setOwn(null);
   assert.deepEqual([...GENERALS], before);
@@ -129,7 +129,7 @@ test('własny generał dochodzi jako dziewiąty, a ósemka się nie zmienia', ()
 test('rywale to zawsze generałowie z gry, bez powtórek i w dobrej liczbie', () => {
   for (const [uniform] of UNIFORMS) for (const hat of Object.keys(HATS) as General['hat'][]) {
     setOwn({ ...sample(), uniform, hat });
-    for (let general = 0; general <= OWN; general++) for (let count = 4; count <= 7; count++) {
+    for (let general = 0; general <= OWN; general++) for (const count of [4, 5, 6, 7, 11, 15]) {
       const list = rivals(general, count, dice(general * 31 + count));
       assert.equal(new Set(list).size, count);
       assert.ok(!list.includes(general) && !list.includes(OWN));
@@ -154,7 +154,9 @@ test('własny generał ma co powiedzieć w każdej minigrze', () => {
     const { own: mine, common } = linesFor(voiceOf(own), 'win');
     assert.ok(mine.length + common.length > 0);
   }
-  assert.deepEqual(VOICES, GENERALS.slice(0, OWN).map((g) => g.name));
+  // Nowa ósemka nie ma nagrań, więc mówi głosami starej.
+  assert.deepEqual(VOICES, GENERALS.slice(0, 8).map((g) => g.name));
+  for (const general of GENERALS.slice(0, OWN)) assert.ok(VOICES.includes(voiceOf(general)), general.name);
 });
 
 // Panele składają się z HTML, a nazwisko i państwo wpisuje gracz. Udajemy stronę i zapisujemy każdy HTML, jaki na nią trafia.
@@ -203,7 +205,7 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   campaign.front.photos(setup);
   campaign.front.game(0);
   campaign.front.nick('', 'create');
-  const room = { t: 'room' as const, code: 'ABC234', key: '', me: 0, host: 1, guests: cast.map((look) => ({ look, nick: '', here: true, ready: true })), options: { ...DEFAULTS, players: 5, level: 1 }, stage: 'lobby' as const };
+  const room = { t: 'room' as const, code: 'ABC234', key: '', me: 0, host: 1, guests: cast.map((look) => ({ look, nick: '', here: true, ready: true })), watchers: [evil], place: 0, options: { ...DEFAULTS, players: 5, level: 1 }, stage: 'lobby' as const };
   campaign.front.room(room, cast, OWN, true, evil);
   campaign.front.room({ ...room, host: 0 }, cast, OWN, true, evil);
   for (const at of [null, { ...room, me: 1, host: 0 }]) written.push(standsHtml({ state: war, cast, me: 0, photos: [], room: at }, medals(war)), endHtml({ state: war, cast, me: 1, photos: [], room: at }, medals(war)));

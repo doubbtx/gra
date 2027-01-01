@@ -6,7 +6,7 @@ import { Cards, type CardHandlers, type Choice } from '../../ui/cards.ts';
 import type { Portraits } from '../../ui/figure.ts';
 import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
-import { results, takers, weaponOf } from '../sim/brawl.ts';
+import { isTaken, results, weaponOf } from '../sim/brawl.ts';
 import type { Hall, SwapState } from '../sim/types.ts';
 
 type Handlers = CardHandlers & { onPick: (weapon: number) => void; };
@@ -103,8 +103,8 @@ export class Hud {
     this.armouryKey = key;
     this.armoury.querySelector('.rack')!.innerHTML = WEAPONS.map((weapon, i) => {
       const { name, how } = TEXTS.weapons[weapon.key];
-      const mine = state.players[human]!.pick === i || (wanted === i && takers(state, i) < RULES.sameWeapon);
-      const full = !mine && takers(state, i) >= RULES.sameWeapon;
+      const mine = state.players[human]!.pick === i || (wanted === i && !isTaken(state, i));
+      const full = !mine && isTaken(state, i);
       const owners = state.players.filter((p) => p.pick === i).map((p) => `<img src="${this.hats[cast[p.id]!]}" alt="${plain(GENERALS[cast[p.id]!]!.name)}" width="48" height="36">`).join('');
       return `<button type="button" data-act="pick" value="${i}" tabindex="-1" aria-pressed="${mine}" ${full ? 'disabled' : ''}><img src="${this.photos[i]}" alt="" width="240" height="170"><b>${name}</b><span>${how}</span><i>${owners}${full ? `<em>${TEXTS.taken}</em>` : ''}</i></button>`;
     }).join('');

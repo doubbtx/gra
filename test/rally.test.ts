@@ -10,7 +10,7 @@ import { COURSES } from '../src/rally/data/track.ts';
 import { VEHICLES, type VehicleKey } from '../src/rally/data/vehicles.ts';
 import { COMMON_FIT, OWN_FIT } from '../src/rally/data/voices.ts';
 import { botInput, createBot } from '../src/rally/sim/bots.ts';
-import { atStake, createRally, flightOf, IDLE_INPUT, inRace, isDown, isLame, partAt, placesOf, roadOf, speedOf, stageOf, step, totalsOf, WEAPON } from '../src/rally/sim/race.ts';
+import { atStake, createRally, flightOf, IDLE_INPUT, inRace, isDown, isLame, partAt, placesOf, prizeOf, roadOf, speedOf, stageOf, step, totalsOf, WEAPON } from '../src/rally/sim/race.ts';
 import { RALLY } from '../src/rally/sim/online.ts';
 import { slipOf, steerTo } from '../src/rally/sim/drive.ts';
 import { buildTrack, edgeAt, gapAt, highAt, isOpen, pointAt, slopeAt, trackOf } from '../src/rally/sim/track.ts';
@@ -1008,5 +1008,15 @@ test('w Rajdzie padają tylko zatwierdzone kwestie, a własne tylko od ich wła�
   for (const [name, fits] of Object.entries(OWN_FIT)) {
     const own = Object.values(OWN_LINES[name] ?? {}).flat();
     for (const line of Object.values(fits).flat()) assert.ok(own.includes(line), `${name} nie ma już takiej kwestii, usuń też z rally: ${line}`);
+  }
+});
+
+test('premia za miejsce na mecie: do ośmiu osób z tabeli, a przy większej grupie rozciągnięta na wszystkich', () => {
+  const { finish } = RULES.points;
+  for (const players of [5, 8]) for (let place = 1; place <= players; place++) assert.equal(prizeOf(place, players), finish[place - 1]);
+  for (const players of [9, 12, 16]) {
+    const prizes = Array.from({ length: players }, (_, i) => prizeOf(i + 1, players));
+    assert.deepEqual([prizes[0], prizes[players - 1]], [finish[0], 0]);
+    for (let i = 1; i < players; i++) assert.ok(prizes[i]! < prizes[i - 1]!, String(prizes));
   }
 });

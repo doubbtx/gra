@@ -11,7 +11,7 @@ export const CABIN = 4;
  * prędkości w metrach na tick, a czas w tickach, po 60 na sekundę.
  */
 export const RULES = {
-  maxPlayers: 8,
+  maxPlayers: 16,
   /** Rozlot: wszyscy już lecą, ale karabiny jeszcze milczą. */
   readyTicks: 240,
   playTicks: 6000,

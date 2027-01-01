@@ -42,6 +42,10 @@ export const PAINTS = [
   { name: 'Niebieski', paint: '#3f7fc8', trim: '#274f85', dot: '#4da3ff' },
   { name: 'Żółty', paint: '#eab033', trim: '#a8741d', dot: '#ffcb3d' },
   { name: 'Fioletowy', paint: '#9058b8', trim: '#5c357c', dot: '#c58bff' },
+  { name: 'Pomarańczowy', paint: '#e07a2c', trim: '#94471a', dot: '#ff9a4a' },
+  { name: 'Biały', paint: '#e9e4da', trim: '#8f8a80', dot: '#ffffff' },
+  { name: 'Różowy', paint: '#e07aa8', trim: '#96426a', dot: '#ff9cc8' },
+  { name: 'Czarny', paint: '#4a4652', trim: '#24212a', dot: '#8f8a9c' },
 ] as const;
 
 /** Kamera za czołgiem, w metrach. Działonowy patrzy z włazu na wysokości `hatch`, trochę w dół, a luneta zwęża obraz do `scope`. */

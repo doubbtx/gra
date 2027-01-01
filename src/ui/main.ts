@@ -1,7 +1,7 @@
 import { openRound, resultOf, type MinigameResult, type Minigame, type OpenMinigame, type Party } from '../game/minigame.ts';
 import { ARENAS } from '../data/arena.ts';
 import { BOT_SKILLS, type Difficulty } from '../data/bots.ts';
-import { GENERALS, OWN, rivals } from '../data/generals.ts';
+import { company, GENERALS, rivals } from '../data/generals.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import type { Round } from '../net/round.ts';
@@ -137,7 +137,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
   }
 
   function ownParty(difficulty: Difficulty): Party {
-    return { cast: [choice.general, ...rivals(choice.general, OWN - 1)], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
+    return { cast: [choice.general, ...rivals(choice.general, company.rivals)], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
   }
 
   function newMatch(party: Party): void {

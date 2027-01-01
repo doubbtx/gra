@@ -182,7 +182,7 @@ export const PITCH: Readonly<Record<MinigameKey, string>> = {
   scrap: 'Złóż auto ze złomu, a potem zrób złom z cudzych.',
   golf: 'Z armaty prosto do dołka. Pociskiem jesteś Ty.',
   nail: 'Szeregowy puszcza gwóźdź, a Ty walisz pierwszy. Uważaj na jego palce.',
-  junk: 'Przebierz się za beczkę i wynieś oknem spirytus. Dwie osoby pilnują ze śrutówkami.',
+  junk: 'Przebierz się za beczkę i wynieś oknem spirytus. Strażnicy pilnują ze śrutówkami.',
 };
 
 /** Sklepy przed minigrą. */
@@ -222,7 +222,7 @@ export const FRONT = {
   photos: 'Same minigry',
   photosHow: `${MINIGAMES.length} do wyboru, bez mapy`,
   online: 'Ze znajomymi',
-  onlineHow: 'Pokój z linkiem, do 8 osób',
+  onlineHow: 'Pokój z linkiem, do 16 osób',
   previous: 'Poprzedni generał',
   next: 'Następny generał',
   dress: 'Zrób własnego',
@@ -267,11 +267,15 @@ export const ONLINE = {
   ordersSent: 'Rozkazy wysłane.',
   stillPlaying: 'Reszta jeszcze gra.',
   lost: 'Zgubiliśmy połączenie. Wracamy na Twoje miejsce.',
+  /** Dla tych, dla których nie ma miejsca. */
+  full: 'Brak wolnych miejsc',
+  queue: (place: number) => `W kolejce: ${place}. Oglądasz, a gdy ktoś wyjdzie, wchodzisz za niego.`,
+  watching: (name: string, place: number) => `Oglądasz oczami: ${name}. W kolejce: ${place}.`,
+  watchers: (names: string) => `Ogląda: ${names}`,
+  watchOrders: 'Generałowie układają rozkazy',
   again: 'Jeszcze raz w tym składzie',
   refused: {
     missing: 'Nie ma takiego pokoju. Może wszyscy już wyszli? Poproś o nowy link albo załóż własny pokój.',
-    full: 'Pokój jest pełny. Mieści osiem osób.',
-    playing: 'W tym pokoju wojna już trwa. Poczekaj, aż skończą, i otwórz link jeszcze raz.',
     version: 'Gra właśnie się zmieniła. Odśwież stronę, a jeśli to nie pomoże, spróbuj za kilka minut.',
     busy: 'Na serwerze nie ma już miejsca. Spróbuj za kilka minut.',
     offline: 'Serwer nie odpowiada. Z botami zagrasz bez niego.',

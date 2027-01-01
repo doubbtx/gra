@@ -73,7 +73,7 @@ export const ordered = (places: readonly number[]): number[] => places.map((_, i
 /** Ile zarabia kto w tej partii. Podaje to mapa, a bez niej nikt nic nie zarabia. */
 let prize: ((place: number, players: number) => string) | null = null;
 let getReport: () => Report | null = () => null;
-export type Social = { reactions: Reactions; localOnly: boolean; ready(): boolean };
+export type Social = { reactions: Reactions; localOnly: boolean; /** Ten ekran tylko ogląda cudzą grę. */ watching: boolean; ready(): boolean };
 let social: Social | undefined;
 let readiness: (() => string) | undefined;
 export const setPrize = (pay: typeof prize, results: typeof getReport, ready?: () => string, room?: Social): void => {
@@ -214,7 +214,7 @@ export class Cards {
     const order = ordered(places);
     const winners = order.filter((id) => places[id] === 1);
     const nameOf = (id: number) => plain(GENERALS[cast[id]!]!.name);
-    const title = winners.length > 1 ? CARDS.draw : winners[0] === human ? CARDS.youWin : CARDS.someoneWins(nameOf(winners[0]!));
+    const title = winners.length > 1 ? CARDS.draw : winners[0] === human && !social?.watching ? CARDS.youWin : CARDS.someoneWins(nameOf(winners[0]!));
     const count = unit?.count ?? pointsOf;
     const report = getReport();
     const awards = report?.awards ?? [];

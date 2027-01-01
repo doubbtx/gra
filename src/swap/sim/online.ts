@@ -17,7 +17,7 @@ export const SWAP: Rules<SwapState, Input, BotMind> = {
     lookX: { scale: 10000, limit: 10000 }, lookY: { scale: 10000, limit: 10000 },
     hit: 'held', hat: 'held', dash: 'held', pick: { scale: 1, limit: WEAPONS.length - 1 },
   },
-  create: (players, seed) => createBrawl(HALLS[hallOf(seed)]!, players, seed),
+  create: (players, seed) => createBrawl(HALLS[hallOf(seed, players)]!, players, seed),
   fresh: { key: 'swap', memory: 1, topics: ({ hall }) => [hall] },
   step: (state, inputs) => step(state, inputs, HALLS[state.hall]!),
   outfit: (state, player) => void (state.players[player]!.twin = true),

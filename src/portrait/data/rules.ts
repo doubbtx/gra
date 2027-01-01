@@ -35,7 +35,7 @@ type Round = {
 };
 
 export const RULES = {
-  maxPlayers: 8,
+  maxPlayers: 16,
   countdownTicks: 3 * TICKS_PER_SECOND,
   /** Tyle ticków przy pustej bramie, zanim szpieg wybiegnie. Mieści się w tym zapowiedź rundy. */
   readyTicks: 100,

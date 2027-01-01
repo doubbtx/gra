@@ -20,6 +20,8 @@ Najłatwiej wzorować się na Desancie (`src/airdrop/`). Menu, pauzę, wyniki i 
 10. `src/data/narrator.ts` i `src/ui/announcer.ts`: zapowiedzi pani Halinki, tylko z nagranych kwestii.
 11. `scripts/simulate-<nazwa>.ts` i polecenie w `package.json`.
 12. `test/<nazwa>.test.ts`, a do tego spis w `test/net.test.ts` i `test/wardrobe.test.ts`. Zakupy sprawdzą się same w `test/kits-*.test.ts`.
+
+Zasady muszą działać od 5 do 16 graczy, a wygląd ma być najlepszy przy 5–8. Miejsca startu, tabliczki i szeregi sprawdź pod `/<nazwa>/?players=16`.
 13. `src/<nazwa>/CLAUDE.md` z opisem budowy, pomiarem i tym, co mówi autor. Do tego wiersz w tabeli w głównym `CLAUDE.md` i stan w `TODO.md`.
 14. `src/ui/xbox-layout.ts`: przypisania na pada.
 15. Dodaj arkusz wyników do odpowiedniego pliku w `src/results/`. Sprawdź go poleceniem `node --test test/results.test.ts`.
@@ -48,7 +50,7 @@ Karta z zasadami, pauza i wyniki są jedne dla wszystkich minigier: klasa `Cards
 
 Kratki z punktami na górnej belce są wspólne: robi je `chip(...)` z `src/ui/chip.ts`, a wygląd jest w `src/ui/chips.css`, który minigra wciąga przez `@import`. Tło kratki to kolor munduru. Minigra dokłada tylko własne klasy i ewentualnie coś obok punktów.
 
-Własny generał gracza ma numer `OWN`, za ósemką z gry, i pojawia się w `GENERALS` dopiero, gdy ktoś go zrobi. Dlatego w każdej minigrze:
+Własny generał gracza ma numer `OWN`, za generałami z gry, i pojawia się w `GENERALS` dopiero, gdy ktoś go zrobi. Dlatego w każdej minigrze:
 
 - rywali dobiera `rivals(general, ilu)`, a nie lista wszystkich generałów,
 - kwestii i nagrań szuka się po `voiceOf(general)`, a nie po nazwisku, bo własny generał głos pożycza,

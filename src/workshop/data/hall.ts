@@ -2,10 +2,17 @@ import { CAR } from './parts.ts';
 
 /** Hala remontowa. Środek ma współrzędne 0, 0. Stanowiska stoją w dwóch rzędach, przodem do środka. */
 export const HALL = { w: 13.5, h: 9.6 } as const;
+/** Gdy graczy jest więcej niż stanowisk, obok stoi druga taka sama hala, o tyle metrów dalej. Nie da się przejść z jednej do drugiej. */
+export const NEXT_HALL = 60;
+export const hallsFor = (players: number): number => Math.ceil(players / 8);
+/** W której hali jest ten punkt i o ile metrów jest ona przesunięta. */
+export const hallAt = (x: number): number => (x > NEXT_HALL / 2 ? 1 : 0);
+export const shiftAt = (x: number): number => hallAt(x) * NEXT_HALL;
 
 export type Bay = { x: number; y: number; side: -1 | 1; inner: boolean };
-/** Stanowiska. Wewnętrzne są bliżej sterty, więc w drugiej rundzie zamieniają się z zewnętrznymi. */
-export const BAYS: readonly Bay[] = ([-1, 1] as const).flatMap((side) => [-9, -3, 3, 9].map((x) => ({ x, y: side * 6.4, side, inner: Math.abs(x) < 6 })));
+/** Stanowiska, po osiem w każdej hali. Wewnętrzne są bliżej sterty, więc w drugiej rundzie zamieniają się z zewnętrznymi. */
+export const BAYS: readonly Bay[] = [0, NEXT_HALL].flatMap((shift) => ([-1, 1] as const).flatMap((side) => [-9, -3, 3, 9].map((x) => ({ x: x + shift, y: side * 6.4, side, inner: Math.abs(x) < 6 }))));
+export const bayHall = (bay: number): number => bay >> 3;
 
 /** Sterta złomu na środku. */
 export const HEAP = { x: 0, y: 0, r: 1.65 } as const;

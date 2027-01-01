@@ -17,8 +17,8 @@ type Bit = { x: number; y: number; z: number; vx: number; vy: number; vz: number
 type Wobble = { since: number; x: number; y: number };
 
 const MAX_BITS = 320;
-const MAX_MEN = 8;
-const MAX_LOOT = 12;
+const MAX_MEN = 16;
+const MAX_LOOT = 20;
 const { eye: EYE } = RULES.seeker;
 const { w: W, h: H } = RULES.hall;
 const WHO = 1000;
@@ -98,7 +98,7 @@ export class World {
     this.prizes = LOOT.map((_, kind) => many(prizeModel(kind), MAX_LOOT));
     this.rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.26, 0.33, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: LOOK.gold, transparent: true, opacity: 0.85, depthWrite: false }), MAX_LOOT);
     this.rings.frustumCulled = false;
-    this.torches = Array.from({ length: RULES.seekers }, () => {
+    this.torches = Array.from({ length: RULES.seekers(RULES.maxPlayers) }, () => {
       const light = new THREE.SpotLight('#ffe9b8', 95, 17, 0.44, 0.55, 1.5);
       light.castShadow = true;
       light.shadow.mapSize.set(1024, 1024);

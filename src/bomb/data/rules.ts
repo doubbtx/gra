@@ -15,7 +15,7 @@ export const JOKES = 4;
 
 /** Liczby Rozbrajania bomby. Czas w tickach, 60 na sekundę. */
 export const RULES = {
-  maxPlayers: 8,
+  maxPlayers: 16,
   playTicks: 9000,
   /** Ile klapek ma pierwsza bomba, druga i każda następna. */
   parts: [3, 4],

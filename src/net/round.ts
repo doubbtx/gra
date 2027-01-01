@@ -44,13 +44,36 @@ export class LocalRound<S extends State, I extends Order> implements Round<S, I>
   }
 }
 
+/** Rozkaz w paczce: same liczby bez zer z końca albo 0, gdy jest taki sam jak tick wcześniej. */
+export type Packed = readonly number[] | 0;
 /** Rozkazy wszystkich graczy na kolejne ticki, zaczynając od `first`. Tyle rozsyła serwer. */
-export type Frames = { first: number; orders: number[][][]; margin: number };
+export type Frames = { first: number; orders: readonly (readonly Packed[])[]; margin: number };
+
+/** Skraca paczkę o połowę. Przy szesnastu osobach darmowy serwer inaczej szybko zużyłby miesięczny limit danych. */
+export const squeeze = (batch: readonly (readonly (readonly number[])[])[]): Packed[][] =>
+  batch.map((orders, i) => orders.map((order, player) => {
+    const before = batch[i - 1]?.[player];
+    if (before?.every((v, k) => v === order[k])) return 0;
+    let length = order.length;
+    while (length && !order[length - 1]) length--;
+    return order.slice(0, length);
+  }));
+/** Odwraca `squeeze`. `length` to liczba pól rozkazu. */
+export function unsqueeze(batch: Frames['orders'], length: number): number[][][] {
+  const full: number[][][] = [];
+  for (const orders of batch) {
+    const before = full.at(-1);
+    full.push(orders.map((order, player) => (order === 0 ? before?.[player] ?? [] : Array.from({ length }, (_, k) => order[k] ?? 0))));
+  }
+  return full;
+}
 
 /** O tyle ticków wcześniej rozkaz ma być na serwerze, żeby zmieścić się mimo nierównego łącza. */
 const SPARE = 3;
 /** Bez wieści z serwera obraz zatrzymuje się po takim czasie, zamiast zgadywać dalej. */
 const LOST = 60;
+/** Kto ogląda, ma na ekranie obraz sprzed tylu ticków, żeby nierówne łącze go nie szarpało. */
+const CUSHION = 6;
 /** Dalej niż tyle nikt nie przebiega w jednym ticku, więc to przeniesienie, a nie poprawka do wygładzenia. */
 const JUMP = 110;
 
@@ -62,6 +85,8 @@ const JUMP = 110;
 export class RemoteRound<S extends State, I extends Order> implements Round<S, I> {
   readonly live = true;
   readonly me: number;
+  /** Ten ekran tylko ogląda gracza `me`. Nic nie wysyła i niczego nie zgaduje. */
+  private readonly watch: boolean;
   state: S;
   waiting = false;
   rate = 1;
@@ -82,10 +107,11 @@ export class RemoteRound<S extends State, I extends Order> implements Round<S, I
   private early: { type: string; tick: number }[] = [];
   private readonly prints = new Map<number, number>();
 
-  constructor(rules: Rules<S, I>, setup: { players: number; seed: number; me: number; lead: number }, send: (tick: number, order: number[]) => void, onDrift: () => void = () => {}) {
+  constructor(rules: Rules<S, I>, setup: { players: number; seed: number; me: number; lead: number; watch?: boolean }, send: (tick: number, order: number[]) => void, onDrift: () => void = () => {}) {
     this.rules = rules;
     this.copy = rules.copy ?? copy;
     this.me = setup.me;
+    this.watch = setup.watch ?? false;
     this.lead = setup.lead + SPARE;
     this.send = send;
     this.onDrift = onDrift;
@@ -100,7 +126,7 @@ export class RemoteRound<S extends State, I extends Order> implements Round<S, I
   receive({ first, orders, margin }: Frames): void {
     const expected = this.sure.tick + this.inbox.length + 1;
     // Po powrocie do gry część rozkazów może przyjść drugi raz.
-    this.inbox.push(...orders.slice(Math.max(0, expected - first)));
+    this.inbox.push(...unsqueeze(orders, Object.keys(this.rules.fields).length).slice(Math.max(0, expected - first)));
     // Za mały zapas: zegar przyspiesza o ułamek, za duży: zwalnia.
     this.rate = Math.max(0.94, Math.min(1.06, 1 + (SPARE - margin) * 0.008));
   }
@@ -120,7 +146,23 @@ export class RemoteRound<S extends State, I extends Order> implements Round<S, I
     this.shift = this.rules.movers(state).map(() => ({ x: 0, y: 0 }));
   }
 
+  /** Odtwarza to, co już się stało na serwerze, z równym tempem. */
+  private replay(): readonly EventOf<S>[] {
+    const events: EventOf<S>[] = [];
+    const late = this.inbox.length;
+    this.rate = Math.max(0.94, Math.min(1.06, 1 + (late - CUSHION) * 0.01));
+    for (const orders of this.inbox.splice(0, late > LOST ? late - CUSHION : 1)) this.confirm(orders, events);
+    this.silence = late ? 0 : this.silence + 1;
+    this.waiting = this.sure.tick > 0 && this.sure.phase !== 'over' && this.silence > LOST;
+    this.ahead = this.sure;
+    if (this.sure.phase === 'over') this.state = this.sure;
+    else this.show();
+    return events;
+  }
+  private silence = 0;
+
   advance(input: I | null): readonly EventOf<S>[] {
+    if (this.watch) return this.replay();
     const { rules, me } = this;
     const events: EventOf<S>[] = [];
     const fresh = this.inbox.length > 0;

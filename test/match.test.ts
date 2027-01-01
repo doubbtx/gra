@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { BARRACKS_YARD } from '../src/data/arena.ts';
 import { BOT_SKILLS } from '../src/data/bots.ts';
 import { RULES, TICKS_PER_SECOND } from '../src/data/rules.ts';
-import { GENERALS } from '../src/data/generals.ts';
+import { GENERALS, voiceOf } from '../src/data/generals.ts';
 import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
 import { botInput, createBot } from '../src/sim/bots.ts';
 import { isFree, resolveContacts, solidAt } from '../src/sim/geometry.ts';
@@ -356,7 +356,7 @@ test('symulacja nie używa niczego, co różni się między przeglądarkami', ()
 
 test('każdy generał ma czym kląć, a kwestie są krótkie', () => {
   // Własna lista może być pusta, wtedy generał mówi kwestie wspólne. Te muszą być na każdą okazję.
-  for (const general of GENERALS) assert.ok(Object.values(OWN_LINES[general.name]!).some((lines) => lines.length), general.name);
+  for (const general of GENERALS) assert.ok(Object.values(OWN_LINES[voiceOf(general)]!).some((lines) => lines.length), general.name);
   for (const [moment, lines] of Object.entries(COMMON_LINES)) assert.ok(lines.length >= 2, moment);
   const all = [...Object.values(COMMON_LINES), ...Object.values(OWN_LINES).flatMap((own) => Object.values(own))].flat();
   for (const line of all) assert.ok(line.length <= 44, `${line.length} znaków: ${line}`);

@@ -8,6 +8,8 @@ const { chromium } = require('playwright');
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   // Bez karty graficznej od razu na najniższej jakości, bo gra i tak by do niej zeszła.
   if (!process.env.PRETTY) await page.addInitScript(() => localStorage.setItem('gra-jakosc:1', '5'));
+  // PLAYERS=16 rozgrywa wojnę w tyle osób, a bez tego jest ich osiem.
+  if (process.env.PLAYERS) await page.addInitScript((players) => localStorage.setItem('mapa-prowincji:2', JSON.stringify({ general: 1, players, level: 1 })), Number(process.env.PLAYERS));
   const errors = [];
   process.on('exit', (code) => code && console.log('błędy', JSON.stringify(errors)));
   page.on('pageerror', (e) => errors.push(e.message));

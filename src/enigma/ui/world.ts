@@ -4,6 +4,7 @@ import { Art } from '../../ui/figure.ts';
 import { bake, ball, group, limb, put } from '../../ui/kit.ts';
 import { HEAD_TOP, HIP } from '../../ui/model.ts';
 import { Quality } from '../../ui/quality.ts';
+import { bendOf } from '../../ui/row.ts';
 import { DESK, deskHeight, LOOK, ROW, tapeHeight } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
 import { isFake, victimsOf } from '../sim/enigma.ts';
@@ -90,8 +91,8 @@ export class World {
     this.clerks = cast.map((general, i) => {
       const clerk = this.seat(general);
       const x = (i - (cast.length - 1) / 2) * ROW.gap;
-      clerk.root.position.set(x, 0, x * x * ROW.bend);
-      clerk.root.rotation.y = -x * ROW.bend * 1.4;
+      clerk.root.position.set(x, 0, x * x * bendOf(ROW.bend, cast.length));
+      clerk.root.rotation.y = -x * bendOf(ROW.bend, cast.length) * 1.4;
       this.scene.add(clerk.root);
       return clerk;
     });

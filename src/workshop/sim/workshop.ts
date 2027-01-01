@@ -1,6 +1,6 @@
 import { nextRandom } from '../../sim/rng.ts';
 import type { Vec } from '../../sim/types.ts';
-import { BAYS, HEAP, SPOTS, type Bay } from '../data/hall.ts';
+import { bayHall, BAYS, hallsFor, HEAP, NEXT_HALL, shiftAt, SPOTS, type Bay } from '../data/hall.ts';
 import { PARTS, SLOTS, VEHICLES, type SlotSpot, type Task } from '../data/parts.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { CRANK, dist, inHall, settle, slotSpot } from './hall.ts';
@@ -9,7 +9,7 @@ import type { Car, GameEvent, Input, Job, Part, Player, Slot, WorkshopState } fr
 export const IDLE_INPUT: Input = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, target: 0, use: false, hold: false, swing: false, work: 0 };
 
 /** Na co patrzy gracz: nic, sterta, własna korba, miejsce w którymś pojeździe albo część leżąca w hali. */
-export const TARGET = { none: 0, heap: 1, crank: 2, slot: 10, part: 100 } as const;
+export const TARGET = { none: 0, heap: 1, crank: 2, slot: 10, part: 200 } as const;
 export const slotTarget = (car: number, slot: number): number => TARGET.slot + car * SLOTS + slot;
 export const partTarget = (id: number): number => TARGET.part + id;
 /** Które miejsce w którym pojeździe oznacza ten numer. */
@@ -57,19 +57,25 @@ export function createWorkshop(players: number, seed: number): WorkshopState {
 /** Nowa runda: inne stanowiska, nowe pojazdy i nowe części w hali. */
 function setUp(state: WorkshopState): void {
   // Raz stoi się bliżej sterty, a raz dalej.
+  const halls = hallsFor(state.players.length);
   if (!state.round) {
-    const [inner, outer] = [shuffled(state, [0, 1, 2, 3]), shuffled(state, [0, 1, 2, 3])];
+    const sides = Array.from({ length: halls }, () => [shuffled(state, [0, 1, 2, 3]), shuffled(state, [0, 1, 2, 3])] as const);
     const near = BAYS.flatMap((bay, i) => (bay.inner ? [i] : []));
     const away = BAYS.flatMap((bay, i) => (bay.inner ? [] : [i]));
-    shuffled(state, state.players.map((_, i) => i)).forEach((player, k) => (state.players[player]!.bay = k % 2 ? away[outer[k >> 1]!]! : near[inner[k >> 1]!]!));
+    shuffled(state, state.players.map((_, i) => i)).forEach((player, turn) => {
+      const hall = turn % halls;
+      const k = Math.floor(turn / halls);
+      const [inner, outer] = sides[hall]!;
+      state.players[player]!.bay = k % 2 ? away[hall * 4 + outer[k >> 1]!]! : near[hall * 4 + inner[k >> 1]!]!;
+    });
   } else for (const p of state.players) {
     const { x, side, inner } = BAYS[p.bay]!;
-    p.bay = BAYS.findIndex((bay) => bay.side === side && bay.x === (inner ? x * 3 : x / 3));
+    const shift = shiftAt(x);
+    p.bay = BAYS.findIndex((bay) => bay.side === side && bay.x === shift + (inner ? (x - shift) * 3 : (x - shift) / 3));
   }
 
   const spots = spotsOf(state);
   const order = shuffled(state, state.players.map((_, i) => i));
-  const need = PARTS.map(() => 0);
   state.cars = state.players.map(() => ({ slots: spots.map(() => freshSlot(true)), crank: 0, goneAt: -1, place: 0, robbedAt: -999 }));
   // Każdemu brakuje tyle samo małych, średnich i dużych części, tylko innych.
   RULES.missing.forEach((missing, size) => {
@@ -78,25 +84,37 @@ function setUp(state: WorkshopState): void {
       for (let m = 0; m < missing; m++) {
         const slot = group[(k + m) % group.length]!;
         state.cars[player]!.slots[slot] = freshSlot(false);
-        need[spots[slot]!.type]!++;
       }
     });
   });
   state.parts = [];
+  for (let hall = 0; hall < halls; hall++) stock(state, hall);
+  state.players.forEach((p, i) => {
+    const bay = bayOf(state, i);
+    Object.assign(p, inHall(bay, 0, 3.6), { vx: 0, vy: 0, dirX: 0, dirY: bay.side, held: -1, heldFrom: -1, job: null, stunUntil: 0, mercyUntil: 0, swingAt: -999, swingReady: 0, gained: 0 });
+  });
+}
+
+/** Rozkłada w jednej hali części, których brakuje jej pojazdom. */
+function stock(state: WorkshopState, hall: number): void {
+  const spots = spotsOf(state);
+  const need = PARTS.map(() => 0);
+  state.cars.forEach((car, i) => {
+    if (bayHall(state.players[i]!.bay) === hall) car.slots.forEach((slot, k) => slot.on || need[spots[k]!.type]!++);
+  });
   const floor = shuffled(state, SPOTS.filter((at) => !at.z));
   const high = shuffled(state, SPOTS.filter((at) => at.z));
   need.forEach((n, type) => {
     if (!n) return;
     for (let i = 0; i < Math.max(1, Math.round(n * RULES.stock)); i++) {
       const at = (sizeOf(type) < 2 && nextRandom(state) < 0.6 ? high.pop() : undefined) ?? floor.pop() ?? high.pop();
-      if (at) state.parts.push({ id: state.nextId++, type, ...at, vx: 0, vy: 0, lands: 0, by: -1, from: -1 });
+      if (at) state.parts.push({ id: state.nextId++, type, ...at, x: at.x + hall * NEXT_HALL, vx: 0, vy: 0, lands: 0, by: -1, from: -1 });
     }
   });
-  state.players.forEach((p, i) => {
-    const bay = bayOf(state, i);
-    Object.assign(p, inHall(bay, 0, 3.6), { vx: 0, vy: 0, dirX: 0, dirY: bay.side, held: -1, heldFrom: -1, job: null, stunUntil: 0, mercyUntil: 0, swingAt: -999, swingReady: 0, gained: 0 });
-  });
 }
+
+/** Sterta w tej hali, w której stoi gracz. */
+export const heapBy = (x: number): { x: number; y: number; r: number } => ({ ...HEAP, x: HEAP.x + shiftAt(x) });
 
 const pay = (p: Player, points: number): void => {
   p.points += points;
@@ -233,7 +251,7 @@ function letGo(state: WorkshopState, p: Player, player: number, dx: number, dy: 
 
 /** Gdzie jest to, na co ktoś patrzy, albo null, gdy nic z tym nie zrobi. */
 export function placeOf(state: WorkshopState, player: number, target: number): Vec | null {
-  if (target === TARGET.heap) return HEAP;
+  if (target === TARGET.heap) return heapBy(state.players[player]!.x);
   if (target === TARGET.crank) return isGone(state, player) ? null : inHall(bayOf(state, player), CRANK.x, CRANK.y);
   const place = slotOf(target);
   if (place) return place.car < state.cars.length && !isGone(state, place.car) ? slotSpot(bayOf(state, place.car), spotsOf(state)[place.slot]!) : null;

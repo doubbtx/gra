@@ -3,7 +3,7 @@ export const TICKS_PER_SECOND = 60;
 const seconds = (s: number) => Math.round(s * TICKS_PER_SECOND);
 
 export const RULES = {
-  maxPlayers: 8,
+  maxPlayers: 16,
   /** Rund jest parzyście, bo w dwóch kolejnych każdy raz prowadzi i raz strzela. */
   rounds: 4,
   /** Najmniej tyle czołgów jeździ zawsze. Wolne miejsca biorą rekruci. */

@@ -81,6 +81,12 @@
 .sale .good { color: #1f7a4d; }
 .sale .bad { color: var(--red); }
 
+/* Przy dużej grupie tabliczki są węższe, żeby się zmieściły obok siebie. */
+.plates:has(> :nth-child(11)) span { min-width: 72px; padding: 2px 4px 3px; }
+.plates:has(> :nth-child(11)) b { font-size: 12px; }
+.plates:has(> :nth-child(11)) strong { font-size: 15px; }
+.plates:has(> :nth-child(11)) i { font-size: 10.5px; }
+
 @media (max-height: 640px) {
   .lot { top: 50px; }
   .thing { padding: 0 4px 2px; }

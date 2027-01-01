@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { FITTING, LAND, PROVINCE_NAMES } from '../src/campaign/data/map.ts';
-import { MAPS } from '../src/campaign/data/maps.ts';
+import { FITTING, LANDS, PROVINCE_NAMES } from '../src/campaign/data/map.ts';
+import { ATLAS } from '../src/campaign/data/maps.ts';
 import { MINIGAMES } from '../src/campaign/data/minigames.ts';
 import { isGold } from '../src/campaign/data/medals.ts';
 import { CAMPAIGN, orderSeconds, payFor } from '../src/campaign/data/rules.ts';
@@ -12,7 +12,7 @@ import { MAP_LINES } from '../src/campaign/data/voices.ts';
 import { botOrders, botPlans, createCampaignBot, finalOrders, remember } from '../src/campaign/sim/bots.ts';
 import { aims, applyResult, armyOf, canRecruit, createCampaign, defenceOf, draftOf, fight, incomeOf, isCapital, landOf, legalOrders, medals, powerOf, powers, provincesOf, ranking, reach, resolve, sizes, unitsOf, upkeepFor, within } from '../src/campaign/sim/campaign.ts';
 import { foggy, sees, wasWatched } from '../src/campaign/sim/fog.ts';
-import { around, mapCount, mapOf, seatsOf, shopsOf } from '../src/campaign/sim/map.ts';
+import { around, landOfMap, mapOf, mapsFor, seatsOf, shopsOf, sizeFor } from '../src/campaign/sim/map.ts';
 import { randomResult } from '../src/campaign/sim/minigame.ts';
 import { checkTasks } from '../src/campaign/sim/tasks.ts';
 import type { CampaignEvent, CampaignState, Land, Order, Orders } from '../src/campaign/sim/types.ts';
@@ -64,14 +64,16 @@ function border(state: CampaignState, player: number): { from: number; to: numbe
 }
 
 /** Każda mapa z gry, a co kilka także jej odbicia. */
-const EVERY = [...MAPS.keys()].map((i) => i * 4 + (i % 4));
+const EVERY = ATLAS.flatMap((maps, size) => maps.map((_, i) => mapsFor(size).first + i * 4 + (i % 4)));
 
 test('mapa: każda prowincja jest w jednym kawałku, bez dziur, ma nazwę i sąsiadów w obie strony', () => {
-  assert.ok(MAPS.length >= 60 && new Set(MAPS.map(([seed]) => seed)).size === MAPS.length);
+  // Małych map jest dużo, a dużych tyle, żeby w jeden wieczór się nie powtórzyły.
+  ATLAS.forEach((maps, size) => assert.ok(maps.length >= (size ? 6 : 60) && new Set(maps.map(([seed]) => seed)).size === maps.length, `wielkość ${size}: ${maps.length}`));
   for (const id of EVERY) {
     const { provinces } = mapOf(id);
+    const LAND = landOfMap(id);
     assert.equal(provinces.length, LAND.provinces);
-    assert.deepEqual(provinces.map((p) => p.key).sort(), Object.keys(PROVINCE_NAMES).sort(), `mapa ${id}`);
+    assert.ok(provinces.every((p) => p.key in PROVINCE_NAMES) && new Set(provinces.map((p) => p.key)).size === LAND.provinces, `mapa ${id}`);
     const cells = provinces.flatMap((p) => p.cells.map(({ c, r }) => `${c},${r}`));
     assert.ok(cells.length === LAND.cells && new Set(cells).size === LAND.cells);
     for (const p of provinces) {
@@ -91,7 +93,8 @@ test('mapa: każda prowincja jest w jednym kawałku, bez dziur, ma nazwę i sąs
     for (const n of seen) for (const next of provinces[n]!.next) seen.add(next);
     assert.equal(seen.size, LAND.provinces, `mapa ${id} jest w kawałkach`);
   }
-  assert.equal(new Set(Object.values(PROVINCE_NAMES)).size, LAND.provinces);
+  const names = Object.values(PROVINCE_NAMES);
+  assert.ok(new Set(names).size === names.length && names.length >= Math.max(...LANDS.map((l) => l.provinces)));
 });
 
 test('mosty łączą brzegi przez jedno pole wody, a kajak pływa po wodzie', () => {
@@ -112,8 +115,9 @@ test('mosty łączą brzegi przez jedno pole wody, a kajak pływa po wodzie', ()
 });
 
 test('odbita i obrócona mapa to ta sama mapa: te same granice, stolice i sklepy, ale inne miejsca', () => {
-  for (const i of [0, 7, MAPS.length - 1]) {
-    const sides = [0, 1, 2, 3].map((side) => mapOf(i * 4 + side));
+  for (const size of [0, 1, 2]) {
+    const { first, count } = mapsFor(size);
+    const sides = [0, 1, 2, 3].map((side) => mapOf(first + count - 4 + side));
     for (const side of sides) assert.deepEqual(side.provinces.map((p) => p.next), sides[0]!.provinces.map((p) => p.next));
     assert.equal(new Set(sides.map((side) => JSON.stringify(side.provinces.map((p) => p.cells)))).size, 4);
   }
@@ -127,7 +131,7 @@ test('nazwy pasują do miejsca: północ na północy, zachód na zachodzie, Gó
       return cells.reduce((sum, cell) => sum + cell[by], 0) / cells.length;
     };
     assert.ok(provinces.every((p) => mean(p.key, 'r') >= mean(FITTING.north, 'r') - 1e-9), `mapa ${id}`);
-    assert.ok(mean(FITTING.west, 'c') < LAND.cols / 3, `mapa ${id}`);
+    assert.ok(mean(FITTING.west, 'c') < landOfMap(id).cols / 3, `mapa ${id}`);
     assert.ok(mean(FITTING.upper, 'r') < mean(FITTING.lower, 'r'), `mapa ${id}`);
   }
 });
@@ -135,7 +139,8 @@ test('nazwy pasują do miejsca: północ na północy, zachód na zachodzie, Gó
 test('stolice nie stykają się ze sobą, każda ma dokąd wyjść, a sklepy stoją osobno', () => {
   for (const id of EVERY) {
     const { provinces } = mapOf(id);
-    for (let n = CAMPAIGN.minPlayers; n <= CAMPAIGN.maxPlayers; n++) {
+    const [least, most] = landOfMap(id).players;
+    for (let n = least; n <= most; n++) {
       const seats = seatsOf(id, n);
       const shops = shopsOf(id, n);
       assert.ok(new Set([...seats, ...shops]).size === n + 3 && [...seats, ...shops].every((p) => provinces[p]), `mapa ${id}, ${n} graczy`);
@@ -148,11 +153,24 @@ test('stolice nie stykają się ze sobą, każda ma dokąd wyjść, a sklepy sto
   }
 });
 
-test('każda wojna losuje mapę, a liczba graczy jej nie zmienia', () => {
-  const drawn = Array.from({ length: 300 }, (_, i) => createCampaign(8, i * 7919 + 1).map);
-  assert.ok(drawn.every((id) => id >= 0 && id < mapCount()) && new Set(drawn).size > Math.min(120, mapCount() * 0.6), `${new Set(drawn).size}`);
+test('każda wojna losuje mapę: do ośmiu osób małą, a przy większej grupie większą', () => {
+  for (const [players, size] of [[5, 0], [8, 0], [9, 1], [12, 1], [13, 2], [16, 2]] as const) {
+    assert.equal(sizeFor(players), size);
+    const { first, count } = mapsFor(size);
+    const drawn = Array.from({ length: 300 }, (_, i) => createCampaign(players, i * 7919 + 1).map);
+    assert.ok(drawn.every((id) => id >= first && id < first + count) && new Set(drawn).size > Math.min(120, count * 0.6), `${players} osób: ${new Set(drawn).size} z ${count}`);
+  }
   assert.equal(createCampaign(5, 77).map, createCampaign(8, 77).map);
   assert.equal(createCampaign(6, 77, 9).map, 9);
+});
+
+test('wojna w dwanaście i w szesnaście osób dochodzi do końca', () => {
+  for (const players of [12, 16]) {
+    const state = play(players, players);
+    assert.equal(ranking(state).length, players);
+    assert.ok(powers(state).every((power) => Number.isFinite(power) && power > 0));
+    assert.deepEqual(JSON.parse(JSON.stringify(state)), state);
+  }
 });
 
 test('obrona to ziemia, wojsko i mur', () => {
@@ -201,7 +219,8 @@ test('wojna trwa 8 rund, nikt nie traci stolicy i nikt nie odpada', () => {
 
 test('na starcie każdy ma tyle samo ziemi w jednym kawałku, wojska i pieniędzy, a sklepy są niczyje', () => {
   for (const [i, id] of EVERY.entries()) {
-    const players = CAMPAIGN.minPlayers + (i % 4);
+    const [least, most] = landOfMap(id).players;
+    const players = least + (i % (most - least + 1));
     const state = createCampaign(players, 7, id);
     assert.deepEqual(sizes(state), Array(players).fill(CAMPAIGN.start.land), `mapa ${id}`);
     for (const p of state.players) {

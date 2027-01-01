@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bendOf } from '../../ui/row.ts';
 import { GENERALS } from '../../data/generals.ts';
 import { Art } from '../../ui/figure.ts';
 import { bake, ball, group, limb } from '../../ui/kit.ts';
@@ -120,7 +121,8 @@ export class World {
   /** Biurka stoją w łuku, żeby każdy patrzył w stronę gracza. */
   private place(index: number): { x: number; z: number; turn: number } {
     const x = (index - (this.rivals.length - 1) / 2) * ROW.gap;
-    return { x, z: x * x * ROW.bend, turn: -x * ROW.bend * 1.5 };
+    const bend = bendOf(ROW.bend, this.rivals.length);
+    return { x, z: x * x * bend, turn: -x * bend * 1.5 };
   }
 
   private seat(general: number): Clerk {
@@ -283,16 +285,18 @@ export class World {
     const slope = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const half = ((this.rivals.length - 1) / 2) * ROW.gap + 1.05;
     // Cały rząd w szerokość, a w wysokość tyle, żeby pod biurkami zostało miejsce na kartkę.
-    const end = half * half * ROW.bend;
+    const end = half * half * bendOf(ROW.bend, this.rivals.length);
     const distance = Math.max(half / (slope * (width / h)) + end, 5.2 / 2 / slope);
     this.at.distance = distance;
     const tall = 2 * slope * distance;
     this.camera.aspect = width / h;
     // W grze czapki są tuż pod paskiem z punktami, a w menu i w wynikach rząd stoi pośrodku.
     const middle = playing ? 3.4 - tall / 2 : 1.25;
-    this.camera.position.set(0, middle + 2.1, distance + DESK.at);
-    this.camera.lookAt(0, middle, 0);
-    this.camera.setViewOffset(width, h, 0, -BAR, width, height);
+    // Przy długim rzędzie kamera zeszłaby pod podłogę, więc zostaje wyżej, a przesuwa się sam obraz.
+    const aim = Math.max(middle, -0.5);
+    this.camera.position.set(0, aim + 2.1, distance + DESK.at);
+    this.camera.lookAt(0, aim, 0);
+    this.camera.setViewOffset(width, h, 0, ((aim - middle) * h) / tall - BAR, width, height);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
   }

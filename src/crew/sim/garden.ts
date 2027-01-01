@@ -27,10 +27,12 @@ const cache = new Map<string, Garden>();
 
 /** Ogródki na tę partię. Sąsiednie ziarna dają różne, a stan pamięta tylko ziarno. */
 export function gardenOf(seed: number, tanks: number): Garden {
-  const key = `${seed}:${tanks > 3 ? 4 : 3}`;
+  // Im więcej czołgów, tym dłuższe ogródki.
+  const columns = tanks > 6 ? 6 : tanks > 4 ? 5 : tanks > 3 ? 4 : 3;
+  const key = `${seed}:${columns}`;
   let garden = cache.get(key);
   if (!garden) {
-    garden = grow(seed, tanks > 3 ? 4 : 3);
+    garden = grow(seed, columns);
     if (cache.size > 12) cache.clear();
     cache.set(key, garden);
   }
@@ -47,8 +49,8 @@ function grow(seed: number, columns: number): Garden {
   const height = lines * pitch + alley;
   const garden: Garden = { width, height, solids: [], things: [], beds: [], crossings: [], cols: Math.ceil(width / CELL), rows: Math.ceil(height / CELL), blocked: new Uint8Array(0) };
 
-  // Każda działka z książki trafia się co najwyżej dwa razy.
-  const deck = [...LOTS_BOOK.keys(), ...LOTS_BOOK.keys()];
+  // Każda działka z książki trafia się co najwyżej dwa razy, a w największych ogródkach trzy.
+  const deck = Array.from({ length: columns * lines > 2 * LOTS_BOOK.length ? 3 : 2 }, () => [...LOTS_BOOK.keys()]).flat();
   for (let row = 0; row < lines; row++) {
     for (let col = 0; col < columns; col++) {
       const lot = LOTS_BOOK[deck.splice(below(deck.length), 1)[0]!]!;

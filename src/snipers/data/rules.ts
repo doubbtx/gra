@@ -4,7 +4,7 @@ export const TICKS_PER_SECOND = 60;
 export type Kind = 'pot' | 'gnome' | 'plate' | 'dummy' | 'board' | 'gold' | 'barrel' | 'bell';
 
 export const RULES = {
-  maxPlayers: 8,
+  maxPlayers: 16,
   countdownTicks: 4 * TICKS_PER_SECOND,
   shootTicks: 90 * TICKS_PER_SECOND,
 

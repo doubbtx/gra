@@ -1,6 +1,6 @@
 # Gra
 
-Gra imprezowa w przeglądarce dla 5–8 znajomych, w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a za wygrane pieniądze każdy rozwija na wspólnej mapie własne państwo: buduje, zbroi się i napada na resztę. Nazwa „gra” jest robocza.
+Gra imprezowa w przeglądarce dla 5–16 znajomych (najczęściej 5–8), w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a za wygrane pieniądze każdy rozwija na wspólnej mapie własne państwo: buduje, zbroi się i napada na resztę. Nazwa „gra” jest robocza.
 
 **Stan:** działa cała pętla, dla jednego człowieka z botami i dla znajomych w pokoju: losuje się minigra, wszyscy grają, za miejsca są pieniądze, a potem każdy po cichu wydaje trzy rozkazy i cała mapa rusza naraz. Jest 27 minigier.
 
@@ -63,7 +63,7 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `npm run sim:net -- --only swap` | Ta sama minigra przez udawane, słabe łącze |
 | `npm run server` | Serwer pokoi na porcie 8787. Z nim działa „Zagraj ze znajomymi” |
 | `npm run build` | Strony do `dist/`. Listę ma `scripts/build.ts` |
-| `node scripts/shots.cjs …` | Zrzuty z wybranych sekund jednej minigry. Opis jest w pliku |
+| `node scripts/shots.cjs …` | Zrzuty z wybranych sekund jednej minigry. Opis jest w pliku. Adres z `?players=16` otwiera samą minigrę w tyle osób |
 
 Każde wypchnięcie na główną gałąź wystawia grę na https://doubbtx.github.io/gra/, po testach. Strona i repo są publiczne. **Serwer pokoi wdraża się osobno** po każdej zmianie w `net`, `sim`, `data` albo `server`, inaczej nikt nie wejdzie do pokoju (`docs/HANDOFF.md`).
 

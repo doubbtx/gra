@@ -1,5 +1,5 @@
 import { nextRandom } from '../../sim/rng.ts';
-import { HALLS } from '../data/hall.ts';
+import { CROWD, HALLS } from '../data/hall.ts';
 import { RULES } from '../data/rules.ts';
 import { CORK_SPEED, WEAPONS, type Weapon } from '../data/weapons.ts';
 import type { Body, Cork, Exit, Hall, Hat, Input, Round, Side, SwapState, Vec } from './types.ts';
@@ -14,8 +14,8 @@ const SLIDE = 1.2;
 /** Szybciej niż tyle dodatek z dachu nikogo nie rozpędzi. */
 const FASTEST = 17;
 
-/** W której sali bije się partia z tym ziarnem. */
-export const hallOf = (seed: number): number => Math.floor(nextRandom({ rng: seed ^ 0x2f6b9d13 }) * HALLS.length);
+/** W której sali bije się partia z tym ziarnem i tylu graczami. */
+export const hallOf = (seed: number, players: number): number => Math.floor(nextRandom({ rng: seed ^ 0x2f6b9d13 }) * 2) + (players < CROWD ? 0 : 2);
 
 export function createBrawl(hall: Hall, players: number, seed: number): SwapState {
   const state: SwapState = {
@@ -95,6 +95,9 @@ export const hatRange = (state: SwapState, player: number): number => (state.pla
 /** Ile osób ma już tę broń. */
 export const takers = (state: SwapState, weapon: number): number => state.players.filter((p) => p.pick === weapon).length;
 
+/** Czy nikt więcej nie może już wziąć tej broni. */
+export const isTaken = (state: SwapState, weapon: number): boolean => takers(state, weapon) >= RULES.sameWeapon(state.players.length);
+
 /** Miejsca według punktów. Przy równych punktach lepszy jest ten, kto rzadziej leżał, a pełny remis daje to samo miejsce. */
 export function results(state: SwapState): { places: number[] } {
   const { players } = state;
@@ -143,7 +146,7 @@ export function step(state: SwapState, inputs: readonly (Input | undefined)[], h
 function choose(state: SwapState, inputs: readonly (Input | undefined)[]): void {
   for (const p of state.players) {
     const want = inputs[p.id]?.pick ?? -1;
-    if (want === p.pick || !WEAPONS[want] || takers(state, want) >= RULES.sameWeapon) continue;
+    if (want === p.pick || !WEAPONS[want] || isTaken(state, want)) continue;
     p.pick = want;
     state.bodies[p.body]!.weapon = want;
     state.events.push({ type: 'pick', player: p.id });
@@ -155,7 +158,7 @@ function choose(state: SwapState, inputs: readonly (Input | undefined)[]): void 
     // Kolejność zależy od numeru gracza, żeby spóźnialscy nie dostali wszyscy tego samego.
     for (let i = 0; p.pick < 0; i++) {
       const weapon = (p.id + i) % WEAPONS.length;
-      if (takers(state, weapon) < RULES.sameWeapon) p.pick = weapon;
+      if (!isTaken(state, weapon)) p.pick = weapon;
     }
     state.bodies[p.body]!.weapon = p.pick;
   }

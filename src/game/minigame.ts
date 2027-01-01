@@ -15,7 +15,7 @@ export { resultOf, type MinigameResult };
 
 /** Kto gra i jak. Tyle samo dostaje każda minigra. */
 export type Party = {
-  /** cast[gracz] to numer generała. Graczy jest od 5 do 8. Bez internetu człowiek jest graczem 0. */
+  /** cast[gracz] to numer generała. Graczy jest od 5 do 16. Bez internetu człowiek jest graczem 0. */
   cast: readonly number[];
   seed: number;
   difficulty: Difficulty;

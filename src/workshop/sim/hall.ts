@@ -1,5 +1,5 @@
 import type { Vec } from '../../sim/types.ts';
-import { BAYS, carBox, HALL, HEAP, SHELVES, TABLES, type Bay, type Box } from '../data/hall.ts';
+import { BAYS, carBox, HALL, hallAt, HEAP, SHELVES, shiftAt, TABLES, type Bay, type Box } from '../data/hall.ts';
 import { CAR, type SlotSpot } from '../data/parts.ts';
 import { RULES } from '../data/rules.ts';
 
@@ -21,10 +21,15 @@ export const CRANK = { x: 0, y: CAR.l, z: 0.5 };
 export const slotSpot = (bay: Bay, slot: SlotSpot): Vec => inHall(bay, slot.x, slot.y);
 
 const FIXED: readonly Box[] = [...TABLES, ...SHELVES];
+/** Obie hale są takie same, więc wszystko liczy się tak, jakby działo się w pierwszej. */
+const HOME = BAYS.slice(0, 8);
 
 /** Wypycha kółko z przeszkód. `gone` to stanowiska, z których pojazd już wyjechał. */
 export function settle(at: Vec, r: number, gone: (bay: number) => boolean): Vec {
+  const shift = shiftAt(at.x);
+  const first = hallAt(at.x) * 8;
   let { x, y } = at;
+  x -= shift;
   const push = (box: Box): void => {
     const nx = clamp(x, box.x - box.w, box.x + box.w);
     const ny = clamp(y, box.y - box.h, box.y + box.h);
@@ -43,7 +48,7 @@ export function settle(at: Vec, r: number, gone: (bay: number) => boolean): Vec 
     else if (least === down) y = box.y - box.h - r;
     else y = box.y + box.h + r;
   };
-  BAYS.forEach((bay, i) => gone(i) || push(carBox(bay)));
+  HOME.forEach((bay, i) => gone(first + i) || push(carBox(bay)));
   FIXED.forEach(push);
   const d = dist(x, y, HEAP.x, HEAP.y);
   if (d < HEAP.r + r) {
@@ -51,7 +56,7 @@ export function settle(at: Vec, r: number, gone: (bay: number) => boolean): Vec 
     x = d > 1e-6 ? HEAP.x + (x - HEAP.x) * k : HEAP.x + HEAP.r + r;
     y = HEAP.y + (y - HEAP.y) * k;
   }
-  return { x: clamp(x, -HALL.w + r, HALL.w - r), y: clamp(y, -HALL.h + r, HALL.h - r) };
+  return { x: clamp(x, -HALL.w + r, HALL.w - r) + shift, y: clamp(y, -HALL.h + r, HALL.h - r) };
 }
 
 /** Czy odcinek omija skrzynię powiększoną o `pad`. */
@@ -71,10 +76,14 @@ function misses(ax: number, ay: number, bx: number, by: number, box: Box, pad: n
 }
 const PAD = RULES.body - 0.02;
 export function isClear(ax: number, ay: number, bx: number, by: number): boolean {
+  const shift = shiftAt(ax);
+  return shift === shiftAt(bx) && isOpen(ax - shift, ay, bx - shift, by);
+}
+function isOpen(ax: number, ay: number, bx: number, by: number): boolean {
   const long = (bx - ax) * (bx - ax) + (by - ay) * (by - ay);
   const t = long < 1e-9 ? 0 : clamp(((HEAP.x - ax) * (bx - ax) + (HEAP.y - ay) * (by - ay)) / long, 0, 1);
   if (dist(ax + (bx - ax) * t, ay + (by - ay) * t, HEAP.x, HEAP.y) < HEAP.r + PAD) return false;
-  return BAYS.every((bay) => misses(ax, ay, bx, by, carBox(bay), PAD)) && FIXED.every((box) => misses(ax, ay, bx, by, box, PAD));
+  return HOME.every((bay) => misses(ax, ay, bx, by, carBox(bay), PAD)) && FIXED.every((box) => misses(ax, ay, bx, by, box, PAD));
 }
 
 type Net = { nodes: Vec[]; far: number[][] };
@@ -87,7 +96,7 @@ function paths(): Net {
     const [w, h] = [box.w + RULES.body + 0.1, box.h + RULES.body + 0.1];
     for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) nodes.push({ x: box.x + i * w, y: box.y + j * h });
   };
-  BAYS.forEach((bay) => corners(carBox(bay)));
+  HOME.forEach((bay) => corners(carBox(bay)));
   FIXED.forEach(corners);
   const ring = HEAP.r + RULES.body + 0.35;
   for (const [i, j] of [[1, 0], [0.71, 0.71], [0, 1], [-0.71, 0.71], [-1, 0], [-0.71, -0.71], [0, -1], [0.71, -0.71]] as const) nodes.push({ x: HEAP.x + i * ring, y: HEAP.y + j * ring });
@@ -99,6 +108,12 @@ function paths(): Net {
 
 /** Ile jest do przejścia i dokąd iść najpierw. */
 export function route(ax: number, ay: number, bx: number, by: number): { x: number; y: number; far: number } {
+  const shift = shiftAt(ax);
+  if (shift !== shiftAt(bx)) return { x: ax, y: ay, far: Infinity };
+  const { x, y, far } = walk(ax - shift, ay, bx - shift, by);
+  return { x: x + shift, y, far };
+}
+function walk(ax: number, ay: number, bx: number, by: number): { x: number; y: number; far: number } {
   if (isClear(ax, ay, bx, by)) return { x: bx, y: by, far: dist(ax, ay, bx, by) };
   const { nodes, far } = paths();
   const ends = nodes.map((n) => (isClear(n.x, n.y, bx, by) ? dist(n.x, n.y, bx, by) : Infinity));

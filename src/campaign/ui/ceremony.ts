@@ -63,7 +63,7 @@ export function endHtml({ state, cast, me, room }: War, awards: readonly Award[]
   // Remis widać po tym, że dwie osoby mają tyle samo, a tylko jedna siedzi w czołgu.
   const tie = second && second.total === best.total ? ` ${APEL.ties}` : '';
   const main = room
-    ? room.me === room.host ? `<button type="button" class="press" data-act="lobby">${ONLINE.again}</button>` : `<p class="slip wait">${ONLINE.hostStarts(plain(GENERALS[cast[room.host]!]!.name))}</p>`
+    ? room.me === room.host && !room.place ? `<button type="button" class="press" data-act="lobby">${ONLINE.again}</button>` : `<p class="slip wait">${ONLINE.hostStarts(plain(GENERALS[cast[room.host]!]!.name))}</p>`
     : `<button type="button" class="press" data-act="start">${TEXTS.again}</button>`;
   return `<button type="button" class="link-like back" data-act="${room ? 'exit' : 'menu'}">${room ? ONLINE.leave : TEXTS.menu}</button>
     <div class="foot"><div><h1>${best.player === me ? APEL.youWin : APEL.wins(plain(GENERALS[cast[best.player]!]!.name))}</h1><p>${scoreOf({ state }, best)}.${tie}</p></div>${main}</div>`;

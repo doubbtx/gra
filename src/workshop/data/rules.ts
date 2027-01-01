@@ -4,7 +4,7 @@ const s = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);
 
 export const RULES = {
   minPlayers: 2,
-  maxPlayers: 8,
+  maxPlayers: 16,
   rounds: 2,
   /** Przed rundą stoi się przy swoim pojeździe i patrzy, czego w nim brakuje. */
   countdownTicks: s(5),

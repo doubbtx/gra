@@ -11,6 +11,8 @@ export const BOTTLES = 3;
 export const RULES = {
   countdownTicks: seconds(3),
   rounds: 3,
+  /** Od tylu graczy rund jest o jedną mniej, bo każdą walizkę trzeba prześwietlić osobno. */
+  shortFrom: 9,
   /** Pakowanie. W pierwszej rundzie jest więcej czasu, bo wszystko jest nowe. */
   packTicks: [seconds(32), seconds(24), seconds(22)],
   /** Tyle rzeczy mieści walizka, razem z butelkami. */
@@ -45,6 +47,9 @@ export const RULES = {
   /** Po zepsutej grochówce: tyle później siada się do pakowania. W tej rundzie nie robi się też kontroli. */
   sickTicks: seconds(9),
 } as const;
+
+/** Od której rundy się zaczyna. Ostatnia, za podwójną stawkę, jest zawsze. */
+export const firstRound = (players: number): number => (players >= RULES.shortFrom ? 1 : 0);
 
 /** Jaka część widoku zostaje przez rzecz z danego materiału. */
 export const SEE_THROUGH = { metal: 0.06, glass: 0.62, soft: 0.5 } as const;

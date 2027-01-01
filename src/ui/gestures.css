@@ -34,3 +34,9 @@
 @media (prefers-reduced-motion: no-preference) {
   .end .honours .commend { transition: opacity .13s; }
 }
+/* Dla tych, dla których nie ma miejsca: czyimi oczami patrzą. Wisi nad mapą i nad każdą minigrą. */
+.watch-note {
+  position: fixed; left: 50%; bottom: 0; z-index: 5; margin: 0; padding: 3px 12px 2px; transform: translateX(-50%);
+  border: 2px solid #fff; border-bottom: 0; border-radius: 8px 8px 0 0; background: #241f2b; color: #fff; font: 700 14px/1.25 Rubik, sans-serif; white-space: nowrap; pointer-events: none;
+}
+body:has(.table) > .watch-note { top: 14px; bottom: auto; border-bottom: 2px solid #fff; border-radius: 8px; font-size: 16px; }

@@ -10,7 +10,7 @@ import { equip } from '../src/net/kits.ts';
 import { fitLook, fitNick, freeGenerals, named } from '../src/net/looks.ts';
 import { checkOrders, isCode, readClient, type FromServer, type Look, type Match, type Stage } from '../src/net/messages.ts';
 import { Room, WAITS, type Seat } from '../src/net/room.ts';
-import { RemoteRound } from '../src/net/round.ts';
+import { RemoteRound, squeeze, unsqueeze, type Frames } from '../src/net/round.ts';
 import { fingerprint, type State } from '../src/net/rules.ts';
 import { nextRandom } from '../src/sim/rng.ts';
 import { randomOwn } from '../src/wardrobe/data/own.ts';
@@ -22,8 +22,12 @@ class Browser {
   readonly room: Room;
   readonly key: string;
   look: Look;
-  nick = '';
-  seat: Seat | 'full' | 'playing' = 'full';
+  nick: string;
+  /** Nicki grających, tak jak widzi je ta osoba. */
+  nicks: string[] = [];
+  seat!: Seat;
+  /** Który jest w kolejce. Zero, gdy gra. */
+  place = 0;
   stage: Stage = 'lobby';
   me = -1;
   host = -1;
@@ -41,20 +45,20 @@ class Browser {
   counts: Record<string, number> = {};
   private todo: (() => void)[] = [];
 
-  constructor(room: Room, key: string, look: Look) {
-    [this.room, this.key, this.look] = [room, key, look];
+  constructor(room: Room, key: string, look: Look, nick = '') {
+    [this.room, this.key, this.look, this.nick] = [room, key, look, nick];
     this.connect(false);
   }
   connect(returning: boolean): void {
     this.seat = this.room.join(this.look, this.nick, this.key, this.hear, returning);
   }
   drop(): void {
-    this.room.leave(this.seat as Seat, this.hear);
+    this.room.leave(this.seat, this.hear);
   }
   say(message: unknown): void {
     const read = readClient(JSON.parse(JSON.stringify(message)));
     assert.ok(read, JSON.stringify(message));
-    this.room.receive(this.seat as Seat, read);
+    this.room.receive(this.seat, read);
   }
   /** Odpowiada dopiero po chwili, jak prawdziwa przeglądarka. */
   work(): void {
@@ -64,13 +68,13 @@ class Browser {
   private open(match: Match): void {
     this.match = match;
     const rules = equip(RULES[MINIGAMES[match.minigame]!.key], this.campaign!.kits);
-    this.round = new RemoteRound(rules, { players: this.looks.length, seed: match.seed, me: this.me, lead: 2 }, (tick, order) => this.room.order(this.seat as Seat, [tick, ...order]), () => this.drifts++);
+    this.round = new RemoteRound(rules, { players: this.looks.length, seed: match.seed, me: this.me, lead: 2, watch: this.place > 0 }, (tick, order) => this.room.order(this.seat, [tick, ...order]), () => this.drifts++);
   }
   private readonly hear = (raw: unknown): void => {
-    const m = JSON.parse(JSON.stringify(raw)) as FromServer | [number, number, number[][][]];
+    const m = JSON.parse(JSON.stringify(raw)) as FromServer | [number, number, Frames['orders']];
     if (Array.isArray(m)) return this.round?.receive({ first: m[0], margin: m[1], orders: m[2] });
     this.counts[m.t] = (this.counts[m.t] ?? 0) + 1;
-    if (m.t === 'room') [this.stage, this.me, this.host] = [m.stage, m.me, m.host];
+    if (m.t === 'room') [this.stage, this.me, this.host, this.place, this.nicks] = [m.stage, m.me, m.host, m.place, m.guests.map((g) => g.nick)];
     if (m.t === 'campaign') {
       [this.campaign, this.looks, this.me] = [m.state, m.looks, m.me];
       if (m.match) this.open(m.match);
@@ -109,7 +113,7 @@ class Browser {
 function start(looks: Look[], seed = 7) {
   const luck = { rng: seed };
   const room = new Room('ABCDEF', 0, () => nextRandom(luck));
-  const browsers = looks.map((look, i) => new Browser(room, String(i).repeat(32), look));
+  const browsers = looks.map((look, i) => new Browser(room, i.toString(36).repeat(32).slice(0, 32), look));
   let now = 0;
   const run = (until: () => boolean, most = 3_000_000) => {
     const end = now + most;
@@ -244,25 +248,97 @@ test('śpioch nie blokuje reszty, a pusty pokój się zamyka', () => {
   assert.ok(time() - left < 200_000);
 });
 
-test('do pokoju wejdzie najwyżej osiem osób i nikt w trakcie gry', () => {
-  const { browsers, room } = start([0, 1, 2, 3, 4, 5, 6, 7, 0]);
-  assert.equal(browsers[8]!.seat, 'full');
-  assert.deepEqual(new Set(browsers.slice(0, 8).map((b) => (b.seat as Seat).look)).size, 8);
+test('do pokoju wejdzie szesnaście osób, a następne czekają w kolejce i wchodzą, gdy ktoś wyjdzie', () => {
+  const { browsers } = start(Array.from({ length: 18 }, (_, i) => i % OWN));
+  assert.deepEqual(browsers.map((b) => b.place), [...Array(16).fill(0), 1, 2]);
+  assert.equal(new Set(browsers.slice(0, 16).map((b) => b.seat.look)).size, 16);
+  // Kto czeka, ten na nic nie wpływa.
+  browsers[16]!.say({ t: 'start' });
+  assert.equal(browsers[16]!.stage, 'lobby');
+  browsers[3]!.drop();
+  assert.deepEqual([browsers[16]!.place, browsers[17]!.place], [0, 1]);
+  assert.equal(browsers[17]!.nicks.length, 16);
+  // Kto zrezygnował z czekania, ten znika z kolejki.
+  browsers[17]!.drop();
+  assert.equal(browsers[0]!.room.queue.length, 0);
+});
+
+test('kto przyjdzie w trakcie wojny, od razu gra zamiast bota', () => {
+  const { room, browsers, run } = start([0, 1, 2]);
+  browsers[0]!.say({ t: 'options', options: { players: 5, level: 1 } });
   browsers[0]!.say({ t: 'start' });
-  assert.equal(new Browser(room, 'f'.repeat(32), 1).seat, 'playing');
+  run(() => room.stage === 'match' && browsers[0]!.round!.state.tick > 200);
+  const late = new Browser(room, 'f'.repeat(32), 9, 'Spóźniony');
+  browsers.push(late);
+  assert.deepEqual([late.me, late.place], [3, 0]);
+  assert.equal(late.seat.look, late.looks[3], 'państwo zostaje w swoim kolorze');
+  assert.deepEqual(browsers[0]!.nicks, ['', '', '', 'Spóźniony']);
+  run(() => room.stage === 'over');
+  for (const b of browsers) {
+    assert.equal(print(b.campaign), print(browsers[0]!.campaign));
+    assert.equal(b.drifts, 0);
+  }
+});
+
+test('dla kogo nie ma miejsca, ten ogląda, a potem wchodzi za kogoś, kto wyszedł na dobre', () => {
+  const { room, browsers, run, time } = start([0, 1, 2, 3, 4]);
+  browsers[0]!.say({ t: 'options', options: { players: 5, level: 1 } });
+  browsers[0]!.say({ t: 'start' });
+  run(() => room.stage === 'match');
+  const extra = new Browser(room, 'e'.repeat(32), 9, 'Widz');
+  browsers.push(extra);
+  assert.deepEqual([extra.me, extra.place], [0, 1]);
+  const { match } = extra;
+  run(() => room.stage !== 'match');
+  assert.ok(match && extra.round!.state.tick > 600, 'widzi cały mecz');
+  run(() => room.stage === 'orders');
+  assert.equal(print(extra.campaign), print(browsers[0]!.campaign));
+  assert.equal(extra.drifts, 0);
+  // Miejsce kogoś, komu zerwało połączenie, przez chwilę czeka na niego.
+  browsers[2]!.drop();
+  const left = time();
+  run(() => extra.place === 0);
+  assert.ok(time() - left > 40_000, `${time() - left}`);
+  assert.equal(extra.me, 2);
+  // Kto wrócił za późno, sam staje w kolejce.
+  browsers[2]!.connect(true);
+  assert.equal(browsers[2]!.place, 1);
+  run(() => room.stage === 'over');
+  assert.equal(print(extra.campaign), print(browsers[0]!.campaign));
+  browsers[0]!.say({ t: 'lobby' });
+  assert.deepEqual(browsers.map((b) => b.place), [0, 0, 0, 0, 0, 0]);
+});
+
+test('gdy wszyscy grający wyszli, gra dalej ten, kto oglądał', () => {
+  const { room, browsers, run } = start([0, 1, 2, 3, 4]);
+  browsers[0]!.say({ t: 'options', options: { players: 5, level: 1 } });
+  browsers[0]!.say({ t: 'start' });
+  const extra = new Browser(room, 'e'.repeat(32), 9, 'Widz');
+  run(() => room.stage === 'match');
+  for (const b of browsers.splice(0)) b.drop();
+  browsers.push(extra);
+  assert.deepEqual([extra.place, extra.host], [0, 0]);
+  run(() => room.stage === 'over');
+});
+
+test('skrócona paczka rozkazów mówi to samo co pełna', () => {
+  const batch = [[[1, 0, 0], [0, 0, 0], [0, 2, -3]], [[1, 0, 0], [0, 0, 4], [0, 2, 0]], [[1, 0, 0], [0, 0, 0], [5, 0, 0]]];
+  const sent = JSON.parse(JSON.stringify(squeeze(batch))) as Frames['orders'];
+  assert.deepEqual(sent, [[[1], [], [0, 2, -3]], [0, [0, 0, 4], [0, 2]], [0, [], [5]]]);
+  assert.deepEqual(unsqueeze(sent, 3), batch);
 });
 
 test('dwie osoby nie mają tego samego koloru', () => {
   const luck = { rng: 11 };
   for (let game = 0; game < 200; game++) {
     const taken: Look[] = [];
-    const wishes = Array.from({ length: 8 }, (_, i): Look => (i % 3 ? randomOwn(() => nextRandom(luck)) : Math.floor(nextRandom(luck) * OWN)));
+    const wishes = Array.from({ length: 16 }, (_, i): Look => (i % 3 ? randomOwn(() => nextRandom(luck)) : Math.floor(nextRandom(luck) * OWN)));
     for (const wish of wishes) taken.push(fitLook(wish, taken));
     const colors = taken.map((look) => (typeof look === 'number' ? GENERALS[look]! : look).uniform);
-    assert.equal(new Set(colors).size, 8, colors.join(' '));
+    assert.equal(new Set(colors).size, 16, colors.join(' '));
     for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) assert.ok(colorGap(colors[i]!, colors[j]!) >= 40, `${colors[i]} ${colors[j]}`);
   }
-  assert.equal(freeGenerals([0, 1, 2]).length, 5);
+  assert.equal(freeGenerals([0, 1, 2]).length, OWN - 3);
 });
 
 test('nick zastępuje nazwisko generała, a dwa takie same dostają numer', () => {
@@ -297,15 +373,15 @@ test('serwer odrzuca każdą dziwną wiadomość', () => {
   const evil = JSON.parse('{"t":"look","look":{"__proto__":{"name":"x"}}}') as unknown;
   for (const bad of [
     null, 1, 'start', [], {}, { t: 'x' }, { t: '__proto__' }, { t: 'constructor' }, evil,
-    { t: 'hello', version: 1, look: 8 }, { t: 'hello', version: '1', look: 0 }, { t: 'hello', version: 1, look: 0, code: '../../x' }, { t: 'hello', version: 1, look: 0, key: 'x' },
+    { t: 'hello', version: 1, look: 16 }, { t: 'hello', version: '1', look: 0 }, { t: 'hello', version: 1, look: 0, code: '../../x' }, { t: 'hello', version: 1, look: 0, key: 'x' },
     { t: 'nick', nick: '<b>' }, { t: 'nick', nick: '' }, { t: 'nick', nick: 'x'.repeat(13) }, { t: 'hello', version: 1, look: 0, nick: '<b>' },
     { t: 'look', look: { ...own, name: '<img src=x>' } }, { t: 'look', look: { ...own, uniform: 'red' } },
-    { t: 'options', options: { players: 9, level: 1 } }, { t: 'options' }, { t: 'ping', at: '1' },
+    { t: 'options', options: { players: 17, level: 1 } }, { t: 'options' }, { t: 'ping', at: '1' },
     { t: 'orders' }, { t: 'orders', orders: {} }, { t: 'orders', orders: [null] }, { t: 'orders', orders: [{ act: 'nuke', at: 1 }] },
     { t: 'orders', orders: [{ act: 'build', what: 'bomb', at: 1 }] }, { t: 'orders', orders: [{ act: 'build', what: 'fort', at: 1.5 }] },
     { t: 'orders', orders: [{ act: 'recruit', unit: 'soldier', n: 0, at: 1 }] }, { t: 'orders', orders: [{ act: 'recruit', unit: 'soldier', n: 1e9, at: 1 }] },
-    { t: 'orders', orders: [{ act: 'march', from: 1, to: 2, soldiers: -1, tanks: 0 }] }, { t: 'plan' }, { t: 'plan', orders: [{ act: 'shell', from: 1 }] }, { t: 'orders', orders: [{ act: 'shell', from: 1, at: 1e6 }] }, { t: 'orders', orders: [{ act: 'spy' }] }, { t: 'orders', orders: [{ act: 'spy', player: 8 }] }, { t: 'orders', orders: [{ act: 'spy', player: '1' }] }, { t: 'orders', orders: Array(99).fill({ act: 'build', what: 'fort', at: 1 }) },
-    { t: 'buy' }, { t: 'buy', buy: { what: 'tank' } }, { t: 'buy', buy: { what: 'soup' } }, { t: 'buy', buy: { what: 'soup', player: 8 } }, { t: 'buy', buy: { what: 'item' } },
+    { t: 'orders', orders: [{ act: 'march', from: 1, to: 2, soldiers: -1, tanks: 0 }] }, { t: 'plan' }, { t: 'plan', orders: [{ act: 'shell', from: 1 }] }, { t: 'orders', orders: [{ act: 'shell', from: 1, at: 1e6 }] }, { t: 'orders', orders: [{ act: 'spy' }] }, { t: 'orders', orders: [{ act: 'spy', player: 16 }] }, { t: 'orders', orders: [{ act: 'spy', player: '1' }] }, { t: 'orders', orders: Array(99).fill({ act: 'build', what: 'fort', at: 1 }) },
+    { t: 'buy' }, { t: 'buy', buy: { what: 'tank' } }, { t: 'buy', buy: { what: 'soup' } }, { t: 'buy', buy: { what: 'soup', player: 16 } }, { t: 'buy', buy: { what: 'item' } },
   ]) assert.equal(readClient(bad), null, JSON.stringify(bad));
   // Nieznane pola nie przechodzą dalej.
   assert.deepEqual(readClient({ t: 'start', x: 1 }), { t: 'start' });

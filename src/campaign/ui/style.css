@@ -201,6 +201,9 @@ kbd {
   font-weight: 800;
   text-align: center;
 }
+.rank .light {
+  color: var(--ink);
+}
 /* Gdy pasek się wysuwa, przy brzegu ekranu nie zostaje dziura. */
 .rank li::before {
   content: '';
@@ -252,6 +255,48 @@ kbd {
 }
 .rank .active {
   box-shadow: 0 0 0 4px var(--paper), 0 7px 0 rgb(36 31 43 / 0.55);
+}
+
+/* Więcej niż osiem osób: niższe paski, a kasa stoi obok nazwiska. */
+.crowd-list li {
+  height: var(--h);
+  box-shadow: 0 2px 0 rgb(36 31 43 / 0.55);
+}
+.crowd-list img {
+  width: calc(var(--h) + 6px);
+  height: calc(var(--h) + 6px);
+}
+.crowd-list span {
+  font-size: 15px;
+}
+.crowd-list small {
+  display: inline;
+  margin-left: 6px;
+  font-size: 12px;
+}
+.crowd-list b {
+  font-size: 18px;
+}
+.crowd-list .me {
+  height: 38px;
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.crowd-list .me img {
+  width: 46px;
+  height: 46px;
+  margin: 0 3px 0 -2px;
+}
+.crowd-list .me span {
+  font-size: 16px;
+}
+.crowd-list .me b {
+  font-size: 22px;
+}
+.rank.crowd-list button .ico {
+  right: -22px;
+  top: 2px;
+  width: 22px;
+  height: 22px;
 }
 
 /* Cały pasek otwiera wysłanie szpiega, a zakładka z boku o tym przypomina. */
@@ -873,6 +918,20 @@ kbd {
   background: var(--c);
   opacity: 1;
   box-shadow: 0 0 0 3px var(--gold);
+}
+
+/* Przy tylu osobach widać tylko tych, na których się czeka. */
+.crowd ul:has(li:nth-child(9)) {
+  gap: 4px;
+}
+.crowd ul:has(li:nth-child(9)) li,
+.crowd ul:has(li:nth-child(9)) img {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+.crowd ul:has(li:nth-child(9)) .yes {
+  display: none;
 }
 
 /* Towar ze sklepu: metki przypięte pod zdjęciem */

@@ -6,7 +6,7 @@ export const GAUGES = ['fine', 'feet', 'sea', 'stuck', 'gone'] as const;
 export type Gauge = (typeof GAUGES)[number];
 
 export const RULES = {
-  maxPlayers: 8,
+  maxPlayers: 16,
   jumps: 3,
   /** Stanie na skrzydle przed skokiem i oglądanie wyników po nim. */
   readyTicks: 4.5 * TICKS_PER_SECOND,

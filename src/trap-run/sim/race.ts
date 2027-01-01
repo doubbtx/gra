@@ -1,6 +1,7 @@
 import { distance, resolveContacts } from '../../sim/geometry.ts';
 import { nextRandom } from '../../sim/rng.ts';
-import { roundsFor, RULES, towerSize } from '../data/rules.ts';
+import { turnOf } from '../../sim/turns.ts';
+import { roundsFor, RULES } from '../data/rules.ts';
 import { bulletOf, canKneel, isExposed, LYING, seatAt, sightOf, SPENT } from './gun.ts';
 import { arenaOf, ballAt, holeAt, isOn, isSnow, phaseOf, PIT, SOLID, springsAt, strikes } from './track.ts';
 import type { Input, Player, RunState, Track, Trap } from './types.ts';
@@ -48,8 +49,7 @@ function shuffled(state: RunState): number[] {
 
 /** Kto w danym biegu siedzi w wieży. */
 export function sitters(state: RunState, round = state.round): number[] {
-  const size = towerSize(state.players.length);
-  return state.order.slice(round * size, (round + 1) * size);
+  return turnOf(state.order, roundsFor(state.players.length), round);
 }
 
 /** Sadza sterujących w wieży, a resztę ustawia na starcie w losowej kolejności obok siebie. */
@@ -583,7 +583,7 @@ function scoreRace(state: RunState): void {
   });
   runners.forEach((p, i) => {
     p.places.push(places[i]!);
-    if (p.finishedAt >= 0) p.points += RULES.finishPoints[places[i]! - 1]!;
+    if (p.finishedAt >= 0) p.points += (RULES.finishPoints[places[i]! - 1] ?? 1);
   });
   for (const p of state.players) {
     if (p.side !== 'tower') continue;

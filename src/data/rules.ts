@@ -2,7 +2,7 @@
 export const TICKS_PER_SECOND = 60;
 
 export const RULES = {
-  maxPlayers: 8,
+  maxPlayers: 16,
   countdownTicks: 3 * TICKS_PER_SECOND,
   matchTicks: 150 * TICKS_PER_SECOND,
   /** Punkty za trafienie zostają na zawsze, a za czapkę tylko wtedy, gdy ma się ją na głowie po gwizdku. */

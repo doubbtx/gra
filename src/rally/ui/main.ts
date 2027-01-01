@@ -1,5 +1,5 @@
 import type { Difficulty } from '../../data/bots.ts';
-import { GENERALS, OWN, rivals } from '../../data/generals.ts';
+import { company, GENERALS, rivals } from '../../data/generals.ts';
 import { openRound, resultOf, type MinigameResult, type Minigame, type OpenMinigame, type Party } from '../../game/minigame.ts';
 import type { Round } from '../../net/round.ts';
 import { portraits } from '../../ui/figure.ts';
@@ -9,7 +9,7 @@ import { TEXTS } from '../data/texts.ts';
 import { VEHICLES } from '../data/vehicles.ts';
 import { RALLY } from '../sim/online.ts';
 import { trackOf } from '../sim/track.ts';
-import { IDLE_INPUT, inRace, isLame, lapOf, lostOf, roadOf, speedOf } from '../sim/race.ts';
+import { IDLE_INPUT, inRace, isLame, lapOf, lostOf, prizeOf, roadOf, speedOf } from '../sim/race.ts';
 import type { GameEvent, Input, RallyState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { Hud, pointsOf, type Choice } from './hud.ts';
@@ -126,7 +126,7 @@ export const openRally: OpenMinigame = (stage) => {
   }
 
   function ownParty(difficulty: Difficulty): Party {
-    return { cast: [choice.general, ...rivals(choice.general, OWN - 1)], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
+    return { cast: [choice.general, ...rivals(choice.general, company.rivals)], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
   }
 
   function newGame(party: Party): void {
@@ -346,7 +346,7 @@ export const openRally: OpenMinigame = (stage) => {
     if (state.phase === 'countdown') hud.announce(String(left));
     else if (state.phase === 'race' && since < TICKS_PER_SECOND * 0.8) hud.announce(TEXTS.go);
     else if (me.wreckedAt >= 0) hud.announce(me.post < 0 ? TEXTS.wrecked : '', true);
-    else hud.announce(me.finishedAt >= 0 && state.tick - me.finishedAt < 4 * TICKS_PER_SECOND ? TEXTS.finished(roadOf(state)[human]!, pointsOf(RULES.points.finish[roadOf(state)[human]! - 1]!)) : '', true);
+    else hud.announce(me.finishedAt >= 0 && state.tick - me.finishedAt < 4 * TICKS_PER_SECOND ? TEXTS.finished(roadOf(state)[human]!, pointsOf(prizeOf(roadOf(state)[human]!, state.racers.length))) : '', true);
     const racing = state.phase === 'race' && inRace(me);
     const threat = racing && incoming();
     if (threat) hud.hint(threat.kind === 'mortar' ? TEXTS.shellComing : TEXTS.rocketComing, true);

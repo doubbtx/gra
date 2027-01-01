@@ -1,9 +1,9 @@
 import { nextRandom } from '../../sim/rng.ts';
-import { BAYS, HEAP } from '../data/hall.ts';
+import { bayHall, BAYS } from '../data/hall.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { CRANK, dist, inHall, route, slotSpot, standBy } from './hall.ts';
 import type { Input, Player, WorkshopState } from './types.ts';
-import { bayOf, deedAt, emptyFor, hammerAt, IDLE_INPUT, isGone, isStunned, isWhole, partTarget, slotTarget, socketsOf, spotsOf, TARGET, taskOf, wireOf, zoneOf } from './workshop.ts';
+import { bayOf, deedAt, emptyFor, hammerAt, heapBy, IDLE_INPUT, isGone, isStunned, isWhole, partTarget, slotTarget, socketsOf, spotsOf, TARGET, taskOf, wireOf, zoneOf } from './workshop.ts';
 
 export type BotSkill = { hands: number; slips: number; think: readonly [number, number]; eyes: number; care: number; greed: number; guard: number };
 export type BotMind = {
@@ -134,13 +134,13 @@ function plan(mind: BotMind, state: WorkshopState, p: Player, player: number): G
   };
   for (const part of state.parts) if (part.lands <= state.tick && missing.some((slot) => spots[slot]!.type === part.type)) offer({ kind: 'part', target: partTarget(part.id), x: part.x, y: part.y }, 0);
   state.cars.forEach((o, whose) => {
-    if (whose === player || isGone(state, whose)) return;
+    if (whose === player || isGone(state, whose) || bayHall(state.players[whose]!.bay) !== bayHall(p.bay)) return;
     const owner = state.players[whose]!;
     const home = BAYS[owner.bay]!;
     const watched = dist(owner.x, owner.y, home.x, home.y) < 3.4 ? 3.2 : 0;
     for (const slot of missing) if (o.slots[slot]!.on && o.slots[slot]!.tight < 1) offer({ kind: 'slot', target: slotTarget(whose, slot), ...standBy(home, spots[slot]!) }, 1.1 + watched + (1 - skill.greed) * 6);
   });
-  offer({ kind: 'dig', target: TARGET.heap, x: HEAP.x, y: HEAP.y }, RULES.dig.ticks / TICKS_PER_SECOND);
+  offer({ kind: 'dig', target: TARGET.heap, ...heapBy(p.x) }, RULES.dig.ticks / TICKS_PER_SECOND);
   // Luźne części same się nie obronią. Ostrożny bot najpierw je dokręci, zwłaszcza gdy ktoś się kręci obok.
   if (loose.length) {
     const near = state.players.some((o, i) => i !== player && dist(o.x, o.y, bay.x, bay.y) < 4.5);
@@ -154,7 +154,7 @@ function meddle(mind: BotMind, state: WorkshopState, p: Player, player: number):
   let [best, least]: [Goal | null, number] = [null, Infinity];
   const spots = spotsOf(state);
   state.cars.forEach((o, whose) => {
-    if (whose === player || isGone(state, whose)) return;
+    if (whose === player || isGone(state, whose) || bayHall(state.players[whose]!.bay) !== bayHall(p.bay)) return;
     const bay = bayOf(state, whose);
     o.slots.forEach((slot, i) => {
       if (!slot.on || slot.tight >= 1) return;
@@ -167,7 +167,7 @@ function meddle(mind: BotMind, state: WorkshopState, p: Player, player: number):
 }
 
 /** Sekundy marszu. */
-const cost = (p: Player, goal: Goal): number => (goal.kind === 'dig' ? Math.max(0, dist(p.x, p.y, HEAP.x, HEAP.y) - HEAP.r - 1) : route(p.x, p.y, goal.x, goal.y).far) / RULES.speed;
+const cost = (p: Player, goal: Goal): number => (goal.kind === 'dig' ? Math.max(0, dist(p.x, p.y, goal.x, goal.y) - heapBy(p.x).r - 1) : route(p.x, p.y, goal.x, goal.y).far) / RULES.speed;
 
 function walk(mind: BotMind, state: WorkshopState, p: Player, goal: Goal, player: number): Input {
   const { tick } = state;
@@ -184,7 +184,7 @@ function walk(mind: BotMind, state: WorkshopState, p: Player, goal: Goal, player
     if (thief) ({ x, y } = thief);
   }
   const at = goal.target >= TARGET.slot && goal.target < TARGET.part ? slotSpot(BAYS[state.players[Math.floor((goal.target - TARGET.slot) / 8)]!.bay]!, spotsOf(state)[(goal.target - TARGET.slot) % 8]!) : { x, y };
-  const near = goal.kind === 'dig' ? HEAP.r + 1.2 : goal.kind === 'part' ? 1.7 : goal.kind === 'chase' ? 1.2 : 0.35;
+  const near = goal.kind === 'dig' ? heapBy(p.x).r + 1.2 : goal.kind === 'part' ? 1.7 : goal.kind === 'chase' ? 1.2 : 0.35;
   if (dist(p.x, p.y, x, y) < near) {
     const aim = { ...IDLE_INPUT, lookX: at.x - p.x, lookY: at.y - p.y };
     const deed = goal.kind === 'chase' ? null : deedAt(state, player, goal.target);

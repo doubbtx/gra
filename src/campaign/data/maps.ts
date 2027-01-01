@@ -1,7 +1,8 @@
-/** Ziarno mapy, stolice przy 5, 6, 7 i 8 graczach jedna za drugą i sklepy, po trzy na każdą liczbę graczy. Prowincja to jeden znak. */
+/** Ziarno mapy, stolice przy kolejnych liczbach graczy (5, 6, 7 i 8) jedna za drugą i sklepy, po trzy na każdą liczbę graczy. Prowincja to jeden znak. */
 export type MapEntry = readonly [seed: number, seats: string, shops: string];
 
-export const MAPS: readonly MapEntry[] = [
+/** Mapy każdej wielkości z `LANDS`. Plik pisze `scripts/find-maps.ts`. */
+export const ATLAS: readonly (readonly MapEntry[])[] = [[
   [10, '79acd237arv9aijnos0279ajpu', '3pu0bu3clcgm'],
   [30, 'aimpu134akm1467amu24agimqu', '7nv9el3os8fv'],
   [48, '4ijlu12acjr0689cnp8cdelnpt', '5oshuv7aqhjv'],
@@ -76,4 +77,23 @@ export const MAPS: readonly MapEntry[] = [
   [1364, '7aegq04dejl67efinqcfghostu', '8bf8mu2bu5ej'],
   [1385, 'cepsv27dkov3agiouv0acijnuv', '4fn68fjkp69q'],
   [1394, 'afgmt059abk7dghjnp12567cnt', '3io68u4698hl'],
-];
+], [
+  [9, 'agirtvxFI018eijqvxD38efjmpruvJ1348ehimqtyJ', '8cd3cJcdH29d'],
+  [33, '08adejswG23568derwC258mqrvwEHJ26bdfmnrwyzH', '6xEajl6jx9ao'],
+  [47, '049lotyDG2cdenpuCHJ01248fqtvyE1cehklnoqyCF', 'eqCmoGmop08p'],
+  [51, 'dejoswyEI1degjptxyB7fhiqruxABI45chlqtuAEHJ', '6iD7isazJwyz'],
+  [52, 'ciqrstyAE46cefilrAE29cdlmpwxzH05bceiluyAFH', '4efjkJ07o6kC'],
+  [78, '035bgijlI03cegjmyEI126bcfilqtv0356bcjlmqxz', 'hvy2bl08r7dH'],
+  [95, '04579bhvB06afsxBDGI1cehjpDEFHJ0cehjnsvADEI', '3didlz0flzHJ'],
+  [96, '018bcekux0346dmryEJ01569bgkoux458fpqrvwyAE', '9vI7hjeivhjk'],
+  [101, 'aefgnsyBI1235emnost235aqsuABFI1fgmopqsvzCJ', '6rvDFI7jtrBF'],
+  [145, '089iqwFGJimnoswxBEF3dimnostFGH089adfivwEFG', 'exH0qH16eqxH'],
+  [161, '59fiuxzBI2ijkrstzCJ49ghikorsCH245jkostuAGH', '78C4dD5dE8yD'],
+], [
+  [70, '38aosFILMNQRX19ejmqruzCJKMO2ceilopqrtuvCHR19hilmrsuvyCEKNR', 'djylNV6sGejT'],
+  [88, '7abfpqzCDEKPQ01deijntyIMQRU8jlruvxzILMOQTW148bfjlqrzKLMQTW', 'lxO6cW6gskvx'],
+  [222, '178cksvyEKMOR2457hilryBHJTV8klrtyBEGJNORTW38cdfisuwyzBCJVW', '3dD6kqosClxD'],
+  [235, '39fhjpswBHIMX04bouvwCDILOSV25cdefjkqsxyJKX3cdjklosxyFHJKQX', '27E7MPiMOghz'],
+  [264, '028cdjpqDHRSW5acmDFHJKNOPRX489achqyAFHIJKT125bjkptvyDGMUVX', 'zEIxyIkOVgBI'],
+  [362, '15dwxBMPQRSTX13589almptGKRV15abdhyBCDKMOTVlmorxyEIKLMNORTV', 'cmy0cXprRbcw'],
+]];

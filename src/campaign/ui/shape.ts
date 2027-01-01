@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { part } from '../../ui/kit.ts';
-import { LAND } from '../data/map.ts';
-import { around, mapOf, type Cell, type Province } from '../sim/map.ts';
+import { LANDS, type LandSize } from '../data/map.ts';
+import { around, landOfMap, mapOf, type Cell, type Province } from '../sim/map.ts';
 
 // Kształt prowincji w przestrzeni. Jedno pole siatki ma szerokość 1, a mapa leży na płaszczyźnie y = 0.
 
@@ -13,8 +13,13 @@ const ROW = Math.sqrt(3) / 2;
 const RADIUS = 1 / Math.sqrt(3);
 const GAP = 0.055;
 
-/** Tyle miejsca zajmuje największa możliwa mapa. Stół jest zawsze taki sam. */
-export const MAP_SIZE = { width: LAND.cols, depth: (LAND.rows - 1) * ROW + 2 * RADIUS };
+const sizeOf = ({ cols, rows }: LandSize) => ({ width: cols, depth: (rows - 1) * ROW + 2 * RADIUS });
+/** Tyle miejsca na mapę jest na stole. Stół jest zawsze taki sam, więc większe mapy leżą na nim w mniejszej skali. */
+export const MAP_SIZE = sizeOf(LANDS[0]!);
+export function scaleOf(map: number): number {
+  const { width, depth } = sizeOf(landOfMap(map));
+  return Math.min(MAP_SIZE.width / width, MAP_SIZE.depth / depth);
+}
 
 /** Stała „losowość” z numeru, żeby mapa zawsze wyglądała tak samo. */
 export function noise(a: number, b: number, salt = 0): number {
@@ -23,16 +28,16 @@ export function noise(a: number, b: number, salt = 0): number {
   return ((t ^ (t >>> 16)) >>> 0) / 4294967296;
 }
 
-export const center = ({ c, r }: Cell): Flat => ({
-  x: c + (r % 2 ? 0.5 : 0) + 0.5 - MAP_SIZE.width / 2,
-  z: r * ROW + RADIUS - MAP_SIZE.depth / 2,
+export const center = ({ c, r }: Cell, { cols, rows }: LandSize): Flat => ({
+  x: c + (r % 2 ? 0.5 : 0) + 0.5 - cols / 2,
+  z: (r - (rows - 1) / 2) * ROW,
 });
 
 type Corner = Flat & { key: string };
 
 /** Rogi pola. Sąsiednie pola liczą ten sam róg tak samo, więc po przesunięciu dalej do siebie pasują. */
-function corners(c: number, r: number): Corner[] {
-  const mid = center({ c, r });
+function corners(c: number, r: number, land: LandSize): Corner[] {
+  const mid = center({ c, r }, land);
   return Array.from({ length: 6 }, (_, k) => {
     const angle = ((k * 60 - 30) * Math.PI) / 180;
     const x = mid.x + Math.cos(angle) * RADIUS;
@@ -51,12 +56,12 @@ export type Shape = {
   cells: { mid: Flat; high: number; ring: Flat[] }[];
 };
 
-function shapeOf(province: Province): Shape {
+function shapeOf(province: Province, land: LandSize): Shape {
   const mine = new Set(province.cells.map(({ c, r }) => `${c},${r}`));
   const next = new Map<string, Corner>();
   const where = new Map<string, Corner>();
   for (const { c, r } of province.cells) {
-    const ring = corners(c, r);
+    const ring = corners(c, r, land);
     around(c, r).forEach((side, k) => {
       where.set(ring[k]!.key, ring[k]!);
       if (!mine.has(`${side.c},${side.r}`)) next.set(ring[k]!.key, ring[(k + 1) % 6]!);
@@ -69,9 +74,9 @@ function shapeOf(province: Province): Shape {
   const moved = new Map(loop.map((corner, i) => [corner.key, rim[i]!]));
 
   const cells = province.cells.map(({ c, r }) => ({
-    mid: center({ c, r }),
+    mid: center({ c, r }, land),
     high: RIM + 0.05 + noise(c, r, 2) * 0.2,
-    ring: corners(c, r).map((corner) => moved.get(corner.key) ?? corner),
+    ring: corners(c, r, land).map((corner) => moved.get(corner.key) ?? corner),
   }));
   const x = cells.reduce((sum, cell) => sum + cell.mid.x, 0) / cells.length;
   const z = cells.reduce((sum, cell) => sum + cell.mid.z, 0) / cells.length;
@@ -98,7 +103,7 @@ export function inset(loop: readonly Flat[], by: number): Flat[] {
 }
 
 /** Kształty wszystkich prowincji na mapie o tym numerze. */
-export const shapesOf = (map: number): readonly Shape[] => mapOf(map).provinces.map(shapeOf);
+export const shapesOf = (map: number): readonly Shape[] => mapOf(map).provinces.map((province) => shapeOf(province, landOfMap(map)));
 
 function mesh(points: number[], color: string, finish?: 'glow'): THREE.Mesh {
   const geometry = new THREE.BufferGeometry();

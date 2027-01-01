@@ -3,7 +3,7 @@ import { Cards, type CardHandlers, type Choice } from '../../ui/cards.ts';
 import type { Portraits } from '../../ui/figure.ts';
 import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
-import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { firstRound, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { bottlePay, bottlesOf, canPack, findPay, fineOf, isSick, NOBODY, ownerOf, packedOf, placesOf, roomOf } from '../sim/smuggle.ts';
 import type { SmuggleState } from '../sim/types.ts';
@@ -106,7 +106,7 @@ export class Hud {
   update(state: SmuggleState, cast: readonly number[], human: number, packing: Packing): void {
     const packs = state.phase === 'pack';
     const seconds = packs ? Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND) : 0;
-    const clock = packs ? `0:${String(seconds).padStart(2, '0')}` : `${state.round + 1}/${RULES.rounds}`;
+    const clock = packs ? `0:${String(seconds).padStart(2, '0')}` : `${state.round + 1 - firstRound(state.players.length)}/${RULES.rounds - firstRound(state.players.length)}`;
     if (this.clock.textContent !== clock) this.clock.textContent = clock;
     this.clock.classList.toggle('late', packs && seconds <= 5);
     this.updateChips(state, cast, human);

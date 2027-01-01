@@ -10,4 +10,10 @@ W czasie rozkazów przeglądarka wysyła `plan` po każdej zmianie, a pokój prz
 
 W pokoju każdy ma nick, który podaje przed wejściem. Serwer trzyma go tylko przy miejscu w pokoju, a przeglądarka zamienia każdy wygląd z nickiem na generała o tym nazwisku (`named` w `src/net/looks.ts`), więc nick sam pokazuje się wszędzie tam, gdzie nazwisko.
 
+**Miejsca i kolejka.** W pokoju gra do 16 osób (`CAMPAIGN.maxPlayers`). `Room.seats` to grający, a `Room.queue` ci, dla których nie ma miejsca. W trakcie wojny nowa osoba siada za bota i bierze jego państwo, kolor i pieniądze. Gdy botów nie ma, czeka w kolejce i ogląda grę oczami pierwszego obecnego gracza (`watched`). Miejsce kogoś, komu zerwało połączenie, zwalnia się po 45 sekundach (`KEEP_MS`), a w poczekalni od razu. W środku minigry nikogo się nie przesadza. Wiadomość `room` mówi, kto ogląda (`watchers`) i który jest się w kolejce (`place`, 0 znaczy „gram”). Oglądający dostaje te same paczki co reszta, ale `RemoteRound` z `watch: true` niczego nie przewiduje i nie wysyła, tylko odtwarza z małym opóźnieniem.
+
+**Paczki rozkazów** skraca `squeeze`, a rozwija `unsqueeze` w `round.ts`: bez zer na końcu i bez powtórzeń z poprzedniego ticku. To połowa danych, a darmowy serwer ma miesięczny limit. Pomiar z 1 stycznia dla 16 osób: około 5% jednego rdzenia (tyle samo co przy ośmiu) i 140–280 kB na sekundę na cały pokój.
+
+Wyjątek w jednym pokoju nie wywraca serwera: pilnuje tego `guard` w `server/main.ts`.
+
 `npm run sim:net` rozgrywa każdą minigrę przez udawane łącze i wypisuje szarpnięcia i opóźnienia. `--only bomb` mierzy jedną.

@@ -97,7 +97,8 @@ export class Front {
     const seats = this.scene?.querySelectorAll<HTMLElement>('.seats li') ?? [];
     seats.forEach((li, seat) => {
       const { x, y } = find({ seat, of: seats.length, up: 0 });
-      li.style.left = `${x / zoom}px`;
+      // Podpis ma 136 pikseli i nie wychodzi za brzeg ekranu.
+      li.style.left = `${Math.min(innerWidth / zoom - 72, Math.max(72, x / zoom))}px`;
       li.style.top = `${y / zoom}px`;
       li.style.setProperty('--chest', `${(find({ seat, of: seats.length, up: 2 }).y - y) / zoom}px`);
     });
@@ -179,8 +180,8 @@ export class Front {
   }
 
   /** Sam napis, gdy trzeba poczekać na serwer. */
-  wait(text: string): void {
-    this.show('wait', `${back('exit')}<div class="sheet small"><h2 role="status">${text}</h2></div>`);
+  wait(text: string, more = ''): void {
+    this.show('wait', `${back('exit')}<div class="sheet small"><h2 role="status">${text}</h2>${more ? `<p>${more}</p>` : ''}</div>`);
   }
 
   /** Poczekalnia. `cast[gracz]` to numer generała, a `mine` ten, którego chciał gracz. `own` mówi, czy ma już własnego. Za ostatnim gościem stoją boty. */
@@ -196,7 +197,7 @@ export class Front {
     this.show('room', `
       ${back('exit', ONLINE.leave)}
       ${headline(ONLINE.title)}
-      <div class="slip link"><p>${ONLINE.lead}</p><input readonly value="${plain(link)}" aria-label="${FRONT.link}"><button type="button" class="chip-like" data-act="copy">${ONLINE.copy}</button></div>
+      <div class="slip link"><p>${ONLINE.lead}</p><input readonly value="${plain(link)}" aria-label="${FRONT.link}"><button type="button" class="chip-like" data-act="copy">${ONLINE.copy}</button>${room.watchers.length ? `<p>${plain(ONLINE.watchers(room.watchers.map((nick) => nick || '?').join(', ')))}</p>` : ''}</div>
       <ul class="seats">${people.join('')}</ul>
       <div class="desk">${this.plate(mine, own, `<button type="button" class="chip-like" data-act="rename">${ONLINE.nick.change}</button>`)}
         <p class="terms">${FRONT.terms(options)} <button type="button" class="link-like" data-act="terms" aria-pressed="${this.settings}">${me === host ? FRONT.change : FRONT.see}</button>${GENERALS[cast[me]!]!.uniform !== GENERALS[mine]!.uniform ? `<br>${ONLINE.changed}` : ''}</p></div>

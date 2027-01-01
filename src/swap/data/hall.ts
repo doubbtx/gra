@@ -41,5 +41,25 @@ export const ROOF: Hall = {
   ],
 };
 
-/** Stan pamięta numer z tej listy. */
-export const HALLS: readonly Hall[] = [BALLROOM, ROOF];
+/** Ta sama sala, tylko większa. Filary i stoły mają te same rozmiary, stoją tylko dalej od siebie. */
+const wider = (hall: Hall, by: number): Hall => {
+  const move = <T extends { x: number; y: number }>(list: readonly T[]): T[] => list.map((at) => ({ ...at, x: Math.round(at.x * by), y: Math.round(at.y * by) }));
+  return {
+    ...hall,
+    width: Math.round(hall.width * by),
+    height: Math.round(hall.height * by),
+    pillars: move(hall.pillars),
+    tables: move(hall.tables),
+    // Dach jest otwarty z każdej strony, a okna sali zostają tej samej szerokości, tylko w nowym miejscu.
+    exits: hall.exits.map((exit) => {
+      if (hall.open) return { ...exit, to: Math.round((exit.to - 60) * by) + 60 };
+      const shift = Math.round(((exit.from + exit.to) / 2) * (by - 1));
+      return { ...exit, from: exit.from + shift, to: exit.to + shift };
+    }),
+  };
+};
+
+/** Od tylu graczy bije się w większej sali. */
+export const CROWD = 9;
+/** Stan pamięta numer z tej listy. Druga połowa to te same sale dla dużej grupy. */
+export const HALLS: readonly Hall[] = [BALLROOM, ROOF, wider(BALLROOM, 1.3), wider(ROOF, 1.3)];

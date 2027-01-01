@@ -1,33 +1,41 @@
 // Szuka map prowincji, na których każda stolica ma podobne szanse, i dopisuje je do src/campaign/data/maps.ts.
-// Użycie: node scripts/find-maps.ts --from 1 --to 2000 --out plik.json. Kilka zakresów może iść naraz.
-// Potem: node scripts/find-maps.ts --write a.json b.json
+// Użycie: node scripts/find-maps.ts --size 0 --from 1 --to 2000 --out plik.json. Kilka zakresów może iść naraz.
+// `--size` to miejsce w `LANDS`: 0 jest dla 5–8 graczy, 1 dla 9–12, a 2 dla 13–16.
+// Potem: node scripts/find-maps.ts --size 0 --write a.json b.json. Zastępuje tylko mapy tej wielkości.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { LAND } from '../src/campaign/data/map.ts';
-import { MAPS, type MapEntry } from '../src/campaign/data/maps.ts';
-import { CAMPAIGN } from '../src/campaign/data/rules.ts';
+import { LANDS } from '../src/campaign/data/map.ts';
+import { ATLAS, type MapEntry } from '../src/campaign/data/maps.ts';
 import { botBuy, botOrders, createCampaignBot, remember } from '../src/campaign/sim/bots.ts';
 import { applyResult, createCampaign, ranking, resolve, shop } from '../src/campaign/sim/campaign.ts';
-import { bordersOf, codeOf, draw } from '../src/campaign/sim/map.ts';
+import { bordersOf, codeOf, draw, mapsFor } from '../src/campaign/sim/map.ts';
 import { oddsOf, randomResult } from '../src/campaign/sim/minigame.ts';
 import { nextRandom } from '../src/sim/rng.ts';
 
 const { values, positionals } = parseArgs({
-  options: { from: { type: 'string', default: '1' }, to: { type: 'string', default: '100' }, out: { type: 'string' }, write: { type: 'boolean' } },
+  options: { size: { type: 'string', default: '0' }, from: { type: 'string', default: '1' }, to: { type: 'string', default: '100' }, out: { type: 'string' }, write: { type: 'boolean' } },
   allowPositionals: true,
 });
 
-/** O ile najwyżej częściej i rzadziej niż po równo może wygrywać stolica. */
-const FAIR = { most: 1.32, least: 0.68 };
-/** Ile wojen na pierwsze sito i ile na ostateczne sprawdzenie. */
-const TRIAL = 240;
-const PROOF = 1400;
-const entries = MAPS as MapEntry[];
+const size = Number(values.size);
+const LAND = LANDS[size]!;
+const [LEAST, MOST] = LAND.players;
+/**
+ * O ile najwyżej częściej i rzadziej niż po równo może wygrywać stolica, a dalej ile wojen idzie na pierwsze sito i ile na ostateczne sprawdzenie.
+ * Im więcej graczy, tym rzadziej każdy wygrywa i tym więcej w wyniku czystego losu, więc sito jest luźniejsze.
+ * Stolice i tak rozdaje los, więc nierówna mapa nikomu stale nie pomaga.
+ */
+const { most: RICH, least: POOR, odd: ODD, trial: TRIAL, proof: PROOF, tries: TRIES } = [
+  { most: 1.32, least: 0.68, odd: 0.62, trial: 240, proof: 1400, tries: 5 },
+  { most: 1.6, least: 0.45, odd: 0.95, trial: 180, proof: 800, tries: 4 },
+  { most: 1.7, least: 0.38, odd: 1.1, trial: 180, proof: 800, tries: 4 },
+][size]!;
+const entries = ATLAS[size] as MapEntry[];
 
 /** Jak często wygrywa która stolica, w porównaniu z równym podziałem. */
 function chances(entry: MapEntry, players: number, wars: number, seed: number): number[] {
   entries.push(entry);
-  const map = (entries.length - 1) * 4;
+  const map = mapsFor(size).first + (entries.length - 1) * 4;
   const wins = new Map<number, number>();
   for (let c = 0; c < wars; c++) {
     const state = createCampaign(players, seed + c * 7919, map);
@@ -82,7 +90,7 @@ function proposals(random: { rng: number }, next: readonly number[][], players: 
     found.push({ seats, odd: gap(share) + 0.7 * gap(ring) + 1.5 * gap(crowd) });
   }
   found.sort((a, b) => a.odd - b.odd);
-  return found.slice(0, 5).map(({ seats }) => {
+  return found.slice(0, TRIES).map(({ seats }) => {
     let shops: number[] = [];
     let odd = Infinity;
     for (let i = 0; i < 500; i++) {
@@ -103,24 +111,28 @@ function proposals(random: { rng: number }, next: readonly number[][], players: 
 
 /** Dla każdej liczby graczy najrówniejszy zestaw albo null, gdy na tej mapie się nie da. */
 function find(seed: number): MapEntry | null {
-  const layout = draw(seed);
+  const layout = draw(seed, size);
   if (!layout) return null;
-  const next = bordersOf(layout);
+  const next = bordersOf(layout, size);
   const random = { rng: seed * 31 + 7 };
   let [seats, shops] = ['', ''];
-  // Od ośmiu, bo tam najtrudniej o równe szanse.
-  for (let players: number = CAMPAIGN.maxPlayers; players >= CAMPAIGN.minPlayers; players--) {
+  // Od największej liczby, bo tam najtrudniej o równe szanse.
+  for (let players = MOST; players >= LEAST; players--) {
     const pack = (p: { seats: number[]; shops: number[] }): MapEntry => {
-      const pad = '0'.repeat([0, 5, 11, 18][players - 5]!);
-      return [seed, pad + p.seats.map(codeOf).join(''), '000'.repeat(players - 5) + p.shops.map(codeOf).join('')];
+      let before = 0;
+      for (let n = LEAST; n < players; n++) before += n;
+      return [seed, '0'.repeat(before) + p.seats.map(codeOf).join(''), '000'.repeat(players - LEAST) + p.shops.map(codeOf).join('')];
     };
     const tried = proposals(random, next, players).map((p) => ({ p, odd: spread(chances(pack(p), players, TRIAL, 11)) })).sort((a, b) => a.odd - b.odd);
     const good = tried.slice(0, 2).find(({ p, odd }) => {
-      if (odd > 0.62) return false;
+      if (odd > ODD) return false;
       const proof = chances(pack(p), players, PROOF, 900007);
-      return Math.max(...proof) < FAIR.most && Math.min(...proof) > FAIR.least;
+      return Math.max(...proof) < RICH && Math.min(...proof) > POOR;
     });
-    if (!good) return null;
+    if (!good) {
+      console.log(`ziarno ${seed}: przy ${players} graczach nierówno, najlepiej ${tried[0]?.odd.toFixed(2) ?? 'brak miejsca'}`);
+      return null;
+    }
     seats = good.p.seats.map(codeOf).join('') + seats;
     shops = good.p.shops.map(codeOf).join('') + shops;
   }
@@ -130,14 +142,16 @@ function find(seed: number): MapEntry | null {
 const FILE = 'src/campaign/data/maps.ts';
 if (values.write) {
   const all = [...new Map(positionals.flatMap((file) => JSON.parse(readFileSync(file, 'utf8')) as MapEntry[]).map((e) => [e[0], e])).values()].sort((a, b) => a[0] - b[0]);
-  const head = readFileSync(FILE, 'utf8').split('export const MAPS')[0]!;
-  writeFileSync(FILE, `${head}export const MAPS: readonly MapEntry[] = [\n${all.map(([seed, seats, shops]) => `  [${seed}, '${seats}', '${shops}'],`).join('\n')}\n];\n`);
+  const NAME = 'export const ATLAS: readonly (readonly MapEntry[])[] = [';
+  const head = readFileSync(FILE, 'utf8').split(NAME)[0]!;
+  const list = (maps: readonly MapEntry[]) => `[\n${maps.map(([seed, seats, shops]) => `  [${seed}, '${seats}', '${shops}'],\n`).join('')}]`;
+  writeFileSync(FILE, `${head}${NAME}${ATLAS.map((maps, i) => list(i === size ? all : maps)).join(', ')}];\n`);
   console.log(`zapisane mapy: ${all.length}`);
 } else {
   const good: MapEntry[] = [];
   let drawn = 0;
   for (let seed = Number(values.from); seed <= Number(values.to); seed++) {
-    if (draw(seed)) drawn++;
+    if (draw(seed, size)) drawn++;
     const entry = find(seed);
     if (!entry) continue;
     good.push(entry);

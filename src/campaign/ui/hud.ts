@@ -30,6 +30,9 @@ const ROOM = { top: 26, bottom: 116, left: 200 };
 /** Gdzie może stać okienko przy prowincji: po której jest stronie. Pierwsze jest najchętniej. */
 const SIDES = ['right', 'left', 'below', 'above'] as const;
 
+/** Na tak jasnym mundurze biały napis ginie. */
+const isLight = (color: string): boolean => 0.3 * parseInt(color.slice(1, 3), 16) + 0.59 * parseInt(color.slice(3, 5), 16) + 0.11 * parseInt(color.slice(5, 7), 16) > 175;
+
 /** Wszystko, co leży dookoła makiety i na niej. Nazwisko i państwo własnego generała wpisuje gracz, więc w HTML zawsze przez `plain`. */
 export class Hud {
   private readonly root: HTMLElement;
@@ -183,6 +186,11 @@ export class Hud {
     }
     const order = state.players.map((p) => p.id).sort((a, b) => power[b]! - power[a]! || a - b);
     let down = 0;
+    // Do ośmiu osób paski są wysokie. Dalej robią się niższe, tak żeby wszystkie zmieściły się nad kartką z zadaniem.
+    const crowd = order.length > 8;
+    const tall = crowd ? Math.floor(440 / (order.length - 1)) : 49;
+    this.list.classList.toggle('crowd-list', crowd);
+    this.list.style.setProperty('--h', `${tall - 3}px`);
     order.forEach((id, i) => {
       const [li, before] = [this.strips[id]!, this.drawn[id]!];
       const general = cast[id]!;
@@ -195,14 +203,14 @@ export class Hud {
       // Zmieniona potęga podskakuje, bo w czasie pokazu patrzy się na mapę.
       if (before.power >= 0 && before.power !== power[id]) li.querySelector('b')!.animate([{ scale: 1.7 }, { scale: 1 }], { duration: 450, easing: 'ease-out' });
       this.drawn[id] = { html, power: power[id]! };
-      li.className = `${id === human ? 'me' : ''}${id === active ? ' active' : ''}`;
+      li.className = `${id === human ? 'me' : ''}${id === active ? ' active' : ''}${isLight(GENERALS[general]!.uniform) ? ' light' : ''}`;
       li.title = label;
       li.setAttribute('aria-label', label);
       li.style.setProperty('--c', GENERALS[general]!.uniform);
-      li.style.width = `${Math.max(id === human ? 224 : 206, 72 + (power[id]! / top) * 164)}px`;
+      li.style.width = `${Math.max(id === human ? 224 : 206, 122 + GENERALS[general]!.name.length * 9, 72 + (power[id]! / top) * 164)}px`;
       li.style.transform = `translate(${id === active ? 18 : 0}px, ${down + (id === human ? 3 : 0)}px)`;
       li.style.zIndex = String(i);
-      down += id === human ? 67 : 49;
+      down += id === human ? (crowd ? 44 : 67) : tall;
     });
   }
 

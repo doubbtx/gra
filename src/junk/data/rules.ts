@@ -3,11 +3,13 @@ const S = TICKS_PER_SECOND;
 
 /** Wszystkie liczby Chowanego w graty. Długości w metrach, prędkości w metrach na sekundę, czas w tickach po 1/60 sekundy. */
 export const RULES = {
-  /** Runda: chowanie, szukanie i chwila, w której wszyscy się pokazują. Kto szuka bez pary, ma więcej czasu. */
+  maxPlayers: 16,
+  /** Runda: chowanie, szukanie i chwila, w której wszyscy się pokazują. Kto szuka sam, ma więcej czasu. */
   hideTicks: 10 * S,
   huntTicks: (seekers: number) => (seekers > 1 ? 56 : 70) * S,
   showTicks: 4 * S,
-  seekers: 2,
+  /** Szuka po tyle osób naraz. Przy większej grupie więcej, żeby rund było najwyżej cztery. */
+  seekers: (players: number) => Math.max(2, Math.ceil(players / 4)),
   /** Pół boku sali. Drzwi są po lewej, na środku. */
   hall: { w: 12, h: 8 },
   /** Tyle miejsca przy drzwiach zawsze jest puste. */

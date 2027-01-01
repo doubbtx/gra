@@ -1,6 +1,6 @@
 /** Wszystkie liczby Nadgenerałów. Odległości w metrach, prędkości w metrach na tick, a czas w tickach, po 60 na sekundę. */
 export const RULES = {
-  maxPlayers: 8,
+  maxPlayers: 16,
   halves: 2,
   /** Wybór mocy. Gdy wszyscy wybrali, kończy się od razu. */
   pickTicks: 780,

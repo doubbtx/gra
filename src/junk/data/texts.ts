@@ -1,9 +1,12 @@
 import { KINDS, LOOT } from './things.ts';
 
+/** „Kapeć, Guzik i Pompa”. */
+const list = (who: readonly string[]): string => [who.slice(0, -1).join(', '), ...who.slice(-1)].filter(Boolean).join(' i ');
+
 /** Wszystkie teksty Chowanego w graty. Kwestie generałów są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
   title: 'Chowany w graty',
-  lead: 'Przebierz się za grat, bierz pod siebie spirytus i konserwy i wynoś je oknem. Dwie osoby pilnują ze śrutówkami.',
+  lead: 'Przebierz się za grat, bierz pod siebie spirytus i konserwy i wynoś je oknem. Reszta pilnuje ze śrutówkami.',
   scoring: 'Spirytus i konserwa to po 1 punkcie, a kiełbasa generała 3, ale dopiero za oknem. Kwatermistrz dostaje 2 punkty za znalezionego i tyle, ile wart był jego łup. Strzał w prawdziwy grat zacina broń na 3 sekundy. Znaleziony po 6 sekundach wraca oknem jako inny grat. Każdy szuka raz.',
   controls: [
     { keys: ['W', 'A', 'S', 'D'], text: 'chodzenie. Łup bierzesz, gdy na nim staniesz' },
@@ -14,8 +17,8 @@ export const TEXTS = {
   round: (now: number, all: number) => `Runda ${now} z ${all}`,
   places: ['Magazyn', 'Kuchnia', 'Kancelaria generała', 'Magazyn bez prądu'],
   youSeek: 'Ty pilnujesz',
-  seekers: (who: readonly string[]) => (who.length > 1 ? `Pilnują ${who.join(' i ')}` : `Pilnuje ${who[0]}`),
-  withYou: (who: string) => `Pilnuje też ${who}`,
+  seekers: (who: readonly string[]) => (who.length > 1 ? `Pilnują ${list(who)}` : `Pilnuje ${who[0]}`),
+  withYou: (who: readonly string[]) => `${who.length > 1 ? 'Pilnują' : 'Pilnuje'} też ${list(who)}`,
   hideNow: 'Udawaj grat!',
   go: 'Pilnuj!',
   coming: 'Idą!',

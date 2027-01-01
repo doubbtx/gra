@@ -3,7 +3,7 @@ import { plain } from '../../ui/plain.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { nameOf, TEXTS } from '../data/texts.ts';
 import { KINDS, PLACES } from '../data/things.ts';
-import { exitBy, isHidden, isOut, modelAt, palAt, roomOf, seekersOf, seeks as seeksNow } from '../sim/junk.ts';
+import { exitBy, isHidden, isOut, modelAt, palAt, roomOf, roundsOf, seekersOf, seeks as seeksNow } from '../sim/junk.ts';
 import { dist, placeOf, stashOf } from '../sim/stash.ts';
 import type { JunkState } from '../sim/types.ts';
 import type { World } from './world.ts';
@@ -81,11 +81,11 @@ export class Hud {
     const photo = seeks && phase === 'hide';
     this.find('.frame').hidden = !photo;
     this.put('.frame b', TEXTS.photo[placeOf(state.stash)]!);
-    const mate = seekersOf(state).find((id) => id !== human);
-    this.put('.frame em', photo && mate !== undefined ? TEXTS.withYou(name(mate)) : '');
+    const mates = seekersOf(state).filter((id) => id !== human);
+    this.put('.frame em', photo && mates.length ? TEXTS.withYou(mates.map(name)) : '');
     this.find('.sights').hidden = !(seeks && phase === 'hunt');
     this.write(state, seeks && (phase === 'hide' || phase === 'hunt'), photo);
-    this.put('.state b', TEXTS.round(state.round + 1, Math.ceil(state.players.length / RULES.seekers)));
+    this.put('.state b', TEXTS.round(state.round + 1, roundsOf(state.players.length)));
     this.put('.state span', phase === 'hunt' ? TEXTS.gained(me.gained) : TEXTS.places[placeOf(state.stash)]!);
 
     // Kwatermistrz nie widzi podpisów schowanych, a reszta tak: kopać trzeba wiedzieć kogo.

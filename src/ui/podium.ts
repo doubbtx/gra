@@ -15,6 +15,12 @@ const BLOCKS = [
 ] as const;
 /** Gdzie stoi kolejny z klasyfikacji, w metrach od środka. Najlepsza trójka na podium, reszta na ziemi po bokach. */
 const SEATS = [0, -2.05, 2.05, -3.95, 3.95, -5.45, 5.45, -6.95] as const;
+/** Przy więcej niż ośmiu osobach reszta stoi gęściej, a kadr jest szerszy. */
+const CROWD = { from: 3.75, gap: 1.28 } as const;
+/** Ile metrów ma objąć kadr, żeby zmieścili się wszyscy. */
+const wideFor = (count: number): number => (count <= SEATS.length ? 16.4 : Math.max(16.4, 2 * (CROWD.from + Math.floor((count - 4) / 2) * CROWD.gap + 1.5)));
+const seatOf = (rank: number, count: number): number =>
+  rank < 3 || count <= SEATS.length ? SEATS[rank]! : (rank % 2 ? -1 : 1) * (CROWD.from + Math.floor((rank - 3) / 2) * CROWD.gap);
 /** Kiedy który ląduje: najpierw trzeci, na końcu zwycięzca. */
 const LANDS = [1.15, 0.72, 0.34] as const;
 const FALL = 0.32;
@@ -45,6 +51,7 @@ class Podium {
   });
   private readonly spare: THREE.Group[] = [];
   private readonly stage = new THREE.Group();
+  private readonly floor: THREE.Object3D;
   private readonly flakes: THREE.InstancedMesh;
   private readonly flying: { x: number; y: number; z: number; vx: number; vy: number; vz: number; spin: number }[] = [];
   private people: Person[] = [];
@@ -65,14 +72,15 @@ class Podium {
     const sun = new THREE.DirectionalLight('#ffd9a8', 3.4);
     sun.position.set(-5, 11, 9);
     sun.castShadow = true;
-    Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 8, bottom: -3, near: 1, far: 30 });
+    Object.assign(sun.shadow.camera, { left: -12.5, right: 12.5, top: 8, bottom: -3, near: 1, far: 30 });
     sun.shadow.bias = -0.0006;
     const back = new THREE.DirectionalLight('#7f8dff', 1.5);
     back.position.set(6, 5, -8);
     // Kubik deski: szara podłoga z biało-czerwonym brzegiem, żeby nikt nie wisiał w powietrzu.
     const floor = group(put(box(17.2, 0.3, 4.2, '#4a5f54'), 0, -0.15, -0.1));
     for (let i = 0; i < 22; i++) floor.add(put(box(0.79, 0.3, 0.06, i % 2 ? '#f7eedf' : '#c32633'), -8.2 + i * 0.782, -0.15, 2.02));
-    this.stage.add(bake(floor, { vary: 0.02 }));
+    this.floor = bake(floor, { vary: 0.02 });
+    this.stage.add(this.floor);
     this.flakes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.13, 0.2), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), FLAKES);
     this.flakes.frustumCulled = false;
     this.scene.add(sun, sun.target, back, new THREE.HemisphereLight('#c3ccff', '#7a5a4a', 1.5), this.stage, this.flakes);
@@ -84,8 +92,11 @@ class Podium {
     const [w, h] = [innerWidth, innerHeight];
     this.quality.resize(w, h, Math.min(2, devicePixelRatio || 1));
     this.camera.aspect = w / h;
-    // Cała ósemka ma się zmieścić na szerokość, a podpisy pod podłogą.
-    const tall = Math.max(SKY + GROUND, 16.4 / this.camera.aspect);
+    // Wszyscy mają się zmieścić na szerokość, a podpisy pod podłogą.
+    const crowd = this.people.length > SEATS.length;
+    const wide = wideFor(this.people.length);
+    this.floor.scale.x = wide / 16.4;
+    const tall = Math.max(SKY + GROUND, wide / this.camera.aspect);
     const far = tall / 2 / Math.tan((FOV * Math.PI) / 360);
     const middle = tall / 2 - GROUND * (tall / (SKY + GROUND));
     this.camera.position.set(0, middle + 1.4, far);
@@ -93,8 +104,9 @@ class Podium {
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     const spot = new THREE.Vector3();
-    this.place(this.people.map(({ x }) => {
-      spot.set(x, -0.3, 2).project(this.camera);
+    this.place(this.people.map(({ x, rank }) => {
+      // W tłoku podpisy wiszą na dwóch wysokościach, żeby się nie stykały.
+      spot.set(x, crowd && rank > 2 && Math.floor((rank - 3) / 2) % 2 ? -0.3 - tall * 0.062 : -0.3, 2).project(this.camera);
       return { x: ((spot.x + 1) / 2) * w, y: ((1 - spot.y) / 2) * h };
     }));
     // Wylicz raz po ułożeniu orderów, które z nich mogłyby zasłonić tor czapki.
@@ -122,7 +134,7 @@ class Podium {
     this.spare.length = 0;
     this.people = order.map((id, rank) => {
       const place = places[id]! - 1;
-      const x = SEATS[rank]!;
+      const x = seatOf(rank, order.length);
       const onTop = rank < 3 && place < 3;
       if (onTop) {
         // Przy remisie ten sam klocek stoi dwa razy.

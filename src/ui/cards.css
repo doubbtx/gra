@@ -76,6 +76,10 @@
 .feet li.me { background: color-mix(in srgb,var(--c) 50%, #17131c); box-shadow: 0 0 0 3px var(--gold); border-top-color: transparent; }
 .feet b { max-width: 117px; overflow: hidden; font-size: 16px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
 .feet span { font-size: 16px; }
+.feet:has(li:nth-child(9)) li { width: 98px; padding: 2px 2px 3px; }
+.feet:has(li:nth-child(9)) b { max-width: 94px; font-size: 13px; }
+.feet:has(li:nth-child(9)) span { font-size: 13px; }
+.feet:has(li:nth-child(9)) em { font-size: 17px; }
 .feet em { color: var(--gold); font-size: 21px; font-style: normal; font-weight: 900; }
 .end .more { left: 46px; bottom: 34px; display: flex; gap: 30px; }
 .end .more button { font-size: 20px; }
@@ -104,6 +108,14 @@
 .ledger td img { margin-right: 7px; vertical-align: middle; }
 .ledger tr.me td { background: var(--gold); }
 .ledger td:last-child { font-size: 19px; }
+/* Przy dużej grupie wiersze są niższe, a nazwiska pod podium mniejsze. */
+.ledger:has(tbody tr:nth-child(9)) td { height: 26px; padding-block: 0; font-size: 15px; }
+.ledger:has(tbody tr:nth-child(9)) td img { width: 24px; height: 24px; }
+.ledger:has(tbody tr:nth-child(9)) td:last-child { font-size: 16px; }
+.ledger:has(tbody tr:nth-child(13)) td { height: 22px; font-size: 14px; line-height: 1.1; }
+.ledger:has(tbody tr:nth-child(13)) td img { width: 20px; height: 20px; }
+.ledger:has(tbody tr:nth-child(13)) .best-result { padding-block: 0; }
+.ledger:has(tbody tr:nth-child(13)) .best-result img, .ledger:has(tbody tr:nth-child(13)) .best-result svg { height: 18px; }
 .ledger .best-result { display: inline-flex; gap: 3px; align-items: center; font-weight: 800; background: var(--ink); color: var(--paper); padding: 2px 7px 2px 4px; border-radius: 7px; }
 .best-result svg { width: 23px; height: 26px; }
 .distinctions { display: flex; justify-content: center; gap: 12px; padding-top: 12px; border-top: 2px dashed #c3b9ab; margin-top: 8px; }

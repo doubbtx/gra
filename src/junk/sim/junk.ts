@@ -1,4 +1,5 @@
 import { nextRandom } from '../../sim/rng.ts';
+import { turnOf } from '../../sim/turns.ts';
 import type { Vec } from '../../sim/types.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { DARK, KINDS, LOOT, PLACES } from '../data/things.ts';
@@ -8,7 +9,7 @@ import type { Input, JunkState, Player } from './types.ts';
 export const IDLE_INPUT: Input = { moveX: 0, moveY: 0, lookX: 1, lookY: 0, tilt: 0, act: false, sing: false };
 const DT = 1 / TICKS_PER_SECOND;
 
-export const roundsOf = (players: number): number => Math.ceil(players / RULES.seekers);
+export const roundsOf = (players: number): number => Math.ceil(players / RULES.seekers(players));
 
 export function createJunk(count: number, seed: number): JunkState {
   const holder = { rng: seed | 0 };
@@ -49,9 +50,9 @@ export function createJunk(count: number, seed: number): JunkState {
   return state;
 }
 
-/** Kto szuka w tej rundzie: dwie osoby, a przy nieparzystej liczbie graczy na końcu jedna. */
-export const seekersOf = (state: JunkState): number[] => state.order.slice(state.round * RULES.seekers, (state.round + 1) * RULES.seekers);
-export const seeks = (state: JunkState, id: number): boolean => Math.floor(state.order.indexOf(id) / RULES.seekers) === state.round;
+/** Kto szuka w tej rundzie: dwie osoby albo więcej, a przy pięciu i siedmiu graczach na końcu jedna. */
+export const seekersOf = (state: JunkState): number[] => turnOf(state.order, roundsOf(state.players.length), state.round);
+export const seeks = (state: JunkState, id: number): boolean => seekersOf(state).includes(id);
 /** Schowany, który jest teraz w grze. */
 export const isHidden = (state: JunkState, id: number): boolean => !seeks(state, id) && state.players[id]!.foundAt < 0;
 /** Znaleziony, który wyszedł już za okno i czeka na powrót. Nikt go nie widzi ani nie trafi. */

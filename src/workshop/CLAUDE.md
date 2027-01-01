@@ -8,6 +8,8 @@ Robótki liczy `work` w `sim/workshop.ts`, a gdzie jest młotek, gniazda kabli i
 
 Kształty części ustawia się w `ui/parts.ts` tak, jak siedzą w pojeździe, a bryła pojazdu w `ui/cars.ts` jest bez nich, więc przy nowej części trzeba sprawdzić oba. Kradzież ma się opłacać, ale nie wystarczać: po zmianie zasad sprawdź `--first honest` i `thief`.
 
+**Duża grupa:** powyżej ośmiu osób hala jest większa i ma szesnaście stanowisk (`BAYS`).
+
 ## Co mówi autor
 
 - Autor: „zajebisty”. Prosił tylko o czytelniejsze miejsce na część i większe pole wkładania. Jest.

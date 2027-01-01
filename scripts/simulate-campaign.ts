@@ -11,7 +11,7 @@ import { isGold, type Medal } from '../src/campaign/data/medals.ts';
 import { CAMPAIGN } from '../src/campaign/data/rules.ts';
 import { botBuy, botPlans, createCampaignBot, finalOrders, remember, type Style } from '../src/campaign/sim/bots.ts';
 import { applyResult, armyOf, createCampaign, medals, powers, ranking, resolve, shop, shopFor, sizes, unitsOf } from '../src/campaign/sim/campaign.ts';
-import { mapCount } from '../src/campaign/sim/map.ts';
+import { mapsFor, sizeFor } from '../src/campaign/sim/map.ts';
 import { oddsOf, randomResult } from '../src/campaign/sim/minigame.ts';
 import { nextRandom } from '../src/sim/rng.ts';
 
@@ -188,7 +188,10 @@ console.log(`runda po rundzie, armia (czołgi) pieniądze dochód przewaga lider
 console.log(`zadania, dane i wykonane na wojnę: ${[...tasks].map(([key, t]) => `${key} ${per(t.given)}/${per(t.done)}`).join(', ')}`);
 console.log(`według miejsca w minigrze, przyrost ziemi i potęgi w rundzie: ${kept.map((k) => `${(k.land / k.rounds).toFixed(2)}/${(k.power / k.rounds).toFixed(1)}`).join('  ')}`);
 if (values.map) console.log(`wygrane według stolicy: ${[...winsByCapital].sort((a, b) => a[0] - b[0]).map(([key, r]) => `${key} ${share(r.won, r.played)}`).join('  ')}`);
-else console.log(`mapy: ${mapCount()}, po jednej sprawdza --map`);
+else {
+  const { first, count } = mapsFor(sizeFor(players));
+  console.log(`mapy: ${first}–${first + count - 1}, po jednej sprawdza --map`);
+}
 console.log(`medale zmieniają zwycięzcę w ${share(flipped, campaigns)} wojen, a w ${share(swept, campaigns)} wszystkie złote bierze jedna osoba`);
 console.log(`medale na wojnę: ${[...given].map(([medal, n]) => `${medal} ${(n / campaigns).toFixed(2)}`).join(', ')}`);
 console.log(`sklepy: dojście ma ${share(shoppers, campaigns * (CAMPAIGN.rounds - 1))} graczy, zakupy na rundę: ${[...bought].map(([what, n]) => `${what} ${(n / rounds).toFixed(2)}`).join(', ')}, zostaje pieniędzy ${per(left)}`);

@@ -18,7 +18,7 @@ const FELT = -0.22;
 const FAN: readonly MinigameKey[] = ['corporal', 'vip', 'swap', 'rally'];
 const PRINT = { w: 2.7, h: 1.68 };
 /** Gdzie na suknie stoi szereg z poczekalni i jak daleko od siebie stoją generałowie. */
-export const LINE = { x: 17, z: 19, gap: 2.35 };
+export const LINE = { x: 17, z: 19, gap: 2.35, crowd: 18.6 };
 const HERO = { x: -6.1, z: 9.2, size: 1.95, stand: 3.4 };
 const SOLDIER = { size: 1.42, stand: 2.35 };
 const SHADE = new THREE.MeshLambertMaterial({ color: '#3f5c4e' });
@@ -109,10 +109,11 @@ export class Desk {
     this.figures = seats.map(({ general, human }, i) => {
       const figure = new Figure(this.art, general, false);
       const stand = this.stand(general, SOLDIER.stand);
-      const x = lineX(i, seats.length);
-      figure.root.scale.setScalar(SOLDIER.size);
-      figure.root.position.set(x, 0.45, 0);
-      stand.position.x = x;
+      const { x, z, size } = lineSpot(i, seats.length);
+      figure.root.scale.setScalar(SOLDIER.size * size);
+      figure.root.position.set(x, 0.45 * size, z);
+      stand.scale.multiplyScalar(size);
+      stand.position.set(x, 0, z);
       if (!human) for (const part of [figure.root, stand]) part.traverse((one) => one instanceof THREE.Mesh && (one.material = SHADE));
       figure.pose({ ...POSE, loaded: false, time: 0, dt: 0 });
       this.line.add(stand, figure.root);
@@ -162,5 +163,10 @@ export class Desk {
   }
 }
 
-/** Miejsce w szeregu, licząc od jego środka. */
-export const lineX = (i: number, count: number): number => (i - (count - 1) / 2) * LINE.gap;
+/** Miejsce w szeregu, licząc od jego środka. Duża grupa stoi gęściej, co drugi krok dalej, a jego podpis wisi niżej. */
+export function lineSpot(i: number, count: number): { x: number; z: number; size: number; low: boolean } {
+  const crowd = count > 8;
+  const gap = crowd ? Math.max(LINE.crowd / count, LINE.gap * 0.5) : LINE.gap;
+  const low = crowd && i % 2 === 1;
+  return { x: (i - (count - 1) / 2) * gap, z: low ? -1.3 : 0, size: crowd ? 0.82 : 1, low };
+}

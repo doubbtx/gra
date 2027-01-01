@@ -85,7 +85,6 @@ export function openServer({ origins, behindProxy = false, limits }: Settings): 
       if (!wanted && rooms.size >= max.rooms) return no('busy');
       const target = wanted ?? new Room(newCode(), performance.now(), Math.random);
       const got = target.join(message.look, message.nick, message.key ?? randomBytes(16).toString('hex'), send, message.key !== undefined);
-      if (typeof got === 'string') return no(got);
       rooms.set(target.code, target);
       [room, seat] = [target, got];
     }
@@ -125,25 +124,30 @@ export function openServer({ origins, behindProxy = false, limits }: Settings): 
       }
       const message = readClient(raw);
       if (!message) return;
-      if (message.t === 'hello') hello(message);
-      else if (room && seat) room.receive(seat, message);
+      if (message.t === 'hello') return hello(message);
+      const [here, mine] = [room, seat];
+      if (here && mine) guard(here, () => here.receive(mine, message));
     });
+  }
+
+  /** Błąd w jednym pokoju nie może zabrać gry innym. Bez danych graczy w dzienniku. */
+  function guard(room: Room, act: () => void): void {
+    try {
+      act();
+    } catch (error) {
+      console.error(`Pokój padł na etapie ${room.stage}:`, error);
+      try {
+        room.rescue();
+      } catch {
+        rooms.delete(room.code);
+      }
+    }
   }
 
   const clock = setInterval(() => {
     const now = performance.now();
     for (const [code, room] of rooms) {
-      try {
-        room.tick(now);
-      } catch (error) {
-        // Błąd w jednym meczu nie może zabrać gry innym. Bez danych graczy w dzienniku.
-        console.error(`Pokój padł na etapie ${room.stage}:`, error);
-        try {
-          room.rescue();
-        } catch {
-          rooms.delete(code);
-        }
-      }
+      guard(room, () => room.tick(now));
       if (room.dead) rooms.delete(code);
     }
   }, STEP_MS);

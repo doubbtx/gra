@@ -6,8 +6,8 @@ export const RULES = {
   chooseTicks: 15 * TICKS_PER_SECOND,
   /** Tyle po ostatnim wyborze można się jeszcze rozmyślić. */
   chosenTicks: 45,
-  /** Tylu graczy może zacząć z tą samą bronią. */
-  sameWeapon: 2,
+  /** Tylu graczy może zacząć z tą samą bronią. Przy większej grupie więcej, żeby zawsze było z czego wybrać. */
+  sameWeapon: (players: number) => (players > 12 ? 4 : players > 8 ? 3 : 2),
   countdownTicks: 3 * TICKS_PER_SECOND,
   playTicks: 90 * TICKS_PER_SECOND,
   warningTicks: 10 * TICKS_PER_SECOND,

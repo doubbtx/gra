@@ -30,7 +30,9 @@ import { MapSound } from './sound.ts';
 import css from './style.css?inline';
 
 const LOBBY = 'generaly:pokoj:1';
-const SAVED = 'mapa-prowincji:1';
+const SAVED = 'mapa-prowincji:2';
+/** Starszy zapis: generałów z gry było ośmiu, więc własny miał numer 8. */
+const BEFORE = { key: 'mapa-prowincji:1', own: 8 };
 /** Gdzie na stole wiszą przywieszki z menu. */
 const SIGNS: Readonly<Record<string, readonly [number, number, number]>> = { war: [1.4, 0, 5.4], photos: [0.5, 0, 10.9], online: [6, 0, 10.9] };
 /** Najwyżej co tyle sekund szpieg donosi o następnej strzałce. */
@@ -44,13 +46,17 @@ const LEVELS: readonly Difficulty[] = ['easy', 'normal', 'hard'];
 type PlayMinigame = (minigame: number, party: Party, news: readonly string[], home: () => HTMLElement | null) => Promise<MinigameResult | null>;
 /** Zamyka trwającą minigrę, gdy reszta pokoju poszła dalej. */
 type StopMinigame = () => void;
+/** Tyle bitew na rundę pokazuje się w zwykłym tempie. */
+const SHOWN = 13;
 /** Otwiera przebieralnię. Prawda, gdy gracz zapisał swojego generała. */
 type Dress = () => Promise<boolean>;
 
 function load(): Setup {
   const fallback: Setup = { general: 1, players: 8, level: 1 };
   try {
-    const saved = JSON.parse(localStorage.getItem(SAVED) ?? '{}') as Partial<Setup>;
+    const now = localStorage.getItem(SAVED);
+    const saved = JSON.parse(now ?? localStorage.getItem(BEFORE.key) ?? '{}') as Partial<Setup>;
+    if (now === null && saved.general === BEFORE.own) saved.general = OWN;
     const whole = (value: unknown, low: number, high: number, other: number) =>
       typeof value === 'number' && Number.isInteger(value) && value >= low && value <= high ? value : other;
     return {
@@ -199,6 +205,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       if (session) {
         counted(session.room!);
         if (state.round > 1 && state.shops.length) session.shopping();
+        if (session.watching) return;
       }
       hud.shelf(state, cast, me, buying, asking);
       sound.open();
@@ -321,6 +328,12 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   }
 
   function takeOrders(seconds: number): void {
+    if (session?.watching) {
+      sitDown();
+      board.look('map');
+      hud.rank(state, cast, powers(state), me);
+      return waiting(ONLINE.watchOrders);
+    }
     planner = new Planner(state, me);
     ordering = true;
     secondsLeft = seconds;
@@ -507,6 +520,8 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (battles.length) sound.charge();
     await board.wait(battles.length ? 2 : 1.4);
 
+    // Przy dużej grupie bitew jest dwa razy tyle, więc cudze lecą szybciej i pokaz trwa tyle samo.
+    const pace = Math.min(1, SHOWN / Math.max(1, battles.length));
     let mover = -1;
     for (const b of battles) {
       const { player, owner, won, province } = b;
@@ -521,7 +536,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       charges = charges.filter((c) => c.to !== province || c.color !== colour(player));
       board.unplan(province, colour(player));
       reveal(province);
-      await board.battle({ player, parts: b.parts, to: province, left: b.left, won, resisted: fought || b.fort }, mine ? 0.55 : 0.42, () => sound.clash(b.sent.tanks > 0, fought || b.fort, mine));
+      await board.battle({ player, parts: b.parts, to: province, left: b.left, won, resisted: fought || b.fort }, mine ? 0.55 : 0.42 * pace, () => sound.clash(b.sent.tanks > 0, fought || b.fort, mine));
       sound.verdict(won, b.fort, mine);
       Object.assign(land[province]!, b.left, won ? { owner: player, fort: false } : {});
       const price = worth.land + (b.building === 'factory' ? worth.factory : 0);
@@ -535,7 +550,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       else if (owner === me) say(me, 'robbed', true);
       else if (owner >= 0 && !mine && Math.random() < 0.5) say(owner, 'robbed', false);
       else say(player, b.fort ? 'breach' : owner >= 0 ? 'steal' : 'take', mine);
-      await board.wait(mine ? 0.8 : 0.3);
+      await board.wait(mine ? 0.8 : 0.3 * pace);
     }
     charges = [];
 
@@ -550,7 +565,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       hud.story(WAR.tasksDone, done.map((e) => describe(e, names)), fast);
       sound.task();
       if (done.some((e) => e.player === me)) say(me, 'paid', true);
-      await board.wait(1.4 + 0.7 * done.length);
+      await board.wait(1.4 + 0.7 * Math.min(4, done.length));
     }
     await board.wait(0.3);
     show();
@@ -597,7 +612,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   /** Pusty szereg, zanim serwer powie, kto w nim stoi. */
   function waitingRoom(): void {
-    if (session?.room) return;
+    if (session?.room && !session.room.place) return;
     board.setLine(cast.map((general, i) => ({ general, human: i === me })));
     board.look('room');
   }
@@ -632,8 +647,9 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
           } else localStorage.setItem(LOBBY, JSON.stringify(room.options));
         } catch { /* Pokój działa też bez pamięci przeglądarki. */ }
       }
-      if (room.stage === 'lobby') naming ? undefined : lobby(room);
-      else counted(room);
+      tellWatcher(room);
+      if (room.stage !== 'lobby') counted(room);
+      else if (!naming) lobbySoon(room);
     };
     session.onLost = (lost) => (hud.lost = lost);
     session.onRefused = (why) => leaveRoom(ONLINE.refused[why]);
@@ -646,6 +662,8 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     const was = session;
     session = null;
     naming = null;
+    lined = { key: '', seats: [] };
+    tellWatcher(null);
     was?.close();
     if (away) stopMinigame();
     setGuests([]);
@@ -657,7 +675,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     menu(problem);
   }
 
-  /** Numery generałów wszystkich z pokoju. Własni dostają kolejne numery za ósemką z gry. */
+  /** Numery generałów wszystkich z pokoju. Własni dostają kolejne numery za tymi z gry. */
   function seat(given: readonly Look[], nicks: readonly string[]): number[] {
     const looks = given.map((look, i) => (nicks[i] ? named(look, nicks[i]) : look));
     const own = looks.filter((look): look is General => typeof look !== 'number');
@@ -667,16 +685,44 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     return looks.map((look) => (typeof look === 'number' ? look : first + own.indexOf(look)));
   }
 
+  /** Skład, który stoi już w szeregu, i numery jego generałów. */
+  let lined: { key: string; seats: readonly number[] } = { key: '', seats: [] };
+  /** Gdy naraz wchodzi kilka osób, liczy się tylko ostatni stan pokoju, rysowany raz na klatkę. */
+  let coming: RoomInfo | null = null;
+  function lobbySoon(room: RoomInfo): void {
+    const planned = coming !== null;
+    coming = room;
+    const draw = () => {
+      const latest = coming;
+      coming = null;
+      if (latest && session?.room?.stage === 'lobby' && !naming) lobby(latest);
+    };
+    if (document.hidden) draw();
+    else if (!planned) requestAnimationFrame(draw);
+  }
+
   function lobby(room: RoomInfo): void {
     if (away) return;
     ordering = false;
+    if (room.place) {
+      hud.sweep();
+      waitingRoom();
+      hud.front.wait(ONLINE.full, ONLINE.queue(room.place));
+      return fit();
+    }
     const looks = room.guests.map((g) => g.look);
-    const seats = seat(looks, room.guests.map((g) => g.nick));
-    // Na mapie za szeregiem stoją już ci, którzy przyszli.
-    cast = [...seats, ...freeGenerals(looks)].slice(0, room.options.players);
     me = room.me;
-    state = createCampaign(cast.length, 1, undefined, room.options);
-    show();
+    // Rysowanie generałów i mapy trwa, więc dzieje się tylko wtedy, gdy ktoś przyszedł, wyszedł albo się zmienił.
+    const now = JSON.stringify([looks, room.guests.map((g) => g.nick), room.options.players]);
+    if (now !== lined.key) {
+      const seats = seat(looks, room.guests.map((g) => g.nick));
+      // Na mapie za szeregiem stoją już ci, którzy przyszli.
+      cast = [...seats, ...freeGenerals(looks)].slice(0, room.options.players);
+      state = createCampaign(cast.length, 1, undefined, room.options);
+      show();
+      lined = { key: now, seats };
+    }
+    const { seats } = lined;
     hud.sweep();
     hud.front.room(room, seats, setup.general, mine !== null, linkTo(room.code));
     const reactions = session!.reactions;
@@ -684,6 +730,29 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     reactionBar(ui.querySelector<HTMLElement>('.scene.is-room:not(.gone)')!, reactions, me, !room.reactions);
     board.look('room');
     fit();
+  }
+
+  /** Podpis na samym dole ekranu, na mapie i w minigrach: czyimi oczami patrzę i który jestem w kolejce. */
+  const note = Object.assign(document.createElement('p'), { className: 'watch-note' });
+  note.setAttribute('role', 'status');
+  function tellWatcher(room: RoomInfo | null): void {
+    const was = note.isConnected;
+    if (!room?.place || room.stage === 'lobby') note.remove();
+    else {
+      note.textContent = ONLINE.watching(names.player(me), room.place);
+      if (!was) document.body.append(note);
+    }
+  }
+
+  /** Skład z początku wojny. Gdy za bota albo za kogoś, kto wyszedł, wejdzie ktoś nowy, zmienia się tylko nick. */
+  let given: { looks: readonly Look[]; nicks: readonly string[] } = { looks: [], nicks: [] };
+  function rename(room: RoomInfo | null): void {
+    const nicks = given.nicks.map((nick, id) => room?.guests[id]?.nick ?? nick);
+    if (nicks.every((nick, id) => nick === given.nicks[id])) return;
+    given = { looks: given.looks, nicks };
+    cast = seat(given.looks, nicks);
+    show();
+    hud.rank(state, cast, powers(state), me);
   }
 
   /** Kto już kliknął „Gotowe”. */
@@ -719,11 +788,16 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       const step = await room.next();
       if (!step || session !== room) return;
       if (!room.behind) board.speed = fast ? 3 : 1;
+      if (step.t !== 'campaign') rename(room.room);
       if (step.t === 'campaign') {
         naming = null;
+        given = step;
+        lined = { key: '', seats: [] };
         cast = seat(step.looks, step.nicks);
         me = step.me;
         state = step.state;
+        ordering = false;
+        tellWatcher(room.room);
         hud.online = true;
         show();
         hud.close();
@@ -758,7 +832,8 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     const online: Party['online'] = {
       social: {
         reactions: room.reactions,
-        localOnly: room.room?.reactions !== true,
+        localOnly: room.room?.reactions !== true || room.watching,
+        watching: room.watching,
         ready() {
           if (room.room?.stage !== 'result') return false;
           room.ready();
@@ -789,7 +864,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   async function finish(parade = true): Promise<void> {
     const war = state;
     hud.clear();
-    const shown: War = { state, cast, me, photos: hud.photos, room: session?.room ?? null };
+    const shown: War = { state, cast, me: session?.watching ? -1 : me, photos: hud.photos, room: session?.room ?? null };
     // Same minigry nie mają medali, więc sam finał oglądają wszyscy.
     if (parade || state.settings.arcade) {
       sound.parade();announcer.say('ceremony');
@@ -847,7 +922,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       return waiting(ONLINE.waiting);
     }
     if (act === 'other') {
-      // Goście z pokoju też są na liście generałów, ale wybiera się tylko z ósemki i własnego.
+      // Goście z pokoju też są na liście generałów, ale wybiera się tylko z tych z gry i własnego.
       const count = OWN + (mine ? 1 : 0);
       setup.general = (setup.general + Number(value) + count) % count;
       saveSetup();

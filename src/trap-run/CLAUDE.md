@@ -10,6 +10,8 @@ Na torze leżą trzy naboje (`bullets` w torze to miejsca, a w stanie mówi, kto
 
 Pierwszy na mecie zaczyna szturm: pułapki stają, a na wieży wszyscy się zrzucają.
 
+**Duża grupa:** biegów nie przybywa, tylko w wieży siedzi więcej osób naraz (`towerSize`, `roundsFor`).
+
 ## Co mówi autor
 
 - Po dwóch przeróbkach w stylu Deathruna. Autor chciał: co bieg inny tor, trudne skoki po klockach jak w CS-ie, skok zaraz po skoku, coś do zbierania i bardzo trudny strzał do tego od pułapek. Wszystko jest.

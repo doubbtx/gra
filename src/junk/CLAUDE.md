@@ -2,6 +2,8 @@
 
 Schowani udają graty i wynoszą oknem spirytus, konserwy i kiełbasę generała, a dwie osoby pilnują ze śrutówkami. Wszystko jest w metrach: drzwi są po lewej (`x` ujemne), a `y` rośnie w stronę kamery.
 
+**Duża grupa:** pilnuje co czwarta osoba, najmniej dwie (`RULES.seekers(players)`), więc rund jest zawsze tyle samo.
+
 ## Budowa
 
 - **Miejsce i układ.** `stash` w stanie to ziarno razem z numerem miejsca: `placeOf(stash)` oddaje numer z `PLACES` (magazyn, kuchnia, kancelaria, magazyn bez prądu), a `stashOf` w `sim/stash.ts` układa graty. Stan pamięta poza tym tylko rozbite graty (`gone`). Miejsca kolejnych rund są w `route`, a prąd wysiada dopiero w ostatniej.

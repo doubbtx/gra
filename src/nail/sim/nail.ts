@@ -177,7 +177,7 @@ function score(state: NailState): void {
   players.forEach((p, id) => {
     const mine = marks[id]!;
     p.place = mine < 0 ? 0 : 1 + marks.filter((other) => other >= 0 && other < mine).length;
-    p.gain = (p.place ? RULES.points[p.place - 1]! : p.done === 5 ? RULES.spared : p.done === 2 || p.done === 3 ? RULES.oops : 0) * double;
+    p.gain = (p.place ? (RULES.points[p.place - 1] ?? 1) : p.done === 5 ? RULES.spared : p.done === 2 || p.done === 3 ? RULES.oops : 0) * double;
     p.points += p.gain;
     if (p.place !== 1) return;
     p.firsts++;

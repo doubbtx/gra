@@ -10,7 +10,7 @@ import { RULES } from './games.ts';
 import { equip } from './kits.ts';
 import { fitLook, fitNick, freeGenerals } from './looks.ts';
 import type { FromClient, FromServer, Look, Match, Options, Stage } from './messages.ts';
-import { Referee } from './round.ts';
+import { Referee, squeeze } from './round.ts';
 import { fingerprint, resultOf, type State } from './rules.ts';
 
 const LEVELS: readonly Difficulty[] = ['easy', 'normal', 'hard'];
@@ -34,12 +34,14 @@ export const WAITS = {
 } as const;
 /** Tak długo pusty pokój czeka, aż ktoś wróci. */
 const EMPTY_MS = 180_000;
+/** Tak długo miejsce kogoś, kto wyszedł w trakcie wojny, czeka tylko na niego. */
+const KEEP_MS = 45_000;
 /** Poczekalnia, w której nic się nie dzieje. */
 const STALE_MS = 3 * 3_600_000;
 
 type Send = (message: FromServer | number[] | unknown[]) => void;
-/** Człowiek w pokoju. Kto wyszedł w trakcie gry, ma `send` puste, a gra za niego bot. */
-export type Seat = { key: string; wish: Look; look: Look; nick: string; send: Send | null; ready: boolean; orders: Orders | null; plan: Orders; buy: Buy | null };
+/** Człowiek w pokoju. Kto wyszedł w trakcie gry, ma `send` puste, a gra za niego bot. `left` mówi, kiedy wyszedł. */
+export type Seat = { key: string; wish: Look; look: Look; nick: string; send: Send | null; left: number; ready: boolean; orders: Orders | null; plan: Orders; buy: Buy | null };
 
 type Game = {
   state: CampaignState;
@@ -53,7 +55,10 @@ type Game = {
 export class Room {
   readonly code: string;
   stage: Stage = 'lobby';
+  /** Ci, którzy grają. Numer miejsca to numer gracza, a za ostatnim człowiekiem są boty. */
   seats: Seat[] = [];
+  /** Ci, dla których nie ma miejsca. Oglądają i wchodzą po kolei, gdy jakieś się zwolni. */
+  queue: Seat[] = [];
   private host: Seat | null = null;
   private options: Options = { ...DEFAULTS, players: 8, level: 1 };
   private game: Game | null = null;
@@ -82,32 +87,58 @@ export class Room {
 
   /** Czy pokój można zamknąć. */
   get dead(): boolean {
-    return this.present.length ? this.stage === 'lobby' && this.now - this.touched > STALE_MS : this.now - this.emptySince > EMPTY_MS;
+    return this.present.length || this.queue.length ? this.stage === 'lobby' && this.now - this.touched > STALE_MS : this.now - this.emptySince > EMPTY_MS;
   }
 
   private get present(): Seat[] {
     return this.seats.filter((s) => s.send);
   }
 
-  /** Miejsce dla nowej osoby albo powrót na swoje. Napis, gdy się nie da. */
-  join(look: Look, nick: string, key: string, send: Send, returning: boolean): Seat | 'full' | 'playing' {
-    const old = returning ? this.seats.find((s) => s.key === key) : undefined;
-    if (old) {
-      // Druga karta tego samego gracza przejmuje jego miejsce.
-      old.send = send;
-      this.referee?.setHuman(this.seats.indexOf(old), true);
-      this.update();
-      if (this.game) this.resume(old);
-      return old;
-    }
-    if (this.stage !== 'lobby') return 'playing';
-    if (this.seats.length >= CAMPAIGN.maxPlayers) return 'full';
-    const seat: Seat = { key, wish: look, look: fitLook(look, this.seats.map((s) => s.look)), nick: fitNick(nick, this.seats.map((s) => s.nick)), send, ready: false, orders: null, plan: NO_ORDERS, buy: null };
-    this.seats.push(seat);
-    this.host ??= seat;
-    this.options.players = Math.max(this.options.players, this.seats.length);
+  /** Miejsce dla nowej osoby albo powrót na swoje. Kto nie ma gdzie usiąść, ten ogląda i czeka w kolejce. */
+  join(look: Look, nick: string, key: string, send: Send, returning: boolean): Seat {
+    const old = returning ? [...this.seats, ...this.queue].find((s) => s.key === key) : undefined;
+    // Druga karta tego samego gracza przejmuje jego miejsce.
+    if (old) old.send = send;
+    const seat = old ?? { key, wish: look, look, nick: fitNick(nick, [...this.seats, ...this.queue].map((s) => s.nick)), send, left: 0, ready: false, orders: null, plan: NO_ORDERS, buy: null };
+    if (!old && !this.sit(seat)) this.queue.push(seat);
+    const id = this.seats.indexOf(seat);
+    if (id >= 0) this.referee?.setHuman(id, true);
     this.update();
+    if (this.game) this.resume(seat);
     return seat;
+  }
+
+  /** Sadza kogoś na wolnym miejscu: w poczekalni na nowym, a w trakcie wojny zamiast bota. Fałsz, gdy wolnego nie ma. */
+  private sit(seat: Seat): boolean {
+    const { game, seats } = this;
+    if (!game) {
+      if (seats.length >= CAMPAIGN.maxPlayers) return false;
+      seat.look = fitLook(seat.wish, seats.map((s) => s.look));
+      seats.push(seat);
+      this.options.players = Math.max(this.options.players, seats.length);
+    } else {
+      const alone = !this.present.length;
+      const id = seats.length < game.looks.length ? seats.length : seats.findIndex((s) => !s.send && (alone || this.now - s.left > KEEP_MS));
+      if (id < 0) return false;
+      // Państwo ma już swój kolor i swojego generała, więc zmienia się tylko to, kto nim rządzi.
+      seat.look = game.looks[id]!;
+      seats[id] = seat;
+    }
+    this.host ??= seat;
+    return true;
+  }
+
+  /**
+   * Wpuszcza na wolne miejsca tych, którzy czekają najdłużej. W środku minigry nikogo nie przesadza,
+   * chyba że wyszli wszyscy grający. Wtedy tę jedną partię kończą boty, a kto oglądał, gra od następnej.
+   */
+  private admit(): void {
+    if ((this.stage === 'match' || this.stage === 'load') && this.present.length) return;
+    const seated: Seat[] = [];
+    while (this.queue.length && this.sit(this.queue[0]!)) seated.push(this.queue.shift()!);
+    if (!seated.length) return;
+    this.update();
+    if (this.game) for (const seat of seated) this.resume(seat);
   }
 
   leave(seat: Seat, send: Send): void {
@@ -115,11 +146,18 @@ export class Room {
     if (seat.send !== send) return;
     seat.send = null;
     seat.ready = false;
+    seat.left = this.now;
+    if (this.queue.includes(seat)) {
+      this.queue = this.queue.filter((s) => s !== seat);
+      if (!this.present.length) this.emptySince = this.now;
+      return this.update();
+    }
     if (this.stage === 'lobby') this.seats = this.seats.filter((s) => s !== seat);
     else this.referee?.setHuman(this.seats.indexOf(seat), false);
     if (this.host === seat) this.host = this.present[0] ?? null;
     if (!this.present.length) this.emptySince = this.now;
     this.update();
+    this.admit();
     this.hurry();
   }
 
@@ -130,6 +168,7 @@ export class Room {
 
   receive(seat: Seat, message: FromClient): void {
     this.touched = this.now;
+    if (!this.seats.includes(seat)) return this.hearWatcher(seat, message);
     switch (message.t) {
       case 'look':
         if (this.stage !== 'lobby') return;
@@ -138,7 +177,7 @@ export class Room {
         return this.update();
       case 'nick':
         if (this.stage !== 'lobby') return;
-        seat.nick = fitNick(message.nick, this.seats.filter((s) => s !== seat).map((s) => s.nick));
+        this.rename(seat, message.nick);
         return this.update();
       case 'options':
         if (this.stage !== 'lobby' || seat !== this.host) return;
@@ -187,6 +226,25 @@ export class Room {
     }
   }
 
+  private rename(seat: Seat, nick: string): void {
+    seat.nick = fitNick(nick, [...this.seats, ...this.queue].filter((s) => s !== seat).map((s) => s.nick));
+  }
+
+  /** Kto ogląda, ten na nic nie wpływa. Może się tylko przygotować na wejście i poprosić o cały stan. */
+  private hearWatcher(seat: Seat, message: FromClient): void {
+    if (message.t === 'look') seat.wish = message.look;
+    else if (message.t === 'nick') this.rename(seat, message.nick);
+    else if (message.t === 'sync' && this.stage === 'match' && this.referee) return seat.send?.({ t: 'state', state: this.referee.state });
+    else if (message.t === 'ping') return seat.send?.({ t: 'pong', at: message.at });
+    else return;
+    this.update();
+  }
+
+  /** Czyimi oczami patrzy ten, kto ogląda. */
+  private get watched(): number {
+    return Math.max(0, this.seats.findIndex((s) => s.send));
+  }
+
   /** Wołane kilkadziesiąt razy na sekundę. */
   tick(now: number): void {
     const passed = Math.min(250, now - this.now);
@@ -196,6 +254,7 @@ export class Room {
       if (this.present.length) this.play(passed);
     } else if (now >= this.opening) this.openShop();
     else if (now >= this.deadline) this.advance();
+    else if (this.queue.length) this.admit();
   }
 
   private openShop(): void {
@@ -207,12 +266,17 @@ export class Room {
 
   private all(message: FromServer): void {
     for (const seat of this.seats) seat.send?.(message);
+    for (const seat of this.queue) seat.send?.(message);
   }
 
   private update(): void {
     const guests = this.seats.map(({ look, nick, send, ready }) => ({ look, nick, here: send !== null, ready }));
-    this.seats.forEach((seat, me) =>
-      seat.send?.({ t: 'room', code: this.code, key: seat.key, me, host: this.host ? this.seats.indexOf(this.host) : 0, guests, options: this.options, stage: this.stage }));
+    const host = this.host ? this.seats.indexOf(this.host) : 0;
+    const watchers = this.queue.map((s) => s.nick);
+    const tell = (seat: Seat, me: number, place: number) =>
+      seat.send?.({ t: 'room', code: this.code, key: seat.key, me, host, guests, watchers, place, options: this.options, stage: this.stage });
+    this.seats.forEach((seat, me) => tell(seat, me, 0));
+    this.queue.forEach((seat, i) => tell(seat, this.watched, i + 1));
   }
 
   private enter(stage: Stage, seconds: number): void {
@@ -253,17 +317,18 @@ export class Room {
       level: this.options.level,
     };
     this.enter('draw', WAITS.draw);
-    for (const seat of this.seats) this.resume(seat);
+    for (const seat of [...this.seats, ...this.queue]) this.resume(seat);
   }
 
   /** Wszystko, czego trzeba, żeby wejść do trwającej kampanii w dowolnej chwili. */
   private resume(seat: Seat): void {
     const { state, looks } = this.game!;
     const seconds = Number.isFinite(this.deadline) ? Math.max(0, (this.deadline - this.now) / 1000) : 0;
-    seat.send?.({ t: 'campaign', me: this.seats.indexOf(seat), looks, nicks: looks.map((_, id) => this.seats[id]?.nick ?? ''), state, stage: this.stage, seconds, match: this.match });
+    const id = this.seats.indexOf(seat);
+    seat.send?.({ t: 'campaign', me: id < 0 ? this.watched : id, looks, nicks: looks.map((_, id) => this.seats[id]?.nick ?? ''), state, stage: this.stage, seconds, match: this.match });
     if (this.stage === 'draw' && state.round > 1 && state.shops.length && this.opening === Infinity) seat.send?.({ t: 'draw', seconds });
     if (this.stage === 'match') seat.send?.({ t: 'state', state: this.referee!.state });
-    const on = state.players[this.seats.indexOf(seat)]?.spy?.on;
+    const on = state.players[id]?.spy?.on;
     if (this.stage === 'orders' && on !== undefined) this.leak(on, seat);
   }
 
@@ -291,7 +356,10 @@ export class Room {
       const { tick, phase } = referee.state;
       const over = phase === 'over';
       if (this.batch.length < BATCH && !over) continue;
-      this.seats.forEach((seat, id) => seat.send?.([tick - this.batch.length + 1, referee.margin(id), this.batch]));
+      const first = tick - this.batch.length + 1;
+      const orders = squeeze(this.batch);
+      this.seats.forEach((seat, id) => seat.send?.([first, referee.margin(id), orders]));
+      for (const seat of this.queue) seat.send?.([first, 0, orders]);
       this.batch = [];
       if (tick % PRINT_EVERY === 0) this.all({ t: 'print', tick, print: fingerprint(referee.state) });
     }
@@ -313,7 +381,7 @@ export class Room {
       nextArcade(state);
       if (state.phase === 'over') this.enter('over', Infinity);
       else this.enter('draw', WAITS.draw);
-      for (const seat of this.present) this.resume(seat);
+      for (const seat of [...this.seats, ...this.queue]) this.resume(seat);
       return;
     }
     const seconds = orderSeconds(this.options, this.game!.state.round);
@@ -360,6 +428,7 @@ export class Room {
       seat.look = fitLook(seat.wish, this.seats.slice(0, this.seats.indexOf(seat)).map((s) => s.look));
     }
     this.update();
+    this.admit();
   }
 
   /** Wynik bez grania, gdy minigra na serwerze padła. Reszta kampanii idzie dalej. */

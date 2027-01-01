@@ -4,6 +4,7 @@ import { Art } from '../../ui/figure.ts';
 import { bake, ball, group, limb } from '../../ui/kit.ts';
 import { HEAD_TOP, HIP } from '../../ui/model.ts';
 import { Quality } from '../../ui/quality.ts';
+import { bendOf } from '../../ui/row.ts';
 import { DESK, LOOK, ROW } from '../data/look.ts';
 import type { ExamState } from '../sim/types.ts';
 import { cardModel, deskModel, hallModel, spongeModel, type Desk, type Lamp } from './models.ts';
@@ -86,8 +87,8 @@ export class World {
     this.pupils = cast.map((general, i) => {
       const pupil = this.seat(general);
       const x = (i - (cast.length - 1) / 2) * ROW.gap;
-      pupil.root.position.set(x, 0, x * x * ROW.bend);
-      pupil.root.rotation.y = -x * ROW.bend * 1.4;
+      pupil.root.position.set(x, 0, x * x * bendOf(ROW.bend, cast.length));
+      pupil.root.rotation.y = -x * bendOf(ROW.bend, cast.length) * 1.4;
       this.scene.add(pupil.root);
       return pupil;
     });
@@ -201,7 +202,7 @@ export class World {
     const slope = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const half = ((this.pupils.length - 1) / 2) * ROW.gap + 0.9;
     // Cały rząd w szerokość, a w wysokość tyle, żeby nad czapkami zmieściła się tablica.
-    const distance = Math.max(half / (slope * (width / h)) + half * half * ROW.bend, 5.7 / 2 / slope);
+    const distance = Math.max(half / (slope * (width / h)) + half * half * bendOf(ROW.bend, this.pupils.length), 5.7 / 2 / slope);
     const tall = 2 * slope * distance;
     const middle = playing ? tall / 2 - 0.2 : 2.6;
     this.camera.aspect = width / h;

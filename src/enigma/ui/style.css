@@ -132,6 +132,12 @@ kbd {
 .broken { position: fixed; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; background: var(--ink); font-size: 20px; text-align: center; }
 @keyframes pop { from { transform: scale(1.5); opacity: 0; } }
 
+/* Przy dużej grupie tabliczki są węższe, żeby się zmieściły obok siebie. */
+.strips:has(> :nth-child(11)) .strip { padding: 2px 2px 4px; border-width: 2px; }
+.strips:has(> :nth-child(11)) h3 { gap: 1px; font-size: clamp(10px, 0.82vw, 15px); }
+.strips:has(> :nth-child(11)) h3 span { text-overflow: clip; }
+.strips:has(> :nth-child(11)) h3 strong { font-size: 1.3em; }
+
 @media (max-width: 1100px) {
   .bar { gap: 6px; padding: 0 8px; }
   .desk { gap: 12px 16px; padding-inline: 12px; }

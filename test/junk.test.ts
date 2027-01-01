@@ -37,14 +37,14 @@ const aim = (from: { x: number; y: number }, to: { x: number; y: number }, h = 0
 };
 
 test('każdy szuka dokładnie raz, a partia nie trwa za długo', () => {
-  for (const players of [5, 6, 7, 8]) {
+  for (const players of [5, 6, 7, 8, 12, 16]) {
     const state = createJunk(players, players * 11);
     const seekers: number[] = [];
     while (state.phase !== 'over') {
-      if (state.phase === 'hide' && seekers.length === state.round * RULES.seekers) seekers.push(...seekersOf(state));
+      if (state.phase === 'hide' && seekers.length === state.round * RULES.seekers(players)) seekers.push(...seekersOf(state));
       tick(state);
     }
-    assert.deepEqual([...seekers].sort(), state.players.map((_, id) => id));
+    assert.deepEqual([...seekers].sort((a, b) => a - b), state.players.map((_, id) => id));
     assert.ok(state.tick / 60 > 120 && state.tick / 60 < 300, `${players} graczy: ${state.tick / 60} s`);
   }
 });

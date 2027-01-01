@@ -1,6 +1,6 @@
 import { openRound, resultOf, type MinigameResult, type Minigame, type OpenMinigame, type Party } from '../../game/minigame.ts';
 import type { Round } from '../../net/round.ts';
-import { GENERALS, OWN, rivals } from '../../data/generals.ts';
+import { company, GENERALS, rivals } from '../../data/generals.ts';
 import { portraits } from '../../ui/figure.ts';
 import { BOT_SKILLS, type Difficulty } from '../data/bots.ts';
 import { roundsFor, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
@@ -114,7 +114,7 @@ export const openTrapRun: OpenMinigame = (stage) => {
   }
 
   function ownParty(difficulty: Difficulty): Party {
-    return { cast: [choice.general, ...rivals(choice.general, OWN - 1)], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
+    return { cast: [choice.general, ...rivals(choice.general, company.rivals)], seed: Math.floor(Math.random() * 2 ** 31), difficulty };
   }
 
   function newGame(party: Party): void {

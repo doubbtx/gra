@@ -6,9 +6,10 @@ export const TICKS_PER_SECOND = 60;
 export const RULES = {
   /** Buty bez dziur ze sklepu: o ile szybciej się w nich biegnie i jak słabo hamują. */
   shoes: { speed: 1.05, stop: 0.5 },
-  maxPlayers: 8,
+  maxPlayers: 16,
   /** Od tylu graczy w wieży siedzą dwie osoby. Przy mniejszej grupie jedna, żeby miał kto biec. */
   pairFrom: 5,
+  mostRuns: 4,
   /** Odliczanie przed każdym biegiem. Tor jest za każdym razem inny, więc kamera zdąży przez niego przelecieć. */
   countdownTicks: 5 * TICKS_PER_SECOND,
   /** Najdłuższy możliwy bieg. Jeśli do tej pory nikt nie dobiegnie, wieża się obroniła. */
@@ -111,7 +112,7 @@ export const RULES = {
   duck: { hidden: 7, most: 12 },
 
   /** Punkty za miejsce na mecie, od pierwszego. Kto nie dobiegł, nie dostaje nic. */
-  finishPoints: [8, 5, 3, 2, 1, 1, 1],
+  finishPoints: [8, 5, 3, 2, 1],
   /** Za złapanego, dla tego, kto odpalił. */
   catchPoints: 2,
   /** Za wepchnięcie rywala w pułapkę albo do rowu. */
@@ -138,6 +139,6 @@ export const TRAP_SIZE: Record<TrapKind, { cols: number; rows: number }> = {
 
 export const TRAP_KINDS: readonly TrapKind[] = ['mine', 'ice', 'trapdoor', 'ball', 'logs', 'bridge', 'stones'];
 
-/** Ile osób siedzi w wieży i ile jest biegów. Każdy siedzi w niej dokładnie raz. */
-export const towerSize = (players: number) => (players >= RULES.pairFrom ? 2 : 1);
+/** Ile najwyżej osób siedzi w wieży i ile jest biegów. Każdy siedzi w niej dokładnie raz, a biegów nigdy nie jest więcej niż cztery. */
+export const towerSize = (players: number) => (players >= RULES.pairFrom ? Math.max(2, Math.ceil(players / RULES.mostRuns)) : 1);
 export const roundsFor = (players: number) => Math.ceil(players / towerSize(players));

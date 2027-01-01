@@ -22,7 +22,7 @@ Pokaz po rozkazach robi `march` w `ui/main.ts` ze zdarzeń z `state.events`. Map
 
 Na koniec wojny są medale: `service` przy graczu zbiera to, za co się je daje, a `medals` w `sim/campaign.ts` je rozdaje. Nazwy i kolejność są w `data/medals.ts`, a apel reżyseruje `ui/ceremony.ts`: każdy stoi na stosie z ziemi, fabryk, bitew, zadań i minigier, a złoty medal dokłada płytę. Salę w 3D ma `ui/hall.ts` (nic nie wie o wojnie, robi to, co jej każe apel), medale i kapsle `ui/medal.ts`, a napisy `ui/apel.css`. Ostatni obraz apelu zostaje na ekranie i jest wynikami wojny, więc osobnej tabeli nie ma: liczby są na kartce po najechaniu na stos. Po każdym `await` w apelu sprawdza się `running()`, bo w pokoju ktoś może ruszyć dalej w połowie. Apel schodzi z ekranu w `show()` w `ui/main.ts`. Sklepy otwierają się po wylosowaniu minigry, a zamyka je `shop` w `sim/campaign.ts`. Towar jest w `data/shop.ts`, a ceny w `data/rules.ts`.
 
-Mapa jest co wojnę inna. `mapOf(state.map)` w `sim/map.ts` układa ją z ziarna: brzeg, jeziora, prowincje, a czasem cieśninę z mostami. Szukanie równych stolic trwa za długo na serwer, więc robi to wcześniej `scripts/find-maps.ts`, a `data/maps.ts` trzyma gotową listę: ziarno, stolice i sklepy. Tego pliku ręcznie się nie zmienia. Każda mapa wychodzi na cztery sposoby, bo można ją odbić i obrócić. Zmiana w `draw` albo w `LAND` w `data/map.ts` przerysowuje wszystkie mapy, więc listę trzeba wtedy znaleźć od nowa. Prowincje bierz z `provincesOf(state)`, a makietę na nową mapę przebudowuje `Board.lay`.
+Mapa jest co wojnę inna. `mapOf(state.map)` w `sim/map.ts` układa ją z ziarna: brzeg, jeziora, prowincje, a czasem cieśninę z mostami. Szukanie równych stolic trwa za długo na serwer, więc robi to wcześniej `scripts/find-maps.ts`, a `data/maps.ts` trzyma gotową listę: ziarno, stolice i sklepy. Tego pliku ręcznie się nie zmienia. Każda mapa wychodzi na cztery sposoby, bo można ją odbić i obrócić. Mapy są trzech wielkości (`LANDS` w `data/map.ts`): 32 prowincje dla 5–8 osób, a większe dla 9–12 i 13–16. Zmiana w `draw` albo w `LANDS` przerysowuje wszystkie mapy tej wielkości, więc jej listę trzeba wtedy znaleźć od nowa. Prowincje bierz z `provincesOf(state)`, a makietę na nową mapę przebudowuje `Board.lay`.
 
 Ustawienia pokoju są w `src/campaign/data/rules.ts`. Sprawdza je `readClient`, a ekran rysuje `settingsPanel`. W kampanii czytaj `state.settings.rounds`. W trybie „Same minigry” serwer po wynikach woła `nextArcade`, a ranking liczy pokonanych rywali z `service.minigames`. W Enigmie 3 sekundy za miskę liczą się od startu pierwszego szyfru, równolegle ze wspólną blokadą.
 
@@ -46,9 +46,15 @@ Minigra płaci od 6 do 4 zł, fabryka dokłada 2 zł, a armia powyżej ośmiu lu
 
 Ostatni wynik (1 stycznia, z mgłą): samodzielny lider po trzech rundach wygrywa 18% wojen w osiem osób, a gracz, który wygrywa 47% minigier (`--first 6`), 71%. Style `idle`, `peaceful` i `builder` mają nie wygrywać, a `warlord` (10%), `spy` (9%) i `gunner` (8%) nie mogą wygrywać częściej niż zwykły bot (13%). Bateria za 5 zł ze strzałem za 2 zł nie opłacała się nikomu, a darmowy strzał szkodził temu, kto strzelał, bo zabierał rozkaz.
 
-`node scripts/find-maps.ts --from 1500 --to 1700 --out nowe.json`
+`node scripts/find-maps.ts --size 0 --from 1500 --to 1700 --out nowe.json`
 
-Szuka nowych map prowincji i sprawdza, czy stolice mają równe szanse (około kwadransa). `--write a.json b.json` zapisuje je do gry, ale tylko te, które podasz.
+Szuka nowych map prowincji i sprawdza, czy stolice mają równe szanse (około kwadransa). `--size 1` szuka map dla 9–12 osób, a `--size 2` dla 13–16: tam dobra mapa trafia się raz na kilka minut. `--size 1 --write a.json b.json` zapisuje do gry listę tej wielkości, ale tylko te mapy, które podasz.
+
+## Duża grupa (9–16 osób)
+
+Gra jest ustawiona pod 5–8 osób i tam wygląd się nie zmienia. Powyżej ośmiu: paski rankingu są niższe (`crowd-list`), szereg w poczekalni i podpisy na podium stoją na dwóch wysokościach, cudze bitwy na pokazie lecą szybciej (`SHOWN` w `ui/main.ts`), żeby pokaz zmieścił się w 45 sekundach, które daje serwer. Kto ogląda z kolejki, ten ma na górze pasek „Oglądasz oczami…” i nie ma sklepu ani rozkazów.
+
+Próba: `PLAYERS=16 node .claude/skills/verify/war.cjs <katalog> http://localhost:5199/ rozkazy`.
 
 ## Reakcje generałów
 

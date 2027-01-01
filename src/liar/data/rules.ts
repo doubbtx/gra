@@ -4,7 +4,7 @@ export const COOK = 3;
 
 export const RULES = {
   minPlayers: 2,
-  maxPlayers: 8,
+  maxPlayers: 16,
   hand: 5,
   /** Najwięcej kart w jednym ruchu. */
   most: 3,

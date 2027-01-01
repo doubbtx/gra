@@ -301,10 +301,10 @@ function seek(mind: BotMind, state: JunkState, id: number): Input {
   return { ...IDLE_INPUT, ...go, lookX: mind.lookX, lookY: mind.lookY, tilt: Math.max(-2, Math.min(1, tilt)), act };
 }
 
-/** Obchód: raz do łupu, raz do okna, a dwóch szukających trzyma się z dala od siebie. */
+/** Obchód: raz do łupu, raz do okna, a szukający trzymają się z dala od siebie. */
 function patrol(mind: BotMind, state: JunkState, id: number): void {
   const me = state.players[id]!;
-  if (mind.skill.trick === 'camper') return send(mind, state, id, RULES.exits[seekersOf(state).indexOf(id)]!);
+  if (mind.skill.trick === 'camper') return send(mind, state, id, RULES.exits[seekersOf(state).indexOf(id) % RULES.exits.length]!);
   const pals = seekersOf(state).filter((other) => other !== id).map((other) => state.players[other]!);
   const { things } = stashOf(state.stash);
   const goals: Vec[] = [pick(mind, things), pick(mind, things), ...(state.loot.length ? [pick(mind, state.loot), pick(mind, state.loot)] : []), pick(mind, RULES.exits)];

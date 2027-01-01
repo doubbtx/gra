@@ -2,7 +2,7 @@
 export const CAMPAIGN = {
   rounds: 8,
   minPlayers: 5,
-  maxPlayers: 8,
+  maxPlayers: 16,
   /** Tyle rozkazów wolno wydać w jednej rundzie. */
   orders: 3,
   /** Prowincje na start razem ze stolicą i kto ich pilnuje. */

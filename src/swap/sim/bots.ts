@@ -1,7 +1,7 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { RULES } from '../data/rules.ts';
 import { CORK_SPEED, WEAPONS, type WeaponKey } from '../data/weapons.ts';
-import { distance, gone, guards, hatRange, hatReady, isOpen, isSafe, lies, openingAt, reaches, swings, takers, weaponOf } from './brawl.ts';
+import { distance, gone, guards, hatRange, hatReady, isOpen, isSafe, lies, openingAt, reaches, swings, isTaken, weaponOf } from './brawl.ts';
 import type { Body, Hall, Input, SwapState, Vec } from './types.ts';
 
 export type BotSkill = {
@@ -154,7 +154,7 @@ function choose(mind: BotMind, state: SwapState, player: number): number {
   }
   const { pick } = state.players[player]!;
   if (pick >= 0 || state.tick < mind.pickAt) return pick;
-  for (let i = 0; i < WEAPONS.length && takers(state, mind.pick) >= RULES.sameWeapon; i++) mind.pick = (mind.pick + 1) % WEAPONS.length;
+  for (let i = 0; i < WEAPONS.length && isTaken(state, mind.pick); i++) mind.pick = (mind.pick + 1) % WEAPONS.length;
   return mind.pick;
 }
 

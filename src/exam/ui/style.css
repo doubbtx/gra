@@ -194,6 +194,9 @@ kbd {
 @keyframes shake { 0%, 100% { margin-left: -3px; } 50% { margin-left: 3px; } }
 @keyframes pop { from { transform: scale(1.5); opacity: 0; } }
 
+/* Przy dużej grupie tabliczki są węższe, żeby się zmieściły obok siebie. */
+.plates:has(> :nth-child(11)) .plate { padding: 2px 1px 3px; overflow: hidden; font-size: clamp(10.5px, 0.86vw, 15px); white-space: nowrap; }
+
 @media (max-width: 1100px) {
   .bar { gap: 6px; padding: 0 8px; }
 }

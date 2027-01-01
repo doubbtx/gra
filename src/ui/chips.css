@@ -21,6 +21,13 @@
 .chips li.me { outline: 4px solid var(--gold); outline-offset: -1px; }
 .chips li.me span { color: var(--gold); }
 
+/* Od jedenastu osób czapka zabierałaby miejsce nickowi, a po nicku i kolorze poznaje się gracza. */
+.chips:has(li:nth-child(11)) { gap: 4px; }
+.chips:has(li:nth-child(11)) li { flex: 1 1 0; min-width: 0; max-width: 92px; grid-template: 'name name' 18px 'sum more' 25px / 1fr auto; padding: 1px 5px 2px; column-gap: 3px; border-radius: 9px; }
+.chips:has(li:nth-child(11)) img { display: none; }
+.chips:has(li:nth-child(11)) span { max-width: none; font-size: 12px; text-align: center; text-overflow: clip; }
+.chips:has(li:nth-child(11)) b { font-size: 19px; text-align: center; }
+
 @media (max-width: 1100px) {
   .chips { gap: 5px; }
   .chips li { padding: 1px 6px 2px; column-gap: 3px; }

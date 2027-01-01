@@ -68,6 +68,15 @@ export function roadOf(state: RallyState): number[] {
   return state.racers.map((me) => 1 + state.racers.filter((other) => ahead(other, me)).length);
 }
 
+/** Premia za miejsce na mecie. Do ośmiu osób prosto z tabeli, a przy większej grupie tabela rozciąga się na wszystkich. */
+export function prizeOf(place: number, players: number): number {
+  const { finish } = RULES.points;
+  if (players <= finish.length) return finish[place - 1]!;
+  const at = ((place - 1) * (finish.length - 1)) / (players - 1);
+  const low = Math.floor(at);
+  return Math.round(finish[low]! + ((finish[low + 1] ?? 0) - finish[low]!) * (at - low));
+}
+
 /**
  * Wynik, jaki każdy miałby, gdyby wyścig skończył się teraz: zapisane punkty i premia za miejsce na drodze.
  * Wrak premii nie dostaje, a kto nie dojechał, ten tylko taką jej część, jaką część drogi prowadzącego przejechał. Stanie w miejscu nie daje więc nic.
@@ -77,7 +86,7 @@ export function totalsOf(state: RallyState): number[] {
   const lead = Math.max(1, ...state.racers.map((r) => r.travel));
   return state.racers.map((r) => {
     const share = r.wreckedAt >= 0 ? 0 : r.finishedAt >= 0 ? 1 : Math.min(1, Math.max(0, r.travel / lead));
-    return Math.round(r.score) + Math.round(RULES.points.finish[road[r.id]! - 1]! * share);
+    return Math.round(r.score) + Math.round(prizeOf(road[r.id]!, state.racers.length) * share);
   });
 }
 

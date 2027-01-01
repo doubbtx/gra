@@ -6,7 +6,7 @@ const bottles = (n: number): string => (n === 1 ? 'jedną butelkę' : n === 2 ? 
 export const TEXTS = {
   title: 'Przemyt',
   lead: `Schowaj bimber w walizce tak, żeby nikt nie poznał go na prześwietleniu. Butelka, która przejedzie, to ${RULES.bottle[0]} zł.`,
-  scoring: `Kto pierwszy skontroluje cudzą walizkę i znajdzie bimber, bierze ${RULES.find[0]} zł, a butelki przepadają. Za pustą kontrolę płacisz właścicielowi ${RULES.fine[0]} zł. Trzecia runda płaci podwójnie.`,
+  scoring: `Kto pierwszy skontroluje cudzą walizkę i znajdzie bimber, bierze ${RULES.find[0]} zł, a butelki przepadają. Za pustą kontrolę płacisz właścicielowi ${RULES.fine[0]} zł. Ostatnia runda płaci podwójnie.`,
   controls: [
     { keys: ['Mysz'], text: 'układasz rzeczy w walizce' },
     { keys: ['Kółko', 'Q', 'E'], text: 'obracasz' },

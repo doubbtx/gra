@@ -4,7 +4,7 @@ export const TICKS_PER_SECOND = 60;
 export const recruitsFor = (players: number): number => (players + RULES.extraColumns) * RULES.rows;
 
 export const RULES = {
-  maxPlayers: 8,
+  maxPlayers: 16,
   /** Dłużej niż w innych minigrach, bo na tablicy stoi wtedy, jaka to defilada. */
   countdownTicks: 5 * TICKS_PER_SECOND,
   marchTicks: 75 * TICKS_PER_SECOND,

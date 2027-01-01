@@ -122,6 +122,12 @@ ol.rules li::before { content: counter(n); position: absolute; left: 7px; top: 5
 .loss { left: calc(var(--mid) + 96px); top: calc(60px + var(--crowd) + (100% - 60px - var(--crowd)) * 0.09); font: 900 44px/1 Rubik, system-ui, sans-serif; color: #ff6a55; -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; white-space: nowrap; animation: loss 1.3s ease-in both; }
 @keyframes loss { 0% { scale: 1.7; } 12%, 55% { scale: 1; opacity: 1; } 100% { translate: 0 -34px; opacity: 0; } }
 
+/* Przy dużej grupie tabliczki są węższe, żeby się zmieściły obok siebie. */
+.plates:has(> :nth-child(10)) > div { width: calc((100vw - 20px) / 15.4); min-width: 0; padding: 2px 2px 3px; border-width: 2px; }
+.plates:has(> :nth-child(10)) b { max-width: 100%; font-size: clamp(11px, 0.95vw, 17px); text-overflow: clip; }
+.plates:has(> :nth-child(10)) p { gap: 4px; font-size: clamp(10px, 0.82vw, 15px); }
+.plates:has(> :nth-child(10)) strong { font-size: clamp(12px, 1vw, 17px); }
+
 @media (min-width: 1600px) and (min-height: 860px) {
   .book { top: calc((60px + var(--crowd) + 56px) / 1.25); width: 392px; zoom: 1.25; }
   .pranks { width: 240px; zoom: 1.25; }

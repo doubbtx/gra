@@ -6,7 +6,7 @@ export type Kind = (typeof KINDS)[number];
 export const TROUBLES = ['slipper', 'steam'] as const;
 
 export const RULES = {
-  maxPlayers: 8,
+  maxPlayers: 16,
   nails: 12,
   /** Karta z rodzajem gwoździa. Pierwszy raz widać ją dłużej. */
   show: 84,
@@ -22,6 +22,7 @@ export const RULES = {
   late: 420,
   /** Dwa uderzenia muszą dzielić co najmniej tyle. */
   gap: 165,
+  /** Za kolejne miejsca. Dalej też jest po jednym punkcie. */
   points: [5, 4, 3, 3, 2, 2, 1, 1],
   /** Kto nie dał się nabrać na śrubę. */
   spared: 3,

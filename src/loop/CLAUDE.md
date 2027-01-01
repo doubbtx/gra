@@ -4,6 +4,8 @@ Pętla, noszenie skrzyń. Kopie odtwarzają zapisany ruch gracza z poprzednich z
 
 Punkty są zawsze sumą tego, co leży na palecie, więc kradzież od razu je odejmuje.
 
+**Duża grupa:** powyżej ośmiu osób magazyn rośnie, a palety są dalej od środka (`src/loop/data/floor.ts`).
+
 ## Co mówi autor
 
 - Autor: „spoko”, ma być dużo przeszkadzania. **Nie zmieniać bez prośby.**

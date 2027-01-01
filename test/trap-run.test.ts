@@ -70,7 +70,7 @@ test('każdy siedzi w wieży dokładnie raz, a poza tym biega', () => {
   for (let players = 2; players <= RULES.maxPlayers; players++) {
     const state = createRun(TRACK, players, players);
     const seats = Array.from({ length: roundsFor(players) }, (_, round) => sitters(state, round));
-    assert.deepEqual(seats.flat().sort(), state.players.map((p) => p.id), `${players} graczy`);
+    assert.deepEqual(seats.flat().sort((a, b) => a - b), state.players.map((p) => p.id), `${players} graczy`);
     assert.ok(seats.every((seat) => seat.length >= 1 && seat.length <= towerSize(players)));
   }
 });

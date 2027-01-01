@@ -3,7 +3,7 @@ export const TICKS_PER_SECOND = 60;
 
 export const RULES = {
   minPlayers: 5,
-  maxPlayers: 8,
+  maxPlayers: 16,
   crates: 6,
   /** Ile jest czasu na przeczytanie kartek i szepty. Przy pierwszej skrzyni trochę więcej. */
   showTicks: 6.5 * TICKS_PER_SECOND,

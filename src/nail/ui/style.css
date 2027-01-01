@@ -64,4 +64,9 @@
 .steam i:nth-child(2) { margin-left: -36vh; animation-delay: -0.900s; animation-duration: 3s; }
 .steam i:nth-child(3) { margin-left: -8vh; animation-delay: -1.700s; animation-duration: 2.700s; }
 @keyframes waft { from { transform: translate(-3vh, 2vh) scale(0.920); opacity: 0.600; } to { transform: translate(4vh, -4vh) scale(1.120); opacity: 0.900; } }
+/* Przy dużej grupie tabliczki są węższe, żeby się zmieściły obok siebie. */
+.plates:has(> :nth-child(10)) > div { min-width: 62px; padding: 2px 4px 3px; border-width: 2px; }
+.plates:has(> :nth-child(10)) b { max-width: 82px; font-size: 12px; text-overflow: clip; }
+.plates:has(> :nth-child(10)) p { gap: 4px; font-size: 14px; }
+
 @media (prefers-reduced-motion: reduce) { .steam i, .plates .open, .mine strong { animation: none; } }

@@ -6,6 +6,8 @@ Zamianę robi `trade`: rzucający budzi się pierwszy, a zostawione ciało przez
 
 Dach koszar ma je z każdej strony (`open`): zjeżdża z niego też ten, kogo tylko odepchnięto, a `shove` mówi, o ile szybciej leci ktoś, komu zostało mało serc. Światło, siatkę i kadr każdej sali opisuje `ui/rooms.ts`, a bryły dachu są w `ui/roof.ts`. Bronie mierz osobno w każdej sali, bo na dachu najwięcej warte są te, które daleko odrzucają.
 
+**Duża grupa:** powyżej ośmiu osób są te same dwie sale, tylko szersze (`hallOf(seed, players)`), a tej samej broni może mieć więcej osób (`RULES.sameWeapon(players)`).
+
 ## Co mówi autor
 
 - Pierwsza wersja „bez frajdy”, bo zamiana ciał nic nie zmieniała. Teraz zmienia się broń i serca.

@@ -3,7 +3,7 @@ const s = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);
 
 /** Zasady VIP-a. Odległości są w metrach, a prędkości w metrach na sekundę. */
 export const RULES = {
-  maxPlayers: 8,
+  maxPlayers: 16,
   rounds: 4,
   countdownTicks: s(3),
   /** Tyle jest na wybranie miejsca, zanim minister wysiądzie. */

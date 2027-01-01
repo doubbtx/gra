@@ -10,7 +10,7 @@ export const TWISTS = ['dark', 'mixed', 'flipped', 'gloves', 'table'] as const;
 export type Twist = (typeof TWISTS)[number];
 
 export const RULES = {
-  maxPlayers: 8,
+  maxPlayers: 16,
   countdownTicks: s(3),
   /** Tyle leży przed każdym cały rysunek. Potem zostaje pognieciona kartka z plamą. */
   showTicks: s(5),

@@ -32,7 +32,7 @@ export type FromClient =
 
 /** Na co czeka pokój. */
 export type Stage = 'lobby' | 'draw' | 'load' | 'match' | 'result' | 'orders' | 'over';
-export type Refusal = 'missing' | 'full' | 'playing' | 'version' | 'busy';
+export type Refusal = 'missing' | 'version' | 'busy';
 /** Pusty nick znaczy, że podpisuje go nazwisko generała. */
 export type Guest = { look: Look; nick: string; here: boolean; ready: boolean };
 export type Match = { minigame: number; seed: number };
@@ -40,7 +40,8 @@ export type Match = { minigame: number; seed: number };
 /** Wiadomości od serwera. Rozkazy wszystkich na kolejne ticki idą osobno, jako lista: [pierwszy tick, zapas, rozkazy]. */
 export type FromServer =
   | { t: 'no'; why: Refusal }
-  | { t: 'room'; code: string; key: string; me: number; host: number; guests: Guest[]; options: Options; stage: Stage }
+  /** `watchers` to nicki tych, dla których nie ma miejsca, a `place` mówi, który w tej kolejce jest odbiorca. Zero znaczy, że gra. Kto ogląda, ma w `me` numer gracza, którego oczami patrzy. */
+  | { t: 'room'; code: string; key: string; me: number; host: number; guests: Guest[]; watchers: string[]; place: number; options: Options; stage: Stage }
   /** Początek kampanii albo powrót do niej. `looks` i `nicks` mają też boty. `seconds` zostało na to, na co czeka pokój. */
   | { t: 'campaign'; me: number; looks: Look[]; nicks: string[]; state: CampaignState; stage: Stage; seconds: number; match: Match | null }
   | { t: 'draw'; seconds: number }

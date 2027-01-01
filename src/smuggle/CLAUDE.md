@@ -6,6 +6,8 @@ Przemyt, pakowanie i prześwietlanie walizek. Rzeczy ze stosu są w `data/things
 
 Nagroda za kontrolę musi być niższa od kary: po zmianie stawek sprawdź `--first rush`, `none` i `full`.
 
+**Duża grupa:** przy wielu osobach odpada pierwsza, najtańsza runda (`firstRound`), żeby partia się nie ciągnęła.
+
 ## Co mówi autor
 
 - Pierwsza wersja była „dziwna i szybko nudzi”. Prześwietlanie to druga.

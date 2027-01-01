@@ -5,7 +5,7 @@ export const RULES = {
   /** Blachy z czołgu ze sklepu: jaka część uderzenia dochodzi do pojazdu i jak wolniej się rozpędza. */
   plates: { damage: 0.7, accel: 0.96 },
   minPlayers: 5,
-  maxPlayers: 8,
+  maxPlayers: 16,
   laps: 3,
   /** Tyle jest na wybór pojazdu. Gdy wszyscy wybrali wcześniej, nikt nie czeka. */
   garageTicks: 15 * TICKS_PER_SECOND,
@@ -94,7 +94,7 @@ export const RULES = {
     grace: 60,
     /** Tyle z cudzych niezapisanych punktów bierze ten, kto trafił. */
     steal: 0.5,
-    /** Premia za kolejność na mecie. */
+    /** Premia za kolejność na mecie ośmiu pojazdów. Przy większej grupie rozciąga się ją na wszystkich (`prizeOf`). */
     finish: [8500, 6300, 4700, 3500, 2500, 1700, 900, 0],
   },
   wallBounce: 0.25,

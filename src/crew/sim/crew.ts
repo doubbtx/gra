@@ -136,7 +136,9 @@ function deploy(state: CrewState): void {
     const dirY = across ? 0 : Math.sign(height / 2 - y) || 1;
     state.tanks.push({ x, y, dirX, dirY, gunX: dirX, gunY: dirY, swing: 0, lift: 0.1, rock: 0, left: 0, right: 0, pushX: 0, pushY: 0, health: RULES.tank.health, ammo: RULES.ammo.start, code: 0, step: RULES.load.steps, keyAt: 0, boostUntil: 0, boostAt: 0, cookAt: 0, downUntil: 0, safeUntil: 0 });
   }
-  for (const kind of ['ammo', 'repair'] as const) for (let i = 0; i < RULES.crates[kind]; i++) state.crates.push({ kind, spot: freeSpot(state), backAt: 0 });
+  // W większych ogródkach jest też więcej skrzyń.
+  const more = Math.max(1, state.tanks.length / 4);
+  for (const kind of ['ammo', 'repair'] as const) for (let i = 0; i < Math.round(RULES.crates[kind] * more); i++) state.crates.push({ kind, spot: freeSpot(state), backAt: 0 });
   for (const mind of state.minds) Object.assign(mind, createMind(mind.rng));
 }
 
