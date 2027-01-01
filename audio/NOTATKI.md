@@ -1,4 +1,8 @@
-# Za dużo generałów — 2223 nagrań
+# Za dużo generałów — 2338 nagrań
+
+## Etap 19
+
+51 plików z ElevenLabs według files.csv z gałęzi gry. Lista etapu jest kompletna. Sprawdzono cyfrowo nazwy, format, długość i szczyty. Nie oceniono na słuch. 
 
 ## Etap 20
 
