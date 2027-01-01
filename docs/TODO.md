@@ -1,14 +1,30 @@
 # Do zrobienia
 
-Stan na 29 grudnia 2026. Gra ma 26 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
+Stan na 1 stycznia 2027. Gra ma 26 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
-[Audyt 20 mechanik w 26 minigrach](MECHANIKI.md) zawiera pomiary, miejsca w kodzie i pomysły do sprawdzenia. [Co zachęci do rewanżu](ZAANGAZOWANIE.md) omawia kolejne 20 pomysłów. Kolejność zatwierdzonych prac pozostaje bez zmian.
+Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 26 minigrach](MECHANIKI.md), [UI na PC](UI-PC.md), [czas i decyzje](AUDYT-CZASU.md), [rewanż](ZAANGAZOWANIE.md), [Przetarg](PRZETARG.md), [Na pełnej petardzie](PETARDA.md). To propozycje, a nie ustalenia. Ustalone jest to, co niżej.
 
-**Golf armatni wymaga poprawek.** Autor przekazał go drugiemu AI. Przed zmianami sprawdź [wyniki audytu Golfa](MECHANIKI.md#golf-armatni). Do zbadania są m.in. informacja po pudle, ostrzał i szansa na odrobienie straty. Autor nie wskazał jeszcze konkretnej przyczyny niezadowolenia.
+## Uwagi autora z 1 stycznia, po kolei
 
-[Audyt UI na PC](UI-PC.md) obejmuje 26 minigier i mapę, zrzuty, kontrast i próby do powtórzenia. Zawiera osobną listę uwag, które autor przekazał już drugiemu AI. Pomysły [Przetarg](PRZETARG.md) i [Na pełnej petardzie](PETARDA.md) są zapisane bez zmiany kolejki prac.
+Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześniej.
 
-[Audyt czasu i decyzji](AUDYT-CZASU.md) zawiera 52 przebiegi, propozycje dla 26 gier i próby od menu do kolejnej rundy. Gotowe są licznik Egzaminu oraz [komunikaty i blokady w pięciu grach](AUDYT-CZASU.md#pięć-poprawionych-gier). Autor przekazał Kłamcę i Golf drugiemu AI. [Podsumowanie wieczoru i reakcje generałów](IDEAS.md#po-rozgrywce-i-podczas-czekania) spodobały się autorowi i czekają na realizację.
+| Kolejność | Co | Jak | Stan |
+|---|---|---|---|
+| 1 | Chowany w graty | Wersja A z `IDEAS.md`, partia około 4,5 min zamiast 6:44 | W toku |
+| 2 | Ostatni gwóźdź | Przy zmyłce nr 1 i po pięści w wieko widok pokazuje tę samą otwartą dłoń co przy prawdziwym puszczeniu. Otwarta dłoń ma znaczyć tylko „bij”. Ze szturchaniem koniec: wylatuje łokieć i zmyłka z odrywaniem palców | |
+| 2 | Kłamca | Po czasie gra nie kładzie karty za gracza. Więcej czasu na ruch, a kto zaśpi, traci kolejkę i punkty | |
+| 2 | Portret pamięciowy | Bez podmieniania cudzych portretów. Samo zapamiętanie wystarczy | |
+| 2 | Jeden nabój | Trafienie daje punkty na stałe, a czapki na głowie są tylko premią na końcu. Dłuższy mecz | |
+| 3 | Golf armatni | Naprawa. Pomiar z 1 stycznia: żeby trafić za pierwszym razem, trzeba puścić przycisk z dokładnością do 33–50 ms, a losowy strzał trafia w 0,1–0,3% prób. Do tego po pudle nic się nie wie, a ostrzał spada bez zapowiedzi | |
+| 4 | Wywiad i artyleria, a z nimi nowy widok mapy | Projekt w `IDEAS.md`. Widok mapy czeka na „tak” | |
+| 5 | Wojna złomów | Widok zza kierownicy, z lusterkiem. Mechaniki wybrane w `IDEAS.md` | |
+| 6 | Zamach na ministra | | |
+| 7 | Nadgenerałowie: chwyt i wykończenia | | |
+| 8 | Podsumowanie wieczoru i reakcje generałów | `IDEAS.md` | |
+
+Przy okazji: 90 pytań z `QUESTIONS.md` do Egzaminu i błędy z `BUGS.md`.
+
+**Czas minigier.** 90 sekund było tylko punktem odniesienia. Autor: „nie mamy problemu mieć długiej rozgrywki”. Celuj w 2–4 minuty. Za krótkie są Jeden nabój, Kapral patrzy, Zawody snajperskie i Kto tu jest człowiekiem (80–95 s), a za długi był Chowany.
 
 ## 1. Czeka na wrażenia autora
 
@@ -19,9 +35,8 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Dyktando: czy nowe trudniejsze słowa nie są za trudne.
 - Nowa mapa: czy głowy w rankingu są czytelne, czy okienko przy prowincji nie zasłania tego, co trzeba, i czy przejścia nie są za szybkie.
 - **Nadgenerałowie:** czy walka jest czytelna w ośmiu, czy nie leci się za długo po ciosie, czy brutalności jest w sam raz, czy różnicę między gatunkami się czuje i które z piętnastu mocy są nudne albo za mocne.
-- **Ostatni gwóźdź:** czy czasy są sprawiedliwe przez internet, czy zmyłek jest w sam raz i czy kłopoty bawią, a nie wkurzają.
+- **Ostatni gwóźdź:** czy czasy są sprawiedliwe przez internet.
 - Dwupłatowce od nowa: czy lot za myszą jest wygodny i czy widać, komu co odpadło.
-- Kłamca. Autor zgłosił za mało czasu i automatyczne zagranie bez wyboru. Patrz karta 20 w audycie UI.
 - Rozbrajanie bomby od nowa: czy instrukcja nie jest za trudna na 75 sekund i czy psikusy nie denerwują za bardzo.
 - Desant: gęsi i wiatr. Czy jest już wystarczająco trudny i czy widać klucz, zanim się w niego wpadnie.
 - Kapral patrzy: czy da się zdążyć stanąć i czy pchanie nie jest za mocne.
@@ -38,30 +53,12 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Załoga: dwie dźwignie i ładowanie klawiszami.
 - Czołg w Rajdzie po osłabieniu i koniec zaraz za metą.
 
-## 2. Co robić teraz, po kolei
+## 2. Poza kolejką
 
-1. **Uwagi autora po graniu**, przede wszystkim w Dwupłatowcach, Kłamcy i Rozbrajaniu bomby. Wszystkie trzy były przerobione od nowa 28 grudnia. Uwagi o Kłamcy są już przekazane.
-2. **Dyktando ma osobne [zamówienie na 100 nagrań Halinki](audio/DYKTANDO-14.md)** w etapie 14. Do czasu dostawy w grze pozostaje 220 nagrań. Zamówienia z etapów 11–13 zostają w `audio/`, ale na nie nie czekaj: używaj tego, co jest w `src/ui/effects.json`. Części starych kwestii autor nie chciał, więc ich nie przywracaj.
-3. **`BUGS.md`**: błędy, które zgłasza drugie AI. Przejrzyj między większymi zadaniami.
-
-**Zatwierdzone 28 grudnia**, projekty są w `IDEAS.md`:
-
-| Kolejność | Co | Stan |
-|---|---|---|
-| 1 | Odchudzenie dokumentacji | Zrobione |
-| 2 | Nadgenerałowie | Zrobione: piętnaście mocy, trzy gatunki, rany i cztery zakończenia |
-| 3 | Ostatni gwóźdź | Zrobione |
-| 4 | Chowany w graty: kradzież z magazynu, dwóch szukających | |
-| 5 | Wywiad i artyleria w Wielkiej wojnie | |
-| 6 | Wojna złomów | |
-| 7 | Zamach na ministra zamiast VIP-a z tortami | |
-| 8 | Nadgenerałowie: chwyt i krótkie wykończenia | Rozpisane, autor chce to później |
-
-Pociąg pancerny i Okręt podwodny są rozpisane i czekają na „tak”.
-
-Nowy układ ekranów jest skończony: mapa, menu, same minigry, pokój, przebieralnia, przejścia, karta, pauza i podium minigier oraz apel w 3D.
-
-Co autor jeszcze rozważa i co odpadło, jest na końcu `IDEAS.md`.
+- **Dyktando ma osobne [zamówienie na 100 nagrań Halinki](audio/DYKTANDO-14.md)** w etapie 14. Zamówienia z etapów 11–13 zostają w `audio/`, ale na żadne nie czekaj: używaj tego, co jest w `src/ui/effects.json`. Części starych kwestii autor nie chciał, więc ich nie przywracaj.
+- **`BUGS.md`**: błędy, które zgłasza drugie AI. Przejrzyj między większymi zadaniami.
+- Pociąg pancerny i Okręt podwodny są rozpisane i czekają na „tak”.
+- Co autor jeszcze rozważa i co odpadło, jest na końcu `IDEAS.md`.
 
 ## 3. Decyzje autora
 

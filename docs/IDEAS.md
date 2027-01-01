@@ -5,6 +5,7 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Projekt | Stan |
 |---|---|
 | Chowany w graty (kradzież), wywiad i artyleria, Wojna złomów, Zamach na ministra, na końcu wykończenia w Nadgenerałach | **Zatwierdzone 28 grudnia.** Kolejność jest w `TODO.md` |
+| Widok mapy zza stołu i mgła wojny | Pomysł autora z 1 stycznia, oceniony niżej, czeka na „tak” |
 | Pociąg pancerny, Okręt podwodny | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
@@ -38,15 +39,36 @@ Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 **Balans:** nowe boty `spy` i `gunner` nie mogą wygrywać częściej niż zwykły, a samotny lider ma dalej wygrywać około jednej wojny na cztery.
 
+## Wielka wojna: widok zza stołu i mgła wojny (pomysł autora, czeka na „tak”)
+
+Autor: „widzimy więcej swoich rzeczy bliżej, może więcej prowincji zrobić i swojego generała przy stole, żeby było odczucie wydawania rozkazów, fog of war, fajnie zbalansować, ale żeby to nie było jakieś trudne”. Mamy być skupieni na granicach własnego państwa i wiedzieć, co dzieje się dalej, „tylko nie za dużo, chyba że coś tam mamy”.
+
+**Ocena: dobry pomysł, i daje sens wywiadowi.** Dziś każdy widzi wszystko, więc szpieg nie miałby czego sprzedawać.
+
+1. **Siedzisz przy stole.** Kamera jest nisko, za plecami własnego generała, a mapa jest obrócona tak, że własne państwo leży najbliżej. Rozkaz to ruch ręki: generał pcha figurkę kijem, stawia budynek, przybija pieczątkę. Kółko myszy albo Q pokazuje cały stół.
+2. **Trzy poziomy wiedzy, bez nowych zasad do nauczenia:**
+
+| Gdzie | Co widać |
+|---|---|
+| Własne prowincje i wszystko, co z nimi graniczy | Wszystko, jak teraz |
+| Dalej | Kolor właściciela i dym tam, gdzie była bitwa. Wojsko i budynki pod chmurką |
+| Tam, gdzie masz szpiega albo skąd strzela bateria | Wszystko, na dwie rundy |
+
+3. **Jawne zostają** ranking, potęga i wyniki bitew. Inaczej nie wiadomo, na kogo się zmówić, a o to są kłótnie na Discordzie.
+4. **Prowincji na razie tyle samo (32).** Przy ośmiu graczach, trzech rozkazach i ośmiu rundach więcej ziemi znaczyłoby mniej wojen: każdy miałby co brać bez bicia się. Wrażenie większej mapy da zbliżenie. Gdyby po pograniu było za ciasno, następny krok to 40 prowincji i cztery rozkazy, razem.
+
+**Balans:** boty muszą dostać tę samą mgłę, inaczej oszukują. Lider ma dalej wygrywać około jednej wojny na cztery.
+
 ## Wojna złomów (pomysł autora: każdy buduje swoje auto, a potem bitwa)
 
 **Ocena: najlepszy pomysł z tej partii.** Decyzje przed walką i walka z ich skutkami to coś, czego nie ma żadna minigra. Pojazdy ma już Rajd, Załoga i Warsztat, więc losowanie musi pilnować, żeby nie trafiały się obok siebie.
 
 1. Auto ma cztery miejsca: podwozie, przód, dach i tył. Z każdego rodzaju losują się trzy części, **te same dla wszystkich**. Nie ma więc jednego najlepszego auta na zawsze, a wygrywa ten, kto zobaczy dobre połączenie.
 2. Składa się 20 sekund. Części ważą, a ciężkie auto jest wolne, ale trudno je zepchnąć.
-3. Trzy bitwy po 45 sekund na dużej arenie. Przed następną każdy widzi cudze auta i wymienia jedną część, a ostatni w tabeli wybiera na końcu, czyli wie najwięcej. Dzięki temu na każde połączenie da się odpowiedzieć.
-4. Części odpadają po trafieniu, tak jak w Rajdzie. Rozbity siada do dźwigu i zrzuca na resztę złom.
-5. **Połączenia mają wynikać z tego, co części robią, a nie z ukrytych premii:**
+3. **Widok z auta** (autor, 1 stycznia): siedzi się za kierownicą. Przed sobą widać własną maskę z tym, co się na niej zamontowało, a u góry lusterko, w którym widać, kto siedzi na ogonie. Gdy odpadnie drzwi albo dach, widać przez dziurę.
+4. Trzy bitwy po 45 sekund na dużej arenie. Przed następną każdy widzi cudze auta i wymienia jedną część, a ostatni w tabeli wybiera na końcu, czyli wie najwięcej. Dzięki temu na każde połączenie da się odpowiedzieć.
+5. Części odpadają po trafieniu, tak jak w Rajdzie. Rozbity siada do dźwigu i zrzuca na resztę złom.
+6. **Połączenia mają wynikać z tego, co części robią, a nie z ukrytych premii:**
 
 | Połączenie | Co daje | Co na to pomaga |
 |---|---|---|
@@ -56,6 +78,16 @@ Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 | Klin i rakieta | Przewraca na dach | Ciężkie podwozie |
 | Działo i lekkie podwozie | Odrzut robi za napęd | Harpun |
 | Harpun i kolce | Wciąga na kolce | Magnes: wyrywa harpun |
+
+**Z 20 mechanik drugiego AI biorę siedem**, bo reszta tylko dołożyłaby zamieszania:
+
+| Mechanika | W tej grze |
+|---|---|
+| Jedna z trzech (5), zestawy (6), kontry (7) | Składanie auta i tabela połączeń wyżej |
+| Jeden zasób, dwa użycia (8) | Akumulator napędza i broń, i dopalacz. Strzelasz albo uciekasz |
+| Zapowiedź zagrożenia (9) | Dźwig rzuca cień, zanim spadnie złom |
+| Szansa na odrobienie (11) | Ostatni wybiera część po wszystkich i dostaje jedną dodatkową do wyboru |
+| Kurcząca się strefa (12) | Ściany złomowiska zjeżdżają się jak prasa. W ostatnich 15 sekundach nie ma gdzie uciekać |
 
 **Balans:** każdą część i każde połączenie mierzy się osobno na botach. Dobre połączenie ma wygrywać około półtora raza częściej niż po równo, żadna pojedyncza część nie więcej niż ćwierć ponad równo, a auto złożone na oślep ma przegrywać.
 
@@ -127,6 +159,21 @@ Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 **Do sprawdzenia:** czy lepszy gracz nadal wygrywa 50–65% i czy nikt nie czeka z ciosem, aż rywal spadnie do 25%.
 
 # Czekają na „tak” autora
+
+## Ocena propozycji drugiego AI (1 stycznia)
+
+| Propozycja | Ocena |
+|---|---|
+| Przetarg „Wciśnij mi złom” | **Brać.** Oszukujesz konkretną osobę, a ona to pamięta w następnej rundzie. Zamiast obecnego Przetargu, który znudził się po dwóch partiach. Uprościć: jedna inspekcja, jedna sztuczka, bez zapasów na całą partię |
+| Podsumowanie wieczoru, reakcje generałów | **Brać.** Mało pracy, a działa między wszystkimi grami |
+| Na pełnej petardzie | **Dobry następca Toru pułapek**, który autora męczy. Skakania między pojazdami nie ma nigdzie. Wtedy Pociąg pancerny odpada, bo to znowu bieganie z przeszkodami |
+| Artyleria na ślepo | Najlepszy z czterech polubionych: chowanie się, podsłuch i strzał w jednym |
+| Wielka ucieczka | Dobry, ale najwięcej pracy |
+| Złoty interes | Dobry. Ryzyko widać na linie dźwigu |
+| Poczta wojskowa | Najsłabszy z czterech: każdy pilnuje taśm, a nie ludzi |
+| Wielki przekręt | Warty rozwinięcia: oszukujesz, gdy sędzia nie patrzy |
+| Napad na bank | Po przeróbce Chowanego i przy Kapralu byłoby to trzecie wynoszenie łupu |
+| Katapulta, Minister finansów, Ryby głosu nie mają, Ostatnia promocja | Nie. Katapulta to Golf, reszta to granie obok siebie |
 
 ## [Na pełnej petardzie](PETARDA.md)
 
