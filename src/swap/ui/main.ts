@@ -143,7 +143,7 @@ export const openSwap: OpenMinigame = (stage) => {
     previous = positionsOf(state);
     carry = 0;
     voices.reset();
-    announcer.reset();
+    announcer.reset(human, sound);
     ending.reset();
     world.reset(cast, hall());
     hud.place(hall());

@@ -27,7 +27,7 @@ import { Planner } from './planner.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import { Announcer } from '../../ui/announcer.ts';
 import { Ending } from '../../ui/ending.ts';
-import { MapSound } from './sound.ts';
+import { BUILT, MapSound } from './sound.ts';
 import css from './style.css?inline';
 
 const LOBBY = 'generaly:pokoj:1';
@@ -187,6 +187,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     page = to;
     hud.sweep();
     board.setHero(setup.general);
+    sound.mood('music_menu');
     if (to === 'menu') hud.front.menu(setup, sound.muted, Boolean(SERVER), problem);
     if (to === 'photos') hud.front.photos(setup);
     if (to === 'game') hud.front.game(game);
@@ -199,6 +200,8 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   }
 
   function beforeMinigame(): void {
+    sound.mood('music_war');
+    if (state.round === state.settings.rounds) sound.effect('jingle_final', 0.6, { wet: 0.15 });
     hud.close();
     sitDown();
     hud.rank(state, cast, powers(state), me);
@@ -332,6 +335,10 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   }
 
   function takeOrders(seconds: number): void {
+    const last = state.round === state.settings.rounds;
+    sound.mood(last ? 'music_last' : 'music_war');
+    if (last) sound.effect('map_last_round', 0.7);
+    else sound.income((state.players[me]?.income.upkeep ?? 0) > 0);
     if (session?.watching) {
       sitDown();
       board.look('map');
@@ -372,7 +379,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     else if (peekIn > 0 || peeked.length >= drawn.length) return;
     else {
       peeked = drawn.slice(0, peeked.length + 1);
-      sound.effect('whisper', 0.35);
+      sound.effect(peeked.length === 1 ? 'map_report' : 'whisper', peeked.length === 1 ? 0.6 : 0.35);
     }
     peekIn = PEEK;
     arrows();
@@ -454,6 +461,9 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     // Pokaz biegnie za stanem, więc mapa, pasek i pieniądze przez chwilę pamiętają to, co było.
     const land = state.land.map((l) => ({ ...l }));
     const power = powers(state);
+    const led = ranking(state)[0]!.player;
+    sound.mood('music_battle');
+    sound.effect('map_reveal', 0.7);
     const past = { ...state, land, phase: 'orders' as const, players: state.players.map((p) => ({ ...p })) };
     resolve(state, orders);
     fights = state.events.flatMap((e) => (e.type === 'battle' || e.type === 'shell' ? [e.province] : []));
@@ -475,7 +485,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       }
       const open = [...new Set(built.map((e) => e.province))].filter((id) => seen[id]);
       hud.story(WAR.building, WAR.buildingHow, fast);
-      if (open.length) sound.raise();
+      if (open.length) sound.raise(built.filter((e) => seen[e.province]).map((e) => (e.type === 'recruit' ? (e.unit === 'tank' ? 'map_tank_new' : 'map_recruits') : BUILT[e.what])));
       // Pieniądze za zadania przyjdą dopiero na końcu.
       for (const p of past.players) p.money = state.players[p.id]!.money - (events.some((e) => e.type === 'task' && e.player === p.id) ? CAMPAIGN.task.pay : 0);
       for (const e of built) if (!seen[e.province]) board.setLand(e.province, land[e.province]!);
@@ -541,7 +551,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       board.unplan(province, colour(player));
       reveal(province);
       await board.battle({ player, parts: b.parts, to: province, left: b.left, won, resisted: fought || b.fort }, mine ? 0.55 : 0.42 * pace, () => sound.clash(b.sent.tanks > 0, fought || b.fort, mine));
-      sound.verdict(won, b.fort, mine);
+      sound.verdict(won, b.fort, fought, player === me ? 'taker' : owner === me ? 'loser' : 'other');
       Object.assign(land[province]!, b.left, won ? { owner: player, fort: false } : {});
       const price = worth.land + (b.building === 'factory' ? worth.factory : 0);
       if (won) {
@@ -573,6 +583,8 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     }
     await board.wait(0.3);
     show();
+    const leading = ranking(state)[0]!.player;
+    if (state.phase !== 'over' && leading !== led) sound.leads(leading === me);
     if (state.phase === 'over') await finish();
     else beforeMinigame();
   }
@@ -582,11 +594,13 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (seen[id]) return;
     seen = seen.map((was, at) => was || at === id);
     board.veil(seen);
+    sound.effect('map_fog', 0.3);
   }
 
   /** Koniec wydawania rozkazów: sami od razu patrzymy, co z nich wyszło, a w pokoju czekamy na resztę. */
   function giveUpTurn(): void {
     if (!session) return void march();
+    sound.effect('map_wait', 0.5, { delay: 1.4 });
     session.orders(myOrders());
     ordering = false;
     hud.hint(null);
@@ -624,7 +638,10 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   function giveNick(typed: string): void {
     if (!naming) return;
     const nick = checkNick(typed);
-    if (!nick) return askNick(naming.code, ONLINE.nick.wrong);
+    if (!nick) {
+      sound.effect('ui_no', 0.6);
+      return askNick(naming.code, ONLINE.nick.wrong);
+    }
     const { code } = naming;
     naming = null;
     saveNick(nick);
@@ -643,7 +660,10 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     let restore = !code;
     // Kto zakłada pokój, zaczyna od ustawień, a link dostaje zaraz po nich.
     hud.front.settings = !code;
+    let heard: RoomInfo | null = null;
     session.onRoom = (room) => {
+      if (!away) sound.room(heard, room);
+      heard = room;
       if (room.stage === 'lobby' && room.host === room.me) {
         try {
           if (restore) {
@@ -719,6 +739,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     const looks = room.guests.map((g) => g.look);
     const size = sizeOf(room.options, looks.length);
     me = room.me;
+    sound.mood('music_lobby', 'amb_room');
     // Rysowanie generałów i mapy trwa, więc dzieje się tylko wtedy, gdy ktoś przyszedł, wyszedł albo się zmienił.
     const now = JSON.stringify([looks, room.guests.map((g) => g.nick), size]);
     if (now !== lined.key) {
@@ -899,9 +920,15 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   // Przeglądarka pozwala grać dopiero po kliknięciu, a skład generałów zmienia się z każdą kampanią.
   addEventListener('pointerdown', () => !away && sound.unlock(cast));
-  hud.onReel = (last) => sound.reel(last);
+  hud.onReel = (last) => {
+    sound.reel(last);
+    if (last) sound.card(MINIGAMES[state.minigame]!.key);
+  };
+  // Ten, kto wpisuje nick, słyszy maszynę do pisania.
+  ui.addEventListener('input', (e) => e.target instanceof HTMLInputElement && e.target.type === 'text' && sound.effect('ui_type', 0.5));
 
   hud.onAct = (act, value) => {
+    if (!away) sound.click(act);
     if (act === 'nick') return giveNick(value);
     if (act === 'rename') return askNick(null);
     if (act === 'exit') return leaveRoom();
@@ -946,18 +973,20 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     }
     if (act === 'start') {
       if (state.phase === 'over') newCampaign();
+      sound.effect('jingle_war', 0.7, { wet: 0.15 });
       hud.close();
       board.look('map');
       beforeMinigame();
     }
     if (act === 'menu') {
+      if (state.phase === 'over' && ceremony.open) sound.effect('jingle_night', 0.6, { wet: 0.15 });
       if (codeInLink(location.hash)) history.replaceState(null, '', location.pathname + location.search);
       naming = null;
       if (state.phase === 'over' || ordering) menu();
       else go('menu');
     }
     if (act === 'evening' || act === 'apel') {
-      sound.effect('card_turn', 0.7);
+      if (act === 'evening') sound.evening(state.players.length);
       ceremony.tell(act === 'evening');
     }
     if (act === 'war' || act === 'photos') go(act);
@@ -1003,14 +1032,14 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (act === 'ready') return giveUpTurn();
     if (act === 'table') return zoom();
     const before = planner.orders.length;
-    if (act === 'build' && planner.build(value as Building | 'fort')) sound.raise();
+    if (act === 'build') planner.build(value as Building | 'fort');
     if (act === 'recruit') planner.recruit(unit);
     if (act === 'move') planner.move();
     if (act === 'aim') planner.aim();
     if (act === 'country') planner.look(Number(value));
     if (act === 'less') planner.step(unit, -1);
     if (act === 'more') planner.step(unit, 1);
-    if (act === 'confirm' && planner.confirm()) sound.effect('order_paper',.7);
+    if (act === 'confirm') planner.confirm();
     if (act === 'cancel') planner.cancel();
     if (act === 'drop') planner.drop(Number(value));
     if (planner.orders.length > before) carry(planner.orders.at(-1)!);
@@ -1022,6 +1051,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   /** Generał wykonuje rozkaz własną ręką: pcha figurki kijem, a to, co zbudował, wyrasta spod stołu. */
   function carry(order: Order): void {
+    sound.order(order);
     const { land } = planner!.draft;
     if (order.act === 'march') void board.push(me, order, order.from, order.to);
     else if (order.act === 'spy') void board.send(state.players[me]!.capital, state.players[order.player]!.capital);
@@ -1034,7 +1064,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   function click(id: number): void {
     if (!ordering || !planner?.click(id)) return;
-    sound.tap();
+    sound.effect(planner.selected >= 0 ? 'map_pick' : 'ui_tap', 0.6);
     refresh();
   }
 

@@ -151,7 +151,7 @@ export const openSmuggle: OpenMinigame = (stage) => {
     pressed = false;
     carry = 0;
     voices.reset();
-    announcer.reset();
+    announcer.reset(human, sound);
     ending.reset();
     world.reset(cast, human);
   }

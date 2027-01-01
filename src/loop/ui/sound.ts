@@ -9,6 +9,7 @@ const STRIDE = 1.5;
 /** Dźwięki Pętli. Własną robotę i robotę swoich kopii słychać wyraźnie, cudzą ledwo. */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_store';
+  protected override readonly music = 'music_work';
   protected override readonly ground = 'step_concrete';
   private walked = 0;
 

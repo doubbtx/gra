@@ -20,6 +20,7 @@ const GUNS: Record<GunKey, { shot: Effect; loud: number; reload: Effect; bolt: n
 /** Dźwięki Zawodów snajperskich. */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_meadow';
+  protected override readonly music = 'music_field';
 
   /** `side` mówi, z której strony ekranu słychać miejsce na łące. */
   onEvents(events: readonly GameEvent[], human: number, state: SniperState, side: (x: number, y: number) => number): void {
@@ -37,7 +38,7 @@ export class Sound extends Synth {
       }
       if (e.type === 'hold' && e.player === human) this.effect(e.on ? 'breath_hold' : 'breath_out', 0.3, { wet: 0 });
       if (e.type === 'hit') this.knock(e.kind, e.player === human, side(e.x, e.y));
-      if (e.type === 'ground' && e.player === human) this.hiss({ time: 0.12, volume: 0.2, from: 700, to: 200, pan: side(e.x, e.y), wet: 0.25 });
+      if (e.type === 'ground' && e.player === human) this.effect('range_dirt', 0.5, { pan: side(e.x, e.y), wet: 0.2 });
       if (e.type === 'smoke') this.effect('smoke_barrel', 0.6, { wet: 0.2 });
       if (e.type === 'cows' && e.by !== human) for (const delay of [1.8, 4.6]) this.effect('cow', 0.45, { delay, wet: 0.2 });
       if (e.type === 'cow' && e.player === human) this.effect('cow', 0.8, { wet: 0.2 });

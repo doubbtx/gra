@@ -31,13 +31,16 @@ const SLIPPERS = 'Kapeć';
 const LOUDNESS = 1.35;
 /** Tło ma być ledwo słyszalne. */
 const SCENE_VOLUME = 0.42;
-/** Muzyka gra pod spodem i nie zagłusza gadania. */
-const MUSIC_VOLUME = 0.55;
+/** Muzyka gra pod spodem i nie zagłusza gadania, a w minigrze jest jeszcze cichsza niż na mapie. */
+const MUSIC_VOLUME = 0.3;
+const TUNES_KEY = 'gra-muzyka:1';
+/** Od 0 do 1, a gracz zmienia to suwakiem. Gdy mówi narratorka, muzyka schodzi jej z drogi. */
+const TUNES = { usual: 0.6, most: 1.7, aside: 0.35 };
 /** Tyle sekund po włączeniu szczekaczki narratorka zaczyna mówić. */
 const PA_ON = 0.3;
 
 /** Jedna karta dźwiękowa, jedne nagrania i jedno wyciszenie na całą grę, choć każda część ma własny `Synth`. */
-const shared = { context: null as AudioContext | null, master: null as GainNode | null, echo: null as GainNode | null, noise: null as AudioBuffer | null, talking: 0, announcing: false, cast: [] as readonly number[], muted: wasMuted() };
+const shared = { context: null as AudioContext | null, master: null as GainNode | null, tunes: null as GainNode | null, level: savedLevel(), echo: null as GainNode | null, noise: null as AudioBuffer | null, talking: 0, announcing: false, cast: [] as readonly number[], muted: wasMuted(), pack: '' };
 const speech = new Speech();
 const effects = new Effects();
 /** Co kto teraz mówi. Kto zaczyna nową kwestię, urywa poprzednią. */
@@ -55,6 +58,27 @@ function wasMuted(): boolean {
   }
 }
 
+function savedLevel(): number {
+  try {
+    const level = Number(localStorage.getItem(TUNES_KEY) ?? TUNES.usual);
+    return level >= 0 && level <= 1 ? level : TUNES.usual;
+  } catch {
+    return TUNES.usual;
+  }
+}
+
+/** Ustawia głośność muzyki według suwaka i tego, czy ktoś właśnie czyta komunikat. */
+function tuneIn(): void {
+  const { context, tunes, level, announcing } = shared;
+  if (context && tunes) tunes.gain.setTargetAtTime(level * TUNES.most * (announcing ? TUNES.aside : 1), context.currentTime, 0.15);
+}
+
+/** Zaraz zacznie się ta minigra, więc jej odgłosy mają być gotowe. Do wywołania jeszcze przed przejściem na jej ekran. */
+export function expectSounds(key: string): void {
+  shared.pack = key;
+  if (shared.context) effects.load(shared.context, key);
+}
+
 /**
  * Wspólny instrument wszystkich minigier. Głosy i większość odgłosów są nagrane.
  * Reszta powstaje w przeglądarce, tak samo jak zastępstwo za nagranie, które jeszcze się nie pobrało.
@@ -64,6 +88,7 @@ export class Synth {
   /** Tło miejsca, w którym toczy się ta część gry. `undefined` zostawia to, co już gra, razem z muzyką. */
   protected scene: Scene | null | undefined = undefined;
   protected readonly music: Music | null = null;
+  protected readonly musicVolume: number = MUSIC_VOLUME;
   /** Po czym się tu chodzi. */
   protected ground: 'step_yard' | 'step_snow' | 'step_parquet' | 'step_concrete' = 'step_yard';
 
@@ -83,6 +108,21 @@ export class Synth {
     }
   }
 
+  /** Głośność samej muzyki, od 0 do 1. Przeglądarka też ją pamięta. */
+  get tunes(): number {
+    return shared.level;
+  }
+
+  set tunes(level: number) {
+    shared.level = Math.min(1, Math.max(0, level));
+    tuneIn();
+    try {
+      localStorage.setItem(TUNES_KEY, String(shared.level));
+    } catch {
+      // Bez pamięci przeglądarki ustawienie działa do zamknięcia karty.
+    }
+  }
+
   /** Przeglądarka pozwala włączyć dźwięk dopiero po kliknięciu. `cast` to generałowie, których głosy będą potrzebne. */
   unlock(cast: readonly number[] = []): void {
     try {
@@ -91,6 +131,7 @@ export class Synth {
       void shared.context!.resume();
       speech.load([NARRATOR, ...cast.map((general) => voiceOf(GENERALS[general]!))]);
       effects.load(shared.context!);
+      if (shared.pack) effects.load(shared.context!, shared.pack);
       this.settle();
     } catch {
       shared.context = null;
@@ -106,7 +147,7 @@ export class Synth {
 
   /** Zmienia muzykę. Bez `loop` utwór gra raz. */
   play(music: Music | null, loop = true): void {
-    if (shared.context && shared.master) effects.setMusic(music, shared.context, shared.master, MUSIC_VOLUME, loop);
+    if (shared.context && shared.tunes) effects.setMusic(music, shared.context, shared.tunes, this.musicVolume, loop);
   }
 
   private build(context: AudioContext): void {
@@ -123,6 +164,9 @@ export class Synth {
     shared.master = context.createGain();
     shared.master.gain.value = shared.muted ? 0 : LOUDNESS;
     shared.master.connect(limiter);
+    shared.tunes = context.createGain();
+    shared.tunes.gain.value = shared.level * TUNES.most;
+    shared.tunes.connect(shared.master);
 
     shared.noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
     const data = shared.noise.getChannelData(0);
@@ -196,7 +240,7 @@ export class Synth {
     const now = context.currentTime;
     let playing = humming.get(who);
     if (playing?.name !== name) {
-      const loop = effects.hum(name);
+      const loop = effects.hum(name, context);
       if (!loop) return false;
       playing?.source.stop();
       const source = context.createBufferSource();
@@ -343,7 +387,9 @@ export class Synth {
       filter.gain.value = gain;
       return filter;
     });
-    return (shared.announcing = this.speak(text, NARRATOR, 0.62, speaker, this.output(0, 0.32), PA_ON));
+    shared.announcing = this.speak(text, NARRATOR, 0.62, speaker, this.output(0, 0.32), PA_ON);
+    tuneIn();
+    return shared.announcing;
   }
 
   /** Puszcza nagranie przez filtry. False, gdy go nie ma. */
@@ -355,7 +401,10 @@ export class Synth {
     if (wait) this.effect('pa_on', 0.35);
     const done = () => {
       shared.talking--;
-      if (name === NARRATOR) shared.announcing = false;
+      if (name === NARRATOR) {
+        shared.announcing = false;
+        tuneIn();
+      }
       if (wait) this.effect('pa_off', 0.35);
     };
     void clip.then((buffer) => {
@@ -402,9 +451,11 @@ export class Synth {
     // Póki pani Halinka dyktuje, nikt inny się nie odzywa.
     shared.talking++;
     shared.announcing = true;
+    tuneIn();
     source.onended = () => {
       shared.talking--;
       shared.announcing = false;
+      tuneIn();
       if (speaking.get(path) === source) speaking.delete(path);
     };
     speaking.set(path, source);
@@ -427,18 +478,30 @@ export class Synth {
     // Zwycięzca nie czeka, aż narratorka skończy.
     speaking.get(NARRATOR)?.stop();
     shared.announcing = false;
-    const name = place === 1 ? 'jingle_win' : place >= players ? 'jingle_lose' : 'jingle_round';
+    tuneIn();
+    const name = place === 1 ? 'jingle_win' : place >= players ? 'jingle_last' : place <= 3 ? 'jingle_second' : 'jingle_round';
     if (!this.effect(name, 0.8, { wet: 0.2 })) this.fanfare([784, 659, 784, 1047], 0.14);
   }
 
-  /** Ostatnie sekundy na zegarze. */
+  /** Odliczanie do startu. `last` to ostatnie uderzenie. */
   tick(last: boolean): void {
     if (!this.effect(last ? 'tick_last' : 'tick', 1.1)) this.tone({ from: last ? 1050 : 700, time: 0.06, type: 'triangle', volume: 0.3 });
   }
 
-  /** Zaraz koniec czasu. Dzwonek jest zastępczy: etap 15 zamawia własny, `time_warn`. */
+  /** Ostatnie sekundy na zegarze: od pięciu w dół każda ma własne uderzenie, coraz wyższe. */
+  countdown(left: number): void {
+    const name = ([null, 'time_last1', 'time_last2', 'time_last3', 'time_last4', 'time_last5'] as const)[left];
+    if (!name || !this.effect(name, 0.9)) this.tick(left <= 3);
+  }
+
+  /** Zaraz koniec czasu. */
   warning(): void {
-    if (!this.effect('control_bell', 0.45)) this.fanfare([784, 784], 0.16);
+    if (!this.effect('time_warn', 0.7)) this.fanfare([784, 784], 0.16);
+  }
+
+  /** Czas minął. */
+  timeUp(): void {
+    this.effect('time_up', 0.7);
   }
 
   fanfare(notes: number[], gap: number): void {

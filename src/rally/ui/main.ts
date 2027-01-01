@@ -142,7 +142,7 @@ export const openRally: OpenMinigame = (stage) => {
     if (mode === 'menu') while (state.phase !== 'race' || state.tick < state.startedAt + 3 * TICKS_PER_SECOND) round.advance(null);
     previous = positionsOf(state);
     voices.reset();
-    announcer.reset();
+    announcer.reset(human, sound);
     ending.reset();
     world.reset(cast, state.course);
     overlay.lay(trackOf(state.course));

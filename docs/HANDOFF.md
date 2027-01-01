@@ -29,7 +29,7 @@ Inne gałęzie zostaw w spokoju. `dzwieki` należy do osoby od dźwięku i leż�
 
 ## Co jest zrobione
 
-Gra działa od początku do końca: menu, przebieralnia, pokój z linkiem i nickami, mapa co wojnę inna, losowanie, 26 minigier, Wielka wojna na mapie (pieniądze, budynki, wojsko, tajne rozkazy i zadania), sklepy i apel z medalami w 3D. Wszystko działa z botami i ze znajomymi. Nagrania z Etapów 1–10 są w grze, poza tymi, które autor kazał wyrzucić (`retired` w `docs/audio/files.csv`).
+Gra działa od początku do końca: menu, przebieralnia, pokój z linkiem i nickami, mapa co wojnę inna, losowanie, 26 minigier, Wielka wojna na mapie (pieniądze, budynki, wojsko, tajne rozkazy i zadania), sklepy i apel z medalami w 3D. Wszystko działa z botami i ze znajomymi. Odgłosy, tła i muzyka są w grze, a część nowych głosów czeka na podłączenie.csv`).
 
 **Nowy wygląd jest skończony** (28 grudnia) i autor powiedział, że wygląda super. Nie wracaj do paneli z boku ani do pigułek. Zasady są trzy: obraz zajmuje cały ekran, na nim leżą rzeczy ze stołu sztabu (zdjęcia, kartki, pieczątki), a główny przycisk jest zawsze w prawym dolnym rogu, powrót w lewym górnym. Menu, pokój, przebieralnia, mapa, karta minigry, pauza, podium i apel już tak wyglądają.
 
@@ -103,33 +103,29 @@ Po kwadransie bez gry serwer zasypia i budzi się około minuty. To normalne na 
 
 ## Dźwięki
 
-**Etapy 11–21 są zamówione.** 1 stycznia 2027 autor poprosił, żeby drugi czat Claude nagrał przez ElevenLabs wszystko, czego brakuje. To 1419 plików. Polecenie i sposób pracy są w `docs/audio/PROMPT.md`. Gdy przyjdą na gałąź `dzwieki`, podłącz je tak, jak niżej.
+Wszystko, co zamówiono do 1 stycznia 2027 (etapy 1–21), jest nagrane i leży na gałęzi `dzwieki`. **Odgłosy, tła i muzyka są już w grze.** Zostały głosy:
 
-**Etap 11 czeka na nagrania.** W `docs/audio/VOICES.md` i `files.csv` jest 45 nowych kwestii. Przed pakowaniem dopisz je do odpowiednich list w grze i przypisz do zdarzeń. Skrypt pomija teksty spoza list. Po pakowaniu sprawdź wszystkie 45 par głos–tekst, zachowaj wykluczenia `retired` i sprawdź w grze, czy nie wracają te same żarty w kolejnych minigrach.
-
-**Etap 12 czeka na nagrania.** W `docs/audio/EFFECTS.md` i `files.csv` są 22 rodzaje efektów do dziewięciu minigier (46 plików). Po dostawie spakuj je razem z poprzednimi etapami. Podłącz je w odpowiednich `ui/sound.ts`. W Dwupłatowcach własny strzał ma wywołać jedno `plane_single` zamiast serii `plane_gun`. Serie zachowaj dla rywali. Bliskie przeloty samolotów i pocisków wykrywaj po stronie dźwięku, raz na przelot. `plane_cool` ma sygnalizować odblokowanie karabinu. W bombie `bomb_done` zastępuje pieczątkę, a `bomb_latch` odgłos bramy. Sprawdź w przeglądarce po podłączeniu.
-
-**Etap 13 czeka na nagrania.** To 55 plików do Nadgenerałów i 28 do Ostatniego gwoździa. W Nadgenerałach każda moc gra teraz pożyczony dźwięk: spis jest w `CASTS` w `src/heroes/ui/sound.ts`, więc po spakowaniu wystarczy podmienić tam nazwy.
-
-**Etapy 16–21 czekają na nagrania.** Opis odgłosów, teł i muzyki jest w `docs/audio/EFEKTY-16.md`, a głosów w `docs/audio/GLOSY-19.md`. Przy podłączaniu:
-
-- **Podziel paczkę odgłosów.** Teraz wszystkie są w jednym pliku, rozpakowanym do pamięci. Po dołożeniu kilkuset byłoby to około 229 MB (dziś 94). Niech `pack-effects.ts` zrobi jedną paczkę wspólną i po jednej na minigrę, dociąganą przy jej otwarciu.
-- **Wykończenia w Nadgenerałach** składa `BEATS` w `src/heroes/ui/ends.ts`. Wystarczy podmienić tam nazwy na `gore_…`.
-- **Halinka (etap 19):** dopisz kwestie do `src/data/narrator.ts` razem z chwilą, w której je mówi. Kwestie o torcie w `vip` i `vipSwap` są nieaktualne i zastępują je nowe.
-- **Nowi generałowie (etap 20):** ich kwestie idą do `OWN_LINES` w `src/data/voices.ts`, a pole `voice` w `src/data/generals.ts` znika. Autor mógł coś skreślić, więc dopisz tylko to, co ma nagranie.
+- **Etap 11:** 45 kwestii z `docs/audio/VOICES.md`. Dopisz je do list w grze i przypisz do zdarzeń, bo skrypt pomija teksty spoza list. Zachowaj wykluczenia `retired`.
+- **Halinka (etapy 15 i 19):** dopisz kwestie do `src/data/narrator.ts` razem z chwilą, w której je mówi. Kwestie o torcie w `vip` i `vipSwap` oraz o Torze pułapek są nieaktualne.
+- **Nowi generałowie (etap 20):** ich kwestie idą do `OWN_LINES` w `src/data/voices.ts`, a pole `voice` w `src/data/generals.ts` znika.
 - **Odgłosy bez słów** mają w `files.csv` rodzaj `grunt`. Skrypty go jeszcze nie znają.
-- **Muzyka:** daj osobny suwak i puszczaj ją cicho. Gra nie ma reklam ani opłat, a na tym opiera się licencja.
+- **Dyktando (etap 14):** 100 nowych słów w `data/words.ts`. Numer słowa to numer nagrania, a po zmianie trzeba wdrożyć serwer.
 
-Zamówienie jest w `docs/audio/`: `PROMPT.md` to polecenie dla czatu od dźwięku razem z ustawieniem ElevenLabs, `VOICES.md` głosy, `EFFECTS.md` i `EFEKTY-16.md` odgłosy, `GLOSY-19.md` nowe głosy, a `files.csv` lista plików. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Etapy 1–10 są włożone do gry (dzwieki 6d83230).
+### Jak to jest zbudowane
+
+- **Paczki.** `scripts/pack-effects.ts` robi jedną paczkę wspólną i po jednej na minigrę. `scripts/asked.ts` czyta z kodu, kto o jaką nazwę prosi: gdy tylko jedna minigra, nagranie idzie do jej paczki, a gdy kilka albo mapa, do wspólnej. Gdy kod zacznie używać cudzej nazwy, test powie, że trzeba spakować od nowa. Minigra dociąga swoją paczkę przy losowaniu (`expectSounds` w `src/ui/synth.ts`).
+- **Nazwa bez użycia nie trafia do gry.** Skrypt wypisuje je na końcu. To między innymi dziewięć wykończeń do Nadgenerałów (`gore_…`) i pojedyncze odgłosy wózków.
+- **Muzyka** jest w polu `music`, a tło w `scene` w `ui/sound.ts` każdej minigry. Mapa zmienia utwór przez `mood`. Suwak „Muzyka” jest w menu i w pauzie (`src/ui/tunes.ts`) i nie rusza reszty dźwięków. Gdy mówi Halinka, muzyka cichnie.
+- **Wspólne sygnały** to `cue_…`: punkt, strata, prowadzenie, własna kolej, powrót do gry. Używaj ich w nowych minigrach zamiast wymyślać własne.
+
+Zamówienie jest w `docs/audio/`: `PROMPT.md` to polecenie dla czatu od dźwięku razem z ustawieniem ElevenLabs, `VOICES.md` głosy, `EFFECTS.md` i `EFEKTY-16.md` odgłosy, `GLOSY-19.md` nowe głosy, a `files.csv` lista plików. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Gałąź sprawdzona do commitu c32dda9.
 
 ### Podłączanie nowych nagrań
 
 1. Wypakuj nagrania poza repozytorium, na przykład `git archive origin/dzwieki audio | tar -x -C /tmp/nagrania`. Skrypty robią wszystko od nowa, więc katalog musi mieć **komplet od Etapu 1**, a nie same nowe pliki.
 2. `node scripts/pack-effects.ts /tmp/nagrania/audio`, a dla głosów `pack-voices.ts`. Potrzebny jest `ffmpeg`.
 3. Podmień nazwy w kodzie według zamówienia. `effect('nazwa')` bierze nazwę bez numeru i `.wav`. Pętlę gra `hum`, a tło pole `scene`. `test/effects.test.ts` pilnuje, żeby kod nie prosił o coś, czego nie ma w `src/ui/effects.json`, więc podmieniaj tylko to, co już nagrane.
-4. Posłuchaj w grze. Pożyczone dźwięki mają często zmienioną wysokość (`rate`) i głośność dobraną pod siebie: przy nowych zacznij od `rate` 1 i głośności około 0,7.
+4. Posłuchaj w grze. Nowe nagrania zaczynaj od `rate` 1 i głośności około 0,7.
 5. Zmiana w `ui` nie wymaga wdrożenia serwera. Zmiana w `data/words.ts` już tak.
-
-Etapy 1–10 są już podłączone. Tabele, co czym podmieniono, są w historii tego pliku.
 
 Zwykłe kwestie Halinki dopisuje się w `src/data/narrator.ts`, a ogłasza przez `announcer.say(...)`, tak jak w Warsztacie. Dyktando używa 220 nagrań, a zmiana puli wymaga wdrożenia serwera.

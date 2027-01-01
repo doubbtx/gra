@@ -117,7 +117,7 @@ export const openLoop: OpenMinigame = (stage) => {
     copiesBefore = state.players[human]!.copyPoints;
     carry = 0;
     voices.reset();
-    announcer.reset();
+    announcer.reset(human, sound);
     ending.reset();
     world.reset(floor, cast, mode === 'menu' ? NOBODY : human);
   }

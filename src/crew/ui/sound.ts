@@ -19,6 +19,7 @@ const CRASH: Record<Thing['kind'], { name: Effect; volume: number; rate: number 
 /** Dźwięki Załogi. Wszystko słychać z miejsca, w którym stoi własny czołg. */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_allotment';
+  protected override readonly music = 'music_field';
 
   /** Jak głośno i z której strony słychać miejsce na mapie. */
   private place(state: CrewState, index: number, heading: number, x: number, y: number): { v: number; pan: number } {
@@ -34,6 +35,7 @@ export class Sound extends Synth {
     const things = groundOf(state).things;
     for (const e of events) {
       if (e.type === 'go') this.opening();
+      if (e.type === 'seats' && e.round) this.effect('crew_seats', 0.7);
       if (e.type === 'end') this.effect('jingle_round', 0.7);
       if (e.type === 'over') this.finale(placesOf(state)[human]!, state.players.length);
       const at = 'x' in e ? e : 'tank' in e ? state.tanks[e.tank]! : null;
@@ -51,7 +53,7 @@ export class Sound extends Synth {
       if (e.type === 'ping') this.effect('ricochet', v, { pan });
       if (e.type === 'wreck' && !this.effect('tank_wreck', own || e.by === mine ? 1.2 : v, { pan, wet: 0.25 })) this.clunk(v, pan);
       if (e.type === 'back' && !this.effect('land', own ? 1 : v * 0.6, { pan, delay: 0.5, rate: 0.7 })) this.thud(v, pan);
-      if (e.type === 'boost') this.whoosh(own ? 1 : v * 0.6, pan);
+      if (e.type === 'boost') this.effect('tank_boost', own ? 0.9 : v * 0.6, { pan });
       if (e.type === 'click' && own) this.effect('tank_shell_push', role === 'gunner' ? 0.8 : 0.3);
       if (e.type === 'drop' && own && !this.effect('tank_shell_drop', role === 'gunner' ? 1 : 0.5)) this.bonk(0.5);
       if (e.type === 'loaded' && own) this.effect('tank_breech', role === 'gunner' ? 0.9 : 0.5);

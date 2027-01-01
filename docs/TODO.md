@@ -27,7 +27,7 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 | 12 | Granie bez botów | Autor: „chcę, żeby się dało grać bez botów”. Po założeniu pokoju od razu są ustawienia, a boty są domyślnie wyłączone. Od trzech osób, z osobnymi, mniejszymi mapami dla trzech i czterech | **Zrobione** |
 | 13 | Okręt podwodny | Nowa minigra: każdy ma swój przedział, łata dziury i pompuje wodę sąsiadowi, a po utonięciu wierci dziury reszcie. Opis w `src/submarine/CLAUDE.md` | **Zrobione** |
 | 14 | Na pełnej petardzie zamiast Toru pułapek | Zjazd na wózkach bez hamulców, kradzież foteli skokiem i ślizg na hełmie. Opis w `src/downhill/CLAUDE.md` | **Zrobione** |
-| 15 | Podłączyć nowe nagrania | Etapy 11–21 są nagrane w komplecie. Jak, jest w `HANDOFF.md`, „Dźwięki” | |
+| 15 | Podłączyć nowe głosy | Odgłosy, tła i muzyka są już w grze. Zostały kwestie i 100 słów do Dyktanda. Jak, jest w `HANDOFF.md`, „Dźwięki” | |
 
 [Pięć reakcji generałów](../src/campaign/CLAUDE.md#reakcje-generałów) jest w poczekalni i na podium. Wspólne gesty wymagają serwera z obsługą reakcji. Na starszym serwerze z tym samym numerem zasad widzi je tylko nadawca.
 
@@ -75,9 +75,8 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 ## 2. Poza kolejką
 
-- **Nagrania z etapów 11–21 robi drugi czat** według [polecenia](audio/PROMPT.md): 1419 plików, czyli wszystko, czego brakuje grze. Gdy pojawią się na gałęzi `dzwieki`, podłącz je według `HANDOFF.md`. Do tego czasu używaj tego, co jest w `src/ui/effects.json`. Części starych kwestii autor nie chciał, więc ich nie przywracaj.
+- **Nagrania są w komplecie** (etapy 1–21). Używaj tylko tego, co jest w `src/ui/effects.json` i `src/data/clips.json`, a czego brakuje, dopisz do zamówienia w `docs/audio/`. Części starych kwestii autor nie chciał (`retired`), więc ich nie przywracaj.
 - **`BUGS.md`**: błędy, które zgłasza drugie AI. Przejrzyj między większymi zadaniami.
-- **Koniec czasu ma [zamówienie na 30 nagrań](audio/ODLICZANIE-15.md)** w etapie 15. Gdy przyjdą, podłącz je w `src/ui/ending.ts` (liczby i gong) i w `Synth.warning` (dzwonek). Do tego czasu gra używa `tick`, `tick_last` i `control_bell`.
 - Pięć minigier jest rozpisanych w `IDEAS.md` i czeka na „tak” autora.
 - Co autor jeszcze rozważa i co odpadło, jest na końcu `IDEAS.md`.
 

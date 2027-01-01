@@ -26,7 +26,7 @@ export class Sound extends Synth {
   /** Na dachu nie gra orkiestra, a pod butami jest beton z papą. */
   place(hall: Hall): void {
     const roof = hall.key === 'roof';
-    this.scene = roof ? 'amb_yard' : 'amb_ball';
+    this.scene = roof ? 'amb_rooftop' : 'amb_ball';
     this.music = roof ? null : 'music_ball';
     this.ground = roof ? 'step_concrete' : 'step_parquet';
     this.settle();
@@ -38,6 +38,7 @@ export class Sound extends Synth {
     const sideOf = (x: number) => (x / hall.width) * 1.4 - 0.7;
     for (const e of events) {
       if (e.type === 'go') this.opening();
+      if (e.type === 'stand') this.effect('swap_up', e.body === myBody ? 0.6 : 0.2);
       if (e.type === 'over') this.finale(results(state).places[human]!, state.players.length);
       const at = 'body' in e ? pan(e.body) : 0;
       const own = 'body' in e && e.body === myBody;
@@ -93,6 +94,7 @@ export class Sound extends Synth {
 
   /** Broń zdjęta ze stojaka. */
   pick(near = 1): void {
+    if (this.effect('rack_take', near * 0.7)) return;
     this.tone({ from: 1250, to: 1180, time: 0.09, type: 'triangle', volume: near * 0.16 });
     this.hiss({ time: 0.06, volume: near * 0.3, from: 2400, filter: 'bandpass', sharp: 4 });
   }

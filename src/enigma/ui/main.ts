@@ -102,7 +102,7 @@ export const openEnigma: OpenMinigame = (stage) => {
     controls.clear();
     carry = 0;
     voices.reset();
-    announcer.reset();
+    announcer.reset(human, sound);
     ending.reset();
     world.reset(cast);
   }

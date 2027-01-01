@@ -13,6 +13,7 @@ import { lastPhoto } from './film.ts';
 import { plain } from './plain.ts';
 import { podium, stopPodium } from './podium.ts';
 import { Synth } from './synth.ts';
+import { tunesHtml } from './tunes.ts';
 
 export type Choice = { general: number; difficulty: Difficulty };
 export type CardHandlers = { onPlay: () => void; onMenu: () => void; onLeave: () => void; onResume: () => void; onChoice: () => void };
@@ -205,6 +206,7 @@ export class Cards {
       'pause',
       `<div class="slate"><h1>${live ? COMMON.live : CARDS.paused}</h1>${live ? `<p>${COMMON.liveLead}</p>` : ''}${more}
       <button type="button" class="press" data-act="resume">${CARDS.resume}</button>
+      ${tunesHtml()}
       <div class="row"><button type="button" class="link-like" data-act="sound">${this.sound.muted ? CARDS.soundOn : CARDS.soundOff}</button>
       ${this.linked ? `<button type="button" class="link-like" data-act="leave">${CARDS.giveUp}</button>` : `<button type="button" class="link-like" data-act="menu">${CARDS.menu}</button>`}</div></div>`,
     );

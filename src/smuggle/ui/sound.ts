@@ -6,6 +6,7 @@ import type { GameEvent, SmuggleState } from '../sim/types.ts';
 /** Dźwięki Przemytu. */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_customs';
+  protected override readonly music = 'music_sneak';
   protected override readonly ground = 'step_concrete';
 
   onEvents(events: readonly GameEvent[], human: number, state: SmuggleState): void {
@@ -13,6 +14,7 @@ export class Sound extends Synth {
       if (e.type === 'go') this.opening();
       if (e.type === 'over') this.finale(placesOf(state)[human]!, state.players.length);
       if (e.type === 'pack' && e.round) this.effect('jingle_round', 0.5);
+      if (e.type === 'put' && e.player === human && e.inside) this.effect('smuggle_slot', 0.6);
       if (e.type === 'ready') this.effect('case_close', e.player === human ? 0.7 : 0.18);
       if (e.type === 'scan') {
         this.effect('belt_start', 0.4);

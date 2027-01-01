@@ -19,7 +19,7 @@ Każdy ma swój przecięty na pół przedział i dwóch sąsiadów. Wody nie da 
 - Nic pod ścianą nie sięga wyżej niż metr, bo wyżej robią się dziury (`ROOM.holes`).
 - Co napisać przy tym, przy czym się stoi, decyduje `promptOf` w `ui/hud.ts`, razem z powodem, dla którego czegoś teraz nie można.
 - Strzałki na grodzi: złote, gdy woda idzie od Ciebie, czerwone, gdy do Ciebie, białe u innych.
-- Dźwięki są pożyczone. Własne są zamówione w etapie 17 (`docs/audio/EFEKTY-16.md`).
+- Dźwięki to własne nagrania `sub_…`.
 
 ## Pomiar
 

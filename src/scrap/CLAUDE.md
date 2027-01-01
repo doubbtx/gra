@@ -19,7 +19,7 @@ Każdy składa auto z tych samych osiemnastu kafelków (po trzy na podwozie, sil
 - **Czytelność** (`tags` w `ui/hud.ts` i wspólne `src/ui/duel.ts`): imię ma tylko ten na celowniku, ten, z kim się bijesz, i ten, na kim masz odwet. Dalej niż 24 m zostaje sam pasek życia. Czerwony pasek na dole znaczy „reaguj teraz” (`danger`), a papierowy tylko informuje (`trouble`). Cudze dalekie bójki sypią mniej iskier (`share` w `ui/bits.ts`).
 - **Widok z kabiny** jest w `shoot` w `ui/world.ts`. Kamera siedzi w aucie (`EYE`), mysz obraca głowę względem maski, a gdy odpoczywa 1,3 s, głowa sama wraca do przodu. Własna broń z dachu stoi przy prawym ramieniu, silnik jest niższy, a broń z przodu wyżej, żeby było je widać zza maski. Lusterko to drugi obraz z kamery nad tyłem, rysowany co drugą klatkę.
 - **Maska** odpada przy 60% życia, a od 30% auto dymi i pęka szyba. To tylko widok.
-- **Dźwięki** są pożyczone z innych minigier. Nowych nagrań nie będzie.
+- **Dźwięki** to własne nagrania `scrap_…`. Silnik zależy od podwozia, a odgłos maszyny od najbliższej maszyny, bo stan zna tylko przyczynę `machine`.
 
 ## Co mówi autor
 

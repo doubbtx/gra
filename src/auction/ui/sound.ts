@@ -5,6 +5,7 @@ import type { AuctionState, GameEvent } from '../sim/types.ts';
 /** Dźwięki Przetargu: młotek, rosnąca cena i buty. */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_depot';
+  protected override readonly music = 'music_table';
   private tickAt = 0;
 
   onEvents(events: readonly GameEvent[], human: number, state: AuctionState): void {
@@ -38,7 +39,7 @@ export class Sound extends Synth {
       if (e.type === 'duck' && e.player === human) this.effect('whoosh_light', 0.5);
       if (e.type === 'throw') this.effect('boot_throw', 0.8, { pan });
       if (e.type === 'hit') this.effect('boot_hit', e.to === human ? 1 : 0.7, { pan });
-      if (e.type === 'miss') this.effect('hat_miss', 0.6, { pan });
+      if (e.type === 'miss') this.effect('boot_miss', 0.7, { pan });
     }
     // Im wyższa cena, tym szybciej i wyżej stuka licznik.
     if (state.phase !== 'bid' || inGrace(state) || state.tick < this.tickAt) return;

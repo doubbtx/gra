@@ -1,6 +1,8 @@
 import type { Announcer } from './announcer.ts';
 import type { Synth } from './synth.ts';
 
+type EndingSound = Pick<Synth, 'countdown' | 'warning' | 'timeUp'>;
+
 const SECOND = 60;
 /** Ostrzeżenie przed końcem. Tyle samo mówi nagrana pani Halinka. */
 const WARNING = 20;
@@ -29,13 +31,13 @@ export class Ending {
   private readonly root = document.createElement('div');
   private readonly digits = document.createElement('b');
   private readonly note = document.createElement('span');
-  private readonly sound: Pick<Synth, 'tick' | 'warning'>;
+  private readonly sound: EndingSound;
   private readonly announcer: Pick<Announcer, 'say'>;
   private shown = 0;
   private warned = true;
   private timer = 0;
 
-  constructor(ui: HTMLElement, sound: Pick<Synth, 'tick' | 'warning'>, announcer: Pick<Announcer, 'say'>) {
+  constructor(ui: HTMLElement, sound: EndingSound, announcer: Pick<Announcer, 'say'>) {
     this.sound = sound;
     this.announcer = announcer;
     this.root.className = 'ending';
@@ -54,7 +56,11 @@ export class Ending {
   /** Do wywołania po każdym ticku, w którym gra człowiek. */
   watch(clock: Clock | null): void {
     const seconds = clock ? Math.ceil(clock.left / SECOND) : 0;
-    if (!clock || seconds <= 0) return this.count(0);
+    if (!clock || seconds <= 0) {
+      // Gwizdek tylko wtedy, gdy czas naprawdę doszedł do zera, a nie gdy ktoś skończył wcześniej.
+      if (this.shown === 1) this.sound.timeUp();
+      return this.count(0);
+    }
     const from = countFrom(clock.whole);
     if (clock.whole >= LONG * SECOND) {
       if (seconds > WARNING) this.warned = false;
@@ -80,7 +86,7 @@ export class Ending {
     this.warn('');
     void this.digits.offsetWidth;
     this.digits.classList.add('thump');
-    this.sound.tick(seconds <= 3);
+    this.sound.countdown(seconds);
   }
 
   private warn(text: string): void {

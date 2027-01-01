@@ -23,6 +23,7 @@ const FAR = 65;
 /** Dźwięki Rajdu. Wszystko słychać z miejsca kierowcy: z której strony i jak daleko. */
 export class Sound extends Synth {
   protected override readonly scene = null;
+  protected override readonly music = 'music_chase';
   private turn = 0;
 
   onEvents(events: readonly GameEvent[], state: RallyState, human: number, gas: number): void {
@@ -71,13 +72,13 @@ export class Sound extends Synth {
         if (!e.armour) this.effect('engine_choke', loud * 0.9, { pan, delay: 0.12 });
       }
       if (e.type === 'mortar') {
-        if (!this.effect('cannon', v * 1.2, { pan, wet: 0.3, rate: 0.85 })) this.gunshot(v * 0.9, Math.max(0, 1 - far / FAR), pan);
+        if (!this.effect('rally_mortar', v * 1.2, { pan, wet: 0.2 })) this.gunshot(v * 0.9, Math.max(0, 1 - far / FAR), pan);
         // Świst pocisku słychać tam, gdzie zaraz spadnie, i urywa się w chwili wybuchu.
         const there = place(r.x + r.aimX, r.y + r.aimY);
         this.effect('shell_whistle', there.v * 0.7, { pan: there.pan, ends: flightOf(Math.hypot(r.aimX, r.aimY)) / TICKS_PER_SECOND });
       }
       if (e.type === 'post' && mine) this.bonk(0.5);
-      if (e.type === 'prize' && mine) this.fanfare([784, 1047], 0.08);
+      if (e.type === 'prize' && mine) this.effect('cue_point', 0.6);
       if (e.type === 'broken') this.crunch(mine ? 1 : v * 0.5, pan);
       if (e.type === 'part') {
         const loud = mine ? 1 : v * 0.7;
@@ -94,8 +95,8 @@ export class Sound extends Synth {
         this.tone({ from, time: 0.08, volume: 0.28 });
         this.tone({ from: from * 1.335, time: 0.12, volume: 0.28, delay: 0.06 });
       }
-      if (e.type === 'bank' && mine && e.points > 150) this.fanfare(e.points > 3000 ? [784, 988, 1175, 1568] : e.points > 1000 ? [784, 988, 1175] : [784, 988], 0.07);
-      if (e.type === 'lost' && mine && e.points > 150) this.tone({ from: 392, to: 130, time: 0.4, type: 'sawtooth', volume: 0.2 });
+      if (e.type === 'bank' && mine && e.points > 150) this.effect(e.points > 1000 ? 'cue_big' : 'cue_point', e.points > 3000 ? 0.8 : 0.6);
+      if (e.type === 'lost' && mine && e.points > 150) this.effect('cue_minus', 0.7);
       if (e.type === 'lost' && e.by === human && e.taken > 0) for (let i = 0; i < 4; i++) this.tone({ from: 1320 + i * 220, time: 0.05, volume: 0.22, delay: 0.05 + i * 0.05 });
       if (e.type === 'spin' && !mine) this.hiss({ time: 0.6, volume: v * 0.5, from: 2300, to: 1500, filter: 'bandpass', sharp: 7, attack: 0.03, pan });
       if (e.type === 'knock' && e.cause !== 'soup') this.crunch(mine ? 0.8 : v * 0.4, pan);
@@ -107,10 +108,10 @@ export class Sound extends Synth {
         this.tone({ from: mine ? 620 : 520, to: 90, time: 0.95, type: 'triangle', volume: mine ? 0.3 : v * 0.12, pan });
         if (mine) this.clunk(0.5, pan);
       }
-      if (e.type === 'back' && mine) this.tone({ from: 392, to: 587, time: 0.14, volume: 0.25 });
+      if (e.type === 'back' && mine) this.effect('cue_back', 0.6);
       if (e.type === 'land' && (mine || far < 25) && !this.effect('car_land', mine ? 0.9 : v * 0.4, { pan })) this.clunk(mine ? 0.7 : v * 0.3, pan);
-      if (e.type === 'lap' && mine) this.fanfare([659, 880], 0.1);
-      if (e.type === 'flown' && mine) this.fanfare(e.points > 2500 ? [784, 988, 1319, 1568] : [784, 988, 1319], 0.09);
+      if (e.type === 'lap' && mine) this.effect('cue_ready', 0.6);
+      if (e.type === 'flown' && mine) this.effect('cue_big', 0.7);
       if (e.type === 'finish') mine ? this.fanfare([659, 784, 1047], 0.12) : this.tone({ from: 700, time: 0.08, volume: 0.12 });
     }
     if (this.turn++ % HUM_TICKS === 0) this.engines(state, human, gas);

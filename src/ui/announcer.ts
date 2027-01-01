@@ -1,5 +1,6 @@
 import { recorded } from '../data/clips.ts';
 import { NARRATOR, NARRATOR_LINES, type Announcement } from '../data/narrator.ts';
+import type { Synth } from './synth.ts';
 
 /** Tyle milisekund mija między zwykłymi komunikatami. Początek, koniec i ostatnie sekundy nie czekają. */
 const QUIET_MS = 16_000;
@@ -13,14 +14,18 @@ export class Announcer {
   private readonly play: (line: string) => boolean;
   private spokeAt = -Infinity;
   private leader = -1;
+  private me = -1;
+  private sound: Pick<Synth, 'effect'> | null = null;
 
   /** `play` puszcza kwestię i mówi, czy się udało. */
   constructor(play: (line: string) => boolean) {
     this.play = play;
   }
 
-  /** Nowa partia. */
-  reset(): void {
+  /** Nowa partia. `me` to gracz przy tym komputerze: słyszy, gdy wychodzi na prowadzenie i gdy je traci. */
+  reset(me = -1, sound: Pick<Synth, 'effect'> | null = null): void {
+    this.me = me;
+    this.sound = sound;
     this.leader = -1;
     this.spokeAt = -Infinity;
   }
@@ -48,6 +53,8 @@ export class Announcer {
     const first = points.indexOf(best);
     if (best <= 0 || first === this.leader || points.lastIndexOf(best) !== first) return;
     if (this.leader >= 0) this.say('lead');
+    if (first === this.me) this.sound?.effect('cue_lead', 0.5);
+    else if (this.leader === this.me) this.sound?.effect('cue_lead_lost', 0.5);
     this.leader = first;
   }
 }
