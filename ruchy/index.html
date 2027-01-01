@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Próba biegu · Za dużo generałów</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#191723;color:#f8eedc;font:550 16px Rubik,system-ui}
+    main{max-width:1640px;margin:auto;padding:clamp(12px,3vw,48px)}
+    h1{font-size:clamp(30px,4vw,60px);margin:0 0 18px;font-weight:900;color:#ffbe35;text-shadow:0 4px #0e0e17}
+    nav,fieldset{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:0;margin:0;padding:0}
+    nav{justify-content:space-between;margin:16px 0}
+    button,select{cursor:pointer;background:#393345;color:inherit;border:0;border-radius:8px;font:700 15px Rubik,system-ui;padding:11px 14px;box-shadow:0 3px #100f17}
+    button:hover,select:hover{background:#565064}
+    button[aria-pressed=true]{color:#241f2b;background:#ffbf3a}
+    section{overflow:auto;border-radius:14px;background:#282c42}
+    #stage{min-width:1060px;background:linear-gradient(#24283e,#424864 78%,#68718b 93.5%,#adaab1 93.5%,#34384e 94%)}
+    canvas{display:block;width:100%;height:auto}
+    #names{display:grid;grid-template-columns:repeat(8,1fr);text-align:center;padding:11px 0}
+    #strip{background:linear-gradient(#232940,#4b526d 94%,#9ca8ba 94%,#34384e 95%);min-width:1060px}
+    label{display:flex;align-items:center;gap:9px}
+    a{color:#ffca58}
+    p{color:#c3bdd2;font-size:14px}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Próba biegu</h1>
+  <nav>
+    <fieldset id="mode" aria-label="Ruch">
+      <button value="idle">Spoczynek</button><button value="start">Ruszanie</button>
+      <button value="run" aria-pressed="true">Bieg</button><button value="stop">Hamowanie</button>
+    </fieldset>
+    <fieldset aria-label="Podgląd">
+      <button id="side" aria-pressed="true">Z boku</button>
+      <button id="slow" aria-pressed="true">Tempo ×0,25</button>
+      <button id="calm">Mniej ruchu</button>
+      <button id="pause">Pauza</button>
+    </fieldset>
+  </nav>
+  <section><div id="stage"></div><div id="names" style="min-width:1060px"></div></section>
+  <nav>
+    <label>Osiem klatek z boku <select id="who"></select></label>
+    <a id="save" download="bieg.png">Zapisz pasek PNG</a>
+  </nav>
+  <section><canvas id="strip" width="1920" height="320"></canvas></section>
+  <p id="calls"></p>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>
