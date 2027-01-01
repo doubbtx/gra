@@ -79,9 +79,15 @@ u { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
 .title span { padding: 3px 10px 4px; border-radius: 7px; background: var(--ink); color: var(--paper); font-size: 0.72em; font-weight: 700; }
 .title.me { background: var(--gold); }
 .action { position: absolute; left: 50%; bottom: 18px; translate: -50% 0; min-height: 60px; font-size: 26px; }
-.action.mine { background: var(--paper); }
-.action i { color: var(--red); }
-.action u { width: 13px; height: 13px; }
+.action.mine:enabled { background: var(--paper); }
+.title b { max-width: 22vw; overflow: hidden; text-overflow: ellipsis; }
+.action { white-space: nowrap; }
+.action small { font-size: .73em; font-weight: 700; }
+.action b {
+  min-width: 3.5em; padding: 2px 6px; border-radius: 8px; background: var(--ink);
+  color: #fff; font-size: .9em; font-variant-numeric: tabular-nums;
+}
+.action b.late { background: #a51d35; }
 .tags { position: absolute; inset: 0; }
 .tags span { position: absolute; left: 0; top: 0; }
 .tags span::after { content: ''; display: block; width: 0; margin: 0 auto; border: 11px solid transparent; border-top: 14px solid var(--paper); border-bottom: 0; }

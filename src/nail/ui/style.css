@@ -45,9 +45,13 @@
 .gift.good { background: var(--gold); }
 
 .tools { right: 22px; bottom: 16px; }
-.tools > div { display: grid; justify-items: center; gap: 4px; opacity: 0.620; }
-.tools .can { opacity: 1; }
-.tools .none { opacity: 0.300; }
+.tools > div { display: grid; justify-items: center; grid-template-rows: 74px 30px auto; align-items: center; gap: 4px; width: 142px; }
+.tools .blocked i, .tools .blocked kbd { background: #535260; color: #efeef2; }
+.tools .blocked b { background: #d3d0d5; }
+.tools em {
+  width: 90px; height: 12px; border: 3px solid var(--ink); border-radius: 6px;
+  background: linear-gradient(to right, var(--gold) var(--recovery), #464350 var(--recovery));
+}
 .tools i { position: relative; display: grid; place-items: center; width: 74px; height: 74px; border: 3px solid var(--ink); border-radius: 14px; background: var(--red); color: #fff; rotate: -3deg; }
 .tools svg { width: 50px; height: 50px; }
 .tools b { position: absolute; right: -10px; top: -10px; display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid var(--ink); border-radius: 50%; background: var(--gold); color: var(--ink); font: 900 17px/1 Rubik, system-ui, sans-serif; }

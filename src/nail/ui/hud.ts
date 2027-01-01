@@ -3,7 +3,7 @@ import { apart } from '../../ui/apart.ts';
 import { plain } from '../../ui/plain.ts';
 import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { canPick, nailOf } from '../sim/nail.ts';
+import { canFist, canPick, nailOf } from '../sim/nail.ts';
 import type { NailState, Player } from '../sim/types.ts';
 import type { World } from './world.ts';
 
@@ -19,6 +19,21 @@ const ICONS = [
 function clock(ms: number, all: readonly Player[]): string {
   const twin = all.filter((p) => p.done === 1 && Math.floor(p.ms / 10) === Math.floor(ms / 10)).length > 1;
   return twin ? (ms / 1000).toFixed(3).replace('.', ',') : (Math.floor(ms / 10) / 100).toFixed(2).replace('.', ',');
+}
+
+// Pasek liczy tylko blokadę po pięści. Czas puszczenia gwoździa pozostaje ukryty.
+export function fistStatus(state: NailState, human: number) {
+  const p = state.players[human]!;
+  const ready = canFist(state, human);
+  if (!p.done && (state.phase === 'wait' || state.phase === 'go') && state.tick < p.numb) {
+    return { ready, reason: 'numb', progress: 1 - (p.numb - state.tick) / RULES.fist.lock } as const;
+  }
+  if (!p.fists) return { ready, reason: 'empty', progress: 0 } as const;
+  const elapsed = state.tick - state.slam.at;
+  if (state.phase === 'wait' && !p.done && elapsed < RULES.fist.jolt) {
+    return { ready, reason: 'jolt', progress: elapsed / RULES.fist.jolt } as const;
+  }
+  return { ready, reason: 'fist', progress: 0 } as const;
 }
 
 /** Karta gwoździa, własny wynik, tabliczki rywali, pięść i kłopoty. */
@@ -75,8 +90,10 @@ export class Hud {
     const icon = me.picks && state.phase === 'score' ? ICONS[nail.gift]! : slam ? FIST : me.trouble ? ICONS[me.trouble - 1]! : '';
     this.fill('.gift', `${icon}<span>${line}</span>`);
 
-    const can = state.phase === 'wait' && nail.kind !== 'knock' && me.fists > 0 && !me.done;
-    this.fill('.tools', `<div class="${me.fists ? '' : 'none'}${can ? ' can' : ''}"><i>${FIST}<b>${me.fists}</b></i><kbd>E</kbd><span>${TEXTS.fist}</span></div>`);
+    const { ready, reason, progress } = fistStatus(state, human);
+    const recovering = reason === 'numb' || reason === 'jolt';
+    this.fill('.tools', `<div class="${ready ? 'can' : 'blocked'}" aria-disabled="${!ready}"><i>${FIST}<b>${me.fists}</b></i>${recovering ? '<em></em>' : '<kbd>E</kbd>'}<span>${TEXTS[reason]}</span></div>`);
+    if (recovering) this.find('.tools').style.setProperty('--recovery', `${progress * 100}%`);
   }
 
   private mine(state: NailState, me: Player, kind: string): void {

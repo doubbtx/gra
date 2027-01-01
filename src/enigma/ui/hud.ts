@@ -8,6 +8,12 @@ import { TEXTS } from '../data/texts.ts';
 import { canTry, cipherOf, isBusy, isFake, packed, placesOf, victimsOf } from '../sim/enigma.ts';
 import type { EnigmaState, Input, Report, Try } from '../sim/types.ts';
 
+/** Pomijamy końcową sekundę na przeczytanie meldunku, gdy nikt już nie może nadać próby. */
+export function firstSolver(state: EnigmaState): number {
+  if (state.phase !== 'crack' || state.phaseEndsAt >= state.phaseAt + RULES.crackTicks || !state.players.some(isBusy)) return -1;
+  return state.players.findIndex((p) => p.cracked === 1);
+}
+
 type Handlers = CardHandlers & { onInput: (input: Partial<Input>) => void; onKey: () => void };
 /** Gdzie na ekranie wisi taśma gracza: środek jej dolnego brzegu. */
 type Spot = { x: number; y: number };
@@ -27,6 +33,7 @@ const pegs = ({ good, placed }: Report, places: number): string =>
 export class Hud {
   private readonly bar: HTMLElement;
   private readonly clock: HTMLElement;
+  private readonly rush: HTMLElement;
   private readonly chips: HTMLElement;
   private readonly desk: HTMLElement;
   private readonly strips: HTMLElement;
@@ -55,13 +62,14 @@ export class Hud {
     this.handlers = handlers;
     root.innerHTML = `
       <div class="strips"></div>
-      <header class="bar" hidden><span class="clock"></span><ol class="chips"></ol></header>
+      <header class="bar" hidden><span class="clock"></span><span class="rush" aria-live="polite"></span><ol class="chips"></ol></header>
       <section class="desk" hidden></section>
       <div class="big" aria-live="assertive"></div>
       <p class="note" aria-live="polite"></p>`;
     const find = (name: string) => root.querySelector<HTMLElement>(name)!;
     this.bar = find('.bar');
     this.clock = find('.clock');
+    this.rush = find('.rush');
     this.chips = find('.chips');
     this.desk = find('.desk');
     this.strips = find('.strips');
@@ -130,7 +138,10 @@ export class Hud {
     const seconds = cracking ? Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND) : 0;
     const clock = cracking ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : `${state.round + 1}/${RULES.ciphers.length}`;
     if (this.clock.textContent !== clock) this.clock.textContent = clock;
-    this.clock.classList.toggle('late', cracking && seconds <= 10);
+    const first = firstSolver(state);
+    const rush = first < 0 ? '' : first === human ? TEXTS.first : TEXTS.cracked(GENERALS[cast[first]!]!.name);
+    if (this.rush.textContent !== rush) this.rush.textContent = rush;
+    this.clock.classList.toggle('late', cracking && (first >= 0 || seconds <= 10));
     if (state.players[human]!.fakes < 1) this.lying = false;
     if (state.phase === 'countdown') this.announce(String(Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND)));
     else this.announce(state.phase === 'ready' ? TEXTS.round(state.round + 1) : '', state.phase === 'ready' ? TEXTS.cipher(cipherOf(state)) : '');

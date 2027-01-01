@@ -2,7 +2,7 @@
 
 **Zacznij od wspólnej belki i konkretnej gry, którą masz zmienić.** Jeden arkusz odpowiada za słaby kontrast nicków w wielu grach. W Kłamcy już istnieje napis „Twój ruch”, a w Portrecie już jest licznik braków. Doprecyzuj je tam, gdzie gracz patrzy przed kliknięciem.
 
-Stan kodu `c8177a6` · mysz i klawiatura · Chromium 1366×768 · 26 osobnych stron i ekran rozkazów. Pełny kadr każdej gry sprawdzony przy jednym momencie partii. Pozostałe sytuacje opisano na podstawie kodu i wskazano próby do wykonania. To historyczny pomiar. Późniejsze zmiany w Egzaminie i próby dla wszystkich gier opisuje [audyt czasu i decyzji](AUDYT-CZASU.md). Telefon służy autorowi do podglądu.
+Stan kodu `c8177a6` · mysz i klawiatura · Chromium 1366×768 · 26 osobnych stron i ekran rozkazów. Pełny kadr każdej gry sprawdzony przy jednym momencie partii. Pozostałe sytuacje opisano na podstawie kodu i wskazano próby do wykonania. To historyczny pomiar. Późniejsze zmiany w Egzaminie, [pięciu kolejnych grach](AUDYT-CZASU.md#pięć-poprawionych-gier) i próby dla wszystkich gier opisuje [audyt czasu i decyzji](AUDYT-CZASU.md). Telefon służy autorowi do podglądu.
 
 ## Standard UI dla wszystkich minigier
 
@@ -182,7 +182,7 @@ Numeracja według `src/campaign/data/minigames.ts`. W nagłówku jest klucz stro
 
 **Kadr i kod.** Wyciszenie pokazuje wersję ze słuchu. Maszyna ma stany zacięcia, wysyłania i przyjęcia. Pierwsza poprawna odpowiedź może skrócić termin. `sim/dictation.ts` → `write`, `ui/hud.ts` → `.state`, `.answer`.
 
-**Próba.** Oddaj błędne słowo z i bez ściągi. „Popraw za 2 s” ma wynikać z `jamUntil`. Gdy zegar naprawdę przeskoczy, wyjaśnij zmianę przy zegarze. Po ujawnieniu porównaj faktyczną pomyłkę z wzorem za pomocą podkreślenia i pary liter. Przed końcem nie ujawniaj pisowni. Nie zasłaniaj kartki informacją o kleksie.
+**Próba.** Oddaj błędne słowo z i bez ściągi. „Popraw za 2 s” ma wynikać z `jamUntil`. Przy skróceniu czasu na kartce jest już wyjaśnienie i licznik. Po ujawnieniu porównaj faktyczną pomyłkę z wzorem za pomocą podkreślenia i pary liter. Przed końcem nie ujawniaj pisowni. Nie zasłaniaj kartki informacją o kleksie.
 
 ### 10 · Egzamin na generała · exam · 6 s
 
@@ -206,7 +206,7 @@ Numeracja według `src/campaign/data/minigames.ts`. W nagłówku jest klucz stro
 
 **Kadr i kod.** Pusta walizka, czarny ekran podglądu, „W walizce 0 z 7” i aktywne „Gotowe”. Brak butelek jest poprawną taktyką. `ui/hud.ts`, `data/texts.ts` → `loot`, `noChecks`, `mine`.
 
-**Próba.** Przy pustej walizce dodaj na monitorze „Pusta walizka”. Usuń napis po pierwszym przedmiocie. Utrzymaj różnicę między pustym obrazem, zakłóceniem i uszkodzonym podglądem, bez poprawiania widoczności ukrytych przedmiotów. Podczas kontroli podpisz spację zgodnie z właścicielem walizki.
+**Próba.** Przy pustej walizce dodaj na monitorze „Pusta walizka”. Usuń napis po pierwszym przedmiocie. Utrzymaj różnicę między pustym obrazem, zakłóceniem i uszkodzonym podglądem, bez poprawiania widoczności ukrytych przedmiotów. Podpis spacji i czas na kontrolę zależą już od właściciela walizki.
 
 ### 13 · Enigma · enigma · 6,5 s
 
@@ -302,7 +302,7 @@ Numeracja według `src/campaign/data/minigames.ts`. W nagłówku jest klucz stro
 
 **Kadr i kod.** Na obrazie widać otwartą dłoń. W `ui/world.ts` → `hand` także zmyłka nr 1 i uderzenie pięścią podczas `wait` ustawiają `open`. Właściwe puszczenie w `go` otwiera dłoń po 12 ms, lecz `sim/nail.ts` → `strike` dla zwykłego gwoździa karze próby poniżej 90 ms. „Łokieć” osobno trzęsie kamerą. To trzy różne zjawiska. Samo usunięcie łokcia może pozostawić problem.
 
-**Nowa rozbieżność.** W `ui/hud.ts` → `.tools` lokalne `can` pomija blokady, które sprawdza `canFist`. Przez 22 kroki po wstrząsie i 26 kroków dla wykonawcy ikona E może sugerować gotowość. Użyj istniejącego warunku. To osobna sprawa od oceny uderzenia młotkiem.
+**Poprawione.** Ikona E używa `canFist`. W trakcie blokady wyświetla przyczynę i pasek. Nadal osobno oceniaj zachowanie ręki z młotkiem, zmyłki i szturchanie.
 
 **Próba.** Nagraj na PC zwykły gwóźdź ze zmyłką, pięścią, łokciem i bez efektów. Podczas zmyłki zachowaj widoczny chwyt. Sprawdź tę samą fazę przy 30 i 60 klatkach na sekundę. Dla zwykłego gwoździa porównaj 89 i 90 ms, bez innych blokad. Osobno sprawdź śrubę, puknięcia i powrót dłoni przy długim gwoździu. Nie rozwiązuj tego wielkim „TERAZ”, które zastąpiłoby obserwację ręki.
 

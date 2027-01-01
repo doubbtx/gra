@@ -8,9 +8,14 @@ import { GUN_NAMES, TYPES } from '../data/parts.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { angleFor, BULLET, isAlive, isArmed, isBuilding, isDark, isHidden, isWhole, moveOf, placesOf, slideAt, twistOf } from '../sim/assembly.ts';
-import type { AssemblyState, GameEvent } from '../sim/types.ts';
+import type { AssemblyState, GameEvent, Player } from '../sim/types.ts';
 import { adviceFor, stepsOf } from './guide.ts';
 import type { Drawing, Spot } from './world.ts';
+
+export function armedRivals(state: AssemblyState, human: number): number[] {
+  if (state.phase !== 'build' || !isAlive(state.players[human]!)) return [];
+  return state.players.flatMap((p, id) => id !== human && isArmed(p) ? [id] : []);
+}
 
 type Handlers = CardHandlers;
 
@@ -24,6 +29,7 @@ const BLOT = [[0, 0, 1], [0.75, 0.3, 0.55], [-0.7, 0.35, 0.6], [0.2, -0.8, 0.5],
 export class Hud {
   private readonly bar: HTMLElement;
   private readonly clock: HTMLElement;
+  private readonly rush: HTMLElement;
   private readonly chips: HTMLElement;
   private readonly tags: HTMLElement;
   private readonly paper: HTMLElement;
@@ -67,12 +73,13 @@ export class Hud {
       <div class="blind" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 88 Q8 74 30 72 T72 60 Q96 54 70 50 T28 42 Q4 38 30 32 T74 20 Q90 12 66 10" /></svg><p>${TEXTS.blind}</p></div>
       <p class="alarm" role="alert" hidden></p>
       <i class="cross" hidden></i>
-      <header class="bar" hidden><span class="clock"></span><ol class="chips"></ol></header>
+      <header class="bar" hidden><span class="clock"></span><span class="rush" aria-live="polite"></span><ol class="chips"></ol></header>
       <div class="big" aria-live="assertive"></div>
       <p class="note" aria-live="polite"></p>`;
     const find = (name: string) => root.querySelector<HTMLElement>(name)!;
     this.bar = find('.bar');
     this.clock = find('.clock');
+    this.rush = find('.rush');
     this.chips = find('.chips');
     this.tags = find('.tags');
     this.paper = find('.paper');
@@ -140,7 +147,6 @@ export class Hud {
       if (e.type === 'shot' && e.hit && e.at === human) text = TEXTS.shotBy(name(e.player));
       if (e.type === 'burst' && e.player === human) text = TEXTS.burstYou;
       if (e.type === 'wasted' && e.player === human) text = TEXTS.wastedYou;
-      if (e.type === 'armed' && e.player !== human && isBuilding(state.players[human]!) && state.players.filter((p) => p.armedAt >= 0).length === 1) text = TEXTS.rush(name(e.player), Math.round((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND));
       if (e.type === 'table') text = TEXTS.table;
       if (e.type === 'slam' && e.player !== human && isBuilding(state.players[human]!) && state.players[human]!.readyAt > state.tick + 30) text = TEXTS.hints.shaken;
       if (e.type === 'show' || e.type === 'tally') this.news.until = 0;
@@ -156,7 +162,12 @@ export class Hud {
     const seconds = building ? Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND) : 0;
     const clock = building ? `0:${String(seconds).padStart(2, '0')}` : `${state.round + 1}/${RULES.rounds.length}`;
     if (this.clock.textContent !== clock) this.clock.textContent = clock;
-    this.clock.classList.toggle('late', building && seconds <= 10);
+    const armed = armedRivals(state, human);
+    const shortened = building && state.phaseEndsAt < state.phaseAt + RULES.buildTicks;
+    const warning = armed.length === 1 ? TEXTS.armed(GENERALS[cast[armed[0]!]!]!.name) : armed.length ? TEXTS.threats(armed.length) : '';
+    const rush = [warning, shortened ? TEXTS.shortened : ''].filter(Boolean).join('\n');
+    if (this.rush.textContent !== rush) this.rush.textContent = rush;
+    this.clock.classList.toggle('late', building && (armed.length > 0 || seconds <= 10));
     this.root.style.setProperty('--bench', `${bench}px`);
     this.root.classList.toggle('under', building && p.down > 4);
     this.root.classList.toggle('dark', isDark(state));
@@ -183,7 +194,7 @@ export class Hud {
     this.updateSteps(state, human, mine);
     this.updateKeys(state, human, mine);
 
-    const gunman = state.players.findIndex((o, id) => id !== human && isArmed(o) && o.aim === human);
+    const gunman = armed.find((id) => state.players[id]!.aim === human) ?? -1;
     const alarm = building && isAlive(p) && gunman >= 0 && !isHidden(p) ? TEXTS.aimed(GENERALS[cast[gunman]!]!.name) : building && twist === 'table' && since > RULES.table.at - RULES.table.warn && since < RULES.table.at && mine ? TEXTS.soon : '';
     this.alarm.hidden = !alarm;
     if (this.alarm.textContent !== alarm) this.alarm.textContent = alarm;
@@ -267,10 +278,11 @@ export class Hud {
   private updateChips(state: AssemblyState, cast: readonly number[], human: number): void {
     const points = state.players.map((p) => p.points);
     const order = points.map((_, id) => id).sort((a, b) => points[b]! - points[a]! || a - b);
-    const key = order.map((id) => `${id}:${points[id]}${isAlive(state.players[id]!)}`).join();
+    const kind = (p: Player) => !isAlive(p) ? 'out' : state.phase === 'build' && isArmed(p) ? 'armed' : '';
+    const key = order.map((id) => `${id}:${points[id]}${kind(state.players[id]!)}`).join();
     if (key === this.chipsKey) return;
     this.chipsKey = key;
-    this.chips.innerHTML = order.map((id) => chip(cast[id]!, this.hats[cast[id]!]!, points[id]!, id === human, isAlive(state.players[id]!) ? '' : 'out')).join('');
+    this.chips.innerHTML = order.map((id) => chip(cast[id]!, this.hats[cast[id]!]!, points[id]!, id === human, kind(state.players[id]!))).join('');
   }
 
   /** Podpisy nad generałami: ile kto ma złożone i kto trzyma nabój. `marked` to ten, w kogo celuje gracz. */

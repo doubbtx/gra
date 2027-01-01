@@ -38,6 +38,9 @@ export const TEXTS = {
     { name: 'Para z grochówki', give: 'Kliknij, komu parują okulary', got: (who: string) => `Paruje Ci. To od: ${who}` },
   ],
   fist: 'Pięść w wieko',
+  numb: 'Ręka zdrętwiała',
+  jolt: 'Wieko drży',
+  empty: 'Brak uderzeń pięścią',
   slam: (who: string) => `${who} wali w wieko`,
   thimble: 'Naparstek uratował palce. Jeszcze raz!',
 } as const;

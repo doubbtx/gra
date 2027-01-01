@@ -79,7 +79,17 @@ kbd {
 .sheet::before { content: ''; position: absolute; left: 22px; right: 22px; top: calc(50% + 3.6cqw); height: 2px; background: #24507a55; }
 .sheet.fresh { translate: 0 100%; transition: none; }
 .sheet.jammed { animation: shake 0.12s linear infinite; }
-.title { font-size: 14px; font-weight: 600; color: #6b6470; }
+.title { width: fit-content; font-size: 14px; font-weight: 600; color: #6b6470; }
+.deadline {
+  position: absolute; top: 6px; right: 20px; z-index: 1;
+  display: flex; gap: 8px; align-items: center; pointer-events: none;
+  max-width: calc(100% - 150px); white-space: nowrap;
+  font-size: clamp(13px, 2.7cqw, 17px); font-weight: 800; color: #8c2033;
+}
+.deadline b { padding: 1px 9px; border-radius: 6px; background: var(--ink); color: white; font: 900 clamp(16px, 3.5cqw, 22px)/1.2 Rubik, sans-serif; font-variant-numeric: tabular-nums; }
+.deadline b:empty { display: none; }
+.deadline b.late { background: #a51d35; }
+.sheet:has(.splat.on) .deadline { background: var(--paper); border-radius: 6px; padding-left: 6px; }
 .sheet input {
   position: absolute;
   inset: 0 22px 0 26px;

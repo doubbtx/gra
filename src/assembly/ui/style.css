@@ -1,5 +1,6 @@
 @import '../../ui/cards.css';
 @import '../../ui/chips.css';
+@import '../../ui/rush.css';
 :root {
   --ink: #241f2b;
   --wall: #35474a;
@@ -61,7 +62,13 @@ kbd {
 .tag { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 2px; padding: 2px 9px 4px; border: 3px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); white-space: nowrap; }
 .tag h3 { margin: 0; font-size: 14px; font-weight: 800; line-height: 1.15; }
 .tag strong, .tag em { font-size: 14px; font-style: normal; font-weight: 700; line-height: 1.1; }
-.tag.armed { background: var(--red); color: #fff; }
+.tag.armed { background: #a51d35; color: #fff; box-shadow: 0 0 0 2px #fff; }
+.chips li.armed { box-shadow: inset 0 0 0 3px #ffb6b9; }
+.chips li.armed::after {
+  content: '!'; grid-area: more; box-sizing: border-box; width: 20px; height: 20px;
+  border-radius: 50%; background: #a51d35; color: #fff; border: 2px solid #fff;
+  font: 900 14px/16px Rubik, sans-serif; text-align: center;
+}
 .tag.armed strong { font-size: 16px; }
 .tag.out { background: #57505f; color: #e4dcd0; }
 .tag.marked { outline: 4px solid var(--gold); }

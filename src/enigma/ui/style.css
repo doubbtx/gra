@@ -1,5 +1,6 @@
 @import '../../ui/cards.css';
 @import '../../ui/chips.css';
+@import '../../ui/rush.css';
 :root {
   --ink: #241f2b;
   --wall: #35474a;

@@ -1,0 +1,16 @@
+/* Miejsce obok zegara na przyczynę skrócenia czasu. */
+.bar .rush {
+  flex: 0 0 min(22vw, 224px);
+  max-width: min(22vw, 224px);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  padding-left: 12px;
+  border-left: 3px solid var(--gold);
+  color: #fff;
+  font: 700 clamp(14px, 1.25vw, 17px)/1.12 Rubik, system-ui, sans-serif;
+}
+.bar .rush:empty { visibility: hidden; }
+.bar .rush::first-line { color: #ffda7e; font-weight: 900; }
+@media (max-width: 900px) {
+  .bar .rush { max-width: 150px; font-size: 13px; padding-left: 6px; }
+}

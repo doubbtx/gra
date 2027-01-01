@@ -10,6 +10,7 @@ import { bottlesOf, isSnowy, ownerOf, shownPart } from '../sim/smuggle.ts';
 import type { Place, SmuggleState } from '../sim/types.ts';
 import { beltModel, caseFilm, caseModel, deskModel, gloveModel, hallModel, podiumModel, screenModel, thingFilm, thingModel, type Case, type Screen } from './models.ts';
 import { homeOf, type Packing } from './packing.ts';
+import { scanAction } from './scan.ts';
 
 export type Frame = {
   state: SmuggleState;
@@ -68,6 +69,7 @@ export class World {
   private readonly loose = new THREE.Group();
   private readonly inside = new THREE.Group();
   private mine: Case | null = null;
+  private viewer = 0;
   private clerks: Clerk[] = [];
   private size = { width: 1, height: 1 };
   private left = 0;
@@ -125,6 +127,7 @@ export class World {
   }
 
   reset(cast: readonly number[], me: number): void {
+    this.viewer = me;
     this.art.refresh();
     for (const { root, luggage } of this.clerks) this.hall.remove(root, luggage.root);
     if (this.mine) this.desk.remove(this.mine.root);
@@ -283,7 +286,7 @@ export class World {
     look.slide.value = scanning ? shownPart(state) - 1 : verdict ? 0 : -1;
     look.snow.value = isSnowy(state) ? 0.94 : 0;
     look.found.value = verdict ? Math.min(1, since * 3) * (this.calm ? 1 : 0.75 + 0.25 * Math.sin(time / 90)) : 0;
-    look.left.value = scanning ? Math.max(0, (state.phaseEndsAt - now) / Math.max(1, state.phaseEndsAt - state.phaseAt)) : -1;
+    look.left.value = scanning ? scanAction(state, this.viewer, alpha).fraction : -1;
     root.position.x = jolt * 0.06;
     root.rotation.z = jolt * 0.012;
     this.belt.machine.position.x = jolt * 0.05;

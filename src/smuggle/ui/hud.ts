@@ -5,9 +5,10 @@ import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { bottlePay, bottlesOf, canCheck, canKick, canPack, findPay, fineOf, isSick, NOBODY, ownerOf, packedOf, placesOf, roomOf } from '../sim/smuggle.ts';
+import { bottlePay, bottlesOf, canPack, findPay, fineOf, isSick, NOBODY, ownerOf, packedOf, placesOf, roomOf } from '../sim/smuggle.ts';
 import type { SmuggleState } from '../sim/types.ts';
 import type { Packing } from './packing.ts';
+import { scanAction } from './scan.ts';
 
 type Handlers = CardHandlers & { onReady: () => void; onHit: () => void };
 type Spot = { x: number; y: number };
@@ -147,13 +148,28 @@ export class Hud {
     const owner = ownerOf(state);
     const scans = state.phase === 'scan';
     const mine = owner === human;
-    this.fill(this.title, scans ? `${state.round}/${state.at}` : '', () => `<span>${TEXTS.whose(state.at + 1, state.queue.length)}</span>${this.hat(cast[owner]!, 40)}${mine ? TEXTS.mine : plain(GENERALS[cast[owner]!]!.name)}`);
-    this.title.classList.toggle('me', mine);
     const { checks } = state.players[human]!;
-    const able = canCheck(state, human) || canKick(state, human);
-    this.fill(this.action, scans ? `${mine}/${checks}/${state.kickAt >= 0}/${able}` : '', () =>
-      mine ? (state.kickAt >= 0 ? TEXTS.kicked : `<kbd>Spacja</kbd>${TEXTS.kick}`) : checks > 0 ? `<kbd>Spacja</kbd>${TEXTS.check}<i>${'<u></u>'.repeat(checks)}</i>` : TEXTS.noChecks,
-    );
+    const { action, tenths } = scanAction(state, human);
+    const able = action === 'kick' || action === 'check';
+    this.fill(this.title, scans ? `${state.round}/${state.at}/${able}` : '', () => {
+      const general = GENERALS[cast[owner]!]!;
+      const who = mine ? TEXTS.mine : `${able ? TEXTS.inspect : TEXTS.owner} <b>${plain(able ? general.nameAcc : general.name)}</b>`;
+      return `<span>${TEXTS.whose(state.at + 1, state.queue.length)}</span>${this.hat(cast[owner]!, 40)}${who}`;
+    });
+    this.title.classList.toggle('me', mine);
+    this.fill(this.action, scans ? `${action}/${checks}` : '', () => {
+      if (action === 'kicked') return TEXTS.kicked;
+      if (action === 'empty') return TEXTS.noChecks;
+      const count = mine ? '' : `<small>${TEXTS.remaining(checks, RULES.checks)}</small>`;
+      if (action === 'leaving') return TEXTS.leaving + count;
+      return `<kbd>Spacja</kbd>${mine ? TEXTS.kick : TEXTS.check}${count}<b></b>`;
+    });
+    if (able) {
+      const timer = this.action.querySelector('b')!;
+      const left = TEXTS.left(tenths);
+      if (timer.textContent !== left) timer.textContent = left;
+      timer.classList.toggle('late', tenths <= 10);
+    }
     this.action.disabled = !able;
     this.action.classList.toggle('mine', mine);
   }

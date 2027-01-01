@@ -32,6 +32,8 @@ export const TEXTS = {
   othersSee: 'inni widzą',
   empty: 'Tu będą Twoje próby',
   left: (n: number) => (n === 1 ? 'Została 1 próba' : n > 1 && n < 5 ? `Zostały ${n} próby` : `Zostało ${n} prób`),
+  first: 'Masz szyfr!\nCzas skrócony',
+  cracked: (name: string) => `${name} złamał szyfr!\nCzas skrócony`,
   crackedAs: (place: number) => `Szyfr złamany! Miejsce ${place}`,
   outOf: 'Koniec prób. Teraz można tylko patrzeć',
   strip: { cracked: (place: number) => `${place}. złamane`, out: 'bez prób', lie: 'kłamstwo' },

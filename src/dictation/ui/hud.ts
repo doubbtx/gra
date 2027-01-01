@@ -9,6 +9,12 @@ import { TEXTS } from '../data/texts.ts';
 import { canBlot, isBlotted, isJammed, placesOf, taskOf, textOf, wordOf } from '../sim/dictation.ts';
 import type { DictationState, Player } from '../sim/types.ts';
 
+export function firstWriters(state: DictationState): number[] {
+  if (state.phase !== 'write' || state.phaseEndsAt >= state.phaseAt + taskOf(state).ticks) return [];
+  const first = state.phaseEndsAt - taskOf(state).rushTicks;
+  return state.players.flatMap((p, id) => p.gained > 0 && p.doneAt === first ? [id] : []);
+}
+
 type Handlers = CardHandlers & { onRepeat: () => void; onLetter: (letter: string) => void; onToss: (whom: number) => void; };
 type Spot = { x: number; y: number };
 
@@ -28,6 +34,8 @@ export class Hud {
   private readonly desk: HTMLElement;
   private readonly sheet: HTMLElement;
   private readonly title: HTMLElement;
+  private readonly deadline: HTMLElement;
+  private readonly rush: HTMLElement;
   private readonly state: HTMLElement;
   private readonly mark: HTMLElement;
   private readonly splat: HTMLElement;
@@ -59,6 +67,7 @@ export class Hud {
       <section class="desk" hidden>
         <p class="hint"></p>
         <div class="sheet"><p class="title"></p>
+          <div class="deadline"><span aria-live="polite"></span><b></b></div>
           <input type="text" aria-label="${TEXTS.sheet}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text">
           <p class="state" aria-live="polite"></p><b class="mark"></b><div class="splat">${SPLAT}</div></div>
         <div class="keys"><button type="button" class="repeat" data-act="repeat"><kbd>Tab</kbd>${TEXTS.repeat}</button>
@@ -75,6 +84,8 @@ export class Hud {
     this.desk = find('.desk');
     this.sheet = find('.sheet');
     this.title = find('.title');
+    this.deadline = find('.deadline b');
+    this.rush = find('.deadline span');
     this.state = find('.state');
     this.mark = find('.mark');
     this.splat = find('.splat');
@@ -132,6 +143,13 @@ export class Hud {
     const clock = writing ? `0:${String(seconds).padStart(2, '0')}` : `${state.round + 1}/${RULES.tasks.length}`;
     if (this.clock.textContent !== clock) this.clock.textContent = clock;
     this.clock.classList.toggle('late', writing && seconds <= 5);
+    const first = firstWriters(state);
+    const message = !first.length || state.players[human]!.doneAt >= 0 ? ''
+      : first.length > 1 ? TEXTS.tied : TEXTS.correct(GENERALS[cast[first[0]!]!]!.name);
+    if (this.rush.textContent !== message) this.rush.textContent = message;
+    const left = writing ? TEXTS.left(seconds) : '';
+    if (this.deadline.textContent !== left) this.deadline.textContent = left;
+    this.deadline.classList.toggle('late', !!message || seconds <= 5);
     this.updateChips(state, cast, human);
     this.updateSheet(state, cast, human, where);
     this.updateAnswer(state);
@@ -172,8 +190,8 @@ export class Hud {
     this.splat.classList.toggle('on', isBlotted(state, me));
     const set = (element: HTMLElement, text: string) => element.textContent !== text && (element.textContent = text);
     set(this.title, TEXTS.task(state.round + 1, RULES.tasks.length));
-    set(this.state, jammed ? TEXTS.jammed : me.doneAt >= 0 && state.phase === 'write' ? TEXTS.waiting : me.sum >= 0 ? TEXTS.sending : isBlotted(state, me) ? TEXTS.blotted(GENERALS[cast[me.blotBy] ?? 0]!.name) : '');
-    set(this.mark, me.gained ? `+${me.gained}` : state.phase === 'reveal' ? '0' : '');
+    set(this.state, jammed ? TEXTS.jammed : me.doneAt >= 0 && state.phase === 'write' ? (me.gained ? TEXTS.waiting(me.gained) : TEXTS.sending) : me.sum >= 0 ? TEXTS.sending : isBlotted(state, me) ? TEXTS.blotted(GENERALS[cast[me.blotBy] ?? 0]!.name) : '');
+    set(this.mark, state.phase === 'reveal' ? (me.gained ? `+${me.gained}` : '0') : '');
     const writing = state.phase === 'write';
     const hints = [writing && this.silent ? TEXTS.heard(heard(wordOf(state))) : '', writing && me.crib && me.doneAt < 0 ? `${TEXTS.crib} ${Hud.crib(state)}` : ''];
     set(this.hint, hints.filter(Boolean).join('   '));

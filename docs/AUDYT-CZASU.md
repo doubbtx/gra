@@ -1,13 +1,26 @@
 # Czy wiem, kiedy mam działać?
 
-Audyt PC obejmuje menu, pokoje, Wielką wojnę, 26 minigier, wyniki i powrót na mapę. Uzupełnia [audyt wyglądu i kontrastu](UI-PC.md). **W grze zmieniono tylko Egzamin.** Pozostałe wpisy to wnioski do sprawdzenia przy następnej pracy nad daną grą. Nie zmieniają kolejki z [TODO](TODO.md).
+Audyt PC obejmuje menu, pokoje, Wielką wojnę, 26 minigier, wyniki i powrót na mapę. Uzupełnia [audyt wyglądu i kontrastu](UI-PC.md). **Wdrożono Egzamin oraz pięć opisanych poniżej poprawek.** Pozostałe wpisy to wnioski do sprawdzenia przy następnej pracy nad daną grą. Nie zmieniają kolejki z [TODO](TODO.md).
 
-## Najpierw te miejsca
+## Pięć poprawionych gier
 
-1. **Kłamca i Przemyt.** Gracz traci możliwość działania. Przy kartach pokaż sekundy, co pójdzie na stół i kiedy. Przy walizce wyłącz podpowiedź w tej samej chwili, w której przestaje działać klawisz.
-2. **Enigma, Golf i Dyktando.** Ktoś inny kończy, a czas na moją decyzję nagle maleje. Przy zegarze zostaw krótkie wyjaśnienie do końca etapu. Największy zmierzony skok w tej trójce to 65 → 20 s w Enigmie.
-3. **Mapa online.** Sprawdź utratę czasu po przejściu do innej karty. Jeśli zegar rozmija się z pokojem, gracz może stracić rozkazy. To ryzyko wynikające z kodu, wymaga próby na dwóch klientach.
-4. **Pozostałe gry.** Rozdziel czas meczu od czasu na bieżącą czynność. Gdy wszyscy wybrali, wystarcza „Wszyscy gotowi”. Nie wyświetlaj alarmu przy każdym przejściu.
+Każdy z tych widoków czyta stan aktualnej rundy. Po powrocie do gry nie trzeba odtwarzać zdarzenia, które skróciło czas. Zasady, punktacja i sterowanie pozostały bez zmian. [Testy pięciu widoków](../test/action-hud.test.ts) można uruchomić przez `node --test test/action-hud.test.ts`.
+
+| Gra | Co widać teraz | Próba po kolejnych zmianach |
+|---|---|---|
+| [Enigma](../src/enigma/ui/hud.ts) · [kadr](ui/kadry/enigma-rush.webp) | Przy skróconym czasie obok zegara widać, kto złamał szyfr. Zwycięska kombinacja wciąż jest ukryta. | Złam szyfr przy 65 s i przy 8 s. Tylko w pierwszej próbie zegar skróci się do 20 s. Po wyczerpaniu wszystkich prób nie zgłaszaj skrócenia. |
+| [Dyktando](../src/dictation/ui/hud.ts) · [kadr](ui/kadry/dictation-rush.webp) | Sekundy przy polu pisania. Po skróceniu widać autora pierwszej poprawnej odpowiedzi, przy remisie wspólny komunikat. Po przyjęciu własnego wpisu widać zdobyte punkty. | Zacznij wpis przed skróceniem. Dokończ po nim i naciśnij Enter. Sprawdź słowo i zdanie, zacięcie, kleks i równoczesne odpowiedzi. |
+| [Przemyt](../src/smuggle/ui/hud.ts) · [kadr](ui/kadry/smuggle-check.webp) | Właściciel ma kopnięcie, pozostali widzą liczbę kontroli. Przycisk odlicza dziesiąte części sekundy. Pasek rentgena mierzy ten sam czas do końca możliwości kontroli lub kopnięcia. | Porównaj oba widoki 27 kroków przed końcem skanu. Kontroler widzi odjazd bez podpowiedzi spacji. Właściciel nadal może użyć niewykorzystanego kopnięcia. Sprawdź również zero kontroli. |
+| [Składanie broni](../src/assembly/ui/hud.ts) · [kadr](ui/kadry/assembly-spent.webp) | Czas pochodzi z jednego zegara. Obok jest imię uzbrojonego rywala albo liczba uzbrojonych. Wykrzyknik oznacza osobę z nabojem. | Po wystrzale lub odpadnięciu ostrzeżenie o tej osobie znika. Skrócenie trwa do końca etapu. Sprawdź ostatnią sekundę, dwóch strzelców i jednoczesne mocowanie części. |
+| [Ostatni gwóźdź](../src/nail/ui/hud.ts) · [kadr](ui/kadry/nail-numb.webp) | Dostępność E odpowiada `canFist`. Szara pięść i pasek rozróżniają zdrętwienie ręki i wstrząs wieka. | Po własnym uderzeniu sprawdź blokadę przez 26 kroków, u rywala przez 22. Pasek dotyczy tylko blokady. Nie odlicza do sygnału młotka. Zmyłki i szturchanie pozostają w grze. |
+
+**Odbiór na PC.** W Chromium sprawdzono przejście każdej gry w kampanii z sześcioma miejscami przez tabelę, podium, mapę i losowanie drugiej rundy. Środkowa część rozgrywki była przyspieszona z botami. Osobne próby interfejsu wykonano w ośmioosobowej grze lokalnej z ziarnem 11. Sprawdzono między innymi dokończenie wpisu w Dyktandzie po skróceniu czasu, zmianę stanu broni po strzale i powrót E po użyciu. Próby nie obejmowały pokoju z graczami na różnych komputerach.
+
+## Nadal do sprawdzenia
+
+- **Kłamca i Golf armatni** są już u drugiego AI. Zachowano zalecenia poniżej.
+- **Mapa online.** Porównaj dwa okna po 10 sekundach w tle. Ryzyko rozjazdu czasu wynika z kodu, wymaga próby na dwóch klientach.
+- **Pozostałe gry.** Rozdziel czas meczu od czasu na bieżącą czynność. Gdy wszyscy wybrali, wystarcza „Wszyscy gotowi”.
 
 ## Egzamin na generała
 
@@ -50,12 +63,12 @@ Kolumny **8** i **5** podają sekundy całej partii w dwóch próbach opisanych 
 | Gra | 8 | 5 | Przyczyna i przykład z 8 osobami | Wniosek dla UI |
 |---|---:|---:|---|---|
 | [Egzamin](../src/exam/ui/hud.ts) | 148 | 190 | Połowa oddała, 9 → 5 | **Gotowe.** Osobne zegary pisania i głosowania. |
-| [Enigma](../src/enigma/sim/enigma.ts) | 232 | 258 | Pierwszy złamany szyfr, 65 → 20 | Obok prób „Ktoś złamał szyfr · 20 s”. Zachowaj odznaki. Nie zdradzaj kodu. |
+| [Enigma](../src/enigma/sim/enigma.ts) | 232 | 258 | Pierwszy złamany szyfr, 65 → 20 | **Gotowe.** Wyjaśnienie przy zegarze, bez zdradzania kodu. |
 | [Golf armatni](../src/golf/sim/golf.ts) | 108 | 123 | Połowa skończyła dołek, 30 → 14 | Przy celowniku „Połowa w dołku · 14 s”. Po trafieniu zamiast tego pokaż, czy można jeszcze przesunąć dołek. Ostatnie 5 s blokuje przesunięcie. |
-| [Dyktando](../src/dictation/sim/dictation.ts) | 128 | 137 | Pierwsza poprawna odpowiedź, słowo 9 → 6, zdanie 15 → 12 | Nad polem „Ktoś już napisał poprawnie · 6 s”. Zachowaj wpis i kursor. Nie pokazuj pisowni zwycięzcy. |
+| [Dyktando](../src/dictation/sim/dictation.ts) | 128 | 137 | Pierwsza poprawna odpowiedź, słowo 9 → 6, zdanie 15 → 12 | **Gotowe.** Sekundy przy polu i potwierdzenie poprawności. |
 | [Tor pułapek](../src/trap-run/ui/main.ts) | 187 | 145 | Pierwszy finisz uruchamia burzę, 23 → 12 | Są już komunikaty dla ról. Dołącz czas do właściwego polecenia. Sprawdź osobno tego, kto dobiegł pierwszy, biegacza i wieżę. |
 | [Rajd](../src/rally/sim/race.ts) | 155 | 168 | Lider na mecie, 75 → 20 | Końcowe odliczanie już jest. Sprawdź, czy zostaje po wypadku i znika po własnym finiszu. W garażu 9 → 1 nastąpiło po gotowości wszystkich. |
-| [Składanie broni](../src/assembly/ui/hud.ts) | 206 | 225 | Pierwszy uzbrojony, 28 → 11 | Wiadomość używa zaokrąglenia do najbliższej sekundy, a zegar w górę. Zaokrąglaj oba w górę. Brzęk części może też zastąpić wiadomość o czasie. |
+| [Składanie broni](../src/assembly/ui/hud.ts) | 206 | 225 | Pierwszy uzbrojony, 28 → 11 | **Gotowe.** Licznik i ostrzeżenie są razem, poza podpowiedziami o częściach. |
 | [Warsztat](../src/workshop/ui/hud.ts) | 177 | 172 | Pierwszy wyjazd, 34 → 20 | Wiadomość już podaje sekundy. Sprawdź kradzież tuż po wyjeździe. Jeśli zastępuje komunikat, przy zegarze zostaw „Pierwszy odjechał”. |
 
 ## Pozostałe 18 minigier
@@ -63,9 +76,9 @@ Kolumny **8** i **5** podają sekundy całej partii w dwóch próbach opisanych 
 | Gra | 8 | 5 | Sytuacja i próba do wykonania |
 |---|---:|---:|---|
 | [Kłamca](../src/liar/sim/liar.ts) | 121 | 120 | „Twój ruch” już jest. Pierwszy ruch trwa 8 s, kolejny 5,5 s, ostatnie sprawdzenie 3,5 s. Przy ręce pokaż „Za 2 s zagrasz pierwszą kartę” lub „Za 2 s zagrasz zaznaczone”. Po zmianie gracza podmień polecenie. Oddzielnie zdecyduj, czy zachować automatyczne zagranie. |
-| [Przemyt](../src/smuggle/ui/hud.ts) | 186 | 180 | Po spakowaniu wszystkich 22 → 1 jest w porządku. W skanowaniu kontroler traci możliwość sprawdzenia 0,45 s przed końcem. Wtedy zamień „Spacja” na „Walizka odjeżdża”. Właściciel ma inne uprawnienia. |
+| [Przemyt](../src/smuggle/ui/hud.ts) | 186 | 180 | **Gotowe.** Osobny czas decyzji i wyłączenie podpowiedzi spacji przy odjeździe. |
 | [Przetarg](../src/auction/data/rules.ts) | 105 | 97 | Na czytanie jest 9 s, potem 6,5 s na skrzynię. Przez 1,25 s po młotku można jeszcze wejść. Zmień podpis przy spacji z „Możesz dołączyć” na „Puścisz, odpadasz” dokładnie na granicy. Wyjaśnij wypłatę dla przedostatniego. |
-| [Ostatni gwóźdź](../src/nail) | 101 | 111 | Skrócenie po ostatnim uderzeniu jest bezpieczne. Ikona E ma reagować na ten sam warunek co pięść. Pokaż, dlaczego ręka nie działa, bez zdradzania chwili sygnału. [Znany błąd](BUGS.md). |
+| [Ostatni gwóźdź](../src/nail) | 101 | 111 | **Gotowe.** Pasek blokady i powód niedostępności E. |
 | [Rozbrajanie bomby](../src/bomb/data/rules.ts) | 150 | 150 | Oddziel zegar partii i zapalnik. Sprawdź dwa zdarzenia „−10 s”, własny błąd i psikus rywala. Przy zapalniku dopisz przyczynę, przy błędzie też koniec blokady. |
 | [Portret pamięciowy](../src/portrait/ui/hud.ts) | 135 | 190 | Podczas oglądania jest numer rundy, przy składaniu zegar i braki. Dodaj spokojne „Zapamiętaj · 3 s” poza twarzą. Po oddaniu pokaż potwierdzenie. Nie zmieniaj zapamiętywanego wzoru. |
 | [Nadgenerałowie](../src/heroes/ui/hud.ts) | 168 | 185 | Wybór mocy ma pasek, walka ma zegar. Przy kartach dopisz sekundy do końca wyboru. Po pełnym wyborze 10 → 1 jest naturalne. Po nokaucie sprawdź widoczność miejsca powrotu pod drzewem. |
