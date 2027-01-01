@@ -1,0 +1,60 @@
+/* Podsumowanie wieczoru: jedna duża kartka na tle apelu. Linie z lewej kończą się przy wierszu swojego generała. */
+.told .stands { visibility: hidden; }
+.apel.told .over { background: rgb(18 26 23 / 0.72); }
+.evening {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  top: 50%;
+  translate: 0 calc(-50% - 22px);
+  pointer-events: auto;
+}
+.evening h1 { margin: 0 0 14px; font-size: 44px; text-align: center; }
+.evening table {
+  width: 100%;
+  border-collapse: collapse;
+  background: linear-gradient(90deg, #e9ddc9 var(--wide), var(--paper) 0);
+  color: var(--ink);
+  box-shadow: 0 12px 0 rgb(0 0 0 / 0.3);
+  font-variant-numeric: tabular-nums;
+}
+.evening th, .evening td { padding: 0 8px; text-align: center; font-size: 18px; font-weight: 500; white-space: nowrap; }
+.evening thead th { height: 52px; font-size: 15px; font-weight: 650; line-height: 1.1; white-space: normal; vertical-align: middle; }
+.evening tbody tr { height: var(--row); border-top: 1px solid rgb(36 31 43 / 0.16); }
+.evening tbody tr.me > :not(.path) { background: var(--gold); }
+.evening tbody td:nth-child(2) { width: 34px; font-weight: 800; }
+.evening tbody th { width: 168px; text-align: left; font-weight: 800; }
+.evening p { display: flex; align-items: center; gap: 7px; margin: 0; }
+.evening img { flex: none; width: calc(var(--row) - 6px); height: calc(var(--row) - 6px); max-width: 40px; max-height: 40px; }
+.evening p > span { overflow: hidden; text-overflow: ellipsis; }
+
+/* Wykres: numery rund nad kartką, a pod nimi linie */
+.evening .path { position: relative; width: var(--wide); min-width: var(--wide); padding: 0; }
+.evening thead .path em { position: absolute; left: 14px; top: 6px; font-style: normal; font-size: 13px; }
+.evening thead .path span { position: absolute; bottom: 4px; translate: -50% 0; font-size: 14px; font-weight: 700; }
+.evening thead .path .medal { display: block; height: 24px; }
+.evening svg:not(.medal) { position: absolute; left: 0; top: 50%; overflow: visible; pointer-events: none; }
+.evening .path path { fill: none; stroke: var(--c); stroke-width: 5; stroke-linejoin: round; stroke-dasharray: 1; animation: evening-draw 1.5s cubic-bezier(0.4, 0, 0.3, 1) both; }
+.evening .path .edge { stroke: var(--ink); stroke-width: 8; }
+.evening .me .path path { stroke-width: 9; }
+.evening .me .path .edge { stroke-width: 14; }
+@keyframes evening-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.evening tbody:has(tr:hover) tr:not(:hover) .path svg { opacity: 0.18; }
+.evening svg { transition: opacity 0.12s; }
+
+/* Najlepszy w kolumnie ma ciemne pole i gwiazdkę */
+.evening .fact, .evening .top { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; vertical-align: middle; }
+.evening .top { padding: 3px 9px 3px 7px; border-radius: 8px; background: var(--ink); color: var(--paper); font-weight: 800; }
+.evening .top i { color: var(--gold); font-style: normal; font-size: 0.85em; }
+.evening .rival { width: 190px; }
+.evening .rival span > span { max-width: 92px; overflow: hidden; text-overflow: ellipsis; }
+.evening .rival img { width: calc(var(--row) - 10px); height: calc(var(--row) - 10px); max-width: 32px; max-height: 32px; }
+.evening .medals p { justify-content: center; gap: 4px; }
+.evening .medals span { display: flex; }
+.evening .medals .medal { height: calc(var(--row) - 10px); max-height: 42px; }
+/* W dużej grupie wiersze są niższe */
+.evening:has(tbody tr:nth-child(9)) h1 { margin-bottom: 8px; font-size: 34px; }
+.evening:has(tbody tr:nth-child(9)) :is(tbody th, td) { font-size: 16px; }
+.evening:has(tbody tr:nth-child(9)) thead th { height: 42px; font-size: 14px; }
+.evening:has(tbody tr:nth-child(9)) .top { padding-block: 1px; }
+@media (prefers-reduced-motion: reduce) { .evening .path path { animation: none; } }

@@ -1,6 +1,6 @@
 # Produkt
 
-Gra imprezowa w przeglądarce dla 5–16 znajomych, w duchu Pummel Party. Generałowie wojska, w którym jest więcej generałów niż naboi, grają w krótkie minigry, a za wygrane pieniądze budują państwo, zbroją się i napadają na siebie nawzajem.
+Gra imprezowa w przeglądarce dla 3–16 znajomych, w duchu Pummel Party. Generałowie wojska, w którym jest więcej generałów niż naboi, grają w krótkie minigry, a za wygrane pieniądze budują państwo, zbroją się i napadają na siebie nawzajem.
 
 Status: prototyp. Cała pętla działa z botami i w pokoju: 26 minigier i mapa.
 
@@ -16,12 +16,12 @@ Status: prototyp. Cała pętla działa z botami i w pokoju: 26 minigier i mapa.
 ## Ustalone
 
 - Projektujemy pod PC, klawiaturę i mysz. Telefon służy do sprawdzania gry. Zachowujemy istniejące sterowanie dotykowe.
-- 5–16 osób, a gra jest ustawiona pod 5–8. Do pięciu miejsc dopełniają boty. Kto przyjdzie w trakcie, przejmuje bota, a gdy nie ma miejsca, ogląda i czeka w kolejce.
+- 3–16 osób, a gra jest ustawiona pod 5–8. W pokoju gra tylu, ilu przyszło. Boty dosiadają się tylko wtedy, gdy włączy je ten, kto zakłada pokój. Kto przyjdzie w trakcie, przejmuje bota, a gdy nie ma miejsca, ogląda i czeka w kolejce.
 - Pół na pół: minigrę zwykle wygrywa lepszy, a mapa, tajne zadania i rozsypane łupy pozwalają wrócić do gry.
 - Generała wybiera się w menu albo składa własnego w przebieralni: czapka, wąsy, włosy, nos, coś na twarz, kolory, przód, plecy, buty, kształt, tusza, broń, głos, nazwisko i państwo. Wygląd nie daje przewagi. Własny generał gra na mapie i w każdej minigrze. Boty to zawsze generałowie z gry.
 - Na mapie nikt nie odpada: stolicy nie da się zabrać, a parę złotych co rundę dostaje każdy.
 - Dyplomacja jest na Discordzie, a nie w grze. Nie ma sojuszy, traktatów ani przelewów między graczami. Gra ma dawać powody do kłótni, a nie okienka do dogadywania się.
-- Ze znajomymi gra się w pokoju z linkiem. W poczekalni każdy ma swojego generała, a wolne miejsca zajmują boty. Gdy ktoś wypadnie, gra za niego bot, aż wróci.
+- Ze znajomymi gra się w pokoju z linkiem. Kto zakłada pokój, ten najpierw wybiera ustawienia. W poczekalni każdy ma swojego generała. Gdy ktoś wypadnie, gra za niego bot, aż wróci.
 - Serwer pokoi stoi na darmowym planie Render, bez podanej karty. Miesięczny limit wystarcza na około 50 pełnych wojen w osiem osób albo 25 w szesnaście, a po jego przekroczeniu serwer staje do końca miesiąca.
 - Przed wejściem do pokoju podaje się nick, do 12 znaków. Zastępuje nazwisko generała wszędzie: przy punktach, na mapie i nad głową. Serwer pamięta go tylko, dopóki trwa pokój. Dwa takie same nicki dostają numery.
 - Gracza poznaje się po nicku i kolorze: przy punktach stoi nick na tle koloru munduru.

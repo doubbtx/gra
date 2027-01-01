@@ -34,7 +34,7 @@ export function createCampaign(players: number, seed: number, map?: number, sett
   const { provinces } = mapOf(map);
   const shops = settings.shops && !settings.arcade ? shopsOf(map, players) : [];
   const state: CampaignState = {
-    version: 6,
+    version: 7,
     settings,
     map,
     round: 1,
@@ -47,13 +47,14 @@ export function createCampaign(players: number, seed: number, map?: number, sett
     minigame: 0,
     bag: [],
     places: [],
+    log: [],
     history: [],
     events: [],
   };
   shuffle(state, seatsOf(map, players)).forEach((capital, id) => {
     state.players.push({
       id, capital, money: CAMPAIGN.start.money, income: { minigame: 0, factories: 0, upkeep: 0, total: 0 }, task: null, spy: null,
-      service: { minigames: 0, firsts: 0, battles: 0, tasks: 0, seconds: 0, lasts: 0, hits: 0, falls: 0, hats: 0, taken: 0, given: 0, forts: 0, dead: 0 },
+      service: { minigames: 0, firsts: 0, battles: 0, tasks: 0, seconds: 0, lasts: 0, hits: 0, falls: 0, hats: 0, taken: 0, given: 0, forts: 0, dead: 0, earned: 0 },
     });
     Object.assign(state.land[capital]!, { owner: id, soldiers: CAMPAIGN.start.capital });
   });
@@ -236,11 +237,17 @@ export function shop(state: CampaignState, buys: readonly (Buy | null | undefine
     const holder = state.land[at]!.owner;
     const owner = holder === player ? -1 : holder;
     state.players[player]!.money -= CAMPAIGN.prices[buy.what];
-    if (owner >= 0) state.players[owner]!.money += CAMPAIGN.tax;
+    if (owner >= 0) earn(state.players[owner]!, CAMPAIGN.tax);
     if (buy.what === 'gear') state.kits[player]!.gear = true;
     else state.kits[buy.player]!.soup = Math.min(CAMPAIGN.maxSoup, state.kits[buy.player]!.soup + 1);
     state.events.push({ type: 'buy', player, buy, shop: at, owner });
   }
+}
+
+/** Dopisuje zarobione pieniądze. */
+export function earn(country: Country, money: number): void {
+  country.money += money;
+  country.service.earned += money;
 }
 
 /** Ile kosztuje utrzymanie armii tej wielkości. */
@@ -271,7 +278,7 @@ export function applyResult(state: CampaignState, result: MinigameResult): void 
     const place = result.places[id]!;
     if (!state.settings.arcade) {
       country.income = incomeOf(state, id, place);
-      country.money += country.income.total;
+      earn(country, country.income.total);
     }
     service.minigames += result.places.filter((p) => p > place).length;
     if (place === 1) service.firsts++;
@@ -282,6 +289,7 @@ export function applyResult(state: CampaignState, result: MinigameResult): void 
     service.hats += tally?.[id]!.hats ?? 0;
   }
   state.places = [...result.places];
+  state.log.push([...result.places]);
   for (const land of state.land) if (land.building === 'barracks' && land.owner >= 0) land.soldiers += CAMPAIGN.barracksGive;
   state.kits = [];
   state.events = [];

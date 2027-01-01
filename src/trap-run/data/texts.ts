@@ -3,7 +3,7 @@ import type { TrapKind } from '../sim/types.ts';
 /** Wszystkie teksty Toru pułapek. */
 export const TEXTS = {
   title: 'Tor pułapek',
-  lead: 'Jedni biegną przez poligon, a drudzy siedzą w wieży i odpalają im pułapki pod nogami. Kto dobiegnie, zrzuca ich z wieży.',
+  lead: 'Jedni biegną przez poligon, a drudzy siedzą w wieży i odpalają im pułapki pod nogami. Kto dobiegnie, zrzuca ich z wieży. Pierwszy na mecie dostaje 8 punktów, tyle samo daje trafienie z karabinu. Gdy nikt nie dobiegnie, nietrafieni z wieży dostają po 5.',
   scoring: 'Każdy raz trafia do wieży, a poza tym biega. Punkty są za metę, za złapanych w pułapkę i za zrzucanie z wieży. Na torze leżą trzy naboje: zanieś jeden na metę albo strzel nim do wieży ze starego karabinu.',
   controls: [
     { keys: ['W', 'A', 'S', 'D'], text: 'bieg' },

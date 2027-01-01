@@ -127,11 +127,13 @@ function start(looks: Look[], seed = 7) {
   return { room, browsers, run, time: () => now };
 }
 const print = (value: unknown) => fingerprint(value as State);
+/** Ustawienia dla pokoju, w którym brakujące miejsca zajmują boty. Same z siebie są wyłączone. */
+const BOTS = { t: 'options' as const, options: { bots: true, players: 8, level: 1 } };
 
 test('cała kampania w trzy osoby kończy się u wszystkich tak samo', () => {
   const { room, browsers, run } = start([0, 3, 5]);
-  browsers[1]!.say({ t: 'options', options: { players: 5, level: 0 } });
-  browsers[0]!.say({ t: 'options', options: { players: 6, level: 2 } });
+  browsers[1]!.say({ t: 'options', options: { bots: true, players: 5, level: 0 } });
+  browsers[0]!.say({ t: 'options', options: { bots: true, players: 6, level: 2 } });
   browsers[1]!.say({ t: 'start' });
   assert.equal(room.stage, 'lobby', 'zaczyna tylko ten, kto założył pokój');
   browsers[0]!.say({ t: 'start' });
@@ -152,6 +154,7 @@ test('cała kampania w trzy osoby kończy się u wszystkich tak samo', () => {
 test('szpieg widzi, co rysuje podglądany, a reszta pokoju nie', () => {
   const { room, browsers, run } = start([0, 1, 2]);
   const [spy, victim, other] = browsers as [Browser, Browser, Browser];
+  spy.say(BOTS);
   spy.say({ t: 'start' });
   spy.script = () => [{ act: 'spy', player: victim.me }];
   run(() => room.stage === 'orders');
@@ -178,7 +181,7 @@ test('szpieg widzi, co rysuje podglądany, a reszta pokoju nie', () => {
 test('szpieg u bota widzi jego strzałki od początku rozkazów', () => {
   const { room, browsers, run } = start([0]);
   const [spy] = browsers as [Browser];
-  spy.say({ t: 'options', options: { players: 5, level: 1 } });
+  spy.say({ t: 'options', options: { bots: true, players: 5, level: 1 } });
   spy.say({ t: 'start' });
   spy.script = () => [{ act: 'spy', player: 3 }];
   let heard = 0;
@@ -192,6 +195,7 @@ test('szpieg u bota widzi jego strzałki od początku rozkazów', () => {
 
 test('kto wypadł w środku meczu, wraca na swoje miejsce, a przez ten czas gra za niego bot', () => {
   const { room, browsers, run, time } = start([0, 1]);
+  browsers[0]!.say(BOTS);
   browsers[0]!.say({ t: 'start' });
   run(() => room.stage === 'match');
   const since = time();
@@ -216,6 +220,7 @@ test('kto wypadł w środku meczu, wraca na swoje miejsce, a przez ten czas gra 
 test('rozjechany stan wraca do zgody po poproszeniu o cały', () => {
   const { room, browsers, run, time } = start([2]);
   const [b] = browsers as [Browser];
+  b.say(BOTS);
   b.say({ t: 'start' });
   run(() => room.stage === 'match');
   const since = time();
@@ -232,6 +237,7 @@ test('rozjechany stan wraca do zgody po poproszeniu o cały', () => {
 test('śpioch nie blokuje reszty, a pusty pokój się zamyka', () => {
   const { room, browsers, run, time } = start([0, 1, 2]);
   browsers[2]!.asleep = true;
+  browsers[0]!.say(BOTS);
   browsers[0]!.say({ t: 'start' });
   const since = time();
   run(() => room.stage === 'match');
@@ -265,7 +271,7 @@ test('do pokoju wejdzie szesnaście osób, a następne czekają w kolejce i wcho
 
 test('kto przyjdzie w trakcie wojny, od razu gra zamiast bota', () => {
   const { room, browsers, run } = start([0, 1, 2]);
-  browsers[0]!.say({ t: 'options', options: { players: 5, level: 1 } });
+  browsers[0]!.say({ t: 'options', options: { bots: true, players: 5, level: 1 } });
   browsers[0]!.say({ t: 'start' });
   run(() => room.stage === 'match' && browsers[0]!.round!.state.tick > 200);
   const late = new Browser(room, 'f'.repeat(32), 9, 'Spóźniony');
@@ -282,7 +288,7 @@ test('kto przyjdzie w trakcie wojny, od razu gra zamiast bota', () => {
 
 test('dla kogo nie ma miejsca, ten ogląda, a potem wchodzi za kogoś, kto wyszedł na dobre', () => {
   const { room, browsers, run, time } = start([0, 1, 2, 3, 4]);
-  browsers[0]!.say({ t: 'options', options: { players: 5, level: 1 } });
+  browsers[0]!.say({ t: 'options', options: { bots: true, players: 5, level: 1 } });
   browsers[0]!.say({ t: 'start' });
   run(() => room.stage === 'match');
   const extra = new Browser(room, 'e'.repeat(32), 9, 'Widz');
@@ -311,7 +317,7 @@ test('dla kogo nie ma miejsca, ten ogląda, a potem wchodzi za kogoś, kto wysze
 
 test('gdy wszyscy grający wyszli, gra dalej ten, kto oglądał', () => {
   const { room, browsers, run } = start([0, 1, 2, 3, 4]);
-  browsers[0]!.say({ t: 'options', options: { players: 5, level: 1 } });
+  browsers[0]!.say({ t: 'options', options: { bots: true, players: 5, level: 1 } });
   browsers[0]!.say({ t: 'start' });
   const extra = new Browser(room, 'e'.repeat(32), 9, 'Widz');
   run(() => room.stage === 'match');
@@ -361,6 +367,7 @@ test('nick zastępuje nazwisko generała, a dwa takie same dostają numer', () =
   room.receive(second, { t: 'nick', nick: 'Ola' });
   assert.deepEqual(seen.at(-1)!.map((g) => g.nick), ['Kuba', 'Ola']);
   // Po starcie nick już się nie zmienia, a boty go nie mają.
+  room.receive(first, readClient(BOTS)!);
   room.receive(first, { t: 'start' });
   room.receive(second, { t: 'nick', nick: 'Zosia' });
   assert.deepEqual(seen.at(-1)!.map((g) => g.nick), ['Kuba', 'Ola']);
@@ -391,6 +398,7 @@ test('serwer odrzuca każdą dziwną wiadomość', () => {
   assert.deepEqual(checkOrders([{ act: 'shell', from: 1, at: 2, x: 1 }, { act: 'spy', player: 7, x: 1 }, { act: 'build', what: 'battery', at: 3 }]), [{ act: 'shell', from: 1, at: 2 }, { act: 'spy', player: 7 }, { act: 'build', what: 'battery', at: 3 }]);
   // Wymyślone rozkazy w minigrze też nic nie psują.
   const { room, browsers, run, time } = start([0]);
+  browsers[0]!.say(BOTS);
   browsers[0]!.say({ t: 'start' });
   run(() => room.stage === 'match');
   for (const junk of [[], [NaN], ['x', 1], [1e99, 0, 0, 0, 0, 0, 0, 0], [5], [null, null], [-5, 1, 1, 1]]) room.order(browsers[0]!.seat as Seat, junk);
@@ -400,7 +408,7 @@ test('serwer odrzuca każdą dziwną wiadomość', () => {
 });
 
 test('pokój odrzuca złą długość i sprzeczne wykluczenia', () => {
-  for (const extra of [{ rounds: 4 }, { rounds: 16, excluded: Array.from({ length: MINIGAMES.length - 15 }, (_, i) => i) }, { excluded: [2, 2] }, { excluded: [-1] }, { arcade: 1 }, { shopping: 60 }, { orders: 0 }]) {
+  for (const extra of [{ rounds: 4 }, { rounds: 16, excluded: Array.from({ length: MINIGAMES.length - 15 }, (_, i) => i) }, { excluded: [2, 2] }, { excluded: [-1] }, { arcade: 1 }, { shopping: 60 }, { orders: 0 }, { bots: 1 }]) {
     assert.equal(readClient({ t: 'options', options: { players: 5, level: 1, ...extra } }), null);
   }
 });
@@ -410,7 +418,7 @@ test('same minigry bez mapy, potem rewanż z tymi samymi ustawieniami', () => {
   const host = browsers[0]!;
   browsers[1]!.say({ t: 'present' });
   assert.equal(room.seats[1]!.ready, true);
-  host.say({ t: 'options', options: { players: 5, level: 1, arcade: true, rounds: 5, excluded: [1, 2] } });
+  host.say({ t: 'options', options: { bots: true, players: 5, level: 1, arcade: true, rounds: 5, excluded: [1, 2] } });
   assert.equal(room.seats[1]!.ready, false);
   host.say({ t: 'start' });
   run(() => room.stage === 'over');
@@ -422,4 +430,28 @@ test('same minigry bez mapy, potem rewanż z tymi samymi ustawieniami', () => {
   host.say({ t: 'start' });
   assert.equal(host.campaign!.settings.arcade, true);
   assert.equal(host.campaign!.round, 1);
+});
+
+test('bez botów gra tylu, ilu przyszło, a zacząć można od trzech osób', () => {
+  const { room, browsers, run } = start([0, 3]);
+  const host = browsers[0]!;
+  const old = readClient({ t: 'options', options: { players: 8, level: 1 } });
+  assert.ok(old?.t === 'options' && !old.options.bots, 'boty są domyślnie wyłączone, także w starym zapisie');
+  host.say({ t: 'start' });
+  assert.equal(room.stage, 'lobby', 'dwie osoby to za mało');
+  browsers.push(new Browser(room, '2'.repeat(32), 5));
+  host.say({ t: 'start' });
+  assert.equal(room.stage, 'draw');
+  assert.deepEqual(host.looks, [0, 3, 5]);
+  // Kto przyjdzie później, ten ogląda, bo nie ma bota, za którego mógłby usiąść.
+  const late = new Browser(room, '3'.repeat(32), 7);
+  browsers.push(late);
+  assert.equal(late.place, 1);
+  run(() => room.stage === 'match');
+  // Kto wyjdzie, tego zastępuje bot, więc reszta gra dalej.
+  browsers[2]!.drop();
+  run(() => room.stage === 'over');
+  assert.equal(host.campaign!.history.length, 8);
+  assert.equal(host.campaign!.players.length, 3);
+  for (const b of [host, browsers[1]!]) assert.equal(print(b.campaign), print(host.campaign));
 });

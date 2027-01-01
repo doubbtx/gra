@@ -1,6 +1,6 @@
 # Gra
 
-Gra imprezowa w przeglądarce dla 5–16 znajomych (najczęściej 5–8), w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a za wygrane pieniądze każdy rozwija na wspólnej mapie własne państwo: buduje, zbroi się i napada na resztę. Nazwa „gra” jest robocza.
+Gra imprezowa w przeglądarce dla 3–16 znajomych (najczęściej 5–8), w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a za wygrane pieniądze każdy rozwija na wspólnej mapie własne państwo: buduje, zbroi się i napada na resztę. Nazwa „gra” jest robocza.
 
 **Stan:** działa cała pętla, dla jednego człowieka z botami i dla znajomych w pokoju: losuje się minigra, wszyscy grają, za miejsca są pieniądze, a potem każdy po cichu wydaje trzy rozkazy i cała mapa rusza naraz. Jest 27 minigier.
 

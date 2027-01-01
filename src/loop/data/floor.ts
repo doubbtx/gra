@@ -1,7 +1,7 @@
 import type { Crate, Floor, Point } from '../sim/types.ts';
 
 /**
- * Kierunki od środka magazynu dla pięciu do szesnastu graczy. Parzyste prowadzą do palet, nieparzyste między nie.
+ * Kierunki od środka magazynu dla pięciu do ośmiu graczy. Parzyste prowadzą do palet, nieparzyste między nie.
  * Pierwsza paleta jest na dole ekranu, u człowieka. Wpisane na sztywno, bo symulacja nie liczy sinusów.
  */
 const DIRECTIONS: Record<number, readonly (readonly [number, number])[]> = {
@@ -11,8 +11,10 @@ const DIRECTIONS: Record<number, readonly (readonly [number, number])[]> = {
   8: [[0, 1], [-0.382683, 0.92388], [-0.707107, 0.707107], [-0.92388, 0.382683], [-1, 0], [-0.92388, -0.382683], [-0.707107, -0.707107], [-0.382683, -0.92388], [0, -1], [0.382683, -0.92388], [0.707107, -0.707107], [0.92388, -0.382683], [1, 0], [0.92388, 0.382683], [0.707107, 0.707107], [0.382683, 0.92388]],
 };
 
-/** O ile obraca się kierunek przy większej liczbie graczy: cosinus i sinus. Następne kierunki wychodzą z kolejnych obrotów. */
+/** O ile obraca się kierunek przy innej liczbie graczy: cosinus i sinus. Następne kierunki wychodzą z kolejnych obrotów. */
 const TURNS: Record<number, readonly [number, number]> = {
+  3: [0.5, 0.866025],
+  4: [0.707107, 0.707107],
   9: [0.939693, 0.34202],
   10: [0.951057, 0.309017],
   11: [0.959493, 0.281733],

@@ -214,6 +214,19 @@ export const APEL = {
   ties: 'Remis rozstrzyga ostatnia minigra.',
 } as const;
 
+/** Podsumowanie wieczoru po apelu. */
+export const EVENING = {
+  title: 'Podsumowanie wieczoru',
+  open: 'Podsumowanie',
+  back: 'Wróć na apel',
+  course: 'Runda',
+  after: 'Po rozdaniu medali',
+  columns: { firsts: 'Wygrane minigry', average: 'Średnie miejsce', earned: 'Zarobione', rival: 'Najczęściej pokonuje', climb: 'Największy awans' },
+  medals: 'Medale',
+  best: 'Najlepszy wynik',
+  climbed: (from: number, to: number) => `z ${from}. na ${to}.`,
+} as const;
+
 /** Ekrany przed wojną: menu, wybór wojny, same minigry i poczekalnia. */
 export const FRONT = {
   back: 'Wróć',
@@ -233,9 +246,9 @@ export const FRONT = {
   notReady: 'Jednak nie',
   change: 'Zmień',
   see: 'Zobacz',
-  settings: 'Ustawienia',
-  terms: ({ arcade, rounds, shops, level, excluded }: Options) =>
-    [`<b>${arcade ? 'Same minigry' : 'Wojna'}</b>`, count(rounds, 'runda', 'rundy', 'rund'), ...(arcade ? [] : [shops ? 'sklepy' : 'bez sklepów']), `boty: ${Object.values(COMMON.difficulty)[level]}`, ...(excluded.length ? [`${MINIGAMES.length - excluded.length} z ${MINIGAMES.length} minigier`] : [])].join(', '),
+  settings: 'Ustawienia pokoju',
+  terms: ({ bots, arcade, rounds, shops, level, excluded }: Options) =>
+    [`<b>${arcade ? 'Same minigry' : 'Wojna'}</b>`, bots ? `boty: ${Object.values(COMMON.difficulty)[level]}` : 'bez botów', count(rounds, 'runda', 'rundy', 'rund'), ...(arcade ? [] : [shops ? 'sklepy' : 'bez sklepów']), ...(excluded.length ? [`${MINIGAMES.length - excluded.length} z ${MINIGAMES.length} minigier`] : [])].join(', '),
 } as const;
 
 /** Granie ze znajomymi. */
@@ -261,6 +274,10 @@ export const ONLINE = {
   changed: 'Ten kolor już ktoś ma, więc dostajesz inny.',
   hostStarts: (name: string) => `Zaczyna ten, kto założył pokój: ${name}.`,
   leave: 'Wyjdź z pokoju',
+  /** Dlaczego nie można jeszcze zacząć. */
+  missing: (n: number) => `Brakuje ${n === 1 ? 'jeszcze jednej osoby' : `jeszcze ${n} osób`}.`,
+  orBots: 'Możesz też uzupełnić skład botami w ustawieniach.',
+  done: 'Zapisz i zaproś znajomych',
   ready: 'Gotowe',
   waitFor: (ready: number, all: number) => `Gotowi: ${ready} z ${all}`,
   waiting: 'Czekamy na resztę',

@@ -178,6 +178,32 @@
   background: var(--paper);
 }
 
+.scene .press:disabled {
+  background: #8d8894;
+  color: var(--ink);
+}
+/* Dlaczego „Zaczynamy” jeszcze nie działa. Wisi nad przyciskiem. */
+.foot .short {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 16px);
+  width: 330px;
+  padding: 11px 16px 13px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.foot .short b {
+  display: block;
+  font-size: 19px;
+}
+/* Otwarte ustawienia przyciemniają resztę pokoju. */
+.is-room .sheet {
+  box-shadow: 0 0 0 200vmax rgb(20 16 26 / 0.62);
+}
+.is-room .sheet > .press {
+  margin-top: 12px;
+}
+
 /* Kartki */
 .slip,
 .sheet {
@@ -298,6 +324,11 @@
 }
 .choices .slip .levels button {
   background-color: rgb(36 31 43 / 0.08);
+}
+/* Od 3 do 16 to czternaście liczb, a mają się zmieścić w jednym rzędzie. */
+.choices .slip .levels [data-act='players'] {
+  min-width: 31px;
+  padding: 0 4px;
 }
 .choices .slip .levels button[aria-pressed='true'] {
   background: var(--ink);
@@ -439,7 +470,7 @@
   font-size: 15px;
 }
 .seats .me {
-  background: var(--c);
+  background: color-mix(in srgb, var(--c) 45%, #17131c);
   box-shadow: 0 0 0 3px var(--gold);
 }
 .seats .bot {
@@ -520,6 +551,13 @@
   min-height: 34px;
   padding: 0 9px;
   font-size: 15px;
+}
+.setting b {
+  white-space: nowrap;
+}
+.scene .settings .levels.small [data-act='players'] {
+  min-width: 34px;
+  padding: 0 6px;
 }
 .scene .settings [data-act='pool'][aria-pressed='true'] {
   background: rgb(36 31 43 / 0.12);

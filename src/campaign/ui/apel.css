@@ -264,11 +264,11 @@
 .medal .rim { fill: #9aa2a9; }
 .medal .face,
 .medal .hole { fill: var(--red); }
-.medal .sign { fill: var(--paper); font: 900 21px Rubik, system-ui, sans-serif; }
+.medal .emblem { fill: var(--paper); font: 900 21px Rubik, system-ui, sans-serif; }
 .medal.gold .rim { fill: #d98b12; }
 .medal.gold .face,
 .medal.gold .hole { fill: var(--gold); }
-.medal.gold .sign { fill: var(--ink); }
+.medal.gold .emblem { fill: var(--ink); }
 
 @media (prefers-reduced-motion: reduce) {
   .apel * {

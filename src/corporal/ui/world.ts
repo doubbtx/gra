@@ -164,6 +164,10 @@ export class World {
     this.live.push({ x: X(x), y: up, z: Z(y), vx: Math.cos(a) * v, vz: Math.sin(a) * v, life: 1, size: size * (0.7 + Math.random() * 0.6) });
   }
 
+  get width(): number {
+    return this.size.width;
+  }
+
   /** Miejsce na placu na ekranie, w pikselach. */
   spot(x: number, y: number, up: number): { x: number; y: number } {
     const v = new THREE.Vector3(X(x), up, Z(y)).project(this.camera);

@@ -1,5 +1,5 @@
 @import './ending.css';
-/* Kratki graczy na górnym pasku, wspólne dla wszystkich minigier. Tło to kolor munduru, czyli to samo, po czym poznaje się gracza na mapie i w grze. */
+/* Kratki graczy na górnym pasku, wspólne dla wszystkich minigier. Poznaje się po nich gracza, więc dół ma pełny kolor munduru, a reszta jest ciemniejsza, żeby biały nick dał się czytać także na żółtym i białym. */
 .chips { flex: 1; display: flex; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .chips li {
   position: relative;
@@ -12,7 +12,7 @@
   height: 46px;
   padding: 1px 9px 2px;
   border-radius: 12px;
-  background-color: color-mix(in srgb, var(--c) 78%, #17131c);
+  background: linear-gradient(to top, var(--c) 4px, transparent 4px) color-mix(in srgb, var(--c) 45%, #17131c);
   box-shadow: inset 0 0 0 1px #ffffff3a;
   color: #fff;
 }
@@ -20,7 +20,6 @@
 .chips span { grid-area: name; align-self: end; max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; line-height: 1.2; }
 .chips b { grid-area: sum; font-size: 21px; line-height: 1; font-variant-numeric: tabular-nums; }
 .chips li.me { outline: 4px solid var(--gold); outline-offset: -1px; }
-.chips li.me span { color: var(--gold); }
 
 /* Od jedenastu osób czapka zabierałaby miejsce nickowi, a po nicku i kolorze poznaje się gracza. */
 .chips:has(li:nth-child(11)) { gap: 4px; }

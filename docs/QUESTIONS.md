@@ -1,5 +1,7 @@
 # Egzamin na generała — 90 pytań do wyboru
 
+**Zrobione 1 stycznia 2027.** Do gry weszło 59 z 90: 34 czwórki, 6 fałszywek i 19 pytań na oko, część w krótszym brzmieniu. Odpadły za łatwe i szkolne (na przykład „nietoperze wampiry piją krew”) i powtórki. Obok nich doszło 21 nowych fałszywek. Ten plik zostaje, bo są w nim źródła.
+
 W czwórkach pierwsza odpowiedź jest poprawna. W fałszywkach po prawdzie następuje osiem blefów. W pytaniach na oko dwie ostatnie liczby wyznaczają skalę.
 
 ## Cztery odpowiedzi

@@ -50,8 +50,10 @@ export class Hud {
       const mine = id === human;
       const jailed = isJailed(state, p);
       const spot = world.spot(p.x, p.y, jailed && !isFrozen(state, p) ? 1.3 : 2.5 + p.crates * 0.36);
+      // Imię przy krawędzi zostaje na ekranie. Połowa najdłuższego z zapasem to 70 pikseli.
+      const x = Math.max(70, Math.min(world.width - 70, spot.x));
       const note = mine && danger ? `<em class="${lit ? 'bad' : 'good'}">${lit ? TEXTS.freeze : TEXTS.hidden}</em>` : '';
-      return `<span class="${mine ? 'me' : ''}${jailed ? ' out' : ''}" style="--c:${GENERALS[cast[id]!]!.uniform};transform:translate(${spot.x.toFixed(1)}px,${spot.y.toFixed(1)}px) translate(-50%,-100%)">${note}<b>${plain(GENERALS[cast[id]!]!.name)}</b></span>`;
+      return `<span class="${mine ? 'me' : ''}${jailed ? ' out' : ''}" style="--c:${GENERALS[cast[id]!]!.uniform};transform:translate(${x.toFixed(1)}px,${spot.y.toFixed(1)}px) translate(-50%,-100%)">${note}<b>${plain(GENERALS[cast[id]!]!.name)}</b></span>`;
     }).join('');
 
     const sign = this.find('.sign');

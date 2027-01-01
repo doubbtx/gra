@@ -115,7 +115,7 @@ test('mosty łączą brzegi przez jedno pole wody, a kajak pływa po wodzie', ()
 });
 
 test('odbita i obrócona mapa to ta sama mapa: te same granice, stolice i sklepy, ale inne miejsca', () => {
-  for (const size of [0, 1, 2]) {
+  for (const size of ATLAS.keys()) {
     const { first, count } = mapsFor(size);
     const sides = [0, 1, 2, 3].map((side) => mapOf(first + count - 4 + side));
     for (const side of sides) assert.deepEqual(side.provinces.map((p) => p.next), sides[0]!.provinces.map((p) => p.next));
@@ -153,8 +153,8 @@ test('stolice nie stykają się ze sobą, każda ma dokąd wyjść, a sklepy sto
   }
 });
 
-test('każda wojna losuje mapę: do ośmiu osób małą, a przy większej grupie większą', () => {
-  for (const [players, size] of [[5, 0], [8, 0], [9, 1], [12, 1], [13, 2], [16, 2]] as const) {
+test('każda wojna losuje mapę na tyle osób, ile gra', () => {
+  for (const [players, size] of [[3, 3], [4, 3], [5, 0], [8, 0], [9, 1], [12, 1], [13, 2], [16, 2]] as const) {
     assert.equal(sizeFor(players), size);
     const { first, count } = mapsFor(size);
     const drawn = Array.from({ length: 300 }, (_, i) => createCampaign(players, i * 7919 + 1).map);
@@ -164,8 +164,8 @@ test('każda wojna losuje mapę: do ośmiu osób małą, a przy większej grupie
   assert.equal(createCampaign(6, 77, 9).map, 9);
 });
 
-test('wojna w dwanaście i w szesnaście osób dochodzi do końca', () => {
-  for (const players of [12, 16]) {
+test('wojna w trzy, dwanaście i szesnaście osób dochodzi do końca', () => {
+  for (const players of [3, 12, 16]) {
     const state = play(players, players);
     assert.equal(ranking(state).length, players);
     assert.ok(powers(state).every((power) => Number.isFinite(power) && power > 0));

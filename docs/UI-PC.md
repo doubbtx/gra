@@ -76,7 +76,7 @@ Tylko kontekst ze zrzutów rozmowy autora. Poniższe tematy **już trafiły do d
 | Portret, „Brakuje…” | 3,46 | Ważny stan pokazać na kryjącym podkładzie |
 | Enigma, litery na szarym, żółtym i zielonym | 2,08 / 2,41 / 3,46 | Pełny atrament daje 6,31 / 6,66 / 4,65 |
 
-**Wspólna belka.** Dla podstawowych reguł `.chips` przy mieszance 78% munduru z `#17131c` poniżej progu 4,5 są 3 z 14 białych nicków i 7 z 14 złotych. Prototyp Portretu stosuje 55% munduru i 45% ciemnego tła oraz biały nick. Najsłabszy wynik to 4,67 na żółtym, wszystkie 14 przechodzą. Zachować złotą ramkę właściciela, czapkę i nazwisko. Sprawdzić lokalne nadpisania kolorów, półprzezroczystości i pseudosymbole przed zastosowaniem globalnie. Zmienić tło tekstu, bez przemalowywania generała.
+**Wspólna belka.** Poprawiona 1 stycznia: 45% koloru munduru na ciemnym tle, biały nick, pasek koloru pod spodem, a własna tabliczka ma złotą ramkę. Najsłabszy wynik to 4,65 na żółtym. Mierzy to `docs/ui/kontrast.mjs`.
 
 **Czarny mundur, czarna rzecz albo puste miejsce?** Czarny `#2b2a33` i granat Portretu `#33405c` mają zaledwie 1,37. W Portrecie między nimi już jest jasna ramka. Zachować ją. Na jasnej mapie śnieżnej ten sam przedmiot potrzebuje drugiej, ciemnej krawędzi. W ruchu sprawdzić sylwetkę na cieniu, niebie i po rozbłysku. W 3D rozjaśniać lokalnie krawędź przedmiotu, który gracz ma prawo widzieć. W skradaniu nie podświetlać ukrytych rywali.
 

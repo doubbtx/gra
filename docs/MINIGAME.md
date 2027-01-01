@@ -21,7 +21,7 @@ Najłatwiej wzorować się na Desancie (`src/airdrop/`). Menu, pauzę, wyniki i 
 11. `scripts/simulate-<nazwa>.ts` i polecenie w `package.json`.
 12. `test/<nazwa>.test.ts`, a do tego spis w `test/net.test.ts` i `test/wardrobe.test.ts`. Zakupy sprawdzą się same w `test/kits-*.test.ts`.
 
-Zasady muszą działać od 5 do 16 graczy, a wygląd ma być najlepszy przy 5–8. Miejsca startu, tabliczki i szeregi sprawdź pod `/<nazwa>/?players=16`.
+Zasady muszą działać od 3 do 16 graczy, a wygląd ma być najlepszy przy 5–8. Miejsca startu, tabliczki i szeregi sprawdź pod `/<nazwa>/?players=16`.
 13. `src/<nazwa>/CLAUDE.md` z opisem budowy, pomiarem i tym, co mówi autor. Do tego wiersz w tabeli w głównym `CLAUDE.md` i stan w `TODO.md`.
 14. `src/ui/xbox-layout.ts`: przypisania na pada.
 15. Dodaj arkusz wyników do odpowiedniego pliku w `src/results/`. Sprawdź go poleceniem `node --test test/results.test.ts`.

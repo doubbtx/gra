@@ -1,6 +1,6 @@
 // Szuka map prowincji, na których każda stolica ma podobne szanse, i dopisuje je do src/campaign/data/maps.ts.
 // Użycie: node scripts/find-maps.ts --size 0 --from 1 --to 2000 --out plik.json. Kilka zakresów może iść naraz.
-// `--size` to miejsce w `LANDS`: 0 jest dla 5–8 graczy, 1 dla 9–12, a 2 dla 13–16.
+// `--size` to miejsce w `LANDS`: 0 jest dla 5–8 graczy, 1 dla 9–12, a 2 dla 13–16, a 3 dla 3–4.
 // Potem: node scripts/find-maps.ts --size 0 --write a.json b.json. Zastępuje tylko mapy tej wielkości.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -29,6 +29,7 @@ const { most: RICH, least: POOR, odd: ODD, trial: TRIAL, proof: PROOF, tries: TR
   { most: 1.32, least: 0.68, odd: 0.62, trial: 240, proof: 1400, tries: 5 },
   { most: 1.6, least: 0.45, odd: 0.95, trial: 180, proof: 800, tries: 4 },
   { most: 1.7, least: 0.38, odd: 1.1, trial: 180, proof: 800, tries: 4 },
+  { most: 1.2, least: 0.8, odd: 0.3, trial: 200, proof: 900, tries: 4 },
 ][size]!;
 const entries = ATLAS[size] as MapEntry[];
 

@@ -30,7 +30,7 @@ const RIM = Array.from({ length: TEETH * 2 }, (_, i) => {
 export const medalPicture = (medal: Medal): string => `<svg class="medal ${isGold(medal) ? 'gold' : 'cap'}" viewBox="${isGold(medal) ? '0 0 48 66' : '0 18 48 48'}" role="img" aria-label="${MEDALS[medal].name}">
   ${isGold(medal) ? '<path class="white" d="M13 0h22l-6 26H19z"/><path class="red" d="M20.500 0h7l-1.500 26h-4z"/>' : ''}
   <polygon class="rim" points="${RIM}"/><circle class="face" cx="24" cy="42" r="16.500"/>
-  <g class="sign" transform="translate(12.500 30.500) scale(.96)">${SIGNS[medal]}</g></svg>`;
+  <g class="emblem" transform="translate(12.500 30.500) scale(.96)">${SIGNS[medal]}</g></svg>`;
 
 /** Kolory krążka: złoty medal i czerwony kapsel od piwa. */
 const PAINT = { gold: { rim: '#e0951a', face: '#ffbf3a', sign: '#241f2b' }, cap: { rim: '#cfd5d9', face: '#c32633', sign: '#f7eedf' } } as const;

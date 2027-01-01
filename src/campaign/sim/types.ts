@@ -70,6 +70,8 @@ export type Service = {
   /** Zburzone cudze fortyfikacje i stracone wojsko. */
   forts: number;
   dead: number;
+  /** Wszystkie zarobione pieniądze: za minigry, z fabryk, za zadania i haracze. */
+  earned: number;
 };
 
 /** Przyznany medal. `n` to liczba, za którą jest. */
@@ -112,7 +114,7 @@ export type CampaignEvent =
   | { type: 'over' };
 
 export type CampaignState = {
-  version: 6;
+  version: 7;
   settings: import('../data/rules.ts').Settings;
   /** Numer mapy. Układa ją z niego `mapOf`, więc przez sieć idzie tylko numer. */
   map: number;
@@ -132,6 +134,8 @@ export type CampaignState = {
   bag: number[];
   /** Miejsca w ostatniej minigrze. Puste przed pierwszą. */
   places: number[];
+  /** Miejsca we wszystkich dotychczasowych minigrach, runda po rundzie. */
+  log: number[][];
   /** Potęga każdego gracza po kolejnych rundach, bez medali. */
   history: number[][];
   /** Co się stało przy ostatniej zmianie stanu, po kolei. */

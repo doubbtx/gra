@@ -4,9 +4,10 @@ import type { Art } from '../../ui/figure.ts';
 import { plain } from '../../ui/plain.ts';
 import { isGold, MEDALS, type Gold } from '../data/medals.ts';
 import { CAMPAIGN } from '../data/rules.ts';
-import { APEL, ONLINE, powerText, TEXTS } from '../data/texts.ts';
+import { APEL, EVENING, ONLINE, powerText, TEXTS } from '../data/texts.ts';
 import { medals, ranking } from '../sim/campaign.ts';
 import type { Award, CampaignState, Service } from '../sim/types.ts';
+import { eveningHtml } from './evening.ts';
 import { Hall, type Spot } from './hall.ts';
 import { medalPicture } from './medal.ts';
 
@@ -55,18 +56,24 @@ export function standsHtml({ state, cast, me }: War, awards: readonly Award[]): 
   }).join('');
 }
 
-/** Kto wygrał i co dalej. Główny przycisk w prawym dolnym rogu, wyjście w lewym górnym. */
+/** Ostatni obraz apelu: kto wygrał. Główny przycisk w prawym dolnym rogu prowadzi do podsumowania, wyjście jest w lewym górnym. */
 export function endHtml({ state, cast, me, room }: War, awards: readonly Award[]): string {
   const table = ranking(state, awards);
   const best = table[0]!;
   const second = table[1];
   // Remis widać po tym, że dwie osoby mają tyle samo, a tylko jedna siedzi w czołgu.
   const tie = second && second.total === best.total ? ` ${APEL.ties}` : '';
+  return `<button type="button" class="link-like back" data-act="${room ? 'exit' : 'menu'}">${room ? ONLINE.leave : TEXTS.menu}</button>
+    <div class="foot"><div><h1>${best.player === me ? APEL.youWin : APEL.wins(plain(GENERALS[cast[best.player]!]!.name))}</h1><p>${scoreOf({ state }, best)}.${tie}</p></div><button type="button" class="press" data-act="evening">${EVENING.open}</button></div>`;
+}
+
+/** Kartka z podsumowaniem, a pod nią następna wojna. */
+export function tellHtml(war: War, awards: readonly Award[], heads: readonly string[]): string {
+  const { cast, room } = war;
   const main = room
     ? room.me === room.host && !room.place ? `<button type="button" class="press" data-act="lobby">${ONLINE.again}</button>` : `<p class="slip wait">${ONLINE.hostStarts(plain(GENERALS[cast[room.host]!]!.name))}</p>`
     : `<button type="button" class="press" data-act="start">${TEXTS.again}</button>`;
-  return `<button type="button" class="link-like back" data-act="${room ? 'exit' : 'menu'}">${room ? ONLINE.leave : TEXTS.menu}</button>
-    <div class="foot"><div><h1>${best.player === me ? APEL.youWin : APEL.wins(plain(GENERALS[cast[best.player]!]!.name))}</h1><p>${scoreOf({ state }, best)}.${tie}</p></div>${main}</div>`;
+  return `<button type="button" class="link-like back" data-act="apel">${EVENING.back}</button>${eveningHtml(war, awards, heads)}<div class="foot"><div></div>${main}</div>`;
 }
 
 /**
@@ -81,9 +88,13 @@ export class Ceremony {
   private hall: Hall | null = null;
   private section: HTMLElement | null = null;
   private zoom = 1;
+  private war: War | null = null;
+  private readonly heads: readonly string[];
 
-  constructor(root: HTMLElement, art: Art) {
+  /** `heads` to obrazki głów wszystkich generałów, te same co w rankingu na mapie. */
+  constructor(root: HTMLElement, art: Art, heads: readonly string[]) {
     this.root = root;
+    this.heads = heads;
     this.art = art;
   }
 
@@ -105,6 +116,14 @@ export class Ceremony {
     setTimeout(() => section.remove(), 300);
   }
 
+  /** Otwiera podsumowanie wieczoru na ostatnim obrazie apelu albo do niego wraca. */
+  tell(open: boolean): void {
+    const { section, war } = this;
+    if (!section?.classList.contains('done') || !war) return;
+    section.classList.toggle('told', open);
+    section.querySelector('.scene')!.innerHTML = open ? tellHtml(war, awardsOf(war.state), this.heads) : endHtml(war, awardsOf(war.state));
+  }
+
   /** `zoom` to powiększenie napisów, takie samo jak na mapie. */
   resize(zoom: number): void {
     this.zoom = zoom;
@@ -115,6 +134,7 @@ export class Ceremony {
   /** Buduje salę z szeregiem. Złote płyty dochodzą dopiero z medalami. */
   private build(war: War, awards: readonly Award[]): { section: HTMLElement; hall: Hall } {
     this.stop();
+    this.war = war;
     const { state, cast, photos } = war;
     const table = ranking(state, awards);
     const section = document.createElement('section');

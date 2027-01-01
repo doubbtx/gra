@@ -5,7 +5,7 @@ import { GENERALS, OWN, rivals, setGuests, voiceOf, type General } from '../../d
 import type { Party } from '../../game/minigame.ts';
 import { photoOf } from '../../game/photos.ts';
 import { freeGenerals, named } from '../../net/looks.ts';
-import { readClient, checkNick, type Look, type Match } from '../../net/messages.ts';
+import { readClient, checkNick, sizeOf, type Look, type Match } from '../../net/messages.ts';
 import { savedNick, saveNick } from '../../online/nick.ts';
 import { codeInLink, linkTo, SERVER, Session, wasIn, type RoomInfo, type Step } from '../../online/session.ts';
 import { Art, portraits } from '../../ui/figure.ts';
@@ -74,8 +74,9 @@ function load(): Setup {
 function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMinigame, stopMinigame: StopMinigame, dress: Dress): void {
   const art = new Art();
   const board = new Board(canvas, art);
-  const hud = new Hud(ui, portraits(art));
-  const ceremony = new Ceremony(ui, art);
+  const faces = portraits(art);
+  const hud = new Hud(ui, faces);
+  const ceremony = new Ceremony(ui, art, faces.heads);
   const sound = new MapSound();
   const announcer = new Announcer((line) => sound.announce(line));
   const ending = new Ending(ui, sound, announcer);
@@ -640,6 +641,8 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     hud.front.wait(ONLINE.connecting);
     fit();
     let restore = !code;
+    // Kto zakłada pokój, zaczyna od ustawień, a link dostaje zaraz po nich.
+    hud.front.settings = !code;
     session.onRoom = (room) => {
       if (room.stage === 'lobby' && room.host === room.me) {
         try {
@@ -714,13 +717,14 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       return fit();
     }
     const looks = room.guests.map((g) => g.look);
+    const size = sizeOf(room.options, looks.length);
     me = room.me;
     // Rysowanie generałów i mapy trwa, więc dzieje się tylko wtedy, gdy ktoś przyszedł, wyszedł albo się zmienił.
-    const now = JSON.stringify([looks, room.guests.map((g) => g.nick), room.options.players]);
+    const now = JSON.stringify([looks, room.guests.map((g) => g.nick), size]);
     if (now !== lined.key) {
       const seats = seat(looks, room.guests.map((g) => g.nick));
       // Na mapie za szeregiem stoją już ci, którzy przyszli.
-      cast = [...seats, ...freeGenerals(looks)].slice(0, room.options.players);
+      cast = [...seats, ...freeGenerals(looks)].slice(0, Math.max(size, CAMPAIGN.minPlayers));
       state = createCampaign(cast.length, 1, undefined, room.options);
       show();
       lined = { key: now, seats };
@@ -729,7 +733,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     hud.sweep();
     hud.front.room(room, seats, setup.general, mine !== null, linkTo(room.code));
     const reactions = session!.reactions;
-    board.setLine(cast.map((general, i) => ({ general, human: i < room.guests.length })), reactions);
+    board.setLine(cast.slice(0, size).map((general, i) => ({ general, human: i < room.guests.length })), reactions);
     reactionBar(ui.querySelector<HTMLElement>('.scene.is-room:not(.gone)')!, reactions, me, !room.reactions);
     board.look('room');
     fit();
@@ -916,7 +920,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
         return session.options({ ...o, excluded });
       }
       if (['players', 'level', 'orders', 'shopping', 'rounds'].includes(act)) return session.options({ ...o, [act]: n });
-      if (['arcade', 'shops', 'soup'].includes(act)) return session.options({ ...o, [act]: Boolean(n) });
+      if (['bots', 'arcade', 'shops', 'soup'].includes(act)) return session.options({ ...o, [act]: Boolean(n) });
     }
     if (session && act === 'start') return session.start();
     if (session && act === 'lobby') return session.lobby();
@@ -952,6 +956,10 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       if (state.phase === 'over' || ordering) menu();
       else go('menu');
     }
+    if (act === 'evening' || act === 'apel') {
+      sound.effect('card_turn', 0.7);
+      ceremony.tell(act === 'evening');
+    }
     if (act === 'war' || act === 'photos') go(act);
     if (act === 'look') go('game', '', Number(value));
     if (act === 'mute') {
@@ -960,7 +968,11 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     }
     if (away) return;
     if (act === 'dress') void dressUp();
-    if (act === 'online'){sound.effect('phone_pick',.7);askNick(null)}
+    if (act === 'online') {
+      sound.effect('phone_pick', 0.7);
+      // Kto już kiedyś podał nick, od razu ustawia pokój. Zmieni go w poczekalni.
+      savedNick() ? enterRoom(null) : askNick(null);
+    }
     if (act === 'practice') void practice(Number(value));
     if (act === 'buy' || act === 'victim') {
       // Drugie kliknięcie w to samo odkłada rzecz na półkę.
@@ -1155,7 +1167,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   }
 
   // Do zrzutów ekranu: stan wojny, który skrypt może podmienić przed rozkazami.
-  if (import.meta.env.DEV) Object.assign(window, { war: { get state() { return state; }, get me() { return me; }, again: () => takeOrders(60) } });
+  if (import.meta.env.DEV) Object.assign(window, { war: { get state() { return state; }, get me() { return me; }, again: () => takeOrders(60), end: (next: CampaignState) => { state = next; cast = next.players.map((p) => p.id); void finish(false); } } });
 
   menu();
   wake();

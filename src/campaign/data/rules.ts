@@ -1,7 +1,8 @@
 /** Liczby kampanii. Balans zmieniaj tutaj i sprawdzaj skryptem scripts/simulate-campaign.ts. */
 export const CAMPAIGN = {
   rounds: 8,
-  minPlayers: 5,
+  /** W mniej osób nie ma z kim wojować. */
+  minPlayers: 3,
   maxPlayers: 16,
   /** Tyle rozkazów wolno wydać w jednej rundzie. */
   orders: 3,

@@ -205,7 +205,7 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   campaign.front.photos(setup);
   campaign.front.game(0);
   campaign.front.nick('', 'create');
-  const room = { t: 'room' as const, code: 'ABC234', key: '', me: 0, host: 1, guests: cast.map((look) => ({ look, nick: '', here: true, ready: true })), watchers: [evil], place: 0, options: { ...DEFAULTS, players: 5, level: 1 }, stage: 'lobby' as const };
+  const room = { t: 'room' as const, code: 'ABC234', key: '', me: 0, host: 1, guests: cast.map((look) => ({ look, nick: '', here: true, ready: true })), watchers: [evil], place: 0, options: { ...DEFAULTS, bots: true, players: 5, level: 1 }, stage: 'lobby' as const };
   campaign.front.room(room, cast, OWN, true, evil);
   campaign.front.room({ ...room, host: 0 }, cast, OWN, true, evil);
   for (const at of [null, { ...room, me: 1, host: 0 }]) written.push(standsHtml({ state: war, cast, me: 0, photos: [], room: at }, medals(war)), endHtml({ state: war, cast, me: 1, photos: [], room: at }, medals(war)));

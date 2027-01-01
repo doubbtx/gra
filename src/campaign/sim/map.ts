@@ -286,7 +286,7 @@ export const draw = (seed: number, size: number): Layout | null => grid(size).dr
 export const bordersOf = (layout: Layout, size: number): number[][] => grid(size).bordersOf(layout);
 
 /** Która wielkość mapy jest dla tylu graczy. */
-export const sizeFor = (players: number): number => LANDS.findIndex(({ players: [, most] }) => players <= most);
+export const sizeFor = (players: number): number => LANDS.findIndex(({ players: [least, most] }) => players >= least && players <= most);
 
 /** Każda mapa ma cztery strony: zwykłą, lustrzaną, obróconą i obróconą lustrzaną. */
 const SIDES = 4;

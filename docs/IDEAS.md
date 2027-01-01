@@ -5,15 +5,11 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Projekt | Stan |
 |---|---|
 | Wykończenia dziewięciu pozostałych mocy w Nadgenerałach | Zatwierdzone 29 grudnia, po pograniu |
-| Pociąg pancerny, Okręt podwodny, Artyleria na ślepo, Wielka ucieczka, Złoty interes, Poczta wojskowa | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
-| Na pełnej petardzie (zamiast Toru pułapek), Przetarg „Wciśnij mi złom” (zamiast Przetargu) | Rozpisane w osobnych plikach, czekają na „tak” |
+| Okręt podwodny | Zatwierdzony 1 stycznia, robi się jako pierwszy |
+| Na pełnej petardzie (zamiast Toru pułapek) | Zatwierdzona 1 stycznia, zaraz po Okręcie |
+| Artyleria na ślepo, Wielka ucieczka, Złoty interes, Poczta wojskowa | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
+| Przetarg „Wciśnij mi złom” (zamiast Przetargu) | Rozpisany w osobnym pliku, czeka na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
-
-## Po rozgrywce i podczas czekania
-
-Do realizacji później, bez zmiany ustalonej kolejności.
-
-- **Podsumowanie całego wieczoru.** Po zakończeniu Wielkiej wojny pokaż wspólną tabelę. Dla każdej osoby podaj wygrane minigry, zdobyte ordery, średnie miejsce, zarobione pieniądze, najczęściej pokonywanego rywala i największy awans w klasyfikacji. Wyróżnij najlepsze osiągnięcia i remisy. Bez ocen graczy i wpływu na wynik wojny. Przed pracą ustal, jak liczyć remisy z rywalem i czy łączyć kilka wojen.
 
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
@@ -35,50 +31,6 @@ Chwyt i czternaście wykończeń już są, opis w `src/heroes/CLAUDE.md`. Te dzi
 | Cofnięcie | Ten sam cios trzy razy, za każdym razem odpada co innego |
 | Odrastanie | Wbija mu własną urwaną rękę na wylot, a ona z drugiej strony macha na pożegnanie |
 
-# Czekają na „tak” autora
-
-## Ocena propozycji drugiego AI (1 stycznia)
-
-| Propozycja | Ocena |
-|---|---|
-| Przetarg „Wciśnij mi złom” | **Brać.** Oszukujesz konkretną osobę, a ona to pamięta w następnej rundzie. Zamiast obecnego Przetargu, który znudził się po dwóch partiach. Uprościć: jedna inspekcja, jedna sztuczka, bez zapasów na całą partię |
-| Podsumowanie wieczoru, reakcje generałów | **Brać.** Mało pracy, a działa między wszystkimi grami |
-| Na pełnej petardzie | **Dobry następca Toru pułapek**, który autora męczy. Skakania między pojazdami nie ma nigdzie. Wtedy Pociąg pancerny odpada, bo to znowu bieganie z przeszkodami |
-| Artyleria na ślepo | Najlepszy z czterech polubionych: chowanie się, podsłuch i strzał w jednym |
-| Wielka ucieczka | Dobry, ale najwięcej pracy |
-| Złoty interes | Dobry. Ryzyko widać na linie dźwigu |
-| Poczta wojskowa | Najsłabszy z czterech: każdy pilnuje taśm, a nie ludzi |
-| Wielki przekręt | Warty rozwinięcia: oszukujesz, gdy sędzia nie patrzy |
-| Napad na bank | Po przeróbce Chowanego i przy Kapralu byłoby to trzecie wynoszenie łupu |
-| Katapulta, Minister finansów, Ryby głosu nie mają, Ostatnia promocja | Nie. Katapulta to Golf, reszta to granie obok siebie |
-
-## [Na pełnej petardzie](PETARDA.md)
-
-Zjazd wojskowymi wózkami bez hamulców. Przeskakujesz między fotelami, po pudle wracasz do wyścigu na hełmie. Wygrywa pierwszy na mecie. Zapisany pomysł, bez decyzji o wymianie Toru pułapek.
-
-## [Przetarg · Wciśnij mi złom](PRZETARG.md)
-
-Każdy pakuje i sprzedaje własną skrzynię oraz licytuje cudze. Trzy rundy, wygra największy majątek. Do prototypu po decyzji autora.
-
-## Pociąg pancerny (akcja)
-
-**Cel jednym zdaniem:** dobiegnij do lokomotywy, zanim ktoś odczepi Twój wagon.
-
-**Widok i sterowanie:** kamera zza pleców. WASD to bieg, spacja skok, Ctrl kładzie się na dachu, lewy przycisk pcha, a E ciągnie dźwignię.
-
-1. Trzy przejazdy po około 70 sekund: o świcie, w burzy i nocą. Wszyscy startują na ostatnim z dziesięciu wagonów. Skład jest co przejazd inny.
-2. Każdy wagon to inny kłopot: po cysternie się zjeżdża, w węglarce grzęźnie, z kuchni polowej leci dym, a w wagonie z gęśmi są gęsi.
-3. **Tunel** zapowiada gwizd: kto nie leży, tego zmiata na sam koniec. Słup przeskakuje się albo obchodzi.
-4. **Dźwignia między wagonami.** Trzyma się ją dwie sekundy, a wtedy wszystko z tyłu odjeżdża razem z ludźmi. Odblokowuje się dopiero, gdy przebiegła za nią połowa graczy. Dzięki temu pierwszy nie odczepi wszystkich na starcie, za to środek stawki ma o czym myśleć.
-5. Odczepieni siadają na drezynę. Kto równo pompuje, ten dogania pociąg i wskakuje na koniec. Nikt nie odpada.
-6. Kto pierwszy złapie hamulec w lokomotywie, ten hamuje, a wszyscy, którzy jeszcze stoją, lecą na twarz.
-
-**Punkty:** 5, 3, 2 i 1 za kolejność w lokomotywie, 1 za każdego odczepionego i 1 za wepchnięcie kogoś pod tunel.
-
-**Na co uważać:** z daleka przypomina Tor pułapek. Różni się tym, że wszyscy biegną naraz i sami są dla siebie pułapką.
-
-**Praca:** średnio dużo. Ruch i skoki są z Toru pułapek, a pociąg jedzie tylko na niby: rusza się okolica.
-
 ## Okręt podwodny (chaos i kombinowanie)
 
 **Cel jednym zdaniem:** wody nie da się wylać, więc przepompuj ją komuś innemu.
@@ -97,6 +49,29 @@ Każdy pakuje i sprzedaje własną skrzynię oraz licytuje cudze. Trzy rundy, wy
 **Na co uważać:** dwóch sąsiadów może dogadać się na trzeciego. To ma się dziać, bo o to są kłótnie na Discordzie, ale co rundę każdy siedzi obok kogo innego, a pompa po chwili się przegrzewa.
 
 **Praca:** średnio. Jeden widok, mało ruchu, a boty są proste.
+
+## [Na pełnej petardzie](PETARDA.md)
+
+Zjazd wojskowymi wózkami bez hamulców. Przeskakujesz między fotelami, po pudle wracasz do wyścigu na hełmie. Wygrywa pierwszy na mecie. Zastąpi Tor pułapek.
+
+# Czekają na „tak” autora
+
+## Ocena propozycji drugiego AI (1 stycznia)
+
+| Propozycja | Ocena |
+|---|---|
+| Przetarg „Wciśnij mi złom” | **Brać.** Oszukujesz konkretną osobę, a ona to pamięta w następnej rundzie. Zamiast obecnego Przetargu, który znudził się po dwóch partiach. Uprościć: jedna inspekcja, jedna sztuczka, bez zapasów na całą partię |
+| Artyleria na ślepo | Najlepszy z czterech polubionych: chowanie się, podsłuch i strzał w jednym |
+| Wielka ucieczka | Dobry, ale najwięcej pracy |
+| Złoty interes | Dobry. Ryzyko widać na linie dźwigu |
+| Poczta wojskowa | Najsłabszy z czterech: każdy pilnuje taśm, a nie ludzi |
+| Wielki przekręt | Warty rozwinięcia: oszukujesz, gdy sędzia nie patrzy |
+| Napad na bank | Po przeróbce Chowanego i przy Kapralu byłoby to trzecie wynoszenie łupu |
+| Katapulta, Minister finansów, Ryby głosu nie mają, Ostatnia promocja | Nie. Katapulta to Golf, reszta to granie obok siebie |
+
+## [Przetarg · Wciśnij mi złom](PRZETARG.md)
+
+Każdy pakuje i sprzedaje własną skrzynię oraz licytuje cudze. Trzy rundy, wygra największy majątek. Do prototypu po decyzji autora.
 
 ## Artyleria na ślepo (strzelanie i nasłuch)
 
@@ -193,6 +168,7 @@ Najsłabsza z tej czwórki: w pierwotnej wersji każdy klika zwrotnice i patrzy 
 
 | Pomysł | Dlaczego |
 |---|---|
+| Pociąg pancerny | Zastąpiła go Petarda. Byłoby to drugie bieganie z przeszkodami |
 | Król pontonu | Autor odrzucił. Wypychanie z areny przypomina Zamianę, a powrót z powietrza Nadgenerałów. |
 | Krzywa wieża, Zdjęcie do gazety, Helikopter ratunkowy, Wojna na farbę | Autor odrzucił wszystkie cztery. |
 | Wyścig zbrojeń (Gun Game) | Autor nie chce |

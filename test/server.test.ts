@@ -54,6 +54,7 @@ test('dwie osoby spotykają się w pokoju przez kod, a po zerwaniu wraca się kl
   assert.equal(yours.me, 1);
   assert.equal((await a.next('room')).guests.length, 2);
   assert.notEqual(yours.key, mine.key);
+  a.say({ t: 'options', options: { bots: true, players: 8, level: 1 } });
   a.say({ t: 'start' });
   await b.next('campaign');
   b.ws.terminate();

@@ -1,7 +1,7 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { CAMPAIGN } from '../data/rules.ts';
 import { EASY, HARD, type TaskKey } from '../data/tasks.ts';
-import { armyOf, landOf, powers, provincesOf, unitsOf } from './campaign.ts';
+import { armyOf, earn, landOf, powers, provincesOf, unitsOf } from './campaign.ts';
 import type { CampaignState, Task } from './types.ts';
 
 const tanksOf = (state: CampaignState, player: number): number => state.land.reduce((sum, l) => sum + (l.owner === player ? l.tanks : 0), 0);
@@ -113,7 +113,7 @@ export function checkTasks(state: CampaignState, before: readonly number[]): voi
   for (const { id, task, service } of state.players) {
     if (!task || !isDone(state, id, task, before)) continue;
     service.tasks++;
-    state.players[id]!.money += CAMPAIGN.task.pay;
+    earn(state.players[id]!, CAMPAIGN.task.pay);
     state.events.push({ type: 'task', player: id, task: { ...task } });
     state.players[id]!.task = null;
   }

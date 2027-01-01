@@ -22,7 +22,7 @@ export type LandSize = {
   strait: { chance: number; half: number; bridges: readonly [number, number] };
 };
 
-/** Trzy wielkości mapy. Przy szesnastu graczach każdy ma mniej więcej tyle ziemi do zajęcia, ile przy ośmiu. */
+/** Wielkości mapy. Przy czterech, ośmiu i szesnastu graczach każdy ma mniej więcej tyle samo ziemi do zajęcia. Najmniejsza doszła ostatnia, więc jest na końcu, żeby nie zmieniać numerów reszty. */
 export const LANDS: readonly LandSize[] = [
   {
     players: [5, 8], cols: 19, rows: 12, cells: 164, provinces: 32, least: 4, most: 7,
@@ -41,6 +41,12 @@ export const LANDS: readonly LandSize[] = [
     coast: { bumps: [10, 16], radius: [1.8, 5.2], depth: 1.3, rough: 0.16 },
     lakes: { most: 4, radius: [0.9, 2] },
     strait: { chance: 0.4, half: 0.6, bridges: [3, 5] },
+  },
+  {
+    players: [3, 4], cols: 14, rows: 10, cells: 97, provinces: 19, least: 4, most: 7,
+    coast: { bumps: [5, 8], radius: [1.6, 3.4], depth: 1.3, rough: 0.16 },
+    lakes: { most: 1, radius: [0.9, 1.3] },
+    strait: { chance: 0.35, half: 0.6, bridges: [2, 3] },
   },
 ];
 

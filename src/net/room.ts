@@ -9,7 +9,7 @@ import { freshSeed, type Past } from './fresh.ts';
 import { RULES } from './games.ts';
 import { equip } from './kits.ts';
 import { fitLook, fitNick, freeGenerals } from './looks.ts';
-import type { FromClient, FromServer, Look, Match, Options, Stage } from './messages.ts';
+import { missing, sizeOf, type FromClient, type FromServer, type Look, type Match, type Options, type Stage } from './messages.ts';
 import { Referee, squeeze } from './round.ts';
 import { fingerprint, resultOf, type State } from './rules.ts';
 
@@ -60,7 +60,7 @@ export class Room {
   /** Ci, dla których nie ma miejsca. Oglądają i wchodzą po kolei, gdy jakieś się zwolni. */
   queue: Seat[] = [];
   private host: Seat | null = null;
-  private options: Options = { ...DEFAULTS, players: 8, level: 1 };
+  private options: Options = { ...DEFAULTS, bots: false, players: 8, level: 1 };
   private game: Game | null = null;
   private match: Match | null = null;
   private referee: Referee<State, Record<string, number | boolean>> | null = null;
@@ -306,9 +306,10 @@ export class Room {
   }
 
   private begin(): void {
+    if (missing(this.options, this.seats.length)) return;
     const seed = this.seed();
     const looks = this.seats.map((s) => s.look);
-    while (looks.length < this.options.players) looks.push(freeGenerals(looks)[0]!);
+    while (looks.length < sizeOf(this.options, this.seats.length)) looks.push(freeGenerals(looks)[0]!);
     this.game = {
       state: createCampaign(looks.length, seed, undefined, this.options),
       looks,

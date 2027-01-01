@@ -23,11 +23,14 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 | 8 | Nadgenerałowie: chwyt i wykończenia | Klawisz F łapie i rzuca, a kto ma ćwierć sił, tego wykańcza się na czternaście sposobów | **Zrobione** |
 | 9 | Wojna złomów i Nadgenerałowie: mniej chaosu | Złomy: auta wytrzymują prawie cztery razy dłużej, dwie bitwy po około dwie minuty zamiast trzech po pół. Obie: imiona tylko przy tych, z kim się bijesz, kto i ile Ci zabrał, odwet za punkt, „ile brakuje”, boty nie zjeżdżają się w jedno miejsce. Nadgenerałowie: chwila oddechu po wstaniu | **Zrobione** |
 | 10 | Koniec czasu w każdej minigrze | Autor: „jeżeli zaczyna kończyć się czas, trzeba jakąś informację, fajnie jakby też było odliczanie”. Na 20 sekund przed końcem czerwony pasek i Halinka, potem duże cyfry i tykanie. Wspólne dla wszystkich, `src/ui/ending.ts` | **Zrobione** |
-| 11 | Podsumowanie wieczoru | `IDEAS.md` | |
+| 11 | Podsumowanie wieczoru | Po apelu kartka z całej wojny: wykres miejsc, wygrane minigry, pieniądze i ulubiony rywal każdego | **Zrobione** |
+| 12 | Granie bez botów | Autor: „chcę, żeby się dało grać bez botów”. Po założeniu pokoju od razu są ustawienia, a boty są domyślnie wyłączone. Od trzech osób, z osobnymi, mniejszymi mapami dla trzech i czterech | **Zrobione** |
+| 13 | Okręt podwodny | `IDEAS.md`. Autor zgodził się 1 stycznia | |
+| 14 | Na pełnej petardzie zamiast Toru pułapek | [PETARDA.md](PETARDA.md). Autor zgodził się 1 stycznia | |
 
 [Pięć reakcji generałów](../src/campaign/CLAUDE.md#reakcje-generałów) jest w poczekalni i na podium. Wspólne gesty wymagają serwera z obsługą reakcji. Na starszym serwerze z tym samym numerem zasad widzi je tylko nadawca.
 
-Przy okazji: 90 pytań z `QUESTIONS.md` do Egzaminu i błędy z `BUGS.md`.
+W Egzaminie są już pytania z `QUESTIONS.md`: 59 z 90, bo reszta powtarzała stare albo była niepewna, i 21 nowych zmyśleń.
 
 **Animacje generałów** robi drugie AI, zlecenie jest w [ANIMACJE.md](ANIMACJE.md). [Punkt 1, czyli bieg](animacje/README.md), jest na stronie. Dalsze punkty dopiero, gdy autor pogra i powie, czy mu się podoba. Do czasu końca zlecenia nie zmieniaj `src/ui/figure.ts`, `model.ts` ani `gesture.ts`.
 
@@ -37,6 +40,8 @@ Przy okazji: 90 pytań z `QUESTIONS.md` do Egzaminu i błędy z `BUGS.md`.
 
 To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to przerabiać.
 
+- **Bez botów w trzy i cztery osoby:** czy na mapie jest dość miejsca do kłótni i które minigry są w tylu osobach za puste.
+- **Podsumowanie wieczoru:** czy ktoś je w ogóle otwiera i czego w nim brakuje.
 - **Dziewięć i więcej osób:** nikt jeszcze tak nie grał. Czy w minigrach nie jest za tłoczno (najbardziej w Zamianie, Golfie i Nadgenerałach), czy kolejki w Kłamcy i Przemycie nie są za długie i czy słabsze komputery to ciągną.
 - **Ośmiu nowych generałów** (Szpachla, Oscypek, Smalec, Szept, Wiatrak, Kajak, Żurek, Cekin): czy nazwiska i opisy są śmieszne. Nagrań nie mają, więc mówią głosami starych.
 - **Wojna złomów:** czy z kabiny widać, co się dzieje, czy 28 sekund na sześć miejsc wystarcza, czy dwie bitwy po około dwie minuty są w sam raz i które części są za mocne. Czy po uporządkowaniu podpisów nadal jest chaos.
@@ -71,7 +76,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - **Nagrania z etapów 11–15 robi drugi czat** według [polecenia](audio/PROMPT.md): 304 pliki, w tym [100 do Dyktanda](audio/DYKTANDO-14.md). Gdy pojawią się na gałęzi `dzwieki`, podłącz je według `HANDOFF.md`. Do tego czasu używaj tego, co jest w `src/ui/effects.json`. Części starych kwestii autor nie chciał, więc ich nie przywracaj.
 - **`BUGS.md`**: błędy, które zgłasza drugie AI. Przejrzyj między większymi zadaniami.
 - **Koniec czasu ma [zamówienie na 30 nagrań](audio/ODLICZANIE-15.md)** w etapie 15. Gdy przyjdą, podłącz je w `src/ui/ending.ts` (liczby i gong) i w `Synth.warning` (dzwonek). Do tego czasu gra używa `tick`, `tick_last` i `control_bell`.
-- Osiem minigier jest rozpisanych w `IDEAS.md` i czeka na „tak” autora.
+- Pięć minigier jest rozpisanych w `IDEAS.md` i czeka na „tak” autora.
 - Co autor jeszcze rozważa i co odpadło, jest na końcu `IDEAS.md`.
 
 ## 3. Decyzje autora

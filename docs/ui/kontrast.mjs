@@ -20,8 +20,8 @@ function ratio(a, b) {
   return (Math.max(x,y) + .05) / (Math.min(x,y) + .05);
 }
 const css = readFileSync('src/ui/chips.css','utf8');
-const parts = css.match(/background-color:\s*color-mix\(in srgb, var\(--c\) ([\d.]+)%, (#[a-f\d]{6})\)/i);
-if (!parts || !css.includes('color: #fff;') || !css.includes('.chips li.me span { color: var(--gold); }')) {
+const parts = css.match(/background:.*color-mix\(in srgb, var\(--c\) ([\d.]+)%, (#[a-f\d]{6})\)/i);
+if (!parts || !css.includes('color: #fff;')) {
   throw Error('Zmieniły się tła lub napisy w chips.css. Zaktualizuj opis i pomiar.');
 }
 const white=rgb('#ffffff'), ink=rgb('#241f2b'), paper=rgb('#f7eedf'), gold=rgb('#ffbf3a');
@@ -29,12 +29,12 @@ const base = rgb(parts[2]);
 const rows = UNIFORMS.map(([hex, name]) => {
   const color = rgb(hex), bg = mix(color, base, Number(parts[1])/100);
   const badge = mix(white, color, .85);
-  return [name, GENERALS.find(g=>g.uniform===hex)?.name ?? '—', ratio(white,bg),ratio(gold,bg),ratio(white,mix(color,base,.55)),ratio(badge,color)];
+  return [name, GENERALS.find(g=>g.uniform===hex)?.name ?? '—', ratio(white,bg),ratio(badge,color)];
 });
 const num = n=>n.toFixed(2);
-console.log('Mundur | Gracz | Biały | Złoty | Biały po zmianie na 55% | Cyfra na próbce Portretu (85% bieli)');
+console.log('Mundur | Gracz | Biały nick na belce | Cyfra na próbce Portretu (85% bieli)');
 for(const row of rows) console.log(row.map(v=>typeof v==='string'?v:num(v)).join(' | '));
-console.log('Poniżej 4,5 dla powyższych czterech kolumn', [2,3,4,5].map(i=>rows.filter(r=>r[i]<4.5).length));
+console.log('Poniżej 4,5 dla powyższych dwóch kolumn', [2,3].map(i=>rows.filter(r=>r[i]<4.5).length));
 console.log('Stałe pary ze sprawdzanej wersji c8177a6 i przykładowe zamienniki');
 for (const [label,fg,bg] of [
   ['papier / atrament',paper,ink],['złoto / atrament',gold,ink],['biel / złoto',white,gold],

@@ -2,6 +2,7 @@ import { photoOf } from '../../game/photos.ts';
 import { GENERALS, OWN } from '../../data/generals.ts';
 import { plain } from '../../ui/plain.ts';
 import { LIMITS } from '../../wardrobe/data/own.ts';
+import { missing, sizeOf } from '../../net/messages.ts';
 import type { RoomInfo } from '../../online/session.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import { MINIGAMES } from '../data/minigames.ts';
@@ -32,7 +33,7 @@ export class Front {
   private scene: HTMLElement | null = null;
   private screen: Screen | null = null;
   /** Kartka z ustawieniami pokoju jest odłożona na wierzch. */
-  private settings = false;
+  settings = false;
   /** Kto ma już pieczątkę. Przybija się ją raz, a nie przy każdym odświeżeniu. */
   private stamped = new Set<number>();
 
@@ -188,7 +189,8 @@ export class Front {
   room(room: RoomInfo, cast: readonly number[], mine: number, own: boolean, link: string): void {
     const { guests, me, host, options } = room;
     const { ready } = guests[me]!;
-    const people = Array.from({ length: options.players }, (_, i) => {
+    const lacking = missing(options, guests.length);
+    const people = Array.from({ length: sizeOf(options, guests.length) }, (_, i) => {
       const guest = guests[i];
       if (!guest) return `<li class="bot"><span>${FRONT.bot}</span></li>`;
       return `<li class="${i === me ? 'me' : ''}" style="--c:${GENERALS[cast[i]!]!.uniform}"><b>${plain(GENERALS[cast[i]!]!.name)}</b><span>${i === me ? ONLINE.you : ''}${i === me && i === host ? ', ' : ''}${i === host ? ONLINE.host : ''}</span>${guest.ready ? `<em${this.stamped.has(i) ? '' : ' class="fresh"'}>${FRONT.ready}</em>` : ''}</li>`;
@@ -202,8 +204,8 @@ export class Front {
       <div class="desk">${this.plate(mine, own, `<button type="button" class="chip-like" data-act="rename">${ONLINE.nick.change}</button>`)}
         <p class="terms">${FRONT.terms(options)} <button type="button" class="link-like" data-act="terms" aria-pressed="${this.settings}">${me === host ? FRONT.change : FRONT.see}</button>${GENERALS[cast[me]!]!.uniform !== GENERALS[mine]!.uniform ? `<br>${ONLINE.changed}` : ''}</p></div>
       <div class="foot">${me === host
-        ? `<button type="button" class="press" data-act="start">${TEXTS.start}</button>`
+        ? `${lacking ? `<p class="slip short" role="status"><b>${ONLINE.missing(lacking)}</b> ${ONLINE.orBots}</p>` : ''}<button type="button" class="press" data-act="start" ${lacking ? 'disabled' : ''}>${TEXTS.start}</button>`
         : `<button type="button" class="press${ready ? ' pale' : ''}" data-act="present">${ready ? FRONT.notReady : FRONT.ready}</button>`}</div>
-      <section class="sheet" ${this.settings ? '' : 'hidden'}><button type="button" class="link-like shut" data-act="terms">${TEXTS.close}</button><h2>${FRONT.settings}</h2>${settingsPanel(room, Boolean(this.scene?.querySelector('.settings details[open]')))}</section>`);
+      <section class="sheet" ${this.settings ? '' : 'hidden'}><button type="button" class="link-like shut" data-act="terms">${TEXTS.close}</button><h2>${FRONT.settings}</h2>${settingsPanel(room, Boolean(this.scene?.querySelector('.settings details[open]')))}${me === host ? `<button type="button" class="press" data-act="terms">${ONLINE.done}</button>` : ''}</section>`);
   }
 }
