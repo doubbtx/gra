@@ -1,5 +1,6 @@
 import { readyXbox } from '../ui/xbox.ts';
 import '../ui/fonts.css';
+import '../ui/gestures.css';
 import { MINIGAMES, type MinigameKey } from '../campaign/data/minigames.ts';
 import { openCampaign } from '../campaign/ui/main.ts';
 import { openAssembly } from '../assembly/ui/main.ts';

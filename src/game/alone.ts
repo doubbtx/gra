@@ -1,5 +1,6 @@
 import { readyXbox } from '../ui/xbox.ts';
 import '../ui/fonts.css';
+import '../ui/gestures.css';
 import { loadOwn } from '../wardrobe/ui/save.ts';
 import type { MinigameKey } from '../campaign/data/minigames.ts';
 import { PADS } from '../ui/pads.ts';

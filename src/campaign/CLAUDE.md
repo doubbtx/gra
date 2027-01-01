@@ -39,3 +39,13 @@ Ostatni wynik: samodzielny lider po trzech rundach wygrywa 24% wojen w osiem os�
 `node scripts/find-maps.ts --from 1500 --to 1700 --out nowe.json`
 
 Szuka nowych map prowincji i sprawdza, czy stolice mają równe szanse (około kwadransa). `--write a.json b.json` zapisuje je do gry, ale tylko te, które podasz.
+
+## Reakcje generałów
+
+W poczekalni i na podium kliknij jeden z pięciu gestów. Przycisk działa też po „Gotowe”, dopóki pokój czeka na innych. Tabela nadal pojawia się pierwsza. Jeśli ktoś ogląda statystyki, przy nazwie reagującego przez chwilę widzi kadr gestu. W czasie minigry, zakupów i wydawania rozkazów reakcje są wyłączone. W grze z botami można reagować na podium.
+
+- `src/ui/gesture.ts` porusza postacią z części `model.ts` dopiero po pierwszym geście. Przy ograniczonym ruchu pokazuje stałą pozę. Rysują ją `desk.ts` i `src/ui/podium.ts`. W tabeli miejsce wyznacza numer gracza, a nie pozycja w rankingu.
+- `src/online/reactions.ts` trzyma po jednym geście na osobę. `server/reactions.ts` ustala nadawcę z połączenia i rozsyła sam numer gracza i gest. Nie zmieniaj przez to kolejki kroków wojny, odliczania ani gotowości.
+- Próba w dwóch oknach. Najpierw różne gesty obu osób w poczekalni. Na wynikach jedna osoba zostaje w tabeli, a druga wchodzi na podium i klaszcze. Pierwsza widzi ikonę przy właściwym nicku. Po przejściu na podium klika „Gotowe” i ziewa. Licznik ma zostać na 1 z 2. Druga klika „Gotowe” podczas animacji. Obie strony od razu przechodzą dalej. Dodatkowe próby są w `test/reactions.test.ts`.
+
+Sprawdzone przy wdrożeniu w Chromium. We wszystkich 26 minigrach po tabeli otwierało się podium z pięcioma przyciskami. Pasek nie nachodził na podpisy ani nawigację, a w trakcie gestu dało się wyjść. W dwóch oknach na lokalnym serwerze pokoi po Dwupłatowcach obaj gracze widzieli gesty, także po potwierdzeniu gotowości. Na starszym serwerze z tym samym numerem zasad pasek ma dopisek „Widzisz tylko Ty”.

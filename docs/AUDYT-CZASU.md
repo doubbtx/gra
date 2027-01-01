@@ -54,7 +54,7 @@ W przyspieszonej próbie na sześciu miejscach przejście menu → wojna → Egz
 | Wyniki i podium | Zachowaj kolejność tabela → Dalej → podium. Online działa licznik gotowych, a pokój ma na wyniki do 25 s. Połowę tego czasu można spędzić w tabeli. Pokaż wspólny pozostały czas w obu widokach, bez restartu po kliknięciu. Offline zostaw graczowi własne tempo. |
 | [Rozkazy na mapie](../src/campaign/ui/main.ts) | Klient odejmuje najwyżej 0,1 s na klatkę. Przy braku klatek przez 10 s pierwsza klatka odejmie 0,1 s. Pokój liczy czas niezależnie i daje 2,5 s zapasu. Porównaj dwa okna po 10 s w tle, spróbuj wysłać rozkaz w ostatniej sekundzie. Sprawdź, co przyjęto. |
 | Sklep, marsz i kolejna runda | Sklep wylicza sekundy z terminu końcowego. Użyj tego samego wzorca przy rozkazach online. Po wysłaniu zamiast aktywnego przycisku pokaż potwierdzenie. Przy przyspieszeniu marszu odróżnij pominięcie animacji od gotowości do kolejnej gry. |
-| Koniec wojny | Oddziel wyniki wojny od tabeli jednej minigry. [Zaakceptowane pomysły](IDEAS.md#po-rozgrywce-i-podczas-czekania) obejmują podsumowanie wieczoru oraz reakcje podczas czekania. |
+| Koniec wojny | Oddziel wyniki wojny od tabeli jednej minigry. [Podsumowanie wieczoru](IDEAS.md#po-rozgrywce-i-podczas-czekania) czeka na realizację. [Gesty](../src/campaign/CLAUDE.md#reakcje-generałów) działają na podium i w poczekalni. |
 
 ## Osiem gier ze skróceniem czasu w trakcie gry
 

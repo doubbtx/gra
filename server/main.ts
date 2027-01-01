@@ -7,6 +7,8 @@ import { pathToFileURL } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { readClient, type FromClient, type FromServer, type Refusal } from '../src/net/messages.ts';
 import { Room, type Seat } from '../src/net/room.ts';
+import { Relay } from './reactions.ts';
+import type { Signal } from '../src/online/reactions.ts';
 import { LIMITS } from './limits.ts';
 import { rulesVersion } from './version.ts';
 
@@ -23,6 +25,7 @@ type Settings = { origins: readonly string[]; behindProxy?: boolean; limits?: Pa
 export function openServer({ origins, behindProxy = false, limits }: Settings): { http: Server; stop(): void } {
   const max = { ...LIMITS, ...limits };
   const version = rulesVersion();
+  const relay = new Relay();
   const rooms = new Map<string, Room>();
   const perAddress = new Map<string, number>();
 
@@ -63,11 +66,12 @@ export function openServer({ origins, behindProxy = false, limits }: Settings): 
     let filledAt = performance.now();
     let alive = true;
 
-    const send = (message: FromServer | unknown[]) => {
+    const send = (message: FromServer | Signal | unknown[]) => {
       if (ws.readyState !== ws.OPEN) return;
       if (ws.bufferedAmount > max.unsentBytes) return ws.terminate();
-      ws.send(JSON.stringify(message));
+      ws.send(JSON.stringify(!Array.isArray(message) && message.t === 'room' ? { ...message, reactions: true } : message));
     };
+    relay.listeners.set(send, send);
     const no = (why: Refusal) => {
       send({ t: 'no', why });
       if (++tries >= max.tries) ws.close();
@@ -113,6 +117,10 @@ export function openServer({ origins, behindProxy = false, limits }: Settings): 
       }
       if (Array.isArray(raw)) {
         if (room && seat) room.order(seat, raw);
+        return;
+      }
+      if (raw && typeof raw === 'object' && 't' in raw && raw.t === 'reaction') {
+        if (room && seat && 'gesture' in raw) relay.receive(room, seat, send, raw.gesture, now);
         return;
       }
       const message = readClient(raw);
