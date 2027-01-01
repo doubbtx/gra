@@ -1,4 +1,8 @@
-# Za dużo generałów — 1338 nagrań
+# Za dużo generałów — 1384 nagrań
+
+## Etap 12
+
+46 plików z ElevenLabs według files.csv z gałęzi gry. Lista etapu jest kompletna. Sprawdzono cyfrowo nazwy, format, długość i szczyty. Nie oceniono na słuch. 
 
 ## Etap 14
 
@@ -22,12 +26,6 @@ Do odsłuchania:
 
 | Plik | Uwaga |
 |---|---|
-| narrator_koniec-blisko_3.wav | transkrypcja: 20 sekund. Kto nie zdąży, ten zdąży jutro. |
-| narrator_koniec-blisko_4.wav | transkrypcja: Zostało 20 sekund. Ja już mam płaszcz. |
-| narrator_koniec-blisko_6.wav | transkrypcja: Zostało 20 sekund. Proszę się spieszyć z godnością. |
-| narrator_runda-blisko_1.wav | transkrypcja: 20 sekund do końca rundy. Przerwy na papierosa nie będzie. |
-| narrator_runda-blisko_2.wav | transkrypcja: Runda kończy się za 20 sekund. Zaległości odrobicie w następnej. |
-| narrator_runda-blisko_3.wav | transkrypcja: Za 20 sekund zmiana. Proszę po sobie posprzątać. |
 | time_last5.wav | jedno uderzenie, zmieniona wysokość |
 | time_last4.wav | jedno uderzenie, zmieniona wysokość |
 | time_last3.wav | jedno uderzenie, zmieniona wysokość |
