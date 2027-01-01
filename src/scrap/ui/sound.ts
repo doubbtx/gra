@@ -62,7 +62,8 @@ export class Sound extends Synth {
         this.clinked = tick;
         this.effect('magnet_clink', 0.3 * place({ x: e.tx, y: e.ty }).near, { pan: place({ x: e.tx, y: e.ty }).pan, rate: 1.4 });
       }
-      if (!('player' in e)) continue;
+      // Spudłowana grochówka też jest zdarzeniem z graczem, tylko że o numerze -1.
+      if (!('player' in e) || !state.players[e.player]) continue;
       const mine = e.player === human;
       const byMe = 'by' in e && e.by === human;
       const { near, pan } = place(state.players[e.player]!);

@@ -27,7 +27,7 @@ function symbol(a: Award) {
 }
 
 export function medal(a: Award): string {
-  return `<svg class="ribbon" viewBox="0 0 60 66" aria-hidden="true"><g stroke="#241f2b" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.3"><path d="M18 37L9 62l12-5 6 6 4-23 4 23 6-6 11 5-10-25" fill="#d74037"/><circle cx="30" cy="27" r="24" fill="#f6a228" stroke-width="3"/><circle cx="30" cy="26" r="19" fill="#ffda59" stroke="#ffed99"/>${symbols[symbol(a)]}</g></svg>`;
+  return `<svg class="rosette" viewBox="0 0 60 66" aria-hidden="true"><g stroke="#241f2b" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.3"><path d="M18 37L9 62l12-5 6 6 4-23 4 23 6-6 11 5-10-25" fill="#d74037"/><circle cx="30" cy="27" r="24" fill="#f6a228" stroke-width="3"/><circle cx="30" cy="26" r="19" fill="#ffda59" stroke="#ffed99"/>${symbols[symbol(a)]}</g></svg>`;
 }
 
 export const fact = (a: Award) => `${a.column.label} · ${format(a.value, a.column.unit)}`;

@@ -209,10 +209,21 @@ export function openShell<S extends State, I extends Record<string, number | boo
     voices.win(cast[winner()]!, now);
   }
 
+  /** Błąd psuje najwyżej jedną klatkę. Bez tego zatrzymałby całą partię. */
   function frame(now: number): void {
+    try {
+      if (!draw(now)) return;
+    } catch (error) {
+      reportError(error);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /** Jedna klatka. Oddaje `false`, gdy nie ma już czego rysować. */
+  function draw(now: number): boolean {
     if (mode === 'off') {
       awake = false;
-      return;
+      return false;
     }
     const elapsed = Math.min(100, now - lastFrame);
     lastFrame = now;
@@ -228,7 +239,7 @@ export function openShell<S extends State, I extends Record<string, number | boo
     // Wyniki leżą na ostatnim obrazku z gry, więc świat już się nie rusza.
     if (mode === 'results') {
       awake = false;
-      return;
+      return false;
     }
     if (mode === 'play') parts.update(state, human, cast, now);
     world.render({
@@ -238,7 +249,7 @@ export function openShell<S extends State, I extends Record<string, number | boo
       dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000,
       eye: mode === 'play' || mode === 'paused' ? human : NOBODY,
     });
-    requestAnimationFrame(frame);
+    return true;
   }
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
