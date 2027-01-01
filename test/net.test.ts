@@ -47,8 +47,16 @@ for (const key of Object.keys(RULES) as MinigameKey[]) {
   });
 }
 
+test('wygładzanie ruchu przesuwa tylko kopie, a nie przewidywany stan', () => {
+  for (const [key, rules] of Object.entries(RULES)) {
+    const [ahead, sure] = [rules.create(5, 3), rules.create(5, 3)];
+    const own = new Set<object>([...rules.movers(ahead), ...rules.movers(sure)]);
+    for (const spot of rules.movers(rules.view(ahead, sure) as typeof ahead)) assert.ok(!own.has(spot), key);
+  }
+});
+
 test('koniec meczu nie zawiesza przeglądarki, która jest daleko z tyłu', () => {
-  const rules = RULES['trap-run'];
+  const rules = RULES.downhill;
   const sent: number[] = [];
   const round = new RemoteRound<State, Record<string, number | boolean>>(rules, { players: 5, seed: 1, me: 0, lead: 12 }, (tick) => {
     sent.push(tick);
@@ -83,7 +91,6 @@ test('zły rozkaz jest odrzucany, a spóźnione naciśnięcie nie przepada', () 
 });
 
 for (const [key, press, there, elsewhere] of [
-  ['trap-run', 'fire', { target: 7 }, { target: 11 }],
   ['parade', 'point', { aim: 4 }, { aim: 11 }],
   ['snipers', 'fire', { x: 0.1, z: -0.02 }, { x: -0.05, z: 0.03 }],
   ['portrait', 'set', { slot: 2, pick: 3 }, { slot: 0, pick: 1 }],
@@ -123,11 +130,11 @@ for (const [key, press, there, elsewhere] of [
 }
 
 test('gdy w jednym ticku zejdą się dwa kliknięcia, liczy się cel tego na czas', () => {
-  const { fields, idle } = RULES['trap-run'];
-  assert.deepEqual(addPresses(fields, { ...idle, target: 1, fire: true }, { ...idle, target: 9, fire: true }), { ...idle, target: 1, fire: true });
+  const { fields, idle } = RULES.workshop;
+  assert.deepEqual(addPresses(fields, { ...idle, target: 1, use: true }, { ...idle, target: 9, use: true }), { ...idle, target: 1, use: true });
 });
 
-for (const key of ['liar', 'bomb', 'planes', 'heroes', 'nail', 'golf', 'scrap', 'submarine'] as const) {
+for (const key of ['liar', 'bomb', 'planes', 'heroes', 'nail', 'golf', 'scrap', 'submarine', 'downhill'] as const) {
   test(`${key}: kampania dostaje miejsce każdego gracza, z remisami`, () => {
     const rules = RULES[key];
     const state = rules.create(5, 7);

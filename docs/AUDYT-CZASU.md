@@ -1,5 +1,7 @@
 # Czy wiem, kiedy mam działać?
 
+> **Tor pułapek usunięty 1 stycznia 2027.** Zastąpiła go [Na pełnej petardzie](../src/downhill/CLAUDE.md). To, co jest o nim niżej, zostaje jako zapis.
+
 Audyt PC obejmuje menu, pokoje, Wielką wojnę, 26 minigier, wyniki i powrót na mapę. Uzupełnia [audyt wyglądu i kontrastu](UI-PC.md). **Wdrożono Egzamin oraz pięć opisanych poniżej poprawek.** Pozostałe wpisy to wnioski do sprawdzenia przy następnej pracy nad daną grą. Nie zmieniają kolejki z [TODO](TODO.md).
 
 ## Pięć poprawionych gier
@@ -66,7 +68,7 @@ Kolumny **8** i **5** podają sekundy całej partii w dwóch próbach opisanych 
 | [Enigma](../src/enigma/sim/enigma.ts) | 232 | 258 | Pierwszy złamany szyfr, 65 → 20 | **Gotowe.** Wyjaśnienie przy zegarze, bez zdradzania kodu. |
 | [Golf armatni](../src/golf/sim/golf.ts) | 108 | 123 | Połowa skończyła dołek, 30 → 14 | Przy celowniku „Połowa w dołku · 14 s”. Po trafieniu zamiast tego pokaż, czy można jeszcze przesunąć dołek. Ostatnie 5 s blokuje przesunięcie. |
 | [Dyktando](../src/dictation/sim/dictation.ts) | 128 | 137 | Pierwsza poprawna odpowiedź, słowo 9 → 6, zdanie 15 → 12 | **Gotowe.** Sekundy przy polu i potwierdzenie poprawności. |
-| [Tor pułapek](../src/trap-run/ui/main.ts) | 187 | 145 | Pierwszy finisz uruchamia burzę, 23 → 12 | Są już komunikaty dla ról. Dołącz czas do właściwego polecenia. Sprawdź osobno tego, kto dobiegł pierwszy, biegacza i wieżę. |
+| Tor pułapek | 187 | 145 | Pierwszy finisz uruchamia burzę, 23 → 12 | Są już komunikaty dla ról. Dołącz czas do właściwego polecenia. Sprawdź osobno tego, kto dobiegł pierwszy, biegacza i wieżę. |
 | [Rajd](../src/rally/sim/race.ts) | 155 | 168 | Lider na mecie, 75 → 20 | Końcowe odliczanie już jest. Sprawdź, czy zostaje po wypadku i znika po własnym finiszu. W garażu 9 → 1 nastąpiło po gotowości wszystkich. |
 | [Składanie broni](../src/assembly/ui/hud.ts) | 206 | 225 | Pierwszy uzbrojony, 28 → 11 | **Gotowe.** Licznik i ostrzeżenie są razem, poza podpowiedziami o częściach. |
 | [Warsztat](../src/workshop/ui/hud.ts) | 177 | 172 | Pierwszy wyjazd, 34 → 20 | Wiadomość już podaje sekundy. Sprawdź kradzież tuż po wyjeździe. Jeśli zastępuje komunikat, przy zegarze zostaw „Pierwszy odjechał”. |

@@ -24,11 +24,11 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | Katalog i strona | Nazwa | Co się w niej robi |
 |---|---|---|
 | `one-bullet` | Jeden nabój | Strzelanka z pierwszej osoby. Kod jest w `src/data`, `src/sim` i `src/ui`, a opis w `src/sim/CLAUDE.md` |
-| `trap-run` | Tor pułapek | Jedni biegną, drudzy z wieży odpalają pułapki |
+| `downhill` | Na pełnej petardzie | Zjazd na wózkach bez hamulców i kradzież cudzych foteli |
 | `swap` | Zamiana | Bijatyka, w której rzut czapką zamienia ciałami |
 | `loop` | Pętla | Noszenie skrzyń razem z własnymi kopiami |
 | `parade` | Kto tu jest człowiekiem | Udawanie rekruta na defiladzie |
-| `rally` | Rajd | Drift, przepychanie i strzelanie z pojazdów |
+| `rally` | Drift na rozkaz | Dawniej Rajd. Drift, przepychanie i strzelanie z pojazdów |
 | `snipers` | Zawody snajperskie | Strzały na daleko, z wiatrem |
 | `portrait` | Portret pamięciowy | Składanie twarzy z pamięci |
 | `dictation` | Dyktando | Pisanie na maszynie |

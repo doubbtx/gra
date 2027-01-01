@@ -1,5 +1,7 @@
 # Audyt minigier
 
+> **Tor pułapek usunięty 1 stycznia 2027.** Zastąpiła go [Na pełnej petardzie](../src/downhill/CLAUDE.md). To, co jest o nim niżej, zostaje jako zapis.
+
 **26 gier · 20 mechanik · 78 partii botów**
 
 [Wybierz grę](#gry) · [Mechaniki](#mechaniki) · [Wnioski](#wnioski) · [Pomiary](#pomiary)

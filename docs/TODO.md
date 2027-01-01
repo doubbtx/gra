@@ -2,7 +2,7 @@
 
 Stan na 1 stycznia 2027. Gra ma 28 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
-Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 26 minigrach](MECHANIKI.md), [UI na PC](UI-PC.md), [czas i decyzje](AUDYT-CZASU.md), [rewanż](ZAANGAZOWANIE.md), [Przetarg](PRZETARG.md), [Na pełnej petardzie](PETARDA.md). To propozycje, a nie ustalenia. Ustalone jest to, co niżej.
+Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 26 minigrach](MECHANIKI.md), [UI na PC](UI-PC.md), [czas i decyzje](AUDYT-CZASU.md), [rewanż](ZAANGAZOWANIE.md), [Przetarg](PRZETARG.md). To propozycje, a nie ustalenia. Ustalone jest to, co niżej.
 
 ## Uwagi autora z 1 stycznia, po kolei
 
@@ -26,7 +26,8 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 | 11 | Podsumowanie wieczoru | Po apelu kartka z całej wojny: wykres miejsc, wygrane minigry, pieniądze i ulubiony rywal każdego | **Zrobione** |
 | 12 | Granie bez botów | Autor: „chcę, żeby się dało grać bez botów”. Po założeniu pokoju od razu są ustawienia, a boty są domyślnie wyłączone. Od trzech osób, z osobnymi, mniejszymi mapami dla trzech i czterech | **Zrobione** |
 | 13 | Okręt podwodny | Nowa minigra: każdy ma swój przedział, łata dziury i pompuje wodę sąsiadowi, a po utonięciu wierci dziury reszcie. Opis w `src/submarine/CLAUDE.md` | **Zrobione** |
-| 14 | Na pełnej petardzie zamiast Toru pułapek | [PETARDA.md](PETARDA.md). Autor zgodził się 1 stycznia | |
+| 14 | Na pełnej petardzie zamiast Toru pułapek | Zjazd na wózkach bez hamulców, kradzież foteli skokiem i ślizg na hełmie. Opis w `src/downhill/CLAUDE.md` | **Zrobione** |
+| 15 | Podłączyć nowe nagrania | Etapy 11–21 są nagrane w komplecie. Jak, jest w `HANDOFF.md`, „Dźwięki” | |
 
 [Pięć reakcji generałów](../src/campaign/CLAUDE.md#reakcje-generałów) jest w poczekalni i na podium. Wspólne gesty wymagają serwera z obsługą reakcji. Na starszym serwerze z tym samym numerem zasad widzi je tylko nadawca.
 
@@ -40,6 +41,7 @@ W Egzaminie są już pytania z `QUESTIONS.md`: 59 z 90, bo reszta powtarzała st
 
 To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to przerabiać.
 
+- **Na pełnej petardzie:** czy od razu wiadomo, jak zabrać komuś wózek, czy okradziony się śmieje, a nie złości, i czy jazda na hełmie nie trwa za długo.
 - **Okręt podwodny:** czy od razu wiadomo, co robić, czy rytm pompy jest wygodny, czy druga osoba po utonięciu dalej ma co robić i czy dwóch sąsiadów na jednego to zabawa, a nie złość.
 - **Bez botów w trzy i cztery osoby:** czy na mapie jest dość miejsca do kłótni i które minigry są w tylu osobach za puste.
 - **Podsumowanie wieczoru:** czy ktoś je w ogóle otwiera i czego w nim brakuje.
@@ -62,7 +64,6 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Apel z medalami w 3D: czy nie trwa za długo (około półtorej minuty w 8 osób, jest „Przyspiesz”) i czy widać, kto kogo przeskoczył.
 - Przebieralnia: nowe czapki, wąsy, nosy, buty, wzory munduru i bronie.
 - **Zamach na ministra:** czy snajper na dachu się nie nudzi, czy okno nie jest za łatwe i czy z planowania wiadomo, co kliknąć. Od projektu różnią się dwie rzeczy: bomba jest w kartonie po torcie, a sobowtór wychodzi ze studzienki.
-- Tor pułapek: co bieg inny tor, skoki w rytmie, naboje i strzał z karabinu do wieży.
 - Kto tu jest człowiekiem: Lustro, Inspekcja, Dwa naraz i fałszywa komenda kredą.
 - Zamiana: dach koszar.
 - Enigma: kolory na własnych próbach.
@@ -70,7 +71,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Przemyt po przeróbce na prześwietlenie.
 - Zawody snajperskie: co partię inna broń.
 - Załoga: dwie dźwignie i ładowanie klawiszami.
-- Czołg w Rajdzie po osłabieniu i koniec zaraz za metą.
+- Czołg w Drifcie na rozkaz (dawny Rajd) po osłabieniu i koniec zaraz za metą.
 
 ## 2. Poza kolejką
 
@@ -84,7 +85,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 - **Nazwa gry.** „Za dużo generałów” jest robocza.
 - **Długość wojny w pokoju.** Zrobione. Do wyboru 5, 8, 10, 12 i 16 rund. Gra solo nadal ma 8 rund.
-- **Kwestie w Rajdzie.** Autor pisał, że „to co gadają trochę wydaje się cringe”, ale wtedy nie było jeszcze wszystkich nagrań. Zapytaj, jak jest teraz.
+- **Kwestie w Drifcie na rozkaz (dawny Rajd).** Autor pisał, że „to co gadają trochę wydaje się cringe”, ale wtedy nie było jeszcze wszystkich nagrań. Zapytaj, jak jest teraz.
 - **Własna domena.** Dziś pamięć przeglądarki jest wspólna z innymi stronami na `doubbtx.github.io`. To koszt, więc decyduje autor.
 
 ## 4. Drobne rzeczy bez pytania

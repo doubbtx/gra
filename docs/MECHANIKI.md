@@ -1,5 +1,7 @@
 # 20 mechanik w 26 minigrach
 
+> **Tor pułapek usunięty 1 stycznia 2027.** Zastąpiła go [Na pełnej petardzie](../src/downhill/CLAUDE.md). To, co jest o nim niżej, zostaje jako zapis.
+
 [Otwórz wersję na telefon](MECHANIKI-TELEFON.md)
 
 [Gogna, 20 plansz z 29 grudnia 2026](https://x.com/gognaa/status/2137959034422776174) · [Wersja kodu](https://github.com/doubbtx/gra/blob/9ad05f58703e6d981b813aefa087194076a1ba35/src/campaign/data/minigames.ts) · 520 ocen

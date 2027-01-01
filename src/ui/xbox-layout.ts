@@ -6,7 +6,7 @@ export const names = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu'
 type Bindings = Record<number, [code: string, label: string]>;
 const actions: Record<MinigameKey, Bindings> = {
   'one-bullet': { 0: ['Space', 'Szarża'], 7: ['left', 'Strzał'] },
-  'trap-run': { 0: ['Space', 'Skok'], 2: ['ShiftLeft', 'Pchnij'], 7: ['left', 'Pułapka'] },
+  downhill: { 0: ['Space', 'Skok z fotela'], 2: ['ShiftLeft', 'Petarda'], 7: ['ShiftLeft', 'Petarda'] },
   swap: { 0: ['Space', 'Unik'], 6: ['right', 'Czapka'], 7: ['left', 'Cios'] },
   loop: { 0: ['Space', 'Pchnij / rzuć'] },
   parade: { 0: ['Space', 'Kreda'], 7: ['left', 'Wskaż'] },

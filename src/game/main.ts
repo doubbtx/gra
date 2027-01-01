@@ -29,7 +29,7 @@ import { openPortrait } from '../portrait/ui/main.ts';
 import { openRally } from '../rally/ui/main.ts';
 import { openSnipers } from '../snipers/ui/main.ts';
 import { openSwap } from '../swap/ui/main.ts';
-import { openTrapRun } from '../trap-run/ui/main.ts';
+import { openDownhill } from '../downhill/ui/main.ts';
 import { openOneBullet } from '../ui/main.ts';
 import { takePhoto } from '../ui/film.ts';
 import { stopSoup } from '../ui/soup.ts';
@@ -42,7 +42,7 @@ import type { Minigame, MinigameResult, OpenMinigame, Party } from './minigame.t
 import { photoOf } from './photos.ts';
 import { Stages } from './stages.ts';
 
-const OPEN: Record<MinigameKey, OpenMinigame> = { 'one-bullet': openOneBullet, 'trap-run': openTrapRun, swap: openSwap, loop: openLoop, parade: openParade, rally: openRally, snipers: openSnipers, portrait: openPortrait, dictation: openDictation, exam: openExam, crew: openCrew, smuggle: openSmuggle, enigma: openEnigma, assembly: openAssembly, vip: openVip, workshop: openWorkshop, airdrop: openAirdrop, auction: openAuction, corporal: openCorporal, junk: openJunk, planes: openPlanes, heroes: openHeroes, nail: openNail, submarine: openSubmarine, golf: openGolf, scrap: openScrap, bomb: openBomb, liar: openLiar };
+const OPEN: Record<MinigameKey, OpenMinigame> = { 'one-bullet': openOneBullet, downhill: openDownhill, swap: openSwap, loop: openLoop, parade: openParade, rally: openRally, snipers: openSnipers, portrait: openPortrait, dictation: openDictation, exam: openExam, crew: openCrew, smuggle: openSmuggle, enigma: openEnigma, assembly: openAssembly, vip: openVip, workshop: openWorkshop, airdrop: openAirdrop, auction: openAuction, corporal: openCorporal, junk: openJunk, planes: openPlanes, heroes: openHeroes, nail: openNail, submarine: openSubmarine, golf: openGolf, scrap: openScrap, bomb: openBomb, liar: openLiar };
 
 await loadFont();
 loadOwn();

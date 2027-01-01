@@ -23,11 +23,11 @@ import { TEXTS as SMUGGLE } from '../../smuggle/data/texts.ts';
 import { TEXTS as ENIGMA } from '../../enigma/data/texts.ts';
 import { TEXTS as SNIPERS } from '../../snipers/data/texts.ts';
 import { TEXTS as SWAP } from '../../swap/data/texts.ts';
-import { TEXTS as TRAP_RUN } from '../../trap-run/data/texts.ts';
+import { TEXTS as DOWNHILL } from '../../downhill/data/texts.ts';
 import { TEXTS as VIP } from '../../vip/data/texts.ts';
 import { TEXTS as WORKSHOP } from '../../workshop/data/texts.ts';
 
-export type MinigameKey = 'one-bullet' | 'trap-run' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'airdrop' | 'auction' | 'corporal' | 'bomb' | 'planes' | 'junk' | 'liar' | 'heroes' | 'nail' | 'golf' | 'scrap' | 'submarine';
+export type MinigameKey = 'one-bullet' | 'downhill' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'airdrop' | 'auction' | 'corporal' | 'bomb' | 'planes' | 'junk' | 'liar' | 'heroes' | 'nail' | 'golf' | 'scrap' | 'submarine';
 
 /** Czego minigra wymaga. Losowanie najpierw daje po jednej z każdego rodzaju, żeby każdy trafił na coś dla siebie. */
 export type Kind = 'shooting' | 'driving' | 'jumping' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs' | 'bluffing' | 'puzzling' | 'handling' | 'teaming' | 'fixing' | 'daring' | 'dealing' | 'sneaking' | 'reading' | 'flying' | 'hiding' | 'smashing' | 'building' | 'reacting' | 'sinking';
@@ -37,7 +37,7 @@ type Entry = { key: MinigameKey; kind: Kind; name: string; how: string; controls
 /** Minigry do wylosowania. Trafia tu tylko taka, w którą da się zagrać. Otwiera je src/game/main.ts. */
 export const MINIGAMES: readonly Entry[] = [
   { key: 'one-bullet', kind: 'shooting', name: ONE_BULLET.title, how: ONE_BULLET.lead, controls: ONE_BULLET.controls },
-  { key: 'trap-run', kind: 'jumping', name: TRAP_RUN.title, how: TRAP_RUN.lead, controls: TRAP_RUN.controls },
+  { key: 'downhill', kind: 'jumping', name: DOWNHILL.title, how: `${DOWNHILL.lead} ${DOWNHILL.scoring}`, controls: DOWNHILL.controls },
   { key: 'swap', kind: 'fighting', name: SWAP.title, how: `${SWAP.lead} ${SWAP.scoring}`, controls: SWAP.controls },
   { key: 'loop', kind: 'planning', name: LOOP.title, how: `${LOOP.lead} ${LOOP.scoring}`, controls: LOOP.controls },
   { key: 'parade', kind: 'watching', name: PARADE.title, how: `${PARADE.lead} ${PARADE.scoring}`, controls: PARADE.controls },

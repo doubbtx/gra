@@ -1,5 +1,7 @@
 # Czytelność na PC · 26 minigier i mapa
 
+> **Tor pułapek usunięty 1 stycznia 2027.** Zastąpiła go [Na pełnej petardzie](../src/downhill/CLAUDE.md). To, co jest o nim niżej, zostaje jako zapis.
+
 **Zacznij od wspólnej belki i konkretnej gry, którą masz zmienić.** Jeden arkusz odpowiada za słaby kontrast nicków w wielu grach. W Kłamcy już istnieje napis „Twój ruch”, a w Portrecie już jest licznik braków. Doprecyzuj je tam, gdzie gracz patrzy przed kliknięciem.
 
 Stan kodu `c8177a6` · mysz i klawiatura · Chromium 1366×768 · 26 osobnych stron i ekran rozkazów. Pełny kadr każdej gry sprawdzony przy jednym momencie partii. Pozostałe sytuacje opisano na podstawie kodu i wskazano próby do wykonania. To historyczny pomiar. Późniejsze zmiany w Egzaminie, [pięciu kolejnych grach](AUDYT-CZASU.md#pięć-poprawionych-gier) i próby dla wszystkich gier opisuje [audyt czasu i decyzji](AUDYT-CZASU.md). Telefon służy autorowi do podglądu.
@@ -126,7 +128,7 @@ Numeracja według `src/campaign/data/minigames.ts`. W nagłówku jest klucz stro
 
 **Kadr i kod.** Złota strzałka nad biegnącym, czerwone elementy na śniegu, licznik biegu. Pułapka ostrzega, działa i wygasa. Trafiony obrońca może czekać do szturmu. Pierwszy na mecie wyłącza pułapki. `sim/track.ts` → `phaseOf`, `sim/race.ts`, `ui/hud.ts`, `data/texts.ts`.
 
-**Próba.** Dla biegacza oznacz granicę niebezpieczeństwa pasami, zadziałanie ruchem, a zużycie wyraźnie opuszczonym mechanizmem. Dla wieży odróżnij „Kucasz”, „Zużyta” i „Szturm”. Sprawdź zmianę przy pierwszym finiszu i odczyt na śniegu. Zmierz bezczynność obrońcy po trafieniu i czas powtarzania tej samej przeszkody. To hipotezy dotyczące frustracji. [Na pełnej petardzie](PETARDA.md) jest osobnym pomysłem, bez zgody na wymianę gry.
+**Próba.** Dla biegacza oznacz granicę niebezpieczeństwa pasami, zadziałanie ruchem, a zużycie wyraźnie opuszczonym mechanizmem. Dla wieży odróżnij „Kucasz”, „Zużyta” i „Szturm”. Sprawdź zmianę przy pierwszym finiszu i odczyt na śniegu. Zmierz bezczynność obrońcy po trafieniu i czas powtarzania tej samej przeszkody. To hipotezy dotyczące frustracji. Zastąpiła go Na pełnej petardzie.
 
 ### 03 · Zamiana · swap · 7 s
 

@@ -3,7 +3,7 @@ import type { Gadget, VehicleKey } from './vehicles.ts';
 
 /** Wszystkie teksty Rajdu. Kwestie generałów są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
-  title: 'Rajd',
+  title: 'Drift na rozkaz',
   /** Nazwy tras, w tej samej kolejności co w `COURSES`. */
   courses: ['Poligon', 'Żwirownia', 'Groble', 'Serpentyna', 'Zjazd'],
   lead: 'Trzy okrążenia albo jeden długi zjazd ze skocznią, wojskowym pojazdem do wyboru. Punkty lecą za kąt i prędkość driftu, a długi drift przez zakręt podbija mnożnik. Kto się wlecze, nie dostaje nic.',

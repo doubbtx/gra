@@ -76,8 +76,7 @@ test('nieruchomy kierowca Rajdu nadal składa się z tułowia, rąk i czapki', a
 });
 
 test('odbicie, podciągnięcie nóg, lądowanie i kolejny skok w tym samym ticku', async () => {
-  const { jumpMotion } = await import('../src/trap-run/ui/fall.ts');
-  const { RULES } = await import('../src/trap-run/data/rules.ts');
+  const { jumpMotion, RULES } = await import('../ruchy/fall.ts');
   const { motionPose, motionLeg } = await import('../src/ui/moves.ts');
   const leap = jumpMotion(RULES.jumpSpeed, 0, 0, 0.5)!;
   assert.equal(leap.kind, 'jump');
@@ -96,7 +95,7 @@ test('odbicie, podciągnięcie nóg, lądowanie i kolejny skok w tym samym ticku
 });
 
 test('z pleców przez klęk na jedno kolano do pełnego wyprostu na koniec upadku', async () => {
-  const { fallMotion, tiltOf } = await import('../src/trap-run/ui/fall.ts');
+  const { fallMotion, tiltOf } = await import('../ruchy/fall.ts');
   const { motionPose, motionLeg } = await import('../src/ui/moves.ts');
   const fall = { since: 20, air: 0, how: 'ice', until: 72 } as const;
   assert.equal(fallMotion({ ...fall, how: 'shove' }, 23), undefined);

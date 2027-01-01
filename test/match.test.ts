@@ -346,7 +346,7 @@ test('na placu nie ma szpar, w których generał by utknął', () => {
 
 test('symulacja nie używa niczego, co różni się między przeglądarkami', () => {
   const banned = /Math\.(random|pow|exp|log\w*|sin|cos|tan|atan2?|asin|acos|hypot|cbrt)\b|\*\*|Date\b|performance\b/;
-  // Także symulacje kolejnych minigier, np. src/trap-run/sim.
+  // Także symulacje kolejnych minigier, np. src/downhill/sim.
   for (const file of readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /(^|\/)sim\/.*\.ts$/.test(f))) {
     const code = readFileSync(`src/${file}`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
     assert.doesNotMatch(code, banned, file);

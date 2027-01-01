@@ -59,12 +59,12 @@ Gra działa od początku do końca: menu, przebieralnia, pokój z linkiem i nick
 
 1. `git pull`, potem `npm ci`. Potrzebny jest Node 22.18 albo nowszy.
 2. Przeczytaj `src/<minigra>/CLAUDE.md`. Mówi, jak jest zbudowana, czego chce autor i jakie pomiary zrobić po zmianie.
-3. Zmierz stan przed zmianą, na przykład `npm run sim:trap-run -- --games 100 --first hard`.
+3. Zmierz stan przed zmianą, na przykład `npm run sim:downhill -- --games 100 --first hard`.
 4. Zmień zasady i dane, potem widok, a na końcu teksty. Błąd najpierw odtwórz testem.
 5. Zmierz jeszcze raz.
 6. Obejrzyj zrzuty. Serwer do pracy to `npm run dev`, a zrzuty z wybranych sekund robi `scripts/shots.cjs` (opis jest w pliku). Umie też ustawić scenę, na przykład postawić gracza przy karabinie.
 7. `bash scripts/check-all.sh`. Ma być 0 błędów w typach i 0 niezdanych testów.
-8. Przejdź całą pętlę według `.claude/skills/verify/SKILL.md`: `npm run build`, `npx vite preview --port 5199 --strictPort`, a potem `node .claude/skills/verify/whole.cjs /tmp/zrzuty http://localhost:5199/ "Tor pułapek" quit`. Lista `błędy` ma być pusta.
+8. Przejdź całą pętlę według `.claude/skills/verify/SKILL.md`: `npm run build`, `npx vite preview --port 5199 --strictPort`, a potem `node .claude/skills/verify/whole.cjs /tmp/zrzuty http://localhost:5199/ "Na pełnej petardzie" quit`. Lista `błędy` ma być pusta.
 9. Popraw `src/<minigra>/CLAUDE.md`, razem z ostatnim wynikiem pomiaru, i stan w `TODO.md`. Skończony projekt usuń z `IDEAS.md`.
 10. Zapisz zmianę po polsku. Pierwsza linia mówi, co się zmieniło dla gracza.
 11. Wypchnij i wdróż, tak jak niżej.

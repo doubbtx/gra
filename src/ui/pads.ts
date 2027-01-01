@@ -30,9 +30,9 @@ export const PADS: Record<MinigameKey, Pad> = {
     stick: 'free', drag: 'look', tap: true, buttons: [{ label: 'Strzał', mouse: 0 }, { label: 'Szarża', key: 'Space' }],
     how: [STICK, LOOK, { keys: ['Strzał'], text: 'albo stuknięcie w ekran' }, { keys: ['Szarża'], text: 'wytrąca rywalowi nabój albo czapkę' }],
   },
-  'trap-run': {
-    stick: 'free', drag: 'tap', buttons: [{ label: 'Skok', key: 'Space' }, { label: 'Pchnij', key: 'ShiftLeft' }],
-    how: [STICK, { keys: ['Skok'], text: 'wciśnij znowu równo z lądowaniem, a skoczysz od razu i szybciej' }, { keys: ['Pchnij'], text: 'na torze i na wieży' }, { keys: ['Stuknięcie'], text: 'w wieży odpala wskazaną pułapkę' }],
+  downhill: {
+    stick: 'cross', buttons: [{ label: 'Skok', key: 'Space' }, { label: 'Petarda', key: 'ShiftLeft' }],
+    how: [{ keys: ['Gałka'], text: 'w bok skręt, a razem ze skokiem także kierunek' }, { keys: ['Skok'], text: 'nad szlabanem w miejscu, a do wózka w złotej ramce z gałką w jego stronę' }, { keys: ['Petarda'], text: 'krótki zryw' }],
   },
   swap: {
     stick: 'free', drag: 'tap', chooser: '.armoury', buttons: [{ label: 'Czapka', mouse: 2 }, { label: 'Unik', key: 'Space' }],

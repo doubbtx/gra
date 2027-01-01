@@ -3,7 +3,7 @@ import type { MinigameKey } from './minigames.ts';
 /** Sprzęt do każdej minigry: jedna rzecz, która trochę pomaga i trochę przeszkadza. Działa w jednej minigrze. */
 export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> = {
   'one-bullet': { name: 'Magnes na sznurku', how: 'Nabój z ziemi sam do Ciebie przyskakuje. Magnes dzwoni, więc słychać, gdzie idziesz.' },
-  'trap-run': { name: 'Buty bez dziur', how: 'Biegasz szybciej, ale dłużej hamujesz.' },
+  downhill: { name: 'Sprężyna z kanapy', how: 'Skaczesz z fotela dalej i wyżej trafiasz w cudzy wózek, ale po lądowaniu przez chwilę nie ma jak skręcić.' },
   swap: { name: 'Druga czapka', how: 'Rzucasz czapką co 4 sekundy zamiast co 8, ale leci krócej.' },
   loop: { name: 'Buty bez dziur', how: 'Biegasz szybciej, ale dłużej hamujesz.' },
   parade: { name: 'Zaświadczenie od lekarza', how: 'Pierwsze złe wskazanie uchodzi Ci na sucho.' },

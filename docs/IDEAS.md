@@ -5,7 +5,6 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Projekt | Stan |
 |---|---|
 | Wykończenia dziewięciu pozostałych mocy w Nadgenerałach | Zatwierdzone 29 grudnia, po pograniu |
-| Na pełnej petardzie (zamiast Toru pułapek) | Zatwierdzona 1 stycznia, robi się teraz |
 | Artyleria na ślepo, Wielka ucieczka, Złoty interes, Poczta wojskowa | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
 | Przetarg „Wciśnij mi złom” (zamiast Przetargu) | Rozpisany w osobnym pliku, czeka na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
@@ -29,10 +28,6 @@ Chwyt i czternaście wykończeń już są, opis w `src/heroes/CLAUDE.md`. Te dzi
 | Niewidzialność | Rywal unosi się za gardło, widać tylko pelerynę. Głowa robi dwa pełne obroty |
 | Cofnięcie | Ten sam cios trzy razy, za każdym razem odpada co innego |
 | Odrastanie | Wbija mu własną urwaną rękę na wylot, a ona z drugiej strony macha na pożegnanie |
-
-## [Na pełnej petardzie](PETARDA.md)
-
-Zjazd wojskowymi wózkami bez hamulców. Przeskakujesz między fotelami, po pudle wracasz do wyścigu na hełmie. Wygrywa pierwszy na mecie. Zastąpi Tor pułapek.
 
 # Czekają na „tak” autora
 
@@ -167,8 +162,8 @@ Autor chce tylu minigier, żeby każdy zawsze miał w czym wygrać. Losowanie na
 | Umiejętność | Mamy |
 |---|---|
 | Strzelanie | Jeden nabój, Zawody snajperskie |
-| Jazda i latanie | Rajd, Dwupłatowce, Wojna złomów |
-| Skakanie | Tor pułapek |
+| Jazda i latanie | Drift na rozkaz, Dwupłatowce, Wojna złomów |
+| Skakanie | Na pełnej petardzie |
 | Bijatyka | Zamiana, Nadgenerałowie |
 | Oko i pamięć | Portret pamięciowy, Kto tu jest człowiekiem |
 | Planowanie | Pętla |

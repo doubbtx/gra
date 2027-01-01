@@ -35,7 +35,7 @@ shots=(
   "bomb|7|3 set $ahead s.seed=5;m.bomb=1;s.players[4].fuse=54;s.players[2].fuse=20; 3.1 press KeyA; 3.8 move 575 515; 4 snap a|0.43|0.475|1.28"
   "liar|9|4 set const s=game.state;s.phase='turn';s.turn=-1;s.phaseAt=s.tick;s.phaseEndsAt=s.tick+900;s.pile=[[1,[0,1]],[3,[2,2,0]],[6,[1,1]],[0,[2,0]]].map(([player,cards],i)=>({player,cards,tick:s.tick-200+i,took:90,bare:i===1?1:-1}));s.pile.forEach(l=>l.cards.forEach((c,i)=>s.players[l.player].hand[i]=-1)); 4.4 snap a|0.5|0.42|1.12"
   "one-bullet|7|5 set $ahead [[260,-70],[330,60],[520,-10],[620,130]].forEach(([d,w],i)=>{const p=s.players[i+1];p.alive=true;p.protectedUntil=0;p.x=m.x+m.aimX*d-m.aimY*w;p.y=m.y+m.aimY*d+m.aimX*w;p.aimX=-m.aimX;p.aimY=-m.aimY;p.vx=p.vy=0}); 5.05 snap a|0.5|0.5|1"
-  "trap-run|7|18 snap a|0.4|0.45|1.35"
+  "downhill|7|21 set $ahead const mine=s.carts[m.cart],rest=s.players.filter((p,i)=>i!==game.me&&p.how==='ride');[[-2.6,3.2],[2.5,5],[-0.6,9],[-3.4,12],[2.2,14],[0.2,20]].forEach(([x,y],k)=>{const p=rest[k],c=p&&s.carts[p.cart];if(!c)return;Object.assign(c,{x:mine.x+x,y:mine.y+y,v:mine.v,vx:0,hot:k%2?s.tick+90:0});Object.assign(p,{x:c.x,y:c.y});if(k===1)Object.assign(p,{how:'air',since:s.tick-16,x:c.x-1.2,y:c.y+0.6,z:c.z+1.5,v:c.v,vx:-3,vz:2.4,aim:m.cart,numb:0}),c.driver=-1}); 21.13 snap a|0.46|0.56|1.5"
   "swap|7|26 snap a|0.6|0.55|1.35"
   "loop|7|44 snap a|0.5|0.52|1.5"
   "parade|7|18 snap a|0.5|0.55|1.1"

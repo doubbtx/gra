@@ -7,6 +7,7 @@ import { createCampaign, medals } from '../src/campaign/sim/campaign.ts';
 import { endHtml, standsHtml } from '../src/campaign/ui/ceremony.ts';
 import { colorGap, GENERALS, OWN, rivals, setOwn, voiceOf, type General } from '../src/data/generals.ts';
 import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
+import { linesFor } from '../src/rally/data/voices.ts';
 import { BARRACKS_YARD } from '../src/data/arena.ts';
 import { createMatch } from '../src/sim/match.ts';
 import { createParade } from '../src/parade/sim/parade.ts';
@@ -45,10 +46,6 @@ import { Hud as ParadeHud } from '../src/parade/ui/hud.ts';
 import { BALLROOM } from '../src/swap/data/hall.ts';
 import { createBrawl } from '../src/swap/sim/brawl.ts';
 import { Hud as SwapHud } from '../src/swap/ui/hud.ts';
-import { linesFor } from '../src/trap-run/data/voices.ts';
-import { trackOf } from '../src/trap-run/sim/build.ts';
-import { createRun } from '../src/trap-run/sim/race.ts';
-import { Hud as TrapHud } from '../src/trap-run/ui/hud.ts';
 import { Screens } from '../src/ui/screens.ts';
 import { HATS, NAMES, UNIFORMS } from '../src/wardrobe/data/options.ts';
 import { checkOwn, cleanText, guessAccusative, LIMITS, randomOwn, VOICES } from '../src/wardrobe/data/own.ts';
@@ -231,13 +228,6 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   screens.cards.showMenu();
   screens.update(match, cast, 1, 60, false);
   screens.showResults(match, cast, 1);
-
-  const run = new TrapHud(page, choice, art, quiet);
-  const race = createRun(trackOf(1), 5, 1);
-  race.players[0]!.points = 99;
-  run.cards.showMenu();
-  run.update(race, cast, 1, 9);
-  run.showResults(race, cast, 1);
 
   const swap = new SwapHud(page, choice, art, art.hats, quiet);
   const brawl = createBrawl(BALLROOM, 5, 1);

@@ -3,8 +3,7 @@ import * as T from 'three';
 import { Art, Figure, studio } from '../src/ui/figure.ts';
 import { GENERALS, OWN, setOwn } from '../src/data/generals.ts';
 import { randomOwn } from '../src/wardrobe/data/own.ts';
-import { RULES, TICKS_PER_SECOND } from '../src/trap-run/data/rules.ts';
-import { BODY_SCALE, CENTRE, centreOf, fallMotion, tiltOf, type Fall } from '../src/trap-run/ui/fall.ts';
+import { BODY_SCALE, CENTRE, centreOf, fallMotion, RULES, TICKS_PER_SECOND, tiltOf, type Fall } from './fall.ts';
 import { UNITS } from '../src/ui/yard.ts';
 import { stride, turnUp, type Motion } from '../src/ui/moves.ts';
 

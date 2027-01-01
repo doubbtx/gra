@@ -13,7 +13,7 @@
     "check": "tsc -p tsconfig.json && tsc -p tsconfig.sim.json",
     "test": "node --test \"test/**/*.test.ts\"",
     "sim": "node scripts/simulate.ts",
-    "sim:trap-run": "node scripts/simulate-trap-run.ts",
+    "sim:downhill": "node scripts/simulate-downhill.ts",
     "sim:loop": "node scripts/simulate-loop.ts",
     "sim:rally": "node scripts/simulate-rally.ts",
     "sim:net": "node scripts/simulate-net.ts",

@@ -1,6 +1,6 @@
-# Rajd
+# Drift na rozkaz (do 1 stycznia 2027 „Rajd”)
 
-Rajd, wyścig pojazdów. Tu wszystko liczy się w metrach. Pojazdy, ich prowadzenie i sprzęt są w `data/vehicles.ts`, a pięć tras w `COURSES` w `data/track.ts`. Która się trafi, wybiera ziarno (`courseOf`), a stan pamięta tylko jej numer (`course`). Tam, gdzie jest `cliffs`, zamiast wału jest przepaść, a `gaps` to wyrwa, którą trzeba przeskoczyć.
+Wyścig pojazdów, w którym punkty są za jazdę bokiem. Tu wszystko liczy się w metrach. Pojazdy, ich prowadzenie i sprzęt są w `data/vehicles.ts`, a pięć tras w `COURSES` w `data/track.ts`. Która się trafi, wybiera ziarno (`courseOf`), a stan pamięta tylko jej numer (`course`). Tam, gdzie jest `cliffs`, zamiast wału jest przepaść, a `gaps` to wyrwa, którą trzeba przeskoczyć.
 
 Kto wypadnie, przez chwilę ma `z` poniżej zera (`isDown`) i wraca na drogę z `sink`. Wygląd okolicy jest w `PLACES` w `data/look.ts`, w tej samej kolejności co trasy, a skarpy i wodę liczy `ui/terrain.ts`. Górki to `hills` w opisie trasy: metr drogi i jej wysokość. Zaokrągla je i liczy nachylenie `profile` w `sim/track.ts`, a co robią z jazdą, mówi `RULES.hills`.
 

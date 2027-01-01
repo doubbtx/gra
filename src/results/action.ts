@@ -1,5 +1,5 @@
 import type { MatchState } from '../sim/types.ts';
-import type { RunState } from '../trap-run/sim/types.ts';
+import type { DownhillState } from '../downhill/sim/types.ts';
 import type { SwapState } from '../swap/sim/types.ts';
 import type { SniperState } from '../snipers/sim/types.ts';
 import type { RallyState } from '../rally/sim/types.ts';
@@ -46,29 +46,26 @@ export const action = {
     },
   ),
 
-  'trap-run': sheet<RunState>(
+  downhill: sheet<DownhillState>(
     [
-      fastest('Czas biegu', 'Struś pędziwiatr'),
-      col('W pułapkę', 'Sadysta', '', { live: true }),
-      col('Z wieży', 'Eksmisja'),
-      col('Ukończone', 'Do mety'),
-      col('Z karabinu', 'Strzelec'),
-      col('Wpadki'),
+      fastest('Najlepszy zjazd', 'Struś pędziwiatr'),
+      col('Kradzieże', 'Złodziej foteli', '', { live: true }),
+      col('Odzyskane', 'Mój fotel'),
+      col('Nad szlabanem', 'Skoczek'),
+      col('Petardy', 'Piroman'),
+      col('Na hełmie', 'Król ślizgu', 'm'),
     ],
     (s, rows) => {
       for (const e of s.events) {
         if (e.type === 'go') rows.forEach((r) => r.set('go', s.tick));
-        if (e.type === 'finish') {
-          const r = rows[e.player]!;
-          r.add('finished');
-          r.min('time', s.tick - r.get('go'));
-        }
-        if (e.type === 'downed') rows[e.player]!.add('shots');
-        if (e.type === 'thrown') rows[e.player]?.add('throws');
-        if (e.type === 'ditch') rows[e.player]!.add('ditch');
+        if (e.type === 'home') rows[e.player]!.min('time', s.tick - rows[e.player]!.get('go'));
+        if (e.type === 'seat' && e.how === 'return') rows[e.player]!.add('back');
       }
     },
-    (s, i, r) => [r.time('time'), s.players[i]!.victims, r.get('throws'), r.get('finished'), r.get('shots'), s.players[i]!.caught + r.get('ditch')],
+    (s, i, r) => {
+      const p = s.players[i]!;
+      return [r.time('time'), p.steals, r.get('back'), p.bars, p.rockets, Math.round(p.slid)];
+    },
   ),
 
   swap: sheet<SwapState>(
