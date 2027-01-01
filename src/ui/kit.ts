@@ -83,6 +83,8 @@ export type BakeOptions = {
   shadows?: boolean;
   /** Wszystko w jednym wykończeniu, żeby powstała dokładnie jedna bryła. */
   only?: Finish;
+  /** Numery stawów dla sztywnych części tej samej siatki. */
+  joints?: ReadonlyMap<THREE.Object3D, number>;
 };
 
 /** Podłogę i pole rysujemy po reszcie, bo w większości coś na nich stoi, a zasłoniętych pikseli karta nie maluje. Obraz jest ten sam. Większy numer to dalsze tło. */
@@ -91,8 +93,13 @@ export function paintLast<T extends THREE.Object3D>(floor: T, order = 1): T {
   return floor;
 }
 
+// Rajd i inne statyczne modele łączą tułów z częściami bez szkieletu.
+// Obie wersje korzystają z tych samych buforów pozycji, kolorów i normalnych.
+const skins = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+export const skinFor = (geometry: THREE.BufferGeometry) => skins.get(geometry);
+
 /** Skleja wszystkie klocki w najwyżej trzy bryły, po jednej na wykończenie. */
-export function bake(root: THREE.Object3D, { vary = 0.05, grounded = false, shadows = true, only }: BakeOptions = {}): THREE.Group {
+export function bake(root: THREE.Object3D, { vary = 0.05, grounded = false, shadows = true, only, joints }: BakeOptions = {}): THREE.Group {
   root.updateMatrixWorld(true);
   const lists: Record<Finish, THREE.BufferGeometry[]> = { matte: [], shiny: [], glow: [] };
   const result = new THREE.Group();
@@ -130,12 +137,33 @@ export function bake(root: THREE.Object3D, { vary = 0.05, grounded = false, shad
       }
     }
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    if (joints) {
+      let parent: THREE.Object3D | null = object;
+      while (parent && !joints.has(parent)) parent = parent.parent;
+      const index = parent ? joints.get(parent)! : 0;
+      const ids = new Uint8Array(at.count * 4);
+      const weights = new Uint8Array(at.count * 4);
+      for (let i = 0; i < ids.length; i += 4) {
+        ids[i] = index;
+        weights[i] = 255;
+      }
+      geometry.setAttribute('skinIndex', new THREE.BufferAttribute(ids, 4));
+      geometry.setAttribute('skinWeight', new THREE.BufferAttribute(weights, 4, true));
+    }
     lists[finish].push(geometry);
   });
 
   for (const finish of ['matte', 'shiny', 'glow'] as const) {
     if (!lists[finish].length) continue;
-    const mesh = new THREE.Mesh(mergeGeometries(lists[finish])!, MATERIALS[finish]);
+    const geometry = mergeGeometries(lists[finish])!;
+    if (joints) {
+      const skin = new THREE.BufferGeometry();
+      for (const [name, buffer] of Object.entries(geometry.attributes)) skin.setAttribute(name, buffer);
+      geometry.deleteAttribute('skinIndex');
+      geometry.deleteAttribute('skinWeight');
+      skins.set(geometry, skin);
+    }
+    const mesh = new THREE.Mesh(geometry, MATERIALS[finish]);
     mesh.castShadow = mesh.receiveShadow = shadows && finish !== 'glow';
     result.add(mesh);
   }
