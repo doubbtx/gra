@@ -1,4 +1,15 @@
-# Za dużo generałów — 1466 nagrań
+# Za dużo generałów — 1837 nagrań
+
+## Etap 16
+
+373 plików z ElevenLabs według files.csv z gałęzi gry. Lista etapu jest kompletna. Sprawdzono cyfrowo nazwy, format, długość i szczyty. Nie oceniono na słuch. 
+
+Do odsłuchania:
+
+| Plik | Uwaga |
+|---|---|
+| golf_crank_loop.wav | długość 3.10 s, zamówione 2–4, pętla |
+| liar_nap_1.wav | długość 0.22 s, zamówione 0,5–0,8 |
 
 ## Etap 13
 
