@@ -103,15 +103,15 @@ Po kwadransie bez gry serwer zasypia i budzi się około minuty. To normalne na 
 
 ## Dźwięki
 
-**Etapy 11–13 są wstrzymane.** Autor powiedział 29 grudnia, że nagrań nie będzie. Poniższe trzy akapity przydadzą się dopiero, gdyby zmienił zdanie.
+**Etapy 11–15 są zamówione.** 1 stycznia 2027 autor poprosił, żeby nagrał je drugi czat Claude przez ElevenLabs. To 304 pliki. Polecenie i sposób pracy są w `docs/audio/PROMPT.md`. Gdy przyjdą na gałąź `dzwieki`, podłącz je tak, jak niżej.
 
 **Etap 11 czeka na nagrania.** W `docs/audio/VOICES.md` i `files.csv` jest 45 nowych kwestii. Przed pakowaniem dopisz je do odpowiednich list w grze i przypisz do zdarzeń. Skrypt pomija teksty spoza list. Po pakowaniu sprawdź wszystkie 45 par głos–tekst, zachowaj wykluczenia `retired` i sprawdź w grze, czy nie wracają te same żarty w kolejnych minigrach.
 
-**Etap 12 czeka na nagrania.** W `docs/audio/EFFECTS.md` i `files.csv` są 23 rodzaje efektów do dziewięciu minigier (48 plików). Po dostawie spakuj je razem z poprzednimi etapami. Podłącz je w odpowiednich `ui/sound.ts`. W Dwupłatowcach własny strzał ma wywołać jedno `plane_single` zamiast serii `plane_gun`. Serie zachowaj dla rywali. Bliskie przeloty samolotów i pocisków wykrywaj po stronie dźwięku, raz na przelot. `plane_cool` ma sygnalizować odblokowanie karabinu. W bombie `bomb_done` zastępuje pieczątkę, a `bomb_latch` odgłos bramy. Sprawdź w przeglądarce po podłączeniu.
+**Etap 12 czeka na nagrania.** W `docs/audio/EFFECTS.md` i `files.csv` są 22 rodzaje efektów do dziewięciu minigier (46 plików). Po dostawie spakuj je razem z poprzednimi etapami. Podłącz je w odpowiednich `ui/sound.ts`. W Dwupłatowcach własny strzał ma wywołać jedno `plane_single` zamiast serii `plane_gun`. Serie zachowaj dla rywali. Bliskie przeloty samolotów i pocisków wykrywaj po stronie dźwięku, raz na przelot. `plane_cool` ma sygnalizować odblokowanie karabinu. W bombie `bomb_done` zastępuje pieczątkę, a `bomb_latch` odgłos bramy. Sprawdź w przeglądarce po podłączeniu.
 
-**Etap 13 czeka na nagrania.** To 55 plików do Nadgenerałów i 30 do Ostatniego gwoździa. W Nadgenerałach każda moc gra teraz pożyczony dźwięk: spis jest w `CASTS` w `src/heroes/ui/sound.ts`, więc po spakowaniu wystarczy podmienić tam nazwy.
+**Etap 13 czeka na nagrania.** To 55 plików do Nadgenerałów i 28 do Ostatniego gwoździa. W Nadgenerałach każda moc gra teraz pożyczony dźwięk: spis jest w `CASTS` w `src/heroes/ui/sound.ts`, więc po spakowaniu wystarczy podmienić tam nazwy.
 
-Zamówienie jest w `docs/audio/`: `PROMPT.md` to gotowe polecenie dla AI od dźwięku, `VOICES.md` głosy, `EFFECTS.md` odgłosy, a `files.csv` lista plików. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Etapy 1–10 są włożone do gry (dzwieki 6d83230).
+Zamówienie jest w `docs/audio/`: `PROMPT.md` to polecenie dla czatu od dźwięku razem z ustawieniem ElevenLabs, `VOICES.md` głosy, `EFFECTS.md` odgłosy, a `files.csv` lista plików. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Etapy 1–10 są włożone do gry (dzwieki 6d83230).
 
 ### Podłączanie nowych nagrań
 

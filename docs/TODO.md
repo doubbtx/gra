@@ -68,7 +68,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 ## 2. Poza kolejką
 
-- **Dyktando ma osobne [zamówienie na 100 nagrań Halinki](audio/DYKTANDO-14.md)** w etapie 14. Zamówienia z etapów 11–13 zostają w `audio/`, ale na żadne nie czekaj: używaj tego, co jest w `src/ui/effects.json`. Części starych kwestii autor nie chciał, więc ich nie przywracaj.
+- **Nagrania z etapów 11–15 robi drugi czat** według [polecenia](audio/PROMPT.md): 304 pliki, w tym [100 do Dyktanda](audio/DYKTANDO-14.md). Gdy pojawią się na gałęzi `dzwieki`, podłącz je według `HANDOFF.md`. Do tego czasu używaj tego, co jest w `src/ui/effects.json`. Części starych kwestii autor nie chciał, więc ich nie przywracaj.
 - **`BUGS.md`**: błędy, które zgłasza drugie AI. Przejrzyj między większymi zadaniami.
 - **Koniec czasu ma [zamówienie na 30 nagrań](audio/ODLICZANIE-15.md)** w etapie 15. Gdy przyjdą, podłącz je w `src/ui/ending.ts` (liczby i gong) i w `Synth.warning` (dzwonek). Do tego czasu gra używa `tick`, `tick_last` i `control_bell`.
 - Osiem minigier jest rozpisanych w `IDEAS.md` i czeka na „tak” autora.

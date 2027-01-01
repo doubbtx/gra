@@ -639,7 +639,7 @@ Walka powietrzna nad poligonem w starych samolotach z płótna i drutu.
 
 ## Etap 12. Efekty do dogrania
 
-48 plików WAV, 23 rodzaje efektów. Każda nazwa w tabeli oznacza osobne ujęcie. Warianty powinny się lekko różnić barwą i zachować podobną głośność.
+46 plików WAV, 22 rodzaje efektów. Każda nazwa w tabeli oznacza osobne ujęcie. Warianty powinny się lekko różnić barwą i zachować podobną głośność.
 
 Nagrania mono, PCM 48 kHz, 24 lub 16 bitów. Szczyt najwyżej −1,5 dB. Bez mowy, muzyki, pogłosu, sztucznej panoramy i dźwięków tła. Uderzenia zaczynają się w pierwszych 5 ms. Stare wojskowe sprzęty, blacha, drewno i płótno. Wszystkie efekty są jednorazowe. Sprawdź każdy wariant osobno, a pojedyncze strzały również w serii co 100 ms. Oddaj wyłącznie pojedyncze ujęcia.
 
@@ -673,7 +673,6 @@ Nagrania mono, PCM 48 kHz, 24 lub 16 bitów. Szczyt najwyżej −1,5 dB. Bez mow
 | Nazwy plików | Sekundy | Kiedy | Prompt |
 |---|---|---|---|
 | `portrait_done_1.wav` `portrait_done_2.wav` | 0,25–0,45 | Oddanie portretu | Stiff paper portrait slid briskly across a desk, quick slap of the sheet and a clipboard clamp. |
-| `portrait_swap_1.wav` `portrait_swap_2.wav` | 0,18–0,32 | Podmiana części portretu | Small cardboard cutout peeled away and another tapped into place, quick papery double flick. |
 
 ### Przetarg
 
@@ -713,7 +712,7 @@ Nagrania mono, PCM 48 kHz, 24 lub 16 bitów. Szczyt najwyżej −1,5 dB. Bez mow
 
 ## Etap 13. Nadgenerałowie i Ostatni gwóźdź
 
-85 plików WAV, 38 rodzajów efektów. **Wstrzymane: na razie nic z tego nie nagrywaj.** Autor powiedział, że nagrań nie będzie. Każdy wariant nagraj osobno. Zachowaj podobną głośność i lekko różnicuj barwę.
+83 pliki WAV, 37 rodzajów efektów. Każdy wariant nagraj osobno. Zachowaj podobną głośność i lekko różnicuj barwę.
 
 Wszystkie odgłosy są jednorazowe. Mono PCM 48 kHz, 24 lub 16 bitów, szczyt najwyżej −1,5 dB. Bez głosów, muzyki, pogłosu, sztucznej panoramy i tła. Uderzenia i sygnał puszczenia gwoździa zaczynają się w pierwszych 5 ms. Sprawdź każdy plik osobno, a ciosy i przebicia ścian także w serii co 100 ms.
 
@@ -765,4 +764,3 @@ W Nadgenerałach jest piętnaście mocy, spisanych w `src/heroes/data/powers.ts`
 | `nail_knock_1.wav` `nail_knock_2.wav` | 0,35–0,55 | Pukanie od środka | Two muffled knuckle knocks from beneath a hollow pine lid, uneven spacing. |
 | `nail_rise_1.wav` `nail_rise_2.wav` `nail_rise_3.wav` | 0,18–0,34 | Wypychanie gwoździa | Steel shank squealing upwards through dry wood fibres with a small release pop. |
 | `nail_slipper_1.wav` `nail_slipper_2.wav` `nail_slipper_3.wav` | 0,1–0,22 | Cios kapciem | Floppy felt slipper slapping a wooden lid, papery and weak. |
-| `nail_elbow_1.wav` `nail_elbow_2.wav` | 0,12–0,24 | Trącenie łokciem | Two uniform sleeves bumping, fabric scuff over a dull padded knock. |

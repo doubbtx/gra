@@ -4,7 +4,7 @@
 
 Gdy w minigrze kończy się czas, gra ostrzega na 20 sekund przed końcem, a potem odlicza od dziesięciu albo od pięciu. Na razie słychać samo tykanie. Te nagrania są do podłożenia pod odliczanie.
 
-To osobne zamówienie. Etapy 11–13 są wstrzymane, a zamówienie na Dyktando (etap 14) jest osobno. Zachowaj wszystkie wcześniejsze nagrania.
+Zachowaj wszystkie wcześniejsze nagrania.
 
 ## Głos
 

@@ -4,7 +4,7 @@
 
 24 średnie hasła, 64 trudne hasła i 12 zdań finałowych.
 
-Nagraj wyłącznie pozycje 221–320. Każdy wiersz to osobny plik. Przeczytaj raz sam tekst z prawej kolumny. Zachowaj wszystkie wcześniejsze nagrania. Etapy 11–13 pozostają wstrzymane.
+Nagraj wyłącznie pozycje 221–320. Każdy wiersz to osobny plik. Przeczytaj raz sam tekst z prawej kolumny. Zachowaj wszystkie wcześniejsze nagrania.
 
 ## Jak czytać
 
