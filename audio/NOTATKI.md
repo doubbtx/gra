@@ -2,7 +2,14 @@
 
 ## Etap 20
 
-316 plików z ElevenLabs według files.csv z gałęzi gry. Brakuje: szpachla_kill_1.wav, szpachla_kill_2.wav, szpachla_kill_3.wav, szpachla_miss_1.wav, szpachla_miss_2.wav, szpachla_miss_3.wav, szpachla_die_1.wav, szpachla_die_2.wav, oscypek_kill_1.wav, oscypek_kill_2.wav, oscypek_kill_3.wav, oscypek_miss_1.wav, oscypek_miss_2.wav, oscypek_miss_3.wav, oscypek_die_1.wav, oscypek_die_2.wav, smalec_kill_1.wav, smalec_kill_2.wav, smalec_kill_3.wav, smalec_miss_1.wav, smalec_miss_2.wav, smalec_miss_3.wav, smalec_die_1.wav, smalec_die_2.wav, szept_kill_1.wav, szept_kill_2.wav, szept_kill_3.wav, szept_miss_1.wav, szept_miss_2.wav, szept_miss_3.wav, szept_die_1.wav, szept_die_2.wav, wiatrak_kill_1.wav, wiatrak_kill_2.wav, wiatrak_kill_3.wav, wiatrak_miss_1.wav, wiatrak_miss_2.wav, wiatrak_miss_3.wav, wiatrak_die_1.wav, wiatrak_die_2.wav, kajak_kill_1.wav, kajak_kill_2.wav, kajak_kill_3.wav, kajak_miss_1.wav, kajak_miss_2.wav, kajak_miss_3.wav, kajak_die_1.wav, kajak_die_2.wav, zurek_kill_1.wav, zurek_kill_2.wav, zurek_kill_3.wav, zurek_miss_1.wav, zurek_miss_2.wav, zurek_miss_3.wav, zurek_die_1.wav, zurek_die_2.wav, cekin_kill_1.wav, cekin_kill_2.wav, cekin_kill_3.wav, cekin_miss_1.wav, cekin_miss_2.wav, cekin_miss_3.wav, cekin_die_1.wav, cekin_die_2.wav. Sprawdzono cyfrowo nazwy, format, długość i szczyty. Nie oceniono na słuch. Czeka 64 własnych kwestii nowych generałów (zgoda na teksty). Głosy nowych generałów: trzecia próbka z drugiego kompletu.
+380 plików: kwestie i odgłosy bez słów ośmiu nowych generałów, Halinki i starych postaci. Autor zatwierdził wszystkie teksty. Nowe głosy to trzecia próbka z drugiego kompletu. Lista kompletna. Nie oceniono na słuch.
+
+Do odsłuchania:
+
+| Plik | Uwaga |
+|---|---|
+| szpachla_miss_3.wav | transkrypcja: Kurwa, za długi ląd! |
+| wiatrak_miss_1.wav | transkrypcja: W symulatorze to się działo. |
 
 ## Etap 11
 
