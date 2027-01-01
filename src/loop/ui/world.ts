@@ -3,6 +3,7 @@ import { GENERALS } from '../../data/generals.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { bake, limb, paintLast } from '../../ui/kit.ts';
 import { HEAD_TOP } from '../../ui/model.ts';
+import { turnUp, type Motion } from '../../ui/moves.ts';
 import { C } from '../../ui/palette.ts';
 import { Quality } from '../../ui/quality.ts';
 import { RULES, TICKS_PER_SECOND, UNITS } from '../data/rules.ts';
@@ -422,19 +423,21 @@ export class World {
     root.rotation.set(0, view.yaw, 0);
     const speed = still || stunned ? 0 : Math.hypot(a.vx, a.vy);
     const out = this.shoving(a.id, now);
-    view.figure.pose({ loaded: false, speed, pace: speed * TICKS_PER_SECOND / (UNITS * BODY_SCALE), calm: this.calm, holdRight: a.crate >= 0 || out > 0, sideSpeed: 0, forward: speed, slope: 0, charging: false, stunned: false, stack: [], time: time + a.id * 300, dt });
-
-    view.arm.rotation.x = a.crate >= 0 ? CARRY.turn : SHOVE_TURN * Math.min(1, out * 1.6);
-    view.arm.scale.set(1 - out * 0.35, shoveStretch(out), shoveStretch(out));
-
+    let motion: Motion | undefined;
     if (stunned) {
       const fall = Math.min(1, (now - (a.stunnedUntil - RULES.shoveStunTicks)) / 10);
-      const lie = Math.min(fall, Math.max(0, a.stunnedUntil - now) / 12);
+      const rise = Math.max(0, 1 - (a.stunnedUntil - now) / 12);
+      motion = rise > 0 ? { kind: 'rise', at: rise } : { kind: 'fall', at: fall };
+      const lie = Math.min(fall, 1 - (this.calm ? rise : turnUp(rise)));
       // Pada wokół środka ciała, a nie stóp, więc nie wpada w podłogę.
       root.rotation.x = (-lie * Math.PI) / 2;
       const middle = LYING + (CENTRE - LYING) * Math.cos(root.rotation.x) + (fall < 1 && !this.calm ? Math.sin(fall * Math.PI) * 0.5 : 0);
       root.position.set(0, -CENTRE, 0).applyEuler(root.rotation).add(new THREE.Vector3(x, middle, z));
     }
+    view.figure.pose({ motion, loaded: false, speed, pace: speed * TICKS_PER_SECOND / (UNITS * BODY_SCALE), calm: this.calm, holdRight: a.crate >= 0 || out > 0, sideSpeed: 0, forward: speed, slope: 0, charging: false, stunned: false, stack: [], time: time + a.id * 300, dt });
+
+    view.arm.rotation.x = a.crate >= 0 ? CARRY.turn : SHOVE_TURN * Math.min(1, out * 1.6);
+    view.arm.scale.set(1 - out * 0.35, shoveStretch(out), shoveStretch(out));
   }
 
   private poseCopies(frame: Frame): void {

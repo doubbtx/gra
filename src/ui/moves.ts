@@ -63,6 +63,10 @@ export function legPose(phase: number, speed: number, power: number, hip: number
   }
   z *= back;
   const y = HIP + hip - (ANKLE + sole * Math.min(1, 16 * power) + lift);
+  return bend(y, z, toe);
+}
+
+function bend(y: number, z: number, toe: number) {
   const d = Math.min(THIGH + CALF, Math.hypot(y, z));
   const knee = Math.acos(Math.min(1, (d * d - THIGH * THIGH - CALF * CALF) / (2 * THIGH * CALF)));
   const thigh = -Math.atan2(z, y) - Math.atan2(CALF * Math.sin(knee), THIGH + CALF * Math.cos(knee));
@@ -79,4 +83,62 @@ export function armPose(phase: number, power: number, back: number) {
     wrist: Math.sin(angle - 0.62) * 0.32 * back * power,
     out: (0.23 + 0.025 * swing) * power,
   };
+}
+
+/** Każdy odcinek jest liczony od 0 do 1 z czasu gry, także w powtórce i po pauzie. */
+export type Motion = { kind: 'jump' | 'land' | 'fall' | 'rise' | 'pushup'; at: number };
+const span = (t: number, a: number, b: number) => ease(clip((t - a) / (b - a)));
+const pulse = (t: number, a: number, peak: number, b: number) => span(t, a, peak) - span(t, peak, b);
+
+/** Najpierw obrót z pleców lub z pompki, potem podparcie i wyprost. */
+export const turnUp = (t: number) => span(t, 0, 0.6);
+
+export function motionPose({ kind, at }: Motion) {
+  const t = clip(at);
+  if (kind === 'jump' || kind === 'land') {
+    const air = kind === 'jump';
+    const takeoff = air ? pulse(t, 0, 0.06, 0.18) : 0;
+    const stretch = air ? pulse(t, 0.07, 0.2, 0.42) : 0;
+    const tuck = air ? pulse(t, 0.13, 0.52, 0.95) : 0;
+    const swing = air ? pulse(t, 0.04, 0.32, 0.9) : 0;
+    const press = air ? takeoff * 0.68 : pulse(t, 0, 0.3, 0.93);
+    const settle = air ? 0 : pulse(t, 0.44, 0.74, 1);
+    const weight = air ? span(t, 0, 0.06) : 1 - span(t, 0.46, 1);
+    return {
+      weight, hip: -0.162 * press, scale: 1 - 0.105 * press + 0.082 * stretch + 0.036 * settle,
+      lean: 0.34 * press + 0.12 * tuck - 0.08 * stretch, roll: 0, nod: -0.18 * press - 0.13 * tuck,
+      flat: 0, tuck, split: 0.83 * tuck, kneel: 0,
+      shoulder: 0.58 * press - 1.25 * swing - 0.33, elbow: -0.21 * swing,
+      out: 0.57 - 0.28 * swing, brace: 0,
+    };
+  }
+  const prone = kind === 'pushup';
+  const fall = kind === 'fall';
+  const turn = fall ? 0 : turnUp(t);
+  const flail = fall ? pulse(t, 0, 0.5, 1) : 0;
+  const sit = fall || prone ? 0 : pulse(t, 0, 0.35, 0.66);
+  const kneel = fall ? 0 : pulse(t, 0.25, 0.61, 1);
+  const brace = fall ? 0 : pulse(t, 0.14, 0.52, 0.91);
+  const flat = prone ? 0 : 1 - turn;
+  return {
+    weight: fall ? span(t, 0, 0.27) : 1 - span(t, 0.76, 1),
+    hip: -0.235 * kneel, scale: 1 - 0.045 * kneel,
+    lean: 0.37 * sit + 0.40 * brace, roll: 0.32 * brace, nod: 0.28 * flat - 0.33 * brace,
+    flat, tuck: 0.26 * flat + 0.62 * flail + 0.42 * sit, split: 0.43 * flail + 0.12 * flat, kneel,
+    shoulder: -0.95 * flail + 0.33 * flat - 0.51 * brace - (prone ? 1.5 * (1 - turn) : 0),
+    elbow: -0.36 * flail, out: 0.78 * flat + 0.35 * flail + 0.21 * brace, brace,
+  };
+}
+
+export type MotionPose = ReturnType<typeof motionPose>;
+
+/** Przy klęku jeden but jest z przodu, drugi pod plecami. Oba zostają podeszwą na ziemi. */
+export function motionLeg(m: MotionPose, side: number, sole: number) {
+  const z = (side < 0 ? 0.26 : -0.25) * m.kneel;
+  const y = HIP + m.hip - ANKLE - sole;
+  const planted = bend(y, z, 0);
+  const fold = m.tuck;
+  const thigh = planted.thigh - 1.09 * fold + side * m.split;
+  const knee = planted.knee + 1.28 * fold;
+  return { thigh, knee, ankle: 0.27 * fold - thigh - knee };
 }

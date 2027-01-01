@@ -3,6 +3,7 @@ import { GENERALS } from '../../data/generals.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { paintLast } from '../../ui/kit.ts';
 import { HEAD_TOP } from '../../ui/model.ts';
+import { turnUp, type Motion } from '../../ui/moves.ts';
 import { C } from '../../ui/palette.ts';
 import { Quality } from '../../ui/quality.ts';
 import { UNITS } from '../../ui/yard.ts';
@@ -514,8 +515,14 @@ export class World {
     // Lecący przebiera nogami w powietrzu.
     const struggling = flying && !stopped;
     const speed = still ? 0 : struggling ? 6 : standing && !stopped ? Math.sqrt(b.vx * b.vx + b.vy * b.vy) : 0;
+    const up = Math.max(b.lieUntil, b.downUntil) - now;
+    const rise = lying && !flying && !out ? Math.max(0, 1 - up / 11) : 0;
+    const flight = actor.flight;
+    let motion: Motion | undefined;
+    if (!out && flying && !stopped && flight) motion = { kind: 'fall', at: 1 - (b.flightUntil - now) / flight.total };
+    else if (!out && !flying && lying) motion = rise > 0 ? { kind: 'rise', at: rise } : { kind: 'fall', at: 1 };
     figure.pose({
-      loaded: false, speed, sideSpeed: still || !standing ? 0 : -b.vx * b.aimY + b.vy * b.aimX, forward: still ? 0 : struggling ? 6 : b.vx * b.aimX + b.vy * b.aimY,
+      motion, calm: this.calm, loaded: false, speed, sideSpeed: still || !standing ? 0 : -b.vx * b.aimY + b.vy * b.aimX, forward: still ? 0 : struggling ? 6 : b.vx * b.aimX + b.vy * b.aimY,
       slope: 0, charging: now < b.dashUntil, stunned: standing && b.stunnedUntil > state.tick, stack: [], time: time + b.id * 300, dt,
     });
     const soft = (rate: number) => (this.calm ? 1 : 1 - Math.exp(-dt * rate));
@@ -547,11 +554,12 @@ export class World {
       actor.pitch = f.pitch + (ON_BACK - f.turns * Math.PI * 2 - f.pitch) * t;
     } else if (!out) {
       while (actor.pitch < -Math.PI * 1.5) actor.pitch += Math.PI * 2;
-      const up = Math.max(b.lieUntil, b.downUntil) - now;
       const flat = lying && up > 11;
       if (!lying) actor.yaw = actor.pitch < -0.15 ? turnTo(actor.yaw, aim, soft(14)) : aim;
-      actor.pitch += ((flat ? ON_BACK : 0) - actor.pitch) * soft(lying && !flat ? 13 : 17);
-      centre.y += (LYING + (CENTRE - LYING) * Math.abs(Math.cos(actor.pitch)) - centre.y) * soft(26);
+      if (rise > 0 && !this.calm) actor.pitch = ON_BACK * (1 - turnUp(rise));
+      else actor.pitch += ((flat ? ON_BACK : 0) - actor.pitch) * soft(lying && !flat ? 13 : 17);
+      const height = LYING + (CENTRE - LYING) * Math.abs(Math.cos(actor.pitch));
+      centre.y += (height - centre.y) * (rise > 0 ? 1 : soft(26));
     }
     if (stopped && standing && !this.calm) centre.x += Math.sin(now * 2.6) * 0.05;
 

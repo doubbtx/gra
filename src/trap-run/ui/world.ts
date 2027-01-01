@@ -3,7 +3,7 @@ import { GENERALS } from '../../data/generals.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { Quality } from '../../ui/quality.ts';
 import { UNITS } from '../../ui/yard.ts';
-import { BODY_SCALE, CENTRE, centreOf, tiltOf, type Fall } from './fall.ts';
+import { BODY_SCALE, CENTRE, centreOf, fallMotion, jumpMotion, tiltOf, type Fall } from './fall.ts';
 import { bake } from '../../ui/kit.ts';
 import { bulletMesh } from '../../ui/model.ts';
 import { AIM, BRAWL, CHASE, LEVER, LOOK, SUN, TIMES, TOUR } from '../data/look.ts';
@@ -665,7 +665,11 @@ export class World {
     const face = drift ? Math.atan2(-drift.x, -drift.y) : Math.atan2(p.faceX, p.faceY);
     const yaw = this.turn(id, face, dt);
     const fall = this.falls.get(id);
-    const tilt = fall && (stunned || below) ? tiltOf(fall, state.tick + frame.alpha, this.calm) : 0;
+    const down = stunned || below ? fall : undefined;
+    const now = state.tick + frame.alpha;
+    const tilt = down ? tiltOf(down, now, this.calm) : 0;
+    const motion = down ? fallMotion(down, now) : below || drift || p.downUntil ? undefined
+      : jumpMotion(p.vz, p.z, state.tick - p.landedAt, frame.alpha);
     // Przewraca się wokół środka ciała, a nie wokół stóp, i zawsze leży na śniegu.
     const floor = m(p.place === 'tower' ? TOWER_HEIGHT * UNITS : 0);
     // Kto kuca za pulpitem albo leży przy karabinie, jest o połowę niższy.
@@ -679,8 +683,8 @@ export class World {
     const steers = p.side === 'tower' && p.place === 'tower' && state.stormAt < 0;
     slot.figure.pose({
       loaded: false,
-      // W powietrzu nogi stoją w rozkroku.
-      speed: p.z > 0 || tilt || below ? 0 : speed,
+      motion,
+      speed: p.z > 0 || tilt || below || motion?.kind === 'rise' ? 0 : speed,
       pace: speed * TICKS_PER_SECOND / (UNITS * BODY_SCALE),
       calm: this.calm,
       sideSpeed: drift ? 0 : -p.vx * p.faceY + p.vy * p.faceX,

@@ -341,7 +341,7 @@ export class World {
     const { figure } = slot;
     const player = state.players[id]!;
     if (!player.alive && figure.flight) {
-      figure.root.visible = figure.tumble(dt, this.keepOut);
+      figure.root.visible = figure.tumble(dt, this.keepOut, this.calm);
       slot.shield.visible = false;
       return;
     }

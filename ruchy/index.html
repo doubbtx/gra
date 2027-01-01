@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>Próba biegu · Za dużo generałów</title>
+  <title>Próba ruchu · Za dużo generałów</title>
   <style>
     *{box-sizing:border-box}
     body{margin:0;background:#191723;color:#f8eedc;font:550 16px Rubik,system-ui}
@@ -27,11 +27,13 @@
 </head>
 <body>
 <main>
-  <h1>Próba biegu</h1>
+  <h1>Próba ruchu</h1>
   <nav>
     <fieldset id="mode" aria-label="Ruch">
       <button value="idle">Spoczynek</button><button value="start">Ruszanie</button>
-      <button value="run" aria-pressed="true">Bieg</button><button value="stop">Hamowanie</button>
+      <button value="run">Bieg</button><button value="stop">Hamowanie</button>
+      <button value="jump" aria-pressed="true">Skok</button><button value="land">Lądowanie</button>
+      <button value="fall">Upadek</button><button value="rise">Wstawanie</button><button value="pushup">Po pompkach</button>
     </fieldset>
     <fieldset aria-label="Podgląd">
       <button id="side" aria-pressed="true">Z boku</button>

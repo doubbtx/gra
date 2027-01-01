@@ -3,7 +3,7 @@ import { GENERALS, type General } from '../data/generals.ts';
 import { stackHeight } from '../sim/match.ts';
 import { bulletMesh, generalModel, HEAD_TOP, HIP, hatMesh, type GeneralModel } from './model.ts';
 import { bake, ball, group, limb, put, tube } from './kit.ts';
-import { ANKLE, advance, armPose, legPose, still, trunk } from './moves.ts';
+import { ANKLE, advance, armPose, legPose, motionLeg, motionPose, still, trunk, type Motion, type MotionPose } from './moves.ts';
 import { NECK, rig } from './rig.ts';
 import { UNITS } from './yard.ts';
 
@@ -18,6 +18,7 @@ export type Pose = {
   speed: number;
   /** Metry modelu na sekundę, gdy plansza ma własną skalę. */
   pace?: number;
+  motion?: Motion;
   calm?: boolean;
   /** Minigra sama ustawia prawą rękę, np. przy niesieniu. */
   holdRight?: boolean;
@@ -38,6 +39,7 @@ export type Pose = {
 /** Środek ciała nad podeszwami i grubość leżącego generała, w metrach. */
 const CENTRE = 1;
 const LYING = 0.6;
+const LAUNCH_SPEED = 9.5;
 const HALF_TURN = Math.PI / 2;
 
 /** Generał ze stosem czapek. Ten sam kod rysuje rywali na placu i Twoją figurkę w rogu. */
@@ -51,6 +53,7 @@ export class Figure {
   private readonly joints: ReturnType<typeof rig>;
   private readonly reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   private movement = still();
+  private tumbleAt = 0;
   /** Wygładzone: rozmach kroku, skręt nóg i pochylenie tułowia. Dzięki temu nic nie przeskakuje z klatki na klatkę. */
   private direction = 1;
   private hips = 0;
@@ -143,7 +146,7 @@ export class Figure {
     for (const [i, joint] of this.joints.legs.entries()) {
       const t = (phase + i * 0.5) % 1;
       const angles = legPose(t, speed, power, body.hip, back, sole);
-      joint.leg.position.y = HIP + body.hip;
+      joint.leg.position.setY(HIP + body.hip).setZ(0);
       joint.leg.rotation.set(angles.thigh, this.hips, 0);
       joint.knee.rotation.x = angles.knee;
       // Długie płetwy i klapki potrzebują mniejszego pochylenia przy wybiciu.
@@ -167,10 +170,13 @@ export class Figure {
     }
     const lean = p.charging && !calm ? 0.5 : body.lean;
     const breath = calm ? 0 : Math.sin(p.time / 420) * 0.008 * (1 - power);
-    this.waist.position.y = HIP + body.belly + breath;
+    this.waist.position.set(0, HIP + body.belly + breath, 0);
     this.waist.rotation.set(lean * this.leanX, body.twist * back, lean * this.leanZ + (p.stunned && !calm ? Math.sin(p.time / 90) * 0.16 : body.roll));
     const head = this.joints.head;
     head.rotation.set(body.nod - 0.45 * this.movement.pitch * (calm ? 0 : 1), -body.twist * back * 0.68, -body.roll * 0.7);
+    this.waist.scale.setScalar(1);
+    this.joints.arms[0]!.shoulder.position.y = 0;
+    if (p.motion && !calm) this.applyMotion(motionPose(p.motion), sole, p.holdRight ?? free.rotation.x !== 0);
     // Zachowaj rodzica i lokalne współrzędne czapki używane m.in. przez Zamianę.
     hat.quaternion.copy(head.quaternion);
     hat.position.set(0, HEAD_TOP - NECK, 0).applyQuaternion(head.quaternion).y += NECK;
@@ -202,9 +208,45 @@ export class Figure {
     });
   }
 
+  /** Nakładka na krok. Nie dotyka pozycji, obrotu ani skali nadanych przez minigrę. */
+  private applyMotion(m: MotionPose, sole: number, holdRight: boolean): void {
+    const mix = (a: number, b: number) => a + (b - a) * m.weight;
+    const waist = this.waist;
+    // Peleryna wystaje za plecy. Fartuch sięga do kolan, więc kucharz schyla się płycej.
+    const { general } = this.model;
+    const apron = general.front === 'apron' ? m.kneel : 0;
+    const cape = general.back === 'cape' ? (0.63 * general.girth - 0.49) * Math.min(1, m.flat * 1.8) * m.weight : 0;
+    waist.position.z = cape;
+    waist.position.y = mix(waist.position.y, HIP + m.hip + 0.045 * m.kneel);
+    const stretch = mix(1, m.scale);
+    const width = 1 / Math.sqrt(stretch);
+    waist.scale.set(width, stretch, width);
+    waist.rotation.set(mix(waist.rotation.x, m.lean - 0.24 * apron), mix(waist.rotation.y, 0), mix(waist.rotation.z, m.roll));
+    const head = this.joints.head.rotation;
+    head.set(mix(head.x, m.nod), mix(head.y, 0), mix(head.z, -m.roll * 0.6));
+    for (const [i, { shoulder, elbow, wrist, s }] of this.joints.arms.entries()) {
+      const { leg, knee, ankle } = this.joints.legs[i]!;
+      const target = motionLeg(m, s, sole);
+      // Mieszanie kątów w połowie wyprostu na moment wydłuża zasięg nogi.
+      leg.position.z = cape;
+      leg.position.y = mix(leg.position.y, HIP + m.hip) + 0.05 * m.weight * (1 - m.weight);
+      leg.rotation.set(mix(leg.rotation.x, target.thigh), mix(leg.rotation.y, 0), 0);
+      knee.rotation.x = mix(knee.rotation.x, target.knee);
+      ankle.rotation.x = mix(ankle.rotation.x, target.ankle);
+      if (!i && (this.gun || holdRight)) continue;
+      // Jedna dłoń podpiera generała, druga wyciąga się dla równowagi.
+      const support = i ? 0 : m.brace;
+      if (!i) shoulder.position.y = -(0.059 + 0.06 * apron + 0.35 * (1.12 - general.girth)) * support * m.weight;
+      shoulder.rotation.set(mix(shoulder.rotation.x, m.shoulder + s * (0.60 * m.split - 0.80 * m.brace)), 0, mix(shoulder.rotation.z, s * m.out + 0.46 * support), 'ZXY');
+      elbow.rotation.set(mix(elbow.rotation.x, m.elbow + s * 0.24 * m.brace), 0, mix(elbow.rotation.z, s * 0.23));
+      wrist.rotation.x = mix(wrist.rotation.x, -0.5 * m.brace);
+    }
+  }
+
   /** Wyrzuca trafionego w powietrze. Czapkę ma już strzelec, więc leci z gołą głową. */
   launch(x: number, y: number, vx: number, vy: number): void {
-    this.flight = { x, y, z: CENTRE + 0.1, vx, vy, vz: 9.5, life: 2.4, tilt: 0, spin: 9, down: false };
+    this.tumbleAt = 0;
+    this.flight = { x, y, z: CENTRE + 0.1, vx, vy, vz: LAUNCH_SPEED, life: 2.4, tilt: 0, spin: 9, down: false };
     this.model.hat.visible = false;
     this.root.rotation.order = 'YXZ';
     // Leci plecami naprzód, więc przodem do tego, kto trafił.
@@ -212,7 +254,7 @@ export class Figure {
   }
 
   /** Lot, upadek na plecy i leżenie. `wall` wypycha ciało z murów. Zwraca, czy jest jeszcze co rysować. */
-  tumble(dt: number, wall?: (body: { x: number; y: number; z: number }) => void): boolean {
+  tumble(dt: number, wall?: (body: { x: number; y: number; z: number }) => void, calm?: boolean): boolean {
     const f = this.flight;
     if (!f) return false;
     f.life -= dt;
@@ -234,7 +276,9 @@ export class Figure {
     wall?.(f);
     // Im bardziej leży, tym bliżej ziemi może być środek ciała.
     const lowest = LYING + (CENTRE - LYING) * Math.abs(Math.cos(f.tilt));
+    if (calm !== undefined) this.tumbleAt = Math.max(this.tumbleAt, (1 - f.vz / LAUNCH_SPEED) / 2);
     if (f.z < lowest && f.vz < 0) {
+      this.tumbleAt = 1;
       f.z = lowest;
       if (f.vz < -4) {
         f.vz *= -0.35;
@@ -251,6 +295,12 @@ export class Figure {
       const flat = Math.round((f.tilt - HALF_TURN) / (Math.PI * 2)) * Math.PI * 2 + HALF_TURN;
       f.tilt += (flat - f.tilt) * (1 - Math.exp(-dt * 10));
       f.z = LYING + (CENTRE - LYING) * Math.abs(Math.cos(f.tilt));
+    }
+    // Jeden nabój przekazuje ustawienie ruchu. Pozostałe widoki mają własne pozy lotu.
+    if (calm !== undefined) {
+      const at = this.tumbleAt;
+      this.pose({ speed: 0, sideSpeed: 0, slope: 0, loaded: this.model.armed.visible, bare: true, stunned: false,
+        charging: false, stack: [], time: 0, dt, calm, motion: { kind: 'fall', at } });
     }
     this.root.rotation.x = -f.tilt;
     // Obrót jest wokół środka ciała, a punkt zaczepienia modelu to stopy.

@@ -3,7 +3,10 @@ import * as T from 'three';
 import { Art, Figure, studio } from '../src/ui/figure.ts';
 import { GENERALS, OWN, setOwn } from '../src/data/generals.ts';
 import { randomOwn } from '../src/wardrobe/data/own.ts';
-import { stride } from '../src/ui/moves.ts';
+import { RULES, TICKS_PER_SECOND } from '../src/trap-run/data/rules.ts';
+import { BODY_SCALE, CENTRE, centreOf, fallMotion, tiltOf, type Fall } from '../src/trap-run/ui/fall.ts';
+import { UNITS } from '../src/ui/yard.ts';
+import { stride, turnUp, type Motion } from '../src/ui/moves.ts';
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
 const who = $<HTMLSelectElement>('who');
@@ -12,7 +15,13 @@ const ctx = strip.getContext('2d')!;
 const speed = 5;
 const cycle = stride(speed) / speed;
 const step = 1 / 120;
-let mode = 'run';
+let mode = 'jump';
+const jumpTicks = 1 + 2 * RULES.jumpSpeed / RULES.gravity;
+const fall: Fall = { how: 'ice', since: 0, air: 0, until: RULES.iceStunTicks };
+const duration: Record<string, number> = {
+  jump: jumpTicks / TICKS_PER_SECOND, land: RULES.landingTicks / TICKS_PER_SECOND,
+  fall: 12 / TICKS_PER_SECOND, rise: 14 / TICKS_PER_SECOND, pushup: 22 / TICKS_PER_SECOND,
+};
 let time = 0;
 const pressed = (id: string) => $(id).getAttribute('aria-pressed') === 'true';
 const set = (id: string, value: boolean) => $(id).setAttribute('aria-pressed', String(value));
@@ -38,21 +47,47 @@ const line = GENERALS.map((g, i) => {
 });
 
 function pose(person: Figure, t: number, dt: number) {
-  const v = mode === 'idle' ? 0 : mode === 'start' ? Math.min(1, t / 0.19) : mode === 'stop' ? Math.min(1, Math.max(0, (0.25 - t) / 0.19)) : 1;
-  person.pose({ speed: speed * v, sideSpeed: 0, loaded: false, slope: 0, charging: false, stunned: false, stack: [], calm: pressed('calm'), time: t * 1000, dt });
+  const root = person.root;
+  root.rotation.order = 'YXZ';
+  root.rotation.x = root.position.y = root.position.z = 0;
+  let motion: Motion | undefined;
+  const length = duration[mode];
+  const at = length ? Math.min(1, t / length) : 0;
+  const calm = pressed('calm');
+  if (mode === 'jump' || mode === 'land') {
+    const ticks = at * jumpTicks;
+    if (mode === 'jump') root.position.y = ticks * (RULES.jumpSpeed - (ticks - 1) * RULES.gravity / 2) / (UNITS * BODY_SCALE);
+    motion = mode === 'jump' && at === 1 ? { kind: 'land', at: (t - length!) / duration.land! } : { kind: mode, at };
+  } else if (mode === 'rise' || mode === 'fall') {
+    const tick = mode === 'rise' ? fall.until - (1 - at) * 14 : at * 12;
+    const angle = tiltOf(fall, tick, calm);
+    motion = fallMotion(fall, tick);
+    root.rotation.x = angle;
+    root.position.y = (centreOf(angle, 0) - CENTRE * Math.cos(angle)) / BODY_SCALE;
+    root.position.z = -CENTRE * Math.sin(angle) / BODY_SCALE;
+  } else if (mode === 'pushup') {
+    const lie = 1 - turnUp(at);
+    root.rotation.x = 1.4 * lie;
+    root.position.y = 0.6 * lie;
+    root.position.z = -0.75 * lie;
+    motion = { kind: 'pushup', at };
+  }
+  const v = length ? 0 : mode === 'idle' ? 0 : mode === 'start' ? Math.min(1, t / 0.19) : mode === 'stop' ? Math.min(1, Math.max(0, (0.25 - t) / 0.19)) : 1;
+  person.pose({ motion, speed: speed * v, sideSpeed: 0, loaded: false, slope: 0, charging: false, stunned: false, stack: [], calm: pressed('calm'), time: t * 1000, dt });
 }
 
 // Rozbieg przed pierwszą klatką biegu i hamowania. Startujemy z tego samego miejsca w cyklu.
 function reset(person: Figure) {
   person.pose({ speed: 0, sideSpeed: 0, loaded: false, slope: 0, charging: false, stunned: false, stack: [], time: 0, dt: 2 });
+  pose(person, 0, 0);
   if (mode === 'run' || mode === 'stop') for (let i = 0; i < 120; i++) pose(person, -1, 2 * cycle / 120);
 }
 function row() {
   const last = Math.max(7, +who.value);
   line.forEach(({ root }, i) => {
     root.visible = i < 7 || i === last;
-    root.position.x = (Math.min(i, 7) - 3.5) * 2.4;
     root.rotation.y = pressed('side') ? Math.PI / 2 : 0;
+    root.position.x = (Math.min(i, 7) - 3.5) * (camera.right / 4) + (pressed('side') ? root.position.z : 0);
   });
   $('names').lastElementChild!.textContent = last === OWN ? 'Przebieralnia' : GENERALS[last]!.name;
   renderer.render(scene, camera);
@@ -64,8 +99,12 @@ function frames() {
   line.forEach(f => f.root.visible = f === actor);
   actor.root.rotation.y = Math.PI / 2;
   actor.root.position.x = 0;
-  camera.left = -1.2;
-  camera.right = 1.2;
+  const size = mode === 'jump' ? 1.58 : duration[mode] ? 1.28 : 1;
+  camera.top = 1.6 * size;
+  camera.bottom = -camera.top;
+  camera.position.y = 1.4 * size;
+  camera.left = -1.2 * size;
+  camera.right = 1.2 * size;
   camera.updateProjectionMatrix();
   renderer.setSize(240, 320, false);
   ctx.fillStyle = '#30364e';
@@ -75,12 +114,13 @@ function frames() {
   reset(actor);
   let t = 0;
   for (let i = 0; i < 8; i++) {
-    const until = mode === 'run' ? i * cycle / 8 : i * 0.085;
+    const until = duration[mode] ? i * duration[mode]! / 7 : mode === 'run' ? i * cycle / 8 : i * 0.085;
     while (t < until) {
       const dt = Math.min(step, until - t);
       t += dt;
       pose(actor, t, dt);
     }
+    actor.root.position.x = actor.root.position.z;
     renderer.render(scene, camera);
     ctx.drawImage(renderer.domElement, i * 240, 0);
     ctx.fillStyle = '#626c88';
@@ -90,8 +130,9 @@ function frames() {
     ctx.fillText(String(i + 1), i * 240 + 12, 24);
   }
   $<HTMLAnchorElement>('save').href = strip.toDataURL();
-  camera.left = -9.6;
-  camera.right = 9.6;
+  $<HTMLAnchorElement>('save').download = mode + '.png';
+  camera.left = -9.6 * size;
+  camera.right = 9.6 * size;
   camera.updateProjectionMatrix();
   renderer.setSize(strip.width, strip.height, false);
   time = 0;
@@ -119,7 +160,7 @@ function draw(now: number) {
   prev = now;
   if (!pressed('pause')) {
     time += dt;
-    if (mode !== 'run' && time > 1.35) {
+    if (mode !== 'run' && time > (duration[mode] ? duration[mode]! + 0.32 : 1.35)) {
       time = 0;
       line.forEach(reset);
     }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Look } from '../../game/shell.ts';
 import { Art, Figure } from '../../ui/figure.ts';
+import { turnUp } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
 import { glow } from '../../ui/yard.ts';
 import { LOOK } from '../data/look.ts';
@@ -211,15 +212,19 @@ export class World {
       const [x, y] = jailed ? [p.x, p.y] : [p.x + p.vx * back, p.y + p.vy * back];
       const want = Math.atan2(p.dx, p.dy);
       man.yaw = turnTo(man.yaw, pushups ? Math.PI / 2 : want, dt ? soft(dt, 14) : 1);
-      man.lie += ((pushups ? 1 : 0) - man.lie) * soft(dt, 10);
+      // Ostatnia pompka kończy się klękiem. W chwili zwolnienia obie stopy są już pod graczem.
+      const rise = pushups && !this.calm ? Math.max(0, 1 - (p.freeAt - now) / 22) : 0;
+      if (rise > 0) man.lie = 1 - turnUp(rise);
+      else man.lie += ((pushups ? 1 : 0) - man.lie) * soft(dt, 10);
       const bob = Math.abs(Math.sin((now / 60) * 5.2 + id));
       man.root.position.set(X(x) - man.lie * 0.75, man.lie * (0.42 + bob * 0.3), Z(y));
       man.root.rotation.set(man.lie * (1.5 - bob * 0.16), man.yaw, 0);
       const side = p.vx * Math.cos(man.yaw) - p.vy * Math.sin(man.yaw);
       const ahead = p.vx * Math.sin(man.yaw) + p.vy * Math.cos(man.yaw);
       const push = Math.max(0, 1 - (now - p.shoveAt) / 14);
-      man.figure.pose({ loaded: false, calm: this.calm, holdRight: frozen || pushups || p.crates > 0 || push > 0, speed: pushups ? 0 : speed, sideSpeed: jailed ? 0 : side, forward: jailed ? 0 : ahead, slope: 0, charging: false, stunned: now < p.stunUntil, stack: [], time: time + id * 300, dt });
-      man.arm.rotation.x = frozen ? ARM.up : pushups ? ARM.shove : p.crates ? ARM.carry : ARM.shove * Math.sin(push * Math.PI);
+      man.figure.pose({ loaded: false, calm: this.calm, motion: rise > 0 ? { kind: 'pushup', at: rise } : undefined,
+        holdRight: frozen || (pushups && !rise) || p.crates > 0 || push > 0, speed: pushups ? 0 : speed, sideSpeed: jailed ? 0 : side, forward: jailed ? 0 : ahead, slope: 0, charging: false, stunned: now < p.stunUntil, stack: [], time: time + id * 300, dt });
+      man.arm.rotation.x = frozen ? ARM.up : pushups ? (rise > 0 ? 0 : ARM.shove) : p.crates ? ARM.carry : ARM.shove * Math.sin(push * Math.PI);
       man.crates.visible = p.crates > 0 && !pushups;
       man.crates.children.forEach((one, i) => (one.visible = i < p.crates));
       // Wieża skrzynek chwieje się tym bardziej, im szybciej się biegnie.
