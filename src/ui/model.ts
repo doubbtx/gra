@@ -293,23 +293,30 @@ const FACES: Record<FaceExtra, () => THREE.Object3D[]> = {
 /** Ten sam rumieniec na każdej cerze. Zwykła ma swój, dobrany ręcznie. */
 const blush = (skin: string, own: string): string => (skin === SKIN ? own : `#${new THREE.Color(skin).lerp(new THREE.Color('#c0392b'), 0.32).getHexString()}`);
 
-function face(g: General): THREE.Group {
+export function faceParts(g: General) {
+  const eyes: { s: number; white: THREE.Mesh; pupil: THREE.Mesh; lid: THREE.Mesh; brow: THREE.Mesh; stache?: THREE.Mesh }[] = [];
+  const mouth = put(ball(0.05, '#6b2723', 'matte', [1.3, 0.6, 0.5]), 0, -0.235, 0.275);
   const skin = g.skin ?? SKIN;
   const head = group(
     ball(0.31, skin, 'matte', [1, 1.04, 0.96]),
     put(ball(0.27, skin, 'matte', [1.17, 0.72, 1.04]), 0, -0.15, 0.03),
     ...NOSES[g.nose ?? 'bulb'](blush(skin, '#dd6248')),
     put(ball(0.31, g.hair, 'matte', [1.02, 0.86, 0.9]), 0, 0.03, -0.05),
-    put(ball(0.05, '#6b2723', 'matte', [1.3, 0.6, 0.5]), 0, -0.235, 0.275),
+    mouth,
   );
   for (const s of [-1, 1]) {
+    const eye = {
+      s,
+      white: put(ball(0.08, '#fffdf6', 'matte', [1, 1.05, 0.8], 2), s * 0.118, 0.07, 0.238),
+      pupil: put(ball(0.036, '#1b1517', 'matte', [1, 1, 0.6]), s * 0.1, 0.062, 0.302),
+      // Ciężka powieka i brew robią minę: wszyscy są niewyspani i obrażeni.
+      lid: put(box(0.17, 0.05, 0.08, skin), s * 0.118, 0.128, 0.262, 0.3, 0, s * -0.24),
+      brow: put(box(0.19, 0.055, 0.06, g.hair), s * 0.125, 0.168, 0.29, 0, s * 0.25, s * 0.32),
+    };
+    eyes.push(eye);
     head.add(
       put(ball(0.075, skin, 'matte', [0.5, 1, 0.8]), s * 0.325, 0, 0),
-      put(ball(0.08, '#fffdf6', 'matte', [1, 1.05, 0.8], 2), s * 0.118, 0.07, 0.238),
-      put(ball(0.036, '#1b1517', 'matte', [1, 1, 0.6]), s * 0.1, 0.062, 0.302),
-      // Ciężka powieka i brew robią minę: wszyscy są niewyspani i obrażeni.
-      put(box(0.17, 0.05, 0.08, skin), s * 0.118, 0.128, 0.262, 0.3, 0, s * -0.24),
-      put(box(0.19, 0.055, 0.06, g.hair), s * 0.125, 0.168, 0.29, 0, s * 0.25, s * 0.32),
+      eye.white, eye.pupil, eye.lid, eye.brow,
       put(ball(0.07, blush(skin, '#e07a5e'), 'matte', [1, 0.7, 0.4]), s * 0.205, -0.07, 0.245, 0, s * 0.6),
     );
     if (g.moustache === 'none') continue;
@@ -347,6 +354,7 @@ function face(g: General): THREE.Group {
         p.lineTo(0, -0.06);
       }
     }, 0.045, 0.018, g.hair);
+    eyes.at(-1)!.stache = moustache;
     moustache.scale.x = s;
     head.add(put(moustache, 0, -0.135, 0.325, -0.1, s * 0.34));
   }
@@ -360,7 +368,7 @@ function face(g: General): THREE.Group {
   }
   if (g.moustache === 'goatee') head.add(put(ball(0.09, g.hair, 'matte', [1, 0.9, 0.7]), 0, -0.35, 0.29), limb([0, -0.36, 0.3], [0, -0.52, 0.36], 0.05, g.hair, 'matte', 6));
   for (const extra of FACES[g.face ?? 'none']()) head.add(extra);
-  return head;
+  return { head, eyes, mouth };
 }
 
 /** Lufy. Każda kończy się w tym samym miejscu i jest tak samo szeroka, żeby nabój siedział w niej tak samo widoczny. */
@@ -580,7 +588,7 @@ export function bodyRadius(g: General, y: number): number {
   return 0.2;
 }
 
-export function generalModel(g: General): GeneralModel {
+export function bodyParts(g: General) {
   const fat = g.girth;
   const feet = g.feet ?? 'boots';
   const [shin, shoe, finish] = ({
@@ -707,6 +715,21 @@ export function generalModel(g: General): GeneralModel {
   }
   body.scale.set(fat, 1, fat);
 
+  const torso = group(body);
+  if (g.back === 'wings') for (const s of [-1, 1]) torso.add(put(wing(s), s * 0.27, 0.86, -0.44));
+  if (g.back === 'cape') torso.add(cape(g.trim, g.uniform, fat, radius));
+  if (g.back === 'radio') torso.add(put(radio(g.trim), 0, 1.02, -0.52 * fat - 0.12), ...straps(fat, radius));
+  if (g.back === 'jet') torso.add(put(jet(g.trim), 0, 1.04, -0.5 * fat - 0.1), ...straps(fat, radius));
+  if (g.back === 'guitar') torso.add(put(guitar(g.trim), 0.05, 1.0, -0.56 * fat - 0.1, 0.08, 0, -0.6), ...straps(fat, radius).slice(1));
+  if (g.back === 'rug') torso.add(put(rug(g.trim === '#c32633' ? '#7a2348' : '#a8323a', g.trim), 0, 1.12, -0.54 * fat - 0.14, 0, 0, 0.75), ...straps(fat, radius).slice(0, 1));
+  if (g.back === 'pack') torso.add(put(backpack(g.trim), 0, 1.0, -0.52 * fat - 0.12), ...straps(fat, radius));
+
+  return { torso, legs };
+}
+
+export function generalModel(g: General): GeneralModel {
+  const fat = g.girth;
+  const { torso, legs } = bodyParts(g);
   const arm = (s: number, elbow: [number, number, number], hand: [number, number, number]) => {
     const cuff = new THREE.Vector3(...elbow).lerp(new THREE.Vector3(...hand), 0.8);
     return group(
@@ -716,15 +739,8 @@ export function generalModel(g: General): GeneralModel {
       put(ball(0.135, g.gloves ?? GLOVE, 'matte', [1, 1, 1], 1), hand[0], hand[1], hand[2] + 0.08),
     );
   };
-  const torso = group(body, put(face(g), 0, 1.71, 0.02), arm(1, [0.77 * fat, 0.97, 0.04], [0.62 * fat, 0.74, 0.34]));
-  if (g.back === 'wings') for (const s of [-1, 1]) torso.add(put(wing(s), s * 0.27, 0.86, -0.44));
-  if (g.back === 'cape') torso.add(cape(g.trim, g.uniform, fat, radius));
-  if (g.back === 'radio') torso.add(put(radio(g.trim), 0, 1.02, -0.52 * fat - 0.12), ...straps(fat, radius));
-  if (g.back === 'jet') torso.add(put(jet(g.trim), 0, 1.04, -0.5 * fat - 0.1), ...straps(fat, radius));
-  if (g.back === 'guitar') torso.add(put(guitar(g.trim), 0.05, 1.0, -0.56 * fat - 0.1, 0.08, 0, -0.6), ...straps(fat, radius).slice(1));
-  if (g.back === 'rug') torso.add(put(rug(g.trim === '#c32633' ? '#7a2348' : '#a8323a', g.trim), 0, 1.12, -0.54 * fat - 0.14, 0, 0, 0.75), ...straps(fat, radius).slice(0, 1));
-  if (g.back === 'pack') torso.add(put(backpack(g.trim), 0, 1.0, -0.52 * fat - 0.12), ...straps(fat, radius));
-
+  const { head } = faceParts(g);
+  torso.add(put(head, 0, 1.71, 0.02), arm(1, [0.77 * fat, 0.97, 0.04], [0.62 * fat, 0.74, 0.34]));
   const shoulder = 1.23;
   // Prawa ręka ma trzy wersje: celuje, zwisa bezradnie z pustą bronią albo nie ma broni.
   const armed = group(bake(put(group(arm(-1, [-0.68 * fat, 0.98, 0.12], [-0.46, 1.06, 0.54]), put(gunModel(g, true), -0.46, 1.11, 0.66)), 0, -shoulder, 0)));

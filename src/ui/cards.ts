@@ -1,3 +1,5 @@
+import { Reactions } from '../online/reactions.ts';
+import { reactionBar } from './reactionBar.ts';
 import { format, type Report } from '../results/book.ts';
 import { arrange, commendation, fact, medal } from './awards.ts';
 import { MINIGAMES, type MinigameKey } from '../campaign/data/minigames.ts';
@@ -71,8 +73,11 @@ export const ordered = (places: readonly number[]): number[] => places.map((_, i
 /** Ile zarabia kto w tej partii. Podaje to mapa, a bez niej nikt nic nie zarabia. */
 let prize: ((place: number, players: number) => string) | null = null;
 let getReport: () => Report | null = () => null;
+export type Social = { reactions: Reactions; localOnly: boolean; ready(): boolean };
+let social: Social | undefined;
 let readiness: (() => string) | undefined;
-export const setPrize = (pay: typeof prize, results: typeof getReport, ready?: () => string): void => {
+export const setPrize = (pay: typeof prize, results: typeof getReport, ready?: () => string, room?: Social): void => {
+  social = room;
   getReport = results;
   readiness = ready;
   prize = pay;
@@ -228,7 +233,7 @@ export class Cards {
             .map((v) => `<td>${v}</td>`)
             .join('');
       return `<tr${id === human ? ' class="me"' : ''}><td>${places[id]}</td>
-        <td><img src="${this.art.heads[cast[id]!]}" alt="" width="34" height="34"><span title="${nameOf(id)}">${nameOf(id)}</span>${id === human ? ' (Ty)' : ''}</td>
+        <td data-player="${id}"><i class="reaction-mark" hidden></i><img src="${this.art.heads[cast[id]!]}" alt="" width="34" height="34"><span title="${nameOf(id)}">${nameOf(id)}</span>${id === human ? ' (Ty)' : ''}</td>
         ${vehicle ? `<td>${cells(id)[0]}</td>` : ''}${fields}<td><b>${unit ? unit.count(points[id]!) : signed(points[id]!)}</b></td></tr>`;
     };
     const game = MINIGAMES.find((g) => g.key === this.key)!;
@@ -273,6 +278,17 @@ export class Cards {
     const next = root.querySelector<HTMLButtonElement>('[data-act=podium]')!;
     const back = root.querySelector<HTMLButtonElement>('[data-act=table]')!;
     const finish = root.querySelector<HTMLButtonElement>('.foot button:last-child')!;
+    const room = social;
+    const reactions = room?.reactions ?? new Reactions();
+    reactionBar(root, reactions, human, room?.localOnly ?? false);
+    // W pokoju po potwierdzeniu można dalej oglądać podium i reagować.
+    // Przejście wymusi kolejny etap serwera, nawet kiedy nikt nie klika.
+    if (room) finish.onclick = (event) => {
+      if (!room.ready()) return;
+      event.stopPropagation();
+      finish.disabled = true;
+      finish.textContent = 'Czekamy…';
+    };
     const ready = readiness;
     if (ready) {
       const label = root.querySelector<HTMLElement>('.ready-count')!;
@@ -303,7 +319,7 @@ export class Cards {
       shown = true;
       unlock(finish, calm ? 300 : 900);
       try {
-        podium().show(this.panel, order, places, cast, calm, (spots) => {
+        podium().show(this.panel, order, places, cast, calm, reactions, (spots) => {
           this.fit();
           const xs = spots.map((s) => s.x / this.zoom);
           root.querySelectorAll<HTMLElement>('.feet li').forEach((li, i) => {

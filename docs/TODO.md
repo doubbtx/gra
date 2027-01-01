@@ -20,7 +20,9 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 | 5 | Wojna złomów | Widok zza kierownicy, z lusterkiem. Mechaniki wybrane w `IDEAS.md` | |
 | 6 | Zamach na ministra | | |
 | 7 | Nadgenerałowie: chwyt i wykończenia | | |
-| 8 | Podsumowanie wieczoru i reakcje generałów | `IDEAS.md` | |
+| 8 | Podsumowanie wieczoru | `IDEAS.md` | |
+
+[Pięć reakcji generałów](../src/campaign/CLAUDE.md#reakcje-generałów) jest w poczekalni i na podium. Wspólne gesty wymagają serwera z obsługą reakcji. Na starszym serwerze z tym samym numerem zasad widzi je tylko nadawca.
 
 Przy okazji: 90 pytań z `QUESTIONS.md` do Egzaminu i błędy z `BUGS.md`.
 

@@ -1,3 +1,4 @@
+import { Reactions, isGesture, type Signal } from './reactions.ts';
 import type { Buy, Orders } from '../campaign/sim/types.ts';
 import { isCode, isKey, type FromClient, type FromServer, type Look, type Match, type Options, type Refusal } from '../net/messages.ts';
 import { RemoteRound, type Frames, type Round } from '../net/round.ts';
@@ -9,7 +10,7 @@ declare const __RULES__: number;
 /** Adres serwera pokoi. Bez niego przycisku do grania ze znajomymi po prostu nie ma. */
 export const SERVER: string | undefined = import.meta.env.VITE_ROOMS || (import.meta.env.DEV ? 'ws://localhost:8787' : undefined);
 
-export type RoomInfo = Extract<FromServer, { t: 'room' }>;
+export type RoomInfo = Extract<FromServer, { t: 'room' }> & { reactions?: boolean };
 /** Kolejne kroki kampanii. Mapa bierze je po jednym, bo każdy pokazuje, zanim przejdzie do następnego. */
 export type Step = Extract<FromServer, { t: 'campaign' | 'load' | 'result' | 'orders' | 'march' }>;
 type Order = Record<string, number | boolean>;
@@ -88,6 +89,9 @@ class Live {
 /** Połączenie z pokojem. Samo wraca po zerwaniu i pamięta swoje miejsce. */
 export class Session {
   room: RoomInfo | null = null;
+  readonly reactions = new Reactions((gesture) => {
+    if (this.room?.reactions === true) this.raw({ t: 'reaction', gesture });
+  });
   live: Live | null = null;
   /** Zmiana w pokoju: ktoś wszedł, wyszedł, jest gotowy. */
   onRoom: (room: RoomInfo) => void = () => {};
@@ -145,9 +149,17 @@ export class Session {
     this.pinger = setInterval(() => this.say({ t: 'ping', at: performance.now() }), 5000);
   }
 
-  private hear(m: FromServer | [number, number, number[][][]]): void {
+  private hear(m: FromServer | Signal | [number, number, number[][][]]): void {
     if (Array.isArray(m)) return this.live?.receive({ first: m[0], margin: m[1], orders: m[2] });
     switch (m.t) {
+      case 'reaction': {
+        const room = this.room;
+        if (room && (room.stage === 'lobby' || room.stage === 'result') &&
+            Number.isInteger(m.player) && room.guests[m.player]?.here && m.player !== room.me && isGesture(m.gesture)) {
+          this.reactions.start(m.player, m.gesture, performance.now());
+        }
+        return;
+      }
       case 'no':
         this.close();
         return this.onRefused(m.why);
@@ -155,6 +167,7 @@ export class Session {
         this.failures = 0;
         this.code = m.code;
         if (!this.room) history.replaceState(null, '', `#pokoj=${m.code}`);
+        if (m.stage !== this.room?.stage || m.guests.length !== this.room?.guests.length) this.reactions.clear();
         this.room = m;
         try {
           sessionStorage.setItem(keyName(m.code), m.key);

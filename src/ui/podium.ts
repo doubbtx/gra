@@ -1,3 +1,5 @@
+import { Performer } from './gesture.ts';
+import type { Reactions } from '../online/reactions.ts';
 import * as THREE from 'three';
 import { GENERALS } from '../data/generals.ts';
 import { Art, Figure } from './figure.ts';
@@ -25,7 +27,7 @@ const FLAKES = 150;
 
 const POSE = { loaded: false, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [] };
 type Place = (spots: readonly { x: number; y: number }[]) => void;
-type Person = { figure: Figure; x: number; y: number; land: number; rank: number; landed: boolean };
+type Person = { performer: Performer; id: number; figure: Figure; x: number; y: number; land: number; rank: number; landed: boolean };
 
 /** Podium w 3D na koniec minigry. Jedno na całą grę: następna minigra dostaje to samo płótno. */
 class Podium {
@@ -46,6 +48,8 @@ class Podium {
   private readonly flakes: THREE.InstancedMesh;
   private readonly flying: { x: number; y: number; z: number; vx: number; vy: number; vz: number; spin: number }[] = [];
   private people: Person[] = [];
+  private reactions?: Reactions;
+  private clearance: { badge: HTMLElement; players: number[] }[] = [];
   private start = 0;
   private last = 0;
   private calm = false;
@@ -93,14 +97,27 @@ class Podium {
       spot.set(x, -0.3, 2).project(this.camera);
       return { x: ((spot.x + 1) / 2) * w, y: ((1 - spot.y) / 2) * h };
     }));
+    // Wylicz raz po ułożeniu orderów, które z nich mogłyby zasłonić tor czapki.
+    const badges = this.canvas.parentElement?.querySelectorAll<HTMLElement>('.honours .commend') ?? [];
+    this.clearance = [...badges].map((badge) => {
+      const box = badge.getBoundingClientRect();
+      const players = this.people.filter((p) => {
+        spot.set(p.x, p.y + 3.95, 0.6).project(this.camera);
+        const x = (spot.x + 1) * w / 2;
+        const radius = h * 0.85 / tall;
+        return x + radius > box.left && x - radius < box.right && (1 - spot.y) * h / 2 < box.bottom + 12;
+      }).map((p) => p.id);
+      return { badge, players };
+    });
   }
 
   /** Ustawia wszystkich i zaczyna pokaz. `order` to gracze od pierwszego do ostatniego. `place` dowiaduje się, gdzie na ekranie stoją, w pikselach, także po zmianie okna. */
-  show(host: HTMLElement, order: readonly number[], places: readonly number[], cast: readonly number[], calm: boolean, place: Place): void {
+  show(host: HTMLElement, order: readonly number[], places: readonly number[], cast: readonly number[], calm: boolean, reactions: Reactions, place: Place): void {
+    this.reactions = reactions;
     this.place = place;
     this.art.refresh();
     this.calm = calm;
-    for (const { figure } of this.people) this.stage.remove(figure.root);
+    this.clearPeople();
     for (const block of [...this.blocks, ...this.spare]) this.stage.remove(block);
     this.spare.length = 0;
     this.people = order.map((id, rank) => {
@@ -117,7 +134,7 @@ class Podium {
       }
       const figure = new Figure(this.art, cast[id]!, false);
       this.stage.add(figure.root);
-      return { figure, x, y: onTop ? BLOCKS[place]!.high + 0.04 : 0, land: onTop && !calm ? LANDS[rank]! : 0, rank, landed: !onTop || calm };
+      return { performer: new Performer(figure.root, cast[id]!), id, figure, x, y: onTop ? BLOCKS[place]!.high + 0.04 : 0, land: onTop && !calm ? LANDS[rank]! : 0, rank, landed: !onTop || calm };
     });
     this.dress(GENERALS[cast[order[0]!]!]!.uniform);
     host.append(this.canvas);
@@ -126,14 +143,26 @@ class Podium {
     this.frame(this.start);
     const run = ++this.running;
     const loop = (now: number) => {
-      if (run !== this.running || !this.canvas.isConnected) return;
+      if (run !== this.running) return;
+      if (!this.canvas.isConnected) return this.stop();
       this.frame(now);
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
   }
 
+  private clearPeople(): void {
+    for (const { figure, performer } of this.people) {
+      performer.dispose();
+      this.stage.remove(figure.root);
+    }
+    this.people = [];
+    this.clearance = [];
+  }
+
   stop(): void {
+    this.clearPeople();
+    this.reactions = undefined;
     this.running++;
     this.canvas.remove();
   }
@@ -155,6 +184,14 @@ class Podium {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     const t = (now - this.start) / 1000;
+    // Nie zasłaniaj twarzy zwycięzcy ani czapki. Order wraca zaraz po lądowaniu.
+    this.flakes.visible = !this.reactions?.current(this.people[0]!.id, now);
+    for (const { badge, players } of this.clearance) {
+      badge.classList.toggle('hat-flight', players.some((id) => {
+        const action = this.reactions?.current(id, now);
+        return action?.gesture === 4 && (this.calm || (now - action.at >= 380 && now - action.at < 1650));
+      }));
+    }
     let shake = 0;
     for (const p of this.people) {
       const since = t - p.land;
@@ -169,11 +206,13 @@ class Podium {
       root.visible = fall <= 1;
       const squash = this.calm || !p.land || since < 0 ? 0 : Math.max(0, 1 - since / 0.22);
       // Zwycięzca podskakuje z radości, a reszta ma to w nosie albo patrzy na niego spode łba.
-      const hop = this.calm || p.rank || since < 0.5 ? 0 : Math.abs(Math.sin((since - 0.5) * 5.2));
+      const reaction = this.reactions?.current(p.id, now);
+      p.performer.update(reaction, now, this.calm);
+      const hop = reaction || this.calm || p.rank || since < 0.5 ? 0 : Math.abs(Math.sin((since - 0.5) * 5.2));
       root.position.set(p.x, p.y + FROM * (1 - (1 - fall) ** 2) + hop * 0.34, p.rank < 3 ? 0 : 0.35);
       root.scale.set(1 + squash * 0.16, 1 - squash * 0.24 + hop * 0.03, 1 + squash * 0.16);
       const turn = p.rank ? THREE.MathUtils.clamp(-p.x * 0.11, -0.6, 0.6) : this.calm ? 0 : Math.sin(Math.max(0, since - 0.5) * 2.6) * 0.45;
-      root.rotation.set(p.rank === this.people.length - 1 && !this.calm ? 0.1 + Math.sin(now / 900) * 0.02 : 0, turn, 0);
+      root.rotation.set(p.rank === this.people.length - 1 && !this.calm ? 0.1 + Math.sin(now / 900) * 0.02 : 0, reaction ? turn * 0.3 : turn, 0);
       if (!p.rank && !this.calm && since >= 0) shake = Math.max(0, 1 - since / 0.35) * 0.09;
     }
     this.stage.position.set(Math.sin(now / 14) * shake, Math.cos(now / 11) * shake, 0);

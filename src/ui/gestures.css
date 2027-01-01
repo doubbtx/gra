@@ -1,0 +1,36 @@
+/* Jeden arkusz z kadrami z modeli gry, współdzielony przez wszystkie minigry. */
+.is-room > .gestures, .end > .gestures {
+  position: absolute;
+  display: flex;
+  gap: 5px;
+  pointer-events: auto;
+  z-index: 1;
+}
+.is-room > .gestures { top: 28px; left: 42%; transform: translateX(-50%); }
+.is-room:has(.sheet:not([hidden])) > .gestures, .end.listed > .gestures { display: none; }
+.end > .gestures { left: 42%; transform: translateX(-50%); bottom: 23px; }
+.gestures > span {
+  position: absolute; bottom: -19px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  color: var(--paper); background: var(--ink); font-size: 13px; font-weight: 650; line-height: 18px; border-radius: 6px; padding: 0 7px;
+}
+.is-room > .gestures button, .end > .gestures button {
+  display: grid; place-items: center; gap: 2px; width: 76px; height: 67px; padding: 0 0 3px;
+  border: 3px solid var(--ink); border-radius: 11px; background: var(--paper); color: var(--ink);
+  font: 800 13px/1 Rubik, sans-serif; box-shadow: 0 4px var(--ink); cursor: pointer;
+}
+.is-room > .gestures button { width: 66px; font-size: 12px; }
+.gestures button::before, .ledger .reaction-mark {
+  background: #564777 url('./gestures.webp') var(--pose) 42% / 500% auto no-repeat;
+}
+.gestures button::before { content: ''; width: 100%; height: 42px; border-radius: 8px 8px 0 0; }
+.gestures > button:is(:hover, :focus-visible, .performing) { background: var(--gold); border-color: var(--gold); outline: 2px solid var(--ink); }
+.gestures > button[aria-disabled=true] { cursor: wait; }
+.gestures > button[aria-disabled=true]:not(.performing) { filter: saturate(.35) brightness(.77); }
+.ledger .reaction-mark:not([hidden]) { display: inline-block; vertical-align: middle; width: 34px; height: 34px; margin-right: 7px; border-radius: 8px; }
+.ledger .reaction-mark:not([hidden]) + img { display: none; }
+/* Pieczątka zostaje pod rękami, a nad podium robi się miejsce na czas lotu czapki. */
+.is-room .seats .reacting em { top: -25px; }
+.end .honours .commend.hat-flight { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .end .honours .commend { transition: opacity .13s; }
+}

@@ -1,3 +1,5 @@
+import type { Reactions } from '../../online/reactions.ts';
+import { Performer } from '../../ui/gesture.ts';
 import * as THREE from 'three';
 import { photoOf } from '../../game/photos.ts';
 import { GENERALS } from '../../data/generals.ts';
@@ -32,7 +34,8 @@ export class Desk {
   private readonly things: Readonly<Record<Thing, THREE.Group>>;
   private hero: Figure | null = null;
   private heroIs = -1;
-  private figures: { figure: Figure; human: boolean }[] = [];
+  private reactions?: Reactions;
+  private figures: { figure: Figure; human: boolean; performer: Performer }[] = [];
   private seated = '';
   /** Kiedy generał wskoczył na cokół. */
   private hopAt = -1;
@@ -96,10 +99,12 @@ export class Desk {
   }
 
   /** Ustawia szereg: ludzie w kolorze, a wolne miejsca to cienie botów, które na nich staną. */
-  setLine(seats: readonly Seat[]): boolean {
+  setLine(seats: readonly Seat[], reactions?: Reactions): boolean {
+    this.reactions = reactions;
     const now = JSON.stringify(seats);
     if (now === this.seated) return false;
     this.seated = now;
+    for (const f of this.figures) f.performer.dispose();
     this.line.clear();
     this.figures = seats.map(({ general, human }, i) => {
       const figure = new Figure(this.art, general, false);
@@ -111,7 +116,7 @@ export class Desk {
       if (!human) for (const part of [figure.root, stand]) part.traverse((one) => one instanceof THREE.Mesh && (one.material = SHADE));
       figure.pose({ ...POSE, loaded: false, time: 0, dt: 0 });
       this.line.add(stand, figure.root);
-      return { figure, human };
+      return { figure, human, performer: new Performer(figure.root, general) };
     });
     return true;
   }
@@ -133,7 +138,16 @@ export class Desk {
       if (since < 1.2 && this.hopAt >= 0) return true;
       this.hopAt = -1;
     }
-    if (this.line.visible) this.figures.forEach(({ figure, human }, i) => human && figure.pose({ ...POSE, loaded: false, time: time + i * 430, dt }));
+    if (this.line.visible) {
+      const now = performance.now();
+      let changed = false;
+      this.figures.forEach(({ figure, human, performer }, i) => {
+        if (!human) return;
+        figure.pose({ ...POSE, loaded: false, time: time + i * 430, dt });
+        if (performer.update(this.reactions?.current(i, now), now, calm)) changed = true;
+      });
+      return changed;
+    }
     return false;
   }
 

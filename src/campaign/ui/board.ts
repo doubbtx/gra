@@ -1,3 +1,4 @@
+import type { Reactions } from '../../online/reactions.ts';
 import { SHOP_NAMES } from '../data/shop.ts';
 import * as THREE from 'three';
 import { GENERALS, OWN } from '../../data/generals.ts';
@@ -473,8 +474,8 @@ export class Board {
   setHero(general: number): void {
     if (this.desk.setHero(general, this.calm)) this.dirty = true;
   }
-  setLine(seats: readonly Seat[]): void {
-    if (this.desk.setLine(seats)) this.dirty = true;
+  setLine(seats: readonly Seat[], reactions?: Reactions): void {
+    if (this.desk.setLine(seats, reactions)) this.dirty = true;
   }
 
   /** Prowincja pod wskaźnikiem albo -1. */

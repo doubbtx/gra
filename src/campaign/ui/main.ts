@@ -1,3 +1,4 @@
+import { reactionBar } from '../../ui/reactionBar.ts';
 import type { Difficulty } from '../../data/bots.ts';
 import { recorded } from '../../data/clips.ts';
 import { GENERALS, OWN, rivals, setGuests, voiceOf, type General } from '../../data/generals.ts';
@@ -577,7 +578,9 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     show();
     hud.sweep();
     hud.front.room(room, seats, setup.general, mine !== null, linkTo(room.code));
-    board.setLine(cast.map((general, i) => ({ general, human: i < room.guests.length })));
+    const reactions = session!.reactions;
+    board.setLine(cast.map((general, i) => ({ general, human: i < room.guests.length })), reactions);
+    reactionBar(ui.querySelector<HTMLElement>('.scene.is-room:not(.gone)')!, reactions, me, !room.reactions);
     board.look('room');
     fit();
   }
@@ -641,7 +644,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
         applyResult(state, step);
         hud.rank(state, cast, powers(state), me);
         waiting(ONLINE.waiting);
-        room.ready();
+        if (room.room?.stage === 'result' && !room.room.guests[me]?.ready) room.ready();
       } else if (step.t === 'orders') takeOrders(step.seconds);
       else await march(step.orders);
     }
@@ -652,6 +655,15 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (live?.match.seed !== match.seed) return;
     playing = match.seed;
     const online: Party['online'] = {
+      social: {
+        reactions: room.reactions,
+        localOnly: room.room?.reactions !== true,
+        ready() {
+          if (room.room?.stage !== 'result') return false;
+          room.ready();
+          return true;
+        },
+      },
       readiness() {
         const here = room.room?.guests.filter(g => g.here);
         return room.room?.stage === 'result' && here ? ONLINE.waitFor(here.filter(g => g.ready).length, here.length) : '';
