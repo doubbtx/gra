@@ -29,8 +29,7 @@ export const HABITS = {
   /** Wybór lewy czy prawy kosztuje trochę czasu, a czasem wychodzi zły. */
   choice: 65,
   wrong: 0.5,
-  /** Kłopoty: łokieć i para. */
-  elbow: 70,
+  /** Para na okularach. */
   steam: 85,
   /** Szansa na pięść w wieko przy jednym gwoździu. */
   fist: 0.17,

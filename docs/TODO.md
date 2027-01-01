@@ -11,8 +11,8 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 | Kolejność | Co | Jak | Stan |
 |---|---|---|---|
 | 1 | Chowany w graty | Kradzież z magazynu, dwóch szukających, cztery miejsca, partia 4:40 zamiast 6:44 | **Zrobione** |
-| 2 | Ostatni gwóźdź | Przy zmyłce nr 1 i po pięści w wieko widok pokazuje tę samą otwartą dłoń co przy prawdziwym puszczeniu. Otwarta dłoń ma znaczyć tylko „bij”. Ze szturchaniem koniec: wylatuje łokieć i zmyłka z odrywaniem palców | |
-| 2 | Kłamca | Po czasie gra nie kładzie karty za gracza. Więcej czasu na ruch, a kto zaśpi, traci kolejkę i punkty | |
+| 2 | Ostatni gwóźdź | Otwarta dłoń znaczy tylko „bij”, bez łokcia i bez zmyłki z odrywaniem palców | **Zrobione** |
+| 2 | Kłamca | 14 sekund na ruch, a po czasie gra nic nie kładzie, tylko przepada kolejka i 2 punkty. Sprawdza tylko następna osoba, a reszta może zgłosić „Ściema!”. Partia 3 minuty | **Zrobione** |
 | 2 | Portret pamięciowy | Bez podmieniania cudzych portretów. Samo zapamiętanie wystarczy | |
 | 2 | Jeden nabój | Trafienie daje punkty na stałe, a czapki na głowie są tylko premią na końcu. Dłuższy mecz | |
 | 3 | Golf armatni | Naprawa. Pomiar z 1 stycznia: żeby trafić za pierwszym razem, trzeba puścić przycisk z dokładnością do 33–50 ms, a losowy strzał trafia w 0,1–0,3% prób. Do tego po pudle nic się nie wie, a ostrzał spada bez zapowiedzi | |

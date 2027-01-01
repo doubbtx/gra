@@ -65,7 +65,6 @@ export class World {
   private readonly bits: Bit[] = [];
   private men: (Man | null)[] = [];
   private posts: Post[] = [];
-  private human = 0;
   private size = { width: 1, height: 1 };
   private quake = 0;
   private thump = 0;
@@ -106,7 +105,6 @@ export class World {
 
   reset(cast: readonly number[], state: NailState, human: number): void {
     this.art.refresh();
-    this.human = human;
     for (const man of this.men) if (man) this.scene.remove(man.root);
     for (const post of this.posts) this.lid.remove(post.root);
     const others = cast.length - 1;
@@ -316,7 +314,7 @@ export class World {
     this.posts.forEach((post, id) => this.work(state, post, id, now, time, dt));
     this.animal(state, time, dt);
     this.dust(dt);
-    this.shoot(state, eye, now, time, dt);
+    this.shoot(eye, time, dt);
     this.quality.frame();
     this.renderer.render(this.scene, this.camera);
   }
@@ -405,14 +403,14 @@ export class World {
     const since = now - state.phaseAt;
     let away = 0;
     let open = false;
+    let slide = 0;
     if (state.phase === 'wait') {
       for (const [at, what] of nail.fakes) {
         const t = since - at;
+        // Poprawia chwyt albo zsuwa się po gwoździu, ale dłoń zostaje zamknięta. Otwarta znaczy zawsze: bij.
         if (what === 0 && t >= 0 && t < 14) away = Math.sin((t / 14) * Math.PI) * 0.09;
-        if (what === 1 && t >= 0 && t < 15) [away, open] = [Math.sin((t / 15) * Math.PI) * 0.16, t > 2 && t < 12];
+        if (what === 1 && t >= 0 && t < 16) slide = Math.sin((t / 16) * Math.PI) * -0.12;
       }
-      const slam = now - state.slam.at;
-      if (slam < RULES.fist.jolt) [away, open] = [Math.sin(clamp(slam / RULES.fist.jolt) * Math.PI) * 0.24, slam > 2 && slam < 15];
     }
     if (state.phase === 'go' || state.phase === 'score') {
       if (mine) {
@@ -433,7 +431,7 @@ export class World {
     hand.sore.visible = sore > 0;
     hand.sore.scale.setScalar(1 + Math.max(0, Math.sin(now / 5)) * 0.14 * Math.min(1, hand.hurt * 2) + 0.12);
     const turn = hand.root.rotation.y;
-    const lift = Math.max(tall - 0.27, 0.2) + (sore ? 0.28 : 0) + (kind === 'long' ? -0.1 : 0);
+    const lift = Math.max(tall - 0.27, 0.2) + slide + (sore ? 0.28 : 0) + (kind === 'long' ? -0.1 : 0);
     hand.root.position.set(-Math.cos(turn) * hand.away * 0.75, Math.max(0.2, lift + Math.min(0, y)) + (y > 0 ? y : 0) + hand.away * 0.12 + Math.sin(peg.hop * Math.PI) * 0.07, Math.sin(turn) * hand.away * 0.75);
     hand.root.rotation.z = Math.sin(now / 31 + id) * 0.012 + hand.away * 0.1;
   }
@@ -476,11 +474,9 @@ export class World {
     if (this.bitMesh.instanceColor) this.bitMesh.instanceColor.needsUpdate = true;
   }
 
-  private shoot(state: NailState, eye: number, now: number, time: number, dt: number): void {
+  private shoot(eye: number, time: number, dt: number): void {
     const { camera } = this;
     const { width, height } = this.size;
-    // Szturchany łokciem widzi świat, który co chwila podskakuje.
-    if (eye >= 0 && state.players[this.human]!.trouble === 2 && (state.phase === 'wait' || state.phase === 'go') && Math.floor(now) % 38 < 2) this.quake = Math.max(this.quake, 1.5);
     this.quake *= Math.exp(-dt * 7);
     const shake = this.calm ? this.quake * 0.25 : this.quake;
     camera.fov = Math.min(62, Math.max(FOV, (FOV * 1.62) / (width / height)));

@@ -17,8 +17,16 @@ export const lastLay = (state: LiarState): Lay | null => state.pile.at(-1) ?? nu
 export const isHere = (p: Player): boolean => !p.out && !p.away;
 export const cardsOf = (p: Player): number => p.hand.filter((card) => card >= 0).length;
 export const bitsOf = (mask: number): number[] => [0, 1, 2, 3, 4].filter((slot) => mask & (1 << slot));
-/** Czy ta osoba może teraz krzyknąć „Sprawdzam!”. */
-export const canCall = (state: LiarState, id: number): boolean => state.phase === 'turn' && isHere(state.players[id]!) && !!lastLay(state) && lastLay(state)!.player !== id;
+/** Kto może teraz krzyknąć „Sprawdzam!”: tylko ten, na kogo przyszła kolej, i tylko o tym, kto kładł tuż przed nim. Gdy nikt nie ma już kart, sąsiad ostatniego. Albo -1. */
+export function judgeOf(state: LiarState): number {
+  const last = lastLay(state);
+  if (state.phase !== 'turn' || !last) return -1;
+  const id = state.turn >= 0 ? state.turn : after(state, last.player, isHere);
+  return id === last.player ? -1 : id;
+}
+export const canCall = (state: LiarState, id: number): boolean => judgeOf(state) === id;
+/** Kto może zgłosić „Ściema!”: reszta stołu, także ci pod nim. Decyduje i tak tylko ten, kto ma kolej. */
+export const canDoubt = (state: LiarState, id: number): boolean => judgeOf(state) >= 0 && judgeOf(state) !== id && lastLay(state)!.player !== id && !state.players[id]!.away;
 export const canLay = (state: LiarState, id: number): boolean =>
   state.phase === 'turn' && state.turn === id && state.tick >= state.players[id]!.numb && state.tick - (lastLay(state)?.tick ?? -999) >= RULES.flyTicks;
 /** Kogo można teraz kopnąć: kto coś ma w ręku albo właśnie położył. */
@@ -33,7 +41,7 @@ export function createLiar(players: number, seed: number): LiarState {
   const state: LiarState = {
     tick: 0, phase: 'deal', phaseAt: 0, phaseEndsAt: 0, endsAt: RULES.playTicks, events: [], rng: seed >>> 0, deal: 0, rank: 0, deck: 0, good: 0, turn: 0, pile: [], past: null, check: null,
     players: Array.from({ length: players }, (): Player => ({
-      hand: [], touch: 0, over: 0, bare: [], numb: 0, kicks: RULES.kick.alive, pulls: 0, bullet: 0, out: false, points: 0, caught: 0, hits: 0, wrong: 0, lies: 0, kicked: 0, ace: false, sick: 0, away: false,
+      hand: [], touch: 0, over: 0, bare: [], numb: 0, kicks: RULES.kick.each, pulls: 0, bullet: 0, out: false, points: 0, caught: 0, hits: 0, wrong: 0, lies: 0, kicked: 0, ace: false, sick: 0, away: false, napped: -999, doubt: false, nose: 0,
     })),
   };
   for (let i = 0; i < 5; i++) random(state);
@@ -72,8 +80,8 @@ function deal(state: LiarState): void {
   state.pile = [];
   state.check = null;
   for (const p of state.players) {
-    Object.assign(p, { hand: !isHere(p) ? [] : deck.splice(0, RULES.hand), touch: 0, over: 0, bare: [], numb: 0 });
-    if (p.out) p.kicks = 1;
+    Object.assign(p, { hand: !isHere(p) ? [] : deck.splice(0, RULES.hand), touch: 0, over: 0, bare: [], numb: 0, doubt: false });
+    p.kicks = RULES.kick.each + (p.ace && !p.out ? 1 : 0);
   }
   for (const p of alive) {
     if (!p.ace || p.hand.includes(COOK)) continue;
@@ -138,6 +146,7 @@ function lay(state: LiarState, id: number, mask: number): void {
   p.bare = p.bare.filter(({ slot }) => p.hand[slot]! >= 0);
   state.pile.push({ player: id, cards, tick: state.tick, took: state.tick - state.phaseAt, bare: known === undefined ? -1 : cards.indexOf(known) });
   state.events.push({ type: 'lay', player: id, count: cards.length });
+  for (const q of state.players) q.doubt = false;
   pass(state, id);
 }
 
@@ -191,6 +200,11 @@ function judge(state: LiarState): void {
       on.points += RULES.points.innocent;
       by.wrong++;
     }
+    for (const p of state.players) {
+      if (!p.doubt) continue;
+      p.points += check.lie ? RULES.points.nose : RULES.points.fuss;
+      if (check.lie) p.nose++;
+    }
     state.events.push({ type: 'verdict', lie: check.lie, on: check.on, by: check.by });
   }
   if (at === gun) state.events.push({ type: 'gun', player: check.loser });
@@ -239,14 +253,12 @@ export function step(state: LiarState, inputs: readonly Input[]): void {
   }
   if (state.tick === state.endsAt - 900) state.events.push({ type: 'last' });
   for (const [id, input] of inputs.entries()) if (input.kick && canKick(state, id, input.whom)) kick(state, id, input.whom);
-  // Przy krzyku w tym samym ticku pierwszeństwo ma ten, kto siedzi najbliżej po kolei.
-  const last = lastLay(state);
-  if (last) {
-    const by = after(state, last.player, (p) => {
-      const id = state.players.indexOf(p);
-      return !!inputs[id]?.call && canCall(state, id);
-    });
-    if (by >= 0) return call(state, by);
+  const by = judgeOf(state);
+  if (by >= 0 && inputs[by]?.call) return call(state, by);
+  for (const [id, input] of inputs.entries()) {
+    if (!input.call || !canDoubt(state, id)) continue;
+    state.players[id]!.doubt = !state.players[id]!.doubt;
+    state.events.push({ type: 'doubt', player: id, on: state.players[id]!.doubt });
   }
   if (state.tick >= state.endsAt) return finish(state);
   const { turn } = state;
@@ -256,8 +268,12 @@ export function step(state: LiarState, inputs: readonly Input[]): void {
   }
   const p = state.players[turn]!;
   if (inputs[turn]?.lay && p.touch && canLay(state, turn)) return lay(state, turn, p.touch);
-  // Kto się zagapił, temu karta sama wypada z ręki.
-  if (state.tick >= state.phaseEndsAt) lay(state, turn, p.touch || 1 << p.hand.findIndex((card) => card >= 0));
+  if (state.tick < state.phaseEndsAt) return;
+  // Kto się zagapił, ten traci kolejkę i punkty, ale kart nikt za niego nie kładzie.
+  p.points += RULES.points.nap;
+  p.napped = state.tick;
+  state.events.push({ type: 'nap', player: turn });
+  pass(state, turn);
 }
 
 export function placesOf(state: LiarState): number[] {

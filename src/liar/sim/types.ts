@@ -37,6 +37,11 @@ export type Player = {
   /** Ile pierwszych rozdań przesiedzi w latrynie i czy właśnie tam jest. */
   sick: number;
   away: boolean;
+  /** Tick, w którym ostatnio przespał kolejkę. */
+  napped: number;
+  /** Czy zgłasza „Ściema!” do ostatniego ruchu i ile razy miał rację. */
+  doubt: boolean;
+  nose: number;
 };
 
 export type Check = { by: number; on: number; lie: boolean; loser: number; dead: boolean };
@@ -54,6 +59,8 @@ export type GameEvent =
   | { type: 'click'; player: number }
   | { type: 'shot'; player: number }
   | { type: 'kick'; player: number; on: number; hand: boolean }
+  | { type: 'nap'; player: number }
+  | { type: 'doubt'; player: number; on: boolean }
   | { type: 'last' }
   | { type: 'over' };
 

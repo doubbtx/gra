@@ -1,6 +1,6 @@
 import { type BotSkill, HABITS } from '../data/bots.ts';
 import { RULES } from '../data/rules.ts';
-import { canCall, canKick, canLay, cardsOf, claimed, fits, IDLE_INPUT, lastLay } from './liar.ts';
+import { canCall, canDoubt, canKick, canLay, cardsOf, claimed, fits, IDLE_INPUT, lastLay } from './liar.ts';
 import type { Input, Lay, LiarState } from './types.ts';
 
 export type BotMind = {
@@ -13,6 +13,7 @@ export type BotMind = {
   judged: number;
   callAt: number;
   kickAt: number;
+  doubtAt: number;
   /** Plan własnego ruchu: co położy, kiedy i co po drodze łapie. */
   planned: number;
   mask: number;
@@ -23,7 +24,7 @@ export type BotMind = {
 };
 
 export function createBot(skill: BotSkill, seed: number): BotMind {
-  const mind: BotMind = { skill, rng: seed >>> 0, hunch: 0, cheek: 0, judged: -1, callAt: -1, kickAt: -1, planned: -1, mask: 0, layAt: 0, touches: [], over: 0, overAt: 0 };
+  const mind: BotMind = { skill, rng: seed >>> 0, hunch: 0, cheek: 0, judged: -1, callAt: -1, kickAt: -1, doubtAt: -1, planned: -1, mask: 0, layAt: 0, touches: [], over: 0, overAt: 0 };
   for (let i = 0; i < 4; i++) random(mind);
   mind.hunch = random(mind);
   mind.cheek = random(mind);
@@ -68,25 +69,32 @@ export function doubt(state: LiarState, id: number, lay: Lay, skill: BotSkill): 
 }
 
 /** Ile warte jest życie: premia za przeżycie i to, co jeszcze można zarobić. */
-const worth = (state: LiarState): number => RULES.points.alive + (7 * Math.max(0, state.endsAt - state.tick)) / RULES.playTicks;
+const worth = (state: LiarState): number => RULES.points.alive + Math.max(0, state.endsAt - state.tick) / 1030;
 const risk = (state: LiarState, id: number): number => 1 / Math.max(1, RULES.chambers - state.players[id]!.pulls);
 
 /** Postanawia, czy sprawdzić świeżo położone karty. */
 function weigh(mind: BotMind, state: LiarState, id: number, lay: Lay): void {
   const { skill } = mind;
-  mind.callAt = mind.kickAt = -1;
-  if (!canCall(state, id) || skill.odd === 'trusting') return;
+  mind.callAt = mind.kickAt = mind.doubtAt = -1;
+  // Kto nie ma kolei, może co najwyżej kopnąć, żeby następna osoba zobaczyła kartę.
+  if (!canCall(state, id)) {
+    if (lay.player !== id && lay.cards.length > 1 && canKick(state, id, lay.player) && random(mind) < 0.12) mind.kickAt = state.tick + 30 + Math.floor(random(mind) * 50);
+    if (!canDoubt(state, id) || skill.odd === 'trusting') return;
+    const p = doubt(state, id, lay, skill) + (random(mind) * 2 - 1) * skill.noise;
+    const sure = skill.odd === 'blind' ? random(mind) < 0.5 : skill.odd === 'paranoid' ? p > 0.2 : p * RULES.points.nose + (1 - p) * RULES.points.fuss > skill.edge;
+    if (sure) mind.doubtAt = state.tick + 20 + Math.floor(random(mind) * 60);
+    return;
+  }
+  if (skill.odd === 'trusting') return;
   const wait = 34 + Math.floor(random(mind) * 110);
   if (skill.odd === 'blind') {
     if (random(mind) < 0.2) mind.callAt = state.tick + wait;
     return;
   }
   const p = Math.max(0, Math.min(1, doubt(state, id, lay, skill) + (random(mind) * 2 - 1) * skill.noise));
-  // Im więcej osób może krzyknąć, tym częściej ktoś się myli, więc rozsądny czeka na mocniejszy dowód.
-  const rivals = state.players.filter((q) => !q.out).length - 2;
   const gain = p * RULES.points.caught;
   const loss = (1 - p) * (risk(state, id) * worth(state) * skill.fear * (0.7 + mind.hunch * 0.9) + RULES.points.innocent * 0.4);
-  if (skill.odd === 'paranoid' ? p > 0.2 : gain > loss + skill.edge + 0.2 * rivals) mind.callAt = state.tick + wait;
+  if (skill.odd === 'paranoid' ? p > 0.2 : gain > loss + skill.edge) mind.callAt = state.tick + wait;
   else if (p > 0.4 && lay.cards.length > 1 && canKick(state, id, lay.player) && random(mind) < 0.35) mind.kickAt = state.tick + 30 + Math.floor(random(mind) * 40);
 }
 
@@ -109,7 +117,7 @@ function plan(mind: BotMind, state: LiarState, id: number): void {
       if (skill.odd === 'honest' && b && good.length) continue;
       if (skill.odd === 'liar' && !b && bad.length) continue;
       if (skill.odd === 'one' && a + b > 1) continue;
-      const caught = Math.min(0.95, HABITS.called[a + b]! * (0.6 + 0.8 * full));
+      const caught = Math.min(0.95, (b ? HABITS.caught : HABITS.accused)[a + b]! * (0.6 + 0.8 * full));
       const value = b ? (1 - caught) * (a * RULES.points.card + b * RULES.points.lie) - caught * death + (mind.cheek - 0.5) * 0.5 : a + caught * RULES.points.innocent;
       const guess = value + (random(mind) - 0.5) * skill.noise * 5;
       if (guess > best) [best, t, f] = [guess, a, b];
@@ -134,7 +142,7 @@ function plan(mind: BotMind, state: LiarState, id: number): void {
     mind.touches.push({ at, mask });
     at += 14 + Math.floor(random(mind) * 12);
   }
-  mind.layAt = Math.min(state.phaseEndsAt - 10, at + 12 + Math.floor(random(mind) * (nervous ? 60 : 24)));
+  mind.layAt = Math.min(state.phaseEndsAt - 30, at + 12 + Math.floor(random(mind) * (nervous ? 60 : 24)));
 }
 
 export function botInput(mind: BotMind, state: LiarState, id: number): Input {
@@ -144,10 +152,10 @@ export function botInput(mind: BotMind, state: LiarState, id: number): Input {
   if (state.phase === 'deal') mind.judged = mind.planned = -1;
   if (state.phase !== 'turn') return IDLE_INPUT;
   const last = lastLay(state);
-  if (last && mind.judged !== last.tick) {
-    mind.judged = last.tick;
+  if (last && mind.judged !== state.phaseAt) {
+    mind.judged = state.phaseAt;
+    weigh(mind, state, id, last);
     if (p.out) mind.kickAt = canKick(state, id, last.player) && random(mind) < 0.4 ? state.tick + 40 + Math.floor(random(mind) * 60) : -1;
-    else weigh(mind, state, id, last);
   }
   // Komuś przewróciła się fałszywa karta. Teraz liczy się refleks.
   if (last && last.bare >= 0 && !fits(state, last.cards[last.bare]!) && skill.odd !== 'trusting' && canCall(state, id) && (mind.callAt < 0 || mind.callAt > state.tick + 45)) mind.callAt = state.tick + 18 + Math.floor(random(mind) * 40);
@@ -155,6 +163,10 @@ export function botInput(mind: BotMind, state: LiarState, id: number): Input {
   if (last && mind.kickAt >= 0 && state.tick >= mind.kickAt) {
     mind.kickAt = -1;
     if (canKick(state, id, last.player)) Object.assign(input, { kick: true, whom: last.player });
+  }
+  if (mind.doubtAt >= 0 && state.tick >= mind.doubtAt) {
+    mind.doubtAt = -1;
+    input.call = canDoubt(state, id) && !p.doubt;
   }
   if (p.out || p.away) return input;
   if (mind.callAt >= 0 && state.tick >= mind.callAt) {
@@ -176,5 +188,5 @@ export function botInput(mind: BotMind, state: LiarState, id: number): Input {
   // Po kopniaku zaczyna wybierać od nowa.
   if (state.tick < p.numb) mind.layAt = Math.max(mind.layAt, p.numb + 40);
   const mask = mind.touches.filter((t) => state.tick >= t.at).at(-1)?.mask ?? 0;
-  return { ...input, touch: mask, lay: state.tick >= mind.layAt && mask === mind.mask && canLay(state, id) };
+  return { ...input, touch: mask, lay: mind.callAt < 0 && state.tick >= mind.layAt && mask === mind.mask && canLay(state, id) };
 }

@@ -47,6 +47,7 @@ export const openLiar: OpenMinigame = (stage) =>
             if (e.type === 'click' && e.player === human) panel.announce(TEXTS.click, true);
             if (e.type === 'shot') panel.announce(TEXTS.bang);
             if (e.type === 'kick' && e.on === human) panel.tell(TEXTS.kickedMe(name(e.player)));
+            if (e.type === 'nap' && e.player === human) panel.tell(TEXTS.napMe);
             if (e.type === 'last') panel.tell(TEXTS.last);
             if (e.type === 'over') desk.announcer.watch(state.players.map((p) => p.points));
           }

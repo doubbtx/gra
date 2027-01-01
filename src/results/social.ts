@@ -17,7 +17,7 @@ export const social = {
       col('Wykryci', 'Wykrywacz kłamstw'),
       col('Przeżyte próby', 'W czepku urodzony'),
       col('Udane blefy', 'Pokerowa twarz'),
-      col('Seria blefów', 'Bez mrugnięcia'),
+      col('Trafne „Ściema!”', 'Nos do ściemy'),
       col('Pudła'),
     ],
     (s, rows) => {
@@ -30,7 +30,6 @@ export const social = {
             const r = rows[player]!;
             const success = cards.some((c) => !fits({ rank }, c)) && !(i === pile.length - 1 && r.get('caught'));
             if (success) r.add('bluffs');
-            r.streak('run', success);
           });
           rows.forEach((r) => r.set('caught', 0));
         }
@@ -38,7 +37,7 @@ export const social = {
     },
     (s, i, r) => {
       const p = s.players[i]!;
-      return [p.lies, p.hits, p.pulls - Number(p.out), r.get('bluffs'), r.get('run'), p.wrong];
+      return [p.lies, p.hits, p.pulls - Number(p.out), r.get('bluffs'), p.nose, p.wrong];
     },
   ),
 

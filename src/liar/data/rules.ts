@@ -10,15 +10,17 @@ export const RULES = {
   most: 3,
   chambers: 6,
   /** Cała partia. Rozpoczęte strzelanie zawsze się kończy. */
-  playTicks: 7200,
+  playTicks: 10800,
   dealTicks: 96,
   /** Przed nowym rozdaniem tyle leżą odkryte karty z poprzedniego. */
   showTicks: 84,
-  /** Tyle ma się na ruch. Pierwszy ruch rozdania jest dłuższy, bo trzeba obejrzeć karty. */
-  turnTicks: 330,
-  firstTicks: 480,
-  /** Tyle karty lecą na stół. Wcześniej następna osoba nic nie położy, więc zawsze da się krzyknąć. */
-  flyTicks: 60,
+  /** Tyle ma się na ruch. Pierwszy ruch rozdania jest dłuższy, bo trzeba obejrzeć karty. Po czasie gra niczego nie kładzie, tylko przepada kolejka. */
+  turnTicks: 840,
+  firstTicks: 1020,
+  /** Tyle widać przy nazwisku, że ktoś przespał kolejkę. */
+  napTicks: 150,
+  /** Tyle karty lecą na stół. Wcześniej następna osoba nic nie położy. */
+  flyTicks: 36,
   /** Gdy nikt już nie ma kart, tyle można jeszcze sprawdzić ostatnie. */
   lastTicks: 210,
   check: {
@@ -36,11 +38,11 @@ export const RULES = {
     /** Wypadniętą kartę widać tyle, a kopnięty przez chwilę nic nie położy. */
     shows: 210,
     numb: 50,
-    /** Żywy kopie raz na partię, a kto leży pod stołem, raz na rozdanie. */
-    alive: 1,
+    /** Ile kopniaków na rozdanie ma każdy, także ten pod stołem. */
+    each: 1,
   },
-  /** `card` za prawdziwą kartę, `lie` za fałszywą, której nikt nie sprawdził. */
-  points: { card: 1, lie: 2, caught: 2, innocent: 3, alive: 4, shin: 1 },
+  /** `card` za prawdziwą kartę, `lie` za fałszywą, której nikt nie sprawdził, `nap` za przespaną kolejkę, a `nose` i `fuss` za trafne i nietrafne „Ściema!”, gdy ktoś sprawdził. */
+  points: { card: 1, lie: 2, caught: 2, innocent: 3, alive: 4, shin: 1, nap: -2, nose: 1, fuss: -2 },
 } as const;
 
 /** Ile w talii jest kucharzy i kart każdego stopnia. Kucharzy jest tylu, żeby stopnie wyszły po równo, ale co najmniej jeden. */

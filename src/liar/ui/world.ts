@@ -145,6 +145,7 @@ export class World {
   onEvents(events: readonly GameEvent[], state: LiarState, human: number): void {
     for (const e of events) {
       if (e.type === 'lay' && this.men[e.player]) this.men[e.player]!.toss = 1;
+      if (e.type === 'doubt' && e.on && this.men[e.player]) this.men[e.player]!.jolt = Math.max(this.men[e.player]!.jolt, 0.45);
       if (e.type === 'call') {
         if (this.men[e.player]) this.men[e.player]!.joy = 1;
         this.quake = 0.6;

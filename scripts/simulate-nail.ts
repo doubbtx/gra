@@ -60,4 +60,4 @@ for (const [name, { n, done, top, ms }] of Object.entries(kinds)) {
   ms.sort((a, b) => a - b);
   console.log(`${name.padEnd(6)} wbite ${share(done[1]!, n)}, palce ${share(done[2]!, n)}, śruba ${share(done[3]!, n)}, nie wbite ${share(done[4]!, n)}, czas ${ms[Math.floor(ms.length * 0.1)] ?? '-'} / ${ms[Math.floor(ms.length / 2)] ?? '-'} / ${ms[Math.floor(ms.length * 0.9)] ?? '-'} ms, pierwszy gracz najszybszy ${share(top * players, n)}`);
 }
-console.log(`punkty za gwóźdź: bez kłopotu ${(hurt[0]!.points / hurt[0]!.n).toFixed(2)}, ${['kapeć', 'łokieć', 'para'].map((name, i) => `${name} ${(hurt[i + 1]!.points / Math.max(1, hurt[i + 1]!.n)).toFixed(2)}`).join(', ')}`);
+console.log(`punkty za gwóźdź: bez kłopotu ${(hurt[0]!.points / hurt[0]!.n).toFixed(2)}, ${['kapeć', 'para'].map((name, i) => `${name} ${(hurt[i + 1]!.points / Math.max(1, hurt[i + 1]!.n)).toFixed(2)}`).join(', ')}`);

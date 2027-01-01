@@ -79,6 +79,10 @@
 .lay.mine { background: var(--paper); color: var(--ink); }
 .lay.ready { background: var(--gold); color: var(--ink); box-shadow: 0 5px 0 var(--ink); translate: 0 -5px; }
 .call.ready { background: var(--red); color: #fff; box-shadow: 0 5px 0 var(--ink); translate: 0 -5px; }
+/* Zgłoszenie „Ściema!” poza kolejką: żółte, a wciśnięte zostaje wgniecione. */
+.call.may { background: var(--gold); color: var(--ink); box-shadow: 0 5px 0 var(--ink); translate: 0 -5px; }
+.call.may.on { background: var(--red); color: #fff; box-shadow: none; translate: 0 0; }
+.plates u { position: absolute; right: -4px; bottom: calc(100% - 2px); padding: 1px 8px 3px; border: 3px solid var(--ink); border-radius: 9px; background: var(--red); color: #fff; font: 900 15px/1.2 Rubik, system-ui, sans-serif; text-decoration: none; rotate: 5deg; }
 .lay.ready:active, .call.ready:active { box-shadow: none; translate: 0 0; }
 .own button kbd { font-size: 12px; }
 

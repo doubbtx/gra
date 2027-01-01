@@ -3,7 +3,7 @@ import test from 'node:test';
 import { BOT_SKILLS } from '../src/liar/data/bots.ts';
 import { COOK, deckOf, RULES } from '../src/liar/data/rules.ts';
 import { botInput, createBot } from '../src/liar/sim/bots.ts';
-import { cardsOf, createLiar, fits, IDLE_INPUT, lastLay, step } from '../src/liar/sim/liar.ts';
+import { canDoubt, cardsOf, createLiar, fits, IDLE_INPUT, lastLay, step } from '../src/liar/sim/liar.ts';
 import { LIAR } from '../src/liar/sim/online.ts';
 import type { Input, LiarState } from '../src/liar/sim/types.ts';
 
@@ -58,35 +58,58 @@ test('złapany kłamca nic nie dostaje za ten ruch i sam pociąga za spust', () 
   act(state, [0, { touch: 1, lay: true }]);
   wait(state, RULES.flyTicks);
   act(state, [1, { touch: 0b1100, lay: true }]);
-  act(state, [3, { call: true }]);
+  act(state, [2, { call: true }]);
   assert.equal(state.phase, 'check');
   wait(state, RULES.check.ends);
   assert.equal(state.phase, 'deal');
-  assert.deepEqual(state.players.map((p) => p.points), [1, 0, 0, RULES.points.caught]);
+  assert.deepEqual(state.players.map((p) => p.points), [1, 0, RULES.points.caught, 0]);
   assert.deepEqual(state.players.map((p) => p.pulls), [0, 1, 0, 0]);
   assert.equal(state.turn, 2, 'zaczyna osoba po tej, która kładła ostatnia');
 });
 
 test('niesłuszne „Sprawdzam!” kończy się przy własnym bębnie', () => {
   const state = table(HANDS);
-  Object.assign(state.players[2]!, { bullet: 1 });
+  Object.assign(state.players[1]!, { bullet: 1 });
   act(state, [0, { touch: 0b1001, lay: true }]);
-  act(state, [2, { call: true }]);
+  act(state, [1, { call: true }]);
   wait(state, RULES.check.shot);
-  assert.equal(state.players[2]!.out, true);
+  assert.equal(state.players[1]!.out, true);
   wait(state, RULES.check.ends - RULES.check.shot);
   assert.deepEqual(state.players.map((p) => p.points), [2 + RULES.points.innocent, 0, 0, 0]);
-  assert.equal(state.players[2]!.hand.length, 0, 'pod stołem nie dostaje się kart');
+  assert.equal(state.players[1]!.hand.length, 0, 'pod stołem nie dostaje się kart');
   assert.equal(state.players.flatMap((p) => p.hand).length, 3 * RULES.hand);
 });
 
-test('gdy krzykną dwie osoby naraz, liczy się ta bliżej po kolei, a siebie nie można sprawdzić', () => {
+test('sprawdza tylko osoba, na którą przyszła kolej, a reszta może najwyżej zgłosić ściemę', () => {
   const state = table(HANDS);
+  Object.assign(state.players[0]!, { bullet: 6 });
   act(state, [0, { touch: 2, lay: true }]);
-  act(state, [0, { call: true }]);
+  act(state, [0, { call: true }], [2, { call: true }], [3, { call: true }]);
   assert.equal(state.phase, 'turn');
-  act(state, [3, { call: true }], [1, { call: true }]);
+  assert.deepEqual(state.players.map((p) => p.doubt), [false, false, true, true]);
+  assert.ok(!canDoubt(state, 0) && !canDoubt(state, 1));
+  act(state, [3, { call: true }]);
+  assert.equal(state.players[3]!.doubt, false, 'można się rozmyślić');
+  act(state, [1, { call: true }]);
   assert.equal(state.check!.by, 1);
+  wait(state, RULES.check.verdict);
+  assert.deepEqual(state.players.map((p) => p.points), [0, RULES.points.caught, RULES.points.nose, 0]);
+  assert.equal(state.players[2]!.nose, 1);
+});
+
+test('nietrafiona ściema kosztuje, ale tylko wtedy, gdy ktoś sprawdził', () => {
+  const state = table(HANDS);
+  Object.assign(state.players[2]!, { bullet: 6 });
+  act(state, [0, { touch: 1, lay: true }]);
+  act(state, [3, { call: true }]);
+  wait(state, RULES.flyTicks);
+  act(state, [1, { touch: 1, lay: true }]);
+  assert.ok(state.players.every((p) => !p.doubt), 'nowe karty, nowe zgłoszenia');
+  assert.equal(state.players[3]!.points, 0);
+  act(state, [3, { call: true }]);
+  act(state, [2, { call: true }]);
+  wait(state, RULES.check.verdict);
+  assert.equal(state.players[3]!.points, RULES.points.fuss);
 });
 
 test('punkty za karty widać dopiero po rozdaniu, bo inaczej zdradzałyby kłamstwo', () => {
@@ -111,11 +134,11 @@ test('kopniak odkrywa położoną kartę, a jak nic nie leży, to kartę z ręki
   act(state, [2, { kick: true, whom: 0 }]);
   assert.equal(lastLay(state)!.bare, 0);
   act(state, [2, { kick: true, whom: 1 }]);
-  assert.equal(state.players[1]!.bare.length, 0, 'jeden kopniak na partię');
+  assert.equal(state.players[1]!.bare.length, 0, 'jeden kopniak na rozdanie');
   act(state, [1, { touch: 0b100 }]);
   act(state, [1, { touch: 0b100 }], [3, { kick: true, whom: 1 }]);
   assert.deepEqual(state.players[1]!.bare.map((b) => b.slot), [2], 'wypada karta, której dotyka');
-  wait(state, RULES.flyTicks);
+  wait(state, Math.max(RULES.flyTicks, RULES.kick.numb));
   act(state, [1, { touch: 1, lay: true }]);
   assert.equal(state.pile.length, 2, 'ból mija i można kłaść dalej');
 });
@@ -139,10 +162,19 @@ test('odkryta karta leży odkryta także na stole', () => {
   assert.equal(cards[bare], 2);
 });
 
-test('kto się zagapi, temu karta wypada sama', () => {
+test('kto się zagapi, temu gra nic nie kładzie, tylko traci kolejkę i punkty', () => {
   const state = table(HANDS);
-  while (!state.pile.length) act(state, [0, { touch: 0b100 }]);
-  assert.deepEqual(lastLay(state)!.cards, [2]);
+  const before = state.players[0]!.points;
+  let naps = 0;
+  for (let n = 0; n < RULES.firstTicks + 2 && !naps; n++) {
+    act(state, [0, { touch: 0b100 }]);
+    naps = state.events.filter((e) => e.type === 'nap' && e.player === 0).length;
+  }
+  assert.equal(naps, 1);
+  assert.equal(state.pile.length, 0, 'nawet zaznaczona karta zostaje w ręce');
+  assert.equal(cardsOf(state.players[0]!), RULES.hand);
+  assert.equal(state.players[0]!.points, before + RULES.points.nap);
+  assert.equal(state.turn, 1);
 });
 
 test('as z rękawa to kucharz w każdym rozdaniu, a po grochówce pierwsze przesiaduje się w latrynie', () => {
@@ -156,7 +188,8 @@ test('as z rękawa to kucharz w każdym rozdaniu, a po grochówce pierwsze przes
     assert.equal(state.players[4]!.hand.length, 0);
     assert.equal(state.players.flatMap((p) => p.hand).filter((card) => card === COOK).length, deckOf(5).cooks);
     while (state.deal < 2) {
-      act(state, [4, { call: true, kick: true, whom: 1 }], [1, { call: true }]);
+      step(state, state.players.map((_, id) => (id === 4 ? { ...IDLE_INPUT, call: true, kick: true, whom: 1 } : { ...IDLE_INPUT, touch: 0b10101 >> (state.pile.length % 2), lay: true, call: state.pile.length > 2 })));
+      assert.ok(state.tick < 5000, 'rozdanie się kończy');
       assert.ok(state.deal > 1 || (state.turn !== 4 && state.check?.by !== 4), 'z latryny nic nie widać');
     }
     assert.equal(state.players[4]!.hand.length, RULES.hand);

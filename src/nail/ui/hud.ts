@@ -7,11 +7,10 @@ import { canFist, canPick, nailOf } from '../sim/nail.ts';
 import type { NailState, Player } from '../sim/types.ts';
 import type { World } from './world.ts';
 
-const FIST = '<svg viewBox="0 0 32 32"><path d="M7 14c0-2 3-2 3 0V9c0-3 4-3 4 0V8c0-3 4-3 4 0v1c0-3 4-3 4 0v2c0-2 4-2 4 0v8c0 6-4 9-9 9s-10-3-10-8z" fill="currentColor"/><path d="M14 9v5M18 9v5M22 11v4" stroke="var(--ink)" stroke-width="1.600" stroke-linecap="round"/></svg>';
+const FIST = '<svg viewBox="0 0 32 32"><path d="M5 13c0-3 2-5 5-5h12c3 0 5 2 5 5v6c0 5-4 8-9 8h-4c-5 0-9-3-9-8z" fill="currentColor"/><path d="M11 8v7M16 8v7M21 8v7M7 19h9c3 0 3-4 0-4H8" fill="none" stroke="var(--ink)" stroke-width="1.800" stroke-linecap="round"/></svg>';
 const ICONS = [
-  // Kapeć, łokieć i para z miski.
+  // Kapeć i para z miski.
   '<svg viewBox="0 0 32 32"><path d="M4 21c0-5 3-6 7-7 5-1 6-7 12-6 5 1 6 6 5 10-1 5-6 6-12 6H8c-3 0-4-1-4-3z" fill="currentColor"/><circle cx="20" cy="12" r="3" fill="#c32633"/></svg>',
-  '<svg viewBox="0 0 32 32"><path d="M5 6l15 7c3 1 4 4 2 7l-7 8-5-4 5-8L3 12z" fill="currentColor"/><path d="M25 8l4-3M27 14h4M25 20l4 3" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"/></svg>',
   '<svg viewBox="0 0 32 32"><path d="M4 19h24c0 6-5 9-12 9S4 25 4 19z" fill="currentColor"/><path d="M10 15c-3-4 3-5 0-10M16 15c-3-4 3-5 0-10M22 15c-3-4 3-5 0-10" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>',
 ] as const;
 
@@ -72,7 +71,7 @@ export class Hud {
     this.fill('.ticket', `<small>${last ? TEXTS.last : TEXTS.nail(state.nail + 1, RULES.nails)}</small><strong>${name}</strong><span>${how}</span>`);
 
     const steam = this.find('.steam');
-    steam.classList.toggle('on', me.trouble === 3 && (state.phase === 'wait' || state.phase === 'go') && !me.done);
+    steam.classList.toggle('on', me.trouble === 2 && (state.phase === 'wait' || state.phase === 'go') && !me.done);
     const own = world.own();
     steam.style.translate = `${own.x}px ${own.y}px`;
 

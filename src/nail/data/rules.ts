@@ -3,7 +3,7 @@ export const KINDS = ['plain', 'screw', 'pair', 'bent', 'long', 'knock'] as cons
 export type Kind = (typeof KINDS)[number];
 
 /** Kłopoty, które najszybszy robi komuś na następny gwóźdź. */
-export const TROUBLES = ['slipper', 'elbow', 'steam'] as const;
+export const TROUBLES = ['slipper', 'steam'] as const;
 
 export const RULES = {
   maxPlayers: 8,

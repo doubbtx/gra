@@ -11,7 +11,7 @@ export const LIAR: Rules<LiarState, Input, BotMind> = {
   fields: { touch: { scale: 1, limit: 31, with: 'lay' }, over: { scale: 1, limit: RULES.hand }, lay: 'press', call: 'press', kick: 'press', whom: { scale: 1, limit: RULES.maxPlayers, with: 'kick' } },
   create: createLiar,
   step,
-  outfit: (state, player) => void Object.assign(state.players[player]!, { ace: true, kicks: RULES.kick.alive + 1 }),
+  outfit: (state, player) => void Object.assign(state.players[player]!, { ace: true, kicks: RULES.kick.each + 1 }),
   sicken: (state, player, soups) => void (state.players[player]!.sick = soups),
   places: placesOf,
   tally: (state) => state.players.map((p) => ({ hits: p.hits, falls: p.pulls })),

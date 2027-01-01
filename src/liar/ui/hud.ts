@@ -2,7 +2,7 @@ import { GENERALS } from '../../data/generals.ts';
 import { plain } from '../../ui/plain.ts';
 import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { canCall, canKick, canLay, claimed, fits, isHere, lastLay } from '../sim/liar.ts';
+import { canCall, canDoubt, canKick, canLay, judgeOf, claimed, fits, isHere, lastLay } from '../sim/liar.ts';
 import type { LiarState } from '../sim/types.ts';
 import type { Controls } from './controls.ts';
 import type { World } from './world.ts';
@@ -97,9 +97,14 @@ export class Hud {
     const last = lastLay(state);
     const call = this.find('.call');
     const can = canCall(state, human);
+    const judge = judgeOf(state);
     call.hidden = !here;
     call.classList.toggle('ready', can);
-    this.fill('.call', `<b>${TEXTS.call}</b><span>${state.phase === 'turn' && last ? (last.player === human ? TEXTS.yours : TEXTS.callWhom(name(last.player), last.cards.length)) : TEXTS.nobody}</span><kbd>Spacja</kbd>`);
+    call.classList.toggle('may', canDoubt(state, human));
+    call.classList.toggle('on', me.doubt && !can);
+    // Kto ma kolej, ten sprawdza na własne ryzyko. Reszta może tylko zgłosić, że to ściema.
+    const shout = canDoubt(state, human);
+    this.fill('.call', `<b>${shout ? TEXTS.doubt : TEXTS.call}</b><span>${can ? TEXTS.callWhom(name(last!.player), last!.cards.length) : shout ? (me.doubt ? TEXTS.doubtOn : TEXTS.doubtHow) : judge >= 0 ? TEXTS.checks(name(judge)) : TEXTS.nobody}</span><kbd>Spacja</kbd>`);
 
     this.fill('.barrel', !here ? '' : `${drum(me.pulls, me.out)}<p><b>${TEXTS.drum}</b><span>${TEXTS.odds(RULES.chambers - me.pulls)}</span></p><p class="boot${me.kicks ? '' : ' none'}">${BOOT}<b>${TEXTS.kick}</b><span>${me.kicks ? TEXTS.kickHow : TEXTS.kickNone}</span></p>`);
 
@@ -118,7 +123,7 @@ export class Hud {
     const many = laid > state.good;
     this.find('.claim').classList.toggle('many', many);
     this.find('.claim').hidden = showing || state.phase === 'check' || state.phase === 'over';
-    this.fill('.claim', `<img src="${this.pictures[state.rank]}" alt=""><p>${TEXTS.claim} <b>${TEXTS.many[state.rank]}</b></p><div>${cells}</div><span>${many ? TEXTS.tooMany : state.phase === 'turn' && state.turn < 0 ? TEXTS.noCards : TEXTS.onTable(laid, state.good)}</span>${state.phase === 'turn' && state.turn === human ? `<em>${TEXTS.turn}</em>` : ''}`);
+    this.fill('.claim', `<img src="${this.pictures[state.rank]}" alt=""><p>${TEXTS.claim} <b>${TEXTS.many[state.rank]}</b></p><div>${cells}</div><span>${many ? TEXTS.tooMany : state.phase === 'turn' && state.turn < 0 ? TEXTS.noCards : TEXTS.onTable(laid, state.good)}</span>${state.phase === 'turn' && state.turn === human ? `<em>${state.phaseEndsAt - state.tick <= 300 ? TEXTS.turnEnds(Math.max(1, Math.ceil((state.phaseEndsAt - state.tick) / 60))) : TEXTS.turn}</em>` : ''}`);
   }
 
   private plates(state: LiarState, human: number, cast: readonly number[], world: World, name: (id: number) => string, showing: boolean): void {
@@ -136,15 +141,17 @@ export class Hud {
         line = `<strong>${gain ? `+${gain}` : '0'}</strong> ${lies ? (lies > 4 ? TEXTS.passedMany(lies) : TEXTS.passed(lies)) : TEXTS.clean}`;
         kind = lies ? 'lied' : 'pure';
       } else if (p.out || p.away) line = p.out ? TEXTS.dead : TEXTS.away;
+      else if (state.tick - p.napped < RULES.napTicks) line = `<strong>−2</strong> ${TEXTS.nap}`;
       else if (last?.player === id && (state.phase === 'turn' || state.phase === 'check')) {
         line = TEXTS.laid(last.cards.length);
         kind = 'laid';
       } else if (id !== human) line = `<span class="mini">${p.hand.filter((card) => card >= 0).map(() => '<i></i>').join('')}</span>`;
       if (boot) line = TEXTS.kickThem;
+      const cry = p.doubt && (state.phase === 'turn' || state.phase === 'check') ? `<u>${TEXTS.doubt}</u>` : '';
       if (id === human && !showing) return '';
       const fuse = mine ? `<em style="width:${Math.max(0, ((state.phaseEndsAt - state.tick) / (state.pile.length ? RULES.turnTicks : RULES.firstTicks)) * 100).toFixed(0)}%"></em>` : '';
       const classes = [id === human ? 'me' : '', mine ? 'now' : '', isHere(p) ? '' : 'out', kind, boot ? 'kick' : ''].filter(Boolean).join(' ');
-      return `<div data-id="${id}" class="${classes}" style="--c:${GENERALS[cast[id]!]!.uniform}">${id === human || showing ? '' : drum(p.pulls, p.out)}<b>${name(id)}</b><p>${line}</p>${fuse}</div>`;
+      return `<div data-id="${id}" class="${classes}" style="--c:${GENERALS[cast[id]!]!.uniform}">${id === human || showing ? '' : drum(p.pulls, p.out)}<b>${name(id)}</b><p>${line}</p>${fuse}${cry}</div>`;
     }).join(''));
     for (const plate of this.find('.plates').children as unknown as HTMLElement[]) {
       const id = Number(plate.dataset.id);

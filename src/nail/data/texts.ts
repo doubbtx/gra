@@ -2,12 +2,12 @@ import type { Kind } from './rules.ts';
 
 export const TEXTS = {
   title: 'Ostatni gwóźdź',
-  lead: 'Szeregowy puszcza gwóźdź, a Ty walisz pierwszy. Za wcześnie to po palcach.',
+  lead: 'Otwarta dłoń szeregowego znaczy: wal! Dopóki trzyma gwóźdź, walisz mu po palcach.',
   scoring: 'Najszybszy bierze 5 punktów i robi komuś kłopot na następny gwóźdź. Palce kosztują punkt, a ostatni gwóźdź liczy się podwójnie.',
   controls: [
-    { keys: ['Lewy przycisk'], text: 'uderzasz, ale dopiero gdy szeregowy puści' },
+    { keys: ['Lewy przycisk'], text: 'uderzasz, gdy szeregowy otworzy dłoń' },
     { keys: ['Prawy przycisk'], text: 'prawy gwóźdź, gdy są dwa' },
-    { keys: ['E'], text: 'pięścią w wieko: wszystkim podskakują gwoździe. Dwa razy na partię' },
+    { keys: ['E'], text: 'pięścią w wieko: skrzynia podskakuje i komuś puszczą nerwy. Dwa razy na partię' },
     { keys: ['Klik'], text: 'w generała: robisz mu kłopot, gdy jesteś najszybciej' },
   ],
   columns: { firsts: 'Pierwsze miejsca', best: 'Najszybciej', falls: 'Palce' },
@@ -34,7 +34,6 @@ export const TEXTS = {
   exact: 'Co do setnej!',
   troubles: [
     { name: 'Kapeć', give: 'Kliknij, kto dostanie kapeć zamiast młotka', got: (who: string) => `Kapeć od: ${who}. Wbija dwa razy gorzej` },
-    { name: 'Łokieć', give: 'Kliknij, kogo szturchasz łokciem', got: (who: string) => `Trąca Cię ${who}` },
     { name: 'Para z grochówki', give: 'Kliknij, komu parują okulary', got: (who: string) => `Paruje Ci. To od: ${who}` },
   ],
   fist: 'Pięść w wieko',

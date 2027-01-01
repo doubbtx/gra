@@ -68,7 +68,7 @@ const hit = (side: number, ms: number): Input => ({ ...IDLE_INPUT, hit: true, si
 function first(mind: BotMind, state: NailState, id: number): number {
   const nail = nailOf(state);
   const { trouble } = state.players[id]!;
-  const extra = trouble === 2 ? HABITS.elbow : trouble === 3 ? HABITS.steam : 0;
+  const extra = trouble === 2 ? HABITS.steam : 0;
   if (nail.kind === 'knock') return Math.round(nail.beat * 3 + wobble(mind) * mind.skill.feel * 1.8 + extra * 0.5 * wobble(mind));
   // Śrubę widać dopiero po chwili, więc czasem ręka jest szybsza.
   if (nail.kind === 'screw') return nextRandom(mind) < mind.skill.jumpy * 3 ? react(mind) : NEVER;

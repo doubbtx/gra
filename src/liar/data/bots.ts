@@ -40,6 +40,7 @@ export const HABITS = {
   lying: [0, 0.6, 0.6, 0.6],
   /** Ile razy bardziej podejrzany jest ktoś, kto kładł tak długo, w tickach. */
   slow: [[200, 7], [165, 2], [0, 0.6]] as readonly (readonly [after: number, times: number])[],
-  /** Jak często ktoś to sprawdza. */
-  called: [0, 0.15, 0.25, 0.5],
+  /** Jak często ktoś sprawdza kłamstwo, a jak często prawdę. */
+  caught: [0, 0.2, 0.45, 0.65],
+  accused: [0, 0.1, 0.25, 0.45],
 };
