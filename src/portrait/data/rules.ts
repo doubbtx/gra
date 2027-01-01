@@ -27,7 +27,7 @@ type Round = {
   /** Ile rzeczy leży w każdej szufladzie do wyboru, jeśli tyle ich jest. */
   options: number;
   spies: 1 | 2;
-  /** Jak długo widać szpiega. */
+  /** Jak długo widać szpiega. Im więcej pytań, tym dłużej. */
   showTicks: number;
   buildTicks: number;
   /** Ile razy liczą się punkty z tej rundy. */
@@ -41,18 +41,14 @@ export const RULES = {
   readyTicks: 100,
   rounds: [
     { always: ['hat', 'uniform'], more: 1, options: 4, spies: 1, showTicks: 3 * TICKS_PER_SECOND, buildTicks: 18 * TICKS_PER_SECOND, worth: 1 },
-    { always: ['hat', 'moustache', 'uniform'], more: 2, options: 4, spies: 1, showTicks: 3 * TICKS_PER_SECOND, buildTicks: 22 * TICKS_PER_SECOND, worth: 1 },
-    { always: ['hat', 'moustache', 'uniform'], more: 3, options: 5, spies: 1, showTicks: 3 * TICKS_PER_SECOND, buildTicks: 25 * TICKS_PER_SECOND, worth: 1 },
-    { always: PARTS, more: 0, options: 5, spies: 1, showTicks: 3 * TICKS_PER_SECOND, buildTicks: 30 * TICKS_PER_SECOND, worth: 1 },
-    { always: ['hat', 'moustache', 'uniform'], more: 2, options: 5, spies: 2, showTicks: 4.5 * TICKS_PER_SECOND, buildTicks: 25 * TICKS_PER_SECOND, worth: 2 },
+    { always: ['hat', 'moustache', 'uniform'], more: 2, options: 4, spies: 1, showTicks: 3.5 * TICKS_PER_SECOND, buildTicks: 22 * TICKS_PER_SECOND, worth: 1 },
+    { always: ['hat', 'moustache', 'uniform'], more: 3, options: 5, spies: 1, showTicks: 4 * TICKS_PER_SECOND, buildTicks: 25 * TICKS_PER_SECOND, worth: 1 },
+    { always: PARTS, more: 0, options: 5, spies: 1, showTicks: 5 * TICKS_PER_SECOND, buildTicks: 30 * TICKS_PER_SECOND, worth: 1 },
+    { always: ['hat', 'moustache', 'uniform'], more: 2, options: 5, spies: 2, showTicks: 5.5 * TICKS_PER_SECOND, buildTicks: 25 * TICKS_PER_SECOND, worth: 2 },
   ] as readonly Round[],
 
   /** Punkt za każdą zgodną rzecz. Kto ma komplet, dostaje premię według tego, który oddał. */
   bonus: [3, 2, 1],
-
-  /** Kto dostał podmianę, tego przez tyle ticków nikt inny nie ruszy, a w całej rundzie najwyżej tyle razy. Bez tego wszystko spadałoby na najwolniejszego. */
-  shieldTicks: 1.5 * TICKS_PER_SECOND,
-  swaps: 2,
 
   /** Okazanie: chwila na spojrzenie, potem jedna rzecz po drugiej, a na końcu czas na śmiech. */
   reveal: { open: 100, each: 40, after: 190 },

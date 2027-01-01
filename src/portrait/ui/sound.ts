@@ -15,8 +15,6 @@ export class Sound extends Synth {
       if (e.type === 'build') this.effect('cardboard_fall', 0.4, { wet: 0.1 });
       if (e.type === 'pick' && e.player === human) this.effect('ui_tap', 0.6);
       if (e.type === 'done') this.effect(e.player === human ? 'delivery' : 'map_take', e.player === human ? 0.7 : 0.25);
-      if (e.type === 'swap' && e.whom === human) this.effect('swap', 0.8, { wet: 0.2 });
-      else if (e.type === 'swap' && e.by === human) this.effect('hat_throw', 0.6);
       if (e.type === 'reveal') {
         this.effect('drum_roll', 0.4, { wet: 0.15 });
         this.effect('cloth_rip', 0.35, { delay: 0.35 });

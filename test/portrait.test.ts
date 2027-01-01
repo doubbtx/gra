@@ -8,7 +8,7 @@ import { PARTS, RULES, THINGS } from '../src/portrait/data/rules.ts';
 import { PART_NAMES, THING_NAMES } from '../src/portrait/data/texts.ts';
 import { botInput, createBot } from '../src/portrait/sim/bots.ts';
 import { PORTRAIT } from '../src/portrait/sim/online.ts';
-import { answerOf, canHand, checkedOf, createPortrait, givePhoto, IDLE_INPUT, openSlots, placesOf, step } from '../src/portrait/sim/portrait.ts';
+import { answerOf, canHand, checkedOf, createPortrait, givePhoto, IDLE_INPUT, placesOf, step } from '../src/portrait/sim/portrait.ts';
 import type { Input, PortraitState } from '../src/portrait/sim/types.ts';
 
 const order = (change: Partial<Input>): Input => ({ ...IDLE_INPUT, ...change });
@@ -75,12 +75,8 @@ test('portret da się oddać dopiero cały, a oddanego nie da się już zmienić
 test('złe numery z sieci niczego nie psują', () => {
   const state = createPortrait(5, 3);
   build(state);
-  for (const change of [{ set: true, slot: 16, pick: 0 }, { set: true, slot: -1, pick: 0 }, { set: true, slot: 0, pick: 9 }, { set: true, slot: 0, pick: -1 }, { swap: true, whom: 1 }, { swap: true, whom: 16 }]) act(state, 0, change);
+  for (const change of [{ set: true, slot: 16, pick: 0 }, { set: true, slot: -1, pick: 0 }, { set: true, slot: 0, pick: 9 }, { set: true, slot: 0, pick: -1 }, { done: true }]) act(state, 0, change);
   assert.ok(state.players.every((p) => p.picks.every((pick) => pick === -1)));
-  fill(state, 0);
-  act(state, 0, { done: true });
-  for (const whom of [-1, 0, 1, 16]) act(state, 0, { swap: true, whom });
-  assert.equal(state.players[0]!.swap, true, 'nie było komu podmienić, więc podmiana zostaje');
 });
 
 test('punkt jest za każdą zgodną rzecz, a premia za komplet według kolejności oddania', () => {
@@ -111,31 +107,18 @@ test('ostatnia runda liczy się podwójnie', () => {
   assert.equal(state.players[2]!.points, (state.parts.length + RULES.bonus[0]) * 2);
 });
 
-test('podmiana zmienia dokładnie jedną rzecz, raz na oddany portret, i nie więcej niż dwa razy jednej osobie', () => {
-  const state = createPortrait(6, 11);
+test('cudzego portretu nikt nie ruszy, także ten, kto już oddał swój', () => {
+  const state = createPortrait(5, 11);
   build(state, 1);
-  for (const player of [0, 1, 2]) {
+  for (const player of [0, 1]) {
     fill(state, player);
     act(state, player, { done: true });
   }
-  assert.deepEqual(openSlots(state, 4), [], 'pustego portretu nie da się zepsuć');
   fill(state, 4);
-  const hit = (by: number) => {
-    const before = [...state.players[4]!.picks];
-    act(state, by, { swap: true, whom: 4 });
-    return state.players[4]!.picks.filter((pick, slot) => pick !== before[slot]).length;
-  };
-  assert.equal(hit(0), 1);
-  assert.equal(hit(0), 0, 'drugi raz już nie wolno');
-  assert.equal(hit(1), 0, 'zaraz po podmianie jest chwila spokoju');
-  idle(state, RULES.shieldTicks);
-  assert.equal(hit(1), 1);
-  idle(state, RULES.shieldTicks);
-  assert.equal(hit(2), 0, 'dwa razy w rundzie wystarczy');
-  assert.equal(state.players[4]!.swapped, 2);
-  // Podmienioną rzecz można poprawić.
-  fill(state, 4);
-  assert.equal(state.players[4]!.picks.every((pick, slot) => pick === answerOf(state, slot)), true);
+  const before = state.players.map((p) => [...p.picks]);
+  for (let slot = 0; slot < state.parts.length; slot++) for (const player of [0, 1]) act(state, player, { set: true, slot, pick: 1 });
+  assert.deepEqual(state.players.map((p) => p.picks), before);
+  assert.deepEqual(Object.keys(PORTRAIT.idle).sort(), ['done', 'pick', 'set', 'slot']);
 });
 
 test('runda kończy się, gdy wszyscy oddali, a najpóźniej z końcem czasu', () => {
@@ -179,7 +162,6 @@ test('niewyraźne zdjęcie daje jedną dobrą rzecz, której nikt nie ruszy, ale
     build(state, round);
     const me = state.players[0]!;
     assert.equal(me.picks[me.given], answerOf(state, me.given));
-    assert.deepEqual(openSlots(state, 0), []);
     act(state, 0, { set: true, slot: me.given, pick: (me.picks[me.given]! + 1) % 4 });
     assert.equal(me.picks[me.given], answerOf(state, me.given));
     fill(state, 0);

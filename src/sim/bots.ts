@@ -1,6 +1,6 @@
 import { RULES } from '../data/rules.ts';
 import { distance, hasClearPath, hasClearShot, isFree } from './geometry.ts';
-import { bulletOf, bulletSpeed, isLethal, stackHeight } from './match.ts';
+import { bulletOf, leaderOf, bulletSpeed, isLethal, stackHeight } from './match.ts';
 import { nextWaypoint, type Grid } from './navigation.ts';
 import { nextRandom } from './rng.ts';
 import type { Input, MatchState, Player, Vec } from './types.ts';
@@ -156,8 +156,11 @@ function chooseGoal(mind: BotMind, state: MatchState, me: Player, armed: boolean
 
   let target: Player | null = null;
   let bestScore = Infinity;
+  const leader = leaderOf(state);
   for (const enemy of enemies) {
     let score = distance(me, enemy) - Math.min(enemy.hats.length, 8) * 20 + nextRandom(mind) * 160;
+    // Za prowadzącego jest więcej punktów, więc poluje się na niego chętniej.
+    if (enemy.id === leader) score -= 220;
     if (enemy.id === mind.targetId) score -= 120;
     if (!sees(me, enemy) || targetHeight(grid, me, enemy) === null) score += 260;
     if (score < bestScore) {

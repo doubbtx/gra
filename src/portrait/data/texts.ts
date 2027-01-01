@@ -19,8 +19,8 @@ export const THING_NAMES: Readonly<Record<Part, Readonly<Record<string, string>>
 /** Wszystkie teksty Portretu pamięciowego. Kwestie generałów są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
   title: 'Portret pamięciowy',
-  lead: 'Przez bramę przebiega szpieg. Widać go trzy sekundy, a potem składasz z pamięci jego portret.',
-  scoring: 'Punkt za każdą zgodną rzecz, a za komplet premia dla najszybszych. Kto odda portret, podmienia komuś jedną rzecz.',
+  lead: 'Przez bramę przebiega szpieg. Widać go kilka sekund, a potem składasz z pamięci jego portret.',
+  scoring: 'Punkt za każdą zgodną rzecz, a za komplet premia dla najszybszych.',
   controls: [
     { keys: ['Mysz'], text: 'wybór rzeczy' },
     { keys: ['1–5'], text: 'rzecz z podświetlonego rzędu' },
@@ -41,18 +41,13 @@ export const TEXTS = {
   missing: (count: number) => (count === 1 ? 'Brakuje 1 rzeczy' : `Brakuje ${count} rzeczy`),
   developing: (seconds: number) => `Zdjęcie się wywołuje: ${seconds} s`,
   photo: 'Ze zdjęcia',
-  swapTitle: 'Komu coś podmienić?',
-  swapHint: 'Gra wylosuje, co podmieni. Tylko jedną rzecz i tylko raz.',
   waiting: 'Portret oddany',
   waitingHint: 'Czekamy na resztę.',
   handed: 'oddany',
   progress: (done: number, all: number) => `${done} z ${all}`,
-  shielded: 'już miał dość',
-  swappedYou: (by: string) => `${by} coś Ci podmienia!`,
-  youSwapped: (whom: string) => `Podmienione. ${whom} jeszcze nie wie, co.`,
   timeUp: 'Koniec czasu',
   spy: 'Szpieg',
   full: 'komplet',
 
-  columns: { hits: 'Zgodne', full: 'Komplety', swapped: 'Podmiany' },
+  columns: { hits: 'Zgodne', full: 'Komplety' },
 } as const;

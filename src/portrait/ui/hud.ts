@@ -5,7 +5,7 @@ import { chip } from '../../ui/chip.ts';
 import { plain } from '../../ui/plain.ts';
 import { PARTS, RULES, THINGS, TICKS_PER_SECOND } from '../data/rules.ts';
 import { PART_NAMES, TEXTS, THING_NAMES } from '../data/texts.ts';
-import { answerOf, canHand, checkedOf, openSlots, partOf, placesOf, readyAt } from '../sim/portrait.ts';
+import { answerOf, canHand, checkedOf, partOf, placesOf, readyAt } from '../sim/portrait.ts';
 import type { Input, PortraitState } from '../sim/types.ts';
 import type { Thumbs } from './dress.ts';
 
@@ -61,7 +61,6 @@ export class Hud {
       const act = button?.dataset.act;
       if (act === 'thing') this.take(Number(button!.dataset.slot), Number(button!.value));
       if (act === 'hand') this.hand();
-      if (act === 'swap') handlers.onInput({ swap: true, whom: Number(button!.value) });
     });
     this.cards = new Cards(root, 'portrait', choice, art, handlers);
   }
@@ -76,10 +75,10 @@ export class Hud {
     this.cards.showResults({
       places: placesOf(state),
       points: state.players.map((p) => p.points),
-      columns: [TEXTS.columns.hits, TEXTS.columns.full, TEXTS.columns.swapped],
+      columns: [TEXTS.columns.hits, TEXTS.columns.full],
       cells: (id) => {
         const p = state.players[id]!;
-        return [p.hits, p.full, p.swapped];
+        return [p.hits, p.full];
       },
     }, cast, human);
   }
@@ -145,11 +144,11 @@ export class Hud {
     const wait = Math.max(0, Math.ceil((readyAt(state, me) - state.tick) / TICKS_PER_SECOND));
     const key = me.doneAt < 0
       ? `${state.round}/${me.picks.join()}/${this.row}/${wait}`
-      : `${state.round}/${me.swap}/${rivals.map((id) => `${state.players[id]!.doneAt >= 0}${openSlots(state, id).length}${state.players[id]!.picks.filter((p) => p >= 0).length}`).join()}`;
+      : `${state.round}/${rivals.map((id) => `${state.players[id]!.doneAt >= 0}${state.players[id]!.picks.filter((p) => p >= 0).length}`).join()}`;
     if (key === this.deskKey) return;
     this.deskKey = key;
     this.desk.hidden = false;
-    this.desk.innerHTML = me.doneAt < 0 ? this.drawers(state, human, wait) : this.victims(state, cast, rivals, me.swap);
+    this.desk.innerHTML = me.doneAt < 0 ? this.drawers(state, human, wait) : this.waiting(state, cast, rivals);
   }
 
   private drawers(state: PortraitState, human: number, wait: number): string {
@@ -174,18 +173,14 @@ export class Hud {
       <button type="button" class="main" data-act="hand"${canHand(state, me) ? '' : ' disabled'}>${label}</button>`;
   }
 
-  /** Portret oddany: wybór, komu coś podmienić, a potem widać, kto jeszcze składa. */
-  private victims(state: PortraitState, cast: readonly number[], rivals: readonly number[], swap: boolean): string {
-    const working = rivals.some((id) => state.players[id]!.doneAt < 0);
-    const can = swap && working;
-    const all = state.parts.length;
-    const row = (id: number, i: number) => {
+  /** Portret oddany: widać, kto jeszcze składa. */
+  private waiting(state: PortraitState, cast: readonly number[], rivals: readonly number[]): string {
+    const row = (id: number) => {
       const p = state.players[id]!;
-      const open = can && openSlots(state, id).length > 0;
-      const status = p.doneAt >= 0 ? TEXTS.handed : can && p.hurt >= RULES.swaps ? TEXTS.shielded : TEXTS.progress(p.picks.filter((pick) => pick >= 0).length, all);
-      return `<button type="button" class="victim" data-act="swap" value="${id}"${open ? '' : ' disabled'}><em>${i + 1}</em><img src="${this.hats[cast[id]!]}" alt="" width="56" height="42"><b>${plain(GENERALS[cast[id]!]!.name)}</b><span>${status}</span></button>`;
+      const status = p.doneAt >= 0 ? TEXTS.handed : TEXTS.progress(p.picks.filter((pick) => pick >= 0).length, state.parts.length);
+      return `<p class="rival"><img src="${this.hats[cast[id]!]}" alt="" width="56" height="42"><b>${plain(GENERALS[cast[id]!]!.name)}</b><span>${status}</span></p>`;
     };
-    return `<h2>${can ? TEXTS.swapTitle : TEXTS.waiting}</h2><p>${can ? TEXTS.swapHint : TEXTS.waitingHint}</p><div class="victims${can ? '' : ' idle'}">${rivals.map(row).join('')}</div>`;
+    return `<h2>${TEXTS.waiting}</h2><p>${TEXTS.waitingHint}</p><div class="rivals">${rivals.map(row).join('')}</div>`;
   }
 
   /** Następna szuflada bez wybranej rzeczy, a gdy wszystko wybrane, zostaje ta sama. */
@@ -211,12 +206,7 @@ export class Hud {
   pick(index: number): void {
     const { state } = this;
     if (state?.phase !== 'build') return;
-    if (state.players[this.human]!.doneAt < 0) {
-      if (index in state.drawers[this.row]!) this.take(this.row, index);
-      return;
-    }
-    const whom = state.players.flatMap((_, id) => (id === this.human ? [] : [id]))[index];
-    if (whom !== undefined) this.handlers.onInput({ swap: true, whom });
+    if (state.players[this.human]!.doneAt < 0 && index in state.drawers[this.row]!) this.take(this.row, index);
   }
 
   hand(): void {

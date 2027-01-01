@@ -77,6 +77,7 @@ export function createMatch(arena: Arena, playerCount: number, seed: number, num
       chargeX: 0,
       chargeY: 0,
       kills: 0,
+      score: 0,
       deaths: 0,
       shots: 0,
       unarmedTicks: 0,
@@ -434,11 +435,13 @@ function hitSomeone(state: MatchState, bullet: Bullet): boolean {
     return true;
   }
 
+  const bounty = victim.id === leaderOf(state) ? RULES.points.leader : RULES.points.hit;
   victim.deaths++;
   state.events.push({
     type: 'hit',
     victim: victim.id,
     shooter: shooter.id,
+    worth: shooter === victim ? 0 : bounty,
     bounces,
     x: victim.x,
     y: victim.y,
@@ -447,7 +450,10 @@ function hitSomeone(state: MatchState, bullet: Bullet): boolean {
   });
 
   // Czapkę z głowy dostaje od razu strzelec.
-  if (shooter !== victim) shooter.kills++;
+  if (shooter !== victim) {
+    shooter.kills++;
+    shooter.score += bounty;
+  }
   if (shooter !== victim && shooter.alive) {
     shooter.hats.push(victim.id);
   } else {
@@ -604,18 +610,29 @@ function respawn(state: MatchState, player: Player, bullet: Bullet, arena: Arena
   state.events.push({ type: 'spawn', player: player.id });
 }
 
-export type Standing = { player: number; place: number; hats: number; kills: number; deaths: number };
+export type Standing = { player: number; place: number; points: number; hats: number; kills: number; deaths: number };
 
-/** Kolejność: czapki, potem trafienia, potem mniej zgonów. Przy pełnym remisie miejsce jest wspólne. */
+/** Punkty, które miałoby się, gdyby mecz skończył się teraz. */
+export const pointsOf = (p: Pick<Player, 'score' | 'hats'>): number => p.score + p.hats.length * RULES.points.hat;
+
+/** Kto sam jeden prowadzi, czyli za kogo jest więcej punktów. Przy remisie nikt (-1). */
+export function leaderOf(state: Pick<MatchState, 'players'>): number {
+  const best = Math.max(1, ...state.players.map(pointsOf));
+  const top = state.players.filter((p) => pointsOf(p) === best);
+  return top.length === 1 ? top[0]!.id : -1;
+}
+
+/** Kolejność: punkty, potem trafienia, potem mniej zgonów. Przy pełnym remisie miejsce jest wspólne. */
 export function standings(state: MatchState): Standing[] {
   const rows = state.players.map((p) => ({
     player: p.id,
     place: 0,
+    points: pointsOf(p),
     hats: p.hats.length,
     kills: p.kills,
     deaths: p.deaths,
   }));
-  const compare = (a: Standing, b: Standing) => b.hats - a.hats || b.kills - a.kills || a.deaths - b.deaths;
+  const compare = (a: Standing, b: Standing) => b.points - a.points || b.kills - a.kills || a.deaths - b.deaths;
   rows.sort((a, b) => compare(a, b) || a.player - b.player);
   rows.forEach((row, i) => {
     const above = rows[i - 1];

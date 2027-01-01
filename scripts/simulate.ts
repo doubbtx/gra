@@ -31,7 +31,7 @@ const skillOf = (id: number) => BOT_SKILLS[(id === 0 ? firstSkill : values.skill
 
 const arena = ARENAS[Number(values.arena)]!;
 const grid = buildGrid(arena);
-const count = { hit: 0, knock: 0, ricochet: 0, self: 0, shot: 0, tackle: 0, unarmed: 0, winnerHats: 0, lastHats: 0, winnerKills: 0 };
+const count = { hit: 0, knock: 0, ricochet: 0, self: 0, shot: 0, tackle: 0, unarmed: 0, winnerHats: 0, winnerPoints: 0, lastPoints: 0, winnerKills: 0 };
 const winsBySeat = new Array<number>(players).fill(0);
 let leadChanges = 0;
 let lateLeaderLost = 0;
@@ -58,7 +58,7 @@ for (let m = 0; m < matches; m++) {
     }
     if (state.tick % 30 === 0) {
       const [first, second] = standings(state);
-      if (first!.hats > second!.hats && first!.player !== leader) {
+      if (first!.points > second!.points && first!.player !== leader) {
         if (leader >= 0) leadChanges++;
         leader = first!.player;
       }
@@ -69,7 +69,8 @@ for (let m = 0; m < matches; m++) {
   const winner = table[0]!;
   count.winnerHats += winner.hats;
   count.winnerKills += winner.kills;
-  count.lastHats += table[table.length - 1]!.hats;
+  count.winnerPoints += winner.points;
+  count.lastPoints += table[table.length - 1]!.points;
   count.unarmed += state.players.reduce((sum, p) => sum + p.unarmedTicks, 0);
   if (winner.player !== leaderAt75) lateLeaderLost++;
   if (table.some((row) => row.kills > winner.kills)) winnerNotTopKiller++;
@@ -86,7 +87,7 @@ console.log(`trafienia po odbiciu:         ${share(count.ricochet, count.hit)} (
 console.log(`strzały w stos na mecz:       ${per(count.knock)}`);
 console.log(`szarże trafione na mecz:      ${per(count.tackle)}`);
 console.log(`czas bez naboju:              ${share(count.unarmed, matches * players * RULES.matchTicks)}`);
-console.log(`czapki zwycięzcy / ostatniego: ${per(count.winnerHats)} / ${per(count.lastHats)}`);
+console.log(`punkty zwycięzcy / ostatniego: ${per(count.winnerPoints)} / ${per(count.lastPoints)}, zwycięzca ma ${per(count.winnerKills)} trafień i ${per(count.winnerHats)} czapek`);
 console.log(`zmiany prowadzącego na mecz:  ${per(leadChanges)}`);
 console.log(`lider na 15 s przed końcem przegrywa: ${share(lateLeaderLost, matches)}`);
 console.log(`wygrywa ktoś, kto nie miał najwięcej trafień: ${share(winnerNotTopKiller, matches)}`);

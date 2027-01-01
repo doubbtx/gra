@@ -120,12 +120,8 @@ kbd {
 .drawer button i { position: absolute; inset: 7px; border-radius: 7px; }
 .desk em { position: absolute; left: 5px; top: 3px; font: 700 13px/1 Rubik, system-ui, sans-serif; color: var(--ink); opacity: 0.6; }
 .drawer i + em { color: #fff; opacity: 0.85; left: 12px; top: 11px; }
-.victims { display: grid; gap: 8px; }
-.victim { position: relative; display: grid; grid-template-columns: 24px 56px 1fr auto; align-items: center; gap: 12px; min-height: 58px; padding: 4px 18px 4px 14px; border: 0; border-radius: 12px; background: var(--paper); color: var(--ink); text-align: left; font-size: 19px; }
-.victim em { position: static; }
-.victim:hover:not(:disabled) { background: var(--gold); }
-.victim:disabled { opacity: 0.45; cursor: default; }
-.idle .victim { opacity: 1; background: #ffffff1f; color: var(--paper); }
+.rivals { display: grid; gap: 8px; }
+.rival { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 12px; min-height: 58px; padding: 4px 18px 4px 14px; border-radius: 12px; background: #ffffff1f; font-size: 19px; }
 
 /* Tabliczki pod portretami. */
 .plates { position: absolute; inset: 0; overflow: hidden; }

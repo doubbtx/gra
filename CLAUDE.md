@@ -23,7 +23,7 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 
 | Katalog i strona | Nazwa | Co się w niej robi |
 |---|---|---|
-| `one-bullet` | Jeden nabój | Strzelanka z pierwszej osoby. Kod jest w `src/data`, `src/sim` i `src/ui` |
+| `one-bullet` | Jeden nabój | Strzelanka z pierwszej osoby. Kod jest w `src/data`, `src/sim` i `src/ui`, a opis w `src/sim/CLAUDE.md` |
 | `trap-run` | Tor pułapek | Jedni biegną, drudzy z wieży odpalają pułapki |
 | `swap` | Zamiana | Bijatyka, w której rzut czapką zamienia ciałami |
 | `loop` | Pętla | Noszenie skrzyń razem z własnymi kopiami |

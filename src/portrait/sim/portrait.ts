@@ -2,7 +2,7 @@ import { nextRandom } from '../../sim/rng.ts';
 import { PARTS, RULES, THINGS, type Part } from '../data/rules.ts';
 import type { Input, Look, Player, PortraitState } from './types.ts';
 
-export const IDLE_INPUT: Input = { slot: 0, pick: 0, set: false, done: false, whom: 0, swap: false };
+export const IDLE_INPUT: Input = { slot: 0, pick: 0, set: false, done: false };
 
 type Dice = { rng: number };
 const below = (dice: Dice, count: number): number => Math.min(count - 1, Math.floor(nextRandom(dice) * count));
@@ -27,7 +27,7 @@ export function createPortrait(players: number, seed: number): PortraitState {
     target: 0,
     parts: [],
     drawers: [],
-    players: Array.from({ length: players }, () => ({ picks: [], doneAt: -1, swap: false, shieldUntil: 0, hurt: 0, right: 0, bonus: 0, gained: 0, points: 0, hits: 0, full: 0, spent: 0, swapped: 0, photo: false, given: -1 })),
+    players: Array.from({ length: players }, () => ({ picks: [], doneAt: -1, right: 0, bonus: 0, gained: 0, points: 0, hits: 0, missed: 0, full: 0, spent: 0, photo: false, given: -1 })),
     rng: seed | 0,
     events: [],
   };
@@ -51,8 +51,6 @@ function deal(state: PortraitState): void {
   for (const p of state.players) {
     p.picks = state.parts.map(() => -1);
     p.doneAt = -1;
-    p.swap = false;
-    p.shieldUntil = p.hurt = 0;
     p.given = -1;
   }
   state.players.forEach((p, id) => p.photo && givePhoto(state, id));
@@ -76,13 +74,6 @@ export const rightOf = (state: PortraitState, player: Player): number => player.
 /** Kiedy da się oddać portret: gdy wszystko jest wybrane, a zdjęcie ze sklepu już się wywołało. */
 export const readyAt = (state: PortraitState, player: Player): number => (player.photo ? state.phaseAt + RULES.photoTicks : 0);
 export const canHand = (state: PortraitState, player: Player): boolean => player.doneAt < 0 && !player.picks.includes(-1) && state.tick >= readyAt(state, player);
-
-/** Szuflady, w których ktoś może mu coś podmienić. Pusta lista, gdy portret jest oddany, pusty, dopiero co ruszony albo ruszany już dość razy. */
-export function openSlots(state: PortraitState, whom: number): number[] {
-  const player = state.players[whom];
-  if (!player || player.doneAt >= 0 || player.hurt >= RULES.swaps || state.tick < player.shieldUntil) return [];
-  return player.picks.flatMap((pick, slot) => (pick >= 0 && slot !== player.given ? [slot] : []));
-}
 
 /** Miejsca według punktów. Przy równych lepszy jest ten, kto ma więcej kompletów, a potem ten, kto składał krócej. */
 export const placesOf = ({ players }: Pick<PortraitState, 'players'>): number[] => {
@@ -138,26 +129,8 @@ function build(state: PortraitState, inputs: readonly (Input | undefined)[]): vo
     }
     if (input.done && canHand(state, player)) {
       player.doneAt = state.tick;
-      player.swap = true;
       state.events.push({ type: 'done', player: id });
     }
-  });
-  // Podmiany na końcu, żeby kolejność graczy nie decydowała o tym, kto zdążył oddać.
-  state.players.forEach((player, id) => {
-    const input = inputs[id];
-    if (!input?.swap || !player.swap || player.doneAt === state.tick) return;
-    const slots = openSlots(state, input.whom);
-    if (!slots.length) return;
-    const slot = slots[below(state, slots.length)]!;
-    const victim = state.players[input.whom]!;
-    const others = state.drawers[slot]!.length - 1;
-    // Każda inna rzecz z szuflady jest tak samo możliwa.
-    victim.picks[slot] = (victim.picks[slot]! + 1 + below(state, others)) % (others + 1);
-    victim.shieldUntil = state.tick + RULES.shieldTicks;
-    victim.hurt++;
-    victim.swapped++;
-    player.swap = false;
-    state.events.push({ type: 'swap', by: id, whom: input.whom, slot });
   });
 }
 
@@ -176,6 +149,7 @@ function judge(state: PortraitState): void {
     p.bonus = full ? (RULES.bonus[before] ?? 0) : 0;
     p.gained = (p.right + p.bonus) * RULES.rounds[state.round]!.worth;
     p.hits += p.right;
+    p.missed += all - p.right;
     if (p.right === all) p.full++;
   }
   enter(state, 'reveal', open + each * all + after);

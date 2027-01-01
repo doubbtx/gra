@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GENERALS } from '../data/generals.ts';
 import { RULES } from '../data/rules.ts';
 import { resolveContacts } from '../sim/geometry.ts';
-import { bulletOf, isLethal, speedOf, stackHeight } from '../sim/match.ts';
+import { bulletOf, isLethal, leaderOf, speedOf, stackHeight } from '../sim/match.ts';
 import type { Arena, GameEvent, MatchState } from '../sim/types.ts';
 import { Art, Figure, studio } from './figure.ts';
 import { handModel } from './model.ts';
@@ -48,6 +48,18 @@ const BUBBLE = new THREE.SphereGeometry(1.35, 20, 14);
 const additive = (color: string, opacity: number) =>
   new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
 
+/** Pięcioramienna gwiazda ze złota, taka jak na pagonach. */
+function starMark(): THREE.Mesh {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = (i * Math.PI) / 5;
+    const r = i % 2 ? 0.17 : 0.4;
+    shape[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r);
+  }
+  const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.1, bevelEnabled: false }).translate(0, 0, -0.05);
+  return new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color: '#ffbf3a', emissive: '#ffbf3a', emissiveIntensity: 0.55 }));
+}
+
 export class World {
   readonly art = new Art();
   private readonly renderer: THREE.WebGLRenderer;
@@ -65,6 +77,9 @@ export class World {
   private readonly sunFrom = new THREE.Vector3();
   private figures: { figure: Figure; general: number; shield: THREE.Mesh }[] = [];
   private readonly bullets: BulletView[] = [];
+  /** Gwiazda nad prowadzącym i jego numer. */
+  private readonly mark = starMark();
+  private leader = -1;
   private readonly groundHats = new Map<number, THREE.Mesh>();
   private readonly stars: THREE.InstancedMesh;
   private readonly smoke: THREE.InstancedMesh;
@@ -115,6 +130,7 @@ export class World {
       mesh.count = 0;
       this.scene.add(mesh);
     }
+    this.scene.add(this.mark);
     this.smoke.setColorAt(0, new THREE.Color());
     this.scraps.setColorAt(0, new THREE.Color());
 
@@ -276,6 +292,8 @@ export class World {
     this.camera.updateMatrixWorld();
 
     this.stars.count = 0;
+    this.leader = leaderOf(state);
+    this.mark.visible = false;
     for (const player of state.players) this.poseFigure(frame, player.id, cast[player.id]!, dt);
     this.stars.instanceMatrix.needsUpdate = true;
     while (this.bullets.length < state.bullets.length) this.bullets.push(this.makeBullet());
@@ -339,6 +357,12 @@ export class World {
     figure.root.position.set(at.x / UNITS, 0, at.y / UNITS);
     figure.root.rotation.set(0, Math.atan2(player.aimX, player.aimY), 0);
     slot.shield.scale.setScalar(1 + Math.sin(time / 110) * 0.03);
+    if (id === this.leader) {
+      // Za prowadzącego jest więcej punktów, więc gwiazda wisi nad stosem i widać ją zza muru.
+      this.mark.visible = figure.root.visible;
+      this.mark.position.set(at.x / UNITS, 2.75 + stackHeight(player.hats.length) / UNITS + Math.sin(time / 300) * 0.06, at.y / UNITS);
+      this.mark.rotation.y = time / 600;
+    }
     const stunned = state.tick < player.stunnedUntil;
     figure.magnet = Boolean(player.magnet);
     figure.pose({

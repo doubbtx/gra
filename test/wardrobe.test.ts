@@ -266,7 +266,6 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   portrait.cards.showMenu();
   Object.assign(spy, { phase: 'build', phaseEndsAt: 999 });
   spy.players[1]!.doneAt = 1;
-  spy.players[1]!.swap = true;
   portrait.update(spy, cast, 1);
   spy.phase = 'reveal';
   portrait.label(spy, cast, 1, () => ({ x: 0, y: 0 }));

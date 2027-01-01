@@ -152,12 +152,12 @@ kbd {
 }
 .log {
   position: absolute;
-  right: 16px;
-  top: 72px;
+  left: 16px;
+  top: 136px;
   margin: 0;
   padding: 0;
   display: grid;
-  justify-items: end;
+  justify-items: start;
   gap: 4px;
   list-style: none;
 }
@@ -171,6 +171,26 @@ kbd {
   background: var(--gold);
   color: var(--ink);
 }
+/* Skąd są własne punkty: te na stałe i te, które można jeszcze stracić. */
+.mine {
+  position: absolute;
+  left: 16px;
+  top: 72px;
+  margin: 0;
+  padding: 7px 14px 7px 12px;
+  display: none;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 9px;
+  border-radius: 10px;
+  background: rgba(36, 31, 43, 0.84);
+  font-size: 15px;
+  line-height: 1.2;
+}
+.playing .mine { display: grid; }
+.mine b { justify-self: end; font: 800 22px/1 Rubik, system-ui, sans-serif; color: var(--gold); }
+.mine b ~ b { color: #fff; }
+.bounty { grid-area: more; font: 900 24px/1 Rubik, system-ui, sans-serif; color: var(--gold); text-shadow: 0 0 2px var(--ink), 0 2px 0 var(--ink); }
 .tip {
   position: absolute;
   left: 50%;

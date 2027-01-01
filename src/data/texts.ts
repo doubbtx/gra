@@ -2,7 +2,7 @@
 export const TEXTS = {
   difficulty: { easy: 'Rezerwiści', normal: 'Zawodowi', hard: 'Komandosi' },
   title: 'Jeden nabój',
-  lead: 'Przetarg na amunicję rozstrzygnięty: jeden nabój na generała. Trafiasz, zabierasz czapkę. Po 90 sekundach wygrywa najwyższy stos.',
+  lead: 'Przetarg na amunicję rozstrzygnięty: jeden nabój na generała. Za trafienie jest punkt, którego nikt Ci nie zabierze, a za prowadzącego, czyli tego z gwiazdą nad głową, są trzy. Po dwóch i pół minuty każda czapka na głowie to jeszcze jeden punkt.',
   controls: [
     { keys: ['W', 'A', 'S', 'D'], text: 'bieg' },
     { keys: ['Mysz'], text: 'rozglądanie się i strzał' },
@@ -29,6 +29,10 @@ export const TEXTS = {
   ],
   ricochet: (shooter: string, victim: string) => `${shooter} trafił ${victim} rykoszetem. Mówi, że celowo`,
   youHit: (victim: string) => `Trafiasz ${victim}!`,
+  leaderDown: (points: number) => `Prowadzący leży: +${points}`,
+  bounty: 'Prowadzi. Za trafienie są 3 punkty',
+  kept: 'za trafienia, na stałe',
+  worn: 'w czapkach na głowie',
   youKnock: (hats: number) => (hats === 1 ? 'Strącasz czapkę!' : `Strącasz czapki: ${hats}`),
   gotHit: (shooter: string) => `${shooter} Cię trafia`,
   gotSelf: 'Trafiasz siebie!',
@@ -55,11 +59,4 @@ export const TEXTS = {
 
 function times(n: number): string {
   return n === 1 ? 'raz' : `${n} razy`;
-}
-
-/** „1 czapka”, „3 czapki”, „5 czapek”. */
-export function hatsCount(n: number): string {
-  if (n === 1) return '1 czapka';
-  const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
-  return `${n} ${few ? 'czapki' : 'czapek'}`;
 }

@@ -5,7 +5,7 @@ import { GENERALS, OWN, rivals } from '../data/generals.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import type { Round } from '../net/round.ts';
-import { bulletOf, isLethal, speedOf, standings } from '../sim/match.ts';
+import { bulletOf, isLethal, pointsOf, speedOf, standings } from '../sim/match.ts';
 import { ONE_BULLET } from '../sim/online.ts';
 import type { GameEvent, Input, MatchState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
@@ -267,7 +267,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
       else if (++streaks[e.shooter]! === STREAK) announcer.say('streak');
       else if (announcer.leads(e.victim)) announcer.say('leadDown');
     }
-    announcer.watch(state.players.map((p) => p.hats.length));
+    announcer.watch(state.players.map(pointsOf));
     if (state.phaseEndsAt - state.tick === LAST_SECONDS * TICKS_PER_SECOND) announcer.say('lastSeconds');
   }
 
@@ -288,7 +288,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
       screens.tell(e.shooter === human ? TEXTS.gotSelf : TEXTS.gotHit(general(e.shooter).name), anyOf(TEXTS.condolences));
     } else if (e.shooter === human) {
       overlay.onHit();
-      screens.tell(TEXTS.youHit(general(e.victim).nameAcc));
+      screens.tell(TEXTS.youHit(general(e.victim).nameAcc), e.worth > RULES.points.hit ? TEXTS.leaderDown(e.worth) : '');
     }
   }
 

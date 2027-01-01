@@ -5,11 +5,10 @@ import { BARRACKS_YARD } from '../src/data/arena.ts';
 import { BOT_SKILLS } from '../src/data/bots.ts';
 import { RULES, TICKS_PER_SECOND } from '../src/data/rules.ts';
 import { GENERALS } from '../src/data/generals.ts';
-import { hatsCount } from '../src/data/texts.ts';
 import { COMMON_LINES, OWN_LINES } from '../src/data/voices.ts';
 import { botInput, createBot } from '../src/sim/bots.ts';
 import { isFree, resolveContacts, solidAt } from '../src/sim/geometry.ts';
-import { bulletOf, createMatch, IDLE_INPUT, isLethal, stackHeight, standings, step } from '../src/sim/match.ts';
+import { bulletOf, createMatch, IDLE_INPUT, isLethal, leaderOf, pointsOf, stackHeight, standings, step } from '../src/sim/match.ts';
 import { buildGrid, nextWaypoint } from '../src/sim/navigation.ts';
 import type { Arena, Input, MatchState, Vec } from '../src/sim/types.ts';
 import { Box3 } from 'three';
@@ -106,8 +105,9 @@ test('trafienie daje czapkę strzelcowi, rozsypuje część stosu, a trafiony wr
   events.push(...run(state, 30));
   assert.ok(events.includes('hit'));
   assert.deepEqual(state.players[0]!.hats, [1]);
-  assert.equal(state.players[1]!.hats.length, 3);
-  assert.equal(state.hats.length, 3);
+  const lost = Math.ceil(6 * RULES.hatLossShare);
+  assert.equal(state.players[1]!.hats.length, 6 - lost);
+  assert.equal(state.hats.length, lost);
   assert.equal(state.players[1]!.alive, false);
   assert.equal(bulletOf(state, 0), undefined);
   run(state, RULES.respawnTicks);
@@ -164,8 +164,9 @@ test('strzał nad murem strąca część stosu, ale generał przeżywa', () => {
   assert.ok(events.includes('knock'));
   assert.ok(!events.includes('hit'));
   assert.equal(state.players[1]!.alive, true);
-  assert.equal(state.players[1]!.hats.length, 5);
-  assert.equal(state.hats.length, 4);
+  const lost = Math.ceil(9 * RULES.hatLossShare);
+  assert.equal(state.players[1]!.hats.length, 9 - lost);
+  assert.equal(state.hats.length, lost);
 });
 
 test('strzał w niebo spada na ziemię w obrębie areny i da się go podnieść', () => {
@@ -268,13 +269,29 @@ test('świeżo odrodzonego nie da się trafić', () => {
   assert.equal(state.players[1]!.alive, true);
 });
 
-test('kolejność: czapki, trafienia, zgony, a pełny remis daje wspólne miejsce', () => {
+test('kolejność: punkty, trafienia, zgony, a pełny remis daje wspólne miejsce', () => {
   const state = duel([100, 100], [200, 100], [300, 100], [400, 100]);
-  Object.assign(state.players[0]!, { hats: [1], kills: 1, deaths: 2 });
-  Object.assign(state.players[1]!, { hats: [1, 2], kills: 0 });
-  Object.assign(state.players[2]!, { hats: [1], kills: 1, deaths: 2 });
-  Object.assign(state.players[3]!, { hats: [1], kills: 1, deaths: 5 });
-  assert.deepEqual(standings(state).map((r) => [r.player, r.place]), [[1, 1], [0, 2], [2, 2], [3, 4]]);
+  Object.assign(state.players[0]!, { hats: [1], score: 1, kills: 1, deaths: 2 });
+  Object.assign(state.players[1]!, { hats: [1, 2, 3], score: 0, kills: 0 });
+  Object.assign(state.players[2]!, { hats: [1], score: 1, kills: 1, deaths: 2 });
+  Object.assign(state.players[3]!, { hats: [1], score: 1, kills: 1, deaths: 5 });
+  assert.deepEqual(standings(state).map((r) => [r.player, r.place, r.points]), [[1, 1, 3], [0, 2, 2], [2, 2, 2], [3, 4, 2]]);
+});
+
+test('punkty za trafienia zostają po śmierci, a za prowadzącego są trzy', () => {
+  const state = duel([400, 400], [700, 400], [400, 1400]);
+  Object.assign(state.players[1]!, { score: 6, kills: 6, hats: [0, 0, 0, 0] });
+  assert.equal(leaderOf(state), 1);
+  run(state, 1, [input({ lookX: 1, fire: true })]);
+  run(state, 30);
+  assert.equal(state.players[1]!.alive, false);
+  assert.equal(state.players[1]!.score, 6, 'śmierć zabiera tylko czapki');
+  assert.equal(state.players[1]!.hats.length, 4 - Math.ceil(4 * RULES.hatLossShare));
+  assert.equal(state.players[0]!.score, RULES.points.leader);
+  assert.equal(pointsOf(state.players[0]!), RULES.points.leader + 1, 'i jeszcze jego czapka');
+  Object.assign(state.players[0]!, { hats: [1, 1, 1, 1, 1] });
+  Object.assign(state.players[1]!, { score: 8, hats: [] });
+  assert.equal(leaderOf(state), -1, 'przy remisie nikt nie prowadzi');
 });
 
 /** Czy bot dojdzie z punktu do punktu, ocierając się o ściany tak jak w grze. */
@@ -336,12 +353,6 @@ test('symulacja nie używa niczego, co różni się między przeglądarkami', ()
   }
 });
 
-test('odmiana czapek', () => {
-  assert.equal(hatsCount(1), '1 czapka');
-  assert.equal(hatsCount(3), '3 czapki');
-  assert.equal(hatsCount(12), '12 czapek');
-  assert.equal(hatsCount(22), '22 czapki');
-});
 
 test('każdy generał ma czym kląć, a kwestie są krótkie', () => {
   // Własna lista może być pusta, wtedy generał mówi kwestie wspólne. Te muszą być na każdą okazję.

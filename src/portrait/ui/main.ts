@@ -180,9 +180,6 @@ export const openPortrait: OpenMinigame = (stage) => {
   const winner = (): number => placesOf(state).indexOf(1);
 
   function onHumanEvent(e: GameEvent): void {
-    const name = (player: number) => GENERALS[cast[player]!]!.name;
-    if (e.type === 'swap' && e.whom === human) hud.tell(TEXTS.swappedYou(name(e.by)));
-    if (e.type === 'swap' && e.by === human) hud.tell(TEXTS.youSwapped(name(e.whom)));
     // Dolny napis zasłaniałby tabliczki pod portretami.
     if (e.type === 'reveal') hud.tell('');
   }

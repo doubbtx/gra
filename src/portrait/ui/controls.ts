@@ -5,7 +5,7 @@ import { IDLE_INPUT } from '../sim/portrait.ts';
 export type Desk = {
   /** Podświetla szufladę wyżej albo niżej. */
   move(by: number): void;
-  /** Rzecz numer `index` z podświetlonej szuflady albo rywal o tym numerze. */
+  /** Rzecz numer `index` z podświetlonej szuflady. */
   pick(index: number): void;
   hand(): void;
 };

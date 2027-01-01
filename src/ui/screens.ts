@@ -1,9 +1,9 @@
 import { GENERALS } from '../data/generals.ts';
-import { hatsCount, TEXTS } from '../data/texts.ts';
+import { TEXTS } from '../data/texts.ts';
 import { Cards, type CardHandlers, type Choice } from './cards.ts';
 import { chip } from './chip.ts';
 import type { Portraits } from './figure.ts';
-import { standings } from '../sim/match.ts';
+import { leaderOf, standings } from '../sim/match.ts';
 import type { GameEvent, MatchState } from '../sim/types.ts';
 
 type Handlers = Omit<CardHandlers, 'onChoice'> & { onSensitivity: (value: number) => void; onChoice: (choice: Choice) => void };
@@ -23,6 +23,7 @@ export class Screens {
   private readonly log: HTMLElement;
   private readonly big: HTMLElement;
   private readonly tip: HTMLElement;
+  private readonly mine: HTMLElement;
   private readonly handlers: Handlers;
   private readonly hats: readonly string[];
   private readonly note: HTMLElement;
@@ -44,6 +45,7 @@ export class Screens {
         <span class="keys">${TEXTS.keysHint}</span>
       </header>
       <ul class="log" aria-live="off"></ul>
+      <p class="mine"></p>
       <p class="tip" hidden>${TEXTS.unarmed}</p>
       <div class="big" aria-live="assertive"></div>
       <p class="note"><b></b><span></span></p>`;
@@ -53,6 +55,7 @@ export class Screens {
     this.log = root.querySelector('.log')!;
     this.big = root.querySelector('.big')!;
     this.tip = root.querySelector('.tip')!;
+    this.mine = root.querySelector('.mine')!;
     this.note = root.querySelector('.note')!;
     this.cards = new Cards(root, 'one-bullet', choice, art, { ...handlers, onChoice: () => handlers.onChoice(choice) });
     root.addEventListener('input', (e) => {
@@ -74,10 +77,9 @@ export class Screens {
     this.setPlaying(false);
     this.cards.showResults({
       places: table.map((row) => row.place),
-      points: table.map((row) => row.hats),
-      unit: { column: TEXTS.resultColumns.hats, count: hatsCount },
-      columns: [TEXTS.resultColumns.kills],
-      cells: (id) => [table[id]!.kills],
+      points: table.map((row) => row.points),
+      columns: [TEXTS.resultColumns.kills, TEXTS.resultColumns.hats],
+      cells: (id) => [table[id]!.kills, table[id]!.hats],
     }, cast, human);
   }
 
@@ -98,10 +100,13 @@ export class Screens {
     if (this.tip.hidden === tip) this.tip.hidden = !tip;
 
     const table = standings(state);
-    const key = table.map((r) => `${r.player}:${r.hats}`).join();
+    const key = table.map((r) => `${r.player}:${r.points}:${r.hats}`).join();
     if (key === this.chipsKey) return;
     this.chipsKey = key;
-    this.chips.innerHTML = table.map((r) => chip(cast[r.player]!, this.hats[cast[r.player]!]!, r.hats, r.player === human)).join('');
+    const leader = leaderOf(state);
+    this.chips.innerHTML = table.map((r) => chip(cast[r.player]!, this.hats[cast[r.player]!]!, r.points, r.player === human, '', r.player === leader ? `<em class="bounty" title="${TEXTS.bounty}">★</em>` : '')).join('');
+    const mine = state.players[human]!;
+    this.mine.innerHTML = `<b>${mine.score}</b><span>${TEXTS.kept}</span><b>${mine.hats.length}</b><span>${TEXTS.worn}</span>`;
   }
 
   onEvents(events: readonly GameEvent[], cast: readonly number[], human: number): void {

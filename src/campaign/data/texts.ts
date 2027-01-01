@@ -124,14 +124,14 @@ export const orderText = (...order: Parameters<typeof orderWords>): string => or
 
 /** Jedno zdanie na kartę minigry. Dokładne zasady są na odwrocie zdjęcia. */
 export const PITCH: Readonly<Record<MinigameKey, string>> = {
-  'one-bullet': 'Każdy ma jeden nabój. Trafisz, to zabierasz czapkę. Wygrywa najwyższy stos.',
+  'one-bullet': 'Każdy ma jeden nabój. Trafisz, to masz punkt i cudzą czapkę. Za prowadzącego są trzy.',
   'trap-run': 'Biegnij przez poligon, a ci z wieży odpalą Ci pułapki pod nogami. Potem zamiana.',
   swap: 'Bijatyka, w której rzut czapką zamienia Was ciałami. Zostaw mu swoje siniaki.',
   loop: 'Noś skrzynie na swoją paletę. W każdej zmianie robią to z Tobą Twoje kopie.',
   parade: 'Udawaj rekruta i rób to, co każe tablica. Kto się pomyli, ten się wyda.',
   rally: 'Bierz zakręty bokiem. Za drift są punkty, za powolną jazdę nic.',
   snipers: 'Strzelaj, w co chcesz. Im dalej, tym więcej punktów, ale wiatr znosi, a pocisk opada.',
-  portrait: 'Szpieg mignie przez trzy sekundy. Złóż z pamięci jego portret, zanim ktoś Ci go popsuje.',
+  portrait: 'Szpieg mignie Ci w bramie. Złóż z pamięci jego portret, zanim zapomnisz, jakie miał wąsy.',
   dictation: 'Pani Halinka dyktuje, a Ty piszesz. Od byka maszyna się zacina.',
   exam: 'Odpowiadaj, strzelaj na oko i zmyślaj tak, żeby reszta uwierzyła.',
   crew: 'Dwie osoby w jednym czołgu: jedna prowadzi, druga strzela. Dogadajcie się jakoś.',

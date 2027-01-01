@@ -26,7 +26,7 @@ description: Sprawdza grę w prawdziwej przeglądarce. Użyj po każdej zmianie 
    node .claude/skills/verify/play.cjs <katalog-na-zrzuty> http://localhost:5199/one-bullet/
    ```
 
-   Skrypt wybiera generała, gra, pauzuje, czeka do wyników i zaczyna od nowa. Na końcu wypisuje JSON. Oczekiwane: `errors` puste, `locked` równe `true`, `pausedA` równe `pausedB`, `again` równe `1:30`, `kept` równe `true`.
+   Skrypt wybiera generała, gra, pauzuje, czeka do wyników i zaczyna od nowa. Na końcu wypisuje JSON. Oczekiwane: `errors` puste, `locked` równe `true`, `pausedA` równe `pausedB`, `again` równe `2:30`, `kept` równe `true`.
 4. Obejrzyj zrzuty `s1` do `s6`, także wszystkie `s3-play*`. Sam brak błędów nie wystarczy. Sprawdź, czy:
    - widać, kto ma nabój, a kto nie,
    - naboje i czapki na ziemi odcinają się od tła,

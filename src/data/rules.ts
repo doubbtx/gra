@@ -4,7 +4,9 @@ export const TICKS_PER_SECOND = 60;
 export const RULES = {
   maxPlayers: 8,
   countdownTicks: 3 * TICKS_PER_SECOND,
-  matchTicks: 90 * TICKS_PER_SECOND,
+  matchTicks: 150 * TICKS_PER_SECOND,
+  /** Punkty za trafienie zostają na zawsze, a za czapkę tylko wtedy, gdy ma się ją na głowie po gwizdku. */
+  points: { hit: 1, leader: 3, hat: 1 },
 
   /** Miejsce, które generał zajmuje na ziemi: jego brzuch. */
   playerRadius: 28,
@@ -42,7 +44,7 @@ export const RULES = {
   magnet: { reach: 210, speed: 400 / TICKS_PER_SECOND },
 
   /** Jaka część zdobytego stosu wysypuje się po trafieniu w generała albo w sam stos. Reszta zostaje na głowie. */
-  hatLossShare: 0.35,
+  hatLossShare: 0.3,
   hatPickupReach: 14,
   hatDelayTicks: 22,
   hatScatterSpeed: 330 / TICKS_PER_SECOND,

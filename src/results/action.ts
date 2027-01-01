@@ -20,7 +20,7 @@ export const action = {
       col('Rykoszety', 'Profesor geometrii'),
       col('Najdalej', 'Daleki strzał', 'm', { live: true }),
       col('Trafienia', 'Strzelec wyborowy'),
-      col('Zgony'),
+      col('Czapki', 'Kolekcjoner'),
     ],
     (s, rows) => {
       for (const e of s.events) {
@@ -41,7 +41,7 @@ export const action = {
     },
     (s, i, r) => {
       const p = s.players[i]!;
-      return [percent(p.kills, p.shots), r.get('run'), r.get('bank'), r.get('range') || null, p.kills, p.deaths];
+      return [percent(p.kills, p.shots), r.get('run'), r.get('bank'), r.get('range') || null, p.kills, p.hats.length];
     },
   ),
 

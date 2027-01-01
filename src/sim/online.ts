@@ -38,8 +38,8 @@ export const ONE_BULLET: Rules<MatchState, Input, BotMind> = {
     hats: sure.hats,
     bullets: ahead.bullets.map((b) => ({ ...b })),
     players: ahead.players.map((p, i) => {
-      const { alive, hats, kills, deaths, shots, x, y } = sure.players[i]!;
-      return { ...p, alive, hats, kills, deaths, shots, ...(alive ? {} : { x, y }) };
+      const { alive, hats, kills, score, deaths, shots, x, y } = sure.players[i]!;
+      return { ...p, alive, hats, kills, score, deaths, shots, ...(alive ? {} : { x, y }) };
     }),
   }),
   movers: (state) => [...state.players, ...state.bullets],

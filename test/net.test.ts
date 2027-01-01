@@ -87,7 +87,6 @@ for (const [key, press, there, elsewhere] of [
   ['parade', 'point', { aim: 4 }, { aim: 11 }],
   ['snipers', 'fire', { x: 0.1, z: -0.02 }, { x: -0.05, z: 0.03 }],
   ['portrait', 'set', { slot: 2, pick: 3 }, { slot: 0, pick: 1 }],
-  ['portrait', 'swap', { whom: 3 }, { whom: 1 }],
   ['dictation', 'send', { sheet: 2, slot: 1, letters: 1234, sum: 987654321 }, { sheet: 2, slot: 0, letters: 77 }],
   ['dictation', 'toss', { whom: 3 }, { whom: 1 }],
   ['exam', 'send', { turn: 4, value: 1410, slot: 2, letters: 77, sum: 987654321 }, { turn: 4, value: 0, slot: 0, letters: 5 }],

@@ -13,8 +13,8 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 | 1 | Chowany w graty | Kradzież z magazynu, dwóch szukających, cztery miejsca, partia 4:40 zamiast 6:44 | **Zrobione** |
 | 2 | Ostatni gwóźdź | Otwarta dłoń znaczy tylko „bij”, bez łokcia i bez zmyłki z odrywaniem palców | **Zrobione** |
 | 2 | Kłamca | 14 sekund na ruch, a po czasie gra nic nie kładzie, tylko przepada kolejka i 2 punkty. Sprawdza tylko następna osoba, a reszta może zgłosić „Ściema!”. Partia 3 minuty | **Zrobione** |
-| 2 | Portret pamięciowy | Bez podmieniania cudzych portretów. Samo zapamiętanie wystarczy | |
-| 2 | Jeden nabój | Trafienie daje punkty na stałe, a czapki na głowie są tylko premią na końcu. Dłuższy mecz | |
+| 2 | Portret pamięciowy | Bez podmieniania cudzych portretów, a szpiega widać trochę dłużej | **Zrobione** |
+| 2 | Jeden nabój | Trafienie to punkt na stałe, prowadzący (gwiazda nad głową) to trzy, czapka na głowie po gwizdku to jeden. Mecz 2:30 | **Zrobione** |
 | 3 | Golf armatni | Naprawa. Pomiar z 1 stycznia: żeby trafić za pierwszym razem, trzeba puścić przycisk z dokładnością do 33–50 ms, a losowy strzał trafia w 0,1–0,3% prób. Do tego po pudle nic się nie wie, a ostrzał spada bez zapowiedzi | |
 | 4 | Wywiad i artyleria, a z nimi nowy widok mapy | Projekt w `IDEAS.md`. Widok mapy czeka na „tak” | |
 | 5 | Wojna złomów | Widok zza kierownicy, z lusterkiem. Mechaniki wybrane w `IDEAS.md` | |
@@ -26,7 +26,7 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 
 Przy okazji: 90 pytań z `QUESTIONS.md` do Egzaminu i błędy z `BUGS.md`.
 
-**Czas minigier.** 90 sekund było tylko punktem odniesienia. Autor: „nie mamy problemu mieć długiej rozgrywki”. Celuj w 2–4 minuty. Za krótkie są Jeden nabój, Kapral patrzy, Zawody snajperskie i Kto tu jest człowiekiem (80–95 s), a za długi był Chowany (już poprawiony).
+**Czas minigier.** 90 sekund było tylko punktem odniesienia. Autor: „nie mamy problemu mieć długiej rozgrywki”. Celuj w 2–4 minuty. Za krótkie są Kapral patrzy, Zawody snajperskie i Kto tu jest człowiekiem (80–95 s), a za długi był Chowany (już poprawiony).
 
 ## 1. Czeka na wrażenia autora
 

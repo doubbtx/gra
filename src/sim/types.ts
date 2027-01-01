@@ -53,6 +53,8 @@ export type Player = {
   chargeX: number;
   chargeY: number;
   kills: number;
+  /** Punkty za trafienia. Nikt ich już nie zabierze. */
+  score: number;
   deaths: number;
   shots: number;
   unarmedTicks: number;
@@ -98,7 +100,8 @@ export type GameEvent =
   | { type: 'shot'; player: number; x: number; y: number }
   | { type: 'click'; player: number }
   | { type: 'bounce'; x: number; y: number; z: number }
-  | { type: 'hit'; victim: number; shooter: number; bounces: number; x: number; y: number; dirX: number; dirY: number }
+  /** `worth` to punkty dla strzelca. Za siebie samego nie ma nic. */
+  | { type: 'hit'; victim: number; shooter: number; worth: number; bounces: number; x: number; y: number; dirX: number; dirY: number }
   /** Strzał w stos: czapki lecą, generał żyje. */
   | { type: 'knock'; victim: number; shooter: number; count: number; x: number; y: number; z: number }
   | { type: 'bullet'; player: number }
