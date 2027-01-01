@@ -276,6 +276,8 @@ export class World {
       const p = 'player' in e ? state.players[e.player]! : null;
       if (e.type === 'bonk') {
         const o = state.players[e.whom]!;
+        // Po trafieniu prędkość ofiary jest nadana przez klucz lub lecącą część.
+        this.figures[e.whom]!.figure.receiveHit(state.tick, o.vx, o.vy, e.thrown ? 0.62 : 1);
         for (let i = 0; i < 14; i++) this.puff(o.x, 1.95, o.y, 2.6, [LOOK.gold, LOOK.white, '#ffe38a'][i % 3]!, 0.7, 0.07);
         if (e.whom === human) this.shake = 0.9;
       }
@@ -564,7 +566,8 @@ export class World {
     wrench.rotation.set(0.5 + slam * 1.5 + view.bob * (0.8 + Math.sin(time / 70) * 0.5), 0, -0.35 * (1 - slam));
     load.position.y = 1.02 + Math.abs(Math.sin(time / 120)) * 0.03 * Math.min(1, speed);
     const [sin, cos] = [Math.sin(root.rotation.y), Math.cos(root.rotation.y)];
-    figure.pose({ loaded: false, speed, sideSpeed: p.vx * -cos + p.vy * sin, forward: p.vx * sin + p.vy * cos, slope: 0, charging: false, stunned: isStunned(state, p), stack: [], time, dt });
+    figure.pose({ loaded: false, calm: this.calm, hit: figure.hitAt(now), stunLeft: Math.max(0, p.stunUntil - now),
+      speed, sideSpeed: p.vx * -cos + p.vy * sin, forward: p.vx * sin + p.vy * cos, slope: 0, charging: false, stunned: isStunned(state, p), stack: [], time, dt });
   }
 
   /** Własne ręce: klucz w prawej albo część w obu. Przy robocie sięgają do środka ekranu. */

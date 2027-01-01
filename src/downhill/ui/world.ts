@@ -215,9 +215,14 @@ export class World {
       if (e.type === 'seat') {
         this.burst(at(e.player), 9, LOOK.smoke, 3, 0.16, state.players[e.player]!.v * 0.9);
         shake(e.player, 0.35);
-        if (e.on >= 0) shake(e.on, 0.8);
+        if (e.on >= 0) {
+          // Wyrzucony z fotela dostaje prędkość w bok. Oś X drogi biegnie przeciwnie do lokalnej osi X kierowcy.
+          this.men[e.on]!.figure.receiveHit(state.tick, -state.players[e.on]!.vx, 0, 0.8);
+          shake(e.on, 0.8);
+        }
       }
       if (e.type === 'bar') {
+        this.men[e.player]!.figure.receiveHit(state.tick, 0, -1, 1);
         shake(e.player, 0.9);
         this.burst(at(e.player).add(V.set(0, 1, 0)), 10, [LOOK.gold, LOOK.white], 5, 0.1, 4);
       }
@@ -406,7 +411,8 @@ export class World {
     const air = (2 * RULES.leap.up) / RULES.gravity;
     const motion: Motion = flying && !thrown ? { kind: 'jump', at: clamp(0.08 + since / air, 0.08, 0.9) }
       : { kind: 'fall', at: thrown ? clamp(since * 1.6, 0.2, 0.8) : 0.5 + 0.28 * Math.sin(time / 150 + id * 2) };
-    man.figure.pose({ motion, loaded: false, calm: this.calm, holdRight: true, speed: flying && !thrown ? 2.4 : 0, sideSpeed: 0, slope: 0, charging: false, stunned: thrown || !flying, stack: [], time: time + id * 300, dt });
+    const hit = thrown ? man.figure.hitAt(state.tick + ahead / TICK, man.yaw) : undefined;
+    man.figure.pose({ motion, hit, loaded: false, calm: this.calm, holdRight: true, speed: flying && !thrown ? 2.4 : 0, sideSpeed: 0, slope: 0, charging: false, stunned: thrown || !flying, stack: [], time: time + id * 300, dt });
     man.arm.rotation.x = flying ? (hop ? -2.7 : -2.9) : -2.5 + Math.sin(time / 110 + id) * 0.5;
     if (!man.helmet.visible) return;
     road.place(man.helmet, y, x, z + 0.02 + bump, man.yaw);

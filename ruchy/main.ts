@@ -5,7 +5,7 @@ import { GENERALS, OWN, setOwn } from '../src/data/generals.ts';
 import { randomOwn } from '../src/wardrobe/data/own.ts';
 import { BODY_SCALE, CENTRE, centreOf, fallMotion, RULES, TICKS_PER_SECOND, tiltOf, type Fall } from './fall.ts';
 import { UNITS } from '../src/ui/yard.ts';
-import { stride, turnUp, type Motion } from '../src/ui/moves.ts';
+import { HIT_TICKS, hitAt, stride, turnUp, type Motion } from '../src/ui/moves.ts';
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
 const who = $<HTMLSelectElement>('who');
@@ -14,10 +14,12 @@ const ctx = strip.getContext('2d')!;
 const speed = 5;
 const cycle = stride(speed) / speed;
 const step = 1 / 120;
-let mode = 'jump';
+let mode = 'heavy';
+const recoil = HIT_TICKS / TICKS_PER_SECOND;
 const jumpTicks = 1 + 2 * RULES.jumpSpeed / RULES.gravity;
 const fall: Fall = { how: 'ice', since: 0, air: 0, until: RULES.iceStunTicks };
 const duration: Record<string, number> = {
+  light: recoil, heavy: recoil, rear: recoil, sideHit: recoil, stun: 36 / TICKS_PER_SECOND,
   jump: jumpTicks / TICKS_PER_SECOND, land: RULES.landingTicks / TICKS_PER_SECOND,
   fall: 12 / TICKS_PER_SECOND, rise: 14 / TICKS_PER_SECOND, pushup: 22 / TICKS_PER_SECOND,
 };
@@ -72,7 +74,13 @@ function pose(person: Figure, t: number, dt: number) {
     motion = { kind: 'pushup', at };
   }
   const v = length ? 0 : mode === 'idle' ? 0 : mode === 'start' ? Math.min(1, t / 0.19) : mode === 'stop' ? Math.min(1, Math.max(0, (0.25 - t) / 0.19)) : 1;
-  person.pose({ motion, speed: speed * v, sideSpeed: 0, loaded: false, slope: 0, charging: false, stunned: false, stack: [], calm: pressed('calm'), time: t * 1000, dt });
+  const tick = t * TICKS_PER_SECOND;
+  const hit = ['light', 'heavy', 'rear', 'sideHit', 'stun'].includes(mode) ? hitAt({
+    x: mode === 'sideHit' ? 1 : 0, z: mode === 'sideHit' ? 0 : mode === 'rear' ? 1 : -1,
+    force: mode === 'light' ? 0.44 : mode === 'stun' ? 0.75 : 1, tick: 0,
+  }, tick, 0) : undefined;
+  const stunLeft = mode === 'stun' ? Math.max(0, 36 - tick) : 0;
+  person.pose({ motion, hit, stunLeft, speed: speed * v, sideSpeed: 0, loaded: false, slope: 0, charging: false, stunned: stunLeft > 0, stack: [], calm, time: t * 1000, dt });
 }
 
 // Rozbieg przed pierwszą klatką biegu i hamowania. Startujemy z tego samego miejsca w cyklu.
@@ -140,6 +148,8 @@ function frames() {
 }
 for (const button of document.querySelectorAll<HTMLButtonElement>('#mode button')) {
   button.onclick = () => {
+    if (button.value === 'sideHit') set('side', false);
+    else if (mode === 'sideHit') set('side', true);
     mode = button.value;
     for (const other of document.querySelectorAll('#mode button')) other.setAttribute('aria-pressed', String(other === button));
     frames();

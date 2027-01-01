@@ -41,7 +41,7 @@ export function trunk(p: Pace, calm: boolean) {
 
 /** Stopa cofa się względem biodra dokładnie o przebytą drogę, potem pięta idzie w górę.
  * Z pozycji kostki wyliczamy kąty obu odcinków nogi o stałej długości. */
-export function legPose(phase: number, speed: number, power: number, hip: number, back: number, sole: number) {
+export function legPose(phase: number, speed: number, power: number, hip: number, back: number, sole: number, planted = 0) {
   const length = stride(speed);
   const reach = 0.26 * Math.sqrt(power);
   const half = reach / length;
@@ -62,7 +62,7 @@ export function legPose(phase: number, speed: number, power: number, hip: number
     toe = power * wave * (0.32 + 0.69 * kick);
   }
   z *= back;
-  const y = HIP + hip - (ANKLE + sole * Math.min(1, 16 * power) + lift);
+  const y = HIP + hip - (ANKLE + sole * Math.min(1, 16 * power + 16 * planted) + lift);
   return bend(y, z, toe);
 }
 
@@ -141,4 +141,37 @@ export function motionLeg(m: MotionPose, side: number, sole: number) {
   const thigh = planted.thigh - 1.09 * fold + side * m.split;
   const knee = planted.knee + 1.28 * fold;
   return { thigh, knee, ankle: 0.27 * fold - thigh - knee };
+}
+
+/** Kierunek odrzutu na planszy, siła od 0 do 1 i moment kontaktu w krokach symulacji. */
+export type Impact = { x: number; z: number; force: number; tick: number };
+/** Kierunek w układzie postaci. +X w bok, +Z w przód. */
+export type Hit = { side: number; forward: number; force: number; at: number };
+export const HIT_TICKS = 18;
+
+export function hitAt(hit: Impact | undefined, now: number, yaw: number): Hit | undefined {
+  if (!hit) return undefined;
+  const at = (now - hit.tick) / HIT_TICKS;
+  const size = Math.hypot(hit.x, hit.z);
+  if (at < 0 || at >= 1 || size < 1e-6) return undefined;
+  const sin = Math.sin(yaw);
+  const cos = Math.cos(yaw);
+  return {
+    side: (hit.x * cos - hit.z * sin) / size,
+    forward: (hit.x * sin + hit.z * cos) / size,
+    force: clip(hit.force), at,
+  };
+}
+
+/** Najpierw odskakuje głowa, po niej cięższy tułów. Jeden mały powrót i koniec.
+ * Brak informacji o kierunku zostawia samo ugięcie nóg. */
+export function hitPose(hit: Hit | undefined, stunLeft: number, calm: boolean) {
+  const t = hit?.at ?? 1;
+  const power = calm ? 0 : hit?.force ?? 0;
+  const head = power * (0.32 * pulse(t, 0, 0.13, 0.47) - 0.073 * pulse(t, 0.31, 0.54, 0.88));
+  const body = power * (0.43 * pulse(t, 0, 0.24, 0.68) - 0.059 * pulse(t, 0.54, 0.72, 1));
+  const slump = span(stunLeft, 0, 7) * span(t, 0, 0.36);
+  const side = hit?.side ?? 0;
+  const forward = hit?.forward ?? 0;
+  return { hip: -0.145 * slump, pitch: body * forward, roll: -body * side, nod: head * forward, tilt: -head * side, slump };
 }

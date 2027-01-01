@@ -151,6 +151,8 @@ export class World {
       }
       if (e.type === 'shove') {
         const { x, y } = state.players[e.whom]!;
+        const by = state.players[e.player]!;
+        this.men[e.whom]!.figure.receiveHit(state.tick, by.dx, by.dy, 0.68);
         for (let i = 0; i < 6; i++) this.puff(x, y, 1, 2.6, 0.18);
         if (e.whom === human) this.shake = 1;
       }
@@ -222,7 +224,9 @@ export class World {
       const side = p.vx * Math.cos(man.yaw) - p.vy * Math.sin(man.yaw);
       const ahead = p.vx * Math.sin(man.yaw) + p.vy * Math.cos(man.yaw);
       const push = Math.max(0, 1 - (now - p.shoveAt) / 14);
-      man.figure.pose({ loaded: false, calm: this.calm, motion: rise > 0 ? { kind: 'pushup', at: rise } : undefined,
+      man.figure.pose({ loaded: false, calm: this.calm,
+        hit: jailed ? undefined : man.figure.hitAt(now, man.yaw), stunLeft: jailed ? 0 : Math.max(0, p.stunUntil - now),
+        motion: rise > 0 ? { kind: 'pushup', at: rise } : undefined,
         holdRight: frozen || (pushups && !rise) || p.crates > 0 || push > 0, speed: pushups ? 0 : speed, sideSpeed: jailed ? 0 : side, forward: jailed ? 0 : ahead, slope: 0, charging: false, stunned: now < p.stunUntil, stack: [], time: time + id * 300, dt });
       man.arm.rotation.x = frozen ? ARM.up : pushups ? (rise > 0 ? 0 : ARM.shove) : p.crates ? ARM.carry : ARM.shove * Math.sin(push * Math.PI);
       man.crates.visible = p.crates > 0 && !pushups;

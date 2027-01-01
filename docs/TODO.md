@@ -33,7 +33,7 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 
 W Egzaminie są już pytania z `QUESTIONS.md`: 59 z 90, bo reszta powtarzała stare albo była niepewna, i 21 nowych zmyśleń.
 
-**Animacje generałów** robi drugie AI, zlecenie jest w [ANIMACJE.md](ANIMACJE.md). [Punkt 1, czyli bieg](animacje/README.md), jest na stronie od 1 stycznia. **Punkt 2 gotowy do oceny** · [skok, upadek i wstawanie](animacje/skok/README.md). Punkt 3 czeka na decyzję autora. Do czasu końca zlecenia nie zmieniaj `src/ui/figure.ts`, `model.ts` ani `gesture.ts`.
+**Animacje generałów** robi drugie AI, zlecenie jest w [ANIMACJE.md](ANIMACJE.md). Na stronie są już [bieg](animacje/README.md) oraz [skok, upadek i wstawanie](animacje/skok/README.md). **Punkt 3 gotowy do oceny** · [reakcje na cios i ogłuszenie](animacje/cios/README.md). Punkt 4 czeka na decyzję autora. Do czasu końca zlecenia nie zmieniaj `src/ui/figure.ts`, `model.ts` ani `gesture.ts`.
 
 **Czas minigier.** 90 sekund było tylko punktem odniesienia. Autor: „nie mamy problemu mieć długiej rozgrywki”. Celuj w 2–4 minuty. Za krótkie są Kapral patrzy, Zawody snajperskie i Kto tu jest człowiekiem (80–95 s), a za długi był Chowany (już poprawiony).
 

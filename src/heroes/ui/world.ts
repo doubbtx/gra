@@ -295,6 +295,11 @@ export class World {
       const spot = actor.holder.position;
       if (e.type === 'hit') {
         const mine = e.player === human || e.by === human;
+        // Oś Y miasta jest skierowana przeciwnie do osi Z sceny.
+        const by = state.players[e.by];
+        const launched = p.how === 'flung';
+        if (by || launched) actor.figure.receiveHit(state.tick, launched ? p.vx : p.x - by!.x,
+          launched ? -p.vy : by!.y - p.y, Math.min(1, 0.28 + e.power * 0.72));
         this.bleed(spot, e.heavy ? 30 : 9, e.heavy ? 22 : 12, this.actors[e.by]?.holder.position);
         if (e.heavy || e.power > 0.3) this.gore.teeth(spot, e.heavy ? 3 : 1);
         actor.squash = e.heavy ? 1 : 0.6;
@@ -552,7 +557,8 @@ export class World {
       if (!grounded) holder.position.y += Math.sin(time / 420 + id * 1.7) * 0.14 * Math.max(0, 1 - speed * 3);
     }
     const walk = grounded && p.how === 'fly' ? speed * 26 : 0;
-    figure.pose({ loaded: false, speed: walk, sideSpeed: 0, slope: 0, charging: false, stunned: state.tick < p.stun || p.how === 'flung', stack: [], time: time + id * 300, dt });
+    figure.pose({ loaded: false, calm: this.calm, hit: figure.hitAt(state.tick + ahead, yaw),
+      stunLeft: grounded && p.how === 'fly' ? Math.max(0, p.stun - state.tick - ahead) : 0, speed: walk, sideSpeed: 0, slope: 0, charging: false, stunned: state.tick < p.stun || p.how === 'flung', stack: [], time: time + id * 300, dt });
     if (!grounded || p.how !== 'fly') {
       // W powietrzu nogi zwisają albo ciągną się z tyłu.
       const kick = p.how === 'flung' || captor ? Math.sin(time / 60) * 0.8 : 0.12 + Math.min(0.35, speed * 0.6);

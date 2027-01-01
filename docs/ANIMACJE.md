@@ -2,7 +2,7 @@
 
 Autor chce, żeby modele lepiej się ruszały. Poniżej jest, co widać dziś, co zrobić i w jakiej kolejności. Niczego nie trzeba kupować ani nagrywać. Modele są z brył składanych w kodzie, więc ruch też robimy w kodzie, bez plików z animacjami i bez nowych bibliotek.
 
-[Punkt 1, czyli bieg](animacje/README.md), jest na stronie od 1 stycznia. **Punkt 2 gotowy do oceny** · [skok, upadek i wstawanie](animacje/skok/README.md). Punkt 3 czeka na decyzję autora.
+Na stronie są już [bieg](animacje/README.md) oraz [skok, upadek i wstawanie](animacje/skok/README.md). **Punkt 3 gotowy do oceny** · [reakcje na cios i ogłuszenie](animacje/cios/README.md). Punkt 4 czeka na decyzję autora.
 
 ## Stan przed rozpoczęciem prac
 

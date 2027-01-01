@@ -273,7 +273,11 @@ export class World {
         const victim = state.actors[e.victim]!;
         this.fellAt.set(victim.id, state.tick);
         // Pada na plecy w stronę, w którą go pchnięto, więc staje przodem do winnego.
-        if (victim.tape < 0) this.live[victim.id]!.yaw = Math.atan2(-by.faceX, -by.faceY);
+        if (victim.tape < 0) {
+          const view = this.live[victim.id]!;
+          view.yaw = Math.atan2(-by.faceX, -by.faceY);
+          view.figure.receiveHit(state.tick, victim.vx, victim.vy, e.how === 'crate' ? 1 : 0.7);
+        }
         this.shake = Math.max(this.shake, e.how === 'crate' ? 0.14 : victim.tape < 0 ? 0.1 : 0.05);
         for (let i = 0; i < 8; i++) this.puff(victim.x, victim.y, 0.9, 3.2, victim.tape < 0 ? '#fff4d6' : '#c9a06a', 0.4, 0.15);
       }
@@ -434,7 +438,7 @@ export class World {
       const middle = LYING + (CENTRE - LYING) * Math.cos(root.rotation.x) + (fall < 1 && !this.calm ? Math.sin(fall * Math.PI) * 0.5 : 0);
       root.position.set(0, -CENTRE, 0).applyEuler(root.rotation).add(new THREE.Vector3(x, middle, z));
     }
-    view.figure.pose({ motion, loaded: false, speed, pace: speed * TICKS_PER_SECOND / (UNITS * BODY_SCALE), calm: this.calm, holdRight: a.crate >= 0 || out > 0, sideSpeed: 0, forward: speed, slope: 0, charging: false, stunned: false, stack: [], time: time + a.id * 300, dt });
+    view.figure.pose({ motion, hit: stunned ? view.figure.hitAt(now) : undefined, loaded: false, speed, pace: speed * TICKS_PER_SECOND / (UNITS * BODY_SCALE), calm: this.calm, holdRight: a.crate >= 0 || out > 0, sideSpeed: 0, forward: speed, slope: 0, charging: false, stunned: false, stack: [], time: time + a.id * 300, dt });
 
     view.arm.rotation.x = a.crate >= 0 ? CARRY.turn : SHOVE_TURN * Math.min(1, out * 1.6);
     view.arm.scale.set(1 - out * 0.35, shoveStretch(out), shoveStretch(out));

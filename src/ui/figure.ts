@@ -3,7 +3,7 @@ import { GENERALS, type General } from '../data/generals.ts';
 import { stackHeight } from '../sim/match.ts';
 import { bulletMesh, generalModel, HEAD_TOP, HIP, hatMesh, type GeneralModel } from './model.ts';
 import { bake, ball, group, limb, put, tube } from './kit.ts';
-import { ANKLE, advance, armPose, legPose, motionLeg, motionPose, still, trunk, type Motion, type MotionPose } from './moves.ts';
+import { ANKLE, advance, armPose, legPose, motionLeg, motionPose, still, trunk, type Motion, type MotionPose, hitAt, hitPose, HIT_TICKS, type Hit, type Impact } from './moves.ts';
 import { NECK, rig } from './rig.ts';
 import { UNITS } from './yard.ts';
 
@@ -19,6 +19,9 @@ export type Pose = {
   /** Metry modelu na sekundę, gdy plansza ma własną skalę. */
   pace?: number;
   motion?: Motion;
+  hit?: Hit;
+  /** Tylko faktyczne ogłuszenie na ziemi. Pole stunned służy też do innych reakcji. */
+  stunLeft?: number;
   calm?: boolean;
   /** Minigra sama ustawia prawą rękę, np. przy niesieniu. */
   holdRight?: boolean;
@@ -119,6 +122,17 @@ export class Figure {
     if (this.horseshoe) this.horseshoe.visible = on;
   }
 
+  private impact?: Impact;
+
+  receiveHit(tick: number, x: number, z: number, force: number): void {
+    this.impact = { tick, x, z, force };
+  }
+
+  hitAt(now: number, yaw = this.root.rotation.y): Hit | undefined {
+    if (this.impact && (now >= this.impact.tick + HIT_TICKS || now < this.impact.tick - 1)) this.impact = undefined;
+    return hitAt(this.impact, now, yaw);
+  }
+
   pose(p: Pose): void {
     const { armed, empty, free, hat } = this.model;
     this.model.hat.visible = !p.bare;
@@ -141,12 +155,16 @@ export class Figure {
     const back = this.direction;
     const turn = moving ? Math.atan2(-p.sideSpeed * back, Math.max(0.01, forward * back)) : 0;
     this.hips += (THREE.MathUtils.clamp(turn, -1.5, 1.5) - this.hips) * soft;
+    // Upadek i skok prowadzą własne nogi. Odrzut wciąż jest widoczny nad pasem.
+    const hit = p.hit || p.stunLeft ? hitPose(p.hit, p.motion ? 0 : p.stunLeft ?? 0, calm) : undefined;
+    const slump = hit?.slump ?? 0;
+    const hip = body.hip * (1 - slump) + (hit?.hip ?? 0);
     const feet = this.model.general.feet;
     const sole = this.boots?.[0]?.visible ? 0.023 : feet === 'sandals' ? 0.014 : 0.0105;
     for (const [i, joint] of this.joints.legs.entries()) {
       const t = (phase + i * 0.5) % 1;
-      const angles = legPose(t, speed, power, body.hip, back, sole);
-      joint.leg.position.setY(HIP + body.hip).setZ(0);
+      const angles = legPose(t, speed, power * (1 - slump), hip, back, sole, slump);
+      joint.leg.position.setY(HIP + hip).setZ(0);
       joint.leg.rotation.set(angles.thigh, this.hips, 0);
       joint.knee.rotation.x = angles.knee;
       // Długie płetwy i klapki potrzebują mniejszego pochylenia przy wybiciu.
@@ -171,12 +189,20 @@ export class Figure {
     const lean = p.charging && !calm ? 0.5 : body.lean;
     const breath = calm ? 0 : Math.sin(p.time / 420) * 0.008 * (1 - power);
     this.waist.position.set(0, HIP + body.belly + breath, 0);
-    this.waist.rotation.set(lean * this.leanX, body.twist * back, lean * this.leanZ + (p.stunned && !calm ? Math.sin(p.time / 90) * 0.16 : body.roll));
+    this.waist.rotation.set(lean * this.leanX, body.twist * back, lean * this.leanZ + (p.stunned && p.stunLeft === undefined && !p.hit && !calm ? Math.sin(p.time / 90) * 0.16 : body.roll));
     const head = this.joints.head;
     head.rotation.set(body.nod - 0.45 * this.movement.pitch * (calm ? 0 : 1), -body.twist * back * 0.68, -body.roll * 0.7);
     this.waist.scale.setScalar(1);
     this.joints.arms[0]!.shoulder.position.y = 0;
-    if (p.motion && !calm) this.applyMotion(motionPose(p.motion), sole, p.holdRight ?? free.rotation.x !== 0);
+    const holdRight = p.holdRight ?? free.rotation.x !== 0;
+    if (p.motion && !calm) this.applyMotion(motionPose(p.motion), sole, holdRight);
+    if (hit) {
+      if (slump) this.slump(slump, hip, holdRight);
+      this.waist.rotation.x += hit.pitch;
+      this.waist.rotation.z += hit.roll;
+      head.rotation.x += hit.nod;
+      head.rotation.z += hit.tilt;
+    }
     // Zachowaj rodzica i lokalne współrzędne czapki używane m.in. przez Zamianę.
     hat.quaternion.copy(head.quaternion);
     hat.position.set(0, HEAD_TOP - NECK, 0).applyQuaternion(head.quaternion).y += NECK;
@@ -206,6 +232,21 @@ export class Figure {
       hat.position.set(this.swayX * k * (1 + k) * 0.55 + Math.sin(i * 2.7) * 0.05, HEAD_TOP - NECK + 0.08 + (i + 1) * step, Math.cos(i * 1.9) * 0.04);
       hat.rotation.set(Math.sin(i * 2.1) * 0.07, Math.sin(i * 3.7) * 0.5, -this.swayX * k * 0.35 + Math.sin(i * 1.7) * 0.08);
     });
+  }
+
+  private slump(amount: number, hip: number, holdRight: boolean): void {
+    const mix = (a: number, b: number) => a + (b - a) * amount;
+    this.waist.position.y = mix(this.waist.position.y, HIP + hip);
+    this.waist.rotation.x = mix(this.waist.rotation.x, 0.13);
+    this.joints.head.rotation.x = mix(this.joints.head.rotation.x, 0.23);
+    for (const [i, arm] of this.joints.arms.entries()) {
+      if (!i && (this.gun || holdRight)) continue;
+      const { shoulder, elbow, wrist, s } = arm;
+      shoulder.rotation.x = mix(shoulder.rotation.x, 0.54);
+      shoulder.rotation.z = mix(shoulder.rotation.z, s * 0.20);
+      elbow.rotation.x = mix(elbow.rotation.x, 0.24);
+      wrist.rotation.x = mix(wrist.rotation.x, 0.36);
+    }
   }
 
   /** Nakładka na krok. Nie dotyka pozycji, obrotu ani skali nadanych przez minigrę. */
@@ -254,7 +295,7 @@ export class Figure {
   }
 
   /** Lot, upadek na plecy i leżenie. `wall` wypycha ciało z murów. Zwraca, czy jest jeszcze co rysować. */
-  tumble(dt: number, wall?: (body: { x: number; y: number; z: number }) => void, calm?: boolean): boolean {
+  tumble(dt: number, wall?: (body: { x: number; y: number; z: number }) => void, calm?: boolean, hit?: Hit): boolean {
     const f = this.flight;
     if (!f) return false;
     f.life -= dt;
@@ -300,7 +341,7 @@ export class Figure {
     if (calm !== undefined) {
       const at = this.tumbleAt;
       this.pose({ speed: 0, sideSpeed: 0, slope: 0, loaded: this.model.armed.visible, bare: true, stunned: false,
-        charging: false, stack: [], time: 0, dt, calm, motion: { kind: 'fall', at } });
+        charging: false, stack: [], time: 0, dt, calm, hit, motion: { kind: 'fall', at } });
     }
     this.root.rotation.x = -f.tilt;
     // Obrót jest wokół środka ciała, a punkt zaczepienia modelu to stopy.

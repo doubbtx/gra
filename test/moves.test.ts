@@ -5,7 +5,7 @@ import { GENERALS } from '../src/data/generals.ts';
 import { Figure } from '../src/ui/figure.ts';
 import { bodyRadius, generalModel } from '../src/ui/model.ts';
 import { JOINT } from '../src/ui/rig.ts';
-import { ANKLE, HIP, THIGH, advance, armPose, legPose, still, stride, trunk } from '../src/ui/moves.ts';
+import { ANKLE, HIP, THIGH, HIT_TICKS, advance, armPose, hitAt, hitPose, legPose, still, stride, trunk } from '../src/ui/moves.ts';
 
 test('stopa w podporze stoi w miejscu, w przeniesieniu mieści się nad ziemią', () => {
   for (const speed of [0.6, 2.3, 5, 7, 8.7]) for (const back of [-1, 1]) {
@@ -153,4 +153,56 @@ test('ruch kończyn przy upadku nie zmienia toru lotu ani czasu zniknięcia', ()
   }
   assert.ok(onBack);
   assert.equal(moving.flight, null);
+});
+
+test('odrzut zgadza się z kierunkiem na planszy po obrocie postaci i rośnie z siłą', () => {
+  const blow = { x: 0, z: -5, force: 1, tick: 40 };
+  const react = (yaw: number, force = 1) => hitPose(hitAt({ ...blow, force }, 42, yaw), 0, false);
+  const front = react(0);
+  assert.ok(front.nod < front.pitch && front.pitch < 0);
+  assert.equal(react(Math.PI / 2).roll, front.pitch);
+  assert.equal(react(-Math.PI / 2).tilt, -front.nod);
+  assert.equal(react(Math.PI).pitch, -front.pitch);
+  assert.equal(react(0, 0.5).pitch, front.pitch / 2);
+  assert.ok(hitPose(hitAt(blow, 44, 0), 0, false).pitch < front.pitch);
+  assert.equal(hitAt(blow, 39, 0), undefined);
+  assert.equal(hitAt(blow, 40 + HIT_TICKS, 0), undefined);
+  assert.equal(hitAt({ ...blow, z: 0 }, 42, 0), undefined);
+  const calm = hitPose(hitAt(blow, 44, 0), 20, true);
+  assert.ok(!calm.pitch && !calm.nod && !calm.roll && !calm.tilt);
+  assert.equal(hitPose(undefined, 20, false).slump, 1);
+  assert.equal(hitPose(undefined, 0, false).slump, 0);
+});
+
+test('ogłuszenie zgina kolana i opuszcza obie dłonie bez przesuwania stóp ani zajętej ręki', () => {
+  const base = { speed: 0, loaded: false, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time: 0, dt: 0 };
+  for (const general of [GENERALS[2]!, GENERALS[7]!, { ...GENERALS[0]!, girth: 1.12, build: 'closet', back: 'cape', gloves: '#f0c419' } as const]) {
+    const f = new Figure({ generals: [generalModel(general)], hats: [] }, 0, false);
+    const bones = (f.root.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh).skeleton.bones;
+    const pos = (i: number) => bones[i]!.getWorldPosition(new THREE.Vector3());
+    f.pose(base);
+    const hands = [JOINT.leftArm, JOINT.rightArm];
+    const rest = hands.map(i => pos(i + 2));
+    f.receiveHit(10, 0, -1, 0.75);
+    for (let t = 0; t <= 36; t += 0.5) {
+      f.pose({ ...base, hit: f.hitAt(t + 10), stunned: t < 36, stunLeft: 36 - t });
+      f.root.updateMatrixWorld(true);
+      for (const i of [JOINT.leftLeg, JOINT.rightLeg]) {
+        const foot = pos(i + 2);
+        assert.ok(Math.abs(foot.z) < 1e-6 && foot.y >= ANKLE - 1e-6);
+        if (t === 20) assert.ok(bones[i + 1]!.rotation.x > 1.4);
+      }
+      hands.forEach((i, k) => {
+        if (t === 20) assert.ok(pos(i + 2).y < rest[k]!.y - 0.2);
+        if (t === 36) assert.deepEqual(pos(i + 2), rest[k]);
+        const glove = bones[i + 2]!.localToWorld(new THREE.Vector3(0, 0, 0.08));
+        const { x, y, z } = bones[JOINT.body]!.worldToLocal(glove);
+        assert.ok(Math.hypot(x, z) > bodyRadius(general, y) * general.girth + 0.135);
+      });
+    }
+    f.pose({ ...base, holdRight: true, stunned: true, stunLeft: 20 });
+    assert.equal(bones[JOINT.rightArm]!.rotation.x, 0);
+    assert.ok(bones[JOINT.leftArm]!.rotation.x > 0);
+    assert.equal(f.hitAt(12), undefined);
+  }
 });

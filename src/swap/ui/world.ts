@@ -319,6 +319,8 @@ export class World {
       }
       if (e.type === 'parry') {
         const b = state.bodies[e.body]!;
+        const from = state.bodies[e.from]!;
+        this.actors[e.from]!.figure.receiveHit(state.tick, from.x - b.x, from.y - b.y, 0.55);
         spray(b.x + b.aimX * 32, b.y + b.aimY * 32, 48, 10, 5, ['#ffffff', '#ffe08a', '#c3cad6'], 0.3, 0.12);
         if (e.body === mine || e.from === mine) this.shake = Math.max(this.shake, 0.1);
       }
@@ -358,6 +360,7 @@ export class World {
     const x = b.x - dirX * 20;
     const y = b.y - dirY * 20;
     this.burst(x, y, star * (own ? 1.15 : 0.85));
+    this.actors[body]!.figure.receiveHit(state.tick, dirX, dirY, star / WEIGHT.hammer.star);
     this.actors[body]!.squash = Math.min(1, 0.25 + star * 0.7);
     this.shake = Math.max(this.shake, shake * (own ? 1 : 0.35));
     if (own) {
@@ -522,7 +525,8 @@ export class World {
     if (!out && flying && !stopped && flight) motion = { kind: 'fall', at: 1 - (b.flightUntil - now) / flight.total };
     else if (!out && !flying && lying) motion = rise > 0 ? { kind: 'rise', at: rise } : { kind: 'fall', at: 1 };
     figure.pose({
-      motion, calm: this.calm, loaded: false, speed, sideSpeed: still || !standing ? 0 : -b.vx * b.aimY + b.vy * b.aimX, forward: still ? 0 : struggling ? 6 : b.vx * b.aimX + b.vy * b.aimY,
+      motion, calm: this.calm, hit: out ? undefined : figure.hitAt(now, actor.yaw),
+      stunLeft: standing ? Math.max(0, b.stunnedUntil - now) : 0, loaded: false, speed, sideSpeed: still || !standing ? 0 : -b.vx * b.aimY + b.vy * b.aimX, forward: still ? 0 : struggling ? 6 : b.vx * b.aimX + b.vy * b.aimY,
       slope: 0, charging: now < b.dashUntil, stunned: standing && b.stunnedUntil > state.tick, stack: [], time: time + b.id * 300, dt,
     });
     const soft = (rate: number) => (this.calm ? 1 : 1 - Math.exp(-dt * rate));

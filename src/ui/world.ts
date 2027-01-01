@@ -209,6 +209,8 @@ export class World {
       } else if (e.type === 'bounce') {
         for (let i = 0; i < 7; i++) this.emit(1, e.x / UNITS, e.y / UNITS, e.z / UNITS, 3.5, '#ffd27a', 0.35, 0.07);
       } else if (e.type === 'tackle') {
+        const by = state.players[e.player]!;
+        this.figures[e.victim]?.figure.receiveHit(state.tick, by.chargeX, by.chargeY, 0.82);
         for (let i = 0; i < 9; i++) this.emit(0, e.x / UNITS, e.y / UNITS, 0.7, 2.2, '#cdb9ae', 0.55, 0.22);
       } else if (e.type === 'spawn' && e.player !== viewer) {
         const p = state.players[e.player]!;
@@ -222,6 +224,7 @@ export class World {
         for (let i = 0; i < 24; i++) this.emit(1, x, y, 1.4, 4.4, i % 3 ? general.uniform : general.trim, 1.4, 0.16);
         for (let i = 0; i < 8; i++) this.emit(0, x, y, 1.2, 2, '#fff4ea', 0.6, 0.32);
         const slot = this.figures[e.victim];
+        slot?.figure.receiveHit(state.tick, e.dirX, e.dirY, 1);
         if (slot && e.victim !== viewer) slot.figure.launch(x, y, e.dirX * 4.5, e.dirY * 4.5);
       }
     }
@@ -341,7 +344,7 @@ export class World {
     const { figure } = slot;
     const player = state.players[id]!;
     if (!player.alive && figure.flight) {
-      figure.root.visible = figure.tumble(dt, this.keepOut, this.calm);
+      figure.root.visible = figure.tumble(dt, this.keepOut, this.calm, figure.hitAt(state.tick + frame.alpha));
       slot.shield.visible = false;
       return;
     }
@@ -374,7 +377,8 @@ export class World {
       forward: player.vx * player.aimX + player.vy * player.aimY,
       slope: player.slope,
       charging: state.tick < player.chargeUntil,
-      stunned,
+      stunned, hit: figure.hitAt(state.tick + frame.alpha),
+      stunLeft: Math.max(0, player.stunnedUntil - state.tick - frame.alpha),
       stack: player.hats.map((owner) => frame.cast[owner]!),
       time: time + id * 300,
       dt,
@@ -508,7 +512,9 @@ export class World {
     // Własny stos widać tylko tutaj, a trzeba wiedzieć, jak bardzo wystaje.
     const stack = me.hats.map((owner) => frame.cast[owner]!);
     mini.magnet = Boolean(me.magnet);
-    mini.pose({ loaded, speed: 0, sideSpeed: speed * Math.sin(this.step) * 0.25, slope: 0, charging: false, stunned: !me.alive || state.tick < me.stunnedUntil, stack, time, dt });
+    mini.pose({ loaded, calm: this.calm,
+      hit: this.figures[frame.viewer]?.figure.hitAt(state.tick + frame.alpha, Math.atan2(me.aimX, me.aimY)),
+      stunLeft: me.alive ? Math.max(0, me.stunnedUntil - state.tick - frame.alpha) : 0, speed: 0, sideSpeed: speed * Math.sin(this.step) * 0.25, slope: 0, charging: false, stunned: !me.alive || state.tick < me.stunnedUntil, stack, time, dt });
     const tall = 2.35 + stackHeight(stack.length) / UNITS;
     const scale = Math.min(0.21, 1.02 / tall);
     const half = Math.tan((this.handCamera.fov * Math.PI) / 360) * 2;

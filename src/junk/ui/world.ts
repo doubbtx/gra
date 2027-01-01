@@ -196,6 +196,12 @@ export class World {
         const t = stashOf(state.stash).things[e.thing]!;
         this.burst(t.x, t.y, t.kind);
       }
+      if (e.type === 'found' || e.type === 'pellet') {
+        const shooter = state.players[e.player]!;
+        const man = this.men[e.whom]!;
+        const found = e.type === 'found';
+        (found ? man.plain : man.armed).receiveHit(state.tick, shooter.lookX, shooter.lookY, found ? 0.92 : 0.5);
+      }
       if (e.type === 'found') {
         const p = state.players[e.whom]!;
         for (let i = 0; i < 26; i++) this.spray(p.x, 0.4 + Math.random() * 0.8, p.y, 3.4, i % 2 ? LOOK.gold : LOOK.smoke, 0.1, i % 2 === 0);
@@ -335,7 +341,8 @@ export class World {
       figure.root.position.set(x, joy, y);
       figure.root.rotation.y = man.yaw;
       const side = -(p.vx * Math.cos(man.yaw) - p.vy * Math.sin(man.yaw));
-      figure.pose({ loaded: true, speed: shown ? 0 : speed, sideSpeed: shown ? 0 : side, forward: p.vx * Math.sin(man.yaw) + p.vy * Math.cos(man.yaw), slope: boss ? p.tilt : 0, charging: false, stunned: !shown && now < p.stunUntil, stack: [], time: time + id * 300, dt });
+      figure.pose({ loaded: true, calm: this.calm, hit: shown ? undefined : figure.hitAt(now),
+        stunLeft: shown ? 0 : Math.max(0, p.stunUntil - now), speed: shown ? 0 : speed, sideSpeed: shown ? 0 : side, forward: p.vx * Math.sin(man.yaw) + p.vy * Math.cos(man.yaw), slope: boss ? p.tilt : 0, charging: false, stunned: !shown && now < p.stunUntil, stack: [], time: time + id * 300, dt });
     });
   }
 
