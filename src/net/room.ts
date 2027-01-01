@@ -1,6 +1,6 @@
 import { MINIGAMES } from '../campaign/data/minigames.ts';
 import { CAMPAIGN, DEFAULTS, orderSeconds } from '../campaign/data/rules.ts';
-import { botBuy, botOrders, createCampaignBot, remember, type CampaignBot } from '../campaign/sim/bots.ts';
+import { botBuy, botPlans, createCampaignBot, finalOrders, remember, type CampaignBot } from '../campaign/sim/bots.ts';
 import { applyResult, nextArcade, createCampaign, legalOrders, NO_ORDERS, resolve, shop } from '../campaign/sim/campaign.ts';
 import { randomResult } from '../campaign/sim/minigame.ts';
 import type { Buy, CampaignState, MinigameResult, Orders } from '../campaign/sim/types.ts';
@@ -39,7 +39,7 @@ const STALE_MS = 3 * 3_600_000;
 
 type Send = (message: FromServer | number[] | unknown[]) => void;
 /** Człowiek w pokoju. Kto wyszedł w trakcie gry, ma `send` puste, a gra za niego bot. */
-export type Seat = { key: string; wish: Look; look: Look; nick: string; send: Send | null; ready: boolean; orders: Orders | null; buy: Buy | null };
+export type Seat = { key: string; wish: Look; look: Look; nick: string; send: Send | null; ready: boolean; orders: Orders | null; plan: Orders; buy: Buy | null };
 
 type Game = {
   state: CampaignState;
@@ -61,6 +61,8 @@ export class Room {
   private referee: Referee<State, Record<string, number | boolean>> | null = null;
   private batch: number[][][] = [];
   private carry = 0;
+  /** Co ułożyły boty na początku rozkazów, także za tych, którzy mogą wyjść. */
+  private plans: Orders[] = [];
   private shopping = new Set<Seat>();
   private opening = Infinity;
   private now: number;
@@ -100,7 +102,7 @@ export class Room {
     }
     if (this.stage !== 'lobby') return 'playing';
     if (this.seats.length >= CAMPAIGN.maxPlayers) return 'full';
-    const seat: Seat = { key, wish: look, look: fitLook(look, this.seats.map((s) => s.look)), nick: fitNick(nick, this.seats.map((s) => s.nick)), send, ready: false, orders: null, buy: null };
+    const seat: Seat = { key, wish: look, look: fitLook(look, this.seats.map((s) => s.look)), nick: fitNick(nick, this.seats.map((s) => s.nick)), send, ready: false, orders: null, plan: NO_ORDERS, buy: null };
     this.seats.push(seat);
     this.host ??= seat;
     this.options.players = Math.max(this.options.players, this.seats.length);
@@ -165,10 +167,15 @@ export class Room {
         return this.hurry();
       case 'orders':
         if (this.stage !== 'orders') return;
-        seat.orders = message.orders;
+        seat.orders = seat.plan = message.orders;
         seat.ready = true;
         this.update();
+        this.leak(this.seats.indexOf(seat));
         return this.hurry();
+      case 'plan':
+        if (this.stage !== 'orders' || seat.ready) return;
+        seat.plan = message.orders;
+        return this.leak(this.seats.indexOf(seat));
       case 'buy':
         if (this.stage === 'draw' && !seat.ready) seat.buy = message.buy;
         return;
@@ -256,6 +263,8 @@ export class Room {
     seat.send?.({ t: 'campaign', me: this.seats.indexOf(seat), looks, nicks: looks.map((_, id) => this.seats[id]?.nick ?? ''), state, stage: this.stage, seconds, match: this.match });
     if (this.stage === 'draw' && state.round > 1 && state.shops.length && this.opening === Infinity) seat.send?.({ t: 'draw', seconds });
     if (this.stage === 'match') seat.send?.({ t: 'state', state: this.referee!.state });
+    const on = state.players[this.seats.indexOf(seat)]?.spy?.on;
+    if (this.stage === 'orders' && on !== undefined) this.leak(on, seat);
   }
 
   private load(): void {
@@ -308,18 +317,31 @@ export class Room {
       return;
     }
     const seconds = orderSeconds(this.options, this.game!.state.round);
-    for (const seat of this.seats) seat.orders = null;
+    for (const seat of this.seats) [seat.orders, seat.plan] = [null, NO_ORDERS];
+    const { state, bots } = this.game!;
+    this.plans = botPlans(bots, state);
     this.enter('orders', seconds + WAITS.late);
     this.all({ t: 'orders', seconds });
+    for (const { id } of state.players) if (!this.seats[id]?.send) this.leak(id);
+  }
+
+  /** Pokazuje to, co ten gracz właśnie rysuje, wszystkim, którzy mają u niego szpiega, albo tylko jednemu z nich. */
+  private leak(on: number, only?: Seat): void {
+    const seat = this.seats[on];
+    const orders = seat?.send ? seat.plan : this.plans[on] ?? NO_ORDERS;
+    this.seats.forEach((spy, id) => {
+      if ((!only || spy === only) && this.game!.state.players[id]?.spy?.on === on) spy.send?.({ t: 'plan', orders });
+    });
   }
 
   private march(): void {
     const { state, bots } = this.game!;
-    const orders = bots.map((bot, id) => {
+    const given = bots.map((_, id) => {
       const seat = this.seats[id];
       // Kto siedzi w pokoju, ale nic nie wysłał, ten stracił rundę. Za nieobecnych decyduje bot.
-      return seat?.send || seat?.orders ? legalOrders(state, id, seat.orders ?? NO_ORDERS) : botOrders(bot, state, id);
+      return seat?.send || seat?.orders ? legalOrders(state, id, seat.orders ?? NO_ORDERS) : null;
     });
+    const orders = finalOrders(bots, state, this.plans, given);
     resolve(state, orders);
     bots.forEach((bot, id) => remember(bot, state, id));
     const over = state.phase === 'over';

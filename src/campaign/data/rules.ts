@@ -10,7 +10,7 @@ export const CAMPAIGN = {
   /** Tylu żołnierzy pilnuje niczyjej ziemi. Tylko sklepy ktoś obstawił. */
   locals: { land: 0, shop: 1 },
   /** Cena fabryki rośnie o `more` za każdą, którą już się ma. */
-  build: { factory: 5, more: 2, barracks: 4, fort: 3 },
+  build: { factory: 5, more: 2, barracks: 4, battery: 4, fort: 3 },
   /** Tyle zarabia fabryka i tylu żołnierzy dają koszary po każdej minigrze. */
   factoryPay: 2,
   barracksGive: 2,
@@ -22,6 +22,10 @@ export const CAMPAIGN = {
   ground: 2,
   /** Tyle siły dokładają fortyfikacje. */
   fort: 4,
+  /** Ostrzał z baterii: cena, ile prowincji dalej sięga i ilu żołnierzy zabiera tam, gdzie nie ma muru. Skąd padł strzał, to miejsce przez `seen` rund widzą wszyscy. */
+  shell: { price: 1, range: 2, kills: 3, seen: 2 },
+  /** Szpieg siedzi u kogoś tyle następnych rund. */
+  spy: { price: 2, lasts: 2 },
   /** Do tylu jednostek utrzymanie jest za darmo. Potem każde zaczęte `per` kosztuje złotówkę. */
   upkeep: { free: 8, per: 2 },
   /** Tyle najmniej dostaje się po minigrze, nawet gdy armia zjada wszystko. */

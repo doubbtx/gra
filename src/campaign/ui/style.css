@@ -254,6 +254,36 @@ kbd {
   box-shadow: 0 0 0 4px var(--paper), 0 7px 0 rgb(36 31 43 / 0.55);
 }
 
+/* Cały pasek otwiera wysłanie szpiega, a zakładka z boku o tym przypomina. */
+.rank button {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+}
+.rank button .ico {
+  position: absolute;
+  right: -26px;
+  top: 9px;
+  width: 26px;
+  height: 26px;
+  padding: 4px 4px 4px 3px;
+  border-radius: 0 8px 8px 0;
+  background: var(--ink);
+  transition: background 0.15s, color 0.15s;
+}
+.rank button:hover .ico {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+/* W czasie pokazu nikogo się już nie wyśle. */
+.table:not(:has(.hand:not([hidden]))) .rank button {
+  display: none;
+}
+
 /* Zdjęcia z minigier leżą na stole nad mapą */
 .album {
   right: 24px;
@@ -309,6 +339,90 @@ kbd {
   font-weight: 800;
   line-height: 1.15;
 }
+/* Meldunek szpiega pod zdjęciami */
+.intel {
+  right: 24px;
+  top: 74px;
+  display: grid;
+  grid-template-columns: 50px 1fr;
+  column-gap: 8px;
+  align-items: center;
+  width: 232px;
+  padding: 10px 14px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 5px 0 rgb(36 31 43 / 0.4);
+  font-size: 14px;
+  line-height: 1.25;
+  transform: rotate(1.5deg);
+}
+.intel > * {
+  grid-column: 1 / -1;
+}
+.intel em {
+  color: var(--red);
+  font-style: normal;
+  font-weight: 800;
+}
+.intel img {
+  grid-column: 1;
+}
+.intel b {
+  grid-column: 2;
+  font-size: 18px;
+  font-weight: 800;
+}
+.intel ul {
+  display: grid;
+  gap: 3px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
+}
+.intel li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.intel .ico {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--red);
+}
+.intel small {
+  margin-top: 6px;
+  font-size: 13px;
+}
+.whole {
+  position: absolute;
+  right: calc(100% + 18px);
+  bottom: 0;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  pointer-events: auto;
+}
+.whole:hover {
+  background: #3a3342;
+}
+.whole kbd {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  line-height: 1.35;
+}
 .hand {
   right: 26px;
   bottom: 24px;
@@ -316,9 +430,10 @@ kbd {
   align-items: flex-end;
   gap: 20px;
 }
+/* Trochę w prawo, żeby w pokoju nie wchodziła na wyjście. */
 .tip {
   position: fixed;
-  left: 50%;
+  left: 53.5%;
   top: 20px;
   width: max-content;
   padding: 6px 14px 7px;
@@ -405,7 +520,7 @@ kbd {
 .plan .empty {
   align-content: center;
   justify-content: center;
-  background: rgb(36 31 43 / 0.34);
+  background: rgb(36 31 43 / 0.6);
   color: var(--paper);
   box-shadow: none;
   outline: 2px dashed rgb(247 238 223 / 0.8);

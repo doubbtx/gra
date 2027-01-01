@@ -14,11 +14,12 @@ import { CAMPAIGN, DEFAULTS, orderSeconds, payFor } from '../data/rules.ts';
 import { GEAR, SHOP_NAMES } from '../data/shop.ts';
 import { armyText, BUILDINGS, describe, generalName, ONLINE, placeName, SHOP, TEXTS, WAR } from '../data/texts.ts';
 import { MAP_LINES, type MapMoment } from '../data/voices.ts';
-import { botBuy, botOrders, createCampaignBot, remember, type CampaignBot } from '../sim/bots.ts';
+import { botBuy, botPlans, createCampaignBot, finalOrders, remember, type CampaignBot } from '../sim/bots.ts';
 import { applyResult, createCampaign, defenceOf, isCapital, powers, provincesOf, ranking, resolve, shop, unitsOf } from '../sim/campaign.ts';
+import { sees } from '../sim/fog.ts';
 import { oddsOf, randomResult } from '../sim/minigame.ts';
-import type { Buy, CampaignState, Land, MinigameResult, Orders, Unit } from '../sim/types.ts';
-import { Board, type Glow } from './board.ts';
+import type { Building, Buy, CampaignState, Land, MinigameResult, Order, Orders, Unit } from '../sim/types.ts';
+import { Board, type Arrow, type Glow } from './board.ts';
 import { Ceremony, type War } from './ceremony.ts';
 import { armyMark, Hud, type Mark, type Setup } from './hud.ts';
 import { icon } from './icons.ts';
@@ -32,6 +33,8 @@ const LOBBY = 'generaly:pokoj:1';
 const SAVED = 'mapa-prowincji:1';
 /** Gdzie na stole wiszą przywieszki z menu. */
 const SIGNS: Readonly<Record<string, readonly [number, number, number]>> = { war: [1.4, 0, 5.4], photos: [0.5, 0, 10.9], online: [6, 0, 10.9] };
+/** Najwyżej co tyle sekund szpieg donosi o następnej strzałce. */
+const PEEK = 2.5;
 const LEVELS: readonly Difficulty[] = ['easy', 'normal', 'hard'];
 
 /**
@@ -85,6 +88,12 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   let planner: Planner | null = null;
   /** Prowincje tak, jak je teraz widać. W czasie pokazu gonią stan. */
   let view: readonly Land[] = [];
+  /** Które z nich nie są pod mgłą. */
+  let seen: boolean[] = [];
+  /** Rozkazy, które boty ułożyły na początku rundy, i te, które mój szpieg zdążył już podejrzeć. */
+  let plans: readonly Orders[] = [];
+  let peeked: Orders = [];
+  let peekIn = 0;
   /** Siły ataków pokazane na strzałkach w czasie pokazu. */
   let charges: { from: number; to: number; text: string; color: string }[] = [];
   /** Zakup przed minigrą i to, czy grochówka czeka jeszcze na ofiarę. */
@@ -114,6 +123,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     cast = [setup.general, ...rivals(setup.general, setup.players - 1, Math.random)];
     hud.forget();
     bots = state.players.map((p) => createCampaignBot(seed + p.id * 7919));
+    fights = [];
     show();
   }
 
@@ -123,6 +133,22 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     view = state.land;
     charges = [];
     board.show(state, cast);
+    seen = state.land.map(() => true);
+    board.sit(state);
+    board.veil(seen, true);
+    board.smoke([]);
+  }
+
+  /** Prowincje, o które bito się w zeszłej rundzie. */
+  let fights: readonly number[] = [];
+  /** Zaczyna się wojna albo następna runda: mapa obraca się do gracza, a na dalekie kraje opada mgła. */
+  function sitDown(): void {
+    if (state.settings.arcade) return;
+    board.sit(state, me);
+    seen = sees(state, me);
+    board.veil(seen, true);
+    board.smoke(fights);
+    board.spy(state, me);
   }
 
   function saveSetup(): void {
@@ -164,6 +190,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   function beforeMinigame(): void {
     hud.close();
+    sitDown();
     hud.rank(state, cast, powers(state), me);
     announcer.say('draw');
     buying = null;
@@ -297,9 +324,41 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     planner = new Planner(state, me);
     ordering = true;
     secondsLeft = seconds;
+    plans = session ? [] : botPlans(bots, state);
+    peeked = [];
+    peekIn = PEEK;
+    hud.whole = false;
+    sitDown();
+    board.look('seat');
     hud.rank(state, cast, powers(state), me);
     refresh();
     fit();
+  }
+
+  /** Przełącza między własną okolicą a całym stołem. */
+  function zoom(whole = !hud.whole): void {
+    if (!ordering || whole === hud.whole) return;
+    hud.whole = whole;
+    sound.effect('table_glide', 0.5);
+    board.look(whole ? 'map' : 'seat');
+    refresh();
+  }
+
+  /** Szpieg donosi po jednym rozkazie, a gdy podglądany zmienia zdanie, ogląda go od miejsca, w którym coś się zmieniło. */
+  function peek(dt: number): void {
+    const on = state.players[me]!.spy?.on;
+    if (on === undefined) return;
+    peekIn -= dt;
+    const drawn = (session ? session.peek : plans[on]) ?? [];
+    const same = peeked.findIndex((order, i) => JSON.stringify(order) !== JSON.stringify(drawn[i]));
+    if (same >= 0) peeked = peeked.slice(0, same);
+    else if (peekIn > 0 || peeked.length >= drawn.length) return;
+    else {
+      peeked = drawn.slice(0, peeked.length + 1);
+      sound.effect('whisper', 0.35);
+    }
+    peekIn = PEEK;
+    arrows();
   }
 
   const myOrders = (): Orders => planner?.orders ?? [];
@@ -314,26 +373,39 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       for (const id of planner.targets()) glow.set(id, 'open');
       if (selected >= 0) glow.set(selected, 'chosen');
       if (desk.kind === 'march') glow.set(desk.to, 'chosen');
-      board.plan([...draft.marches, ...(desk.kind === 'march' ? [desk] : [])]);
+      if (desk.kind === 'shell') glow.set(desk.at, 'chosen');
       hud.orders(planner, names);
       hud.clock(secondsLeft);
-    } else board.plan([]);
+    }
+    arrows();
     board.highlight(glow);
     pin();
+  }
+
+  /** Strzałki moich rozkazów, a cudze takie, jakie widzi szpieg: bez liczby wojska. */
+  function arrows(): void {
+    if (!ordering || !planner) return board.plan([]);
+    const { draft, desk, orders } = planner;
+    const on = state.players[me]!.spy?.on ?? me;
+    const lines = (list: Orders, color?: string): Arrow[] => list.flatMap((o) => (o.act === 'march' ? [{ from: o.from, to: o.to, ...(color ? { color } : {}) }] : o.act === 'shell' ? [{ from: o.from, to: o.at, high: true, ...(color ? { color } : {}) }] : []));
+    board.plan([...draft.marches, ...lines(orders.filter((o) => o.act === 'shell')), ...lines(peeked, colour(on)), ...(desk.kind === 'march' ? [desk] : desk.kind === 'shell' ? [{ from: desk.from, to: desk.at, high: true }] : [])]);
+    hud.report(state, me, peeked, cast, names);
   }
 
   /** Okienko stoi przy prowincji, o której mówi. Omija te, które można jeszcze kliknąć, i tę, z której rusza wojsko. */
   function pin(): void {
     const at = shown();
-    if (at < 0 || !planner) return;
+    if (!ordering || !planner) return;
     const { desk } = planner;
-    hud.pin(board.project(at, 0.4), [...planner.targets(), ...(desk.kind === 'march' ? [desk.from] : [])].filter((id) => id !== at).map((id) => board.project(id)));
+    if (desk.kind === 'country') return hud.pin(hud.strip(desk.player));
+    if (at < 0) return;
+    hud.pin(board.project(at, 0.4), [...planner.targets(), ...(desk.kind === 'march' || desk.kind === 'shell' ? [desk.from] : [])].filter((id) => id !== at).map((id) => board.project(id)));
   }
   /** Prowincja, o której mówi okienko, albo -1. */
   function shown(): number {
     if (!ordering || !planner || planner.desk.kind === 'none') return -1;
     const { desk } = planner;
-    return desk.kind === 'march' ? desk.to : desk.at;
+    return desk.kind === 'march' ? desk.to : desk.kind === 'country' ? -1 : desk.at;
   }
 
   /** Kwestia generała. Człowiek i jego sprawy mają pierwszeństwo, reszta odzywa się czasem. */
@@ -355,7 +427,8 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
 
   /** `given` to rozkazy wszystkich z serwera. Bez nich za rywali myślą tutejsze boty. */
   async function march(given?: readonly Orders[]): Promise<void> {
-    const orders = given ?? bots.map((bot, id) => (id === me ? myOrders() : botOrders(bot, state, id)));
+    const orders = given ?? finalOrders(bots, state, plans, bots.map((_, id) => (id === me ? myOrders() : null)));
+    board.look('map');
     const placesNow = [...state.places];
     ordering = false;
     planner = null;
@@ -366,6 +439,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     const power = powers(state);
     const past = { ...state, land, phase: 'orders' as const, players: state.players.map((p) => ({ ...p })) };
     resolve(state, orders);
+    fights = state.events.flatMap((e) => (e.type === 'battle' || e.type === 'shell' ? [e.province] : []));
     if (!given) bots.forEach((bot, id) => remember(bot, state, id));
     refresh();
     view = land;
@@ -382,11 +456,13 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
         else at.building = e.what;
         if (e.type === 'build' && e.what === 'factory') power[e.player]! += worth.factory;
       }
+      const open = [...new Set(built.map((e) => e.province))].filter((id) => seen[id]);
       hud.story(WAR.building, WAR.buildingHow, fast);
-      sound.raise();
+      if (open.length) sound.raise();
       // Pieniądze za zadania przyjdą dopiero na końcu.
       for (const p of past.players) p.money = state.players[p.id]!.money - (events.some((e) => e.type === 'task' && e.player === p.id) ? CAMPAIGN.task.pay : 0);
-      await board.raise([...new Set(built.map((e) => e.province))].map((id) => ({ id, land: land[id]! })), 0.8);
+      for (const e of built) if (!seen[e.province]) board.setLand(e.province, land[e.province]!);
+      await board.raise(open.map((id) => ({ id, land: land[id]! })), 0.8);
       hud.rank(past, cast, power, me);
       await board.wait(0.7);
     }
@@ -400,15 +476,32 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       home.tanks -= tanks;
       board.setArmy(from, home);
     }
-    if (moves.length) await Promise.all(moves.map((m) => board.move(m.player, m, m.from, m.province, 0.7)));
+    const open = moves.filter((m) => seen[m.from] || seen[m.province]);
+    if (open.length) await Promise.all(open.map((m) => board.move(m.player, m, m.from, m.province, 0.7)));
     for (const m of moves) {
       const goal = land[m.province]!;
       goal.soldiers += m.soldiers;
       goal.tanks += m.tanks;
       board.setArmy(m.province, goal);
     }
-    const arrows = battles.flatMap((b) => b.parts.map(({ from }) => ({ from, to: b.province, color: colour(b.player) })));
-    board.plan(arrows);
+
+    // Strzelają, gdy wszyscy już stoją na miejscach. O każdym wystrzale wiedzą wszyscy.
+    for (const e of events) {
+      if (e.type !== 'shell') continue;
+      const { player, from, province, fort, killed } = e;
+      const mine = player === me || e.owner === me;
+      hud.story(WAR.shelling, describe(e, names), fast);
+      sound.fire(mine);
+      await board.shell(from, province, fort, mine ? 0.9 : 0.6, () => sound.boom(fort, mine));
+      const goal = land[province]!;
+      goal.fort = false;
+      goal.soldiers -= killed;
+      reveal(province);
+      board.setFort(province, false);
+      board.setArmy(province, goal);
+      await board.wait(mine ? 0.7 : 0.3);
+    }
+    board.plan(battles.flatMap((b) => b.parts.map(({ from }) => ({ from, to: b.province, color: colour(b.player) }))));
     charges = battles.map((b) => ({ from: b.parts[0]!.from, to: b.province, text: `${icon('march')}${b.attack}`, color: colour(b.player) }));
     hud.story(WAR.marching, battles.length ? WAR.marchingHow : WAR.peace, fast);
     if (battles.length) sound.charge();
@@ -427,6 +520,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       const fought = unitsOf(b.met) > 0;
       charges = charges.filter((c) => c.to !== province || c.color !== colour(player));
       board.unplan(province, colour(player));
+      reveal(province);
       await board.battle({ player, parts: b.parts, to: province, left: b.left, won, resisted: fought || b.fort }, mine ? 0.55 : 0.42, () => sound.clash(b.sent.tanks > 0, fought || b.fort, mine));
       sound.verdict(won, b.fort, mine);
       Object.assign(land[province]!, b.left, won ? { owner: player, fort: false } : {});
@@ -462,6 +556,13 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     show();
     if (state.phase === 'over') await finish();
     else beforeMinigame();
+  }
+
+  /** Wynik bitwy znają wszyscy, więc mgła nad tym miejscem się rozchodzi, aż do następnych rozkazów. */
+  function reveal(id: number): void {
+    if (seen[id]) return;
+    seen = seen.map((was, at) => was || at === id);
+    board.veil(seen);
   }
 
   /** Koniec wydawania rozkazów: sami od razu patrzymy, co z nich wyszło, a w pokoju czekamy na resztę. */
@@ -810,18 +911,36 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (!ordering || !planner) return;
     const unit = value as Unit;
     if (act === 'ready') return giveUpTurn();
-    if (act === 'build' && planner.build(value as 'factory' | 'barracks' | 'fort')) sound.raise();
+    if (act === 'table') return zoom();
+    const before = planner.orders.length;
+    if (act === 'build' && planner.build(value as Building | 'fort')) sound.raise();
     if (act === 'recruit') planner.recruit(unit);
     if (act === 'move') planner.move();
+    if (act === 'aim') planner.aim();
+    if (act === 'country') planner.look(Number(value));
     if (act === 'less') planner.step(unit, -1);
     if (act === 'more') planner.step(unit, 1);
     if (act === 'confirm' && planner.confirm()) sound.effect('order_paper',.7);
     if (act === 'cancel') planner.cancel();
     if (act === 'drop') planner.drop(Number(value));
+    if (planner.orders.length > before) carry(planner.orders.at(-1)!);
+    if (planner.orders.length !== before) session?.plan(planner.orders);
     refresh();
     // Okienko i kartki rysują się od nowa, więc klawiatura wraca na ten sam przycisk.
     ui.querySelector<HTMLElement>(`.table button[data-act="${act}"][value="${value}"]:not(:disabled)`)?.focus({ preventScroll: true });
   };
+
+  /** Generał wykonuje rozkaz własną ręką: pcha figurki kijem, a to, co zbudował, wyrasta spod stołu. */
+  function carry(order: Order): void {
+    const { land } = planner!.draft;
+    if (order.act === 'march') void board.push(me, order, order.from, order.to);
+    else if (order.act === 'spy') void board.send(state.players[me]!.capital, state.players[order.player]!.capital);
+    else if (order.act === 'shell') board.tap(order.at);
+    else {
+      board.tap(order.at);
+      void board.raise([{ id: order.at, land: land[order.at]! }], 0.45);
+    }
+  }
 
   function click(id: number): void {
     if (!ordering || !planner?.click(id)) return;
@@ -838,6 +957,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     const capital = isCapital(state, hover);
     const parts = [land.owner < 0 ? 'Niczyja' : land.owner === me ? 'Twoja' : `Ma ją ${names.player(land.owner)}`];
     if (capital) parts.push('Stolica, nie do zabrania');
+    if (!seen[hover]) return hud.hint(board.project(hover, 1.7), names.place(hover), `${parts.join('. ')}. ${WAR.fog}`);
     if (unitsOf(land)) parts.push(armyText(land));
     if (!capital) parts.push(`Obrona ${defenceOf(land)}`);
     if (land.building) parts.push(BUILDINGS[land.building].name);
@@ -879,7 +999,11 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (!ordering || away || !planner) return;
     if (e.key === 'Escape') hud.onAct(planner.desk.kind === 'none' && planner.orders.length ? 'drop' : 'cancel', String(planner.orders.length - 1));
     if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) hud.onAct('confirm', '');
+    if (e.code === 'KeyQ' && !e.repeat) zoom();
   });
+
+  // Kółko do siebie odsuwa kamerę, a od siebie przybliża.
+  canvas.addEventListener('wheel', (e) => zoom(e.deltaY > 0), { passive: true });
 
   function fit(): void {
     const { top, bottom, left } = hud.fit(innerWidth, innerHeight);
@@ -914,7 +1038,11 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       secondsLeft -= dt;
       hud.clock(secondsLeft);
       if (secondsLeft <= 0) giveUpTurn();
+      peek(dt);
       hint();
+      board.point(hover >= 0 ? hover : planner && planner.selected >= 0 ? planner.selected : state.players[me]!.capital);
+      // Okienko jedzie razem z kamerą.
+      if (board.gliding) pin();
     }
     if (session?.shopUntil) {
       const clock = ui.querySelector('.shop-clock');
@@ -932,11 +1060,22 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   /** Liczby nad mapą: wojsko na każdej prowincji i siła ataków na strzałkach. */
   function marks(): void {
     if (state.settings.arcade || state.phase === 'over' || (hud.front.open && page !== 'war')) return hud.marks([]);
-    const list: Mark[] = view.flatMap((land, id) => (unitsOf(land) ? [{ ...board.project(id, 1.05, 2), html: armyMark(land), kind: 'army' as const, color: land.owner < 0 ? '#6f6147' : colour(land.owner) }] : []));
+    const list: Mark[] = view.flatMap((land, id) => (seen[id] && unitsOf(land) ? [{ ...board.project(id, 1.05, 2), html: armyMark(land), kind: 'army' as const, color: land.owner < 0 ? '#6f6147' : colour(land.owner) }] : []));
     for (const { from, to, text, color } of charges) list.push({ ...board.middle(from, to), html: text, kind: 'attack', color });
     if (ordering && planner) for (const m of planner.draft.marches) list.push({ ...board.middle(m.from, m.to), html: armyMark(m), kind: 'attack', color: '#ffbf3a' });
+    if (ordering && planner) {
+      for (const o of planner.orders) if (o.act === 'shell') list.push({ ...board.middle(o.from, o.at, true), html: icon('shell'), kind: 'attack', color: '#ffbf3a' });
+      for (const o of peeked) {
+        const color = colour(state.players[me]!.spy?.on ?? me);
+        if (o.act === 'march') list.push({ ...board.middle(o.from, o.to), html: `${icon('march')}?`, kind: 'attack', color });
+        if (o.act === 'shell') list.push({ ...board.middle(o.from, o.at, true), html: icon('shell'), kind: 'attack', color });
+      }
+    }
     hud.marks(list);
   }
+
+  // Do zrzutów ekranu: stan wojny, który skrypt może podmienić przed rozkazami.
+  if (import.meta.env.DEV) Object.assign(window, { war: { get state() { return state; }, get me() { return me; }, again: () => takeOrders(60) } });
 
   menu();
   wake();

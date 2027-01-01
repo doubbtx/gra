@@ -3,12 +3,13 @@
 // --first 6 znaczy, że pierwszy gracz ma siłę 6, a reszta po 1. Wszystkie siły naraz: --strengths 4,3,2,2,1,1,1,1
 // --map 12 rozgrywa wszystkie wojny na jednej mapie i mówi, jak często wygrywa która stolica.
 // --style peaceful, warlord, builder albo idle zmienia pierwszemu graczowi sposób gry: nie atakuje graczy, nie buduje, tylko buduje albo nic nie robi.
+// --style spy albo gunner każe mu ciągle szpiegować albo strzelać z baterii, a plain nie robić ani jednego, ani drugiego.
 // --set '{"ground":2,"units":{"tank":{"price":3}}}' podmienia liczby z data/rules.ts na jeden pomiar.
 // --first-wits 0 daje pierwszemu graczowi mapę klikaną na oślep, więc widać, ile znaczą decyzje na mapie.
 import { parseArgs } from 'node:util';
 import { isGold, type Medal } from '../src/campaign/data/medals.ts';
 import { CAMPAIGN } from '../src/campaign/data/rules.ts';
-import { botBuy, botOrders, createCampaignBot, remember, type Style } from '../src/campaign/sim/bots.ts';
+import { botBuy, botPlans, createCampaignBot, finalOrders, remember, type Style } from '../src/campaign/sim/bots.ts';
 import { applyResult, armyOf, createCampaign, medals, powers, ranking, resolve, shop, shopFor, sizes, unitsOf } from '../src/campaign/sim/campaign.ts';
 import { mapCount } from '../src/campaign/sim/map.ts';
 import { oddsOf, randomResult } from '../src/campaign/sim/minigame.ts';
@@ -85,7 +86,7 @@ for (let c = 0; c < campaigns; c++) {
     const hits = strengths.map((s) => ({ hits: Math.floor(nextRandom(luck) * 4 * Math.sqrt(s) + nextRandom(luck) * 3), falls: Math.floor(nextRandom(luck) * 6), hats: state.minigame ? 0 : Math.floor(nextRandom(luck) * 5) }));
     applyResult(state, { ...randomResult(luck, strengths.map((s, id) => s * oddsOf(state.kits[id]))), tally: hits });
     if (state.places[0] === 1) minigameWins++;
-    const orders = bots.map((bot, id) => botOrders(bot, state, id));
+    const orders = finalOrders(bots, state, botPlans(bots, state));
     const round = state.round;
     const [landBefore, powerBefore] = [sizes(state), powers(state)];
     for (const p of state.players) {
@@ -101,6 +102,8 @@ for (let c = 0; c < campaigns; c++) {
       if (e.type === 'build') bump(e.what);
       if (e.type === 'recruit') bump(e.unit, e.n);
       if (e.type === 'move') bump('przerzuty');
+      if (e.type === 'shell') bump(e.fort ? 'zburzone mury' : e.killed ? 'trafione ostrzały' : 'puste ostrzały');
+      if (e.type === 'spy') bump('szpiedzy');
       if (e.type === 'task') tasks.get(e.task.key)!.done++;
       if (e.type !== 'battle') continue;
       sum.steps++;

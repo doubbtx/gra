@@ -144,14 +144,14 @@ export function outline(shape: Shape, color: string, width = 0.13, y = RIM + 0.0
   return mesh(points, color, 'glow');
 }
 
-/** Strzałka lecąca łukiem z prowincji do prowincji. */
-export function arrow(from: Flat, to: Flat, color: string, edge: string): THREE.Mesh[] {
+/** Strzałka lecąca łukiem z prowincji do prowincji. Pocisk leci wyżej (`high`). */
+export function arrow(from: Flat, to: Flat, color: string, edge: string, high = false): THREE.Mesh[] {
   const length = Math.hypot(to.x - from.x, to.z - from.z) || 1;
   const dx = (to.x - from.x) / length;
   const dz = (to.z - from.z) / length;
   const start = Math.min(0.45, length * 0.2);
   const stop = length - 0.12;
-  const top = 0.35 + length * 0.16;
+  const top = (0.35 + length * 0.16) * (high ? 2.2 : 1);
   const at = (t: number, side: number, lift: number): [number, number, number] => {
     const along = start + (stop - start) * t;
     return [from.x + dx * along - dz * side, RIM + 0.5 + lift + top * 4 * t * (1 - t), from.z + dz * along + dx * side];
@@ -160,13 +160,13 @@ export function arrow(from: Flat, to: Flat, color: string, edge: string): THREE.
     const points: number[] = [];
     const head = 1 - Math.min(0.45, 0.62 / (stop - start));
     const steps = 9;
-    const w = 0.13 + grow;
+    const w = (high ? 0.06 : 0.13) + grow;
     for (let i = 0; i < steps; i++) {
       const a = (head * i) / steps - (i === 0 ? grow / length : 0);
       const b = (head * (i + 1)) / steps;
       points.push(...at(a, -w, lift), ...at(b, w, lift), ...at(b, -w, lift), ...at(a, -w, lift), ...at(a, w, lift), ...at(b, w, lift));
     }
-    const h = 0.36 + grow * 1.7;
+    const h = (high ? 0.22 : 0.36) + grow * 1.7;
     points.push(...at(head - grow / length, -h, lift), ...at(head - grow / length, h, lift), ...at(1 + (grow * 2) / length, 0, lift));
     return mesh(points, paint, 'glow');
   };

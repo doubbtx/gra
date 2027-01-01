@@ -115,7 +115,54 @@ function barracksMesh(): THREE.Group {
   for (let i = 0; i < 5; i++) root.add(put(ball(0.075, i % 2 ? '#c8b385' : '#b7a273', 'matte', [1.3, 0.7, 0.9], 0), 0.38 + (i % 3) * 0.13, 0.05 + Math.floor(i / 3) * 0.09, 0.36));
   return bake(root, { vary: 0.05 });
 }
-export const buildingMesh = (what: Building): THREE.Group => (what === 'factory' ? factoryMesh() : barracksMesh());
+/** Bateria: gruba haubica za workami, skrzynki z pociskami i nikogo, kto czytał instrukcję. */
+function batteryMesh(): THREE.Group {
+  const root = group(
+    put(tube(0.56, 0.6, 0.05, '#8a7a5c', 'matte', 10), 0, 0.02, 0),
+    limb([0, 0.3, -0.18], [0, 0.78, 0.5], 0.085, '#3a4030', 'shiny', 10),
+    limb([0, 0.7, 0.39], [0, 0.82, 0.55], 0.115, '#2b2430', 'shiny', 10),
+    put(box(0.3, 0.24, 0.34, '#59633f'), 0, 0.27, -0.12, -0.6),
+    put(box(0.56, 0.34, 0.04, '#6b764a'), 0, 0.42, 0.12, -0.25),
+    limb([-0.08, 0.16, -0.2], [-0.3, 0.05, -0.56], 0.045, '#4c5434', 'matte', 6),
+    limb([0.08, 0.16, -0.2], [0.3, 0.05, -0.56], 0.045, '#4c5434', 'matte', 6),
+  );
+  for (const x of [-0.25, 0.25]) root.add(put(tube(0.2, 0.2, 0.09, '#2b2430', 'matte', 12), x, 0.21, -0.02, 0, 0, Math.PI / 2), put(tube(0.1, 0.1, 0.1, '#d9a441', 'shiny', 8), x, 0.21, -0.02, 0, 0, Math.PI / 2));
+  for (let i = 0; i < 9; i++) {
+    const angle = -1.25 + i * 0.31;
+    root.add(put(ball(0.1, i % 2 ? '#c8b385' : '#b7a273', 'matte', [1.35, 0.75, 0.9], 0), Math.sin(angle) * 0.56, 0.07, Math.cos(angle) * 0.56, 0, angle, 0));
+    if (i % 2) root.add(put(ball(0.09, '#c8b385', 'matte', [1.35, 0.75, 0.9], 0), Math.sin(angle) * 0.55, 0.18, Math.cos(angle) * 0.55, 0, angle, 0));
+  }
+  root.add(put(box(0.3, 0.16, 0.2, WOOD), -0.48, 0.1, -0.22, 0, 0.4, 0));
+  for (const x of [-0.56, -0.47, -0.38]) root.add(put(tube(0, 0.035, 0.14, '#d9a441', 'shiny', 6), x, 0.25, -0.22));
+  return bake(root, { vary: 0.05 });
+}
+const BUILDING = { factory: factoryMesh, barracks: barracksMesh, battery: batteryMesh } as const;
+export const buildingMesh = (what: Building): THREE.Group => BUILDING[what]();
+
+/** Szpieg: prochowiec po kostki, kapelusz na oczy i gazeta z dziurami. */
+export const agentMesh = (): THREE.Group => bake(group(
+  put(tube(0.17, 0.18, 0.045, '#f1e7d2', 'matte', 9), 0, 0.02, 0),
+  put(tube(0.09, 0.17, 0.42, '#3a3342', 'matte', 8), 0, 0.25, 0),
+  put(ball(0.095, '#e8b48c'), 0, 0.52, 0.01),
+  put(tube(0.17, 0.18, 0.025, '#241f2b', 'matte', 10), 0, 0.57, 0),
+  put(tube(0.09, 0.11, 0.1, '#241f2b', 'matte', 9), 0, 0.63, 0),
+  put(box(0.19, 0.035, 0.02, '#241f2b', 'shiny'), 0, 0.525, 0.095),
+  put(box(0.3, 0.22, 0.02, '#f7eedf'), 0, 0.33, 0.17, -0.2),
+), { shadows: true });
+
+/** Mgła wojny nad prowincją: kłęby na wszystkich polach poza środkowym, więc widać kolor ziemi i czapkę właściciela. */
+export function cloudMesh(shape: Shape, id: number): THREE.Group {
+  const root = group();
+  shape.spots.forEach(({ x, z }, i) => {
+    if (!i) return;
+    for (let k = 0; k < 2; k++) {
+      const size = 0.3 + noise(id, i, k + 30) * 0.14;
+      const angle = k * 3.1 + noise(id, i, 40) * 6;
+      root.add(put(ball(size, k ? '#8f95b3' : '#a3a8c4', 'matte', [1.4, 0.55, 1.15], 1), x + Math.sin(angle) * 0.22, RIM + 0.36 + noise(id, i, k + 50) * 0.14, z + Math.cos(angle) * 0.2));
+    }
+  });
+  return bake(root, { vary: 0.02, shadows: false });
+}
 
 /** Najwyżej tylu żołnierzy i tyle czołgów stoi na prowincji. Dokładną liczbę mówi znaczek nad nimi. */
 const CROWD = { soldiers: 6, tanks: 2 };

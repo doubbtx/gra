@@ -6,16 +6,16 @@ import { plain } from '../../ui/plain.ts';
 import { MINIGAMES } from '../data/minigames.ts';
 import { CAMPAIGN } from '../data/rules.ts';
 import { GEAR, SHOP_NAMES, SOUP } from '../data/shop.ts';
-import { BUILDINGS, landText, ONLINE, orderText, orderWords, powerText, SHOP, taskText, TEXTS, UNITS, WAR } from '../data/texts.ts';
-import { armyOf, canBuild, canRecruit, isCapital, landOf, priceOf, shopFor, unitsOf } from '../sim/campaign.ts';
+import { BUILDINGS, landText, ONLINE, type Names, orderText, orderWords, powerText, SHOP, taskText, TEXTS, UNITS, WAR } from '../data/texts.ts';
+import { canBuild, canRecruit, isCapital, landOf, priceOf, shopFor, unitsOf } from '../sim/campaign.ts';
+import { wasWatched } from '../sim/fog.ts';
 import { progressOf } from '../sim/tasks.ts';
 import { icon, type Icon } from './icons.ts';
 import type { Planner } from './planner.ts';
-import type { Army, Buy, CampaignState } from '../sim/types.ts';
+import type { Army, Buy, CampaignState, Orders } from '../sim/types.ts';
 
 export type Setup = { general: number; players: number; level: number };
 export type Portraits = { generals: string[]; hats: string[]; heads: string[] };
-export type Names = { player: (id: number) => string; victim: (id: number) => string; place: (id: number) => string };
 /** Znaczek nad mapą: wojsko prowincji w kolorze właściciela albo siła ataku na strzałce. */
 type Spot = { x: number; y: number };
 export type Mark = Spot & { html: string; kind: 'army' | 'attack'; color: string };
@@ -38,6 +38,7 @@ export class Hud {
   private readonly album: HTMLElement;
   private readonly round: HTMLElement;
   private readonly secret: HTMLElement;
+  private readonly intel: HTMLElement;
   private readonly hand: HTMLElement;
   private readonly pop: HTMLElement;
   private readonly panel: HTMLElement;
@@ -63,6 +64,7 @@ export class Hud {
         <ol class="rank" hidden></ol>
         <ul class="album" hidden></ul>
         <aside class="secret" hidden></aside>
+        <aside class="intel" hidden></aside>
         <section class="hand" hidden></section>
         <section class="pop" hidden aria-live="polite"></section>
         <section class="panel" hidden aria-live="polite"></section>
@@ -77,6 +79,7 @@ export class Hud {
     this.album = find('.album');
     this.round = find('.round');
     this.secret = find('.secret');
+    this.intel = find('.intel');
     this.hand = find('.hand');
     this.pop = find('.pop');
     this.panel = find('.panel');
@@ -127,7 +130,7 @@ export class Hud {
 
   /** Zabiera ze stołu wszystko poza rankingiem i zdjęciami. */
   private tidy(): void {
-    this.panel.hidden = this.card.hidden = this.pop.hidden = this.hand.hidden = this.secret.hidden = true;
+    this.panel.hidden = this.card.hidden = this.pop.hidden = this.hand.hidden = this.secret.hidden = this.intel.hidden = true;
   }
 
   /** Czekanie w trakcie kampanii: `ready` z `all` osób już kliknęło. */
@@ -186,8 +189,8 @@ export class Hud {
       const name = plain(GENERALS[general]!.name);
       const money = SHOP.money(state.players[id]!.money);
       const place = order.findIndex((other) => power[other] === power[id]) + 1;
-      const label = `${place}. ${arcade ? `${name}: ${power[id]} pkt` : `${name}. ${WAR.power}: ${powerText(power[id]!)}, ${landText(landOf(state, id).length)}, wojsko: ${armyOf(state, id)}, ${money}`}`;
-      const html = `<i>${place}</i><img src="${this.art.heads[general]}" alt="" width="50" height="50"><span>${name}${arcade ? '' : `<small>${money}</small>`}</span><b>${power[id]}</b>`;
+      const label = `${place}. ${arcade ? `${name}: ${power[id]} pkt` : `${name}. ${WAR.power}: ${powerText(power[id]!)}, ${landText(landOf(state, id).length)}, ${money}`}`;
+      const html = `<i>${place}</i><img src="${this.art.heads[general]}" alt="" width="50" height="50"><span>${name}${arcade ? '' : `<small>${money}</small>`}</span><b>${power[id]}</b>${!arcade && id !== human && state.phase === 'orders' ? `<button type="button" data-act="country" value="${id}" aria-label="${WAR.spyOn(name)}">${icon('spy')}</button>` : ''}`;
       if (before.html !== html) li.innerHTML = html;
       // Zmieniona potęga podskakuje, bo w czasie pokazu patrzy się na mapę.
       if (before.power >= 0 && before.power !== power[id]) li.querySelector('b')!.animate([{ scale: 1.7 }, { scale: 1 }], { duration: 450, easing: 'ease-out' });
@@ -300,6 +303,8 @@ export class Hud {
     this.shelfHtml = root.innerHTML = html;
   }
 
+  /** Czy widać teraz cały stół, a nie tylko własną okolicę. */
+  whole = false;
   /** Ile kartek z rozkazami leżało przed chwilą. Nowa wjeżdża z ręki. */
   private dealt = 0;
   /** Rozkazy: kartka z tajnym zadaniem, trzy kartki z rozkazami, kasa i okienko przy wybranej prowincji. */
@@ -315,20 +320,42 @@ export class Hud {
     const slots = WAR.empty.slice(0, CAMPAIGN.orders).map((empty, i) => {
       const order = orders[i];
       if (!order) return `<li class="empty">${empty}</li>`;
-      const sign: Icon = order.act === 'build' ? order.what : order.act === 'recruit' ? order.unit : 'march';
-      const [what, where] = orderWords(order, names.place, own);
-      return `<li class="${i >= this.dealt ? 'new' : ''}" title="${plain(orderText(order, names.place, own))}">${icon(sign)}${order.act === 'march' ? `<em>${armyMark(order)}</em>` : ''}<b>${what}</b><span>${plain(where)}</span><button type="button" data-act="drop" value="${i}" aria-label="${TEXTS.undo}">×</button></li>`;
+      const sign: Icon = order.act === 'build' ? order.what : order.act === 'recruit' ? order.unit : order.act;
+      const [what, where] = orderWords(order, names, own);
+      return `<li class="${i >= this.dealt ? 'new' : ''}" title="${plain(orderText(order, names, own))}">${icon(sign)}${order.act === 'march' ? `<em>${armyMark(order)}</em>` : ''}<b>${what}</b><span>${plain(where)}</span><button type="button" data-act="drop" value="${i}" aria-label="${TEXTS.undo}">×</button></li>`;
     });
     this.dealt = orders.length;
     const had = task && progressOf(state, me, task);
     this.secret.innerHTML = `<em>${WAR.task}</em>${task ? `<b>${plain(taskText(task, names.victim))}</b><span>${had === null ? '' : `${WAR.had(had, task.n)} `}${WAR.taskPay}</span>` : `<span>${WAR.noTask}</span>`}`;
     // Podpowiedź na początek wojny, dopóki gracz niczego nie zrobi.
-    const tip = state.round <= 2 && desk.kind === 'none' && !orders.length ? WAR.hint : '';
+    const tip = desk.kind !== 'none' || orders.length ? '' : state.round <= 2 ? WAR.hint : wasWatched(state, me) ? WAR.watched : '';
     this.hand.innerHTML = `${tip ? `<p class="tip">${tip}</p>` : ''}
+      <button type="button" class="whole" data-act="table" aria-pressed="${this.whole}">${this.whole ? WAR.closer : WAR.whole}<kbd>Q</kbd></button>
       <ol class="plan">${slots.join('')}</ol>
       <div class="end"><small>${WAR.income(income)}</small><p class="cash"><b>${draft.money}</b> zł</p><button type="button" class="press" data-act="ready">${TEXTS.ready} <span class="clock" role="timer"></span></button></div>`;
     this.pop.hidden = desk.kind === 'none';
     this.pop.innerHTML = this.desk(planner, names);
+  }
+
+  /** Meldunek szpiega: czyj to kraj, jakie ma zadanie i co właśnie rysuje. Null chowa kartkę. */
+  report(state: CampaignState, me: number, seen: Orders, cast: readonly number[], names: Names): void {
+    const { spy } = state.players[me]!;
+    this.intel.hidden = !spy;
+    if (!spy) return;
+    const { task } = state.players[spy.on]!;
+    const own = (id: number) => state.land[id]!.owner === spy.on;
+    const shown = seen.filter((o) => o.act === 'march' || o.act === 'shell');
+    const html = `<em>${WAR.report}</em><img src="${this.art.heads[cast[spy.on]!]}" alt="" width="50" height="50"><b>${plain(names.player(spy.on))}</b>
+      <p>${task ? `<strong>${WAR.hasTask}</strong> ${plain(taskText(task, names.victim))}` : WAR.noTask}</p>
+      ${shown.length ? `<ul>${shown.map((o) => `<li>${icon(o.act === 'shell' ? 'shell' : 'march')}${plain(orderText(o, names, own))}</li>`).join('')}</ul>` : `<small>${WAR.spyNothing}</small>`}
+      ${spy.until === state.round ? `<small>${WAR.spyLast}</small>` : ''}`;
+    if (this.intel.innerHTML !== html) this.intel.innerHTML = html;
+  }
+
+  /** Prawy brzeg paska tego gracza w rankingu, na ekranie. */
+  strip(player: number): Spot {
+    const { right, top, height } = this.strips[player]!.getBoundingClientRect();
+    return { x: right - 30 * this.zoom, y: top + height / 2 };
   }
 
   /** Okienko przy prowincji: co można zrobić z tym, co właśnie jest wybrane. */
@@ -338,7 +365,24 @@ export class Hud {
     const head = (title: string, text = '') => `<button type="button" class="close" data-act="cancel" aria-label="${TEXTS.close}">×</button><h2>${plain(title)}</h2>${text ? `<p>${plain(text)}</p>` : ''}`;
     const step = (unit: 'soldier' | 'tank', n: number, most: number, least = 0) => `<div class="step"><button type="button" data-act="less" value="${unit}" aria-label="Mniej" ${n > least ? '' : 'disabled'}>−</button><b title="${UNITS[unit].name}, najwyżej ${most}">${icon(unit)}${n}</b><button type="button" data-act="more" value="${unit}" aria-label="Więcej" ${n < most ? '' : 'disabled'}>+</button></div>`;
     const confirm = (text: string) => `<button type="button" class="yes" data-act="confirm">${text}</button>`;
-    if (desk.kind === 'closed') return head(names.place(desk.at), WAR[desk.why]);
+    const spyOn = (player: number) => {
+      const { spy } = CAMPAIGN;
+      const sent = planner.spying;
+      return `<button type="button" class="tool" data-act="country" value="${player}" ${full || sent || draft.money < spy.price ? 'disabled' : ''}>${icon('spy')}<b>${WAR.spy}</b><small>${plain(names.player(player))}</small><em>${SHOP.money(spy.price)}</em></button>`;
+    };
+    if (desk.kind === 'closed') {
+      const { owner } = state.land[desk.at]!;
+      return `${head(names.place(desk.at), `${planner.seen[desk.at] ? '' : `${WAR.fog} `}${WAR[desk.why]}`)}${owner >= 0 ? `<div class="tools">${spyOn(owner)}</div>` : ''}`;
+    }
+    if (desk.kind === 'country') {
+      const { spy } = state.players[me]!;
+      const note = planner.spying ? WAR.spySent : full ? WAR.full : `${spy?.on === desk.player ? `${WAR.spyIn(names.player(desk.player))}. ` : ''}${WAR.spyHow}`;
+      return `${head(WAR.spyOn(names.player(desk.player)), note)}${planner.spying || full ? '' : `<div class="act"><button type="button" class="yes" data-act="confirm" ${draft.money < CAMPAIGN.spy.price ? 'disabled' : ''}>${WAR.spySend}</button></div>`}`;
+    }
+    if (desk.kind === 'shell') {
+      const { fort, soldiers } = draft.land[desk.at]!;
+      return `${head(WAR.shellAt(names.place(desk.at)), WAR.shellWill(fort, soldiers))}<div class="act"><button type="button" class="yes" data-act="confirm" ${draft.money < CAMPAIGN.shell.price ? 'disabled' : ''}>${WAR.fire}</button></div>`;
+    }
     if (desk.kind === 'recruit') return `${head(`${UNITS[desk.unit].name}: ${names.place(desk.at)}`, UNITS[desk.unit].how)}<div class="act">${step(desk.unit, desk.n, desk.most, 1)}${confirm(WAR.recruit(desk.n * CAMPAIGN.units[desk.unit].price))}</div>`;
     if (desk.kind === 'march') {
       const odds = planner.odds();
@@ -350,12 +394,14 @@ export class Hud {
     }
     const { at } = desk;
     if (desk.moving) return head(names.place(at), WAR.moveTo);
+    if (desk.aiming) return head(names.place(at), WAR.aim);
     const land = draft.land[at]!;
     const tool = (act: string, value: string, sign: Icon, name: string, price: number, how: string, title: string) =>
       `<button type="button" class="tool" data-act="${act}" value="${value}" title="${title}" ${full || price > draft.money ? 'disabled' : ''}>${icon(sign)}<b>${name}</b><small>${how}</small>${price ? `<em>${SHOP.money(price)}</em>` : ''}</button>`;
     const tools = [
-      ...(['factory', 'barracks', 'fort'] as const).filter((what) => canBuild(state, draft, at, what)).map((what) => tool('build', what, what, BUILDINGS[what].name, priceOf(draft.land, me, what), BUILDINGS[what].short, BUILDINGS[what].how)),
+      ...(['factory', 'barracks', 'battery', 'fort'] as const).filter((what) => canBuild(state, draft, at, what)).map((what) => tool('build', what, what, BUILDINGS[what].name, priceOf(draft.land, me, what), BUILDINGS[what].short, BUILDINGS[what].how)),
       ...(canRecruit(state, draft, at) ? (['soldier', 'tank'] as const).map((unit) => tool('recruit', unit, unit, UNITS[unit].name, CAMPAIGN.units[unit].price, UNITS[unit].short, UNITS[unit].how)) : []),
+      ...(planner.armed(at) ? [tool('aim', '', 'shell', WAR.shell, CAMPAIGN.shell.price, WAR.shellHow, BUILDINGS.battery.how)] : []),
       ...(unitsOf(land) ? [tool('move', '', 'march', WAR.move, 0, WAR.moveHow, WAR.moveHow)] : []),
     ];
     const here = [...(land.building ? [BUILDINGS[land.building].name] : []), ...(land.fort ? [BUILDINGS.fort.name] : [])];
@@ -437,7 +483,8 @@ export class Hud {
     if (this.label.innerHTML !== html) this.label.innerHTML = html;
     const half = this.label.offsetWidth / 2 + 8;
     const x = Math.min(innerWidth / this.zoom - half, Math.max(half, at.x / this.zoom));
-    const y = Math.max(this.label.offsetHeight + 8, at.y / this.zoom);
+    // Nie wchodzi na podpowiedź u góry.
+    const y = Math.max(this.label.offsetHeight + 62, at.y / this.zoom);
     this.label.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
   }
 }

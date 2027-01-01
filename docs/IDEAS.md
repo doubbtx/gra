@@ -4,8 +4,7 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 
 | Projekt | Stan |
 |---|---|
-| Wywiad i artyleria, Wojna złomów, Zamach na ministra, na końcu wykończenia w Nadgenerałach | **Zatwierdzone 28 grudnia.** Kolejność jest w `TODO.md` |
-| Widok mapy zza stołu i mgła wojny | Pomysł autora z 1 stycznia, oceniony niżej, czeka na „tak” |
+| Wojna złomów, Zamach na ministra, na końcu wykończenia w Nadgenerałach | **Zatwierdzone 28 grudnia.** Kolejność jest w `TODO.md` |
 | Pociąg pancerny, Okręt podwodny | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
@@ -18,34 +17,6 @@ Do realizacji później, bez zmiany ustalonej kolejności.
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 # Zatwierdzone
-
-## Wielka wojna: wywiad i artyleria (autor się zgodził)
-
-**Wywiad.** Rozkaz „Szpieg” za 2 zł, na wybrane państwo. W następnej rundzie, gdy wszyscy wydają rozkazy, **widać na żywo strzałki, które ta osoba właśnie rysuje**, bez liczby wojska, i jej tajne zadanie. Podglądany dowiaduje się dopiero po rundzie, że ktoś patrzył, ale nie kto. Bronić się można tylko zmyłką: narysować jedno i zmienić w ostatniej sekundzie. Szpieg zajmuje jeden z trzech rozkazów, więc kosztuje też czas.
-
-**Artyleria.** Budynek „Bateria” za 5 zł, zamiast fabryki albo koszar. Widać go na mapie, więc sąsiad ma się czego czepiać. Rozkaz „Ostrzał” za 2 zł sięga dwie prowincje dalej i trafia po przerzutach, a przed bitwami: burzy mur, a gdzie muru nie ma, zabiera dwóch żołnierzy. Sama ziemi nie zdobywa. Kto wymaszerował, temu nic nie zrobi.
-
-**Balans:** nowe boty `spy` i `gunner` nie mogą wygrywać częściej niż zwykły, a samotny lider ma dalej wygrywać około jednej wojny na cztery.
-
-## Wielka wojna: widok zza stołu i mgła wojny (pomysł autora, czeka na „tak”)
-
-Autor: „widzimy więcej swoich rzeczy bliżej, może więcej prowincji zrobić i swojego generała przy stole, żeby było odczucie wydawania rozkazów, fog of war, fajnie zbalansować, ale żeby to nie było jakieś trudne”. Mamy być skupieni na granicach własnego państwa i wiedzieć, co dzieje się dalej, „tylko nie za dużo, chyba że coś tam mamy”.
-
-**Ocena: dobry pomysł, i daje sens wywiadowi.** Dziś każdy widzi wszystko, więc szpieg nie miałby czego sprzedawać.
-
-1. **Siedzisz przy stole.** Kamera jest nisko, za plecami własnego generała, a mapa jest obrócona tak, że własne państwo leży najbliżej. Rozkaz to ruch ręki: generał pcha figurkę kijem, stawia budynek, przybija pieczątkę. Kółko myszy albo Q pokazuje cały stół.
-2. **Trzy poziomy wiedzy, bez nowych zasad do nauczenia:**
-
-| Gdzie | Co widać |
-|---|---|
-| Własne prowincje i wszystko, co z nimi graniczy | Wszystko, jak teraz |
-| Dalej | Kolor właściciela i dym tam, gdzie była bitwa. Wojsko i budynki pod chmurką |
-| Tam, gdzie masz szpiega albo skąd strzela bateria | Wszystko, na dwie rundy |
-
-3. **Jawne zostają** ranking, potęga i wyniki bitew. Inaczej nie wiadomo, na kogo się zmówić, a o to są kłótnie na Discordzie.
-4. **Prowincji na razie tyle samo (32).** Przy ośmiu graczach, trzech rozkazach i ośmiu rundach więcej ziemi znaczyłoby mniej wojen: każdy miałby co brać bez bicia się. Wrażenie większej mapy da zbliżenie. Gdyby po pograniu było za ciasno, następny krok to 40 prowincji i cztery rozkazy, razem.
-
-**Balans:** boty muszą dostać tę samą mgłę, inaczej oszukują. Lider ma dalej wygrywać około jednej wojny na cztery.
 
 ## Wojna złomów (pomysł autora: każdy buduje swoje auto, a potem bitwa)
 

@@ -196,9 +196,13 @@ export class Session {
         this.shopUntil = 0;
         this.begin(m.match);
         return this.push(m);
+      case 'plan':
+        this.peek = m.orders;
+        return;
       case 'result':
       case 'orders':
       case 'march':
+        if (m.t !== 'result') this.peek = [];
         return this.push(m);
       default:
         return;
@@ -242,6 +246,9 @@ export class Session {
   start = (): void => this.say({ t: 'start' });
   lobby = (): void => this.say({ t: 'lobby' });
   buy = (buy: Buy | null): void => this.say({ t: 'buy', buy });
+  /** Co rysuje ten, u kogo siedzi mój szpieg. */
+  peek: Orders = [];
+  plan = (orders: Orders): void => this.say({ t: 'plan', orders });
   orders = (orders: Orders): void => this.say({ t: 'orders', orders });
   options = (options: Options): void => this.say({ t: 'options', options });
   rename(nick: string): void {

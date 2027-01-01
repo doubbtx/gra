@@ -3,7 +3,7 @@ import type { Medal } from '../data/medals.ts';
 import type { TaskKey } from '../data/tasks.ts';
 
 export type Unit = 'soldier' | 'tank';
-export type Building = 'factory' | 'barracks';
+export type Building = 'factory' | 'barracks' | 'battery';
 export type Army = { soldiers: number; tanks: number };
 
 /** Prowincja w stanie wojny: czyja jest, co na niej stoi i kto jej pilnuje. */
@@ -12,6 +12,8 @@ export type Land = Army & {
   owner: number;
   building: Building | null;
   fort: boolean;
+  /** Ostatnia runda, w której to miejsce widzą wszyscy, bo strzelała stąd bateria. */
+  lit: number;
 };
 
 /**
@@ -21,7 +23,11 @@ export type Land = Army & {
 export type Order =
   | { act: 'build'; what: Building | 'fort'; at: number }
   | { act: 'recruit'; unit: Unit; n: number; at: number }
-  | ({ act: 'march'; from: number; to: number } & Army);
+  | ({ act: 'march'; from: number; to: number } & Army)
+  /** Bateria z `from` strzela w cudzą prowincję `at`, po przerzutach, a przed bitwami. */
+  | { act: 'shell'; from: number; at: number }
+  /** Szpieg do tego gracza. Zaczyna od następnej rundy. */
+  | { act: 'spy'; player: number };
 
 /** Rozkazy jednego gracza na jedną rundę. Tyle samo wysyła człowiek i bot. */
 export type Orders = readonly Order[];
@@ -77,6 +83,8 @@ export type Country = {
   /** Z czego wzięły się pieniądze po ostatniej minigrze. */
   income: Income;
   task: Task | null;
+  /** U kogo siedzi jego szpieg i do której rundy. Najwyżej jeden naraz. */
+  spy: { on: number; until: number } | null;
   service: Service;
 };
 
@@ -94,13 +102,17 @@ export type CampaignEvent =
    * Gdy `met` jest puste i nie ma fortyfikacji, to po prostu wjazd na pustą ziemię.
    */
   | { type: 'battle'; player: number; parts: ({ from: number } & Army)[]; province: number; owner: number; attack: number; defence: number; won: boolean; sent: Army; met: Army; left: Army; fort: boolean; building: Building | null }
+  /** Ostrzał. `fort` znaczy, że padł mur, a `killed`, ilu żołnierzy zginęło. */
+  | { type: 'shell'; player: number; from: number; province: number; owner: number; fort: boolean; killed: number }
+  /** Szpieg wyszedł z domu. Wie o tym tylko ten, kto go wysłał. */
+  | { type: 'spy'; player: number; on: number }
   | { type: 'task'; player: number; task: Task }
   /** Zakup w sklepie. `owner` to ten, kto wziął haracz, albo -1. */
   | { type: 'buy'; player: number; buy: Buy; shop: number; owner: number }
   | { type: 'over' };
 
 export type CampaignState = {
-  version: 5;
+  version: 6;
   settings: import('../data/rules.ts').Settings;
   /** Numer mapy. Układa ją z niego `mapOf`, więc przez sieć idzie tylko numer. */
   map: number;

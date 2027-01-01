@@ -2,13 +2,21 @@
 
 mapa prowincji, czyli dom gry i Wielka wojna. Lista minigier do wylosowania jest w `data/minigames.ts`, a `kind` mówi, czego minigra wymaga: `drawMinigame` najpierw daje po jednej z każdego rodzaju. Wszystkie liczby wojny są w `CAMPAIGN` w `data/rules.ts`: ceny, siły, wypłaty i punkty potęgi.
 
-Co stoi na prowincji, mówi `state.land[id]`: właściciel, żołnierze, czołgi, budynek i mur (`fort`). Rozkazy to lista najwyżej trzech (`Order`: `build`, `recruit`, `march`). `draftOf` w `sim/campaign.ts` pokazuje, jak państwo będzie po nich wyglądać, i odrzuca niedozwolone. Z tego samego korzystają serwer, boty i panel człowieka (`ui/planner.ts`), więc zasady są w jednym miejscu. `resolve` wykonuje wszystko naraz: budowy, przerzuty, a potem bitwy od ostatniego w minigrze do pierwszego. Bitwę liczy `fight`, bez losowania. Remis jest dla obrońcy, a ziemia zdobyta w tej samej rundzie nie ma własnej obrony: dzięki temu zwycięzca minigry ma na spornej prowincji przewagę. Potęgę liczy `powerOf`, a `ranking` dolicza złote medale.
+Co stoi na prowincji, mówi `state.land[id]`: właściciel, żołnierze, czołgi, budynek i mur (`fort`). Rozkazy to lista najwyżej trzech (`Order`: `build`, `recruit`, `march`, `shell`, `spy`). `draftOf` w `sim/campaign.ts` pokazuje, jak państwo będzie po nich wyglądać, i odrzuca niedozwolone. Z tego samego korzystają serwer, boty i panel człowieka (`ui/planner.ts`), więc zasady są w jednym miejscu. `resolve` wykonuje wszystko naraz: budowy, przerzuty, ostrzał, a potem bitwy od ostatniego w minigrze do pierwszego. Bitwę liczy `fight`, bez losowania. Remis jest dla obrońcy, a ziemia zdobyta w tej samej rundzie nie ma własnej obrony: dzięki temu zwycięzca minigry ma na spornej prowincji przewagę. Potęgę liczy `powerOf`, a `ranking` dolicza złote medale.
 
 Tajne zadania są w `data/tasks.ts` (treść) i `sim/tasks.ts` (kto jakie dostaje i czy je wykonał). Nowe musi też umieć dostać test „każde zadanie da się wykonać”. Boty w `sim/bots.ts` liczą w punktach potęgi, ile da każdy możliwy rozkaz, i nie zaglądają do cudzych.
 
+**Mgła wojny** jest w `sim/fog.ts`. `sees` mówi, na których prowincjach gracz widzi wojsko i budynki: u siebie, za miedzą, w zasięgu własnej baterii, u tego, kogo szpieguje, i przez dwie rundy tam, skąd ktoś strzelał. Zna ją widok i boty: `botOrders` myśli na `foggy`, czyli na mapie, na której zamiast niewidocznych rzeczy jest zgadywane wojsko. Cały stan i tak jest w przeglądarce, więc to umowa między znajomymi, a nie zabezpieczenie. Ranking, czyja jest ziemia i wyniki bitew są zawsze jawne, bo inaczej nie wiadomo, na kogo się zmówić.
+
+**Szpieg** działa od następnej rundy przez dwie i pokazuje strzałki, które podglądany dopiero rysuje. Boty układają więc rozkazy dwa razy: `botPlans` na początku, a `finalOrders` na końcu, gdy ten, kto szpieguje, zna już cudze. W pokoju strzałki idą wiadomością `plan`, a `Room.leak` oddaje je tylko szpiegowi. Podglądany dowiaduje się po pierwszej rundzie (`wasWatched`), więc w drugiej może rysować na niby.
+
+**Bateria** strzela od rundy po budowie, raz na rundę i na dwie prowincje. Burzy mur, a bez muru zabija trzech żołnierzy.
+
 Mapa zajmuje cały ekran, a to, co na niej leży, rysuje `ui/hud.ts`: ranking z głowami, kartka z zadaniem, kartki rozkazów, okienko przy prowincji (`pin`), kartka pokazu, zdjęcia z rund i karta minigry (`draw`). Wszystko siedzi w `.table`, ułożonym na 1280 na 720 i skalowanym w `fit`, które oddaje marginesy, żeby mapa nie chowała się pod kartkami. Karta minigry bierze zdjęcie z `public/photos/`, jedno zdanie z `PITCH` w `data/texts.ts`, a dokładne zasady ma na odwrocie.
 
-Wszystko przed wojną leży na tym samym stole: `ui/desk.ts` stawia generała na cokole, telefon, zdjęcia i szereg z pokoju, a `Board.look` w `ui/board.ts` przesuwa kamerę między ujęciami `map`, `menu`, `photos` i `room`. Napisy i kartki do tych ujęć rysuje `ui/front.ts` (wygląd w `ui/front.css`), a przechodzi między nimi `go` w `ui/main.ts`. Przywieszki i nicki wiszą przy rzeczach 3D, więc po zmianie ujęcia albo okna ich miejsca liczy `hang` w `fit`. Klasy z `front.css` działają w całej mapie, także na apelu, więc nowe zaczynaj od `.scene`. Główny przycisk jest zawsze w prawym dolnym rogu, a powrót (`.back`, także Escape) w lewym górnym.
+Wszystko przed wojną leży na tym samym stole: `ui/desk.ts` stawia generała na cokole, telefon, zdjęcia i szereg z pokoju, a `Board.look` w `ui/board.ts` przesuwa kamerę między ujęciami `map`, `seat`, `menu`, `photos` i `room`. Napisy i kartki do tych ujęć rysuje `ui/front.ts` (wygląd w `ui/front.css`), a przechodzi między nimi `go` w `ui/main.ts`. Przywieszki i nicki wiszą przy rzeczach 3D, więc po zmianie ujęcia albo okna ich miejsca liczy `hang` w `fit`. Klasy z `front.css` działają w całej mapie, także na apelu, więc nowe zaczynaj od `.scene`. Główny przycisk jest zawsze w prawym dolnym rogu, a powrót (`.back`, także Escape) w lewym górnym.
+
+Rozkazy wydaje się w ujęciu `seat`: `Board.sit` obraca stół tak, żeby własne państwo leżało najbliżej, a `ui/commander.ts` stawia w rogu własnego generała od tyłu, z kijem, który idzie za myszą i pcha figurki po wydanym rozkazie. Kółko myszy i Q pokazują cały stół. Mgłę kładzie `Board.veil`. Na `npm run dev` stan wojny jest w `window.war`, żeby skrypt mógł przygotować sytuację do zrzutu.
 
 Pokaz po rozkazach robi `march` w `ui/main.ts` ze zdarzeń z `state.events`. Mapa, pasek i pieniądze gonią wtedy stan (`view`, `past`), bo `resolve` policzył już całą rundę. Budynki, mury i figurki wojska są w `ui/props.ts`, ruch na makiecie w `ui/board.ts`, a znaczki z liczbą wojska to HTML z `marks`. Nie ma dyplomacji w grze: autor chce, żeby działa się na Discordzie.
 
@@ -20,21 +28,22 @@ Ustawienia pokoju są w `src/campaign/data/rules.ts`. Sprawdza je `readClient`, 
 
 ## Zasady wojny w skrócie
 
-Minigra płaci od 6 do 4 zł, fabryka dokłada 2 zł, a armia powyżej ośmiu ludzi kosztuje. Wszyscy naraz wydają najwyżej trzy rozkazy i odkrywają je jednocześnie. Wygrywa większa siła, a zwycięzca traci połowę tego, co miał przegrany. Tajne zadanie daje 4 zł i 2 punkty. Potęga: prowincja 3, fabryka 2, zadanie 2, wygrana minigra 2, bitwa 1, złoty medal 3.
+Minigra płaci od 6 do 4 zł, fabryka dokłada 2 zł, a armia powyżej ośmiu ludzi kosztuje. Wszyscy naraz wydają najwyżej trzy rozkazy i odkrywają je jednocześnie. Wygrywa większa siła, a zwycięzca traci połowę tego, co miał przegrany. Tajne zadanie daje 4 zł i 2 punkty. Szpieg kosztuje 2 zł, bateria 4, a strzał 1. Potęga: prowincja 3, fabryka 2, zadanie 2, wygrana minigra 2, bitwa 1, złoty medal 3.
 
 ## Co mówi autor
 
 - Mapa ma być rozwijaniem własnego państwa i dawać powody do kłótni. Dyplomacja jest na Discordzie, więc w grze nie ma sojuszy ani przelewów.
 - Nowy układ ekranów „wygląda super”. Obraz zajmuje cały ekran, a na nim leżą rzeczy ze stołu sztabu. Nie wracaj do paneli z boku ani do pigułek.
+- Widok zza stołu i mgła to pomysł autora: „żeby było odczucie wydawania rozkazów”, skupienie na własnych granicach i wiedza o reszcie „tylko nie za dużo, chyba że coś tam mamy”. Ale „żeby to też nie było jakieś trudne”, więc nie dokładaj poziomów widoczności.
 - Medale mają nagradzać całą wojnę, tak żeby każdy mógł coś dostać.
 
 ## Pomiar
 
 `npm run sim:campaign -- --campaigns 1000 --players 8 --first 6`
 
-`--first` to siła pierwszego gracza, reszta ma 1. Każda wojna ma inną mapę, a `--map 12` mierzy jedną i pokazuje wygrane według stolicy. `--style peaceful`, `warlord`, `builder` albo `idle` zmienia sposób gry pierwszego, a `--set '{"ground":3}'` podmienia liczby z `data/rules.ts` na jeden pomiar.
+`--first` to siła pierwszego gracza, reszta ma 1. Każda wojna ma inną mapę, a `--map 12` mierzy jedną i pokazuje wygrane według stolicy. `--style peaceful`, `warlord`, `builder`, `spy`, `gunner`, `plain` (bez szpiegów i artylerii) albo `idle` zmienia sposób gry pierwszego, a `--set '{"ground":3}'` podmienia liczby z `data/rules.ts` na jeden pomiar.
 
-Ostatni wynik: samodzielny lider po trzech rundach wygrywa 24% wojen w osiem osób, a gracz, który wygrywa 47% minigier (`--first 6`), 74%. Style `idle`, `peaceful` i `builder` mają nie wygrywać, a `warlord` nie może wygrywać częściej niż zwykły bot.
+Ostatni wynik (1 stycznia, z mgłą): samodzielny lider po trzech rundach wygrywa 18% wojen w osiem osób, a gracz, który wygrywa 47% minigier (`--first 6`), 71%. Style `idle`, `peaceful` i `builder` mają nie wygrywać, a `warlord` (10%), `spy` (9%) i `gunner` (8%) nie mogą wygrywać częściej niż zwykły bot (13%). Bateria za 5 zł ze strzałem za 2 zł nie opłacała się nikomu, a darmowy strzał szkodził temu, kto strzelał, bo zabierał rozkaz.
 
 `node scripts/find-maps.ts --from 1500 --to 1700 --out nowe.json`
 

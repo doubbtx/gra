@@ -19,14 +19,17 @@ export const powerText = (n: number): string => count(n, 'punkt', 'punkty', 'pun
 export const armyText = ({ soldiers, tanks }: Army): string =>
   [...(soldiers || !tanks ? [soldiers || tanks ? count(soldiers, 'żołnierz', 'żołnierze', 'żołnierzy') : 'brak'] : []), ...(tanks ? [count(tanks, 'czołg', 'czołgi', 'czołgów')] : [])].join(' i ');
 
-const { units, power, build, fort, ground, factoryPay, barracksGive } = CAMPAIGN;
+const { units, power, build, fort, ground, factoryPay, barracksGive, shell, spy } = CAMPAIGN;
 
 export const RULES_TEXT: readonly string[] = [
   'Minigra daje pieniądze: za lepsze miejsce więcej, ale każdy coś dostaje.',
-  `Potem wydajesz ${CAMPAIGN.orders} rozkazy: budujesz, rekrutujesz albo maszerujesz. Wszyscy robią to naraz i w tajemnicy.`,
+  `Potem wydajesz ${CAMPAIGN.orders} rozkazy: budujesz, rekrutujesz, maszerujesz, strzelasz albo szpiegujesz. Wszyscy robią to naraz i w tajemnicy.`,
   `Fabryka zarabia ${factoryPay} zł na rundę, koszary dają ${barracksGive} żołnierzy, a fortyfikacje dokładają obronie ${fort}. Budynki można zdobyć.`,
   `Żołnierz ma siłę ${units.soldier.attack}. Czołg ma ${units.tank.attack} w ataku i ${units.tank.defence} w obronie. Każda prowincja sama broni się z siłą ${ground}.`,
   'W bitwie wygrywa większa siła, a przy równej obrońca. Przegrany traci wszystkich, a zwycięzca połowę tego, co miał przegrany.',
+  'Wojsko i budynki widzisz u siebie i tuż za granicą. Dalej leży mgła: widać tylko, czyja to ziemia i gdzie się bili.',
+  `Bateria strzela na ${shell.range} prowincje za ${shell.price} zł. Burzy mur, a gdzie muru nie ma, zabiera ${shell.kills} żołnierzy. Potem wszyscy widzą, skąd padł strzał.`,
+  `Szpieg za ${spy.price} zł siedzi u kogoś ${spy.lasts} następne rundy. Widzisz wtedy całe jego państwo, tajne zadanie i strzałki, które rysuje.`,
   'Po swojej ziemi wojsko przejdzie wszędzie, a atakuje przez granicę. Stolicy nikt nie zabierze.',
   'Najpierw bije się ostatni z minigry, a na końcu zwycięzca, więc wchodzi na gotowe.',
   `Każdy ma tajne zadanie za ${CAMPAIGN.task.pay} zł. Duża armia i każda kolejna fabryka kosztują coraz więcej.`,
@@ -61,6 +64,7 @@ export const TEXTS = {
 export const BUILDINGS: Readonly<Record<Building | 'fort', { name: string; short: string; how: string }>> = {
   factory: { name: 'Fabryka', short: `+${factoryPay} zł co rundę`, how: `Zarabia ${factoryPay} zł co rundę. Następna będzie o ${build.more} zł droższa.` },
   barracks: { name: 'Koszary', short: `+${barracksGive} ludzi co rundę`, how: `Co rundę ${barracksGive} żołnierzy za darmo. Tu też stają rekruci.` },
+  battery: { name: 'Bateria', short: `strzela na ${shell.range} prowincje`, how: `Od następnej rundy strzela na ${shell.range} prowincje. Burzy mur albo zabiera ${shell.kills} żołnierzy. Strzał kosztuje ${shell.price} zł.` },
   fort: { name: 'Fortyfikacje', short: `obrona +${fort}`, how: `Obrona większa o ${fort}. Padają razem z prowincją.` },
 };
 export const UNITS = {
@@ -90,6 +94,29 @@ export const WAR = {
   they: 'oni',
   won: 'Wygrywasz',
   lost: 'Przegrywasz',
+  shell: 'Ostrzał',
+  shelling: 'Strzela artyleria',
+  shellHow: 'raz na rundę',
+  aim: 'W co? Kliknij jedną z uniesionych prowincji.',
+  shellAt: (place: string) => `Ostrzał: ${place}`,
+  fire: `Strzelaj za ${shell.price} zł`,
+  /** Co zrobi pocisk, jeśli nic się nie zmieni. */
+  shellWill: (wall: boolean, soldiers: number) =>
+    wall ? 'Zburzy mur, zanim zacznie się bitwa.' : soldiers ? `Zabierze ${armyText({ soldiers: Math.min(soldiers, shell.kills), tanks: 0 })}, chyba że wcześniej wyjdą.` : 'Nikogo tam nie ma. Może ktoś dojdzie.',
+  fog: 'Mgła. Nie wiadomo, co tam stoi.',
+  whole: 'Cały stół',
+  closer: 'Bliżej',
+  report: 'Meldunek szpiega',
+  hasTask: 'Zadanie:',
+  spy: 'Szpieg',
+  spyOn: (name: string) => `Szpieg: ${name}`,
+  spyHow: `Przez ${spy.lasts} następne rundy widzisz całe to państwo, tajne zadanie i strzałki, zanim ruszą.`,
+  spySend: `Wyślij za ${spy.price} zł`,
+  spySent: 'Szpieg już dziś wychodzi. Więcej niż jednego nie masz.',
+  spyIn: (name: string) => `Twój szpieg podgląda: ${name}`,
+  spyLast: 'Wraca po tej rundzie.',
+  spyNothing: 'Na razie żadnych strzałek.',
+  watched: 'Ktoś zagląda Ci w papiery. Narysuj mu coś głupiego i zmień w ostatniej chwili.',
   attackOn: (place: string) => `Atak na: ${place}`,
   sendTo: (place: string) => `Przerzut: ${place}`,
   task: 'Tajne zadanie',
@@ -110,13 +137,18 @@ export const WAR = {
   best: (name: string) => `Wygrywa ${name}`,
 } as const;
 
+/** Nazwisko gracza, nazwisko w bierniku i nazwa prowincji. */
+export type Names = { player: (id: number) => string; victim: (id: number) => string; place: (id: number) => string };
+
 /** Treść zadania. `victim` podaje nazwisko w bierniku. */
 export const taskText = (task: Task, victim: (id: number) => string): string => TASKS[task.key](task.n, task.key === 'rival' ? victim(task.n) : '');
 
 /** Rozkaz na kartkę: co i gdzie. */
-export function orderWords(order: Order, place: (id: number) => string, own: (id: number) => boolean): [what: string, where: string] {
+export function orderWords(order: Order, { place, player }: Names, own: (id: number) => boolean): [what: string, where: string] {
   if (order.act === 'build') return [BUILDINGS[order.what].name, place(order.at)];
   if (order.act === 'recruit') return [order.unit === 'tank' ? count(order.n, 'czołg', 'czołgi', 'czołgów') : count(order.n, 'rekrut', 'rekruci', 'rekrutów'), place(order.at)];
+  if (order.act === 'shell') return [WAR.shell, place(order.at)];
+  if (order.act === 'spy') return [WAR.spy, player(order.player)];
   return [own(order.to) ? 'Przerzut' : 'Atak', place(order.to)];
 }
 /** To samo w jednym wierszu. */
@@ -245,11 +277,10 @@ export const ONLINE = {
   },
 } as const;
 
-type Names = { player: (id: number) => string; victim: (id: number) => string; place: (id: number) => string };
-
 /** Jedno zdanie o tym, co właśnie widać na mapie. */
 export function describe(event: CampaignEvent, { player, victim, place }: Names): string {
   if (event.type === 'task') return `${player(event.player)}: ${taskText(event.task, victim)}`;
+  if (event.type === 'shell') return `${player(event.player)} strzela: ${place(event.province)}. ${event.fort ? 'Po murze.' : event.killed ? `Mniej o: ${count(event.killed, 'żołnierz', 'żołnierze', 'żołnierzy')}.` : 'W puste pole.'}`;
   if (event.type !== 'battle') return '';
   const { attack, defence, owner, won } = event;
   const at = place(event.province);

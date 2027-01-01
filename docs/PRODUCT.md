@@ -33,7 +33,6 @@ Status: prototyp. Cała pętla działa z botami i w pokoju: 26 minigier i mapa.
 ## Otwarte
 
 - Liczby w Wielkiej wojnie: ceny, siły i punkty potęgi są zmierzone na botach, a autor jeszcze w nią nie grał.
-- Wywiad i artyleria: zatwierdzone. Projekt jest w `IDEAS.md`.
 - Nazwa. „Za dużo generałów” na ekranie tytułowym i „gra" w repo są robocze.
 
 Lista minigier jest w `CLAUDE.md`, a projekty i pomysły w `IDEAS.md`.

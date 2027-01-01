@@ -28,14 +28,14 @@ export function createCampaign(players: number, seed: number, map = Math.floor(n
   const { provinces } = mapOf(map);
   const shops = settings.shops && !settings.arcade ? shopsOf(map, players) : [];
   const state: CampaignState = {
-    version: 5,
+    version: 6,
     settings,
     map,
     round: 1,
     phase: 'minigame',
     rng: seed | 0,
     players: [],
-    land: provinces.map(({ id }) => ({ owner: -1, soldiers: shops.includes(id) ? CAMPAIGN.locals.shop : CAMPAIGN.locals.land, tanks: 0, building: null, fort: false })),
+    land: provinces.map(({ id }) => ({ owner: -1, soldiers: shops.includes(id) ? CAMPAIGN.locals.shop : CAMPAIGN.locals.land, tanks: 0, building: null, fort: false, lit: 0 })),
     shops,
     kits: [],
     minigame: 0,
@@ -46,7 +46,7 @@ export function createCampaign(players: number, seed: number, map = Math.floor(n
   };
   shuffle(state, seatsOf(map, players)).forEach((capital, id) => {
     state.players.push({
-      id, capital, money: CAMPAIGN.start.money, income: { minigame: 0, factories: 0, upkeep: 0, total: 0 }, task: null,
+      id, capital, money: CAMPAIGN.start.money, income: { minigame: 0, factories: 0, upkeep: 0, total: 0 }, task: null, spy: null,
       service: { minigames: 0, firsts: 0, battles: 0, tasks: 0, seconds: 0, lasts: 0, hits: 0, falls: 0, hats: 0, taken: 0, given: 0, forts: 0, dead: 0 },
     });
     Object.assign(state.land[capital]!, { owner: id, soldiers: CAMPAIGN.start.capital });
@@ -295,6 +295,26 @@ export function canBuild(state: CampaignState, { player, land }: Draft, at: numb
   return what === 'fort' ? !here.fort && !isCapital(state, at) : !here.building && !state.shops.includes(at);
 }
 
+/** Prowincje najwyżej o tyle granic stąd, bez tej jednej. */
+export function within(state: CampaignState, from: number, steps: number): number[] {
+  const provinces = provincesOf(state);
+  let edge = [from];
+  const found = new Set(edge);
+  for (let i = 0; i < steps; i++) {
+    edge = edge.flatMap((id) => provinces[id]!.next.filter((n) => !found.has(n)));
+    for (const id of edge) found.add(id);
+  }
+  found.delete(from);
+  return [...found].sort((a, b) => a - b);
+}
+
+/** W co może strzelić bateria z tej prowincji. Musi stać od zeszłej rundy i strzela raz na rundę. */
+export function aims(state: CampaignState, { player, orders }: Draft, from: number): number[] {
+  const here = state.land[from];
+  if (here?.owner !== player || here.building !== 'battery' || orders.some((o) => o.act === 'shell' && o.from === from)) return [];
+  return within(state, from, CAMPAIGN.shell.range).filter((id) => state.land[id]!.owner !== player);
+}
+
 /** Rekruci stają w stolicy albo w koszarach. */
 export const canRecruit = (state: CampaignState, { player, land }: Draft, at: number): boolean =>
   land[at]?.owner === player && (state.players[player]!.capital === at || land[at]!.building === 'barracks');
@@ -325,6 +345,12 @@ export function addOrder(state: CampaignState, draft: Draft, order: Order): bool
     if (!whole(order.n) || !order.n || draft.money < price || !canRecruit(state, draft, order.at)) return false;
     draft.money -= price;
     draft.land[order.at]![order.unit === 'tank' ? 'tanks' : 'soldiers'] += order.n;
+  } else if (order.act === 'shell') {
+    if (draft.money < CAMPAIGN.shell.price || !aims(state, draft, order.from).includes(order.at)) return false;
+    draft.money -= CAMPAIGN.shell.price;
+  } else if (order.act === 'spy') {
+    if (draft.money < CAMPAIGN.spy.price || order.player === draft.player || !state.players[order.player] || draft.orders.some((o) => o.act === 'spy')) return false;
+    draft.money -= CAMPAIGN.spy.price;
   } else {
     const { from, to, soldiers, tanks } = order;
     const here = draft.land[from];
@@ -397,6 +423,7 @@ export function resolve(state: CampaignState, all: readonly (Orders | undefined)
     goal.tanks += tanks;
     state.events.push({ type: 'move', player, from, province: to, soldiers, tanks });
   }
+  for (const { player, orders } of drafts) for (const order of orders) if (order.act === 'shell') shell(state, player, order.from, order.at);
   const attacks = marches.filter((m) => state.land[m.to]!.owner !== m.player);
   for (const player of marchOrder(state)) {
     const mine = attacks.filter((m) => m.player === player);
@@ -412,10 +439,29 @@ export function resolve(state: CampaignState, all: readonly (Orders | undefined)
     state.events.push({ type: 'over' });
     return;
   }
+  for (const p of state.players) if (p.spy && p.spy.until <= state.round) p.spy = null;
+  for (const { player, orders } of drafts) for (const order of orders) {
+    if (order.act !== 'spy') continue;
+    state.players[player]!.spy = { on: order.player, until: state.round + CAMPAIGN.spy.lasts };
+    state.events.push({ type: 'spy', player, on: order.player });
+  }
   state.round++;
   for (const p of state.players) if (!p.task || state.round - p.task.since >= CAMPAIGN.task.lasts) giveTask(state, p.id);
   state.phase = 'minigame';
   state.minigame = drawMinigame(state);
+}
+
+/** Pocisk burzy mur, a gdzie muru nie ma, zabiera żołnierzy. Czołgom nic nie robi. */
+function shell(state: CampaignState, player: number, from: number, province: number): void {
+  const land = state.land[province]!;
+  const { owner, fort } = land;
+  const killed = fort ? 0 : Math.min(land.soldiers, CAMPAIGN.shell.kills);
+  land.fort = false;
+  land.soldiers -= killed;
+  state.land[from]!.lit = state.round + CAMPAIGN.shell.seen;
+  if (fort && owner >= 0) state.players[player]!.service.forts++;
+  if (owner >= 0) state.players[owner]!.service.dead += killed;
+  state.events.push({ type: 'shell', player, from, province, owner, fort, killed });
 }
 
 function battle(state: CampaignState, player: number, parts: ({ from: number } & Army)[], province: number): void {

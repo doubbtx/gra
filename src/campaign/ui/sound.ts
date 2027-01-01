@@ -16,6 +16,19 @@ export class MapSound extends Synth {
     if (!this.effect('map_march', 0.7)) this.clunk(0.5);
   }
 
+  /** Bateria strzela, a pocisk gwiżdże nad stołem. */
+  fire(mine: boolean): void {
+    const v = mine ? 1 : 0.6;
+    if (!this.effect('cannon', 0.7 * v)) this.clunk(0.7 * v);
+    this.effect('shell_whistle', 0.5 * v, { delay: 0.1 });
+  }
+  /** Pocisk spadł: na mur albo na ludzi. */
+  boom(fort: boolean, mine: boolean): void {
+    const v = mine ? 1 : 0.6;
+    if (!this.effect('blast', 0.7 * v)) this.clunk(0.8 * v);
+    if (fort) this.effect('map_fence', 0.8 * v, { delay: 0.1 });
+  }
+
   /** Zderzenie oddziałów. `resisted` to prawda, gdy ktoś się broni. */
   clash(tanks: boolean, resisted: boolean, mine: boolean): void {
     const v = mine ? 1 : 0.55;

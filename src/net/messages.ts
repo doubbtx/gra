@@ -21,6 +21,8 @@ export type FromClient =
   | { t: 'present' }
   | { t: 'ready' }
   | { t: 'orders'; orders: Orders }
+  /** Rozkazy, które gracz dopiero układa. Zobaczy je ten, czyj szpieg u niego siedzi. */
+  | { t: 'plan'; orders: Orders }
   /** Zakup przed minigrą. Liczy się ostatni wysłany przed „Gotowe”. */
   | { t: 'buy'; buy: Buy | null }
   /** Stan się rozjechał, proszę o cały. */
@@ -48,6 +50,8 @@ export type FromServer =
   | { t: 'print'; tick: number; print: number }
   | ({ t: 'result' } & MinigameResult)
   | { t: 'orders'; seconds: number }
+  /** Co właśnie rysuje ten, u kogo siedzi szpieg. */
+  | { t: 'plan'; orders: Orders }
   | { t: 'march'; orders: Orders[]; seconds: number }
   | { t: 'pong'; at: number };
 
@@ -69,10 +73,12 @@ export const checkNick = (value: unknown): string | null => cleanText('name', va
 /** Tylko kształt. Czy rozkaz jest zgodny z zasadami, sprawdza `legalOrders`. */
 export function checkOrders(value: unknown): Orders | null {
   const checked = list(value, CAMPAIGN.orders)?.map((raw): Order | null => {
-    const { act, what, unit, n, at, from, to, soldiers, tanks } = (raw ?? {}) as Record<string, unknown>;
+    const { act, what, unit, n, at, from, to, soldiers, tanks, player } = (raw ?? {}) as Record<string, unknown>;
     const place = (id: unknown): id is number => whole(id, 0, 999);
-    if (act === 'build') return (what === 'factory' || what === 'barracks' || what === 'fort') && place(at) ? { act, what, at } : null;
+    if (act === 'build') return (what === 'factory' || what === 'barracks' || what === 'battery' || what === 'fort') && place(at) ? { act, what, at } : null;
     if (act === 'recruit') return (unit === 'soldier' || unit === 'tank') && place(at) && whole(n, 1, 999) ? { act, unit, n, at } : null;
+    if (act === 'shell') return place(from) && place(at) ? { act, from, at } : null;
+    if (act === 'spy') return whole(player, 0, CAMPAIGN.maxPlayers - 1) ? { act, player } : null;
     return act === 'march' && place(from) && place(to) && whole(soldiers, 0, 9999) && whole(tanks, 0, 9999) ? { act, from, to, soldiers, tanks } : null;
   });
   return !checked || checked.includes(null) ? null : (checked as Orders);
@@ -115,9 +121,10 @@ export function readClient(raw: unknown): FromClient | null {
           new Set(excluded).size !== excluded.length || !excluded.every((id) => whole(id, 0, MINIGAMES.length - 1))) return null;
       return { t: 'options', options: { players, level, rounds, excluded, arcade, shops, soup, shopping, orders } };
     }
-    case 'orders': {
+    case 'orders':
+    case 'plan': {
       const orders = checkOrders(m.orders);
-      return orders && { t: 'orders', orders };
+      return orders && { t: m.t, orders };
     }
     case 'buy': {
       const buy = checkBuy(m.buy);

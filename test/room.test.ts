@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { MINIGAMES } from '../src/campaign/data/minigames.ts';
 import { applyResult, resolve, shop } from '../src/campaign/sim/campaign.ts';
 import { botOrders, createCampaignBot } from '../src/campaign/sim/bots.ts';
-import type { Buy, CampaignState } from '../src/campaign/sim/types.ts';
+import type { Buy, CampaignState, Orders } from '../src/campaign/sim/types.ts';
 import { colorGap, GENERALS, OWN } from '../src/data/generals.ts';
 import { RULES } from '../src/net/games.ts';
 import { equip } from '../src/net/kits.ts';
@@ -34,6 +34,10 @@ class Browser {
   drifts = 0;
   bought = 0;
   asleep = false;
+  /** Co ostatnio doniósł szpieg. */
+  peek: Orders | null = null;
+  /** Rozkazy zamiast tych od bota. */
+  script: (() => Orders) | null = null;
   counts: Record<string, number> = {};
   private todo: (() => void)[] = [];
 
@@ -84,8 +88,10 @@ class Browser {
       applyResult(this.campaign!, m);
       this.todo.push(() => this.say({ t: 'ready' }));
     }
+    if (m.t === 'plan') this.peek = m.orders;
     if (m.t === 'orders') {
-      const orders = botOrders(createCampaignBot(this.me), this.campaign!, this.me);
+      this.peek = null;
+      const orders = this.script?.() ?? botOrders(createCampaignBot(this.me), this.campaign!, this.me);
       this.todo.push(() => this.say({ t: 'orders', orders }));
     }
     if (m.t === 'march') {
@@ -137,6 +143,47 @@ test('cała kampania w trzy osoby kończy się u wszystkich tak samo', () => {
   }
   browsers[0]!.say({ t: 'lobby' });
   assert.equal(room.stage, 'lobby');
+});
+
+test('szpieg widzi, co rysuje podglądany, a reszta pokoju nie', () => {
+  const { room, browsers, run } = start([0, 1, 2]);
+  const [spy, victim, other] = browsers as [Browser, Browser, Browser];
+  spy.say({ t: 'start' });
+  spy.script = () => [{ act: 'spy', player: victim.me }];
+  run(() => room.stage === 'orders');
+  victim.say({ t: 'plan', orders: [] });
+  assert.equal(spy.peek, null, 'szpieg zaczyna od następnej rundy');
+  run(() => room.stage === 'draw');
+  victim.asleep = true;
+  run(() => room.stage === 'orders');
+  const home = victim.campaign!.players[victim.me]!.capital;
+  const orders: Orders = [{ act: 'recruit', unit: 'soldier', n: 1, at: home }];
+  victim.say({ t: 'plan', orders });
+  assert.deepEqual([spy.peek, other.peek, victim.peek], [orders, null, null]);
+  // Kto wrócił do pokoju, dostaje od szpiega to samo jeszcze raz.
+  spy.drop();
+  spy.peek = null;
+  spy.connect(true);
+  assert.deepEqual(spy.peek, orders);
+  // Po „Gotowe” planu nie da się już zmienić.
+  victim.say({ t: 'orders', orders: [] });
+  victim.say({ t: 'plan', orders });
+  assert.deepEqual(spy.peek, []);
+});
+
+test('szpieg u bota widzi jego strzałki od początku rozkazów', () => {
+  const { room, browsers, run } = start([0]);
+  const [spy] = browsers as [Browser];
+  spy.say({ t: 'options', options: { players: 5, level: 1 } });
+  spy.say({ t: 'start' });
+  spy.script = () => [{ act: 'spy', player: 3 }];
+  let heard = 0;
+  for (let round = 0; round < 2; round++) {
+    run(() => room.stage === 'orders');
+    heard += spy.peek?.length ?? 0;
+    run(() => room.stage === 'draw');
+  }
+  assert.ok(heard > 0);
 });
 
 test('kto wypadł w środku meczu, wraca na swoje miejsce, a przez ten czas gra za niego bot', () => {
@@ -257,7 +304,7 @@ test('serwer odrzuca każdą dziwną wiadomość', () => {
     { t: 'orders' }, { t: 'orders', orders: {} }, { t: 'orders', orders: [null] }, { t: 'orders', orders: [{ act: 'nuke', at: 1 }] },
     { t: 'orders', orders: [{ act: 'build', what: 'bomb', at: 1 }] }, { t: 'orders', orders: [{ act: 'build', what: 'fort', at: 1.5 }] },
     { t: 'orders', orders: [{ act: 'recruit', unit: 'soldier', n: 0, at: 1 }] }, { t: 'orders', orders: [{ act: 'recruit', unit: 'soldier', n: 1e9, at: 1 }] },
-    { t: 'orders', orders: [{ act: 'march', from: 1, to: 2, soldiers: -1, tanks: 0 }] }, { t: 'orders', orders: Array(99).fill({ act: 'build', what: 'fort', at: 1 }) },
+    { t: 'orders', orders: [{ act: 'march', from: 1, to: 2, soldiers: -1, tanks: 0 }] }, { t: 'plan' }, { t: 'plan', orders: [{ act: 'shell', from: 1 }] }, { t: 'orders', orders: [{ act: 'shell', from: 1, at: 1e6 }] }, { t: 'orders', orders: [{ act: 'spy' }] }, { t: 'orders', orders: [{ act: 'spy', player: 8 }] }, { t: 'orders', orders: [{ act: 'spy', player: '1' }] }, { t: 'orders', orders: Array(99).fill({ act: 'build', what: 'fort', at: 1 }) },
     { t: 'buy' }, { t: 'buy', buy: { what: 'tank' } }, { t: 'buy', buy: { what: 'soup' } }, { t: 'buy', buy: { what: 'soup', player: 8 } }, { t: 'buy', buy: { what: 'item' } },
   ]) assert.equal(readClient(bad), null, JSON.stringify(bad));
   // Nieznane pola nie przechodzą dalej.
@@ -265,6 +312,7 @@ test('serwer odrzuca każdą dziwną wiadomość', () => {
   assert.deepEqual(readClient({ t: 'buy', buy: { what: 'gear', price: 0 } }), { t: 'buy', buy: { what: 'gear' } });
   assert.deepEqual(readClient({ t: 'buy', buy: null }), { t: 'buy', buy: null });
   assert.deepEqual(checkOrders([{ act: 'build', what: 'fort', at: 4, price: 0 }, { act: 'march', from: 1, to: 2, soldiers: 3, tanks: 0, x: 1 }]), [{ act: 'build', what: 'fort', at: 4 }, { act: 'march', from: 1, to: 2, soldiers: 3, tanks: 0 }]);
+  assert.deepEqual(checkOrders([{ act: 'shell', from: 1, at: 2, x: 1 }, { act: 'spy', player: 7, x: 1 }, { act: 'build', what: 'battery', at: 3 }]), [{ act: 'shell', from: 1, at: 2 }, { act: 'spy', player: 7 }, { act: 'build', what: 'battery', at: 3 }]);
   // Wymyślone rozkazy w minigrze też nic nie psują.
   const { room, browsers, run, time } = start([0]);
   browsers[0]!.say({ t: 'start' });

@@ -1,13 +1,16 @@
 import { CAMPAIGN } from '../data/rules.ts';
-import { addOrder, attackOf, defenceOf, draftOf, fight, isCapital, reach, unitsOf, type Draft } from '../sim/campaign.ts';
-import type { Army, CampaignState, Order, Unit } from '../sim/types.ts';
+import { addOrder, aims, attackOf, defenceOf, draftOf, fight, isCapital, reach, unitsOf, type Draft } from '../sim/campaign.ts';
+import { sees } from '../sim/fog.ts';
+import type { Army, Building, CampaignState, Order, Unit } from '../sim/types.ts';
 
-/** Na co patrzy gracz: na nic, na swoją prowincję, na pobór, na marsz albo na miejsce, do którego nie da się dojść. */
+/** Na co patrzy gracz: na nic, na swoją prowincję, na pobór, na marsz, na cel ostrzału, na cudze państwo, do którego pójdzie szpieg, albo na miejsce, do którego nie da się dojść. */
 export type Desk =
   | { kind: 'none' }
-  | { kind: 'home'; at: number; moving: boolean }
+  | { kind: 'home'; at: number; moving: boolean; aiming?: boolean }
   | { kind: 'recruit'; at: number; unit: Unit; n: number; most: number }
   | { kind: 'march'; from: number; to: number; most: Army; army: Army }
+  | { kind: 'shell'; from: number; at: number }
+  | { kind: 'country'; player: number }
   | { kind: 'closed'; at: number; why: 'capital' | 'tooFar' | 'noTroops' };
 
 const has = (army: Army): boolean => unitsOf(army) > 0;
@@ -19,10 +22,13 @@ export class Planner {
   orders: readonly Order[] = [];
   desk: Desk = { kind: 'none' };
   draft: Draft;
+  /** Które prowincje widać. Reszta jest pod mgłą. */
+  readonly seen: readonly boolean[];
 
   constructor(state: CampaignState, me: number) {
     this.state = state;
     this.me = me;
+    this.seen = sees(state, me);
     this.draft = draftOf(state, me, []);
   }
 
@@ -42,7 +48,7 @@ export class Planner {
   /** Prowincja, na którą teraz patrzymy, albo -1. */
   get selected(): number {
     const { desk } = this;
-    return desk.kind === 'home' || desk.kind === 'recruit' ? desk.at : desk.kind === 'march' ? desk.from : -1;
+    return desk.kind === 'home' || desk.kind === 'recruit' ? desk.at : desk.kind === 'march' || desk.kind === 'shell' ? desk.from : -1;
   }
 
   /** Prowincje, które można teraz kliknąć i coś się stanie. */
@@ -50,6 +56,7 @@ export class Planner {
     if (this.full) return [];
     const { desk, draft, state } = this;
     if (desk.kind === 'home' && desk.moving) return reach(state, draft, desk.at);
+    if (desk.kind === 'shell' || (desk.kind === 'home' && desk.aiming)) return aims(state, draft, this.selected);
     const from = this.selected;
     if (from >= 0 && has(draft.land[from]!)) return reach(state, draft, from).filter((id) => !this.owns(id));
     return draft.land.flatMap((l, id) => (l.owner === this.me ? [id] : []));
@@ -76,6 +83,10 @@ export class Planner {
       this.march(desk.at, id);
       return true;
     }
+    if (!this.full && (desk.kind === 'shell' || (desk.kind === 'home' && desk.aiming)) && aims(state, draft, this.selected).includes(id)) {
+      this.desk = { kind: 'shell', from: this.selected, at: id };
+      return true;
+    }
     if (this.owns(id)) {
       this.desk = { kind: 'home', at: id, moving: false };
       return true;
@@ -97,7 +108,7 @@ export class Planner {
     return true;
   }
 
-  build(what: 'factory' | 'barracks' | 'fort'): boolean {
+  build(what: Building | 'fort'): boolean {
     return this.desk.kind === 'home' && this.give({ act: 'build', what, at: this.desk.at });
   }
 
@@ -109,7 +120,27 @@ export class Planner {
   }
 
   move(): void {
-    if (this.desk.kind === 'home') this.desk = { ...this.desk, moving: !this.desk.moving };
+    if (this.desk.kind === 'home') this.desk = { ...this.desk, moving: !this.desk.moving, aiming: false };
+  }
+
+  /** Czy stąd można w tej rundzie strzelić. */
+  armed(at: number): boolean {
+    return aims(this.state, this.draft, at).length > 0;
+  }
+
+  /** Celowanie z baterii: teraz kliknij, w co. */
+  aim(): void {
+    if (this.desk.kind === 'home') this.desk = { ...this.desk, aiming: !this.desk.aiming, moving: false };
+  }
+
+  /** Patrzy na cudze państwo, żeby posłać tam szpiega. */
+  look(player: number): void {
+    if (player !== this.me && this.state.players[player]) this.desk = { kind: 'country', player };
+  }
+
+  /** Czy szpieg już dziś wychodzi. */
+  get spying(): boolean {
+    return this.orders.some((o) => o.act === 'spy');
   }
 
   /** Więcej albo mniej rekrutów czy wojska w marszu. */
@@ -122,9 +153,14 @@ export class Planner {
     if (has(army)) desk.army = army;
   }
 
-  /** Zatwierdza pobór albo marsz. */
+  /** Zatwierdza pobór, marsz, ostrzał albo szpiega. */
   confirm(): boolean {
     const { desk } = this;
+    if (desk.kind === 'shell' || desk.kind === 'country') {
+      if (!this.give(desk.kind === 'shell' ? { act: 'shell', from: desk.from, at: desk.at } : { act: 'spy', player: desk.player })) return false;
+      this.desk = { kind: 'none' };
+      return true;
+    }
     if (desk.kind === 'recruit') {
       if (!this.give({ act: 'recruit', unit: desk.unit, n: desk.n, at: desk.at })) return false;
       this.desk = { kind: 'home', at: desk.at, moving: false };
@@ -139,7 +175,7 @@ export class Planner {
   cancel(): boolean {
     const { desk } = this;
     if (desk.kind === 'none') return false;
-    this.desk = desk.kind === 'recruit' ? { kind: 'home', at: desk.at, moving: false } : { kind: 'none' };
+    this.desk = desk.kind === 'shell' ? { kind: 'home', at: desk.from, moving: false, aiming: true } : desk.kind === 'recruit' ? { kind: 'home', at: desk.at, moving: false } : { kind: 'none' };
     return true;
   }
 
@@ -155,7 +191,14 @@ export class Planner {
     if (desk.kind !== 'march' || this.owns(desk.to)) return null;
     // Drugi oddział na to samo miejsce bije się razem z pierwszym.
     const army = this.draft.marches.filter((m) => m.to === desk.to).reduce((sum, m) => ({ soldiers: sum.soldiers + m.soldiers, tanks: sum.tanks + m.tanks }), desk.army);
-    return fight(army, this.draft.land[desk.to]!);
+    // Mój ostrzał spadnie przed bitwą, więc muru już nie będzie albo zginie kilku obrońców.
+    const shots = this.orders.filter((o) => o.act === 'shell' && o.at === desk.to).length;
+    const goal = { ...this.draft.land[desk.to]! };
+    for (let i = 0; i < shots; i++) {
+      if (!goal.fort) goal.soldiers = Math.max(0, goal.soldiers - CAMPAIGN.shell.kills);
+      goal.fort = false;
+    }
+    return fight(army, goal);
   }
 
   defence(id: number): number {

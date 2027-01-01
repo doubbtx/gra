@@ -9,8 +9,9 @@ import { CAMPAIGN, orderSeconds, payFor } from '../src/campaign/data/rules.ts';
 import { EASY, HARD, type TaskKey } from '../src/campaign/data/tasks.ts';
 import { armyText, describe, landText, orderText, powerText, taskText } from '../src/campaign/data/texts.ts';
 import { MAP_LINES } from '../src/campaign/data/voices.ts';
-import { botOrders, createCampaignBot, remember } from '../src/campaign/sim/bots.ts';
-import { applyResult, armyOf, canRecruit, createCampaign, defenceOf, draftOf, fight, incomeOf, isCapital, landOf, legalOrders, medals, powerOf, powers, provincesOf, ranking, reach, resolve, sizes, unitsOf, upkeepFor } from '../src/campaign/sim/campaign.ts';
+import { botOrders, botPlans, createCampaignBot, finalOrders, remember } from '../src/campaign/sim/bots.ts';
+import { aims, applyResult, armyOf, canRecruit, createCampaign, defenceOf, draftOf, fight, incomeOf, isCapital, landOf, legalOrders, medals, powerOf, powers, provincesOf, ranking, reach, resolve, sizes, unitsOf, upkeepFor, within } from '../src/campaign/sim/campaign.ts';
+import { foggy, sees, wasWatched } from '../src/campaign/sim/fog.ts';
 import { around, mapCount, mapOf, seatsOf, shopsOf } from '../src/campaign/sim/map.ts';
 import { randomResult } from '../src/campaign/sim/minigame.ts';
 import { checkTasks } from '../src/campaign/sim/tasks.ts';
@@ -268,7 +269,7 @@ test('zdobyta prowincja zmienia właściciela, budynek przechodzi, a mur pada', 
   put(state, from, { soldiers: 20 });
   put(state, to, { owner: 5, soldiers: 2, building: 'factory', fort: true });
   resolve(state, only(0, march(from, to, 20)));
-  assert.deepEqual(state.land[to], { owner: 0, soldiers: 20 - Math.ceil((2 + CAMPAIGN.ground + CAMPAIGN.fort) / 2), tanks: 0, building: 'factory', fort: false });
+  assert.deepEqual(state.land[to], { owner: 0, soldiers: 20 - Math.ceil((2 + CAMPAIGN.ground + CAMPAIGN.fort) / 2), tanks: 0, building: 'factory', fort: false, lit: 0 });
   assert.equal(state.land[from]!.soldiers, 0);
   const [one, five] = [state.players[0]!.service, state.players[5]!.service];
   assert.deepEqual([one.battles, one.taken, one.forts, five.given, five.dead], [1, 1, 1, 1, 2]);
@@ -337,6 +338,7 @@ test('rozkazy z sieci są sprawdzane: cudza ziemia, stolice, brak pieniędzy i �
   const bad: Order[] = [
     { act: 'build', what: 'factory', at: enemy }, { act: 'build', what: 'factory', at: 999 }, { act: 'build', what: 'fort', at: home },
     { act: 'recruit', unit: 'soldier', n: 0, at: home }, { act: 'recruit', unit: 'soldier', n: 1.5, at: home }, { act: 'recruit', unit: 'tank', n: 50, at: home }, { act: 'recruit', unit: 'soldier', n: 1, at: enemy },
+    { act: 'shell', from, at: to }, { act: 'shell', from: 999, at: to }, { act: 'spy', player: 0 }, { act: 'spy', player: 8 }, { act: 'spy', player: -1 }, { act: 'spy', player: 0.5 },
     march(from, to, 4), march(from, to, 0), march(from, to, -1), march(from, enemy, 1), march(enemy, to, 1), march(from, from, 1), march(from, 999, 1),
   ];
   for (const order of bad) assert.deepEqual(legalOrders(state, 0, [order]), [], JSON.stringify(order));
@@ -345,6 +347,123 @@ test('rozkazy z sieci są sprawdzane: cudza ziemia, stolice, brak pieniędzy i �
   assert.equal(legalOrders(state, 0, [{ act: 'build', what: 'factory', at: one }, { act: 'build', what: 'factory', at: two }]).length, 1);
   const cheap: Order[] = Array.from({ length: 9 }, () => ({ act: 'recruit', unit: 'soldier', n: 1, at: home }));
   assert.equal(legalOrders(state, 0, cheap).length, CAMPAIGN.orders);
+});
+
+/** Bateria gracza 0 i cudza prowincja w jej zasięgu. */
+function battery(state: CampaignState): { from: number; to: number } {
+  const { from, to } = border(state, 0);
+  put(state, from, { building: 'battery', soldiers: 10 });
+  put(state, to, { owner: 5, soldiers: 4, tanks: 1, fort: true });
+  return { from, to };
+}
+
+test('ostrzał: najpierw pada mur, bez muru giną żołnierze, a czołgom nic nie jest', () => {
+  const state = ready();
+  const { from, to } = battery(state);
+  const shot: Order = { act: 'shell', from, at: to };
+  assert.equal(draftOf(state, 0, [shot]).money, state.players[0]!.money - CAMPAIGN.shell.price);
+  assert.deepEqual(legalOrders(state, 0, [shot, shot]), [shot], 'bateria strzela raz na rundę');
+  const copy = structuredClone(state);
+  resolve(state, only(0, shot));
+  assert.deepEqual([state.land[to]!.fort, state.land[to]!.soldiers, state.land[to]!.tanks], [false, 4, 1]);
+  put(copy, to, { fort: false });
+  resolve(copy, only(0, shot));
+  assert.deepEqual([copy.land[to]!.soldiers, copy.land[to]!.tanks, copy.players[5]!.service.dead], [4 - CAMPAIGN.shell.kills, 1, CAMPAIGN.shell.kills]);
+});
+
+test('ostrzał spada przed bitwą, ale po wymarszu, a panel od razu to liczy', () => {
+  const state = ready();
+  const { from, to } = battery(state);
+  put(state, to, { soldiers: 1, tanks: 0 });
+  const plan = new Planner(state, 0);
+  plan.click(to);
+  assert.equal(plan.odds()!.defence, CAMPAIGN.ground + CAMPAIGN.fort + 1);
+  plan.cancel();
+  plan.click(from);
+  assert.ok(plan.armed(from));
+  plan.aim();
+  assert.ok(plan.targets().includes(to) && plan.click(to) && plan.desk.kind === 'shell');
+  assert.ok(plan.confirm() && !plan.armed(from));
+  plan.click(to);
+  assert.equal(plan.odds()!.defence, CAMPAIGN.ground + 1);
+  plan.confirm();
+  assert.deepEqual(legalOrders(state, 0, plan.orders), plan.orders);
+  resolve(state, only(0, ...plan.orders));
+  assert.equal(battles(state)[0]!.defence, CAMPAIGN.ground + 1);
+  // Kto zdążył wymaszerować, tego ostrzał nie dosięgnie.
+  const other = ready();
+  const at = battery(other);
+  put(other, at.to, { soldiers: 6, tanks: 0, fort: false });
+  const away = provincesOf(other)[at.to]!.next.find((id) => id !== at.from && !isCapital(other, id))!;
+  put(other, away, { owner: 5, soldiers: 0, fort: false });
+  resolve(other, EIGHT.map((id) => (id === 0 ? [{ act: 'shell', from: at.from, at: at.to } as const] : id === 5 ? [march(at.to, away, 6)] : [])));
+  assert.deepEqual([other.land[away]!.soldiers, other.land[at.to]!.soldiers], [6, 0]);
+});
+
+test('bateria strzela dopiero rundę po budowie, najwyżej dwie prowincje dalej i nigdy we własne', () => {
+  const state = ready();
+  const { from, to } = border(state, 0);
+  assert.equal(legalOrders(state, 0, [{ act: 'build', what: 'battery', at: from }, { act: 'shell', from, at: to }]).length, 1);
+  put(state, from, { building: 'battery' });
+  const found = aims(state, draftOf(state, 0, []), from);
+  assert.deepEqual(found, within(state, from, CAMPAIGN.shell.range).filter((id) => state.land[id]!.owner !== 0));
+  for (const id of found) assert.ok(provincesOf(state)[from]!.next.includes(id) || provincesOf(state)[from]!.next.some((n) => provincesOf(state)[n]!.next.includes(id)));
+});
+
+test('mgła: widać swoje, sąsiadów, zasięg baterii i miejsce, z którego strzelano, a po wojnie wszystko', () => {
+  const state = ready();
+  const near = (id: number) => state.land[id]!.owner === 0 || provincesOf(state)[id]!.next.some((n) => state.land[n]!.owner === 0);
+  assert.deepEqual(sees(state, 0), state.land.map((_, id) => near(id)));
+  const { from } = battery(state);
+  for (const id of within(state, from, 2)) assert.ok(sees(state, 0)[id]);
+  // Każdy wie, skąd strzelano, jeszcze przez dwie rundy.
+  const far = EIGHT.find((id) => !sees(state, id)[from])!;
+  resolve(state, only(0, { act: 'shell', from, at: aims(state, draftOf(state, 0, []), from)[0]! }));
+  for (let i = 0; i < CAMPAIGN.shell.seen; i++) {
+    applyResult(state, IN_ORDER);
+    assert.ok(sees(state, far)[from]);
+    resolve(state, []);
+  }
+  applyResult(state, IN_ORDER);
+  assert.ok(!sees(state, far)[from]);
+  assert.ok(sees({ ...state, phase: 'over' }, far).every(Boolean));
+});
+
+test('szpieg siedzi dwie rundy, widzi całe państwo, a podglądany dowiaduje się po pierwszej', () => {
+  const state = ready();
+  const far = EIGHT.find((id) => landOf(state, id).some((at) => !sees(state, 0)[at]))!;
+  const spy: Order = { act: 'spy', player: far };
+  assert.deepEqual(legalOrders(state, 0, [spy, { act: 'spy', player: far === 1 ? 2 : 1 }]), [spy], 'jeden szpieg na rundę');
+  resolve(state, only(0, spy));
+  const views: boolean[][] = [];
+  for (let i = 0; i < CAMPAIGN.spy.lasts + 1; i++) {
+    applyResult(state, IN_ORDER);
+    views.push([landOf(state, far).every((at) => sees(state, 0)[at]), wasWatched(state, far), wasWatched(state, 0)]);
+    resolve(state, []);
+  }
+  assert.deepEqual(views, [[true, false, false], [true, true, false], [false, false, false]]);
+  assert.equal(state.players[0]!.spy, null);
+});
+
+test('bot nie zagląda pod mgłę', () => {
+  const state = ready();
+  const hidden = structuredClone(state);
+  const seen = sees(state, 2);
+  hidden.land.forEach((land, id) => seen[id] || Object.assign(land, { soldiers: 30, tanks: 5, fort: true, building: 'factory' }));
+  assert.ok(seen.includes(false));
+  assert.deepEqual(foggy(hidden, 2).land, foggy(state, 2).land);
+  assert.deepEqual(botOrders(createCampaignBot(5), hidden, 2), botOrders(createCampaignBot(5), state, 2));
+});
+
+test('rozkazy ludzi są święte, a bot bez szpiega zostaje przy swoim planie', () => {
+  const state = ready();
+  const bots = EIGHT.map((id) => createCampaignBot(id + 40));
+  const plans = botPlans(bots, state);
+  const mine: Orders = [{ act: 'recruit', unit: 'soldier', n: 1, at: state.players[3]!.capital }];
+  const given = EIGHT.map((id) => (id === 3 ? mine : null));
+  const final = finalOrders(bots, state, plans, given);
+  assert.deepEqual(final, plans.map((plan, id) => (id === 3 ? mine : plan)));
+  for (const id of EIGHT) assert.deepEqual(legalOrders(state, id, final[id]!), final[id]);
 });
 
 test('zadania: wykonane płaci i daje potęgę, a po trzech rundach przychodzi nowe', () => {
@@ -460,10 +579,10 @@ test('liczebniki odmieniają się po polsku, a w opisach nie ma dziur', () => {
   const texts: string[] = [];
   play(11, 8, (state) => {
     for (const p of state.players) if (p.task) texts.push(taskText(p.task, names.victim));
-    texts.push(...state.events.filter((e) => e.type === 'battle' || e.type === 'task').map((e) => describe(e, names)));
+    texts.push(...state.events.filter((e) => e.type === 'battle' || e.type === 'task' || e.type === 'shell').map((e) => describe(e, names)));
   });
-  const orders: Order[] = [{ act: 'build', what: 'fort', at: 1 }, { act: 'recruit', unit: 'tank', n: 2, at: 1 }, march(1, 2, 3, 1)];
-  texts.push(...orders.flatMap((o) => [true, false].map((own) => orderText(o, names.place, () => own))));
+  const orders: Order[] = [{ act: 'build', what: 'fort', at: 1 }, { act: 'recruit', unit: 'tank', n: 2, at: 1 }, march(1, 2, 3, 1), { act: 'build', what: 'battery', at: 1 }, { act: 'shell', from: 1, at: 2 }, { act: 'spy', player: 2 }];
+  texts.push(...orders.flatMap((o) => [true, false].map((own) => orderText(o, names, () => own))));
   assert.ok(texts.length > 100, String(texts.length));
   for (const text of texts) assert.ok(text.length > 5 && !/undefined|NaN|null|  /.test(text), text);
 });
