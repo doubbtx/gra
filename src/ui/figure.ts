@@ -3,8 +3,6 @@ import { GENERALS, type General } from '../data/generals.ts';
 import { stackHeight } from '../sim/match.ts';
 import { bulletMesh, generalModel, HEAD_TOP, HIP, hatMesh, type GeneralModel } from './model.ts';
 import { bake, ball, group, limb, put, tube } from './kit.ts';
-import { ANKLE, advance, armPose, legPose, still, trunk } from './moves.ts';
-import { NECK, rig } from './rig.ts';
 import { UNITS } from './yard.ts';
 
 const MAX_HATS = 40;
@@ -16,11 +14,6 @@ type Flight = { x: number; y: number; z: number; vx: number; vy: number; vz: num
 export type Pose = {
   loaded: boolean;
   speed: number;
-  /** Metry modelu na sekundę, gdy plansza ma własną skalę. */
-  pace?: number;
-  calm?: boolean;
-  /** Minigra sama ustawia prawą rękę, np. przy niesieniu. */
-  holdRight?: boolean;
   /** Ruch w bok, w prawo dodatni. */
   sideSpeed: number;
   /** Ruch w stronę, w którą generał patrzy, ujemny to tyłem. Bez tego zakładamy, że idzie przodem. */
@@ -48,11 +41,9 @@ export class Figure {
   private readonly hats: THREE.Mesh[] = [];
   private readonly art: Models;
   private readonly gun: boolean;
-  private readonly joints: ReturnType<typeof rig>;
-  private readonly reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
-  private movement = still();
+  private walk = 0;
   /** Wygładzone: rozmach kroku, skręt nóg i pochylenie tułowia. Dzięki temu nic nie przeskakuje z klatki na klatkę. */
-  private direction = 1;
+  private gait = 0;
   private hips = 0;
   private leanX = 0;
   private leanZ = 0;
@@ -78,23 +69,21 @@ export class Figure {
     upper.add(armed, empty, free);
     const hat = source.hat.clone();
     upper.add(hat);
-    this.model = { general: source.general, root: this.root, upper, legs, armed, empty, free, hat };
+    this.model = { root: this.root, upper, legs, armed, empty, free, hat };
     this.model.hat.position.set(0, HEAD_TOP, 0);
     for (const leg of legs) leg.rotation.order = 'YXZ';
     this.waist.position.y = HIP;
     this.waist.add(upper);
     this.root.add(...legs, this.waist);
-    this.joints = rig(this.model);
   }
 
   private boots: THREE.Object3D[] | null = null;
   /** Złote buty ze sklepu, żeby reszta widziała, kto biega szybciej. */
   set shod(on: boolean) {
     if (on && !this.boots) {
-      this.boots = this.joints.legs.map(({ ankle }) => {
+      this.boots = this.model.legs.map((leg) => {
         const boot = bake(group(put(ball(0.18, '#ffbf3a', 'shiny', [0.95, 0.68, 1.6], 1), 0, -HIP + 0.1, 0.09), put(tube(0.17, 0.15, 0.3, '#ffbf3a', 'shiny', 8), 0, -HIP + 0.27, 0)));
-        boot.position.y = HIP - ANKLE;
-        ankle.add(boot);
+        leg.add(boot);
         return boot;
       });
     }
@@ -117,69 +106,38 @@ export class Figure {
   }
 
   pose(p: Pose): void {
-    const { armed, empty, free, hat } = this.model;
+    const { legs, armed, empty, free } = this.model;
     this.model.hat.visible = !p.bare;
     armed.visible = this.gun && p.loaded;
     empty.visible = this.gun && !p.loaded;
     free.visible = !this.gun;
     armed.rotation.x = -Math.atan(p.slope) * 0.8;
 
-    const calm = p.calm ?? this.reduced?.matches ?? false;
     const forward = p.forward ?? p.speed;
-    const speed = p.stunned || !p.speed ? 0 : p.pace ?? p.speed;
-    const soft = 1 - Math.exp(-p.dt * 16);
-    const moving = speed > 0.05;
-    this.movement = advance(this.movement, moving ? speed : 0, p.dt);
-    const { phase, power } = this.movement;
-    const body = trunk(this.movement, calm);
+    const walking = p.speed > 0.6 && !p.stunned;
+    const soft = 1 - Math.exp(-p.dt * 14);
+    this.gait += ((walking ? Math.min(0.85, p.speed * 0.17) : 0) - this.gait) * soft;
+    this.walk = this.gait > 0.02 ? this.walk + p.dt * (5 + p.speed * 2.1) : 0;
+    // Nogi idą tam, dokąd idzie generał, a nie tam, gdzie patrzy. Do tyłu stawia te same kroki na odwrót.
+    const back = forward < -0.3 * p.speed ? -1 : 1;
+    const turn = walking ? Math.atan2(-p.sideSpeed * back, Math.max(0.01, forward * back)) : 0;
+    this.hips += (THREE.MathUtils.clamp(turn, -1.25, 1.25) - this.hips) * soft;
+    const stride = Math.sin(this.walk) * this.gait * back;
+    legs[0].rotation.set(stride, this.hips, 0);
+    legs[1].rotation.set(-stride, this.hips, 0);
 
-    // Krok w bok i cofanie nie odwracają całej postaci od celownika.
-    if (moving) this.direction = forward < -0.3 * p.speed ? -1 : 1;
-    const back = this.direction;
-    const turn = moving ? Math.atan2(-p.sideSpeed * back, Math.max(0.01, forward * back)) : 0;
-    this.hips += (THREE.MathUtils.clamp(turn, -1.5, 1.5) - this.hips) * soft;
-    const feet = this.model.general.feet;
-    const sole = this.boots?.[0]?.visible ? 0.023 : feet === 'sandals' ? 0.014 : 0.0105;
-    for (const [i, joint] of this.joints.legs.entries()) {
-      const t = (phase + i * 0.5) % 1;
-      const angles = legPose(t, speed, power, body.hip, back, sole);
-      joint.leg.position.y = HIP + body.hip;
-      joint.leg.rotation.set(angles.thigh, this.hips, 0);
-      joint.knee.rotation.x = angles.knee;
-      // Długie płetwy i klapki potrzebują mniejszego pochylenia przy wybiciu.
-      const toe = angles.ankle + angles.thigh + angles.knee;
-      const flat = feet === 'flippers' ? 0.68 : feet === 'sandals' || feet === 'barefoot' ? 0.32 : 0;
-      joint.ankle.rotation.x = angles.ankle - toe * flat;
-
-      const { shoulder, elbow, wrist, s } = this.joints.arms[i]!;
-      const held = !i && (this.gun || (p.holdRight ?? free.rotation.x !== 0));
-      const arm = armPose(t, held ? 0 : power, back);
-      shoulder.rotation.set(arm.shoulder, 0, s * arm.out, 'ZXY');
-      elbow.rotation.set(arm.elbow, s * arm.out, 0);
-      wrist.rotation.x = arm.wrist;
-      if (!i) empty.rotation.x = armPose(t, power, back).shoulder * 0.38;
-    }
-
-    // Przy nagłym zatrzymaniu zachowaj kierunek rozpędu.
-    if (moving) {
-      this.leanX += (forward / p.speed - this.leanX) * soft;
-      this.leanZ += (p.sideSpeed / p.speed - this.leanZ) * soft;
-    }
-    const lean = p.charging && !calm ? 0.5 : body.lean;
-    const breath = calm ? 0 : Math.sin(p.time / 420) * 0.008 * (1 - power);
-    this.waist.position.y = HIP + body.belly + breath;
-    this.waist.rotation.set(lean * this.leanX, body.twist * back, lean * this.leanZ + (p.stunned && !calm ? Math.sin(p.time / 90) * 0.16 : body.roll));
-    const head = this.joints.head;
-    head.rotation.set(body.nod - 0.45 * this.movement.pitch * (calm ? 0 : 1), -body.twist * back * 0.68, -body.roll * 0.7);
-    // Zachowaj rodzica i lokalne współrzędne czapki używane m.in. przez Zamianę.
-    hat.quaternion.copy(head.quaternion);
-    hat.position.set(0, HEAD_TOP - NECK, 0).applyQuaternion(head.quaternion).y += NECK;
+    // Pochyla się w stronę ruchu, a przy szarży rzuca się tam całym ciałem.
+    const lean = p.stunned || p.speed < 0.6 ? 0 : (p.charging ? 0.5 : Math.min(0.12, p.speed * 0.024)) / p.speed;
+    this.leanX += (lean * forward - this.leanX) * soft;
+    this.leanZ += (lean * p.sideSpeed - this.leanZ) * soft;
+    const bounce = this.gait / 0.85;
+    this.waist.position.y = HIP + Math.abs(Math.cos(this.walk)) * 0.07 * bounce + Math.sin(p.time / 420) * 0.008 * (1 - bounce);
+    this.waist.rotation.set(this.leanX, this.hips * 0.25, this.leanZ + (p.stunned ? Math.sin(p.time / 90) * 0.16 : Math.sin(this.walk) * 0.05 * bounce));
 
     // Stos buja się z opóźnieniem względem nóg.
     this.swayV += (p.sideSpeed - this.lastSide) * -1.0 + (-this.swayX * 90 - this.swayV * 6) * p.dt;
     this.lastSide = p.sideSpeed;
     this.swayX = THREE.MathUtils.clamp(this.swayX + this.swayV * p.dt, -1, 1);
-    if (calm) this.swayX = this.swayV = 0;
     const count = Math.min(MAX_HATS, p.stack.length);
     const step = count ? stackHeight(count) / UNITS / count : 0;
     while (this.hats.length < count) {
@@ -187,7 +145,7 @@ export class Figure {
       hat.castShadow = hat.receiveShadow = true;
       hat.scale.setScalar(HAT_SCALE);
       this.hats.push(hat);
-      this.joints.head.add(hat);
+      this.model.upper.add(hat);
     }
     this.hats.forEach((hat, i) => {
       hat.visible = i < count;
@@ -197,7 +155,7 @@ export class Figure {
       hat.material = source.material;
       const k = (i + 1) / Math.max(5, count);
       // Każda czapka leży trochę inaczej, ale zawsze tak samo dla tego samego miejsca w stosie.
-      hat.position.set(this.swayX * k * (1 + k) * 0.55 + Math.sin(i * 2.7) * 0.05, HEAD_TOP - NECK + 0.08 + (i + 1) * step, Math.cos(i * 1.9) * 0.04);
+      hat.position.set(this.swayX * k * (1 + k) * 0.55 + Math.sin(i * 2.7) * 0.05, HEAD_TOP + 0.08 + (i + 1) * step, Math.cos(i * 1.9) * 0.04);
       hat.rotation.set(Math.sin(i * 2.1) * 0.07, Math.sin(i * 3.7) * 0.5, -this.swayX * k * 0.35 + Math.sin(i * 1.7) * 0.08);
     });
   }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GENERALS } from '../data/generals.ts';
-import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { RULES } from '../data/rules.ts';
 import { resolveContacts } from '../sim/geometry.ts';
 import { bulletOf, isLethal, leaderOf, speedOf, stackHeight } from '../sim/match.ts';
 import type { Arena, GameEvent, MatchState } from '../sim/types.ts';
@@ -368,8 +368,6 @@ export class World {
     figure.pose({
       loaded: bulletOf(state, id) !== undefined,
       speed: speedOf(player),
-      pace: speedOf(player) * TICKS_PER_SECOND / UNITS,
-      calm: this.calm,
       sideSpeed: -player.vx * player.aimY + player.vy * player.aimX,
       forward: player.vx * player.aimX + player.vy * player.aimY,
       slope: player.slope,

@@ -5,7 +5,7 @@ import { bake, limb, paintLast } from '../../ui/kit.ts';
 import { HEAD_TOP } from '../../ui/model.ts';
 import { C } from '../../ui/palette.ts';
 import { Quality } from '../../ui/quality.ts';
-import { RULES, TICKS_PER_SECOND, UNITS } from '../data/rules.ts';
+import { RULES, UNITS } from '../data/rules.ts';
 import type { Aim } from '../sim/loop.ts';
 import type { Actor, Crate, Floor, GameEvent, LoopState } from '../sim/types.ts';
 import { barrelModel, crateModel, cutoutGeometry, cutoutSheet, heavyLabel, markGeometry, PALLET, warehouseModel } from './models.ts';
@@ -421,9 +421,9 @@ export class World {
     root.position.set(x, 0, z);
     root.rotation.set(0, view.yaw, 0);
     const speed = still || stunned ? 0 : Math.hypot(a.vx, a.vy);
-    const out = this.shoving(a.id, now);
-    view.figure.pose({ loaded: false, speed, pace: speed * TICKS_PER_SECOND / (UNITS * BODY_SCALE), calm: this.calm, holdRight: a.crate >= 0 || out > 0, sideSpeed: 0, forward: speed, slope: 0, charging: false, stunned: false, stack: [], time: time + a.id * 300, dt });
+    view.figure.pose({ loaded: false, speed, sideSpeed: 0, forward: speed, slope: 0, charging: false, stunned: false, stack: [], time: time + a.id * 300, dt });
 
+    const out = this.shoving(a.id, now);
     view.arm.rotation.x = a.crate >= 0 ? CARRY.turn : SHOVE_TURN * Math.min(1, out * 1.6);
     view.arm.scale.set(1 - out * 0.35, shoveStretch(out), shoveStretch(out));
 

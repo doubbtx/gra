@@ -213,8 +213,8 @@ export class World {
       man.root.rotation.set(man.lie * (1.5 - bob * 0.16), man.yaw, 0);
       const side = p.vx * Math.cos(man.yaw) - p.vy * Math.sin(man.yaw);
       const ahead = p.vx * Math.sin(man.yaw) + p.vy * Math.cos(man.yaw);
+      man.figure.pose({ loaded: false, speed: pushups ? 0 : speed, sideSpeed: jailed ? 0 : side, forward: jailed ? 0 : ahead, slope: 0, charging: false, stunned: now < p.stunUntil, stack: [], time: time + id * 300, dt });
       const push = Math.max(0, 1 - (now - p.shoveAt) / 14);
-      man.figure.pose({ loaded: false, calm: this.calm, holdRight: frozen || pushups || p.crates > 0 || push > 0, speed: pushups ? 0 : speed, sideSpeed: jailed ? 0 : side, forward: jailed ? 0 : ahead, slope: 0, charging: false, stunned: now < p.stunUntil, stack: [], time: time + id * 300, dt });
       man.arm.rotation.x = frozen ? ARM.up : pushups ? ARM.shove : p.crates ? ARM.carry : ARM.shove * Math.sin(push * Math.PI);
       man.crates.visible = p.crates > 0 && !pushups;
       man.crates.children.forEach((one, i) => (one.visible = i < p.crates));

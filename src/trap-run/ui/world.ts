@@ -7,7 +7,7 @@ import { BODY_SCALE, CENTRE, centreOf, tiltOf, type Fall } from './fall.ts';
 import { bake } from '../../ui/kit.ts';
 import { bulletMesh } from '../../ui/model.ts';
 import { AIM, BRAWL, CHASE, LEVER, LOOK, SUN, TIMES, TOUR } from '../data/look.ts';
-import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { RULES } from '../data/rules.ts';
 import { bulletOf, gunnerOf, LYING, sightOf } from '../sim/gun.ts';
 import { blockOf, gapAt, middleOf, springsAt } from '../sim/track.ts';
 import type { GameEvent, Player, RunState, Track } from '../sim/types.ts';
@@ -681,8 +681,6 @@ export class World {
       loaded: false,
       // W powietrzu nogi stoją w rozkroku.
       speed: p.z > 0 || tilt || below ? 0 : speed,
-      pace: speed * TICKS_PER_SECOND / (UNITS * BODY_SCALE),
-      calm: this.calm,
       sideSpeed: drift ? 0 : -p.vx * p.faceY + p.vy * p.faceX,
       ...(drift ? {} : { forward: p.vx * p.faceX + p.vy * p.faceY }),
       slope: 0,

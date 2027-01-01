@@ -2,9 +2,7 @@
 
 Autor chce, żeby modele lepiej się ruszały. Poniżej jest, co widać dziś, co zrobić i w jakiej kolejności. Niczego nie trzeba kupować ani nagrywać. Modele są z brył składanych w kodzie, więc ruch też robimy w kodzie, bez plików z animacjami i bez nowych bibliotek.
 
-**Punkt 1 gotowy do oceny.** [Podgląd biegu, osiem klatek każdego ruchu, zrzuty i pomiary](animacje/README.md). Czekamy na „tak” autora przed punktem 2.
-
-## Stan przed rozpoczęciem prac
+## Dlaczego teraz wyglądają drewnianie
 
 Wszyscy generałowie we wszystkich minigrach to jedna klasa: `Figure` w `src/ui/figure.ts`, z brył z `src/ui/model.ts`. Jej `pose()` woła około 25 widoków. Poprawka w tym jednym miejscu poprawia więc prawie całą grę.
 

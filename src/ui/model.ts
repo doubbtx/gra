@@ -1,6 +1,4 @@
 import * as THREE from 'three';
-import { HIP } from './moves.ts';
-import { JOINT, SHOULDER, armPoints } from './rig.ts';
 import type { Build, FaceExtra, General, HatShape, Nose, Weapon } from '../data/generals.ts';
 import { bake, ball, box, group, lathe, limb, part, path, put, slab, tube, type Finish } from './kit.ts';
 
@@ -558,7 +556,6 @@ const jet = (color: string): THREE.Group => group(
 );
 
 export type GeneralModel = {
-  general: General;
   /** Cały generał. Wewnątrz są części, które ruszają się osobno. */
   root: THREE.Group;
   upper: THREE.Group;
@@ -571,7 +568,7 @@ export type GeneralModel = {
 };
 
 /** Wysokość bioder. Wokół nich kiwa się tułów i nogi. */
-export { HIP };
+export const HIP = 0.62;
 
 const PROFILES: Record<Build, readonly (readonly [r: number, y: number])[]> = {
   egg: [[0.52, 0.46], [0.56, 0.56], [0.55, 0.7], [0.57, 0.86], [0.51, 1.07], [0.41, 1.27], [0.27, 1.41], [0.17, 1.47]],
@@ -591,7 +588,7 @@ export function bodyRadius(g: General, y: number): number {
   return 0.2;
 }
 
-export function bodyParts(g: General, joints?: Map<THREE.Object3D, number>) {
+export function bodyParts(g: General) {
   const fat = g.girth;
   const feet = g.feet ?? 'boots';
   const [shin, shoe, finish] = ({
@@ -626,9 +623,7 @@ export function bodyParts(g: General, joints?: Map<THREE.Object3D, number>) {
     }, 0.03, 0.012, g.trim), 0, -HIP + 0.045, 0.14, Math.PI / 2 - 0.05));
     if (feet === 'skates') parts.add(put(box(0.18, 0.04, 0.44, g.trim, 'shiny'), 0, -HIP + 0.075, 0.09), ...[-1, 1].flatMap((side) => [-0.06, 0.24].map((z) => put(tube(0.05, 0.05, 0.05, '#c32633', 'shiny', 8), side * 0.08, -HIP + 0.05, z, 0, 0, Math.PI / 2))));
     if (feet === 'barefoot') for (let i = 0; i < 4; i++) parts.add(put(ball(0.045 - i * 0.005, blush(g.skin ?? SKIN, '#dd8c68')), -s * (0.09 - i * 0.06), -HIP + 0.05, 0.33 - i * 0.012));
-    const first = s < 0 ? JOINT.rightLeg : JOINT.leftLeg;
-    parts.children.forEach((part, i) => joints?.set(part, first + Math.min(i, 2)));
-    return put(group(bake(parts, { joints })), s * 0.2 * fat, HIP, 0);
+    return put(group(bake(parts)), s * 0.2 * fat, HIP, 0);
   };
   const legs: GeneralModel['legs'] = [leg(-1), leg(1)];
 
@@ -734,39 +729,31 @@ export function bodyParts(g: General, joints?: Map<THREE.Object3D, number>) {
 
 export function generalModel(g: General): GeneralModel {
   const fat = g.girth;
-  const joints = new Map<THREE.Object3D, number>();
-  const { torso, legs } = bodyParts(g, joints);
-  const arm = (s: number, elbow: readonly [number, number, number], hand: readonly [number, number, number]) => {
+  const { torso, legs } = bodyParts(g);
+  const arm = (s: number, elbow: [number, number, number], hand: [number, number, number]) => {
     const cuff = new THREE.Vector3(...elbow).lerp(new THREE.Vector3(...hand), 0.8);
     return group(
-      limb([s * 0.41 * fat, SHOULDER, 0], elbow, 0.12, g.uniform),
+      limb([s * 0.41 * fat, 1.23, 0], elbow, 0.12, g.uniform),
       limb(elbow, hand, 0.105, g.uniform),
       limb([cuff.x, cuff.y, cuff.z], hand, 0.128, g.trim),
       put(ball(0.135, g.gloves ?? GLOVE, 'matte', [1, 1, 1], 1), hand[0], hand[1], hand[2] + 0.08),
     );
   };
-  const sleeve = (s: number, first: number) => {
-    const { elbow, hand } = armPoints(s, fat);
-    const parts = arm(s, elbow, hand);
-    parts.children.forEach((part, i) => joints.set(part, first + [0, 1, 1, 2][i]!));
-    return parts;
-  };
   const { head } = faceParts(g);
-  joints.set(head, JOINT.head);
-  torso.add(put(head, 0, 1.71, 0.02), sleeve(1, JOINT.leftArm));
-  const shoulder = SHOULDER;
+  torso.add(put(head, 0, 1.71, 0.02), arm(1, [0.77 * fat, 0.97, 0.04], [0.62 * fat, 0.74, 0.34]));
+  const shoulder = 1.23;
   // Prawa ręka ma trzy wersje: celuje, zwisa bezradnie z pustą bronią albo nie ma broni.
   const armed = group(bake(put(group(arm(-1, [-0.68 * fat, 0.98, 0.12], [-0.46, 1.06, 0.54]), put(gunModel(g, true), -0.46, 1.11, 0.66)), 0, -shoulder, 0)));
   const empty = group(bake(put(group(arm(-1, [-0.75 * fat, 1.0, 0.02], [-0.78 * fat, 0.7, 0.22]), put(gunModel(g, false), -0.78 * fat, 0.64, 0.32, 1.15)), 0, -shoulder, 0)));
-  const free = group(bake(put(sleeve(-1, JOINT.rightArm), 0, -shoulder, 0), { joints }));
+  const free = group(bake(put(group(arm(-1, [-0.77 * fat, 0.97, 0.04], [-0.62 * fat, 0.74, 0.34])), 0, -shoulder, 0)));
   armed.position.y = empty.position.y = free.position.y = shoulder;
 
-  const upper = group(bake(torso, { joints }), armed, empty, free);
+  const upper = group(bake(torso), armed, empty, free);
   const hat = hatMesh(g);
   // Po tych nazwach minigry znajdują w gotowej figurce części, które same poruszają.
   hat.name = 'hat';
   free.name = 'arm';
-  return { general: g, root: group(...legs, upper), upper, legs, armed, empty, free, hat };
+  return { root: group(...legs, upper), upper, legs, armed, empty, free, hat };
 }
 
 /** Własna ręka z garłaczem, widziana z oczu generała. */
