@@ -5,8 +5,7 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Projekt | Stan |
 |---|---|
 | Wykończenia dziewięciu pozostałych mocy w Nadgenerałach | Zatwierdzone 29 grudnia, po pograniu |
-| Okręt podwodny | Zatwierdzony 1 stycznia, robi się jako pierwszy |
-| Na pełnej petardzie (zamiast Toru pułapek) | Zatwierdzona 1 stycznia, zaraz po Okręcie |
+| Na pełnej petardzie (zamiast Toru pułapek) | Zatwierdzona 1 stycznia, robi się teraz |
 | Artyleria na ślepo, Wielka ucieczka, Złoty interes, Poczta wojskowa | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
 | Przetarg „Wciśnij mi złom” (zamiast Przetargu) | Rozpisany w osobnym pliku, czeka na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
@@ -30,25 +29,6 @@ Chwyt i czternaście wykończeń już są, opis w `src/heroes/CLAUDE.md`. Te dzi
 | Niewidzialność | Rywal unosi się za gardło, widać tylko pelerynę. Głowa robi dwa pełne obroty |
 | Cofnięcie | Ten sam cios trzy razy, za każdym razem odpada co innego |
 | Odrastanie | Wbija mu własną urwaną rękę na wylot, a ona z drugiej strony macha na pożegnanie |
-
-## Okręt podwodny (chaos i kombinowanie)
-
-**Cel jednym zdaniem:** wody nie da się wylać, więc przepompuj ją komuś innemu.
-
-**Widok i sterowanie:** przekrój okrętu z boku, jak w domku dla lalek, więc widać wodę u wszystkich. A i D to bieg po swoim przedziale, a E łata dziurę, kręci zaworem albo pompuje, zależnie od tego, przy czym się stoi.
-
-1. Dwie rundy po 75 sekund. Każdy ma swój przedział i dwóch sąsiadów. Okręt jest w kółko, więc ostatni sąsiaduje z pierwszym.
-2. Kadłub przecieka. Dziurę zatyka się tym, co jest pod ręką: kapciem, chlebem, orderem. Prowizorka po chwili puszcza.
-3. **Dwie pompy, po jednej do każdego sąsiada.** Gdy obaj pompują tą samą rurą, wygrywa ten, kto robi to w lepszym rytmie, a nie szybciej wali w klawisz.
-4. **Zawór:** co 20 sekund można na chwilę zakręcić swoją rurę. Dobrze wciśnięty odbija wodę temu, kto pompował.
-5. Co 20 sekund spada bomba głębinowa i robi dziurę u tego, kto ma najsuszej.
-6. Komu woda sięgnie sufitu, ten wylatuje wyrzutnią torped. Dalej gra w skafandrze: pływa wokół okrętu z wiertarką i wybiera, komu zrobić dziurę.
-
-**Punkty:** za kolejność, w jakiej się toniono, i po 1 za każdego, kto utonął w Twojej wodzie.
-
-**Na co uważać:** dwóch sąsiadów może dogadać się na trzeciego. To ma się dziać, bo o to są kłótnie na Discordzie, ale co rundę każdy siedzi obok kogo innego, a pompa po chwili się przegrzewa.
-
-**Praca:** średnio. Jeden widok, mało ruchu, a boty są proste.
 
 ## [Na pełnej petardzie](PETARDA.md)
 

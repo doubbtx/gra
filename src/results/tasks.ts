@@ -1,6 +1,7 @@
 import type { LoopState } from '../loop/sim/types.ts';
 import type { WorkshopState } from '../workshop/sim/types.ts';
 import type { AirdropState } from '../airdrop/sim/types.ts';
+import type { SubmarineState } from '../submarine/sim/types.ts';
 import type { CorporalState } from '../corporal/sim/types.ts';
 import { col, fastest, sheet } from './book.ts';
 
@@ -75,6 +76,25 @@ export const tasks = {
     (s, i, r) => {
       const p = s.players[i]!;
       return [p.lowest ? Math.round(p.lowest * 10) / 10 : null, r.get('circle'), r.get('cans'), p.cords, r.get('land'), p.crashes];
+    },
+  ),
+
+  submarine: sheet<SubmarineState>(
+    [
+      col('Utopieni', 'Zimna woda'),
+      col('Łaty', 'Złota rączka'),
+      col('Przepompowane', 'Strażak na odwrót', '%', { live: true }),
+      col('Odbicia', 'Zwrot do nadawcy'),
+      col('Wiercenia', 'Wiertarka w niedzielę'),
+      col('Seria pompą', 'Poczucie rytmu'),
+      col('Utonięcia'),
+    ],
+    (s, rows) => {
+      for (const e of s.events) if (e.type === 'stroke' && e.how === 2) rows[e.player]!.max('beat', e.combo);
+    },
+    (s, i, r) => {
+      const p = s.players[i]!;
+      return [p.kills, p.patches, Math.round(p.moved * 100), p.returned, p.drills, r.get('beat'), p.sunk];
     },
   ),
 

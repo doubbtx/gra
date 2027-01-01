@@ -25,6 +25,7 @@ export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> 
   planes: { name: 'Chłodnica', how: 'Karabin stygnie szybciej, ale samolot jest cięższy i wolniejszy.' },
   heroes: { name: 'Atest na pelerynę', how: 'Zryw wraca szybciej, ale mocny cios ładuje się trochę dłużej.' },
   scrap: { name: 'Akumulator z autobusu', how: 'Prąd wraca o jedną czwartą szybciej, ale akumulator waży, więc auto wolniej się zbiera.' },
+  submarine: { name: 'Olej do pompy', how: 'Pompa ciągnie trochę więcej wody i wolniej się grzeje. Olej kapie na podłogę, więc dłużej się hamuje.' },
   golf: { name: 'Magnes', how: 'Dołek łapie Cię o 35 cm szerzej.' },
   nail: { name: 'Naparstek', how: 'Pierwsze uderzenie po palcach przy każdym gwoździu uchodzi na sucho i wolno poprawić, ale pięścią walniesz w wieko tylko raz.' },
   junk: { name: 'Skarpety na butelki', how: 'Łup pod spodem brzęczy dwa razy rzadziej, więc trudniej Cię usłyszeć. Za to mieszczą się dwie rzeczy zamiast trzech.' },

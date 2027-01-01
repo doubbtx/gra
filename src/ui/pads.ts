@@ -89,6 +89,7 @@ export const PADS: Record<MinigameKey, Pad> = {
   },
   liar: { tap: true, buttons: [], how: [{ keys: ['Palec'], text: 'karty, oba przyciski i kopniak w generała' }] },
   golf: { drag: 'look', buttons: [{ label: 'Proch', mouse: 0 }, { label: 'Cel', key: 'KeyR' }], how: [{ keys: ['Palec'], text: 'celujesz' }, { keys: ['Proch'], text: 'przytrzymaj i puść, a w locie otwórz parasol' }] },
+  submarine: { stick: 'run', buttons: [{ label: 'E', key: 'KeyE' }], how: [{ keys: ['Gałka'], text: 'biegasz po przedziale' }, { keys: ['E'], text: 'dziura: trzymaj, pompa: w rytm, zawór: raz' }] },
   nail: { tap: true, buttons: [{ label: 'Pięść', key: 'KeyE' }], how: [{ keys: ['Palec'], text: 'uderzasz, a po gwoździu wybierasz, komu zrobić kłopot' }] },
   bomb: { tap: true, buttons: [], how: [{ keys: ['Palec'], text: 'klapki, instrukcja i psikusy' }] },
   planes: {

@@ -1,6 +1,6 @@
 # Do zrobienia
 
-Stan na 1 stycznia 2027. Gra ma 27 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
+Stan na 1 stycznia 2027. Gra ma 28 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
 Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 26 minigrach](MECHANIKI.md), [UI na PC](UI-PC.md), [czas i decyzje](AUDYT-CZASU.md), [rewanż](ZAANGAZOWANIE.md), [Przetarg](PRZETARG.md), [Na pełnej petardzie](PETARDA.md). To propozycje, a nie ustalenia. Ustalone jest to, co niżej.
 
@@ -25,7 +25,7 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 | 10 | Koniec czasu w każdej minigrze | Autor: „jeżeli zaczyna kończyć się czas, trzeba jakąś informację, fajnie jakby też było odliczanie”. Na 20 sekund przed końcem czerwony pasek i Halinka, potem duże cyfry i tykanie. Wspólne dla wszystkich, `src/ui/ending.ts` | **Zrobione** |
 | 11 | Podsumowanie wieczoru | Po apelu kartka z całej wojny: wykres miejsc, wygrane minigry, pieniądze i ulubiony rywal każdego | **Zrobione** |
 | 12 | Granie bez botów | Autor: „chcę, żeby się dało grać bez botów”. Po założeniu pokoju od razu są ustawienia, a boty są domyślnie wyłączone. Od trzech osób, z osobnymi, mniejszymi mapami dla trzech i czterech | **Zrobione** |
-| 13 | Okręt podwodny | `IDEAS.md`. Autor zgodził się 1 stycznia | |
+| 13 | Okręt podwodny | Nowa minigra: każdy ma swój przedział, łata dziury i pompuje wodę sąsiadowi, a po utonięciu wierci dziury reszcie. Opis w `src/submarine/CLAUDE.md` | **Zrobione** |
 | 14 | Na pełnej petardzie zamiast Toru pułapek | [PETARDA.md](PETARDA.md). Autor zgodził się 1 stycznia | |
 
 [Pięć reakcji generałów](../src/campaign/CLAUDE.md#reakcje-generałów) jest w poczekalni i na podium. Wspólne gesty wymagają serwera z obsługą reakcji. Na starszym serwerze z tym samym numerem zasad widzi je tylko nadawca.
@@ -40,6 +40,7 @@ W Egzaminie są już pytania z `QUESTIONS.md`: 59 z 90, bo reszta powtarzała st
 
 To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to przerabiać.
 
+- **Okręt podwodny:** czy od razu wiadomo, co robić, czy rytm pompy jest wygodny, czy druga osoba po utonięciu dalej ma co robić i czy dwóch sąsiadów na jednego to zabawa, a nie złość.
 - **Bez botów w trzy i cztery osoby:** czy na mapie jest dość miejsca do kłótni i które minigry są w tylu osobach za puste.
 - **Podsumowanie wieczoru:** czy ktoś je w ogóle otwiera i czego w nim brakuje.
 - **Dziewięć i więcej osób:** nikt jeszcze tak nie grał. Czy w minigrach nie jest za tłoczno (najbardziej w Zamianie, Golfie i Nadgenerałach), czy kolejki w Kłamcy i Przemycie nie są za długie i czy słabsze komputery to ciągną.

@@ -1,0 +1,83 @@
+@import '../../ui/panel.css';
+:root { --wall: #1d4f61; }
+
+.own > * { position: absolute; }
+.own svg { display: block; }
+.own i { font-style: normal; }
+
+/* Podpowiedzi i wiadomości stoją nad kadłubem, a gdy gracz sam jest nad kadłubem, to nad planem okrętu. */
+.tip { top: 84px; bottom: auto; }
+.note { top: 82px; bottom: auto; }
+:not(.diving) > .own:has(.alarm:not([hidden])) ~ :is(.tip, .note) { top: 148px; }
+.diving .own ~ .tip { top: auto; bottom: 104px; }
+.diving .own ~ .note { top: auto; bottom: 112px; }
+.diving .alarm { left: 18px; translate: 0; }
+.big { top: auto; bottom: 120px; }
+
+.plates { inset: 0; }
+.plates b { position: absolute; left: 0; top: 0; max-width: 140px; padding: 1px 9px 2px; overflow: hidden; border: 2px solid var(--ink); border-radius: 7px; background: color-mix(in srgb, var(--c) 55%, #17131c); color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+
+/* To, co można zrobić tu, gdzie się stoi. Pod podłogą, żeby nie zasłaniać dziur. */
+.deed { left: 0; top: 0; display: grid; justify-items: center; gap: 5px; width: max-content; }
+.deed p { position: relative; display: flex; align-items: center; gap: 9px; padding: 5px 14px 6px 8px; overflow: hidden; border: 3px solid var(--ink); border-radius: 11px; background: var(--gold); color: var(--ink); font-size: 18px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.deed p > * { position: relative; }
+/* Postęp rośnie w tle napisu. */
+.deed p::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--done); background: #8fd66a; }
+.deed.urgent p { background: #ff7a5c; }
+.deed.blocked p { background: #535260; color: #f4f1f5; }
+.deed svg { width: 20px; height: 20px; margin-left: 4px; }
+.deed .beat, .deed .warmth, .deed strong { display: none; }
+.deed.pumping .beat, .deed.pumping .warmth { display: block; }
+.deed.pumping strong { display: block; }
+
+/* Rytm pompy: wciskać, gdy wskazówka jest na złotym polu. */
+.beat { position: relative; width: 236px; height: 26px; border: 3px solid var(--ink); border-radius: 8px; background: #34303d; }
+.beat i { position: absolute; top: 0; bottom: 0; }
+.beat .near { left: var(--near); right: calc(100% - var(--far)); background: #7d6a3c; }
+.beat .good { left: var(--from); right: calc(100% - var(--to)); background: var(--gold); }
+.beat b { position: absolute; left: var(--at); top: -7px; bottom: -7px; width: 7px; margin-left: -3px; border: 2px solid var(--ink); border-radius: 4px; background: #fff; }
+.beat.now { box-shadow: 0 0 0 4px #ffe9a8; }
+.warmth { width: 236px; height: 9px; overflow: hidden; border: 2px solid var(--ink); border-radius: 5px; background: #34303d; }
+.warmth i { display: block; width: var(--heat); height: 100%; background: #ff9a3c; }
+.warmth.hot i { background: #ff4b3a; }
+.deed strong { position: absolute; left: calc(50% + 130px); top: 46px; white-space: nowrap; color: var(--gold); font: 900 27px/1.1 Rubik, system-ui, sans-serif; paint-order: stroke fill; -webkit-text-stroke: 7px var(--ink); }
+.deed strong.bad { color: #ff8d78; font-size: 21px; }
+
+/* Plan okrętu: woda u wszystkich naraz. */
+.ship { left: 50%; bottom: 12px; display: flex; gap: 0; margin: 0; padding: 0 0 0; translate: -50% 0; list-style: none; }
+.ship li { width: clamp(54px, 7.4vw, 104px); margin-left: -3px; text-align: center; }
+.ship div { position: relative; height: 52px; overflow: hidden; border: 3px solid var(--ink); background: #d9d2c2; }
+.ship li:first-child div { border-radius: 24px 0 0 8px; }
+.ship li:last-child div { border-radius: 0 24px 8px 0; }
+.ship div > i { position: absolute; inset: auto 0 0; height: var(--w); border-top: 3px solid #bdeef0; background: #2b8fab; transition: height 0.15s linear; }
+.ship .deep div > i { background: #c23b2e; border-color: #ffb3a4; }
+.ship em { position: absolute; right: 6px; bottom: 2px; color: #fff; font: 800 17px/1.2 Rubik, system-ui, sans-serif; font-style: normal; font-variant-numeric: tabular-nums; paint-order: stroke fill; -webkit-text-stroke: 4px var(--ink); }
+.ship s { position: absolute; left: 6px; top: 5px; display: flex; gap: 3px; text-decoration: none; }
+/* Kropka to jedna cieknąca dziura. */
+.ship u { width: 10px; height: 10px; border: 2px solid var(--ink); border-radius: 50%; background: #ff5a44; }
+.ship b { display: block; overflow: hidden; margin: 0 2px; padding: 1px 3px 2px; border: 2px solid var(--ink); border-top: 0; border-radius: 0 0 6px 6px; background: color-mix(in srgb, var(--c) 55%, #17131c); color: #fff; font-size: 13px; font-weight: 700; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; }
+.ship .me { z-index: 1; }
+.ship .me div { border-color: var(--gold); outline: 3px solid var(--ink); }
+.ship .me b { background: var(--gold); color: var(--ink); }
+.ship .over div { border-color: #fff; outline: 3px solid var(--ink); }
+.ship .mark div { animation: blink 0.4s infinite alternate; }
+.ship .mark em { display: none; }
+.ship svg { position: absolute; right: 4px; bottom: 3px; width: 30px; height: 30px; color: #8f1d18; }
+@keyframes blink { to { background: #ff9d8a; } }
+
+.alarm { left: 50%; top: 74px; display: flex; align-items: center; gap: 12px; width: max-content; padding: 7px 18px 8px 12px; translate: -50% 0; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.25; }
+.alarm strong { display: block; font-size: 21px; font-weight: 800; }
+.alarm svg { width: 38px; height: 38px; color: var(--red); }
+.alarm.mine { background: var(--red); color: #fff; }
+.alarm.mine svg { color: #fff; }
+
+.verdict { left: 50%; top: 44%; display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 22px; padding: 14px 26px 16px; translate: -50% -50%; rotate: -1.5deg; border: 4px solid var(--ink); background: var(--paper); color: var(--ink); white-space: nowrap; }
+.verdict strong { grid-column: 1; font: 900 34px/1.1 Rubik, system-ui, sans-serif; }
+.verdict p { grid-column: 1; font-size: 18px; font-weight: 600; }
+.verdict em { grid-column: 2; grid-row: 1 / 3; color: #2f7a2c; font: 900 62px/1 Rubik, system-ui, sans-serif; }
+
+.ship:has(> :nth-child(11)) b { font-size: 11px; }
+.ship:has(> :nth-child(11)) li { width: 5.8vw; }
+.ship:has(> :nth-child(11)) em { right: 3px; font-size: 14px; }
+@media (max-height: 760px) { .ship div { height: 42px; } .diving .own ~ .tip { bottom: 88px; } .diving .own ~ .note { bottom: 94px; } }
+@media (prefers-reduced-motion: reduce) { .ship .mark div { animation: none; background: #ff9d8a; } }
