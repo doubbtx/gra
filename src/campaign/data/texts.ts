@@ -182,7 +182,7 @@ export const PITCH: Readonly<Record<MinigameKey, string>> = {
   palant: 'Stoicie w kole i walicie kijami w granat. Kto nie trafi, ten leci.',
   cyrk: 'Szeregowy kręci się na kole. Rzucasz nożami tak blisko niego, jak się odważysz.',
   palki: 'Pałki żandarmerii spadają, kiedy im się podoba. Łap, zanim gruchną o podest.',
-  olimpiada: 'Trzy konkurencje na dwa klawisze. Strój dostajesz taki, jaki został.',
+  olimpiada: 'Trzy konkurencje, a każdą steruje się inaczej. Strój dostajesz taki, jaki został.',
   szlaban: 'Kręcą się szlabany. Nad niskim skacz, pod wysokim kucaj, a potem siadaj przy korbie.',
   poczta: 'Paczki z domu jadą taśmą. W co czwartej jest kiełbasa, a w co piątej bomba.',
   lopata: 'Wystaw głowę z okopu i licz punkty. Zanim ktoś przypieprzy w nią łopatą.',
