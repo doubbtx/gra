@@ -7,129 +7,124 @@
 .own button { pointer-events: auto; cursor: pointer; font-family: inherit; color: inherit; }
 .own button:disabled { cursor: default; }
 .own svg { width: 18px; height: 18px; flex: none; }
-.own i { font-style: normal; font-weight: 900; }
-.own .yes { color: var(--good); }
-.own .no, .own .bad { color: var(--red); }
+.own .bad { color: var(--red); }
 .own .good { color: var(--good); }
 .own h2, .own p { margin: 0; }
 .own img { display: block; object-fit: contain; }
-.own kbd { margin-left: 4px; }
 
-.fuse { display: block; height: 9px; overflow: hidden; border: 2px solid var(--ink); border-radius: 6px; background: #0004; }
+.fuse { display: block; height: 10px; overflow: hidden; border: 2px solid var(--ink); border-radius: 6px; background: #0004; }
 .fuse s { display: block; height: 100%; background: #fff4dc; }
 .fuse.hot s { background: var(--red); }
 
-.who { display: inline-flex; align-items: center; gap: 4px; padding: 0 9px 1px 4px; border: 2px solid var(--ink); border-radius: 8px; background: color-mix(in srgb, var(--c) 76%, #17131c); color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.who { display: inline-flex; align-items: center; gap: 4px; padding: 0 9px 1px 4px; border: 2px solid var(--ink); border-radius: 8px; background: color-mix(in srgb, var(--c) 76%, #17131c); color: #fff; font-size: 16px; font-weight: 700; white-space: nowrap; }
 .who img { width: 26px; height: 24px; }
 
-/* Co się teraz dzieje, ile zostało czasu i gotówki. */
-.state { left: 50%; top: 56px; display: flex; align-items: center; gap: 14px; max-width: 96vw; padding: 5px 16px 6px; translate: -50% 0; border-radius: 11px; background: #211c26e6; color: #fff; font-size: 16px; font-weight: 600; white-space: nowrap; }
-.phase { font-size: 19px; font-weight: 900; }
-.state .fuse { width: 150px; border-color: #0000; }
-.hint:empty { display: none; }
-.purse { display: flex; align-items: center; gap: 6px; }
-.purse b { color: var(--gold); font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums; }
-.purse svg { width: 26px; height: 26px; }
-.purse em.used { opacity: 0.25; }
+/* Rodzaj rzeczy poznaje się po kształcie znaku, a kolor tylko pomaga. */
+.sign { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 7px; color: #fff; font-style: normal; }
+.sign.rich { background: #1f7a4d; }
+.sign.fair { background: #3c6ea5; }
+.sign.junk { background: #7d7468; }
+.sign.trouble { background: var(--red); }
 
-/* Etykieta przybita do skrzyni. */
-.tag { left: 0; top: 0; display: grid; justify-items: center; width: 158px; padding: 3px 8px 5px; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper); color: var(--ink); text-align: center; line-height: 1.12; box-shadow: 0 3px 0 #0005; }
-.tag img { width: 76px; height: 50px; }
-.tag b { font-size: 15px; font-weight: 800; text-wrap: balance; }
-.tag strong { font-size: 19px; font-weight: 900; }
+/* Czyja skrzynia i co w ogóle mogło do niej trafić. */
+.state { left: 50%; top: 68px; display: flex; align-items: center; gap: 10px; max-width: 96vw; padding: 5px 14px 6px; translate: -50% 0; border-radius: 11px; background: #211c26e6; color: #fff; font-size: 17px; font-weight: 600; white-space: nowrap; }
+.state > b { font-size: 19px; font-weight: 900; }
+.state .yours { color: var(--gold); }
+.pool { display: flex; gap: 11px; margin-left: 10px; }
+.pool > span { display: flex; gap: 3px; }
+.pool .sign { position: relative; }
+.pool .gone { opacity: 0.38; }
+.pool .gone::after { content: ''; position: absolute; left: -2px; right: -2px; top: 50%; height: 3px; border-radius: 2px; background: #fff; rotate: -38deg; }
 
-/* Pakowanie: po lewej rzecz, po prawej etykieta, a na środku własna skrzynia. */
-.pack { inset: 104px 20px 16px; }
-.pack > section { position: absolute; top: 0; width: min(352px, 29vw); display: grid; gap: 7px; }
-.stock { left: 0; }
-.labels { right: 0; }
-.pack h2 { font-size: 24px; font-weight: 900; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 7px var(--ink); }
-.pack section button { display: grid; grid-template-columns: 78px 1fr auto; align-items: center; gap: 10px; min-height: 76px; padding: 4px 12px 5px 6px; border: 3px solid var(--ink); border-radius: 11px; background: var(--paper); color: var(--ink); text-align: left; }
-.pack section button:disabled:not([aria-pressed='true']) { opacity: 0.45; }
-.pack section button[aria-pressed='true'] { background: var(--gold); }
-.pack section img { width: 78px; height: 60px; }
-.pack section b { display: block; font-size: 17px; font-weight: 800; line-height: 1.15; }
-.pack section small { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; line-height: 1.25; }
-.pack section [aria-pressed='true'] .no { color: #8d1420; }
-.pack section [aria-pressed='true'] .yes { color: #125233; }
-.pack section strong { font-size: 20px; font-weight: 900; white-space: nowrap; }
-.close { position: absolute; left: 50%; bottom: 0; display: grid; justify-items: center; gap: 8px; width: min(440px, 36vw); translate: -50% 0; }
-.close p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 6px; padding: 4px 12px 5px; border-radius: 10px; background: #211c26e6; color: #fff; font-size: 15px; font-weight: 600; }
-.bribe { width: 100%; padding: 6px 14px 8px; border: 3px solid var(--ink); border-radius: 11px; background: var(--paper); }
-.own .bribe { color: var(--ink); }
-.bribe b { display: block; font-size: 17px; font-weight: 800; }
-.bribe small { font-size: 13px; font-weight: 600; line-height: 1.25; }
-.bribe[aria-pressed='true'] { background: var(--gold); }
-.bribe:disabled:not([aria-pressed='true']) { opacity: 0.5; }
-.own .go { padding: 8px 20px 10px; border: 3px solid var(--ink); border-radius: 11px; background: var(--gold); color: var(--ink); font-size: 20px; font-weight: 900; line-height: 1.1; }
+/* Pakowanie: po lewej zapas, po prawej skrzynia od wierzchu do dna. */
+.stock, .slots { top: 76px; padding: 10px 12px 12px; border: 3px solid var(--ink); border-radius: 13px; background: var(--paper); color: var(--ink); }
+.stock { left: 18px; width: min(372px, 29vw); }
+.slots { right: 18px; width: min(340px, 27vw); }
+.stock h2, .slots h2 { font-size: 22px; font-weight: 900; line-height: 1.1; }
+.slots p { margin-top: 3px; font-size: 14px; font-weight: 600; line-height: 1.25; }
+.stock > div { display: grid; gap: 5px; margin-top: 8px; }
+.stock button, .slots button { display: grid; align-items: center; width: 100%; border: 2px solid var(--ink); border-radius: 9px; background: #fff; text-align: left; }
+.stock button { grid-template-columns: 26px 54px 1fr auto; gap: 8px; height: 50px; padding: 2px 10px 2px 7px; }
+.stock button:not(:disabled):hover, .slots button:not(:disabled):hover { background: var(--gold); }
+.stock button:disabled { opacity: 0.55; }
+.stock button[data-used] { opacity: 0.28; }
+.stock img { width: 54px; height: 42px; }
+.stock b, .slots b { font-size: 15.5px; font-weight: 800; line-height: 1.12; }
+.stock strong, .slots button strong { font-size: 17px; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.slots ol { display: grid; gap: 6px; margin: 9px 0 0; padding: 0; list-style: none; }
+.slots li { display: grid; grid-template-columns: 50px 1fr; align-items: center; gap: 6px; }
+.slots li > span { font-size: 21px; font-weight: 900; line-height: 1; text-align: center; }
+.slots small { display: block; font-size: 12.5px; font-weight: 700; }
+.slots button { grid-template-columns: 58px 1fr auto; gap: 8px; height: 58px; padding: 2px 10px 2px 5px; }
+.slots img { width: 58px; height: 48px; }
+.slots button:has(em) { border-style: dashed; background: #0000; }
+.slots em { grid-column: 1 / -1; font-size: 15px; font-style: normal; font-weight: 700; text-align: center; opacity: 0.6; }
+.slots .trouble, .tag.trouble { border-color: var(--red); background: #ffe4de; }
+.slots .rich, .tag.rich { border-color: #1f7a4d; background: #ddf3e1; }
+.close { left: 50%; bottom: 20px; display: grid; gap: 8px; width: min(430px, 36vw); translate: -50% 0; }
+.close p { padding: 5px 12px 6px; border-radius: 10px; background: #211c26e6; color: #fff; font-size: 15px; font-weight: 600; text-align: center; }
+.close .go { min-height: 58px; }
+
+.own .go { padding: 6px 18px 8px; border: 3px solid var(--ink); border-radius: 11px; background: var(--gold); color: var(--ink); font-size: 21px; font-weight: 900; line-height: 1.1; }
 .own .go:disabled { background: #b9b0a2; color: #4b424f; }
-.close .go { min-width: 230px; font-size: 23px; }
 
-/* Kolumna pod skrzynią. */
-.col { bottom: 14px; display: grid; gap: 7px; width: min(292px, 23.5vw); padding: 7px 10px 10px; translate: -50% 0; border: 3px solid var(--ink); border-radius: 13px; background: var(--paper); color: var(--ink); }
-.col > div { display: grid; gap: 7px; }
-.col.mine { background: #e3dcc9; }
-.col.leads { box-shadow: 0 0 0 4px #6fd08c; }
-.col header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 8px; min-height: 28px; }
-.col header > b { font-size: 17px; font-weight: 900; }
-.past { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; }
-.past > span { display: flex; align-items: center; }
-.past img { width: 36px; height: 27px; }
-.traits { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-.traits button { display: flex; align-items: center; gap: 5px; min-height: 36px; padding: 2px 7px 3px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; font-size: 14.5px; font-weight: 700; text-align: left; line-height: 1.1; }
-.traits button > span { flex: 1; min-width: 0; }
-.traits button:not(:disabled) { background: var(--gold); }
-.traits button:disabled { opacity: 1; background: #0000; border-color: #2b243055; }
-.traits .fits, .traits .fits:disabled { border-color: var(--good); background: #cdebd3; }
-.traits .wrong, .traits .wrong:disabled { border-color: var(--red); background: #ffd5cf; }
-.traits del { font-size: 12px; font-weight: 600; opacity: 0.7; }
-.traits i { font-size: 17px; }
-.money { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
-.money > strong { font-size: 30px; font-weight: 900; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.money small { font-size: 15px; font-weight: 800; }
-.act { display: flex; gap: 6px; }
-.act .go { flex: 1; min-height: 46px; padding: 4px 8px 6px; font-size: 18px; white-space: nowrap; }
-.boot { display: grid; justify-items: center; align-content: center; width: 52px; border: 3px solid var(--ink); border-radius: 11px; background: #fff; }
-.boot svg { width: 20px; height: 20px; }
-.own .boot kbd { margin: 0; font-size: 11px; }
-.final { font-size: 20px; font-weight: 900; text-align: center; }
-.inside { display: flex; align-items: center; gap: 9px; }
-.inside img { width: 82px; height: 62px; }
-.inside p { display: grid; line-height: 1.15; }
-.inside small { font-size: 13px; font-weight: 600; }
-.inside b { font-size: 16px; font-weight: 800; }
-.inside strong { font-size: 18px; font-weight: 900; }
-.buyers { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; }
-.bought { font-size: 16px; font-weight: 700; text-align: center; }
-.sum { text-align: center; font-size: 22px; font-weight: 900; line-height: 1.1; }
-.sum.yours { font-size: 30px; animation: pop 0.3s ease-out; }
+/* Kartka z ceną pod rzeczą na ladzie. */
+.tag { left: 0; top: 0; display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 62px; padding: 3px 4px 5px; border: 3px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink); text-align: center; line-height: 1.1; }
+.tag b { font-size: min(15px, 1.17vw); font-weight: 800; text-wrap: balance; }
+.tag strong { font-size: 21px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.tag.shut { border-style: dashed; background: #2b2430c9; color: #fff; }
+.tag.shut b { font-size: 13.5px; }
+.tag.shut strong { font-size: 17px; }
+.tag.shut .bad { color: #ffb3a8; }
+.tag:not(.shut) { animation: pop 0.25s ease-out; }
 
-/* Najlepszy numer rundy, także spoza własnych skrzyń. */
-.scoop { left: 50%; top: 104px; display: flex; align-items: center; gap: 8px; padding: 6px 18px 7px 10px; translate: -50% 0; border: 3px solid var(--ink); border-radius: 13px; background: var(--paper); color: var(--ink); animation: pop 0.3s ease-out; white-space: nowrap; }
-.scoop img { width: 84px; height: 62px; }
-.scoop p { font-size: 16px; font-weight: 600; line-height: 1.25; }
-.scoop b { display: block; font-size: 20px; font-weight: 900; }
-.arrow { width: 0; height: 0; border: 9px solid #0000; border-left: 14px solid var(--ink); border-right: 0; }
+/* Kto prowadzi: kartka nad jego czapką. */
+.lead { left: 0; top: 0; padding: 2px 11px 4px; border: 3px solid var(--ink); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: 16px; font-weight: 700; white-space: nowrap; }
+.lead b { font-size: 20px; font-weight: 900; }
+.lead.mine { background: #8fe0a6; }
+
+/* Panel z ceną. */
+.bid { left: 50%; bottom: 16px; display: grid; grid-template-columns: 210px 1fr auto; align-items: center; gap: 20px; width: min(1010px, 95vw); min-height: 104px; padding: 9px 16px 11px; translate: -50% 0; border: 3px solid var(--ink); border-radius: 14px; background: var(--paper); color: var(--ink); }
+.bid.leads { box-shadow: 0 0 0 5px #6fd08c; }
+.bid small { display: block; font-size: 14px; font-weight: 700; line-height: 1.25; }
+.seen > strong { font-size: 27px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.price { display: grid; gap: 7px; }
+.now { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; }
+.now > strong { font-size: 46px; font-weight: 900; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.now > small { font-size: 17px; }
+.now .you { color: var(--good); font-size: 21px; font-weight: 900; }
+.now .final { font-size: 21px; font-weight: 800; line-height: 1.2; text-align: center; text-wrap: balance; }
+.bid .act { min-width: 372px; }
+.bid .act > div { display: flex; gap: 8px; }
+.bid .go { flex: 1; display: grid; justify-items: center; gap: 3px; min-height: 62px; padding: 5px 10px 6px; white-space: nowrap; }
+.bid .go kbd, .boot kbd { font-size: 12px; padding: 0 7px; }
+.boot { display: grid; justify-items: center; align-content: center; gap: 3px; width: 58px; border: 3px solid var(--ink); border-radius: 11px; background: #fff; }
+.boot svg { width: 22px; height: 22px; }
+.bid .act p { margin-top: 5px; font-size: 15px; font-weight: 600; text-align: center; }
+.bid .act p b { font-weight: 900; }
+.bid .act .why { color: var(--red); font-weight: 800; }
+.sum { display: block; text-align: center; font-size: 30px; font-weight: 900; line-height: 1.1; animation: pop 0.3s ease-out; }
+.sum.yours { font-size: 38px; }
 
 @media (max-width: 1100px) {
-  .tag { width: 128px; }
-  .tag b { font-size: 13px; }
-  .traits button { font-size: 12.5px; gap: 3px; padding-inline: 4px; }
-  .act .go { padding-inline: 3px; font-size: 14px; }
-  .money > strong { font-size: 24px; }
+  .bid { grid-template-columns: 150px 1fr auto; gap: 10px; }
+  .bid .act { min-width: 300px; }
+  .bid .go { font-size: 17px; }
+  .now > strong { font-size: 34px; }
+  .tag b { font-size: 12.5px; }
+  .tag strong { font-size: 16px; }
   .state { font-size: 14px; }
+  .sign { width: 21px; height: 21px; }
 }
-@media (max-height: 640px) {
-  .tag img { display: none; }
-  .tag { width: 118px; }
-  .tag b { font-size: 12px; }
-  .tag strong { font-size: 14px; }
-  .pack section button { min-height: 50px; padding-block: 1px; }
-  .pack section img, .inside img { height: 38px; }
-  .col, .col > div { gap: 4px; }
-  .traits button { min-height: 27px; }
-  .bribe small { display: none; }
+@media (max-height: 700px) {
+  .stock button { height: 40px; }
+  .stock img { height: 34px; }
+  .stock > div { gap: 3px; }
+  .slots button { height: 46px; }
+  .slots img { height: 38px; }
+  .bid { min-height: 88px; padding-block: 5px 7px; }
+  .tag { min-height: 48px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scoop, .sum.yours { animation: none; }
+  .tag:not(.shut), .sum { animation: none; }
 }

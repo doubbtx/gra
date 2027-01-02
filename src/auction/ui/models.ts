@@ -59,6 +59,30 @@ const OWN: Record<string, () => THREE.Object3D> = {
     ...[-0.17, 0.17].flatMap((z) => [limb([-0.5, 0.26, z], [-0.95, 0.2, z * 1.2], 0.14, LOOK.army), put(ball(0.17, LOOK.ink, 'shiny', [0.8, 1.4, 0.8]), -1.06, 0.26, z * 1.25)]),
     limb([0.3, 0.45, 0.32], [0.75, 0.25, 0.42], 0.1, LOOK.army), put(ball(0.1, LOOK.paper), 0.82, 0.24, 0.42),
   ),
+  bricks: () => group(
+    ...[0, 1, 2, 3].flatMap((row) => [0, 1, 2].map((i) => put(box(0.42, 0.2, 0.34, (row + i) % 3 ? '#a8482f' : '#8f3a26'), -0.45 + i * 0.45 + (row % 2) * 0.1, 0.11 + row * 0.22, (i % 2) * 0.04))),
+    put(box(0.42, 0.2, 0.34, '#b9573b'), 0.1, 0.99, 0.05, 0, 0.5, 0.12), put(box(0.07, 0.94, 0.5, LOOK.cloth), -0.4, 0.45, 0.02),
+  ),
+  goat: () => group(
+    put(ball(0.4, '#efe8da', 'matte', [1.45, 0.95, 0.85]), 0, 0.78, 0), ...[-0.34, 0.34].flatMap((x) => [-0.18, 0.18].map((z) => limb([x, 0.6, z], [x * 1.05, 0.06, z], 0.07, '#e0d6c4'))),
+    limb([0.42, 0.95, 0], [0.72, 1.25, 0], 0.17, '#efe8da'), put(ball(0.22, '#efe8da', 'matte', [1.35, 0.95, 0.85]), 0.86, 1.3, 0), put(ball(0.07, '#d99b8a'), 1.14, 1.25, 0),
+    ...[-0.1, 0.1].flatMap((z) => [limb([0.76, 1.46, z], [0.56, 1.78, z * 1.9], 0.045, '#8a7350'), put(ball(0.045, LOOK.ink, 'shiny'), 0.96, 1.38, z * 1.55), put(ball(0.1, '#e0d6c4', 'matte', [0.6, 0.35, 1.3]), 0.72, 1.36, z * 2.5)]),
+    put(ball(0.09, '#cfc4b0', 'matte', [0.7, 1.8, 0.7]), 1, 1.08, 0), put(ball(0.1, '#efe8da'), -0.6, 1, 0),
+    // W pysku trzyma kawałek akt.
+    put(box(0.34, 0.02, 0.26, LOOK.paper), 1.28, 1.16, 0.02, 0.2, 0.3, -0.5), put(box(0.24, 0.025, 0.03, LOOK.red), 1.3, 1.17, 0.04, 0.2, 0.3, -0.5),
+  ),
+  bees: () => group(
+    put(box(1, 0.5, 0.8, '#e3c04a'), 0, 0.37, 0), put(box(1, 0.42, 0.8, '#d6a93a'), 0, 0.84, 0), put(box(1.14, 0.1, 0.94, '#8a5a3a'), 0, 1.1, 0), put(box(0.5, 0.07, 0.04, LOOK.ink), 0, 0.2, 0.41), put(box(0.66, 0.04, 0.2, '#8a5a3a'), 0, 0.14, 0.48),
+    ...[-0.38, 0.38].flatMap((x) => [-0.28, 0.28].map((z) => put(box(0.1, 0.14, 0.1, LOOK.plank), x, 0.07, z))),
+    ...Array.from({ length: 9 }, (_, i) => put(group(put(ball(0.06, LOOK.gold, 'matte', [1.4, 1, 1]), 0, 0, 0), put(box(0.03, 0.125, 0.125, LOOK.ink), 0, 0, 0), ...[-1, 1].map((s) => put(ball(0.05, '#eef4ff', 'matte', [0.7, 0.2, 1.3]), 0, 0.07, s * 0.05))), Math.sin(i * 2.4) * (0.5 + (i % 3) * 0.16), 0.5 + (i % 5) * 0.24, 0.5 + (i % 2) * 0.16, 0, i, 0.3)),
+  ),
+  grenade: () => group(
+    put(lathe([[0, 0], [0.26, 0.02], [0.42, 0.2], [0.46, 0.45], [0.38, 0.72], [0.18, 0.86], [0, 0.88]], LOOK.army, 'matte', 14), 0, 0, 0),
+    ...[0.22, 0.44, 0.64].map((y) => put(tube(0.44, 0.44, 0.035, LOOK.armyDark, 'matte', 14), 0, y, 0)), ...[0, 1, 2, 3].map((i) => put(box(0.035, 0.72, 0.94, LOOK.armyDark), 0, 0.42, 0, 0, (i * Math.PI) / 4)),
+    put(tube(0.13, 0.15, 0.18, LOOK.steel, 'shiny', 12), 0, 0.96, 0), put(box(0.14, 0.05, 0.16, LOOK.steel, 'shiny'), 0, 1.06, 0.06), limb([0, 1.06, 0.1], [0, 0.74, 0.56], 0.045, LOOK.steel, 'shiny'),
+    // Sznurek po zawleczce. Samej zawleczki nikt nie widział.
+    limb([0.13, 1, 0], [0.34, 0.9, 0.1], 0.02, LOOK.red), put(ball(0.05, LOOK.red, 'glow'), 0, 1.13, 0.02),
+  ),
 };
 
 const made = new Map<number, THREE.Group>();
@@ -139,13 +163,12 @@ export function clerkModel(): { root: THREE.Group; arm: THREE.Group } {
   return { root, arm };
 }
 
-/** Podest sprzedawców i wyższa ława z tyłu, obie przykryte suknem. */
-export function benchModel(stand: { y: number; z: number }, back: { y: number; z: number }): THREE.Group {
-  const step = ({ y, z }: { y: number; z: number }, w: number, d: number) => [
-    put(box(w, 0.1, d, LOOK.cloth), 0, y - 0.05, z), put(box(w, y - 0.1, 0.1, LOOK.cloth), 0, (y - 0.1) / 2, z + d / 2 - 0.06),
-    put(box(w + 0.06, 0.1, 0.1, LOOK.clothTrim), 0, y - 0.05, z + d / 2), put(box(w, 0.07, 0.06, LOOK.clothTrim), 0, 0.1, z + d / 2),
-  ];
-  return bake(group(...step(stand, 17.5, 1.9), ...step(back, 19, 2.4)), { vary: 0.02 });
+/** Podest sprzedawcy, lada na wyłożone rzeczy i dwa schodki po bokach dla licytujących. Wszystko pod suknem. */
+export function stageModel(steps: readonly { x: number; y: number; z: number; w: number; d: number; turn: number }[]): THREE.Group {
+  return bake(group(...steps.map(({ x, y, z, w, d, turn }) => put(group(
+    put(box(w, 0.1, d, LOOK.cloth), 0, y - 0.05, 0), put(box(w - 0.04, y - 0.1, 0.1, LOOK.cloth), 0, (y - 0.1) / 2, d / 2 - 0.06), ...[-1, 1].map((s) => put(box(0.1, y - 0.1, d - 0.04, LOOK.cloth), s * (w / 2 - 0.06), (y - 0.1) / 2, 0)),
+    put(box(w + 0.06, 0.1, 0.1, LOOK.clothTrim), 0, y - 0.05, d / 2), put(box(w, 0.07, 0.06, LOOK.clothTrim), 0, 0.1, d / 2),
+  ), x, 0, z, 0, turn))), { vary: 0.02 });
 }
 
 /** Magazyn: podłoga, ściany, regały pełne skrzyń, lampy i tablica. */

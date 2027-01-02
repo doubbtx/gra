@@ -29,7 +29,7 @@ films=(
   "assembly|7|12||"
   "vip|7|36|x,y -1|"
   "workshop|7|16|lookX,lookY -1|"
-  "auction|9|35.2||"
+  "auction|7|26.6||"
   "corporal|7|30||"
   "junk|24|20|lookX,lookY,tilt -1|"
   "liar|9|12||"

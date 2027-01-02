@@ -5,30 +5,40 @@ import { createAuction, IDLE_INPUT, placesOf, step } from './auction.ts';
 import { botInput, createBot, type BotMind } from './bots.ts';
 import type { AuctionState, Input } from './types.ts';
 
-const MINE: ReadonlySet<string> = new Set(['choose', 'bribe', 'ready', 'check', 'raise', 'duck', 'throw']);
+const MINE: ReadonlySet<string> = new Set(['put', 'take', 'ready', 'duck', 'throw']);
 
 /** Przetarg dla sieci. */
 export const AUCTION: Rules<AuctionState, Input, BotMind> = {
   idle: IDLE_INPUT,
-  fields: { act: 'press', what: { scale: 1, limit: DEEDS.length, with: 'act' }, which: { scale: 1, limit: 16, with: 'act' } },
+  // `which` to najczęściej oferta w pięćdziesiątkach, więc mieści się do 12 500 zł.
+  fields: { act: 'press', what: { scale: 1, limit: DEEDS.length, with: 'act' }, which: { scale: 1, limit: 250, with: 'act' } },
   create: createAuction,
   step,
-  outfit: (state, player) => void Object.assign(state.players[player]!, { stethoscope: true, boots: 0, left: RULES.looks + 1 }),
-  sicken: (state, player, soups) => void (state.players[player]!.sick = soups),
+  outfit: (state, player) => void Object.assign(state.players[player]!, { stethoscope: true, boots: 0 }),
+  sicken: (state, player, soups) => void (state.players[player]!.sick = soups * RULES.sickLots),
   places: placesOf,
-  tally: (state) => state.players.map((p) => ({ hits: p.hits, falls: p.bruises })),
+  // Na medale liczy się but w głowę i skrzynia, na której ktoś stracił: trafił sprzedawca, a oberwał kupiec.
+  tally: (state) => {
+    const bad = state.sales.filter((sale) => sale.buyer >= 0 && sale.worth < sale.price);
+    return state.players.map((p, id) => ({ hits: p.hits + bad.filter((sale) => sale.owners.includes(id)).length, falls: p.bruises + bad.filter((sale) => sale.buyer === id).length }));
+  },
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),
   think: botInput,
   mine: (e, _state, player) => 'player' in e && e.player === player && MINE.has(e.type),
-  // Własne kliknięcia i cena są przewidziane, a kto co kupił, co było w środku i ile ma pieniędzy, mówi serwer.
+  // Własne pakowanie, unik i but widać od razu. Cenę i to, kto prowadzi, mówi serwer, bo ktoś mógł podbić chwilę wcześniej.
   view: (ahead, sure) =>
-    ahead.phase !== sure.phase || ahead.round !== sure.round
+    ahead.phase !== sure.phase || ahead.round !== sure.round || ahead.lot !== sure.lot
       ? sure
       : {
           ...ahead,
+          price: sure.price,
+          leader: sure.leader,
+          seen: sure.seen,
+          phaseEndsAt: sure.phaseEndsAt,
+          sales: sure.sales,
           players: ahead.players.map((p, i) => {
-            const { cash, goods, stock, sales, earned, hits, bruises, lies, points, dazedUntil } = sure.players[i]!;
-            return { ...p, cash, goods, stock, sales, earned, hits, bruises, lies, points, dazedUntil };
+            const { cash, earned, gained, scrapped, dumped, hits, bruises, dazedUntil } = sure.players[i]!;
+            return { ...p, cash, earned, gained, scrapped, dumped, hits, bruises, dazedUntil };
           }),
         },
   movers: () => [],

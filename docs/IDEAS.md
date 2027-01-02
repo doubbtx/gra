@@ -4,7 +4,7 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 
 | Projekt | Stan |
 |---|---|
-| Przetarg i Artyleria od nowa | Zgoda autora z 2 stycznia, w robocie. Rozpisane niżej |
+| Artyleria od nowa | Zgoda autora z 2 stycznia, w robocie. Rozpisana niżej |
 | Wielka ucieczka, Złoty interes | Autorowi się podobają. Rozpisane niżej, na później |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
@@ -14,19 +14,7 @@ Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 ## Po graniu 2 stycznia
 
-Pięć pierwszych punktów (Desant, Łopata, Poczta, Zamach, Kłamca) jest już w grze. Zostały dwa, każdy do osobnego wypuszczenia i próby autora.
-
-### 6. Przetarg: jedna skrzynia, dużo w środku
-
-Autor: „jedna skrzynia, ale dużo w niej przedmiotów?” Tak, i to rozwiązuje oba kłopoty: wszyscy patrzą w to samo miejsce, a czytania prawie nie ma.
-
-1. **Pakowanie, raz, 20 sekund.** Każdy dostaje dziesięć rzeczy i wkłada sześć. **Liczy się kolejność**: co na wierzchu, a co na dnie. To cały blef i nie trzeba nic pisać.
-2. **Licytacja.** Skrzynia stoi na środku, a obok niej sprzedawca. Co trzy sekundy z wierzchu wychodzi następna rzecz. W każdej chwili można podbić. Kto kupi wcześnie, płaci mało, ale nie wie, co jest niżej. Kto czeka, ten wie więcej i płaci więcej.
-3. **Młotek** pada, gdy przez trzy sekundy nikt nie podbije. Reszta wysypuje się na stół: skarb, cegły albo koza.
-4. Każdy sprzedaje raz. W osiem osób to osiem skrzyń po około 15 sekund, razem 2:20. Od dziewięciu osób pakuje się w parach.
-5. But zostaje, jeden na partię.
-
-Wygrywa największy majątek, tak jak dziś. Znika trzech kupców, etykiety, sprawdzanie i łapówki.
+Sześć pierwszych punktów (Desant, Łopata, Poczta, Zamach, Kłamca, Przetarg) jest już w grze. Została Artyleria, do osobnego wypuszczenia i próby autora.
 
 ### 7. Artyleria na ślepo: przy dziale, a nie z góry
 

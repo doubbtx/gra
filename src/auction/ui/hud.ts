@@ -1,44 +1,43 @@
 import { GENERALS } from '../../data/generals.ts';
 import { plain } from '../../ui/plain.ts';
-import { RULES, TRAITS, type Deed, type Trait } from '../data/rules.ts';
+import { RULES, STEP, type Deed } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { LABELS, THINGS } from '../data/things.ts';
-import { askOf, buyersOf, canRaise, dealNow, deed, isOpen, offersOf, scoopOf, spareOf } from '../sim/auction.ts';
+import { kindOf, KINDS, THINGS } from '../data/things.ts';
+import { canOffer, crateOf, deed, isMine, isSick, itemsOf, leftOf, onTable, shownOf } from '../sim/auction.ts';
 import type { AuctionState, Input } from '../sim/types.ts';
 import type { World } from './world.ts';
 
 const icon = (path: string): string => `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
-const ICONS: Record<Trait, string> = {
-  weight: icon('<path d="M8.500 9.500a4 4 0 1 1 7 0H18l3 11H3l3-11zM10.500 7.500a1.700 1.700 0 1 0 3 0 1.700 1.700 0 0 0-3 0z" fill="currentColor" fill-rule="evenodd"/>'),
-  sound: icon('<path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16 8.500q3 3.500 0 7M18.500 6q5 6 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
-  origin: icon('<path d="M5 2v20" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"/><path d="M6 3h14l-4 4.500L20 12H6z" fill="currentColor"/>'),
-  smell: icon('<path d="M6 20q-4-4 0-8t0-8M12 20q-4-4 0-8t0-8M18 20q-4-4 0-8t0-8" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"/>'),
-};
 const BOOT = icon('<path d="M7 2h7v10l6 3q2 1 2 5H7z" fill="currentColor"/>');
-const YES = '<i class="yes">✓</i>';
-const NO = '<i class="no">✗</i>';
-const RAISE_KEYS = ['1', '2', '3'];
-const BOOT_KEYS = ['Q', 'W', 'E'];
-const price = TEXTS.money;
-const word = (trait: number, value: number): string => TEXTS.short[TRAITS[trait]!][value]!;
+/** Skarb, rzecz średnia, grat i kłopot: gwiazda, moneta, kapeć i czaszka. Rodzaj widać po kształcie, a nie tylko po kolorze. */
+const SIGNS = [
+  icon('<path d="M12 2l3 6.700 7.300.800-5.400 5 1.500 7.200L12 18l-6.400 3.700L7.100 14.500 1.700 9.500 9 8.700z" fill="currentColor"/>'),
+  icon('<circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M9 8h6L9 16h6" fill="none" stroke="#fff" stroke-width="2.400" stroke-linejoin="round" stroke-linecap="round"/>'),
+  icon('<path d="M3 15q0-5 5-5 3 0 5 2t6 2q3 0 3 3v2H3z" fill="currentColor"/><path d="M4 9q2-3 5-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
+  icon('<path d="M12 2a9 9 0 0 0-5 16.400V22h10v-3.600A9 9 0 0 0 12 2zM8.500 14a2.300 2.300 0 1 1 0-4.600 2.300 2.300 0 0 1 0 4.600zm7 0a2.300 2.300 0 1 1 0-4.600 2.300 2.300 0 0 1 0 4.600zM12 14.500l1.300 2.700h-2.600z" fill="currentColor" fill-rule="evenodd"/>'),
+];
+const sign = (kind: number, more = ''): string => `<i class="sign ${KINDS[kind]}${more}">${SIGNS[kind]}</i>`;
+const { money } = TEXTS;
+const cost = (item: number): string => `<strong class="${THINGS[item]!.value < 0 ? 'bad' : ''}">${money(THINGS[item]!.value)}</strong>`;
 
-/** Karty do pakowania, a potem kolumna pod każdą skrzynią. */
+/** Pakowanie po bokach ekranu, a w licytacji kartki pod rzeczami i jeden panel z ceną. */
 export class Hud {
   private readonly hats: readonly string[];
   private readonly thumbs: readonly string[];
   private readonly find: (name: string) => HTMLElement;
   private readonly keys = new Map<string, string>();
+  /** Do tego ticku przycisk mówi, że ktoś był szybszy. */
+  private lateUntil = 0;
 
   constructor(root: HTMLElement, hats: readonly string[], thumbs: readonly string[], send: (input: Input) => void) {
     this.hats = hats;
     this.thumbs = thumbs;
-    const each = (html: (k: number) => string) => Array.from({ length: RULES.offers + 1 }, (_, k) => html(k)).join('');
     root.innerHTML = `
-      <div class="state"><b class="phase"></b><u class="fuse"><s></s></u><span class="hint"></span><span class="purse"></span></div>
-      <div class="pack"><section class="stock"></section><section class="labels"></section><div class="close"></div></div>
-      <div class="scoop"></div>
-      ${each((k) => `<div class="tag tag${k}"></div>`)}
-      ${each((k) => `<section class="col col${k}"><div class="body${k}"></div><u class="fuse"><s></s></u></section>`)}`;
+      <div class="state"></div>
+      <section class="stock"></section><section class="slots"></section><div class="close"></div>
+      ${Array.from({ length: RULES.slots }, (_, k) => `<div class="tag tag${k}"></div>`).join('')}
+      <div class="lead"></div>
+      <section class="bid"><div class="seen"></div><div class="price"><div class="now"></div><u class="fuse"><s></s></u></div><div class="act"></div></section>`;
     this.find = (name) => root.querySelector<HTMLElement>(name)!;
     const press = (e: Event) => {
       const button = (e.target as Element).closest<HTMLButtonElement>('button[data-what]');
@@ -53,6 +52,10 @@ export class Hud {
 
   reset(): void {
     this.keys.clear();
+    this.lateUntil = 0;
+  }
+  late(tick: number): void {
+    this.lateUntil = tick + 45;
   }
 
   /** Wpisuje HTML tylko wtedy, gdy się zmienił. */
@@ -61,160 +64,129 @@ export class Hud {
     this.keys.set(name, html);
     this.find(name).innerHTML = html;
   }
+  private show(name: string, on: boolean): boolean {
+    this.find(name).hidden = !on;
+    return on;
+  }
+  private who(cast: readonly number[], id: number): string {
+    const { name, uniform } = GENERALS[cast[id]!]!;
+    return `<span class="who" style="--c:${uniform}"><img src="${this.hats[cast[id]!]}" alt="">${plain(name)}</span>`;
+  }
 
   update(state: AuctionState, human: number, cast: readonly number[], world: World): void {
-    const row = [...offersOf(state, human), human];
+    const packing = state.phase === 'pack';
     this.top(state, human, cast);
-    this.packing(state, human, cast);
-    for (let k = 0; k <= RULES.offers; k++) {
-      const seller = row[k];
-      const tag = this.find(`.tag${k}`);
-      const col = this.find(`.col${k}`);
-      const shown = seller !== undefined && (state.phase !== 'pack' || seller === human);
-      tag.hidden = !shown;
-      col.hidden = !shown || state.phase === 'pack';
-      if (!shown) continue;
-      const at = world.front(k);
-      tag.style.transform = `translate(${at.x.toFixed(0)}px,${at.y.toFixed(0)}px) translate(-50%,-50%) rotate(${k % 2 ? 1 : -1.2}deg)`;
-      this.write(`.tag${k}`, this.tag(dealNow(state, seller).label));
-      if (col.hidden) continue;
-      col.style.left = `${at.x.toFixed(0)}px`;
-      const deal = dealNow(state, seller);
-      const leads = state.phase === 'bid' && deal.leader === human;
-      const className = `col col${k}${seller === human ? ' mine' : ''}${leads ? ' leads' : ''}${deal.done ? ' done' : ''}`;
-      if (col.className !== className) col.className = className;
-      this.write(`.body${k}`, seller === human ? this.own(state, human, cast) : this.offer(state, human, cast, k, seller));
-      const fuse = col.querySelector<HTMLElement>('.fuse')!;
-      fuse.hidden = state.phase !== 'bid' || deal.done;
-      const left = (deal.endsAt - state.tick) / (deal.leader < 0 ? RULES.waitTicks : RULES.goingTicks);
-      (fuse.firstElementChild as HTMLElement).style.width = `${Math.max(0, Math.min(100, left * 100)).toFixed(1)}%`;
-      fuse.className = `fuse${deal.leader >= 0 && deal.endsAt - state.tick < 130 ? ' hot' : ''}`;
+    for (const name of ['.stock', '.slots', '.close']) this.show(name, packing);
+    if (packing) this.packing(state, human, cast);
+    this.tags(state, human, world);
+    if (this.show('.bid', state.phase === 'lot' || state.phase === 'spill')) this.bidding(state, human, cast);
+    const leads = state.phase === 'lot' && state.leader >= 0;
+    if (this.show('.lead', leads)) {
+      const at = world.above(state.leader);
+      this.find('.lead').style.transform = `translate(${at.x.toFixed(0)}px,${at.y.toFixed(0)}px) translate(-50%,-100%)`;
+      this.find('.lead').classList.toggle('mine', state.leader === human);
+      this.write('.lead', `${plain(GENERALS[cast[state.leader]!]!.name)} <b>${money(state.price)}</b>`);
     }
   }
 
+  /** Czyja to skrzynia i z jakiego zapasu była pakowana. To, co już wyszło, jest skreślone. */
   private top(state: AuctionState, human: number, cast: readonly number[]): void {
-    const me = state.players[human]!;
-    const phase = state.phase === 'over' ? 'open' : state.phase;
-    const sick = state.round < me.sick;
-    this.write('.phase', TEXTS.phases[phase]);
-    this.write('.hint', phase === 'pack' ? TEXTS.waiting(state.players.filter((p) => p.deal.ready).length, state.players.length)
-      : phase === 'look' ? (sick ? TEXTS.sick : me.left ? `${TEXTS.checks(me.left)}. ${TEXTS.checkHow}` : TEXTS.checks(0))
-      : phase === 'bid' && state.tick < me.dazedUntil ? TEXTS.dazed : '');
-    this.write('.purse', `${TEXTS.cash} <b>${price(spareOf(state, human))}</b>${phase === 'bid' ? `<em class="${me.boots ? '' : 'used'}">${BOOT}</em>` : ''}`);
-    const fuse = this.find('.state .fuse');
-    fuse.hidden = phase === 'bid' || phase === 'open';
-    const whole = phase === 'pack' ? (state.round ? RULES.packTicks : RULES.firstPackTicks) : state.round ? RULES.lookTicks : RULES.firstLookTicks;
-    (fuse.firstElementChild as HTMLElement).style.width = `${Math.max(0, Math.min(100, (100 * (state.phaseEndsAt - state.tick)) / whole)).toFixed(1)}%`;
-    const late = !fuse.hidden && state.phaseEndsAt - state.tick < 300;
-    fuse.className = `fuse${late ? ' hot' : ''}`;
-
-    const scoop = state.phase === 'open' && isOpen(state) ? scoopOf(state) : -1;
-    const box = this.find('.scoop');
-    box.hidden = scoop < 0;
-    if (scoop < 0) return;
-    const { item, label, price: paid, leader } = dealNow(state, scoop);
-    const cheated = paid > THINGS[item]!.value;
-    this.write('.scoop', `<img src="${this.thumbs[label]}" alt=""><span class="arrow" aria-hidden="true"></span><img src="${this.thumbs[item]}" alt="">
-      <p><b class="${cheated ? 'bad' : 'good'}">${cheated ? TEXTS.scam : TEXTS.deal}</b>${plain(TEXTS.scamHow(this.name(cast, scoop), THINGS[item]!.name, price(paid)))}<br>${plain(TEXTS.bought(this.name(cast, leader), price(paid)))}. ${cheated ? TEXTS.loss(price(paid - THINGS[item]!.value)) : TEXTS.profit(price(THINGS[item]!.value - paid))}</p>`);
+    if (state.phase === 'pack') {
+      this.write('.state', `<span>${TEXTS.waiting(state.players.filter((p) => p.ready).length, state.players.length)}</span>`);
+      return;
+    }
+    const { owners } = onTable(state);
+    const out = itemsOf(onTable(state)).slice(0, state.seen).map(kindOf);
+    const pool = RULES.stock.map((many, kind) => {
+      const gone = out.filter((k) => k === kind).length;
+      return `<span title="${TEXTS.kindsMany[KINDS[kind]!]}">${Array.from({ length: many }, (_, i) => sign(kind, i < gone ? ' gone' : '')).join('')}</span>`;
+    }).join('');
+    const seller = owners.includes(human) ? `<b class="yours">${TEXTS.yourCrate}</b>` : `<span>${TEXTS.sells}</span>${owners.map((id) => this.who(cast, id)).join('')}`;
+    this.write('.state', `${seller}<span class="pool" title="${TEXTS.composition}">${pool}</span>`);
   }
 
-  private name(cast: readonly number[], id: number): string {
-    return GENERALS[cast[id]!]!.name;
-  }
-  private who(cast: readonly number[], id: number): string {
-    return `<span class="who" style="--c:${GENERALS[cast[id]!]!.uniform}"><img src="${this.hats[cast[id]!]}" alt="">${plain(this.name(cast, id))}</span>`;
-  }
-
-  private tag(label: number): string {
-    const { name, value } = THINGS[label]!;
-    return `<img src="${this.thumbs[label]}" alt=""><b>${name}</b><strong>${price(value)}</strong>`;
-  }
-
-  /** Dwa wybory obok siebie: co idzie do skrzyni i co będzie na niej napisane. */
   private packing(state: AuctionState, human: number, cast: readonly number[]): void {
-    const pack = this.find('.pack');
-    pack.hidden = state.phase !== 'pack';
-    if (pack.hidden) return;
-    const { stock, deal, bribes } = state.players[human]!;
-    const off = deal.ready ? ' disabled' : '';
-    this.write('.stock', `<h2>${TEXTS.what}</h2>${stock.map((item, i) => {
-      const { name, value, traits } = THINGS[item]!;
-      return `<button type="button" data-what="item" data-which="${i}" aria-pressed="${item === deal.item}"${off}><img src="${this.thumbs[item]}" alt=""><span><b>${name}</b><small>${traits.map((v, k) => word(k, v)).join(', ')}</small></span><strong class="${value < 0 ? 'bad' : ''}">${price(value)}</strong></button>`;
-    }).join('')}`);
-    this.write('.labels', `<h2>${TEXTS.label}</h2>${LABELS[deal.item]!.map((label, i) => {
-      const { name, value, traits } = THINGS[label]!;
-      const wrong = traits.flatMap((v, k) => (v === THINGS[deal.item]!.traits[k] ? [] : [TEXTS.traits[TRAITS[k]!].toLowerCase()]));
-      const note = i === 0 ? `<small class="yes">${TEXTS.honest}</small>` : wrong.length ? `<small class="no">${TEXTS.differs(wrong.length)}: ${wrong.join(', ')}</small>` : '';
-      return `<button type="button" data-what="label" data-which="${i}" aria-pressed="${label === deal.label}"${off}><img src="${this.thumbs[label]}" alt=""><span><b>${name}</b>${note}</span><strong>${price(value)}</strong></button>`;
-    }).join('')}`);
-    const buyers = buyersOf(state, human).map((id) => this.who(cast, id)).join('');
-    const canBribe = !deal.ready && (bribes > 0 || deal.bribed);
-    this.write('.close', `<p>${TEXTS.buyers} ${buyers}</p>
-      <button type="button" class="bribe" data-what="bribe" data-which="0" aria-pressed="${deal.bribed}"${canBribe ? '' : ' disabled'}><b>${deal.bribed ? TEXTS.bribed : bribes ? TEXTS.bribe : TEXTS.bribeGone}</b><small>${TEXTS.bribeHow}</small></button>
-      <button type="button" class="go" data-what="ready" data-which="0"${off}>${deal.ready ? TEXTS.closed : `${TEXTS.close} <kbd>Enter</kbd>`}</button>`);
+    const crate = crateOf(state, human);
+    const { ready } = state.players[human]!;
+    const partner = crate.owners.find((id) => id !== human);
+    const mine = crate.slots.filter((_, i) => isMine(crate, human, i));
+    const missing = mine.filter((item) => item < 0).length;
+    this.write('.stock', `<h2>${partner === undefined ? TEXTS.stock : plain(TEXTS.stockPair(GENERALS[cast[partner]!]!.name))}</h2><div>${crate.stock.map((item, i) => {
+      const used = crate.slots.includes(i);
+      return `<button type="button" class="${KINDS[kindOf(item)]}" data-what="put" data-which="${i}"${used || ready || !missing ? ' disabled' : ''}${used ? ' data-used' : ''}>${sign(kindOf(item))}<img src="${this.thumbs[item]}" alt=""><b>${THINGS[item]!.name}</b>${cost(item)}</button>`;
+    }).join('')}</div>`);
+    this.write('.slots', `<h2>${TEXTS.crate}</h2><p>${TEXTS.order}</p><ol>${crate.slots.map((i, slot) => {
+      const own = isMine(crate, human, slot);
+      const edge = slot === 0 ? TEXTS.top : slot === RULES.slots - 1 ? TEXTS.bottom : '';
+      const item = crate.stock[i];
+      const inner = item === undefined ? `<em>${own ? TEXTS.empty : TEXTS.partner}</em>` : `<img src="${this.thumbs[item]}" alt=""><b>${THINGS[item]!.name}</b>${cost(item)}`;
+      return `<li><span>${slot + 1}<small>${edge}</small></span><button type="button" class="${item === undefined ? '' : KINDS[kindOf(item)]}${own ? '' : ' other'}" data-what="take" data-which="${slot}"${item === undefined || !own || ready ? ' disabled' : ''}>${inner}</button></li>`;
+    }).join('')}</ol>`);
+    const fuse = `<u class="fuse${state.phaseEndsAt - state.tick < 300 ? ' hot' : ''}"><s></s></u>`;
+    this.write('.close', `${fuse}<button type="button" class="go" data-what="ready" data-which="0"${ready || missing ? ' disabled' : ''}>${ready ? TEXTS.closed : missing ? TEXTS.missing(missing) : `${TEXTS.close} <kbd>Enter</kbd>`}</button><p>${TEXTS.left(leftOf(crate))}</p>`);
+    this.fuse('.close .fuse', (state.phaseEndsAt - state.tick) / (state.round ? RULES.packTicks : RULES.firstPackTicks));
+  }
+  private fuse(name: string, left: number): void {
+    (this.find(name).firstElementChild as HTMLElement).style.width = `${Math.max(0, Math.min(100, left * 100)).toFixed(1)}%`;
   }
 
-  /** Cztery cechy z etykiety: czego magazynier jeszcze nie sprawdził, co się zgadza, a co nie. */
-  private traits(state: AuctionState, human: number, side: number, label: number): string {
+  /** Kartka z nazwą i ceną pod każdą rzeczą na ladzie. Zakryte miejsca mają znak zapytania. */
+  private tags(state: AuctionState, human: number, world: World): void {
+    const packing = state.phase === 'pack';
+    const items = packing ? [] : itemsOf(onTable(state));
+    const own = !packing && onTable(state).owners.includes(human);
+    // Kartki stykają się bokami, obojętnie jak daleko stoi kamera.
+    const wide = Math.min(168, world.front(1).x - world.front(0).x - 4);
+    for (let slot = 0; slot < RULES.slots; slot++) {
+      const name = `.tag${slot}`;
+      if (!this.show(name, !packing)) continue;
+      const at = world.front(slot);
+      const tag = this.find(name);
+      tag.style.width = `${wide.toFixed(0)}px`;
+      tag.style.transform = `translate(${at.x.toFixed(0)}px,${at.y.toFixed(0)}px) translate(-50%,0)`;
+      const item = items[slot]!;
+      const open = slot < state.seen;
+      const heard = slot === RULES.slots - 1 && state.players[human]!.stethoscope;
+      const className = `tag tag${slot} ${open || own || heard ? KINDS[kindOf(item)] : ''}${open ? '' : ' shut'}`;
+      if (tag.className !== className) tag.className = className;
+      // Własnej skrzyni nie trzeba pamiętać, a stetoskop mówi tylko, jakiego rodzaju rzecz leży na dnie.
+      this.write(name, open ? `<b>${THINGS[item]!.name}</b>${cost(item)}` : own ? `<b>${THINGS[item]!.name}</b>${cost(item)}` : heard ? `${sign(kindOf(item))}<b>${TEXTS.kinds[KINDS[kindOf(item)]!]}</b>` : '<strong>?</strong>');
+    }
+  }
+
+  private bidding(state: AuctionState, human: number, cast: readonly number[]): void {
     const me = state.players[human]!;
-    const ask = state.phase === 'look' && me.left > 0;
-    return `<div class="traits">${THINGS[label]!.traits.map((value, k) => {
-      const look = me.looks.find((l) => l.side === side && l.trait === k);
-      const fits = look?.value === value;
-      const inner = `${ICONS[TRAITS[k]!]}<span>${look && !fits ? `<del>${word(k, value)}</del> ${word(k, look.value)}` : word(k, value)}</span>${look ? (fits ? YES : NO) : ''}`;
-      return `<button type="button" data-what="check" data-which="${side * TRAITS.length + k}" title="${TEXTS.traits[TRAITS[k]!]}" class="${look ? (fits ? 'fits' : 'wrong') : ''}"${ask && !look ? '' : ' disabled'}>${inner}</button>`;
-    }).join('')}</div>`;
-  }
+    const { price, leader } = state;
+    const own = onTable(state).owners.includes(human);
+    const hidden = RULES.slots - state.seen;
+    const shown = shownOf(state);
+    this.write('.seen', `<small>${state.phase === 'spill' && !hidden ? TEXTS.worth : TEXTS.shown}</small><strong class="${shown < 0 ? 'bad' : ''}">${money(shown)}</strong><small>${hidden ? TEXTS.hidden(hidden) : TEXTS.seenAll}</small>`);
+    const box = this.find('.bid');
+    const leads = leader === human && state.phase === 'lot';
+    box.classList.toggle('leads', leads);
+    const bar = this.find('.bid .fuse');
+    bar.hidden = state.phase !== 'lot' || leader < 0;
+    const left = state.phaseEndsAt - state.tick;
+    bar.className = `fuse${left < 100 ? ' hot' : ''}`;
+    if (!bar.hidden) this.fuse('.bid .fuse', left / RULES.goingTicks);
 
-  /** Cudza skrzynia. */
-  private offer(state: AuctionState, human: number, cast: readonly number[], side: number, seller: number): string {
-    const { deal, sales } = state.players[seller]!;
-    const past = sales.filter((sale) => sale.round < state.round && sale.buyer >= 0);
-    const head = `<header>${this.who(cast, seller)}${state.round && state.phase !== 'open' ? `<span class="past">${past.length ? `${TEXTS.before}${past.map((sale) => `<span title="${THINGS[sale.item]!.name}"><img src="${this.thumbs[sale.item]}" alt="">${sale.item === sale.label ? YES : NO}</span>`).join('')}` : TEXTS.never}</span>` : ''}</header>`;
-    if (state.phase === 'open' || state.phase === 'over') return head + this.result(state, human, cast, seller);
-    const traits = this.traits(state, human, side, deal.label);
-    if (state.phase !== 'bid') return head + traits;
-    return head + traits + this.money(state, human, cast, seller) + this.raise(state, human, cast, side, seller);
-  }
-
-  /** Cena i to, kto teraz prowadzi. */
-  private money(state: AuctionState, human: number, cast: readonly number[], seller: number): string {
-    const deal = dealNow(state, seller);
-    const leader = deal.leader < 0 ? `<small>${deal.done ? TEXTS.back : TEXTS.nobody}</small>` : deal.leader === human ? `<small class="yes">${deal.done ? TEXTS.yours : TEXTS.leading}</small>` : this.who(cast, deal.leader);
-    return `<div class="money"><strong>${deal.leader < 0 ? '–' : price(deal.price)}</strong>${leader}</div>`;
-  }
-
-  private raise(state: AuctionState, human: number, cast: readonly number[], side: number, seller: number): string {
-    const me = state.players[human]!;
-    const deal = dealNow(state, seller);
-    if (deal.done) return `<p class="final">${deal.leader < 0 ? TEXTS.unsold : TEXTS.sold}</p>`;
-    const ask = askOf(deal);
-    const can = canRaise(state, human, side);
-    const text = deal.leader === human ? TEXTS.leading : state.tick < me.dazedUntil ? TEXTS.dazed : can ? (deal.leader < 0 ? TEXTS.first(price(ask)) : TEXTS.raise(price(ask))) : TEXTS.poor;
-    const boot = me.boots && deal.leader >= 0 && deal.leader !== human ? `<button type="button" class="boot" data-what="boot" data-which="${side}" title="${plain(TEXTS.boot(this.name(cast, deal.leader)))}">${BOOT}<kbd>${BOOT_KEYS[side]}</kbd></button>` : '';
-    return `<div class="act"><button type="button" class="go" data-what="raise" data-which="${side}"${can ? '' : ' disabled'}>${text}${can ? ` <kbd>${RAISE_KEYS[side]}</kbd>` : ''}</button>${boot}</div>`;
-  }
-
-  /** Własna skrzynia: co w niej naprawdę jest i ile za nią dają. */
-  private own(state: AuctionState, human: number, cast: readonly number[]): string {
-    const { deal } = state.players[human]!;
-    const head = `<header><b>${TEXTS.mine}</b></header>`;
-    if (state.phase === 'open' || state.phase === 'over') return head + this.result(state, human, cast, human);
-    const { name, value } = THINGS[deal.item]!;
-    const inside = `<div class="inside"><img src="${this.thumbs[deal.item]}" alt=""><p><small>${TEXTS.inside}</small><b>${name}</b><strong class="${value < 0 ? 'bad' : ''}">${price(value)}</strong></p></div>`;
-    if (state.phase === 'look') return `${head}${inside}<p class="buyers">${TEXTS.buyers} ${buyersOf(state, human).map((id) => this.who(cast, id)).join('')}</p>`;
-    return head + inside + this.money(state, human, cast, human) + (deal.done ? `<p class="final">${deal.leader < 0 ? TEXTS.unsold : TEXTS.sold}</p>` : '');
-  }
-
-  /** Po otwarciu: kto kupił, co było w środku i kto na tym zarobił. */
-  private result(state: AuctionState, human: number, cast: readonly number[], seller: number): string {
-    const { item, label, price: paid, leader } = dealNow(state, seller);
-    if (leader < 0) return `<p class="final">${TEXTS.unsold}</p><p class="bought">${TEXTS.back}</p>`;
-    const bought = `<p class="bought">${leader === human ? TEXTS.youBought(price(paid)) : plain(TEXTS.bought(this.name(cast, leader), price(paid)))}</p>`;
-    if (!isOpen(state)) return bought;
-    const { name, value } = THINGS[item]!;
-    const gain = value - paid;
-    const sum = seller === human ? `<strong class="sum good">${TEXTS.earned(price(paid))}</strong>` : `<strong class="sum ${gain >= 0 ? 'good' : 'bad'}${leader === human ? ' yours' : ''}">${gain >= 0 ? TEXTS.profit(price(gain)) : TEXTS.loss(price(-gain))}</strong>`;
-    return `${bought}<div class="inside"><img src="${this.thumbs[item]}" alt=""><p><small>${TEXTS.inside} ${item === label ? YES : NO}</small><b>${name}</b><strong class="${value < 0 ? 'bad' : ''}">${price(value)}</strong></p></div>${sum}`;
+    if (state.phase === 'spill') {
+      const counted = state.tick >= state.phaseEndsAt - RULES.countTicks;
+      const gain = shown - price;
+      const buyer = leader < 0 ? TEXTS.unsold : leader === human ? TEXTS.youBought(price) : plain(TEXTS.bought(GENERALS[cast[leader]!]!.name, price));
+      this.write('.now', `<p class="final">${buyer}</p>`);
+      const result = own && leader >= 0 ? `<strong class="sum good">${TEXTS.earned(price / onTable(state).owners.length)}</strong>` : leader < 0 ? '' : `<strong class="sum ${gain >= 0 ? 'good' : 'bad'}${leader === human ? ' yours' : ''}">${gain > 0 ? TEXTS.profit(gain) : gain < 0 ? TEXTS.loss(-gain) : TEXTS.even}</strong>`;
+      this.write('.act', counted ? result : '');
+      return;
+    }
+    this.write('.now', `<strong>${leader < 0 ? '0 zł' : money(price)}</strong>${leader < 0 ? `<small>${TEXTS.nobody}</small>` : leader === human ? `<small class="you">${TEXTS.you}</small>` : `<small>${TEXTS.leads}</small>${this.who(cast, leader)}`}`);
+    const why = isSick(state, me) ? TEXTS.sick : state.tick < me.dazedUntil ? TEXTS.dazed : state.tick < this.lateUntil ? TEXTS.late : '';
+    const [small, big] = RULES.raises;
+    const button = (by: number, key: string) => {
+      const can = canOffer(state, human, price + by);
+      return `<button type="button" class="go${by === big ? ' much' : ''}" data-what="raise" data-which="${(price + by) / STEP}"${can ? '' : ' disabled'}><span>${leader !== human && me.cash < price + by ? TEXTS.poor : TEXTS.raise(price + by)}</span><kbd>${key}</kbd></button>`;
+    };
+    const boot = me.boots && leader >= 0 && leader !== human ? `<button type="button" class="boot" data-what="boot" data-which="0" aria-label="${TEXTS.boot}">${BOOT}<kbd>Q</kbd></button>` : '';
+    this.write('.act', `<div>${button(small, 'Spacja')}${button(big, 'E')}${boot}</div><p class="${why ? 'why' : ''}">${why || `${TEXTS.cash} <b>${money(me.cash)}</b>`}</p>`);
   }
 }

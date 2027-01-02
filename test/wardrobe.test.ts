@@ -353,11 +353,10 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
 
   const auction = new AuctionHud(page, art.hats, [], () => {});
   const sale = createAuction(5, 1);
-  const stand = { front: () => ({ x: 0, y: 0 }) } as unknown as Parameters<AuctionHud['update']>[3];
-  for (const p of sale.players) Object.assign(p.deal, { leader: 0, price: 100 });
-  for (const phase of ['pack', 'look', 'bid', 'open'] as const) {
-    sale.phase = phase;
-    sale.tick = phase === 'open' ? 200 : 0;
+  const stand = { front: () => ({ x: 0, y: 0 }), above: () => ({ x: 0, y: 0 }) } as unknown as Parameters<AuctionHud['update']>[3];
+  for (const crate of sale.crates) crate.slots = [0, 1, 2, 3, 4, 5];
+  for (const phase of ['pack', 'lot', 'spill'] as const) {
+    Object.assign(sale, { phase, leader: phase === 'pack' ? -1 : 0, price: 100, seen: phase === 'spill' ? 6 : 2, tick: phase === 'spill' ? 200 : 0 });
     auction.update(sale, 1, cast, stand);
   }
 

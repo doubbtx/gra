@@ -3,7 +3,6 @@ import { fits } from '../liar/sim/liar.ts';
 import type { SmuggleState } from '../smuggle/sim/types.ts';
 import { RULES as SMUGGLE } from '../smuggle/data/rules.ts';
 import { bottlePay, findPay, fineOf } from '../smuggle/sim/smuggle.ts';
-import { THINGS } from '../auction/data/things.ts';
 import type { AuctionState } from '../auction/sim/types.ts';
 import type { ParadeState } from '../parade/sim/types.ts';
 import { dutyOf } from '../parade/sim/parade.ts';
@@ -79,24 +78,20 @@ export const social = {
       col('Najlepsza okazja', 'Rekin biznesu', 'zł', { live: true }),
       col('Wciśnięty złom', 'Kanciarz', 'zł', { live: true }),
       col('Sprzedaż', 'Spekulant', 'zł'),
-      col('Wykryte kłamstwa', 'Kontroler'),
-      col('Zakupy', 'Kolekcjoner', 'zł'),
+      col('Wciśnięte kłopoty', 'Saper na odwrót'),
+      col('Zysk na zakupach', 'Nos do interesów', 'zł'),
       col('Trafione buty', 'Szewc'),
     ],
     (s, rows) => {
       for (const e of s.events) {
-        if (e.type === 'check' && !e.fits) rows[e.player]!.add('caught');
-        if (e.type !== 'show') continue;
+        if (e.type !== 'count' || e.buyer < 0) continue;
         // Ile kupiec zarobił albo stracił na skrzyni. Strata kupca to sukces sprzedawcy.
-        s.players.forEach(({ deal }, seller) => {
-          if (deal.leader < 0) return;
-          const gain = THINGS[deal.item]!.value - deal.price;
-          if (gain > 0) rows[deal.leader]!.max('bargain', gain);
-          if (gain < 0) rows[seller]!.max('scam', -gain);
-        });
+        const gain = e.worth - e.price;
+        if (gain > 0) rows[e.buyer]!.max('bargain', gain);
+        if (gain < 0) for (const seller of s.sales.at(-1)!.owners) rows[seller]!.max('scam', -gain);
       }
     },
-    (s, i, r) => [r.get('bargain') || null, r.get('scam') || null, s.players[i]!.earned, r.get('caught'), s.players[i]!.goods, s.players[i]!.hits],
+    (s, i, r) => [r.get('bargain') || null, r.get('scam') || null, s.players[i]!.earned, s.players[i]!.dumped, s.players[i]!.gained > 0 ? s.players[i]!.gained : null, s.players[i]!.hits],
   ),
 
   parade: sheet<ParadeState>(

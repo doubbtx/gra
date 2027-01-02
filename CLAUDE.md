@@ -39,7 +39,7 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `assembly` | Składanie broni | Kto pierwszy złoży, ten strzela |
 | `vip` | Zamach na ministra | Jedni go pilnują, drudzy zdejmują z okna, bombą albo z bliska |
 | `workshop` | Warsztat | Składanie pojazdu z kradzieżą części |
-| `auction` | Przetarg | Pakowanie skrzyń, kłamanie na etykiecie i licytowanie cudzych |
+| `auction` | Przetarg | Jedna skrzynia, sześć rzeczy w środku: pakowanie z miną na dnie i licytowanie cudzych |
 | `corporal` | Kapral patrzy | Nocne skradanie po skrzynki |
 | `junk` | Chowany w graty | Prop hunt: graty wynoszą łup oknem, dwie osoby pilnują |
 | `liar` | Kłamca | Karty, „Sprawdzam!” i rewolwer |

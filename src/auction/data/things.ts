@@ -3,64 +3,51 @@ import { RULES } from './rules.ts';
 /** Skąd wziąć bryłę: z walizki Przemytu, z części Warsztatu albo własną, z `ui/models.ts`. */
 export type Shape = { smuggle: string } | { workshop: string } | { own: string };
 
-/**
- * Co bywa w skrzyniach. `traits` to kolejno: waga (lekka, ciężka), odgłos (cisza, brzęczy, chlupie),
- * pochodzenie (z kraju, z NRD, z ZSRR) i zapach (smar, jedzenie, naftalina).
- */
-export type Thing = { key: string; name: string; value: number; traits: readonly [number, number, number, number]; shape: Shape };
-
-const [LIGHT, HEAVY] = [0, 1];
-const [QUIET, CLANK, SLOSH] = [0, 1, 2];
-const [HOME, GDR, USSR] = [0, 1, 2];
-const [GREASE, FOOD, MOTH] = [0, 1, 2];
+/** Co bywa w skrzyniach. Cena jest jawna i zawsze ta sama, a kłopoty kosztują tego, kto je kupił. */
+export type Thing = { key: string; name: string; value: number; shape: Shape };
 
 export const THINGS: readonly Thing[] = [
-  { key: 'engine', name: 'Silnik do czołgu', value: 480, traits: [HEAVY, CLANK, USSR, GREASE], shape: { own: 'engine' } },
-  { key: 'doll', name: 'Matrioszka ze złota', value: 500, traits: [HEAVY, CLANK, USSR, MOTH], shape: { smuggle: 'doll' } },
-  { key: 'safe', name: 'Kasa pułku', value: 450, traits: [HEAVY, CLANK, HOME, GREASE], shape: { own: 'safe' } },
-  { key: 'booze', name: 'Bimber szefa sztabu', value: 420, traits: [HEAVY, SLOSH, HOME, FOOD], shape: { smuggle: 'booze' } },
-  { key: 'trumpet', name: 'Złota trąbka', value: 380, traits: [LIGHT, CLANK, GDR, GREASE], shape: { smuggle: 'trumpet' } },
-  { key: 'medals', name: 'Skrzynka medali', value: 360, traits: [LIGHT, CLANK, HOME, MOTH], shape: { own: 'medals' } },
-  { key: 'caviar', name: 'Kawior dla marszałka', value: 350, traits: [LIGHT, QUIET, USSR, FOOD], shape: { own: 'caviar' } },
-  { key: 'fuel', name: 'Ropa na lewo', value: 310, traits: [HEAVY, SLOSH, USSR, GREASE], shape: { own: 'fuel' } },
-  { key: 'ham', name: 'Kiełbasa z rezerwy', value: 300, traits: [HEAVY, QUIET, HOME, FOOD], shape: { smuggle: 'sausage' } },
-  { key: 'radio', name: 'Radiostacja', value: 280, traits: [HEAVY, QUIET, GDR, GREASE], shape: { workshop: 'radio' } },
-  { key: 'syrup', name: 'Syrop, 60 procent', value: 260, traits: [LIGHT, SLOSH, GDR, FOOD], shape: { smuggle: 'syrup' } },
-  { key: 'hat', name: 'Uszanka z niedźwiedzia', value: 190, traits: [LIGHT, QUIET, USSR, MOTH], shape: { own: 'hat' } },
-  { key: 'wheel', name: 'Koło od łazika', value: 160, traits: [HEAVY, QUIET, HOME, GREASE], shape: { workshop: 'wheel' } },
-  { key: 'pickles', name: 'Ogórki kiszone', value: 140, traits: [LIGHT, SLOSH, HOME, FOOD], shape: { smuggle: 'pickles' } },
-  { key: 'clock', name: 'Budziki, wszystkie tykają', value: 120, traits: [LIGHT, CLANK, USSR, GREASE], shape: { smuggle: 'clock' } },
-  { key: 'carp', name: 'Karp, jeszcze żywy', value: 110, traits: [HEAVY, SLOSH, GDR, FOOD], shape: { smuggle: 'carp' } },
-  { key: 'iron', name: 'Żelazka na węgiel', value: 90, traits: [HEAVY, CLANK, GDR, MOTH], shape: { smuggle: 'iron' } },
-  { key: 'pin', name: 'Kręgle, brak kuli', value: 60, traits: [HEAVY, CLANK, GDR, GREASE], shape: { smuggle: 'pin' } },
-  { key: 'pan', name: 'Patelnie po bigosie', value: 40, traits: [HEAVY, CLANK, HOME, FOOD], shape: { smuggle: 'pan' } },
-  { key: 'helmet', name: 'Hełmy na dzieci', value: 30, traits: [LIGHT, CLANK, GDR, MOTH], shape: { smuggle: 'helmet' } },
-  { key: 'slippers', name: '400 lewych kapci', value: 20, traits: [LIGHT, QUIET, HOME, MOTH], shape: { smuggle: 'slippers' } },
-  { key: 'thermos', name: 'Zupa z 1981 roku', value: 10, traits: [LIGHT, SLOSH, USSR, FOOD], shape: { smuggle: 'thermos' } },
-  { key: 'duck', name: 'Kaczki bojowe', value: 20, traits: [LIGHT, QUIET, GDR, MOTH], shape: { smuggle: 'duck' } },
-  { key: 'book', name: 'Regulamin, 200 sztuk', value: 0, traits: [HEAVY, QUIET, HOME, MOTH], shape: { smuggle: 'book' } },
-  { key: 'seat', name: 'Deska klozetowa, używana', value: 10, traits: [LIGHT, QUIET, GDR, GREASE], shape: { smuggle: 'seat' } },
-  { key: 'sleeper', name: 'Szeregowy, śpi od maja', value: -60, traits: [HEAVY, QUIET, HOME, MOTH], shape: { own: 'sleeper' } },
-  { key: 'mine', name: 'Mina, chyba rozbrojona', value: -120, traits: [HEAVY, QUIET, USSR, GREASE], shape: { own: 'mine' } },
-  { key: 'waste', name: 'Beczka „Nie otwierać”', value: -150, traits: [HEAVY, SLOSH, GDR, GREASE], shape: { own: 'waste' } },
+  { key: 'engine', name: 'Silnik do czołgu', value: 480, shape: { own: 'engine' } },
+  { key: 'doll', name: 'Matrioszka ze złota', value: 500, shape: { smuggle: 'doll' } },
+  { key: 'safe', name: 'Kasa pułku', value: 450, shape: { own: 'safe' } },
+  { key: 'booze', name: 'Bimber szefa sztabu', value: 420, shape: { smuggle: 'booze' } },
+  { key: 'trumpet', name: 'Złota trąbka', value: 380, shape: { smuggle: 'trumpet' } },
+  { key: 'medals', name: 'Skrzynka medali', value: 360, shape: { own: 'medals' } },
+  { key: 'caviar', name: 'Kawior dla marszałka', value: 350, shape: { own: 'caviar' } },
+  { key: 'fuel', name: 'Ropa na lewo', value: 310, shape: { own: 'fuel' } },
+  { key: 'ham', name: 'Kiełbasa z rezerwy', value: 300, shape: { smuggle: 'sausage' } },
+  { key: 'radio', name: 'Radiostacja', value: 280, shape: { workshop: 'radio' } },
+  { key: 'syrup', name: 'Syrop, 60 procent', value: 260, shape: { smuggle: 'syrup' } },
+  { key: 'hat', name: 'Uszanka z niedźwiedzia', value: 190, shape: { own: 'hat' } },
+  { key: 'wheel', name: 'Koło od łazika', value: 160, shape: { workshop: 'wheel' } },
+  { key: 'pickles', name: 'Ogórki kiszone', value: 140, shape: { smuggle: 'pickles' } },
+  { key: 'clock', name: 'Budziki, wszystkie tykają', value: 120, shape: { smuggle: 'clock' } },
+  { key: 'carp', name: 'Karp, jeszcze żywy', value: 110, shape: { smuggle: 'carp' } },
+  { key: 'iron', name: 'Żelazka na węgiel', value: 90, shape: { smuggle: 'iron' } },
+  { key: 'pin', name: 'Kręgle, brak kuli', value: 60, shape: { smuggle: 'pin' } },
+  { key: 'pan', name: 'Patelnie po bigosie', value: 40, shape: { smuggle: 'pan' } },
+  { key: 'helmet', name: 'Hełmy na dzieci', value: 30, shape: { smuggle: 'helmet' } },
+  { key: 'slippers', name: '400 lewych kapci', value: 20, shape: { smuggle: 'slippers' } },
+  { key: 'thermos', name: 'Zupa z 1981 roku', value: 10, shape: { smuggle: 'thermos' } },
+  { key: 'duck', name: 'Kaczki bojowe', value: 20, shape: { smuggle: 'duck' } },
+  { key: 'book', name: 'Regulamin, 200 sztuk', value: 0, shape: { smuggle: 'book' } },
+  { key: 'bricks', name: 'Cegły, 40 kilo', value: 10, shape: { own: 'bricks' } },
+  { key: 'seat', name: 'Deska klozetowa, używana', value: 10, shape: { smuggle: 'seat' } },
+  { key: 'sleeper', name: 'Szeregowy, śpi od maja', value: -60, shape: { own: 'sleeper' } },
+  { key: 'goat', name: 'Koza, zjada dokumenty', value: -90, shape: { own: 'goat' } },
+  { key: 'bees', name: 'Ul, pszczoły w środku', value: -110, shape: { own: 'bees' } },
+  { key: 'mine', name: 'Mina, chyba rozbrojona', value: -120, shape: { own: 'mine' } },
+  { key: 'grenade', name: 'Granat bez zawleczki', value: -140, shape: { own: 'grenade' } },
+  { key: 'waste', name: 'Beczka „Nie otwierać”', value: -150, shape: { own: 'waste' } },
 ];
 
-/** 0 to skarb, 1 rzecz średnia, a 2 grat. Każdy dostaje jeden skarb, jedną rzecz średnią i dwa graty. */
-export const tierOf = (item: number): number => (THINGS[item]!.value >= RULES.rich ? 0 : THINGS[item]!.value >= RULES.fair ? 1 : 2);
-export const TIERS: readonly (readonly number[])[] = [0, 1, 2].map((tier) => THINGS.flatMap((_, i) => (tierOf(i) === tier ? [i] : [])));
-
-/** Ile cech dwie rzeczy mają takich samych. */
-export const alike = (a: number, b: number): number => THINGS[a]!.traits.filter((v, k) => v === THINGS[b]!.traits[k]).length;
-
-/** Taniej niż za tyle nikt nie udaje, bo nie ma po co. */
-const WORTH_FAKING = 250;
-
-/**
- * Jakie etykiety można przybić do danej rzeczy: prawdziwą, a potem dwa skarby i jedną rzecz średnią, które najmniej się od niej różnią.
- * Zawsze te same, więc z czasem wiadomo, co się pod czym chowa.
- */
-export const LABELS: readonly (readonly number[])[] = THINGS.map((_, item) => {
-  const like = (tier: readonly number[], count: number) =>
-    tier.filter((i) => i !== item && THINGS[i]!.value >= WORTH_FAKING).sort((a, b) => alike(b, item) - alike(a, item) || THINGS[b]!.value - THINGS[a]!.value).slice(0, count);
-  return [item, ...like(TIERS[0]!, 2), ...like(TIERS[1]!, 1)];
-});
+/** Cztery rodzaje: 0 to skarb, 1 rzecz średnia, 2 grat, a 3 kłopot. */
+export const KINDS = ['rich', 'fair', 'junk', 'trouble'] as const;
+export type Kind = (typeof KINDS)[number];
+export const kindOf = (item: number): number => {
+  const { value } = THINGS[item]!;
+  return value >= RULES.rich ? 0 : value >= RULES.fair ? 1 : value >= 0 ? 2 : 3;
+};
+export const OF_KIND: readonly (readonly number[])[] = KINDS.map((_, kind) => THINGS.flatMap((_, i) => (kindOf(i) === kind ? [i] : [])));
+/** Ile średnio warta jest rzecz każdego rodzaju. */
+export const USUAL: readonly number[] = OF_KIND.map((items) => items.reduce((sum, i) => sum + THINGS[i]!.value, 0) / items.length);

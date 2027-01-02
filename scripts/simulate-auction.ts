@@ -1,64 +1,70 @@
 import { parseArgs } from 'node:util';
 import { BOT_SKILLS } from '../src/auction/data/bots.ts';
-import { RULES } from '../src/auction/data/rules.ts';
-import { THINGS, tierOf } from '../src/auction/data/things.ts';
+import { KINDS, kindOf } from '../src/auction/data/things.ts';
 import { createAuction, placesOf, step } from '../src/auction/sim/auction.ts';
 import { botInput, createBot, type BotSkill } from '../src/auction/sim/bots.ts';
 import type { Difficulty } from '../src/data/bots.ts';
 
 // node scripts/simulate-auction.ts --games 400 --players 8 --bots normal --first hard
-// --first idle nic nie robi, honest sprzedaje od najdroższej i nie kłamie, liar wciska same graty, greedy przebija zawsze,
-// blind niczego nie sprawdza, seller tylko sprzedaje, a peaceful nie rzuca butem
+// --first idle nic nie robi, greedy przebija zawsze, seller tylko sprzedaje, honest pakuje same dobre rzeczy, dear skarb i jeden kłopot, dump same śmieci,
+// random nie pakuje sam, peaceful nie rzuca butem, naive liczy tylko to, co widać, a oracle widzi całą skrzynię
+const TRICKS = ['idle', 'greedy', 'seller', 'honest', 'dump', 'random', 'peaceful', 'naive', 'oracle', 'dear'] as const;
 const { values } = parseArgs({ options: { games: { type: 'string', default: '400' }, players: { type: 'string', default: '8' }, bots: { type: 'string', default: 'normal' }, first: { type: 'string', default: 'normal' }, seed: { type: 'string', default: '1' } } });
 const games = Number(values.games);
 const players = Number(values.players);
 const level = values.bots as Difficulty;
-const TRICKS: Record<string, BotSkill> = Object.fromEntries((['idle', 'honest', 'liar', 'greedy', 'blind', 'seller', 'peaceful', 'oracle'] as const).map((trick) => [trick, { ...BOT_SKILLS[level], trick }]));
-const first = BOT_SKILLS[values.first as Difficulty] ?? TRICKS[values.first!];
+const trick = TRICKS.find((t) => t === values.first);
+const first: BotSkill | undefined = trick ? { ...BOT_SKILLS[level], trick } : BOT_SKILLS[values.first as Difficulty];
 if (!first) throw new Error(`Nie ma bota ${values.first}`);
 
-const sum = { wins: 0, place: 0, points: 0, rest: 0, ticks: 0, ties: 0, raises: 0, throws: 0, hits: 0, bribes: 0, checks: 0, caught: 0 };
-/** Osobno dla prawdy i kłamstwa: ile skrzyń wystawiono, ile poszło, za ile i z jakim zyskiem kupującego. */
-const kinds = { 'prawda, skarb': [0, 0, 0, 0], 'prawda, średnia': [0, 0, 0, 0], 'prawda, grat': [0, 0, 0, 0], kłamstwo: [0, 0, 0, 0] } as Record<string, number[]>;
-const perRound = Array.from({ length: RULES.rounds }, () => [0, 0, 0]);
+const sum = { wins: 0, place: 0, cash: 0, rest: 0, best: 0, worst: 0, ticks: 0, ties: 0, raises: 0, throws: 0, hits: 0, lots: 0, sold: 0, own: 0, lotTicks: 0, seen: 0, price: 0, worth: 0, loss: 0, negative: 0 };
+/** Osobno dla każdego początku skrzyni: ile razy, średnia cena i zysk kupującego. */
+const tops = KINDS.map(() => [0, 0, 0, 0]);
 for (let game = 0; game < games; game++) {
   const seed = Number(values.seed) * 100_000 + game * 17;
   const state = createAuction(players, seed);
   const minds = state.players.map((_, i) => createBot(i ? BOT_SKILLS[level] : first, seed + 31 * (i + 1)));
+  let began = 0;
   while (state.phase !== 'over') {
+    const { leader } = state;
     step(state, minds.map((mind, i) => botInput(mind, state, i)));
     for (const e of state.events) {
+      if (e.type === 'lot') began = state.tick;
       if (e.type === 'raise') sum.raises++;
       if (e.type === 'throw') sum.throws++;
       if (e.type === 'hit') sum.hits++;
-      if (e.type === 'check') (sum.checks++, (sum.caught += Number(!e.fits)));
-      if (e.type !== 'show') continue;
-      for (const p of state.players) {
-        const sale = p.sales.at(-1)!;
-        const row = kinds[sale.item !== sale.label ? 'kłamstwo' : ['prawda, skarb', 'prawda, średnia', 'prawda, grat'][tierOf(sale.item)]!]!;
-        row[0]!++;
-        sum.bribes += Number(p.deal.bribed);
-        perRound[sale.round]![0]!++;
-        if (sale.buyer < 0) continue;
-        row[1]!++;
-        row[2]! += sale.price;
-        row[3]! += THINGS[sale.item]!.value - sale.price;
-        perRound[sale.round]![1]!++;
-        perRound[sale.round]![2]! += sale.price;
+      if (e.type === 'sold' || e.type === 'unsold') {
+        sum.lots++;
+        sum.lotTicks += state.tick - began;
+        sum.seen += state.seen;
+        if (e.type === 'unsold' && leader >= 0) sum.own++;
       }
+      if (e.type !== 'count') continue;
+      const row = tops[kindOf(state.sales.at(-1)!.items[0]!)]!;
+      row[0]!++;
+      if (e.buyer < 0) continue;
+      sum.sold++;
+      sum.price += e.price;
+      sum.worth += e.worth;
+      sum.loss += Number(e.worth < e.price);
+      row[1]!++;
+      row[2]! += e.price;
+      row[3]! += e.worth - e.price;
     }
   }
   const places = placesOf(state);
+  const cash = state.players.map((p) => p.cash);
   if (places[0] === 1) sum.wins += 1 / places.filter((p) => p === 1).length;
   sum.place += places[0]!;
-  sum.points += state.players[0]!.points;
-  sum.rest += state.players.slice(1).reduce((all, p) => all + p.points, 0) / (players - 1);
+  sum.cash += cash[0]!;
+  sum.rest += cash.slice(1).reduce((all, c) => all + c, 0) / (players - 1);
+  sum.best += Math.max(...cash);
+  sum.worst += Math.min(...cash);
   sum.ties += players - new Set(places).size;
   sum.ticks += state.tick;
 }
 const per = (n: number, d = 1) => (n / games).toFixed(d);
-console.log(`${games} gier, ${players} graczy, poziom ${level}, pierwszy gracz ${values.first}`);
-console.log(`pierwszy gracz: wygrywa ${((100 * sum.wins) / games).toFixed(0)}% (po równo ${(100 / players).toFixed(0)}%), średnie miejsce ${per(sum.place, 2)}, majątek ${per(sum.points, 0)} (reszta ${per(sum.rest, 0)})`);
-console.log(`trwa ${per(sum.ticks / 60, 0)} s, podbić na skrzynię ${(sum.raises / games / players / RULES.rounds).toFixed(1)}, buty ${per(sum.throws)}, trafione ${per(sum.hits)}, łapówki ${per(sum.bribes)}, sprawdzeń ${per(sum.checks)}, z tego wykryte kłamstwo ${((100 * sum.caught) / Math.max(1, sum.checks)).toFixed(0)}%, powtórzone miejsca ${per(sum.ties, 2)}`);
-for (const [name, [all, sold, price, gain]] of Object.entries(kinds)) console.log(`${name}: ${per(all!)} na partię, sprzedane ${((100 * sold!) / Math.max(1, all!)).toFixed(0)}%, cena ${(price! / Math.max(1, sold!)).toFixed(0)}, zysk kupującego ${(gain! / Math.max(1, sold!)).toFixed(0)}`);
-console.log(perRound.map(([all, sold, price], i) => `runda ${i + 1}: sprzedane ${((100 * sold!) / all!).toFixed(0)}% po ${(price! / Math.max(1, sold!)).toFixed(0)}`).join(', '));
+const lot = (n: number, d = 0, of = sum.lots) => (n / Math.max(1, of)).toFixed(d);
+console.log(`${values.first} w ${players} osób (${level}, ${games} gier): wygrywa ${((100 * sum.wins) / games).toFixed(0)}% (po równo ${(100 / players).toFixed(0)}%), miejsce ${per(sum.place, 2)}, kasa ${per(sum.cash, 0)} (reszta ${per(sum.rest, 0)}, najlepszy ${per(sum.best, 0)}, ostatni ${per(sum.worst, 0)})`);
+console.log(`  trwa ${per(sum.ticks / 60, 0)} s, skrzynia ${lot(sum.lotTicks / 60, 1)} s, widać ${lot(sum.seen, 1)} z 6, podbić ${lot(sum.raises, 1)}, sprzedane ${lot(100 * sum.sold)}%, własne ${lot(100 * sum.own)}%, cena ${lot(sum.price, 0, sum.sold)}, warta ${lot(sum.worth, 0, sum.sold)}, ze stratą ${lot(100 * sum.loss, 0, sum.sold)}%, buty ${per(sum.throws)}/${per(sum.hits)}, remisy ${per(sum.ties, 2)}`);
+console.log(`  na wierzchu: ${tops.map(([all, sold, price, gain], k) => `${KINDS[k]} ${all} szt. po ${(price! / Math.max(1, sold!)).toFixed(0)}, zysk kupującego ${(gain! / Math.max(1, sold!)).toFixed(0)}`).join('; ')}`);

@@ -1,148 +1,119 @@
 import { nextRandom } from '../../sim/rng.ts';
-import { RULES, TRAITS } from '../data/rules.ts';
-import { LABELS, THINGS, tierOf, TIERS } from '../data/things.ts';
-import { askOf, canRaise, dealNow, deed, IDLE_INPUT, isDucking, offersOf, spareOf } from './auction.ts';
+import { RULES } from '../data/rules.ts';
+import { kindOf, THINGS, USUAL } from '../data/things.ts';
+import { canOffer, crateOf, deed, IDLE_INPUT, isDucking, isMine, itemsOf, offer, onTable, shownOf, worthOf } from './auction.ts';
 import type { AuctionState, Input } from './types.ts';
 
 export type BotSkill = {
-  /** Na ile wierzy etykiecie kogoś, kogo jeszcze nie zna. */
-  trust: number;
-  /** O ile myli się przy liczeniu, co ile jest warte. */
+  /** O ile myli się przy liczeniu tego, czego jeszcze nie widać. */
   blur: number;
   /** Do jakiej części szacowanej wartości licytuje. */
   shade: number;
-  /** Jak często patrzy w historię sprzedawcy i sprawdza tę cechę, na której kłamstwo się wyda. */
+  /** Na ile poznaje po pierwszych rzeczach, jak ktoś spakował resztę. 0 liczy tylko średnią z zapasu. */
   read: number;
-  /** Jak często uchyla się przed butem i jak chętnie sam rzuca. */
+  /** Po tylu tickach odpowiada na cudze podbicie. */
+  slow: number;
+  /** Jak często uchyla się przed butem, jak chętnie sam rzuca i jak często podbija własną skrzynię. */
   dodge: number;
   throws: number;
+  shill: number;
   /** Do sprawdzania zasad: gracz, który umie tylko jedno. */
-  trick?: 'idle' | 'honest' | 'liar' | 'greedy' | 'blind' | 'seller' | 'peaceful' | 'oracle';
+  trick?: 'idle' | 'greedy' | 'seller' | 'honest' | 'dump' | 'random' | 'peaceful' | 'naive' | 'oracle' | 'dear';
 };
 
 export type BotMind = {
   skill: BotSkill;
   rng: number;
   phaseAt: number;
-  /** Jak często mówi prawdę. Każdy bot ma swój charakter na całą partię, więc da się go poznać. */
-  honest: number;
-  /** W której rundzie chce sprzedać skarb. */
-  treasure: number;
-  steps: Input[];
+  plan: readonly number[];
   actAt: number;
-  /** Ile najwyżej da za skrzynie od lewej. Liczy to raz, na początku licytacji. */
-  limits: number[];
-  reads: boolean;
-  raiseAt: number[];
+  /** Ile najwyżej da za tę skrzynię i ile rzeczy widział, gdy to liczył. */
+  limit: number;
+  seen: number;
+  price: number;
+  /** Jak bardzo się dziś myli. Losuje to raz na skrzynię, żeby nie zmieniał zdania co chwilę. */
+  mood: number;
+  shills: boolean;
+  raiseAt: number;
   shoe: number;
   duckAt: number;
 };
 
-export const createBot = (skill: BotSkill, seed: number): BotMind => {
-  const mind: BotMind = { skill, rng: seed | 0, phaseAt: -1, honest: 0, treasure: 0, steps: [], actAt: 0, limits: [], reads: false, raiseAt: [], shoe: 0, duckAt: -1 };
-  mind.honest = 0.1 + nextRandom(mind) * 0.6;
-  mind.treasure = Math.floor(nextRandom(mind) * RULES.rounds);
-  return mind;
-};
+export const createBot = (skill: BotSkill, seed: number): BotMind => ({ skill, rng: seed | 0, phaseAt: -1, plan: [], actAt: 0, limit: 0, seen: -1, price: 0, mood: 0, shills: false, raiseAt: 0, shoe: 0, duckAt: -1 });
 
 const slip = (mind: BotMind): number => nextRandom(mind) + nextRandom(mind) - 1;
 
-/** Jak często bot spodziewa się łapówki przy kłamstwie. */
-const BRIBED = 0.35;
+/**
+ * Jak ludzie pakują: kolejne rodzaje rzeczy, od wierzchu do dna. Przynęta pokazuje skarb i chowa pod nim kłopoty,
+ * powolna trzyma najlepsze na dno, zwykła pokazuje od razu, że jest dobra, a wysypisko nawet nie udaje. Obok stoi, jak często bot tak robi.
+ */
+const STYLES: readonly (readonly [often: number, kinds: readonly number[]])[] = [
+  [3, [0, 1, 3, 3, 3, 2]],
+  [2, [1, 0, 3, 3, 2, 3]],
+  [2, [1, 1, 3, 3, 3, 2]],
+  [2, [0, 1, 1, 2, 2, 2]],
+  [2, [2, 1, 2, 1, 0, 2]],
+  [1, [2, 1, 3, 1, 3, 0]],
+  [1, [1, 2, 0, 1, 2, 3]],
+  [1, [3, 3, 3, 2, 2, 2]],
+  [1, [3, 2, 1, 1, 0, 2]],
+];
+const ALL = STYLES.reduce((sum, [often]) => sum + often, 0);
 
-/** Co może leżeć pod tą etykietą, jeśli nie to, co na niej stoi: tylko graty i rzeczy średnie, bo skarbu nikt nie chowa. */
-const BEHIND = THINGS.map((_, label) => LABELS.flatMap((labels, item) => (item !== label && tierOf(item) > 0 && labels.includes(label) ? [item] : [])));
-const behind = (label: number): number[] => BEHIND[label]!;
-
-/** Ile według bota warta jest skrzynia po tej stronie. Zna etykietę, historię sprzedawcy i własne sprawdzenia, a prawdy nie. */
-function estimate(mind: BotMind, state: AuctionState, player: number, side: number): number {
-  const seller = offersOf(state, player)[side]!;
-  const { label, item: real } = dealNow(state, seller);
-  if (mind.skill.trick === 'oracle') return THINGS[real]!.value;
-  const tier = tierOf(label);
-  const { sales } = state.players[seller]!;
-  let odds = tier === 2 ? 1 : mind.skill.trust;
-  if (tier < 2 && mind.reads) {
-    for (const sale of sales) {
-      if (sale.buyer < 0) continue;
-      odds = sale.item === sale.label ? odds + (0.8 - odds) * 0.2 : odds * 0.8;
-      // Każdy ma tylko jeden skarb i jedną rzecz średnią, więc drugi skarb tej samej osoby jest na pewno zmyślony.
-      if (tierOf(sale.item) === tier) odds = 0;
-    }
+/** Ile bot spodziewa się jeszcze po skrzyni, gdy widział już te rodzaje. Zna tylko to, co widzą wszyscy, a ze stetoskopem także dno. */
+function rest(mind: BotMind, shown: readonly number[], bottom: number): number {
+  const hidden = RULES.slots - shown.length;
+  if (hidden <= 0) return 0;
+  const pool = RULES.stock.map((many, kind) => many - shown.filter((k) => k === kind).length - Number(bottom === kind));
+  const left = pool.reduce((sum, many) => sum + Math.max(0, many), 0);
+  const known = bottom < 0 ? 0 : USUAL[bottom]!;
+  const plain = (pool.reduce((sum, many, kind) => sum + Math.max(0, many) * USUAL[kind]!, 0) / left) * (hidden - Number(bottom >= 0)) + known;
+  if (!mind.skill.read) return plain;
+  // Każdy sposób pakowania jest tym bardziej prawdopodobny, im lepiej pasuje do tego, co już wyszło.
+  let [weights, sum] = [0.6, 0.6 * plain];
+  for (const [often, kinds] of STYLES) {
+    let fits = often;
+    shown.forEach((kind, i) => (fits *= kind === kinds[i] ? 1 : 0.06));
+    if (bottom >= 0 && kinds[RULES.slots - 1] !== bottom) fits *= 0.06;
+    weights += fits;
+    sum += fits * kinds.slice(shown.length).reduce((all, kind) => all + USUAL[kind]!, 0);
   }
-  const mine = state.players[player]!.looks.filter((look) => look.side === side);
-  const fits = (item: number, from = 0) => mine.slice(from).every(({ trait, value }) => THINGS[item]!.traits[trait] === value);
-  const fakes = behind(label);
-  // Pierwsza odpowiedź magazyniera bywa kupiona. Następne są już prawdziwe.
-  const left = fakes.filter((item) => fits(item));
-  const bribed = fakes.filter((item) => fits(item, 1));
-  if (!fits(label)) odds = 0;
-  else if (mine.length && fakes.length) {
-    // Zgodność mówi tym więcej, im mniej podróbek by ją przeszło.
-    const passed = ((1 - odds) * ((1 - BRIBED) * left.length + BRIBED * bribed.length)) / fakes.length;
-    odds = odds / (odds + passed);
-  }
-  const from = left.length ? left : bribed.length ? bribed : fakes.length ? fakes : TIERS[2]!;
-  const junk = from.reduce((sum, item) => sum + THINGS[item]!.value, 0) / from.length;
-  return odds * THINGS[label]!.value + (1 - odds) * Math.max(0, junk);
+  return plain + (sum / weights - plain) * mind.skill.read;
 }
 
-/** Co zapakować i co napisać na wierzchu. */
-function packing(mind: BotMind, state: AuctionState, player: number): Input[] {
-  const { skill } = mind;
-  const { stock, bribes } = state.players[player]!;
-  const tiers = stock.map(tierOf);
-  const has = (tier: number) => tiers.indexOf(tier);
-  const truth = nextRandom(mind) < mind.honest;
-  let slot = state.round === mind.treasure && has(0) >= 0 ? has(0) : truth && has(1) >= 0 ? has(1) : Math.max(0, tiers.lastIndexOf(2));
-  let lie = tiers[slot] === 2 || (tiers[slot] === 1 && !truth);
-  if (skill.trick === 'honest') [slot, lie] = [0, false];
-  if (skill.trick === 'liar') [slot, lie] = [stock.length - 1, true];
-  // Kto kłamie z głową, nie udaje drugi raz skarbu, skoro wszyscy widzieli, jak sprzedaje pierwszy.
-  const shown = state.players[player]!.sales.some((sale) => sale.buyer >= 0 && tierOf(sale.item) === 0);
-  const label = !lie ? 0 : shown && nextRandom(mind) < skill.read ? 3 : 1 + Math.floor(nextRandom(mind) * 3);
-  const bribe = lie && bribes > 0 && nextRandom(mind) < (state.round + 1) / RULES.rounds;
-  return [deed('item', slot), ...(label ? [deed('label', label)] : []), ...(bribe ? [deed('bribe')] : []), deed('ready')];
+/** W jakiej kolejności chce pakować: rodzaje rzeczy od wierzchu do dna. */
+function planned(mind: BotMind): readonly number[] {
+  const { trick } = mind.skill;
+  if (trick === 'honest') return [0, 1, 1, 2, 2, 2];
+  if (trick === 'dump') return [3, 3, 3, 2, 2, 2];
+  if (trick === 'dear') return [0, 1, 1, 2, 2, 3];
+  let pick = nextRandom(mind) * ALL;
+  return STYLES.find(([often]) => (pick -= often) < 0)?.[1] ?? STYLES[0]![1];
 }
 
-/** Którą cechę sprawdzić: tę, na której odpada najwięcej podróbek, przy droższej z niepewnych skrzyń. */
-function checking(mind: BotMind, state: AuctionState, player: number): Input {
-  const mine = state.players[player]!.looks;
-  let best = { score: -1, which: 0 };
-  offersOf(state, player).forEach((seller, side) => {
-    const { label } = dealNow(state, seller);
-    const fakes = behind(label).filter((item) => mine.every((look) => look.side !== side || THINGS[item]!.traits[look.trait] === look.value));
-    TRAITS.forEach((_, trait) => {
-      if (mine.some((look) => look.side === side && look.trait === trait)) return;
-      const caught = fakes.filter((item) => THINGS[item]!.traits[trait] !== THINGS[label]!.traits[trait]).length / Math.max(1, fakes.length);
-      const score = mind.reads ? caught * estimate(mind, state, player, side) + nextRandom(mind) : nextRandom(mind);
-      if (score > best.score) best = { score, which: side * TRAITS.length + trait };
-    });
-  });
-  return deed('check', best.which);
+/** Następna rzecz do skrzyni. Z każdego rodzaju bierze najtańszą, bo na wierzchu i tak liczy się to, że jest. */
+function packing(mind: BotMind, state: AuctionState, player: number): Input {
+  const crate = crateOf(state, player);
+  const slot = crate.slots.findIndex((item, i) => item < 0 && isMine(crate, player, i));
+  if (slot < 0) return deed('ready');
+  const free = crate.stock.flatMap((item, i) => (crate.slots.includes(i) ? [] : [{ i, far: Math.abs(kindOf(item) - mind.plan[slot]!) }]));
+  return deed('put', free.reduce((best, one) => (one.far <= best.far ? one : best)).i);
 }
 
 export function botInput(mind: BotMind, state: AuctionState, player: number): Input {
   const { skill } = mind;
+  const { trick } = skill;
   const me = state.players[player]!;
-  if (skill.trick === 'idle' || state.phase === 'over' || state.phase === 'open') return IDLE_INPUT;
+  if (trick === 'idle' || state.phase === 'over' || state.phase === 'spill') return IDLE_INPUT;
   if (mind.phaseAt !== state.phaseAt) {
-    mind.phaseAt = state.phaseAt;
+    Object.assign(mind, { phaseAt: state.phaseAt, seen: -1, price: 0, mood: slip(mind), shills: nextRandom(mind) < skill.shill });
     mind.actAt = state.tick + 150 + nextRandom(mind) * 260;
-    mind.reads = nextRandom(mind) < skill.read;
-    mind.limits = offersOf(state, player).map((_, side) => (skill.trick === 'greedy' ? 1e6 : estimate(mind, state, player, side) * (skill.shade + slip(mind) * skill.blur)));
-    mind.raiseAt = mind.limits.map(() => state.tick + 40 + nextRandom(mind) * 200);
-    if (state.phase === 'pack') mind.steps = packing(mind, state, player);
+    if (state.phase === 'pack') mind.plan = planned(mind);
   }
   if (state.phase === 'pack') {
-    if (state.tick < mind.actAt || !mind.steps.length) return IDLE_INPUT;
-    mind.actAt = state.tick + 30 + nextRandom(mind) * 60;
-    return mind.steps.shift()!;
-  }
-  if (state.phase === 'look') {
-    if (!me.left || skill.trick === 'blind' || state.tick < mind.actAt) return IDLE_INPUT;
-    mind.actAt = state.tick + 60 + nextRandom(mind) * 120;
-    return checking(mind, state, player);
+    if (me.ready || trick === 'random' || state.tick < mind.actAt) return IDLE_INPUT;
+    mind.actAt = state.tick + 35 + nextRandom(mind) * 70;
+    return packing(mind, state, player);
   }
 
   const shoe = state.shoes.find(({ to }) => to === player);
@@ -154,25 +125,34 @@ export function botInput(mind: BotMind, state: AuctionState, player: number): In
     mind.duckAt = -1;
     return deed('duck');
   }
-  if (skill.trick === 'seller') return IDLE_INPUT;
-  // Najpierw ta skrzynia, na której zostaje większy zysk.
-  const offers = offersOf(state, player).map((seller, side) => {
-    const deal = dealNow(state, seller);
-    const limit = mind.limits[side]!;
-    return { side, deal, limit, gain: limit - askOf(deal) };
-  }).sort((a, b) => b.gain - a.gain);
-  for (const { side, deal, gain, limit } of offers) {
-    if (deal.leader === player || deal.done) {
-      mind.raiseAt[side] = state.tick + 25 + nextRandom(mind) * 130;
-      continue;
-    }
-    if (gain < 0) continue;
-    const late = deal.endsAt - state.tick < 45;
-    // Butem opłaca się rzucić, gdy rywal prowadzi, a cena jest jeszcze dużo niższa od tego, ile warta jest skrzynia.
-    if (me.boots && skill.trick !== 'peaceful' && deal.leader >= 0 && deal.price > THINGS[deal.label]!.value * 0.3 && deal.price < limit * 0.75 && nextRandom(mind) < skill.throws * 0.02) return deed('boot', side);
-    if (canRaise(state, player, side) && (state.tick >= mind.raiseAt[side]! || late)) return deed('raise', side);
+  if (trick === 'seller') return IDLE_INPUT;
+  const crate = onTable(state);
+  const own = crate.owners.includes(player);
+  if (mind.seen !== state.seen) {
+    mind.seen = state.seen;
+    const items = itemsOf(crate);
+    const more = rest(mind, items.slice(0, state.seen).map(kindOf), me.stethoscope && state.seen < RULES.slots ? kindOf(items[RULES.slots - 1]!) : -1);
+    mind.limit = (shownOf(state) + more) * skill.shade + mind.mood * skill.blur * (200 + Math.abs(more)) * (1 - state.seen / RULES.slots);
+    if (trick === 'oracle') mind.limit = worthOf(crate) * 0.95;
+    if (trick === 'naive') mind.limit = shownOf(state);
+    if (trick === 'greedy') mind.limit = 1e6;
+    // Własną skrzynię podbija tylko do połowy tego, co daliby inni, bo inaczej zostanie z nią sam.
+    if (own) mind.limit = mind.shills && state.seen < 4 ? mind.limit * 0.45 : -1;
+    mind.raiseAt = Math.max(mind.raiseAt, state.tick + skill.slow * (0.4 + nextRandom(mind)));
   }
-  // Kto nie ma już za co licytować, rzuca czasem ze złości.
-  if (me.boots && skill.trick !== 'peaceful' && spareOf(state, player) < 50 && nextRandom(mind) < skill.throws * 0.0015) return deed('boot', Math.floor(nextRandom(mind) * offers.length));
+  if (mind.price !== state.price) {
+    mind.price = state.price;
+    mind.raiseAt = state.tick + skill.slow * (0.4 + nextRandom(mind) * 1.6);
+  }
+  if (state.leader === player || state.tick < mind.raiseAt) return IDLE_INPUT;
+  const gap = mind.limit - state.price;
+  // Butem opłaca się rzucić, gdy rywal prowadzi, a cena jest jeszcze dużo niższa od tego, ile warta jest skrzynia.
+  if (me.boots && !own && trick !== 'peaceful' && state.leader >= 0 && !crate.owners.includes(state.leader) && gap > 50 && state.price > 150 && nextRandom(mind) < skill.throws * 0.03) return deed('boot');
+  const [small, big] = RULES.raises;
+  if (gap >= big * 2 && canOffer(state, player, state.price + big) && nextRandom(mind) < 0.35) return offer(state, big);
+  if (gap >= small && canOffer(state, player, state.price + small)) return offer(state, small);
   return IDLE_INPUT;
 }
+
+/** Ile naprawdę warte są rzeczy, dla testów i pomiaru. */
+export const valueOf = (items: readonly number[]): number => items.reduce((sum, item) => sum + THINGS[item]!.value, 0);

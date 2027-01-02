@@ -1,6 +1,6 @@
 # Przetarg · Wciśnij mi złom
 
-**Zrobione 2 stycznia 2027 w prostszej wersji: bez sztuczek, za to z trzema kupcami na skrzynię, jedną łapówką i butem. Jak jest teraz, mówi `src/auction/CLAUDE.md`. Niżej został sam pomysł.** Autorowi dotychczasowe sześć licytacji znudziło się po dwóch partiach. Ten wariant zmienia najważniejszą decyzję. Każdy z 5–8 graczy sam przygotowuje towar, sprzedaje go i w tym samym czasie licytuje cudze skrzynie. **Trzy rundy. Wygrywa największy majątek po trzecim otwarciu.**
+**Nieaktualne. Ta wersja była w grze krótko, bo trzy licytacje naraz to było za dużo czytania. Od 2 stycznia 2027 jest jedna skrzynia i sześć rzeczy w środku, a opis ma `src/auction/CLAUDE.md`. Niżej został sam dawny pomysł.** Autorowi dotychczasowe sześć licytacji znudziło się po dwóch partiach. Ten wariant zmienia najważniejszą decyzję. Każdy z 5–8 graczy sam przygotowuje towar, sprzedaje go i w tym samym czasie licytuje cudze skrzynie. **Trzy rundy. Wygrywa największy majątek po trzecim otwarciu.**
 
 ## Scena, na której opiera się gra
 

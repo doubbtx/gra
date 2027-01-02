@@ -2,7 +2,6 @@ import { GENERALS } from '../../data/generals.ts';
 import type { OpenMinigame } from '../../game/minigame.ts';
 import { openShell } from '../../game/shell.ts';
 import { portraits } from '../../ui/figure.ts';
-import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { placesOf } from '../sim/auction.ts';
 import { AUCTION } from '../sim/online.ts';
@@ -39,30 +38,26 @@ export const openAuction: OpenMinigame = (stage) =>
           const panel = desk.panel();
           for (const e of events) {
             if (e.type === 'pack') panel.tell('');
-            if (e.type === 'start') panel.announce(TEXTS.start, true);
-            if (e.type === 'open') panel.announce(TEXTS.show, true);
-            if (e.type === 'show') {
-              panel.announce('');
-              desk.announcer.watch(state.players.map((p) => p.points));
-            }
-            if (e.type === 'throw' && e.to === human) panel.tell(TEXTS.shoe(name(e.player)));
-            if (e.type === 'hit' && e.to === human) panel.tell(TEXTS.hitMe(name(e.player)));
-            if (e.type === 'hit' && e.player === human) panel.tell(TEXTS.hit(name(e.to)));
+            if (e.type === 'count') desk.announcer.watch(state.players.map((p) => p.cash));
+            if (e.type === 'late' && e.player === human) hud().late(state.tick);
+            if (e.type === 'throw' && e.to === human) panel.tell(TEXTS.shoe(name(e.player)), 'bad');
+            if (e.type === 'hit' && e.to === human) panel.tell(TEXTS.hitMe(name(e.player)), 'bad');
+            if (e.type === 'hit' && e.player === human) panel.tell(TEXTS.hit(name(e.to)), 'good');
           }
         },
         update(state, human, cast) {
           const panel = desk.panel();
-          if (state.phase === 'bid' && state.tick - state.phaseAt > 60) panel.announce('');
-          panel.time(TEXTS.round(state.round + 1, RULES.rounds));
-          panel.score(placesOf(state), state.players.map((p) => p.points), cast, human);
+          controls.price = state.price;
+          panel.time(state.phase === 'pack' ? TEXTS.packing : TEXTS.lot(state.round * state.crates.length + state.lot + 1, state.crates.length * state.rounds));
+          panel.score(placesOf(state), state.players.map((p) => p.cash), cast, human);
           hud().update(state, human, cast, world);
         },
         results: (state) => ({
-          points: state.players.map((p) => p.points),
-          columns: [TEXTS.columns.earned, TEXTS.columns.goods, TEXTS.columns.lies],
+          points: state.players.map((p) => p.cash),
+          columns: [TEXTS.columns.earned, TEXTS.columns.gained, TEXTS.columns.dumped],
           cells: (id) => {
             const p = state.players[id]!;
-            return [p.earned, p.goods, p.lies];
+            return [p.earned, p.gained, p.dumped];
           },
         }),
       };

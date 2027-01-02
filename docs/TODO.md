@@ -28,7 +28,8 @@ Autor się zgodził i poszedł spać: „pracuj dalej, dopóki nie zrobisz wszys
 | 11 | Audyt minigier | „zrób audyt całej gry, które będą najgorsze według ciebie, potem ja je zagram i postanowimy, co zrobić” | [Ranking najsłabszych](AUDYT-MINIGIER.md) jest gotowy. **Nic nie usuwać ani nie przerabiać, zanim autor zagra i powie** |
 | 12 | Dźwięki i animacje do czterech zręcznościówek | „fajne, podobają mi się, zrób zamówienie na dźwięki i animacje” | **Dźwięki zrobione**: [etap 22](audio/ZRECZNOSC-22.md) gra w Palancie, Szlabanie, Poczcie i Łopacie, razem z Halinką. **Animacje w robocie** ([zamówienie](ANIMACJE-ZRECZNOSC.md)): [Łopata](animacje/zrecznosc/README.md) jest w grze, a Palanta, Szlaban i Pocztę robi osobny czat na gałęzi `claude/quirky-gates-6f922a`. Po każdej grze trzeba jego commit obejrzeć i scalić |
 | 13 | Po graniu: Desant, Łopata, Poczta, Zamach i Kłamca | „desant wyjebać”, „w łopacie nie opłaca się bić łopatą”, „w poczcie trochę za długo trwa” | **Zrobione.** Desantu nie ma. W Łopacie uciekający z dużą pulą gubi połowę, a bijący ją zbiera. Poczta trwa 75 sekund, przyspiesza i mocniej karze. Zamach ma dwie rundy. W Kłamcy od siedmiu osób są osobne stoły i przesiadka co minutę |
-| 15 | Przetarg i Artyleria od nowa | „jedna skrzynia, ale dużo w niej przedmiotów”, „stoimy przy artylerii… nie wiemy, czy trafiliśmy” | **Zgoda autora, w robocie.** Projekty są w [IDEAS.md](IDEAS.md), „Po graniu 2 stycznia”. Wypuszczać osobno, każde do próby |
+| 15 | Przetarg od nowa | „przetarg jedna skrzynia ale dużo w niej przedmiotów?” | **Zrobione.** Jedna skrzynia na środku, z wierzchu wychodzi rzecz po rzeczy, a na dnie może siedzieć koza albo mina. Opis w `src/auction/CLAUDE.md` |
+| 16 | Artyleria od nowa | „stoimy przy artylerii… nie wiemy, czy trafiliśmy” | **Zgoda autora, w robocie.** Projekt jest w [IDEAS.md](IDEAS.md), „Po graniu 2 stycznia” |
 | 14 | Przegląd interfejsu | „komunikaty, które zaczynają się od wykrzyknika”, „żeby nic na siebie nie nachodziło” | Zlecenie dla drugiego AI: [PRZEGLAD-UI.md](PRZEGLAD-UI.md) |
 | 7 | Dziwna runda i zakłady | zgoda | **Zrobione.** Co trzecia runda ma jedno z siedmiu utrudnień, a na karcie minigry można postawić 1 zł na to, kto będzie ostatni. Opis w `src/campaign/CLAUDE.md` i `src/net/CLAUDE.md` |
 
@@ -89,7 +90,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Rozbrajanie bomby od nowa: czy instrukcja nie jest za trudna na 75 sekund i czy psikusy nie denerwują za bardzo.
 - Desant: gęsi i wiatr. Czy jest już wystarczająco trudny i czy widać klucz, zanim się w niego wpadnie.
 - Kapral patrzy: czy da się zdążyć stanąć i czy pchanie nie jest za mocne.
-- **Przetarg od nowa:** czy trzy licytacje naraz to nie za dużo, czy kłamanie na etykiecie bawi i czy ktoś pamięta, kto go oszukał.
+- **Przetarg od nowa:** czy na pakowanie jest dość czasu (28 sekund za pierwszym razem), czy tempo dziesięciu sekund na skrzynię jest dobre i czy chce się zagrać jeszcze raz.
 - Apel z medalami w 3D: czy nie trwa za długo (około półtorej minuty w 8 osób, jest „Przyspiesz”) i czy widać, kto kogo przeskoczył.
 - Przebieralnia: nowe czapki, wąsy, nosy, buty, wzory munduru i bronie.
 - **Zamach na ministra:** czy snajper na dachu się nie nudzi, czy okno nie jest za łatwe i czy z planowania wiadomo, co kliknąć. Od projektu różnią się dwie rzeczy: bomba jest w kartonie po torcie, a sobowtór wychodzi ze studzienki.

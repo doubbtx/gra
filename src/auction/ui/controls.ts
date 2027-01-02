@@ -1,25 +1,30 @@
+import { RULES, STEP } from '../data/rules.ts';
 import { IDLE_INPUT, deed } from '../sim/auction.ts';
 import type { Input } from '../sim/types.ts';
 
-const RAISE = ['Digit1', 'Digit2', 'Digit3'];
-const PADS = ['Numpad1', 'Numpad2', 'Numpad3'];
-const BOOT = ['KeyQ', 'KeyW', 'KeyE'];
+const DIGITS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'];
 const DUCK = ['KeyS', 'ArrowDown', 'ShiftLeft', 'ShiftRight'];
 
-/** Cyfry podbijają, litery pod nimi rzucają butem, S schyla, a Enter zabija wieko. Resztę robią przyciski na ekranie. */
+/** Spacja i E podbijają, Q rzuca butem, S schyla, cyfry pakują, a Enter zabija wieko. To samo robią przyciski na ekranie. */
 export class Controls {
   private queue: Input[] = [];
   active = false;
+  /** Cena, którą gracz ma na ekranie. Podbija od niej, a nie od tej, którą ktoś właśnie dał. */
+  price = 0;
   onRelease: () => void = () => {};
 
   constructor() {
     addEventListener('keydown', (e) => {
       if (!this.active || e.repeat) return;
-      const raise = Math.max(RAISE.indexOf(e.code), PADS.indexOf(e.code));
-      if (raise >= 0) this.push(deed('raise', raise));
-      else if (BOOT.includes(e.code)) this.push(deed('boot', BOOT.indexOf(e.code)));
+      const digit = DIGITS.indexOf(e.code);
+      if (e.code === 'Space') this.push(deed('raise', (this.price + RULES.raises[0]) / STEP));
+      else if (e.code === 'KeyE') this.push(deed('raise', (this.price + RULES.raises[1]) / STEP));
+      else if (e.code === 'KeyQ') this.push(deed('boot'));
       else if (DUCK.includes(e.code)) this.push(deed('duck'));
       else if (e.code === 'Enter') this.push(deed('ready'));
+      else if (digit >= 0) this.push(deed('put', digit));
+      else return;
+      e.preventDefault();
     });
   }
 

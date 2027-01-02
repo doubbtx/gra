@@ -73,7 +73,7 @@ export const PADS: Record<MinigameKey, Pad> = {
   },
   auction: {
     tap: true, buttons: [{ label: 'Schyl się', key: 'KeyS' }],
-    how: [{ keys: ['Palec'], text: 'pakowanie, sprawdzanie, podbijanie i but' }, { keys: ['Schyl się'], text: 'przed butem' }],
+    how: [{ keys: ['Palec'], text: 'pakowanie, podbijanie i but' }, { keys: ['Schyl się'], text: 'przed butem' }],
   },
   corporal: {
     stick: 'free', buttons: [{ label: 'Pchnij', key: 'Space' }, { label: 'Skradaj się', key: 'ShiftLeft' }],
