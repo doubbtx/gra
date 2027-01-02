@@ -182,7 +182,7 @@ export class Figure {
     const { dt } = p;
     this.clock += dt;
     const kind = p.motion?.kind;
-    const down = kind === 'fall' || kind === 'rise' || kind === 'pushup' || Boolean(this.flight);
+    const down = (kind !== undefined && kind !== 'jump' && kind !== 'land') || Boolean(this.flight);
     const dazed = p.stunned || Boolean(p.stunLeft);
     let at = null;
     if (this.look && !down && !dazed) {
