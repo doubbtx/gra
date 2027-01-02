@@ -7,13 +7,10 @@
 .tip, .note { top: 118px; bottom: auto; }
 .big { top: 20%; }
 
-/* Liczniki sekund od błysku. Złoty znaczy, że huk już doszedł i to jest odległość. */
-.horizon { inset: 0; overflow: hidden; }
-.horizon b { position: absolute; left: 0; top: 0; padding: 1px 9px 2px; border: 3px solid var(--ink); border-radius: 9px; background: #2f3a58; color: #fff; font: 800 19px/1.2 Rubik, system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.horizon .heard { background: var(--gold); color: var(--ink); font-size: 24px; }
-.horizon .fresh { scale: 1.25; }
-.horizon .left { transform-origin: left; }
-.horizon .right { transform-origin: right; }
+/* Błysk poza kadrem: sama poświata z tej strony. */
+.glare { top: 0; bottom: 0; width: 16%; opacity: 0; pointer-events: none; mix-blend-mode: screen; }
+.glare.left { left: 0; background: linear-gradient(90deg, #ffb454cc, #ff9a3c00); }
+.glare.right { right: 0; background: linear-gradient(-90deg, #ffb454cc, #ff9a3c00); }
 
 /* Celownik: krąg to mysz, kropka to lufa, a obok odległość w kratkach. */
 .sight { left: 50%; width: 0; height: 0; }

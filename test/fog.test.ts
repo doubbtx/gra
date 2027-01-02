@@ -7,6 +7,7 @@ import { botInput, createBot } from '../src/fog/sim/bots.ts';
 import { createFog, far, flightOf, IDLE_INPUT, nextTo, placesOf, pointsAt, replayAt, soundOf, step, whereAt } from '../src/fog/sim/fog.ts';
 import { FOG } from '../src/fog/sim/online.ts';
 import type { FogState, GameEvent, Input } from '../src/fog/sim/types.ts';
+import { Ears } from '../src/fog/ui/ears.ts';
 
 /** Walka od pierwszego ticku, bez czekania na komendę. */
 function fight(players = 4, seed = 3): FogState {
@@ -205,4 +206,20 @@ test('fog: kopia stanu dla sieci dzieli akta, ale nie graczy', () => {
   const before = state.steps.length;
   run(twin, 600, () => ({ moveX: 1 }));
   assert.equal(state.steps.length, before);
+});
+
+test('fog: huk dochodzi do gracza po tylu sekundach, ile jest kratek, a wcześniej gra nic nie zdradza', () => {
+  const state = fight(4, 3);
+  const ears = new Ears();
+  let flashed = 0;
+  for (let i = 0; i < 20 * 60 && !ears.fresh.length; i++) {
+    step(state, state.players.map((_, id) => ({ ...IDLE_INPUT, act: id === 1 && !flashed })));
+    ears.tick(state, 0);
+    if (!flashed && ears.marks.length) flashed = state.tick;
+    if (!ears.fresh.length) assert.ok(ears.marks.every((mark) => !mark.heard));
+  }
+  const [mark] = ears.fresh;
+  assert.ok(mark && flashed);
+  assert.ok(Math.abs(state.tick - flashed - mark.d * 60) <= 2, `${state.tick - flashed} ticków na ${mark.d} kratek`);
+  assert.equal(mark.spot, null);
 });

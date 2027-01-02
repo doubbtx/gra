@@ -29,7 +29,8 @@ Autor się zgodził i poszedł spać: „pracuj dalej, dopóki nie zrobisz wszys
 | 12 | Dźwięki i animacje do czterech zręcznościówek | „fajne, podobają mi się, zrób zamówienie na dźwięki i animacje” | **Dźwięki zrobione**: [etap 22](audio/ZRECZNOSC-22.md) gra w Palancie, Szlabanie, Poczcie i Łopacie, razem z Halinką. **Animacje zrobione** ([zamówienie](ANIMACJE-ZRECZNOSC.md), [opis ruchów](animacje/zrecznosc/README.md)). Dwa ruchy na zapas też są w grze: rozpacz po złym zakupie w Przetargu i zatykanie uszu w Artylerii |
 | 13 | Po graniu: Desant, Łopata, Poczta, Zamach i Kłamca | „desant wyjebać”, „w łopacie nie opłaca się bić łopatą”, „w poczcie trochę za długo trwa” | **Zrobione.** Desantu nie ma. W Łopacie uciekający z dużą pulą gubi połowę, a bijący ją zbiera. Poczta trwa 75 sekund, przyspiesza i mocniej karze. Zamach ma dwie rundy. W Kłamcy od siedmiu osób są osobne stoły i przesiadka co minutę |
 | 15 | Przetarg od nowa | „przetarg jedna skrzynia ale dużo w niej przedmiotów?” | **Zrobione.** Jedna skrzynia na środku, z wierzchu wychodzi rzecz po rzeczy, a na dnie może siedzieć koza albo mina. Opis w `src/auction/CLAUDE.md` |
-| 16 | Artyleria od nowa | „stoimy przy artylerii… nie wiemy, czy trafiliśmy” | **Zrobione.** Widok zza własnego działa, celowanie z liczenia sekund od błysku do huku, a na końcu odtajnione akta. Czeka na próbę autora. Opis w `src/fog/CLAUDE.md` |
+| 16 | Artyleria od nowa | „stoimy przy artylerii… nie wiemy, czy trafiliśmy” | **Zrobione.** Widok zza własnego działa, celowanie z liczenia sekund od błysku do huku, a na końcu odtajnione akta. Po graniu autor: „za dużo podpowiedzi”, więc znikły liczniki, strzałki i linie na mapie. Opis w `src/fog/CLAUDE.md` |
+| 17 | Dźwięki Artylerii | „zrób zamówienie od razu na dźwięki” | [Etap 23](audio/ARTYLERIA-23.md), 86 plików, **czeka na nagranie** przez czat od dźwięku |
 | 14 | Przegląd interfejsu | „komunikaty, które zaczynają się od wykrzyknika”, „żeby nic na siebie nie nachodziło” | Zlecenie dla drugiego AI: [PRZEGLAD-UI.md](PRZEGLAD-UI.md) |
 | 7 | Dziwna runda i zakłady | zgoda | **Zrobione.** Co trzecia runda ma jedno z siedmiu utrudnień, a na karcie minigry można postawić 1 zł na to, kto będzie ostatni. Opis w `src/campaign/CLAUDE.md` i `src/net/CLAUDE.md` |
 
@@ -71,7 +72,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - **Bez botów w trzy i cztery osoby:** czy na mapie jest dość miejsca do kłótni i które minigry są w tylu osobach za puste.
 - **Palant, Szlaban, Poczta wojskowa i Łopatą w łeb:** autor: „fajne, podobają mi się”. Zostaje zapytać w kilka osób, czy tempo jest w sam raz, czy widać, kiedy kliknąć, i czy odpadnięci się nie nudzą.
 - **Drezyna:** nikt z ludzi jeszcze w nią nie grał. Czy pompowanie do taktu bawi i czy pociąg nie zjada za szybko.
-- **Nowa Artyleria na ślepo:** czy da się liczyć sekundy i celować naraz, czy nie za trudno na początku, czy liczników na horyzoncie nie jest za dużo i czy akta na końcu śmieszą. Jeśli zostaje, warto zamówić nagrania: huk z daleka, gwizd i Halinkę „… nie odbiera”.
+- **Nowa Artyleria na ślepo:** liczniki, strzałki i linie na mapie już znikły. Czy teraz nie za trudno na początku, czy żar na horyzoncie wystarcza, żeby zapamiętać kierunek, i czy akta na końcu śmieszą.
 - **Nowy Przetarg:** czy blef z kolejnością w skrzyni bawi ludzi i czy jedna skrzynia wystarcza na osiem osób.
 - **Dźwięki ciosów w Nadgenerałach:** czy po zmianie brzmią naturalnie. Tego nie da się zmierzyć.
 - **Dziwna runda:** czy co trzecia to w sam raz, które utrudnienie denerwuje, a nie śmieszy, i czy w ciemności coś widać.
@@ -107,7 +108,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 ## 2. Poza kolejką
 
-- **Nagrania są w komplecie** (etapy 1–21). Używaj tylko tego, co jest w `src/ui/effects.json` i `src/data/clips.json`, a czego brakuje, dopisz do zamówienia w `docs/audio/`. Części starych kwestii autor nie chciał (`retired`), więc ich nie przywracaj.
+- **Nagrania są w komplecie** (etapy 1–22) poza [etapem 23 do Artylerii](audio/ARTYLERIA-23.md), który czeka na nagranie. Używaj tylko tego, co jest w `src/ui/effects.json` i `src/data/clips.json`, a czego brakuje, dopisz do zamówienia w `docs/audio/`. Części starych kwestii autor nie chciał (`retired`), więc ich nie przywracaj.
 - **`BUGS.md`**: błędy, które zgłasza drugie AI. Przejrzyj między większymi zadaniami.
 - Pięć minigier jest rozpisanych w `IDEAS.md` i czeka na „tak” autora.
 - Co autor jeszcze rozważa i co odpadło, jest na końcu `IDEAS.md`.

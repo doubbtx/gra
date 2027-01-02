@@ -1,11 +1,11 @@
 import { GENERALS } from '../../data/generals.ts';
 import { plain } from '../../ui/plain.ts';
 import { RULES } from '../data/rules.ts';
-import { cells, fieldOf, TEXTS } from '../data/texts.ts';
-import { far, isUp, placesOf, pointsAt, replayAt } from '../sim/fog.ts';
+import { cells, TEXTS } from '../data/texts.ts';
+import { isUp, placesOf, pointsAt, replayAt } from '../sim/fog.ts';
 import type { FogState, GameEvent } from '../sim/types.ts';
 import { Chart } from './chart.ts';
-import type { Ears, Mark } from './ears.ts';
+import type { Ears } from './ears.ts';
 import type { World } from './world.ts';
 
 /** To, co teraz najpilniejsze. Złoty każe coś zrobić, czerwony ostrzega. */
@@ -13,20 +13,19 @@ export type Sign = { text: string; tone: 'gold' | 'hot' };
 export function signOf(state: FogState, human: number): Sign | null {
   const p = state.players[human]!;
   const { tick } = state;
-  if (state.phase === 'ready') return { text: TEXTS.here(fieldOf(p)), tone: 'gold' };
   if (state.phase !== 'fight') return null;
   if (!isUp(p)) return { text: TEXTS.down(Math.ceil((p.backAt - tick) / 60)), tone: 'hot' };
-  const shell = state.flights.some((f) => f.what === 'shell' && f.by !== human && f.land - tick < RULES.shell.whistle && far({ x: f.toX, y: f.toY }, p) < RULES.blast.hear);
-  if (shell) return { text: p.load || p.to >= 0 ? TEXTS.shellLoad : TEXTS.shell, tone: 'hot' };
   if (p.sneezeAt - tick < RULES.sneeze.warn && p.sneezeAt > tick) return { text: TEXTS.sneeze(Math.ceil((p.sneezeAt - tick) / 60)), tone: 'gold' };
   return null;
 }
 
 /** Jak długo na liście stoi ten, kto nie odbiera. */
 const CALL = 6 * 60;
+/** Jak długo gaśnie poświata błysku, który był poza kadrem. */
+const GLARE = 40;
 type Row = { html: string; at: number };
 
-/** Celownik, liczniki błysków na horyzoncie, mapa, telefon i odtajnione akta. */
+/** Celownik, mapa, telefon i odtajnione akta. Gra nie podpowiada, ile trwał huk: to ma policzyć gracz. */
 export class Hud {
   private readonly heads: readonly string[];
   private readonly find: (name: string) => HTMLElement;
@@ -43,7 +42,7 @@ export class Hud {
     this.heads = heads;
     root.innerHTML = `
       <div class="night">
-        <div class="horizon"></div>
+        <i class="glare left"></i><i class="glare right"></i>
         <div class="sight"><i class="ring"></i><i class="bore"></i><b class="reach"></b></div>
         <p class="sign" hidden></p>
         <ul class="calls"></ul>
@@ -85,7 +84,7 @@ export class Hud {
     const me = state.players[human]!;
     const up = isUp(me);
     const fight = state.phase === 'fight';
-    this.horizon(state, world, ears.shown);
+    this.glare(state.tick + alpha, world, ears);
 
     // Środek to miejsce, które wskazuje mysz. Kropka to lufa: goni środek i na nim siada.
     const sight = this.find('.sight');
@@ -119,28 +118,15 @@ export class Hud {
     return Math.round(Math.min(innerWidth * 0.37, innerHeight * 0.52 * (state.w / state.h)));
   }
 
-  private horizon({ tick }: FogState, world: World, marks: readonly Mark[]): void {
-    // Te spoza kadru stoją na brzegu jeden pod drugim, a w kadrze liczniki, które by się zasłoniły, idą piętro wyżej.
-    const count = { '-1': 0, '1': 0 };
-    const taken: { x: number; y: number }[] = [];
-    const rows = marks.map((mark) => {
-      const { x, y, side } = world.bearing(mark.way);
-      const heard = mark.heard > 0;
-      const text = mark.kind === 'sneeze' ? `${TEXTS.apsik} ${cells(mark.d)}` : cells(heard ? mark.d : (tick - mark.at) / 60);
-      const fresh = heard && tick - mark.heard < 24;
-      const row = side ? count[side as -1 | 1]++ : 0;
-      const place = { x, y: side ? y + 8 + row * 38 : y - 74 };
-      if (!side) while (taken.some((other) => Math.abs(other.x - x) < (mark.kind === 'sneeze' ? 110 : 68) && Math.abs(other.y - place.y) < 34)) place.y -= 36;
-      if (!side) taken.push(place);
-      return { ...place, side, html: `<b class="${heard ? 'heard' : ''} ${fresh ? 'fresh' : ''} ${side < 0 ? 'left' : side ? 'right' : ''}">${side < 0 ? '◀ ' : ''}${text}${side > 0 ? ' ▶' : ''}</b>`, show: row < 4, fade: heard ? 1 - ((tick - mark.heard) / 300) * 0.55 : 1 };
-    }).filter((row) => row.show);
-    this.fill('.horizon', rows.map((row) => row.html).join(''));
-    const all = this.find('.horizon').children;
-    rows.forEach(({ x, y, side, fade }, i) => {
-      const el = all[i] as HTMLElement;
-      el.style.translate = side ? `calc(${side < 0 ? '12px' : `${innerWidth - 12}px - 100%`}) ${Math.round(y)}px` : `calc(${Math.round(x)}px - 50%) ${Math.round(y)}px`;
-      el.style.opacity = String(fade);
-    });
+  /** Błysk za plecami widać tylko jako poświatę na brzegu ekranu. */
+  private glare(tick: number, world: World, ears: Ears): void {
+    const power = { left: 0, right: 0 };
+    for (const mark of ears.marks) {
+      if (mark.kind === 'sneeze' || tick - mark.at > GLARE) continue;
+      const { side } = world.bearing(mark.way);
+      if (side) power[side < 0 ? 'left' : 'right'] = Math.max(power[side < 0 ? 'left' : 'right'], 1 - (tick - mark.at) / GLARE);
+    }
+    for (const side of ['left', 'right'] as const) this.find(`.${side}`).style.opacity = (power[side] * 0.85).toFixed(2);
   }
 
   private actions(me: FogState['players'][number], fight: boolean): string {

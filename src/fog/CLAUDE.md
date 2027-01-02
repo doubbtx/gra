@@ -8,6 +8,7 @@ Jedna runda, 2:28. Fazy: `ready` (7 s) → `fight` (1:55) → `calm` (5 s, dolat
 
 ## Zasady, których trzeba pilnować
 
+- **Gra nie liczy za gracza.** Autor po pierwszej próbie: „chyba za dużo podpowiedzi w artylerii jest”. Nie ma więc liczników sekund, strzałek, linii do błysków, kółek przy skrzypieniu ani ostrzeżenia o pocisku. Są tylko błysk, żar na horyzoncie, który gaśnie razem z hukiem, a za plecami poświata na brzegu ekranu. Na mapie jest własne działo, lufa z podziałką i kichnięcia. Nie dokładaj tego z powrotem.
 - **Nie wolno zdradzić, kto trafił.** Strzelec nie dostaje żadnego znaku, trafiony nie wie od kogo, a na pasku są znaki zapytania w kolejności z pokoju. Halinka i lista po lewej mówią tylko, kto „nie odbiera”. Łuna po własnym wybuchu jest zawsze taka sama.
 - **Strzelanie nie może być loterią.** Dlatego cudzy strzał widać (kierunek) i słychać (odległość), a działa stoją tylko na stanowiskach z worków. Kierunek błysku jest rozmyty o ćwierć kratki, więc stanowisko trzeba wybrać samemu.
 - **Siedzenie cicho ma przegrywać.** Kto nie strzela 15 sekund, temu szeregowy kicha i na mapie jest dokładnie to miejsce. Cztery sekundy wcześniej jest ostrzeżenie.
@@ -16,7 +17,7 @@ Jedna runda, 2:28. Fazy: `ready` (7 s) → `fight` (1:55) → `calm` (5 s, dolat
 
 - **Korby.** Mysz w bok kręci kierunkiem, w górę i w dół odległością. Lufa goni celownik (`crank`), więc duży obrót trwa. Pocisk leci 0,8 sekundy i 0,13 na każdą kratkę.
 - **Ładowanie** trwa 5,2 sekundy i przez ten czas działa nie da się ruszyć. Strzał to ryzyko: kto odpowie od razu, ma w co trafić.
-- **Pchanie** na sąsiednie stanowisko (W, A, S, D według mapy). Skrzypi i słychać to z trzech kratek, a z Shiftem jedzie się cicho, ale wolniej. Na mapie i na tabliczkach stoi litera klawisza.
+- **Pchanie** na sąsiednie stanowisko (W, A, S, D według mapy). Skrzypi i słychać to z trzech kratek, a z Shiftem jedzie się cicho, ale wolniej. Litery klawiszy stoją na mapie.
 - **Petarda** błyska i huczy jak działo na innym stanowisku. Kto w nią strzeli, daje właścicielowi punkt, ale na jednej mogą dać się nabrać najwyżej trzy osoby. Nową dostaje się co 25 sekund, a trzyma dwie.
 - **Trafiony** wraca po pięciu sekundach z nowym działem gdzie indziej. Nikt nie odpada.
 - **Punkty:** 3 za rozwalone działo, 1 za nabranego petardą, −2 za stracone działo. Bez minusa opłacało się stać w miejscu i walić.
@@ -25,10 +26,10 @@ Jedna runda, 2:28. Fazy: `ready` (7 s) → `fight` (1:55) → `calm` (5 s, dolat
 ## Budowa
 
 - Akta nie są nagraniem. `shots` to spis strzałów, a `steps` spis miejsc dział. `whereAt` i `pointsAt` mówią, co było w danym ticku, a `replayAt`, który tick pokazać.
-- `ui/ears.ts` pilnuje, kiedy który huk dochodzi. Korzystają z niego dźwięk, liczniki na horyzoncie i mapa, więc zawsze mówią to samo. Do oczu trafiają najwyżej cztery huki i pięć świeżych błysków, bo w szesnaście osób reszta tylko zasłania.
+- `ui/ears.ts` pilnuje, kiedy który huk dochodzi. Korzystają z niego dźwięk, żar na horyzoncie i mapa, więc zawsze mówią to samo. Dzięki żarowi da się grać także bez dźwięku.
 - `ui/chart.ts` rysuje mapę, tę przy dziale i tę w aktach. `ui/world.ts` zna tylko własne działo: cudzych na scenie nie ma i nie wolno ich tam dokładać.
 - W sieci serwer wysyła całą partię, a tajemnicy pilnuje przeglądarka, tak jak w innych minigrach.
-- Dźwięki to dawne nagrania Golfa armatniego i telefon z pokoju. Osobnych nagrań jeszcze nie ma.
+- Dźwięki są pożyczone z Golfa armatniego i innych minigier. Własne są zamówione: `docs/audio/ARTYLERIA-23.md`. Na końcu tego pliku jest spis, co na co podmienić.
 
 ## Pomiar
 

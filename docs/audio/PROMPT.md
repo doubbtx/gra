@@ -1,16 +1,16 @@
-# Nagrania do „Za dużo generałów” • etap 22
+# Nagrania do „Za dużo generałów” • etap 23
 
-Polecenie dla czatu Claude, który nagrywa dźwięki do gry przez ElevenLabs. Etapy 1–21 są gotowe: 2628 nagrań leży w `audio/` na gałęzi `dzwieki`.
+Polecenie dla czatu Claude, który nagrywa dźwięki do gry przez ElevenLabs. Etapy 1–22 są gotowe: 2796 nagrań leży w `audio/` na gałęzi `dzwieki`.
 
-**Teraz do zrobienia jest etap 22, 168 plików:** 151 odgłosów, 3 tła i 14 kwestii Halinki do czterech nowych minigier. Opis każdego dźwięku jest w [ZRECZNOSC-22.md](ZRECZNOSC-22.md), a lista w [files.csv](files.csv): bierz wiersze z `stage` równym 22. Gdy plik leży już w `audio/`, pomiń go.
+**Teraz do zrobienia jest etap 23, 86 plików:** 73 odgłosy, 1 tło i 12 kwestii Halinki do Artylerii na ślepo. Opis każdego dźwięku jest w [ARTYLERIA-23.md](ARTYLERIA-23.md), a lista w [files.csv](files.csv): bierz wiersze z `stage` równym 23. Gdy plik leży już w `audio/`, pomiń go.
 
-Kolejność: Łopatą w łeb, Palant, Szlaban, Poczta wojskowa, Halinka, tła. Po każdej grze commit i push.
+Kolejność: huki, pociski, szeregowy i telefon, działo w rękach, pchanie, akta, tło, Halinka. Po każdej części commit i push.
 
-Starsze zamówienia ([VOICES.md](VOICES.md), [EFFECTS.md](EFFECTS.md), [EFEKTY-16.md](EFEKTY-16.md), [GLOSY-19.md](GLOSY-19.md), [ODLICZANIE-15.md](ODLICZANIE-15.md), [DYKTANDO-14.md](DYKTANDO-14.md)) są zrobione. Zaglądaj do nich tylko po wzór brzmienia.
+Starsze zamówienia ([VOICES.md](VOICES.md), [EFFECTS.md](EFFECTS.md), [EFEKTY-16.md](EFEKTY-16.md), [GLOSY-19.md](GLOSY-19.md), [ODLICZANIE-15.md](ODLICZANIE-15.md), [DYKTANDO-14.md](DYKTANDO-14.md), [ZRECZNOSC-22.md](ZRECZNOSC-22.md)) są zrobione. Zaglądaj do nich tylko po wzór brzmienia.
 
 ## O co pytać autora
 
-Autor nie chce oceniać setek plików, więc zapytaj tylko raz, na początku. Wyślij jeden plik MP3 z sześcioma próbkami: `lopata_bonk_1`, `palant_perfect_1`, `szlaban_low_loop`, `szlaban_high_loop`, `poczta_goose_1` i `narrator_poczta_3`. Po zgodzie zrób resztę bez pytania.
+Autor nie chce oceniać setek plików, więc zapytaj tylko raz, na początku. Wyślij jeden plik MP3 z sześcioma próbkami: `fog_boom_near_1`, `fog_boom_far_1`, `fog_shot_1`, `fog_sneeze_1`, `fog_phone_1` i `narrator_artyleria_4`. Po zgodzie zrób resztę bez pytania.
 
 Jeśli autor skreśli którąś kwestię Halinki, nie zastępuj jej własną. Wpisz ją do `audio/NOTATKI.md`.
 
@@ -32,11 +32,11 @@ Dotąd używane modele: mowa Eleven v4 (`eleven_v4`), efekty Sound Effects v3 (`
 
 ### Te same głosy co wcześniej
 
-Gracze znają te głosy, więc nie podmieniaj ich i nie klonuj prawdziwych osób. `voice_id`, model i ustawienia każdej postaci są w `audio/NOTATKI.md` na gałęzi `dzwieki`, w części „Głosy i ustawienia”. W etapie 22 mówi tylko Halinka (Halinka B).
+Gracze znają te głosy, więc nie podmieniaj ich i nie klonuj prawdziwych osób. `voice_id`, model i ustawienia każdej postaci są w `audio/NOTATKI.md` na gałęzi `dzwieki`, w części „Głosy i ustawienia”. W etapie 23 mówi tylko Halinka (Halinka B).
 
 ### Kredyty
 
-Etap 22 to najwyżej około 200 sekund odgłosów i teł oraz 700 znaków mowy. Przy 40 kredytach za sekundę daje to około 8 tysięcy, a z poprawkami nie powinno przekroczyć 15 tysięcy.
+Etap 23 to najwyżej około 170 sekund odgłosów i tła oraz 525 znaków mowy. Przy 40 kredytach za sekundę daje to około 7,5 tysiąca, a z poprawkami nie powinno przekroczyć 14 tysięcy.
 
 - Sprawdź stan konta przed startem. Gdy nie starczy, powiedz, ile brakuje. Nie kupuj kredytów i nie zmieniaj planu.
 - Warianty rób jednym nagraniem: osobne uderzenia z ciszą między nimi, a potem potnij. To najważniejsza oszczędność.
@@ -49,7 +49,7 @@ Etap 22 to najwyżej około 200 sekund odgłosów i teł oraz 700 znaków mowy. 
 - **Odgłosy bez słów** (`kind` równe `grunt`): ten sam głos co kwestie, długość z kolumny `seconds`.
 - **Muzyka i tła**: stereo, bez mowy. Pętla zamyka się bez kliknięcia.
 - **Tekst** czytaj dokładnie tak, jak jest w kolumnie `text`, razem z przekleństwami. Nic nie dopowiadaj. Kolumna `direction` mówi, jak zagrać, i nie wolno jej czytać na głos.
-- **Efekty:** długość z kolumny `seconds`, szczyt najwyżej −1,5 dB, początek w pierwszych 5 ms. Bez mowy, muzyki i tła. Generator nie robi tak krótkich dźwięków, więc utnij je z dłuższego nagrania i wygładź koniec.
+- **Efekty:** długość z kolumny `seconds`, szczyt najwyżej −1,5 dB, początek w pierwszych 5 ms. Bez mowy, muzyki i tła. Najkrótszych generator nie robi, więc utnij je z dłuższego nagrania i wygładź koniec. Autor słyszy, gdy ogon jest ucięty, dlatego dłuższy dźwięk, który ładnie wybrzmiewa, jest lepszy niż zmieszczony na siłę w kolumnie `seconds`. Wyjątkiem są huki Artylerii: mogą być dłuższe, ale muszą się zacząć od razu.
 
 Żart z kwestii działa tylko na poważnie. Generałowie brzmią jak ludzie w pracy i nie podkreślają puenty.
 

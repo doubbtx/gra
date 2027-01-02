@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { sackWall } from '../../ui/field.ts';
-import { bake, ball, box, group, lathe, limb, paintLast, part, put, sign, tube } from '../../ui/kit.ts';
+import { bake, ball, box, group, lathe, limb, paintLast, part, put, tube } from '../../ui/kit.ts';
 import { dice, pine } from '../../ui/yard.ts';
 import { LOOK } from '../data/look.ts';
 import type { MarkKind } from '../data/rules.ts';
@@ -123,5 +123,3 @@ export function markModel(kind: MarkKind, seed: number): THREE.Group {
   ));
 }
 
-/** Tabliczka z literą klawisza przy sąsiednim stanowisku. */
-export const keySign = (letter: string): THREE.Group => group(limb([0, 0, 0], [0, 1.7, 0], 0.07, trunk), put(sign(1.15, 1.15, gold, LOOK.ink, [[letter, 0.8]]), 0, 2.2, 0.05));

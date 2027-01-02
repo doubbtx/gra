@@ -21,7 +21,7 @@ Decyzje są z 2 stycznia. Kolejność prac jest w `TODO.md`. Tabela z pomiarami 
 
 ## Nikt z ludzi jeszcze nie grał
 
-[Drezyna](https://doubbtx.github.io/gra/handcar/) i nowa [Artyleria na ślepo](https://doubbtx.github.io/gra/fog/), zrobiona od początku 2 stycznia. Boty mówią, że są równe, ale nie powiedzą, czy bawią. O Drezynie autor nic nie pisał. Obie grają pożyczonymi dźwiękami i zamówienie dla nich ma sens dopiero, gdy autor powie, że zostają. Palant, Szlaban, Poczta i Łopatą w łeb autorowi się podobają.
+[Drezyna](https://doubbtx.github.io/gra/handcar/) i nowa [Artyleria na ślepo](https://doubbtx.github.io/gra/fog/), zrobiona od początku 2 stycznia. Boty mówią, że są równe, ale nie powiedzą, czy bawią. O Drezynie autor nic nie pisał. Obie grają pożyczonymi dźwiękami. Artyleria ma już [zamówienie na własne](audio/ARTYLERIA-23.md), a dla Drezyny ma ono sens dopiero, gdy autor powie, że zostaje. Palant, Szlaban, Poczta i Łopatą w łeb autorowi się podobają.
 
 ## Dobre gry, w których coś nie gra
 

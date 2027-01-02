@@ -13,10 +13,9 @@ import { LOOK } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
 import { far, isUp, mostOf } from '../sim/fog.ts';
 import type { FogState, GameEvent, Point } from '../sim/types.ts';
-import { keySpots, WAYS } from './chart.ts';
 import type { Ears } from './ears.ts';
 import { NIGHT } from './night.ts';
-import { CRANK, groundModel, type Gun, gunModel, keySign, kitModel, markModel, nestGeometry, pineGeometry, shellGeometry } from './models.ts';
+import { CRANK, groundModel, type Gun, gunModel, kitModel, markModel, nestGeometry, pineGeometry, shellGeometry } from './models.ts';
 
 /** Ile metrów ma kratka mapy. */
 const CELL = 11;
@@ -34,7 +33,7 @@ const turnTo = (from: number, to: number) => Math.atan2(Math.sin(to - from), Mat
 /** Ile ticków generał leci po trafieniu. */
 const AIR = 62;
 
-type Glow = { wide: THREE.Sprite; core: THREE.Sprite; at: number; power: number; size: number };
+type Glow = { wide: THREE.Sprite; core: THREE.Sprite; at: number; power: number; size: number; flash: number };
 
 export class World {
   readonly art = new Art();
@@ -54,7 +53,6 @@ export class World {
   private readonly glows: Glow[] = [];
   private readonly shells: THREE.Mesh[] = [];
   private readonly trail = glow('#ff9a4a', 2.2, 0.9);
-  private readonly signs = WAYS.map(([key]) => keySign(key));
   private readonly moon = group();
   private readonly kit = kitModel();
   private readonly halo = glow('#ffb866', 2.6, 0.6);
@@ -101,8 +99,8 @@ export class World {
     const disc = new THREE.Mesh(new THREE.CircleGeometry(15, 28), new THREE.MeshBasicMaterial({ color: '#fdf6dc', fog: false }));
     this.moon.add(glow('#9db8ff', 190, 0.5), disc);
     this.moon.traverse((o) => (o.renderOrder = 4));
-    for (let i = 0; i < 9; i++) {
-      const one: Glow = { wide: glow('#ff9a3c', 1, 0), core: glow('#ffe9b0', 1, 0), at: -999, power: 0, size: 1 };
+    for (let i = 0; i < 24; i++) {
+      const one: Glow = { wide: glow('#ff9a3c', 1, 0), core: glow('#ffe9b0', 1, 0), at: -999, power: 0, size: 1, flash: 0 };
       for (const sprite of [one.wide, one.core]) Object.assign(sprite.material, { depthTest: false });
       this.glows.push(one);
       this.scene.add(one.wide, one.core);
@@ -117,7 +115,7 @@ export class World {
     this.kit.lamp.add(this.halo);
     this.halo.position.y = -0.35;
     this.trail.visible = false;
-    this.scene.add(this.sun, this.sun.target, this.sky, this.lantern, this.muzzle, this.bits.mesh, this.far, this.moon, stars(), this.kit.root, this.trail, ...this.signs);
+    this.scene.add(this.sun, this.sun.target, this.sky, this.lantern, this.muzzle, this.bits.mesh, this.far, this.moon, stars(), this.kit.root, this.trail);
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -221,7 +219,7 @@ export class World {
     for (const e of events) {
       if (e.type === 'flash' && e.by !== this.me && isUp(me)) {
         const flash = state.flashes.at(-1)?.id === e.id ? state.flashes.at(-1)! : state.flashes.find((one) => one.id === e.id);
-        if (flash && e.kind !== 'sneeze') this.light(this.spot({ x: flash.glowX, y: flash.glowY }, V).setY(3), state.tick, 1, 30);
+        if (flash && e.kind !== 'sneeze') this.light(this.spot({ x: flash.glowX, y: flash.glowY }, V).setY(3), state.tick, 1, 30, flash.id);
       }
       if (e.type === 'shot' && e.by === this.me) {
         this.shotAt = state.tick;
@@ -264,9 +262,9 @@ export class World {
     }
   }
 
-  private light(at: THREE.Vector3, tick: number, power: number, size: number): void {
+  private light(at: THREE.Vector3, tick: number, power: number, size: number, flash = 0): void {
     const one = this.glows.reduce((a, b) => (b.at < a.at ? b : a));
-    Object.assign(one, { at: tick, power, size });
+    Object.assign(one, { at: tick, power, size, flash });
     one.wide.position.copy(at).setY(at.y + size * 0.1);
     one.core.position.copy(at);
   }
@@ -326,7 +324,6 @@ export class World {
     this.lamp(home, tick, time, dt, up);
     this.sky3(tick, dt);
     this.flights(state, tick);
-    this.boards(state, menu);
     for (const sails of this.sails) sails.rotation.z = this.calm ? 0.4 : time / 2600;
     this.film(state, home, tick, time, dt, menu);
     this.bits.draw(dt, this.camera.position);
@@ -401,21 +398,23 @@ export class World {
     this.sun.position.set(...NIGHT.from).normalize().multiplyScalar(SHADOW * 2.4).add(home);
   }
 
-  /** Cudze błyski na horyzoncie: najpierw ostro, potem gasną jak burza za lasem. */
+  /** Cudze błyski na horyzoncie: najpierw ostro, potem przygasają do żaru, a żar gaśnie razem z hukiem. Liczyć trzeba samemu. */
   private sky3(tick: number, _dt: number): void {
     let light = 0;
-    for (const { wide, core, at, power, size } of this.glows) {
+    for (const { wide, core, at, power, size, flash } of this.glows) {
       const t = (tick - at) / 60;
-      const on = t >= 0 && t < 0.9;
+      const mark = flash ? this.ears?.marks.find((one) => one.id === flash) : undefined;
+      const ember = !mark ? 0 : mark.heard ? clamp(1 - (tick - mark.heard) / 16) : clamp((t - 0.1) * 4);
+      const on = t >= 0 && (t < 0.9 || ember > 0);
       wide.visible = core.visible = on;
       if (!on) continue;
       const flick = t < 0.08 ? 1 : t < 0.12 && !this.calm ? 0.7 : Math.exp(-(t - 0.12) * 3.4);
       const d = Math.max(20, wide.position.distanceTo(this.camera.position));
       // Im dalej, tym słabiej, ale z drugiego końca mapy też widać.
       const near = clamp(1.3 - d / 210, 0.6, 1);
-      wide.scale.setScalar(size * (1.1 + d / 110) * (0.8 + t * 0.5));
+      wide.scale.setScalar(size * (1.1 + d / 110) * (ember ? THREE.MathUtils.lerp(0.8 + t * 0.5, 0.34, clamp((t - 0.15) * 2.2)) : 0.8 + t * 0.5));
       core.scale.setScalar(size * 0.42 * (1 + d / 120));
-      wide.material.opacity = flick * power * near;
+      wide.material.opacity = Math.max(flick * power * near, ember * clamp((t - 0.15) * 2.2) * (0.85 + Math.sin(tick / 5 + flash) * 0.08));
       core.material.opacity = clamp(1.15 - t * 2.6) * power;
       light = Math.max(light, flick * power * near);
     }
@@ -462,19 +461,6 @@ export class World {
       hidden[i] = off;
       mesh.setMatrixAt(i, off ? M.makeScale(0, 0, 0) : at[i]!);
       mesh.instanceMatrix.needsUpdate = true;
-    });
-  }
-
-  /** Tabliczki z klawiszami przy stanowiskach, na które da się teraz pchnąć. */
-  private boards(state: FogState, menu: boolean): void {
-    const list = menu || state.phase !== 'fight' || state.players[this.me]!.load ? [] : keySpots(state, this.me);
-    WAYS.forEach(([key], i) => {
-      const board = this.signs[i]!;
-      const one = list.find((item) => item.key === key);
-      board.visible = Boolean(one);
-      if (!one) return;
-      this.spot(state.spots[one.spot]!, board.position);
-      board.rotation.y = Math.atan2(this.camera.position.x - board.position.x, this.camera.position.z - board.position.z);
     });
   }
 

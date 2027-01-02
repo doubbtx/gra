@@ -1,9 +1,9 @@
 import { LOOK } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
-import { aimOf, far, isUp, nearestSpot, nextTo, towards, whereAt } from '../sim/fog.ts';
+import { aimOf, far, isUp, nextTo, towards, whereAt } from '../sim/fog.ts';
 import type { FogState, Point, Shot } from '../sim/types.ts';
 import type { Ears } from './ears.ts';
-import { cells, TEXTS } from '../data/texts.ts';
+import { TEXTS } from '../data/texts.ts';
 
 const INK = '#3a2f26';
 const TAU = Math.PI * 2;
@@ -162,7 +162,7 @@ export class Chart {
     c.fillText(text, x, y);
   }
 
-  /** Mapa przy dziale: własne działo, lufa z podziałką, błyski i to, dokąd da się pchnąć. */
+  /** Mapa przy dziale: własne działo, lufa z podziałką i to, dokąd da się pchnąć. Cudzych strzałów na niej nie ma: trzeba je zanieść na mapę samemu. */
   live(state: FogState, human: number, ears: Ears, want: Point, width: number, time: number): void {
     this.paper(state, width);
     const c = this.ctx;
@@ -175,24 +175,6 @@ export class Chart {
     c.beginPath();
     c.rect(this.x(0), this.y(0), w * cell, h * cell);
     c.clip();
-    for (const creak of ears.creaks) {
-      c.globalAlpha = 0.5 * (1 - (tick - creak.at) / 100);
-      c.beginPath();
-      c.arc(X(creak), Y(creak), cell * 0.42, 0, TAU);
-      c.fillStyle = '#6d5330';
-      c.fill();
-    }
-    // Promień w stronę błysku. Po huku ma kolor i liczbę kratek.
-    for (const mark of ears.shown) {
-      if (mark.spot) continue;
-      const age = mark.heard ? (tick - mark.heard) / 300 : 0;
-      c.globalAlpha = mark.heard ? 1 - age * 0.75 : 0.5;
-      const long = w + h;
-      c.setLineDash(mark.heard ? [] : [4, 5]);
-      this.lines(c, [[X(mark.from), Y(mark.from), this.x(mark.from.x + mark.way.x * long), this.y(mark.from.y + mark.way.y * long)]], mark.heard ? 2.6 : 1.6, mark.heard ? LOOK.red : INK);
-      c.setLineDash([]);
-    }
-    c.globalAlpha = 1;
     if (isUp(me) && state.phase !== 'files') {
       const aim = aimOf(state, me);
       const k = far(aim, me) || 1;
@@ -218,30 +200,16 @@ export class Chart {
       c.stroke();
       this.lines(c, [[X(aim) - 5, Y(aim), X(aim) + 5, Y(aim)], [X(aim), Y(aim) - 5, X(aim), Y(aim) + 5]], 2);
     }
-    for (const shot of state.shots) {
-      if (shot.by !== human || tick - shot.land > 9 * 60) continue;
-      c.globalAlpha = Math.max(0, 1 - (tick - shot.land) / 540) * 0.8;
-      const [x, y] = [this.x(shot.toX), this.y(shot.toY)];
-      this.lines(c, [[x - 4, y - 4, x + 4, y + 4], [x - 4, y + 4, x + 4, y - 4]], 2.4, '#6d5330');
-    }
-    c.globalAlpha = 1;
     for (const f of state.flights) {
       if (f.by !== human) continue;
       const k = (tick - f.at) / (f.land - f.at);
       this.dot(c, this.x(f.x + (f.toX - f.x) * k), this.y(f.y + (f.toY - f.y) * k), 3.4, f.what === 'shell' ? INK : LOOK.red);
     }
     c.restore();
-    for (const mark of ears.shown) {
-      if (!mark.heard) continue;
-      const fresh = tick - mark.heard < 40;
-      c.globalAlpha = 1 - ((tick - mark.heard) / 300) * 0.6;
-      if (mark.spot) this.label(TEXTS.apsik, X(mark.spot), Math.max(this.y(0.2), Y(mark.spot) - 11), 13, LOOK.red);
-      else {
-        // Liczba stoi na brzegu mapy, a nie w miejscu błysku: to trzeba odmierzyć samemu.
-        const { from, way } = mark;
-        const out = Math.min(way.x > 0 ? (w - from.x) / way.x : way.x < 0 ? -from.x / way.x : 99, way.y > 0 ? (h - from.y) / way.y : way.y < 0 ? -from.y / way.y : 99);
-        this.label(cells(mark.d), this.x(from.x + way.x * (out - 0.32)), this.y(from.y + way.y * (out - 0.32)), fresh ? 18 : 14, LOOK.red);
-      }
+    for (const { spot, heard } of ears.marks) {
+      if (!spot) continue;
+      c.globalAlpha = 1 - ((tick - heard) / 300) * 0.6;
+      this.label(TEXTS.apsik, X(spot), Math.max(this.y(0.2), Y(spot) - 11), 13, LOOK.red);
     }
     c.globalAlpha = 1;
     if (!isUp(me) || state.phase === 'files') return;
@@ -255,11 +223,6 @@ export class Chart {
     }
     c.globalAlpha = 1;
     if (me.to >= 0) this.lines(c, [[X(me), Y(me), X(state.spots[me.to]!), Y(state.spots[me.to]!)]], 2, LOOK.gold);
-    if (me.crackers && state.phase === 'fight') {
-      const long = Math.min(me.reach, RULES.cracker.reach);
-      const spot = state.spots[nearestSpot(state.spots, { x: me.x + me.dx * long, y: me.y + me.dy * long }, me.to < 0 ? me.from : -1)]!;
-      this.star(X(spot), Y(spot), 7, '#ffffff00', LOOK.red);
-    }
     // Własne działo pulsuje na początku, żeby było wiadomo, gdzie się stoi.
     const pulse = state.phase === 'ready' ? 3 + Math.sin(time / 130) * 3 : 0;
     this.dot(c, X(me), Y(me), 7.5 + pulse, LOOK.red, LOOK.white, 3);

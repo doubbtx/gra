@@ -11,7 +11,7 @@ const times = (n: number) => (n > 1 ? ` ×${n}` : '');
 /** Wszystkie napisy Artylerii na ślepo. */
 export const TEXTS = {
   title: 'Artyleria na ślepo',
-  lead: 'Noc, mapa i działo. Gdy ktoś strzela, widać błysk, a huk przychodzi później: jedna sekunda to jedna kratka. Policz, wyceluj i strzelaj. Czy trafiasz, dowiesz się dopiero na końcu, z odtajnionych akt.',
+  lead: 'Noc, mapa i działo. Gdy ktoś strzela, widać błysk, a huk przychodzi później: jedna sekunda to jedna kratka. Nikt za Ciebie nie liczy. Wyceluj w miejsce błysku, ustaw odległość i strzelaj. Czy trafiasz, dowiesz się dopiero na końcu, z odtajnionych akt.',
   scoring: `Rozwalone działo to ${points.kill} punkty, a stracone ${points.lost}. Gdy ktoś strzeli w Twoją petardę, dostajesz punkt. Kto siedzi cicho, temu szeregowy kichnie.`,
   controls: [
     { keys: ['Mysz'], text: 'korby: w bok kierunek, w górę i w dół odległość' },
@@ -22,7 +22,6 @@ export const TEXTS = {
   columns: { kills: 'Rozwalone', downs: 'Stracone', fooled: 'Nabrani' },
   go: 'Ognia!',
   calm: 'Cisza w eterze',
-  here: (field: string) => `Stoisz na polu ${field}`,
   map: 'Kratka to sekunda huku',
   ready: 'Strzelaj',
   load: 'Ładowanie',
@@ -34,16 +33,12 @@ export const TEXTS = {
   sneeze: (s: number) => `Szeregowy zaraz kichnie: ${s}. Strzel!`,
   sneezed: 'Apsik! Wszyscy wiedzą, gdzie stoisz',
   apsik: 'Apsik!',
-  shell: 'Leci na Ciebie! Pchaj działo',
-  shellLoad: 'Leci na Ciebie!',
   down: (s: number) => `Trafili Cię. Nowe działo za ${s} s`,
   back: (field: string) => `Nowe działo, pole ${field}`,
   silent: 'Nie odbiera',
   hints: {
     crank: 'Mysz kręci korbami. Ustaw działo i strzel, gdziekolwiek. Ktoś zawsze odpowie.',
-    count: 'Błysk! Licznik leci do huku i pokazuje, ile to kratek. Ustaw tyle na celowniku.',
-    scoot: 'Twój błysk też widzieli. Gdy załadujesz, uciekaj klawiszami W, A, S, D.',
-    trick: 'Prawy przycisk rzuca petardę. Niech strzelają w puste worki.',
+    count: 'Błysnęło. Licz sekundy do huku: ile sekund, tyle kratek.',
   },
   files: {
     title: 'Akta odtajnione',

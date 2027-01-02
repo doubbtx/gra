@@ -40,7 +40,7 @@ films=(
   "scrap|7|14||1 set for(const o of game.state.players){o.done=true;o.lockAt=1}"
   "submarine|11|24||"
   "handcar|5|33.3||"
-  "fog|13|18.1|dirX,dirY,reach 1|"
+  "fog|13|13.6|dirX,dirY,reach 1|"
   "palant|7|30||"
   "szlaban|11|24||"
   "poczta|7|30||"

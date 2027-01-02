@@ -103,7 +103,7 @@ Po kwadransie bez gry serwer zasypia i budzi się około minuty. To normalne na 
 
 ## Dźwięki
 
-Wszystko, co zamówiono do 1 stycznia 2027 (etapy 1–21), jest nagrane i **jest już w grze**: odgłosy, tła, muzyka, kwestie, odgłosy bez słów i 320 słów do Dyktanda. Poza grą są tylko nagrania wycofane przez autora (`retired`) i cztery kwestie Halinki o dawnym Torze pułapek.
+Wszystko, co zamówiono do 2 stycznia 2027 (etapy 1–22), jest nagrane i **jest już w grze**: odgłosy, tła, muzyka, kwestie, odgłosy bez słów i 320 słów do Dyktanda. Poza grą są tylko nagrania wycofane przez autora (`retired`) i cztery kwestie Halinki o dawnym Torze pułapek.
 
 ### Jak to jest zbudowane
 
@@ -115,7 +115,7 @@ Wszystko, co zamówiono do 1 stycznia 2027 (etapy 1–21), jest nagrane i **jest
 - **Halinka** mówi przez `announcer.say('chwila')`. Chwile z `CASUAL` w `src/data/narrator.ts` czekają 16 sekund od poprzedniej, a reszta nie. Ostatnie dziesięć sekund minigry liczy na głos `Synth.count`, a robi to `Ending`, więc wystarczy, że zegar minigry ma `last`.
 - **Wspólne sygnały** to `cue_…`: punkt, strata, prowadzenie, własna kolej, powrót do gry. Używaj ich w nowych minigrach zamiast wymyślać własne.
 
-Zamówienie jest w `docs/audio/`: `PROMPT.md` to polecenie dla czatu od dźwięku razem z ustawieniem ElevenLabs, `VOICES.md` głosy, `EFFECTS.md` i `EFEKTY-16.md` odgłosy, `GLOSY-19.md` nowe głosy, `ZRECZNOSC-22.md` cztery zręcznościówki, a `files.csv` lista plików. Nagrane i podłączone są wszystkie etapy, 1–22. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Gałąź sprawdzona do commitu e6beb30.
+Zamówienie jest w `docs/audio/`: `PROMPT.md` to polecenie dla czatu od dźwięku razem z ustawieniem ElevenLabs, `VOICES.md` głosy, `EFFECTS.md` i `EFEKTY-16.md` odgłosy, `GLOSY-19.md` nowe głosy, `ZRECZNOSC-22.md` cztery zręcznościówki, `ARTYLERIA-23.md` Artyleria na ślepo, a `files.csv` lista plików. Nagrane i podłączone są etapy 1–22, a **etap 23 czeka na nagranie**. Co potem podmienić w kodzie, jest na końcu `ARTYLERIA-23.md`. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Gałąź sprawdzona do commitu e6beb30.
 
 ### Podłączanie nowych nagrań
 

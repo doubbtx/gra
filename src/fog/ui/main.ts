@@ -28,17 +28,13 @@ export const openFog: OpenMinigame = (stage) =>
       world.ears = ears;
       let own: Hud | null = null;
       const hud = () => (own ??= new Hud(desk.panel().own, portraits(world.art).heads));
-      /** Co gracz już umie. Podpowiedź znika, gdy raz to zrobi. */
-      let knows = { fire: 0, heard: 0, move: 0, trick: 0 };
+      /** Ile razy strzelił i jak długo widział podpowiedź o liczeniu. Potem gra milczy. */
+      let knows = { fire: 0, count: 0 };
 
       function hintOf(state: FogState, human: number): string {
-        const me = state.players[human]!;
         if (state.phase === 'ready') return TEXTS.hints.crank;
-        if (state.phase !== 'fight' || !isUp(me)) return '';
-        if (knows.fire < 1 && !ears.marks.length) return TEXTS.hints.crank;
-        if (knows.heard < 420) return TEXTS.hints.count;
-        if (knows.fire && !knows.move) return TEXTS.hints.scoot;
-        return knows.trick < 1 && me.crackers ? TEXTS.hints.trick : '';
+        if (state.phase !== 'fight' || !isUp(state.players[human]!) || knows.fire || knows.count > 480) return '';
+        return ears.marks.length ? TEXTS.hints.count : '';
       }
 
       return {
@@ -55,7 +51,7 @@ export const openFog: OpenMinigame = (stage) =>
         reset: () => {
           ears.reset();
           own?.reset();
-          knows = { fire: 0, heard: 0, move: 0, trick: 0 };
+          knows = { fire: 0, count: 0 };
         },
         onTick(events, state, human) {
           const panel = desk.panel();
@@ -63,9 +59,7 @@ export const openFog: OpenMinigame = (stage) =>
           hud().onEvents(events, state);
           if (state.phase === 'fight' && isUp(me)) {
             sound.crank(world.busy);
-            if (ears.marks.length) knows.heard++;
-            // Podpowiedź o petardzie znika sama po kilku sekundach, bo nie każdy chce jej używać.
-            if (knows.fire && knows.move && knows.heard >= 420) knows.trick += 1 / 330;
+            if (ears.marks.length) knows.count++;
           }
           for (const e of events) {
             if (e.type === 'go' || e.type === 'calm') {
@@ -75,8 +69,6 @@ export const openFog: OpenMinigame = (stage) =>
             if (e.type === 'files') panel.announce('');
             if (e.type === 'shot' && e.by === human) knows.fire++;
             if (e.type === 'silent' && e.on === human) panel.tell('', '');
-            if (e.type === 'push' && e.by === human) knows.move++;
-            if (e.type === 'throw' && e.by === human) knows.trick++;
             if (e.type === 'sneeze' && e.by === human) panel.tell(TEXTS.sneezed, 'bad');
             if (e.type === 'back' && e.player === human) panel.tell(TEXTS.back(fieldOf(me)), 'good');
           }
