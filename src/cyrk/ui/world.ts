@@ -5,13 +5,14 @@ import { Beams, Bits } from '../../scrap/ui/bits.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { Glances } from '../../ui/gaze.ts';
 import { group } from '../../ui/kit.ts';
-import { joyPose, type Stand } from '../../ui/moves.ts';
+import { joyPose } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
 import { LOOK, SIZE } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
 import { appleIs, margin, wheelsFor } from '../sim/cyrk.ts';
 import type { CyrkState, GameEvent } from '../sim/types.ts';
-import { aimModel, balloonModel, boardModel, heldModel, knifeModel, onWheel, plasterModel, standModel, STEP, tentModel, type Victim, victimModel } from './models.ts';
+import { aimModel, balloonModel, boardModel, EYE, fingerModel, heldModel, knifeModel, onWheel, plasterModel, standModel, STEP, tentModel, type Victim, victimModel } from './models.ts';
+import { dreadPose, DUST, GUILT, throwerPose } from './poses.ts';
 
 export type Spot = { x: number; y: number; on: boolean };
 type Stage = {
@@ -27,9 +28,11 @@ type Stage = {
   aim: ReturnType<typeof aimModel>;
   /** Kiedy szeregowy się przestraszył i kiedy oberwał. */
   scare: number;
+  /** Gdzie wbił się nóż, który go przestraszył: od -180 do 180 stopni od głowy. */
+  scaredAt: number;
   pain: number;
 };
-type Man = { figure: Figure; held: THREE.Group; spot: THREE.Vector3; joy: number };
+type Man = { figure: Figure; held: THREE.Group; spot: THREE.Vector3; joy: number; finger: THREE.Group; /** Jak wysoko jest ręka z nożem, od 0 do 1. */ ready: number; /** Kiedy rzucił, wbił w punkt i trafił szeregowego. */ threw: number; proud: number; guilty: number };
 type Landing = Extract<GameEvent, { type: 'stick' | 'split' | 'clash' | 'ouch' }>;
 /** Nóż w locie. `end` pojawia się, gdy wiadomo, co z tego wyszło. */
 type Flying = { mesh: THREE.Object3D; from: THREE.Vector3; stage: number; at: number; since: number; by: number; end: (() => void) | null };
@@ -42,6 +45,8 @@ const FLY = 3;
 /** Przód deski i pochylenie wbitego noża w stronę widza. */
 const [FACE, LEAN] = [0.02, 0.5];
 const V = new THREE.Vector3();
+/** Kąt od głowy szeregowego: od -180 do 180, a dodatni to jego lewa strona na obrazie z prawej. */
+const turned = (at: number) => ((((at + 180) % 360) + 360) % 360) - 180;
 /** Gdzie stoją kolejne osoby przy kole. Pierwsze miejsce jest dla własnego generała, drugi rząd stoi na podeście. */
 const PLACES: readonly (readonly [x: number, y: number, z: number])[] = [
   [-2.75, 0, 3], [2.75, 0, 2.9], [-4.1, 0, 2.15], [4.1, 0, 2.15], [-3.3, STEP, 0.62], [3.3, STEP, 0.62], [-4.85, STEP, 0.62], [4.85, STEP, 0.62],
@@ -118,8 +123,10 @@ export class World {
       const figure = new Figure(this.art, general, false);
       const held = heldModel(GENERALS[general]!.uniform);
       figure.root.add(held);
+      const finger = fingerModel(GENERALS[general]!.gloves ?? '#f3eadb');
+      figure.palms[0].add(finger);
       this.scene.add(figure.root);
-      return { figure, held, spot: new THREE.Vector3(), joy: 0 };
+      return { figure, held, finger, spot: new THREE.Vector3(), joy: 0, ready: 1, threw: -999, proud: -999, guilty: -999 };
     });
     this.stages = Array.from({ length: wheelsFor(cast.length) }, () => {
       const victim = victimModel();
@@ -129,7 +136,7 @@ export class World {
       aim.root.position.y += SIZE.hub;
       const root = group(standModel(), disc, aim.root);
       this.scene.add(root);
-      return { root, disc, victim, knives: new Map(), hurt: [], plasters: [], balloons: [], aim, scare: -999, pain: -999 };
+      return { root, disc, victim, knives: new Map(), hurt: [], plasters: [], balloons: [], aim, scare: -999, scaredAt: 0, pain: -999 };
     });
     this.round = -1;
     this.was = [];
@@ -188,7 +195,8 @@ export class World {
       if (!('at' in e)) continue;
       if (e.type === 'toss') {
         const man = this.men[e.player]!;
-        man.figure.act('throw', state.tick);
+        man.threw = state.tick;
+        man.proud = man.guilty = -999;
         const mesh = this.knife(e.player);
         this.scene.add(mesh);
         this.flying.push({ mesh, from: man.spot.clone().add(V.set(0, 1.8, 0.1)), stage: e.wheel, at: e.at, since: state.tick, by: e.player, end: null });
@@ -206,7 +214,8 @@ export class World {
   private land(e: Landing, state: CyrkState, human: number): void {
     const { bits } = this;
     const stage = this.stages[e.wheel]!;
-    const { figure } = this.men[e.player]!;
+    const man = this.men[e.player]!;
+    const { figure } = man;
     const loud = e.wheel === this.mine ? 1 : 0.5;
     const goal = this.where(stage, e.at, SIZE.knife, 0.15, V);
     if (e.type === 'ouch') {
@@ -222,7 +231,8 @@ export class World {
       stage.pain = state.tick;
       bits.burst(goal, 20 * loud, 4, LOOK.blood, { from: 0.11, to: 0.03, life: 0.7, up: 1 });
       if (e.player === human) this.quake = 1;
-      figure.feel('fear', 1.4);
+      man.guilty = state.tick;
+      figure.feel('fear', 0.35);
       return;
     }
     if (e.type === 'clash') {
@@ -232,8 +242,14 @@ export class World {
       return;
     }
     bits.burst(goal, 7 * loud, 2.6, LOOK.chips, { from: 0.07, to: 0.02, life: 0.45, up: 0.9 });
-    if (margin(e.at).far < RULES.near[1].within) stage.scare = state.tick;
-    if (e.points >= 5) figure.feel('joy', 1.2);
+    if (margin(e.at).far < RULES.near[1].within) {
+      stage.scare = state.tick;
+      stage.scaredAt = turned(e.at);
+    }
+    if (e.points >= 5) {
+      figure.feel('joy', 1.2);
+      man.proud = state.tick;
+    }
     if (e.type === 'split') {
       bits.burst(goal, 16 * loud, 6, LOOK.spark, { from: 0.1, to: 0.01, life: 0.4 });
       bits.burst(goal, 10 * loud, 4, LOOK.chips, { from: 0.09, to: 0.02, life: 0.6, up: 1 });
@@ -286,6 +302,8 @@ export class World {
       range: 30, also: [...this.stages.map((stage) => new THREE.Vector3(0, SIZE.hub, 0).add(stage.root.position)), this.camera.position],
       focus: (id) => this.men.length + (state.phase === 'throw' || state.phase === 'intro' ? state.players[id]!.wheel : this.stages.length),
     });
+    // Winny nie patrzy na koło, tylko w sufit.
+    for (const man of this.men) if (tick - man.guilty < GUILT * 60) man.figure.look = null;
     this.men.forEach((_, id) => this.paint(state, id, tick, time, dt));
     // Widownia podskakuje, gdy jest na co patrzeć.
     const hot = state.phase === 'show' ? 1 : 0.25;
@@ -327,13 +345,29 @@ export class World {
     const [scare, pain] = [tick - stage.scare, tick - stage.pain];
     const hurting = pain >= FLY && pain < 46;
     const scared = scare >= 0 && scare < 26;
-    victim.shut.visible = hurting || (scared && scare < 14) || (time % 3100 < 110);
+    victim.shut.visible = hurting || (scared && scare < 8) || (time % 3100 < 110);
     victim.open.visible = !victim.shut.visible;
     victim.yell.visible = !victim.apple.visible && (hurting || scared);
     victim.grin.visible = !victim.apple.visible && !victim.yell.visible;
     const shake = this.calm ? 0 : hurting ? 1 - pain / 46 : scared ? 0.5 * (1 - scare / 26) : 0;
     victim.head.rotation.z = Math.sin(time / 21) * 0.22 * shake;
     victim.helmet.position.y = Math.abs(Math.sin(time / 33)) * 0.07 * shake;
+
+    const beside = wheel.knives.map((knife) => ({ at: turned(knife.at), since: tick - knife.tick - FLY })).filter((k) => Math.abs(k.at) < 32 && k.since >= 0);
+    const dread = dreadPose(beside, { since: scare < 999 ? scare : -1, at: stage.scaredAt }, victim.apple.visible, time / 1000, this.calm);
+    victim.pupils.forEach((pupil, i) => pupil.position.set((i ? 1 : -1) * EYE.x + dread.eyes[i]![0] * 0.055, EYE.y + dread.eyes[i]![1] * 0.05, EYE.z));
+    victim.open.scale.x = dread.bulge;
+    victim.hungry.visible = victim.apple.visible;
+    victim.tongue.scale.setScalar(0.8 + 0.7 * dread.lick);
+    victim.tongue.rotation.x = 0.5 - 0.9 * dread.lick;
+    victim.toes.forEach((toes, i) => (toes.rotation.x = -1.5 * dread.toes[i]!));
+    // Ślina kapie na ziemię, a nie w stronę stóp, więc nie kręci się z kołem.
+    victim.drool.visible = dread.drool >= 0;
+    const fall = 0.75 * dread.drool ** 2;
+    const down = -stage.disc.rotation.z - victim.head.rotation.z;
+    victim.drool.position.set(0.12 + Math.sin(down) * fall, -0.27 - Math.cos(down) * fall, 0.38);
+    victim.drool.rotation.z = down;
+    victim.drool.scale.setScalar(0.5 + 0.7 * Math.min(1, dread.drool * 3));
 
     const me = state.players[this.me];
     if (w !== this.mine || !me) return;
@@ -395,16 +429,22 @@ export class World {
     // W przerwie wszyscy odwracają się do widowni, a przy rzucaniu stoją bokiem, żeby było widać twarze.
     const face = showing ? turn * 0.25 : turn > 0 ? turn - 0.5 : turn + 0.5;
     figure.root.rotation.y = joy ? joy.spin : face;
-    const wait = this.calm ? 0 : Math.sin(time / 260 + id * 1.7) * 0.04;
-    const ready: Stand = { hands: [{ x: -0.62, y: 1.72 + wait, z: 0.02 }, { x: 0.5, y: 1.42, z: 0.62 }], body: { twist: -0.22, lean: 0.06 } };
-    const pose = joy ?? (armed ? ready : undefined);
+    man.ready += ((!showing && p.left > 0 ? 1 : 0) - man.ready) * (1 - Math.exp(-dt * 12));
+    const past = (from: number, long: number) => (tick >= from && tick - from < long * 60 ? (tick - from) / 60 : -1);
+    const guilt = past(man.guilty, GUILT);
+    const act = throwerPose({ ready: man.ready, thrown: past(man.threw, 0.5), dust: past(man.proud, DUST), guilt, side: turn - face, seconds: time / 1000 + id * 0.7 }, this.calm);
+    const pose = joy ?? act;
     figure.pose({
       loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time: time + id * 370, dt, calm: this.calm,
-      hands: pose?.hands, body: pose?.body, legs: pose?.legs, act: figure.actAt(tick),
+      hands: pose.hands, body: pose.body, legs: pose.legs, wink: joy || showing ? 0 : act.wink,
       mood: glad ? { kind: 'joy' } : armed ? { kind: 'anger', power: 0.45 } : undefined,
     });
-    held.visible = armed;
-    if (armed) figure.wield(held, [-0.12, 0.95, -0.3]);
+    // Nóż chowa razem z ręką za plecami.
+    held.visible = armed && guilt < 0;
+    if (held.visible) figure.wield(held, act.way, undefined, null, act.hand);
+    man.finger.visible = !joy && act.point > 0;
+    figure.palms[act.hand].add(man.finger);
+    man.finger.rotation.y = turn - face;
     if (joy) figure.root.position.y += joy.hop;
   }
 

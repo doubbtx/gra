@@ -10,6 +10,10 @@ import { batModel } from '../src/palant/ui/models.ts';
 import { UNITS } from '../src/ui/yard.ts';
 import { bake, box, group, put, tube } from '../src/ui/kit.ts';
 import { HIT_TICKS, actLength, hitAt, stride, turnUp, DESPAIR, despairPose, plugPose, billPose, blowPose, innocentPose, lungePose, shooPose, singedPose, treatPose, crankPose, foldPose, joyPose, leapPose, loungePose, squatPose, WOBBLE, wobblePose, type Stand, batPose, bonkPose, flail, lobPose, SWING_TIME, type Bat, type Swing, peekPose, shovelPose, type Act, type Body, type Hands, type Motion } from '../src/ui/moves.ts';
+import { dressFor, poseTrial, propOf, TRIALS } from './olimpiada.ts';
+import { heldModel } from '../src/cyrk/ui/models.ts';
+import { DUST, GUILT, throwerPose } from '../src/cyrk/ui/poses.ts';
+import { SPORTS, type SportKey } from '../src/olimpiada/ui/costumes.ts';
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
 const who = $<HTMLSelectElement>('who');
@@ -48,6 +52,23 @@ const batAt = (t: number, calm: boolean): Bat | undefined => BATS[mode] && batPo
 Object.assign(duration, { squat: 0.05, leap: 42 / TICKS_PER_SECOND, pulled: 25 / TICKS_PER_SECOND, wobble: WOBBLE, fold: 0.1, crank: 1, lounge: 6, glad: 1.6 });
 /** Poczta. Rzeczy trzymane w dłoniach widać dopiero w grze. */
 Object.assign(duration, { lunge: 24 / TICKS_PER_SECOND, eat: 0.5, drink: 0.5, stash: 0.5, hug: 0.5, bill: 0.6, shoo: 0.7, blow: 1, innocent: 1, singed: 1, despair: DESPAIR + 0.6, plug: 1.1 });
+/** Cyrk. Nóż wylatuje na drugiej klatce rzutu. */
+Object.assign(duration, { aim: 2.1, toss: 0.56, tossLeft: 0.56, dust: DUST, guilt: GUILT });
+const tossing = (t: number, calm: boolean) => {
+  if (!['aim', 'toss', 'tossLeft', 'dust', 'guilt'].includes(mode)) return undefined;
+  const thrown = mode.startsWith('toss') && t >= 0.08 ? t - 0.08 : -1;
+  return { thrown, ...throwerPose({ ready: 1, thrown, dust: mode === 'dust' ? t : -1, guilt: mode === 'guilt' ? t : -1, side: mode === 'tossLeft' ? -0.5 : 0.5, seconds: mode === 'aim' ? t : 0 }, calm) };
+};
+/** Olimpiada: sport wybiera się z listy, a strój idzie za nim albo jest osobno. */
+for (const [key, { name, long }] of Object.entries(TRIALS)) {
+  duration[key] = long;
+  $('sport').append(new Option(name, key));
+}
+for (const key of SPORTS) $('suit').append(new Option(TRIALS[`o-${key}`]!.name, key));
+const dressing = () => {
+  const pick = $<HTMLSelectElement>('suit').value;
+  return pick === 'auto' ? TRIALS[mode]?.sport ?? 'none' : pick as SportKey | 'none';
+};
 const CRANK = { y: 0.82, z: 0.69, r: 0.3 };
 const leapHigh = (t: number) => (t > 0 && t < 32 ? 6 * (t / 32) * (1 - t / 32) : 0);
 function standing(t: number, calm: boolean, i: number): (Stand & { high?: number; spin?: number }) | undefined {
@@ -122,7 +143,9 @@ const line: Figure[] = GENERALS.map((g, i) => {
   pole.name = 'pole';
   const stick = batModel(false);
   stick.name = 'stick';
-  figure.root.add(pole, stick);
+  const knife = heldModel(g.uniform);
+  knife.name = 'knife';
+  figure.root.add(pole, stick, knife);
   return figure;
 });
 // Ten sam moment kontaktu co na placu. W próbie postać biegnie w miejscu, więc ziemia odjeżdża.
@@ -160,6 +183,13 @@ function pose(person: Figure, t: number, dt: number) {
   const root = person.root;
   root.rotation.order = 'YXZ';
   root.rotation.x = root.position.y = root.position.z = 0;
+  dressFor(person, line.indexOf(person), dressing(), mode, scene);
+  if (TRIALS[mode]) {
+    poseTrial(person, mode, t, dt, pressed('calm'), pressed('side') ? Math.PI / 2 : 0, line.indexOf(person));
+    return;
+  }
+  const idle = propOf(person);
+  if (idle) idle.visible = false;
   let motion: Motion | undefined;
   const length = duration[mode];
   const at = length ? Math.min(1, t / length) : 0;
@@ -203,14 +233,15 @@ function pose(person: Figure, t: number, dt: number) {
   const bat = batAt(t, calm);
   const wild = mode === 'flail' ? flail(t) : undefined;
   const lob = mode === 'lob' ? lobPose(t) : undefined;
-  const stand = standing(t, calm, line.indexOf(person));
-  if (stand?.high) root.position.y = stand.high;
+  const toss = tossing(t, calm);
+  const stand = toss ?? standing(t, calm, line.indexOf(person));
+  if (stand && 'high' in stand && stand.high) root.position.y = stand.high;
   // Obrót całej postaci przy pudle i przy radości.
-  root.userData.spin = bat?.spin ?? stand?.spin ?? 0;
+  root.userData.spin = bat?.spin ?? (stand && 'spin' in stand ? stand.spin : undefined) ?? 0;
   root.rotation.y = (pressed('side') ? Math.PI / 2 : 0) + root.userData.spin;
   const body: Body | undefined = stand?.body ?? bat?.body ?? lob?.body ?? bonk?.body ?? (mode === 'shovel' ? shovelPose(Math.min(1, ticks / 27), ticks < 27 ? -1 : ticks - 27).body : mode === 'tug' ? shovelPose(1, ticks, Math.min(1, ticks / 80)).body : mode === 'peek' ? peekPose(ticks, Math.max(0, t - 0.7) / 0.7, t, calm).body : undefined);
   const rim: Hands | undefined = mode === 'peek' ? [{ x: -0.9, y: 1.35, z: 0.62 }, { x: 0.9, y: 1.35, z: 0.62 }] : undefined;
-  person.pose({ motion, hit, act, carry, hands: stand?.hands ?? rim, legs: stand?.legs ?? bat?.legs ?? wild?.legs, body: calm && TOOLS.includes(mode) ? undefined : body, cross: bonk?.cross ?? 0, mood: face ? { kind: mode as Mood, power: t < length! + 0.25 ? 1 : 0 } : undefined, stunLeft, speed: speed * v, sideSpeed: 0, loaded: mode === 'shoot' && t <= 0, slope: 0, charging: false, stunned: stunLeft > 0, stack: [], calm, time: t * 1000, dt });
+  person.pose({ wink: toss?.wink, motion, hit, act, carry, hands: stand?.hands ?? rim, legs: stand?.legs ?? bat?.legs ?? wild?.legs, body: calm && TOOLS.includes(mode) ? undefined : body, cross: bonk?.cross ?? 0, mood: face ? { kind: mode as Mood, power: t < length! + 0.25 ? 1 : 0 } : undefined, stunLeft, speed: speed * v, sideSpeed: 0, loaded: mode === 'shoot' && t <= 0, slope: 0, charging: false, stunned: stunLeft > 0, stack: [], calm, time: t * 1000, dt });
   dig(person, t);
   const stick = root.getObjectByName('stick')!;
   stick.visible = Boolean(bat || wild);
@@ -218,6 +249,9 @@ function pose(person: Figure, t: number, dt: number) {
   if (wild) person.wield(stick, [-0.7, 0.5, 0.5], wild.hands[0], wild.hands[1]);
   if (mode === 'crank') crankPose(t, CRANK, 1).hands.forEach((at, i) => person.grip(i as 0 | 1, root.localToWorld(new T.Vector3(...at))));
   if (lob) person.grip(0, root.localToWorld(new T.Vector3(...lob.hand)));
+  const knife = root.getObjectByName('knife')!;
+  knife.visible = Boolean(toss && mode !== 'guilt' && (toss.thrown < 0 || toss.thrown > 0.37));
+  if (toss) person.wield(knife, toss.way, undefined, null, toss.hand);
   person.sooty = Boolean(wild);
   if (mode === 'run') {
     const old = spots.get(person);
@@ -230,15 +264,20 @@ function pose(person: Figure, t: number, dt: number) {
 // Rozbieg przed pierwszą klatką biegu i hamowania. Startujemy z tego samego miejsca w cyklu.
 function reset(person: Figure) {
   person.pose({ speed: 0, sideSpeed: 0, loaded: false, slope: 0, charging: false, stunned: false, stack: [], time: 0, dt: 2 });
-  pose(person, 0, 0);
+  pose(person, 0, TRIALS[mode] || tossing(0, true) ? 2 : 0);
   if (mode === 'run' || mode === 'stop' || mode === 'carry') for (let i = 0; i < 120; i++) pose(person, -1, 2 * cycle / 120);
 }
 function row() {
   const last = Math.max(7, +who.value);
-  line.forEach(({ root }, i) => {
+  line.forEach((person, i) => {
+    const { root } = person;
+    const x = root.position.x;
     root.visible = i < 7 || i === last;
-    root.rotation.y = (pressed('side') ? Math.PI / 2 : 0) + (root.userData.spin ?? 0);
+    if (!TRIALS[mode]) root.rotation.y = (pressed('side') ? Math.PI / 2 : 0) + (root.userData.spin ?? 0);
     root.position.x = (Math.min(i, 7) - 3.5) * (camera.right / 4) + (pressed('side') ? root.position.z : 0);
+    // Sprzęt jest osobno na scenie, więc jedzie razem z właścicielem.
+    const prop = propOf(person);
+    if (prop) { prop.position.x += root.position.x - x; if (!root.visible) prop.visible = false; }
   });
   $('names').lastElementChild!.textContent = last === OWN ? 'Przebieralnia' : GENERALS[last]!.name;
   drawDust();
@@ -262,7 +301,7 @@ function frames() {
   actor.root.rotation.y = side ? Math.PI / 2 : 0;
   actor.root.position.x = 0;
   const near = pressed('near');
-  const size = near ? 0.42 : mode === 'jump' || mode === 'carry' || mode === 'lift' || mode === 'heave' || TOOLS.includes(mode) || BATS[mode] || ['leap', 'pulled', 'fold'].includes(mode) ? 1.58 : duration[mode] ? 1.28 : 1;
+  const size = near ? 0.42 : TRIALS[mode] ? (TRIALS[mode]!.sport === 'vault' || TRIALS[mode]!.sport === 'hammer' ? 1.9 : 1.58) : mode === 'jump' || mode === 'carry' || mode === 'lift' || mode === 'heave' || TOOLS.includes(mode) || BATS[mode] || ['leap', 'pulled', 'fold'].includes(mode) ? 1.58 : duration[mode] ? 1.28 : 1;
   camera.top = 1.6 * size;
   camera.bottom = -camera.top;
   camera.position.y = near ? 1.78 : 1.4 * size;
@@ -285,7 +324,7 @@ function frames() {
       t += dt;
       pose(actor, t, dt);
     }
-    if (side) actor.root.position.x = actor.root.position.z;
+    if (side && !TRIALS[mode]) actor.root.position.x = actor.root.position.z;
     drawDust();
     renderer.render(scene, camera);
     ctx.drawImage(renderer.domElement, i * 240, 0);
@@ -322,6 +361,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('#mode button'
     set('near', FACES.includes(button.value));
     if ((mode === 'shoot') !== (button.value === 'shoot')) arm(button.value === 'shoot');
     mode = button.value;
+    $<HTMLSelectElement>('sport').value = '';
     for (const other of document.querySelectorAll('#mode button')) other.setAttribute('aria-pressed', String(other === button));
     frames();
   };
@@ -332,6 +372,16 @@ for (const id of ['side', 'near', 'calm', 'slow', 'pause']) $(id).onclick = () =
   if (id !== 'slow' && id !== 'pause') frames();
   else row();
 };
+$('sport').onchange = () => {
+  const pick = $<HTMLSelectElement>('sport').value;
+  if (!pick) return;
+  if (mode === 'shoot') arm(false);
+  mode = pick;
+  set('near', false);
+  for (const other of document.querySelectorAll('#mode button')) other.setAttribute('aria-pressed', 'false');
+  frames();
+};
+$('suit').onchange = frames;
 who.onchange = frames;
 frames();
 let prev = performance.now();

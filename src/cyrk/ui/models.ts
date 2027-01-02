@@ -44,7 +44,7 @@ export function boardModel(): THREE.Group {
   return bake(g, { vary: 0.04 });
 }
 
-export type Victim = { root: THREE.Group; head: THREE.Group; open: THREE.Object3D; shut: THREE.Object3D; grin: THREE.Object3D; yell: THREE.Object3D; helmet: THREE.Group; apple: THREE.Group };
+export type Victim = { root: THREE.Group; head: THREE.Group; open: THREE.Object3D; shut: THREE.Object3D; grin: THREE.Object3D; yell: THREE.Object3D; helmet: THREE.Group; apple: THREE.Group; /** Prawa i lewa źrenica, lewa to jego lewa. */ pupils: readonly [THREE.Group, THREE.Group]; /** Palce wystające z dziurawych butów, obracane wokół osi x. */ toes: readonly [THREE.Group, THREE.Group]; drool: THREE.Group; /** Usta otwarte pod jabłkiem i język, który się po nie wyciąga. */ hungry: THREE.Group; tongue: THREE.Group };
 
 /** Szeregowy w podkoszulku i bokserkach, przypięty jak gwiazda. Na promieniu noża jest dokładnie tak szeroki jak w zasadach. */
 export function victimModel(): Victim {
@@ -74,8 +74,11 @@ export function victimModel(): Victim {
     put(ball(0.4, LOOK.skin, 'matte', [1, 1.02, 0.85], 2), 0, 0, 0), ...[-1, 1].map((s) => put(ball(0.09, LOOK.nose, 'matte', [0.6, 1, 0.6]), s * 0.4, -0.02, 0)),
     put(ball(0.09, LOOK.nose, 'matte', [1, 0.9, 1]), 0, -0.01, 0.34),
   );
-  const eyes = (wide: number) => bake(group(...[-1, 1].flatMap((s) => [put(ball(0.1, LOOK.white, 'matte', [1, 1.2 * wide, 0.5]), s * 0.14, 0.1, 0.28), put(ball(0.04, LOOK.black), s * 0.13, 0.08, 0.335)])), { shadows: false });
-  const open = eyes(1);
+  const eyes = (wide: number) => bake(group(...[-1, 1].flatMap((s) => [put(ball(0.1, LOOK.white, 'matte', [1, 1.2 * wide, 0.5]), s * 0.14, 0.1, 0.28)])), { shadows: false });
+  // Źrenice są osobno, bo każda może patrzeć na inny nóż.
+  const pupil = (s: number) => put(bake(ball(0.045, LOOK.black, 'matte', [1, 1, 0.6]), { shadows: false }), s * EYE.x, EYE.y, EYE.z);
+  const pupils = [pupil(-1), pupil(1)] as const;
+  const open = group(eyes(1), ...pupils);
   const shut = bake(group(...[-1, 1].flatMap((s) => [limb([s * 0.06, 0.07, 0.33], [s * 0.22, 0.12, 0.29], 0.02, LOOK.black), limb([s * 0.06, 0.13, 0.33], [s * 0.22, 0.12, 0.29], 0.02, LOOK.black)])), { shadows: false });
   const grin = bake(group(put(box(0.24, 0.07, 0.04, LOOK.white), 0, -0.19, 0.3), ...[-0.06, 0, 0.06].map((x) => put(box(0.008, 0.07, 0.045, LOOK.black), x, -0.19, 0.302))), { shadows: false });
   const yell = bake(group(put(ball(0.11, LOOK.black, 'matte', [1, 1.15, 0.4]), 0, -0.2, 0.29), put(ball(0.06, LOOK.red, 'matte', [1, 0.6, 0.4]), 0, -0.26, 0.32)), { shadows: false });
@@ -86,9 +89,25 @@ export function victimModel(): Victim {
   apple.position.set(0, SIZE.knife - HEAD, 0.36);
   const head = group(bake(face, { vary: 0.02 }), open, shut, grin, yell, helmet, apple);
   head.position.set(0, HEAD, z + 0.06);
-  return { root: group(bake(body, { vary: 0.03 }), head), head, open, shut, grin, yell, helmet, apple };
+  // Z buta wystają trzy palce. Są poniżej promienia noża, więc szerokość nogi się nie zmienia.
+  const foot = (s: number) => {
+    const toes = bake(group(...[-1, 0, 1].map((i) => limb([i * 0.085, 0, 0], [i * 0.1, -0.13 + 0.02 * Math.abs(i), 0.02], 0.052 - 0.004 * Math.abs(i), LOOK.skin))), { vary: 0.02, shadows: false });
+    const at = put(group(toes), ...onWheel(180 - s * 18, 2.13, z + 0.16));
+    at.rotation.z = s * 18 * RAD;
+    return at;
+  };
+  const toes = [foot(-1), foot(1)] as const;
+  const drool = bake(group(ball(0.06, '#a9dcff', 'shiny', [0.85, 1.3, 0.8]), put(part(new THREE.ConeGeometry(0.035, 0.09, 6), '#a9dcff', 'shiny'), 0, 0.09, 0)), { shadows: false });
+  const tongue = bake(group(limb([0, 0, 0], [0, 0.07, 0.07], 0.05, '#ff6f78'), ball(0.05, '#ff6f78')), { shadows: false });
+  const hungry = group(bake(ball(0.13, LOOK.black, 'matte', [1.15, 0.75, 0.4]), { shadows: false }), tongue);
+  hungry.position.set(0, -0.23, 0.28);
+  tongue.position.set(0, -0.03, 0.05);
+  head.add(drool, hungry);
+  return { root: group(bake(body, { vary: 0.03 }), head, ...toes), pupils, toes: [toes[0].children[0] as THREE.Group, toes[1].children[0] as THREE.Group], drool, hungry, tongue, head, open, shut, grin, yell, helmet, apple };
 }
 const HEAD = 1.62;
+/** Gdzie źrenica jest w spoczynku, w układzie głowy. */
+export const EYE = { x: 0.135, y: 0.085, z: 0.325 } as const;
 function heart(x: number, y: number, z: number): THREE.Object3D[] {
   return [put(ball(0.045, LOOK.heart, 'matte', [1, 1, 0.5]), x - 0.03, y, z), put(ball(0.045, LOOK.heart, 'matte', [1, 1, 0.5]), x + 0.03, y, z), put(part(new THREE.ConeGeometry(0.07, 0.1, 4).scale(1, 1, 0.4), LOOK.heart), x, y - 0.055, z, Math.PI)];
 }
@@ -117,6 +136,8 @@ export function heldModel(color: string): THREE.Group {
   held.position.y = 0.6;
   return group(held);
 }
+/** Palec wskazujący, który leci za nożem. Wisi w prawej dłoni i patrzy w +z. */
+export const fingerModel = (glove: string): THREE.Group => bake(group(limb([0, 0, 0.08], [0, 0.015, 0.33], 0.042, glove)), { only: 'matte' });
 export function balloonModel(color: string): THREE.Group {
   const r = Math.sin(RULES.balloons.half * RAD) * SIZE.knife * 1.1;
   return bake(group(put(ball(r, color, 'shiny', [1, 1.15, 1], 2), 0, 0, r + 0.06), put(ball(0.03, LOOK.white, 'glow', [1, 1.6, 0.4]), -r * 0.45, r * 0.5, r * 1.72), put(part(new THREE.ConeGeometry(0.03, 0.05, 5), color), 0, -r * 1.15, r + 0.06)), { vary: 0 });
