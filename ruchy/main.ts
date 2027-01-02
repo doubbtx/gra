@@ -6,9 +6,10 @@ import { randomOwn } from '../src/wardrobe/data/own.ts';
 import { BODY_SCALE, CENTRE, centreOf, fallMotion, RULES, TICKS_PER_SECOND, tiltOf, type Fall } from './fall.ts';
 import type { Mood } from '../src/ui/face.ts';
 import { blinkAt } from '../src/ui/gaze.ts';
+import { batModel } from '../src/palant/ui/models.ts';
 import { UNITS } from '../src/ui/yard.ts';
 import { bake, box, group, put, tube } from '../src/ui/kit.ts';
-import { HIT_TICKS, actLength, hitAt, stride, turnUp, bonkPose, peekPose, shovelPose, type Act, type Body, type Hands, type Motion } from '../src/ui/moves.ts';
+import { HIT_TICKS, actLength, hitAt, stride, turnUp, batPose, bonkPose, flail, lobPose, SWING_TIME, type Bat, type Swing, peekPose, shovelPose, type Act, type Body, type Hands, type Motion } from '../src/ui/moves.ts';
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
 const who = $<HTMLSelectElement>('who');
@@ -37,6 +38,12 @@ const leadOf = (kind: string) => (kind === 'snap' || kind === 'shoot' || kind ==
 for (const [kind, act] of Object.entries(HANDS)) duration[kind] = leadOf(kind) + actLength(act);
 /** Łopatą w łeb: 27 ticków do uderzenia i 16 powrotu, a zaklinowana łopata trzyma 80. */
 Object.assign(duration, { shovel: 43 / TICKS_PER_SECOND, tug: 80 / TICKS_PER_SECOND, bonk: 66 / TICKS_PER_SECOND, peek: 1.4 });
+/** Palant: najpierw składa się do uderzenia, a na trzeciej klatce kij trafia. */
+const BATS: Record<string, Swing> = { bat: 'hit', batBest: 'perfect', batWeak: 'weak', batTap: 'tap', batMiss: 'miss' };
+const WIND = 0.24;
+for (const [name, swing] of Object.entries(BATS)) duration[name] = WIND + SWING_TIME[swing];
+Object.assign(duration, { flail: 0.7, lob: 0.55 });
+const batAt = (t: number, calm: boolean): Bat | undefined => BATS[mode] && batPose(t < WIND ? t / WIND : 0, t, t < WIND ? undefined : { kind: BATS[mode], since: t - WIND, at: [-0.42, 1.42, 1.02] }, calm);
 const TOOLS = ['shovel', 'tug'];
 const [along, tip] = [new T.Vector3(), new T.Vector3()];
 /** Trzonek jak w grze: od prawej dłoni do płatu, który wisi i spada według zasad. */
@@ -85,7 +92,9 @@ const line: Figure[] = GENERALS.map((g, i) => {
   figure.palms[0].add(club);
   const pole = bake(group(put(tube(0.055, 0.065, 2, '#b98a4e'), 0, 0, 1, Math.PI / 2), put(box(0.6, 0.05, 0.7, '#c9d0d8', 'shiny'), 0, 0, 2.2)));
   pole.name = 'pole';
-  figure.root.add(pole);
+  const stick = batModel(false);
+  stick.name = 'stick';
+  figure.root.add(pole, stick);
   return figure;
 });
 // Ten sam moment kontaktu co na placu. W próbie postać biegnie w miejscu, więc ziemia odjeżdża.
@@ -163,10 +172,20 @@ function pose(person: Figure, t: number, dt: number) {
   const stunLeft = mode === 'stun' ? Math.max(0, 36 - tick) : 0;
   const ticks = t * TICKS_PER_SECOND;
   const bonk = mode === 'bonk' ? bonkPose(ticks) : undefined;
-  const body: Body | undefined = bonk?.body ?? (mode === 'shovel' ? shovelPose(Math.min(1, ticks / 27), ticks < 27 ? -1 : ticks - 27).body : mode === 'tug' ? shovelPose(1, ticks, Math.min(1, ticks / 80)).body : mode === 'peek' ? peekPose(ticks, Math.max(0, t - 0.7) / 0.7, t, calm).body : undefined);
+  const bat = batAt(t, calm);
+  const wild = mode === 'flail' ? flail(t) : undefined;
+  const lob = mode === 'lob' ? lobPose(t) : undefined;
+  if (bat) root.rotation.y = (pressed('side') ? Math.PI / 2 : 0) + bat.spin;
+  const body: Body | undefined = bat?.body ?? lob?.body ?? bonk?.body ?? (mode === 'shovel' ? shovelPose(Math.min(1, ticks / 27), ticks < 27 ? -1 : ticks - 27).body : mode === 'tug' ? shovelPose(1, ticks, Math.min(1, ticks / 80)).body : mode === 'peek' ? peekPose(ticks, Math.max(0, t - 0.7) / 0.7, t, calm).body : undefined);
   const rim: Hands | undefined = mode === 'peek' ? [{ x: -0.9, y: 1.35, z: 0.62 }, { x: 0.9, y: 1.35, z: 0.62 }] : undefined;
-  person.pose({ motion, hit, act, carry, hands: rim, body: calm && TOOLS.includes(mode) ? undefined : body, cross: bonk?.cross ?? 0, mood: face ? { kind: mode as Mood, power: t < length! + 0.25 ? 1 : 0 } : undefined, stunLeft, speed: speed * v, sideSpeed: 0, loaded: mode === 'shoot' && t <= 0, slope: 0, charging: false, stunned: stunLeft > 0, stack: [], calm, time: t * 1000, dt });
+  person.pose({ motion, hit, act, carry, hands: rim, legs: bat?.legs ?? wild?.legs, body: calm && TOOLS.includes(mode) ? undefined : body, cross: bonk?.cross ?? 0, mood: face ? { kind: mode as Mood, power: t < length! + 0.25 ? 1 : 0 } : undefined, stunLeft, speed: speed * v, sideSpeed: 0, loaded: mode === 'shoot' && t <= 0, slope: 0, charging: false, stunned: stunLeft > 0, stack: [], calm, time: t * 1000, dt });
   dig(person, t);
+  const stick = root.getObjectByName('stick')!;
+  stick.visible = Boolean(bat || wild);
+  if (bat) person.wield(stick, bat.way, bat.hand, bat.free);
+  if (wild) person.wield(stick, [-0.7, 0.5, 0.5], wild.hands[0], wild.hands[1]);
+  if (lob) person.grip(0, root.localToWorld(new T.Vector3(...lob.hand)));
+  person.sooty = Boolean(wild);
   if (mode === 'run') {
     const old = spots.get(person);
     if (old && (old.age += dt) >= 0.23) spots.delete(person);
@@ -185,7 +204,7 @@ function row() {
   const last = Math.max(7, +who.value);
   line.forEach(({ root }, i) => {
     root.visible = i < 7 || i === last;
-    root.rotation.y = pressed('side') ? Math.PI / 2 : 0;
+    root.rotation.y = (pressed('side') ? Math.PI / 2 : 0) + (batAt(time, pressed('calm'))?.spin ?? 0);
     root.position.x = (Math.min(i, 7) - 3.5) * (camera.right / 4) + (pressed('side') ? root.position.z : 0);
   });
   $('names').lastElementChild!.textContent = last === OWN ? 'Przebieralnia' : GENERALS[last]!.name;
@@ -210,7 +229,7 @@ function frames() {
   actor.root.rotation.y = side ? Math.PI / 2 : 0;
   actor.root.position.x = 0;
   const near = pressed('near');
-  const size = near ? 0.42 : mode === 'jump' || mode === 'carry' || mode === 'lift' || mode === 'heave' || TOOLS.includes(mode) ? 1.58 : duration[mode] ? 1.28 : 1;
+  const size = near ? 0.42 : mode === 'jump' || mode === 'carry' || mode === 'lift' || mode === 'heave' || TOOLS.includes(mode) || BATS[mode] ? 1.58 : duration[mode] ? 1.28 : 1;
   camera.top = 1.6 * size;
   camera.bottom = -camera.top;
   camera.position.y = near ? 1.78 : 1.4 * size;

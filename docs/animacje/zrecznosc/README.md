@@ -28,3 +28,26 @@ Zamówienie jest w [ANIMACJE-ZRECZNOSC.md](../../ANIMACJE-ZRECZNOSC.md). Ruchy m
 ![Wyglądanie](peek0-front.webp)
 
 Ruch liczą `shovelPose`, `bonkPose` i `peekPose` w `src/ui/moves.ts`. Droga płatu nad cudzą dziurą się nie zmieniła. Trzonek wychodzi z dłoni dzięki `Figure.grip`, które ustawia dłoń w danym miejscu sceny. Nogi opartej o worki nie ma, bo kamera jej nie widzi.
+
+## Palant
+
+**Od strony gracza.** U góry czekanie, uderzenie w punkt i zatrzymanie po nim. Niżej pudło: kij ciągnie generała dookoła.
+
+![Od strony gracza](palant-gracz.webp)
+
+**Całe koło.** Szeregowy wynurza się z granatem i go podaje, a kto odpadł, opiera się o worki i podrzuca granat.
+
+![Całe koło](palant-kolo.webp)
+
+### Osiem klatek
+
+![Odbicie](bat0-front.webp)
+![Odbicie, Kartofel](bat2-front.webp)
+![W punkt](batBest0-front.webp)
+![Pudło](batMiss7-front.webp)
+![Podbicie](batTap0-front.webp)
+![Czubkiem](batWeak2-front.webp)
+![Machanie w locie i osmalona twarz](flail0-front.webp)
+![Rzut od dołu](lob16-front.webp)
+
+Ruch liczą `batPose`, `flail` i `lobPose` w `src/ui/moves.ts`. Kliknięcie to już kontakt, więc składanie się widać wcześniej, póki granat leci. Kij wkłada w dłonie `Figure.wield`, a sadzę na twarzy włącza `Figure.sooty`. Miejsce spotkania granatu z kijem się nie zmieniło. Przy 8 osobach rysowania jest tyle samo co przedtem.

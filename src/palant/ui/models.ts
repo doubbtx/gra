@@ -37,8 +37,28 @@ export function pitModel() {
   const helper = privateModel();
   helper.root.position.set(-0.05, 0.42, 0);
   helper.root.scale.setScalar(1.15);
-  const hand = bake(group(limb([0, 0, 0], [0, 0.62, 0], 0.09, LOOK.helmet), put(ball(0.12, '#ffffff'), 0, 0.7, 0)));
-  hand.position.set(0.36, 0.1, 0.05);
-  return { root: group(wall, helper.root, hand), helper, hand };
+  // Ręce wiszą na szeregowym, więc wynurzają się i nurkują razem z nim.
+  const arm = bake(group(limb([0, 0, 0], [0, 0.62, 0], 0.085, LOOK.helmet), put(ball(0.12, '#ffffff'), 0, 0.7, 0)));
+  const arms = [-1, 1].map((s) => put(arm.clone(), s * 0.34, -0.24, 0.04));
+  const round = grenadeModel();
+  round.position.set(0, 0.74, 0.16);
+  round.scale.setScalar(0.95);
+  helper.root.add(...arms, round);
+  return { root: group(wall, helper.root), helper, arms, round };
 }
-export { posePrivate };
+
+/** `give` to podawanie granatu w górze, a `hide` ręce na hełmie i nurek za worki. Oba od 0 do 1. */
+export function posePit({ helper, arms, round }: ReturnType<typeof pitModel>, give: number, hide: number, holds: boolean, calm: boolean): void {
+  posePrivate(helper, hide > 0.5 ? 0.1 : 9, false, calm);
+  helper.root.position.y = 0.44 + 0.2 * give - 0.3 * hide;
+  round.visible = holds;
+  arms.forEach((arm, i) => {
+    const s = i ? 1 : -1;
+    // W spoczynku ręce chowają się w dołku.
+    const up = Math.max(give, hide);
+    const long = 0.25 + (give > hide ? 1.12 : 0.66) * up;
+    arm.visible = up > 0.05;
+    arm.scale.y = long;
+    arm.rotation.set(0.14 * give, 0, s * (0.3 * up));
+  });
+}

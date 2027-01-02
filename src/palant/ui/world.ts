@@ -6,14 +6,14 @@ import { Art, Figure } from '../../ui/figure.ts';
 import { Glances } from '../../ui/gaze.ts';
 import { bake, group } from '../../ui/kit.ts';
 import { corners } from '../../ui/marks.ts';
-import { cheer, type Hands, type Motion } from '../../ui/moves.ts';
+import { batPose, cheer, flail, lobPose, stance, SWING_TIME, wayOf, type Body, type Hands, type Motion, type Swing } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
 import { glow } from '../../ui/yard.ts';
 import { LOOK } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
-import { canThrow, FUSE, isIn, nextBall, targetOf } from '../sim/palant.ts';
+import { ballsWanted, canThrow, FUSE, isIn, nextBall, targetOf } from '../sim/palant.ts';
 import type { Ball, GameEvent, PalantState } from '../sim/types.ts';
-import { batModel, grenadeModel, pitModel, posePrivate } from './models.ts';
+import { batModel, grenadeModel, pitModel, posePit } from './models.ts';
 
 export type Spot = { x: number; y: number; on: boolean };
 type Man = {
@@ -30,6 +30,11 @@ type Man = {
   /** Kiedy zaczął wracać do koła. */
   back: number;
   joy: number;
+  /** Ostatni zamach: kiedy, jaki, który granat i gdzie się spotkali, w układzie generała. */
+  swing: { at: number; kind: Swing; ball: number; spot: [number, number, number] };
+  /** Kiedy rzucił zza worków i granat, który ma w dłoni. */
+  lob: number;
+  round: THREE.Group;
 };
 type Marker = { rim: THREE.Mesh; still: THREE.Mesh };
 
@@ -45,8 +50,11 @@ const STRIKE = { far: 1.02, side: 0.42, high: 1.42 };
 const RING = { size: 0.92, grow: 0.052, seen: 62 };
 const GRAVITY = 9.5;
 const AIR = 46;
-const READY: Hands = [{ x: -0.66, y: 1.6, z: -0.02, pitch: -0.75 }, { x: 0.5, y: 1.06, z: 0.42 }];
-const LOOSE: Hands = [{ x: -0.62, y: 0.98, z: 0.4, pitch: -0.15 }, null];
+/** Tak daleko za kołem stoi ten, kto odpadł: brzuchem przy workach. */
+const OUT = 2.95;
+/** Lewa dłoń na workach. */
+const SACK = { x: 0.44, y: 0.84, z: 0.7 } as const;
+const SOOT = 120;
 
 export class World {
   readonly art = new Art();
@@ -75,7 +83,8 @@ export class World {
   private r = 6;
   private digs = 0;
   private quake = 0;
-  private hand = 9;
+  /** Ile sekund temu szeregowy podał granat. */
+  private gave = 9;
   private duck = 0;
   private size = { width: 1, height: 1 };
   private pull = 0;
@@ -127,12 +136,14 @@ export class World {
     this.men = cast.map((general, id) => {
       const figure = new Figure(this.art, general, false);
       const [bat, fat] = [this.models.bat.clone(), this.models.fat.clone()];
-      figure.palms[0].add(bat, fat);
+      const round = this.shell.clone();
+      round.scale.setScalar(0.95);
+      figure.root.add(bat, fat, round);
       const spin = group(figure.root);
       figure.root.position.y = -1;
       const root = group(spin);
       this.scene.add(root);
-      return { root, spin, figure, bat, fat, yaw: this.angle(id) + Math.PI, blast: -999, gone: false, back: -999, joy: 0 };
+      return { root, spin, figure, bat, fat, yaw: this.angle(id) + Math.PI, blast: -999, gone: false, back: -999, joy: 0, swing: { at: -999, kind: 'hit', ball: -1, spot: [0, 0, 0] }, lob: -999, round };
     });
     if (this.field) this.scene.remove(this.field.root);
     const moods = Object.values(FIELD_MOODS);
@@ -154,15 +165,19 @@ export class World {
     const { bits } = this;
     for (const e of events) {
       if (e.type === 'hit' || e.type === 'tap') {
-        this.men[e.player]!.figure.act('swing', state.tick);
+        const man = this.men[e.player]!;
+        man.swing = { at: state.tick, kind: e.type === 'tap' ? 'tap' : e.how === 'good' ? 'hit' : e.how, ball: e.ball, spot: this.local(man, e.player) };
         this.strike(e.player, V);
         const best = e.type === 'hit' && e.how === 'perfect';
         bits.burst(V, best ? 20 : 8, best ? 7 : 4, best ? LOOK.spark : [LOOK.white, LOOK.wood], { from: best ? 0.13 : 0.09, to: 0.02, life: best ? 0.45 : 0.3, up: 0.9 });
         if (e.player === human) this.quake = Math.max(this.quake, best ? 0.28 : 0.14);
       }
-      if (e.type === 'whiff') this.men[e.player]!.figure.act('swing', state.tick);
-      if (e.type === 'serve') this.hand = 0;
-      if (e.type === 'throw') this.men[e.player]!.figure.act('throw', state.tick);
+      if (e.type === 'whiff') {
+        const man = this.men[e.player]!;
+        man.swing = { at: state.tick, kind: 'miss', ball: -1, spot: this.local(man, e.player) };
+      }
+      if (e.type === 'serve') this.gave = 0;
+      if (e.type === 'throw') this.men[e.player]!.lob = state.tick;
       if (e.type === 'back') this.men[e.player]!.back = state.tick;
       if (e.type === 'blast') {
         const man = this.men[e.player]!;
@@ -178,6 +193,12 @@ export class World {
         if (e.by >= 0) this.men[e.by]!.figure.feel('joy', 1.6);
       }
     }
+  }
+
+  /** Miejsce spotkania z granatem w układzie generała, czyli tam, gdzie jest naprawdę, także gdy patrzy w bok. */
+  private local(man: Man, id: number): [number, number, number] {
+    const at = this.strike(id, V).sub(this.stand(id, this.r, W)).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -man.yaw);
+    return [at.x, at.y, at.z];
   }
 
   private crater(x: number, z: number): void {
@@ -217,13 +238,15 @@ export class World {
     this.men.forEach((man, id) => this.paint(man, state, id, tick, time, dt));
     this.balls(state, tick, time, eye);
     this.target(state, time, eye);
-    this.hand += dt;
-    const up = clamp(1 - Math.abs(this.hand - 0.16) / 0.34);
-    this.pit.hand.scale.y = 0.35 + up * 0.75;
+    this.gave += dt;
+    // Wynurza się chwilę przed podaniem. Granat oddaje dokładnie wtedy, gdy ten zaczyna lecieć.
+    const short = state.phase !== 'end' && state.phase !== 'over' && state.balls.filter((ball) => ball.crowd < 0).length < ballsWanted(state);
+    const soon = short ? ease(1 - (state.serveAt - tick) / 20) : 0;
+    const give = Math.max(soon, 1 - ease((this.gave - 0.1) / 0.14));
+    const dive = ease((this.gave - 0.12) / 0.14) * (1 - ease((this.gave - 0.8) / 0.25));
     const over = state.balls.some((ball) => Math.abs((tick - ball.at) / (ball.land - ball.at) - 0.5) < 0.16);
     this.duck += ((over ? 1 : 0) - this.duck) * soft(dt, 14);
-    posePrivate(this.pit.helper, over ? 0.1 : 9, false, this.calm);
-    this.pit.helper.root.position.y = 0.44 - this.duck * 0.3;
+    posePit(this.pit, give, give > 0.5 ? 0 : Math.max(this.duck, dive), soon > 0.05, this.calm);
     this.pit.helper.root.rotation.y = Math.sin(time / 1900) * 2.4;
     if (!this.calm) waveFlag(this.field.flag, time);
     this.film(state, time, dt, eye);
@@ -240,6 +263,10 @@ export class World {
       range: 30, also,
       focus: (id) => {
         const mine = state.balls.indexOf(nextBall(state, id)!);
+        // Po uderzeniu w punkt odprowadza granat wzrokiem.
+        const { at, kind, ball: sent } = this.men[id]!.swing;
+        const gone = kind === 'perfect' && tick - at < 45 ? state.balls.findIndex((ball) => ball.id === sent) : -1;
+        if (gone >= 0) return this.n + gone;
         return mine >= 0 ? this.n + mine : first >= 0 ? this.n + first : -1;
       },
     });
@@ -249,11 +276,9 @@ export class World {
     const p = state.players[id]!;
     const { root, spin, figure } = man;
     man.joy = Math.max(0, man.joy - dt);
-    man.bat.visible = !p.gear;
-    man.fat.visible = p.gear;
     const ball = nextBall(state, id);
     const inside = isIn(p);
-    const home = this.stand(id, inside ? this.r : this.r + 3.15, W);
+    const home = this.stand(id, inside ? this.r : this.r + OUT, W);
     root.position.set(home.x, 0, home.z);
     spin.position.set(0, 1, 0);
     spin.rotation.set(0, 0, 0);
@@ -263,7 +288,7 @@ export class World {
     if (since >= 0 && since < RULES.down) {
       // Najpierw lot z saltem, potem leżenie i wstawanie.
       const k = clamp(since / AIR);
-      const far = this.r + (man.gone ? 3.15 * k : 0) + (man.gone ? 0 : Math.sin(Math.PI * k) * 0.25);
+      const far = this.r + (man.gone ? OUT * k : 0) + (man.gone ? 0 : Math.sin(Math.PI * k) * 0.25);
       this.stand(id, far, root.position);
       root.position.y = (man.gone ? 6.6 : 3.7) * 4 * k * (1 - k);
       if (k < 1) {
@@ -273,7 +298,7 @@ export class World {
     } else if (tick - man.back >= 0 && tick - man.back < 50) {
       // Wraca zza worków jednym susem.
       const k = (tick - man.back) / 50;
-      this.stand(id, this.r + 3.15 * (1 - ease(k)), root.position);
+      this.stand(id, this.r + OUT * (1 - ease(k)), root.position);
       root.position.y = 2.1 * 4 * k * (1 - k);
       motion = { kind: 'jump', at: k };
     }
@@ -292,13 +317,48 @@ export class World {
     man.yaw += Math.atan2(Math.sin(want - man.yaw), Math.cos(want - man.yaw)) * soft(dt, 12);
     root.rotation.y = man.yaw;
     const won = calmDown && (inside || man.joy > 0);
-    const hands = won ? cheer(time / 1000 + id, this.calm) : inside && !motion ? (ball || state.balls.length ? READY : LOOSE) : undefined;
     const left = ball ? ball.land - tick : 99;
+    const flying = since >= 0 && since < AIR && !this.calm;
+    const ready = inside && !motion && !won;
+    const out = !inside && !motion && !won;
+    // Im bliżej granat, tym mocniej się składa. Kto jeszcze kończy poprzedni ruch, przed następnym granatem i tak zdąży.
+    const went = (tick - man.swing.at) / 60;
+    const { kind, spot } = man.swing;
+    const long = (p.lockUntil - p.swingAt) / 60;
+    const late = went < 0.12 || kind === 'miss' ? 0 : ease((16 - left) / 12);
+    const swing = went >= 0 && late < 1 ? { kind, since: kind === 'miss' ? went : went + late * (SWING_TIME[kind] - went), at: spot, ...(kind === 'miss' ? { long } : {}) } : undefined;
+    const bat = ready ? batPose(1 - left / 48, time / 1000 + id, swing, this.calm) : null;
+    const armed = canThrow(state, id);
+    const lob = out ? lobPose((tick - man.lob) / 60) : null;
+    const wild = flying ? flail(time / 1000 + id) : null;
+    const body: Body | undefined = bat?.body ?? lob?.body;
+    const hands: Hands | undefined = won ? cheer(time / 1000 + id, this.calm) : lob ? [null, SACK] : undefined;
+    const sooty = since >= 0 && since < SOOT;
+    figure.sooty = sooty;
+    figure.root.rotation.y = bat?.spin ?? 0;
     figure.pose({
       loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time: time + id * 370, dt, calm: this.calm,
-      ...(motion && !this.calm ? { motion } : {}), ...(hands ? { hands } : {}), act: figure.actAt(tick),
-      mood: won || man.joy > 0 ? { kind: 'joy' } : ball && left < 60 ? { kind: 'anger', power: 0.9 } : !inside ? { kind: 'anger', power: 0.4 } : undefined,
+      ...(motion && !this.calm ? { motion } : {}), hands, body, legs: bat?.legs ?? wild?.legs ?? (out ? stance(0.03, 0.1) : undefined),
+      mood: won || man.joy > 0 ? { kind: 'joy' } : sooty ? { kind: 'hurt' } : ball && left < 60 ? { kind: 'anger', power: 0.9 } : !inside ? { kind: 'anger', power: 0.4 } : undefined,
     });
+    const stick = p.gear ? man.fat : man.bat;
+    man.bat.visible = !p.gear;
+    man.fat.visible = p.gear;
+    man.round.visible = out && armed;
+    if (bat) figure.wield(stick, bat.way, bat.hand, bat.free);
+    else if (wild) {
+      figure.wield(stick, wayOf(-1.5, 0.5), wild.hands[0], wild.hands[1]);
+    } else if (out && lob) {
+      // Kij stoi oparty o worki, a w dłoni jest granat na następny rzut.
+      stick.position.set(-0.95, 0.22, 0.42);
+      stick.quaternion.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, V.set(0.06, 0.95, 0.3).normalize());
+      const beat = ((time / 1000 + id * 0.37) % 1.7) / 0.62;
+      const toss = !armed || this.calm || beat > 1 ? 0 : 4 * beat * (1 - beat);
+      const [x, y, z] = lob.hand;
+      const at = figure.root.worldToLocal(figure.grip(0, figure.root.localToWorld(V.set(x, y + toss * 0.07, z))));
+      man.round.position.copy(at).y += 0.27 + toss * 0.62;
+      man.round.rotation.set(toss ? beat * Math.PI * 2 : 0, 0, 0);
+    } else figure.wield(stick, won ? wayOf(-0.5, 1.2) : wayOf(-1.1, 0.06));
     if (won && !this.calm) root.position.y += Math.abs(Math.sin(time / 190 + id)) * 0.16;
   }
 

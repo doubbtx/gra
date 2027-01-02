@@ -3,11 +3,11 @@ import { GENERALS, type General } from '../data/generals.ts';
 import { stackHeight } from '../sim/match.ts';
 import { bodyRadius, bulletMesh, generalModel, HEAD_TOP, HIP, hatMesh, type GeneralModel } from './model.ts';
 import { bake, ball, group, limb, put, tube } from './kit.ts';
-import { ANKLE, actLength, actPose, advance, armPose, elbowAt, shotPose, type Act, legPose, motionLeg, motionPose, still, trunk, type Motion, type MotionPose, hitAt, hitPose, HIT_TICKS, type Body, type Hands, type Hold, type Hit, type Impact } from './moves.ts';
+import { ANKLE, actLength, actPose, advance, armPose, elbowAt, shotPose, type Act, legPose, motionLeg, motionPose, still, trunk, type Motion, type MotionPose, hitAt, hitPose, HIT_TICKS, type Body, type Hands, type Hold, type Legs, type Hit, type Impact } from './moves.ts';
 import { contact, trimmings } from './decorations.ts';
 import { heads } from './heads.ts';
 import { armPoints, NECK, SHOULDER, rig } from './rig.ts';
-import { applyFace, calmFace, mixMoods, type Mood, type Moods } from './face.ts';
+import { applyFace, calmFace, FACE, mixMoods, type Mood, type Moods } from './face.ts';
 import { ahead, blinkAt, follow } from './gaze.ts';
 import { TICKS_PER_SECOND } from '../data/rules.ts';
 import { UNITS } from './yard.ts';
@@ -40,6 +40,8 @@ export type Pose = {
   hands?: Hands | undefined;
   /** Nakładka na tułów i głowę, po kroku i czynności. Minigra podaje gotowe kąty, także przy `calm`. */
   body?: Body | undefined;
+  /** Nogi ustawione ręcznie, prawa i lewa. Zwykle ze `stance`. */
+  legs?: Legs | undefined;
   /** Zez po ciosie w głowę, od 0 do 1. */
   cross?: number;
   /** Ruch w bok, w prawo dodatni. */
@@ -371,6 +373,15 @@ export class Figure {
       head.rotation.y += extra.turn ?? 0;
       head.rotation.z += extra.tilt ?? 0;
     }
+    const sink = extra?.sink ?? 0;
+    this.waist.position.y -= sink;
+    p.legs?.forEach(({ thigh, knee, ankle, out }, i) => {
+      const joint = this.joints.legs[i]!;
+      joint.leg.position.y -= sink;
+      joint.leg.rotation.set(thigh, this.joints.arms[i]!.s * out, 0);
+      joint.knee.rotation.x = knee;
+      joint.ankle.rotation.x = ankle;
+    });
     const neck = extra?.neck ?? 0;
     head.position.y = NECK + neck;
     this.reach(p, calm, holdRight);
@@ -478,6 +489,36 @@ export class Figure {
     this.joints.arms[i]!.shoulder.scale.setScalar(1);
     this.place(i, [x, y, z], 1, 0, false);
     return this.palms[i]!.getWorldPosition(new THREE.Vector3());
+  }
+
+  /**
+   * Kij oburącz. Rzecz ma uchwyt w początku układu, biegnie w górę i wisi na `root`. Prawa dłoń trafia w `hand`, lewa
+   * chwyta niżej albo idzie w `free`. Bez `hand` kij idzie za prawą dłonią tam, gdzie ją postawiła poza.
+   */
+  wield(stick: THREE.Object3D, way: readonly [number, number, number], hand?: readonly [number, number, number], free?: readonly [number, number, number] | null): void {
+    this.root.updateWorldMatrix(true, false);
+    const spot = new THREE.Vector3();
+    const at = hand ? this.grip(0, this.root.localToWorld(spot.set(...hand))) : this.palms[0].getWorldPosition(new THREE.Vector3());
+    this.root.worldToLocal(at);
+    AIM.set(...way);
+    stick.quaternion.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, AIM);
+    stick.position.copy(at).addScaledVector(AIM, -0.11);
+    if (!hand) return;
+    if (free) spot.set(...free);
+    else spot.copy(at).addScaledVector(AIM, -0.2);
+    this.grip(1, this.root.localToWorld(spot));
+  }
+
+  private soot: THREE.Object3D | null = null;
+  /** Osmalona twarz po wybuchu. Białe zostają tylko oczy. */
+  set sooty(on: boolean) {
+    if (on && !this.soot) {
+      const black = '#2c2728';
+      this.soot = bake(group(ball(0.322, black, 'matte', [1, 1.04, 0.96]), put(ball(0.281, black, 'matte', [1.17, 0.72, 1.04]), 0, -0.15, 0.03)));
+      this.soot.position.set(0, FACE.y, FACE.z);
+      this.wear(this.soot);
+    }
+    if (this.soot) this.soot.visible = on;
   }
 
   /** Jedna ręka od barku do dłoni w danym miejscu. Dłoń nigdy nie wchodzi w brzuch. */
