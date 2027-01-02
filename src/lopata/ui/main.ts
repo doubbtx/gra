@@ -38,7 +38,7 @@ export const openLopata: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: ['start'],
+        opening: ['lopata'],
         input() {
           const got = controls.take();
           world.aim = world.pick(controls.cursor.x, controls.cursor.y);
@@ -60,6 +60,7 @@ export const openLopata: OpenMinigame = (stage) =>
             if (e.type === 'last') {
               panel.announce(TEXTS.lastCall, true);
               panel.tell(TEXTS.lastTell, 'good');
+              desk.say('lopataEnd');
               setTimeout(() => panel.announce(''), 1500);
             }
             if (e.type === 'bank' && e.player === human) {

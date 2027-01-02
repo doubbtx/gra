@@ -38,7 +38,7 @@ export const openPoczta: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: ['start'],
+        opening: ['poczta'],
         input(state) {
           const { hit, tap } = controls.take();
           world.aim = world.pick(state, controls.cursor.x, controls.cursor.y);
@@ -69,6 +69,7 @@ export const openPoczta: OpenMinigame = (stage) =>
             if (e.type === 'last') {
               panel.announce(TEXTS.lastCall, true);
               panel.tell(TEXTS.lastTell, 'good');
+              desk.say('pocztaEnd');
               setTimeout(() => panel.announce(''), 1500);
             }
             if (e.type === 'stamp' && e.player === human) stamped++;
