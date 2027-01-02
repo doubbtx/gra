@@ -7,7 +7,7 @@ import type { Difficulty } from '../src/data/bots.ts';
 
 // node scripts/simulate-auction.ts --games 400 --players 8 --bots normal --first hard
 // --first idle nic nie robi, greedy przebija zawsze, seller tylko sprzedaje, honest pakuje same dobre rzeczy, dear skarb i jeden kłopot, dump same śmieci,
-// random nie pakuje sam, peaceful nie rzuca butem, naive liczy tylko to, co widać, a oracle widzi całą skrzynię
+// random nie pakuje sam, peaceful nie rzuca butem, naive liczy tylko to, co widać, a oracle widzi całą skrzynię i swojego klienta
 const TRICKS = ['idle', 'greedy', 'seller', 'honest', 'dump', 'random', 'peaceful', 'naive', 'oracle', 'dear'] as const;
 const { values } = parseArgs({ options: { games: { type: 'string', default: '400' }, players: { type: 'string', default: '8' }, bots: { type: 'string', default: 'normal' }, first: { type: 'string', default: 'normal' }, seed: { type: 'string', default: '1' } } });
 const games = Number(values.games);

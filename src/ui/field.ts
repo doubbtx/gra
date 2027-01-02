@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { horizon, skyOf } from '../handcar/ui/scenery.ts';
+import { horizon, skyOf } from './horizon.ts';
 import { bake, ball, box, group, limb, paintLast, part, put } from './kit.ts';
 import { birch, dice, flagpole, pine } from './yard.ts';
 

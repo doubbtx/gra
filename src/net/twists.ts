@@ -25,12 +25,10 @@ const LEGS: Partial<Record<MinigameKey, Legs>> = {
   swap: { walk: ['moveX', 'moveY'] },
   loop: { walk: ['moveX', 'moveY'] },
   fog: { walk: ['moveX', 'moveY'] },
-  corporal: { walk: ['x', 'y'] },
   rally: { wheel: 'steer' },
   scrap: { wheel: 'steer' },
   submarine: { wheel: 'move' },
   crew: { pair: ['left', 'right'] },
-  handcar: { keys: ['left', 'right'] },
 };
 
 /** Zamienia lewo z prawem. Zrobione dwa razy oddaje to samo. */

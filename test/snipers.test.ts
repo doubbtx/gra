@@ -196,7 +196,7 @@ test('wstrzymany oddech uspokaja lunetę, ale kończy się i wtedy buja bardziej
   assert.ok(!state.players[0]!.winded && state.players[0]!.breath === 1);
 });
 
-test('beczka zadymia wszystkich oprócz strzelca, a prowadzącego najdłużej', () => {
+test('beczka zadymia wszystkich oprócz strzelca, na tak samo krótko', () => {
   const state = started();
   state.players.forEach((p, id) => (p.points = id * 3));
   const barrel = state.targets.findIndex((t) => t.kind === 'barrel');
@@ -205,28 +205,45 @@ test('beczka zadymia wszystkich oprócz strzelca, a prowadzącego najdłużej', 
   const events = snipe(state, 0, barrel);
   assert.ok(events.some((e) => e.type === 'smoke' && e.by === 0));
   assert.equal(state.smoke.until[0], 0);
-  for (let id = 1; id < 5; id++) assert.ok(state.smoke.until[id + 1]! > state.smoke.until[id]!);
+  for (let id = 1; id < 6; id++) assert.ok(state.smoke.until[id] === state.smoke.until[1] && state.smoke.until[id]! > state.tick && state.smoke.until[id]! <= state.tick + RULES.smoke);
   assert.ok(!inSmoke(state, 0) && inSmoke(state, 5) && state.players[5]!.spited === 1 && state.players[0]!.spited === 0);
-  run(state, RULES.smoke.first);
+  run(state, RULES.smoke);
   assert.ok(!inSmoke(state, 5));
 });
 
-test('dzwon sprowadza krowy: rywalom zatrzymują pociski i kosztują, a dzwoniącemu nie przeszkadzają', () => {
+test('dzwon sprowadza krowy: rywalom zatrzymują pociski, a dzwoniącemu nie przeszkadzają', () => {
   const state = started();
   const bell = state.targets.findIndex((t) => t.kind === 'bell');
   state.targets[bell]!.upAt = 0;
   assert.ok(snipe(state, 3, bell).some((e) => e.type === 'cows' && e.by === 3));
   assert.ok(cowsWalk(state));
   const lane = laneOf(2, 6);
-  while (Math.abs(cowAt(state, 0) - lane) > 0.2) run(state, 1);
+  const near = () => Math.min(...Array.from({ length: RULES.cows.count }, (_, i) => Math.abs(cowAt(state, i) - lane)));
+  while (cowsWalk(state) && near() > 0.2) run(state, 1);
   const points = state.players.map((p) => p.points);
   const events = run(state, 60, [undefined, undefined, { fire: true }, { fire: true }]);
   assert.ok(events.some((e) => e.type === 'cow' && e.player === 2) && !events.some((e) => e.type === 'cow' && e.player === 3));
-  assert.equal(state.players[2]!.points, points[2]! + RULES.cows.points);
+  assert.equal(state.players[2]!.points, points[2]!);
   run(state, COW_TICKS);
   assert.ok(!cowsWalk(state));
   const last = RULES.cows.count - 1;
   assert.ok(Math.abs(cowAt({ tick: state.cows.since + COW_TICKS, cows: state.cows }, last)) >= laneOf(7, 8) + RULES.cows.halfLength);
+});
+
+test('beczka i dzwon stają najwyżej raz na każdą broń', () => {
+  const state = started();
+  const counts = { smoke: 0, cows: 0 };
+  while (state.phase === 'shoot') {
+    // Trafiane od razu, gdy tylko staną.
+    state.targets.forEach((t, i) => {
+      if (t.kind !== 'barrel' && t.kind !== 'bell') return;
+      if (state.tick < t.upAt || state.tick < state.armedAt) return;
+      for (const e of snipe(state, 0, i)) if (e.type === 'smoke' || e.type === 'cows') counts[e.type]++;
+    });
+    run(state, 30);
+  }
+  assert.ok(counts.smoke >= 2 && counts.smoke <= RULES.rearm.guns, `dym ${counts.smoke}`);
+  assert.ok(counts.cows >= 2 && counts.cows <= RULES.rearm.guns, `krowy ${counts.cows}`);
 });
 
 test('złoty krasnal wychodzi raz, na ostatnie 20 sekund, i chodzi tylko po swoim kawałku', () => {

@@ -28,8 +28,6 @@ import { createAuction } from '../src/auction/sim/auction.ts';
 import { Hud as AuctionHud } from '../src/auction/ui/hud.ts';
 import { createJunk } from '../src/junk/sim/junk.ts';
 import { Hud as JunkHud } from '../src/junk/ui/hud.ts';
-import { createCorporal } from '../src/corporal/sim/corporal.ts';
-import { Hud as CorporalHud } from '../src/corporal/ui/hud.ts';
 import { Panel } from '../src/ui/panel.ts';
 import { createWorkshop } from '../src/workshop/sim/workshop.ts';
 import { Hud as WorkshopHud } from '../src/workshop/ui/hud.ts';
@@ -346,7 +344,7 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   }
   workshop.showResults(hall, cast, 1);
 
-  const panel = new Panel(page, 'corporal', choice, art, quiet);
+  const panel = new Panel(page, 'lopata', choice, art, quiet);
   panel.cards.showMenu();
   panel.cards.showResults({ places: [1, 2, 3, 4, 5], points: [5, 4, 3, 2, 1], columns: [], cells: () => [] }, cast, 1);
   panel.score([1, 2, 3, 4, 5], [5, 4, 3, 2, 1], cast, 1);
@@ -359,10 +357,6 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
     Object.assign(sale, { phase, leader: phase === 'pack' ? -1 : 0, price: 100, seen: phase === 'spill' ? 6 : 2, tick: phase === 'spill' ? 200 : 0 });
     auction.update(sale, 1, cast, stand);
   }
-
-  const night = createCorporal(5, 1);
-  const lamps = { spot: () => ({ x: 0, y: 0 }) } as unknown as Parameters<CorporalHud['update']>[3];
-  new CorporalHud(page).update(night, 1, cast, lamps, 0);
 
   const store = createJunk(5, 1);
   const shelves = { spot: () => ({ x: 300, y: 300 }), sees: () => true, yaw: 0 } as unknown as Parameters<JunkHud['update']>[3];

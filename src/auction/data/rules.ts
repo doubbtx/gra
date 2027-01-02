@@ -5,13 +5,19 @@ const s = (seconds: number): number => Math.round(seconds * TICKS_PER_SECOND);
 export const RULES = {
   minPlayers: 3,
   maxPlayers: 16,
-  cash: 1000,
+  /** Starcza na dwie, trzy skrzynie, więc kto umie kupować, kupuje więcej niż raz. */
+  cash: 2000,
   /** Od tylu osób skrzynię pakuje się w parze, a zysk dzieli na pół. Inaczej runda trwałaby w nieskończoność. */
   pairsFrom: 9,
   /** Gdy skrzyń jest najwyżej tyle, są dwie rundy. */
   twiceUpTo: 5,
-  /** Zapas każdej skrzyni: jeden skarb, dwie rzeczy średnie, cztery graty i trzy kłopoty. Wszyscy mają taki sam skład. */
-  stock: [1, 2, 4, 3],
+  /** Zapas każdej skrzyni: jeden skarb, dwie rzeczy średnie, pięć gratów i dwa kłopoty. Wszyscy mają taki sam skład. */
+  stock: [1, 2, 5, 2],
+  /**
+   * Każdy ma tajnego klienta, który dopłaca tyle za każdą rzecz jednego rodzaju. Bez niego skrzynia była dla wszystkich warta tyle samo,
+   * więc kupował ten, kto się najbardziej pomylił, i najlepiej było nic nie kupować.
+   */
+  client: 200,
   /** Tyle rzeczy idzie do skrzyni. Reszta trafia do skupu za `scrap` ceny, tak samo skrzynia, której nikt nie kupił. */
   slots: 6,
   scrap: 0.25,

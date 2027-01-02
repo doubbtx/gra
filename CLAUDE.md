@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 3–16 znajomych (najczęściej 5–8), w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a za wygrane pieniądze każdy rozwija na wspólnej mapie własne państwo: buduje, zbroi się i napada na resztę. Nazwa „gra” jest robocza.
 
-**Stan:** działa cała pętla, dla jednego człowieka z botami i dla znajomych w pokoju: losuje się minigra, wszyscy grają, za miejsca są pieniądze, a potem każdy po cichu wydaje trzy rozkazy i cała mapa rusza naraz. Są 31 minigry.
+**Stan:** działa cała pętla, dla jednego człowieka z botami i dla znajomych w pokoju: losuje się minigra, wszyscy grają, za miejsca są pieniądze, a potem każdy po cichu wydaje trzy rozkazy i cała mapa rusza naraz. Jest 29 minigier.
 
 ## Gdzie szukać
 
@@ -39,8 +39,7 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `assembly` | Składanie broni | Kto pierwszy złoży, ten strzela |
 | `vip` | Zamach na ministra | Jedni go pilnują, drudzy zdejmują z okna, bombą albo z bliska |
 | `workshop` | Warsztat | Składanie pojazdu z kradzieżą części |
-| `auction` | Przetarg | Jedna skrzynia, sześć rzeczy w środku: pakowanie z miną na dnie i licytowanie cudzych |
-| `corporal` | Kapral patrzy | Nocne skradanie po skrzynki |
+| `auction` | Przetarg | Jedna skrzynia, sześć rzeczy w środku: pakowanie z miną na dnie i licytowanie cudzych dla tajnego klienta |
 | `junk` | Chowany w graty | Prop hunt: graty wynoszą łup oknem, dwie osoby pilnują |
 | `liar` | Kłamca | Karty, „Sprawdzam!” i rewolwer |
 | `bomb` | Rozbrajanie bomby | Bomba w rękach i gruba instrukcja |
@@ -49,7 +48,6 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `nail` | Ostatni gwóźdź | Refleks: uderzyć młotkiem, gdy szeregowy puści gwóźdź |
 | `scrap` | Wojna złomów | Składanie auta z części i bitwa zza kierownicy |
 | `submarine` | Okręt podwodny | Łatanie dziur i pompowanie wody sąsiadowi |
-| `handcar` | Drezyna | Pompowanie do taktu i ucieczka przed pociągiem, który zjada ostatniego |
 | `fog` | Artyleria na ślepo | Noc przy dziale: liczysz sekundy od błysku do huku i strzelasz, a kto kogo trafił, wychodzi na końcu |
 | `palant` | Palant | Odbijanie granatu kijem w kole, kto nie odbije, wylatuje |
 | `szlaban` | Szlaban | Skakanie i kucanie na scenie z kręcącymi się szlabanami |

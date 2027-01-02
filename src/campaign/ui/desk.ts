@@ -16,7 +16,7 @@ export type Seat = { general: number; human: boolean };
 
 const FELT = -0.22;
 /** Zdjęcia w wachlarzu przy „Same minigry”. */
-const FAN: readonly MinigameKey[] = ['corporal', 'vip', 'swap', 'rally'];
+const FAN: readonly MinigameKey[] = ['lopata', 'vip', 'swap', 'rally'];
 const PRINT = { w: 2.7, h: 1.68 };
 /** Gdzie na suknie stoi szereg z poczekalni i jak daleko od siebie stoją generałowie. */
 export const LINE = { x: 17, z: 19, gap: 2.35, crowd: 18.6 };

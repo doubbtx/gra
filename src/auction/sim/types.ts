@@ -15,6 +15,8 @@ export type Sale = { round: number; owners: number[]; items: number[]; price: nu
 export type Player = {
   /** Gotówka to zarazem wynik. Może spaść poniżej zera, gdy ktoś kupi same kłopoty. */
   cash: number;
+  /** Numer rodzaju z `SORTS`, za który dopłaca jego klient. Co rundę inny. */
+  client: number;
   /** Wieko zabite. */
   ready: boolean;
   boots: number;
@@ -56,7 +58,7 @@ export type GameEvent =
   | { type: 'over' };
 
 export type AuctionState = {
-  version: 3;
+  version: 4;
   tick: number;
   phase: 'pack' | 'lot' | 'spill' | 'over';
   phaseAt: number;

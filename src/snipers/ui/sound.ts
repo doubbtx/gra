@@ -40,7 +40,7 @@ export class Sound extends Synth {
       if (e.type === 'hit') this.knock(e.kind, e.player === human, side(e.x, e.y));
       if (e.type === 'ground' && e.player === human) this.effect('range_dirt', 0.5, { pan: side(e.x, e.y), wet: 0.2 });
       if (e.type === 'smoke') this.effect('smoke_barrel', 0.6, { wet: 0.2 });
-      if (e.type === 'cows' && e.by !== human) for (const delay of [1.8, 4.6]) this.effect('cow', 0.45, { delay, wet: 0.2 });
+      if (e.type === 'cows' && e.by !== human) for (const delay of [0.7, 2.6]) this.effect('cow', 0.45, { delay, wet: 0.2 });
       if (e.type === 'cow' && e.player === human) this.effect('cow', 0.8, { wet: 0.2 });
       if (e.type === 'rearm') {
         this.effect('crate_drop', 0.6);

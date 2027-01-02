@@ -222,7 +222,7 @@ export const openSnipers: OpenMinigame = (stage) => {
     }
     if (e.type === 'smoke') hud.tell(e.by === human ? TEXTS.youSmoked : TEXTS.smoked(name(e.by)));
     if (e.type === 'cows') hud.tell(e.by === human ? TEXTS.youRang : TEXTS.cows(name(e.by)));
-    if (e.type === 'cow' && e.player === human) hud.tell(`${TEXTS.cowHit} ${String(RULES.cows.points).replace('-', '−')}`);
+    if (e.type === 'cow' && e.player === human) hud.tell(TEXTS.cowHit);
     if (e.type === 'gold') hud.tell(TEXTS.gold);
     if (e.type === 'rearm') popups = [];
   }

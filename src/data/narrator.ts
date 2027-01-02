@@ -6,8 +6,6 @@ export const NARRATOR = 'Halinka';
  */
 export const NARRATOR_LINES = {
   auction: ['Przetarg uważam za uczciwy. Kto rzuci butem, ten wraca bez buta.'],
-  corporal: ['Po ciszy nocnej nikt nie wychodzi. Dla mnie dwie butelki.'],
-  corporalEnd: ['Kapral robi się nerwowy. Ja też, bo sklep zamykają.'],
   junk: ['Inwentaryzacja magazynu. Kto się rusza, tego skreślam z listy.'],
   junkEnd: ['Ostatni szuka. Sprzętu ma być tyle, ile było.'],
   /** Palant: początek, nowy granat w kole i ktoś, kto wraca zza worków. */

@@ -1,6 +1,6 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { RULES } from '../data/rules.ts';
-import { kindOf, THINGS, USUAL } from '../data/things.ts';
+import { kindOf, THINGS, USUAL_FOR } from '../data/things.ts';
 import { canOffer, crateOf, deed, IDLE_INPUT, isDucking, isMine, itemsOf, offer, onTable, shownOf, worthOf } from './auction.ts';
 import type { AuctionState, Input } from './types.ts';
 
@@ -48,26 +48,27 @@ const slip = (mind: BotMind): number => nextRandom(mind) + nextRandom(mind) - 1;
  * powolna trzyma najlepsze na dno, zwykła pokazuje od razu, że jest dobra, a wysypisko nawet nie udaje. Obok stoi, jak często bot tak robi.
  */
 const STYLES: readonly (readonly [often: number, kinds: readonly number[]])[] = [
-  [3, [0, 1, 3, 3, 3, 2]],
-  [2, [1, 0, 3, 3, 2, 3]],
-  [2, [1, 1, 3, 3, 3, 2]],
+  [3, [0, 1, 3, 3, 2, 2]],
+  [2, [1, 0, 3, 2, 2, 3]],
+  [2, [1, 1, 3, 3, 2, 2]],
   [2, [0, 1, 1, 2, 2, 2]],
   [2, [2, 1, 2, 1, 0, 2]],
   [1, [2, 1, 3, 1, 3, 0]],
   [1, [1, 2, 0, 1, 2, 3]],
-  [1, [3, 3, 3, 2, 2, 2]],
+  [1, [3, 3, 2, 2, 2, 2]],
   [1, [3, 2, 1, 1, 0, 2]],
 ];
 const ALL = STYLES.reduce((sum, [often]) => sum + often, 0);
 
-/** Ile bot spodziewa się jeszcze po skrzyni, gdy widział już te rodzaje. Zna tylko to, co widzą wszyscy, a ze stetoskopem także dno. */
-function rest(mind: BotMind, shown: readonly number[], bottom: number): number {
+/** Ile bot spodziewa się jeszcze po skrzyni, gdy widział już te rodzaje i ma takiego klienta. Zna tylko to, co widzą wszyscy, a ze stetoskopem także dno. */
+function rest(mind: BotMind, shown: readonly number[], bottom: number, client: number): number {
+  const usual = (kind: number) => USUAL_FOR[kind]![client]!;
   const hidden = RULES.slots - shown.length;
   if (hidden <= 0) return 0;
   const pool = RULES.stock.map((many, kind) => many - shown.filter((k) => k === kind).length - Number(bottom === kind));
   const left = pool.reduce((sum, many) => sum + Math.max(0, many), 0);
-  const known = bottom < 0 ? 0 : USUAL[bottom]!;
-  const plain = (pool.reduce((sum, many, kind) => sum + Math.max(0, many) * USUAL[kind]!, 0) / left) * (hidden - Number(bottom >= 0)) + known;
+  const known = bottom < 0 ? 0 : usual(bottom);
+  const plain = (pool.reduce((sum, many, kind) => sum + Math.max(0, many) * usual(kind), 0) / left) * (hidden - Number(bottom >= 0)) + known;
   if (!mind.skill.read) return plain;
   // Każdy sposób pakowania jest tym bardziej prawdopodobny, im lepiej pasuje do tego, co już wyszło.
   let [weights, sum] = [0.6, 0.6 * plain];
@@ -76,7 +77,7 @@ function rest(mind: BotMind, shown: readonly number[], bottom: number): number {
     shown.forEach((kind, i) => (fits *= kind === kinds[i] ? 1 : 0.06));
     if (bottom >= 0 && kinds[RULES.slots - 1] !== bottom) fits *= 0.06;
     weights += fits;
-    sum += fits * kinds.slice(shown.length).reduce((all, kind) => all + USUAL[kind]!, 0);
+    sum += fits * kinds.slice(shown.length).reduce((all, kind) => all + usual(kind), 0);
   }
   return plain + (sum / weights - plain) * mind.skill.read;
 }
@@ -85,7 +86,7 @@ function rest(mind: BotMind, shown: readonly number[], bottom: number): number {
 function planned(mind: BotMind): readonly number[] {
   const { trick } = mind.skill;
   if (trick === 'honest') return [0, 1, 1, 2, 2, 2];
-  if (trick === 'dump') return [3, 3, 3, 2, 2, 2];
+  if (trick === 'dump') return [3, 3, 2, 2, 2, 2];
   if (trick === 'dear') return [0, 1, 1, 2, 2, 3];
   let pick = nextRandom(mind) * ALL;
   return STYLES.find(([often]) => (pick -= often) < 0)?.[1] ?? STYLES[0]![1];
@@ -131,10 +132,10 @@ export function botInput(mind: BotMind, state: AuctionState, player: number): In
   if (mind.seen !== state.seen) {
     mind.seen = state.seen;
     const items = itemsOf(crate);
-    const more = rest(mind, items.slice(0, state.seen).map(kindOf), me.stethoscope && state.seen < RULES.slots ? kindOf(items[RULES.slots - 1]!) : -1);
-    mind.limit = (shownOf(state) + more) * skill.shade + mind.mood * skill.blur * (200 + Math.abs(more)) * (1 - state.seen / RULES.slots);
-    if (trick === 'oracle') mind.limit = worthOf(crate) * 0.95;
-    if (trick === 'naive') mind.limit = shownOf(state);
+    const more = rest(mind, items.slice(0, state.seen).map(kindOf), me.stethoscope && state.seen < RULES.slots ? kindOf(items[RULES.slots - 1]!) : -1, me.client);
+    mind.limit = (shownOf(state, player) + more) * skill.shade + mind.mood * skill.blur * (200 + Math.abs(more)) * (1 - state.seen / RULES.slots);
+    if (trick === 'oracle') mind.limit = worthOf(crate, me.client) * 0.95;
+    if (trick === 'naive') mind.limit = shownOf(state, player);
     if (trick === 'greedy') mind.limit = 1e6;
     // Własną skrzynię podbija tylko do połowy tego, co daliby inni, bo inaczej zostanie z nią sam.
     if (own) mind.limit = mind.shills && state.seen < 4 ? mind.limit * 0.45 : -1;

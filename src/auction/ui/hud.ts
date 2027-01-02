@@ -2,8 +2,8 @@ import { GENERALS } from '../../data/generals.ts';
 import { plain } from '../../ui/plain.ts';
 import { RULES, STEP, type Deed } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { kindOf, KINDS, THINGS } from '../data/things.ts';
-import { canOffer, crateOf, deed, isMine, isSick, itemsOf, leftOf, onTable, shownOf } from '../sim/auction.ts';
+import { extraOf, kindOf, KINDS, SORTS, THINGS, type Sort } from '../data/things.ts';
+import { bonusOf, canOffer, crateOf, deed, isMine, isSick, itemsOf, leftOf, onTable, shownOf } from '../sim/auction.ts';
 import type { AuctionState, Input } from '../sim/types.ts';
 import type { World } from './world.ts';
 
@@ -16,6 +16,14 @@ const SIGNS = [
   icon('<path d="M3 15q0-5 5-5 3 0 5 2t6 2q3 0 3 3v2H3z" fill="currentColor"/><path d="M4 9q2-3 5-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
   icon('<path d="M12 2a9 9 0 0 0-5 16.400V22h10v-3.600A9 9 0 0 0 12 2zM8.500 14a2.300 2.300 0 1 1 0-4.600 2.300 2.300 0 0 1 0 4.600zm7 0a2.300 2.300 0 1 1 0-4.600 2.300 2.300 0 0 1 0 4.600zM12 14.500l1.300 2.700h-2.600z" fill="currentColor" fill-rule="evenodd"/>'),
 ];
+/** Co kupuje klient: sztućce, klucz, diament, dom i czaszka. */
+const SORT_SIGNS: Record<Sort, string> = {
+  food: icon('<path d="M5 2v6a3 3 0 0 0 2 2.800V22h2.500V10.800a3 3 0 0 0 2-2.800V2H10v5.500H9V2H7.500v5.500h-1V2zM15 2c3 1 4.500 5 4.500 9.500 0 1.500-1 2.500-2 2.500V22H15z" fill="currentColor"/>'),
+  gear: icon('<path d="M21 6.500a6 6 0 0 1-8 6.300L6.500 20a2.500 2.500 0 0 1-3.600-3.600L10 10a6 6 0 0 1 7-7.700l-3.400 3.400 1.200 3.500 3.500 1.200z" fill="currentColor"/>'),
+  shiny: icon('<path d="M6.500 3.500h11L22 9.500 12 21.500 2 9.500z" fill="currentColor"/><path d="M2 9.500h20M9 9.500l3 12 3-12" fill="none" stroke="#0005" stroke-width="1.400"/>'),
+  home: icon('<path d="M12 3L1.500 12H5v9h5v-6h4v6h5v-9h3.500z" fill="currentColor"/>'),
+  odd: SIGNS[3]!,
+};
 const sign = (kind: number, more = ''): string => `<i class="sign ${KINDS[kind]}${more}">${SIGNS[kind]}</i>`;
 const { money } = TEXTS;
 const cost = (item: number): string => `<strong class="${THINGS[item]!.value < 0 ? 'bad' : ''}">${money(THINGS[item]!.value)}</strong>`;
@@ -33,7 +41,7 @@ export class Hud {
     this.hats = hats;
     this.thumbs = thumbs;
     root.innerHTML = `
-      <div class="state"></div>
+      <div class="state"></div><div class="client"></div>
       <section class="stock"></section><section class="slots"></section><div class="close"></div>
       ${Array.from({ length: RULES.slots }, (_, k) => `<div class="tag tag${k}"></div>`).join('')}
       <div class="lead"></div>
@@ -78,6 +86,7 @@ export class Hud {
     this.top(state, human, cast);
     for (const name of ['.stock', '.slots', '.close']) this.show(name, packing);
     if (packing) this.packing(state, human, cast);
+    this.client(state, human);
     this.tags(state, human, world);
     if (this.show('.bid', state.phase === 'lot' || state.phase === 'spill')) this.bidding(state, human, cast);
     const leads = state.phase === 'lot' && state.leader >= 0;
@@ -103,6 +112,15 @@ export class Hud {
     }).join('');
     const seller = owners.includes(human) ? `<b class="yours">${TEXTS.yourCrate}</b>` : `<span>${TEXTS.sells}</span>${owners.map((id) => this.who(cast, id)).join('')}`;
     this.write('.state', `${seller}<span class="pool" title="${TEXTS.composition}">${pool}</span>`);
+  }
+
+  /** Tajny klient. Cudzych nie pokazujemy nigdzie, dopóki kupujący nie policzy, ile zarobił. */
+  private client(state: AuctionState, human: number): void {
+    const sort = SORTS[state.players[human]!.client]!;
+    if (!this.show('.client', state.phase !== 'over' && !(state.phase !== 'pack' && onTable(state).owners.includes(human)))) return;
+    // Przy pakowaniu stoi pod skrzynią, a w licytacji z boku, żeby nie zasłaniać sprzedawcy.
+    this.find('.client').classList.toggle('packs', state.phase === 'pack');
+    this.write('.client', `<i class="sort">${SORT_SIGNS[sort]}</i><span>${TEXTS.client} <b>${TEXTS.sorts[sort]}</b></span><strong>${TEXTS.each}</strong>${state.phase === 'pack' ? `<small>${TEXTS.clientLater}</small>` : ''}`);
   }
 
   private packing(state: AuctionState, human: number, cast: readonly number[]): void {
@@ -135,6 +153,9 @@ export class Hud {
     const packing = state.phase === 'pack';
     const items = packing ? [] : itemsOf(onTable(state));
     const own = !packing && onTable(state).owners.includes(human);
+    // Po młotku widać, za co dopłacił klient kupującego.
+    const bought = state.phase === 'spill' && state.leader >= 0;
+    const { client } = state.players[bought ? state.leader : human]!;
     // Kartki stykają się bokami, obojętnie jak daleko stoi kamera.
     const wide = Math.min(168, world.front(1).x - world.front(0).x - 4);
     for (let slot = 0; slot < RULES.slots; slot++) {
@@ -147,10 +168,11 @@ export class Hud {
       const item = items[slot]!;
       const open = slot < state.seen;
       const heard = slot === RULES.slots - 1 && state.players[human]!.stethoscope;
-      const className = `tag tag${slot} ${open || own || heard ? KINDS[kindOf(item)] : ''}${open ? '' : ' shut'}`;
+      const extra = open && (!own || bought) ? extraOf([item], client) : 0;
+      const className = `tag tag${slot} ${open || own || heard ? KINDS[kindOf(item)] : ''}${open ? '' : ' shut'}${extra ? ' wanted' : ''}`;
       if (tag.className !== className) tag.className = className;
       // Własnej skrzyni nie trzeba pamiętać, a stetoskop mówi tylko, jakiego rodzaju rzecz leży na dnie.
-      this.write(name, open ? `<b>${THINGS[item]!.name}</b>${cost(item)}` : own ? `<b>${THINGS[item]!.name}</b>${cost(item)}` : heard ? `${sign(kindOf(item))}<b>${TEXTS.kinds[KINDS[kindOf(item)]!]}</b>` : '<strong>?</strong>');
+      this.write(name, open ? `<b>${THINGS[item]!.name}</b>${cost(item)}${extra ? `<em>${TEXTS.plus(extra)}</em>` : ''}` : own ? `<b>${THINGS[item]!.name}</b>${cost(item)}` : heard ? `${sign(kindOf(item))}<b>${TEXTS.kinds[KINDS[kindOf(item)]!]}</b>` : '<strong>?</strong>');
     }
   }
 
@@ -159,8 +181,11 @@ export class Hud {
     const { price, leader } = state;
     const own = onTable(state).owners.includes(human);
     const hidden = RULES.slots - state.seen;
-    const shown = shownOf(state);
-    this.write('.seen', `<small>${state.phase === 'spill' && !hidden ? TEXTS.worth : TEXTS.shown}</small><strong class="${shown < 0 ? 'bad' : ''}">${money(shown)}</strong><small>${hidden ? TEXTS.hidden(hidden) : TEXTS.seenAll}</small>`);
+    // Po młotku liczy się to, ile zapłaci klient kupującego, a nie własny.
+    const whose = state.phase === 'spill' && leader >= 0 ? leader : human;
+    const bonus = own && whose === human ? 0 : bonusOf(state, whose);
+    const shown = shownOf(state, whose) - (own && whose === human ? bonusOf(state, human) : 0);
+    this.write('.seen', `<small>${state.phase === 'spill' && !hidden ? TEXTS.worth : TEXTS.shown}</small><strong class="${shown < 0 ? 'bad' : ''}">${money(shown)}</strong>${bonus ? `<small class="pays">${TEXTS.pays(bonus)}</small>` : ''}<small>${hidden ? TEXTS.hidden(hidden) : TEXTS.seenAll}</small>`);
     const box = this.find('.bid');
     const leads = leader === human && state.phase === 'lot';
     box.classList.toggle('leads', leads);

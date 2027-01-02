@@ -210,13 +210,11 @@ function fly(state: SniperState, b: Bullet): boolean {
     const t = (y - before.y) / stride;
     return { x: before.x + (b.x - before.x) * t, z: before.z + (b.z - before.z) * t };
   };
-  const shooter = state.players[b.player]!;
 
   const passing = b.player !== state.cows.by && cowsWalk(state) ? at(cows.far) : null;
   if (passing && passing.z < cows.tall) {
     for (let i = 0; i < cows.count; i++) {
       if (Math.abs(passing.x - cowAt(state, i)) > cows.halfLength) continue;
-      shooter.points += cows.points;
       state.events.push({ type: 'cow', player: b.player, x: passing.x, z: passing.z });
       return false;
     }
@@ -262,9 +260,7 @@ function strike(state: SniperState, player: number, index: number): void {
     return;
   }
   if (kind === 'barrel') {
-    const { first, last } = RULES.smoke;
-    const places = placesOf(state);
-    state.smoke = { by: player, until: places.map((place, id) => (id === player ? 0 : state.tick + Math.round(first + ((last - first) * (place - 1)) / Math.max(1, places.length - 1)))) };
+    state.smoke = { by: player, until: state.players.map((_, id) => (id === player ? 0 : state.tick + RULES.smoke)) };
     state.events.push({ type: 'smoke', by: player });
   }
   if (kind === 'bell' && !cowsWalk(state)) {
@@ -272,8 +268,12 @@ function strike(state: SniperState, player: number, index: number): void {
     state.events.push({ type: 'cows', by: player });
   }
   if (target.row < 0) state.players.forEach((p, id) => id !== player && p.spited++);
-  const [from, to] = target.row < 0 ? [RULES.spite.from, RULES.spite.to] : RULES.rows[target.row]!.back;
-  target.upAt = state.tick + Math.round(between(state, from, to));
+  const { rearm, spite, countdownTicks } = RULES;
+  const [from, to] = target.row < 0 ? [spite.from, spite.to] : RULES.rows[target.row]!.back;
+  const wait = Math.round(between(state, from, to));
+  // Beczka i dzwon są najwyżej raz na każdą broń, a przy ostatniej już nie wracają.
+  const last = state.slot >= state.guns.length - 1;
+  target.upAt = target.row >= 0 ? state.tick + wait : last ? NEVER : countdownTicks + rearm.every * (state.slot + 1) + rearm.ticks + wait;
   settle(state, index);
 }
 

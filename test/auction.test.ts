@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BOT_SKILLS } from '../src/auction/data/bots.ts';
 import { RULES, STEP } from '../src/auction/data/rules.ts';
-import { kindOf, OF_KIND, THINGS } from '../src/auction/data/things.ts';
+import { kindOf, OF_KIND, SORTS, THINGS } from '../src/auction/data/things.ts';
 import { canOffer, cratesFor, crateOf, createAuction, deed, IDLE_INPUT, isMine, itemsOf, leftOf, offer, onTable, placesOf, roundsFor, shownOf, step, worthOf } from '../src/auction/sim/auction.ts';
 import { botInput, createBot } from '../src/auction/sim/bots.ts';
 import { AUCTION } from '../src/auction/sim/online.ts';
@@ -100,6 +100,10 @@ test('kupujący płaci cenę i bierze wszystko, także to, co wyszło po młotku
   const state = packed(4, 1, [2, 3, 4, 7, 8, 9]);
   const crate = onTable(state);
   const [seller, who] = [crate.owners[0]!, buyer(state)];
+  // Klient, który nic tu nie bierze, więc skrzynia jest warta tyle, co zawsze.
+  const client = SORTS.findIndex((sort) => itemsOf(crate).every((item) => THINGS[item]!.sort !== sort));
+  assert.ok(client >= 0);
+  state.players[who]!.client = client;
   wait(state, RULES.firstTicks + 10);
   assert.equal(state.seen, 1);
   step(state, only(state, who, offer(state, 200)));
@@ -109,13 +113,40 @@ test('kupujący płaci cenę i bierze wszystko, także to, co wyszło po młotku
   const seen = untilSold(state);
   assert.ok(seen.some((e) => e.type === 'sold' && e.buyer === who && e.price === 450));
   assert.equal(seen.filter((e) => e.type === 'reveal').length, 5, 'reszta wysypuje się na stół');
-  assert.equal(state.players[who]!.cash, RULES.cash - 450 + worthOf(crate));
+  assert.equal(state.players[who]!.cash, RULES.cash - 450 + worthOf(crate, client));
   assert.equal(state.players[seller]!.cash, RULES.cash + 450 + Math.round(leftOf(crate)));
-  assert.equal(state.players[seller]!.dumped, 3);
-  assert.equal(shownOf(state), worthOf(crate));
+  assert.equal(state.players[seller]!.dumped, 2);
+  assert.equal(shownOf(state, who), worthOf(crate, client));
   // Kupiec stracił, więc na medale trafił sprzedawca, a oberwał kupiec.
-  assert.ok(worthOf(crate) < 450);
+  assert.ok(worthOf(crate, client) < 450);
   assert.deepEqual(AUCTION.tally(state).map((t) => [t.hits, t.falls]), state.players.map((_, id) => [Number(id === seller), Number(id === who)]));
+});
+
+test('klient dopłaca za rzeczy jednego rodzaju, także za kłopoty, a sprzedający nic z tego nie ma', () => {
+  for (const sort of SORTS) {
+    const state = packed(4, 1, [0, 1, 2, 3, 8, 9]);
+    const crate = onTable(state);
+    const [seller, who] = [crate.owners[0]!, buyer(state)];
+    state.players[who]!.client = SORTS.indexOf(sort);
+    const wanted = itemsOf(crate).filter((item) => THINGS[item]!.sort === sort).length;
+    step(state, only(state, who, offer(state, 200)));
+    untilSold(state);
+    assert.equal(state.players[who]!.cash, RULES.cash - 200 + worthOf(crate) + wanted * RULES.client);
+    assert.equal(state.players[seller]!.cash, RULES.cash + 200 + Math.round(leftOf(crate)));
+  }
+});
+
+test('klienci rozchodzą się po równo, a każdy rodzaj naprawdę bywa w skrzyniach', () => {
+  for (const players of [3, 8, 16]) {
+    const state = createAuction(players, 9);
+    const many = SORTS.map((_, client) => state.players.filter((p) => p.client === client).length);
+    assert.ok(Math.max(...many) - Math.min(...many) <= 1);
+  }
+  const stock = Array.from({ length: 60 }, (_, seed) => createAuction(4, seed).crates.flatMap((c) => c.stock)).flat();
+  for (const sort of SORTS) {
+    const share = (stock.filter((item) => THINGS[item]!.sort === sort).length / stock.length) * 10;
+    assert.ok(share > 1.3 && share < 2.7, `${sort}: ${share.toFixed(2)} na skrzynię`);
+  }
 });
 
 test('podbicie od starej ceny przepada, zamiast przepłacić', () => {

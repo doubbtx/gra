@@ -2,7 +2,6 @@ import { TEXTS as ONE_BULLET } from '../../data/texts.ts';
 import { TEXTS as AUCTION } from '../../auction/data/texts.ts';
 import { TEXTS as ASSEMBLY } from '../../assembly/data/texts.ts';
 import { TEXTS as DICTATION } from '../../dictation/data/texts.ts';
-import { TEXTS as CORPORAL } from '../../corporal/data/texts.ts';
 import { TEXTS as LIAR } from '../../liar/data/texts.ts';
 import { TEXTS as BOMB } from '../../bomb/data/texts.ts';
 import { TEXTS as PLANES } from '../../planes/data/texts.ts';
@@ -14,7 +13,6 @@ import { TEXTS as PALANT } from '../../palant/data/texts.ts';
 import { TEXTS as SZLABAN } from '../../szlaban/data/texts.ts';
 import { TEXTS as POCZTA } from '../../poczta/data/texts.ts';
 import { TEXTS as LOPATA } from '../../lopata/data/texts.ts';
-import { TEXTS as HANDCAR } from '../../handcar/data/texts.ts';
 import { TEXTS as SCRAP } from '../../scrap/data/texts.ts';
 import { TEXTS as JUNK } from '../../junk/data/texts.ts';
 import { TEXTS as CREW } from '../../crew/data/texts.ts';
@@ -30,10 +28,10 @@ import { TEXTS as SWAP } from '../../swap/data/texts.ts';
 import { TEXTS as VIP } from '../../vip/data/texts.ts';
 import { TEXTS as WORKSHOP } from '../../workshop/data/texts.ts';
 
-export type MinigameKey = 'one-bullet' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'auction' | 'corporal' | 'bomb' | 'planes' | 'junk' | 'liar' | 'heroes' | 'nail' | 'scrap' | 'submarine' | 'handcar' | 'fog' | 'palant' | 'szlaban' | 'poczta' | 'lopata';
+export type MinigameKey = 'one-bullet' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'auction' | 'bomb' | 'planes' | 'junk' | 'liar' | 'heroes' | 'nail' | 'scrap' | 'submarine' | 'fog' | 'palant' | 'szlaban' | 'poczta' | 'lopata';
 
 /** Czego minigra wymaga. Losowanie najpierw daje po jednej z każdego rodzaju, żeby każdy trafił na coś dla siebie. */
-export type Kind = 'shooting' | 'driving' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs' | 'bluffing' | 'puzzling' | 'handling' | 'teaming' | 'fixing' | 'dealing' | 'sneaking' | 'reading' | 'flying' | 'hiding' | 'smashing' | 'building' | 'reacting' | 'sinking' | 'chasing' | 'listening' | 'batting' | 'jumping' | 'sorting' | 'nerves';
+export type Kind = 'shooting' | 'driving' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs' | 'bluffing' | 'puzzling' | 'handling' | 'teaming' | 'fixing' | 'dealing' | 'reading' | 'flying' | 'hiding' | 'smashing' | 'building' | 'reacting' | 'sinking' | 'listening' | 'batting' | 'jumping' | 'sorting' | 'nerves';
 
 type Entry = { key: MinigameKey; kind: Kind; name: string; how: string; controls: readonly { keys: readonly string[]; text: string }[] };
 
@@ -55,14 +53,12 @@ export const MINIGAMES: readonly Entry[] = [
   { key: 'vip', kind: 'teaming', name: VIP.title, how: `${VIP.lead} ${VIP.scoring}`, controls: VIP.controls },
   { key: 'workshop', kind: 'fixing', name: WORKSHOP.title, how: `${WORKSHOP.lead} ${WORKSHOP.scoring}`, controls: WORKSHOP.controls },
   { key: 'auction', kind: 'dealing', name: AUCTION.title, how: `${AUCTION.lead} ${AUCTION.scoring}`, controls: AUCTION.controls },
-  { key: 'corporal', kind: 'sneaking', name: CORPORAL.title, how: `${CORPORAL.lead} ${CORPORAL.scoring}`, controls: CORPORAL.controls },
   { key: 'liar', kind: 'bluffing', name: LIAR.title, how: LIAR.lead, controls: LIAR.controls },
   { key: 'bomb', kind: 'reading', name: BOMB.title, how: BOMB.lead, controls: BOMB.controls },
   { key: 'planes', kind: 'flying', name: PLANES.title, how: PLANES.lead, controls: PLANES.controls },
   { key: 'heroes', kind: 'smashing', name: HEROES.title, how: HEROES.lead, controls: HEROES.controls },
   { key: 'nail', kind: 'reacting', name: NAIL.title, how: `${NAIL.lead} ${NAIL.scoring}`, controls: NAIL.controls },
   { key: 'submarine', kind: 'sinking', name: SUBMARINE.title, how: `${SUBMARINE.lead} ${SUBMARINE.scoring}`, controls: SUBMARINE.controls },
-  { key: 'handcar', kind: 'chasing', name: HANDCAR.title, how: `${HANDCAR.lead} ${HANDCAR.scoring}`, controls: HANDCAR.controls },
   { key: 'fog', kind: 'listening', name: FOG.title, how: `${FOG.lead} ${FOG.scoring}`, controls: FOG.controls },
   { key: 'palant', kind: 'batting', name: PALANT.title, how: `${PALANT.lead} ${PALANT.scoring}`, controls: PALANT.controls },
   { key: 'szlaban', kind: 'jumping', name: SZLABAN.title, how: `${SZLABAN.lead} ${SZLABAN.scoring}`, controls: SZLABAN.controls },

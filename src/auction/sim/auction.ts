@@ -1,6 +1,6 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { DEEDS, RULES, STEP, type Deed } from '../data/rules.ts';
-import { kindOf, OF_KIND, THINGS } from '../data/things.ts';
+import { extraOf, kindOf, OF_KIND, SORTS, THINGS } from '../data/things.ts';
 import type { AuctionState, Crate, Input, Player } from './types.ts';
 
 export const IDLE_INPUT: Input = { act: false, what: 0, which: 0 };
@@ -22,12 +22,12 @@ export const roundsFor = (players: number): number => (cratesFor(players) <= RUL
 
 export function createAuction(players: number, seed: number): AuctionState {
   const state: AuctionState = {
-    version: 3, tick: 0, phase: 'pack', phaseAt: 0, phaseEndsAt: RULES.firstPackTicks, round: 0, rounds: roundsFor(players), ring: [], crates: [], order: [], lot: 0, seen: 0, price: 0, leader: -1,
+    version: 4, tick: 0, phase: 'pack', phaseAt: 0, phaseEndsAt: RULES.firstPackTicks, round: 0, rounds: roundsFor(players), ring: [], crates: [], order: [], lot: 0, seen: 0, price: 0, leader: -1,
     shoes: [], players: [], sales: [], rng: seed | 0, events: [],
   };
   state.ring = shuffle(state, Array.from({ length: players }, (_, i) => i));
   state.players = Array.from({ length: players }, () => ({
-    cash: RULES.cash, ready: false, boots: RULES.boots, dazedUntil: 0, duckUntil: 0, duckAt: 0, earned: 0, gained: 0, scrapped: 0, dumped: 0, hits: 0, bruises: 0, stethoscope: false, sick: 0,
+    cash: RULES.cash, client: 0, ready: false, boots: RULES.boots, dazedUntil: 0, duckUntil: 0, duckAt: 0, earned: 0, gained: 0, scrapped: 0, dumped: 0, hits: 0, bruises: 0, stethoscope: false, sick: 0,
   }));
   deal(state);
   return state;
@@ -54,7 +54,10 @@ function deal(state: AuctionState): void {
     return { owners: n >= RULES.pairsFrom ? [2 * i, 2 * i + 1].filter((k) => k < n).map(seat) : [seat(i)], stock, slots: Array<number>(RULES.slots).fill(-1) };
   });
   state.order = shuffle(state, state.crates.map((_, i) => i));
-  for (const p of state.players) Object.assign(p, { ready: false, dazedUntil: 0 });
+  // Klienci rozchodzą się po równo, więc ten sam trafia się najwyżej kilku osobom.
+  const clients = shuffle(state, SORTS.map((_, i) => i));
+  const line = shuffle(state, state.players.map((_, i) => i));
+  line.forEach((id, i) => Object.assign(state.players[id]!, { ready: false, dazedUntil: 0, client: clients[i % clients.length]! }));
   state.events.push({ type: 'pack', round: state.round });
 }
 
@@ -65,9 +68,12 @@ export const onTable = (state: AuctionState): Crate => state.crates[state.order[
 export const isMine = (crate: Crate, player: number, slot: number): boolean => crate.owners[slot % crate.owners.length] === player;
 export const itemsOf = (crate: Crate): number[] => crate.slots.map((i) => crate.stock[i] ?? -1);
 const worth = (items: readonly number[]): number => items.reduce((sum, item) => sum + (THINGS[item]?.value ?? 0), 0);
-/** Ile razem warte jest to, co już wyszło ze skrzyni. */
-export const shownOf = (state: AuctionState): number => worth(itemsOf(onTable(state)).slice(0, state.seen));
-export const worthOf = (crate: Crate): number => worth(itemsOf(crate));
+/** Ile dopłaci klient tego gracza za to, co już wyszło ze skrzyni. */
+export const bonusOf = (state: AuctionState, player: number): number => extraOf(itemsOf(onTable(state)).slice(0, state.seen), state.players[player]!.client);
+/** Ile dla tego gracza warte jest to, co już wyszło ze skrzyni, razem z dopłatą klienta. */
+export const shownOf = (state: AuctionState, player: number): number => worth(itemsOf(onTable(state)).slice(0, state.seen)) + bonusOf(state, player);
+/** Ile cała skrzynia warta jest w skupie, a ile dla kogoś z takim klientem. */
+export const worthOf = (crate: Crate, client = -1): number => worth(itemsOf(crate)) + extraOf(itemsOf(crate), client);
 /** Za ile skup weźmie to, co zostało w domu. */
 export const leftOf = (crate: Crate): number => worth(crate.stock.filter((_, i) => !crate.slots.includes(i))) * RULES.scrap;
 
@@ -228,13 +234,14 @@ function settle(state: AuctionState): void {
     p.scrapped += scrapped;
     if (buyer >= 0) p.dumped += items.filter((item) => kindOf(item) === 3).length;
   }
+  const gets = buyer < 0 ? inside : worthOf(crate, state.players[buyer]!.client);
   if (buyer >= 0) {
     const p = state.players[buyer]!;
-    p.cash += inside - price;
-    p.gained += inside - price;
+    p.cash += gets - price;
+    p.gained += gets - price;
   }
-  state.sales.push({ round: state.round, owners: [...crate.owners], items, price, buyer, worth: inside });
-  state.events.push({ type: 'count', buyer, price, worth: inside });
+  state.sales.push({ round: state.round, owners: [...crate.owners], items, price, buyer, worth: gets });
+  state.events.push({ type: 'count', buyer, price, worth: gets });
 }
 
 /** Miejsca od 1. Przy tej samej gotówce miejsce jest to samo. */

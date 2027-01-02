@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Look } from '../../game/shell.ts';
 import { GENERALS } from '../../data/generals.ts';
-import { horizon } from '../../handcar/ui/scenery.ts';
+import { horizon } from '../../ui/horizon.ts';
 import { Bits } from '../../scrap/ui/bits.ts';
 import { fieldSky, lightField } from '../../ui/field.ts';
 import { Art, Figure } from '../../ui/figure.ts';

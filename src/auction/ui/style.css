@@ -36,6 +36,13 @@
 .pool .gone { opacity: 0.38; }
 .pool .gone::after { content: ''; position: absolute; left: -2px; right: -2px; top: 50%; height: 3px; border-radius: 2px; background: #fff; rotate: -38deg; }
 
+/* Tajny klient: złoty, bo to wskazówka tylko dla Ciebie. */
+.client { left: 18px; top: 118px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; padding: 5px 13px 7px 8px; border: 3px solid var(--ink); border-radius: 11px; background: var(--gold); color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.2; }
+.client.packs { left: 50%; top: auto; bottom: 150px; justify-content: center; width: max-content; max-width: min(430px, 36vw); translate: -50% 0; text-align: center; }
+.client b, .client strong { font-weight: 900; }
+.client small { flex-basis: 100%; font-size: 14px; font-weight: 600; }
+.sort { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 7px; background: var(--ink); color: var(--gold); }
+
 /* Pakowanie: po lewej zapas, po prawej skrzynia od wierzchu do dna. */
 .stock, .slots { top: 76px; padding: 10px 12px 12px; border: 3px solid var(--ink); border-radius: 13px; background: var(--paper); color: var(--ink); }
 .stock { left: 18px; width: min(372px, 29vw); }
@@ -72,6 +79,9 @@
 .tag { left: 0; top: 0; display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 62px; padding: 3px 4px 5px; border: 3px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink); text-align: center; line-height: 1.1; }
 .tag b { font-size: min(15px, 1.17vw); font-weight: 800; text-wrap: balance; }
 .tag strong { font-size: 21px; font-weight: 900; font-variant-numeric: tabular-nums; }
+/* Rzecz, za którą dopłaci Twój klient. */
+.tag em { padding: 0 7px 1px; border-radius: 6px; background: var(--ink); color: var(--gold); font-size: 17px; font-style: normal; font-weight: 900; white-space: nowrap; }
+.tag.wanted { box-shadow: 0 0 0 4px var(--gold); }
 .tag.shut { border-style: dashed; background: #2b2430c9; color: #fff; }
 .tag.shut b { font-size: 13.5px; }
 .tag.shut strong { font-size: 17px; }
@@ -88,6 +98,7 @@
 .bid.leads { box-shadow: 0 0 0 5px #6fd08c; }
 .bid small { display: block; font-size: 14px; font-weight: 700; line-height: 1.25; }
 .seen > strong { font-size: 27px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.seen .pays { font-weight: 800; color: #7a5200; }
 .price { display: grid; gap: 7px; }
 .now { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; }
 .now > strong { font-size: 46px; font-weight: 900; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }

@@ -6,7 +6,6 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 |---|---|
 | Wielka ucieczka, Złoty interes | Autorowi się podobają. Rozpisane niżej, na później |
 | Komisja lekarska, Cyrk garnizonowy | Autorowi się podobają. Następne do zrobienia |
-| Drugie osiem pomysłów z 2 stycznia: Z liścia, Żonglerka granatami, Swój czy wróg i inne | Czekają na wybór autora |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
@@ -22,7 +21,7 @@ Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 | Złoty interes | Dobry. Ryzyko widać na linie dźwigu |
 | Poczta wojskowa | Zrobiona, ale jako jedna wspólna taśma, a nie zwrotnice |
 | Wielki przekręt | Warty rozwinięcia: oszukujesz, gdy sędzia nie patrzy |
-| Napad na bank | Po przeróbce Chowanego i przy Kapralu byłoby to trzecie wynoszenie łupu |
+| Napad na bank | Po przeróbce Chowanego byłoby to drugie wynoszenie łupu, a Kapral patrzy za to wyleciał |
 | Katapulta, Minister finansów, Ryby głosu nie mają, Ostatnia promocja | Nie. Katapulta to Golf, reszta to granie obok siebie |
 
 ## Wielka ucieczka (kopanie i kradzież)
@@ -88,21 +87,6 @@ Autor wybrał je 2 stycznia z ośmiu pomysłów: „tylko 1 i 4 mi się podoba�
 
 # Autor nie zdecydował
 
-## Drugie osiem pomysłów z 2 stycznia, wieczór
-
-Z pierwszej ósemki autorowi spodobały się tylko Komisja lekarska i Cyrk garnizonowy, więc te są podobne: jeden prosty ruch, refleks albo pewna ręka i śmieszny obrazek. Claude poleca pierwsze trzy.
-
-| | Minigra | Cel i sterowanie | Jak się przeszkadza | Dlaczego się nie znudzi | Praca |
-|---|---|---|---|---|---|
-| 1 | **Z liścia** | Jak dziecięce „łapki”, tylko po mordzie. Dwóch naprzeciwko siebie, jeden bije, drugi się uchyla. Jeden klawisz. Co chwilę inny przeciwnik | Udajesz zamach. Kto uchyli się przed zmyłką, ten dostaje darmowego liścia | Gra się przeciw człowiekowi, a nie przeciw maszynie. Widać, kto się boi | Mała. Przy nieparzystej liczbie osób trójka w kółku |
-| 2 | **Żonglerka granatami** | Trzy klawisze, trzy tory i granaty, które trzeba podbijać, zanim spadną. Co dziesięć sekund dochodzi kolejny. Kto upuści trzy, wylatuje | Mocne podbicie przerzuca granat do sąsiada | Coraz szybciej, a przy końcu wszyscy dorzucają prowadzącemu | Mała. Pilnować, żeby nie była drugim Palantem |
-| 3 | **Swój czy wróg** | Strzelnica z dziesięciorgiem drzwi. Otwierają się na ułamek sekundy: szpieg, generał, krowa z wąsami albo pani Halinka z herbatą. Kto pierwszy trafi szpiega, bierze punkt | Cele są wspólne, a strzałem w lampę gasi się światło na cudzej połowie | Przebrania są coraz lepsze. Za trafienie Halinki stoi się pod ścianą, aż skończy krzyczeć | Średnia |
-| 4 | **Słup po kiełbasę** | Festyn i natłuszczony słup. A i D na zmianę w równym rytmie, a kto się spieszy, zjeżdża. Kto pierwszy zerwie kiełbasę | Łapiesz za nogę tego nad sobą albo nadeptujesz na palce temu pod sobą | Słup co rundę jest inny: mokry, kręci się albo się chwieje | Mała |
-| 5 | **Pod prądem** | Prowadzisz myszą pętelkę po pogiętym drucie. Dotkniesz i kopie prądem, aż widać szkielet | Co odcinek puszczasz prąd na cudzy drut, który zaczyna drgać | Za każdym razem inny drut, coraz ciaśniejszy | Mała |
-| 6 | **Korek** | Sylwester w kantynie. Trzęsiesz butelką, celujesz i strzelasz korkiem w cudze czapki. Kto trzęsie za długo, dostaje w twarz własnym szampanem | Wszyscy strzelają do wszystkich, a spacja to unik pod stół | Każda runda to gra w cykora: strzelić słabo teraz czy mocno za chwilę | Średnia |
-| 7 | **Golibroda** | Golisz rekruta brzytwą przed apelem. Za wolno, nie zdążysz, za szybko, zacinasz. Ocenia kapral | Trącasz sąsiada łokciem, a rekrut czasem kicha | Inne gęby, brody i wąsy, których nie wolno ruszyć | Średnia |
-| 8 | **Stołki** | Orkiestra gra, wszyscy chodzą dookoła, a gdy przestanie, siadasz. Stołków jest zawsze za mało | Wykopujesz stołek spod kogoś, a orkiestra czasem tylko udaje, że skończyła | Każdy zna zasady, a w szesnaście osób robi się kocioł | Średnia |
-
 ## Sześć propozycji do rozważenia
 
 - **8. Napad na bank.** Wszyscy plądrują jeden skarbiec. Im więcej niesiesz, tym wolniej biegniesz. Możesz odłożyć łup w aucie albo zaryzykować kolejny kurs. Rywale mogą zatrzasnąć ci drzwi przed nosem, uruchomić alarm i ukraść łup. Wygrywa ten, kto wywiezie najwięcej przed końcem ewakuacji.
@@ -125,7 +109,8 @@ Z pierwszej ósemki autorowi spodobały się tylko Komisja lekarska i Cyrk garni
 | Pomysł | Dlaczego |
 |---|---|
 | Kabel (jak „Achtung, die Kurve!”), Koszary do rozbiórki, Kelnerzy, Śnieżna kula, Bimbrownia, Przeciąganie liny | 2 stycznia, wieczór: z ośmiu pomysłów „tylko 1 i 4 mi się podoba” |
-| Drezyna i Kapral patrzy | Były w grze. 2 stycznia, wieczór: „drezyny wypierdalamy i kapral też” |
+| Z liścia (łapki), Żonglerka granatami, Swój czy wróg (strzelnica z drzwiami), Słup po kiełbasę, Pod prądem (pętelka po drucie), Korek (szampan), Golibroda, Stołki | 2 stycznia, wieczór: „żadne” |
+| Drezyna i Kapral patrzy | Były w grze. 2 stycznia, wieczór: „drezyny wypierdalamy i kapral też”. Kod jest w commicie `cb1a39c` (`src/handcar`, `src/corporal`) |
 | Curling generałami, kara dla ostatniego (wiadro i korona), powtórki śmierci, skrzynia otwierana łomem w takt chrapania | Autor odrzucił 2 stycznia |
 | Desant, także w wersji „za mało spadochronów” | „desant wyjebać” |
 | Na pełnej petardzie (wózki) | Była w grze jeden dzień: „nie było frajdy, ani nie było to trudne, bez celu” |
@@ -159,6 +144,6 @@ Autor chce tylu minigier, żeby każdy zawsze miał w czym wygrać. Losowanie na
 | Granie w parze albo w drużynie | Załoga, Zamach na ministra |
 | Majsterkowanie i sprawne ręce | Warsztat, Składanie broni |
 | Łamigłówka i liczenie | Enigma, Przetarg |
-| Mocne nerwy i skradanie | Desant, Kapral patrzy, Chowany w graty, Łopatą w łeb |
+| Mocne nerwy i skradanie | Chowany w graty, Łopatą w łeb |
 | Czysty refleks | Ostatni gwóźdź, Palant, Poczta wojskowa |
 | Słuch | nic |

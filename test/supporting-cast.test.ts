@@ -1,25 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { guardModel, guardTurn, poseGuard } from '../src/corporal/ui/models.ts';
-import { RULES } from '../src/corporal/data/rules.ts';
 import { posePrivate, privateModel } from '../src/nail/ui/models.ts';
 import { cowModel, poseCow } from '../src/snipers/ui/models.ts';
-
-test('kapral nie zdradza zmyłki głową, gazetą ani latarką', () => {
-  const a = guardModel(), b = guardModel();
-  const turn = (g: typeof a, t: number, fake: boolean) => {
-    const part = guardTurn('turn', t, fake);
-    const lit = poseGuard(g, 'turn', t, part, Math.PI * (0.5 - part), t * 1000 / 60, false);
-    g.root.updateMatrixWorld();
-    return [lit, g.paper.visible, g.neck.matrixWorld.toArray(), g.torch.matrixWorld.toArray()];
-  };
-  for (let t = 0; t <= RULES.watch.feint / 2; t += 0.25) assert.deepEqual(turn(a, t, false), turn(b, t, true));
-  assert.equal(guardTurn('turn', RULES.watch.warn, false), 1);
-  assert.ok(guardTurn('turn', RULES.watch.feint, true) < 0.001);
-  assert.equal(poseGuard(a, 'away', 0, 0, 0, 0, true), false);
-  assert.ok(!a.torch.visible && a.paper.visible);
-});
 
 test('szeregowy kuli się po zamachu, hełm osiada, a przy ograniczonym ruchu zostaje tylko zamknięcie oczu', () => {
   const man = privateModel();

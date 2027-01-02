@@ -2,7 +2,6 @@ import type { MinigameKey } from '../campaign/data/minigames.ts';
 import { AUCTION } from '../auction/sim/online.ts';
 import { ASSEMBLY } from '../assembly/sim/online.ts';
 import { DICTATION } from '../dictation/sim/online.ts';
-import { CORPORAL } from '../corporal/sim/online.ts';
 import { LIAR } from '../liar/sim/online.ts';
 import { BOMB } from '../bomb/sim/online.ts';
 import { PLANES } from '../planes/sim/online.ts';
@@ -14,7 +13,6 @@ import { PALANT } from '../palant/sim/online.ts';
 import { SZLABAN } from '../szlaban/sim/online.ts';
 import { POCZTA } from '../poczta/sim/online.ts';
 import { LOPATA } from '../lopata/sim/online.ts';
-import { HANDCAR } from '../handcar/sim/online.ts';
 import { SCRAP } from '../scrap/sim/online.ts';
 import { JUNK } from '../junk/sim/online.ts';
 import { CREW } from '../crew/sim/online.ts';
@@ -33,4 +31,4 @@ import { WORKSHOP } from '../workshop/sim/online.ts';
 import type { AnyRules } from './rules.ts';
 
 /** Zasady każdej minigry dla serwera. */
-export const RULES: Record<MinigameKey, AnyRules> = { 'one-bullet': ONE_BULLET, swap: SWAP, loop: LOOP, parade: PARADE, rally: RALLY, snipers: SNIPERS, portrait: PORTRAIT, dictation: DICTATION, exam: EXAM, crew: CREW, smuggle: SMUGGLE, enigma: ENIGMA, assembly: ASSEMBLY, vip: VIP, workshop: WORKSHOP, auction: AUCTION, corporal: CORPORAL, junk: JUNK, planes: PLANES, heroes: HEROES, nail: NAIL, submarine: SUBMARINE, handcar: HANDCAR, fog: FOG, scrap: SCRAP, bomb: BOMB, liar: LIAR, palant: PALANT, szlaban: SZLABAN, poczta: POCZTA, lopata: LOPATA };
+export const RULES: Record<MinigameKey, AnyRules> = { 'one-bullet': ONE_BULLET, swap: SWAP, loop: LOOP, parade: PARADE, rally: RALLY, snipers: SNIPERS, portrait: PORTRAIT, dictation: DICTATION, exam: EXAM, crew: CREW, smuggle: SMUGGLE, enigma: ENIGMA, assembly: ASSEMBLY, vip: VIP, workshop: WORKSHOP, auction: AUCTION, junk: JUNK, planes: PLANES, heroes: HEROES, nail: NAIL, submarine: SUBMARINE, fog: FOG, scrap: SCRAP, bomb: BOMB, liar: LIAR, palant: PALANT, szlaban: SZLABAN, poczta: POCZTA, lopata: LOPATA };

@@ -5,7 +5,6 @@ import { MINIGAMES, type MinigameKey } from '../campaign/data/minigames.ts';
 import { openCampaign } from '../campaign/ui/main.ts';
 import { openAssembly } from '../assembly/ui/main.ts';
 import { openDictation } from '../dictation/ui/main.ts';
-import { openCorporal } from '../corporal/ui/main.ts';
 import { openLiar } from '../liar/ui/main.ts';
 import { openBomb } from '../bomb/ui/main.ts';
 import { openPlanes } from '../planes/ui/main.ts';
@@ -17,7 +16,6 @@ import { openPalant } from '../palant/ui/main.ts';
 import { openSzlaban } from '../szlaban/ui/main.ts';
 import { openPoczta } from '../poczta/ui/main.ts';
 import { openLopata } from '../lopata/ui/main.ts';
-import { openHandcar } from '../handcar/ui/main.ts';
 import { openScrap } from '../scrap/ui/main.ts';
 import { openJunk } from '../junk/ui/main.ts';
 import { openCrew } from '../crew/ui/main.ts';
@@ -47,7 +45,7 @@ import type { Minigame, MinigameResult, OpenMinigame, Party } from './minigame.t
 import { photoOf } from './photos.ts';
 import { Stages } from './stages.ts';
 
-const OPEN: Record<MinigameKey, OpenMinigame> = { 'one-bullet': openOneBullet, swap: openSwap, loop: openLoop, parade: openParade, rally: openRally, snipers: openSnipers, portrait: openPortrait, dictation: openDictation, exam: openExam, crew: openCrew, smuggle: openSmuggle, enigma: openEnigma, assembly: openAssembly, vip: openVip, workshop: openWorkshop, auction: openAuction, corporal: openCorporal, junk: openJunk, planes: openPlanes, heroes: openHeroes, nail: openNail, submarine: openSubmarine, handcar: openHandcar, fog: openFog, scrap: openScrap, bomb: openBomb, liar: openLiar, palant: openPalant, szlaban: openSzlaban, poczta: openPoczta, lopata: openLopata };
+const OPEN: Record<MinigameKey, OpenMinigame> = { 'one-bullet': openOneBullet, swap: openSwap, loop: openLoop, parade: openParade, rally: openRally, snipers: openSnipers, portrait: openPortrait, dictation: openDictation, exam: openExam, crew: openCrew, smuggle: openSmuggle, enigma: openEnigma, assembly: openAssembly, vip: openVip, workshop: openWorkshop, auction: openAuction, junk: openJunk, planes: openPlanes, heroes: openHeroes, nail: openNail, submarine: openSubmarine, fog: openFog, scrap: openScrap, bomb: openBomb, liar: openLiar, palant: openPalant, szlaban: openSzlaban, poczta: openPoczta, lopata: openLopata };
 
 await loadFont();
 loadOwn();

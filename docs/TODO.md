@@ -1,19 +1,18 @@
 # Do zrobienia
 
-Stan na 2 stycznia 2027. Gra ma 31 minigry, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
+Stan na 2 stycznia 2027. Gra ma 29 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
 Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 26 minigrach](MECHANIKI.md), [UI na PC](UI-PC.md), [czas i decyzje](AUDYT-CZASU.md), [rewanż](ZAANGAZOWANIE.md). To propozycje, a nie ustalenia. Ustalone jest to, co niżej.
 
-## Czeka na „działaj” (2 stycznia, wieczór)
+## Teraz, po „rób, co jest do zrobienia” (2 stycznia, wieczór)
 
-Autor napisał i poprosił, żeby to **tylko uporządkować**, więc w grze nic się jeszcze nie zmieniło.
-
-| Kolejność | Co | Słowa autora | Propozycja |
+| Kolejność | Co | Słowa autora | Stan |
 |---|---|---|---|
-| 1 | Wyrzucić Drezynę i Kaprala | „drezyny wypierdalamy i kapral też” | **Postanowione.** Zostanie 29 minigier. Uwaga na zależności: Artyleria bierze horyzont z `handcar/ui/scenery.ts`, a `test/supporting-cast.test.ts` wartownika z `corporal/ui/models.ts`. Znikają też dwie rzeczy ze sklepu i kwestie Halinki. Numer commita z kodem wpisać do `IDEAS.md` |
-| 2 | Zawody snajperskie: krowy i dym | „znerfić te krowy i dym jeszcze bardziej, bo to wkurwia tylko” | Pomiar w 8 osób: krowy idą 5 razy po 14,5 s, czyli ponad połowę z 132 sekund strzelania, a w dymie każdy siedzi dodatkowe 32 s. Ma być: dym 2,5 s dla każdego, dwie szybkie krowy przez 5–6 s, bez karnych punktów, a beczka i dzwon stoją tylko raz na każdą broń. Razem około 20 s zamiast 100 |
-| 3 | Przetarg: kupowanie ma się opłacać | „w przetargu nie ma sensu kupować” | Pomiar w 8 osób: skrzynia kosztuje średnio 614 zł, a jest warta 521, na 58% zakupów się traci, a kto nic nie kupuje, kończy z kasą powyżej średniej (1677 zł przy 1575). Powód: skrzynia jest dla wszystkich warta tyle samo, więc bierze ją ten, kto się najbardziej pomyli. Ma być: **każdy ma tajnego klienta**, który za jeden rodzaj rzeczy (broń, żarcie, złom, błyskotki) płaci podwójnie, więc ta sama skrzynia jest dla każdego warta co innego. Do tego dwa kłopoty w zapasie zamiast trzech, a boty przestają przepłacać. Cel: zarobek na około 60% zakupów, a `seller` (nic nie kupuje) poniżej średniej |
-| 4 | Nowe minigry | „podaj więcej pomysłów na minigry” | Wybrane: **Komisja lekarska** i **Cyrk garnizonowy** (opis w [`IDEAS.md`](IDEAS.md#komisja-lekarska-i-cyrk-garnizonowy)). Potem „podaj więcej”, więc jest [drugie osiem](IDEAS.md#drugie-osiem-pomysłów-z-2-stycznia-wieczór). Autor wybiera |
+| 1 | Wyrzucić Drezynę i Kaprala | „drezyny wypierdalamy i kapral też” | **Zrobione.** Kod jest w commicie `cb1a39c` |
+| 2 | Zawody snajperskie: krowy i dym | „znerfić te krowy i dym jeszcze bardziej, bo to wkurwia tylko” | **Zrobione.** Razem około 24 s na partię zamiast 100. Opis w `src/snipers/CLAUDE.md` |
+| 3 | Przetarg: kupowanie ma się opłacać | „w przetargu nie ma sensu kupować” | **Zrobione.** Każdy ma tajnego klienta. Zarabia się na 60% zakupów zamiast na 40%. Opis w `src/auction/CLAUDE.md` |
+| 4 | Cyrk garnizonowy | „tylko 1 i 4 mi się podoba” | Następne. Projekt w [`IDEAS.md`](IDEAS.md#cyrk-garnizonowy) |
+| 5 | Komisja lekarska | „tylko 1 i 4 mi się podoba” | Po Cyrku. Projekt w [`IDEAS.md`](IDEAS.md#komisja-lekarska) |
 
 ## Uwagi autora z 2 stycznia, po graniu
 
@@ -32,7 +31,7 @@ Autor się zgodził i poszedł spać: „pracuj dalej, dopóki nie zrobisz wszys
 | 2 | Rytm jak przy pompie z Okrętu | „podoba mi się to pompowanie komuś, zobacz, gdzie możemy coś podobnego dodać” | **Zrobione.** Warsztat: koło się pompuje, a cudze można przepompować, aż pęknie. Złomy: po mocnym trafieniu gaśnie silnik i odpala się go korbą |
 | 3 | Nagranie przy zgłaszaniu gotowości | „może nie takie coś, ale fajnie by było może jakieś nagranie, czy coś, co pokaże się, jak się zgłasza gotowość” | **Zrobione.** Siedem sekund prawdziwej gry na karcie z zasadami, w pętli, bez dźwięku. Ściąga się tylko ten z wylosowanej minigry |
 | 4 | Przetarg „Wciśnij mi złom” | zgoda | **Zrobione.** Każdy pakuje skrzynię, pisze na niej prawdę albo kłamstwo i licytuje trzy cudze naraz. Opis w `src/auction/CLAUDE.md` |
-| 5 | Drezyna | zgoda | **Zrobione.** Nowa minigra `handcar`. Opis w `src/handcar/CLAUDE.md` |
+| 5 | Drezyna | zgoda | **Zrobione.** Była nowa minigra `handcar`, ale wyleciała tego samego dnia |
 | 6 | Artyleria na ślepo | zgoda | **Zrobione.** Nowa minigra `fog`. Opis w `src/fog/CLAUDE.md` |
 | 9 | Większe mapy na 16 osób | „potrzebujemy większych map minigier na 16 osób” | **Zrobione.** Od dziewięciu osób większe są: Nadgenerałowie, Wojna złomów, Jeden nabój, Chowany w graty, Kapral patrzy, Dwupłatowce, Zamiana, Drift, Zamach i Załoga. Pętla, Drezyna, Okręt, Warsztat, Snajperzy, Artyleria i Kto tu jest człowiekiem rosły już wcześniej. Do ośmiu osób nic się nie zmieniło |
 | 10 | Zręcznościówki jak w Pummel Party | „podobają mi się takie zręcznościówki”, „możesz dodać wszystkie” | **Zrobione.** Palant, Szlaban, Poczta wojskowa i Łopatą w łeb. Opis każdej jest w jej `CLAUDE.md` |
@@ -82,9 +81,8 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 - **Bez botów w trzy i cztery osoby:** czy na mapie jest dość miejsca do kłótni i które minigry są w tylu osobach za puste.
 - **Palant, Szlaban, Poczta wojskowa i Łopatą w łeb:** autor: „fajne, podobają mi się”. Zostaje zapytać w kilka osób, czy tempo jest w sam raz, czy widać, kiedy kliknąć, i czy odpadnięci się nie nudzą.
-- **Drezyna:** nikt z ludzi jeszcze w nią nie grał. Czy pompowanie do taktu bawi i czy pociąg nie zjada za szybko.
 - **Nowa Artyleria na ślepo:** liczniki, strzałki i linie na mapie już znikły. Czy teraz nie za trudno na początku, czy żar na horyzoncie wystarcza, żeby zapamiętać kierunek, i czy akta na końcu śmieszą.
-- **Nowy Przetarg:** czy blef z kolejnością w skrzyni bawi ludzi i czy jedna skrzynia wystarcza na osiem osób.
+- **Przetarg z tajnym klientem:** czy teraz chce się kupować, czy widać, za co klient dopłaca, i czy ktoś zgaduje cudzych klientów. Do tego czas na pakowanie (28 sekund za pierwszym razem).
 - **Dźwięki ciosów w Nadgenerałach:** czy po zmianie brzmią naturalnie. Tego nie da się zmierzyć.
 - **Dziwna runda:** czy co trzecia to w sam raz, które utrudnienie denerwuje, a nie śmieszy, i czy w ciemności coś widać.
 - **Zakłady:** czy ktoś stawia i czy reszta się czepia tego, na kogo postawiono najwięcej.
@@ -102,9 +100,6 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - **Chowany w graty od nowa:** czy wynoszenie łupu wciąga dłużej niż trzy rundy, czy dwóch szukających to nie za dużo i czy w magazynie bez prądu cokolwiek widać.
 - Dwupłatowce od nowa: czy lot za myszą jest wygodny i czy widać, komu co odpadło.
 - Rozbrajanie bomby od nowa: czy instrukcja nie jest za trudna na 75 sekund i czy psikusy nie denerwują za bardzo.
-- Desant: gęsi i wiatr. Czy jest już wystarczająco trudny i czy widać klucz, zanim się w niego wpadnie.
-- Kapral patrzy: czy da się zdążyć stanąć i czy pchanie nie jest za mocne.
-- **Przetarg od nowa:** czy na pakowanie jest dość czasu (28 sekund za pierwszym razem), czy tempo dziesięciu sekund na skrzynię jest dobre i czy chce się zagrać jeszcze raz.
 - Apel z medalami w 3D: czy nie trwa za długo (około półtorej minuty w 8 osób, jest „Przyspiesz”) i czy widać, kto kogo przeskoczył.
 - Przebieralnia: nowe czapki, wąsy, nosy, buty, wzory munduru i bronie.
 - **Zamach na ministra:** czy snajper na dachu się nie nudzi, czy okno nie jest za łatwe i czy z planowania wiadomo, co kliknąć. Od projektu różnią się dwie rzeczy: bomba jest w kartonie po torcie, a sobowtór wychodzi ze studzienki.
@@ -113,7 +108,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Enigma: kolory na własnych próbach.
 - Składanie broni: zielony cień, lista części, odkładanie prawym przyciskiem.
 - Przemyt po przeróbce na prześwietlenie.
-- Zawody snajperskie: co partię inna broń.
+- Zawody snajperskie: czy krótszy dym i dwie szybkie krowy jeszcze śmieszą i już nie wkurzają.
 - Załoga: dwie dźwignie i ładowanie klawiszami.
 - Czołg w Drifcie na rozkaz (dawny Rajd) po osłabieniu i koniec zaraz za metą.
 

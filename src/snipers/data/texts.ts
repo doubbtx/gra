@@ -20,7 +20,7 @@ export const TEXTS = {
   hintBreath: 'Shift wstrzymuje oddech i luneta przestaje się bujać.',
   rearm: 'Zmiana broni!',
   smoked: (by: string) => `Dym! Beczkę trafia ${by}`,
-  youSmoked: 'Dym leci na rywali. Najdłużej posiedzi w nim prowadzący.',
+  youSmoked: 'Dym leci na rywali',
   cows: (by: string) => `Krowy! W dzwon trafia ${by}`,
   youRang: 'Krowy idą, ale nie do Ciebie',
   cowHit: 'Krowa nie jest celem!',

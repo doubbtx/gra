@@ -67,12 +67,12 @@ export const RULES = {
   /** Złoty krasnal chodzi po końcu łąki przez ostatnie `last` ticków i jest wart dwa razy tyle, co najdalszy rząd. */
   gold: { last: 20 * TICKS_PER_SECOND, points: 16, speed: 2.2, roam: 45, nearer: 55 },
 
-  /** Cele na złość. Pierwszy raz stają po `first` tickach, a po trafieniu wracają po `from`–`to`. */
-  spite: { points: 1, near: 130, far: 300, first: [12 * TICKS_PER_SECOND, 24 * TICKS_PER_SECOND], from: 17 * TICKS_PER_SECOND, to: 25 * TICKS_PER_SECOND },
-  /** Tyle ticków w dymie siedzi ostatni i pierwszy. Im wyżej ktoś jest, tym dłużej nic nie widzi. */
-  smoke: { last: 4 * TICKS_PER_SECOND, first: 8.5 * TICKS_PER_SECOND },
-  /** Krowy idą gęsiego tuż przed lufami, wszystkim oprócz tego, kto zadzwonił. Trafiona nic sobie z tego nie robi, ale kosztuje. */
-  cows: { count: 4, gap: 4.6, speed: 2.6, far: 6, halfLength: 1.3, tall: 1.75, start: 12, points: -2 },
+  /** Cele na złość. Pierwszy raz stają po `first` tickach, a trafione wracają dopiero przy następnej broni, po `from`–`to` od jej wydania. */
+  spite: { points: 1, near: 130, far: 300, first: [12 * TICKS_PER_SECOND, 24 * TICKS_PER_SECOND], from: 6 * TICKS_PER_SECOND, to: 20 * TICKS_PER_SECOND },
+  /** Tyle ticków rywale siedzą w dymie, wszyscy tak samo długo. Autor: „znerfić te krowy i dym jeszcze bardziej, bo to wkurwia tylko”. */
+  smoke: 2.5 * TICKS_PER_SECOND,
+  /** Krowy przebiegają tuż przed lufami, wszystkim oprócz tego, kto zadzwonił. Zatrzymują pocisk, ale nic nie kosztują. */
+  cows: { count: 2, gap: 4.6, speed: 5.2, far: 6, halfLength: 1.3, tall: 1.75, start: 12 },
 
   /** Wiatromierz ze sklepu: o tyle dłużej trwa przeładowanie. */
   gaugeReload: 1.27,

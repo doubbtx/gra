@@ -1,12 +1,13 @@
-import type { Kind } from './things.ts';
+import { RULES } from './rules.ts';
+import type { Kind, Sort } from './things.ts';
 
 const money = (value: number): string => `${String(Math.round(value)).replace('-', '−')} zł`;
 
 /** Wszystkie teksty Przetargu. Kwestie generałów są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
   title: 'Przetarg',
-  lead: 'Spakuj skrzynię tak, żeby z wierzchu wyglądała na skarb. Rzeczy wychodzą po jednej, a wszyscy przebijają się w ciemno.',
-  scoring: 'Kto kupi skrzynię, bierze wszystko, także miny. Wygrywa ten, kto na koniec ma najwięcej pieniędzy.',
+  lead: 'Spakuj skrzynię tak, żeby z wierzchu wyglądała na skarb. Potem licytuj cudze: rzeczy wychodzą po jednej, a reszty nikt nie widzi.',
+  scoring: `Każdy ma tajnego klienta, który dopłaca ${RULES.client} zł za każdą rzecz jednego rodzaju. Wygrywa ten, kto na koniec ma najwięcej pieniędzy.`,
   controls: [
     { keys: ['Mysz'], text: 'pakowanie: od wierzchu do dna' },
     { keys: ['Spacja'], text: 'podbijasz o 50 zł' },
@@ -17,6 +18,15 @@ export const TEXTS = {
   money,
   kinds: { rich: 'skarb', fair: 'rzecz średnia', junk: 'grat', trouble: 'kłopot' } satisfies Record<Kind, string>,
   kindsMany: { rich: 'Skarb', fair: 'Średnie', junk: 'Graty', trouble: 'Kłopoty' } satisfies Record<Kind, string>,
+
+  /** Co bierze klient. Wszystko w bierniku. */
+  sorts: { food: 'jedzenie', gear: 'sprzęt', shiny: 'błyskotki i ciuchy', home: 'rzeczy do domu', odd: 'kłopoty' } satisfies Record<Sort, string>,
+  client: 'Twój klient kupuje',
+  /** Przy pakowaniu trzeba powiedzieć, że chodzi o cudze skrzynie. */
+  clientLater: 'W cudzych skrzyniach szukaj tego, co kupuje Twój klient',
+  each: `+${money(RULES.client)} za sztukę`,
+  plus: (value: number) => `+${money(value)}`,
+  pays: (value: number) => `w tym klient ${money(value)}`,
 
   packing: 'Pakowanie',
   lot: (lot: number, all: number) => `Skrzynia ${lot} z ${all}`,
