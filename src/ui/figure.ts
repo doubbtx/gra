@@ -4,6 +4,7 @@ import { stackHeight } from '../sim/match.ts';
 import { bodyRadius, bulletMesh, generalModel, HEAD_TOP, HIP, hatMesh, type GeneralModel } from './model.ts';
 import { bake, ball, group, limb, put, tube } from './kit.ts';
 import { ANKLE, actLength, actPose, advance, armPose, elbowAt, shotPose, type Act, legPose, motionLeg, motionPose, still, trunk, type Motion, type MotionPose, hitAt, hitPose, HIT_TICKS, type Hands, type Hold, type Hit, type Impact } from './moves.ts';
+import { heads } from './heads.ts';
 import { armPoints, NECK, SHOULDER, rig } from './rig.ts';
 import { applyFace, calmFace, mixMoods, type Mood, type Moods } from './face.ts';
 import { ahead, blinkAt, follow } from './gaze.ts';
@@ -351,7 +352,9 @@ export class Figure {
     this.liven(p, p.hit ? Math.min(1, 0.45 + p.hit.force * 0.6) * (1 - p.hit.at * 0.4) : 0);
     // Zachowaj rodzica i lokalne współrzędne czapki używane m.in. przez Zamianę.
     hat.quaternion.copy(head.quaternion);
-    hat.position.set(0, HEAD_TOP - NECK, 0).applyQuaternion(head.quaternion).y += NECK;
+    head.scale.setScalar(heads.size);
+    hat.scale.setScalar(heads.size);
+    hat.position.set(0, (HEAD_TOP - NECK) * heads.size, 0).applyQuaternion(head.quaternion).y += NECK;
 
     // Stos buja się z opóźnieniem względem nóg.
     this.swayV += (p.sideSpeed - this.lastSide) * -1.0 + (-this.swayX * 90 - this.swayV * 6) * p.dt;

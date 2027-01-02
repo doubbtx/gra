@@ -12,16 +12,17 @@ import { Art, portraits } from '../../ui/figure.ts';
 import { MINIGAMES } from '../data/minigames.ts';
 import { CAMPAIGN, DEFAULTS, orderSeconds, payFor } from '../data/rules.ts';
 import { GEAR, SHOP_NAMES } from '../data/shop.ts';
+import { TWIST } from '../data/twists.ts';
 import { armyText, BUILDINGS, describe, generalName, ONLINE, placeName, SHOP, TEXTS, WAR } from '../data/texts.ts';
 import { mapLines, type MapMoment } from '../data/voices.ts';
-import { botBuy, botPlans, createCampaignBot, finalOrders, remember, type CampaignBot } from '../sim/bots.ts';
-import { applyResult, createCampaign, defenceOf, isCapital, powers, provincesOf, ranking, resolve, shop, unitsOf } from '../sim/campaign.ts';
+import { botBet, botBuy, botPlans, createCampaignBot, finalOrders, remember, type CampaignBot } from '../sim/bots.ts';
+import { applyResult, createCampaign, defenceOf, isCapital, powers, provincesOf, ranking, resolve, shop, stakes, trades, unitsOf } from '../sim/campaign.ts';
 import { sees } from '../sim/fog.ts';
 import { oddsOf, randomResult } from '../sim/minigame.ts';
 import type { Building, Buy, CampaignState, Land, MinigameResult, Order, Orders, Unit } from '../sim/types.ts';
 import { Board, type Arrow, type Glow } from './board.ts';
 import { Ceremony, type War } from './ceremony.ts';
-import { armyMark, Hud, type Mark, type Setup } from './hud.ts';
+import { armyMark, Hud, type Choice, type Mark, type Setup } from './hud.ts';
 import { icon } from './icons.ts';
 import { Planner } from './planner.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
@@ -108,8 +109,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   /** Siły ataków pokazane na strzałkach w czasie pokazu. */
   let charges: { from: number; to: number; text: string; color: string }[] = [];
   /** Zakup przed minigrą i to, czy grochówka czeka jeszcze na ofiarę. */
-  let buying: Buy | null = null;
-  let asking = false;
+  let choice: Choice = { buy: null, bet: -1, asking: '' };
   let secondsLeft = 0;
   let turnSeconds = 0;
   let ordering = false;
@@ -210,32 +210,42 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (state.round === 1) announcer.say(wars ? 'again' : 'war');
     else if (state.round === state.settings.rounds) announcer.say('lastRound');
     else announcer.say('draw', ...(cast.some((id) => GENERALS[id]!.name === 'Ogórek') ? (['drawOgorek'] as const) : []));
-    buying = null;
-    asking = false;
+    choice = { buy: null, bet: -1, asking: '' };
     void hud.draw(state, cast, board.calm, Boolean(session)).then(() => {
       if (session) {
         counted(session.room!);
-        if (state.round > 1 && state.shops.length) session.shopping();
+        if (trades(state)) session.shopping();
         if (session.watching) return;
       }
-      hud.shelf(state, cast, me, buying, asking);
+      hud.shelf(state, cast, me, choice);
       sound.open();
     });
     fit();
   }
 
-  /** Zamyka sklepy i wpuszcza do minigry z tym, co kto kupił. */
-  function closeShops(buys: readonly (Buy | null)[] = bots.map((bot, id) => (id === me ? buying : botBuy(bot, state, id)))): void {
-    shop(state, buys);
+  /** Zamyka sklepy i wpuszcza do minigry z tym, co kto kupił i na kogo postawił. Bez zakupów z serwera za rywali decydują tutejsze boty. */
+  function closeShops(buys: readonly (Buy | null)[] = bots.map((bot, id) => (id === me ? choice.buy : botBuy(bot, state, id))), bets: readonly number[] = bots.map((bot, id) => (id === me ? choice.bet : botBet(bot, state, id, buys[id]!)))): void {
+    shop(state, buys, bets);
     hud.rank(state, cast, powers(state), me);
   }
 
-  /** Zakupy, o których powinni wiedzieć wszyscy: kto ma sprzęt i kto zjadł grochówkę. */
+  /** Stawia na to, że ostatni będzie ten gracz. -1 wycofuje zakład. */
+  function bet(on: number): void {
+    if (on === choice.bet) return;
+    choice.bet = on;
+    session?.bet(on);
+  }
+
+  /** To, o czym przed minigrą powinni wiedzieć wszyscy: utrudnienie, zakłady, kto ma sprzęt i kto zjadł grochówkę. */
   function news(): string[] {
     const list = (has: (id: number) => boolean) => state.players.flatMap(({ id }) => (has(id) ? [id === me ? `${names.player(id)} (${ONLINE.you})` : names.player(id)] : [])).join(', ');
     const gear = list((id) => state.kits[id]?.gear ?? false);
     const soup = list((id) => Boolean(state.kits[id]?.soup));
-    return [...(gear ? [`${GEAR[MINIGAMES[state.minigame]!.key].name}: ${gear}`] : []), ...(soup ? [SHOP.eats(soup)] : [])];
+    // Kto na kogo postawił, zostaje tajemnicą. Wiadomo tylko, na kogo poszło najwięcej pieniędzy.
+    const votes = state.players.map(({ id }) => state.bets.filter((on) => on === id).length);
+    const most = Math.max(...votes);
+    const doomed = most ? [SHOP.odds(votes.flatMap((n, id) => (n === most ? [names.player(id)] : [])).slice(0, 3).join(', '), most)] : [];
+    return [...(state.twist ? [TWIST[state.twist].note] : []), ...doomed, ...(gear ? [`${GEAR[MINIGAMES[state.minigame]!.key].name}: ${gear}`] : []), ...(soup ? [SHOP.eats(soup)] : [])];
   }
 
   const party = (): Party => ({ cast, seed: Math.floor(Math.random() * 2 ** 31), difficulty: LEVELS[setup.level]! });
@@ -245,7 +255,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   const minigameName = (): string => MINIGAMES[state.minigame]!.name;
 
   /** Wypłata pokazywana na podium. W trybie „Same minigry” nikt nic nie zarabia. */
-  const pay = (place: number, players: number): string => `+${SHOP.money(payFor(place, players))}`;
+  const pay = (place: number, players: number): string => `+${SHOP.money(payFor(place, players) * stakes(state))}`;
 
   /** Oddaje ekran minigrze i czeka na wynik. Zdjęcie z niej zostaje na stole tylko na wojnie. */
   async function visit(minigame: number, given: Party = party(), told: readonly string[] = []): Promise<MinigameResult | null> {
@@ -277,7 +287,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     closeShops();
     let result: MinigameResult | null;
     try {
-      result = await visit(state.minigame, { ...party(), kits: state.kits, pay }, news());
+      result = await visit(state.minigame, { ...party(), kits: state.kits, twist: state.twist, pay }, news());
     } catch (error) {
       // Minigra się nie otworzyła, np. zabrakło pamięci karty graficznej. Kampania idzie dalej na losowaniu.
       console.error(error);
@@ -865,7 +875,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
         else if (step.stage === 'result') room.ready();
         else if (step.stage === 'over') await finish(false);
       } else if (step.t === 'load') {
-        closeShops(step.buys);
+        closeShops(step.buys, step.bets);
         await playOnline(room, step.match);
       }
       else if (step.t === 'result') {
@@ -905,7 +915,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       },
     };
     try {
-      await visit(match.minigame, { cast, seed: match.seed, difficulty: 'normal', kits: state.kits, ...(state.settings.arcade ? {} : { pay }), online }, news());
+      await visit(match.minigame, { cast, seed: match.seed, difficulty: 'normal', kits: state.kits, twist: state.twist, ...(state.settings.arcade ? {} : { pay }), online }, news());
     } catch (error) {
       console.error(error);
       room.ready();
@@ -951,6 +961,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     sound.reel(last);
     if (last) sound.card(MINIGAMES[state.minigame]!.key);
   };
+  hud.onStamp = () => sound.stamp();
   // Ten, kto wpisuje nick, słyszy maszynę do pisania.
   ui.addEventListener('input', (e) => e.target instanceof HTMLInputElement && e.target.type === 'text' && sound.effect('ui_type', 0.5));
 
@@ -974,7 +985,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
         return session.options({ ...o, excluded });
       }
       if (['players', 'level', 'orders', 'shopping', 'rounds'].includes(act)) return session.options({ ...o, [act]: n });
-      if (['bots', 'arcade', 'shops', 'soup'].includes(act)) return session.options({ ...o, [act]: Boolean(n) });
+      if (['bots', 'arcade', 'shops', 'soup', 'strange', 'bets'].includes(act)) return session.options({ ...o, [act]: Boolean(n) });
     }
     if (session && act === 'start') return session.start();
     if (session && act === 'lobby') return session.lobby();
@@ -1036,14 +1047,25 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (act === 'practice') void practice(Number(value));
     if (act === 'buy' || act === 'victim') {
       // Drugie kliknięcie w to samo odkłada rzecz na półkę.
-      const again = buying?.what === value || (asking && value === 'soup');
-      asking = act === 'buy' && value === 'soup' && !again;
-      if (act === 'victim') buying = { what: 'soup', player: Number(value) };
-      else buying = again || asking ? null : { what: 'gear' };
-      session?.buy(buying);
-      if (buying) sound.pay();
+      const again = choice.buy?.what === value || choice.asking === 'soup';
+      choice.asking = act === 'buy' && value === 'soup' && !again ? 'soup' : '';
+      if (act === 'victim') choice.buy = { what: 'soup', player: Number(value) };
+      else choice.buy = again || choice.asking ? null : { what: 'gear' };
+      // Na zakład idzie to, co zostanie po zakupach.
+      if (choice.buy && state.players[me]!.money - CAMPAIGN.prices[choice.buy.what] < CAMPAIGN.bet.price) bet(-1);
+      session?.buy(choice.buy);
+      if (choice.buy) sound.pay();
       else sound.tap();
-      return hud.shelf(state, cast, me, buying, asking);
+      return hud.shelf(state, cast, me, choice);
+    }
+    if (act === 'bet' || act === 'loser') {
+      // Pierwsze kliknięcie pyta o nazwisko, a następne w kwit wycofuje zakład.
+      const ask = act === 'bet' && choice.bet < 0 && !choice.asking;
+      if (!ask) bet(act === 'loser' ? Number(value) : -1);
+      choice.asking = ask ? 'bet' : '';
+      if (choice.bet >= 0) sound.pay();
+      else sound.tap();
+      return hud.shelf(state, cast, me, choice);
     }
     if(act==='exact')sound.effect('card_turn',.7);
     if (act === 'exact') return hud.front.open ? hud.front.turn() : hud.turn();

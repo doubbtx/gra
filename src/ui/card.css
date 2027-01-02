@@ -78,6 +78,39 @@
   font-size: 21px;
   font-weight: 700;
 }
+.stamp {
+  position: absolute;
+  left: -14px;
+  bottom: 88px;
+  display: grid;
+  gap: 3px;
+  max-width: 470px;
+  padding: 12px 20px 14px;
+  border: 5px double var(--red);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--red);
+  box-shadow: 0 7px 0 rgb(0 0 0 / 0.35);
+  rotate: -2.5deg;
+}
+.stamp b {
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1.05;
+}
+.stamp span {
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.28;
+}
+.slam {
+  animation: slam 0.26s cubic-bezier(0.6, 0, 0.9, 0.5) both;
+}
+@keyframes slam {
+  from { opacity: 0; scale: 2.1; rotate: 8deg; }
+  60% { opacity: 1; }
+}
 .reverse {
   padding: 44px 200px 40px 52px;
   transform: rotateY(-180deg);

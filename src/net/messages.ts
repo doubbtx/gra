@@ -30,6 +30,8 @@ export type FromClient =
   | { t: 'plan'; orders: Orders }
   /** Zakup przed minigrą. Liczy się ostatni wysłany przed „Gotowe”. */
   | { t: 'buy'; buy: Buy | null }
+  /** Zakład, że ostatni będzie gracz `on`. -1 go wycofuje. */
+  | { t: 'bet'; on: number }
   /** Stan się rozjechał, proszę o cały. */
   | { t: 'sync' }
   | { t: 'lobby' }
@@ -50,8 +52,8 @@ export type FromServer =
   /** Początek kampanii albo powrót do niej. `looks` i `nicks` mają też boty. `seconds` zostało na to, na co czeka pokój. */
   | { t: 'campaign'; me: number; looks: Look[]; nicks: string[]; state: CampaignState; stage: Stage; seconds: number; match: Match | null }
   | { t: 'draw'; seconds: number }
-  /** Sklepy zamknięte, minigra się otwiera. `buys` to zakupy kolejnych graczy. */
-  | { t: 'load'; match: Match; buys: (Buy | null)[] }
+  /** Sklepy zamknięte, minigra się otwiera. `buys` i `bets` to zakupy i zakłady kolejnych graczy. */
+  | { t: 'load'; match: Match; buys: (Buy | null)[]; bets: number[] }
   | { t: 'state'; state: unknown }
   | { t: 'print'; tick: number; print: number }
   | ({ t: 'result' } & MinigameResult)
@@ -120,12 +122,12 @@ export function readClient(raw: unknown): FromClient | null {
     case 'options': {
       const { players, level } = (m.options ?? {}) as Record<string, unknown>;
       if (!whole(players, CAMPAIGN.minPlayers, CAMPAIGN.maxPlayers) || !whole(level, 0, 2)) return null;
-      const { bots, rounds, excluded, arcade, shops, soup, shopping, orders } = { ...DEFAULTS, bots: false, ...m.options as object };
+      const { bots, rounds, excluded, arcade, shops, soup, strange, bets, shopping, orders } = { ...DEFAULTS, bots: false, ...m.options as object };
       if (!ROUND_COUNTS.includes(rounds) || !TIMES.includes(shopping) || !ORDER_TIMES.includes(orders)) return null;
-      if (typeof arcade !== 'boolean' || typeof shops !== 'boolean' || typeof soup !== 'boolean' || typeof bots !== 'boolean') return null;
+      if ([arcade, shops, soup, strange, bets, bots].some((flag) => typeof flag !== 'boolean')) return null;
       if (!Array.isArray(excluded) || excluded.length > MINIGAMES.length - rounds ||
           new Set(excluded).size !== excluded.length || !excluded.every((id) => whole(id, 0, MINIGAMES.length - 1))) return null;
-      return { t: 'options', options: { bots, players, level, rounds, excluded, arcade, shops, soup, shopping, orders } };
+      return { t: 'options', options: { bots, players, level, rounds, excluded, arcade, shops, soup, strange, bets, shopping, orders } };
     }
     case 'orders':
     case 'plan': {
@@ -136,6 +138,8 @@ export function readClient(raw: unknown): FromClient | null {
       const buy = checkBuy(m.buy);
       return buy || m.buy === null ? { t: 'buy', buy } : null;
     }
+    case 'bet':
+      return whole(m.on, -1, CAMPAIGN.maxPlayers - 1) ? { t: 'bet', on: m.on } : null;
     case 'ping':
       return typeof m.at === 'number' && Number.isFinite(m.at) ? { t: 'ping', at: m.at } : null;
     case 'start':

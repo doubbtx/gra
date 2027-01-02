@@ -33,6 +33,7 @@ import { openSwap } from '../swap/ui/main.ts';
 import { openOneBullet } from '../ui/main.ts';
 import { takePhoto } from '../ui/film.ts';
 import { stopSoup } from '../ui/soup.ts';
+import { stopTwist } from '../ui/twist.ts';
 import { expectSounds } from '../ui/synth.ts';
 import { TEXTS as WARDROBE } from '../wardrobe/data/texts.ts';
 import { readyTouch, useTouch } from '../ui/touch.ts';
@@ -122,6 +123,7 @@ async function playMinigame(index: number, party: Party, news: readonly string[]
       result = part.game.play(party).finally(() => {
         playing = null;
         stopSoup();
+        stopTwist();
       });
     }, news);
     return await result!;

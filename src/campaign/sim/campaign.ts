@@ -1,7 +1,8 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { CONSOLATION, GOLD, isGold, type Medal } from '../data/medals.ts';
 import { MINIGAMES, type MinigameKey } from '../data/minigames.ts';
-import { CAMPAIGN, DEFAULTS, payFor } from '../data/rules.ts';
+import { betPay, CAMPAIGN, DEFAULTS, payFor } from '../data/rules.ts';
+import { FITS, STRANGE_EVERY, type Twist } from '../data/twists.ts';
 import { mapOf, mapsFor, seatsOf, shopsOf, sizeFor, type Province } from './map.ts';
 import { checkTasks, giveTask } from './tasks.ts';
 import type { Army, Award, Building, Buy, CampaignState, Country, Income, Land, MinigameResult, Order, Orders } from './types.ts';
@@ -34,7 +35,7 @@ export function createCampaign(players: number, seed: number, map?: number, sett
   const { provinces } = mapOf(map);
   const shops = settings.shops && !settings.arcade ? shopsOf(map, players) : [];
   const state: CampaignState = {
-    version: 7,
+    version: 8,
     settings,
     map,
     round: 1,
@@ -45,6 +46,9 @@ export function createCampaign(players: number, seed: number, map?: number, sett
     shops,
     kits: [],
     minigame: 0,
+    twist: null,
+    twists: [],
+    bets: [],
     bag: [],
     places: [],
     log: [],
@@ -53,13 +57,13 @@ export function createCampaign(players: number, seed: number, map?: number, sett
   };
   shuffle(state, seatsOf(map, players)).forEach((capital, id) => {
     state.players.push({
-      id, capital, money: CAMPAIGN.start.money, income: { minigame: 0, factories: 0, upkeep: 0, total: 0 }, task: null, spy: null,
+      id, capital, money: CAMPAIGN.start.money, income: { minigame: 0, factories: 0, upkeep: 0, bet: null, total: 0 }, task: null, spy: null,
       service: { minigames: 0, firsts: 0, battles: 0, tasks: 0, seconds: 0, lasts: 0, hits: 0, falls: 0, hats: 0, taken: 0, given: 0, forts: 0, dead: 0, earned: 0 },
     });
     Object.assign(state.land[capital]!, { owner: id, soldiers: CAMPAIGN.start.capital });
   });
   settle(state);
-  state.minigame = drawMinigame(state);
+  nextMinigame(state);
   if (!settings.arcade) for (const p of state.players) giveTask(state, p.id);
   return state;
 }
@@ -110,6 +114,22 @@ function drawMinigame(state: CampaignState): number {
     spread(state.bag);
   }
   return state.bag.pop()!;
+}
+
+/** Utrudnienie pasujące do wylosowanej minigry, w miarę możliwości takie, którego w tej wojnie jeszcze nie było. Gdzie nic nie pasuje, tam zostaje podwójna stawka. */
+function drawTwist(state: CampaignState): Twist {
+  const fits = FITS[MINIGAMES[state.minigame]!.key];
+  const all: readonly Twist[] = fits.length > 2 ? fits : [...fits, 'double'];
+  const fresh = all.filter((twist) => !state.twists.includes(twist));
+  const list = fresh.length ? fresh : all;
+  return list[Math.floor(nextRandom(state) * list.length)]!;
+}
+
+/** Losuje minigrę na tę rundę, a co trzecią rundę także utrudnienie. */
+function nextMinigame(state: CampaignState): void {
+  state.minigame = drawMinigame(state);
+  state.twist = state.settings.strange && state.round % STRANGE_EVERY === 0 ? drawTwist(state) : null;
+  if (state.twist) state.twists.push(state.twist);
 }
 
 export const landOf = (state: CampaignState, player: number): number[] =>
@@ -221,14 +241,31 @@ export function canBuy(state: CampaignState, player: number, buy: Buy): boolean 
   return buy.what === 'gear' || (buy.player !== player && state.players[buy.player] !== undefined);
 }
 
-/** Zamyka sklepy przed minigrą: pobiera pieniądze, oddaje haracz i zapisuje, kto z czym wchodzi do gry. */
-export function shop(state: CampaignState, buys: readonly (Buy | null | undefined)[]): void {
+/** Czy przed tą minigrą jest na co wydać pieniądze. W pierwszej rundzie wszyscy czytają zasady. */
+export const trades = (state: CampaignState): boolean => state.round > 1 && !state.settings.arcade && (state.shops.length > 0 || state.settings.bets);
+
+/** Czy ten gracz może postawić na to, że ostatni będzie gracz `on`. `spent` to pieniądze wydane już w sklepie. */
+export function canBet(state: CampaignState, player: number, on: number, spent = 0): boolean {
+  const { settings, players, round, phase } = state;
+  if (!settings.bets || settings.arcade || round < 2 || phase !== 'minigame' || state.bets.length) return false;
+  return on !== player && players[on] !== undefined && players[player] !== undefined && players[player].money - spent >= CAMPAIGN.bet.price;
+}
+
+/** Zamyka sklepy przed minigrą: pobiera pieniądze, oddaje haracz i zapisuje, kto z czym wchodzi do gry i na kogo postawił. */
+export function shop(state: CampaignState, buys: readonly (Buy | null | undefined)[], bets: readonly number[] = []): void {
   if (state.phase !== 'minigame' || state.kits.length) throw new Error('Sklepy są już zamknięte');
   // Każdy płaci tym, co miał przed zakupami. Haracz przyda się dopiero w następnej rundzie.
   const legal = state.players.map((p) => {
     const buy = buys[p.id];
     return buy && canBuy(state, p.id, buy) ? buy : null;
   });
+  const placed = state.players.map(({ id }) => {
+    const buy = legal[id];
+    const on = bets[id] ?? -1;
+    return canBet(state, id, on, buy ? CAMPAIGN.prices[buy.what] : 0) ? on : -1;
+  });
+  for (const [id, on] of placed.entries()) if (on >= 0) state.players[id]!.money -= CAMPAIGN.bet.price;
+  state.bets = placed;
   state.kits = state.players.map(() => ({ gear: false, soup: 0 }));
   state.events = [];
   for (const [player, buy] of legal.entries()) {
@@ -255,10 +292,22 @@ export const upkeepFor = (units: number): number => Math.max(0, Math.ceil((units
 
 /** Ile gracz dostanie za to miejsce w minigrze razem z fabrykami, po odjęciu utrzymania armii. */
 export function incomeOf(state: CampaignState, player: number, place: number): Income {
-  const minigame = payFor(place, state.players.length);
+  const minigame = payFor(place, state.players.length) * stakes(state);
   const factories = count(state, player, 'factory') * CAMPAIGN.factoryPay;
   const upkeep = upkeepFor(armyOf(state, player));
-  return { minigame, factories, upkeep, total: Math.max(CAMPAIGN.leastIncome, minigame + factories - upkeep) };
+  return { minigame, factories, upkeep, bet: null, total: Math.max(CAMPAIGN.leastIncome, minigame + factories - upkeep) };
+}
+
+/** Ile razy więcej płaci ta minigra. */
+export const stakes = (state: CampaignState): number => (state.twist === 'double' ? 2 : 1);
+
+/** Ile gracz dostaje z zakładu, albo null, gdy nie stawiał. Gdy wszyscy mają to samo miejsce, nikt nie jest ostatni i stawka wraca. */
+export function betWon(state: CampaignState, player: number, places: readonly number[]): number | null {
+  const on = state.bets[player] ?? -1;
+  if (on < 0) return null;
+  const last = Math.max(...places);
+  if (last === 1) return CAMPAIGN.bet.price;
+  return places[on] === last ? betPay(state.players.length) : 0;
 }
 
 /** Wpisuje wynik minigry, wypłaca pieniądze i wypuszcza rekrutów z koszar. */
@@ -277,10 +326,13 @@ export function applyResult(state: CampaignState, result: MinigameResult): void 
     const { id, service } = country;
     const place = result.places[id]!;
     if (!state.settings.arcade) {
-      country.income = incomeOf(state, id, place);
+      const income = incomeOf(state, id, place);
+      const bet = betWon(state, id, result.places);
+      country.income = { ...income, bet, total: income.total + (bet ?? 0) };
       earn(country, country.income.total);
     }
-    service.minigames += result.places.filter((p) => p > place).length;
+    // W samych minigrach nie ma pieniędzy, więc podwójna stawka podwaja punkty.
+    service.minigames += result.places.filter((p) => p > place).length * (state.settings.arcade ? stakes(state) : 1);
     if (place === 1) service.firsts++;
     if (place === 2) service.seconds++;
     if (place === last && last > 1) service.lasts++;
@@ -293,6 +345,7 @@ export function applyResult(state: CampaignState, result: MinigameResult): void 
   for (const land of state.land) if (land.building === 'barracks' && land.owner >= 0) land.soldiers += CAMPAIGN.barracksGive;
   state.kits = [];
   state.events = [];
+  state.bets = [];
   state.phase = 'orders';
 }
 
@@ -304,7 +357,7 @@ export function nextArcade(state: CampaignState): void {
   }
   state.round++;
   state.phase = 'minigame';
-  state.minigame = drawMinigame(state);
+  nextMinigame(state);
 }
 
 /** Marsz kilku oddziałów jednego gracza na jedną prowincję. */
@@ -477,7 +530,7 @@ export function resolve(state: CampaignState, all: readonly (Orders | undefined)
   state.round++;
   for (const p of state.players) if (!p.task || state.round - p.task.since >= CAMPAIGN.task.lasts) giveTask(state, p.id);
   state.phase = 'minigame';
-  state.minigame = drawMinigame(state);
+  nextMinigame(state);
 }
 
 /** Pocisk burzy mur, a gdzie muru nie ma, zabiera żołnierzy. Czołgom nic nie robi. */

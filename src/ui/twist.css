@@ -1,0 +1,41 @@
+/* Niezapłacony prąd: nad obrazem, ale pod napisami. Co kilkanaście sekund światło na chwilę wraca. */
+.blackout {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 50% var(--lamp, 54%), transparent 15vmin, rgb(8 8 16 / 0.7) 25vmin, rgb(8 8 16 / 0.97) 38vmin);
+  pointer-events: none;
+  animation: power 13s linear infinite;
+}
+@keyframes power {
+  0%, 84% { opacity: 1; }
+  85% { opacity: 0.15; }
+  86% { opacity: 0.9; }
+  87.5%, 96% { opacity: 0; }
+  97% { opacity: 0.85; }
+  98% { opacity: 0.2; }
+  99%, 100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes power {
+    0%, 82% { opacity: 1; }
+    88%, 94% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+}
+.twist {
+  position: fixed;
+  left: 50%;
+  bottom: 31%;
+  z-index: 5;
+  margin: 0;
+  padding: 7px 18px 8px;
+  border: 3px solid #241f2b;
+  border-radius: 12px;
+  background: #c32633;
+  color: #fff;
+  font: 700 clamp(17px, 2vw, 22px) / 1.3 Rubik, system-ui, sans-serif;
+  white-space: nowrap;
+  transform: translateX(-50%) rotate(-1.2deg);
+  transition: opacity 0.4s;
+  pointer-events: none;
+}

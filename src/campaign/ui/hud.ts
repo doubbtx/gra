@@ -6,14 +6,17 @@ import { plain } from '../../ui/plain.ts';
 import { MINIGAMES } from '../data/minigames.ts';
 import { CAMPAIGN } from '../data/rules.ts';
 import { GEAR, SHOP_NAMES, SOUP } from '../data/shop.ts';
+import { TWIST } from '../data/twists.ts';
 import { BUILDINGS, landText, ONLINE, type Names, orderText, orderWords, powerText, SHOP, taskText, TEXTS, UNITS, WAR } from '../data/texts.ts';
-import { canBuild, canRecruit, isCapital, landOf, priceOf, shopFor, unitsOf } from '../sim/campaign.ts';
+import { canBuild, canRecruit, isCapital, landOf, priceOf, shopFor, trades, unitsOf } from '../sim/campaign.ts';
 import { wasWatched } from '../sim/fog.ts';
 import { progressOf } from '../sim/tasks.ts';
 import { icon, type Icon } from './icons.ts';
 import type { Planner } from './planner.ts';
 import type { Army, Buy, CampaignState, Orders } from '../sim/types.ts';
 
+/** Co gracz wybrał przed minigrą. `bet` to gracz, na którego postawił, albo -1, a `asking` to pytanie, na które właśnie odpowiada. */
+export type Choice = { buy: Buy | null; bet: number; asking: '' | 'soup' | 'bet' };
 export type Setup = { general: number; players: number; level: number };
 export type Portraits = { generals: string[]; hats: string[]; heads: string[] };
 /** Znaczek nad mapą: wojsko prowincji w kolorze właściciela albo siła ataku na strzałce. */
@@ -29,6 +32,13 @@ const DESIGN = { width: 1280, height: 720, least: 0.72 };
 const ROOM = { top: 26, bottom: 116, left: 200 };
 /** Gdzie może stać okienko przy prowincji: po której jest stronie. Pierwsze jest najchętniej. */
 const SIDES = ['right', 'left', 'below', 'above'] as const;
+
+/** Kto zarobił na zakładach w ostatniej minigrze. Puste, gdy nikt nie stawiał. */
+function betNews({ players }: CampaignState, names: Names): string {
+  if (players.every((p) => p.income.bet === null)) return '';
+  const lucky = players.filter((p) => p.income.bet);
+  return lucky.length ? SHOP.betWon(lucky.map((p) => names.player(p.id)).join(', '), lucky[0]!.income.bet!) : SHOP.betLost;
+}
 
 /** Na tak jasnym mundurze biały napis ginie. */
 const isLight = (color: string): boolean => 0.3 * parseInt(color.slice(1, 3), 16) + 0.59 * parseInt(color.slice(3, 5), 16) + 0.11 * parseInt(color.slice(5, 7), 16) > 175;
@@ -55,6 +65,7 @@ export class Hud {
   private zoom = 1;
   onAct: (act: string, value: string) => void = () => {};
   onReel: (last: boolean) => void = () => {};
+  onStamp: () => void = () => {};
 
   constructor(root: HTMLElement, art: Portraits) {
     this.root = root;
@@ -253,6 +264,7 @@ export class Hud {
     const { name, how } = MINIGAMES[state.minigame]!;
     this.card.innerHTML = `${printHtml(TEXTS.round(state.round, state.settings.rounds), how)}
       <div class="brief"><h1></h1><div class="rest"></div></div>`;
+    const { twist } = state;
     const find = <T extends HTMLElement>(what: string) => this.card.querySelector<T>(what)!;
     const [photo, title] = [find<HTMLImageElement>('.print img'), find('h1')];
     const show = (i: number) => {
@@ -280,6 +292,10 @@ export class Hud {
         ${online ? `<button type="button" class="press" data-act="seen">${ONLINE.ready}<b class="shop-clock"></b></button>` : `<button type="button" class="press" data-act="play">${TEXTS.play}</button>`}
       </div>`);
     find('.print button').hidden = false;
+    if (twist) {
+      find('.front').insertAdjacentHTML('beforeend', `<div class="stamp${calm ? '' : ' slam'}"><b>${TWIST[twist].name}</b><span>${TWIST[twist].how}</span></div>`);
+      this.onStamp();
+    }
     this.card.setAttribute('aria-label', name);
     this.card.querySelector<HTMLElement>('.press')?.focus({ preventScroll: true });
   }
@@ -290,26 +306,32 @@ export class Hud {
   }
 
   private shelfHtml = '';
-  /** Półka w sklepie nad zasadami minigry. Pusta w pierwszej rundzie, gdy nikogo na nic nie stać. */
-  shelf(state: CampaignState, cast: readonly number[], me: number, chosen: Buy | null, asking: boolean): void {
+  /** Półka w sklepie i zakład, pod zdjęciem minigry. Pusta w pierwszej rundzie, gdy nikogo na nic nie stać. */
+  shelf(state: CampaignState, cast: readonly number[], me: number, { buy: chosen, bet, asking }: Choice): void {
     const root = this.card.querySelector<HTMLElement>('.shelf');
-    if (!root || !state.shops.length) return;
+    if (!root || !trades(state)) return;
     const { money } = state.players[me]!;
+    const name = (id: number) => plain(GENERALS[cast[id]!]!.name);
+    const rivals = (act: 'victim' | 'loser', picked: number) => `<div>${state.players.filter((p) => p.id !== me).map((p) => `<button type="button" data-act="${act}" value="${p.id}" title="${name(p.id)}" aria-label="${name(p.id)}" aria-pressed="${picked === p.id}"><img src="${this.art.heads[cast[p.id]!]}" alt="" width="50" height="50"></button>`).join('')}</div>`;
+    if (asking === 'bet') return this.stock(root, `<div class="victims bets"><b>${SHOP.betWho}</b>${rivals('loser', bet)}</div><button type="button" class="link-like" data-act="bet">${TEXTS.cancel}</button>`);
+    const slip = state.settings.bets ? `<button type="button" class="tag slip" data-act="bet" aria-pressed="${bet >= 0}" ${bet < 0 && money - (chosen ? CAMPAIGN.prices[chosen.what] : 0) < CAMPAIGN.bet.price ? 'disabled' : ''}><b>${SHOP.bet}</b><span>${bet < 0 ? SHOP.betHow(state.players.length) : SHOP.betOn(name(bet))}</span><em>${bet < 0 ? SHOP.money(CAMPAIGN.bet.price) : `<img src="${this.art.heads[cast[bet]!]}" alt="" width="44" height="44">`}</em></button>` : '';
+    if (!state.shops.length) return this.stock(root, slip);
     const at = shopFor(state, me);
     const { gear, soup } = CAMPAIGN.prices;
     const card = (what: Buy['what'], name: string, how: string, price: number) =>
-      `<button type="button" class="tag${how.length > 70 ? ' long' : ''}" data-act="buy" value="${what}" aria-pressed="${chosen?.what === what || (asking && what === 'soup')}" ${money < price ? 'disabled' : ''}><b>${name}</b><span>${how}</span><em>${SHOP.money(price)}</em></button>`;
+      `<button type="button" class="tag${how.length > 70 ? ' long' : ''}" data-act="buy" value="${what}" aria-pressed="${chosen?.what === what}" ${money < price ? 'disabled' : ''}><b>${name}</b><span>${how}</span><em>${SHOP.money(price)}</em></button>`;
     let html = '';
-    if (state.round > 1 && at < 0) html = `<p class="far">${SHOP.far(money)}</p>`;
-    else if (state.round > 1) {
+    if (at < 0) html = `<p class="far">${SHOP.far(money)}</p>${slip}`;
+    else {
       const { owner } = state.land[at]!;
       const what = GEAR[MINIGAMES[state.minigame]!.key];
-      const victims = state.players.filter((p) => p.id !== me).map((p) => `<button type="button" data-act="victim" value="${p.id}" title="${plain(GENERALS[cast[p.id]!]!.name)}" aria-label="${plain(GENERALS[cast[p.id]!]!.name)}" aria-pressed="${chosen?.what === 'soup' && chosen.player === p.id}"><img src="${this.art.heads[cast[p.id]!]}" alt="" width="50" height="50"></button>`);
-      html = `<div class="till"><b>${SHOP_NAMES[state.shops.indexOf(at)]}</b><span>${money < Math.min(gear, state.settings.soup ? soup : gear) ? SHOP.poor(money) : SHOP.have(money)}${owner >= 0 && owner !== me ? ` ${SHOP.tax(plain(GENERALS[cast[owner]!]!.name))}` : ''}</span></div>
-        ${asking || chosen?.what === 'soup' ? `<div class="victims"><b>${SOUP.name}. ${SHOP.victim}</b><div>${victims.join('')}</div></div><button type="button" class="link-like" data-act="buy" value="soup">${TEXTS.cancel}</button>` : `${card('gear', what.name, what.how, gear)}${state.settings.soup ? card('soup', SOUP.name, SOUP.how, soup) : ''}`}`;
+      html = `<div class="till"><b>${SHOP_NAMES[state.shops.indexOf(at)]}</b><span>${money < Math.min(gear, state.settings.soup ? soup : gear) ? SHOP.poor(money) : SHOP.have(money)}${owner >= 0 && owner !== me ? ` ${SHOP.tax(name(owner))}` : ''}</span></div>
+        ${asking === 'soup' ? `<div class="victims"><b>${SOUP.name}. ${SHOP.victim}</b>${rivals('victim', chosen?.what === 'soup' ? chosen.player : -1)}</div><button type="button" class="link-like" data-act="buy" value="soup">${TEXTS.cancel}</button>` : `${card('gear', what.name, what.how, gear)}${state.settings.soup ? card('soup', SOUP.name, chosen?.what === 'soup' ? SHOP.eater(name(chosen.player)) : SOUP.how, soup) : ''}${slip}`}`;
     }
-    if (html === this.shelfHtml) return;
-    this.shelfHtml = root.innerHTML = html;
+    this.stock(root, html);
+  }
+  private stock(root: HTMLElement, html: string): void {
+    if (html !== this.shelfHtml) this.shelfHtml = root.innerHTML = html;
   }
 
   /** Czy widać teraz cały stół, a nie tylko własną okolicę. */
@@ -336,8 +358,8 @@ export class Hud {
     this.dealt = orders.length;
     const had = task && progressOf(state, me, task);
     this.secret.innerHTML = `<em>${WAR.task}</em>${task ? `<b>${plain(taskText(task, names.victim))}</b><span>${had === null ? '' : `${WAR.had(had, task.n)} `}${WAR.taskPay}</span>` : `<span>${WAR.noTask}</span>`}`;
-    // Podpowiedź na początek wojny, dopóki gracz niczego nie zrobi.
-    const tip = desk.kind !== 'none' || orders.length ? '' : state.round <= 2 ? WAR.hint : wasWatched(state, me) ? WAR.watched : '';
+    // Podpowiedź na początek wojny albo wynik zakładów, dopóki gracz niczego nie zrobi.
+    const tip = desk.kind !== 'none' || orders.length ? '' : wasWatched(state, me) ? WAR.watched : betNews(state, names) || (state.round <= 2 ? WAR.hint : '');
     this.hand.innerHTML = `${tip ? `<p class="tip">${tip}</p>` : ''}
       <button type="button" class="whole" data-act="table" aria-pressed="${this.whole}">${this.whole ? WAR.closer : WAR.whole}<kbd>Q</kbd></button>
       <ol class="plan">${slots.join('')}</ol>

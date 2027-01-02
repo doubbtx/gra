@@ -44,11 +44,16 @@ export const CAMPAIGN = {
   tax: 1,
   /** Więcej grochówek nikt na raz nie zje. */
   maxSoup: 2,
+  /** Zakład o to, kto będzie ostatni: stawka i największa wypłata. */
+  bet: { price: 1, most: 6 },
   /** W pierwszej rundzie wszyscy dopiero uczą się mapy, więc dostają tyle sekund więcej. */
   firstOrderExtra: 30,
 } as const;
 
 export const payFor = (place: number, players: number): number => CAMPAIGN.pay[tierOf(place, players)]!;
+
+/** Tyle dostaje ten, kto trafił. W większej grupie trudniej zgadnąć, więc wypłata rośnie. */
+export const betPay = (players: number): number => Math.min(CAMPAIGN.bet.most, 1 + Math.floor(players / 2));
 
 const tierOf = (place: number, players: number): number => (place === 1 ? 0 : place <= Math.ceil(players / 2) ? 1 : 2);
 
@@ -61,11 +66,15 @@ export type Settings = {
   arcade: boolean;
   shops: boolean;
   soup: boolean;
+  /** Co trzecia runda z utrudnieniem. */
+  strange: boolean;
+  /** Zakłady o to, kto będzie ostatni. */
+  bets: boolean;
   shopping: number;
   orders: number;
 };
 export const DEFAULTS: Settings = {
-  rounds: CAMPAIGN.rounds, excluded: [], arcade: false, shops: true, soup: true, shopping: 30, orders: 45,
+  rounds: CAMPAIGN.rounds, excluded: [], arcade: false, shops: true, soup: true, strange: true, bets: true, shopping: 30, orders: 45,
 };
 
 /** Tyle sekund jest na rozkazy w tej rundzie. */

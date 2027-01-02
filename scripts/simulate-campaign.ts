@@ -9,7 +9,7 @@
 import { parseArgs } from 'node:util';
 import { isGold, type Medal } from '../src/campaign/data/medals.ts';
 import { CAMPAIGN } from '../src/campaign/data/rules.ts';
-import { botBuy, botPlans, createCampaignBot, finalOrders, remember, type Style } from '../src/campaign/sim/bots.ts';
+import { botBet, botBuy, botPlans, createCampaignBot, finalOrders, remember, type Style } from '../src/campaign/sim/bots.ts';
 import { applyResult, armyOf, createCampaign, medals, powers, ranking, resolve, shop, shopFor, sizes, unitsOf } from '../src/campaign/sim/campaign.ts';
 import { mapsFor, sizeFor } from '../src/campaign/sim/map.ts';
 import { oddsOf, randomResult } from '../src/campaign/sim/minigame.ts';
@@ -80,12 +80,14 @@ for (let c = 0; c < campaigns; c++) {
   while (state.phase !== 'over') {
     // Lepszy gracz trafia częściej, ale trafianie i wygrywanie to nie to samo.
     const buys = bots.map((bot, id) => botBuy(bot, state, id));
-    shop(state, buys);
+    shop(state, buys, bots.map((bot, id) => botBet(bot, state, id, buys[id]!)));
+    bump('zakłady', state.bets.filter((on) => on >= 0).length);
     for (const e of state.events) if (e.type === 'buy') bought.set(e.buy.what, (bought.get(e.buy.what) ?? 0) + 1);
     if (state.round > 1) shoppers += state.players.filter((p) => shopFor(state, p.id) >= 0).length / players;
     const hits = strengths.map((s) => ({ hits: Math.floor(nextRandom(luck) * 4 * Math.sqrt(s) + nextRandom(luck) * 3), falls: Math.floor(nextRandom(luck) * 6), hats: state.minigame ? 0 : Math.floor(nextRandom(luck) * 5) }));
     applyResult(state, { ...randomResult(luck, strengths.map((s, id) => s * oddsOf(state.kits[id]))), tally: hits });
     if (state.places[0] === 1) minigameWins++;
+    bump('trafione zakłady', state.players.filter((p) => p.income.bet).length);
     const orders = finalOrders(bots, state, botPlans(bots, state));
     const round = state.round;
     const [landBefore, powerBefore] = [sizes(state), powers(state)];

@@ -943,7 +943,20 @@ kbd {
   display: flex;
   align-items: center;
   gap: 14px;
-  max-width: 800px;
+  max-width: 880px;
+}
+/* Trzy metki obok siebie muszą się zmieścić przed przyciskami. */
+.shelf:has(.slip) {
+  gap: 11px;
+}
+.shelf:has(.slip) .till {
+  width: 138px;
+}
+.shelf:has(.slip) .tag:not(.slip) {
+  width: 212px;
+}
+.shelf:has(.slip) .tag[value='gear'] {
+  width: 298px;
 }
 .shelf:empty {
   display: none;
@@ -1008,6 +1021,24 @@ kbd {
 }
 .tag:disabled {
   opacity: 0.5;
+}
+/* Kwit z zakładem jest z papieru, żeby nie mylił się z towarem. */
+.slip {
+  width: 206px;
+  background: var(--paper);
+  color: var(--ink);
+  border-left: 5px dotted var(--ink);
+}
+.slip em {
+  background: var(--ink);
+  color: var(--paper);
+}
+.slip[aria-pressed='true'] em {
+  padding: 0;
+  background: none;
+}
+.slip img {
+  display: block;
 }
 .victims b {
   display: block;

@@ -1,6 +1,7 @@
 import type { Kit } from '../../net/kits.ts';
 import type { Medal } from '../data/medals.ts';
 import type { TaskKey } from '../data/tasks.ts';
+import type { Twist } from '../data/twists.ts';
 
 export type Unit = 'soldier' | 'tank';
 export type Building = 'factory' | 'barracks' | 'battery';
@@ -90,7 +91,8 @@ export type Country = {
   service: Service;
 };
 
-export type Income = { minigame: number; factories: number; upkeep: number; total: number };
+/** `bet` to wypłata z zakładu: zero, gdy stawka przepadła, a null, gdy gracz nie stawiał. Utrzymanie armii jej nie zmniejsza. */
+export type Income = { minigame: number; factories: number; upkeep: number; bet: number | null; total: number };
 
 export type CampaignPhase = 'minigame' | 'orders' | 'over';
 
@@ -114,7 +116,7 @@ export type CampaignEvent =
   | { type: 'over' };
 
 export type CampaignState = {
-  version: 7;
+  version: 8;
   settings: import('../data/rules.ts').Settings;
   /** Numer mapy. Układa ją z niego `mapOf`, więc przez sieć idzie tylko numer. */
   map: number;
@@ -130,6 +132,12 @@ export type CampaignState = {
   kits: Kit[];
   /** Numer minigry, w którą gra się w tej rundzie. */
   minigame: number;
+  /** Utrudnienie w tej rundzie albo null, gdy runda jest zwykła. */
+  twist: Twist | null;
+  /** Utrudnienia, które już były w tej wojnie. */
+  twists: Twist[];
+  /** Na kogo kto postawił, że będzie ostatni, albo -1. Puste, dopóki przyjmuje się zakłady. */
+  bets: number[];
   /** Minigry, które jeszcze nie wypadły w tej kolejce losowania. */
   bag: number[];
   /** Miejsca w ostatniej minigrze. Puste przed pierwszą. */

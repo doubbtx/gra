@@ -5,7 +5,7 @@ import { TEXTS as COMMON } from '../../data/texts.ts';
 
 export function settingsPanel({ options: o, me, host, guests }: RoomInfo, open: boolean): string {
   const count = MINIGAMES.length - o.excluded.length;
-  const row = (title: string, key: 'bots' | 'players' | 'level' | 'arcade' | 'shops' | 'soup' | 'shopping' | 'orders' | 'rounds', values: number[], labels?: string[]) =>
+  const row = (title: string, key: 'bots' | 'players' | 'level' | 'arcade' | 'shops' | 'soup' | 'strange' | 'bets' | 'shopping' | 'orders' | 'rounds', values: number[], labels?: string[]) =>
     `<div class="setting"><b>${title}</b><div class="levels small">${values.map((v, i) =>
       `<button data-act="${key}" value="${v}" aria-pressed="${Number(o[key]) === v}" ${key === 'rounds' && v > count ? 'disabled' : ''}>${labels?.[i] ?? v}</button>`).join('')}</div></div>`;
   const seconds = (list: number[]) => list.map((v) => v + ' s');
@@ -19,10 +19,13 @@ export function settingsPanel({ options: o, me, host, guests }: RoomInfo, open: 
     ${o.bots ? `${row('Do ilu graczy', 'players', Array.from({ length: CAMPAIGN.maxPlayers - least + 1 }, (_, i) => least + i))}
     ${row('Poziom botów', 'level', levels.map((_, i) => i), levels)}` : `<p class="quiet">Gracie w tylu, ilu Was przyjdzie, ${CAMPAIGN.minPlayers}–${CAMPAIGN.maxPlayers} osób. Gdy ktoś wyjdzie w trakcie, bot gra za niego, aż wróci.</p>`}
     ${row('Rundy', 'rounds', ROUND_COUNTS)}
+    ${row('Co trzecia runda dziwna', 'strange', [0, 1], toggle)}
     ${o.arcade ? '<p class="quiet">Punkt za każdego pokonanego rywala. Bez rozkazów i zakupów.</p>' : `
       ${row('Czas na rozkazy', 'orders', ORDER_TIMES, seconds(ORDER_TIMES))}
       ${row('Sklepy', 'shops', [0, 1], toggle)}
-      ${o.shops ? row('Zakupy', 'shopping', TIMES, seconds(TIMES)) + row('Grochówka', 'soup', [0, 1], toggle) : ''}`}
+      ${o.shops ? row('Grochówka', 'soup', [0, 1], toggle) : ''}
+      ${row('Zakłady', 'bets', [0, 1], toggle)}
+      ${o.shops || o.bets ? row(o.shops ? 'Czas na zakupy' : 'Czas na zakłady', 'shopping', TIMES, seconds(TIMES)) : ''}`}
     <details ${open ? 'open' : ''}><summary>Minigry · ${count} z ${MINIGAMES.length} · bez powtórek</summary>
       <p class="quiet">Zostaw co najmniej tyle minigier, ile rund.</p>
       <div class="levels small">${MINIGAMES.map(({ name }, id) => {

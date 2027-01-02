@@ -7,6 +7,7 @@ import type { Buy, CampaignState, Orders } from '../src/campaign/sim/types.ts';
 import { colorGap, GENERALS, OWN } from '../src/data/generals.ts';
 import { RULES } from '../src/net/games.ts';
 import { equip } from '../src/net/kits.ts';
+import { bend } from '../src/net/twists.ts';
 import { fitLook, fitNick, freeGenerals, named } from '../src/net/looks.ts';
 import { checkOrders, isCode, readClient, type FromServer, type Look, type Match, type Stage } from '../src/net/messages.ts';
 import { Room, WAITS, type Seat } from '../src/net/room.ts';
@@ -37,6 +38,7 @@ class Browser {
   match: Match | null = null;
   drifts = 0;
   bought = 0;
+  placed = 0;
   asleep = false;
   /** Co ostatnio doniósł szpieg. */
   peek: Orders | null = null;
@@ -67,7 +69,8 @@ class Browser {
   }
   private open(match: Match): void {
     this.match = match;
-    const rules = equip(RULES[MINIGAMES[match.minigame]!.key], this.campaign!.kits);
+    const { key } = MINIGAMES[match.minigame]!;
+    const rules = equip(bend(key, RULES[key], this.campaign!.twist), this.campaign!.kits);
     this.round = new RemoteRound(rules, { players: this.looks.length, seed: match.seed, me: this.me, lead: 2, watch: this.place > 0 }, (tick, order) => this.room.order(this.seat, [tick, ...order]), () => this.drifts++);
   }
   private readonly hear = (raw: unknown): void => {
@@ -83,7 +86,8 @@ class Browser {
     if (m.t === 'state') this.round!.restore(m.state as State);
     if (m.t === 'print') this.round!.check(m.tick, m.print);
     if (m.t === 'load') {
-      shop(this.campaign!, m.buys);
+      shop(this.campaign!, m.buys, m.bets);
+      this.placed += m.bets.filter((on) => on >= 0).length;
       this.bought += m.buys.filter(Boolean).length;
       this.open(m.match);
       this.todo.push(() => this.say({ t: 'ready' }));
@@ -104,6 +108,7 @@ class Browser {
         // Raz prosi o sprzęt, raz częstuje grochówką. Czy go na to stać, sprawdza serwer.
         const buy: Buy = this.campaign!.round % 2 ? { what: 'soup', player: (this.me + 1) % this.looks.length } : { what: 'gear' };
         this.say({ t: 'buy', buy });
+        this.say({ t: 'bet', on: (this.me + 2) % this.looks.length });
         this.say({ t: 'ready' });
       });
     }
@@ -146,6 +151,7 @@ test('cała kampania w trzy osoby kończy się u wszystkich tak samo', () => {
     assert.equal(b.drifts, 0);
     assert.equal(b.counts.march, 8);
     assert.ok(b.bought > 5, 'prawie nikt nic nie kupił');
+    assert.ok(b.placed > 5, 'prawie nikt nie postawił zakładu');
   }
   browsers[0]!.say({ t: 'lobby' });
   assert.equal(room.stage, 'lobby');

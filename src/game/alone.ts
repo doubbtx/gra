@@ -4,7 +4,9 @@ import '../ui/gestures.css';
 import { loadOwn } from '../wardrobe/ui/save.ts';
 import type { MinigameKey } from '../campaign/data/minigames.ts';
 import { company } from '../data/generals.ts';
+import { TWISTS } from '../campaign/data/twists.ts';
 import { PADS } from '../ui/pads.ts';
+import { trial } from '../ui/twist.ts';
 import { expectSounds } from '../ui/synth.ts';
 import { useTouch } from '../ui/touch.ts';
 import { loadFont } from './font.ts';
@@ -15,7 +17,9 @@ export async function openAlone(open: OpenMinigame): Promise<void> {
   await loadFont();
   loadOwn();
   // Do sprawdzania, jak minigra wygląda w innym składzie.
-  const players = Number(new URLSearchParams(location.search).get('players'));
+  const asked = new URLSearchParams(location.search);
+  trial.twist = TWISTS.find((twist) => twist === asked.get('twist')) ?? null;
+  const players = Number(asked.get('players'));
   if (players >= 2 && players <= 16) company.rivals = players - 1;
   const stage = document.createElement('div');
   document.body.append(stage);

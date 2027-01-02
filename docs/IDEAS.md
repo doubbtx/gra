@@ -5,7 +5,6 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Projekt | Stan |
 |---|---|
 | Wykończenia dziewięciu pozostałych mocy w Nadgenerałach | Zatwierdzone 29 grudnia, po pograniu |
-| Dziwna runda i zakłady | Autor się zgodził 2 stycznia |
 | Desant: za mało spadochronów | Zaproponowane 2 stycznia, czeka na „tak” |
 | Wielka ucieczka, Złoty interes, Poczta wojskowa | Autorowi się podobają. Rozpisane niżej, na później |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
@@ -31,15 +30,6 @@ Chwyt i czternaście wykończeń już są, opis w `src/heroes/CLAUDE.md`. Te dzi
 | Odrastanie | Wbija mu własną urwaną rękę na wylot, a ona z drugiej strony macha na pożegnanie |
 
 # Czekają na „tak” autora
-
-## Dodatki do tego, co jest (2 stycznia)
-
-Wieczór to 8 rund, a minigier jest 28, więc więcej dają rzeczy działające we wszystkich naraz niż kolejne minigry. Kolejność jest zalecana.
-
-| Pomysł | Jak działa | Praca i ryzyko |
-|---|---|---|
-| Dziwna runda | Co trzecia minigra ma losowe utrudnienie: noc, śliska podłoga, mała grawitacja, wielkie głowy albo podwójne pieniądze | Średnio. Każda minigra dostaje dwa, trzy pasujące, a każde trzeba zmierzyć |
-| Zakłady | Przy karcie z zasadami każdy po cichu stawia parę złotych na to, kto będzie ostatni. Na siebie nie można | Mało. Nie może wydłużać czekania i nie może dawać zarobku za specjalne przegrywanie |
 
 ## Desant: za mało spadochronów
 

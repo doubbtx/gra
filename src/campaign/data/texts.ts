@@ -1,10 +1,10 @@
 import { GENERALS } from '../../data/generals.ts';
-import type { Army, Building, CampaignEvent, Order, Task } from '../sim/types.ts';
+import type { Army, Building, CampaignEvent, Income, Order, Task } from '../sim/types.ts';
 import { PROVINCE_NAMES } from './map.ts';
 import { TEXTS as COMMON } from '../../data/texts.ts';
 import type { Options } from '../../net/messages.ts';
 import { MINIGAMES, type MinigameKey } from './minigames.ts';
-import { CAMPAIGN } from './rules.ts';
+import { betPay, CAMPAIGN } from './rules.ts';
 import { TASKS } from './tasks.ts';
 
 /** Odmiana po liczebniku: 1 czołg, 2 czołgi, 5 czołgów. */
@@ -123,8 +123,8 @@ export const WAR = {
   taskPay: `${CAMPAIGN.task.pay} zł i ${powerText(power.task)}`,
   had: (n: number, of: number) => `Masz ${n} z ${of}. Nagroda:`,
   noTask: 'Zadanie wykonane. Następne przyjdzie w następnej rundzie.',
-  income: ({ minigame, factories, upkeep }: { minigame: number; factories: number; upkeep: number }) =>
-    `Wypłata: ${[`minigra ${minigame}`, ...(factories ? [`fabryki ${factories}`] : []), ...(upkeep ? [`armia −${upkeep}`] : [])].join(', ')}`,
+  income: ({ minigame, factories, upkeep, bet }: Omit<Income, 'total'>) =>
+    `Wypłata: ${[`minigra ${minigame}`, ...(factories ? [`fabryki ${factories}`] : []), ...(upkeep ? [`armia −${upkeep}`] : []), ...(bet ? [`zakład ${bet}`] : bet === 0 ? ['zakład przepadł'] : [])].join(', ')}`,
   empty: ['Pierwszy rozkaz', 'Drugi rozkaz', 'Trzeci rozkaz'],
   building: 'Budowy i pobór',
   buildingHow: 'Kto co postawił i kogo wziął do wojska.',
@@ -194,6 +194,15 @@ export const SHOP = {
   far: (n: number) => `Masz ${n} zł. Do sklepu wejdziesz, gdy zajmiesz ziemię obok.`,
   tax: (name: string) => `Haracz bierze ${name}.`,
   victim: 'Kto ma ją zjeść?',
+  /** Zakład o to, kto będzie ostatni. Nikt nie wie, kto na kogo postawił, tylko ile osób. */
+  bet: 'Zakład',
+  betHow: (players: number) => `Kto będzie ostatni? Trafisz, bierzesz ${betPay(players)} zł.`,
+  betWho: 'Kto zajmie ostatnie miejsce?',
+  betOn: (name: string) => `Ostatnie miejsce: ${name}`,
+  odds: (name: string, n: number) => `Zakłady na ostatnie miejsce: ${name} (${count(n, 'osoba', 'osoby', 'osób')})`,
+  betWon: (names: string, each: number) => `Na zakładach zarobili: ${names}. Po ${each} zł.`,
+  eater: (name: string) => `Zje ją ${name}.`,
+  betLost: 'Nikt nie zgadł, kto będzie ostatni. Stawki wziął kwatermistrz.',
   eats: (names: string) => `Zepsutą grochówkę je: ${names}`,
   shop: (name: string) => `Sklep: ${name}`,
 } as const;

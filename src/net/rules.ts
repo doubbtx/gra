@@ -28,6 +28,8 @@ export type Rules<S extends State, I extends Record<string, number | boolean>, M
   startedAt?(state: S): number;
   /** Ile ticków gracz jeszcze stoi, bo zjadł zepsutą grochówkę. Dokłada to `equip`. */
   stuck?(state: S, player: number): number;
+  /** Ile razy szybciej idzie zegar tej partii. Bez tego zwykłe 60 ticków na sekundę. */
+  tempo?: number;
   /** Własna kopia stanu, gdy zwykła byłaby za droga. Bez niej kopiuje się wszystko. */
   copy?(state: S): S;
   places(state: S): number[];

@@ -251,6 +251,7 @@ export class Session {
   start = (): void => this.say({ t: 'start' });
   lobby = (): void => this.say({ t: 'lobby' });
   buy = (buy: Buy | null): void => this.say({ t: 'buy', buy });
+  bet = (on: number): void => this.say({ t: 'bet', on });
   /** Co rysuje ten, u kogo siedzi mój szpieg. */
   peek: Orders = [];
   plan = (orders: Orders): void => this.say({ t: 'plan', orders });

@@ -10,7 +10,7 @@ const CLICKS: Partial<Record<string, Effect>> = {
   exit: 'ui_back', unname: 'ui_back', menu: 'ui_back', apel: 'ui_back', cancel: 'ui_back',
   terms: 'ui_card', rules: 'ui_card',
   players: 'ui_slide', rounds: 'ui_slide', level: 'ui_slide', orders: 'ui_slide', shopping: 'ui_slide', less: 'ui_slide', more: 'ui_slide',
-  bots: 'ui_switch', arcade: 'ui_switch', shops: 'ui_switch', soup: 'ui_switch', pool: 'ui_switch', mute: 'ui_switch', faster: 'ui_switch',
+  bots: 'ui_switch', arcade: 'ui_switch', shops: 'ui_switch', soup: 'ui_switch', strange: 'ui_switch', bets: 'ui_switch', pool: 'ui_switch', mute: 'ui_switch', faster: 'ui_switch',
   copy: 'room_copy', drop: 'map_undo', ready: 'map_orders_done', evening: 'evening_open', lobby: 'evening_again', confirm: 'map_order',
 };
 export const BUILT = { factory: 'map_factory', barracks: 'map_barracks', battery: 'map_battery', fort: 'map_fort' } as const;
@@ -143,6 +143,11 @@ export class MapSound extends Synth {
   }
 
   /** Zapłacone. */
+  /** Pieczątka z nazwą dziwnej rundy spada na zdjęcie. */
+  stamp(): void {
+    this.effect('ready_stamp', 0.9);
+  }
+
   pay(): void {
     if (!this.effect('coins', 0.9)) this.tap();
   }

@@ -13,7 +13,7 @@ export interface Round<S extends State, I> {
   readonly live: boolean;
   /** Prawda, gdy zgubiliśmy połączenie i czekamy. */
   readonly waiting: boolean;
-  /** Tempo zegara. Blisko jedynki: trochę szybciej, gdy rozkazy dochodzą na serwer za późno. */
+  /** Tempo zegara. Zwykle blisko jedynki: trochę szybciej, gdy rozkazy dochodzą na serwer za późno. */
   readonly rate: number;
   /** Przesuwa partię o jeden tick i oddaje to, co ma być teraz widać i słychać. Null zamiast rozkazu znaczy, że gracza zastępuje bot. */
   advance(input: I | null): readonly EventOf<S>[];
@@ -27,13 +27,14 @@ export class LocalRound<S extends State, I extends Order> implements Round<S, I>
   readonly me = 0;
   readonly live = false;
   readonly waiting = false;
-  readonly rate = 1;
+  readonly rate: number;
   readonly state: S;
   private readonly rules: Rules<S, I>;
   private readonly minds: unknown[];
 
   constructor(rules: Rules<S, I>, players: number, seed: number, difficulty: Difficulty) {
     this.rules = rules;
+    this.rate = rules.tempo ?? 1;
     this.state = rules.create(players, seed);
     this.minds = Array.from({ length: players }, (_, i) => rules.createBot(difficulty, botSeed(seed, i)));
   }
@@ -89,7 +90,11 @@ export class RemoteRound<S extends State, I extends Order> implements Round<S, I
   private readonly watch: boolean;
   state: S;
   waiting = false;
-  rate = 1;
+  /** O ile trzeba przyspieszyć albo zwolnić, żeby rozkazy dochodziły na czas. */
+  private drift = 1;
+  get rate(): number {
+    return this.drift * (this.rules.tempo ?? 1);
+  }
   private readonly rules: Rules<S, I>;
   private readonly copy: (state: S) => S;
   private readonly send: (tick: number, order: number[]) => void;
@@ -128,7 +133,7 @@ export class RemoteRound<S extends State, I extends Order> implements Round<S, I
     // Po powrocie do gry część rozkazów może przyjść drugi raz.
     this.inbox.push(...unsqueeze(orders, Object.keys(this.rules.fields).length).slice(Math.max(0, expected - first)));
     // Za mały zapas: zegar przyspiesza o ułamek, za duży: zwalnia.
-    this.rate = Math.max(0.94, Math.min(1.06, 1 + (SPARE - margin) * 0.008));
+    this.drift = Math.max(0.94, Math.min(1.06, 1 + (SPARE - margin) * 0.008));
   }
 
   /** Skrót stanu z serwera po danym ticku. */
@@ -150,7 +155,7 @@ export class RemoteRound<S extends State, I extends Order> implements Round<S, I
   private replay(): readonly EventOf<S>[] {
     const events: EventOf<S>[] = [];
     const late = this.inbox.length;
-    this.rate = Math.max(0.94, Math.min(1.06, 1 + (late - CUSHION) * 0.01));
+    this.drift = Math.max(0.94, Math.min(1.06, 1 + (late - CUSHION) * 0.01));
     for (const orders of this.inbox.splice(0, late > LOST ? late - CUSHION : 1)) this.confirm(orders, events);
     this.silence = late ? 0 : this.silence + 1;
     this.waiting = this.sure.tick > 0 && this.sure.phase !== 'over' && this.silence > LOST;
@@ -278,7 +283,7 @@ export class Referee<S extends State, I extends Order> {
   readonly state: S;
   /** Ile razy rozkaz gracza nie doszedł na czas. */
   misses = 0;
-  private readonly rules: Rules<S, I>;
+  readonly rules: Rules<S, I>;
   private readonly minds: unknown[];
   private readonly seats: { human: boolean; queue: Map<number, I>; last: I; late: I; silent: number; margin: number }[];
 

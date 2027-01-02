@@ -19,7 +19,7 @@ Najłatwiej wzorować się na Desancie (`src/airdrop/`). Menu, pauzę, wyniki i 
 9. `src/ui/pads.ts`: przyciski na telefon. Z tego spisu korzysta też karta z zasadami i strona samej minigry, więc dopisz najprostszy układ.
 10. `src/data/narrator.ts` i `src/ui/announcer.ts`: zapowiedzi pani Halinki, tylko z nagranych kwestii.
 11. `scripts/simulate-<nazwa>.ts` i polecenie w `package.json`.
-12. `test/<nazwa>.test.ts`, a do tego spis w `test/net.test.ts` i `test/wardrobe.test.ts`. Zakupy sprawdzą się same w `test/kits-*.test.ts`.
+12. `test/<nazwa>.test.ts`, a do tego spis w `test/net.test.ts` i `test/wardrobe.test.ts`. Zakupy sprawdzą się same w `test/kits-*.test.ts`. Dopisz też minigrę do `FITS` w `src/campaign/data/twists.ts`: które utrudnienia dziwnej rundy do niej pasują. Jeśli gracz chodzi albo skręca w nowy sposób, dopisz klawisze do `LEGS` w `src/net/twists.ts`.
 
 Zasady muszą działać od 3 do 16 graczy, a wygląd ma być najlepszy przy 5–8. Miejsca startu, tabliczki i szeregi sprawdź pod `/<nazwa>/?players=16`.
 13. `src/<nazwa>/CLAUDE.md` z opisem budowy, pomiarem i tym, co mówi autor. Do tego wiersz w tabeli w głównym `CLAUDE.md` i stan w `TODO.md`.

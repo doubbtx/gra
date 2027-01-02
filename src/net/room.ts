@@ -1,13 +1,14 @@
 import { MINIGAMES } from '../campaign/data/minigames.ts';
 import { CAMPAIGN, DEFAULTS, orderSeconds } from '../campaign/data/rules.ts';
-import { botBuy, botPlans, createCampaignBot, finalOrders, remember, type CampaignBot } from '../campaign/sim/bots.ts';
-import { applyResult, nextArcade, createCampaign, legalOrders, NO_ORDERS, resolve, shop } from '../campaign/sim/campaign.ts';
+import { botBet, botBuy, botPlans, createCampaignBot, finalOrders, remember, type CampaignBot } from '../campaign/sim/bots.ts';
+import { applyResult, nextArcade, createCampaign, legalOrders, NO_ORDERS, resolve, shop, trades } from '../campaign/sim/campaign.ts';
 import { randomResult } from '../campaign/sim/minigame.ts';
 import type { Buy, CampaignState, MinigameResult, Orders } from '../campaign/sim/types.ts';
 import type { Difficulty } from '../data/bots.ts';
 import { freshSeed, type Past } from './fresh.ts';
 import { RULES } from './games.ts';
 import { equip } from './kits.ts';
+import { bend } from './twists.ts';
 import { fitLook, fitNick, freeGenerals } from './looks.ts';
 import { missing, sizeOf, type FromClient, type FromServer, type Look, type Match, type Options, type Stage } from './messages.ts';
 import { Referee, squeeze } from './round.ts';
@@ -41,7 +42,7 @@ const STALE_MS = 3 * 3_600_000;
 
 type Send = (message: FromServer | number[] | unknown[]) => void;
 /** Człowiek w pokoju. Kto wyszedł w trakcie gry, ma `send` puste, a gra za niego bot. `left` mówi, kiedy wyszedł. */
-export type Seat = { key: string; wish: Look; look: Look; nick: string; send: Send | null; left: number; ready: boolean; orders: Orders | null; plan: Orders; buy: Buy | null };
+export type Seat = { key: string; wish: Look; look: Look; nick: string; send: Send | null; left: number; ready: boolean; orders: Orders | null; plan: Orders; buy: Buy | null; bet: number };
 
 type Game = {
   state: CampaignState;
@@ -99,7 +100,7 @@ export class Room {
     const old = returning ? [...this.seats, ...this.queue].find((s) => s.key === key) : undefined;
     // Druga karta tego samego gracza przejmuje jego miejsce.
     if (old) old.send = send;
-    const seat = old ?? { key, wish: look, look, nick: fitNick(nick, [...this.seats, ...this.queue].map((s) => s.nick)), send, left: 0, ready: false, orders: null, plan: NO_ORDERS, buy: null };
+    const seat = old ?? { key, wish: look, look, nick: fitNick(nick, [...this.seats, ...this.queue].map((s) => s.nick)), send, left: 0, ready: false, orders: null, plan: NO_ORDERS, buy: null, bet: -1 };
     if (!old && !this.sit(seat)) this.queue.push(seat);
     const id = this.seats.indexOf(seat);
     if (id >= 0) this.referee?.setHuman(id, true);
@@ -218,6 +219,9 @@ export class Room {
       case 'buy':
         if (this.stage === 'draw' && !seat.ready) seat.buy = message.buy;
         return;
+      case 'bet':
+        if (this.stage === 'draw' && !seat.ready) seat.bet = message.on;
+        return;
       case 'sync':
         if (this.stage === 'match' && this.referee) seat.send?.({ t: 'state', state: this.referee.state });
         return;
@@ -327,7 +331,7 @@ export class Room {
     const seconds = Number.isFinite(this.deadline) ? Math.max(0, (this.deadline - this.now) / 1000) : 0;
     const id = this.seats.indexOf(seat);
     seat.send?.({ t: 'campaign', me: id < 0 ? this.watched : id, looks, nicks: looks.map((_, id) => this.seats[id]?.nick ?? ''), state, stage: this.stage, seconds, match: this.match });
-    if (this.stage === 'draw' && state.round > 1 && state.shops.length && this.opening === Infinity) seat.send?.({ t: 'draw', seconds });
+    if (this.stage === 'draw' && trades(state) && this.opening === Infinity) seat.send?.({ t: 'draw', seconds });
     if (this.stage === 'match') seat.send?.({ t: 'state', state: this.referee!.state });
     const on = state.players[id]?.spy?.on;
     if (this.stage === 'orders' && on !== undefined) this.leak(on, seat);
@@ -336,23 +340,26 @@ export class Room {
   private load(): void {
     const { state, looks, bots, level } = this.game!;
     const buys = bots.map((bot, id) => (this.seats[id]?.send ? this.seats[id]!.buy : botBuy(bot, state, id)));
-    for (const seat of this.seats) seat.buy = null;
-    shop(state, buys);
-    const rules = RULES[MINIGAMES[state.minigame]!.key];
+    const bets = bots.map((bot, id) => (this.seats[id]?.send ? this.seats[id]!.bet : botBet(bot, state, id, buys[id]!)));
+    for (const seat of this.seats) [seat.buy, seat.bet] = [null, -1];
+    shop(state, buys, bets);
+    const { key } = MINIGAMES[state.minigame]!;
+    const rules = bend(key, RULES[key], state.twist);
     this.match = { minigame: state.minigame, seed: freshSeed(rules, state.players.length, this.past, () => this.seed()) };
     const humans = looks.map((_, id) => Boolean(this.seats[id]?.send));
     this.referee = new Referee(equip(rules, state.kits), humans, this.match.seed, LEVELS[level]!);
     this.batch = [];
     this.carry = 0;
     this.enter('load', WAITS.load);
-    this.all({ t: 'load', match: this.match, buys });
+    this.all({ t: 'load', match: this.match, buys, bets });
   }
 
   private play(passed: number): void {
     const referee = this.referee!;
+    const tickMs = TICK_MS / (referee.rules.tempo ?? 1);
     this.carry += passed;
-    while (this.carry >= TICK_MS && referee.state.phase !== 'over') {
-      this.carry -= TICK_MS;
+    while (this.carry >= tickMs && referee.state.phase !== 'over') {
+      this.carry -= tickMs;
       this.batch.push(referee.advance());
       const { tick, phase } = referee.state;
       const over = phase === 'over';
@@ -415,7 +422,7 @@ export class Room {
     bots.forEach((bot, id) => remember(bot, state, id));
     const over = state.phase === 'over';
     this.enter(over ? 'over' : 'draw', over ? Infinity : WAITS.march + WAITS.draw);
-    if (!over && state.shops.length) this.opening = this.now + WAITS.march * 1000;
+    if (!over && trades(state)) this.opening = this.now + WAITS.march * 1000;
     this.all({ t: 'march', orders, seconds: over ? 0 : WAITS.march + WAITS.draw });
   }
 

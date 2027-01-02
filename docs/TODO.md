@@ -24,7 +24,7 @@ Autor się zgodził i poszedł spać: „pracuj dalej, dopóki nie zrobisz wszys
 | 5 | Drezyna | zgoda | **Zrobione.** Nowa minigra `handcar`. Opis w `src/handcar/CLAUDE.md` |
 | 6 | Artyleria na ślepo | zgoda | **Zrobione.** Nowa minigra `fog`. Opis w `src/fog/CLAUDE.md` |
 | 8 | Desant | „też nie czuję, jakbym chciał, żeby mi się to wylosowało” | Za mało spadochronów: plecaków jest mniej niż ludzi, trzeba je łapać i zdzierać (`IDEAS.md`). Autor jeszcze nie odpowiedział |
-| 7 | Dziwna runda i zakłady | zgoda | `IDEAS.md` |
+| 7 | Dziwna runda i zakłady | zgoda | **Zrobione.** Co trzecia runda ma jedno z siedmiu utrudnień, a na karcie minigry można postawić 1 zł na to, kto będzie ostatni. Opis w `src/campaign/CLAUDE.md` i `src/net/CLAUDE.md` |
 
 ## Uwagi autora z 1 stycznia, po kolei
 
@@ -62,6 +62,8 @@ W Egzaminie są już pytania z `QUESTIONS.md`: 59 z 90, bo reszta powtarzała st
 To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to przerabiać.
 
 - **Bez botów w trzy i cztery osoby:** czy na mapie jest dość miejsca do kłótni i które minigry są w tylu osobach za puste.
+- **Dziwna runda:** czy co trzecia to w sam raz, które utrudnienie denerwuje, a nie śmieszy, i czy w ciemności coś widać.
+- **Zakłady:** czy ktoś stawia i czy reszta się czepia tego, na kogo postawiono najwięcej.
 - **Podsumowanie wieczoru:** czy ktoś je w ogóle otwiera i czego w nim brakuje.
 - **Dziewięć i więcej osób:** nikt jeszcze tak nie grał. Czy w minigrach nie jest za tłoczno (najbardziej w Zamianie i Nadgenerałach), czy kolejki w Kłamcy i Przemycie nie są za długie i czy słabsze komputery to ciągną.
 - **Ośmiu nowych generałów** (Szpachla, Oscypek, Smalec, Szept, Wiatrak, Kajak, Żurek, Cekin): czy nazwiska, opisy i głosy są śmieszne.

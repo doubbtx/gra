@@ -1,6 +1,6 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { CAMPAIGN } from '../data/rules.ts';
-import { addOrder, aims, armyOf, attackOf, canBuild, canBuy, canRecruit, count, defenceOf, draftOf, fight, isCapital, landOf, powers, priceOf, provincesOf, reach, unitsOf, upkeepFor, within, type Draft } from './campaign.ts';
+import { addOrder, aims, armyOf, attackOf, canBet, canBuild, canBuy, canRecruit, count, defenceOf, draftOf, fight, isCapital, landOf, powers, priceOf, provincesOf, reach, unitsOf, upkeepFor, within, type Draft } from './campaign.ts';
 import { foggy } from './fog.ts';
 import type { Army, Buy, CampaignState, Order, Orders } from './types.ts';
 
@@ -37,6 +37,21 @@ export function botBuy(bot: CampaignBot, state: CampaignState, player: number): 
     const worth = buy.what === 'gear' ? 0.75 : 0.2 + 0.03 * (power[buy.player]! - power[player]!) + 0.25 * (bot.grudge[buy.player] ?? 0);
     const value = (worth + spare) * bot.wits + nextRandom(bot) * (1.1 - 0.6 * bot.wits);
     if (value > score) [best, score] = [buy, value];
+  }
+  return best;
+}
+
+/** Zakład bota: najczęściej na kogoś, komu dotąd szło najgorzej. Nie stawia ostatnich pieniędzy i nie co rundę. -1 znaczy, że nie stawia. */
+export function botBet(bot: CampaignBot, state: CampaignState, player: number, buy: Buy | null): number {
+  const spent = buy ? CAMPAIGN.prices[buy.what] : 0;
+  const keen = nextRandom(bot);
+  if (keen > 0.45 || state.players[player]!.money - spent < 5) return -1;
+  let [best, score] = [-1, -Infinity];
+  for (const { id } of state.players) {
+    if (!canBet(state, player, id, spent)) continue;
+    const average = state.log.reduce((sum, places) => sum + places[id]!, 0) / Math.max(1, state.log.length);
+    const value = (average / state.players.length) * bot.wits + nextRandom(bot) * 0.5;
+    if (value > score) [best, score] = [id, value];
   }
   return best;
 }
