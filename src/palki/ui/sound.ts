@@ -2,6 +2,7 @@ import { Synth } from '../../ui/synth.ts';
 import { RULES } from '../data/rules.ts';
 import { isBomb, placesOf } from '../sim/palki.ts';
 import type { GameEvent, PalkiState } from '../sim/types.ts';
+import { FUSE } from './poses.ts';
 
 const MID = (RULES.hooks - 1) / 2;
 
@@ -39,8 +40,9 @@ export class Sound extends Synth {
         this.effect('palki_floor', 0.8, { pan, delay: head ? 0.25 : 0 });
       }
       if (e.type === 'boom') {
-        this.effect('palki_blast', own ? 0.9 : 0.25, { pan });
-        if (own) this.effect('cue_minus', 0.6, { delay: 0.25 });
+        // Generał najpierw się cieszy, a wybucha dopiero po chwili, tak jak w widoku.
+        this.effect('palki_blast', own ? 0.9 : 0.25, { pan, delay: FUSE / 60 });
+        if (own) this.effect('cue_minus', 0.6, { delay: FUSE / 60 + 0.25 });
       }
       if (e.type === 'full') this.effect('palki_full', own ? 0.8 : 0.15, { delay: 0.12 });
     }

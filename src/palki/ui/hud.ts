@@ -6,7 +6,7 @@ import { isBomb } from '../sim/palki.ts';
 import type { PalkiState } from '../sim/types.ts';
 import type { World } from './world.ts';
 
-export type Judge = { text: string; /** Mały podpis pod spodem. */ note: string; tone: 'good' | 'top' | 'bad' | 'flat'; until: number };
+export type Judge = { text: string; /** Mały podpis pod spodem. */ note: string; tone: 'good' | 'top' | 'bad' | 'flat'; from: number; until: number };
 const STICK = '<svg viewBox="0 0 16 56"><path class="cap" d="M5 1h6v6H5z"/><path d="M3 6h10v28H3z"/><path class="ring" d="M2 32h12v4H2z"/><path d="M4 36h8v18H4z"/></svg>';
 
 /** Nazwiska pod podestami, punkty za złapanie i sześć pałek tej serii. */
@@ -47,7 +47,7 @@ export class Hud {
     }
 
     const { judge } = this;
-    const on = judge && state.tick < judge.until;
+    const on = judge && state.tick >= judge.from && state.tick < judge.until;
     const mark = world.mark(human);
     this.find('.judge').className = `judge ${on ? judge.tone : ''}`;
     this.fill('.judge', on ? `<b>${judge.text}</b>${judge.note ? `<small>${judge.note}</small>` : ''}` : '');

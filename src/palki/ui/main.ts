@@ -8,6 +8,7 @@ import { PALKI } from '../sim/online.ts';
 import { isLast, placesOf, pointsOf } from '../sim/palki.ts';
 import type { GameEvent, Input, PalkiState } from '../sim/types.ts';
 import { Hud, type Judge } from './hud.ts';
+import { FUSE } from './poses.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
 import { World } from './world.ts';
@@ -31,14 +32,14 @@ export const openPalki: OpenMinigame = (stage) =>
       let before: number[] = [];
       let gains: number[] = [];
 
-      const judge = (text: string, note: string, tone: Judge['tone'], tick: number) => void (hud().judge = { text, note, tone, until: tick + 48 });
+      const judge = (text: string, note: string, tone: Judge['tone'], tick: number) => void (hud().judge = { text, note, tone, from: tick, until: tick + 48 });
       const tellOwn = (e: GameEvent, state: PalkiState) => {
         if (e.type === 'catch') {
           const gold = state.items[e.item]!.kind === 'gold';
           judge(TEXTS.gain(e.points), e.first ? TEXTS.first : gold ? TEXTS.late : e.high === 3 ? TEXTS.high : '', e.first ? 'top' : 'good', state.tick);
         } else if (e.type === 'full') judge(TEXTS.gain(hud().judge ? state.players[e.player]!.worth[lastOf(state, e.player)]! + e.points : e.points), TEXTS.full, 'top', state.tick);
         else if (e.type === 'empty') judge(TEXTS.empty, '', 'flat', state.tick);
-        else if (e.type === 'boom') judge(TEXTS.gain(e.points), TEXTS.boom, 'bad', state.tick);
+        else if (e.type === 'boom') judge(TEXTS.gain(e.points), TEXTS.boom, 'bad', state.tick + FUSE); // razem z wybuchem
       };
       /** Ostatnia rzecz, którą ktoś złapał. */
       const lastOf = (state: PalkiState, id: number): number => state.items.reduce((best, item, i) => (state.players[id]!.fates[i] === 'got' && (best < 0 || item.at > state.items[best]!.at) ? i : best), -1);
