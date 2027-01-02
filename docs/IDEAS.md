@@ -7,6 +7,7 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Wykończenia dziewięciu pozostałych mocy w Nadgenerałach | Zatwierdzone 29 grudnia, po pograniu |
 | Artyleria na ślepo, Wielka ucieczka, Złoty interes, Poczta wojskowa | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
 | Przetarg „Wciśnij mi złom” (zamiast Przetargu) | Rozpisany w osobnym pliku, czeka na „tak” |
+| Kara dla ostatniego, próba na sucho, dziwna runda, zakłady, powtórka śmierci | Zaproponowane 2 stycznia, czekają na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
@@ -30,6 +31,18 @@ Chwyt i czternaście wykończeń już są, opis w `src/heroes/CLAUDE.md`. Te dzi
 | Odrastanie | Wbija mu własną urwaną rękę na wylot, a ona z drugiej strony macha na pożegnanie |
 
 # Czekają na „tak” autora
+
+## Dodatki do tego, co jest (2 stycznia)
+
+Wieczór to 8 rund, a minigier jest 28, więc więcej dają rzeczy działające we wszystkich naraz niż kolejne minigry. Kolejność jest zalecana.
+
+| Pomysł | Jak działa | Praca i ryzyko |
+|---|---|---|
+| Kara dla ostatniego | Kto był ostatni, gra następną minigrę z wiadrem na głowie, a zwycięzca w koronie. Tylko wygląd, bez wpływu na grę | Mało. Nakładka na model generała, wspólna dla wszystkich minigier |
+| Próba na sucho | Gdy minigra wypada w pokoju pierwszy raz, przed startem jest około 15 sekund biegania bez punktów | Średnio. Nie dla gier z tajemnicą, jak Portret, Przetarg i Kłamca |
+| Dziwna runda | Co trzecia minigra ma losowe utrudnienie: noc, śliska podłoga, mała grawitacja, wielkie głowy albo podwójne pieniądze | Średnio. Każda minigra dostaje dwa, trzy pasujące, a każde trzeba zmierzyć |
+| Zakłady | Przy karcie z zasadami każdy po cichu stawia parę złotych na to, kto będzie ostatni. Na siebie nie można | Mało. Nie może wydłużać czekania i nie może dawać zarobku za specjalne przegrywanie |
+| Powtórka najgłupszej śmierci | Po minigrze pięć sekund w zwolnionym tempie, a na koniec wieczoru trzy najlepsze | Najwięcej. W pokoju trzeba zapisywać ostatnie sekundy tego, co przysłał serwer |
 
 ## Ocena propozycji drugiego AI (1 stycznia)
 
