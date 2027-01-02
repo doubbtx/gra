@@ -8,7 +8,7 @@ import { Figure, type Pose } from '../src/ui/figure.ts';
 import { ahead, blinkAt, choose, follow, Glances, TURN } from '../src/ui/gaze.ts';
 import { bodyRadius, generalModel } from '../src/ui/model.ts';
 import { JOINT } from '../src/ui/rig.ts';
-import { ANKLE, HIP, THIGH, HIT_TICKS, actLength, actPose, advance, armPose, cheer, elbowAt, hitAt, hitPose, legPose, batPose, lobPose, stance, SWING_TIME, type Swing, bonkPose, peekPose, SHOVEL_DROP, shovelPose, shotPose, still, stride, trunk, type Act, crankPose, leapPose, squatPose, joyPose, JOYS, billPose, blowPose, lungePose, shooPose, singedPose, treatPose } from '../src/ui/moves.ts';
+import { ANKLE, HIP, THIGH, HIT_TICKS, actLength, actPose, advance, armPose, cheer, elbowAt, hitAt, hitPose, legPose, batPose, lobPose, stance, SWING_TIME, type Swing, bonkPose, peekPose, SHOVEL_DROP, shovelPose, shotPose, still, stride, trunk, type Act, crankPose, leapPose, squatPose, joyPose, JOYS, DESPAIR, despairPose, plugPose, billPose, blowPose, lungePose, shooPose, singedPose, treatPose } from '../src/ui/moves.ts';
 
 test('stopa w podporze stoi w miejscu, w przeniesieniu mieści się nad ziemią', () => {
   for (const speed of [0.6, 2.3, 5, 7, 8.7]) for (const back of [-1, 1]) {
@@ -547,4 +547,12 @@ test('poczta: każda zabawa z paczką zaczyna się i kończy bez skoku, a przy o
   for (const pose of [shooPose, blowPose, singedPose]) assert.deepEqual(pose(0.2, true).hands, pose(0.9, true).hands);
   const { legs } = lungePose(1);
   assert.ok(legs![1].thigh > legs![0].thigh + 0.5);
+});
+
+test('rozpacz kończy się na ziemi, a zatykanie uszu kuli mocniej w chwili huku', () => {
+  assert.ok(despairPose(DESPAIR).legs![0].thigh < -1.3);
+  for (let t = 0; t < DESPAIR; t += 0.02) assert.ok(Math.abs((despairPose(t + 0.02).body.sink ?? 0) - (despairPose(t).body.sink ?? 0)) < 0.03, String(t));
+  assert.ok(plugPose(1, 0.05).body.sink! > plugPose(1).body.sink! + 0.05);
+  assert.deepEqual(plugPose(0).body.sink, 0);
+  assert.equal(plugPose(1, 0.1, true).body.cap, 0);
 });

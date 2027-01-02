@@ -557,3 +557,37 @@ export function singedPose(seconds: number, calm = false): Stand {
   const sway = calm ? 0 : Math.sin(seconds * 7) * 0.07;
   return { hands: pair(0.84, 1.12, 0.2), body: { roll: sway, tilt: -sway, askew: 0.42, cap: 0.03 }, legs: stance(0.02, 0, 0.4) };
 }
+
+/** Rozpacz po fatalnym zakupie: łapie się za czapkę, kolana miękną, siada na ziemi i kręci głową. Sekundy od chwili, gdy zobaczył, co kupił. */
+export const DESPAIR = 1.7;
+export function despairPose(t: number, calm = false): Stand {
+  const grab = span(t, 0, 0.28);
+  const melt = span(t, 0.35, 0.95);
+  const sit = span(t, 0.95, 1.3);
+  const after = calm ? 0 : span(t, 1.3, DESPAIR);
+  const sink = 0.2 * melt + 0.16 * sit;
+  const [a, b] = stance(sink * (1 - sit) + 0.001, 0, 0.5 * melt);
+  const seat = (leg: Limb): Limb => ({ thigh: leg.thigh * (1 - sit) - 1.5 * sit, knee: leg.knee * (1 - sit) + 0.08 * sit, ankle: leg.ankle * (1 - sit) - 0.1 * sit, out: 0.5 * melt - 0.15 * sit, wide: 0.06 * sit, fore: 0.42 * sit });
+  return {
+    hands: pair(0.3, 1.98, 0.16, grab),
+    body: {
+      sink, squash: 0.05 * melt + 0.1 * pulse(t, 1.15, 1.32, 1.6), lean: -0.12 * pulse(t, 0, 0.2, 0.6) + 0.14 * sit, nod: -0.35 * pulse(t, 0, 0.25, 0.8) + 0.25 * sit,
+      turn: 0.45 * after * Math.sin((t - 1.3) * 5.5), neck: -0.08 * melt, roll: calm ? 0 : 0.05 * melt * (1 - sit) * Math.sin(t * 24),
+    },
+    legs: [seat(a), seat(b)],
+  };
+}
+
+/**
+ * Zatyka uszy i kuli się przy wystrzale działa. `k` od 0 do 1 to skulenie, zwykle rosnące tuż przed strzałem, a `since` to
+ * sekundy od huku. Huk wciska go jeszcze niżej, a czapka podskakuje.
+ */
+export function plugPose(k: number, since = -1, calm = false): Stand {
+  const jolt = since < 0 ? 0 : pulse(since, -0.01, 0.05, 0.45);
+  const sink = 0.13 * k + 0.08 * jolt;
+  return {
+    hands: pair(0.37, 1.7 - 0.06 * k, 0.06, clip(k * 2)),
+    body: { sink, squash: 0.08 * k + 0.12 * jolt, neck: -0.16 * k - 0.05 * jolt, lean: 0.24 * k, nod: 0.16 * k, cap: calm || since < 0 ? 0 : 0.3 * pulse(since, 0, 0.13, 0.42), roll: calm || since < 0 ? 0 : 0.05 * Math.sin(since * 60) * jolt },
+    legs: stance(sink, 0, -0.3 * k),
+  };
+}
