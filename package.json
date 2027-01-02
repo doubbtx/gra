@@ -33,6 +33,7 @@
     "sim:planes": "node scripts/simulate-planes.ts",
     "sim:scrap": "node scripts/simulate-scrap.ts",
     "sim:submarine": "node scripts/simulate-submarine.ts",
+    "sim:handcar": "node scripts/simulate-handcar.ts",
     "sim:nail": "node scripts/simulate-nail.ts",
     "sim:heroes": "node scripts/simulate-heroes.ts",
     "sim:airdrop": "node scripts/simulate-airdrop.ts",

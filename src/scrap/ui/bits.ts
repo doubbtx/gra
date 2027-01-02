@@ -12,6 +12,8 @@ export class Bits {
   private time = 0;
   /** Jaka część iskier naprawdę leci. Cudza bójka na drugim końcu placu nie musi zasłaniać własnej. */
   share = 1;
+  /** Podłoga, od której drobiny się odbijają. W górach jej nie ma i lecą dalej. */
+  floor = 0.06;
 
   constructor() {
     this.mesh.frustumCulled = false;
@@ -53,8 +55,8 @@ export class Bits {
       b.x += b.vx * dt;
       b.z += b.vz * dt;
       b.y += b.vy * dt;
-      if (b.y < 0.06) {
-        b.y = 0.06;
+      if (b.y < this.floor) {
+        b.y = this.floor;
         b.vy = Math.abs(b.vy) * 0.3;
         b.vx *= 0.7;
         b.vz *= 0.7;

@@ -1,6 +1,6 @@
 # Do zrobienia
 
-Stan na 2 stycznia 2027. Gra ma 26 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
+Stan na 2 stycznia 2027. Gra ma 27 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
 Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 26 minigrach](MECHANIKI.md), [UI na PC](UI-PC.md), [czas i decyzje](AUDYT-CZASU.md), [rewanż](ZAANGAZOWANIE.md). To propozycje, a nie ustalenia. Ustalone jest to, co niżej.
 
@@ -21,7 +21,7 @@ Autor się zgodził i poszedł spać: „pracuj dalej, dopóki nie zrobisz wszys
 | 2 | Rytm jak przy pompie z Okrętu | „podoba mi się to pompowanie komuś, zobacz, gdzie możemy coś podobnego dodać” | **Zrobione.** Warsztat: koło się pompuje, a cudze można przepompować, aż pęknie. Złomy: po mocnym trafieniu gaśnie silnik i odpala się go korbą |
 | 3 | Nagranie przy zgłaszaniu gotowości | „może nie takie coś, ale fajnie by było może jakieś nagranie, czy coś, co pokaże się, jak się zgłasza gotowość” | **Zrobione.** Siedem sekund prawdziwej gry na karcie z zasadami, w pętli, bez dźwięku. Ściąga się tylko ten z wylosowanej minigry |
 | 4 | Przetarg „Wciśnij mi złom” | zgoda | **Zrobione.** Każdy pakuje skrzynię, pisze na niej prawdę albo kłamstwo i licytuje trzy cudze naraz. Opis w `src/auction/CLAUDE.md` |
-| 5 | Drezyna | zgoda | `IDEAS.md` |
+| 5 | Drezyna | zgoda | **Zrobione.** Nowa minigra `handcar`. Opis w `src/handcar/CLAUDE.md` |
 | 6 | Artyleria na ślepo | zgoda | `IDEAS.md` |
 | 8 | Desant | „też nie czuję, jakbym chciał, żeby mi się to wylosowało” | Za mało spadochronów: plecaków jest mniej niż ludzi, trzeba je łapać i zdzierać (`IDEAS.md`). Autor jeszcze nie odpowiedział |
 | 7 | Dziwna runda i zakłady | zgoda | `IDEAS.md` |

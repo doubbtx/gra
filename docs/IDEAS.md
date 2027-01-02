@@ -6,7 +6,7 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 |---|---|
 | Wykończenia dziewięciu pozostałych mocy w Nadgenerałach | Zatwierdzone 29 grudnia, po pograniu |
 | Artyleria na ślepo | Autor się zgodził 2 stycznia |
-| Dziwna runda, zakłady, Drezyna (zamiast Petardy) | Autor się zgodził 2 stycznia |
+| Dziwna runda i zakłady | Autor się zgodził 2 stycznia |
 | Desant: za mało spadochronów | Zaproponowane 2 stycznia, czeka na „tak” |
 | Wielka ucieczka, Złoty interes, Poczta wojskowa | Autorowi się podobają. Rozpisane niżej, na później |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
@@ -35,24 +35,12 @@ Chwyt i czternaście wykończeń już są, opis w `src/heroes/CLAUDE.md`. Te dzi
 
 ## Dodatki do tego, co jest (2 stycznia)
 
-Wieczór to 8 rund, a minigier jest 28, więc więcej dają rzeczy działające we wszystkich naraz niż kolejne minigry. Kolejność jest zalecana.
+Wieczór to 8 rund, a minigier jest 27, więc więcej dają rzeczy działające we wszystkich naraz niż kolejne minigry. Kolejność jest zalecana.
 
 | Pomysł | Jak działa | Praca i ryzyko |
 |---|---|---|
 | Dziwna runda | Co trzecia minigra ma losowe utrudnienie: noc, śliska podłoga, mała grawitacja, wielkie głowy albo podwójne pieniądze | Średnio. Każda minigra dostaje dwa, trzy pasujące, a każde trzeba zmierzyć |
 | Zakłady | Przy karcie z zasadami każdy po cichu stawia parę złotych na to, kto będzie ostatni. Na siebie nie można | Mało. Nie może wydłużać czekania i nie może dawać zarobku za specjalne przegrywanie |
-
-## Drezyna (rytm i ucieczka), zamiast Na pełnej petardzie
-
-Petarda nie miała celu i nie była trudna, a pompowanie w Okręcie autorowi się spodobało. Tu jest cel: uciec przed pociągiem.
-
-1. Wszyscy pompują drezyny po równoległych torach, a z tyłu goni ich pancerny pociąg. **Co 20 sekund zgarnia ostatniego.** Zostaje jeden.
-2. Jedzie się rytmem, tym samym co pompa w Okręcie: równo znaczy szybciej, a im szybciej, tym trudniejszy takt.
-3. Przed zakrętem trzeba odpuścić, bo drezyna wypada z szyn.
-4. Łopatą przestawia się zwrotnicę sąsiadowi: trafia na tor z krową albo na bocznicę. Widać to wcześniej i może zdążyć ją odbić.
-5. Kogo zgarnie pociąg, ten siada na lokomotywie, rzuca węglem i zwrotnicami uprzykrza życie reszcie.
-
-**Praca:** średnio. Rytm jest z Okrętu, a okolica i krowy z Petardy. **Ryzyko:** nie może się skończyć na samym klikaniu do taktu, więc zakręty i zwrotnice muszą coś zmieniać co kilka sekund.
 
 ## Desant: za mało spadochronów
 
