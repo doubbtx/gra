@@ -3,7 +3,7 @@ import { ball, bake, box, group, lathe, limb, paintLast, path, put, sign, slab, 
 import { LOOK } from '../data/look.ts';
 import { COVERS, RULES, type CoverKind } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import type { Cover, Puddle } from '../sim/types.ts';
+import type { Cover, Guard, Puddle } from '../sim/types.ts';
 
 // Wszystko w metrach. Środek placu jest w punkcie 0, `x` rośnie do sklepu, a `z` w stronę kamery.
 export const X = (x: number): number => x - RULES.yard.w / 2;
@@ -158,13 +158,15 @@ export function yardModel(h: number): THREE.Group {
 }
 
 /** Kapral. Stoi twarzą w stronę +z. `paper` to gazeta, a `torch` latarka z ręką. */
-export function guardModel(): { root: THREE.Group; paper: THREE.Object3D; torch: THREE.Object3D; brow: THREE.Object3D } {
+export function guardModel() {
   const root = new THREE.Group();
   root.add(bake(group(
     ...[-0.2, 0.2].flatMap((x) => [put(box(0.28, 0.2, 0.46, LOOK.leather, 'shiny'), x, 0.1, 0.05), limb([x, 0.15, 0], [x * 0.95, 0.85, 0], 0.16, LOOK.khakiDark)]),
     put(lathe([[0, 0], [0.46, 0.02], [0.52, 0.3], [0.44, 0.62], [0.26, 0.76], [0, 0.78]], LOOK.khaki, 'matte', 16), 0, 0.74, 0), put(tube(0.5, 0.51, 0.13, LOOK.leather, 'shiny', 16), 0, 0.98, 0), put(box(0.17, 0.15, 0.05, LOOK.gold, 'shiny'), 0, 0.98, 0.5),
     ...[1.16, 1.3].map((y) => put(ball(0.035, LOOK.gold, 'shiny'), 0, y, 0.47 - (y - 1.1) * 0.3)),
     ...[-1, 1].flatMap((s) => [put(box(0.3, 0.05, 0.2, LOOK.khakiDark), s * 0.36, 1.46, 0, 0, 0, -s * 0.35), put(box(0.05, 0.06, 0.2, LOOK.red), s * 0.34, 1.49, 0, 0, 0, -s * 0.35), put(box(0.05, 0.06, 0.2, LOOK.red), s * 0.42, 1.46, 0, 0, 0, -s * 0.35)]),
+  )));
+  const head = group(bake(group(
     put(ball(0.36, LOOK.skin, 'matte', [1, 1.05, 0.95]), 0, 1.78, 0.02), put(ball(0.2, LOOK.skin, 'matte', [1.5, 0.8, 1]), 0, 1.6, 0.12), put(ball(0.11, LOOK.nose), 0, 1.76, 0.39),
     ...[-1, 1].flatMap((s) => [put(ball(0.075, LOOK.white), s * 0.14, 1.88, 0.3), put(ball(0.035, LOOK.ink), s * 0.135, 1.88, 0.365), put(ball(0.085, LOOK.skin), s * 0.36, 1.77, 0), limb([s * 0.02, 1.67, 0.38], [s * 0.26, 1.62, 0.3], 0.055, LOOK.hair)]),
     put(tube(0.39, 0.38, 0.13, LOOK.khakiDark, 'matte', 16), 0, 2.05, 0), put(slab((s) => { s.moveTo(-0.46, -0.44); s.lineTo(0.46, -0.44); s.lineTo(0.5, 0.42); s.lineTo(-0.5, 0.42); }, 0.11, 0.04, LOOK.khaki), 0, 2.2, 0.0, -Math.PI / 2 - 0.12), put(box(0.56, 0.03, 0.24, LOOK.leather, 'shiny'), 0, 2, 0.4, 0.25), put(ball(0.055, LOOK.gold, 'shiny'), 0, 2.08, 0.4),
@@ -177,7 +179,41 @@ export function guardModel(): { root: THREE.Group; paper: THREE.Object3D; torch:
     put(tube(0.07, 0.07, 0.4, LOOK.leather, 'shiny', 10), -0.28, 1.36, 0.98, Math.PI / 2), put(tube(0.14, 0.08, 0.14, LOOK.steel, 'shiny', 12), -0.28, 1.36, 1.22, Math.PI / 2), put(tube(0.12, 0.12, 0.03, LOOK.lit, 'glow', 12), -0.28, 1.36, 1.3, Math.PI / 2),
     limb([0.44, 1.36, 0], [0.7, 1.08, 0.05], 0.12, LOOK.khaki), limb([0.7, 1.08, 0.05], [0.48, 0.92, 0.3], 0.1, LOOK.khaki), put(ball(0.12, LOOK.skin), 0.45, 0.92, 0.34),
   ));
-  root.add(brow, paper, torch);
+  // Ruch wokół szyi i barków, bez przesuwania butów i bez odrywania światła od latarki.
+  head.add(brow);
+  head.position.y = -1.5;
+  const neck = put(group(head), 0, 1.5, 0);
+  torch.position.y = paper.position.y = -1.36;
+  const arms = put(group(paper, torch), 0, 1.36, 0);
+  root.add(neck, arms);
   root.scale.setScalar(1.28);
-  return { root, paper, torch, brow };
+  return { root, paper, torch, brow, neck, arms };
+}
+
+
+/** Obie wersje obrotu zaczynają się tym samym ruchem. Dopiero w połowie kapral może zawrócić. */
+export function guardTurn(mode: Guard['mode'], since: number, feint: boolean) {
+  const { watch } = RULES;
+  const half = watch.feint / 2;
+  const t = Math.max(0, since);
+  if (mode === 'look') return 1;
+  if (mode === 'back') return Math.max(0, 1 - t / watch.back);
+  if (mode !== 'turn') return 0;
+  if (t <= half || feint) return 0.45 * Math.sin(Math.min(1, t / watch.feint) * Math.PI);
+  return 0.45 + 0.55 * Math.min(1, (t - half) / (watch.warn - half)) ** 2;
+}
+
+export function poseGuard(man: ReturnType<typeof guardModel>, mode: Guard['mode'], since: number, part: number, yaw: number, time: number, calm: boolean) {
+  const { root, paper, torch, brow, neck, arms } = man;
+  const awake = mode !== 'away' && !(mode === 'back' && since > 8);
+  const pivot = calm ? 0 : Math.sin(part * Math.PI);
+  const scan = mode === 'look' && !calm ? Math.sin(time / 260) : 0;
+  const lift = awake && !calm ? Math.max(0, 1 - part * 3) : 0;
+  root.rotation.y = yaw;
+  neck.rotation.set(awake ? -0.12 * pivot : calm ? 0 : 0.16, -0.45 * pivot + 0.36 * scan, 0);
+  arms.rotation.set(awake ? 0.6 * lift + 0.09 * scan * scan : calm ? 0 : 0.05 * Math.sin(time / 550), 0.23 * pivot + 0.28 * scan, 0);
+  paper.visible = !awake;
+  torch.visible = awake;
+  brow.position.y = awake ? -0.02 : 0.05;
+  return awake && (mode === 'look' || part > 0.3);
 }

@@ -17,7 +17,7 @@ const ctx = strip.getContext('2d')!;
 const speed = 5;
 const cycle = stride(speed) / speed;
 const step = 1 / 120;
-let mode = 'heavy';
+let mode = 'land';
 const recoil = HIT_TICKS / TICKS_PER_SECOND;
 const jumpTicks = 1 + 2 * RULES.jumpSpeed / RULES.gravity;
 const fall: Fall = { how: 'ice', since: 0, air: 0, until: RULES.iceStunTicks };
@@ -63,6 +63,28 @@ const line: Figure[] = GENERALS.map((g, i) => {
   figure.palms[0].add(club);
   return figure;
 });
+// Ten sam moment kontaktu co na placu. W próbie postać biegnie w miejscu, więc ziemia odjeżdża.
+const dust = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshBasicMaterial({ color: '#cfbea4', transparent: true, opacity: 0.6, depthWrite: false }), 64);
+dust.frustumCulled = false;
+scene.add(dust);
+const spots = new Map<Figure, { at: T.Vector3; age: number }>();
+const grain = new T.Object3D();
+function drawDust() {
+  let n = 0;
+  for (const [person, { at, age }] of spots) {
+    if (!person.root.visible) continue;
+    person.root.updateMatrixWorld();
+    for (const s of [-1, 1]) {
+      grain.position.set(at.x + s * age * 0.6, 0.07 + age * 0.52, at.z - age * (speed + s * 0.6)).applyMatrix4(person.root.matrixWorld);
+      grain.scale.setScalar((0.135 + s * 0.025) * (1 - age / 0.23));
+      grain.updateMatrix();
+      dust.setMatrixAt(n++, grain.matrix);
+    }
+  }
+  dust.count = n;
+  dust.visible = n > 0;
+  dust.instanceMatrix.needsUpdate = true;
+}
 const plain = [...line];
 /** Z garłaczem w ręku. Powstają dopiero przy strzale. */
 const armed: Figure[] = [];
@@ -108,12 +130,19 @@ function pose(person: Figure, t: number, dt: number) {
   // Cel przeskakuje z lewej na prawo, a potem za plecy, tak jak przy zmianie rywala w grze.
   root.updateWorldMatrix(true, false);
   person.look = mode === 'look' && t > 0.1 && t < 2.3 ? root.localToWorld(new T.Vector3(t < 0.9 ? 3 : -3, t < 0.9 ? 2.4 : 1.2, t < 0.9 ? 2 : t < 1.6 ? 1.6 : -0.4)) : null;
-  const act = HANDS[mode] && t <= length! ? { kind: HANDS[mode], since: t - leadOf(mode), lead: leadOf(mode) } : undefined;
+  const action = HANDS[mode];
+  const act = action && t <= length! ? { kind: action, since: t - leadOf(mode), lead: leadOf(mode) } : undefined;
   const carry = mode === 'carry' || (mode === 'lift' && t > 0) || (mode === 'heave' && t < LEAD) ? CARRY : null;
   const club = person.palms[0].getObjectByName('club');
   if (club) club.visible = mode === 'swing' || (mode === 'throw' && t < LEAD);
   const stunLeft = mode === 'stun' ? Math.max(0, 36 - tick) : 0;
   person.pose({ motion, hit, act, carry, mood: face ? { kind: mode as Mood, power: t < length! + 0.25 ? 1 : 0 } : undefined, stunLeft, speed: speed * v, sideSpeed: 0, loaded: mode === 'shoot' && t <= 0, slope: 0, charging: false, stunned: stunLeft > 0, stack: [], calm, time: t * 1000, dt });
+  if (mode === 'run') {
+    const old = spots.get(person);
+    if (old && (old.age += dt) >= 0.23) spots.delete(person);
+    const foot = person.footstep();
+    if (foot) spots.set(person, { at: root.worldToLocal(foot), age: 0 });
+  }
 }
 
 // Rozbieg przed pierwszą klatką biegu i hamowania. Startujemy z tego samego miejsca w cyklu.
@@ -130,6 +159,7 @@ function row() {
     root.position.x = (Math.min(i, 7) - 3.5) * (camera.right / 4) + (pressed('side') ? root.position.z : 0);
   });
   $('names').lastElementChild!.textContent = last === OWN ? 'Przebieralnia' : GENERALS[last]!.name;
+  drawDust();
   renderer.render(scene, camera);
   $('calls').textContent = 'Osiem postaci · ' + renderer.info.render.calls + ' wywołań rysowania na klatkę';
 }
@@ -143,6 +173,7 @@ function firstBlink(actor: Figure) {
   return t;
 }
 function frames() {
+  spots.clear();
   const actor = line[+who.value]!;
   line.forEach(f => f.root.visible = f === actor);
   const side = pressed('side');
@@ -173,6 +204,7 @@ function frames() {
       pose(actor, t, dt);
     }
     if (side) actor.root.position.x = actor.root.position.z;
+    drawDust();
     renderer.render(scene, camera);
     ctx.drawImage(renderer.domElement, i * 240, 0);
     ctx.fillStyle = '#626c88';

@@ -66,25 +66,22 @@ export function canGeometry(gold: boolean): THREE.BufferGeometry {
 }
 
 /** Gęś bez skrzydeł, dziobem w głąb ekranu. Jest większa niż w życiu, bo ogląda się ją z dwudziestu metrów nad nią. */
-export function gooseGeometry(): THREE.BufferGeometry {
+export function gooseParts() {
   const [white, grey, beak] = ['#fbf7ee', '#8f8a86', '#ff8a1f'];
   const body = ball(0.62, grey);
   body.scale.set(0.8, 0.72, 1.55);
   const belly = put(ball(0.55, white), 0, -0.14, 0.05);
   belly.scale.set(0.8, 0.7, 1.45);
-  const parts = group(
-    body, belly, limb([0, 0.1, -0.75], [0, 0.42, -1.75], 0.17, white), put(ball(0.27, white), 0, 0.48, -1.9), put(tube(0.03, 0.15, 0.5, beak, 'matte', 6), 0, 0.42, -2.3, -Math.PI / 2),
-    put(ball(0.05, '#17131c'), 0.2, 0.56, -1.98), put(ball(0.05, '#17131c'), -0.2, 0.56, -1.98), put(box(0.7, 0.07, 0.62, white), 0, 0.05, 1.15, 0.2), put(box(0.12, 0.08, 0.5, beak), 0.16, -0.35, 0.95), put(box(0.12, 0.08, 0.5, beak), -0.16, -0.35, 0.95),
-  );
-  return (bake(parts, { only: 'matte', vary: 0.03 }).children[0] as THREE.Mesh).geometry;
-}
-
-/** Prawe skrzydło gęsi, z zawiasem w początku układu. Lewe to jego odbicie, a skrzydło jest płaskie, więc odbicie widać z obu stron. */
-export function gooseWingGeometry(): THREE.BufferGeometry {
-  const parts = group(
-    put(box(1.15, 0.08, 1.05, '#fbf7ee'), 0.55, 0, 0), put(box(0.9, 0.08, 0.82, '#8f8a86'), 1.5, 0, 0.12, 0, -0.16), put(box(0.7, 0.07, 0.52, '#3b3738'), 2.2, 0, 0.32, 0, -0.32),
-  );
-  return (bake(parts, { only: 'matte', vary: 0.03 }).children[0] as THREE.Mesh).geometry;
+  const geometry = (...parts: THREE.Object3D[]) => (bake(group(...parts), { only: 'matte', vary: 0.03 }).children[0] as THREE.Mesh).geometry;
+  return {
+    body: geometry(body, belly, put(box(0.7, 0.07, 0.62, white), 0, 0.05, 1.15, 0.2),
+      ...[-1, 1].map(s => put(box(0.12, 0.08, 0.5, beak), s * 0.16, -0.35, 0.95))),
+    neck: geometry(limb([0, 0, 0], [0, 0.32, -1], 0.17, white), put(ball(0.27, white), 0, 0.38, -1.15),
+      put(tube(0.03, 0.15, 0.5, beak, 'matte', 6), 0, 0.32, -1.55, -Math.PI / 2),
+      ...[-1, 1].map(s => put(ball(0.05, '#17131c'), s * 0.2, 0.46, -1.23))),
+    wing: geometry(put(box(1.15, 0.08, 1.05, white), 0.55, 0, 0)),
+    tip: geometry(put(box(0.9, 0.08, 0.82, grey), 0.4, 0, 0.12, 0, -0.16), put(box(0.7, 0.07, 0.52, '#3b3738'), 1.1, 0, 0.32, 0, -0.32)),
+  };
 }
 
 /** Koło do lądowania: pierścienie na ziemi. */

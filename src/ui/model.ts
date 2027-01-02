@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Mount } from './decorations.ts';
 import { HIP } from './moves.ts';
 import { FACE, arcPart, lipsPart, teethPart } from './face.ts';
 import { JOINT, SHOULDER, armPoints, eyeJoints } from './rig.ts';
@@ -559,6 +560,7 @@ const jet = (color: string): THREE.Group => group(
 );
 
 export type GeneralModel = {
+  mounts: Mount[];
   general: General;
   /** Cały generał. Wewnątrz są części, które ruszają się osobno. */
   root: THREE.Group;
@@ -593,6 +595,12 @@ export function bodyRadius(g: General, y: number): number {
 }
 
 export function bodyParts(g: General, joints?: Map<THREE.Object3D, number>) {
+  const mounts: Mount[] = [];
+  const pin = (part: THREE.Object3D, mount: Mount) => {
+    joints?.set(part, JOINT.decorations + mounts.length);
+    mounts.push(mount);
+    return part;
+  };
   const fat = g.girth;
   const feet = g.feet ?? 'boots';
   const [shin, shoe, finish] = ({
@@ -692,11 +700,14 @@ export function bodyParts(g: General, joints?: Map<THREE.Object3D, number>) {
     for (const [a, y, r] of [[0.3, 0.72, 0.075], [-0.4, 0.92, 0.055], [0.05, 0.55, 0.06], [-0.65, 0.6, 0.05]] as const) body.add(put(ball(r, '#a33a26', 'matte', [1, 1.2, 0.2]), Math.sin(a) * 0.625, y, Math.cos(a) * 0.625, 0, a));
   } else {
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) body.add(onBody(ball(0.034, GOLD, 'shiny', [1, 1, 0.6]), s * 0.24, 0.88 + i * 0.16, 0.01));
-    const medal = (a: number, y: number, metal: string) => body.add(onBody(group(
-      put(box(0.075, 0.04, 0.025, '#fbf7ee'), 0, 0.02, 0),
-      put(box(0.075, 0.04, 0.025, '#d0252f'), 0, -0.02, 0),
-      put(ball(0.042, metal, 'shiny', [1, 1, 0.5]), 0, -0.075, 0),
-    ), a, y, 0.025));
+    const medal = (a: number, y: number, metal: string) => {
+      const badge = onBody(group(
+        put(box(0.075, 0.04, 0.025, '#fbf7ee'), 0, 0.02, 0),
+        put(box(0.075, 0.04, 0.025, '#d0252f'), 0, -0.02, 0),
+        put(ball(0.042, metal, 'shiny', [1, 1, 0.5]), 0, -0.075, 0),
+      ), a, y, 0.025);
+      body.add(pin(badge, { kind: 'medal', x: badge.position.x * fat, y: y + 0.04, z: badge.position.z * fat, angle: a }));
+    };
     if (front === 'sash') {
       const sash: [number, number, number][] = [];
       for (let i = 0; i <= 9; i++) {
@@ -722,7 +733,10 @@ export function bodyParts(g: General, joints?: Map<THREE.Object3D, number>) {
   body.scale.set(fat, 1, fat);
 
   const torso = group(body);
-  if (g.back === 'wings') for (const s of [-1, 1]) torso.add(put(wing(s), s * 0.27, 0.86, -0.44));
+  if (g.back === 'wings') for (const s of [-1, 1]) {
+    const frame = put(wing(s), s * 0.27, 0.86, -0.44);
+    torso.add(pin(frame, { kind: 'wing', x: frame.position.x, y: frame.position.y, z: frame.position.z, angle: s }));
+  }
   if (g.back === 'cape') torso.add(cape(g.trim, g.uniform, fat, radius));
   if (g.back === 'radio') torso.add(put(radio(g.trim), 0, 1.02, -0.52 * fat - 0.12), ...straps(fat, radius));
   if (g.back === 'jet') torso.add(put(jet(g.trim), 0, 1.04, -0.5 * fat - 0.1), ...straps(fat, radius));
@@ -730,13 +744,13 @@ export function bodyParts(g: General, joints?: Map<THREE.Object3D, number>) {
   if (g.back === 'rug') torso.add(put(rug(g.trim === '#c32633' ? '#7a2348' : '#a8323a', g.trim), 0, 1.12, -0.54 * fat - 0.14, 0, 0, 0.75), ...straps(fat, radius).slice(0, 1));
   if (g.back === 'pack') torso.add(put(backpack(g.trim), 0, 1.0, -0.52 * fat - 0.12), ...straps(fat, radius));
 
-  return { torso, legs };
+  return { torso, legs, mounts };
 }
 
 export function generalModel(g: General): GeneralModel {
   const fat = g.girth;
   const joints = new Map<THREE.Object3D, number>();
-  const { torso, legs } = bodyParts(g, joints);
+  const { torso, legs, mounts } = bodyParts(g, joints);
   const arm = (s: number, elbow: readonly [number, number, number], hand: readonly [number, number, number]) => {
     const cuff = new THREE.Vector3(...elbow).lerp(new THREE.Vector3(...hand), 0.8);
     return group(
@@ -775,7 +789,7 @@ export function generalModel(g: General): GeneralModel {
   // Po tych nazwach minigry znajdują w gotowej figurce części, które same poruszają.
   hat.name = 'hat';
   free.name = 'arm';
-  return { general: g, root: group(...legs, upper), upper, legs, armed, empty, free, hat };
+  return { general: g, mounts, root: group(...legs, upper), upper, legs, armed, empty, free, hat };
 }
 
 /** Własna ręka z garłaczem, widziana z oczu generała. */

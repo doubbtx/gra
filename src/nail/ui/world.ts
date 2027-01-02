@@ -9,7 +9,7 @@ import { CRATE, LOOK, NAIL } from '../data/look.ts';
 import { type Kind, RULES } from '../data/rules.ts';
 import { depthOf, leanOf, nailOf } from '../sim/nail.ts';
 import type { GameEvent, NailState } from '../sim/types.ts';
-import { crateModel, fistModel, gooseModel, gripModel, hammerModel, nailModel, openModel, privateModel, roomModel, screwModel, slipperModel, stencils } from './models.ts';
+import { crateModel, fistModel, gooseModel, gripModel, hammerModel, nailModel, openModel, posePrivate, privateModel, roomModel, screwModel, slipperModel, stencils } from './models.ts';
 
 export type Spot = { x: number; y: number };
 type Hand = { root: THREE.Group; grip: THREE.Object3D; open: THREE.Object3D; sore: THREE.Object3D; way: number; away: number; hurt: number };
@@ -376,10 +376,8 @@ export class World {
       this.hand(state, peg, kind, mine, id, now, ms, dt, tall, y);
     });
     // Szeregowy zamyka oczy, kiedy leci młotek.
-    const shut = post.swing < 0.25 || p.done === 2;
-    post.helper.shut.visible = shut;
-    post.helper.open.visible = !shut;
-    post.helper.root.position.y = (this.men[id] ? -0.02 : 0.1) + Math.sin(time / 500 + id) * 0.012 - (p.done === 2 ? 0.06 : 0) - (sitting ? 0.3 : 0);
+    posePrivate(post.helper, post.swing, p.done === 2, this.calm);
+    post.helper.root.position.y = (this.men[id] ? -0.02 : 0.1) + (this.calm ? 0 : Math.sin(time / 500 + id) * 0.012) - (p.done === 2 ? 0.06 : 0) - (sitting ? 0.3 : 0);
     // Młotek czeka w górze, spada w trzy klatki i wraca.
     post.hammer.visible = p.trouble !== 1 && !sitting;
     post.slipper.visible = p.trouble === 1 && !sitting;

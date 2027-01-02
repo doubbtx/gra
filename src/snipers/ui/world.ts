@@ -9,7 +9,7 @@ import { RULES, type Kind } from '../data/rules.ts';
 import { cowAt, cowsWalk, groundAt, gunOf, heldBy, inSmoke, laneOf } from '../sim/flight.ts';
 import type { GameEvent, SniperState } from '../sim/types.ts';
 import { at, clouds, dome, Grass, groundMesh, heightAt, hills, spread, trees } from './meadow.ts';
-import { cartModel, cowModel, puffGeometry, railModel, rifleModel, Sock, targetModel } from './models.ts';
+import { cartModel, cowModel, poseCow, puffGeometry, railModel, rifleModel, Sock, targetModel } from './models.ts';
 
 export type Frame = {
   state: SniperState;
@@ -288,14 +288,14 @@ export class World {
     this.placeTargets(state, tick, f.time);
     this.placeShooters(f);
     const walking = cowsWalk(state) && (f.eye < 0 || state.cows.by !== f.eye);
-    this.cows.forEach(({ root, legs, head }, i) => {
+    this.cows.forEach((cow, i) => {
+      const { root } = cow;
       root.visible = walking;
       if (!walking) return;
-      const step = tick * 0.16 + i * 1.7;
-      root.position.copy(at(cowAt({ tick, cows: state.cows }, i), RULES.cows.far + (i % 2) * 0.25, Math.abs(Math.sin(step)) * 0.03));
+      const x = cowAt({ tick, cows: state.cows }, i);
+      root.position.copy(at(x, RULES.cows.far + (i % 2) * 0.25, 0));
       root.rotation.y = state.cows.way > 0 ? 0 : Math.PI;
-      legs.forEach((leg, k) => (leg.rotation.z = Math.sin(step + (k === 0 || k === 3 ? 0 : Math.PI)) * 0.42));
-      head.rotation.z = Math.sin(step * 0.5) * 0.1;
+      poseCow(cow, x * state.cows.way + i * 0.39, this.calm);
     });
     this.moveBits(dt, wind, f.time);
     this.blind(f, wind, dt);

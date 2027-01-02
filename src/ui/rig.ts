@@ -6,7 +6,7 @@ import type { GeneralModel } from './model.ts';
 
 // Te same numery wpisujemy przy sklejaniu geometrii i przy zakładaniu jej na szkielet.
 // Trzy kolejne części kończyny sąsiadują w tablicy kości.
-export const JOINT = { body: 0, head: 1, rightLeg: 2, leftLeg: 5, rightArm: 8, leftArm: 11, eyes: 14, mouth: 26, lips: 27, teeth: 28 } as const;
+export const JOINT = { body: 0, head: 1, rightLeg: 2, leftLeg: 5, rightArm: 8, leftArm: 11, eyes: 14, mouth: 26, lips: 27, teeth: 28, decorations: 29 } as const;
 /** Części oka, 0 to prawe generała. */
 export const eyeJoints = (i: number) => {
   const at = JOINT.eyes + i * 6;
@@ -67,6 +67,13 @@ export function rig(model: GeneralModel) {
     return { shoulder, elbow, wrist, s };
   });
 
+  const decorations = model.mounts.map(({ kind, x, y, z, angle }, i) => {
+    const bone = bones[JOINT.decorations + i] = pivot(upper, x, y, z);
+    // Lokalna oś Z orderu biegnie na zewnątrz munduru.
+    if (kind === 'medal') bone.rotation.set(0, angle, 0, 'YXZ');
+    return { kind, bone, side: Math.sign(angle) };
+  });
+
   // Jeden szkielet dla wszystkich materiałów. Każda kopia używa tej samej geometrii.
   root.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(bones);
@@ -88,5 +95,5 @@ export function rig(model: GeneralModel) {
     mesh.parent!.add(skin);
     mesh.removeFromParent();
   }
-  return { legs, arms, head, face };
+  return { legs, arms, head, face, decorations };
 }

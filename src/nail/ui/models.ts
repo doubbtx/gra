@@ -116,15 +116,34 @@ function sleeve(root: THREE.Group, sore: boolean): THREE.Group {
 }
 
 /** Hełm i oczy szeregowego, który wygląda zza krawędzi. Zamyka je, gdy leci młotek. */
-export function privateModel(): { root: THREE.Group; open: THREE.Object3D; shut: THREE.Object3D } {
+export function privateModel() {
   const still = bake(group(
     put(ball(0.27, LOOK.skin, 'matte', [1, 1.05, 0.95], 2), 0, 0.02, 0), put(ball(0.075, '#e8956f', 'matte', [1, 0.9, 1], 1), 0, 0, 0.27),
+  ), { vary: 0.02 });
+  const helmet = bake(group(
     lathe([[0.36, 0.1], [0.38, 0.12], [0.33, 0.26], [0.19, 0.39], [0, 0.43]], LOOK.green, 'matte', 16), put(tube(0.375, 0.375, 0.04, LOOK.iron, 'matte', 16), 0, 0.11, 0),
   ), { vary: 0.02 });
   const open = bake(group(...[-1, 1].flatMap((s) => [put(ball(0.075, LOOK.white, 'matte', [1, 1.15, 0.6], 1), s * 0.1, 0.06, 0.22), put(ball(0.035, LOOK.dark), s * 0.09, 0.05, 0.27)])), { shadows: false });
   const shut = bake(group(...[-1, 1].map((s) => limb([s * 0.04, 0.045, 0.265], [s * 0.17, 0.07, 0.225], 0.016, LOOK.dark))), { shadows: false });
   shut.visible = false;
-  return { root: group(still, open, shut), open, shut };
+  const head = group(still, open, shut, helmet);
+  return { root: group(head), open, shut, head, helmet };
+}
+
+/** Reaguje wyłącznie na wykonany zamach. Zmyłki i sygnał do uderzenia nadal należą do dłoni. */
+export function posePrivate(man: ReturnType<typeof privateModel>, swing: number, hurt: boolean, calm: boolean) {
+  const flinch = (delay: number, duration: number) => {
+    const t = (swing - delay) / duration;
+    return calm || t < 0 || t > 1 ? 0 : Math.sin(Math.PI * Math.sqrt(t)) ** 2;
+  };
+  const duck = flinch(0, hurt ? 0.46 : 0.31);
+  const wobble = flinch(0.05, 0.26);
+  man.shut.visible = swing < 0.25 || hurt;
+  man.open.visible = !man.shut.visible;
+  man.head.position.set(0, -0.09 * duck, -0.07 * duck);
+  man.head.rotation.set(duck * (hurt ? -0.4 : 0.27), 0, -0.16 * duck);
+  man.helmet.position.y = 0.055 * wobble;
+  man.helmet.rotation.z = 0.18 * wobble - 0.06 * flinch(0.21, 0.21);
 }
 
 /** Młotek: koniec trzonka jest w początku układu, trzonek idzie w górę, a obuch patrzy w +z. */
