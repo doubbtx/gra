@@ -7,7 +7,7 @@ import { Figure, type Pose } from '../src/ui/figure.ts';
 import { ahead, blinkAt, choose, follow, Glances, TURN } from '../src/ui/gaze.ts';
 import { bodyRadius, generalModel } from '../src/ui/model.ts';
 import { JOINT } from '../src/ui/rig.ts';
-import { ANKLE, HIP, THIGH, HIT_TICKS, actLength, actPose, advance, armPose, cheer, elbowAt, hitAt, hitPose, legPose, shotPose, still, stride, trunk, type Act } from '../src/ui/moves.ts';
+import { ANKLE, HIP, THIGH, HIT_TICKS, actLength, actPose, advance, armPose, cheer, elbowAt, hitAt, hitPose, legPose, bonkPose, peekPose, SHOVEL_DROP, shovelPose, shotPose, still, stride, trunk, type Act } from '../src/ui/moves.ts';
 
 test('stopa w podporze stoi w miejscu, w przeniesieniu mieści się nad ziemią', () => {
   for (const speed of [0.6, 2.3, 5, 7, 8.7]) for (const back of [-1, 1]) {
@@ -398,4 +398,49 @@ test('odrzut zaczyna się ze strzałem i mija, a pięści przy ograniczonym ruch
   assert.deepEqual(shotPose({ kind: 'shoot', since: actLength('shoot') }), { aim: 0, kick: 0 });
   assert.deepEqual(cheer(0.1, true), cheer(0.4, true));
   assert.notDeepEqual(cheer(0.1), cheer(0.4));
+});
+
+test('łopata: ręce spadają dopiero razem z płatem i bez skoku przechodzą w powrót', () => {
+  const far = (a: readonly number[], b: readonly number[]) => Math.hypot(...a.map((n, i) => n - b[i]!));
+  const top = shovelPose(SHOVEL_DROP, -1);
+  assert.ok(top.hand[1] > 1.75 && top.body.lean! < -0.3, 'zebranie się widać, póki łopata wisi');
+  assert.ok(far(shovelPose(SHOVEL_DROP + 0.001, -1).hand, top.hand) < 0.01);
+  assert.ok(far(shovelPose(1, -1).hand, shovelPose(1, 0).hand) < 0.001);
+  assert.ok(shovelPose(1, 0).body.lean! > 0.4);
+  assert.ok(far(shovelPose(1, 0).hand, shovelPose(1, 0, 0).hand) < 0.05);
+  // Jeden tick to najwyżej mały krok dłoni. Szybciej jest tylko w samym uderzeniu.
+  for (let t = 0; t < SHOVEL_DROP; t += 1 / 27) assert.ok(far(shovelPose(t, -1).hand, shovelPose(Math.min(SHOVEL_DROP, t + 1 / 27), -1).hand) < 0.25);
+});
+
+test('trzonek trafia w obie dłonie, także u najgrubszego i w fartuchu', () => {
+  for (const general of [0, 2, 7]) {
+    const f = person(general);
+    for (let t = 0; t <= 1; t += 0.05) {
+      const heft = shovelPose(t, -1);
+      f.pose({ ...REST, body: heft.body });
+      const at = f.grip(0, new THREE.Vector3(...heft.hand));
+      assert.ok(at.distanceTo(new THREE.Vector3(...heft.hand)) < 0.16, `${general} ${t.toFixed(2)} ${at.distanceTo(new THREE.Vector3(...heft.hand)).toFixed(2)}`);
+      const along = new THREE.Vector3(0, 4 - 2.5 * Math.max(0, t - SHOVEL_DROP) * 4, 3).sub(at).normalize();
+      const next = at.clone().addScaledVector(along, 0.2);
+      assert.ok(f.grip(1, next).distanceTo(next) < 0.13, `lewa ${general} ${t.toFixed(2)}`);
+    }
+  }
+});
+
+test('cios w łeb wbija głowę i mija, a wyglądanie przy ograniczonym ruchu nie drży', () => {
+  assert.ok(bonkPose(4).body.neck! < -0.25 && bonkPose(4).cross === 1);
+  assert.ok(Math.abs(bonkPose(75).body.brim!) < 0.001);
+  assert.equal(JSON.stringify(peekPose(90, 1, 0.1, true)), JSON.stringify(peekPose(90, 1, 0.7, true)));
+  assert.notDeepEqual(peekPose(90, 1, 0.1), peekPose(90, 1, 0.7));
+  const f = person(0);
+  f.pose(REST);
+  const high = f.headAt();
+  f.root.updateMatrixWorld(true);
+  const before = f.headAt().y;
+  f.pose({ ...REST, body: bonkPose(4).body, cross: 1 });
+  f.root.updateMatrixWorld(true);
+  assert.ok(before - f.headAt().y > 0.2, String(high.y));
+  f.pose(REST);
+  f.root.updateMatrixWorld(true);
+  assert.ok(Math.abs(f.headAt().y - before) < 0.01, 'następna poza nie pamięta ciosu');
 });
