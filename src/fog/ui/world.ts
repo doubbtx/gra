@@ -80,7 +80,7 @@ export class World {
   private backAt = -999;
   private rolled = 0;
   /** Jak bardzo lufa jest jeszcze w tyle za celownikiem. Korzysta z tego dźwięk korby. */
-  busy = 0;
+  busy = { side: 0, lift: 0 };
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -146,7 +146,7 @@ export class World {
     this.view = { yaw: Math.atan2(p.dx, p.dy), reach: p.reach };
     this.aim = { ...this.view };
     this.chassis = this.view.yaw;
-    Object.assign(this, { quake: 0, recoil: 0, crank: 0, shotAt: -999, downAt: -999, backAt: -999, busy: 0, rolled: 0 });
+    Object.assign(this, { quake: 0, recoil: 0, crank: 0, shotAt: -999, downAt: -999, backAt: -999, busy: { side: 0, lift: 0 }, rolled: 0 });
     this.figure.sooty = false;
     this.bits.clear();
     for (const one of this.glows) one.at = -999;
@@ -297,9 +297,10 @@ export class World {
     const reach = (p.reach - this.aim.reach) * soft(dt, 20);
     this.aim.yaw += turn;
     this.aim.reach += reach;
-    const moved = Math.abs(turn) * 1.4 + Math.abs(reach) * 0.5;
-    this.crank += Math.min(0.09, moved);
-    this.busy = dt ? this.busy + (Math.min(1, moved / dt) - this.busy) * soft(dt, 10) : 0;
+    const [side, lift] = [Math.abs(turn) * 1.4, Math.abs(reach) * 0.5];
+    this.crank += Math.min(0.09, side + lift);
+    const speed = (was: number, moved: number) => (dt ? was + (Math.min(1, moved / dt) - was) * soft(dt, 10) : 0);
+    this.busy = { side: speed(this.busy.side, side), lift: speed(this.busy.lift, lift) };
     if (menu) this.view = { yaw: this.aim.yaw, reach: this.aim.reach };
 
     // Podwozie jedzie przodem tam, dokąd się pcha, a lufa dalej patrzy w cel.

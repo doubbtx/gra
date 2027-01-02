@@ -29,7 +29,7 @@ Jedna runda, 2:28. Fazy: `ready` (7 s) → `fight` (1:55) → `calm` (5 s, dolat
 - `ui/ears.ts` pilnuje, kiedy który huk dochodzi. Korzystają z niego dźwięk, żar na horyzoncie i mapa, więc zawsze mówią to samo. Dzięki żarowi da się grać także bez dźwięku.
 - `ui/chart.ts` rysuje mapę, tę przy dziale i tę w aktach. `ui/world.ts` zna tylko własne działo: cudzych na scenie nie ma i nie wolno ich tam dokładać.
 - W sieci serwer wysyła całą partię, a tajemnicy pilnuje przeglądarka, tak jak w innych minigrach.
-- Dźwięki są pożyczone z Golfa armatniego i innych minigier. Własne są zamówione: `docs/audio/ARTYLERIA-23.md`. Na końcu tego pliku jest spis, co na co podmienić.
+- Dźwięki to [etap 23](../../docs/audio/ARTYLERIA-23.md). Huk ma trzy zestawy, z bliska, średnio i z daleka, a petarda brzmi tak samo jak działo, inaczej nikt by się nie nabrał. Własny pocisk spadający daleko zawsze brzmi tak samo, żeby dźwięk nie zdradzał trafienia.
 
 ## Pomiar
 

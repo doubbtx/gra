@@ -2,7 +2,7 @@
 
 Polecenie dla czatu Claude, który nagrywa dźwięki do gry przez ElevenLabs. Etapy 1–22 są gotowe: 2796 nagrań leży w `audio/` na gałęzi `dzwieki`.
 
-**Teraz do zrobienia jest etap 23, 86 plików:** 73 odgłosy, 1 tło i 12 kwestii Halinki do Artylerii na ślepo. Opis każdego dźwięku jest w [ARTYLERIA-23.md](ARTYLERIA-23.md), a lista w [files.csv](files.csv): bierz wiersze z `stage` równym 23. Gdy plik leży już w `audio/`, pomiń go.
+**Etap 23 jest skończony i gra w grze (2882 nagrania). Nowego zamówienia nie ma, więc niczego nie nagrywaj, dopóki nie pojawi się tu następny etap.** Ostatnie zamówienie to 86 plików: 73 odgłosy, 1 tło i 12 kwestii Halinki do Artylerii na ślepo. Opis każdego dźwięku jest w [ARTYLERIA-23.md](ARTYLERIA-23.md), a lista w [files.csv](files.csv): bierz wiersze z `stage` równym 23. Gdy plik leży już w `audio/`, pomiń go.
 
 Kolejność: huki, pociski, szeregowy i telefon, działo w rękach, pchanie, akta, tło, Halinka. Po każdej części commit i push.
 

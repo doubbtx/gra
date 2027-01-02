@@ -6,12 +6,19 @@ import { Ears } from './ears.ts';
 
 /** Dźwięki Artylerii na ślepo. Huk przychodzi po błysku i z tej strony, z której błysnęło. */
 export class Sound extends Synth {
-  protected override readonly scene = 'amb_night';
+  protected override readonly scene = 'amb_guns';
   protected override readonly music = 'music_sneak';
   private readonly ears: Ears;
   private whistled = new Set<number>();
-  private loading = false;
+  private load = 0;
   private warned = -1;
+  private rolling = false;
+  /** Jak długo kręci się korba, żeby było słychać, kiedy lufa staje. */
+  private cranked = 0;
+  /** Kiedy ostatnio co zagrało, żeby w tłoku nic nie zlało się w hałas. */
+  private last = new Map<string, number>();
+  /** Czy gracz trzyma Shift i pcha po cichu. */
+  soft = false;
   /** Dokąd patrzy gracz. Od tego zależy, co jest z lewej, a co z prawej. */
   yaw = 0;
 
@@ -22,88 +29,115 @@ export class Sound extends Synth {
 
   onEvents(events: readonly GameEvent[], human: number, state: FogState): void {
     const me = state.players[human]!;
+    const { tick } = state;
     this.ears.tick(state, human);
     // Petarda i działo brzmią tak samo, inaczej nikt by się nie nabrał.
     for (const mark of this.ears.fresh) {
       const near = Math.max(0, 1 - mark.d / 9);
-      this.effect('golf_far', 0.32 + near * 0.68, { pan: this.side(mark.way.x, mark.way.y), wet: 0.35 - near * 0.3, rate: 0.9 + near * 0.12 });
+      this.effect(mark.d < 2.5 ? 'fog_boom_near' : mark.d < 5.5 ? 'fog_boom_mid' : 'fog_boom_far', 0.42 + near * 0.58, { pan: this.side(mark.way.x, mark.way.y), wet: 0.06, rate: 0.97 + Math.random() * 0.06 });
     }
     this.steady(me, human, state);
     for (const e of events) {
       if (e.type === 'ready') {
         this.opening();
         this.whistled.clear();
-        this.warned = -1;
+        this.last.clear();
+        Object.assign(this, { warned: -1, load: 0, rolling: false, cranked: 0 });
         this.effect('map_fog', 0.6, { delay: 0.3, wet: 0.2 });
       }
       if (e.type === 'go') this.effect('whistle', 0.7);
-      if (e.type === 'calm') this.effect('map_report', 0.6);
-      if (e.type === 'files') this.effect('paper_pull', 0.9);
+      if (e.type === 'calm') this.effect('fog_cease', 0.5, { wet: 0.25 });
+      if (e.type === 'files') this.effect('fog_files', 1);
       if (e.type === 'verdict') this.effect('ready_stamp', 1);
       if (e.type === 'over') this.finale(placesOf(state)[human]!, state.players.length);
-      if (e.type === 'shot' && e.by === human) this.effect('tank_cannon', 0.95, { rate: 1.05 });
-      if (e.type === 'throw' && e.by === human) this.effect('golf_shell', 0.7);
+      if (e.type === 'shot' && e.by === human) this.effect('fog_shot', 1);
+      if (e.type === 'throw' && e.by === human) this.effect('fog_cracker', 0.7);
       if (e.type === 'land') {
         const d = far(e, me);
-        if (d < 2.6 || e.by === human) this.effect(d < 1 ? 'mine_blast' : 'map_shell_hit', Math.max(0.22, 0.95 - d * 0.3), { pan: this.side(e.x - me.x, e.y - me.y), wet: Math.min(0.35, d * 0.1), delay: Math.min(1.2, d * 0.2) });
+        const place = { pan: this.side(e.x - me.x, e.y - me.y), wet: Math.min(0.3, d * 0.1), delay: Math.min(1.2, d * 0.2) };
+        // Własny pocisk z daleka brzmi zawsze tak samo. Gdyby było słychać blachę, zdradziłby trafienie.
+        if (d < 2.6) this.effect('fog_land', 1 - d * 0.28, place);
+        else if (e.by === human) this.effect('fog_land_far', 0.42, place);
       }
       if (e.type === 'silent') {
-        this.effect('room_lost', 0.45, { delay: 0.5 });
         if (e.on === human) {
-          this.effect('tank_wreck', 1);
+          this.effect('fog_wreck', 1);
           this.grunt(human, 'hit', 1);
-        }
+        } else if (this.once('telefon', tick, 7)) this.effect('fog_phone', 0.32, { delay: 0.5, pan: -0.5 });
       }
-      if (e.type === 'back' && e.player === human) this.effect('phone_pick', 0.7);
+      if (e.type === 'back' && e.player === human) this.effect('fog_gun', 0.6);
       if (e.type === 'squeak' && e.by !== human && isUp(me)) {
-        const loud = Math.max(0, 1 - far(e, me) / RULES.squeak.hear) * 0.6;
-        if (loud > 0.03) this.effect('sub_creak', loud, { pan: this.side(e.x - me.x, e.y - me.y), rate: 1.25 });
+        const loud = Math.max(0, 1 - far(e, me) / RULES.squeak.hear) * 0.75;
+        if (loud > 0.03 && this.once(`oś ${e.by}`, tick, 1.3)) this.effect('fog_creak', loud, { pan: this.side(e.x - me.x, e.y - me.y), wet: 0.15 });
       }
       if (e.type === 'sneeze') {
         const by = state.players[e.by]!;
-        this.effect('hide_sneeze', e.by === human ? 0.95 : Math.max(0.25, 0.8 - far(by, me) * 0.1), { pan: e.by === human ? 0 : this.side(by.x - me.x, by.y - me.y), wet: 0.2 });
+        this.effect('fog_sneeze', e.by === human ? 1 : Math.max(0.28, 0.85 - far(by, me) * 0.1), { pan: e.by === human ? 0 : this.side(by.x - me.x, by.y - me.y), wet: 0.2 });
       }
     }
     if (state.phase === 'files') this.replay(state, human);
   }
 
-  /** W powtórce słychać tylko upadki, a te z własnym nazwiskiem dostają pieczątkę. */
+  /** Czy minęło już tyle sekund od ostatniego razu. */
+  private once(what: string, tick: number, seconds: number): boolean {
+    if (tick - (this.last.get(what) ?? -9999) < seconds * 60) return false;
+    this.last.set(what, tick);
+    return true;
+  }
+
+  /** Powtórka: taśma, ołówek przy strzałach, czerwona kreska przy trafieniach, a przy własnych pieczątka. */
   private replay(state: FogState, human: number): void {
     const [from, to] = [replayAt(state, -1), replayAt(state)];
     if (to <= from) return;
+    this.hum('taśma', 'fog_tape', 0.12);
     for (const shot of state.shots) {
-      if (shot.land <= from || shot.land > to) continue;
-      const mine = shot.on >= 0 && (shot.on === human || shot.by === human);
-      this.effect('map_shell_hit', shot.on >= 0 ? 0.3 : 0.1, { rate: 1.3 });
-      if (mine) this.effect('stamp', 0.85);
-      if (mine && shot.by === human && shot.on !== human) this.effect('cue_point', 0.6, { delay: 0.08 });
+      const { tick } = state;
+      if (shot.at > from && shot.at <= to && this.once('ołówek', tick, 0.8)) this.effect('fog_pencil', 0.2, { rate: 1.5 });
+      if (shot.land <= from || shot.land > to || shot.on < 0) continue;
+      const [won, lost] = [shot.by === human && shot.on !== human, shot.on === human];
+      if (won || lost) this.effect(won ? 'fog_mine' : 'fog_got', 0.85);
+      else if (this.once('krzyżyk', tick, 0.9)) this.effect('fog_cross', 0.3, { rate: 1.6 });
     }
   }
 
-  /** Korby, koła, koniec ładowania, pocisk nad głową i szeregowy, który zaraz kichnie. */
+  /** Koła, ładowanie po kolei, pocisk nad głową i szeregowy, który zaraz kichnie. */
   private steady(me: Player, human: number, state: FogState): void {
-    if (state.phase !== 'fight' || !isUp(me)) return void (this.loading = false);
     const { tick } = state;
-    if (me.to >= 0) this.hum('koła', 'golf_crank', 0.34, 0.7);
-    if (me.load && !this.loading) this.effect('tank_shell_push', 0.45, { delay: 1.2 });
-    if (!me.load && this.loading) this.effect('tank_breech', 0.7);
-    this.loading = me.load > 0;
-    if (me.sneezeAt - tick < RULES.sneeze.warn && me.sneezeAt !== this.warned) {
+    const { load: was, rolling } = this;
+    this.load = me.load;
+    this.rolling = isUp(me) && me.to >= 0;
+    if (state.phase !== 'fight' || !isUp(me)) return;
+    if (this.rolling) this.hum('koła', this.soft ? 'fog_soft' : 'fog_push', this.soft ? 0.3 : 0.5);
+    else if (rolling) this.effect('fog_nest', 0.7);
+    const { load } = RULES.shell;
+    if (was > load - 55 && me.load <= load - 55) this.effect('fog_eject', 0.6);
+    if (was > load * 0.5 && me.load <= load * 0.5) this.effect('fog_shove', 0.55);
+    if (was && !me.load) this.effect('fog_shut', 0.8);
+    if (me.sneezeAt > tick && me.sneezeAt - tick < RULES.sneeze.warn && me.sneezeAt !== this.warned) {
       this.warned = me.sneezeAt;
-      this.effect('cue_danger', 0.5);
+      this.effect('fog_sniff', 0.8);
     }
     for (const f of state.flights) {
       if (f.what !== 'shell' || f.by === human || f.land - tick > RULES.shell.whistle || this.whistled.has(f.id)) continue;
       const d = far({ x: f.toX, y: f.toY }, me);
       if (d > RULES.blast.hear) continue;
       this.whistled.add(f.id);
-      this.effect('shell_whistle', 1 - d * 0.4, { pan: this.side(f.toX - me.x, f.toY - me.y), rate: 1.2 });
+      this.effect('fog_whistle', 1 - d * 0.35, { pan: this.side(f.toX - me.x, f.toY - me.y), ends: (f.land - tick) / 60 });
     }
   }
 
-  /** Korba skrzypi, gdy lufa jeszcze goni celownik. */
-  crank(busy: number): void {
-    if (busy > 0.02) this.hum('korba', 'golf_crank', Math.min(0.3, 0.1 + busy * 0.4), 1 + Math.min(0.5, busy));
+  /** Dwie korby: w bok i w górę. Skrzypią, dopóki lufa goni celownik, a gdy go dogoni, słychać, że stanęła. */
+  crank({ side, lift }: { side: number; lift: number }): void {
+    if (side > 0.03) this.hum('korba', 'fog_crank', Math.min(0.34, 0.12 + side * 0.4), 0.85 + side * 0.45);
+    if (lift > 0.03) this.hum('śruba', 'fog_lift', Math.min(0.3, 0.1 + lift * 0.35), 0.85 + lift * 0.45);
+    if (side > 0.03 || lift > 0.03) return void (this.cranked = Math.min(60, this.cranked + 1));
+    if (this.cranked > 40) this.effect('fog_settle', 0.3);
+    this.cranked = 0;
+  }
+
+  /** Strzał z pustej lufy, bo działo jeszcze się ładuje. */
+  dry(): void {
+    this.effect('fog_dry', 0.5);
   }
 
   /** Od -0,9 do 0,9: z której strony kierunku patrzenia. */

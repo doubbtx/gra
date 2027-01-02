@@ -41,11 +41,13 @@ export const openFog: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: ['start'],
+        opening: ['fog'],
         input(state, human) {
           const input = controls.read(state, human);
           world.view = { yaw: controls.yaw, reach: controls.reach };
           sound.yaw = controls.yaw;
+          sound.soft = input.soft;
+          if (input.act && state.phase === 'fight' && state.players[human]!.load > 12) sound.dry();
           return input;
         },
         reset: () => {
@@ -67,6 +69,10 @@ export const openFog: OpenMinigame = (stage) =>
               setTimeout(() => panel.announce(''), e.type === 'go' ? 900 : 2200);
             }
             if (e.type === 'files') panel.announce('');
+            if (e.type === 'silent') desk.say('fogSilent');
+            if (e.type === 'sneeze') desk.say('fogSneeze');
+            if (e.type === 'calm') desk.say('fogEnd');
+            if (e.type === 'files') desk.say('fogFiles');
             if (e.type === 'shot' && e.by === human) knows.fire++;
             if (e.type === 'silent' && e.on === human) panel.tell('', '');
             if (e.type === 'sneeze' && e.by === human) panel.tell(TEXTS.sneezed, 'bad');

@@ -604,7 +604,7 @@
   }
  },
  "Halinka": {
-  "file": "halinka-e03c7ddb.mp3",
+  "file": "halinka-bacf362f.mp3",
   "lines": {
    "uwaga, uwaga. starczyło po jednym naboju na osobę. proszę się nie pchać.": [0, 38556],
    "ćwiczenia uznaje się za rozpoczęte. kto nie podpisał listy, też bierze udział.": [38556, 36288],
@@ -748,7 +748,19 @@
    "ostatnia dostawa. taśma wraca, bo kierowca nie podpisał.": [3365208, 31248],
    "ćwiczenia w okopie. kto wystaje, ten przestaje.": [3396456, 27720],
    "głowy wystawiamy pojedynczo. łopat starczy dla wszystkich.": [3424176, 31248],
-   "końcówka. głowa liczy się teraz podwójnie.": [3455424, 22176]
+   "końcówka. głowa liczy się teraz podwójnie.": [3455424, 22176],
+   "noc, nic nie widać. czyli strzelamy jak zawsze.": [3477600, 25452],
+   "gdzie stoi wróg, nie wiadomo. gdzie nasi, tym bardziej. proszę strzelać.": [3503052, 36792],
+   "mapy są sprzed wojny. nie powiem której.": [3539844, 22428],
+   "kto, kurwa, zgasił światło? a, noc. to zaczynamy.": [3562272, 33264],
+   "nie odbiera. pewnie je.": [3595536, 16632],
+   "stanowisko milczy. wpisuję urlop.": [3612168, 23940],
+   "sygnał jest. stanowiska nie ma.": [3636108, 17640],
+   "na zdrowie. współrzędne zapisane.": [3653748, 18396],
+   "ktoś kichnął. proszę nie dziękować, tylko uciekać.": [3672144, 26460],
+   "przerwać ogień. kto żyje, niech oddzwoni.": [3698604, 23436],
+   "odtajniamy akta. proszę nie patrzeć na kolegów.": [3722040, 24444],
+   "zaraz wyjdzie, kto w kogo. skargi przyjmuję w poniedziałek.": [3746484, 30240]
   }
  }
 }

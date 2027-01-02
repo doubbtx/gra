@@ -122,6 +122,12 @@ export const NARRATOR_LINES = {
   reserve: ['Brakuje ludzi, więc dosiada się rezerwa.'],
   /** Podsumowanie wieczoru i następna wojna. */
   evening: ['Podsumowanie wieczoru. Rodzin prosimy nie zawiadamiać.', 'Wszystko policzone. Kto wygrał, ten wynosi butelki.'],
+  /** Artyleria na ślepo: początek, ktoś właśnie dostał, komuś kichnął szeregowy, koniec strzelania i powtórka. */
+  fog: ['Noc, nic nie widać. Czyli strzelamy jak zawsze.', 'Gdzie stoi wróg, nie wiadomo. Gdzie nasi, tym bardziej. Proszę strzelać.', 'Mapy są sprzed wojny. Nie powiem której.', 'Kto, kurwa, zgasił światło? A, noc. To zaczynamy.'],
+  fogSilent: ['Nie odbiera. Pewnie je.', 'Stanowisko milczy. Wpisuję urlop.', 'Sygnał jest. Stanowiska nie ma.'],
+  fogSneeze: ['Na zdrowie. Współrzędne zapisane.', 'Ktoś kichnął. Proszę nie dziękować, tylko uciekać.'],
+  fogEnd: ['Przerwać ogień. Kto żyje, niech oddzwoni.'],
+  fogFiles: ['Odtajniamy akta. Proszę nie patrzeć na kolegów.', 'Zaraz wyjdzie, kto w kogo. Skargi przyjmuję w poniedziałek.'],
   again: ['Jeszcze raz? Dobrze, ale piszę nadgodziny.'],
   /** Mapa: prowincja zmienia właściciela, losuje się minigra i koniec całej gry. */
   province: ['Prowincja przekazana. Klucze u portiera.'],
@@ -134,4 +140,4 @@ export const NARRATOR_LINES = {
 export type Announcement = keyof typeof NARRATOR_LINES;
 
 /** Zwykłe chwile. Halinka odzywa się wtedy tylko po dłuższej ciszy, a o reszcie mówi zawsze. */
-export const CASUAL: ReadonlySet<Announcement> = new Set<Announcement>(['palantBack', 'swap', 'shift', 'lead', 'leadDown', 'streak', 'self', 'comeback', 'closing', 'province', 'draw', 'drawOgorek', 'orders', 'shelling', 'tiedLead', 'waiting', 'roomJoin', 'roomLeft', 'roomBack', 'roomWait', 'reserve']);
+export const CASUAL: ReadonlySet<Announcement> = new Set<Announcement>(['palantBack', 'fogSilent', 'fogSneeze', 'swap', 'shift', 'lead', 'leadDown', 'streak', 'self', 'comeback', 'closing', 'province', 'draw', 'drawOgorek', 'orders', 'shelling', 'tiedLead', 'waiting', 'roomJoin', 'roomLeft', 'roomBack', 'roomWait', 'reserve']);

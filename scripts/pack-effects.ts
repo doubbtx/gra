@@ -47,7 +47,7 @@ const TORN = 0.05;
 /** Tyle trwa wybrzmienie dodane urwanemu nagraniu. */
 const RING = RATE * 0.38;
 /** Przyciski, klawisze, tykanie i kroki mają być suche, a werbel i świsty kończą się co do chwili (`ends`). Takie tylko schodzą łagodnie. */
-const DRY = /^(ui|tick|typewriter|step|time|drum_roll|shell_whistle|bottle_shake)_/;
+const DRY = /^(ui|tick|typewriter|step|time|drum_roll|shell_whistle|fog_whistle|bottle_shake)_/;
 
 /**
  * Co siódme nagranie z generatora kończy się w pół świstu i brzmi jak ucięte nożem. Takie schodzi łagodnie i jeszcze
