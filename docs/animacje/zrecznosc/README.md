@@ -77,3 +77,42 @@ Ruch liczą `batPose`, `flail` i `lobPose` w `src/ui/moves.ts`. Kliknięcie to j
 ![Radość: machanie](glad3-front.webp)
 
 Ruch liczą `squatPose`, `leapPose`, `wobblePose`, `foldPose`, `crankPose`, `loungePose` i `joyPose` w `src/ui/moves.ts`. Korbę można wziąć do innej gry: `crankPose(sekundy, { y, z, r }, obroty)` dostaje miejsce koła, a oddaje kąt, dłonie, ciało i nogi. Dłonie trzeba potem dosunąć przez `Figure.grip`. Nogi w skoku są podkurczone dokładnie w tych tickach, w których według zasad są wysoko. Skrzynka z korbą jest wyższa o 37 cm, żeby dało się kręcić oburącz. Przy 8 osobach rysowania jest średnio o 13% więcej.
+
+## Poczta wojskowa
+
+**Rząd za taśmą.** Generałowie rzucają się na burtę, a zaraz potem jedzą, piją, czytają rachunek, odganiają gęś i dmuchają na spuchniętą dłoń.
+
+![Rząd za taśmą](poczta-rzad.webp)
+
+**Od strony gracza.** Własny generał stoi tyłem, więc z paczką w rękach odwraca się bokiem.
+
+![Od strony gracza](poczta-gracz.webp)
+
+### Osiem klatek
+
+![Na burtę](lunge0-side.webp)
+![Kęs](eat0-front.webp)
+![Łyk, Kartofel](drink2-side.webp)
+![Gotówka za pazuchę](stash0-front.webp)
+![Słoik od mamy, Kartofel](hug2-front.webp)
+![Rachunek](bill0-front.webp)
+![Odgania gęś](shoo0-front.webp)
+![Dmucha na dłoń, Kapeć](blow7-front.webp)
+![To nie ja](innocent0-front.webp)
+![Osmalony, Kapeć](singed7-front.webp)
+
+Ruch liczą `lungePose`, `treatPose`, `billPose`, `shooPose`, `blowPose`, `lickPose`, `innocentPose` i `singedPose` w `src/ui/moves.ts`. Zabawa z paczką trwa pół sekundy, a przy najszybszej taśmie jedną trzecią sekundy (`TREAT` w `src/poczta/ui/world.ts`), i nowe sięgnięcie zawsze ją przerywa. Liżąc serduszko, generał wyciąga rękę o 4 ticki później, ale klepie w tej samej chwili co dawniej. Niewinną minę widzi tylko ten, kto przykleił. Przy 8 osobach rysowania jest tyle samo co przedtem.
+
+## Ruchy na zapas
+
+Nie są jeszcze w żadnej grze. Można je obejrzeć na stronie `/ruchy/`.
+
+**Rozpacz kupującego**, `despairPose(sekundy)`: łapie się za czapkę, kolana miękną, siada i kręci głową. Trwa `DESPAIR`, a potem zostaje w tej pozie.
+
+![Rozpacz](despair0-front.webp)
+![Rozpacz, Kartofel z boku](despair2-side.webp)
+
+**Zatykanie uszu przy wystrzale działa**, `plugPose(skulenie, sekundy od huku)`: przed strzałem rośnie samo skulenie, a huk wciska go niżej i podrzuca czapkę.
+
+![Zatyka uszy](plug0-front.webp)
+![Zatyka uszy, Kartofel z boku](plug2-side.webp)

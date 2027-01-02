@@ -9,7 +9,7 @@ import { blinkAt } from '../src/ui/gaze.ts';
 import { batModel } from '../src/palant/ui/models.ts';
 import { UNITS } from '../src/ui/yard.ts';
 import { bake, box, group, put, tube } from '../src/ui/kit.ts';
-import { HIT_TICKS, actLength, hitAt, stride, turnUp, crankPose, foldPose, joyPose, leapPose, loungePose, squatPose, WOBBLE, wobblePose, type Stand, batPose, bonkPose, flail, lobPose, SWING_TIME, type Bat, type Swing, peekPose, shovelPose, type Act, type Body, type Hands, type Motion } from '../src/ui/moves.ts';
+import { HIT_TICKS, actLength, hitAt, stride, turnUp, DESPAIR, despairPose, plugPose, billPose, blowPose, innocentPose, lungePose, shooPose, singedPose, treatPose, crankPose, foldPose, joyPose, leapPose, loungePose, squatPose, WOBBLE, wobblePose, type Stand, batPose, bonkPose, flail, lobPose, SWING_TIME, type Bat, type Swing, peekPose, shovelPose, type Act, type Body, type Hands, type Motion } from '../src/ui/moves.ts';
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
 const who = $<HTMLSelectElement>('who');
@@ -46,6 +46,8 @@ Object.assign(duration, { flail: 0.7, lob: 0.55 });
 const batAt = (t: number, calm: boolean): Bat | undefined => BATS[mode] && batPose(t < WIND ? t / WIND : 0, t, t < WIND ? undefined : { kind: BATS[mode], since: t - WIND, at: [-0.42, 1.42, 1.02] }, calm);
 /** Szlaban. Przysiad trwa 3 ticki, skok 32, a ściągnięcie zaczyna się w połowie skoku. */
 Object.assign(duration, { squat: 0.05, leap: 42 / TICKS_PER_SECOND, pulled: 25 / TICKS_PER_SECOND, wobble: WOBBLE, fold: 0.1, crank: 1, lounge: 6, glad: 1.6 });
+/** Poczta. Rzeczy trzymane w dłoniach widać dopiero w grze. */
+Object.assign(duration, { lunge: 24 / TICKS_PER_SECOND, eat: 0.5, drink: 0.5, stash: 0.5, hug: 0.5, bill: 0.6, shoo: 0.7, blow: 1, innocent: 1, singed: 1, despair: DESPAIR + 0.6, plug: 1.1 });
 const CRANK = { y: 0.82, z: 0.69, r: 0.3 };
 const leapHigh = (t: number) => (t > 0 && t < 32 ? 6 * (t / 32) * (1 - t / 32) : 0);
 function standing(t: number, calm: boolean, i: number): (Stand & { high?: number; spin?: number }) | undefined {
@@ -58,6 +60,16 @@ function standing(t: number, calm: boolean, i: number): (Stand & { high?: number
   if (mode === 'crank') { const { body, legs } = crankPose(t, CRANK, 1); return { body, legs }; }
   if (mode === 'lounge') return loungePose(t, 1.12, 0.96, calm);
   if (mode === 'glad') { const glad = joyPose(i, t, calm); return { ...glad, high: glad.hop }; }
+  if (mode === 'lunge') return lungePose(ticks < 9 ? ticks / 9 : Math.max(0, 1 - (ticks - 9) / 15));
+  if (mode === 'eat' || mode === 'drink' || mode === 'stash' || mode === 'hug') return treatPose(mode, t / 0.5);
+  if (mode === 'bill') return billPose(t / 0.6);
+  if (mode === 'shoo') return shooPose(t, calm);
+  if (mode === 'blow') return blowPose(t, calm);
+  if (mode === 'innocent') return innocentPose(t, calm);
+  if (mode === 'despair') return despairPose(t, calm);
+  // Huk jest w 0,4 s.
+  if (mode === 'plug') return plugPose(Math.min(1, t / 0.25) * (1 - Math.max(0, (t - 0.85) / 0.25)), t - 0.4, calm);
+  if (mode === 'singed') return singedPose(t, calm);
   return undefined;
 }
 const TOOLS = ['shovel', 'tug'];

@@ -258,8 +258,9 @@ export function elbowAt(shoulder: Point, hand: Point, upper: number, lower: numb
 }
 
 /** Nakładka na tułów i głowę w radianach. `neck` wysuwa głowę z ramion w metrach, `brim` zsuwa czapkę na nos, od 0 do 1, a `sink` obniża biodra, razem z `Pose.legs`.
- * `squash` ugniata tułów w dół (ujemny wyciąga), a `cap` unosi czapkę nad głowę w metrach. */
-export type Body = { lean?: number; twist?: number; roll?: number; nod?: number; turn?: number; tilt?: number; neck?: number; brim?: number; sink?: number; squash?: number; cap?: number };
+ * `squash` ugniata tułów w dół (ujemny wyciąga), a `cap` unosi czapkę nad głowę w metrach.
+ * `askew` przekrzywia ją na bakier. */
+export type Body = { lean?: number; twist?: number; roll?: number; nod?: number; turn?: number; tilt?: number; neck?: number; brim?: number; sink?: number; squash?: number; cap?: number; askew?: number };
 
 /** Płynne przejście przez kolejne punkty: pierwsza liczba to chwila, reszta to wartości. */
 function track(t: number, points: readonly (readonly number[])[]): number[] {
@@ -490,4 +491,103 @@ export function joyPose(kind: number, seconds: number, calm = false): Stand & { 
     case 4: return { hands: pair(0.84, 1.42, 0.14), body: { nod: -0.25 }, hop: jump(0.08), spin: t * 6 };
     default: return { hands: cheer(seconds, calm), body: {}, hop: jump(0.3), spin: 0 };
   }
+}
+
+/** Rzuca się brzuchem na krawędź przed sobą: jedna noga idzie w górę. `k` od 0 do 1, a `lean` to pochylenie na końcu. */
+export const lungePose = (k: number, lean = 0.95): Stand => ({
+  body: { lean: lean * k, nod: -0.5 * lean * k, twist: 0.3 * k },
+  legs: [{ thigh: 0.35 * k, knee: 0.1 * k, ankle: -0.4 * k, out: 0.05 }, { thigh: 1.15 * k, knee: 0.95 * k, ankle: 0.4 * k, out: 0.2 * k }],
+});
+
+/** Co robi z tym, co wyjął z paczki. Rzecz jest w prawej dłoni albo między dłońmi. */
+export type Treat = 'eat' | 'drink' | 'stash' | 'hug';
+/** `k` od 0 do 1, a potem dłonie wracają same. `tilt` przechyla trzymaną rzecz, a `size` ją zmniejsza. */
+export function treatPose(kind: Treat, k: number): Stand & { tilt: number; size: number } {
+  const up = span(k, 0, 0.3) * (1 - span(k, 0.78, 1));
+  const other: Hold = { x: 0.6, y: 1, z: 0.3 };
+  if (kind === 'eat') {
+    // Dwa kłapnięcia.
+    const bite = pulse(k, 0.28, 0.4, 0.52) + pulse(k, 0.55, 0.68, 0.82);
+    return { hands: [{ x: -0.2, y: 1.15 + 0.42 * up, z: 0.62 - 0.06 * bite }, other], body: { nod: 0.22 * bite - 0.1 * up, lean: 0.14 * bite, squash: 0.05 * bite }, tilt: 0, size: 1 - 0.55 * span(k, 0.35, 0.8) };
+  }
+  if (kind === 'drink') return { hands: [{ x: -0.22, y: 1.15 + 0.62 * up, z: 0.56 }, other], body: { nod: -0.55 * up, lean: -0.22 * up }, tilt: 2.1 * up, size: 1 };
+  const inside = span(k, 0.35, 0.8);
+  const front = 0.66 - 0.2 * inside;
+  return {
+    hands: [{ x: -0.26 + 0.16 * inside, y: 1.15 + 0.1 * up, z: front }, { x: 0.3 - 0.1 * inside, y: 1.12 + 0.1 * up, z: front + 0.02 }],
+    // Gotówkę chowa za pazuchę i rozgląda się, a słoik przytula.
+    body: kind === 'stash' ? { nod: 0.2, lean: 0.14 * up, turn: 0.7 * Math.sin(k * TAU), neck: -0.08 * up } : { roll: 0.14 * Math.sin(k * TAU), tilt: 0.24 * up },
+    tilt: 0, size: kind === 'stash' ? 1 - 0.9 * inside : 1,
+  };
+}
+
+/** Czyta rachunek: papier rozwija się w dół (`long` od 0 do 1), a ramiona opadają. `k` od 0 do 1. */
+export const billPose = (k: number): Stand & { long: number } => ({
+  hands: pair(0.3, 1.46 - 0.26 * span(k, 0.4, 0.95), 0.64),
+  body: { nod: 0.1 + 0.3 * span(k, 0.1, 0.8), neck: -0.1 * span(k, 0.4, 0.9), lean: 0.2 * span(k, 0.45, 1), sink: 0.1 * span(k, 0.45, 1) },
+  legs: stance(0.1 * span(k, 0.45, 1), 0, 0.3), long: 0.12 + 0.88 * span(k, 0.08, 0.6),
+});
+
+/** Biegnie w miejscu i macha nad głową, żeby odgonić ptaka. */
+export function shooPose(seconds: number, calm = false): Stand {
+  const a = calm ? 0.8 : seconds * 20;
+  const leg = (s: number): Limb => { const up = calm ? 0 : Math.max(0, s * Math.sin(a * 0.9)); return { thigh: -1.15 * up, knee: 1.3 * up, ankle: 0.1 * up, out: 0.25, fore: 0.2 * up }; };
+  return {
+    hands: [{ x: -0.5 + 0.16 * Math.sin(a), y: 1.98 + 0.14 * Math.cos(a), z: 0.22 }, { x: 0.5 + 0.16 * Math.sin(a + 1.4), y: 1.98 + 0.14 * Math.cos(a + 1.4), z: 0.22 }],
+    body: { nod: 0.3, neck: -0.08, roll: calm ? 0 : 0.1 * Math.sin(a * 0.9) }, legs: [leg(-1), leg(1)],
+  };
+}
+
+/** Dmucha na przytrzaśniętą dłoń. `puff` to siła dmuchnięcia od 0 do 1. */
+export function blowPose(seconds: number, calm = false): Stand & { puff: number } {
+  const puff = Math.max(0, Math.sin(seconds * 13));
+  return { hands: [{ x: -0.2 + (calm ? 0 : 0.03 * Math.sin(seconds * 47)), y: 1.5, z: 0.72 }, { x: 0.12, y: 1.24, z: 0.64 }], body: { nod: 0.16 + 0.12 * puff, lean: 0.06 + 0.07 * puff }, puff };
+}
+
+/** Liże naklejkę, zanim ją przyklepie. */
+export const lickPose = (): Stand => ({ hands: [{ x: -0.1, y: 1.6, z: 0.56 }, null], body: { nod: -0.2, lean: -0.08 } });
+/** „To nie ja”: ręce za plecami, kołysze się na piętach i patrzy w bok. `k` od 0 do 1. */
+export function innocentPose(k: number, calm = false): Stand {
+  const on = span(k, 0, 0.15) * (1 - span(k, 0.85, 1));
+  const sway = calm ? 0 : Math.sin(k * 14);
+  return { hands: pair(0.52, 0.98, -0.34, on), body: { turn: 1.05 * on, nod: -0.3 * on, lean: on * (-0.06 + 0.05 * sway), neck: 0.04 * on } };
+}
+/** Osmalony po wybuchu: ręce sztywno w bok, lekko się chwieje. */
+export function singedPose(seconds: number, calm = false): Stand {
+  const sway = calm ? 0 : Math.sin(seconds * 7) * 0.07;
+  return { hands: pair(0.84, 1.12, 0.2), body: { roll: sway, tilt: -sway, askew: 0.42, cap: 0.03 }, legs: stance(0.02, 0, 0.4) };
+}
+
+/** Rozpacz po fatalnym zakupie: łapie się za czapkę, kolana miękną, siada na ziemi i kręci głową. Sekundy od chwili, gdy zobaczył, co kupił. */
+export const DESPAIR = 1.7;
+export function despairPose(t: number, calm = false): Stand {
+  const grab = span(t, 0, 0.28);
+  const melt = span(t, 0.35, 0.95);
+  const sit = span(t, 0.95, 1.3);
+  const after = calm ? 0 : span(t, 1.3, DESPAIR);
+  const sink = 0.2 * melt + 0.16 * sit;
+  const [a, b] = stance(sink * (1 - sit) + 0.001, 0, 0.5 * melt);
+  const seat = (leg: Limb): Limb => ({ thigh: leg.thigh * (1 - sit) - 1.5 * sit, knee: leg.knee * (1 - sit) + 0.08 * sit, ankle: leg.ankle * (1 - sit) - 0.1 * sit, out: 0.5 * melt - 0.15 * sit, wide: 0.06 * sit, fore: 0.42 * sit });
+  return {
+    hands: pair(0.3, 1.98, 0.16, grab),
+    body: {
+      sink, squash: 0.05 * melt + 0.1 * pulse(t, 1.15, 1.32, 1.6), lean: -0.12 * pulse(t, 0, 0.2, 0.6) + 0.14 * sit, nod: -0.35 * pulse(t, 0, 0.25, 0.8) + 0.25 * sit,
+      turn: 0.45 * after * Math.sin((t - 1.3) * 5.5), neck: -0.08 * melt, roll: calm ? 0 : 0.05 * melt * (1 - sit) * Math.sin(t * 24),
+    },
+    legs: [seat(a), seat(b)],
+  };
+}
+
+/**
+ * Zatyka uszy i kuli się przy wystrzale działa. `k` od 0 do 1 to skulenie, zwykle rosnące tuż przed strzałem, a `since` to
+ * sekundy od huku. Huk wciska go jeszcze niżej, a czapka podskakuje.
+ */
+export function plugPose(k: number, since = -1, calm = false): Stand {
+  const jolt = since < 0 ? 0 : pulse(since, -0.01, 0.05, 0.45);
+  const sink = 0.13 * k + 0.08 * jolt;
+  return {
+    hands: pair(0.37, 1.7 - 0.06 * k, 0.06, clip(k * 2)),
+    body: { sink, squash: 0.08 * k + 0.12 * jolt, neck: -0.16 * k - 0.05 * jolt, lean: 0.24 * k, nod: 0.16 * k, cap: calm || since < 0 ? 0 : 0.3 * pulse(since, 0, 0.13, 0.42), roll: calm || since < 0 ? 0 : 0.05 * Math.sin(since * 60) * jolt },
+    legs: stance(sink, 0, -0.3 * k),
+  };
 }
