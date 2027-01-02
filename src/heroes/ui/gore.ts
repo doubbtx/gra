@@ -91,8 +91,19 @@ export class Gore {
   }
 
   /** Jedna wybrana część. */
-  fling(part: 'boot' | 'jaw' | 'sausages' | 'bone' | 'eye', spot: THREE.Vector3, way: THREE.Vector3, speed: number): void {
-    this.throw({ boot, jaw, sausages, bone, eye }[part](), spot, way.clone(), speed, 9);
+  fling(part: Spare, spot: THREE.Vector3, way: THREE.Vector3, speed: number): void {
+    this.throw(spare(part), spot, way.clone(), speed, 9);
+  }
+
+  /** Dziura w ścianie w kształcie generała. `out` to kierunek od ściany. */
+  print(spot: THREE.Vector3, out: THREE.Vector3): void {
+    if (this.loose.length >= LOOSE) this.root.remove(this.loose.shift()!.root);
+    const root = shape();
+    root.position.copy(spot).addScaledVector(out, 0.6);
+    root.quaternion.setFromUnitVectors(OUT, out);
+    root.scale.set(2.5, 2.5, 0.3);
+    this.root.add(root);
+    this.loose.push({ root, v: new THREE.Vector3(), spin: new THREE.Vector3(), life: 7, drip: 0, rests: true });
   }
 
   private throw(root: THREE.Object3D, spot: THREE.Vector3, way: THREE.Vector3, speed: number, life: number): void {
@@ -144,6 +155,9 @@ export class Gore {
   }
 }
 
+type Spare = 'boot' | 'jaw' | 'sausages' | 'bone' | 'eye';
+export const spare = (part: Spare): THREE.Object3D => ({ boot, jaw, sausages, bone, eye })[part]();
+
 /** Bryłę robi się raz, a potem tylko się ją powiela. */
 const ready = new Map<string, THREE.Object3D>();
 const copy = (key: string, make: () => THREE.Object3D): THREE.Object3D => {
@@ -167,6 +181,17 @@ const sausages = () => copy('sausages', () => bake(group(...[0, 1, 2, 3].flatMap
 }))));
 const bone = () => copy('bone', () => bake(group(limb([-0.24, 0, 0], [0.24, 0, 0], 0.05, BONE), ...[-1, 1].flatMap((s) => [-1, 1].map((t) => put(ball(0.075, BONE), s * 0.27, t * 0.055, 0))))));
 const eye = () => copy('eye', () => bake(group(put(ball(0.14, '#fffdf6'), 0, 0, 0), put(ball(0.075, '#3f7fd0'), 0, 0, 0.09), put(ball(0.04, '#17131c'), 0, 0, 0.145), limb([0, 0, -0.12], [0.05, 0.02, -0.34], 0.025, RED))));
+/** Sylwetka z rozłożonymi rękami, płaska i ciemna, a dookoła jasny tynk. */
+const shape = () => copy('shape', () => {
+  const body = (r: number, paint: string, z: number) => group(
+    put(ball(0.34 + r, paint, 'matte', [1, 1, 0.12], 2), 0, 0.72, z), put(box(0.62 + r * 2, 0.2 + r * 2, 0.06, paint), 0, 1.06, z), put(ball(0.56 + r, paint, 'matte', [1, 1.1, 0.1], 2), 0, 0, z),
+    ...[-1, 1].flatMap((s) => [[s * 0.4, 0.25, s * 1.02, 0.72], [s * 0.25, -0.45, s * 0.52, -1.05]].map(([x, y, to, up]) => {
+      const one = limb([x!, y!, 0], [to!, up!, 0], 0.15 + r, paint);
+      return put(group(one), 0, 0, z, 0, 0, 0);
+    })),
+  );
+  return bake(group(body(0.08, '#efe4d2', 0), body(0, '#1b1620', 0.3)), { shadows: false });
+});
 const tooth = () => copy('tooth', () => bake(group(put(box(0.08, 0.11, 0.06, '#fffdf6'), 0, 0, 0), put(ball(0.035, RED), 0, 0.07, 0))));
 
 /** Rany na samym generale: im mniej sił, tym więcej ich widać. Trzy stopnie. */

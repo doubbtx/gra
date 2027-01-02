@@ -4,30 +4,11 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 
 | Projekt | Stan |
 |---|---|
-| Wykończenia dziewięciu pozostałych mocy w Nadgenerałach | Zatwierdzone 29 grudnia, po pograniu |
 | Desant: za mało spadochronów | Zaproponowane 2 stycznia, czeka na „tak” |
 | Wielka ucieczka, Złoty interes, Poczta wojskowa | Autorowi się podobają. Rozpisane niżej, na później |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
-
-# Zatwierdzone
-
-## Nadgenerałowie: wykończenia pozostałych mocy
-
-Chwyt i czternaście wykończeń już są, opis w `src/heroes/CLAUDE.md`. Te dziewięć robimy po pograniu, jeśli tamte się spodobają.
-
-| Moc | Co się dzieje |
-|---|---|
-| Laser z oczu | Świeci mu z bliska w oczy, światło wychodzi uszami, a potem stoi pusty mundur |
-| Rzut czym popadnie | Bierze go za nogi, kręci jak młotem i puszcza. W ścianie zostaje dziura w jego kształcie |
-| Żywa kula | Przejeżdża po nim i zwija go za sobą jak dywan |
-| Prędkość | Przebiega na wylot. Przez sekundę nic, a potem rywal rozjeżdża się w plastry |
-| Skok w miejscu | Pojawia się w środku rywala, więc rywal pęka jak balon |
-| Magnes | Wyrywa z niego wszystko z metalu: medale, guziki i sztuczną szczękę, a potem to wszystko wraca prosto w niego |
-| Niewidzialność | Rywal unosi się za gardło, widać tylko pelerynę. Głowa robi dwa pełne obroty |
-| Cofnięcie | Ten sam cios trzy razy, za każdym razem odpada co innego |
-| Odrastanie | Wbija mu własną urwaną rękę na wylot, a ona z drugiej strony macha na pożegnanie |
 
 # Czekają na „tak” autora
 

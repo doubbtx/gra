@@ -46,7 +46,12 @@ export function startPower(state: HeroesState, p: Player, id: number, input: Inp
   p.ready = state.tick + wait;
   p.mercy = 0;
   state.events.push({ type: 'power', player: id, power });
-  if (power === TOSS) grab(state, p, id);
+  if (power === TOSS) {
+    // Kto ledwo żyje i stoi tuż przed nami, leci zamiast kawałka domu.
+    const prey = nearWeak(state, p, id, RULES.grab.cone);
+    if (prey >= 0) return finish(state, p, id, prey, END.hammer);
+    grab(state, p, id);
+  }
   if (power === ARMS) {
     const q = state.players[target]!;
     throwOff(state, q, id, wayTo(q, p), 0.1);
@@ -80,7 +85,7 @@ export function startPower(state: HeroesState, p: Player, id: number, input: Inp
     p.wait = p.lunge + 10;
     p.swung = state.tick;
   }
-  if (power === BLINK) blink(state, p, id);
+  if (power === BLINK && blink(state, p, id)) return;
   if (power === MAGNET) {
     const q = state.players[target]!;
     if (input.go < 0) {
@@ -91,6 +96,12 @@ export function startPower(state: HeroesState, p: Player, id: number, input: Inp
       q.tow = id;
     }
   }
+}
+
+/** Najbliższy, który ledwo żyje i jest na wyciągnięcie ręki, albo NOBODY. */
+function nearWeak(state: HeroesState, p: Player, id: number, cone: number): number {
+  const close = state.players.map((q, other) => ({ other, d: other !== id && isWeak(q) && !isSafe(state, q) && facing(p, q) > cone ? gap(p, q) : Infinity })).sort((a, b) => a.d - b.d)[0]!;
+  return close.d < RULES.finish.close ? close.other : NOBODY;
 }
 
 /** Moc, która trwa. Odnawia się dopiero od końca. */
@@ -159,11 +170,16 @@ export function fly(state: HeroesState): void {
   });
 }
 
-/** Ląduje za plecami tego, na kogo patrzy, i patrzy na niego. */
-function blink(state: HeroesState, p: Player, id: number): void {
+/** Ląduje za plecami tego, na kogo patrzy, i patrzy na niego. A kto ledwo żyje, w tym ląduje w środku: wtedy zwraca `true`. */
+function blink(state: HeroesState, p: Player, id: number): boolean {
   const rule = RULES.blink;
   const target = pickTarget(state, id, rule.reach, rule.cone);
   const q = state.players[target];
+  if (q && isWeak(q) && !isSafe(state, q) && gap(p, q) < RULES.finish.blink) {
+    [p.x, p.y, p.z] = [q.x, q.y, q.z];
+    finish(state, p, id, target, END.inside);
+    return true;
+  }
   if (q) {
     const flat = long(q.ax, q.ay) || 1;
     [p.x, p.y, p.z] = [q.x - (q.ax / flat) * rule.behind, q.y - (q.ay / flat) * rule.behind, q.z + 0.4];
@@ -185,6 +201,7 @@ function blink(state: HeroesState, p: Player, id: number): void {
     p.y += hit.ny * hit.deep;
     p.z += hit.nz * hit.deep;
   }
+  return false;
 }
 
 /** To, co moc robi w każdym ticku: laser i koniec zamachu. */
@@ -200,8 +217,7 @@ export function powerStep(state: HeroesState, p: Player, id: number, input: Inpu
   state.events.push({ type: 'blast', player: id, power });
   const ahead = { x: p.ax, y: p.ay, z: p.az };
   // Najbliższego, który ledwo żyje, wykańcza, a resztę tylko rozrzuca.
-  const close = state.players.map((q, other) => ({ other, d: other !== id && isWeak(q) && !isSafe(state, q) && facing(p, q) > rule.cone ? gap(p, q) : Infinity })).sort((a, b) => a.d - b.d)[0]!;
-  const ending = close.d < RULES.finish.close ? close.other : NOBODY;
+  const ending = nearWeak(state, p, id, rule.cone);
   if (ending >= 0) finish(state, p, id, ending, power === FIST ? END.pile : END.clap);
   state.players.forEach((q, other) => {
     const d = gap(p, q);
@@ -253,6 +269,7 @@ function laser(state: HeroesState, p: Player, id: number, input: Input): void {
   p.reach = far;
   if (whom >= 0) {
     p.melt = 0;
+    if (far < RULES.finish.close && isWeak(state.players[whom]!)) return finish(state, p, id, whom, END.eyes);
     hurt(state, whom, id, rule.damage);
   } else if (wall && far === wall.far && ++p.melt >= rule.melt) {
     p.melt = 0;
@@ -271,6 +288,13 @@ export function drive(state: HeroesState, p: Player, id: number): boolean {
   const size = long(p.dx, p.dy, p.dz) || 1;
   const way = { x: p.dx / size, y: p.dy / size, z: p.dz / size };
   [p.vx, p.vy, p.vz] = [way.x * rule.speed, way.y * rule.speed, way.z * rule.speed];
+  // Na pierwszym, który ledwo żyje, bieg się kończy.
+  const prey = state.players.findIndex((q, other) => other !== id && isWeak(q) && !isSafe(state, q) && gap(p, q) <= rule.touch);
+  if (prey >= 0) {
+    p.until = state.tick - 1;
+    finish(state, p, id, prey, ball ? END.carpet : END.slices);
+    return true;
+  }
   state.players.forEach((q, other) => {
     if (other === id || p.ran & (1 << other) || isSafe(state, q) || gap(p, q) > rule.touch) return;
     p.ran |= 1 << other;
@@ -315,6 +339,7 @@ export function tug(state: HeroesState, p: Player, id: number): void {
     const close = q && gap(p, q) < rule.near + 1;
     recover(state, p, id);
     p.vx = p.vy = p.vz = 0;
+    if (close && isWeak(p) && isFree(state, q)) return finish(state, q, state.players.indexOf(q), id, END.metal);
     if (close) {
       p.mercy = 0;
       p.stun = state.tick + rule.stun;

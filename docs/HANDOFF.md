@@ -108,7 +108,7 @@ Wszystko, co zamówiono do 1 stycznia 2027 (etapy 1–21), jest nagrane i **jest
 ### Jak to jest zbudowane
 
 - **Paczki.** `scripts/pack-effects.ts` robi jedną paczkę wspólną i po jednej na minigrę. `scripts/asked.ts` czyta z kodu, kto o jaką nazwę prosi: gdy tylko jedna minigra, nagranie idzie do jej paczki, a gdy kilka albo mapa, do wspólnej. Gdy kod zacznie używać cudzej nazwy, test powie, że trzeba spakować od nowa. Minigra dociąga swoją paczkę przy losowaniu (`expectSounds` w `src/ui/synth.ts`).
-- **Nazwa bez użycia nie trafia do gry.** Skrypt wypisuje je na końcu. To między innymi dziewięć wykończeń do Nadgenerałów (`gore_…`) i pojedyncze odgłosy wózków.
+- **Nazwa bez użycia nie trafia do gry.** Skrypt wypisuje je na końcu. To między innymi odgłosy wyrzuconego Golfa i wózków.
 - **Muzyka** jest w polu `music`, a tło w `scene` w `ui/sound.ts` każdej minigry. Mapa zmienia utwór przez `mood`. Suwak „Muzyka” jest w menu i w pauzie (`src/ui/tunes.ts`) i nie rusza reszty dźwięków. Gdy mówi Halinka, muzyka cichnie.
 - **Kwestie** jednej osoby leżą w jednym pliku `public/voices/`. Skrypt bierze tylko teksty, które są w grze: wspólne w `COMMON_LINES`, własne w `OWN_LINES`, na mapę w `MAP_LINES` i `OWN_MAP_LINES`. Wszystkich szesnastu generałów ma własny głos.
 - **Odgłosy bez słów** (oberwanie, wysiłek, lot, śmiech, złość, ulga, bulgotanie, okrzyk) gra `this.grunt(gracz, 'hit', głośność, strona)`. Ten sam generał odzywa się tak najwyżej co 2,2 sekundy, a naraz najwyżej trzech. Nie używaj ich tam, gdzie głos zdradzi schowanego, na przykład na defiladzie.

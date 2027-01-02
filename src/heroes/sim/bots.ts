@@ -174,6 +174,8 @@ function usePower(state: HeroesState, mind: BotMind, p: Player, q: Player, power
   if (power === LASER) return state.tick - p.on <= 1 ? front > 0.9 && d < 60 && p.energy > 1 : p.energy > 45 && d < 45 && d > 7 && front > 0.95 && !isSafe(state, q) && random(mind) < chance;
   if (state.tick < p.ready || state.tick < p.until || isSafe(state, q)) return false;
   const near = state.players.filter((o) => o !== p && !isSafe(state, o) && gap(p, o) < RULES.clap.reach && facing(p, o) > RULES.clap.cone).length;
+  // Kim można rzucić zamiast domu.
+  const ending = isWeak(q) && d < RULES.finish.close && front > RULES.grab.cone;
   const good =
     power === FIST ? d < 9 && front > 0.8
     : power === CLAP ? (near > 1 && d < 15) || d < 7
@@ -182,7 +184,7 @@ function usePower(state: HeroesState, mind: BotMind, p: Player, q: Player, power
     : power === MAGNET ? d < RULES.magnet.reach && d > 8 && front > 0.9
     : power === GHOST ? d < 45
     : power === REWIND ? p.hp < 80 && p.past.length > 3 && p.past[3]! > p.hp + 24
-    : power === TOSS ? d < 38 && d > 7 && front > 0.95 && !look(state, p, wayAhead(p), Math.min(30, d))
+    : power === TOSS ? ending || (d < 38 && d > 7 && front > 0.95 && !look(state, p, wayAhead(p), Math.min(30, d)))
     : power === BALL ? d < 44 && d > 5 && front > 0.94
     : power === ARMS ? d < RULES.arms.reach && front > 0.9
     : power === GIANT ? d < 24

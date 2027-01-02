@@ -1,13 +1,14 @@
 import { Synth } from '../../ui/synth.ts';
 import type { Effect } from '../../ui/effects.ts';
 import { ARMS, BALL, BLINK, CLAP, FIST, GHOST, GIANT, LASER, MAGNET, REGROW, REWIND, SPEED, THIEF, TOSS, TWINS } from '../data/powers.ts';
-import { ENDS } from '../data/ends.ts';
+import { END, ENDS } from '../data/ends.ts';
 import { isFinishing } from '../sim/grapple.ts';
 import { RULES } from '../data/rules.ts';
 import { gap, has, isBig, isRunning, placesOf, powerOf } from '../sim/heroes.ts';
-import type { Vec } from '../sim/town.ts';
+import { look as rayTown, type Vec } from '../sim/town.ts';
 import type { GameEvent, HeroesState, Player } from '../sim/types.ts';
 import { BEATS } from './ends.ts';
+import { HURL } from './endsByPower.ts';
 
 const CASTS: Partial<Record<number, Effect>> = { [FIST]: 'hero_fist', [CLAP]: 'hero_swing_heavy', [SPEED]: 'hero_speed', [BLINK]: 'hero_jump', [MAGNET]: 'hero_pull', [GHOST]: 'hero_hide', [REWIND]: 'hero_rewind', [THIEF]: 'hero_swing', [LASER]: 'hero_laser', [TOSS]: 'hero_throw', [BALL]: 'hero_ball', [ARMS]: 'hero_arms', [GIANT]: 'hero_grow', [TWINS]: 'hero_twins', [REGROW]: 'hero_regrow' };
 /** Poniżej tej siły serce słychać samo. */
@@ -91,7 +92,7 @@ export class Sound extends Synth {
       if (e.type === 'ko') {
         // Wykończenie z bliska ma własne trzaski, a tu słychać tylko lot za horyzont.
         if (e.end < 0) this.knock('hero_out', 0.85 * Math.max(near * near * 0.5, loud), pan, 0.85, 0.5);
-        else this.effect(ENDS[e.end]!.key === 'crush' ? 'hero_out' : 'gore_splat', 0.7 * loud, { pan, delay: ENDS[e.end]!.key === 'crush' ? 0 : 0.5 });
+        else this.ending(state, e, 0.7 * loud, pan);
         if (byMe) this.effect('cue_kill', 0.5, { delay: 0.25 });
         if (e.by >= 0) this.grunt(e.by, 'laugh', byMe ? 0.6 : 0.5 * loud, pan);
       }
@@ -102,6 +103,18 @@ export class Sound extends Synth {
       if (e.type === 'blast') this.knock(e.power === CLAP ? 'hero_clap' : 'hero_heavy', mine ? 0.85 : 0.7 * near ** 3, pan, 0.82, 0.45);
       if (e.type === 'steal') this.effect('hero_steal', 0.8 * loud, { pan });
     }
+  }
+
+  /** Co słychać po punktach za wykończenie. */
+  private ending(state: HeroesState, e: Extract<GameEvent, { type: 'ko' }>, volume: number, pan: number): void {
+    const { key } = ENDS[e.end]!;
+    const by = state.players[e.by];
+    // Rzucony jak młot leci za horyzont albo w ścianę.
+    const wall = key === 'hammer' && by ? rayTown(state, state.players[e.player]!, { x: by.ax, y: by.ay, z: 0 }, HURL.reach) : null;
+    if (key === 'crush' || key === 'hammer') this.effect('hero_out', volume, { pan });
+    if (wall) this.effect('gore_shape', volume * 1.2, { pan, delay: wall.far / HURL.speed });
+    else if (key === 'eyes') this.effect('body_thud', volume * 0.6, { pan, delay: 0.75, rate: 0.9 });
+    else if (key !== 'crush' && key !== 'hammer') this.effect('gore_splat', volume, { pan, delay: 0.5 });
   }
 
   /** Dźwięki, które trwają: pęd, laser i spadanie. Trzeba wołać w każdej klatce. */
@@ -133,7 +146,7 @@ export class Sound extends Synth {
       const near = id === human ? 1 : 0.7 * Math.max(0, 1 - gap(me, p) / 60);
       if (!near) return;
       const power = powerOf(state, p);
-      if (power === LASER && state.tick - p.on <= 2) this.hum(`laser${id}`, 'hero_beam', 0.5 * near);
+      if ((power === LASER && state.tick - p.on <= 2) || (isFinishing(p) && p.end === END.eyes && state.tick - state.players[p.hold]!.since < ENDS[END.eyes]!.ticks * 0.8)) this.hum(`laser${id}`, 'hero_beam', 0.5 * near);
       if (has(state, p, BALL)) this.hum(`kula${id}`, 'hero_cannonball', 0.5 * near);
       // Magnes i gumowe ręce słychać drugi raz, gdy puszczają.
       const pulls = state.players.some((q) => q.tow === id);

@@ -12,7 +12,7 @@ Autor się zgodził i poszedł spać: „pracuj dalej, dopóki nie zrobisz wszys
 |---|---|---|---|
 | 1 | Krzyki | „za dużo krzyków, ewidentnie w armatach” | **Zrobione.** Nigdy dwa jęki naraz, własny najwyżej co 3,5 s, a cudzy co 7 s i tylko z bliska |
 | 1 | Ostatni gwóźdź | „jakaś lepsza informacja, co właśnie będzie, albo dłuższe przerwy, bo nie wiadomo, co się dzieje” | **Zrobione.** Cztery serie po trzy gwoździe, a przed każdą duża karta z ruchomym pokazem |
-| 1 | Nadgenerałowie: wykończenia | „są bardzo niewidoczne” | **Zrobione.** Kamera z boku i dużo bliżej, pasy jak w kinie, dłużej i z chwilą na trupa. Zostało dziewięć nowych |
+| 1 | Nadgenerałowie: wykończenia | „są bardzo niewidoczne” | **Zrobione.** Kamera z boku i dużo bliżej, pasy jak w kinie, dłużej i z chwilą na trupa. Doszło dziewięć nowych, więc każda z piętnastu mocy ma własne |
 | 1 | Nadgenerałowie: dźwięki | „nie brzmi to naturalnie, takie wymuszone, jakby były za krótkie” | **Zrobione**, ale tylko autor oceni to na słuch. Urwane nagrania dostały wybrzmienie, a ciosy mają dwie warstwy |
 | 1 | Wojna złomów | „dużo hp, ale jak się dobrze zagra, to i tak idzie kogoś szybko rozjebać” | **Zrobione.** Gdy odpadnie tył, widać bak, a trafienie w niego boli cztery razy mocniej |
 | 1 | Na pełnej petardzie | „nie pasują mi te wózki, nie było frajdy, ani nie było to trudne, bez celu” | **Zrobione**, wyrzucone z gry. Kod jest w commicie `3f932f6` |
@@ -41,7 +41,7 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 | 5 | Wojna złomów | Widok zza kierownicy, z lusterkiem. Cztery place z maszynami na czerwony przycisk. Sześć miejsc na części: doszły silnik i boki, trzy podwozia i dziewięć broni | **Zrobione** |
 | 6 | Więcej osób w pokoju | Autor: „to zróbmy lobby takie bez limitu, jak się da”. Do 16 osób. Kto przyjdzie w trakcie, przejmuje bota, a dla kogo nie ma miejsca, ten ogląda i wchodzi, gdy się zwolni. Doszło ośmiu generałów i dwie większe mapy | **Zrobione** |
 | 7 | Zamach na ministra | Zamiast VIP-a z tortami: strzelcy w oknach, snajperzy na dachach, bomba w kartonie po torcie, pistolet pod gazetą i sobowtóry ze studzienki | **Zrobione** |
-| 8 | Nadgenerałowie: chwyt i wykończenia | Klawisz F łapie i rzuca, a kto ma ćwierć sił, tego wykańcza się na czternaście sposobów | **Zrobione** |
+| 8 | Nadgenerałowie: chwyt i wykończenia | Klawisz F łapie i rzuca, a kto ma ćwierć sił, tego wykańcza się na dwadzieścia trzy sposoby | **Zrobione** |
 | 9 | Wojna złomów i Nadgenerałowie: mniej chaosu | Złomy: auta wytrzymują prawie cztery razy dłużej, dwie bitwy po około dwie minuty zamiast trzech po pół. Obie: imiona tylko przy tych, z kim się bijesz, kto i ile Ci zabrał, odwet za punkt, „ile brakuje”, boty nie zjeżdżają się w jedno miejsce. Nadgenerałowie: chwila oddechu po wstaniu | **Zrobione** |
 | 10 | Koniec czasu w każdej minigrze | Autor: „jeżeli zaczyna kończyć się czas, trzeba jakąś informację, fajnie jakby też było odliczanie”. Na 20 sekund przed końcem czerwony pasek i Halinka, potem duże cyfry i tykanie. Wspólne dla wszystkich, `src/ui/ending.ts` | **Zrobione** |
 | 11 | Podsumowanie wieczoru | Po apelu kartka z całej wojny: wykres miejsc, wygrane minigry, pieniądze i ulubiony rywal każdego | **Zrobione** |

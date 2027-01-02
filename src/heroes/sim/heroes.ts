@@ -570,7 +570,8 @@ function strike(state: HeroesState, p: Player, id: number, q: Player, other: num
   if (blow < 0) return steal(state, p, id, q, other);
   const end = endOf(state, p, q, blow);
   if (end >= 0) {
-    p.combo = 0;
+    p.combo = p.bonus = 0;
+    if (isGhost(state, p)) endPower(state, p);
     return finish(state, p, id, other, end);
   }
   const kind = RULES.kinds[kindOf(p)]!;
@@ -624,10 +625,14 @@ function strike(state: HeroesState, p: Player, id: number, q: Player, other: num
 /** Którym wykończeniem kończy się ten cios, albo -1, gdy to zwykły cios. */
 function endOf(state: HeroesState, p: Player, q: Player, blow: number): number {
   if (!isWeak(q) || (state.tick < q.lunge && q.blow > 0)) return -1;
+  // Pierwszy cios niewidzialnego i pierwszy po cofnięciu kończą od razu, czymkolwiek się uderzy.
+  if (isGhost(state, p)) return END.neck;
+  if (state.tick < p.bonus && powerOf(state, p) === REWIND) return END.again;
   const third = blow <= 0 && p.combo >= 2 && state.tick - p.comboAt < RULES.jab.chain;
   if (blow < RULES.finish.charge && !third) return -1;
   if (isBig(state, p)) return END.crush;
   if (has(state, p, TWINS) && (twinAt(state, p, 1) || twinAt(state, p, 2))) return END.twins;
+  if (has(state, p, REGROW)) return END.arm;
   if (third) return END.upper;
   const way = { x: p.ax, y: p.ay, z: p.az };
   return Math.abs(p.az) < 0.5 && look(state, q, way, RULES.finish.wall) ? END.wall : END.gut;

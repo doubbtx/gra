@@ -14,7 +14,8 @@ import { gap, has, isBig, isDashing, isGhost, isRunning, kindOf, powerOf, twinAt
 import { look as rayTown, type Vec } from '../sim/town.ts';
 import type { GameEvent, HeroesState, Player } from '../sim/types.ts';
 import { Cape, dress, outline } from './costume.ts';
-import { AFTER, beside, Doll, DURING, type After, type Scene, type Stage } from './ends.ts';
+import { Doll, type After, type Scene, type Stage } from './doll.ts';
+import { AFTER, beside, DURING } from './ends.ts';
 import { Gore, holeModel, woundModels } from './gore.ts';
 import { thingModel, TownView } from './town.ts';
 
@@ -67,7 +68,7 @@ type Actor = {
 /** Jak ktoś skończył: dziura na wylot i lot za horyzont, popiół, naleśnik na jezdni, strzępy albo wykończenie z bliska. */
 type End = 'hole' | 'ash' | 'flat' | 'bits' | EndKey;
 /** Przy tych wykończeniach peleryna tylko by przeszkadzała. */
-const BARE: ReadonlySet<End> = new Set<End>(['knee', 'twins', 'rubber', 'crush', 'stomp', 'pile']);
+const BARE: ReadonlySet<End> = new Set<End>(['knee', 'twins', 'rubber', 'crush', 'stomp', 'pile', 'hammer', 'carpet', 'slices', 'inside']);
 
 /** Generałowie są tu trochę więksi niż w życiu, bo inaczej z daleka nic by nie było widać. */
 const SCALE = 1.6;
@@ -79,7 +80,7 @@ const HURT = [100, 66, 34] as const;
 const CAPES = [{ wide: 0.55, long: 1 }, { wide: 0.26, long: 1.4 }, { wide: 0.7, long: 1.12 }] as const;
 const FOV = 66;
 /** O tyle dalej staje kamera przy wykończeniach, które są wysokie albo szerokie, i o tyle wyżej patrzy. */
-const WIDE: Partial<Record<EndKey, readonly [far: number, up?: number]>> = { upper: [1.3, 1.1], lift: [1.5, -0.6], slam: [1.3], pile: [1.3], rubber: [1.7], twins: [1.35], crush: [1.15], knee: [1.2, 0.4] };
+const WIDE: Partial<Record<EndKey, readonly [far: number, up?: number]>> = { upper: [1.3, 1.1], lift: [1.5, -0.6], slam: [1.3], pile: [1.3], rubber: [1.7], twins: [1.35], crush: [1.15], knee: [1.2, 0.4], eyes: [1.05, 0.2], hammer: [1.75, 0.5], carpet: [1.3, 0.3], slices: [1.25], inside: [1.25], metal: [1.15, 0.2], neck: [1.1, 0.3], arm: [1.15] };
 /** Kierunek, w którym ktoś patrzy, w poziomie, i to, co ma po prawej. */
 function sides(p: Player): { f: THREE.Vector3; r: THREE.Vector3 } {
   const flat = Math.hypot(p.ax, p.ay) || 1;
@@ -145,8 +146,10 @@ export class World {
   /** To, czym wykończenia chlapią i sypią. */
   private readonly kit: Stage = {
     bleed: (...all) => this.bleed(...all), puff: (...all) => this.puff(...all), star: (...all) => this.star(...all), ring: (...all) => this.ring(...all), gore: this.gore,
+    wall: (spot, way, reach) => (this.state ? rayTown(this.state, { x: spot.x, y: -spot.z, z: spot.y }, { x: way.x, y: -way.z, z: way.y }, reach)?.far ?? null : null),
   };
   private size = { width: 1, height: 1 };
+  private state: HeroesState | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -442,6 +445,7 @@ export class World {
   }
 
   render({ state, alpha, time, dt, eye }: Look<HeroesState>): void {
+    this.state = state;
     this.light(state.half);
     const ahead = state.phase === 'play' ? alpha : 0;
     this.town.update(state, dt, time);
@@ -678,7 +682,8 @@ export class World {
     const [x, y] = [p.ax / flat, p.ay / flat];
     const pitch = Math.asin(THREE.MathUtils.clamp(p.az, -1, 1));
     return {
-      stage: this.kit, doll: victim.doll, holder: victim.holder, killer: killer.holder, killerFists: killer.fists,
+      stage: this.kit, doll: victim.doll, holder: victim.holder, killer: killer.holder, killerFists: killer.fists, body: killer.figure.root, beams: killer.beams, general: killer.general,
+      vanish: () => (killer.holder.visible = killer.cape.mesh.visible = false),
       f: new THREE.Vector3(x, 0, -y), r: new THREE.Vector3(y, 0, x), faced: new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(-x, y)), time: 0, dt: 0,
       hands: (right, left, lean = 0, twist = 0) => {
         const upper = killer.figure.root.getObjectByName('hat')!.parent!;
@@ -709,6 +714,7 @@ export class World {
     victim.off = null;
     at({ x: q.x + q.vx * ahead, y: q.y + q.vy * ahead, z: Math.max(q.z + q.vz * ahead, FEET) }, victim.holder.position);
     DURING[key](scene, t, (when) => before < when && t >= when);
+    if (key === 'arm') killer.club.visible = false;
     killer.wide = key === 'rubber' ? 0.9 * (scene.doll.root.scale.x / SCALE) : 0.9;
     for (const twin of killer.twins) if (twin.holder.visible && key === 'twins') for (const fist of twin.fists) {
       fist.visible = true;
@@ -912,7 +918,7 @@ export class World {
         if (off && off.time < 1.5) {
           this.look.lerp(spot, soft(dt, 9));
           // Własny koniec ogląda się z boku, a za puszką lecącą za horyzont kamera nie goni.
-          if (off.scene && off.end !== 'crush') this.eye.lerp(this.town.clear(beside(off.end as EndKey, spot, off.scene.f, off.scene.r)), soft(dt, 7));
+          if (off.scene && off.end !== 'crush' && off.end !== 'hammer') this.eye.lerp(this.town.clear(beside(off.end as EndKey, spot, off.scene.f, off.scene.r)), soft(dt, 7));
           else if (!off.scene) this.eye.lerp(this.town.clear(this.eye.clone()), soft(dt, 7));
         } else {
           this.eye.lerp(new THREE.Vector3(0, 118, 30), soft(dt, 2.4));
@@ -931,7 +937,7 @@ export class World {
         // Jeszcze pół sekundy na trupa. Za tym, kto odleciał za horyzont, kamera tylko się ogląda.
         const prey = this.actors[trophy.who]!;
         this.look.lerp(prey.holder.position, soft(dt, 26));
-        if (prey.off?.end !== 'crush') {
+        if (prey.off?.end !== 'crush' && prey.off?.end !== 'hammer') {
           const want = prey.holder.position.clone().addScaledVector(trophy.r, 5.2).addScaledVector(trophy.f, -2).add(new THREE.Vector3(0, 1.9, 0));
           this.eye.lerp(this.town.clear(want.setY(Math.max(1.5, want.y))), soft(dt, 16));
         }

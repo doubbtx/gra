@@ -1,4 +1,5 @@
-export type EndKey = 'gut' | 'upper' | 'clap' | 'slam' | 'lift' | 'whiskers' | 'knee' | 'stomp' | 'wall' | 'pile' | 'twins' | 'rubber' | 'crush' | 'heart';
+export type EndKey = 'gut' | 'upper' | 'clap' | 'slam' | 'lift' | 'whiskers' | 'knee' | 'stomp' | 'wall' | 'pile' | 'twins' | 'rubber' | 'crush' | 'heart'
+  | 'eyes' | 'hammer' | 'carpet' | 'slices' | 'inside' | 'metal' | 'neck' | 'again' | 'arm';
 
 /**
  * Wykończenia, czyli jak z bliska skończyć kogoś, kto ledwo się trzyma. W zasadach to tylko numer i czas, a co
@@ -28,6 +29,16 @@ export const ENDS: readonly { key: EndKey; ticks: number; rise: number }[] = [
   { key: 'rubber', ticks: 56, rise: 0 },
   { key: 'crush', ticks: 54, rise: 0 },
   { key: 'heart', ticks: 60, rise: 0 },
+  /** Laser z oczu, Rzut czym popadnie, Żywa kula, Prędkość, Skok w miejscu, Magnes, Niewidzialność, Cofnięcie i Odrastanie. */
+  { key: 'eyes', ticks: 56, rise: 0 },
+  { key: 'hammer', ticks: 58, rise: 0 },
+  { key: 'carpet', ticks: 50, rise: 0 },
+  { key: 'slices', ticks: 56, rise: 0 },
+  { key: 'inside', ticks: 50, rise: 0 },
+  { key: 'metal', ticks: 58, rise: 0 },
+  { key: 'neck', ticks: 56, rise: 0 },
+  { key: 'again', ticks: 60, rise: 0 },
+  { key: 'arm', ticks: 56, rise: 0 },
 ];
 const indexOf = (key: EndKey): number => ENDS.findIndex((end) => end.key === key);
 export const END = Object.fromEntries(ENDS.map(({ key }) => [key, indexOf(key)])) as Record<EndKey, number>;

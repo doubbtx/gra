@@ -1,32 +1,15 @@
 import * as THREE from 'three';
 import { GENERALS } from '../../data/generals.ts';
 import type { Effect } from '../../ui/effects.ts';
-import type { Figure } from '../../ui/figure.ts';
 import { bake, ball, group, limb, put } from '../../ui/kit.ts';
 import { END, ENDS, type EndKey } from '../data/ends.ts';
-import { holeModel, type Gore } from './gore.ts';
+import { across, CROWN, ease, NECK, puddle, rand, RED, SCALE, snap, spray, squash, tip, topple, UP, WAIST, type After, type Scene } from './doll.ts';
+import { AFTER_POWER, DURING_POWER, POWER_BEATS } from './endsByPower.ts';
 
-// Jak wygląda każde wykończenie. Zasady znają tylko jego numer i czas.
+// Jak wygląda każde wykończenie. Zasady znają tylko jego numer i czas. Te, które należą do mocy, są w endsByPower.ts.
 
 /** Ile sekund trwa podbródkowy. Głowa leci dalej także po nim. */
 const UPPER = ENDS[END.upper]!.ticks / 60;
-
-const RED = '#c8141f';
-const BONE = '#fbf3df';
-/** Wysokości cięcia i zaczepienia, w miarach figurki: pas, szyja i czubek głowy. */
-const WAIST = 0.78;
-const NECK = 1.42;
-const CROWN = 1.92;
-const SCALE = 1.6;
-const UP = new THREE.Vector3(0, 1, 0);
-const X = new THREE.Vector3(1, 0, 0);
-const clamp = (x: number) => Math.min(1, Math.max(0, x));
-/** Płynnie od 0 do 1 między `a` i `b`. */
-const ease = (x: number, a: number, b: number) => {
-  const t = clamp((x - a) / (b - a));
-  return t * t * (3 - 2 * t);
-};
-const rand = (size: number) => (Math.random() - 0.5) * size;
 
 /** Kiedy w czasie wykończenia coś trzaska, chrupie albo pęka, od 0 do 1. */
 export const BEATS: Record<EndKey, readonly { at: number; sound: Effect; rate?: number; loud?: number }[]> = {
@@ -44,6 +27,7 @@ export const BEATS: Record<EndKey, readonly { at: number; sound: Effect; rate?: 
   rubber: [{ at: 0.1, sound: 'gore_stretch' }, { at: 0.85, sound: 'gore_rip' }],
   crush: [{ at: 0.3, sound: 'gore_press' }, { at: 0.95, sound: 'gore_burst' }],
   heart: [{ at: 0.1, sound: 'gore_through' }, { at: 0.35, sound: 'gore_heart' }, { at: 0.6, sound: 'gore_beat' }],
+  ...POWER_BEATS,
 };
 
 /** Z tak bliska, żeby na ekranie byli tylko oni dwaj. */
@@ -51,6 +35,7 @@ const CLOSE = 0.66;
 /** Skąd ofiara patrzy na własny koniec: w prawo od bijącego, do przodu i w górę od siebie, w metrach. */
 const ANGLES: Partial<Record<EndKey, readonly [right: number, front: number, up: number]>> = {
   upper: [-6.4, -3.6, 1.9], slam: [6, -5, 3.4], lift: [6.4, -4.8, 3], knee: [3.6, 6.6, 1.6], stomp: [5, -5.4, 4], pile: [5, -4.4, 4], twins: [1.5, 7.6, 2.6], rubber: [2, 7.4, 2.2], crush: [8.4, 4, 1.8], heart: [6, -3.4, 2.2],
+  eyes: [5.6, 4.6, 2], hammer: [8, 5.5, 4.4], carpet: [6, -4.8, 3.6], slices: [3.6, -6.8, 1.8], inside: [4.2, -9, 2.8], metal: [5.4, -5, 2], neck: [4, -6.2, 1.6], again: [5.6, 4.4, 2], arm: [4.6, 6, 2.2],
 };
 export function beside(key: EndKey, { x, y, z }: THREE.Vector3, f: THREE.Vector3, r: THREE.Vector3): THREE.Vector3 {
   const [right, front, up] = (ANGLES[key] ?? [6.4, -4.4, 1.9]).map((far) => far * CLOSE) as [number, number, number];
@@ -58,164 +43,8 @@ export function beside(key: EndKey, { x, y, z }: THREE.Vector3, f: THREE.Vector3
   return eye.setY(eye.y + up);
 }
 
-type Hand = { reach: number; up?: number; in?: number; wide?: number };
-
-/** To, czego wykończenie potrzebuje od widoku. */
-export type Stage = {
-  bleed: (spot: THREE.Vector3, count: number, speed: number, from?: THREE.Vector3) => void;
-  puff: (spot: THREE.Vector3, paint: string, size: number, speed: number, life: number) => void;
-  star: (spot: THREE.Vector3, size: number) => void;
-  ring: (spot: THREE.Vector3, size: number, paint: string) => void;
-  gore: Gore;
-};
-
-/** Ten, kogo wykańczają: lalka pocięta na części, które mogą odlecieć każda osobno. */
-export class Doll {
-  readonly root = new THREE.Group();
-  /** Tors z głową i ręką, zaczepiony w pasie. */
-  readonly top = new THREE.Group();
-  readonly torso = new THREE.Group();
-  readonly head = new THREE.Group();
-  readonly skull = new THREE.Group();
-  readonly hat = new THREE.Group();
-  readonly arm = new THREE.Group();
-  readonly hips = new THREE.Group();
-  readonly legs: THREE.Group[] = [new THREE.Group(), new THREE.Group()];
-  readonly hole: THREE.Object3D;
-  readonly salute: THREE.Object3D;
-  private readonly neck = [stub(0.2, 0.16), stub(0.2, -0.12)];
-  private readonly waist: THREE.Object3D[];
-  private readonly made: THREE.BufferGeometry[] = [];
-  /** To, co bijący trzyma w ręku: serce albo wąsy. */
-  prop: THREE.Object3D | null = null;
-  readonly general: number;
-
-  constructor(figure: Figure, general: number) {
-    this.general = general;
-    const g = GENERALS[general]!;
-    this.top.position.y = WAIST;
-    this.head.position.y = NECK - WAIST;
-    this.hat.position.y = CROWN - NECK;
-    this.hole = put(holeModel(g.girth), 0, -WAIST, 0);
-    this.waist = [stub(0.46 * g.girth, 0.14), stub(0.46 * g.girth, -0.14)];
-    this.salute = put(bake(group(
-      limb([-0.42 * g.girth, 0.45, 0], [-0.78 * g.girth, 0.72, 0.2], 0.12, g.uniform), limb([-0.78 * g.girth, 0.72, 0.2], [-0.36, 1, 0.34], 0.11, g.uniform),
-      limb([-0.4, 0.97, 0.33], [-0.34, 1.01, 0.34], 0.14, g.trim), put(ball(0.17, '#f7f1e4', 'matte', [1.2, 0.5, 0.9]), -0.22, 1.04, 0.36),
-    )), 0, 0, 0);
-    this.hole.visible = this.salute.visible = false;
-    this.head.add(this.skull, this.hat);
-    this.top.add(this.torso, this.arm, this.head, this.hole, this.salute, this.waist[1]!, put(this.neck[0]!, 0, NECK - WAIST, 0));
-    this.head.add(this.neck[1]!);
-    this.hips.add(...this.legs, put(this.waist[0]!, 0, WAIST, 0));
-    this.root.add(this.hips, this.top);
-    for (const cap of [...this.neck, ...this.waist]) cap.visible = false;
-    this.carve(figure);
-  }
-
-  /** Dzieli bryły figurki, ścianka po ściance, między części lalki. */
-  private carve(figure: Figure): void {
-    const { root } = figure;
-    root.updateWorldMatrix(true, false);
-    root.updateMatrixWorld(true);
-    const back = root.matrixWorld.clone().invert();
-    const named = [root.getObjectByName('hat'), root.getObjectByName('arm')];
-    const [hips, torso, skull, hat, arm] = [this.hips, this.torso, this.skull, this.hat, this.arm];
-    const origin = new Map<THREE.Group, number>([[hips, 0], [torso, WAIST], [skull, NECK], [hat, CROWN], [arm, WAIST], [this.legs[0]!, 0], [this.legs[1]!, 0]]);
-    const v = new THREE.Vector3();
-    const walk = (object: THREE.Object3D, home: THREE.Group | null) => {
-      if (!object.visible) return;
-      const own = object === named[0] ? hat : object === named[1] ? arm : object.parent === root ? [this.legs[0]!, this.legs[1]!, null][root.children.indexOf(object)] ?? null : home;
-      if (object instanceof THREE.Mesh) {
-        const source = object.geometry as THREE.BufferGeometry;
-        const at = source.getAttribute('position');
-        const normal = source.getAttribute('normal');
-        const paint = source.getAttribute('color');
-        const matrix = back.clone().multiply(object.matrixWorld);
-        const spin = new THREE.Matrix3().getNormalMatrix(matrix);
-        const lists = new Map<THREE.Group, { at: number[]; normal: number[]; paint: number[] }>();
-        const count = source.index ? source.index.count : at.count;
-        for (let i = 0; i < count; i += 3) {
-          const corners = [0, 1, 2].map((k) => (source.index ? source.index.getX(i + k) : i + k));
-          const spots = corners.map((k) => object.getVertexPosition(k, v).applyMatrix4(matrix).clone());
-          const [x, y, z] = (['x', 'y', 'z'] as const).map((axis) => (spots[0]![axis] + spots[1]![axis] + spots[2]![axis]) / 3) as [number, number, number];
-          // Naramienniki i karnisz od peleryny zostają przy torsie, choć sięgają ponad szyję.
-          const shoulder = (Math.abs(x) > 0.4 && y < 1.62) || (z < -0.15 && y < 1.5);
-          const part = own ?? (y < WAIST ? hips : y < NECK || shoulder ? torso : skull);
-          let list = lists.get(part);
-          if (!list) lists.set(part, (list = { at: [], normal: [], paint: [] }));
-          corners.forEach((k, n) => {
-            list.at.push(spots[n]!.x, spots[n]!.y - origin.get(part)!, spots[n]!.z);
-            if (normal) list.normal.push(...v.fromBufferAttribute(normal, k).applyMatrix3(spin).normalize().toArray());
-            if (paint) list.paint.push(paint.getX(k), paint.getY(k), paint.getZ(k));
-          });
-        }
-        for (const [part, list] of lists) {
-          const geometry = new THREE.BufferGeometry();
-          geometry.setAttribute('position', new THREE.Float32BufferAttribute(list.at, 3));
-          if (list.normal.length) geometry.setAttribute('normal', new THREE.Float32BufferAttribute(list.normal, 3));
-          if (list.paint.length) geometry.setAttribute('color', new THREE.Float32BufferAttribute(list.paint, 3));
-          const mesh = new THREE.Mesh(geometry, object.material as THREE.Material);
-          mesh.castShadow = object.castShadow;
-          part.add(mesh);
-          this.made.push(geometry);
-        }
-      }
-      for (const child of object.children) walk(child, own);
-    };
-    walk(root, null);
-  }
-
-  /** Od tej chwili widać, że szyja albo pas są przecięte. */
-  sever(where: 'neck' | 'waist'): void {
-    for (const cap of this[where]) cap.visible = true;
-  }
-
-  /** Macha nogami, każdą w swoją stronę. */
-  kick(time: number, size: number): void {
-    this.legs.forEach((leg, i) => {
-      const a = Math.sin(time / 55 + i * 2.6) * size;
-      // Nogi wiszą na biodrach, a nie na podłodze.
-      leg.rotation.x = a;
-      leg.position.set(0, 0.62 * (1 - Math.cos(a)), -0.62 * Math.sin(a));
-    });
-  }
-
-  dispose(): void {
-    for (const geometry of this.made) geometry.dispose();
-    this.root.removeFromParent();
-    this.prop?.removeFromParent();
-  }
-}
-
-/** Zakończenie uciętej szyi albo pasa: czerwone, z kością w środku. */
-const stub = (r: number, tall: number) => bake(group(put(ball(r, RED, 'matte', [1, 0.3, 1], 2), 0, 0, 0), limb([0, 0, 0], [0, tall, 0], 0.06, BONE), put(ball(0.075, BONE), 0.04, tall, 0), put(ball(0.075, BONE), -0.04, tall, 0)), { shadows: false });
 const heart = () => bake(group(put(ball(0.17, '#d8202c', 'shiny', [0.9, 1.1, 0.8], 2), -0.07, 0, 0), put(ball(0.16, '#b5141f', 'shiny', [0.9, 1, 0.8], 2), 0.09, 0.03, 0), put(ball(0.13, '#d8202c', 'shiny'), 0.02, -0.13, 0), limb([-0.04, 0.12, 0], [-0.1, 0.3, 0.02], 0.05, '#7a1a5a'), limb([0.08, 0.12, 0], [0.16, 0.26, 0], 0.04, '#3f6fd0')));
 const whiskers = (hair: string) => bake(group(...[-1, 1].flatMap((s) => [limb([0, 0, 0], [s * 0.22, -0.05, 0], 0.085, hair), limb([s * 0.2, -0.05, 0], [s * 0.36, 0.1, 0], 0.055, hair)]), put(ball(0.06, RED), 0, -0.05, 0)));
-
-/** Jak bijący i ofiara wyglądają w danej chwili. Długości są w metrach. */
-export type Scene = {
-  stage: Stage;
-  doll: Doll;
-  holder: THREE.Group;
-  killer: THREE.Group;
-  killerFists: readonly THREE.Group[];
-  /** Kierunek bijącego w poziomie i to, co ma po prawej. */
-  f: THREE.Vector3;
-  r: THREE.Vector3;
-  /** Obrót twarzą do bijącego. */
-  faced: THREE.Quaternion;
-  time: number;
-  dt: number;
-  /** Pozycja obu rąk bijącego i pochylenie jego tułowia. */
-  hands: (right: Hand | null, left: Hand | null, lean?: number, twist?: number) => void;
-};
-
-const spin = new THREE.Quaternion();
-const basis = new THREE.Matrix4();
-const tip = (s: Scene, angle: number) => s.holder.quaternion.copy(s.faced).multiply(spin.setFromAxisAngle(X, angle));
-/** Kładzie ofiarę w poprzek, głową w prawo od bijącego, brzuchem w stronę `face`. */
-const across = (s: Scene, face: THREE.Vector3) => s.holder.quaternion.setFromRotationMatrix(basis.makeBasis(new THREE.Vector3().crossVectors(s.r, face), s.r, face));
-const spray = (s: Scene, lift: number, count = 2, speed = 9) => s.stage.bleed(s.holder.position.clone().add(new THREE.Vector3(0, lift, 0)), count, speed);
 
 /** Ruch w czasie wykończenia. `t` idzie od 0 do 1, a `hit(x)` mówi, czy właśnie minęło `x`. */
 export const DURING: Record<EndKey, (s: Scene, t: number, hit: (at: number) => boolean) => void> = {
@@ -415,11 +244,10 @@ export const DURING: Record<EndKey, (s: Scene, t: number, hit: (at: number) => b
     if (hit(0.4)) s.stage.bleed(s.holder.position, 30, 13);
     if (t > 0.3) spray(s, 0.2, 1, 6);
   },
+  ...DURING_POWER,
 };
 
-/** To, co się zdarza z ofiarą już po punktach. `now` to sekundy od końca, a `v` jej prędkość. */
-export type After = Scene & { v: THREE.Vector3; lying: { at: number }; from: THREE.Vector3 };
-
+/** To, co się zdarza z ofiarą już po punktach. `now` to sekundy od końca. */
 export const AFTER: Record<EndKey, (s: After, now: number, when: (at: number) => boolean) => void> = {
   gut: (s, now) => topple(s, now, 0),
   upper(s, now) {
@@ -514,6 +342,7 @@ export const AFTER: Record<EndKey, (s: After, now: number, when: (at: number) =>
     }
   },
   heart: (s, now) => topple(s, now, 0.35),
+  ...AFTER_POWER,
 };
 
 /** Głowa w górę i z powrotem, a ciało w tym czasie salutuje. `s` to sekundy od ciosu. */
@@ -529,27 +358,6 @@ function beheaded(s: Scene, now: number): void {
   if (now < 1) spray(s, 1.1, 3, 11);
 }
 
-/** Przewraca się na plecy, spada i leży. Wcześniej przez `wait` sekund stoi. */
-function topple(s: After, now: number, wait: number): void {
-  if (now < wait) return;
-  const t = now - wait;
-  const { position } = s.holder;
-  if (!s.lying.at) {
-    s.v.y -= 42 * s.dt;
-    position.addScaledVector(s.v, s.dt).addScaledVector(s.f, s.dt * 3);
-  }
-  const low = position.y < 4;
-  // Nad ziemią kładzie się na plecy, a wysoko w powietrzu koziołkuje.
-  tip(s, s.lying.at ? -Math.PI / 2 : low ? -Math.min(Math.PI / 2, t * 5) : -t * 4);
-  if (position.y > 0.95 || s.lying.at) return;
-  position.y = 0.95;
-  s.lying.at = now;
-  tip(s, -Math.PI / 2);
-  s.doll.kick(0, 0);
-  s.stage.bleed(position, 16, 9);
-  puddle(s, 4);
-}
-
 /** Dwie połowy lecą każda w swoją stronę. */
 function halves(s: After, now: number, speed: number, bend: number): void {
   const fall = Math.max(0.5 - s.from.y, now * 2 - 21 * now * now);
@@ -562,25 +370,11 @@ function halves(s: After, now: number, speed: number, bend: number): void {
   }
 }
 
-/** Rozrywa w pasie: obie połowy obracają się wokół niego i oddalają o `far`. */
-function snap(doll: Doll, bend: number, far: number): void {
-  doll.top.rotation.x = -bend;
-  doll.top.position.y = WAIST + far;
-  // Dół obraca się wokół pasa, a nie wokół stóp.
-  doll.hips.rotation.x = bend;
-  doll.hips.position.set(0, WAIST - Math.cos(bend) * WAIST - far, -Math.sin(bend) * WAIST);
-}
-
 /** Wbija głową w dół, aż zostaną same nogi. Zwraca, czy już dotknął jezdni. */
 function plant(s: Scene): boolean {
   if (s.holder.position.y > 1.2) return false;
   s.holder.position.y = 0;
   return true;
-}
-
-function squash(doll: Doll, k: number, wide: number): void {
-  doll.root.scale.set(SCALE * (1 + k * wide), SCALE * (1 - k), SCALE * (1 + k * wide));
-  doll.root.position.y = -1.6 * (1 - k);
 }
 
 /** Głowa pęka między dłońmi. */
@@ -591,8 +385,4 @@ function pop(s: Scene): void {
   s.stage.star(spot, 3);
   s.stage.gore.teeth(spot, 7);
   for (const part of ['eye', 'eye', 'jaw'] as const) s.stage.gore.fling(part, spot, new THREE.Vector3(), 11);
-}
-
-function puddle(s: Scene, count: number): void {
-  for (let i = 0; i < count; i++) s.stage.gore.stain(s.holder.position.clone().add(new THREE.Vector3(rand(4), 0, rand(4))).setY(0), 1.1 + Math.random() * 1.4);
 }

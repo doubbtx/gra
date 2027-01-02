@@ -123,7 +123,7 @@ export function dangle(state: HeroesState, p: Player, id: number, input: Input):
     }
     if ((p.how as string) !== 'held') return;
   }
-  const near = ending && by.end === END.rubber ? RULES.arms.near : ending && by.end === END.stomp ? 0.3 : rule.near * (isBig(state, by) ? 1.7 : 1);
+  const near = ending && by.end === END.rubber ? RULES.arms.near : ending && by.end === END.stomp || by.end === END.inside ? 0.3 : rule.near * (isBig(state, by) ? 1.7 : 1);
   const spot = { x: by.x + by.vx + by.ax * near, y: by.y + by.vy + by.ay * near, z: Math.max(RULES.field.ground, by.z + by.vz + by.az * near) };
   [p.vx, p.vy, p.vz] = [(spot.x - p.x) * 0.5, (spot.y - p.y) * 0.5, (spot.z - p.z) * 0.5];
   p.x += p.vx;

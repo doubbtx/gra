@@ -496,6 +496,48 @@ test('wykończenie: tylko na kimś, komu została ćwierć sił, i zależy od te
   assert.ok(done?.type === 'ko' && done.end === END.clap);
 });
 
+test('dziewięć mocy ma własne wykończenia, a na zdrowym ich nie widać', () => {
+  /** Gracz 1 wisi tak daleko przed graczem 0, a ten przez chwilę robi to, co w `input`. */
+  const play = (power: number, far: number, input: Partial<Input>, hp = 20, set: (state: HeroesState) => void = () => {}): number => {
+    const state = close(far, power);
+    Object.assign(state.players[1]!, { hp, power: SPEED, ready: 9999 });
+    set(state);
+    const done = wait(state, 70, { 0: { ...NORTH, ...input } }).find((e) => e.type === 'finish');
+    return done?.type === 'finish' && done.player === 1 ? done.end : -1;
+  };
+  const power = { power: true };
+  for (const [end, which, far] of [[END.eyes, LASER, 4], [END.hammer, TOSS, 4], [END.carpet, BALL, 9], [END.slices, SPEED, 12], [END.inside, BLINK, 15]] as const) {
+    assert.equal(play(which, far, power), end, ENDS[end]!.key);
+    assert.equal(play(which, far, power, RULES.hp), -1, `${ENDS[end]!.key}: zdrowego to nie rusza`);
+  }
+  assert.equal(play(BLINK, RULES.finish.blink + 5, power), -1, 'z daleka to zwykły skok za plecy');
+  const hit = { hit: true };
+  assert.equal(play(GHOST, 4, hit, 20, (state) => tick(state, { 0: { ...NORTH, power: true } })), END.neck);
+  assert.equal(play(REWIND, 4, hit, 20, (state) => (state.players[0]!.bonus = state.tick + 99)), END.again);
+  assert.notEqual(play(REWIND, 4, hit), END.again, 'tylko zaraz po cofnięciu');
+  const third = (state: HeroesState) => Object.assign(state.players[0]!, { combo: 2, comboAt: state.tick });
+  assert.equal(play(REGROW, 4, hit, 20, (state) => (tick(state, { 0: { ...NORTH, power: true } }), third(state))), END.arm, 'trzeci cios z serii');
+  assert.equal(play(SPEED, 4, hit, 20, third), END.upper, 'bez odrastania to samo daje podbródkowy');
+});
+
+test('Magnes: kto ledwo żyje i doleci do ręki, traci guziki', () => {
+  const state = close(20, MAGNET);
+  Object.assign(state.players[1]!, { hp: RULES.hp * RULES.finish.part - 1, ready: 9999 });
+  const events = wait(state, 160, { 0: { ...NORTH, power: true } });
+  assert.ok(events.some((e) => e.type === 'finish' && e.player === 1 && e.end === END.metal));
+  assert.ok(events.some((e) => e.type === 'ko' && e.player === 1 && e.by === 0));
+});
+
+test('wykończenie z rozpędu zatrzymuje bieg i nie ogłusza bijącego', () => {
+  const state = close(12, SPEED);
+  Object.assign(state.players[1]!, { hp: 20, ready: 9999 });
+  while (!tick(state, { 0: { ...NORTH, power: true } }).some((e) => e.type === 'finish'));
+  const p = state.players[0]!;
+  while (!tick(state).some((e) => e.type === 'ko'));
+  assert.ok(p.until < state.tick && p.stun <= state.tick + RULES.finish.gloat);
+  assert.equal(p.how, 'fly');
+});
+
 test('w czasie wykończenia ofiary nikt inny nie ruszy, a trafiony bijący ją puszcza', () => {
   const state = close(6);
   state.players[1]!.hp = 20;
