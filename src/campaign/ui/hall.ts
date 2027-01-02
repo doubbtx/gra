@@ -6,6 +6,7 @@ import { bake, ball, box, group, limb, paintLast, path, put, sign, tube } from '
 import { hatMesh } from '../../ui/model.ts';
 import { Glances } from '../../ui/gaze.ts';
 import type { Mood } from '../../ui/face.ts';
+import { cheer } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
 import type { Medal } from '../data/medals.ts';
 import { chainMesh, medalMesh } from './medal.ts';
@@ -556,7 +557,8 @@ export class Hall {
       const { root } = man.figure;
       const since = (at: number) => (at < 0 || this.time < at ? 9 : this.time - at);
       const mood: Mood | null = since(man.bonk) < 0.45 ? 'hurt' : since(man.sour) < 2.2 ? 'anger' : since(man.glad) < 3 || i === this.rider ? 'joy' : null;
-      man.figure.pose({ mood: mood ? { kind: mood } : undefined, ...POSE, bare: man.bare, time: this.calm ? 0 : now + i * 700, dt });
+      const proud = since(man.glad) < 2.6 || i === this.rider;
+      man.figure.pose({ hands: proud ? cheer(this.time, this.calm) : undefined, mood: mood ? { kind: mood } : undefined, ...POSE, bare: man.bare, time: this.calm ? 0 : now + i * 700, dt });
       if (i === this.rider && this.tank) {
         // Od pasa w górę wystaje z wieży, a nogi chowają się w kadłubie.
         this.kick = Math.max(0, this.kick - dt * 3);

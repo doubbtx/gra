@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Look } from '../../game/shell.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { Glances } from '../../ui/gaze.ts';
+import { cheer } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
 import { glow } from '../../ui/yard.ts';
 import { BITS, LOOK, THEMES } from '../data/look.ts';
@@ -190,6 +191,7 @@ export class World {
     for (const e of events) {
       if (e.type === 'shot') {
         const p = state.players[e.player]!;
+        this.men[e.player]!.armed.act('shoot', state.tick);
         const [x, y, z] = [p.x + p.lookX * e.far, EYE + p.tilt * e.far, p.y + p.lookY * e.far];
         for (let i = 0; i < 9; i++) this.spray(x, Math.max(0.05, y), z, 1.8, LOOK.smoke, 0.1, true);
         if (e.player === human) this.recoil = 1;
@@ -350,7 +352,7 @@ export class World {
       figure.root.position.set(x, joy, y);
       figure.root.rotation.y = man.yaw;
       const side = -(p.vx * Math.cos(man.yaw) - p.vy * Math.sin(man.yaw));
-      figure.pose({ loaded: true, calm: this.calm, mood: shown ? (p.gained > 0 ? { kind: 'joy' } : { kind: 'tired', power: 0.7 }) : !boss ? { kind: 'fear' } : undefined, hit: shown ? undefined : figure.hitAt(now),
+      figure.pose({ loaded: true, calm: this.calm, act: figure.actAt(now), hands: shown && p.gained > 0 ? cheer(time / 1000 + id, this.calm) : undefined, mood: shown ? (p.gained > 0 ? { kind: 'joy' } : { kind: 'tired', power: 0.7 }) : !boss ? { kind: 'fear' } : undefined, hit: shown ? undefined : figure.hitAt(now),
         stunLeft: shown ? 0 : Math.max(0, p.stunUntil - now), speed: shown ? 0 : speed, sideSpeed: shown ? 0 : side, forward: p.vx * Math.sin(man.yaw) + p.vy * Math.cos(man.yaw), slope: boss ? p.tilt : 0, charging: false, stunned: !shown && now < p.stunUntil, stack: [], time: time + id * 300, dt });
     });
   }

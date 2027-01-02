@@ -3,6 +3,7 @@ import type { Look } from '../../game/shell.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { Glances } from '../../ui/gaze.ts';
 import type { Mood } from '../../ui/face.ts';
+import { cheer, type Hands } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
 import { LOOK } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
@@ -12,14 +13,12 @@ import { clerkModel, CRATE, crateModel, hallModel, lotModel, paddleModel, shoeMo
 
 export type Spot = { x: number; y: number };
 type Seat = { x: number; z: number; turn: number };
-type Man = { root: THREE.Group; figure: Figure; arm: THREE.Object3D; paddle: THREE.Object3D; seat: Seat; lift: number; low: number; daze: number; toss: number };
+type Man = { root: THREE.Group; figure: Figure; paddle: THREE.Object3D; seat: Seat; lift: number; low: number; daze: number };
 /** But, który już kogoś trafił albo minął i spada. */
 type Loose = { mesh: THREE.Object3D; v: THREE.Vector3; life: number };
 
 const PLACE = { x: 0, y: 0.14, z: 4.3 };
 const GAP = 1.86;
-/** Ręka z tabliczką w górze. */
-const RAISED = -2.55;
 const soft = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
 
 export class World {
@@ -90,18 +89,14 @@ export class World {
     this.men = cast.map((general, id) => {
       const root = new THREE.Group();
       const figure = new Figure(this.art, general, false);
-      const arm = figure.root.getObjectByName('arm')!;
       const paddle = paddleModel(general, id);
-      paddle.position.set(-0.7, -0.5, 0.36);
-      // Ręka obraca się przy podnoszeniu, więc tabliczka jest obrócona w drugą stronę i w górze stoi prosto.
-      paddle.rotation.x = -RAISED;
-      arm.add(paddle);
+      figure.palms[0].add(paddle);
       root.add(figure.root);
       const seat = seats[id]!;
       root.position.set(seat.x, 0, seat.z);
       root.rotation.y = seat.turn;
       this.scene.add(root);
-      return { root, figure, arm, paddle, seat, lift: 0, low: 0, daze: 0, toss: 0 };
+      return { root, figure, paddle, seat, lift: 0, low: 0, daze: 0 };
     });
     for (const loose of this.falling.splice(0)) this.scene.remove(loose.mesh);
     this.crateNow = -1;
@@ -110,11 +105,14 @@ export class World {
   }
   private readonly glances = new Glances();
 
-  onEvents(events: readonly GameEvent[], _state: AuctionState, human: number): void {
+  onEvents(events: readonly GameEvent[], state: AuctionState, human: number): void {
     for (const e of events) {
       if (e.type === 'start' || e.type === 'sold' || e.type === 'unsold') this.knock = 1;
       if (e.type === 'open') this.shake = 0.5;
-      if (e.type === 'throw') this.men[e.player]!.toss = 1;
+      if (e.type === 'throw') {
+        this.men[e.player]!.figure.act('throw', state.tick);
+        this.men[e.player]!.figure.feel('anger', 0.8);
+      }
       if (e.type !== 'hit' && e.type !== 'miss') continue;
       const target = this.men[e.to]!;
       const from = this.men[e.player]!;
@@ -191,15 +189,17 @@ export class World {
       man.lift += ((up ? 1 : 0) - man.lift) * soft(dt, 14);
       man.low += ((isDucking(state, p) ? 1 : 0) - man.low) * soft(dt, 22);
       man.daze = Math.max(0, man.daze - dt * 0.8);
-      man.toss = Math.max(0, man.toss - dt * 3);
       const happy = state.phase === 'open' && state.sale?.winner === id && now > state.phaseAt + RULES.lidTicks && thingIn(lotNow(state)).value > state.sale.price;
       man.root.position.y = happy ? Math.abs(Math.sin(time / 170)) * 0.22 : 0;
       man.root.scale.set(1 + man.low * 0.12, 1 - man.low * 0.42, 1 + man.low * 0.12);
       man.root.rotation.z = man.daze > 0 ? Math.sin(time / 60) * 0.12 * man.daze : 0;
       const cheated = state.phase === 'open' && state.sale?.winner === id && !happy && now > state.phaseAt + RULES.lidTicks;
-      const mood: Mood | null = man.daze > 0.1 ? 'hurt' : man.low > 0.4 ? 'fear' : happy ? 'joy' : man.toss > 0 || cheated ? 'anger' : null;
-      man.figure.pose({ mood: mood ? { kind: mood } : undefined, loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: man.daze > 0.25, stack: [], time: time + id * 370, dt });
-      man.arm.rotation.x = RAISED * man.lift + Math.sin(time / 260 + id) * 0.05 * man.lift - Math.sin(man.toss * Math.PI) * 2.2 * (1 - man.lift);
+      const mood: Mood | null = man.daze > 0.1 ? 'hurt' : man.low > 0.4 ? 'fear' : happy ? 'joy' : cheated ? 'anger' : null;
+      // Tabliczka w prawej, a przed butem obie ręce na czapkę.
+      const sway = this.calm ? 0 : Math.sin(time / 260 + id) * 0.03;
+      const cover = { y: 1.9, z: 0.14, weight: man.low };
+      const hands: Hands = man.low > 0.05 ? [{ x: -0.4, ...cover }, { x: 0.4, ...cover }] : up ? [{ x: -0.84, y: 1.52 + sway, z: 0.34, pitch: sway }, happy ? cheer(time / 1000, this.calm)[1] : null] : [null, null];
+      man.figure.pose({ act: man.figure.actAt(now), hands, mood: mood ? { kind: mood } : undefined, loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: man.daze > 0.25, stack: [], time: time + id * 370, dt });
       man.paddle.visible = man.lift > 0.04;
     });
   }

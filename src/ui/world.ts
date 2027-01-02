@@ -200,6 +200,7 @@ export class World {
     for (const e of events) {
       if (e.type === 'shot') {
         const p = state.players[e.player]!;
+        this.figures[e.player]?.figure.act('shoot', state.tick);
         const at = [e.x / UNITS + p.aimX * 0.4, e.y / UNITS + p.aimY * 0.4, 1.2] as const;
         this.flash.position.set(at[0], 1.5, at[1]);
         this.flash.intensity = 30;
@@ -211,9 +212,13 @@ export class World {
         }
       } else if (e.type === 'bounce') {
         for (let i = 0; i < 7; i++) this.emit(1, e.x / UNITS, e.y / UNITS, e.z / UNITS, 3.5, '#ffd27a', 0.35, 0.07);
+      } else if (e.type === 'bullet' || e.type === 'hat') {
+        // W prawej jest broń, więc po nabój i po czapkę sięga lewa.
+        this.figures[e.player]?.figure.act('reach', state.tick);
       } else if (e.type === 'tackle') {
         const by = state.players[e.player]!;
         this.figures[e.player]?.figure.feel('joy', 1.2);
+        this.figures[e.player]?.figure.act('shove', state.tick);
         this.figures[e.victim]?.figure.receiveHit(state.tick, by.chargeX, by.chargeY, 0.82);
         for (let i = 0; i < 9; i++) this.emit(0, e.x / UNITS, e.y / UNITS, 0.7, 2.2, '#cdb9ae', 0.55, 0.22);
       } else if (e.type === 'spawn' && e.player !== viewer) {
@@ -379,6 +384,7 @@ export class World {
     const stunned = state.tick < player.stunnedUntil;
     figure.magnet = Boolean(player.magnet);
     figure.pose({
+      act: figure.actAt(state.tick + frame.alpha),
       loaded: bulletOf(state, id) !== undefined,
       speed: speedOf(player),
       pace: speedOf(player) * TICKS_PER_SECOND / UNITS,
@@ -522,7 +528,7 @@ export class World {
     // Własny stos widać tylko tutaj, a trzeba wiedzieć, jak bardzo wystaje.
     const stack = me.hats.map((owner) => frame.cast[owner]!);
     mini.magnet = Boolean(me.magnet);
-    mini.pose({ loaded, calm: this.calm,
+    mini.pose({ loaded, calm: this.calm, act: this.figures[frame.viewer]?.figure.actAt(state.tick + frame.alpha),
       hit: this.figures[frame.viewer]?.figure.hitAt(state.tick + frame.alpha, Math.atan2(me.aimX, me.aimY)),
       stunLeft: me.alive ? Math.max(0, me.stunnedUntil - state.tick - frame.alpha) : 0, speed: 0, sideSpeed: speed * Math.sin(this.step) * 0.25, slope: 0, charging: false, stunned: !me.alive || state.tick < me.stunnedUntil, stack, time, dt });
     const tall = 2.35 + stackHeight(stack.length) / UNITS;

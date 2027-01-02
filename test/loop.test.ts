@@ -10,7 +10,8 @@ import { COMMON_FIT, OWN_FIT } from '../src/loop/data/voices.ts';
 import { botInput, createBot } from '../src/loop/sim/bots.ts';
 import { createLoop, GRAB_DISTANCE, IDLE_INPUT, placesOf, step } from '../src/loop/sim/loop.ts';
 import type { Input, LoopState } from '../src/loop/sim/types.ts';
-import { BODY_SCALE, CRATE, DOCK, handReach } from '../src/loop/ui/shapes.ts';
+import { BODY_SCALE, CRATE, DOCK, handReach, SHOVE_FAR } from '../src/loop/ui/shapes.ts';
+import { Figure } from '../src/ui/figure.ts';
 import { generalModel } from '../src/ui/model.ts';
 
 const FLOOR = floorFor(5);
@@ -280,6 +281,14 @@ test('to, co widać, zgadza się z tym, co się liczy', () => {
   // Ręka kończy się tam, gdzie brzuch najdalszego, kogo da się pchnąć.
   const reach = RULES.playerRadius + RULES.shoveReach;
   assert.ok(Math.abs(handReach() * UNITS - reach) < 5, `ręka ${(handReach() * UNITS).toFixed(1)}, w zasadach ${reach}`);
+  for (const general of [GENERALS[2]!, GENERALS[7]!]) {
+    const f = new Figure({ generals: [generalModel(general)], hats: [] }, 0, false);
+    f.act('shove', 10, 0, SHOVE_FAR);
+    f.pose({ loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time: 0, dt: 1 / 60, act: f.actAt(10) });
+    f.root.updateMatrixWorld(true);
+    const tip = f.palms[1].localToWorld(new THREE.Vector3(0, 0, 0.135)).z;
+    assert.ok(Math.abs(tip * BODY_SCALE - handReach()) < 0.09, `${general.name}: dłoń ${tip * BODY_SCALE}, ma być ${handReach()}`);
+  }
   // Skrzynię bierze się z tak bliska, że prawie dotyka brzucha.
   const gap = GRAB_DISTANCE - RULES.playerRadius - (CRATE / 2) * UNITS;
   assert.ok(gap >= 0 && gap < 15, `przerwa ${gap}`);

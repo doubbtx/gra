@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { GENERALS } from '../src/data/generals.ts';
 import { calmFace, mixMoods, MOODS, type Mood } from '../src/ui/face.ts';
-import { Figure } from '../src/ui/figure.ts';
+import { Figure, type Pose } from '../src/ui/figure.ts';
 import { ahead, blinkAt, choose, follow, Glances, TURN } from '../src/ui/gaze.ts';
 import { bodyRadius, generalModel } from '../src/ui/model.ts';
 import { JOINT } from '../src/ui/rig.ts';
-import { ANKLE, HIP, THIGH, HIT_TICKS, advance, armPose, hitAt, hitPose, legPose, still, stride, trunk } from '../src/ui/moves.ts';
+import { ANKLE, HIP, THIGH, HIT_TICKS, actLength, actPose, advance, armPose, cheer, elbowAt, hitAt, hitPose, legPose, shotPose, still, stride, trunk, type Act } from '../src/ui/moves.ts';
 
 test('stopa w podporze stoi w miejscu, w przeniesieniu mieści się nad ziemią', () => {
   for (const speed of [0.6, 2.3, 5, 7, 8.7]) for (const back of [-1, 1]) {
@@ -298,4 +298,104 @@ test('mina pojawia się i znika płynnie, a bez niej twarz jest taka jak w spocz
   let meshes = 0;
   f.root.traverseVisible((o) => { if ((o as THREE.Mesh).isMesh) meshes++; });
   assert.equal(meshes, 12);
+});
+
+const KINDS = ['swing', 'throw', 'heave', 'shove', 'reach', 'lift'] as const;
+const REST: Pose = { loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time: 0, dt: 1 / 60 };
+const person = (general: number, armed = false): Figure => new Figure({ generals: [generalModel(GENERALS[general]!)], hats: [] }, 0, armed);
+/** Miejsce w układzie modelu, tak jak w `hands`. Tułów jest przy tym prosty. */
+const spot = (f: Figure, o: THREE.Object3D) => {
+  f.root.updateMatrixWorld(true);
+  return o.getWorldPosition(new THREE.Vector3()).applyMatrix4(f.load.parent!.matrixWorld.clone().invert());
+};
+
+test('uderzenie wypada w ticku zdarzenia, z zebraniem się i bez niego', () => {
+  for (const kind of KINDS) {
+    const blow = actPose({ kind, since: 0 })!;
+    assert.equal(blow.weight, 1, kind);
+    // Gra, która nie ostrzega, pokazuje to samo uderzenie w tej samej chwili.
+    for (const lead of [0.05, 0.15, 0.4]) {
+      assert.deepEqual(actPose({ kind, since: 0, lead }), blow);
+      assert.equal(actPose({ kind, since: -lead - 0.001, lead }), null);
+      const gather = actPose({ kind, since: -lead * 0.45, lead })!;
+      assert.ok(gather.weight > 0.99, 'przed uderzeniem ręka zdąży się zebrać');
+      assert.ok(Math.hypot(...gather.hand.map((n, i) => n - blow.hand[i]!)) > 0.1);
+      const near = actPose({ kind, since: -0.001, lead })!;
+      assert.ok(Math.hypot(...near.hand.map((n, i) => n - blow.hand[i]!)) < 0.1);
+    }
+    assert.ok(actPose({ kind, since: actLength(kind) - 0.005 })!.weight < 0.02, 'powrót kończy się bez skoku');
+    assert.equal(actPose({ kind, since: actLength(kind) }), null);
+  }
+});
+
+test('dłonie i przedramiona nie wchodzą w brzuch, a łokieć się zgina', () => {
+  const thin = GENERALS.reduce((best, g, i) => (g.girth < GENERALS[best]!.girth ? i : best), 0);
+  const fat = GENERALS.reduce((best, g, i) => (g.girth > GENERALS[best]!.girth ? i : best), 0);
+  for (const general of new Set([0, 2, 7, thin, fat, GENERALS.findIndex((g) => g.build === 'pear')])) for (const kind of KINDS) {
+    const f = person(general);
+    let bent = 0;
+    for (let since = -0.3; since < 0.4; since += 0.01) {
+      f.pose({ ...REST, act: { kind, since, lead: 0.3 } });
+      for (const palm of f.palms) {
+        const wrist = spot(f, palm.parent!);
+        const elbow = spot(f, palm.parent!.parent!);
+        const shoulder = spot(f, palm.parent!.parent!.parent!);
+        bent = Math.max(bent, elbow.clone().sub(shoulder).angleTo(wrist.clone().sub(elbow)));
+        for (let k = 0; k <= 1; k += 0.25) {
+          const at = elbow.clone().lerp(wrist, k);
+          if (at.y < 1.3) assert.ok(Math.hypot(at.x, at.z) > bodyRadius(GENERALS[general]!, at.y) * GENERALS[general]!.girth, `${GENERALS[general]!.name}, ${kind}, ${since.toFixed(2)} s`);
+        }
+      }
+    }
+    assert.ok(bent > 0.5, kind);
+  }
+});
+
+test('ręka ma stałą długość, a za daleki cel tylko wskazuje', () => {
+  const length = (a: readonly number[], b: readonly number[]) => Math.hypot(...a.map((n, i) => n - b[i]!));
+  const from = [0.4, 1.23, 0] as const;
+  for (const to of [[0.3, 1, 0.5], [0.6, 1.9, 0.1], [0.2, 0.8, 0.6], [0.3, 1.2, 4]] as const) {
+    const { elbow, hand } = elbowAt(from, to, 0.45, 0.43, [1, -0.35, -0.25]);
+    assert.ok(Math.abs(length(from, elbow) - 0.45) < 1e-6 && Math.abs(length(elbow, hand) - 0.43) < 1e-6);
+    if (to[2] < 1) assert.ok(length(hand, to) < 1e-6);
+  }
+});
+
+test('niesiona rzecz leży między dłońmi, a puszczona znika', () => {
+  for (const general of [0, 2, 7]) {
+    const f = person(general);
+    const carry = { y: 1.9, z: 0.3, half: 0.3 };
+    for (let i = 0; i < 60; i++) f.pose({ ...REST, carry });
+    const [right, left] = f.palms.map((palm) => spot(f, palm)) as [THREE.Vector3, THREE.Vector3];
+    const middle = right.clone().add(left).multiplyScalar(0.5);
+    assert.ok(f.load.visible && middle.distanceTo(f.load.position) < 0.06);
+    assert.ok(left.x > 0.3 && right.x < -0.3);
+    f.pose(REST);
+    assert.ok(!f.load.visible);
+  }
+});
+
+test('ręka zajęta przez minigrę i przez broń nie słucha czynności, a ogłuszony niczego nie robi', () => {
+  const act: Act = { kind: 'swing', since: 0 };
+  const turn = (f: Figure) => f.palms[0].parent!.parent!.parent!.quaternion.clone();
+  const own = person(0);
+  own.pose({ ...REST, holdRight: true });
+  const before = turn(own);
+  own.pose({ ...REST, holdRight: true, act, hands: cheer(0) });
+  assert.ok(before.angleTo(turn(own)) < 1e-6);
+  const free = person(0);
+  free.pose({ ...REST, act });
+  assert.ok(before.angleTo(turn(free)) > 0.3);
+  const [out, plain] = [person(0), person(0)];
+  out.pose({ ...REST, stunned: true, act });
+  plain.pose({ ...REST, stunned: true });
+  assert.ok(turn(out).angleTo(turn(plain)) < 1e-6);
+});
+
+test('odrzut zaczyna się ze strzałem i mija, a pięści przy ograniczonym ruchu stoją', () => {
+  assert.ok(shotPose({ kind: 'shoot', since: 0.035 }).kick > 0.9);
+  assert.equal(shotPose({ kind: 'shoot', since: 0 }).aim, 1);
+  assert.deepEqual(shotPose({ kind: 'shoot', since: actLength('shoot') }), { aim: 0, kick: 0 });
+  assert.deepEqual(cheer(0.1, true), cheer(0.4, true));
+  assert.notDeepEqual(cheer(0.1), cheer(0.4));
 });

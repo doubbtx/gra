@@ -6,6 +6,7 @@ import { Art, Figure } from './figure.ts';
 import { bake, box, group, put, sign } from './kit.ts';
 import { Glances } from './gaze.ts';
 import type { Mood } from './face.ts';
+import { cheer, type Hands } from './moves.ts';
 import { Quality } from './quality.ts';
 import { Synth } from './synth.ts';
 
@@ -222,7 +223,9 @@ class Podium {
       const last = this.people.length - 1;
       const mood: Mood | null = !p.landed ? 'fear' : since < 0.35 && p.land ? 'hurt' : !p.rank ? 'joy' : p.rank === last ? 'tired' : p.rank < 3 ? (p.rank === 1 ? 'anger' : 'joy') : p.rank % 2 ? 'anger' : 'tired';
       // Drugie miejsce boli najbardziej. Trzeci się cieszy, że w ogóle stoi na pudle.
-      p.figure.pose({ mood: { kind: mood, power: !p.rank || !p.landed ? 1 : 0.75 }, ...POSE, speed: 0, time: now + p.rank * 700, dt });
+      const wave: Hands = [{ x: -0.72, y: 1.84, z: 0.2 + (this.calm ? 0 : Math.sin(t * 7) * 0.06) }, null];
+      const hands = !p.landed || since < 0.35 ? undefined : !p.rank ? cheer(since, this.calm) : p.rank === 2 && p.rank !== last && (since + 1) % 4 < 2 ? wave : undefined;
+      p.figure.pose({ hands, mood: { kind: mood, power: !p.rank || !p.landed ? 1 : 0.75 }, ...POSE, speed: 0, time: now + p.rank * 700, dt });
       const fall = p.landed || since >= 0 ? 0 : Math.max(0, -since / FALL);
       if (!p.landed && since >= 0) {
         p.landed = true;

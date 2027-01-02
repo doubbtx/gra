@@ -4,6 +4,7 @@ import { Art, Figure } from '../../ui/figure.ts';
 import { HEAD_TOP } from '../../ui/model.ts';
 import type { Mood } from '../../ui/face.ts';
 import { Glances } from '../../ui/gaze.ts';
+import { cheer, type Hands } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
 import { LOOK, TABLE } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
@@ -17,7 +18,6 @@ type Piece = { mesh: THREE.Mesh; player: number; slot: number; lay: number; k: n
 type Man = {
   root: THREE.Group;
   figure: Figure;
-  arm: THREE.Object3D;
   hat: THREE.Object3D;
   /** Kąt przy stole. Zero to miejsce naprzeciwko. */
   angle: number;
@@ -120,7 +120,7 @@ export class World {
       const hat = figure.root.getObjectByName('hat')!.clone();
       hat.visible = false;
       this.scene.add(hat);
-      return { root, figure, arm: figure.root.getObjectByName('arm')!, hat, angle, turn: 0, lean: 0, toss: 0, jolt: 0, joy: 0, sigh: 0, fall: 0 };
+      return { root, figure, hat, angle, turn: 0, lean: 0, toss: 0, jolt: 0, joy: 0, sigh: 0, fall: 0 };
     });
     this.pieces = cast.flatMap((_, player) => Array.from({ length: CARDS }, (_, slot): Piece => {
       const mesh = new THREE.Mesh(this.cards.blank, this.cards.material);
@@ -148,10 +148,15 @@ export class World {
 
   onEvents(events: readonly GameEvent[], state: LiarState, human: number): void {
     for (const e of events) {
-      if (e.type === 'lay' && this.men[e.player]) this.men[e.player]!.toss = 1;
+      if (e.type === 'lay' && this.men[e.player]) {
+        this.men[e.player]!.toss = 1;
+        this.men[e.player]!.figure.act('reach', state.tick);
+      }
       if (e.type === 'doubt' && e.on && this.men[e.player]) this.men[e.player]!.jolt = Math.max(this.men[e.player]!.jolt, 0.45);
       if (e.type === 'call') {
         if (this.men[e.player]) this.men[e.player]!.joy = 1;
+        // „Sprawdzam!” i pięścią w stół.
+        this.men[e.player]?.figure.act('swing', state.tick);
         this.quake = 0.6;
       }
       if (e.type === 'verdict') {
@@ -271,10 +276,11 @@ export class World {
       man.root.position.set(x + nerves, joy * 0.2 + Math.sin(man.jolt * Math.PI) * 0.34 - ease(man.fall * 1.25 - 0.1) * 2.6 - Math.sin(man.sigh * Math.PI) * 0.09, z);
       man.root.rotation.set(man.lean - Math.sin(man.toss * Math.PI) * -0.16 - Math.sin(Math.min(1, man.fall * 2) * Math.PI) * 0.4, -man.angle * FACE + man.turn, nerves + Math.sin(time / 760 + id * 1.9) * 0.02 + man.jolt * Math.sin(time / 40) * 0.08, 'YXZ');
       const mood: Mood | null = man.jolt > 0.1 ? 'hurt' : victim || p.out || late > 0.25 ? 'fear' : man.joy > 0.05 ? 'joy' : man.sigh > 0.05 ? 'tired' : null;
-      man.figure.pose({ mood: mood ? { kind: mood } : undefined, loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: man.jolt > 0.4, bare: p.out, stack: [], time: time + id * 370, dt });
       const holds = p.hand.some((card) => card >= 0) && !p.out;
-      const fuss = holds && p.touch ? Math.sin(time / 120 + id) * 0.05 : 0;
-      man.arm.rotation.x = (holds ? -0.82 : -0.25) - Math.sin(man.toss * Math.PI) * 0.75 - joy * 1.5 + fuss;
+      // Lewa trzyma wachlarz od dołu, prawa z boku. Gdy gracz wybiera karty, prawa przebiera palcami po wachlarzu.
+      const pick = holds && p.touch ? 0.06 + (this.calm ? 0 : Math.sin(time / 120 + id) * 0.04) : 0;
+      const hands: Hands | undefined = joy > 0.1 && !holds ? cheer(time / 1000, this.calm) : holds ? [{ x: -0.3 + pick, y: 1.04 + pick, z: 0.74 }, { x: 0.12, y: 0.98, z: 0.76 }] : undefined;
+      man.figure.pose({ act: man.figure.actAt(now), hands, mood: mood ? { kind: mood } : undefined, loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: man.jolt > 0.4, bare: p.out, stack: [], time: time + id * 370, dt });
       // Czapka wylatuje w górę i zostaje na stole.
       man.hat.visible = p.out;
       const u = Math.min(1, man.fall * 1.2);

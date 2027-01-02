@@ -12,12 +12,14 @@ import type { CorporalState, Cover, GameEvent } from '../sim/types.ts';
 import { reachOf } from '../sim/yard.ts';
 import { bucketModel, coverModel, CRATE, crateModel, guardModel, X, yardModel, Z } from './models.ts';
 
-type Man = { root: THREE.Group; figure: Figure; arm: THREE.Object3D; crates: THREE.Group; yaw: number; lie: number; was: { x: number; y: number }; dust: number };
+type Man = { root: THREE.Group; figure: Figure; crates: THREE.Group; yaw: number; lie: number; was: { x: number; y: number }; dust: number };
 type Puff = { x: number; y: number; z: number; vx: number; vz: number; life: number; size: number };
 
 const PUFFS = 90;
 /** Ręka: nad głową ze skrzynkami, wyciągnięta przy pchnięciu, w górze przy wpadce. */
-const ARM = { carry: -2.35, shove: -1.5, up: -2.9 };
+/** Skrzynki leżą na dłoniach nad głową. Złapany trzyma ręce w górze. */
+const LOAD = { y: 2.05, z: 0.1, half: CRATE.w / 2 - 0.03 };
+const UP = [{ x: -0.6, y: 1.98, z: 0.08 }, { x: 0.6, y: 1.98, z: 0.08 }] as const;
 const soft = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
 /** Najkrótsza droga między kątami. */
 const turnTo = (from: number, to: number, k: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
@@ -128,11 +130,12 @@ export class World {
         one.rotation.y = (i % 2 ? 0.12 : -0.1);
         crates.add(one);
       }
-      crates.position.set(0, 2.32, 0.1);
-      root.add(figure.root, crates);
+      crates.position.y = 0.15;
+      figure.load.add(crates);
+      root.add(figure.root);
       this.scene.add(root);
       const { x, y } = state.players[id]!;
-      return { root, figure, arm: figure.root.getObjectByName('arm')!, crates, yaw: Math.PI / 2, lie: 0, was: { x, y }, dust: 0 };
+      return { root, figure, crates, yaw: Math.PI / 2, lie: 0, was: { x, y }, dust: 0 };
     });
     for (const bucket of this.buckets.splice(0)) this.scene.remove(bucket.mesh);
     for (const _ of state.buckets) {
@@ -160,7 +163,13 @@ export class World {
         for (let i = 0; i < 6; i++) this.puff(x, y, 1, 2.6, 0.18);
         if (e.whom === human) this.shake = 1;
       }
-      if (e.type === 'deliver') this.men[e.player]!.figure.feel('joy', 1.6);
+      if (e.type === 'deliver') {
+        this.men[e.player]!.figure.feel('joy', 1.6);
+        this.men[e.player]!.figure.act('heave', state.tick);
+      }
+      // Następne skrzynki dochodzą na wierzch wieży, więc schyla się tylko po pierwszą.
+      if ((e.type === 'take' || e.type === 'pick') && state.players[e.player]!.crates === 1) this.men[e.player]!.figure.act('lift', state.tick);
+      if ((e.type === 'shove' || e.type === 'swing') && !state.players[e.player]!.crates) this.men[e.player]!.figure.act('shove', state.tick);
       if (e.type === 'caught') {
         this.glances.notice(e.player);
         if (e.player === human) this.shake = 1;
@@ -236,13 +245,12 @@ export class World {
       man.root.rotation.set(man.lie * (1.5 - bob * 0.16), man.yaw, 0);
       const side = p.vx * Math.cos(man.yaw) - p.vy * Math.sin(man.yaw);
       const ahead = p.vx * Math.sin(man.yaw) + p.vy * Math.cos(man.yaw);
-      const push = Math.max(0, 1 - (now - p.shoveAt) / 14);
+      const down = 0.42 + bob * 0.3;
+      const hands = frozen ? UP : pushups && !rise ? ([{ x: -0.68, y: 1.2, z: down }, { x: 0.68, y: 1.2, z: down }] as const) : undefined;
       man.figure.pose({ loaded: false, calm: this.calm, mood: frozen || state.guard.mode === 'look' ? { kind: 'fear' } : pushups ? { kind: 'tired' } : undefined,
         hit: jailed ? undefined : man.figure.hitAt(now, man.yaw), stunLeft: jailed ? 0 : Math.max(0, p.stunUntil - now),
         motion: rise > 0 ? { kind: 'pushup', at: rise } : undefined,
-        holdRight: frozen || (pushups && !rise) || p.crates > 0 || push > 0, speed: pushups ? 0 : speed, sideSpeed: jailed ? 0 : side, forward: jailed ? 0 : ahead, slope: 0, charging: false, stunned: now < p.stunUntil, stack: [], time: time + id * 300, dt });
-      man.arm.rotation.x = frozen ? ARM.up : pushups ? (rise > 0 ? 0 : ARM.shove) : p.crates ? ARM.carry : ARM.shove * Math.sin(push * Math.PI);
-      man.crates.visible = p.crates > 0 && !pushups;
+        act: jailed ? undefined : man.figure.actAt(now), carry: p.crates > 0 && !pushups ? LOAD : null, ...(hands && { hands }), speed: pushups ? 0 : speed, sideSpeed: jailed ? 0 : side, forward: jailed ? 0 : ahead, slope: 0, charging: false, stunned: now < p.stunUntil, stack: [], time: time + id * 300, dt });
       man.crates.children.forEach((one, i) => (one.visible = i < p.crates));
       // Wieża skrzynek chwieje się tym bardziej, im szybciej się biegnie.
       man.crates.rotation.set(-ahead * 0.02, 0, Math.sin(time / 90 + id) * 0.012 * speed);

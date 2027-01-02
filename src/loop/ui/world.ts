@@ -11,7 +11,7 @@ import { RULES, TICKS_PER_SECOND, UNITS } from '../data/rules.ts';
 import type { Aim } from '../sim/loop.ts';
 import type { Actor, Crate, Floor, GameEvent, LoopState } from '../sim/types.ts';
 import { barrelModel, crateModel, cutoutGeometry, cutoutSheet, heavyLabel, markGeometry, PALLET, warehouseModel } from './models.ts';
-import { BODY_SCALE, CARRY, CENTRE, CRATE, DOCK, LEAN, LYING, SHOVE_TURN, shoveStretch } from './shapes.ts';
+import { BODY_SCALE, CARRY, CENTRE, CRATE, DOCK, HOLD, LEAN, LYING, SHOVE_FAR } from './shapes.ts';
 
 type Point = { x: number; y: number };
 export type Positions = readonly Point[];
@@ -31,7 +31,7 @@ export type Frame = {
 
 /** Punkt na ekranie w pikselach CSS. */
 export type Spot = { x: number; y: number };
-type Live = { figure: Figure; arm: THREE.Object3D; yaw: number };
+type Live = { figure: Figure; yaw: number };
 /** Gdzie ktoś stoi na ekranie, w metrach. */
 type Seen = { x: number; z: number; faceX: number; faceZ: number; copy: boolean };
 type Bit = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; total: number; size: number; color: THREE.Color };
@@ -172,7 +172,7 @@ export class World {
       const figure = new Figure(this.art, general, false);
       figure.root.rotation.order = 'YXZ';
       figure.root.scale.setScalar(BODY_SCALE);
-      return { figure, arm: figure.root.getObjectByName('arm')!, yaw: NaN };
+      return { figure, yaw: NaN };
     });
     this.copies = cast.map((general, player) => {
       const mesh = new THREE.InstancedMesh(cutoutGeometry(general, player === human), this.sheet, RULES.rounds);
@@ -264,6 +264,9 @@ export class World {
       }
       // Kopie są z tektury i mają numery dalej niż żywi.
       if (e.type === 'shove' || e.type === 'throw') this.live[e.actor]?.figure.feel('anger', 0.8);
+      if (e.type === 'shove') this.live[e.actor]?.figure.act('shove', state.tick, 0, SHOVE_FAR);
+      if (e.type === 'throw') this.live[e.actor]?.figure.act('heave', state.tick);
+      if (e.type === 'grab' || e.type === 'steal') this.live[e.actor]?.figure.act('lift', state.tick);
       if (e.type === 'steal') this.live[e.actor]?.figure.feel('joy', 1.4);
       if (e.type === 'shove' || e.type === 'throw' || e.type === 'steal') this.shoveAt.set(e.actor, state.tick);
       if (e.type === 'steal') {
@@ -294,6 +297,9 @@ export class World {
   private overhead(actor: number): THREE.Vector3 {
     const { x, z, faceX, faceZ, copy } = this.seen[actor] ?? { x: 0, z: 0, faceX: 0, faceZ: 1, copy: false };
     if (copy) return new THREE.Vector3(x, CARRY.up, z + CARRY.up * Math.sin(LEAN));
+    // Skrzynia leży na dłoniach, więc pochyla się i podnosi razem z nimi.
+    const live = this.live[actor]?.figure;
+    if (live?.load.visible) return live.load.localToWorld(new THREE.Vector3(0, CARRY.up / BODY_SCALE - HOLD.y, 0));
     return new THREE.Vector3(x + faceX * CARRY.forward, CARRY.up, z + faceZ * CARRY.forward);
   }
 
@@ -433,7 +439,6 @@ export class World {
     root.position.set(x, 0, z);
     root.rotation.set(0, view.yaw, 0);
     const speed = still || stunned ? 0 : Math.hypot(a.vx, a.vy);
-    const out = this.shoving(a.id, now);
     let motion: Motion | undefined;
     if (stunned) {
       const fall = Math.min(1, (now - (a.stunnedUntil - RULES.shoveStunTicks)) / 10);
@@ -445,10 +450,9 @@ export class World {
       const middle = LYING + (CENTRE - LYING) * Math.cos(root.rotation.x) + (fall < 1 && !this.calm ? Math.sin(fall * Math.PI) * 0.5 : 0);
       root.position.set(0, -CENTRE, 0).applyEuler(root.rotation).add(new THREE.Vector3(x, middle, z));
     }
-    view.figure.pose({ motion, hit: stunned ? view.figure.hitAt(now) : undefined, loaded: false, speed, pace: speed * TICKS_PER_SECOND / (UNITS * BODY_SCALE), calm: this.calm, holdRight: a.crate >= 0 || out > 0, sideSpeed: 0, forward: speed, slope: 0, charging: false, stunned: false, stack: [], time: time + a.id * 300, dt });
+    view.figure.pose({ motion, hit: stunned ? view.figure.hitAt(now) : undefined, loaded: false, speed, pace: speed * TICKS_PER_SECOND / (UNITS * BODY_SCALE), calm: this.calm, act: view.figure.actAt(now), carry: a.crate >= 0 ? HOLD : null, sideSpeed: 0, forward: speed, slope: 0, charging: false, stunned: false, stack: [], time: time + a.id * 300, dt });
 
-    view.arm.rotation.x = a.crate >= 0 ? CARRY.turn : SHOVE_TURN * Math.min(1, out * 1.6);
-    view.arm.scale.set(1 - out * 0.35, shoveStretch(out), shoveStretch(out));
+    view.figure.root.updateWorldMatrix(true, true);
   }
 
   private poseCopies(frame: Frame): void {

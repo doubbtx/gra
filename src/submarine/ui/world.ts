@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Look } from '../../game/shell.ts';
 import { Art, Figure } from '../../ui/figure.ts';
+import { cheer, pair } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
 import { LOOK, ROOM } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
@@ -18,7 +19,6 @@ type Cabin = {
   root: THREE.Group;
   figure: Figure;
   man: THREE.Group;
-  arm: THREE.Object3D;
   gear: ReturnType<typeof diverModel>;
   wave: Wave;
   holes: Hole[];
@@ -203,7 +203,7 @@ export class World {
       return arrow;
     });
     this.scene.add(root, man);
-    return { id, root, figure, man, arm: figure.root.getObjectByName('arm')!, gear, wave: { front, top, level: 0.06, slosh: 0 }, holes, pumps, valve: valve.wheel, shut, arrows, yaw: 0, tilt: 0, sunk: -1, spin: 0, fall: { x: 0, y: 0, tilt: 0 } };
+    return { id, root, figure, man, gear, wave: { front, top, level: 0.06, slosh: 0 }, holes, pumps, valve: valve.wheel, shut, arrows, yaw: 0, tilt: 0, sunk: -1, spin: 0, fall: { x: 0, y: 0, tilt: 0 } };
   }
 
   private both(id: number): Cabin[] {
@@ -458,7 +458,7 @@ export class World {
   }
 
   private walk(cabin: Cabin, state: SubmarineState, tick: number, time: number, dt: number): void {
-    const { id, figure, man, gear, arm } = cabin;
+    const { id, figure, man, gear } = cabin;
     const p = state.players[id]!;
     const dazed = p.stun > tick && state.phase === 'flood';
     const speed = Math.abs(p.vx) * 60;
@@ -478,14 +478,16 @@ export class World {
     const joy = celebrate ? Math.abs(Math.sin(time / 170)) * 0.3 : 0;
     man.position.set(cabin.root.position.x + standAt(p.x), lift + bob - dip * 0.1 + joy, 0.5);
     man.rotation.set(0, 0, 0);
-    figure.pose({ mood: celebrate ? { kind: 'joy' } : cabin.wave.level > 1.05 ? { kind: 'fear' } : pumping ? { kind: 'anger', power: 0.7 } : undefined, loaded: false, calm: this.calm, stunLeft: dazed ? p.stun - tick : 0, holdRight: pumping || patching || celebrate, speed: walking ? speed : 0, pace: speed * 0.9, sideSpeed: 0, forward: speed, slope: 0, charging: dip > 0.3, stunned: dazed, stack: [], time: time + id * 300, dt });
+    // Pompę dociska oburącz, a łatę przybija nad głową.
+    const knock = this.calm ? 0 : Math.sin(time / 60) * 0.07;
+    const hands = celebrate ? cheer(time / 1000, this.calm) : pumping ? pair(0.2, 1.3 - dip * 0.34, 0.78) : patching ? ([{ x: -0.26, y: 1.66 + knock, z: 0.56 }, { x: 0.28, y: 1.5, z: 0.6 }] as const) : undefined;
+    figure.pose({ hands, mood: celebrate ? { kind: 'joy' } : cabin.wave.level > 1.05 ? { kind: 'fear' } : pumping ? { kind: 'anger', power: 0.7 } : undefined, loaded: false, calm: this.calm, stunLeft: dazed ? p.stun - tick : 0, speed: walking ? speed : 0, pace: speed * 0.9, sideSpeed: 0, forward: speed, slope: 0, charging: dip > 0.3, stunned: dazed, stack: [], time: time + id * 300, dt });
     figure.root.rotation.set(0, cabin.yaw, 0);
-    arm.rotation.x = celebrate ? -2.7 : pumping ? -1.15 + dip * 0.75 : patching ? -2.3 + Math.sin(time / 60) * 0.3 : 0;
   }
 
   /** Skafander: najpierw wylot z wyrzutni, potem spacer po kadłubie. */
   private swim(cabin: Cabin, state: SubmarineState, tick: number, time: number, dt: number): void {
-    const { id, figure, man, gear, arm } = cabin;
+    const { id, figure, man, gear } = cabin;
     const p = state.players[id]!;
     const around = Math.max(1, state.order.length) * W;
     const x = wrap(p.x - this.middle, around);
@@ -507,10 +509,10 @@ export class World {
     cabin.tilt += ((moving && shot >= 1 ? -p.face * 0.75 : 0) - cabin.tilt) * soft(dt, 7);
     cabin.yaw += ((drilling ? 0 : p.face * (moving ? 1.3 : 0.4)) - cabin.yaw) * soft(dt, 9);
     man.rotation.set(0, 0, shot < 1 ? cabin.sunk * 9 : cabin.tilt + (dazed && !this.calm ? Math.sin(time / 90) * 0.3 : 0) + (drilling && !this.calm ? Math.sin(time / 22) * 0.025 : 0));
-    figure.pose({ loaded: false, calm: this.calm, holdRight: true, speed: moving ? speed : 0, pace: 3, sideSpeed: 0, forward: speed, slope: 0, charging: false, stunned: dazed, bare: true, stack: [], time: time + id * 300, dt });
+    const grip = drilling ? 0.62 : 0.95;
+    figure.pose({ hands: pair(0.3, grip + 0.16, 0.74), loaded: false, calm: this.calm, speed: moving ? speed : 0, pace: 3, sideSpeed: 0, forward: speed, slope: 0, charging: false, stunned: dazed, bare: true, stack: [], time: time + id * 300, dt });
     figure.root.rotation.set(0, cabin.yaw, 0);
-    arm.rotation.x = -0.85;
-    gear.drill.position.y = drilling ? 0.62 : 0.95;
+    gear.drill.position.y = grip;
     gear.bit.rotation.y += dt * (drilling ? 26 : 1);
     if (drilling && Math.random() < dt * 24) this.add({ x: man.position.x, y: DECK, z: man.position.z + 0.6, vx: (Math.random() - 0.5) * 4, vy: 1 + Math.random() * 2.5, vz: 0.5, life: 0.35, size: 0.04, rise: -8 }, LOOK.gold);
     if (man.visible && Math.random() < dt * 2.2) this.bubbles(man.position.x, man.position.y + 1.6, 1);

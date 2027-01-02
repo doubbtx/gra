@@ -3,6 +3,9 @@ import { GENERALS } from '../../data/generals.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { bake, ball, group, limb, put, sign, tube } from '../../ui/kit.ts';
 import { Glances } from '../../ui/gaze.ts';
+import type { Load } from '../../ui/figure.ts';
+import { bodyRadius } from '../../ui/model.ts';
+import type { Hands } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
 import { BAYS, hallsFor, NEXT_HALL, shiftAt } from '../data/hall.ts';
 import { LOOK } from '../data/look.ts';
@@ -65,7 +68,7 @@ export class World {
   private readonly pocket = new THREE.Group();
   private tool: THREE.Group = new THREE.Group();
   private arms: THREE.Group[] = [];
-  private figures: { figure: Figure; load: THREE.Group; wrench: THREE.Group; held: number; bob: number }[] = [];
+  private figures: { figure: Figure; wrench: THREE.Group; held: number; carry: Load | null; bob: number }[] = [];
   private cars: CarView[] = [];
   private readonly lies = new Map<number, THREE.Group>();
   private readonly markers: THREE.Mesh[] = [];
@@ -139,15 +142,14 @@ export class World {
     this.cast = cast;
     this.figures = cast.map((general, i) => {
       const figure = new Figure(this.art, general, false);
-      const load = put(new THREE.Group(), 0, 1.02, 0.78);
-      const wrench = put(wrenchModel(), 0.62, 0.95, 0.34, 0.5, 0, -0.35);
+      const wrench = wrenchModel();
       wrench.scale.setScalar(1.25);
       const upper = figure.root.children.at(-1)!.children[0]!;
-      upper.add(load, wrench);
+      figure.palms[0].add(wrench);
       if (state.players[i]!.tape) upper.add(tapeModel(GENERALS[general]!.girth));
       figure.root.visible = false;
       this.scene.add(figure.root);
-      return { figure, load, wrench, held: -1, bob: 0 };
+      return { figure, wrench, held: -1, carry: null, bob: 0 };
     });
     this.dress(GENERALS[cast[human]!]!.uniform, GENERALS[cast[human]!]!.trim);
     this.round = this.holding = -1;
@@ -285,6 +287,9 @@ export class World {
         if (e.whom === human) this.shake = 0.9;
       }
       if (e.type === 'swing') this.figures[e.player]!.figure.feel('anger', 0.7);
+      // Zamach, podniesienie, rzut i włożenie części na miejsce widać w tym samym ticku, w którym się liczą.
+      const deed = e.type === 'swing' ? 'swing' : e.type === 'pick' || e.type === 'stolen' || e.type === 'dug' ? 'lift' : e.type === 'throw' ? 'heave' : e.type === 'fit' ? 'shove' : null;
+      if (deed && 'player' in e) this.figures[e.player]!.figure.act(deed, state.tick);
       if (e.type === 'loot' || e.type === 'leave') this.figures[e.player]!.figure.feel('joy', 2);
       if (e.type === 'stolen') this.figures[e.whom]!.figure.feel('anger', 2);
       if (e.type === 'swing' && e.player === human) this.swing = 1;
@@ -537,7 +542,7 @@ export class World {
 
   private placeFigure(state: WorkshopState, p: Player, player: number, me: number, now: number, time: number, dt: number): void {
     const view = this.figures[player]!;
-    const { figure, load, wrench } = view;
+    const { figure, wrench } = view;
     const { root } = figure;
     let { x, y } = this.seats[player]!;
     root.visible = player !== me;
@@ -550,12 +555,17 @@ export class World {
     }
     if (view.held !== p.held) {
       view.held = p.held;
-      load.clear();
+      figure.load.clear();
+      view.carry = null;
       if (p.held >= 0) {
         const model = loose(p.held);
         model.scale.setScalar(PARTS[p.held]!.size === 2 ? 0.95 : 1.25);
         if (PARTS[p.held]!.key === 'barrel' || PARTS[p.held]!.key === 'exhaust') model.rotation.y = Math.PI / 2;
-        load.add(model);
+        // Dłonie trzymają część za boki, a część opiera się o brzuch.
+        const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+        const { general } = figure;
+        view.carry = { y: 1.05, z: Math.min(0.86, bodyRadius(general, 1.05) * general.girth + size.z / 2 + 0.02), half: Math.min(0.36, size.x / 2) };
+        figure.load.add(model);
       }
     }
     const speed = Math.hypot(p.vx, p.vy);
@@ -571,14 +581,12 @@ export class World {
     // Przy robocie generał się pochyla i macha kluczem.
     view.bob += ((job ? 1 : 0) - view.bob) * (1 - Math.exp(-dt * 8));
     root.rotation.x = view.bob * (0.2 + Math.sin(time / 90) * 0.05);
-    const hit = now - p.swingAt;
-    const slam = hit >= 0 && hit < 22 ? Math.sin((hit / 22) * Math.PI) : 0;
     wrench.visible = p.held < 0;
-    wrench.position.set(0.62 - slam * 0.35, 0.95 + slam * 0.75 + view.bob * 0.12, 0.34 + slam * 0.5 + view.bob * 0.25);
-    wrench.rotation.set(0.5 + slam * 1.5 + view.bob * (0.8 + Math.sin(time / 70) * 0.5), 0, -0.35 * (1 - slam));
-    load.position.y = 1.02 + Math.abs(Math.sin(time / 120)) * 0.03 * Math.min(1, speed);
+    // Prawa kręci kluczem, a lewa przytrzymuje.
+    const turnOf = this.calm ? 0 : Math.sin(time / 70);
+    const hands: Hands | undefined = job && p.held < 0 ? [{ x: -0.16, y: 1.16 + turnOf * 0.07, z: 0.8, pitch: 1 + turnOf * 0.5 }, { x: 0.28, y: 1.02, z: 0.78 }] : undefined;
     const [sin, cos] = [Math.sin(root.rotation.y), Math.cos(root.rotation.y)];
-    figure.pose({ loaded: false, calm: this.calm, hit: figure.hitAt(now), stunLeft: Math.max(0, p.stunUntil - now),
+    figure.pose({ loaded: false, calm: this.calm, act: figure.actAt(now), carry: view.carry, hands, hit: figure.hitAt(now), stunLeft: Math.max(0, p.stunUntil - now),
       speed, sideSpeed: p.vx * -cos + p.vy * sin, forward: p.vx * sin + p.vy * cos, slope: 0, charging: false, stunned: isStunned(state, p), stack: [], time, dt });
   }
 

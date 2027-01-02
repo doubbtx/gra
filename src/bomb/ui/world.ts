@@ -4,6 +4,7 @@ import { Art, Figure } from '../../ui/figure.ts';
 import { HEAD_TOP } from '../../ui/model.ts';
 import { Glances } from '../../ui/gaze.ts';
 import type { Mood } from '../../ui/face.ts';
+import { cheer, type Hands } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
 import { BOX, LOOK } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
@@ -14,7 +15,7 @@ import { BombModel, type Grip, pliersModel, type Touch } from './case.ts';
 import { benchModel, bunkerModel, deskModel, flashModel, smallBomb, smokeModel, sparksModel, turntableModel } from './models.ts';
 
 export type Spot = { x: number; y: number };
-type Man = { root: THREE.Group; figure: Figure; arm: THREE.Object3D; bomb: ReturnType<typeof smallBomb>; puff: Puff; x: number; lean: number; joy: number; jolt: number; bang: number };
+type Man = { root: THREE.Group; figure: Figure; bomb: ReturnType<typeof smallBomb>; puff: Puff; x: number; lean: number; joy: number; jolt: number; bang: number };
 type Puff = { flash: THREE.Group; smoke: THREE.Group };
 
 /** Odległość bomby od kamery i pasa rywali, w metrach. */
@@ -155,7 +156,7 @@ export class World {
       const puff = { flash: flashModel(), smoke: smokeModel() };
       puff.flash.visible = puff.smoke.visible = false;
       this.scene.add(root, bomb.root, puff.flash, puff.smoke);
-      return { root, figure, arm: figure.root.getObjectByName('arm')!, bomb, puff, x: 0, lean: 0, joy: 0, jolt: 0, bang: 9 };
+      return { root, figure, bomb, puff, x: 0, lean: 0, joy: 0, jolt: 0, bang: 9 };
     });
     this.seat();
     this.loaded = -1;
@@ -263,8 +264,10 @@ export class World {
       man.figure.root.position.set(nerves, joy * 0.16 + Math.sin(man.jolt * Math.PI) * 0.22 + (man.bang < 0.5 ? Math.sin((man.bang / 0.5) * Math.PI) * 0.4 : 0), 0);
       man.root.rotation.set(man.lean + cough, -man.x * 0.045, Math.sin(time / 760 + id * 1.9) * 0.02 + man.jolt * Math.sin(time / 40) * 0.08, 'YXZ');
       const mood: Mood | null = man.jolt > 0.1 || man.bang < 0.6 ? 'hurt' : man.joy > 0.05 ? 'joy' : late ? 'fear' : p.sooty ? 'tired' : null;
-      man.figure.pose({ mood: mood ? { kind: mood } : undefined, loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: man.jolt > 0.4 || (p.sooty && man.bang < 2), bare: false, stack: [], time: time + id * 370, dt });
-      man.arm.rotation.x = -0.55 - joy * 1.8 + (working ? Math.sin(time / (150 + id * 11) + id) * 0.14 : 0);
+      // Obie dłonie dłubią w bombie, każda w swoim tempie.
+      const fiddle = this.calm ? 0 : 0.05;
+      const hands: Hands | undefined = joy > 0.1 ? cheer(time / 1000 + id, this.calm) : working ? [{ x: -0.24 + Math.sin(time / 190 + id) * fiddle, y: 1.06 + Math.sin(time / (150 + id * 11) + id) * fiddle, z: 0.78 }, { x: 0.26, y: 1.02 + Math.sin(time / 230 + id * 2) * fiddle, z: 0.78 }] : undefined;
+      man.figure.pose({ hands, mood: mood ? { kind: mood } : undefined, loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: man.jolt > 0.4 || (p.sooty && man.bang < 2), bare: false, stack: [], time: time + id * 370, dt });
       man.bomb.root.visible = !p.wait || (p.solved > 0 && !p.sooty);
       const done = solvedOf(p);
       const parts = bombAt(state, id).sides.filter(Boolean).length;

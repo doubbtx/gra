@@ -7,7 +7,8 @@ import { BODY_SCALE, CENTRE, centreOf, fallMotion, RULES, TICKS_PER_SECOND, tilt
 import type { Mood } from '../src/ui/face.ts';
 import { blinkAt } from '../src/ui/gaze.ts';
 import { UNITS } from '../src/ui/yard.ts';
-import { HIT_TICKS, hitAt, stride, turnUp, type Motion } from '../src/ui/moves.ts';
+import { bake, box, group, put, tube } from '../src/ui/kit.ts';
+import { HIT_TICKS, actLength, hitAt, stride, turnUp, type Act, type Motion } from '../src/ui/moves.ts';
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
 const who = $<HTMLSelectElement>('who');
@@ -29,6 +30,12 @@ let time = 0;
 /** Miny i spojrzenie ogląda się z bliska i od przodu. */
 const FACES = ['blink', 'look', 'hurt', 'fear', 'joy', 'anger', 'tired'];
 Object.assign(duration, { blink: 0.24, look: 2.8, hurt: 0.5, fear: 0.5, joy: 0.5, anger: 0.5, tired: 0.5 });
+/** Czynności rąk. Zebranie się trwa `LEAD`, a uderzenie wypada na trzeciej klatce paska. */
+const LEAD = 0.2;
+const HANDS: Record<string, Act['kind']> = { swing: 'swing', throw: 'throw', heave: 'heave', shove: 'shove', snap: 'shove', reach: 'reach', lift: 'lift', shoot: 'shoot' };
+const leadOf = (kind: string) => (kind === 'snap' || kind === 'shoot' || kind === 'lift' ? 0 : LEAD);
+for (const [kind, act] of Object.entries(HANDS)) duration[kind] = leadOf(kind) + actLength(act);
+const CARRY = { y: 2.32, z: 0.1, half: 0.31 };
 const pressed = (id: string) => $(id).getAttribute('aria-pressed') === 'true';
 const set = (id: string, value: boolean) => $(id).setAttribute('aria-pressed', String(value));
 set('calm', matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -43,14 +50,27 @@ renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.45;
 renderer.setSize(strip.width, strip.height, false);
 $('stage').append(renderer.domElement);
-const line = GENERALS.map((g, i) => {
+const line: Figure[] = GENERALS.map((g, i) => {
   const name = i === OWN ? 'Peleryna i rękawice' : g.name;
   who.add(new Option(name, String(i)));
   if (i < 8) $('names').append(Object.assign(document.createElement('span'), { textContent: name }));
   const figure = new Figure(art, i, false);
   scene.add(figure.root);
+  const crate = bake(group(put(box(0.62, 0.4, 0.44, '#a9743c'), 0, 0, 0), put(box(0.64, 0.07, 0.46, '#7d5228'), 0, 0.12, 0), put(box(0.64, 0.07, 0.46, '#7d5228'), 0, -0.12, 0)));
+  figure.load.add(crate);
+  const club = bake(group(put(tube(0.04, 0.05, 0.62, '#7d5228'), 0, 0.3, 0), put(box(0.16, 0.16, 0.3, '#8f97a6', 'shiny'), 0, 0.62, 0)));
+  club.name = 'club';
+  figure.palms[0].add(club);
   return figure;
 });
+const plain = [...line];
+/** Z garłaczem w ręku. Powstają dopiero przy strzale. */
+const armed: Figure[] = [];
+function arm(on: boolean) {
+  if (on && !armed.length) for (const i of GENERALS.keys()) scene.add((armed[i] = new Figure(art, i)).root);
+  for (const figure of [...plain, ...armed]) figure.root.visible = false;
+  line.splice(0, line.length, ...(on ? armed : plain));
+}
 
 function pose(person: Figure, t: number, dt: number) {
   const root = person.root;
@@ -78,7 +98,7 @@ function pose(person: Figure, t: number, dt: number) {
     root.position.z = -0.75 * lie;
     motion = { kind: 'pushup', at };
   }
-  const v = length ? 0 : mode === 'idle' ? 0 : mode === 'start' ? Math.min(1, t / 0.19) : mode === 'stop' ? Math.min(1, Math.max(0, (0.25 - t) / 0.19)) : 1;
+  const v = length ? 0 : mode === 'idle' ? 0 : mode === 'carry' ? 0.6 : mode === 'start' ? Math.min(1, t / 0.19) : mode === 'stop' ? Math.min(1, Math.max(0, (0.25 - t) / 0.19)) : 1;
   const tick = t * TICKS_PER_SECOND;
   const hit = ['light', 'heavy', 'rear', 'sideHit', 'stun'].includes(mode) ? hitAt({
     x: mode === 'sideHit' ? 1 : 0, z: mode === 'sideHit' ? 0 : mode === 'rear' ? 1 : -1,
@@ -88,15 +108,19 @@ function pose(person: Figure, t: number, dt: number) {
   // Cel przeskakuje z lewej na prawo, a potem za plecy, tak jak przy zmianie rywala w grze.
   root.updateWorldMatrix(true, false);
   person.look = mode === 'look' && t > 0.1 && t < 2.3 ? root.localToWorld(new T.Vector3(t < 0.9 ? 3 : -3, t < 0.9 ? 2.4 : 1.2, t < 0.9 ? 2 : t < 1.6 ? 1.6 : -0.4)) : null;
+  const act = HANDS[mode] && t <= length! ? { kind: HANDS[mode], since: t - leadOf(mode), lead: leadOf(mode) } : undefined;
+  const carry = mode === 'carry' || (mode === 'lift' && t > 0) || (mode === 'heave' && t < LEAD) ? CARRY : null;
+  const club = person.palms[0].getObjectByName('club');
+  if (club) club.visible = mode === 'swing' || (mode === 'throw' && t < LEAD);
   const stunLeft = mode === 'stun' ? Math.max(0, 36 - tick) : 0;
-  person.pose({ motion, hit, mood: face ? { kind: mode as Mood, power: t < length! + 0.25 ? 1 : 0 } : undefined, stunLeft, speed: speed * v, sideSpeed: 0, loaded: false, slope: 0, charging: false, stunned: stunLeft > 0, stack: [], calm, time: t * 1000, dt });
+  person.pose({ motion, hit, act, carry, mood: face ? { kind: mode as Mood, power: t < length! + 0.25 ? 1 : 0 } : undefined, stunLeft, speed: speed * v, sideSpeed: 0, loaded: mode === 'shoot' && t <= 0, slope: 0, charging: false, stunned: stunLeft > 0, stack: [], calm, time: t * 1000, dt });
 }
 
 // Rozbieg przed pierwszą klatką biegu i hamowania. Startujemy z tego samego miejsca w cyklu.
 function reset(person: Figure) {
   person.pose({ speed: 0, sideSpeed: 0, loaded: false, slope: 0, charging: false, stunned: false, stack: [], time: 0, dt: 2 });
   pose(person, 0, 0);
-  if (mode === 'run' || mode === 'stop') for (let i = 0; i < 120; i++) pose(person, -1, 2 * cycle / 120);
+  if (mode === 'run' || mode === 'stop' || mode === 'carry') for (let i = 0; i < 120; i++) pose(person, -1, 2 * cycle / 120);
 }
 function row() {
   const last = Math.max(7, +who.value);
@@ -125,7 +149,7 @@ function frames() {
   actor.root.rotation.y = side ? Math.PI / 2 : 0;
   actor.root.position.x = 0;
   const near = pressed('near');
-  const size = near ? 0.42 : mode === 'jump' ? 1.58 : duration[mode] ? 1.28 : 1;
+  const size = near ? 0.42 : mode === 'jump' || mode === 'carry' || mode === 'lift' || mode === 'heave' ? 1.58 : duration[mode] ? 1.28 : 1;
   camera.top = 1.6 * size;
   camera.bottom = -camera.top;
   camera.position.y = near ? 1.78 : 1.4 * size;
@@ -142,7 +166,7 @@ function frames() {
   let t = mode === 'blink' ? firstBlink(actor) : 0;
   const from = t;
   for (let i = 0; i < 8; i++) {
-    const until = from + (duration[mode] ? i * duration[mode]! / 7 : mode === 'run' ? i * cycle / 8 : i * 0.085);
+    const until = from + (duration[mode] ? i * duration[mode]! / 7 : mode === 'run' || mode === 'carry' ? i * cycle / 8 : i * 0.085);
     while (t < until) {
       const dt = Math.min(step, until - t);
       t += dt;
@@ -182,6 +206,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('#mode button'
     if (front(button.value)) set('side', false);
     else if (front(mode)) set('side', true);
     set('near', FACES.includes(button.value));
+    if ((mode === 'shoot') !== (button.value === 'shoot')) arm(button.value === 'shoot');
     mode = button.value;
     for (const other of document.querySelectorAll('#mode button')) other.setAttribute('aria-pressed', String(other === button));
     frames();

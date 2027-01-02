@@ -2,7 +2,7 @@
 
 Autor chce, żeby modele lepiej się ruszały. Poniżej jest, co widać dziś, co zrobić i w jakiej kolejności. Niczego nie trzeba kupować ani nagrywać. Modele są z brył składanych w kodzie, więc ruch też robimy w kodzie, bez plików z animacjami i bez nowych bibliotek.
 
-Na stronie są już [bieg](animacje/README.md) oraz [skok, upadek i wstawanie](animacje/skok/README.md), a do tego [reakcje na cios i ogłuszenie](animacje/cios/README.md). **Punkt 4 gotowy do oceny** · [głowa żyje](animacje/glowa/README.md). Punkt 5 jest w robocie.
+Na stronie są już [bieg](animacje/README.md) oraz [skok, upadek i wstawanie](animacje/skok/README.md), a do tego [reakcje na cios i ogłuszenie](animacje/cios/README.md). **Punkty 4 i 5 gotowe do oceny** · [głowa żyje](animacje/glowa/README.md) i [czynności rąk](animacje/rece/README.md).
 
 ## Stan przed rozpoczęciem prac
 

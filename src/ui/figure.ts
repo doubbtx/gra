@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { GENERALS, type General } from '../data/generals.ts';
 import { stackHeight } from '../sim/match.ts';
-import { bulletMesh, generalModel, HEAD_TOP, HIP, hatMesh, type GeneralModel } from './model.ts';
+import { bodyRadius, bulletMesh, generalModel, HEAD_TOP, HIP, hatMesh, type GeneralModel } from './model.ts';
 import { bake, ball, group, limb, put, tube } from './kit.ts';
-import { ANKLE, advance, armPose, legPose, motionLeg, motionPose, still, trunk, type Motion, type MotionPose, hitAt, hitPose, HIT_TICKS, type Hit, type Impact } from './moves.ts';
-import { NECK, rig } from './rig.ts';
+import { ANKLE, actLength, actPose, advance, armPose, elbowAt, shotPose, type Act, legPose, motionLeg, motionPose, still, trunk, type Motion, type MotionPose, hitAt, hitPose, HIT_TICKS, type Hands, type Hold, type Hit, type Impact } from './moves.ts';
+import { armPoints, NECK, SHOULDER, rig } from './rig.ts';
 import { applyFace, calmFace, mixMoods, type Mood, type Moods } from './face.ts';
 import { ahead, blinkAt, follow } from './gaze.ts';
+import { TICKS_PER_SECOND } from '../data/rules.ts';
 import { UNITS } from './yard.ts';
 
 const MAX_HATS = 40;
@@ -27,6 +28,12 @@ export type Pose = {
   calm?: boolean;
   /** Minigra sama ustawia prawą rękę, np. przy niesieniu. */
   holdRight?: boolean;
+  /** Zamach, rzut, pchnięcie, sięganie albo strzał. Zwykle z `Figure.actAt`. */
+  act?: Act | undefined;
+  /** Rzecz niesiona w obu rękach: środek i połowa szerokości, w metrach modelu. Kładzie się ją do `Figure.load`. */
+  carry?: Load | null;
+  /** Dłonie w danym miejscu, prawa i lewa. Tak się pracuje, trzyma karty i podnosi ręce na podium. */
+  hands?: Hands | undefined;
   /** Ruch w bok, w prawo dodatni. */
   sideSpeed: number;
   /** Ruch w stronę, w którą generał patrzy, ujemny to tyłem. Bez tego zakładamy, że idzie przodem. */
@@ -43,6 +50,8 @@ export type Pose = {
   dt: number;
 };
 
+export type Load = { y: number; z: number; half: number };
+
 /** Środek ciała nad podeszwami i grubość leżącego generała, w metrach. */
 const CENTRE = 1;
 const LYING = 0.6;
@@ -53,6 +62,11 @@ const HALF_TURN = Math.PI / 2;
 const GAZE = new THREE.Quaternion();
 const TILT = new THREE.Euler(0, 0, 0, 'YXZ');
 const SPOT = new THREE.Vector3();
+const TURN = new THREE.Quaternion();
+const [BONE, AIM] = [new THREE.Vector3(), new THREE.Vector3()];
+/** Dłoń jest trochę przed nadgarstkiem. */
+const PALM = 0.08;
+const GLOVE = 0.135;
 /** Każda figurka mruga w innym momencie. */
 let born = 0;
 
@@ -102,6 +116,38 @@ export class Figure {
     this.waist.add(upper);
     this.root.add(...legs, this.waist);
     this.joints = rig(this.model);
+    upper.add(this.load);
+    this.joints.arms.forEach(({ wrist }, i) => {
+      this.palms[i]!.position.z = PALM;
+      wrist.add(this.palms[i]!);
+    });
+  }
+
+  get general(): General {
+    return this.model.general;
+  }
+
+  /** Rzecz niesiona w obu rękach. Idzie razem z dłońmi. */
+  readonly load = new THREE.Group();
+  /** Środek prawej i lewej dłoni. Co tu leży, tego generał naprawdę się trzyma. */
+  readonly palms: readonly [THREE.Group, THREE.Group] = [new THREE.Group(), new THREE.Group()];
+  /** Jak mocno ręka trzyma się miejsca z `hands` albo `carry`, od 0 do 1. */
+  private readonly grasp = [0, 0];
+  private readonly held: Hold[] = [{ x: -0.6, y: 0.8, z: 0.4 }, { x: 0.6, y: 0.8, z: 0.4 }];
+  private done?: { kind: Act['kind']; tick: number; lead: number; far?: number | undefined };
+
+  /** Czynność, która dzieje się w tym ticku, a z `lead` dopiero za tyle ticków. */
+  act(kind: Act['kind'], tick: number, lead = 0, far?: number): void {
+    this.done = { kind, tick: tick + lead, lead, far };
+  }
+
+  actAt(now: number): Act | undefined {
+    if (!this.done) return undefined;
+    const { kind, tick, lead, far } = this.done;
+    const since = (now - tick) / TICKS_PER_SECOND;
+    // Pierwsza klatka bywa ułamek ticku przed zdarzeniem, a nowa partia zaczyna liczyć od zera.
+    if (since >= actLength(kind) || since < -(lead + 2) / TICKS_PER_SECOND) return (this.done = undefined);
+    return { kind, since: lead ? since : Math.max(0, since), lead: lead / TICKS_PER_SECOND, far };
   }
 
   private boots: THREE.Object3D[] | null = null;
@@ -233,7 +279,8 @@ export class Figure {
     armed.visible = this.gun && p.loaded;
     empty.visible = this.gun && !p.loaded;
     free.visible = !this.gun;
-    armed.rotation.x = -Math.atan(p.slope) * 0.8;
+    const shot = shotPose(p.act);
+    armed.rotation.x = -Math.atan(p.slope) * 0.8 - 0.5 * shot.kick;
 
     const calm = p.calm ?? this.reduced?.matches ?? false;
     const forward = p.forward ?? p.speed;
@@ -272,7 +319,8 @@ export class Figure {
       shoulder.rotation.set(arm.shoulder, 0, s * arm.out, 'ZXY');
       elbow.rotation.set(arm.elbow, s * arm.out, 0);
       wrist.rotation.x = arm.wrist;
-      if (!i) empty.rotation.x = armPose(t, power, back).shoulder * 0.38;
+      // Po strzale broń jest już pusta, ale przez chwilę jeszcze celuje.
+      if (!i) empty.rotation.x = armPose(t, power, back).shoulder * 0.38 * (1 - shot.aim) - 1.2 * shot.aim - 0.5 * shot.kick;
     }
 
     // Przy nagłym zatrzymaniu zachowaj kierunek rozpędu.
@@ -297,6 +345,8 @@ export class Figure {
       head.rotation.x += hit.nod;
       head.rotation.z += hit.tilt;
     }
+    if (!calm) this.waist.rotation.x -= 0.2 * shot.kick;
+    this.reach(p, calm, holdRight);
     // Grymas wyskakuje z uderzeniem, a puszcza później niż sam odrzut.
     this.liven(p, p.hit ? Math.min(1, 0.45 + p.hit.force * 0.6) * (1 - p.hit.at * 0.4) : 0);
     // Zachowaj rodzica i lokalne współrzędne czapki używane m.in. przez Zamianę.
@@ -328,6 +378,82 @@ export class Figure {
       hat.position.set(this.swayX * k * (1 + k) * 0.55 + Math.sin(i * 2.7) * 0.05, HEAD_TOP - NECK + 0.08 + (i + 1) * step, Math.cos(i * 1.9) * 0.04);
       hat.rotation.set(Math.sin(i * 2.1) * 0.07, Math.sin(i * 3.7) * 0.5, -this.swayX * k * 0.35 + Math.sin(i * 1.7) * 0.08);
     });
+  }
+
+  /** Dłonie idą tam, gdzie coś trzymają albo robią, a łokcie same się zginają. */
+  private reach(p: Pose, calm: boolean, holdRight: boolean): void {
+    const limp = Boolean(p.motion && p.motion.kind !== 'jump' && p.motion.kind !== 'land') || p.stunned || Boolean(p.stunLeft);
+    const act = p.act && !limp ? actPose(p.act) : null;
+    const { carry } = p;
+    if (act && !calm) {
+      this.waist.rotation.x += act.lean;
+      this.waist.rotation.y += act.twist;
+      this.joints.head.rotation.y -= act.twist * 0.7;
+      this.joints.head.rotation.x -= act.lean * 0.6;
+    }
+    const soft = 1 - Math.exp(-p.dt * 20);
+    for (const [i, { s }] of this.joints.arms.entries()) {
+      const want = limp ? null : carry ? { x: s * (carry.half + GLOVE * 0.75), y: carry.y, z: carry.z } : p.hands?.[i] ?? null;
+      const at = this.held[i]!;
+      // Po podniesieniu rzecz jest w rękach od razu, bo tak mówią zasady. Dopiero potem jedzie w górę.
+      const quick = carry && p.act?.kind === 'lift' ? 1 : soft;
+      if (want) {
+        const go = this.grasp[i]! < 0.02 ? 1 : soft;
+        for (const axis of ['x', 'y', 'z'] as const) at[axis] += (want[axis] - at[axis]) * go;
+        at.pitch = (at.pitch ?? 0) + ((want.pitch ?? 0) - (at.pitch ?? 0)) * go;
+      }
+      this.grasp[i] = this.grasp[i]! + ((want ? want.weight ?? 1 : 0) - this.grasp[i]!) * quick;
+      this.joints.arms[i]!.shoulder.scale.setScalar(1);
+      if (!i && (this.gun || holdRight)) continue;
+      // Gdy prawa trzyma broń, sięga lewa.
+      const mine = act && (act.both || i === (this.gun ? 1 : 0)) ? act : null;
+      const power = mine?.weight ?? 0;
+      const grasp = this.grasp[i]! < 0.01 ? 0 : this.grasp[i]!;
+      const weight = 1 - (1 - grasp) * (1 - power);
+      if (weight) this.place(i, [
+        // Dłonie na bokach skrzyni nie ściskają jej w trakcie ruchu.
+        at.x + (carry && mine?.both ? 0 : s * (mine?.hand[0] ?? 0) - at.x) * (power / weight),
+        at.y + ((mine?.hand[1] ?? 0) - at.y) * (power / weight),
+        at.z + ((mine?.hand[2] ?? 0) + PALM - at.z) * (power / weight),
+      ], weight, (at.pitch ?? 0) * grasp * (1 - power) + (mine?.pitch ?? 0), Boolean(mine && p.act?.far));
+    }
+    // Rzecz leży między dłońmi, więc przy podnoszeniu jedzie razem z nimi.
+    this.load.visible = Boolean(carry);
+    if (carry) {
+      const from = act?.both ? act : null;
+      const k = from?.weight ?? 0;
+      this.load.position.set(0, carry.y + ((from?.hand[1] ?? 0) - carry.y) * k, carry.z + ((from?.hand[2] ?? 0) + PALM - carry.z) * k);
+    }
+  }
+
+  /** Jedna ręka od barku do dłoni w danym miejscu. Dłoń nigdy nie wchodzi w brzuch. */
+  private place(i: number, [x, y, z]: [number, number, number], weight: number, pitch: number, stretch: boolean): void {
+    const { shoulder, elbow, wrist, s } = this.joints.arms[i]!;
+    const { general } = this.model;
+    const fat = general.girth;
+    // Fartuch odstaje od brzucha, więc liczy się do niego.
+    const wide = (h: number) => Math.max(bodyRadius(general, h), general.front === 'apron' && h < 1.15 ? 0.64 : 0) * fat;
+    const room = wide(y) + GLOVE + 0.02;
+    const out = Math.hypot(x, z);
+    if (y < NECK && out < room) [x, z] = [(x / (out || 1)) * room, (z / (out || 1)) * room];
+    const rest = armPoints(s, fat);
+    const from = [s * 0.41 * fat, SHOULDER, 0] as const;
+    BONE.set(rest.elbow[0] - from[0], rest.elbow[1] - from[1], rest.elbow[2]);
+    const upper = BONE.length();
+    const lower = Math.hypot(rest.hand[0] - rest.elbow[0], rest.hand[1] - rest.elbow[1], rest.hand[2] - rest.elbow[2]);
+    const reach = Math.hypot(x - from[0], y - from[1], z - PALM - from[2]);
+    const grow = stretch ? Math.max(1, reach / ((upper + lower) * 0.995)) : 1;
+    // Gdy dłoń idzie na drugą stronę, łokieć się podnosi, żeby przedramię przeszło nad brzuchem, a nie przez niego.
+    const pole = -0.35 + 1.6 * Math.min(1, Math.max(0, (0.34 - s * x) / 0.3));
+    const bent = elbowAt(from, [from[0] + (x - from[0]) / grow, from[1] + (y - from[1]) / grow, (z - PALM) / grow], upper, lower, [s, pole, -0.25]);
+    shoulder.scale.setScalar(grow);
+    const first = new THREE.Quaternion().setFromUnitVectors(BONE.normalize(), AIM.set(bent.elbow[0] - from[0], bent.elbow[1] - from[1], bent.elbow[2] - from[2]).normalize());
+    BONE.set(rest.hand[0] - rest.elbow[0], rest.hand[1] - rest.elbow[1], rest.hand[2] - rest.elbow[2]).normalize();
+    AIM.set(bent.hand[0] - bent.elbow[0], bent.hand[1] - bent.elbow[1], bent.hand[2] - bent.elbow[2]).normalize();
+    const both = new THREE.Quaternion().setFromUnitVectors(BONE, AIM);
+    shoulder.quaternion.slerp(first, weight);
+    elbow.quaternion.slerp(TURN.copy(first).invert().multiply(both), weight);
+    wrist.quaternion.slerp(both.invert().multiply(GAZE.setFromEuler(TILT.set(pitch, 0, 0))), weight);
   }
 
   private slump(amount: number, hip: number, holdRight: boolean): void {

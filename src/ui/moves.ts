@@ -175,3 +175,84 @@ export function hitPose(hit: Hit | undefined, stunLeft: number, calm: boolean) {
   const forward = hit?.forward ?? 0;
   return { hip: -0.145 * slump, pitch: body * forward, roll: -body * side, nod: head * forward, tilt: -head * side, slump };
 }
+
+/** Czynność rąk. `since` to sekundy od uderzenia, przed nim ujemne. `lead` to czas na zebranie się, jeśli gra daje go z góry. */
+export type Act = { kind: 'swing' | 'throw' | 'heave' | 'shove' | 'reach' | 'lift' | 'shoot'; since: number; lead?: number; /** Dokąd ma sięgnąć dłoń przy pchnięciu, gdy zasady są dłuższe od ręki. Ręka rośnie wtedy jak w kreskówce. */ far?: number | undefined };
+type Point = readonly [x: number, y: number, z: number];
+/** Nadgarstek lewej dłoni w układzie modelu, od podeszew. U prawej x zmienia znak. */
+type Move = {
+  /** Która ręka: prawa albo obie. */
+  both?: boolean;
+  gather: Point;
+  strike: Point;
+  /** Dokąd dłoń idzie jeszcze po uderzeniu, z rozpędu. */
+  after: Point;
+  /** Ile sekund trwa ten rozpęd i ile powrót. */
+  follow: number;
+  back: number;
+  /** Pochylenie i skręt tułowia oraz obrót tego, co jest w dłoni: przy zebraniu się, uderzeniu i po nim. */
+  lean: Point;
+  twist: Point;
+  pitch: Point;
+};
+const ACTS: Readonly<Record<Exclude<Act['kind'], 'shoot'>, Move>> = {
+  swing: { gather: [0.62, 1.78, -0.16], strike: [0.3, 1.3, 0.74], after: [0.24, 0.9, 0.78], follow: 0.09, back: 0.24, lean: [-0.13, 0.17, 0.27], twist: [-0.32, 0.2, 0.34], pitch: [-0.9, 0.75, 1.5] },
+  throw: { gather: [0.66, 1.58, -0.3], strike: [0.42, 1.72, 0.52], after: [0.22, 1.1, 0.8], follow: 0.12, back: 0.25, lean: [-0.15, 0.12, 0.26], twist: [-0.38, 0.14, 0.32], pitch: [-0.7, 0.3, 1.2] },
+  heave: { both: true, gather: [0.4, 1.92, -0.12], strike: [0.34, 1.82, 0.5], after: [0.32, 1.22, 0.78], follow: 0.11, back: 0.22, lean: [-0.17, 0.16, 0.28], twist: [0, 0, 0], pitch: [0, 0, 0] },
+  shove: { both: true, gather: [0.4, 1.1, 0.52], strike: [0.25, 1.24, 0.8], after: [0.25, 1.2, 0.8], follow: 0.08, back: 0.18, lean: [-0.12, 0.24, 0.21], twist: [0, 0, 0], pitch: [0, 0, 0] },
+  reach: { gather: [0.5, 1.0, 0.5], strike: [0.26, 0.9, 0.78], after: [0.26, 0.9, 0.76], follow: 0.07, back: 0.22, lean: [0, 0.24, 0.2], twist: [0, 0.16, 0.12], pitch: [0, 0, 0] },
+  lift: { both: true, gather: [0.46, 0.9, 0.5], strike: [0.34, 0.78, 0.72], after: [0.34, 1.05, 0.76], follow: 0.07, back: 0.2, lean: [0.1, 0.38, 0.12], twist: [0, 0, 0], pitch: [0, 0, 0] },
+};
+const SHOOT = 0.42;
+export const actLength = (kind: Act['kind']): number => (kind === 'shoot' ? SHOOT : ACTS[kind].follow + ACTS[kind].back);
+const between = (a: Point, b: Point, t: number): [number, number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+/**
+ * Trzy fazy: zebranie się, uderzenie i powrót. Uderzenie wypada dokładnie w chwili `since` równej 0, także gdy gra
+ * zgłasza je bez ostrzeżenia: wtedy zebrania się nie ma, bo zasady nie mogą na nie czekać.
+ * `weight` mówi, jak mocno ręka słucha tego ruchu, a nie kroku.
+ */
+export function actPose({ kind, since, lead = 0, far }: Act) {
+  if (kind === 'shoot' || since < -lead || since >= actLength(kind)) return null;
+  const base = ACTS[kind];
+  const move = far ? { ...base, strike: [base.strike[0], base.strike[1], far] as const, after: [base.after[0], base.after[1], far] as const } : base;
+  const blow = Math.min(0.08, lead * 0.45);
+  const early = since < 0;
+  const weight = early ? span(since, -lead, -lead * 0.45) : 1 - span(since, move.follow, actLength(kind));
+  const t = early ? clip(1 + since / blow) ** 2 : span(since, 0, move.follow);
+  const [from, to] = early ? (['gather', 'strike'] as const) : (['strike', 'after'] as const);
+  const step = (turn: Point) => (early ? turn[0] + (turn[1] - turn[0]) * t : turn[1] + (turn[2] - turn[1]) * t) * weight;
+  return { both: move.both ?? false, weight, hand: between(move[from], move[to], t), lean: step(move.lean), twist: step(move.twist), pitch: step(move.pitch) };
+}
+
+/** Środek dłoni w układzie modelu, od podeszew, +X to lewa strona generała. `pitch` obraca to, co trzyma, a `weight` to siła uchwytu. */
+export type Hold = { x: number; y: number; z: number; pitch?: number; weight?: number };
+export type Hands = readonly [Hold | null, Hold | null];
+/** Prawa dłoń w tym miejscu i lewa po drugiej stronie. */
+export const pair = (x: number, y: number, z: number, weight = 1): Hands => [{ x: -x, y, z, weight }, { x, y, z, weight }];
+/** Pięści w górze. Podskakują na zmianę, a przy ograniczonym ruchu stoją. */
+export function cheer(seconds: number, calm = false, weight = 1): Hands {
+  const wave = calm ? 0 : Math.sin(seconds * 9) * 0.1;
+  return [{ x: -0.62, y: 1.9 + wave, z: 0.12, weight }, { x: 0.62, y: 1.9 - wave, z: 0.12, weight }];
+}
+
+/** Odrzut po strzale. `aim` trzyma lufę w górze, dopóki pusta ręka nie opadnie, a `kick` podrywa ją i cofa tułów. */
+export function shotPose(act: Act | undefined) {
+  if (act?.kind !== 'shoot' || act.since < 0 || act.since >= SHOOT) return { aim: 0, kick: 0 };
+  return { aim: 1 - span(act.since, 0.13, SHOOT), kick: pulse(act.since, -0.02, 0.035, 0.24) };
+}
+
+/** Dwa sztywne odcinki od barku do nadgarstka. `pole` to strona, w którą wystaje łokieć. Za dalekiego miejsca ręka nie dosięga, tylko pokazuje w jego stronę. */
+export function elbowAt(shoulder: Point, hand: Point, upper: number, lower: number, pole: Point): { elbow: Point; hand: Point } {
+  const gap = between([0, 0, 0], [hand[0] - shoulder[0], hand[1] - shoulder[1], hand[2] - shoulder[2]], 1);
+  const far = Math.hypot(...gap) || 1e-6;
+  const d = Math.min((upper + lower) * 0.995, Math.max(Math.abs(upper - lower) + 0.02, far));
+  const dir = gap.map((n) => n / far) as [number, number, number];
+  const along = (upper * upper - lower * lower + d * d) / (2 * d);
+  const out = Math.sqrt(Math.max(0, upper * upper - along * along));
+  const dot = pole[0] * dir[0] + pole[1] * dir[1] + pole[2] * dir[2];
+  const side = pole.map((n, i) => n - dir[i]! * dot) as [number, number, number];
+  const size = Math.hypot(...side) || 1;
+  const at = (i: 0 | 1 | 2) => shoulder[i] + dir[i] * along + (side[i] / size) * out;
+  return { elbow: [at(0), at(1), at(2)], hand: [shoulder[0] + dir[0] * d, shoulder[1] + dir[1] * d, shoulder[2] + dir[2] * d] };
+}

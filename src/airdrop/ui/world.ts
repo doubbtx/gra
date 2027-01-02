@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Look } from '../../game/shell.ts';
 import { Art, Figure } from '../../ui/figure.ts';
+import { cheer, pair, type Hands } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
 import { LOOK, WEATHER } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
@@ -14,7 +15,6 @@ type Bit = { p: THREE.Vector3; v: THREE.Vector3; fall: number; grow: number; lif
 type Man = {
   root: THREE.Group;
   figure: Figure;
-  arm: THREE.Object3D | undefined;
   hat: THREE.Object3D | undefined;
   pack: THREE.Object3D;
   canopy: THREE.Group;
@@ -148,7 +148,7 @@ export class World {
       root.add(lean, canopy);
       root.scale.setScalar(SIZE);
       this.scene.add(root);
-      return { root, figure, arm: figure.root.getObjectByName('arm'), hat: figure.root.getObjectByName('hat'), pack, canopy, pitch: 0, roll: 0, spin: 0, spread: 0, kick: 0 };
+      return { root, figure, hat: figure.root.getObjectByName('hat'), pack, canopy, pitch: 0, roll: 0, spin: 0, spread: 0, kick: 0 };
     });
     this.jump = -1;
     this.bits.length = 0;
@@ -274,12 +274,10 @@ export class World {
     lean.rotation.set(man.pitch + man.spin, facing, man.roll + man.spin * 0.4 + (hanging ? Math.sin(time / 420 + id) * 0.07 : 0));
     const bounce = p.how === 'down' && p.inside && state.phase !== 'over' ? Math.abs(Math.sin(time / 190 + id)) * 0.45 : 0;
     lean.position.y = bounce;
-    figure.pose({ mood: tumbling ? { kind: 'fear' } : bounce ? { kind: 'joy' } : undefined, loaded: false, speed: flying ? 2.2 : 0, sideSpeed: 0, slope: 0, charging: false, stunned: tumbling, stack: [], time: time + id * 300, dt });
-    if (man.arm) {
-      // Jedna pięść do przodu, jak na plakacie. Przy nurkowaniu ręka idzie wzdłuż ciała, a przy kopniaku na bok.
-      const reach = p.tugWhom >= 0 ? -1.9 + Math.sin(time / 45) * 0.4 : flying ? (p.diving ? 0.2 : -2.5 + Math.sin(time / 130 + id) * 0.12) : hanging ? -2.7 : bounce > 0 ? -2.6 : 0;
-      man.arm.rotation.x = reach;
-    }
+    // Jedna pięść do przodu, jak na plakacie. Przy nurkowaniu ręce idą wzdłuż ciała, kopiąc kogoś łapie się go oburącz, a pod czaszą trzyma linki.
+    const shake = Math.sin(time / 45) * 0.06;
+    const hands: Hands | undefined = p.tugWhom >= 0 ? pair(0.3, 1.72 + shake, 0.55) : flying ? (p.diving ? undefined : [{ x: -0.62, y: 1.94 + Math.sin(time / 130 + id) * 0.04, z: 0.1 }, null]) : hanging ? pair(0.46, 2.02, 0.06) : bounce > 0 ? cheer(time / 1000 + id) : undefined;
+    figure.pose({ hands, mood: tumbling ? { kind: 'fear' } : bounce ? { kind: 'joy' } : undefined, loaded: false, speed: flying ? 2.2 : 0, sideSpeed: 0, slope: 0, charging: false, stunned: tumbling, stack: [], time: time + id * 300, dt });
     if (man.kick > 0 && flying) lean.rotation.z += Math.sin(man.kick * Math.PI) * 1.5;
     pack.visible = !hanging && p.how !== 'down';
     // Na ziemi czasza opada za plecy i znika.
