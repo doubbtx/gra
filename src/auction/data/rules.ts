@@ -1,37 +1,49 @@
 /** Wszystkie liczby Przetargu. Ceny są w złotych, a czas w tickach. */
 export const TICKS_PER_SECOND = 60;
+const s = (seconds: number): number => Math.round(seconds * TICKS_PER_SECOND);
 
 export const RULES = {
-  minPlayers: 5,
+  minPlayers: 3,
   maxPlayers: 16,
-  crates: 6,
-  /** Ile jest czasu na przeczytanie kartek i szepty. Przy pierwszej skrzyni trochę więcej. */
-  showTicks: 6.5 * TICKS_PER_SECOND,
-  firstTicks: 9 * TICKS_PER_SECOND,
-  /** Tyle po uderzeniu młotka można jeszcze podnieść tabliczkę. Cena wtedy stoi. */
-  graceTicks: 75,
-  /** Otwarcie skrzyni: najpierw wieko, a po `lidTicks` widać, co było w środku. */
-  openTicks: 5 * TICKS_PER_SECOND,
-  lidTicks: 70,
+  rounds: 3,
   cash: 600,
-  startPrice: 20,
-  /** Cena rośnie o tyle złotych na sekundę, a do tego o tę część siebie. */
-  climb: 26,
-  growth: 0.2,
-  /** Tyle z ceny dostaje ten, kto odpadł ostatni. Dzięki temu opłaca się podbijać. */
-  cut: 0.1,
-  /** Ostatnia skrzynia liczy się razy tyle. */
-  last: 2,
-  candidates: 6,
-  /** Dwa buty na partię. Lecą `flyTicks`, a schylony ich unika. */
-  boots: 2,
+  /** Pakowanie. W pierwszej rundzie dłużej, bo trzeba przeczytać cztery kartki. Kończy się, gdy wszyscy zabiją wieko. */
+  packTicks: s(18),
+  firstPackTicks: s(28),
+  /** Oględziny dwóch cudzych skrzyń. Gdy nikt nie ma już czego sprawdzać, zostaje `enoughTicks`. */
+  lookTicks: s(12),
+  firstLookTicks: s(17),
+  enoughTicks: s(2.5),
+  /** Ile cudzych skrzyń naraz ogląda i licytuje każdy, i ile cech może sprawdzić. */
+  offers: 3,
+  looks: 3,
+  /** Łapówka dla magazyniera: jedna na całą partię. Pierwsze sprawdzenie każdego kupca wychodzi wtedy zgodnie z etykietą. */
+  bribes: 1,
+  /** Tyle skrzynia czeka na pierwszą ofertę, a potem tyle po każdym podbiciu. Cała licytacja nie trwa dłużej niż `bidTicks`. */
+  waitTicks: s(9),
+  goingTicks: s(4),
+  bidTicks: s(26),
+  /** Cena wywoławcza i podbicie jako część tego, co stoi na etykiecie, zaokrąglone do dziesiątek. */
+  opening: 0.2,
+  raise: 0.1,
+  /** Otwarcie skrzyń: najpierw wieka, a po `lidTicks` widać, co było w środku. */
+  openTicks: s(9.5),
+  lidTicks: 70,
+  /** Jeden but na partię. Leci `flyTicks`, a schylony go unika. Trafiony nie podbija przez `dazeTicks`. */
+  boots: 1,
   flyTicks: 58,
-  throwAgain: 40,
+  dazeTicks: s(5),
   duckTicks: 34,
   duckAgain: 100,
+  /** Skarb jest wart co najmniej `rich`, rzecz średnia co najmniej `fair`, a reszta to graty. */
+  rich: 350,
+  fair: 150,
 } as const;
 
-/** Cztery cechy skrzyni. Każdy gracz zna co skrzynię jedną. Numer cechy to miejsce w `traits` rzeczy. */
+/** Cztery cechy skrzyni. Numer cechy to miejsce w `traits` rzeczy. */
 export const TRAITS = ['weight', 'sound', 'origin', 'smell'] as const;
 export type Trait = (typeof TRAITS)[number];
-export const VALUES = [2, 3, 3, 3] as const;
+
+/** Co można zrobić jednym naciśnięciem. Do rozkazu idzie numer z tej listy, a obok niego numer rzeczy, kartki albo strony. */
+export const DEEDS = ['item', 'label', 'bribe', 'ready', 'check', 'raise', 'boot', 'duck'] as const;
+export type Deed = (typeof DEEDS)[number];

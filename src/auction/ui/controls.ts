@@ -1,50 +1,45 @@
-/** Spacja trzyma tabliczkę, S schyla, a mysz wybiera generała. */
+import { IDLE_INPUT, deed } from '../sim/auction.ts';
+import type { Input } from '../sim/types.ts';
+
+const RAISE = ['Digit1', 'Digit2', 'Digit3'];
+const PADS = ['Numpad1', 'Numpad2', 'Numpad3'];
+const BOOT = ['KeyQ', 'KeyW', 'KeyE'];
+const DUCK = ['KeyS', 'ArrowDown', 'ShiftLeft', 'ShiftRight'];
+
+/** Cyfry podbijają, litery pod nimi rzucają butem, S schyla, a Enter zabija wieko. Resztę robią przyciski na ekranie. */
 export class Controls {
-  private pressed: { duck: boolean; at: { x: number; y: number } | null } = { duck: false, at: null };
-  /** Gdzie jest mysz, żeby podświetlić generała pod nią. */
-  readonly pointer = { x: -1, y: -1 };
-  hold = false;
+  private queue: Input[] = [];
   active = false;
   onRelease: () => void = () => {};
 
-  constructor(surface: HTMLElement) {
+  constructor() {
     addEventListener('keydown', (e) => {
-      if (!this.active) return;
-      if (e.code === 'Space') {
-        e.preventDefault();
-        this.hold = true;
-      }
-      if (['KeyS', 'ArrowDown', 'ShiftLeft', 'ShiftRight'].includes(e.code) && !e.repeat) this.pressed.duck = true;
+      if (!this.active || e.repeat) return;
+      const raise = Math.max(RAISE.indexOf(e.code), PADS.indexOf(e.code));
+      if (raise >= 0) this.push(deed('raise', raise));
+      else if (BOOT.includes(e.code)) this.push(deed('boot', BOOT.indexOf(e.code)));
+      else if (DUCK.includes(e.code)) this.push(deed('duck'));
+      else if (e.code === 'Enter') this.push(deed('ready'));
     });
-    addEventListener('keyup', (e) => {
-      if (e.code === 'Space') this.hold = false;
-    });
-    addEventListener('pointermove', (e) => Object.assign(this.pointer, { x: e.clientX, y: e.clientY }));
-    surface.addEventListener('pointerdown', (e) => {
-      if (this.active && e.button === 0) this.pressed.at = { x: e.clientX, y: e.clientY };
-    });
+  }
+
+  /** Jeden rozkaz na tick, więc szybkie kliknięcia czekają w kolejce. */
+  push(input: Input): void {
+    if (this.active && this.queue.length < 4) this.queue.push(input);
+  }
+  next(): Input {
+    return this.queue.shift() ?? IDLE_INPUT;
   }
 
   capture(): void {}
-
   release(): void {
     this.active = false;
-    this.clear();
+    this.queue = [];
   }
-
   clear(): void {
-    this.hold = false;
-    this.pressed = { duck: false, at: null };
+    this.queue = [];
   }
-
   reset(): void {
-    this.clear();
-  }
-
-  /** Naciśnięcia od ostatniego pytania. Każde liczy się raz. */
-  presses(): { duck: boolean; at: { x: number; y: number } | null } {
-    const { pressed } = this;
-    this.pressed = { duck: false, at: null };
-    return pressed;
+    this.queue = [];
   }
 }

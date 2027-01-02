@@ -3,6 +3,7 @@ import { fits } from '../liar/sim/liar.ts';
 import type { SmuggleState } from '../smuggle/sim/types.ts';
 import { RULES as SMUGGLE } from '../smuggle/data/rules.ts';
 import { bottlePay, findPay, fineOf } from '../smuggle/sim/smuggle.ts';
+import { THINGS } from '../auction/data/things.ts';
 import type { AuctionState } from '../auction/sim/types.ts';
 import type { ParadeState } from '../parade/sim/types.ts';
 import { dutyOf } from '../parade/sim/parade.ts';
@@ -75,33 +76,27 @@ export const social = {
 
   auction: sheet<AuctionState>(
     [
-      col('Najlepszy zysk', 'Rekin biznesu', 'zł', { live: true }),
-      col('Podbijanie', 'Spekulant', 'zł'),
-      col('Zwrot', 'Łowca okazji', '%'),
-      col('Skrzynie', 'Kolekcjoner'),
-      col('Wydatki', undefined, 'zł'),
-      col('Wartość', 'Magazynier', 'zł'),
+      col('Najlepsza okazja', 'Rekin biznesu', 'zł', { live: true }),
+      col('Wciśnięty złom', 'Kanciarz', 'zł', { live: true }),
+      col('Sprzedaż', 'Spekulant', 'zł'),
+      col('Wykryte kłamstwa', 'Kontroler'),
+      col('Zakupy', 'Kolekcjoner', 'zł'),
+      col('Trafione buty', 'Szewc'),
     ],
     (s, rows) => {
-      for (const e of s.events)
-        if (e.type === 'open' && s.sale) {
-          const { price, winner } = s.sale,
-            r = rows[winner]!,
-            profit = e.value - price;
-          if (!r.get('bought') || profit > r.get('profit')) r.set('profit', profit);
-          r.add('bought');
-          r.add('paid', price);
-          if (price > 0) {
-            const rate = Math.round((profit * 100) / price);
-            if (!r.get('priced') || rate > r.get('rate')) r.set('rate', rate);
-            r.add('priced');
-          }
-        }
+      for (const e of s.events) {
+        if (e.type === 'check' && !e.fits) rows[e.player]!.add('caught');
+        if (e.type !== 'show') continue;
+        // Ile kupiec zarobił albo stracił na skrzyni. Strata kupca to sukces sprzedawcy.
+        s.players.forEach(({ deal }, seller) => {
+          if (deal.leader < 0) return;
+          const gain = THINGS[deal.item]!.value - deal.price;
+          if (gain > 0) rows[deal.leader]!.max('bargain', gain);
+          if (gain < 0) rows[seller]!.max('scam', -gain);
+        });
+      }
     },
-    (s, i, r) => {
-      const p = s.players[i]!;
-      return [r.get('bought') ? r.get('profit') : null, p.cuts, r.get('priced') ? r.get('rate') : null, p.won.length, r.get('paid'), p.goods];
-    },
+    (s, i, r) => [r.get('bargain') || null, r.get('scam') || null, s.players[i]!.earned, r.get('caught'), s.players[i]!.goods, s.players[i]!.hits],
   ),
 
   parade: sheet<ParadeState>(

@@ -172,7 +172,7 @@ export const PITCH: Readonly<Record<MinigameKey, string>> = {
   vip: 'Połowa pilnuje ministra, a połowa na niego poluje: z okna, tortem albo z bliska.',
   workshop: 'Każdemu brakuje innej części. Znajdź ją, wygrzeb ze złomu albo wykręć koledze.',
   airdrop: 'Otwórz spadochron najniżej ze wszystkich, ale nie za nisko. I uważaj na gęsi.',
-  auction: 'Licytuj skrzynie w ciemno. Każdy wie o nich co innego i nikt nie musi mówić prawdy.',
+  auction: 'Zapakuj kaczki, napisz „Silnik do czołgu” i wciśnij to koledze. On robi to samo.',
   corporal: 'Wymknij się nocą po skrzynki. Gdy kapral świeci latarką, ani drgnij.',
   liar: 'Połóż trzech szeregowych, przysięgnij, że to generałowie, i nie mrugnij.',
   bomb: 'Czytaj drobny druk, zanim przetniesz kabel.',

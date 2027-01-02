@@ -39,7 +39,7 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `vip` | Zamach na ministra | Jedni go pilnują, drudzy zdejmują z okna, bombą albo z bliska |
 | `workshop` | Warsztat | Składanie pojazdu z kradzieżą części |
 | `airdrop` | Desant | Kto najniżej otworzy spadochron |
-| `auction` | Przetarg | Licytacja skrzyń z szeptami |
+| `auction` | Przetarg | Pakowanie skrzyń, kłamanie na etykiecie i licytowanie cudzych |
 | `corporal` | Kapral patrzy | Nocne skradanie po skrzynki |
 | `junk` | Chowany w graty | Prop hunt: graty wynoszą łup oknem, dwie osoby pilnują |
 | `liar` | Kłamca | Karty, „Sprawdzam!” i rewolwer |
@@ -62,6 +62,7 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `npm run sim:net -- --only swap` | Ta sama minigra przez udawane, słabe łącze |
 | `npm run server` | Serwer pokoi na porcie 8787. Z nim działa „Zagraj ze znajomymi” |
 | `npm run build` | Strony do `dist/`. Listę ma `scripts/build.ts` |
+| `bash scripts/films.sh <pusty-katalog> [minigra…]` | Film z gry na kartę z zasadami, `public/films`. Powtórz po zmianie wyglądu minigry, tak samo jak zdjęcie (`scripts/photos.sh`) |
 | `node scripts/shots.cjs …` | Zrzuty z wybranych sekund jednej minigry. Opis jest w pliku. Adres z `?players=16` otwiera samą minigrę w tyle osób |
 
 Każde wypchnięcie na główną gałąź wystawia grę na https://doubbtx.github.io/gra/, po testach. Strona i repo są publiczne. **Serwer pokoi wdraża się osobno** po każdej zmianie w `net`, `sim`, `data` albo `server`, inaczej nikt nie wejdzie do pokoju (`docs/HANDOFF.md`).

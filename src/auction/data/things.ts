@@ -1,3 +1,5 @@
+import { RULES } from './rules.ts';
+
 /** Skąd wziąć bryłę: z walizki Przemytu, z części Warsztatu albo własną, z `ui/models.ts`. */
 export type Shape = { smuggle: string } | { workshop: string } | { own: string };
 
@@ -38,7 +40,27 @@ export const THINGS: readonly Thing[] = [
   { key: 'duck', name: 'Kaczki bojowe', value: 20, traits: [LIGHT, QUIET, GDR, MOTH], shape: { smuggle: 'duck' } },
   { key: 'book', name: 'Regulamin, 200 sztuk', value: 0, traits: [HEAVY, QUIET, HOME, MOTH], shape: { smuggle: 'book' } },
   { key: 'seat', name: 'Deska klozetowa, używana', value: 10, traits: [LIGHT, QUIET, GDR, GREASE], shape: { smuggle: 'seat' } },
-  { key: 'sleeper', name: 'Szeregowy, śpi od maja', value: -60, traits: [HEAVY, QUIET, HOME, FOOD], shape: { own: 'sleeper' } },
+  { key: 'sleeper', name: 'Szeregowy, śpi od maja', value: -60, traits: [HEAVY, QUIET, HOME, MOTH], shape: { own: 'sleeper' } },
   { key: 'mine', name: 'Mina, chyba rozbrojona', value: -120, traits: [HEAVY, QUIET, USSR, GREASE], shape: { own: 'mine' } },
   { key: 'waste', name: 'Beczka „Nie otwierać”', value: -150, traits: [HEAVY, SLOSH, GDR, GREASE], shape: { own: 'waste' } },
 ];
+
+/** 0 to skarb, 1 rzecz średnia, a 2 grat. Każdy dostaje jeden skarb, jedną rzecz średnią i dwa graty. */
+export const tierOf = (item: number): number => (THINGS[item]!.value >= RULES.rich ? 0 : THINGS[item]!.value >= RULES.fair ? 1 : 2);
+export const TIERS: readonly (readonly number[])[] = [0, 1, 2].map((tier) => THINGS.flatMap((_, i) => (tierOf(i) === tier ? [i] : [])));
+
+/** Ile cech dwie rzeczy mają takich samych. */
+export const alike = (a: number, b: number): number => THINGS[a]!.traits.filter((v, k) => v === THINGS[b]!.traits[k]).length;
+
+/** Taniej niż za tyle nikt nie udaje, bo nie ma po co. */
+const WORTH_FAKING = 250;
+
+/**
+ * Jakie etykiety można przybić do danej rzeczy: prawdziwą, a potem dwa skarby i jedną rzecz średnią, które najmniej się od niej różnią.
+ * Zawsze te same, więc z czasem wiadomo, co się pod czym chowa.
+ */
+export const LABELS: readonly (readonly number[])[] = THINGS.map((_, item) => {
+  const like = (tier: readonly number[], count: number) =>
+    tier.filter((i) => i !== item && THINGS[i]!.value >= WORTH_FAKING).sort((a, b) => alike(b, item) - alike(a, item) || THINGS[b]!.value - THINGS[a]!.value).slice(0, count);
+  return [item, ...like(TIERS[0]!, 2), ...like(TIERS[1]!, 1)];
+});

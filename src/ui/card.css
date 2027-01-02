@@ -58,6 +58,19 @@
   object-fit: cover;
   background: var(--ink);
 }
+.front video {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  width: 728px;
+  height: 452px;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.front video.on {
+  opacity: 1;
+}
 .front figcaption {
   position: absolute;
   left: 20px;

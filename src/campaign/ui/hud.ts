@@ -1,7 +1,7 @@
 import { printHtml, restHtml, titleSize, turnPrint } from './brief.ts';
 import { Front, type Hook } from './front.ts';
 import { GENERALS } from '../../data/generals.ts';
-import { photoOf } from '../../game/photos.ts';
+import { photoOf, playFilm } from '../../game/photos.ts';
 import { plain } from '../../ui/plain.ts';
 import { MINIGAMES } from '../data/minigames.ts';
 import { CAMPAIGN } from '../data/rules.ts';
@@ -271,6 +271,7 @@ export class Hud {
         if (!photo.isConnected) return;
       }
     } else show(state.minigame);
+    playFilm(photo, MINIGAMES[state.minigame]!.key);
     find('.rest').innerHTML = restHtml(state.minigame);
     this.card.insertAdjacentHTML('beforeend', `<div class="shelf"></div>
       ${online ? `<div class="crowd"><ul>${cast.map((general) => `<li hidden style="--c:${GENERALS[general]!.uniform}"><img src="${this.art.heads[general]}" alt="${plain(GENERALS[general]!.name)}" width="50" height="50"></li>`).join('')}</ul><p class="ready"></p></div>` : ''}

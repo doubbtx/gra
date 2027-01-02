@@ -108,7 +108,7 @@ for (const [key, press, there, elsewhere] of [
   ['bomb', 'act', { part: 2, value: -4, bomb: 1 }, { part: 0, value: 3, bomb: 0 }],
   ['bomb', 'prank', { what: 2, whom: 3 }, { what: 0, whom: 1 }],
   ['junk', 'act', { lookX: 0, lookY: 1, tilt: -0.4 }, { lookX: 1, lookY: 0, tilt: 0 }],
-  ['auction', 'act', { aim: 3, claim: 2 }, { aim: 1, claim: 0 }],
+  ['auction', 'act', { what: 4, which: 6 }, { what: 5, which: 1 }],
   ['one-bullet', 'fire', { lookX: 0, lookY: 1, slope: 0.5 }, { lookX: 1, lookY: 0, slope: 0 }],
 ] as const) {
   test(`${key}, ${press}: spóźnione kliknięcie działa tam, gdzie gracz wtedy celował`, () => {

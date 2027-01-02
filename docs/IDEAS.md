@@ -5,7 +5,7 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Projekt | Stan |
 |---|---|
 | Wykończenia dziewięciu pozostałych mocy w Nadgenerałach | Zatwierdzone 29 grudnia, po pograniu |
-| Przetarg „Wciśnij mi złom” (zamiast Przetargu), Artyleria na ślepo | Autor się zgodził 2 stycznia |
+| Artyleria na ślepo | Autor się zgodził 2 stycznia |
 | Dziwna runda, zakłady, Drezyna (zamiast Petardy) | Autor się zgodził 2 stycznia |
 | Desant: za mało spadochronów | Zaproponowane 2 stycznia, czeka na „tak” |
 | Wielka ucieczka, Złoty interes, Poczta wojskowa | Autorowi się podobają. Rozpisane niżej, na później |
@@ -67,7 +67,6 @@ Dziś każdy przez 20 sekund spada sam, a liczy się jedno wciśnięcie spacji.
 
 | Propozycja | Ocena |
 |---|---|
-| Przetarg „Wciśnij mi złom” | **Brać.** Oszukujesz konkretną osobę, a ona to pamięta w następnej rundzie. Zamiast obecnego Przetargu, który znudził się po dwóch partiach. Uprościć: jedna inspekcja, jedna sztuczka, bez zapasów na całą partię |
 | Artyleria na ślepo | Najlepszy z czterech polubionych: chowanie się, podsłuch i strzał w jednym |
 | Wielka ucieczka | Dobry, ale najwięcej pracy |
 | Złoty interes | Dobry. Ryzyko widać na linie dźwigu |
@@ -75,10 +74,6 @@ Dziś każdy przez 20 sekund spada sam, a liczy się jedno wciśnięcie spacji.
 | Wielki przekręt | Warty rozwinięcia: oszukujesz, gdy sędzia nie patrzy |
 | Napad na bank | Po przeróbce Chowanego i przy Kapralu byłoby to trzecie wynoszenie łupu |
 | Katapulta, Minister finansów, Ryby głosu nie mają, Ostatnia promocja | Nie. Katapulta to Golf, reszta to granie obok siebie |
-
-## [Przetarg · Wciśnij mi złom](PRZETARG.md)
-
-Każdy pakuje i sprzedaje własną skrzynię oraz licytuje cudze. Trzy rundy, wygra największy majątek. Do prototypu po decyzji autora.
 
 ## Artyleria na ślepo (strzelanie i nasłuch)
 

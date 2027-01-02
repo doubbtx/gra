@@ -13,7 +13,7 @@ Najłatwiej wzorować się na Desancie (`src/airdrop/`). Menu, pauzę, wyniki i 
 3. `src/<nazwa>/ui/`: `main.ts` z funkcją typu `OpenMinigame`, świat, napisy, sterowanie, dźwięk.
 4. `<nazwa>/index.html` i wpis w `scripts/build.ts`.
 5. `src/net/games.ts`: zasady dla serwera.
-6. `src/campaign/data/minigames.ts`: nazwa, opis i `kind`, czyli rodzaj, którego pilnuje losowanie. Do tego jedno zdanie na kartę w `PITCH` (`src/campaign/data/texts.ts`) i zdjęcie `public/photos/<klucz>.webp`: scenę i kadr dopisz w `scripts/photos.sh`.
+6. `src/campaign/data/minigames.ts`: nazwa, opis i `kind`, czyli rodzaj, którego pilnuje losowanie. Do tego jedno zdanie na kartę w `PITCH` (`src/campaign/data/texts.ts`) i zdjęcie `public/photos/<klucz>.webp`: scenę i kadr dopisz w `scripts/photos.sh`. Karta pokazuje też siedem sekund gry z `public/films/<klucz>.mp4`: wiersz dopisz w `scripts/films.sh` i wybierz chwilę, w której najwięcej się dzieje.
 7. `src/campaign/data/shop.ts`: rzecz do kupienia.
 8. `src/game/main.ts`: otwieranie.
 9. `src/ui/pads.ts`: przyciski na telefon. Z tego spisu korzysta też karta z zasadami i strona samej minigry, więc dopisz najprostszy układ.

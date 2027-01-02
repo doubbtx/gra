@@ -8,7 +8,6 @@ export const NARRATOR_LINES = {
   airdrop: ['Skaczemy z samolotu do oprysków. Spadochron otwieramy dla siebie, a nie dla rodziny.'],
   airdropEnd: ['Ostatni skok. Lądowanie w dziurze nie zwalnia z pracy.'],
   auction: ['Przetarg uważam za uczciwy. Kto rzuci butem, ten wraca bez buta.'],
-  auctionEnd: ['Ostatnia skrzynia, liczona podwójnie. Zwrotów nie przyjmujemy.'],
   corporal: ['Po ciszy nocnej nikt nie wychodzi. Dla mnie dwie butelki.'],
   corporalEnd: ['Kapral robi się nerwowy. Ja też, bo sklep zamykają.'],
   junk: ['Inwentaryzacja magazynu. Kto się rusza, tego skreślam z listy.'],

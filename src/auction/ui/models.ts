@@ -108,7 +108,7 @@ export function crateModel(): { root: THREE.Group; lid: THREE.Group } {
     ...[-1, 1].flatMap((x) => [-1, 1].map((z) => put(box(0.16, h + 0.04, 0.16, LOOK.plank), (x * w) / 2, h / 2, (z * d) / 2))),
     ...[-0.45, 0.45].map((x) => put(box(0.2, 0.14, d + 0.2, LOOK.plank), x, -0.07, 0)),
   ));
-  root.add(put(sign(1.15, 0.34, LOOK.crate, LOOK.ink, [[TEXTS.stamp, 0.52]], false), 0, 0.68, d / 2 + 0.045, 0, 0, -0.05));
+  root.add(put(sign(1.05, 0.2, LOOK.crate, LOOK.ink, [[TEXTS.stamp, 0.62]], false), 0, 0.14, d / 2 + 0.045));
   const lid = bake(group(...[-0.42, 0, 0.42].map((z) => put(box(w + 0.16, 0.08, 0.38, LOOK.crate), 0, 0, z)), ...[-0.6, 0.6].map((x) => put(box(0.16, 0.07, d + 0.1, LOOK.plank), x, 0.07, 0))));
   return { root, lid };
 }
@@ -139,9 +139,13 @@ export function clerkModel(): { root: THREE.Group; arm: THREE.Group } {
   return { root, arm };
 }
 
-/** Ława z zielonym suknem, za którą stoją generałowie, w kawałkach ustawionych w łuk. */
-export function tableModel(seats: readonly { x: number; z: number; turn: number }[]): THREE.Group {
-  return bake(group(...seats.map(({ x, z, turn }) => put(group(put(box(1.92, 0.08, 0.78, LOOK.cloth), 0, 0.86, 0.82), put(box(1.92, 0.8, 0.06, LOOK.cloth), 0, 0.46, 1.2), put(box(1.92, 0.07, 0.075, LOOK.clothTrim), 0, 0.8, 1.21), put(box(1.92, 0.05, 0.07, LOOK.clothTrim), 0, 0.12, 1.21)), x, 0, z, 0, turn))), { vary: 0.02 });
+/** Podest sprzedawców i wyższa ława z tyłu, obie przykryte suknem. */
+export function benchModel(stand: { y: number; z: number }, back: { y: number; z: number }): THREE.Group {
+  const step = ({ y, z }: { y: number; z: number }, w: number, d: number) => [
+    put(box(w, 0.1, d, LOOK.cloth), 0, y - 0.05, z), put(box(w, y - 0.1, 0.1, LOOK.cloth), 0, (y - 0.1) / 2, z + d / 2 - 0.06),
+    put(box(w + 0.06, 0.1, 0.1, LOOK.clothTrim), 0, y - 0.05, z + d / 2), put(box(w, 0.07, 0.06, LOOK.clothTrim), 0, 0.1, z + d / 2),
+  ];
+  return bake(group(...step(stand, 17.5, 1.9), ...step(back, 19, 2.4)), { vary: 0.02 });
 }
 
 /** Magazyn: podłoga, ściany, regały pełne skrzyń, lampy i tablica. */
@@ -168,6 +172,6 @@ export function hallModel(): THREE.Group {
   }
   for (const [x, z, turn] of [[-8.4, 1.6, 0.4], [-9.6, 3.2, 0.1], [8.8, 2, -0.3], [9.6, 3.8, 0.2]] as const) stuff.add(put(box(1.3, 1.1, 1.1, LOOK.crate), x, 0.45, z, 0, turn), put(box(1.1, 0.8, 0.9, LOOK.army), x + 0.1, 1.4, z, 0, turn + 0.4));
   root.add(bake(stuff));
-  root.add(put(sign(3.6, 1.35, LOOK.red, LOOK.paper, [[TEXTS.board, 0.42], [TEXTS.boardSmall, 0.17]]), 0, 4.6, -7.75));
+  root.add(put(sign(4.4, 1.6, LOOK.red, LOOK.paper, [[TEXTS.board, 0.42], [TEXTS.boardSmall, 0.17]]), 0, 6.1, -7.75));
   return root;
 }

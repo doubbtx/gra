@@ -2,7 +2,7 @@
 
 Stan na 2 stycznia 2027. Gra ma 26 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
-Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 26 minigrach](MECHANIKI.md), [UI na PC](UI-PC.md), [czas i decyzje](AUDYT-CZASU.md), [rewanż](ZAANGAZOWANIE.md), [Przetarg](PRZETARG.md). To propozycje, a nie ustalenia. Ustalone jest to, co niżej.
+Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 26 minigrach](MECHANIKI.md), [UI na PC](UI-PC.md), [czas i decyzje](AUDYT-CZASU.md), [rewanż](ZAANGAZOWANIE.md). To propozycje, a nie ustalenia. Ustalone jest to, co niżej.
 
 ## Uwagi autora z 2 stycznia, po graniu
 
@@ -19,8 +19,8 @@ Autor się zgodził i poszedł spać: „pracuj dalej, dopóki nie zrobisz wszys
 | 1 | Golf armatni | „nie podoba mi się to nadal, jeżeli nic ciekawego nie powiesz, to usuwamy” | **Zrobione**, wyrzucony. Kod jest w commicie `3f932f6` |
 | 2 | Za krótkie minigry | „wydłużyć możesz” | **Zrobione.** Kapral: druga noc na innym placu. Snajperzy: trzecia broń. Kto tu jest człowiekiem: trzy różne defilady, ostatnia za podwójne punkty. Po około 2:15 zamiast 1:20–1:35 |
 | 2 | Rytm jak przy pompie z Okrętu | „podoba mi się to pompowanie komuś, zobacz, gdzie możemy coś podobnego dodać” | **Zrobione.** Warsztat: koło się pompuje, a cudze można przepompować, aż pęknie. Złomy: po mocnym trafieniu gaśnie silnik i odpala się go korbą |
-| 3 | Nagranie przy zgłaszaniu gotowości | „może nie takie coś, ale fajnie by było może jakieś nagranie, czy coś, co pokaże się, jak się zgłasza gotowość” | Zamiast próby na sucho: 6–8 sekund filmu z gry na karcie z zasadami, w pętli, bez dźwięku. Ściąga się tylko ten z wylosowanej minigry |
-| 4 | Przetarg „Wciśnij mi złom” | zgoda | `PRZETARG.md` |
+| 3 | Nagranie przy zgłaszaniu gotowości | „może nie takie coś, ale fajnie by było może jakieś nagranie, czy coś, co pokaże się, jak się zgłasza gotowość” | **Zrobione.** Siedem sekund prawdziwej gry na karcie z zasadami, w pętli, bez dźwięku. Ściąga się tylko ten z wylosowanej minigry |
+| 4 | Przetarg „Wciśnij mi złom” | zgoda | **Zrobione.** Każdy pakuje skrzynię, pisze na niej prawdę albo kłamstwo i licytuje trzy cudze naraz. Opis w `src/auction/CLAUDE.md` |
 | 5 | Drezyna | zgoda | `IDEAS.md` |
 | 6 | Artyleria na ślepo | zgoda | `IDEAS.md` |
 | 8 | Desant | „też nie czuję, jakbym chciał, żeby mi się to wylosowało” | Za mało spadochronów: plecaków jest mniej niż ludzi, trzeba je łapać i zdzierać (`IDEAS.md`). Autor jeszcze nie odpowiedział |
@@ -78,7 +78,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - Rozbrajanie bomby od nowa: czy instrukcja nie jest za trudna na 75 sekund i czy psikusy nie denerwują za bardzo.
 - Desant: gęsi i wiatr. Czy jest już wystarczająco trudny i czy widać klucz, zanim się w niego wpadnie.
 - Kapral patrzy: czy da się zdążyć stanąć i czy pchanie nie jest za mocne.
-- Przetarg: czy sześć kartek da się przeczytać na czas i czy szepty kogoś nabierają.
+- **Przetarg od nowa:** czy trzy licytacje naraz to nie za dużo, czy kłamanie na etykiecie bawi i czy ktoś pamięta, kto go oszukał.
 - Apel z medalami w 3D: czy nie trwa za długo (około półtorej minuty w 8 osób, jest „Przyspiesz”) i czy widać, kto kogo przeskoczył.
 - Przebieralnia: nowe czapki, wąsy, nosy, buty, wzory munduru i bronie.
 - **Zamach na ministra:** czy snajper na dachu się nie nudzi, czy okno nie jest za łatwe i czy z planowania wiadomo, co kliknąć. Od projektu różnią się dwie rzeczy: bomba jest w kartonie po torcie, a sobowtór wychodzi ze studzienki.

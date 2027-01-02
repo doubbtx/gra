@@ -1,5 +1,5 @@
 import { tunesHtml } from '../../ui/tunes.ts';
-import { photoOf } from '../../game/photos.ts';
+import { photoOf, playFilm } from '../../game/photos.ts';
 import { GENERALS, OWN } from '../../data/generals.ts';
 import { plain } from '../../ui/plain.ts';
 import { LIMITS } from '../../wardrobe/data/own.ts';
@@ -157,12 +157,14 @@ export class Front {
 
   /** Karta jednej minigry, taka sama jak na wojnie, tylko bez sklepu. */
   game(index: number): void {
-    const { name, how } = MINIGAMES[index]!;
-    this.show('game', `
+    const { key, name, how } = MINIGAMES[index]!;
+    const scene = this.show('game', `
       ${back('photos')}
       ${printHtml('', how, index)}
       <div class="brief"><h1 style="font-size:${titleSize(name)}">${name}</h1><div class="rest">${restHtml(index)}</div></div>
-      <div class="foot"><button type="button" class="press" data-act="practice" value="${index}">${TEXTS.play}</button></div>`).querySelector<HTMLElement>('.press')?.focus({ preventScroll: true });
+      <div class="foot"><button type="button" class="press" data-act="practice" value="${index}">${TEXTS.play}</button></div>`);
+    scene.querySelector<HTMLElement>('.press')?.focus({ preventScroll: true });
+    playFilm(scene.querySelector<HTMLImageElement>('.print img')!, key);
   }
   turn(): void {
     if (this.scene) turnPrint(this.scene);

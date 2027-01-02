@@ -363,14 +363,14 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
     airdrop.update(sky, 1, cast, world, 1);
   }
 
-  const auction = new AuctionHud(page, art.hats, []);
+  const auction = new AuctionHud(page, art.hats, [], () => {});
   const sale = createAuction(5, 1);
-  const stand = { above: { x: 0, y: 0 }, plate: () => ({ x: 0, y: 0 }) } as unknown as Parameters<AuctionHud['update']>[3];
-  for (const p of sale.players) p.whisper = { to: 1, claim: 0 };
-  sale.sale = { winner: 0, price: 100, second: 1, cut: 10 };
-  for (const phase of ['show', 'bid', 'open'] as const) {
+  const stand = { front: () => ({ x: 0, y: 0 }) } as unknown as Parameters<AuctionHud['update']>[3];
+  for (const p of sale.players) Object.assign(p.deal, { leader: 0, price: 100 });
+  for (const phase of ['pack', 'look', 'bid', 'open'] as const) {
     sale.phase = phase;
-    auction.update(sale, 1, cast, stand, 2);
+    sale.tick = phase === 'open' ? 200 : 0;
+    auction.update(sale, 1, cast, stand);
   }
 
   const night = createCorporal(5, 1);

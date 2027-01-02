@@ -1,10 +1,10 @@
 import { GENERALS } from '../../data/generals.ts';
 import { plain } from '../../ui/plain.ts';
-import { RULES, TRAITS, VALUES, type Trait } from '../data/rules.ts';
+import { RULES, TRAITS, type Deed, type Trait } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { THINGS } from '../data/things.ts';
-import { cluesOf, inGrace, kindOf, lotNow, mayBe, traitOf, worth } from '../sim/auction.ts';
-import type { AuctionState } from '../sim/types.ts';
+import { LABELS, THINGS } from '../data/things.ts';
+import { askOf, buyersOf, canRaise, dealNow, deed, isOpen, offersOf, scoopOf, spareOf } from '../sim/auction.ts';
+import type { AuctionState, Input } from '../sim/types.ts';
 import type { World } from './world.ts';
 
 const icon = (path: string): string => `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
@@ -15,48 +15,44 @@ const ICONS: Record<Trait, string> = {
   smell: icon('<path d="M6 20q-4-4 0-8t0-8M12 20q-4-4 0-8t0-8M18 20q-4-4 0-8t0-8" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"/>'),
 };
 const BOOT = icon('<path d="M7 2h7v10l6 3q2 1 2 5H7z" fill="currentColor"/>');
-const EAR = icon('<path d="M7 9a5 5 0 0 1 10 0c0 4-4 4-4 8a3 3 0 0 1-6 0M10 9a2 2 0 0 1 4 0c0 2-2 2-2 4" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>');
+const YES = '<i class="yes">✓</i>';
+const NO = '<i class="no">✗</i>';
+const RAISE_KEYS = ['1', '2', '3'];
+const BOOT_KEYS = ['Q', 'W', 'E'];
+const price = TEXTS.money;
+const word = (trait: number, value: number): string => TEXTS.short[TRAITS[trait]!][value]!;
 
-/** Kartki, wskazówka, szepty, cena i wizytówki na stole. */
+/** Karty do pakowania, a potem kolumna pod każdą skrzynią. */
 export class Hud {
   private readonly hats: readonly string[];
   private readonly thumbs: readonly string[];
   private readonly find: (name: string) => HTMLElement;
-  /** Co gracz zamierza szepnąć. Null to prawda, bo od niej się zaczyna. */
-  private claim: number | null = null;
-  private crate = -1;
-  /** Kto mówił mi prawdę, a kto kłamał, przy poprzednich skrzyniach. */
-  private readonly record = new Map<number, boolean[]>();
   private readonly keys = new Map<string, string>();
 
-  constructor(root: HTMLElement, hats: readonly string[], thumbs: readonly string[]) {
+  constructor(root: HTMLElement, hats: readonly string[], thumbs: readonly string[], send: (input: Input) => void) {
     this.hats = hats;
     this.thumbs = thumbs;
+    const each = (html: (k: number) => string) => Array.from({ length: RULES.offers + 1 }, (_, k) => html(k)).join('');
     root.innerHTML = `
-      <div class="plates"></div>
-      <div class="lot"><div class="cards"></div><u class="fuse"></u></div>
-      <div class="know"></div>
-      <div class="side"></div>
-      <div class="price" hidden><b></b><span></span></div>
-      <div class="sale" hidden></div>`;
+      <div class="state"><b class="phase"></b><u class="fuse"><s></s></u><span class="hint"></span><span class="purse"></span></div>
+      <div class="pack"><section class="stock"></section><section class="labels"></section><div class="close"></div></div>
+      <div class="scoop"></div>
+      ${each((k) => `<div class="tag tag${k}"></div>`)}
+      ${each((k) => `<section class="col col${k}"><div class="body${k}"></div><u class="fuse"><s></s></u></section>`)}`;
     this.find = (name) => root.querySelector<HTMLElement>(name)!;
-    root.addEventListener('click', (e) => {
-      const button = (e.target as Element).closest<HTMLButtonElement>('button[data-claim]');
-      if (button) this.claim = Number(button.dataset.claim);
-      button?.blur();
-    });
+    const press = (e: Event) => {
+      const button = (e.target as Element).closest<HTMLButtonElement>('button[data-what]');
+      if (!button || button.disabled) return;
+      send(deed(button.dataset.what as Deed, Number(button.dataset.which)));
+      button.blur();
+    };
+    // Cena zmienia się co chwilę, więc liczy się samo wciśnięcie, a nie puszczenie na tym samym przycisku.
+    root.addEventListener('pointerdown', (e) => e.button === 0 && press(e));
+    root.addEventListener('click', (e) => e.detail === 0 && press(e));
   }
 
   reset(): void {
-    this.record.clear();
     this.keys.clear();
-    this.crate = -1;
-  }
-
-  /** Co szepnąć klikniętemu generałowi. */
-  claimNow(state: AuctionState, human: number): number {
-    const kind = kindOf(state, human);
-    return this.claim ?? (kind < 0 ? 0 : traitOf(state, kind));
   }
 
   /** Wpisuje HTML tylko wtedy, gdy się zmienił. */
@@ -66,106 +62,159 @@ export class Hud {
     this.find(name).innerHTML = html;
   }
 
-  update(state: AuctionState, human: number, cast: readonly number[], world: World, over: number): void {
-    if (this.crate !== state.crate) {
-      this.crate = state.crate;
-      this.claim = null;
+  update(state: AuctionState, human: number, cast: readonly number[], world: World): void {
+    const row = [...offersOf(state, human), human];
+    this.top(state, human, cast);
+    this.packing(state, human, cast);
+    for (let k = 0; k <= RULES.offers; k++) {
+      const seller = row[k];
+      const tag = this.find(`.tag${k}`);
+      const col = this.find(`.col${k}`);
+      const shown = seller !== undefined && (state.phase !== 'pack' || seller === human);
+      tag.hidden = !shown;
+      col.hidden = !shown || state.phase === 'pack';
+      if (!shown) continue;
+      const at = world.front(k);
+      tag.style.transform = `translate(${at.x.toFixed(0)}px,${at.y.toFixed(0)}px) translate(-50%,-50%) rotate(${k % 2 ? 1 : -1.2}deg)`;
+      this.write(`.tag${k}`, this.tag(dealNow(state, seller).label));
+      if (col.hidden) continue;
+      col.style.left = `${at.x.toFixed(0)}px`;
+      const deal = dealNow(state, seller);
+      const leads = state.phase === 'bid' && deal.leader === human;
+      const className = `col col${k}${seller === human ? ' mine' : ''}${leads ? ' leads' : ''}${deal.done ? ' done' : ''}`;
+      if (col.className !== className) col.className = className;
+      this.write(`.body${k}`, seller === human ? this.own(state, human, cast) : this.offer(state, human, cast, k, seller));
+      const fuse = col.querySelector<HTMLElement>('.fuse')!;
+      fuse.hidden = state.phase !== 'bid' || deal.done;
+      const left = (deal.endsAt - state.tick) / (deal.leader < 0 ? RULES.waitTicks : RULES.goingTicks);
+      (fuse.firstElementChild as HTMLElement).style.width = `${Math.max(0, Math.min(100, left * 100)).toFixed(1)}%`;
+      fuse.className = `fuse${deal.leader >= 0 && deal.endsAt - state.tick < 130 ? ' hot' : ''}`;
     }
-    const opened = state.phase === 'over' || (state.phase === 'open' && state.tick >= state.phaseAt + RULES.lidTicks);
-    if (opened && state.phase === 'open' && state.tick === state.phaseAt + RULES.lidTicks) this.learn(state, human);
-    this.cards(state, human, cast, opened, over);
-    this.know(state, human, cast, opened);
-    this.side(state, human, cast);
-    this.plates(state, human, cast, world, over);
-    this.money(state, human, cast, world, opened);
-    const fuse = this.find('.fuse');
-    fuse.hidden = state.phase !== 'show';
-    fuse.style.width = `${Math.max(0, (100 * (state.phaseEndsAt - state.tick)) / (state.crate ? RULES.showTicks : RULES.firstTicks))}%`;
   }
 
-  private learn(state: AuctionState, human: number): void {
-    state.players.forEach((p, id) => {
-      if (p.whisper?.to !== human) return;
-      const list = this.record.get(id) ?? [];
-      if (list.length > state.crate) return;
-      this.record.set(id, [...list, p.whisper.claim === traitOf(state, kindOf(state, id))]);
-    });
-  }
-
-  private cards(state: AuctionState, human: number, cast: readonly number[], opened: boolean, over: number): void {
-    const lot = lotNow(state);
-    // Najechanie na generała podświetla cechę, którą on zna. Dzięki temu widać, co mogło go skusić albo wystraszyć.
-    const kind = over >= 0 && over !== human ? kindOf(state, over) : -1;
-    this.write('.cards', lot.items.map((item, i) => {
-      const thing = THINGS[item]!;
-      const value = worth(state.crate, item);
-      const voices = state.players.flatMap((p, id) => {
-        const k = kindOf(state, id);
-        return p.whisper?.to === human && k >= 0 && thing.traits[k] === p.whisper.claim ? [`<img src="${this.hats[cast[id]!]}" alt="">`] : [];
-      }).join('');
-      const state_ = opened ? (i === lot.truth ? 'real' : 'not') : mayBe(state, human, item) ? '' : 'not';
-      return `<div class="thing ${state_}"><img class="photo" src="${this.thumbs[item]}" alt=""><b>${thing.name}</b><strong class="${value < 0 ? 'bad' : value >= 250 ? 'rich' : ''}">${TEXTS.money(value)}</strong>
-        <span class="traits">${thing.traits.map((v, k) => `<i class="${k === kind ? 'hot' : ''}">${TEXTS.short[TRAITS[k]!][v]}</i>`).join('')}</span><span class="voices">${voices}</span></div>`;
-    }).join(''));
-  }
-
-  private know(state: AuctionState, human: number, cast: readonly number[], opened: boolean): void {
-    const clues = cluesOf(state, human);
-    const mine = clues.length
-      ? `<small>${TEXTS.know}</small>${clues.map((k) => `<b>${ICONS[TRAITS[k]!]}${TEXTS.values[TRAITS[k]!][traitOf(state, k)]}</b>`).join('')}`
-      : `<b class="sick">${TEXTS.sick}</b>`;
-    const heard = state.players.flatMap((p, id) => {
-      const k = kindOf(state, id);
-      if (p.whisper?.to !== human || k < 0) return [];
-      const past = (this.record.get(id) ?? []).slice(0, opened ? undefined : state.crate).map((ok) => `<i class="${ok ? 'yes' : 'no'}">${ok ? '✓' : '✗'}</i>`).join('');
-      return [`<li>${EAR}${plain(TEXTS.heard(GENERALS[cast[id]!]!.name, TEXTS.values[TRAITS[k]!][p.whisper.claim]!))}<span>${past}</span></li>`];
-    }).join('');
-    this.write('.know', `<div class="mine">${mine}</div><ul>${heard}</ul>`);
-  }
-
-  private side(state: AuctionState, human: number, cast: readonly number[]): void {
+  private top(state: AuctionState, human: number, cast: readonly number[]): void {
     const me = state.players[human]!;
-    const kind = kindOf(state, human);
-    if (state.phase === 'bid') return this.write('.side', `<div class="shoes" title="">${Array.from({ length: RULES.boots }, (_, i) => `<i class="${i < me.boots ? '' : 'used'}">${BOOT}</i>`).join('')}<span><kbd>Lewy</kbd> rzut</span><span><kbd>S</kbd> schyl się</span></div>`);
-    if (state.phase !== 'show' || kind < 0) return this.write('.side', '');
-    if (me.whisper) return this.write('.side', `<p class="sent">${plain(TEXTS.sent(GENERALS[cast[me.whisper.to]!]!.name))}</p>`);
-    const truth = traitOf(state, kind);
-    const chosen = this.claimNow(state, human);
-    this.write('.side', `<div class="whisper"><small>${TEXTS.whisper}</small><div>${Array.from({ length: VALUES[kind]! }, (_, v) => `<button type="button" data-claim="${v}" aria-pressed="${v === chosen}">${TEXTS.values[TRAITS[kind]!][v]}<em class="${v === truth ? 'yes' : 'no'}">${v === truth ? TEXTS.truth : TEXTS.lie}</em></button>`).join('')}</div><small>${TEXTS.pick}</small></div>`);
+    const phase = state.phase === 'over' ? 'open' : state.phase;
+    const sick = state.round < me.sick;
+    this.write('.phase', TEXTS.phases[phase]);
+    this.write('.hint', phase === 'pack' ? TEXTS.waiting(state.players.filter((p) => p.deal.ready).length, state.players.length)
+      : phase === 'look' ? (sick ? TEXTS.sick : me.left ? `${TEXTS.checks(me.left)}. ${TEXTS.checkHow}` : TEXTS.checks(0))
+      : phase === 'bid' && state.tick < me.dazedUntil ? TEXTS.dazed : '');
+    this.write('.purse', `${TEXTS.cash} <b>${price(spareOf(state, human))}</b>${phase === 'bid' ? `<em class="${me.boots ? '' : 'used'}">${BOOT}</em>` : ''}`);
+    const fuse = this.find('.state .fuse');
+    fuse.hidden = phase === 'bid' || phase === 'open';
+    const whole = phase === 'pack' ? (state.round ? RULES.packTicks : RULES.firstPackTicks) : state.round ? RULES.lookTicks : RULES.firstLookTicks;
+    (fuse.firstElementChild as HTMLElement).style.width = `${Math.max(0, Math.min(100, (100 * (state.phaseEndsAt - state.tick)) / whole)).toFixed(1)}%`;
+    const late = !fuse.hidden && state.phaseEndsAt - state.tick < 300;
+    fuse.className = `fuse${late ? ' hot' : ''}`;
+
+    const scoop = state.phase === 'open' && isOpen(state) ? scoopOf(state) : -1;
+    const box = this.find('.scoop');
+    box.hidden = scoop < 0;
+    if (scoop < 0) return;
+    const { item, label, price: paid, leader } = dealNow(state, scoop);
+    const cheated = paid > THINGS[item]!.value;
+    this.write('.scoop', `<img src="${this.thumbs[label]}" alt=""><span class="arrow" aria-hidden="true"></span><img src="${this.thumbs[item]}" alt="">
+      <p><b class="${cheated ? 'bad' : 'good'}">${cheated ? TEXTS.scam : TEXTS.deal}</b>${plain(TEXTS.scamHow(this.name(cast, scoop), THINGS[item]!.name, price(paid)))}<br>${plain(TEXTS.bought(this.name(cast, leader), price(paid)))}. ${cheated ? TEXTS.loss(price(paid - THINGS[item]!.value)) : TEXTS.profit(price(THINGS[item]!.value - paid))}</p>`);
   }
 
-  private plates(state: AuctionState, human: number, cast: readonly number[], world: World, over: number): void {
-    const aiming = state.phase === 'show' ? !state.players[human]!.whisper && kindOf(state, human) >= 0 : state.phase === 'bid' && state.players[human]!.boots > 0;
-    // Przy otwieraniu skrzyni wszyscy patrzą na nią, więc wizytówki schodzą z drogi.
-    this.write('.plates', state.phase === 'open' || state.phase === 'over' ? '' : state.players.map((p, id) => {
-      const spot = world.plate(id);
-      const kind = kindOf(state, id);
-      const what = kind < 0 ? TEXTS.sickShort : TEXTS.knows[TRAITS[kind]!];
-      const kinds = [id === human ? 'me' : '', id === over && id !== human && aiming ? 'over' : '', state.phase === 'bid' && !inGrace(state) && !p.up ? 'out' : ''].join(' ');
-      return `<span class="${kinds}" style="--c:${GENERALS[cast[id]!]!.uniform};transform:translate(${spot.x.toFixed(0)}px,${spot.y.toFixed(0)}px) translate(-50%,-50%)"><b>${plain(GENERALS[cast[id]!]!.name)}</b><strong>${TEXTS.money(p.cash)}</strong><i>${kind < 0 ? '' : ICONS[TRAITS[kind]!]}${what}</i></span>`;
-    }).join(''));
+  private name(cast: readonly number[], id: number): string {
+    return GENERALS[cast[id]!]!.name;
+  }
+  private who(cast: readonly number[], id: number): string {
+    return `<span class="who" style="--c:${GENERALS[cast[id]!]!.uniform}"><img src="${this.hats[cast[id]!]}" alt="">${plain(this.name(cast, id))}</span>`;
   }
 
-  private money(state: AuctionState, human: number, cast: readonly number[], world: World, opened: boolean): void {
+  private tag(label: number): string {
+    const { name, value } = THINGS[label]!;
+    return `<img src="${this.thumbs[label]}" alt=""><b>${name}</b><strong>${price(value)}</strong>`;
+  }
+
+  /** Dwa wybory obok siebie: co idzie do skrzyni i co będzie na niej napisane. */
+  private packing(state: AuctionState, human: number, cast: readonly number[]): void {
+    const pack = this.find('.pack');
+    pack.hidden = state.phase !== 'pack';
+    if (pack.hidden) return;
+    const { stock, deal, bribes } = state.players[human]!;
+    const off = deal.ready ? ' disabled' : '';
+    this.write('.stock', `<h2>${TEXTS.what}</h2>${stock.map((item, i) => {
+      const { name, value, traits } = THINGS[item]!;
+      return `<button type="button" data-what="item" data-which="${i}" aria-pressed="${item === deal.item}"${off}><img src="${this.thumbs[item]}" alt=""><span><b>${name}</b><small>${traits.map((v, k) => word(k, v)).join(', ')}</small></span><strong class="${value < 0 ? 'bad' : ''}">${price(value)}</strong></button>`;
+    }).join('')}`);
+    this.write('.labels', `<h2>${TEXTS.label}</h2>${LABELS[deal.item]!.map((label, i) => {
+      const { name, value, traits } = THINGS[label]!;
+      const wrong = traits.flatMap((v, k) => (v === THINGS[deal.item]!.traits[k] ? [] : [TEXTS.traits[TRAITS[k]!].toLowerCase()]));
+      const note = i === 0 ? `<small class="yes">${TEXTS.honest}</small>` : wrong.length ? `<small class="no">${TEXTS.differs(wrong.length)}: ${wrong.join(', ')}</small>` : '';
+      return `<button type="button" data-what="label" data-which="${i}" aria-pressed="${label === deal.label}"${off}><img src="${this.thumbs[label]}" alt=""><span><b>${name}</b>${note}</span><strong>${price(value)}</strong></button>`;
+    }).join('')}`);
+    const buyers = buyersOf(state, human).map((id) => this.who(cast, id)).join('');
+    const canBribe = !deal.ready && (bribes > 0 || deal.bribed);
+    this.write('.close', `<p>${TEXTS.buyers} ${buyers}</p>
+      <button type="button" class="bribe" data-what="bribe" data-which="0" aria-pressed="${deal.bribed}"${canBribe ? '' : ' disabled'}><b>${deal.bribed ? TEXTS.bribed : bribes ? TEXTS.bribe : TEXTS.bribeGone}</b><small>${TEXTS.bribeHow}</small></button>
+      <button type="button" class="go" data-what="ready" data-which="0"${off}>${deal.ready ? TEXTS.closed : `${TEXTS.close} <kbd>Enter</kbd>`}</button>`);
+  }
+
+  /** Cztery cechy z etykiety: czego magazynier jeszcze nie sprawdził, co się zgadza, a co nie. */
+  private traits(state: AuctionState, human: number, side: number, label: number): string {
     const me = state.players[human]!;
-    const price = this.find('.price');
-    price.hidden = state.phase !== 'bid';
-    if (!price.hidden) {
-      const { x, y } = world.above;
-      price.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) translate(-50%, -50%)`;
-      this.write('.price b', TEXTS.money(Math.round(state.price / 5) * 5));
-      this.write('.price span', me.up ? TEXTS.holding : inGrace(state) && !me.out ? TEXTS.ready : TEXTS.gone);
-      price.className = `price ${me.up ? 'in' : inGrace(state) ? 'soon' : 'out'}`;
-    }
-    const sale = this.find('.sale');
-    sale.hidden = state.phase !== 'open';
-    if (sale.hidden) return;
-    const { sale: sold } = state;
-    const name = (id: number) => plain(GENERALS[cast[id]!]!.name);
-    if (!sold) return this.write('.sale', `<b>${TEXTS.unsold}</b>`);
-    const lot = lotNow(state);
-    const gain = worth(state.crate, lot.items[lot.truth]!) - sold.price;
-    const result = opened ? `<strong class="${gain >= 0 ? 'good' : 'bad'}">${gain >= 0 ? TEXTS.profit(TEXTS.money(gain)) : TEXTS.loss(TEXTS.money(-gain))}</strong>` : '';
-    this.write('.sale', `<b>${TEXTS.buys(name(sold.winner), TEXTS.money(sold.price))}</b>${sold.second >= 0 && sold.cut ? `<span>${TEXTS.cut(name(sold.second), TEXTS.money(sold.cut))}</span>` : ''}${result}`);
+    const ask = state.phase === 'look' && me.left > 0;
+    return `<div class="traits">${THINGS[label]!.traits.map((value, k) => {
+      const look = me.looks.find((l) => l.side === side && l.trait === k);
+      const fits = look?.value === value;
+      const inner = `${ICONS[TRAITS[k]!]}<span>${look && !fits ? `<del>${word(k, value)}</del> ${word(k, look.value)}` : word(k, value)}</span>${look ? (fits ? YES : NO) : ''}`;
+      return `<button type="button" data-what="check" data-which="${side * TRAITS.length + k}" title="${TEXTS.traits[TRAITS[k]!]}" class="${look ? (fits ? 'fits' : 'wrong') : ''}"${ask && !look ? '' : ' disabled'}>${inner}</button>`;
+    }).join('')}</div>`;
+  }
+
+  /** Cudza skrzynia. */
+  private offer(state: AuctionState, human: number, cast: readonly number[], side: number, seller: number): string {
+    const { deal, sales } = state.players[seller]!;
+    const past = sales.filter((sale) => sale.round < state.round && sale.buyer >= 0);
+    const head = `<header>${this.who(cast, seller)}${state.round && state.phase !== 'open' ? `<span class="past">${past.length ? `${TEXTS.before}${past.map((sale) => `<span title="${THINGS[sale.item]!.name}"><img src="${this.thumbs[sale.item]}" alt="">${sale.item === sale.label ? YES : NO}</span>`).join('')}` : TEXTS.never}</span>` : ''}</header>`;
+    if (state.phase === 'open' || state.phase === 'over') return head + this.result(state, human, cast, seller);
+    const traits = this.traits(state, human, side, deal.label);
+    if (state.phase !== 'bid') return head + traits;
+    return head + traits + this.money(state, human, cast, seller) + this.raise(state, human, cast, side, seller);
+  }
+
+  /** Cena i to, kto teraz prowadzi. */
+  private money(state: AuctionState, human: number, cast: readonly number[], seller: number): string {
+    const deal = dealNow(state, seller);
+    const leader = deal.leader < 0 ? `<small>${deal.done ? TEXTS.back : TEXTS.nobody}</small>` : deal.leader === human ? `<small class="yes">${deal.done ? TEXTS.yours : TEXTS.leading}</small>` : this.who(cast, deal.leader);
+    return `<div class="money"><strong>${deal.leader < 0 ? '–' : price(deal.price)}</strong>${leader}</div>`;
+  }
+
+  private raise(state: AuctionState, human: number, cast: readonly number[], side: number, seller: number): string {
+    const me = state.players[human]!;
+    const deal = dealNow(state, seller);
+    if (deal.done) return `<p class="final">${deal.leader < 0 ? TEXTS.unsold : TEXTS.sold}</p>`;
+    const ask = askOf(deal);
+    const can = canRaise(state, human, side);
+    const text = deal.leader === human ? TEXTS.leading : state.tick < me.dazedUntil ? TEXTS.dazed : can ? (deal.leader < 0 ? TEXTS.first(price(ask)) : TEXTS.raise(price(ask))) : TEXTS.poor;
+    const boot = me.boots && deal.leader >= 0 && deal.leader !== human ? `<button type="button" class="boot" data-what="boot" data-which="${side}" title="${plain(TEXTS.boot(this.name(cast, deal.leader)))}">${BOOT}<kbd>${BOOT_KEYS[side]}</kbd></button>` : '';
+    return `<div class="act"><button type="button" class="go" data-what="raise" data-which="${side}"${can ? '' : ' disabled'}>${text}${can ? ` <kbd>${RAISE_KEYS[side]}</kbd>` : ''}</button>${boot}</div>`;
+  }
+
+  /** Własna skrzynia: co w niej naprawdę jest i ile za nią dają. */
+  private own(state: AuctionState, human: number, cast: readonly number[]): string {
+    const { deal } = state.players[human]!;
+    const head = `<header><b>${TEXTS.mine}</b></header>`;
+    if (state.phase === 'open' || state.phase === 'over') return head + this.result(state, human, cast, human);
+    const { name, value } = THINGS[deal.item]!;
+    const inside = `<div class="inside"><img src="${this.thumbs[deal.item]}" alt=""><p><small>${TEXTS.inside}</small><b>${name}</b><strong class="${value < 0 ? 'bad' : ''}">${price(value)}</strong></p></div>`;
+    if (state.phase === 'look') return `${head}${inside}<p class="buyers">${TEXTS.buyers} ${buyersOf(state, human).map((id) => this.who(cast, id)).join('')}</p>`;
+    return head + inside + this.money(state, human, cast, human) + (deal.done ? `<p class="final">${deal.leader < 0 ? TEXTS.unsold : TEXTS.sold}</p>` : '');
+  }
+
+  /** Po otwarciu: kto kupił, co było w środku i kto na tym zarobił. */
+  private result(state: AuctionState, human: number, cast: readonly number[], seller: number): string {
+    const { item, label, price: paid, leader } = dealNow(state, seller);
+    if (leader < 0) return `<p class="final">${TEXTS.unsold}</p><p class="bought">${TEXTS.back}</p>`;
+    const bought = `<p class="bought">${leader === human ? TEXTS.youBought(price(paid)) : plain(TEXTS.bought(this.name(cast, leader), price(paid)))}</p>`;
+    if (!isOpen(state)) return bought;
+    const { name, value } = THINGS[item]!;
+    const gain = value - paid;
+    const sum = seller === human ? `<strong class="sum good">${TEXTS.earned(price(paid))}</strong>` : `<strong class="sum ${gain >= 0 ? 'good' : 'bad'}${leader === human ? ' yours' : ''}">${gain >= 0 ? TEXTS.profit(price(gain)) : TEXTS.loss(price(-gain))}</strong>`;
+    return `${bought}<div class="inside"><img src="${this.thumbs[item]}" alt=""><p><small>${TEXTS.inside} ${item === label ? YES : NO}</small><b>${name}</b><strong class="${value < 0 ? 'bad' : ''}">${price(value)}</strong></p></div>${sum}`;
   }
 }
