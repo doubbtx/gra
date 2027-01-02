@@ -1,164 +1,208 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import test from 'node:test';
+import { copy } from '../src/net/rules.ts';
 import { BOT_SKILLS } from '../src/fog/data/bots.ts';
-import { RULES } from '../src/fog/data/rules.ts';
+import { RULES, sizeOf } from '../src/fog/data/rules.ts';
 import { botInput, createBot } from '../src/fog/sim/bots.ts';
-import { aliveOf, createFog, far, flightOf, IDLE_INPUT, isClear, placesOf, sees, step } from '../src/fog/sim/fog.ts';
+import { createFog, far, flightOf, IDLE_INPUT, nextTo, placesOf, pointsAt, replayAt, soundOf, step, whereAt } from '../src/fog/sim/fog.ts';
+import { FOG } from '../src/fog/sim/online.ts';
 import type { FogState, GameEvent, Input } from '../src/fog/sim/types.ts';
 
-/** Jeden tick, w którym coś robią tylko wskazani. */
-function tick(state: FogState, inputs: Record<number, Partial<Input>> = {}): GameEvent[] {
-  step(state, state.players.map((_, id) => ({ ...IDLE_INPUT, ...inputs[id] })));
-  return state.events;
-}
-function run(state: FogState, ticks: number, inputs: Record<number, Partial<Input>> = {}): GameEvent[] {
-  return Array.from({ length: ticks }, () => [...tick(state, inputs)]).flat();
-}
-/** Partia tuż po starcie na pustym polu. Działa stoją w rzędzie co dziesięć metrów, a krów i skrzyń nie ma. */
-function started(players = 4): FogState {
-  const state = createFog(players, 5);
-  while (state.phase === 'ready') tick(state);
-  Object.assign(state, { blocks: [], cows: [], crateAt: 1e9 });
-  state.players.forEach((p, id) => Object.assign(p, { x: 4 + id * 10, y: 10, vx: 0, vy: 0, sneezeAt: 1e9 }));
+/** Walka od pierwszego ticku, bez czekania na komendę. */
+function fight(players = 4, seed = 3): FogState {
+  const state = createFog(players, seed);
+  while (state.phase === 'ready') step(state, []);
   return state;
 }
-const at = (x: number, y: number, more: Partial<Input> = {}): Partial<Input> => ({ lookX: x, lookY: y, ...more });
-/** Strzał w miejsce i wszystko, co się stało do wybuchu. */
-function shoot(state: FogState, by: number, x: number, y: number): GameEvent[] {
-  state.players[by]!.loadAt = 0;
-  const first = [...tick(state, { [by]: at(x, y, { act: true }) })];
-  return [...first, ...run(state, flightOf(far(state.players[by]!, { x, y })) + 12)];
-}
-const of = (events: GameEvent[], type: GameEvent['type']) => events.filter((e) => e.type === type);
-
-function play(players: number, seed: number, json = false, first: keyof typeof BOT_SKILLS = 'normal'): FogState {
-  let state = createFog(players, seed);
-  const minds = state.players.map((_, id) => createBot(BOT_SKILLS[id ? 'normal' : first], seed + id * 9));
-  while (state.phase !== 'over') {
-    step(state, minds.map((mind, id) => botInput(mind, state, id)));
-    if (json && state.tick % 97 === 0) state = JSON.parse(JSON.stringify(state)) as FogState;
+function run(state: FogState, ticks: number, input: (id: number) => Partial<Input> = () => ({})): GameEvent[] {
+  const all: GameEvent[] = [];
+  for (let i = 0; i < ticks; i++) {
+    step(state, state.players.map((_, id) => ({ ...IDLE_INPUT, ...input(id) })));
+    all.push(...state.events);
   }
+  return all;
+}
+function game(players: number, seed: number, skill: keyof typeof BOT_SKILLS = 'normal'): FogState {
+  const state = createFog(players, seed);
+  const minds = state.players.map((_, id) => createBot(BOT_SKILLS[skill], seed + id));
+  while (state.phase !== 'over') step(state, minds.map((mind, id) => botInput(mind, state, id)));
   return state;
 }
+const aimAt = (state: FogState, id: number, to: { x: number; y: number }): Partial<Input> => {
+  const p = state.players[id]!;
+  const d = far(p, to) || 1;
+  return { dirX: (to.x - p.x) / d, dirY: (to.y - p.y) / d, reach: d };
+};
 
-test('Artyleria: ta sama partia dwa razy daje to samo i przeżywa JSON', () => {
-  assert.deepEqual(play(8, 77), play(8, 77, true));
+test('fog: to samo ziarno daje tę samą partię', () => {
+  assert.deepEqual(game(5, 11), game(5, 11));
+  assert.notDeepEqual(createFog(5, 11).spots, createFog(5, 12).spots);
 });
 
-test('Artyleria: od dwóch do szesnastu osób partia się kończy, a punkty się zgadzają', () => {
-  for (const players of [2, 3, 5, 16]) {
-    const state = play(players, players + 40);
-    const { kill, graze, flare, alive } = RULES.points;
-    assert.equal(state.round, RULES.rounds - 1);
-    for (const p of state.players) assert.equal(p.points, p.kills * kill + p.grazes * graze + p.flares * flare + (RULES.rounds - p.downs) * alive);
-    assert.equal(Math.min(...placesOf(state)), 1);
+test('fog: każdy stoi na innym stanowisku i z każdego da się gdzieś pchnąć działo', () => {
+  for (const players of [3, 8, 16]) {
+    for (let seed = 1; seed < 6; seed++) {
+      const state = createFog(players, seed);
+      assert.equal(state.spots.length, sizeOf(players).spots);
+      assert.equal(new Set(state.players.map((p) => p.from)).size, players);
+      for (let i = 0; i < state.spots.length; i++) {
+        assert.ok(nextTo(state.spots, i).length > 0, `osób ${players}, ziarno ${seed}: stanowisko ${i} bez sąsiada`);
+        assert.ok(state.spots.every((spot, k) => k === i || far(spot, state.spots[i]!) > 0.6));
+      }
+    }
   }
 });
 
-test('Artyleria: trafienie tuż obok urywa koło, a dwa celne rozwalają działo i sadzają w balonie', () => {
-  const state = started();
-  const near = shoot(state, 0, 14, 12.5);
-  assert.equal(of(near, 'graze').length, 1);
-  assert.equal(state.players[1]!.hp, RULES.gun.hp - 1);
-  assert.equal(state.players[0]!.points, RULES.points.graze);
-  const hit = shoot(state, 0, state.players[1]!.x, state.players[1]!.y);
-  assert.deepEqual(of(hit, 'kill'), [{ type: 'kill', by: 0, on: 1 }]);
-  assert.ok(state.players[1]!.out);
-  assert.equal(state.players[0]!.points, RULES.points.graze + RULES.points.kill);
+test('fog: pocisk spada tam, gdzie celowała lufa, i nikt nie dowiaduje się, kto trafił', () => {
+  const state = fight();
+  const [me, other] = [state.players[0]!, state.players[1]!];
+  run(state, 200, (id) => (id ? {} : aimAt(state, 0, other)));
+  const shot = run(state, 1, (id) => (id ? {} : { ...aimAt(state, 0, other), act: true }));
+  assert.ok(shot.some((e) => e.type === 'shot' && e.by === 0));
+  assert.ok(shot.some((e) => e.type === 'flash' && e.kind === 'shot'));
+  const events = run(state, flightOf(far(me, other)));
+  assert.ok(events.some((e) => e.type === 'silent' && e.on === 1));
+  assert.equal(other.backAt - state.tick, RULES.back);
+  assert.equal(me.points, RULES.points.kill);
+  assert.equal(other.points, RULES.points.lost);
+  const spot = { x: other.x, y: other.y };
+  const back = run(state, RULES.back);
+  assert.ok(back.some((e) => e.type === 'back' && e.player === 1));
+  assert.equal(other.backAt, 0);
+  assert.ok(far(other, spot) > 0.5, 'nowe działo ma stać gdzie indziej');
 });
 
-test('Artyleria: we mgle widać tylko to, co blisko, i to, co odsłonił wybuch', () => {
-  const state = started();
-  const spot = { x: 34, y: 10 };
-  assert.ok(!sees(state, 0, spot));
-  assert.ok(sees(state, 0, { x: 7, y: 10 }));
-  shoot(state, 0, 34, 14);
-  assert.ok(sees(state, 0, spot), 'wybuch robi dziurę we mgle');
-  run(state, RULES.blast.light + 5);
-  assert.ok(!sees(state, 0, spot), 'dziura się zasklepia');
-  state.clearAt = state.tick;
-  assert.ok(sees(state, 0, spot));
-});
-
-test('Artyleria: szybkie pchanie skrzypi, ciche nie, a po urwaniu koła skrzypi zawsze', () => {
-  const squeaks = (more: Partial<Input>, change: Partial<FogState['players'][number]> = {}) => {
-    const state = started();
-    Object.assign(state.players[0]!, change);
-    return of(run(state, 150, { 0: { moveY: 1, ...more } }), 'squeak').length;
+test('fog: po strzale trzeba załadować, a do tego czasu działa nie da się ani użyć, ani ruszyć', () => {
+  const state = fight();
+  const me = state.players[0]!;
+  const empty = state.spots.reduce((a, b) => (state.players.every((p) => far(p, b) > 0.6) ? b : a));
+  const push = () => {
+    const to = state.spots[nextTo(state.spots, me.from)[0]!]!;
+    const d = far(to, me);
+    return { moveX: (to.x - me.x) / d, moveY: (to.y - me.y) / d };
   };
-  assert.ok(squeaks({}) >= 4);
-  assert.equal(squeaks({ soft: true }), 0);
-  assert.ok(squeaks({ soft: true }, { hp: RULES.gun.hp - 1 }) >= 1);
-  assert.equal(squeaks({}, { oilUntil: 1e9 }), 0);
+  run(state, 1, (id) => (id ? {} : { ...aimAt(state, 0, empty), act: true }));
+  assert.equal(me.shots, 1);
+  run(state, RULES.shell.load - 1, (id) => (id ? {} : { act: true, ...push() }));
+  assert.equal(me.shots, 1);
+  assert.equal(me.to, -1);
+  const from = me.from;
+  run(state, 2, (id) => (id ? {} : push()));
+  assert.ok(me.to >= 0);
+  // Raz pchnięte działo samo dojeżdża na stanowisko, a w drodze nie strzela.
+  run(state, 30, (id) => (id ? {} : { act: true }));
+  run(state, 400);
+  assert.equal(me.to, -1);
+  assert.notEqual(me.from, from);
+  assert.equal(me.shots, 1);
 });
 
-test('Artyleria: kto nie strzela, temu szeregowy kicha, a strzał to odkłada', () => {
-  const state = started();
-  state.players[0]!.sneezeAt = state.tick + 60;
-  state.players[1]!.sneezeAt = state.tick + 60;
-  const events = [...tick(state, { 1: at(14, 25, { act: true }) }), ...run(state, 80)];
-  assert.deepEqual(of(events, 'sneeze').map((e) => 'by' in e && e.by), [0]);
+test('fog: po cichu nie skrzypi, ale idzie wolniej, a filc to naprawia', () => {
+  const ride = (soft: boolean, felt = false) => {
+    const state = fight();
+    const me = state.players[0]!;
+    me.felt = felt;
+    me.sneezeAt = Infinity;
+    const to = state.spots[nextTo(state.spots, me.from)[0]!]!;
+    const d = far(to, me);
+    let [ticks, squeaks] = [0, 0];
+    do {
+      const events = run(state, 1, (id) => (id ? {} : { soft, ...(ticks ? {} : { moveX: (to.x - me.x) / d, moveY: (to.y - me.y) / d }) }));
+      squeaks += events.filter((e) => e.type === 'squeak' && e.by === 0).length;
+    } while (++ticks < 900 && me.to >= 0);
+    return { ticks, squeaks };
+  };
+  const [loud, soft, felt] = [ride(false), ride(true), ride(true, true)];
+  assert.ok(loud.squeaks > 1);
+  assert.equal(soft.squeaks, 0);
+  assert.equal(felt.squeaks, 0);
+  assert.ok(soft.ticks > loud.ticks * 1.4);
+  assert.ok(felt.ticks < soft.ticks * 0.8);
 });
 
-test('Artyleria: petarda błyska jak działo i wiadomo, kto dał się nabrać', () => {
-  const state = started();
-  const events = [...tick(state, { 0: at(4, 20, { trick: true }) }), ...run(state, RULES.cracker.fly)];
-  const flash = of(events, 'flash')[0]!;
-  assert.ok(flash.type === 'flash' && !flash.real && Math.abs(flash.y - 20) < 0.01);
-  assert.equal(state.players[0]!.crackers, RULES.cracker.start - 1);
-  state.players[2]!.loadAt = 0;
-  assert.deepEqual(of([...tick(state, { 2: at(5, 19, { act: true }) })], 'fooled'), [{ type: 'fooled', by: 0, on: 2 }]);
-  assert.equal(state.players[0]!.fooled, 1);
+test('fog: petarda błyska na innym stanowisku, a kto w nią strzeli, daje punkt właścicielowi', () => {
+  const state = fight();
+  const [me, other] = [state.players[0]!, state.players[1]!];
+  const bait = state.spots.findIndex((spot) => far(spot, me) > 1 && far(spot, me) < 4 && state.players.every((p) => far(p, spot) > 1));
+  const goal = state.spots[bait]!;
+  run(state, 150, (id) => aimAt(state, id, goal));
+  run(state, 1, (id) => ({ ...aimAt(state, id, goal), trick: id === 0 }));
+  const events = run(state, RULES.cracker.fly, (id) => aimAt(state, id, goal));
+  const flash = events.find((e) => e.type === 'flash' && e.kind === 'cracker');
+  assert.ok(flash);
+  assert.equal(state.lures.length, 1);
+  assert.ok(far(state.lures[0]!, goal) < 0.01);
+  assert.equal(me.crackers, 0);
+  run(state, 1, (id) => ({ ...aimAt(state, id, goal), act: id === 1 }));
+  assert.equal(other.shots, 1);
+  assert.equal(me.fooled, 1);
+  assert.equal(me.points, RULES.points.fooled);
 });
 
-test('Artyleria: gdy zostaje dwóch, mgła opada, a runda nie ciągnie się dalej', () => {
-  const state = started(3);
-  Object.assign(state.players[2]!, { out: true, outAt: state.tick });
-  run(state, RULES.duel + 2);
-  assert.ok(isClear(state));
-  assert.equal(aliveOf(state).length, 2);
-  run(state, RULES.clear + 2);
-  assert.equal(state.phase, 'rest');
-  assert.equal(state.players[0]!.gain, RULES.points.alive);
-  assert.equal(state.players[2]!.gain, 0);
+test('fog: kto siedzi cicho, temu szeregowy kicha, a strzał to odsuwa', () => {
+  const state = fight();
+  const quiet = run(state, RULES.sneeze.after + 1, (id) => (id === 1 ? { act: true, ...aimAt(state, 1, { x: 0, y: 0 }) } : {}));
+  assert.ok(quiet.some((e) => e.type === 'sneeze' && e.by === 0));
+  assert.ok(!quiet.some((e) => e.type === 'sneeze' && e.by === 1));
 });
 
-test('Artyleria: raca daje punkt, gdy ktoś oberwie w jej świetle, a worek ogłusza', () => {
-  const state = started();
-  Object.assign(state.players[3]!, { out: true, x: 14, y: 11, loadAt: 0 });
-  run(state, 1, { 3: { act: true } });
-  const events = run(state, RULES.balloon.fall + 1);
-  assert.equal(of(events, 'flare').length, 1);
-  assert.ok(sees(state, 0, state.players[1]!), 'raca świeci wszystkim');
-  assert.equal(of(shoot(state, 0, 14, 10), 'paid').length, 1);
-  assert.equal(state.players[3]!.points, RULES.points.flare);
-
-  Object.assign(state.players[3]!, { x: 24, y: 10, loadAt: 0 });
-  run(state, 1, { 3: { trick: true } });
-  const sack = of(run(state, RULES.balloon.fall + 1), 'sack')[0]!;
-  assert.ok(sack.type === 'sack' && sack.on === 2);
-  assert.ok(state.players[2]!.stun > state.tick);
+test('fog: huk idzie kratkę na sekundę', () => {
+  assert.equal(soundOf(1), 60);
+  assert.equal(soundOf(3.5), 210);
 });
 
-test('Artyleria: skrzynia daje salwę z trzech pocisków albo wielki wybuch', () => {
-  const state = started();
-  const p = state.players[0]!;
-  state.crate = { x: p.x, y: p.y, kind: 'salvo', landAt: state.tick };
-  assert.equal(of([...tick(state)], 'take').length, 1);
-  p.loadAt = 0;
-  tick(state, { 0: at(20, 22, { act: true }) });
-  assert.equal(state.flights.length, 3);
-  assert.equal(p.loot, '');
-  run(state, 150);
-  p.loot = 'big';
-  const blast = of(shoot(state, 0, 4, 24), 'blast')[0]!;
-  assert.ok(blast.type === 'blast' && blast.big);
-});
-
-test('Artyleria: siedzenie cicho, walenie na oślep i nicnierobienie przegrywa', () => {
-  for (const way of ['camper', 'spammer', 'blind', 'idle'] as const) {
-    const places = Array.from({ length: 8 }, (_, i) => placesOf(play(6, 300 + i * 17, false, way))[0]!);
-    const mean = places.reduce((a, b) => a + b, 0) / places.length;
-    assert.ok(mean > 4.5, `${way}: średnie miejsce ${mean}`);
+test('fog: akta pokazują dokładnie to, co się stało', () => {
+  const state = game(8, 21);
+  const end = state.fightAt + RULES.fight + RULES.calm;
+  assert.deepEqual(pointsAt(state, end), state.players.map((p) => p.points));
+  assert.equal(state.shots.length, state.players.reduce((sum, p) => sum + p.shots, 0));
+  for (const shot of state.shots) {
+    const from = whereAt(state, shot.by, shot.at);
+    // Kto oberwał w tym samym ticku, tego na mapie już nie ma.
+    if (from) assert.ok(far(from, shot) < 0.02);
+    if (shot.on >= 0) assert.ok(far({ x: shot.toX, y: shot.toY }, { x: shot.onX, y: shot.onY }) <= RULES.blast.kill);
   }
+  state.tick = state.phaseAt;
+  assert.ok(replayAt(state) >= state.fightAt);
+  assert.equal(replayAt({ ...state, tick: state.phaseAt + RULES.replay }), end);
+});
+
+test('fog: partia zawsze się kończy, a boty trafiają ani za często, ani za rzadko', () => {
+  let [shots, hits] = [0, 0];
+  for (let seed = 1; seed <= 8; seed++) {
+    const state = game(seed % 2 ? 4 : 8, seed * 17);
+    assert.equal(state.tick, RULES.ready + RULES.fight + RULES.calm + RULES.replay + RULES.verdict);
+    assert.ok(placesOf(state).includes(1));
+    shots += state.shots.length;
+    hits += state.shots.filter((shot) => shot.on >= 0).length;
+  }
+  assert.ok(hits / shots > 0.2 && hits / shots < 0.5, `trafione ${hits} z ${shots}`);
+});
+
+test('fog: lepszy bot wygrywa częściej, a strzelanie w ciemno przegrywa', () => {
+  const wins = (first: keyof typeof BOT_SKILLS, games = 30) => {
+    let won = 0;
+    for (let g = 0; g < games; g++) {
+      const state = createFog(4, g * 101 + 7);
+      const minds = state.players.map((_, id) => createBot(BOT_SKILLS[id ? 'normal' : first], g * 13 + id));
+      while (state.phase !== 'files') step(state, minds.map((mind, id) => botInput(mind, state, id)));
+      if (placesOf(state)[0] === 1) won++;
+    }
+    return won / games;
+  };
+  assert.ok(wins('hard') >= 0.45);
+  assert.ok(wins('blind') <= 0.15);
+  assert.ok(wins('idle') <= 0.05);
+});
+
+test('fog: kopia stanu dla sieci dzieli akta, ale nie graczy', () => {
+  const state = fight();
+  run(state, 300, (id) => ({ act: true, ...aimAt(state, id, { x: 1, y: 1 }) }));
+  const twin = FOG.copy!(state);
+  assert.deepEqual(twin, copy(state));
+  assert.equal(twin.steps, state.steps);
+  assert.notEqual(twin.players[0], state.players[0]);
+  const before = state.steps.length;
+  run(twin, 600, () => ({ moveX: 1 }));
+  assert.equal(state.steps.length, before);
 });

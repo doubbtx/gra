@@ -179,7 +179,7 @@ export const PITCH: Readonly<Record<MinigameKey, string>> = {
   heroes: 'Załóż pelerynę z zasłony i przebij kogoś przez pół miasta.',
   scrap: 'Złóż auto ze złomu, a potem zrób złom z cudzych.',
   handcar: 'Goni Was pociąg i zjada ostatniego. Pompuj w rytm, a sąsiadowi przestaw zwrotnicę.',
-  fog: 'We mgle widzisz tylko własne działo. Strzelaj tam, gdzie błysnęło, i uciekaj, zanim oddadzą.',
+  fog: 'Licz sekundy od błysku do huku. Ile sekund, tyle kratek, a potem modlitwa.',
   submarine: 'Okręt przecieka. Łataj kapciem, a wodę pompuj sąsiadowi.',
   palant: 'Stoicie w kole i walicie kijami w granat. Kto nie trafi, ten leci.',
   szlaban: 'Kręcą się szlabany. Nad niskim skacz, pod wysokim kucaj, a potem siadaj przy korbie.',

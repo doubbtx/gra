@@ -26,10 +26,10 @@ Autor się zgodził i poszedł spać: „pracuj dalej, dopóki nie zrobisz wszys
 | 9 | Większe mapy na 16 osób | „potrzebujemy większych map minigier na 16 osób” | **Zrobione.** Od dziewięciu osób większe są: Nadgenerałowie, Wojna złomów, Jeden nabój, Chowany w graty, Kapral patrzy, Dwupłatowce, Zamiana, Drift, Zamach i Załoga. Pętla, Drezyna, Okręt, Warsztat, Snajperzy, Artyleria i Kto tu jest człowiekiem rosły już wcześniej. Do ośmiu osób nic się nie zmieniło |
 | 10 | Zręcznościówki jak w Pummel Party | „podobają mi się takie zręcznościówki”, „możesz dodać wszystkie” | **Zrobione.** Palant, Szlaban, Poczta wojskowa i Łopatą w łeb. Opis każdej jest w jej `CLAUDE.md` |
 | 11 | Audyt minigier | „zrób audyt całej gry, które będą najgorsze według ciebie, potem ja je zagram i postanowimy, co zrobić” | [Ranking najsłabszych](AUDYT-MINIGIER.md) jest gotowy. **Nic nie usuwać ani nie przerabiać, zanim autor zagra i powie** |
-| 12 | Dźwięki i animacje do czterech zręcznościówek | „fajne, podobają mi się, zrób zamówienie na dźwięki i animacje” | **Dźwięki zrobione**: [etap 22](audio/ZRECZNOSC-22.md) gra w Palancie, Szlabanie, Poczcie i Łopacie, razem z Halinką. **Animacje w robocie** ([zamówienie](ANIMACJE-ZRECZNOSC.md)): [Łopata, Palant i Szlaban](animacje/zrecznosc/README.md) są w grze, a Pocztę robi osobny czat na gałęzi `claude/quirky-gates-6f922a`. Jego commit trzeba obejrzeć i scalić |
+| 12 | Dźwięki i animacje do czterech zręcznościówek | „fajne, podobają mi się, zrób zamówienie na dźwięki i animacje” | **Dźwięki zrobione**: [etap 22](audio/ZRECZNOSC-22.md) gra w Palancie, Szlabanie, Poczcie i Łopacie, razem z Halinką. **Animacje zrobione** ([zamówienie](ANIMACJE-ZRECZNOSC.md), [opis ruchów](animacje/zrecznosc/README.md)). Dwa ruchy na zapas też są w grze: rozpacz po złym zakupie w Przetargu i zatykanie uszu w Artylerii |
 | 13 | Po graniu: Desant, Łopata, Poczta, Zamach i Kłamca | „desant wyjebać”, „w łopacie nie opłaca się bić łopatą”, „w poczcie trochę za długo trwa” | **Zrobione.** Desantu nie ma. W Łopacie uciekający z dużą pulą gubi połowę, a bijący ją zbiera. Poczta trwa 75 sekund, przyspiesza i mocniej karze. Zamach ma dwie rundy. W Kłamcy od siedmiu osób są osobne stoły i przesiadka co minutę |
 | 15 | Przetarg od nowa | „przetarg jedna skrzynia ale dużo w niej przedmiotów?” | **Zrobione.** Jedna skrzynia na środku, z wierzchu wychodzi rzecz po rzeczy, a na dnie może siedzieć koza albo mina. Opis w `src/auction/CLAUDE.md` |
-| 16 | Artyleria od nowa | „stoimy przy artylerii… nie wiemy, czy trafiliśmy” | **Zgoda autora, w robocie.** Projekt jest w [IDEAS.md](IDEAS.md), „Po graniu 2 stycznia” |
+| 16 | Artyleria od nowa | „stoimy przy artylerii… nie wiemy, czy trafiliśmy” | **Zrobione.** Widok zza własnego działa, celowanie z liczenia sekund od błysku do huku, a na końcu odtajnione akta. Czeka na próbę autora. Opis w `src/fog/CLAUDE.md` |
 | 14 | Przegląd interfejsu | „komunikaty, które zaczynają się od wykrzyknika”, „żeby nic na siebie nie nachodziło” | Zlecenie dla drugiego AI: [PRZEGLAD-UI.md](PRZEGLAD-UI.md) |
 | 7 | Dziwna runda i zakłady | zgoda | **Zrobione.** Co trzecia runda ma jedno z siedmiu utrudnień, a na karcie minigry można postawić 1 zł na to, kto będzie ostatni. Opis w `src/campaign/CLAUDE.md` i `src/net/CLAUDE.md` |
 
@@ -70,7 +70,9 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 - **Bez botów w trzy i cztery osoby:** czy na mapie jest dość miejsca do kłótni i które minigry są w tylu osobach za puste.
 - **Palant, Szlaban, Poczta wojskowa i Łopatą w łeb:** autor: „fajne, podobają mi się”. Zostaje zapytać w kilka osób, czy tempo jest w sam raz, czy widać, kiedy kliknąć, i czy odpadnięci się nie nudzą.
-- **Drezyna i Artyleria na ślepo:** nikt z ludzi jeszcze w nie nie grał. Czy pompowanie do taktu bawi, czy pociąg nie zjada za szybko i czy we mgle słychać, skąd strzelają.
+- **Drezyna:** nikt z ludzi jeszcze w nią nie grał. Czy pompowanie do taktu bawi i czy pociąg nie zjada za szybko.
+- **Nowa Artyleria na ślepo:** czy da się liczyć sekundy i celować naraz, czy nie za trudno na początku, czy liczników na horyzoncie nie jest za dużo i czy akta na końcu śmieszą. Jeśli zostaje, warto zamówić nagrania: huk z daleka, gwizd i Halinkę „… nie odbiera”.
+- **Nowy Przetarg:** czy blef z kolejnością w skrzyni bawi ludzi i czy jedna skrzynia wystarcza na osiem osób.
 - **Dźwięki ciosów w Nadgenerałach:** czy po zmianie brzmią naturalnie. Tego nie da się zmierzyć.
 - **Dziwna runda:** czy co trzecia to w sam raz, które utrudnienie denerwuje, a nie śmieszy, i czy w ciemności coś widać.
 - **Zakłady:** czy ktoś stawia i czy reszta się czepia tego, na kogo postawiono najwięcej.

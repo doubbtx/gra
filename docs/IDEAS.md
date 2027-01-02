@@ -4,32 +4,12 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 
 | Projekt | Stan |
 |---|---|
-| Artyleria od nowa | Zgoda autora z 2 stycznia, w robocie. Rozpisana niżej |
 | Wielka ucieczka, Złoty interes | Autorowi się podobają. Rozpisane niżej, na później |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 # Uzgodnione i na później
-
-## Po graniu 2 stycznia
-
-Sześć pierwszych punktów (Desant, Łopata, Poczta, Zamach, Kłamca, Przetarg) jest już w grze. Została Artyleria, do osobnego wypuszczenia i próby autora.
-
-### 7. Artyleria na ślepo: przy dziale, a nie z góry
-
-Autor: „stoimy przy artylerii i jest duża mapa, każdy rozłożony, no i strzelamy, ale nie wiemy, czy trafiliśmy. Wiemy, że ktoś umiera, ale nie wiemy, czy od nas, a pod koniec się dowiadujemy, zamiast widoku z góry. Możesz podważyć”.
-
-**Ocena: lepsze niż to, co jest,** bo ma puentę. Jedno trzeba dołożyć: gdy nie wiadomo nic, nie da się poprawić strzału i wychodzi loteria. Dlatego cudzy wystrzał widać i słychać.
-
-1. Każdy stoi przy własnym dziale, w nocy, gdzie indziej na dużej mapie. Nikt nikogo nie widzi. Obok na skrzyni leży mapa w kratkę.
-2. **Celowanie dwiema korbami:** kierunek i odległość. Potem strzał. Pocisk leci kilka sekund.
-3. **Błysk i huk.** Gdy ktoś strzela, na horyzoncie błyska, a huk przychodzi później. Każda sekunda to jedna kratka. Kto liczy, ten trafia, i to jest cała umiejętność.
-4. **Własny strzał zdradza.** Działo można przepchnąć na inne stanowisko, ale przez ten czas się nie strzela. Petarda robi fałszywy błysk. Kto za długo siedzi cicho, temu kicha szeregowy.
-5. **Telefon.** Gdy ktoś oberwie, Halinka mówi: „Kapeć nie odbiera”. Nie mówi, przez kogo. Trafiony po pięciu sekundach wraca przy nowym dziale w innym miejscu, więc nikt nie odpada. Na górze zamiast punktów są znaki zapytania.
-6. **Odtajnienie akt, 20 sekund.** Mapa z góry, wszystkie pociski partii lecą jeszcze raz w przyspieszeniu, widać, kto kogo zdjął, i dopiero teraz biją punkty.
-
-Z obecnej zostają zasady błysku, petardy i kichania, ciche pchanie oraz dźwięki. Odpada widok z góry, balon, skrzynie i krowy. To w praktyce nowa minigra i najwięcej pracy z całej siódemki. Jedna runda, około 2:30 z odtajnieniem.
 
 ## Ocena propozycji drugiego AI (1 stycznia)
 

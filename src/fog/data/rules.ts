@@ -2,49 +2,45 @@ import { TICKS_PER_SECOND } from '../../data/rules.ts';
 
 const S = TICKS_PER_SECOND;
 
-/** Co leży w skrzyni ze spadochronu: trzy pociski naraz, jeden wielki albo smar, po którym działo nie skrzypi. */
-export const LOOT = ['salvo', 'big', 'oil'] as const;
-export type Loot = (typeof LOOT)[number];
-/** Co wystaje z mgły i zasłania drogę. */
-export const BLOCKS = ['trees', 'house', 'pond', 'hay', 'church'] as const;
-export type BlockKind = (typeof BLOCKS)[number];
+/** Co stoi na mapie i na horyzoncie. Po tym poznaje się okolicę. */
+export const MARKS = ['church', 'mill', 'house', 'pond', 'trees', 'trees', 'trees'] as const;
+export type MarkKind = (typeof MARKS)[number];
 
-/** Artyleria na ślepo: liczby. Długości w metrach, prędkość w metrach na sekundę, czas w tickach. */
+/** Artyleria na ślepo: liczby. Długości w kratkach mapy, czas w tickach. Huk leci dokładnie kratkę na sekundę. */
 export const RULES = {
   maxPlayers: 16,
-  rounds: 3,
-  ready: 4 * S,
-  /** Cała walka i ile z niej jest już bez mgły. Gdy zostanie jeden, runda kończy się po `calm`. */
-  fight: 66 * S,
-  clear: 16 * S,
-  /** Gdy zostaje dwóch, mgła opada po tylu tickach. */
-  duel: 2 * S,
-  calm: 1.6 * S,
-  rest: 5.5 * S,
+  ready: 7 * S,
+  fight: 115 * S,
+  /** Cisza po walce. W tym czasie spadają ostatnie pociski. */
+  calm: 5 * S,
+  /** Odtajnienie akt: powtórka całej walki i jej podsumowanie. */
+  replay: 15 * S,
+  verdict: 6 * S,
 
-  /** Działo: promień, prędkość zwykła, po cichu, po cichu z filcem ze sklepu i ze zgubionym kołem (mnożnik), rozpęd i jak daleko widać przez mgłę. */
-  gun: { r: 1.1, fast: 3.7, soft: 2.1, felt: 2.9, broken: 0.72, grip: 0.14, sight: 5.5, hp: 4 },
-  /** Strzał: przeładowanie, lot (`fly` + `meter` za każdy metr), najbliższy cel i odrzut. Przez ostatnie `seen` ticków pocisk widzą wszyscy. */
-  shell: { load: 3.5 * S, fly: 58, meter: 1.55, least: 4, kick: 0.045, seen: 52 },
-  /** Wybuch: `kill` zabiera `direct` sił, a `graze` jedną, i jak dużą dziurę robi we mgle na jak długo. Wielki pocisk ma wszystko `big` razy większe. */
-  blast: { direct: 3, kill: 1.6, graze: 3.1, hole: 4.5, light: 1.9 * S, big: 1.65, push: 0.09 },
-  /** Petarda: jak daleko doleci, po ilu tickach błyśnie, ile ich jest na start i najwięcej. Kto przez `trick` ticków strzeli bliżej niż `near` od niej, ten dał się nabrać. */
-  cracker: { reach: 16, fly: 50, start: 2, most: 3, again: 0.6 * S, trick: 4 * S, near: 4 },
-  /** Skrzypienie: co ile metrów drogi, jak daleko je słychać i o ile się myli ucho. */
-  squeak: { every: 1.5, hear: 20, blur: 1 },
-  /** Kto tyle nie strzela, ten kicha i wszyscy wiedzą, gdzie stoi. Potem co `again`. */
-  sneeze: { after: 11 * S, again: 6 * S, warn: 3 * S },
-  /** Skrzynia: pierwsza, co ile następna, jak długo spada i leży, skąd się ją bierze i na ile starcza smaru. */
-  crate: { first: 7 * S, every: 13 * S, fall: 3 * S, stay: 18 * S, reach: 1.9, oil: 22 * S, gap: 2.7 },
-  /** Balon po rozwaleniu działa: prędkość, ile widzi pod sobą, lot racy i worka, przerwa, raca i worek z piaskiem. */
-  balloon: { speed: 6.5, sight: 5, fall: 40, again: 5 * S, flare: 5.5, light: 3.5 * S, sack: 1.8, stun: 1.3 * S, rise: 1.4 * S },
-  cow: { speed: 0.9, r: 0.9, many: (players: number): number => 3 + Math.round(players / 4) },
+  /** Korby. Lufa obraca się w ticku o kąt podany jako sinus (niecałe 3 stopnie), a cel odsuwa się o `reach`. */
+  crank: { sin: 0.05, reach: 0.09, least: 1 },
+  /** Strzał: ładowanie, podczas którego nie da się też ruszyć działa, lot (`fly` + `cell` za każdą kratkę) i na ile przed upadkiem słychać gwizd. */
+  shell: { load: 5.2 * S, fly: 50, cell: 8, whistle: 60 },
+  /** Wybuch: w tym promieniu działo jest do kasacji, a w tym słychać gwizd. */
+  blast: { kill: 0.42, hear: 1.1 },
+  /** Błysk widać trochę obok działa (`blur`), a pamięta się go tak długo, aż huk dojdzie na drugi koniec mapy. */
+  flash: { blur: 0.25, keep: 17 * S },
+  /** Pchanie na sąsiednie stanowisko, w kratkach na tick: zwykłe, ciche, ciche z filcem ze sklepu i mnożnik po grochówce. `far` to najdalsze sąsiednie stanowisko. */
+  push: { fast: 0.55 / S, soft: 0.33 / S, felt: 0.48 / S, sick: 0.75, far: 1.75 },
+  /** Skrzypienie: co ile kratek drogi i z jak daleka je słychać. */
+  squeak: { every: 0.22, hear: 3 },
+  /** Petarda błyska jak działo na stanowisku obok celownika. `trick`: tak długo można się na nią nabrać. Płacą za nią najwyżej trzy osoby (`worth`), bo w szesnaście jedna petarda dawała więcej niż trzy trafienia. */
+  cracker: { start: 1, most: 2, every: 25 * S, reach: 5, fly: 50, trick: 11 * S, near: 0.75, worth: 3 },
+  /** Kto tyle nie strzela, temu szeregowy kicha i wszyscy wiedzą, gdzie stoi. */
+  sneeze: { after: 15 * S, again: 8 * S, warn: 4 * S },
+  /** Nowe działo po rozwaleniu. */
+  back: 5 * S,
 
-  points: { kill: 3, graze: 1, alive: 2, flare: 1 },
+  points: { kill: 3, fooled: 1, lost: -2 },
 } as const;
 
-/** Pole rośnie z liczbą osób, żeby trafienie nigdy nie było samym szczęściem ani samym szukaniem. */
-export const sizeOf = (players: number): { w: number; h: number } => {
-  const w = Math.min(68, 32 + players * 2.5);
-  return { w, h: w * 0.56 };
+/** Mapa w kratkach i liczba stanowisk. Rosną z liczbą osób, żeby strzał w ciemno rzadko trafiał. */
+export const sizeOf = (players: number): { w: number; h: number; spots: number } => {
+  const w = Math.round(5.6 + players * 0.53);
+  return { w, h: Math.round(w * 0.58), spots: 4 + players * 5 };
 };

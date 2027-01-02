@@ -1,41 +1,81 @@
 @import '../../ui/panel.css';
-:root { --wall: #4a5b73; }
+:root { --wall: #33456b; }
 
-.own > * { position: absolute; }
-/* Podpowiedź i wiadomość stoją pod belką, bo środek to pole, a na dole jest działo. */
-.tip, .note { top: 70px; bottom: auto; }
-.note { top: 72px; }
-.big { top: var(--big, 15%); }
+.own > *, .night > * { position: absolute; }
+.night, .files { inset: 0; }
+/* Podpowiedź i wiadomość stoją pod belką, bo środek to horyzont, a na dole jest działo i mapa. */
+.tip, .note { top: 118px; bottom: auto; }
+.big { top: 20%; }
 
-.plates, .gaps { inset: 0; }
-.plates b, .gaps b { position: absolute; left: 0; top: 0; white-space: nowrap; }
-.plates b { max-width: 140px; padding: 0 8px 1px; overflow: hidden; border: 2px solid var(--ink); border-radius: 7px; background: color-mix(in srgb, var(--c) 60%, #17131c); color: #fff; font-size: 14px; font-weight: 700; text-overflow: ellipsis; }
-.plates .up { opacity: 0.85; }
-.plates .me { background: var(--gold); color: var(--ink); opacity: 1; }
-.gaps b { color: #fff; font: 800 20px/1 Rubik, system-ui, sans-serif; paint-order: stroke fill; -webkit-text-stroke: 6px var(--ink); }
+/* Liczniki sekund od błysku. Złoty znaczy, że huk już doszedł i to jest odległość. */
+.horizon { inset: 0; overflow: hidden; }
+.horizon b { position: absolute; left: 0; top: 0; padding: 1px 9px 2px; border: 3px solid var(--ink); border-radius: 9px; background: #2f3a58; color: #fff; font: 800 19px/1.2 Rubik, system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.horizon .heard { background: var(--gold); color: var(--ink); font-size: 24px; }
+.horizon .fresh { scale: 1.25; }
+.horizon .left { transform-origin: left; }
+.horizon .right { transform-origin: right; }
 
-/* Napis nad własnym działem. */
-.sign { left: 0; top: 0; padding: 2px 12px 3px; border: 3px solid var(--ink); border-radius: 9px; background: var(--gold); color: var(--ink); font-size: 17px; font-weight: 800; white-space: nowrap; }
-.sign.hot { background: var(--red); color: #fff; font-size: 20px; }
+/* Celownik: krąg to mysz, kropka to lufa, a obok odległość w kratkach. */
+.sight { left: 50%; width: 0; height: 0; }
+.sight > * { position: absolute; left: 0; top: 0; }
+.ring { width: 46px; height: 46px; translate: -50% -50%; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2.5px var(--ink), inset 0 0 0 2.5px var(--ink); }
+.bore { width: 14px; height: 14px; border: 3px solid var(--ink); border-radius: 50%; background: #fff; }
+.set .ring { border-color: var(--gold); }
+.set .bore { background: var(--gold); }
+.reach { left: 38px !important; display: flex; align-items: baseline; gap: 6px; translate: 0 -50%; color: #fff; font: 900 34px/1 Rubik, system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; paint-order: stroke fill; -webkit-text-stroke: 7px var(--ink); }
+.reach small { font-size: 16px; font-weight: 800; -webkit-text-stroke-width: 5px; }
 
-.left { left: 14px; top: 74px; padding: 2px 12px 3px; border: 3px solid var(--ink); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sign { left: 50%; top: 72px; translate: -50% 0; padding: 3px 16px 5px; border: 3px solid var(--ink); border-radius: 11px; background: var(--gold); color: var(--ink); font-size: 21px; font-weight: 800; white-space: nowrap; }
+.sign.hot { background: var(--red); color: #fff; font-size: 24px; }
 
-/* Działo: ładowanie, petardy, to, co ze skrzyni, i urwane koło. W balonie raca i worek. */
-.gun { left: 50%; bottom: 14px; display: flex; width: max-content; align-items: stretch; gap: 9px; translate: -50% 0; }
-.gun > * { flex: none; }
-.act { position: relative; display: flex; align-items: center; gap: 10px; min-width: 172px; padding: 7px 14px 8px 10px; overflow: hidden; border: 3px solid var(--ink); border-radius: 12px; background: var(--gold); color: var(--ink); font-size: 18px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
+/* Kto nie odbiera telefonu. Kto go trafił, powiedzą dopiero akta. */
+.calls { left: 14px; top: 74px; display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.calls li { display: flex; align-items: center; gap: 8px; padding: 2px 14px 2px 4px; border: 3px solid var(--ink); border-radius: 11px; background: var(--paper); color: var(--ink); line-height: 1.12; animation: ring 0.35s; }
+.calls img { width: 38px; height: 38px; filter: grayscale(0.85); }
+.calls b { display: block; max-width: 170px; overflow: hidden; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
+.calls small { color: #a3212a; font-size: 14px; font-weight: 700; }
+@keyframes ring { 0%, 50% { rotate: -4deg; } 25%, 75% { rotate: 4deg; } }
+
+.gun { left: 14px; bottom: 14px; display: grid; gap: 7px; }
+.act { position: relative; display: flex; align-items: center; gap: 10px; min-width: 214px; margin: 0; padding: 6px 14px 7px 9px; overflow: hidden; border: 3px solid var(--ink); border-radius: 12px; background: var(--gold); color: var(--ink); font-size: 18px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
 .act > * { position: relative; }
 .act::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--done, 0%); background: #6b6679; }
 .act.on::before { display: none; }
 .act.off { background: #45404f; color: #e9e4ee; }
-.act small, .chip small { display: block; font-size: 14px; font-weight: 600; }
-.chip { display: grid; align-content: center; padding: 4px 13px 5px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); font-size: 17px; line-height: 1.15; white-space: nowrap; }
-.chip.good { background: #a5e887; }
-.chip.bad { background: var(--red); color: #fff; }
 
-.verdict { left: 50%; top: 44%; display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 22px; padding: 14px 26px 16px; translate: -50% -50%; rotate: -1.5deg; border: 4px solid var(--ink); background: var(--paper); color: var(--ink); white-space: nowrap; }
-.verdict strong { grid-column: 1; font: 900 34px/1.1 Rubik, system-ui, sans-serif; }
-.verdict p { grid-column: 1; font-size: 18px; font-weight: 600; }
-.verdict em { grid-column: 2; grid-row: 1 / 3; color: #2f7a2c; font: 900 62px/1 Rubik, system-ui, sans-serif; font-style: normal; }
+.map { right: 12px; bottom: 12px; margin: 0; border: 4px solid var(--ink); background: #e9dcb6; rotate: -0.6deg; }
+.map canvas, .files canvas { display: block; }
+.map figcaption { position: absolute; right: -4px; bottom: calc(100% + 3px); padding: 1px 10px 2px; border: 3px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink); font-size: 15px; font-weight: 700; white-space: nowrap; }
+.blink { inset: 0; background: #05070f; opacity: 0; pointer-events: none; }
 
-@media (max-width: 1120px) { .act { min-width: 140px; font-size: 16px; } .chip { font-size: 15px; } .tip { max-width: calc(100vw - 460px); } }
+/* Odtajnione akta: teczka na cały ekran. */
+.files { display: grid; grid-template: auto 1fr / auto minmax(250px, 340px); place-content: center; gap: 10px 22px; padding: 64px 20px 16px; background: radial-gradient(circle at 40% 30%, #6a5a3f, #2b2418); color: var(--ink); }
+.files[hidden], .night[hidden] { display: none; }
+.files header { grid-column: 1 / 3; display: flex; align-items: center; gap: 20px; }
+.files h2 { margin: 0; padding: 3px 18px 5px; rotate: -1.6deg; border: 5px solid #c32633; border-radius: 8px; background: var(--paper); color: #c32633; font: 900 34px/1.1 Rubik, system-ui, sans-serif; }
+.hour { color: #fff; font: 800 28px/1 Rubik, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.files canvas { border: 5px solid var(--ink); }
+.files aside { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.files ol, .files ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.table li { display: flex; align-items: center; gap: 9px; padding: 0 12px 0 4px; border: 3px solid var(--ink); border-left: 9px solid var(--c); border-radius: 9px; background: var(--paper); font-size: 17px; font-weight: 700; }
+.table img { width: 34px; height: 34px; }
+.table span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.table b { font: 900 23px/1 Rubik, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.table .me { background: var(--gold); }
+.tight { grid-template-columns: 1fr 1fr; gap: 3px !important; }
+.tight li { min-width: 0; gap: 5px; padding-right: 7px; border-width: 2px; border-left-width: 7px; font-size: 14px; }
+.tight img { width: 24px; height: 24px; }
+.tight b { font-size: 17px; }
+.news li { padding: 4px 12px 5px; border: 3px solid var(--ink); border-radius: 9px; background: var(--paper); font-size: 17px; font-weight: 700; line-height: 1.2; }
+.news .good { background: #a5e887; }
+.news .bad { background: var(--red); color: #fff; }
+.sum { padding: 10px 16px 12px; border: 4px solid var(--ink); background: var(--paper); font-size: 17px; line-height: 1.25; }
+.sum[hidden], .news[hidden] { display: none !important; }
+.sum dl, .sum p { margin: 0; }
+.sum dt { display: inline-block; padding: 0 8px 1px; border-radius: 6px; font-weight: 800; }
+.sum .good { background: #a5e887; }
+.sum .bad { background: var(--red); color: #fff; }
+.sum dd { margin: 2px 0 8px; font-weight: 700; }
+.sum p + p { margin-top: 3px; font-weight: 800; }
+
+@media (max-width: 1120px) { .act { min-width: 170px; font-size: 16px; } .files h2 { font-size: 26px; } }

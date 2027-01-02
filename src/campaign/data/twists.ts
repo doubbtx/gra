@@ -48,7 +48,7 @@ export const FITS: Readonly<Record<MinigameKey, readonly Exclude<Twist, 'double'
   poczta: ['fast', 'heads'],
   lopata: ['fast', 'heads'],
   handcar: ['mirror', 'dark', 'heads'],
-  fog: ['fast', 'drunk', 'mirror', 'heads'],
+  fog: ['fast', 'mirror'],
   scrap: ['fast', 'drunk', 'mirror', 'dark'],
   junk: ['fast', 'drunk', 'mirror', 'wet', 'dark'],
 };

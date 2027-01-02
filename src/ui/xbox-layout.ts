@@ -31,7 +31,7 @@ const actions: Record<MinigameKey, Bindings> = {
   poczta: { 0: ['left', 'Złap'], 1: ['right', 'Serduszko'], 6: ['right', 'Serduszko'], 7: ['left', 'Złap'] },
   lopata: { 0: ['Space', 'Wystaw głowę'], 1: ['right', 'Hełm na kiju'], 6: ['Space', 'Wystaw głowę'], 7: ['left', 'Łopata'] },
   handcar: { 0: ['Space', 'Pompuj / węgiel'], 1: ['KeyS', 'Hamulec i unik'], 2: ['KeyA', 'Zwrotnica po lewej'], 3: ['KeyW', 'Własna zwrotnica'], 5: ['KeyD', 'Zwrotnica po prawej'] },
-  fog: { 0: ['ShiftLeft', 'Po cichu'], 6: ['right', 'Petarda / worek'], 7: ['left', 'Strzał / raca'] },
+  fog: { 0: ['ShiftLeft', 'Po cichu'], 6: ['right', 'Petarda'], 7: ['left', 'Strzał'] },
   submarine: { 0: ['KeyE', 'Zatkaj / pompuj / zawór'] },
   nail: { 0: ['left', 'Lewy gwóźdź'], 1: ['right', 'Prawy gwóźdź'], 3: ['KeyE', 'Pięść w wieko'] },
   liar: { 2: ['Enter', 'Wyłóż'], 3: ['Space', 'Sprawdzam!'] },

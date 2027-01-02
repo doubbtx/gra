@@ -1,32 +1,35 @@
 import type { Difficulty } from '../../data/bots.ts';
 
 export type BotSkill = {
-  /** Po ilu tickach strzela w to, co zobaczy albo usłyszy, i o ile metrów się przy tym myli. */
+  /** Po ilu tickach od huku bierze się do celowania i o ile sekund myli się, licząc do huku. */
   slow: number;
-  blur: number;
-  /** Jak często zgaduje, dokąd tamten ucieknie po strzale. */
+  count: number;
+  /** Jak często zakłada, że tamten po strzale uciekł na sąsiednie stanowisko. */
   guess: number;
-  /** Jak często ucieka po własnym strzale i przed nadlatującym pociskiem. */
+  /** Jak często ucieka po własnym strzale i przed gwizdem. */
   scoot: number;
   dodge: number;
-  /** Jak często po wystrzale toczy się cicho i jak często rzuca petardę. */
   quiet: number;
   trick: number;
-  /** Jak często jedzie po skrzynię. */
-  greed: number;
-  /** Głupie strategie: nic nie robi, tylko się chowa, wali na oślep z miejsca, strzela dobrze, ale stoi, jeździ, ale strzela na oślep, zawsze jeździ głośno. */
-  way?: 'idle' | 'camper' | 'spammer' | 'static' | 'blind' | 'loud';
+  /** Jak często z naładowanym działem czeka na świeży błysk, zamiast strzelać w stary. */
+  patience: number;
+  /** Jak często poznaje, że znowu błysnęło w miejscu, które już zna, i nie czeka na huk. */
+  memory: number;
+  /** Jak często łapie, skąd skrzypi cudze działo. */
+  ear: number;
+  /** Głupie strategie: nic nie robi, strzela w ciemno, nie rusza się z miejsca, nie słucha huku, zawsze pcha głośno, tylko ucieka. */
+  way?: 'idle' | 'blind' | 'static' | 'deaf' | 'loud' | 'runner';
 };
 
-const PLAIN: BotSkill = { slow: 42, blur: 1.5, guess: 0.35, scoot: 0.7, dodge: 0.45, quiet: 0.5, trick: 0.4, greed: 0.5 };
-export const BOT_SKILLS: Record<Difficulty | 'idle' | 'camper' | 'spammer' | 'static' | 'blind' | 'loud', BotSkill> = {
-  easy: { slow: 75, blur: 2.6, guess: 0.15, scoot: 0.4, dodge: 0.2, quiet: 0.3, trick: 0.2, greed: 0.35 },
+const PLAIN: BotSkill = { slow: 48, count: 0.8, guess: 0.25, scoot: 0.6, dodge: 0.25, quiet: 0.3, trick: 0.3, patience: 0.3, memory: 0.35, ear: 0.3 };
+export const BOT_SKILLS: Record<Difficulty | NonNullable<BotSkill['way']>, BotSkill> = {
+  easy: { slow: 80, count: 1.3, guess: 0.15, scoot: 0.35, dodge: 0.1, quiet: 0.2, trick: 0.15, patience: 0.1, memory: 0.1, ear: 0.1 },
   normal: PLAIN,
-  hard: { slow: 28, blur: 1, guess: 0.55, scoot: 0.9, dodge: 0.62, quiet: 0.6, trick: 0.6, greed: 0.6 },
+  hard: { slow: 12, count: 0.15, guess: 0.3, scoot: 0.75, dodge: 0.75, quiet: 0.4, trick: 0.7, patience: 0.9, memory: 0.7, ear: 0.8 },
   idle: { ...PLAIN, way: 'idle' },
-  camper: { ...PLAIN, way: 'camper' },
-  spammer: { ...PLAIN, way: 'spammer' },
-  static: { ...PLAIN, way: 'static' },
   blind: { ...PLAIN, way: 'blind' },
+  static: { ...PLAIN, scoot: 0, dodge: 0, way: 'static' },
+  deaf: { ...PLAIN, way: 'deaf' },
   loud: { ...PLAIN, quiet: 0, way: 'loud' },
+  runner: { ...PLAIN, scoot: 1, dodge: 1, way: 'runner' },
 };

@@ -1,32 +1,45 @@
 # Artyleria na ślepo
 
-Poligon z góry, cały we mgle. Każdy pcha własne działo i widzi tylko kawałek trawy wokół siebie. Strzał zdradza strzelca. Trzy rundy po 66 sekund. Fazy: `ready` → `fight` → `rest` (punkty) → następna runda albo `over`.
+Noc, duża mapa i każdy sam przy swoim dziale. Nikt nikogo nie widzi. Gdy ktoś strzela, na horyzoncie błyska, a huk przychodzi później: sekunda to jedna kratka. Kto liczy, ten trafia. Kto kogo trafił, wychodzi dopiero na końcu, w odtajnionych aktach.
 
-Pomysł drugiego AI, który autorowi się spodobał. Pierwsza minigra na słuch. Zasada, której trzeba pilnować: **strzelanie w ciemno nie może być loterią, a siedzenie cicho ma przegrywać.**
+Autor: „stoimy przy artylerii i jest duża mapa, każdy rozłożony, no i strzelamy, ale nie wiemy, czy trafiliśmy. Wiemy, że ktoś umiera, ale nie wiemy, czy od nas, a pod koniec się dowiadujemy, zamiast widoku z góry”. Poprzednia wersja, z widokiem z góry, mgłą, balonem i krowami, jest w historii repo.
 
-- **Błysk.** Każdy strzał widać i słychać wszystkim. Strzelaj tam, gdzie błysnęło, a po własnym strzale uciekaj. Pocisk leci 1–2 sekundy, przez ostatnią chwilę widzą go wszyscy.
-- **Skrzypienie.** Pchanie działa skrzypi co półtora metra i słychać to z 20 metrów, z błędem do metra. Z Shiftem jedzie się cicho, ale wolno. Krowy skrzypią tak samo.
-- **Kichnięcie.** Kto 11 sekund nie strzela, temu kicha szeregowy i wszyscy wiedzą, gdzie stoi. Trzy sekundy wcześniej jest ostrzeżenie.
-- **Petarda** (prawy przycisk) błyska jak wystrzał w innym miejscu. Kto strzeli blisko niej, dał się nabrać (`fooled`). To liczy się do arkusza wyników, punktów nie daje.
-- **Trafienia.** Działo ma 4 siły: tuż obok zabiera jedną i urywa koło (wolniej i głośniej), celny trzy.
-- **Skrzynie** ze spadochronu: salwa z trzech, wielki pocisk albo smar. Widać je nad mgłą, więc wszyscy wiedzą, kto po nie jedzie.
-- **Balon.** Rozwalony lata dalej: zapala racę (odsłania kawałek wszystkim) albo zrzuca worek. Za kogoś trafionego w świetle racy jest punkt. Widzi tylko to, co pod nim, więc nie zna całej mapy.
-- **Koniec rundy.** Na ostatnie 16 sekund mgła opada. Gdy zostaje dwóch, opada po dwóch sekundach („Pojedynek!”).
-- **Punkty:** 3 za rozwalone działo, 1 za trafienie obok, 2 za przeżycie, 1 za racę.
+Jedna runda, 2:28. Fazy: `ready` (7 s) → `fight` (1:55) → `calm` (5 s, dolatują ostatnie pociski) → `files` (akta: 15 s powtórki i 6 s podsumowania) → `over`.
+
+## Zasady, których trzeba pilnować
+
+- **Nie wolno zdradzić, kto trafił.** Strzelec nie dostaje żadnego znaku, trafiony nie wie od kogo, a na pasku są znaki zapytania w kolejności z pokoju. Halinka i lista po lewej mówią tylko, kto „nie odbiera”. Łuna po własnym wybuchu jest zawsze taka sama.
+- **Strzelanie nie może być loterią.** Dlatego cudzy strzał widać (kierunek) i słychać (odległość), a działa stoją tylko na stanowiskach z worków. Kierunek błysku jest rozmyty o ćwierć kratki, więc stanowisko trzeba wybrać samemu.
+- **Siedzenie cicho ma przegrywać.** Kto nie strzela 15 sekund, temu szeregowy kicha i na mapie jest dokładnie to miejsce. Cztery sekundy wcześniej jest ostrzeżenie.
+
+## Jak to działa
+
+- **Korby.** Mysz w bok kręci kierunkiem, w górę i w dół odległością. Lufa goni celownik (`crank`), więc duży obrót trwa. Pocisk leci 0,8 sekundy i 0,13 na każdą kratkę.
+- **Ładowanie** trwa 5,2 sekundy i przez ten czas działa nie da się ruszyć. Strzał to ryzyko: kto odpowie od razu, ma w co trafić.
+- **Pchanie** na sąsiednie stanowisko (W, A, S, D według mapy). Skrzypi i słychać to z trzech kratek, a z Shiftem jedzie się cicho, ale wolniej. Na mapie i na tabliczkach stoi litera klawisza.
+- **Petarda** błyska i huczy jak działo na innym stanowisku. Kto w nią strzeli, daje właścicielowi punkt, ale na jednej mogą dać się nabrać najwyżej trzy osoby. Nową dostaje się co 25 sekund, a trzyma dwie.
+- **Trafiony** wraca po pięciu sekundach z nowym działem gdzie indziej. Nikt nie odpada.
+- **Punkty:** 3 za rozwalone działo, 1 za nabranego petardą, −2 za stracone działo. Bez minusa opłacało się stać w miejscu i walić.
+- **Mapa** rośnie z liczbą osób (`sizeOf`): 8 na 5 kratek w cztery osoby, 10 na 6 w osiem, 14 na 8 w szesnaście.
 
 ## Budowa
 
-- `sees` w `sim/fog.ts` mówi, co widzi dany gracz. Boty i widok pytają tylko jej. W sieci serwer wysyła całą partię, a mgłę nakłada przeglądarka, tak jak w innych minigrach.
-- Bot zgaduje kierunek jazdy z dwóch kolejnych skrzypnięć i bierze poprawkę na lot pocisku.
-- Mgła to kule w `ui/bank.ts` (jedna siatka w wielu kopiach). Tam, gdzie widać, maleją do zera. Domy i drzewa wystają, więc jest się czego trzymać.
-- Kółka we mgle: czerwone to strzał, niebieskie to skrzypienie. Po kółku nie poznasz petardy ani krowy i tak ma być.
-- Nazwiska na balonach widzi tylko ten, kto sam jest w balonie.
-- Dźwięki to dawne nagrania Golfa armatniego (`golf_…`).
+- Akta nie są nagraniem. `shots` to spis strzałów, a `steps` spis miejsc dział. `whereAt` i `pointsAt` mówią, co było w danym ticku, a `replayAt`, który tick pokazać.
+- `ui/ears.ts` pilnuje, kiedy który huk dochodzi. Korzystają z niego dźwięk, liczniki na horyzoncie i mapa, więc zawsze mówią to samo. Do oczu trafiają najwyżej cztery huki i pięć świeżych błysków, bo w szesnaście osób reszta tylko zasłania.
+- `ui/chart.ts` rysuje mapę, tę przy dziale i tę w aktach. `ui/world.ts` zna tylko własne działo: cudzych na scenie nie ma i nie wolno ich tam dokładać.
+- W sieci serwer wysyła całą partię, a tajemnicy pilnuje przeglądarka, tak jak w innych minigrach.
+- Dźwięki to dawne nagrania Golfa armatniego i telefon z pokoju. Osobnych nagrań jeszcze nie ma.
 
 ## Pomiar
 
-`npm run sim:fog -- --games 60 --players 8 --first hard`
+`npm run sim:fog -- --games 120 --players 8 --first hard`
 
-Głupie strategie do `--first`: `idle`, `camper` (chowa się i nie strzela), `spammer` (wali na oślep), `blind` (nie patrzy na błyski), `static` (nie ucieka po strzale), `loud` (nie używa Shiftu).
+Głupie strategie do `--first`: `idle` (nie robi nic), `blind` (strzela w ciemno), `static` (nie ucieka), `deaf` (nie liczy sekund), `loud` (zawsze skrzypi), `runner` (tylko ucieka).
 
-2 stycznia, 8 osób (po równo 13%): lepszy bot 45%, `loud` 17%, a pozostałe głupie 0%. Lepszy bot w cztery osoby 50%, w pięć 67%, w szesnaście 35%, w trzy 73%. Partia trwa 2:36, w pięć osób 2:09. Pierwsze działo pada w 9. sekundzie, a w 60% partii po pierwszej rundzie prowadzi kto inny niż na końcu. Filc ze sklepu (szybsza cicha jazda) daje 18%, a grochówka (krzywe koło od startu) 8%.
+| Osoby | Po równo | `hard` | `static` | `loud` | `deaf` | `blind`, `idle`, `runner` |
+|---|---|---|---|---|---|---|
+| 4 | 25% | 64% | 12% | | | 0% |
+| 8 | 13% | 30% | 9% | 8% | 2% | 0% |
+| 16 | 6% | 13% | 7% | | | |
+
+Trafia co trzeci strzał. Na osobę wypada 13 strzałów, 3 petardy i 6 przepchnięć.

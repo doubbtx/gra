@@ -1,87 +1,74 @@
-import type { BlockKind, Loot } from '../data/rules.ts';
+import type { MarkKind } from '../data/rules.ts';
 
 export type Input = {
+  /** W którą stronę mapy pchnąć działo. Północ to ujemne `moveY`. */
   moveX: number;
   moveY: number;
-  /** Miejsce na polu, w które się celuje. */
-  lookX: number;
-  lookY: number;
+  /** Dokąd kręcić korbami: kierunek lufy (długości 1) i odległość w kratkach. */
+  dirX: number;
+  dirY: number;
+  reach: number;
   act: boolean;
   trick: boolean;
   soft: boolean;
 };
-export type Phase = 'ready' | 'fight' | 'rest' | 'over';
-export type Block = { x: number; y: number; r: number; kind: BlockKind };
+export type Phase = 'ready' | 'fight' | 'calm' | 'files' | 'over';
+export type Point = { readonly x: number; readonly y: number };
+export type Mark = Point & { readonly kind: MarkKind };
 export type Player = {
-  /** Środek działa, a po rozwaleniu środek balonu. */
   x: number;
   y: number;
-  vx: number;
-  vy: number;
-  /** Kierunek lufy, długości 1. */
-  ax: number;
-  ay: number;
-  hp: number;
-  hurtAt: number;
-  hurtBy: number;
-  /** Tick, od którego wolno strzelić, a w balonie coś zrzucić. */
-  loadAt: number;
-  stun: number;
+  /** Stanowisko, z którego się wyszło, i to, na które się pcha. -1, gdy działo stoi. */
+  from: number;
+  to: number;
+  /** Kierunek lufy, długości 1, i odległość celu. */
+  dx: number;
+  dy: number;
+  reach: number;
+  /** Ile ticków ładowania zostało. Dopóki się ładuje, działa nie da się ruszyć. */
+  load: number;
   crackers: number;
   crackAt: number;
-  loot: Loot | '';
-  oilUntil: number;
-  /** Kiedy szeregowy kichnie, jeśli się nie strzeli. */
   sneezeAt: number;
-  /** Ile metrów przejechało od ostatniego skrzypnięcia. */
   rolled: number;
   felt: boolean;
   sick: number;
-  out: boolean;
-  outAt: number;
-  by: number;
+  /** Tick, w którym przyjedzie nowe działo. 0, gdy działo jest całe. */
+  backAt: number;
   points: number;
-  gain: number;
   kills: number;
-  grazes: number;
+  downs: number;
   shots: number;
   fooled: number;
-  flares: number;
-  sacks: number;
-  crates: number;
   sneezes: number;
-  downs: number;
 };
-/** Coś w locie. `to` to miejsce upadku. */
-export type Flight = { what: 'shell' | 'cracker' | 'flare' | 'sack'; by: number; x: number; y: number; toX: number; toY: number; at: number; land: number; big: boolean };
-/** Dziura we mgle. `by` to ten, kto rzucił racę, albo -1 przy wybuchu. */
-export type Hole = { x: number; y: number; r: number; until: number; by: number; paid: boolean };
-export type Cow = { x: number; y: number; toX: number; toY: number; wait: number; rolled: number; fear: number };
-export type Crate = { x: number; y: number; kind: Loot; landAt: number };
+/** Błysk. `glowX` i `glowY` to miejsce, w którym go widać, a huk idzie z prawdziwego. */
+export type Flash = { readonly id: number; readonly by: number; readonly kind: 'shot' | 'cracker' | 'sneeze'; readonly x: number; readonly y: number; readonly glowX: number; readonly glowY: number; readonly at: number };
+export type Flight = { readonly id: number; readonly by: number; readonly what: 'shell' | 'cracker'; readonly x: number; readonly y: number; readonly toX: number; readonly toY: number; readonly at: number; readonly land: number; readonly lure: number };
+/** Wpis do akt: strzał, który już spadł. `on` to rozwalony, a `lure` to ten, na czyją petardę strzelający się nabrał. */
+export type Shot = { readonly by: number; readonly x: number; readonly y: number; readonly toX: number; readonly toY: number; readonly at: number; readonly land: number; readonly on: number; readonly onX: number; readonly onY: number; readonly lure: number };
+/** Gdzie kto był. Między dwoma wpisami z `up` działo jedzie prosto. Po wpisie bez `up` nie ma go aż do następnego. */
+export type Step = { readonly id: number; readonly at: number; readonly x: number; readonly y: number; readonly up: boolean };
+export type Lure = { readonly by: number; readonly x: number; readonly y: number; readonly at: number; readonly fooled: readonly number[] };
 
 export type GameEvent =
-  | { type: 'ready'; round: number }
+  | { type: 'ready' }
   | { type: 'go' }
-  | { type: 'clear' }
-  /** Błysk we mgle. `real` mówi, czy to działo; gracze tego nie widzą. */
-  | { type: 'flash'; by: number; x: number; y: number; real: boolean }
-  | { type: 'shot'; by: number; big: boolean }
-  | { type: 'throw'; by: number; what: 'cracker' | 'flare' | 'sack' }
-  | { type: 'blast'; by: number; x: number; y: number; big: boolean }
-  | { type: 'graze'; by: number; on: number }
-  | { type: 'kill'; by: number; on: number }
-  | { type: 'near'; by: number; on: number; gap: number }
+  | { type: 'calm' }
+  | { type: 'files' }
+  | { type: 'verdict' }
+  | { type: 'over' }
+  | { type: 'shot'; by: number }
+  | { type: 'flash'; id: number; by: number; kind: Flash['kind'] }
+  | { type: 'throw'; by: number }
+  | { type: 'push'; by: number }
+  | { type: 'stop'; by: number }
   | { type: 'squeak'; by: number; x: number; y: number }
-  | { type: 'sneeze'; by: number; x: number; y: number }
-  | { type: 'drop'; x: number; y: number; kind: Loot }
-  | { type: 'take'; by: number; x: number; y: number; kind: Loot }
-  | { type: 'flare'; by: number; x: number; y: number }
-  | { type: 'sack'; by: number; on: number; x: number; y: number }
-  | { type: 'fooled'; by: number; on: number }
-  | { type: 'paid'; by: number; on: number }
-  | { type: 'cow'; by: number; x: number; y: number }
-  | { type: 'score' }
-  | { type: 'over' };
+  | { type: 'sneeze'; by: number }
+  /** Pocisk spadł. Nikt nie dowiaduje się, czy trafił: mówi o tym dopiero telefon. */
+  | { type: 'land'; by: number; x: number; y: number }
+  | { type: 'silent'; on: number; by: number }
+  | { type: 'back'; player: number };
 
 export type FogState = {
   tick: number;
@@ -89,20 +76,19 @@ export type FogState = {
   phaseAt: number;
   phaseEndsAt: number;
   rng: number;
-  round: number;
-  rounds: number;
   w: number;
   h: number;
-  /** Od tego ticku nie ma mgły. */
-  clearAt: number;
+  /** Tick, w którym padła komenda „Ognia!”. */
+  fightAt: number;
+  spots: readonly Point[];
+  marks: readonly Mark[];
   players: Player[];
-  blocks: Block[];
   flights: Flight[];
-  holes: Hole[];
-  cows: Cow[];
-  /** Świeże błyski petard: kto strzela w to miejsce, ten dał się nabrać. */
-  fakes: { x: number; y: number; by: number; until: number }[];
-  crate: Crate | null;
-  crateAt: number;
+  flashes: Flash[];
+  serial: number;
+  /** Akta. Te trzy listy tylko rosną i nikt nie zmienia w nich wpisów, więc kopia stanu bierze je bez kopiowania. */
+  shots: readonly Shot[];
+  steps: readonly Step[];
+  lures: readonly Lure[];
   events: GameEvent[];
 };

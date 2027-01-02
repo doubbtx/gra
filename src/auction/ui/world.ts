@@ -3,7 +3,7 @@ import type { Look } from '../../game/shell.ts';
 import type { Mood } from '../../ui/face.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { Glances } from '../../ui/gaze.ts';
-import { cheer, type Hands } from '../../ui/moves.ts';
+import { cheer, despairPose, type Hands } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
 import { LOOK } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
@@ -13,7 +13,7 @@ import type { AuctionState, GameEvent } from '../sim/types.ts';
 import { clerkModel, CRATE, crateModel, hallModel, lotModel, paddleModel, shoeModel, stageModel } from './models.ts';
 
 export type Spot = { x: number; y: number };
-type Man = { root: THREE.Group; figure: Figure; paddle: THREE.Object3D; seat: THREE.Vector3; raisedAt: number; low: number; daze: number; mood: Mood | null; speed: number };
+type Man = { root: THREE.Group; figure: Figure; paddle: THREE.Object3D; seat: THREE.Vector3; raisedAt: number; low: number; daze: number; mood: Mood | null; speed: number; grief: number };
 /** But, który już kogoś trafił albo minął i spada. */
 type Loose = { mesh: THREE.Object3D; v: THREE.Vector3; life: number };
 /** Rzecz wyłożona na ladę: lata z wieka na swoje miejsce. */
@@ -112,7 +112,7 @@ export class World {
       this.scene.add(root);
       const seat = new THREE.Vector3(side * (x + from * SIDE), y, z);
       root.position.copy(seat);
-      return { root, figure, paddle, seat, raisedAt: -999, low: 0, daze: 0, mood: null, speed: 0 };
+      return { root, figure, paddle, seat, raisedAt: -999, low: 0, daze: 0, mood: null, speed: 0, grief: 0 };
     });
     for (const loose of this.falling.splice(0)) this.scene.remove(loose.mesh);
     this.stage = '';
@@ -228,11 +228,14 @@ export class World {
       root.rotation.z = man.daze > 0 ? Math.sin(time / 60) * 0.12 * man.daze : 0;
       const mood: Mood | null = man.daze > 0.1 ? 'hurt' : man.low > 0.4 ? 'fear' : man.mood;
       const sway = this.calm ? 0 : Math.sin(time / 90 + id) * 0.05;
-      const cover = { y: 1.9, z: 0.14, weight: Math.max(man.low, man.mood === 'anger' ? 1 : 0) };
-      // Tabliczka w prawej, a przed butem i po złym zakupie obie ręce na czapkę.
-      const hands: Hands = cover.weight > 0.05 ? [{ x: -0.4, ...cover }, { x: 0.4, ...cover }] : happy ? cheer(time / 1000 + id, this.calm) : up ? [{ x: -0.84, y: 1.62 + sway, z: 0.34, pitch: sway }, null] : [null, null];
-      man.figure.pose({ act: man.figure.actAt(now), hands, mood: mood ? { kind: mood } : undefined, loaded: false, speed: man.speed, sideSpeed: 0, slope: 0, charging: false, stunned: man.daze > 0.25, stack: [], time: time + id * 370, dt });
-      man.paddle.visible = up && !happy && cover.weight <= 0.05;
+      const cover = { y: 1.9, z: 0.14, weight: man.low };
+      // Kto przepłacił, łapie się za czapkę i siada na ziemi. Przed butem i tak się schyla.
+      man.grief = man.mood === 'anger' && k < 0 && cover.weight <= 0.05 ? man.grief + dt : Math.max(0, Math.min(1.3, man.grief) - dt * 4);
+      const sad = man.grief > 0 && cover.weight <= 0.05 ? despairPose(man.grief, this.calm) : null;
+      // Tabliczka w prawej, a przed butem obie ręce na czapkę.
+      const hands: Hands = cover.weight > 0.05 ? [{ x: -0.4, ...cover }, { x: 0.4, ...cover }] : sad?.hands ? sad.hands : happy ? cheer(time / 1000 + id, this.calm) : up ? [{ x: -0.84, y: 1.62 + sway, z: 0.34, pitch: sway }, null] : [null, null];
+      man.figure.pose({ act: man.figure.actAt(now), hands, body: sad?.body, legs: sad?.legs, mood: mood ? { kind: mood } : undefined, loaded: false, speed: man.speed, sideSpeed: 0, slope: 0, charging: false, stunned: man.daze > 0.25, stack: [], time: time + id * 370, dt });
+      man.paddle.visible = up && !happy && !sad && cover.weight <= 0.05;
     });
   }
 

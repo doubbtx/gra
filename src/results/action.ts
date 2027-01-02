@@ -47,31 +47,21 @@ export const action = {
 
   fog: sheet<FogState>(
     [
-      col('Działa', 'Głuchy, ale celny'),
-      col('Tuż obok', 'Mechanik od kół'),
-      accuracy('Trafia w mleko'),
-      col('Najdalej', 'Daleki zasięg', 'm'),
+      col('Rozwalone działa', 'Głuchy, ale celny'),
+      accuracy('Trafia po ciemku'),
+      col('Najdalej, w kratkach', 'Daleki zasięg'),
       col('Nabrani petardą', 'Iluzjonista'),
-      col('Udane race', 'Latarnik'),
-      col('Krowy', 'Wróg rolnika'),
-      col('Kichnięcia'),
+      col('Stracone działa'),
+      col('Strzały w pustą trawę', 'Wróg kretów'),
+      col('Kichnięcia', 'Wiecznie zakatarzony'),
     ],
     (s, rows) => {
-      for (const e of s.events) {
-        if (e.type === 'shot') {
-          rows[e.by]!.add('shots');
-          const shell = s.flights.find((f) => f.what === 'shell' && f.by === e.by && f.at === s.tick);
-          if (shell) rows[e.by]!.set('range', Math.round(Math.hypot(shell.toX - shell.x, shell.toY - shell.y)));
-        }
-        if (e.type === 'cow') rows[e.by]!.add('cows');
-        if ((e.type !== 'kill' && e.type !== 'graze') || e.by === e.on) continue;
-        rows[e.by]!.add('hits');
-        rows[e.by]!.max('far', rows[e.by]!.get('range'));
-      }
+      for (const e of s.events) if (e.type === 'shot') rows[e.by]!.add('shots');
     },
     (s, i, r) => {
       const p = s.players[i]!;
-      return [p.kills, p.grazes, percent(r.get('hits'), r.get('shots')), r.get('far') || null, p.fooled, p.flares, r.get('cows'), p.sneezes];
+      const hits = s.shots.filter((shot) => shot.by === i && shot.on >= 0 && shot.on !== i).map((shot) => Math.hypot(shot.toX - shot.x, shot.toY - shot.y));
+      return [p.kills, percent(p.kills, r.get('shots')), hits.length ? Math.round(Math.max(...hits) * 10) / 10 : null, p.fooled, p.downs, s.shots.filter((shot) => shot.by === i && shot.on < 0).length, p.sneezes];
     },
   ),
 

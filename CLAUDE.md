@@ -50,7 +50,7 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `scrap` | Wojna złomów | Składanie auta z części i bitwa zza kierownicy |
 | `submarine` | Okręt podwodny | Łatanie dziur i pompowanie wody sąsiadowi |
 | `handcar` | Drezyna | Pompowanie do taktu i ucieczka przed pociągiem, który zjada ostatniego |
-| `fog` | Artyleria na ślepo | Działa we mgle: strzelasz w błyski i skrzypienie, a własny strzał Cię zdradza |
+| `fog` | Artyleria na ślepo | Noc przy dziale: liczysz sekundy od błysku do huku i strzelasz, a kto kogo trafił, wychodzi na końcu |
 | `palant` | Palant | Odbijanie granatu kijem w kole, kto nie odbije, wylatuje |
 | `szlaban` | Szlaban | Skakanie i kucanie na scenie z kręcącymi się szlabanami |
 | `poczta` | Poczta wojskowa | Łapanie dobrych paczek ze wspólnej taśmy, zanim zrobi to ktoś inny |

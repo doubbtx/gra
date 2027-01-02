@@ -1,156 +1,174 @@
 import { nextRandom } from '../../sim/rng.ts';
 import type { BotSkill } from '../data/bots.ts';
 import { RULES } from '../data/rules.ts';
-import { far, flightOf, IDLE_INPUT, isClear, sees } from './fog.ts';
-import type { FogState, Input, Player } from './types.ts';
+import { aimOf, far, flightOf, IDLE_INPUT, isUp, nearestSpot, nextTo, soundOf } from './fog.ts';
+import type { FogState, Input, Player, Point } from './types.ts';
 
-type Spot = { x: number; y: number };
-/** Ślad: gdzie i kiedy coś błysnęło albo skrzypnęło, i jak bardzo to wygląda na działo. */
-type Clue = Spot & { at: number; sure: number; who: number; vx: number; vy: number };
-export type BotMind = { rng: number; skill: BotSkill; clues: Clue[]; goal: Spot | null; goalUntil: number; hurry: number; aimAt: number; aim: Spot | null; duckFor: number; duck: Spot | null; duckUntil: number; trickAt: number };
+/** Co bot wie o jednym błysku: gdzie jego zdaniem stoi tamto działo i od kiedy może w nie celować. */
+type Clue = { id: number; spot: number; from: number; at: number; /** Kogo słychać, gdy to skrzypienie, a nie błysk. */ cart?: number };
+export type BotMind = {
+  rng: number;
+  skill: BotSkill;
+  clues: Clue[];
+  /** Stanowiska, z których ktoś niedawno strzelał, i kiedy. */
+  known: { spot: number; at: number }[];
+  seen: number;
+  /** W co teraz celuje i dokąd pcha. */
+  goal: Point | null;
+  clue: number;
+  go: number;
+  soft: boolean;
+  shots: number;
+  /** Gwizd, na który już zareagował. */
+  heard: number;
+  waitUntil: number;
+};
 
-export const createBot = (skill: BotSkill, seed: number): BotMind => ({ rng: seed | 0, skill, clues: [], goal: null, goalUntil: 0, hurry: 0, aimAt: 0, aim: null, duckFor: -1, duck: null, duckUntil: 0, trickAt: 0 });
+export const createBot = (skill: BotSkill, seed: number): BotMind => ({ rng: seed | 0, skill, clues: [], known: [], seen: 0, goal: null, clue: -1, go: -1, soft: false, shots: 0, heard: 0, waitUntil: 0 });
 
-/** Bot wie tyle, ile widać i słychać na jego ekranie. */
+const chance = (mind: BotMind, part: number) => nextRandom(mind) < part;
+const pick = <T>(mind: BotMind, list: readonly T[]): T => list[Math.floor(nextRandom(mind) * list.length)]!;
+/** Od -1 do 1, najczęściej blisko zera. */
+const wobble = (mind: BotMind) => nextRandom(mind) + nextRandom(mind) - 1;
+
 export function botInput(mind: BotMind, state: FogState, id: number): Input {
-  const { skill } = mind;
   const me = state.players[id]!;
-  if (skill.way === 'idle' || state.phase !== 'fight') {
-    if (state.phase === 'ready') Object.assign(mind, { clues: [], goal: null, aim: null, aimAt: 0 });
+  const { skill } = mind;
+  const { tick } = state;
+  if (state.phase !== 'fight' || skill.way === 'idle') return IDLE_INPUT;
+  if (!isUp(me)) {
+    Object.assign(mind, { goal: null, clue: -1, go: -1, shots: me.shots });
     return IDLE_INPUT;
   }
-  listen(mind, state, id, me);
-  if (me.out) return pilot(mind, state, id, me);
-  const input: Input = { ...IDLE_INPUT, lookX: me.x + me.ax * 9, lookY: me.y + me.ay * 9 };
-  move(mind, state, me, input);
-  fight(mind, state, me, input);
+  listen(mind, state, me, id);
+  const input = { ...IDLE_INPUT, dirX: me.dx, dirY: me.dy, reach: me.reach };
+
+  // Gwizd: pcha, dokąd się da, jeśli zdąży zareagować.
+  const shell = state.flights.find((f) => f.what === 'shell' && f.by !== id && f.land - tick < RULES.shell.whistle - 14 && f.id > mind.heard && far({ x: f.toX, y: f.toY }, me) < RULES.blast.hear);
+  if (shell) {
+    mind.heard = shell.id;
+    if (me.to < 0 && chance(mind, skill.dodge)) leave(mind, state, me, { x: shell.toX, y: shell.toY });
+  }
+  // Po własnym strzale ucieka albo zostaje i ładuje.
+  if (me.shots > mind.shots) {
+    mind.shots = me.shots;
+    mind.goal = null;
+    mind.clue = -1;
+    if (chance(mind, skill.scoot)) leave(mind, state, me, null);
+    if (me.crackers && chance(mind, skill.trick)) mind.waitUntil = -1;
+  }
+  if (mind.go >= 0) {
+    if (me.to < 0 && me.from === mind.go) mind.go = -1;
+    else {
+      const to = state.spots[mind.go]!;
+      const d = far(to, me) || 1;
+      Object.assign(input, { moveX: (to.x - me.x) / d, moveY: (to.y - me.y) / d, soft: mind.soft });
+    }
+  }
+  if (skill.way === 'runner' && mind.go < 0 && me.to < 0) leave(mind, state, me, null);
+
+  // Dopóki działo nie jest gotowe, bierze zawsze najświeższy błysk, a stary porzuca.
+  const busy = me.to >= 0 || mind.go >= 0;
+  if ((!mind.goal || me.load > 0) && !busy && me.load < 50) choose(mind, state, me, id);
+  const { goal } = mind;
+  if (!goal) {
+    // Obraca się w stronę najświeższego błysku, zanim jeszcze dojdzie huk.
+    const last = mind.clues.at(-1);
+    const flash = last && tick - last.at > 15 ? state.flashes.find((one) => one.id === last.id) : undefined;
+    if (flash) Object.assign(input, { dirX: flash.glowX - me.x, dirY: flash.glowY - me.y });
+    return turned(input);
+  }
+  const d = far(goal, me) || 1;
+  Object.assign(input, { dirX: (goal.x - me.x) / d, dirY: (goal.y - me.y) / d, reach: d });
+  const ready = far(aimOf(state, me), goal) < 0.1;
+  if (mind.waitUntil < 0 && me.crackers && ready) {
+    input.trick = true;
+    mind.waitUntil = 0;
+    mind.goal = null;
+  } else if (ready && !me.load && me.to < 0 && mind.go < 0 && tick >= mind.waitUntil) input.act = true;
   return input;
 }
 
-function listen(mind: BotMind, state: FogState, id: number, me: Player): void {
-  const { tick } = state;
-  const clue = (spot: Spot, sure: number, who = -1, vx = 0, vy = 0) => mind.clues.push({ x: spot.x, y: spot.y, at: tick, sure, who, vx, vy });
-  for (const e of state.events) {
-    if (e.type === 'flash' && e.by !== id) clue(e, 1);
-    if (e.type === 'sneeze' && e.by !== id) clue(e, 1);
-    if (e.type === 'take' && e.by !== id) clue(e, 1);
-    if (e.type === 'squeak' && e.by !== id && far(e, me) < RULES.squeak.hear) {
-      // Dwa skrzypnięcia obok siebie mówią, dokąd ktoś jedzie.
-      const old = mind.clues.find((c) => c.sure === 0.75 && tick - c.at < 60 && far(c, e) < 4.5);
-      if (old) mind.clues = mind.clues.filter((c) => c !== old);
-      const late = old ? Math.max(8, tick - old.at) : 1;
-      clue(e, 0.75, -1, old ? (e.x - old.x) / late : 0, old ? (e.y - old.y) / late : 0);
-    }
-  }
-  // Kogo widać, tego śledzi się co chwilę.
-  if (tick % 6 === 0) {
-    state.players.forEach((p, other) => {
-      if (other === id || p.out || !sees(state, id, p)) return;
-      mind.clues = mind.clues.filter((c) => c.who !== other);
-      clue(p, 1.8, other, p.vx, p.vy);
+/** Kierunek długości 1, bo tyle mieści się w rozkazie. */
+function turned(input: Input): Input {
+  const size = Math.sqrt(input.dirX * input.dirX + input.dirY * input.dirY) || 1;
+  return { ...input, dirX: input.dirX / size, dirY: input.dirY / size };
+}
+
+/** Zapamiętuje każdy cudzy błysk. Gdy dojdzie huk, wie, przy którym stanowisku to było, mniej więcej. */
+function listen(mind: BotMind, state: FogState, me: Player, id: number): void {
+  for (const flash of state.flashes) {
+    if (flash.id <= mind.seen) continue;
+    mind.seen = flash.id;
+    if (flash.by === id) continue;
+    const deaf = mind.skill.way === 'deaf' && flash.kind !== 'sneeze';
+    const true_ = far(flash, me);
+    const glow = { x: flash.glowX - me.x, y: flash.glowY - me.y };
+    const size = Math.sqrt(glow.x * glow.x + glow.y * glow.y) || 1;
+    const count = deaf ? 1 + nextRandom(mind) * 6 : Math.max(0.6, true_ + wobble(mind) * mind.skill.count);
+    // Drugi raz z tego samego miejsca: kto pamięta, ten nie musi już liczyć.
+    const again = mind.known.find(({ spot, at }) => {
+      const way = { x: state.spots[spot]!.x - me.x, y: state.spots[spot]!.y - me.y };
+      const d = Math.sqrt(way.x * way.x + way.y * way.y);
+      return state.tick - at < 13 * 60 && state.tick - at > 60 && d > 0.3 && (way.x * glow.x + way.y * glow.y) / (d * size) > 0.997;
     });
-  }
-  mind.clues = mind.clues.filter((c) => tick - c.at < (c.who >= 0 ? 100 : 260));
-}
-
-function wander(mind: BotMind, state: FogState, from: Spot, reach: number): Spot {
-  const spot = { x: from.x + (nextRandom(mind) * 2 - 1) * reach, y: from.y + (nextRandom(mind) * 2 - 1) * reach };
-  return { x: Math.max(1.5, Math.min(state.w - 1.5, spot.x)), y: Math.max(1.5, Math.min(state.h - 1.5, spot.y)) };
-}
-
-function move(mind: BotMind, state: FogState, me: Player, input: Input): void {
-  const { skill } = mind;
-  const { tick } = state;
-  if (skill.way === 'spammer' || skill.way === 'static') return;
-  // Świst nad głową: pocisk widać dopiero pod koniec lotu.
-  const shell = state.flights.find((f) => f.what === 'shell' && f.land - tick < RULES.shell.seen - skill.slow * 0.35 && far({ x: f.toX, y: f.toY }, me) < RULES.blast.graze * (f.big ? RULES.blast.big : 1) + 0.6);
-  if (shell && mind.duckFor !== shell.at * 100 + shell.by) {
-    mind.duckFor = shell.at * 100 + shell.by;
-    const [dx, dy] = [me.x - shell.toX, me.y - shell.toY];
-    const d = Math.sqrt(dx * dx + dy * dy);
-    const away = d > 0.2 ? { x: dx / d, y: dy / d } : { x: me.ay, y: -me.ax };
-    if (nextRandom(mind) < skill.dodge) Object.assign(mind, { duck: away, duckUntil: shell.land + 6 });
-  }
-  if (mind.duck && tick < mind.duckUntil) return void Object.assign(input, { moveX: mind.duck.x, moveY: mind.duck.y });
-  const { crate } = state;
-  if (!mind.goal && crate && crate.landAt - tick < 120 && far(crate, me) < 16 && nextRandom(mind) < skill.greed * 0.05) Object.assign(mind, { goal: { x: crate.x, y: crate.y }, goalUntil: tick + 420, hurry: 0 });
-  if (!mind.goal && tick >= mind.goalUntil) {
-    if (skill.way === 'camper' || nextRandom(mind) < 0.006) Object.assign(mind, { goal: wander(mind, state, me, 8), goalUntil: tick + 240, hurry: skill.way === 'loud' ? tick + 999 : 0 });
-  }
-  if (!mind.goal) return;
-  const [dx, dy] = [mind.goal.x - me.x, mind.goal.y - me.y];
-  const d = Math.sqrt(dx * dx + dy * dy);
-  if (d < 0.7 || tick >= mind.goalUntil) return void (mind.goal = null);
-  Object.assign(input, { moveX: dx / d, moveY: dy / d, soft: tick >= mind.hurry });
-}
-
-function fight(mind: BotMind, state: FogState, me: Player, input: Input): void {
-  const { skill } = mind;
-  const { tick } = state;
-  if (skill.way === 'camper') return;
-  const ready = tick >= me.loadAt && tick >= me.stun;
-  const blind = skill.way === 'spammer' || skill.way === 'blind';
-  if (blind) {
-    if (ready) fire(mind, state, me, input, { x: nextRandom(mind) * state.w, y: nextRandom(mind) * state.h });
-    return;
-  }
-  // Petarda daleko od siebie, gdy i tak czeka się na przeładowanie albo na ruch rywali.
-  if (me.crackers && tick >= mind.trickAt && !isClear(state)) {
-    mind.trickAt = tick + 300 + Math.floor(nextRandom(mind) * 300);
-    if (nextRandom(mind) < skill.trick) {
-      const to = wander(mind, state, me, 15);
-      if (far(to, me) > 7) return void Object.assign(input, { lookX: to.x, lookY: to.y, trick: true });
+    if (again && !deaf && chance(mind, mind.skill.memory)) {
+      mind.clues.push({ id: flash.id, spot: again.spot, from: flash.at + mind.skill.slow, at: flash.at });
+      again.at = state.tick;
+      continue;
     }
+    const spot = flash.kind === 'sneeze' ? nearestSpot(state.spots, flash) : nearestSpot(state.spots, { x: me.x + (glow.x / size) * count, y: me.y + (glow.y / size) * count }, me.from);
+    mind.clues.push({ id: flash.id, spot, from: flash.at + (deaf ? 20 : soundOf(true_)) + mind.skill.slow, at: flash.at });
+    if (!deaf) mind.known = [...mind.known.filter((one) => one.spot !== spot), { spot, at: flash.at }].slice(-9);
   }
-  if (!ready) return void (mind.aimAt = 0);
-  const best = mind.clues.reduce<Clue | null>((top, c) => (!top || worth(c, tick) > worth(top, tick) ? c : top), null);
-  if (best && worth(best, tick) > 0.35) {
-    if (!mind.aimAt) mind.aimAt = tick + Math.round(skill.slow * (0.6 + nextRandom(mind) * 0.8));
-    if (tick >= mind.aimAt) return fire(mind, state, me, input, lead(mind, state, me, best));
+  // Skrzypienie z bliska: dokąd tamten pcha, słychać coraz dokładniej.
+  for (const e of state.events) {
+    if (e.type !== 'squeak' || e.by === id || mind.skill.way === 'deaf' || far(e, me) > RULES.squeak.hear) continue;
+    const old = mind.clues.find((clue) => clue.cart === e.by && state.tick - clue.at < 90);
+    if (!old && !chance(mind, mind.skill.ear)) continue;
+    mind.clues = [...mind.clues.filter((clue) => clue !== old), { id: -2 - state.tick, spot: nearestSpot(state.spots, e, me.from), from: state.tick + mind.skill.slow, at: state.tick, cart: e.by }];
+  }
+  mind.clues = mind.clues.filter((clue) => state.tick - clue.at < 12 * 60);
+}
+
+/** Najświeższy i najbliższy błysk, a bez niego strzał w ciemno, zanim szeregowy kichnie. */
+function choose(mind: BotMind, state: FogState, me: Player, id: number): void {
+  const { tick, spots } = state;
+  const ready = mind.skill.way === 'blind' ? [] : mind.clues.filter((clue) => clue.from <= tick);
+  /** Ile sekund minie od błysku do upadku pocisku. */
+  const lands = (clue: Clue) => {
+    const spot = spots[clue.spot]!;
+    const d = far(spot, me) || 1;
+    const facing = ((spot.x - me.x) * me.dx + (spot.y - me.y) * me.dy) / d;
+    return tick + 4 + Math.max(me.load, (1 - facing) * 30, Math.abs(d - me.reach) / RULES.crank.reach) + flightOf(d) - clue.at;
+  };
+  const best = ready.length ? ready.reduce((a, b) => (lands(b) < lands(a) ? b : a)) : null;
+  if (best && best.id === mind.clue && mind.goal) return;
+  // Zaraz po strzale tamten jeszcze ładuje i stoi. Gdy pocisk doleci później, pewnie już go tam nie ma.
+  const gone = best !== null && lands(best) > RULES.shell.load + (RULES.blast.kill / RULES.push.fast) * 1.1;
+  if (best && lands(best) < 9 * 60) {
+    if (gone && !chance(mind, 1 - mind.skill.patience)) return void (mind.clues = mind.clues.filter((clue) => clue !== best));
+    const around = nextTo(spots, best.spot).filter((i) => i !== me.from);
+    mind.goal = spots[gone && around.length && chance(mind, mind.skill.guess) ? pick(mind, around) : best.spot]!;
+    mind.clue = best.id;
     return;
   }
-  // Zaraz kichnie, więc lepiej strzelić w miejsce, gdzie ktoś był, niż zdradzić się za darmo.
-  const late = me.sneezeAt - tick < 90;
-  const old = mind.clues.at(-1);
-  if (late) fire(mind, state, me, input, old ? { x: old.x, y: old.y } : { x: nextRandom(mind) * state.w, y: nextRandom(mind) * state.h });
+  if (me.load || mind.goal) return;
+  // Bez pewnego błysku czeka. W ciemno strzela rzadko albo gdy szeregowy zaraz kichnie.
+  if (mind.skill.way !== 'blind' && (tick - state.fightAt < 60 + id * 25 || (me.sneezeAt - tick > RULES.sneeze.warn && !chance(mind, 0.002)))) return;
+  mind.goal = pick(mind, spots.filter((_, i) => i !== me.from));
 }
 
-const worth = (c: Clue, tick: number): number => c.sure * (1 - (tick - c.at) / 280);
-
-/** Gdzie tamten będzie, gdy pocisk doleci. */
-function lead(mind: BotMind, state: FogState, me: Player, c: Clue): Spot {
-  const { skill } = mind;
-  const late = state.tick - c.at + flightOf(far(me, c));
-  let spot = { x: c.x, y: c.y };
-  if (c.who >= 0 || c.vx || c.vy) spot = { x: c.x + c.vx * late * 0.8, y: c.y + c.vy * late * 0.8 };
-  else if (nextRandom(mind) < skill.guess) spot = wander(mind, state, c, Math.min(5.5, late * 0.04));
-  return wander(mind, state, spot, skill.blur);
+/** Wybiera sąsiednie stanowisko, przy gwizdach takie, które jest dalej od miejsca upadku. */
+function leave(mind: BotMind, state: FogState, me: Player, danger: Point | null): void {
+  const { spots } = state;
+  const around = nextTo(spots, me.from);
+  if (!around.length) return;
+  mind.go = danger ? around.reduce((a, b) => (side(spots[b]!, me, danger) < side(spots[a]!, me, danger) ? b : a)) : pick(mind, around);
+  mind.soft = !danger && chance(mind, mind.skill.quiet);
 }
-
-function fire(mind: BotMind, state: FogState, me: Player, input: Input, at: Spot): void {
-  const { skill } = mind;
-  Object.assign(input, { lookX: at.x, lookY: at.y, act: true });
-  mind.aimAt = 0;
-  // Salwę w miejsce, w którym nikogo nie było, pamięta się jako sprawdzoną.
-  mind.clues = mind.clues.filter((c) => far(c, at) > 4);
-  if (skill.way === 'static' || skill.way === 'spammer' || nextRandom(mind) >= skill.scoot) return;
-  const goal = wander(mind, state, me, 9);
-  Object.assign(mind, { goal, goalUntil: state.tick + 200, hurry: state.tick + (nextRandom(mind) < skill.quiet ? 75 : 200) });
-}
-
-/** Z balonu: leci za śladami, a nad działem rzuca racę albo worek. */
-function pilot(mind: BotMind, state: FogState, id: number, me: Player): Input {
-  const { tick } = state;
-  const input: Input = { ...IDLE_INPUT, lookX: me.x, lookY: me.y };
-  const below = state.players.find((p, other) => other !== id && !p.out && far(p, me) < 2.2);
-  const best = mind.clues.at(-1);
-  if (!mind.goal || tick >= mind.goalUntil) Object.assign(mind, { goal: best ? { x: best.x, y: best.y } : wander(mind, state, { x: state.w / 2, y: state.h / 2 }, state.w / 2), goalUntil: tick + 110 });
-  const goal = below ?? mind.goal!;
-  const [dx, dy] = [goal.x - me.x, goal.y - me.y];
-  const d = Math.sqrt(dx * dx + dy * dy);
-  if (d > 0.4) Object.assign(input, { moveX: dx / d, moveY: dy / d });
-  if (tick < me.loadAt) return input;
-  if (below && !isClear(state)) input.act = nextRandom(mind) < 0.2 * mind.skill.trick + 0.02;
-  if (!input.act && (below || nextRandom(mind) < 0.004)) input.trick = nextRandom(mind) < 0.05;
-  return input;
+/** Im mniej, tym bardziej w przeciwną stronę niż miejsce upadku. */
+function side(spot: Point, me: Point, danger: Point): number {
+  const [a, b] = [far(spot, me) || 1, far(danger, me) || 1];
+  return ((spot.x - me.x) * (danger.x - me.x) + (spot.y - me.y) * (danger.y - me.y)) / (a * b);
 }

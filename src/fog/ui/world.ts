@@ -1,561 +1,514 @@
 import * as THREE from 'three';
 import type { Look } from '../../game/shell.ts';
-import { cowGeometry } from '../../handcar/ui/models.ts';
 import { GENERALS } from '../../data/generals.ts';
+import { horizon } from '../../handcar/ui/scenery.ts';
 import { Bits } from '../../scrap/ui/bits.ts';
+import { fieldSky, lightField } from '../../ui/field.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { group, paintLast } from '../../ui/kit.ts';
-import { cheer, type Hands } from '../../ui/moves.ts';
+import { type Body, crankPose, flail, type Hands, type Limb, type Motion, pair, plugPose } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
-import { LOOK, MOODS } from '../data/look.ts';
-import { RULES, type Loot } from '../data/rules.ts';
-import { far, isClear, sees } from '../sim/fog.ts';
-import type { Flight, FogState, GameEvent } from '../sim/types.ts';
-import { Bank, type Gap, type Glow } from './bank.ts';
-import { balloonModel, blockModel, chuteModel, crateModel, fenceModel, gunModel, sackGeometry, shellGeometry } from './models.ts';
+import { dice, glow } from '../../ui/yard.ts';
+import { LOOK } from '../data/look.ts';
+import { RULES } from '../data/rules.ts';
+import { far, isUp, mostOf } from '../sim/fog.ts';
+import type { FogState, GameEvent, Point } from '../sim/types.ts';
+import { keySpots, WAYS } from './chart.ts';
+import type { Ears } from './ears.ts';
+import { NIGHT } from './night.ts';
+import { CRANK, groundModel, type Gun, gunModel, keySign, kitModel, markModel, nestGeometry, pineGeometry, shellGeometry } from './models.ts';
 
-export type Spot = { x: number; y: number; on: boolean };
-type Gun = ReturnType<typeof gunModel> & {
-  place: THREE.Group;
-  figure: Figure;
-  man: THREE.Group;
-  balloon: THREE.Group;
-  turn: number;
-  kick: number;
-  speed: number;
-  /** Ile sekund balon już wznosi się po rozwaleniu działa. */
-  up: number;
-  toss: number;
-};
-/** Ślad po błysku albo skrzypnięciu: pierścień na mgle, który powoli gaśnie. */
-type Echo = { x: number; z: number; at: number; life: number; from: number; to: number; color: string; mesh: THREE.Mesh };
-
+/** Ile metrów ma kratka mapy. */
+const CELL = 11;
+const FOV = 50;
+const SHADOW = 16;
 const V = new THREE.Vector3();
 const W = new THREE.Vector3();
-const dummy = new THREE.Object3D();
-const ray = new THREE.Raycaster();
-const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1);
+const M = new THREE.Matrix4();
+const UP = THREE.Object3D.DEFAULT_UP;
+const PAINT = new THREE.MeshLambertMaterial({ vertexColors: true });
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const soft = (dt: number, speed: number) => 1 - Math.exp(-dt * speed);
-/** Kamera patrzy z góry pod takim kątem, a na mgle leżą pierścienie i znaki. */
-const PITCH = 1.1;
-const TOP = 2.9;
-const BALLOON = 5.2;
-/** Dłonie równo po obu stronach. */
-const hands = (x: number, y: number, z: number): Hands => [{ x, y, z }, { x: -x, y, z }];
-const FIRE = new THREE.Color('#ffb54a');
-const BLAST = new THREE.Color('#ff7a35');
-const FLARE = new THREE.Color('#ffe9a0');
+const ease = (t: number) => { const k = clamp(t); return k * k * (3 - 2 * k); };
+const turnTo = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+/** Ile ticków generał leci po trafieniu. */
+const AIR = 62;
+
+type Glow = { wide: THREE.Sprite; core: THREE.Sprite; at: number; power: number; size: number };
 
 export class World {
   readonly art = new Art();
   calm = false;
+  /** Dokąd patrzy gracz. Lufa goni to miejsce. */
+  view = { yaw: 0, reach: 2 };
+  ears: Ears | null = null;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly quality: Quality;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(30, 1, 5, 260);
-  private readonly sun = new THREE.DirectionalLight('#ffffff', 2.5);
-  private readonly sky = new THREE.HemisphereLight('#ffffff', '#888888', 1.4);
+  private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.3, 900);
+  private readonly sun = new THREE.DirectionalLight();
+  private readonly sky = new THREE.HemisphereLight();
+  private readonly lantern = new THREE.PointLight('#ffb866', 26, 13, 1.6);
+  private readonly muzzle = new THREE.PointLight('#ffd08a', 0, 40, 1.4);
   private readonly bits = new Bits();
-  private readonly bank = new Bank();
-  private readonly shells = many(shellGeometry(), 60);
-  private readonly sacks = many(sackGeometry(), 20);
-  private readonly cows = many(cowGeometry(), 12);
-  private readonly craters = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 11).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: LOOK.burnt }), 120);
-  /** Celownik: pole wybuchu, pole obok i łuk przeładowania. */
-  private readonly aim = group();
-  private readonly load = ring(1.25, 1.5, LOOK.gold, 40);
-  private readonly dangers = Array.from({ length: 6 }, () => ({ rim: ring(0.9, 1, '#ff3b2a', 40), fill: disc('#ff3b2a') }));
-  private readonly below = ring(0.965, 1, '#ffffff', 48);
-  /** Kółko pod własnym działem. Widać je także zza stodoły. */
-  private readonly mine = ring(1.95, 2.15, LOOK.gold, 40);
-  private echoes: Echo[] = [];
-  private spare: THREE.Mesh[] = [];
-  private readonly echoShape = new THREE.RingGeometry(0.72, 1, 36).rotateX(-Math.PI / 2);
-  private glows: (Glow & { fade: number })[] = [];
-  private guns: Gun[] = [];
-  private field: THREE.Group | null = null;
-  private built = -1;
-  private crates = new Map<Loot, THREE.Group>();
-  private readonly chute = chuteModel();
+  private readonly glows: Glow[] = [];
+  private readonly shells: THREE.Mesh[] = [];
+  private readonly trail = glow('#ff9a4a', 2.2, 0.9);
+  private readonly signs = WAYS.map(([key]) => keySign(key));
+  private readonly moon = group();
+  private readonly kit = kitModel();
+  private readonly halo = glow('#ffb866', 2.6, 0.6);
+  private gun: Gun | null = null;
+  private place = new THREE.Group();
+  private far: THREE.Group | null = null;
+  private sails: THREE.Object3D[] = [];
+  /** Drzewa między stanowiskami. To, które stanie przed kamerą, na chwilę znika. */
+  private grove: { mesh: THREE.InstancedMesh; spots: THREE.Vector3[]; at: THREE.Matrix4[]; hidden: boolean[] } | null = null;
+  private figure: Figure | null = null;
   private size = { width: 1, height: 1 };
-  private half = { w: 1, h: 1 };
-  private readonly home = new THREE.Vector3();
+  private me = 0;
+  private w = 0;
+  private h = 0;
   private quake = 0;
-  private seen = new Set<number>();
-  /** Gdzie jest mysz, już na polu. */
-  private cursor = { x: 0, y: 0 };
-  private digs = 0;
+  private recoil = 0;
+  private crank = 0;
+  private aim = { yaw: 0, reach: 2 };
+  private chassis = 0;
+  private stand = new THREE.Vector3();
+  private face = 0;
+  private shotAt = -999;
+  private downAt = -999;
+  private downFrom = new THREE.Vector3();
+  private backAt = -999;
+  private rolled = 0;
+  /** Jak bardzo lufa jest jeszcze w tyle za celownikiem. Korzysta z tego dźwięk korby. */
+  busy = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 1.1;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
-    this.sun.shadow.normalBias = 0.06;
+    this.sun.shadow.mapSize.set(1536, 1536);
     this.quality = new Quality(this.renderer, [this.sun]);
-    this.craters.frustumCulled = false;
-    this.craters.receiveShadow = true;
-    const { kill, graze } = RULES.blast;
-    this.aim.add(ring(kill - 0.32, kill + 0.1, LOOK.ink, 40), ring(graze - 0.16, graze + 0.07, LOOK.ink, 48), ring(kill - 0.22, kill, LOOK.gold, 40), ring(graze - 0.09, graze, '#ffffff', 48), ...[0, 1, 2, 3].map((i) => {
-      const tick = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.7).rotateX(-Math.PI / 2), paint(LOOK.gold));
-      tick.position.set(Math.sin((i * Math.PI) / 2) * 0.62, 0, Math.cos((i * Math.PI) / 2) * 0.62);
-      tick.rotation.y = (i * Math.PI) / 2;
-      tick.renderOrder = 6;
-      return tick;
-    }));
-    this.scene.add(this.sun, this.sun.target, this.sky, this.bits.mesh, this.bank.root, this.shells, this.sacks, this.cows, this.craters, this.aim, this.load, this.below, this.mine, this.chute, ...this.dangers.flatMap(({ rim, fill }) => [rim, fill]));
-    for (const kind of ['salvo', 'big', 'oil'] as const) {
-      const model = crateModel(kind);
-      this.crates.set(kind, model);
-      this.scene.add(model);
+    lightField(this.sun, this.sky, NIGHT, SHADOW);
+    this.scene.background = fieldSky(NIGHT);
+    this.scene.fog = new THREE.Fog(NIGHT.haze, 26, 190);
+    this.far = horizon(NIGHT);
+    // Chmury z dnia byłyby nocą białe.
+    this.far.traverse((o) => o instanceof THREE.InstancedMesh && (o.material as THREE.MeshBasicMaterial).color.set('#2c3c68'));
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(15, 28), new THREE.MeshBasicMaterial({ color: '#fdf6dc', fog: false }));
+    this.moon.add(glow('#9db8ff', 190, 0.5), disc);
+    this.moon.traverse((o) => (o.renderOrder = 4));
+    for (let i = 0; i < 9; i++) {
+      const one: Glow = { wide: glow('#ff9a3c', 1, 0), core: glow('#ffe9b0', 1, 0), at: -999, power: 0, size: 1 };
+      for (const sprite of [one.wide, one.core]) Object.assign(sprite.material, { depthTest: false });
+      this.glows.push(one);
+      this.scene.add(one.wide, one.core);
     }
+    const shape = shellGeometry();
+    for (let i = 0; i < 6; i++) {
+      const shell = new THREE.Mesh(shape, PAINT);
+      shell.visible = false;
+      this.shells.push(shell);
+      this.scene.add(shell);
+    }
+    this.kit.lamp.add(this.halo);
+    this.halo.position.y = -0.35;
+    this.trail.visible = false;
+    this.scene.add(this.sun, this.sun.target, this.sky, this.lantern, this.muzzle, this.bits.mesh, this.far, this.moon, stars(), this.kit.root, this.trail, ...this.signs);
   }
 
   resize(width: number, height: number, ratio: number): void {
     this.size = { width, height };
     this.quality.resize(width, height, ratio);
-    this.fit();
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
   }
 
-  /** Kamera tak daleko, żeby całe pole mieściło się między górną belką a przyciskami. */
-  private fit(): void {
-    const { camera, half, size } = this;
-    camera.aspect = size.width / size.height;
-    camera.updateProjectionMatrix();
-    let [near, distant] = [10, 220];
-    const [low, high] = [-1 + 210 / size.height, 1 - 190 / size.height];
-    let shift = 0;
-    const look = (d: number) => {
-      const spread = { x: 0, top: -9, bottom: 9 };
-      for (let n = 0; n < 2; n++) {
-        camera.position.set(0, Math.sin(PITCH) * d, Math.cos(PITCH) * d + shift);
-        camera.lookAt(0, 0, shift);
-        camera.updateMatrixWorld(true);
-        Object.assign(spread, { x: 0, top: -9, bottom: 9 });
-        for (const x of [-1, 1]) {
-          for (const z of [-1, 1]) {
-            V.set(x * (half.w + 1), z < 0 ? 3 : 0, z * (half.h + 1)).project(camera);
-            spread.x = Math.max(spread.x, Math.abs(V.x));
-            spread.top = Math.max(spread.top, V.y);
-            spread.bottom = Math.min(spread.bottom, V.y);
-          }
-        }
-        shift += ((low + high) / 2 - (spread.top + spread.bottom) / 2) * d * Math.tan((camera.fov * Math.PI) / 360) * (1 / Math.sin(PITCH));
-      }
-      return spread.x < 0.97 && spread.top - spread.bottom < high - low;
-    };
-    for (let n = 0; n < 14; n++) {
-      const middle = (near + distant) / 2;
-      if (look(middle)) distant = middle;
-      else near = middle;
-    }
-    look(distant);
-    look(distant);
-    this.home.copy(camera.position);
+  private spot({ x, y }: Point, out: THREE.Vector3): THREE.Vector3 {
+    return out.set((x - this.w / 2) * CELL, 0, (y - this.h / 2) * CELL);
   }
 
-  reset(cast: readonly number[], state: FogState, human = -1): void {
+  reset(cast: readonly number[], state: FogState, human: number): void {
     this.art.refresh();
-    for (const gun of this.guns) this.scene.remove(gun.place, gun.man, gun.balloon);
-    this.guns = cast.map((general, id) => {
-      const color = GENERALS[general]!.uniform;
-      const model = gunModel(color);
-      const figure = new Figure(this.art, general);
-      const man = group(figure.root);
-      const balloon = balloonModel(color);
-      const place = group(model.root);
-      place.scale.setScalar(1.5);
-      man.scale.setScalar(1.5);
-      const thin = id === human ? null : THIN;
-      if (thin) balloon.traverse((part) => part instanceof THREE.Mesh && (part.material = thin));
-      this.scene.add(place, man, balloon);
-      return { ...model, place, figure, man, balloon, turn: 0, kick: 0, speed: 0, up: 0, toss: 9 };
-    });
+    this.scene.remove(this.place);
+    if (this.gun) this.scene.remove(this.gun.root);
+    if (this.figure) this.scene.remove(this.figure.root);
+    this.me = Math.max(0, human);
+    [this.w, this.h] = [state.w, state.h];
+    this.place = this.build(state);
+    const general = cast[this.me]!;
+    this.gun = gunModel(GENERALS[general]!.uniform);
+    this.gun.root.traverse((o) => o instanceof THREE.Mesh && (o.castShadow = true));
+    this.figure = new Figure(this.art, general, false);
+    this.scene.add(this.place, this.gun.root, this.figure.root);
+    const p = state.players[this.me]!;
+    this.view = { yaw: Math.atan2(p.dx, p.dy), reach: p.reach };
+    this.aim = { ...this.view };
+    this.chassis = this.view.yaw;
+    Object.assign(this, { quake: 0, recoil: 0, crank: 0, shotAt: -999, downAt: -999, backAt: -999, busy: 0, rolled: 0 });
+    this.figure.sooty = false;
     this.bits.clear();
-    this.built = -1;
-    this.setUp(state);
+    for (const one of this.glows) one.at = -999;
+    this.settle(state);
   }
 
-  private setUp(state: FogState): void {
-    if (this.built === state.round) return;
-    this.built = state.round;
-    const { w, h } = state;
-    this.half = { w: w / 2, h: h / 2 };
-    if (this.field) this.scene.remove(this.field);
-    const mood = MOODS[state.round % MOODS.length]!;
-    this.field = group(ground(w, h, state.round + state.blocks.length), fenceModel(w, h), ...state.blocks.map((block, i) => {
-      const model = blockModel(block.kind, block.r, i * 7 + state.round);
-      model.position.set(block.x - w / 2, 0, block.y - h / 2);
-      if (block.kind !== 'church' && block.kind !== 'house') model.rotation.y = i * 1.7;
-      else model.rotation.y = (i % 3) * 0.35 - 0.35;
-      return model;
-    }));
-    this.scene.add(this.field);
-    this.bank.build(w, h, mood.fog);
-    this.bank.level = 1;
-    this.scene.background = new THREE.Color(mood.fog[0]);
-    this.sun.color.set(mood.sun);
-    this.sun.intensity = mood.power;
-    this.sun.position.set(mood.from[0] * 2.2, mood.from[1] * 2.2, mood.from[2] * 2.2);
-    const reach = Math.max(w, h) / 2 + 5;
-    Object.assign(this.sun.shadow.camera, { left: -reach, right: reach, top: reach * 0.8, bottom: -reach * 0.8, near: 1, far: 140 });
-    this.sun.shadow.camera.updateProjectionMatrix();
-    this.sky.color.set(mood.above);
-    this.sky.groundColor.set(mood.below);
-    this.sky.intensity = mood.fill;
-    this.craters.count = this.digs = 0;
-    this.glows = [];
-    for (const echo of this.echoes) this.drop(echo);
-    this.echoes = [];
-    for (const gun of this.guns) Object.assign(gun, { up: 0, kick: 0, toss: 9 });
-    this.fit();
+  /** Generał i skrzynia od razu na miejscu, bez dochodzenia. */
+  private settle(state: FogState): void {
+    const at = this.spot(state.players[this.me]!, V);
+    this.stand.copy(this.beside(at, this.aim.yaw, W));
+    this.face = this.aim.yaw - Math.PI / 2;
+  }
+  /** Miejsce generała przy korbie. */
+  private beside(at: THREE.Vector3, yaw: number, out: THREE.Vector3): THREE.Vector3 {
+    return out.set(CRANK.x + 0.52, 0, CRANK.z).applyAxisAngle(UP, yaw).add(at);
   }
 
-  private at(x: number, y: number, high: number, out: THREE.Vector3): THREE.Vector3 {
-    return out.set(x - this.half.w, high, y - this.half.h);
+  /** Ziemia, worki, las dookoła mapy i to, po czym poznaje się okolicę. */
+  private build(state: FogState): THREE.Group {
+    const { w, h, spots, marks } = state;
+    const random = dice(Math.round(spots[0]!.x * 1000) + 7);
+    const root = group(groundModel(w * CELL, h * CELL));
+    const nests = new THREE.InstancedMesh(nestGeometry(), PAINT, spots.length);
+    spots.forEach((spot, i) => nests.setMatrixAt(i, M.makeRotationY(Math.atan2(w / 2 - spot.x, h / 2 - spot.y)).setPosition(this.spot(spot, V))));
+    nests.castShadow = nests.receiveShadow = true;
+    nests.frustumCulled = false;
+    let trees: THREE.Matrix4[] = [];
+    const plant = (x: number, y: number, tall: number) => trees.push(new THREE.Matrix4().makeRotationY(random() * 6).scale(V.set(tall, tall * (0.9 + random() * 0.3), tall)).setPosition(this.spot({ x, y }, W)));
+    for (let i = 0; i < 300; i++) {
+      // Las rośnie pierścieniem za mapą, coraz wyższy.
+      const out = 0.5 + random() * 5;
+      const side = Math.floor(random() * 4);
+      const [x, y] = [random() * (w + 10) - 5, random() * (h + 10) - 5];
+      plant(side < 2 ? x : side === 2 ? -out : w + out, side > 1 ? y : side ? -out : h + out, 0.9 + random() * 0.5 + out * 0.1);
+    }
+    const wood = trees;
+    trees = [];
+    for (let i = 0; i < w * h * 1.5; i++) {
+      const at = { x: random() * w, y: random() * h };
+      if (spots.every((spot) => far(spot, at) > 0.5) && marks.every((mark) => far(mark, at) > 0.45)) plant(at.x, at.y, 0.55 + random() * 0.5);
+    }
+    const pine = pineGeometry();
+    const grow = (list: readonly THREE.Matrix4[]) => {
+      const mesh = new THREE.InstancedMesh(pine, PAINT, Math.max(1, list.length));
+      mesh.count = list.length;
+      list.forEach((m, i) => mesh.setMatrixAt(i, m));
+      mesh.castShadow = true;
+      mesh.frustumCulled = false;
+      return mesh;
+    };
+    const near = grow(trees);
+    this.grove = { mesh: near, at: trees, spots: trees.map((m) => new THREE.Vector3().setFromMatrixPosition(m)), hidden: trees.map(() => false) };
+    root.add(paintLast(nests, 0), grow(wood), near);
+    this.sails = [];
+    marks.forEach((mark, i) => {
+      const model = markModel(mark.kind, i);
+      model.position.copy(this.spot(mark, V));
+      model.rotation.y = Math.atan2(w / 2 - mark.x, h / 2 - mark.y) + 0.4;
+      const sails = model.getObjectByName('sails');
+      if (sails) this.sails.push(sails);
+      root.add(model);
+    });
+    return root;
   }
 
-  /** Punkt pola pod myszą. */
-  ground(x: number, y: number): { x: number; y: number } {
-    ray.setFromCamera(new THREE.Vector2((x / this.size.width) * 2 - 1, 1 - (y / this.size.height) * 2), this.camera);
-    if (ray.ray.intersectPlane(plane, W)) this.cursor = { x: W.x + this.half.w, y: W.z + this.half.h };
-    return this.cursor;
-  }
-
-  private echo(x: number, y: number, life: number, from: number, to: number, color: string, now: number): void {
-    const mesh = this.spare.pop() ?? new THREE.Mesh(this.echoShape, new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, side: THREE.DoubleSide }));
-    (mesh.material as THREE.MeshBasicMaterial).color.set(color);
-    mesh.renderOrder = 5;
-    mesh.position.copy(this.at(x, y, TOP, V));
-    this.scene.add(mesh);
-    this.echoes.push({ x, z: y, at: now, life, from, to, color, mesh });
-  }
-  private drop(echo: Echo): void {
-    this.scene.remove(echo.mesh);
-    this.spare.push(echo.mesh);
-  }
-
-  onEvents(events: readonly GameEvent[], state: FogState, human: number): void {
+  onEvents(events: readonly GameEvent[], state: FogState): void {
     const { bits } = this;
-    const now = performance.now();
-    const me = state.players[human];
+    const me = state.players[this.me]!;
+    const home = this.spot(me, new THREE.Vector3());
     for (const e of events) {
-      if (e.type === 'ready') this.setUp(state);
-      if (e.type === 'flash') {
-        this.glows.push({ ...this.flat(e.x, e.y), r: 5.2, power: 1, fade: 1.5, color: FIRE });
-        this.echo(e.x, e.y, 4200, 1, 1.7, '#e0421a', now);
-        this.echo(e.x, e.y, 700, 0.6, 5, '#ffd27a', now);
-        bits.burst(this.at(e.x, e.y, 2.6, V), 20, 6, LOOK.fire, { from: 0.34, to: 0.05, life: 0.5, up: 1.4 });
-        bits.burst(V, 9, 2.4, ['#ffffff', '#e4e1ea'], { from: 0.45, to: 1.1, life: 1.1, fall: -1.2, drag: 2 });
+      if (e.type === 'flash' && e.by !== this.me && isUp(me)) {
+        const flash = state.flashes.at(-1)?.id === e.id ? state.flashes.at(-1)! : state.flashes.find((one) => one.id === e.id);
+        if (flash && e.kind !== 'sneeze') this.light(this.spot({ x: flash.glowX, y: flash.glowY }, V).setY(3), state.tick, 1, 30);
       }
-      if (e.type === 'shot') Object.assign(this.guns[e.by]!, { kick: 1 });
-      if (e.type === 'throw') this.guns[e.by]!.toss = 0;
-      if (e.type === 'squeak' && e.by !== human && (!me || me.out || far(e, me) < RULES.squeak.hear)) this.echo(e.x, e.y, 1200, 0.3, 1.4, '#4a4f86', now);
-      if (e.type === 'sneeze') {
-        for (const late of [0, 1, 2]) this.echo(e.x, e.y, 1500 + late * 500, 0.4, 2.2 + late * 1.3, '#9be27a', now);
-        bits.burst(this.at(e.x, e.y, 2.6, V), 30, 5, ['#d9f7c6', '#ffffff', '#9be27a'], { from: 0.2, life: 0.9, up: 0.9, drag: 1.5 });
+      if (e.type === 'shot' && e.by === this.me) {
+        this.shotAt = state.tick;
+        this.recoil = 1;
+        this.quake = Math.max(this.quake, 0.5);
+        const mouth = this.mouth(V.clone());
+        const way = W.set(Math.sin(this.aim.yaw), 0.6, Math.cos(this.aim.yaw));
+        bits.burst(mouth, 26, 6, LOOK.fire, { from: 0.4, to: 0.05, life: 0.35, up: 0.4 });
+        for (let i = 0; i < 16; i++) bits.add(mouth, [way.x * (3 + i * 0.7) + Math.random() - 0.5, 1 + Math.random() * 2, way.z * (3 + i * 0.7) + Math.random() - 0.5], LOOK.smoke[i % 3]!, { from: 0.18, to: 0.5, life: 0.95, fall: -2.2, drag: 2.2 });
+        bits.burst(home, 14, 4, LOOK.dirt, { from: 0.16, to: 0.06, life: 0.7, up: 0.5 });
       }
-      if (e.type === 'blast') {
-        const k = e.big ? RULES.blast.big : 1;
-        this.glows.push({ ...this.flat(e.x, e.y), r: 7.5 * k, power: 1, fade: 1.1, color: BLAST });
-        this.at(e.x, e.y, 1, V);
-        bits.burst(V, 46 * k, 10 * k, LOOK.fire, { from: 0.55 * k, to: 0.05, life: 0.75, up: 1.1 });
-        bits.burst(V, 16 * k, 7 * k, LOOK.smoke, { from: 0.45, to: 0.85 * k, life: 0.8, up: 1, fall: -3, drag: 2 });
-        bits.burst(V, 30 * k, 12 * k, [LOOK.dirt, LOOK.grass[1], LOOK.burnt], { from: 0.26, to: 0.14, life: 1.1, up: 1.3 });
-        this.crater(e.x, e.y, 1.5 * k);
-        const near = me ? clamp(1.15 - far(e, me) / 14) : 0.2;
-        this.quake = Math.max(this.quake, near * k + 0.08);
+      if (e.type === 'throw' && e.by === this.me) bits.burst(this.mouth(V.clone()).setY(1.6), 8, 3, [LOOK.red, LOOK.gold], { from: 0.1, to: 0.02, life: 0.4 });
+      if (e.type === 'land') {
+        const at = this.spot(e, V.clone());
+        const d = far(e, me);
+        // Tylko ciemna łuna: z niej nie da się poznać, czy ktoś tam stał.
+        if (e.by === this.me) this.light(at.clone().setY(1), state.tick, 0.45, 13);
+        if (d > 2.4) continue;
+        bits.burst(at, 30, 9, LOOK.dirt, { from: 0.5, to: 0.2, life: 1.3, up: 1.7 });
+        bits.burst(at, 20, 7, LOOK.fire, { from: 0.8, to: 0.05, life: 0.5, up: 1 });
+        bits.burst(at, 14, 4, LOOK.smoke, { from: 0.4, to: 1, life: 1.6, fall: -1.8, drag: 1.4, up: 1 });
+        this.quake = Math.max(this.quake, 1.1 - d * 0.4);
       }
-      if (e.type === 'kill') {
-        const gun = this.guns[e.on]!;
-        gun.up = 0;
-        this.at(state.players[e.on]!.x, state.players[e.on]!.y, 1.4, V);
-        bits.burst(V, 44, 12, [LOOK.iron, LOOK.wood[0], LOOK.army[0], gun.figure.general.uniform], { from: 0.34, to: 0.2, life: 1.5, up: 1.5 });
-        if (e.on === human) this.quake = 1.4;
+      if (e.type === 'silent' && e.on === this.me) {
+        this.downAt = state.tick;
+        this.downFrom.copy(this.stand);
+        this.quake = 1.6;
+        bits.burst(home.setY(1), 60, 12, LOOK.fire, { from: 0.6, to: 0.05, life: 0.8, up: 1.3 });
+        bits.burst(home, 26, 10, [...LOOK.army, LOOK.iron, LOOK.wood[0]], { from: 0.3, to: 0.26, life: 2.6, up: 1.9 });
+        bits.burst(home, 22, 4, LOOK.smoke, { from: 0.3, to: 0.75, life: 1.7, fall: -2.4, drag: 1.3, up: 1.2 });
+        this.figure!.sooty = true;
       }
-      if (e.type === 'graze') bits.burst(this.at(state.players[e.on]!.x, state.players[e.on]!.y, 1, V), 16, 7, [LOOK.wood[0], LOOK.iron], { from: 0.24, life: 0.9, up: 1.2 });
-      if (e.type === 'cow') bits.burst(this.at(e.x, e.y, 1.2, V), 46, 9, ['#c3272b', '#e8505b', '#ffffff', '#1f1b22'], { from: 0.34, to: 0.2, life: 1.3, up: 1.4 });
-      if (e.type === 'take') {
-        this.echo(e.x, e.y, 3500, 0.8, 1.9, LOOK.gold, now);
-        bits.burst(this.at(e.x, e.y, 2.5, V), 24, 6, [LOOK.gold, '#ffffff', LOOK.wood[0]], { from: 0.24, life: 0.8, up: 1.2 });
+      if (e.type === 'back' && e.player === this.me) {
+        this.backAt = state.tick;
+        this.downAt = -999;
+        this.settle(state);
+        this.quake = 0;
+        bits.clear();
       }
-      if (e.type === 'flare') bits.burst(this.at(e.x, e.y, 2.5, V), 26, 7, ['#fff6cf', '#ffe08a'], { from: 0.22, life: 0.8, up: 1 });
-      if (e.type === 'sack') bits.burst(this.at(e.x, e.y, 1.5, V), 30, 6, ['#d9c59a', '#c4ad7e', '#efe0bd'], { from: 0.28, to: 0.1, life: 0.8, up: 0.9 });
     }
   }
 
-  private flat(x: number, y: number): { x: number; z: number } {
-    return { x: x - this.half.w, z: y - this.half.h };
-  }
-  private crater(x: number, y: number, r: number): void {
-    dummy.position.copy(this.at(x, y, 0.05 + (this.digs % 9) * 0.004, V));
-    dummy.rotation.set(0, this.digs * 2.1, 0);
-    dummy.scale.set(r, 1, r);
-    dummy.updateMatrix();
-    this.craters.setMatrixAt(this.digs % 120, dummy.matrix);
-    this.digs++;
-    this.craters.count = Math.min(120, this.digs);
-    this.craters.instanceMatrix.needsUpdate = true;
+  private light(at: THREE.Vector3, tick: number, power: number, size: number): void {
+    const one = this.glows.reduce((a, b) => (b.at < a.at ? b : a));
+    Object.assign(one, { at: tick, power, size });
+    one.wide.position.copy(at).setY(at.y + size * 0.1);
+    one.core.position.copy(at);
   }
 
-  private project(v: THREE.Vector3): Spot {
-    v.project(this.camera);
-    return { x: ((v.x + 1) / 2) * this.size.width, y: ((1 - v.y) / 2) * this.size.height, on: v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02 };
+  private mouth(out: THREE.Vector3): THREE.Vector3 {
+    this.gun!.barrel.updateWorldMatrix(true, false);
+    return this.gun!.barrel.localToWorld(out.set(0, 0, 2.6));
   }
-  /** Nad działem albo nad balonem, o ile go widać. */
-  crown(state: FogState, id: number): Spot {
-    const p = state.players[id]!;
-    if (p.out) return this.project(this.at(p.x, p.y, BALLOON + 9.6, W));
-    return { ...this.project(this.at(p.x, p.y, 3.7, W)), on: this.seen.has(id) };
-  }
-  /** Miejsce na polu na ekranie. */
-  spot(x: number, y: number, high = TOP): Spot {
-    return this.project(this.at(x, y, high, W));
+
+  /** Gdzie na ekranie jest ta strona świata. `side` to -1 albo 1, gdy trzeba się obrócić w lewo albo w prawo. */
+  bearing(way: Point): { x: number; y: number; side: number } {
+    const diff = turnTo(this.view.yaw, Math.atan2(way.x, way.y));
+    const half = Math.atan(Math.tan(((FOV / 2) * Math.PI) / 180) * this.camera.aspect);
+    V.copy(this.camera.position).addScaledVector(W.set(Math.sin(this.view.yaw), 0, Math.cos(this.view.yaw)), 400).project(this.camera);
+    const y = ((1 - V.y) / 2) * this.size.height;
+    if (Math.abs(diff) > half * 0.93) return { x: diff > 0 ? 0 : this.size.width, y, side: diff > 0 ? -1 : 1 };
+    return { x: this.size.width / 2 - (Math.tan(diff) / Math.tan(half)) * (this.size.width / 2), y, side: 0 };
   }
 
   render({ state, alpha, time, dt, eye }: Look<FogState>): void {
-    const moving = state.phase === 'fight';
-    const tick = state.tick + (moving ? alpha : 0);
-    const own = eye >= 0 ? state.players[eye]! : null;
-    const open = state.phase === 'rest' || state.phase === 'over' || isClear(state);
-    this.bank.level += ((open ? 0 : 1) - this.bank.level) * soft(dt, 1.7);
-    this.seen = new Set(state.players.flatMap((p, id) => (!p.out && (id === eye || !own || sees(state, eye, p)) ? [id] : [])));
-    this.guns.forEach((gun, id) => this.paint(gun, state, id, moving ? alpha : 0, time, dt));
-    this.fly(state, tick, time, eye, own);
-    this.things(state, tick, time, eye);
-    this.marks(state, tick, eye);
+    const { gun, figure } = this;
+    if (!gun || !figure) return;
+    const p = state.players[this.me]!;
+    const tick = state.tick + alpha;
+    const menu = eye < 0;
+    const up = isUp(p);
+    const home = this.spot(p, new THREE.Vector3());
+    const want = Math.atan2(p.dx, p.dy);
+    const turn = turnTo(this.aim.yaw, want) * soft(dt, 20);
+    const reach = (p.reach - this.aim.reach) * soft(dt, 20);
+    this.aim.yaw += turn;
+    this.aim.reach += reach;
+    const moved = Math.abs(turn) * 1.4 + Math.abs(reach) * 0.5;
+    this.crank += Math.min(0.09, moved);
+    this.busy = dt ? this.busy + (Math.min(1, moved / dt) - this.busy) * soft(dt, 10) : 0;
+    if (menu) this.view = { yaw: this.aim.yaw, reach: this.aim.reach };
 
-    const gaps: Gap[] = state.holes.map((hole) => ({ ...this.flat(hole.x, hole.y), r: hole.r, open: 1 }));
-    if (own) gaps.push({ ...this.flat(own.x, own.y), r: own.out ? (own.outAt + 50 > state.tick ? 0 : RULES.balloon.sight) : RULES.gun.sight, open: 1 });
-    else for (const p of state.players) if (!p.out) gaps.push({ ...this.flat(p.x, p.y), r: 3.6, open: 1 });
-    this.glows = this.glows.filter((glow) => (glow.power -= dt * glow.fade) > 0);
-    const lit = state.holes.filter((hole) => hole.by >= 0).map((hole) => ({ ...this.flat(hole.x, hole.y), r: hole.r + 3.5, power: 0.75, color: FLARE }));
-    this.bank.draw(time, dt, gaps, [...this.glows, ...lit], this.calm);
+    // Podwozie jedzie przodem tam, dokąd się pcha, a lufa dalej patrzy w cel.
+    const rolling = up && p.to >= 0;
+    const to = rolling ? state.spots[p.to]! : null;
+    const go = to ? Math.atan2(to.x - p.x, to.y - p.y) : this.aim.yaw;
+    this.chassis += turnTo(this.chassis, go) * soft(dt, rolling ? 6 : 3);
+    const last = V.copy(gun.root.position);
+    const step = last.distanceTo(home);
+    gun.root.position.copy(home);
+    gun.root.visible = up;
+    gun.root.rotation.y = this.chassis;
+    if (rolling && step < 2) this.rolled += step / 0.62;
+    for (const wheel of gun.wheels) wheel.rotation.x = this.rolled;
+    this.recoil *= Math.exp(-dt * 5);
+    gun.top.rotation.y = this.aim.yaw - this.chassis;
+    gun.barrel.position.z = -this.recoil * 0.75;
+    gun.barrel.rotation.x = -(0.12 + clamp(this.aim.reach / mostOf(state)) * 0.62) - this.recoil * 0.05;
 
-    const { camera } = this;
-    camera.position.copy(this.home);
-    camera.rotation.set(-PITCH, 0, 0);
-    this.quake *= Math.exp(-dt * 3.6);
-    if (!this.calm && this.quake > 0.01) {
-      camera.position.x += Math.sin(time / 19) * this.quake * 0.35;
-      camera.position.y += Math.sin(time / 23 + 2) * this.quake * 0.35;
-      camera.rotateZ(Math.sin(time / 27 + 4) * this.quake * 0.006);
-    }
-    camera.updateMatrixWorld(true);
-    this.bits.draw(dt, camera.position);
+    this.person(state, figure, home, go, rolling, tick, time, dt);
+    gun.crank.rotation.x = crankPose(this.crank, { y: CRANK.y, z: 0.5, r: CRANK.r }, 1).angle;
+    this.lamp(home, tick, time, dt, up);
+    this.sky3(tick, dt);
+    this.flights(state, tick);
+    this.boards(state, menu);
+    for (const sails of this.sails) sails.rotation.z = this.calm ? 0.4 : time / 2600;
+    this.film(state, home, tick, time, dt, menu);
+    this.bits.draw(dt, this.camera.position);
     this.quality.frame();
-    this.renderer.render(this.scene, camera);
+    this.renderer.render(this.scene, this.camera);
   }
 
-  private paint(gun: Gun, state: FogState, id: number, ahead: number, time: number, dt: number): void {
-    const p = state.players[id]!;
-    const { place, man, figure, balloon, root, barrel, wheels } = gun;
-    gun.toss += dt;
-    const [x, y] = [p.x + p.vx * ahead, p.y + p.vy * ahead];
-    balloon.visible = p.out;
-    place.visible = !p.out && this.seen.has(id);
-    man.visible = p.out || place.visible;
-    const shared = { loaded: false, slope: 0, charging: false, stack: [], time, dt, calm: this.calm };
-    if (p.out) {
-      gun.up += dt;
-      // Wylatuje w górę i ląduje w koszu balonu, który akurat przelatywał.
-      const up = clamp(gun.up / 1.1);
-      const sway = this.calm ? 0 : Math.sin(time / 900 + id) * 0.25;
-      this.at(x, y, BALLOON + sway, balloon.position);
-      balloon.scale.setScalar(1.12 * clamp(gun.up * 1.6, 0.01, 1));
-      balloon.rotation.set(p.vy * 0.9, 0, -p.vx * 0.9);
-      man.position.copy(balloon.position).y += 0.15;
-      if (up < 1) man.position.y += Math.sin(up * Math.PI) * 5 - (1 - up) * BALLOON;
-      man.rotation.set(up < 1 ? up * Math.PI * 4 : 0, up < 1 ? 0 : 0.3 * Math.sin(time / 1700 + id), 0);
-      const rest = state.phase === 'rest' || state.phase === 'over';
-      figure.pose({ ...shared, speed: 0, sideSpeed: 0, stunned: false, mood: { kind: up < 1 ? 'fear' : 'anger', power: 0.9 }, hands: rest || gun.toss > 0.45 ? hands(0.42, 1.02, 0.5) : hands(0.3, 1.5, 0.5), ...(up < 1 ? { motion: { kind: 'fall' as const, at: gun.up } } : {}) });
+  private person(state: FogState, figure: Figure, home: THREE.Vector3, go: number, rolling: boolean, tick: number, time: number, dt: number): void {
+    const { root } = figure;
+    const calm = this.calm;
+    const base = { loaded: false, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time, dt, calm };
+    const since = tick - this.downAt;
+    if (this.downAt > 0 && since >= 0) {
+      // Leci z saltem za worki i zostaje tam, aż przyjedzie nowe działo.
+      const k = clamp(since / AIR);
+      const back = W.set(-Math.sin(this.aim.yaw), 0, -Math.cos(this.aim.yaw));
+      root.position.copy(this.downFrom).addScaledVector(back, -4.4 * k);
+      root.position.y = 5.2 * 4 * k * (1 - k);
+      root.rotation.set(calm || k >= 1 ? 0 : -Math.PI * 2 * ease(k), this.aim.yaw + Math.PI, 0);
+      const wild = k < 1 && !calm ? flail(time / 1000) : null;
+      const motion: Motion = k < 1 ? { kind: 'fall', at: 0.25 + k * 0.5 } : { kind: 'rise', at: clamp((since - AIR) / (RULES.back - AIR)) * 0.55 };
+      figure.pose({ ...base, speed: 0, motion, mood: { kind: 'hurt' }, legs: wild?.legs });
+      if (wild) for (const i of [0, 1] as const) figure.grip(i, root.localToWorld(V.set(...wild.hands[i])));
       return;
     }
-    gun.up = 0;
-    if (!place.visible) return;
-    const speed = Math.sqrt(p.vx * p.vx + p.vy * p.vy) * 60;
-    gun.speed += (speed - gun.speed) * soft(dt, 12);
-    gun.kick = Math.max(0, gun.kick - dt * 2.6);
-    const want = Math.atan2(p.ax, p.ay);
-    const gap = Math.atan2(Math.sin(want - gun.turn), Math.cos(want - gun.turn));
-    gun.turn += gap * soft(dt, 14);
-    const [sx, sz] = [Math.sin(gun.turn), Math.cos(gun.turn)];
-    const back = gun.kick * gun.kick * 0.55;
-    this.at(x - sx * back, y - sz * back, 0, place.position);
-    root.rotation.set(-gun.kick * 0.13, gun.turn, 0);
-    barrel.position.z = 0.1 - gun.kick * 0.5;
-    barrel.rotation.x = -0.34;
-    // Urwane koło leży, a działo ciągnie się bokiem.
-    const broken = p.hp < RULES.gun.hp;
-    wheels[1]!.visible = !broken;
-    root.rotation.z = broken ? -0.17 + Math.sin(time / 70) * Math.min(1, gun.speed) * 0.03 : 0;
-    const along = (p.vx * sx + p.vy * sz) * 60;
-    for (const wheel of wheels) wheel.rotation.x += (along * dt) / 0.93;
-    const stand = 2.5;
-    this.at(x - sx * stand, y - sz * stand, 0, man.position);
-    man.rotation.set(0, gun.turn, 0);
-    const won = state.phase === 'rest' || state.phase === 'over';
-    const stunned = p.stun > state.tick;
-    if (won) man.rotation.y = 0;
-    figure.pose({
-      ...shared, speed: won ? 0 : gun.speed * 0.9, forward: along * 0.9, sideSpeed: (p.vx * sz - p.vy * sx) * 54, stunned,
-      mood: won ? { kind: 'joy' } : stunned ? { kind: 'hurt' } : { kind: 'anger', power: 0.5 },
-      hands: won ? cheer(time / 1000 + id, this.calm) : gun.kick > 0.4 ? hands(0.3, 1.52, 0.18) : hands(0.34, 0.98, 0.58),
-    });
+    if (tick - this.backAt > 260) figure.sooty = false;
+    const shot = (tick - this.shotAt) / 60;
+    const calmDown = state.phase === 'files' || state.phase === 'over';
+    const goal = rolling ? W.set(-Math.sin(go) * 2.15, 0, -Math.cos(go) * 2.15).add(home) : this.beside(home, this.aim.yaw, W);
+    const away = this.stand.distanceTo(goal);
+    const walk = Math.min(1, away / 0.5);
+    const before = V.copy(this.stand);
+    this.stand.lerp(goal, soft(dt, rolling ? 7 : 5));
+    const speed = dt ? Math.min(3.2, before.distanceTo(this.stand) / dt) : 0;
+    const cover = shot >= 0 && shot < 0.75 && !rolling ? ease(shot / 0.08) * (1 - ease((shot - 0.5) / 0.25)) : 0;
+    const face = rolling ? go : away > 0.6 ? Math.atan2(goal.x - this.stand.x, goal.z - this.stand.z) : this.aim.yaw - Math.PI / 2;
+    this.face += turnTo(this.face, face) * soft(dt, 11);
+    root.position.copy(this.stand);
+    root.rotation.set(0, this.face, 0);
+    const atCrank = !rolling && walk < 0.5 && !calmDown;
+    const pose = crankPose(this.crank, { y: CRANK.y, z: 0.5, r: CRANK.r }, 1);
+    let hands: Hands | undefined;
+    let body: Body | undefined;
+    let legs: readonly [Limb, Limb] | undefined;
+    if (rolling) [hands, body] = [pair(0.36, 0.92, 0.62), { lean: 0.62, nod: -0.35, sink: 0.08 }];
+    else if (cover) ({ hands, body, legs } = plugPose(cover, shot, calm));
+    else if (atCrank) ({ body, legs } = pose);
+    const pushing = rolling ? Math.max(0.9, speed) : speed > 0.25 ? speed : 0;
+    figure.pose({ ...base, speed: pushing, pace: pushing, hands, body, legs: pushing ? undefined : legs, act: figure.actAt(tick), mood: cover ? { kind: 'fear', power: 0.8 } : rolling ? { kind: 'anger', power: 0.7 } : undefined });
+    if (atCrank && !cover) for (const i of [0, 1] as const) figure.grip(i, root.localToWorld(V.set(...pose.hands[i])));
   }
 
-  /** Gdzie jest to, co leci. `k` idzie od 0 do 1. */
-  private along(f: Flight, k: number, out: THREE.Vector3): THREE.Vector3 {
-    const drop = f.what === 'flare' || f.what === 'sack';
-    const peak = f.what === 'cracker' ? 4 : 5 + far({ x: f.x, y: f.y }, { x: f.toX, y: f.toY }) * 0.24;
-    const high = drop ? BALLOON * (1 - k * k) : 1.4 * (1 - k) + 4 * peak * k * (1 - k);
-    return this.at(f.x + (f.toX - f.x) * k, f.y + (f.toY - f.y) * k, high, out);
+  /** Skrzynia z latarnią. Huk buja latarnią tym mocniej, im bliżej strzelono. */
+  private lamp(home: THREE.Vector3, tick: number, time: number, dt: number, up: boolean): void {
+    const { root, lamp } = this.kit;
+    const yaw = this.chassis;
+    const want = W.set(-2.15, 0, -0.9).applyAxisAngle(UP, yaw).add(home);
+    if (root.position.distanceTo(want) > 8 || !dt) root.position.copy(want);
+    else root.position.lerp(want, soft(dt, 4));
+    root.rotation.y = yaw + 0.25;
+    const boom = this.ears ? Math.max(0, 1 - (tick - this.ears.boom.at) / 75) * this.ears.boom.near : 0;
+    const swing = this.calm ? 0 : Math.sin(time / 90) * (0.05 + boom * 0.75 + this.recoil * 0.6);
+    lamp.rotation.set(swing * 0.5, 0, swing);
+    const shine = (this.calm ? 1 : 0.92 + Math.sin(time / 70) * 0.04 + Math.sin(time / 31) * 0.04) * (up ? 1 : 0.35);
+    this.lantern.intensity = 26 * shine;
+    this.halo.material.opacity = 0.6 * shine;
+    lamp.updateWorldMatrix(true, false);
+    lamp.localToWorld(this.lantern.position.set(0, -0.3, 0.25));
+    this.muzzle.intensity = 190 * Math.max(0, 1 - (tick - this.shotAt) / 9);
+    if (this.muzzle.intensity) this.mouth(this.muzzle.position);
+    this.sun.target.position.copy(home);
+    this.sun.position.set(...NIGHT.from).normalize().multiplyScalar(SHADOW * 2.4).add(home);
   }
 
-  private fly(state: FogState, tick: number, time: number, eye: number, own: FogState['players'][number] | null): void {
-    let [shells, sacks, danger] = [0, 0, 0];
-    const free = !own || own.out || isClear(state);
-    for (const f of state.flights) {
-      const k = clamp((tick - f.at) / (f.land - f.at));
-      const mine = f.by === eye;
-      if (f.what === 'shell' && !mine && !free && f.land - tick > RULES.shell.seen) continue;
-      // Petarda w locie i worek zdradzałyby podstęp, więc widzi je tylko ten, kto rzucił, i balony.
-      if (f.what !== 'shell' && f.what !== 'flare' && !mine && !free) continue;
-      this.along(f, k, V);
-      this.along(f, Math.min(1, k + 0.02), W);
-      const mesh = f.what === 'sack' ? this.sacks : this.shells;
-      dummy.position.copy(V);
-      dummy.lookAt(W);
-      dummy.scale.setScalar(f.what === 'shell' ? (f.big ? 2 : 1.25) : f.what === 'cracker' ? 0.6 : 1);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(f.what === 'sack' ? sacks++ : shells++, dummy.matrix);
-      if (!this.calm || Math.floor(time / 60) % 3 === 0) this.bits.add(V, [0, 0.3, 0], f.what === 'flare' ? '#ffe08a' : f.what === 'shell' ? (mine ? '#ffd27a' : '#f4efe6') : '#c9b68c', { life: 0.45, from: f.big ? 0.34 : 0.2, to: 0.02, fall: 0 });
-      if (f.what !== 'shell' || danger >= this.dangers.length) continue;
-      const r = RULES.blast.graze * (f.big ? RULES.blast.big : 1);
-      const close = own && !own.out && far({ x: f.toX, y: f.toY }, own) < r + 3.2;
-      if (f.land - tick > RULES.shell.seen || (!close && !free)) continue;
-      const { rim, fill } = this.dangers[danger++]!;
-      const left = clamp((f.land - tick) / RULES.shell.seen);
-      for (const [mesh2, size] of [[rim, r], [fill, r * (1 - left)]] as const) {
-        mesh2.visible = true;
-        mesh2.position.copy(this.at(f.toX, f.toY, own && !own.out && !isClear(state) ? 0.14 : 0.2, V));
-        mesh2.scale.setScalar(Math.max(0.01, size));
-      }
+  /** Cudze błyski na horyzoncie: najpierw ostro, potem gasną jak burza za lasem. */
+  private sky3(tick: number, _dt: number): void {
+    let light = 0;
+    for (const { wide, core, at, power, size } of this.glows) {
+      const t = (tick - at) / 60;
+      const on = t >= 0 && t < 0.9;
+      wide.visible = core.visible = on;
+      if (!on) continue;
+      const flick = t < 0.08 ? 1 : t < 0.12 && !this.calm ? 0.7 : Math.exp(-(t - 0.12) * 3.4);
+      const d = Math.max(20, wide.position.distanceTo(this.camera.position));
+      // Im dalej, tym słabiej, ale z drugiego końca mapy też widać.
+      const near = clamp(1.3 - d / 210, 0.6, 1);
+      wide.scale.setScalar(size * (1.1 + d / 110) * (0.8 + t * 0.5));
+      core.scale.setScalar(size * 0.42 * (1 + d / 120));
+      wide.material.opacity = flick * power * near;
+      core.material.opacity = clamp(1.15 - t * 2.6) * power;
+      light = Math.max(light, flick * power * near);
     }
-    this.shells.count = shells;
-    this.sacks.count = sacks;
-    this.shells.instanceMatrix.needsUpdate = this.sacks.instanceMatrix.needsUpdate = true;
-    for (const { rim, fill } of this.dangers.slice(danger)) rim.visible = fill.visible = false;
+    this.sky.intensity = NIGHT.fill + light * 1.1;
   }
 
-  private things(state: FogState, tick: number, time: number, eye: number): void {
+  /** Własny pocisk odlatuje, a cudzy, który spadnie blisko, widać w ostatniej sekundzie. */
+  private flights(state: FogState, tick: number): void {
+    const me = state.players[this.me]!;
     let n = 0;
-    for (const cow of state.cows) {
-      if (eye >= 0 && !sees(state, eye, cow)) continue;
-      const go = tick >= cow.wait;
-      dummy.position.copy(this.at(cow.x, cow.y, go && !this.calm ? Math.abs(Math.sin(time / 130)) * 0.08 : 0, V));
-      dummy.rotation.set(0, Math.atan2(cow.toX - cow.x, cow.toY - cow.y), go && !this.calm ? Math.sin(time / 130) * 0.04 : 0);
-      dummy.scale.setScalar(1.1);
-      dummy.updateMatrix();
-      this.cows.setMatrixAt(n++, dummy.matrix);
-    }
-    this.cows.count = n;
-    this.cows.instanceMatrix.needsUpdate = true;
-
-    const { crate } = state;
-    for (const [kind, model] of this.crates) model.visible = crate?.kind === kind;
-    this.chute.visible = Boolean(crate);
-    if (!crate) return;
-    const fall = clamp((crate.landAt - tick) / RULES.crate.fall);
-    const bob = this.calm ? 0 : Math.sin(time / 600) * 0.15;
-    const model = this.crates.get(crate.kind)!;
-    this.at(crate.x, crate.y, 2 + fall * 20 + bob, model.position);
-    model.rotation.y = time / 1400;
-    model.scale.setScalar(1.25);
-    this.chute.position.copy(model.position);
-    this.chute.scale.setScalar(1.25);
-    this.chute.rotation.set(0, time / 1400, Math.sin(time / 800) * 0.08);
-  }
-
-  private marks(state: FogState, tick: number, eye: number): void {
-    const now = performance.now();
-    this.echoes = this.echoes.filter((echo) => {
-      const k = (now - echo.at) / echo.life;
-      if (k >= 1) this.drop(echo);
-      else {
-        echo.mesh.scale.setScalar(echo.from + (echo.to - echo.from) * (1 - (1 - k) * (1 - k)));
-        (echo.mesh.material as THREE.MeshBasicMaterial).opacity = (1 - k) * 0.95;
+    this.trail.visible = false;
+    for (const f of state.flights) {
+      const left = f.land - tick;
+      const mine = f.by === this.me;
+      const close = !mine && f.what === 'shell' && left < RULES.shell.whistle && far({ x: f.toX, y: f.toY }, me) < 2.4;
+      if ((!mine && !close) || n >= this.shells.length) continue;
+      const shell = this.shells[n++]!;
+      const k = clamp((tick - f.at) / (f.land - f.at));
+      const [from, to] = [this.spot(f, V.clone()), this.spot({ x: f.toX, y: f.toY }, W.clone())];
+      const top = f.what === 'shell' ? 14 + from.distanceTo(to) * 0.3 : 6;
+      const at = (t: number, out: THREE.Vector3) => out.lerpVectors(from, to, t).setY(1.5 * (1 - t) + top * 4 * t * (1 - t));
+      at(k, shell.position);
+      shell.lookAt(at(Math.min(1, k + 0.03), V));
+      shell.scale.setScalar(f.what === 'shell' ? 1.3 : 0.7);
+      shell.visible = true;
+      if (close || !this.trail.visible) {
+        this.trail.visible = true;
+        this.trail.position.copy(shell.position);
+        this.trail.scale.setScalar(close ? 4.5 : 2);
       }
-      return k < 1;
-    });
-    const own = eye >= 0 ? state.players[eye]! : null;
-    const fight = Boolean(own) && (state.phase === 'fight' || state.phase === 'ready');
-    this.aim.visible = this.load.visible = fight && !own!.out;
-    this.below.visible = fight && own!.out;
-    this.mine.visible = this.aim.visible;
-    if (this.mine.visible) this.mine.position.copy(this.at(own!.x, own!.y, 0.1, V));
-    if (this.below.visible) {
-      this.below.position.copy(this.at(own!.x, own!.y, TOP, V));
-      this.below.scale.setScalar(RULES.balloon.flare);
     }
-    if (!this.aim.visible) return;
-    const big = own!.loot === 'big' ? RULES.blast.big : 1;
-    const wait = clamp((own!.loadAt - tick) / RULES.shell.load);
-    const at = { x: clamp(this.cursor.x, 0.5, state.w - 0.5), y: clamp(this.cursor.y, 0.5, state.h - 0.5) };
-    this.at(at.x, at.y, isClear(state) ? 0.3 : 1, this.aim.position);
-    this.aim.scale.setScalar(big);
-    this.aim.rotation.y = wait ? 0.78 : 0;
-    for (const child of this.aim.children) ((child as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = wait ? 0.4 : 1;
-    this.load.position.copy(this.aim.position);
-    this.load.visible = wait > 0;
-    this.load.scale.setScalar(big * (1 + wait * 1.4));
-    (this.load.material as THREE.MeshBasicMaterial).opacity = 1 - wait * 0.7;
+    for (let i = n; i < this.shells.length; i++) this.shells[i]!.visible = false;
+  }
+
+  /** Chowa drzewa, które stoją między kamerą a działem. */
+  private clear(home: THREE.Vector3): void {
+    const { mesh, spots, at, hidden } = this.grove!;
+    const [ax, az, bx, bz] = [this.camera.position.x, this.camera.position.z, home.x, home.z];
+    const long = (bx - ax) ** 2 + (bz - az) ** 2 || 1;
+    spots.forEach((spot, i) => {
+      const t = clamp(((spot.x - ax) * (bx - ax) + (spot.z - az) * (bz - az)) / long);
+      const off = Math.hypot(spot.x - ax - (bx - ax) * t, spot.z - az - (bz - az) * t) < 2.3;
+      if (off === hidden[i]) return;
+      hidden[i] = off;
+      mesh.setMatrixAt(i, off ? M.makeScale(0, 0, 0) : at[i]!);
+      mesh.instanceMatrix.needsUpdate = true;
+    });
+  }
+
+  /** Tabliczki z klawiszami przy stanowiskach, na które da się teraz pchnąć. */
+  private boards(state: FogState, menu: boolean): void {
+    const list = menu || state.phase !== 'fight' || state.players[this.me]!.load ? [] : keySpots(state, this.me);
+    WAYS.forEach(([key], i) => {
+      const board = this.signs[i]!;
+      const one = list.find((item) => item.key === key);
+      board.visible = Boolean(one);
+      if (!one) return;
+      this.spot(state.spots[one.spot]!, board.position);
+      board.rotation.y = Math.atan2(this.camera.position.x - board.position.x, this.camera.position.z - board.position.z);
+    });
+  }
+
+  private film(state: FogState, home: THREE.Vector3, tick: number, time: number, dt: number, menu: boolean): void {
+    const yaw = menu ? time / 9000 : this.view.yaw;
+    this.quake = Math.max(0, this.quake - dt * 2.4);
+    const boom = this.ears && !this.calm ? Math.max(0, 1 - (tick - this.ears.boom.at) / 22) * this.ears.boom.near * 0.1 : 0;
+    const shake = this.calm ? 0 : this.quake * this.quake * 0.22 + boom;
+    // Na początku kamera zjeżdża z góry, żeby było widać okolicę.
+    const fly = menu || this.calm ? 0 : 1 - ease((state.phase === 'ready' ? tick / 60 : 9) / 3.2);
+    const down = this.downAt > 0 ? ease((tick - this.downAt) / 50) : 0;
+    const back = 6.4 + fly * 26 + down * 2.5;
+    const [s, c] = [Math.sin(yaw), Math.cos(yaw)];
+    const tall = 3.35 + fly * 24 + down * 1.4;
+    this.camera.position.set(home.x - s * back + Math.sin(time / 37) * shake, tall + Math.sin(time / 29) * shake, home.z - c * back + Math.cos(time / 41) * shake);
+    this.camera.lookAt(V.set(home.x + s * 16, 2.5 - fly * 4 + Math.sin(time / 33) * shake * 0.6, home.z + c * 16));
+    this.clear(home);
+    this.far!.position.set(this.camera.position.x, 0, this.camera.position.z);
+    this.moon.position.copy(this.camera.position).add(V.set(-260, 168, -330));
+    this.moon.children[1]!.quaternion.copy(this.camera.quaternion);
   }
 }
 
-const PAINT = new THREE.MeshLambertMaterial({ vertexColors: true });
-/** Cudzy balon jest przezroczysty, bo inaczej zasłaniałby działa pod sobą. */
-const THIN = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false });
-function many(geometry: THREE.BufferGeometry, count: number): THREE.InstancedMesh {
-  const mesh = new THREE.InstancedMesh(geometry, PAINT, count);
-  mesh.frustumCulled = false;
-  mesh.castShadow = true;
-  mesh.count = 0;
-  return mesh;
-}
-const paint = (color: string): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, depthTest: false, transparent: true });
-function ring(inner: number, outer: number, color: string, sides: number): THREE.Mesh {
-  const mesh = new THREE.Mesh(new THREE.RingGeometry(inner, outer, sides).rotateX(-Math.PI / 2), paint(color));
-  mesh.renderOrder = 6;
-  return mesh;
-}
-function disc(color: string): THREE.Mesh {
-  const mesh = new THREE.Mesh(new THREE.CircleGeometry(1, 36).rotateX(-Math.PI / 2), paint(color));
-  (mesh.material as THREE.MeshBasicMaterial).opacity = 0.38;
-  mesh.renderOrder = 4;
-  return mesh;
-}
-
-/** Trawa w łaty, każda trójkątna płytka trochę inna. */
-function ground(w: number, h: number, seed: number): THREE.Mesh {
-  const shape = new THREE.PlaneGeometry(w + 14, h + 14, Math.round(w / 2.4), Math.round(h / 2.4)).rotateX(-Math.PI / 2).toNonIndexed();
-  const at = shape.getAttribute('position');
-  const colors = new Float32Array(at.count * 3);
-  const tint = LOOK.grass.map((c) => new THREE.Color(c));
-  const mud = new THREE.Color(LOOK.dirt);
-  for (let i = 0; i < at.count; i += 3) {
-    const [x, z] = [(at.getX(i) + at.getX(i + 1) + at.getX(i + 2)) / 3, (at.getZ(i) + at.getZ(i + 1) + at.getZ(i + 2)) / 3];
-    const wave = Math.sin(x * 0.23 + seed) + Math.cos(z * 0.31 + seed * 2) + Math.sin((x + z) * 0.11);
-    const color = wave < -1.75 ? mud : tint[Math.abs(Math.floor(wave * 1.9 + (i % 7) * 0.12 + 8)) % tint.length]!;
-    for (let k = 0; k < 3; k++) color.toArray(colors, (i + k) * 3);
+/** Gwiazdy na półkuli nad mapą. */
+function stars(): THREE.Points {
+  const random = dice(9);
+  const at = new Float32Array(360 * 3);
+  for (let i = 0; i < 360; i++) {
+    const [turn, high] = [random() * Math.PI * 2, 0.16 + random() * 1.2];
+    at.set([Math.sin(turn) * Math.cos(high) * 620, Math.sin(high) * 620, Math.cos(turn) * Math.cos(high) * 620], i * 3);
   }
-  shape.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  shape.computeVertexNormals();
-  const mesh = new THREE.Mesh(shape, new THREE.MeshLambertMaterial({ vertexColors: true }));
-  mesh.receiveShadow = true;
-  return paintLast(mesh);
+  const shape = new THREE.BufferGeometry();
+  shape.setAttribute('position', new THREE.BufferAttribute(at, 3));
+  const points = new THREE.Points(shape, new THREE.PointsMaterial({ color: '#dfe8ff', size: 2.1, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85 }));
+  points.frustumCulled = false;
+  return points;
 }
