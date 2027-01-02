@@ -219,38 +219,6 @@ Ten sam głos co zawsze (Halinka B). Mówi jak w kadrach: bez emocji, bez podkre
 | `narrator_olimpiada-koniec_1.wav` | Olimpiada: koniec | Koniec igrzysk. Medale proszę oddać, są na stanie. | end of working hours |
 | `narrator_olimpiada-koniec_2.wav` | Olimpiada: koniec | Hymnu nie będzie. Wciągnęło kasetę. | technical announcement |
 
-## Dla czatu od gry: co podmienić, gdy nagrania będą
+## Dla czatu od gry
 
-Do tego czasu Cyrk i Łap pałki grają pożyczonymi dźwiękami, a Halinka otwiera je zwykłą zapowiedzią.
-
-| Gdzie (`src/cyrk/ui/sound.ts`) | Dziś | Ma być |
-|---|---|---|
-| tło | `amb_fair` | `amb_circus` |
-| koło, pętla | `szlaban_motor` | `cyrk_wheel_loop` |
-| rzut | `whoosh_light` | `cyrk_throw` |
-| zwykłe wbicie | `nail_deep` | `cyrk_stick` |
-| wbicie za 5 punktów | `nail_deep` | `cyrk_near` i trochę później `cyrk_flinch` |
-| klejnoty | `nail_deep`, `crowd_gasp` | `cyrk_jewels`, `crowd_gasp` |
-| odbicie | `target_steel`, `gun_part_drop` | `cyrk_clash`, `cyrk_fall` |
-| wybicie cudzego | `target_steel`, `nail_deep` | `cyrk_split` |
-| w szeregowego | `gore_splat`, `nail_finger` | `cyrk_ouch` |
-| jabłko i następne jabłko | `potato`, `cork_pop` | `cyrk_apple`, `cyrk_bite` |
-| balonik | `cork_pop` | `cyrk_balloon` |
-| zmiana kierunku i szarpnięcie | `szlaban_flip`, nic | `cyrk_turn`, `cyrk_jerk` |
-| następny nóż w dłoni | nic | `cyrk_reload`, tylko własny |
-
-| Gdzie (`src/palki/ui/sound.ts`) | Dziś | Ma być |
-|---|---|---|
-| magnes puszcza pałkę | `magnet_clink` | `palki_drop`, głośno i z właściwej strony |
-| magnes puszcza granat | `magnet_clink` wolniej | `palki_grenade` |
-| zmyłka | `dial_click` wolniej | `palki_twitch` |
-| złapana | `pack_soft` | `palki_catch`, wysoko `palki_high`, przy ziemi `palki_low` |
-| dłoń łapie powietrze | `whoosh_light`, `cue_empty` | `palki_miss` |
-| spadła na podest | `gun_part_drop` | `palki_floor`, czasem najpierw `palki_head`, gdy generał stał pod spodem |
-| wybuch w ręce | `blast` | `palki_blast` |
-| nowa seria na łuku | sześć razy `magnet_catch` | `palki_rack` |
-| komplet | `shift_bell` | `palki_full` |
-
-Kwestie Halinki wpisać do `src/data/narrator.ts` jako `palki` (w `opening`), `palkiFull` (ktoś ma komplet, raz na serię) i `palkiEnd` (ostatnia seria).
-
-Kwestie Halinki do Cyrku wpisać tam jako `cyrk` (w `opening`), `cyrkHit` (ktoś trafił w szeregowego przy Twoim kole, najwyżej raz na 20 sekund) i `cyrkEnd` (początek ostatniego numeru).
+Cyrk i Łap pałki grają już własnymi nagraniami (`ui/sound.ts` w obu), a kwestie Halinki są w `src/data/narrator.ts`. Zostały dźwięki Olimpiady.

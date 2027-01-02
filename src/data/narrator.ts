@@ -126,6 +126,14 @@ export const NARRATOR_LINES = {
   fogSneeze: ['Na zdrowie. Współrzędne zapisane.', 'Ktoś kichnął. Proszę nie dziękować, tylko uciekać.'],
   fogEnd: ['Przerwać ogień. Kto żyje, niech oddzwoni.'],
   fogFiles: ['Odtajniamy akta. Proszę nie patrzeć na kolegów.', 'Zaraz wyjdzie, kto w kogo. Skargi przyjmuję w poniedziałek.'],
+  /** Cyrk garnizonowy: początek, trafiony szeregowy i ostatni numer. */
+  cyrk: ['Cyrk przyjechał. A nie, to nasi.', 'Szeregowy zgłosił się na ochotnika. Jeszcze o tym nie wie.', 'Rzucamy obok szeregowego. Powtarzam: obok.', 'Kto trafi w szeregowego, ten pisze list do matki.'],
+  cyrkHit: ['Żyje. Można dalej.', 'To było ucho. Ma drugie.', 'Proszę go nie dziurawić, jest na stanie.'],
+  cyrkEnd: ['Ostatni numer. Wszystko liczy się podwójnie. Szeregowy też.'],
+  /** Łap pałki: początek, ktoś złapał wszystkie sześć i ostatnia seria. */
+  palki: ['Pałki spadają same. Tym razem wystarczy je złapać.', 'Badanie refleksu. Kto wczoraj pił, ten zobaczy dwanaście.', 'Sprzęt pożyczyła żandarmeria. Liczą każdą sztukę.'],
+  palkiFull: ['Sześć na sześć. Proszę pokazać ręce.', 'Komplet. Żandarmeria prosi o zwrot.'],
+  palkiEnd: ['Ostatnia seria. Lecą po dwie, rąk nie dokładamy.'],
   again: ['Jeszcze raz? Dobrze, ale piszę nadgodziny.'],
   /** Mapa: prowincja zmienia właściciela, losuje się minigra i koniec całej gry. */
   province: ['Prowincja przekazana. Klucze u portiera.'],
@@ -138,4 +146,4 @@ export const NARRATOR_LINES = {
 export type Announcement = keyof typeof NARRATOR_LINES;
 
 /** Zwykłe chwile. Halinka odzywa się wtedy tylko po dłuższej ciszy, a o reszcie mówi zawsze. */
-export const CASUAL: ReadonlySet<Announcement> = new Set<Announcement>(['palantBack', 'fogSilent', 'fogSneeze', 'swap', 'shift', 'lead', 'leadDown', 'streak', 'self', 'comeback', 'closing', 'province', 'draw', 'drawOgorek', 'orders', 'shelling', 'tiedLead', 'waiting', 'roomJoin', 'roomLeft', 'roomBack', 'roomWait', 'reserve']);
+export const CASUAL: ReadonlySet<Announcement> = new Set<Announcement>(['cyrkHit', 'palkiFull', 'palantBack', 'fogSilent', 'fogSneeze', 'swap', 'shift', 'lead', 'leadDown', 'streak', 'self', 'comeback', 'closing', 'province', 'draw', 'drawOgorek', 'orders', 'shelling', 'tiedLead', 'waiting', 'roomJoin', 'roomLeft', 'roomBack', 'roomWait', 'reserve']);
