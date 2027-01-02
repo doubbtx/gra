@@ -91,6 +91,7 @@ export class Figure {
   private readonly joints: ReturnType<typeof rig>;
   private readonly reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   private movement = still();
+  private readonly legX: readonly number[];
   private foot: number | null = null;
 
   /** Miejsce kontaktu buta z ziemią w tej klatce, dla istniejących efektów pyłu. */
@@ -133,6 +134,7 @@ export class Figure {
     this.root.add(...legs, this.waist);
     this.joints = rig(this.model);
     upper.add(this.load);
+    this.legX = this.joints.legs.map(({ leg }) => leg.position.x);
     this.joints.arms.forEach(({ wrist }, i) => {
       this.palms[i]!.position.z = PALM;
       wrist.add(this.palms[i]!);
@@ -375,8 +377,11 @@ export class Figure {
     }
     const sink = extra?.sink ?? 0;
     this.waist.position.y -= sink;
-    p.legs?.forEach(({ thigh, knee, ankle, out }, i) => {
+    if (extra?.squash) this.waist.scale.multiply(SPOT.set(1 / Math.sqrt(1 - extra.squash), 1 - extra.squash, 1 / Math.sqrt(1 - extra.squash)));
+    this.joints.legs.forEach(({ leg }, i) => (leg.position.x = this.legX[i]! + this.joints.arms[i]!.s * (p.legs?.[i]!.wide ?? 0)));
+    p.legs?.forEach(({ thigh, knee, ankle, out, fore }, i) => {
       const joint = this.joints.legs[i]!;
+      joint.leg.position.z += fore ?? 0;
       joint.leg.position.y -= sink;
       joint.leg.rotation.set(thigh, this.joints.arms[i]!.s * out, 0);
       joint.knee.rotation.x = knee;
@@ -400,7 +405,7 @@ export class Figure {
     hat.scale.setScalar(heads.size);
     // Po ciosie z góry czapka zjeżdża na nos.
     const brim = extra?.brim ?? 0;
-    hat.position.set(0, (HEAD_TOP - NECK + trim.lift - 0.11 * brim) * heads.size, 0.1 * brim).applyQuaternion(head.quaternion).y += NECK + neck;
+    hat.position.set(0, (HEAD_TOP - NECK + trim.lift - 0.11 * brim) * heads.size, 0.1 * brim).applyQuaternion(head.quaternion).y += NECK + neck + (extra?.cap ?? 0);
     if (brim) hat.rotateX(0.42 * brim);
 
     // Stos buja się z opóźnieniem względem nóg.

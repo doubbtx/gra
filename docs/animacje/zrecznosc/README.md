@@ -51,3 +51,29 @@ Ruch liczą `shovelPose`, `bonkPose` i `peekPose` w `src/ui/moves.ts`. Droga pł
 ![Rzut od dołu](lob16-front.webp)
 
 Ruch liczą `batPose`, `flail` i `lobPose` w `src/ui/moves.ts`. Kliknięcie to już kontakt, więc składanie się widać wcześniej, póki granat leci. Kij wkłada w dłonie `Figure.wield`, a sadzę na twarzy włącza `Figure.sooty`. Miejsce spotkania granatu z kijem się nie zmieniło. Przy 8 osobach rysowania jest tyle samo co przedtem.
+
+## Szlaban
+
+**Zmiecenie.** Generał zgina się wpół na szlabanie, jedzie na nim kilka klatek i dopiero potem leci.
+
+![Zmiecenie](szlaban-zmiecenie.webp)
+
+**Scena.** Jedni skaczą z kolanami pod brodą, drudzy kucają, a odpadli stoją przy korbach.
+
+![Scena](szlaban-scena.webp)
+
+### Osiem klatek
+
+![Przysiad](squat0-front.webp)
+![Skok](leap0-front.webp)
+![Skok, Kartofel z boku](leap2-side.webp)
+![Ściągnięty w locie, Kapeć](pulled7-front.webp)
+![Na styk](wobble0-front.webp)
+![Zgięty na szlabanie](fold0-side.webp)
+![Korba, Kartofel](crank2-side.webp)
+![Łokieć na korbie](lounge0-front.webp)
+![Radość: pięść](glad1-front.webp)
+![Radość: taniec](glad2-front.webp)
+![Radość: machanie](glad3-front.webp)
+
+Ruch liczą `squatPose`, `leapPose`, `wobblePose`, `foldPose`, `crankPose`, `loungePose` i `joyPose` w `src/ui/moves.ts`. Korbę można wziąć do innej gry: `crankPose(sekundy, { y, z, r }, obroty)` dostaje miejsce koła, a oddaje kąt, dłonie, ciało i nogi. Dłonie trzeba potem dosunąć przez `Figure.grip`. Nogi w skoku są podkurczone dokładnie w tych tickach, w których według zasad są wysoko. Skrzynka z korbą jest wyższa o 37 cm, żeby dało się kręcić oburącz. Przy 8 osobach rysowania jest średnio o 13% więcej.

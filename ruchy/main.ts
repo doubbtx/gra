@@ -9,7 +9,7 @@ import { blinkAt } from '../src/ui/gaze.ts';
 import { batModel } from '../src/palant/ui/models.ts';
 import { UNITS } from '../src/ui/yard.ts';
 import { bake, box, group, put, tube } from '../src/ui/kit.ts';
-import { HIT_TICKS, actLength, hitAt, stride, turnUp, batPose, bonkPose, flail, lobPose, SWING_TIME, type Bat, type Swing, peekPose, shovelPose, type Act, type Body, type Hands, type Motion } from '../src/ui/moves.ts';
+import { HIT_TICKS, actLength, hitAt, stride, turnUp, crankPose, foldPose, joyPose, leapPose, loungePose, squatPose, WOBBLE, wobblePose, type Stand, batPose, bonkPose, flail, lobPose, SWING_TIME, type Bat, type Swing, peekPose, shovelPose, type Act, type Body, type Hands, type Motion } from '../src/ui/moves.ts';
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
 const who = $<HTMLSelectElement>('who');
@@ -44,6 +44,22 @@ const WIND = 0.24;
 for (const [name, swing] of Object.entries(BATS)) duration[name] = WIND + SWING_TIME[swing];
 Object.assign(duration, { flail: 0.7, lob: 0.55 });
 const batAt = (t: number, calm: boolean): Bat | undefined => BATS[mode] && batPose(t < WIND ? t / WIND : 0, t, t < WIND ? undefined : { kind: BATS[mode], since: t - WIND, at: [-0.42, 1.42, 1.02] }, calm);
+/** Szlaban. Przysiad trwa 3 ticki, skok 32, a ściągnięcie zaczyna się w połowie skoku. */
+Object.assign(duration, { squat: 0.05, leap: 42 / TICKS_PER_SECOND, pulled: 25 / TICKS_PER_SECOND, wobble: WOBBLE, fold: 0.1, crank: 1, lounge: 6, glad: 1.6 });
+const CRANK = { y: 0.82, z: 0.69, r: 0.3 };
+const leapHigh = (t: number) => (t > 0 && t < 32 ? 6 * (t / 32) * (1 - t / 32) : 0);
+function standing(t: number, calm: boolean, i: number): (Stand & { high?: number; spin?: number }) | undefined {
+  const ticks = t * TICKS_PER_SECOND;
+  if (mode === 'squat') return squatPose(Math.min(1, ticks / 3));
+  if (mode === 'leap') return { ...leapPose(ticks, 32, 6, 0, calm), high: leapHigh(ticks) };
+  if (mode === 'pulled') return ticks < 21 ? { ...leapPose(ticks, 32, 6, Math.min(1, Math.max(0, (ticks - 16) / 1.5)), calm), high: ticks < 16 ? leapHigh(ticks) : 1.5 * (1 - (ticks - 16) / 5) } : squatPose(Math.min(1, (ticks - 21) / 3));
+  if (mode === 'wobble') return wobblePose(t, 1, calm);
+  if (mode === 'fold') return { ...foldPose(Math.min(1, t / 0.05)), high: 0.5 };
+  if (mode === 'crank') { const { body, legs } = crankPose(t, CRANK, 1); return { body, legs }; }
+  if (mode === 'lounge') return loungePose(t, 1.12, 0.96, calm);
+  if (mode === 'glad') { const glad = joyPose(i, t, calm); return { ...glad, high: glad.hop }; }
+  return undefined;
+}
 const TOOLS = ['shovel', 'tug'];
 const [along, tip] = [new T.Vector3(), new T.Vector3()];
 /** Trzonek jak w grze: od prawej dłoni do płatu, który wisi i spada według zasad. */
@@ -175,15 +191,20 @@ function pose(person: Figure, t: number, dt: number) {
   const bat = batAt(t, calm);
   const wild = mode === 'flail' ? flail(t) : undefined;
   const lob = mode === 'lob' ? lobPose(t) : undefined;
-  if (bat) root.rotation.y = (pressed('side') ? Math.PI / 2 : 0) + bat.spin;
-  const body: Body | undefined = bat?.body ?? lob?.body ?? bonk?.body ?? (mode === 'shovel' ? shovelPose(Math.min(1, ticks / 27), ticks < 27 ? -1 : ticks - 27).body : mode === 'tug' ? shovelPose(1, ticks, Math.min(1, ticks / 80)).body : mode === 'peek' ? peekPose(ticks, Math.max(0, t - 0.7) / 0.7, t, calm).body : undefined);
+  const stand = standing(t, calm, line.indexOf(person));
+  if (stand?.high) root.position.y = stand.high;
+  // Obrót całej postaci przy pudle i przy radości.
+  root.userData.spin = bat?.spin ?? stand?.spin ?? 0;
+  root.rotation.y = (pressed('side') ? Math.PI / 2 : 0) + root.userData.spin;
+  const body: Body | undefined = stand?.body ?? bat?.body ?? lob?.body ?? bonk?.body ?? (mode === 'shovel' ? shovelPose(Math.min(1, ticks / 27), ticks < 27 ? -1 : ticks - 27).body : mode === 'tug' ? shovelPose(1, ticks, Math.min(1, ticks / 80)).body : mode === 'peek' ? peekPose(ticks, Math.max(0, t - 0.7) / 0.7, t, calm).body : undefined);
   const rim: Hands | undefined = mode === 'peek' ? [{ x: -0.9, y: 1.35, z: 0.62 }, { x: 0.9, y: 1.35, z: 0.62 }] : undefined;
-  person.pose({ motion, hit, act, carry, hands: rim, legs: bat?.legs ?? wild?.legs, body: calm && TOOLS.includes(mode) ? undefined : body, cross: bonk?.cross ?? 0, mood: face ? { kind: mode as Mood, power: t < length! + 0.25 ? 1 : 0 } : undefined, stunLeft, speed: speed * v, sideSpeed: 0, loaded: mode === 'shoot' && t <= 0, slope: 0, charging: false, stunned: stunLeft > 0, stack: [], calm, time: t * 1000, dt });
+  person.pose({ motion, hit, act, carry, hands: stand?.hands ?? rim, legs: stand?.legs ?? bat?.legs ?? wild?.legs, body: calm && TOOLS.includes(mode) ? undefined : body, cross: bonk?.cross ?? 0, mood: face ? { kind: mode as Mood, power: t < length! + 0.25 ? 1 : 0 } : undefined, stunLeft, speed: speed * v, sideSpeed: 0, loaded: mode === 'shoot' && t <= 0, slope: 0, charging: false, stunned: stunLeft > 0, stack: [], calm, time: t * 1000, dt });
   dig(person, t);
   const stick = root.getObjectByName('stick')!;
   stick.visible = Boolean(bat || wild);
   if (bat) person.wield(stick, bat.way, bat.hand, bat.free);
   if (wild) person.wield(stick, [-0.7, 0.5, 0.5], wild.hands[0], wild.hands[1]);
+  if (mode === 'crank') crankPose(t, CRANK, 1).hands.forEach((at, i) => person.grip(i as 0 | 1, root.localToWorld(new T.Vector3(...at))));
   if (lob) person.grip(0, root.localToWorld(new T.Vector3(...lob.hand)));
   person.sooty = Boolean(wild);
   if (mode === 'run') {
@@ -204,7 +225,7 @@ function row() {
   const last = Math.max(7, +who.value);
   line.forEach(({ root }, i) => {
     root.visible = i < 7 || i === last;
-    root.rotation.y = (pressed('side') ? Math.PI / 2 : 0) + (batAt(time, pressed('calm'))?.spin ?? 0);
+    root.rotation.y = (pressed('side') ? Math.PI / 2 : 0) + (root.userData.spin ?? 0);
     root.position.x = (Math.min(i, 7) - 3.5) * (camera.right / 4) + (pressed('side') ? root.position.z : 0);
   });
   $('names').lastElementChild!.textContent = last === OWN ? 'Przebieralnia' : GENERALS[last]!.name;
@@ -229,7 +250,7 @@ function frames() {
   actor.root.rotation.y = side ? Math.PI / 2 : 0;
   actor.root.position.x = 0;
   const near = pressed('near');
-  const size = near ? 0.42 : mode === 'jump' || mode === 'carry' || mode === 'lift' || mode === 'heave' || TOOLS.includes(mode) || BATS[mode] ? 1.58 : duration[mode] ? 1.28 : 1;
+  const size = near ? 0.42 : mode === 'jump' || mode === 'carry' || mode === 'lift' || mode === 'heave' || TOOLS.includes(mode) || BATS[mode] || ['leap', 'pulled', 'fold'].includes(mode) ? 1.58 : duration[mode] ? 1.28 : 1;
   camera.top = 1.6 * size;
   camera.bottom = -camera.top;
   camera.position.y = near ? 1.78 : 1.4 * size;

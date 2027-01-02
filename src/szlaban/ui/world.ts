@@ -5,13 +5,13 @@ import { FIELD_MOODS, fieldModel, fieldSky, lightField, waveFlag, type Field } f
 import { Art, Figure } from '../../ui/figure.ts';
 import { Glances } from '../../ui/gaze.ts';
 import { group } from '../../ui/kit.ts';
-import { cheer, type Hands, type Motion } from '../../ui/moves.ts';
+import { crankPose, flail, foldPose, joyPose, leapPose, loungePose, squatPose, WOBBLE, wobblePose, type Motion, type Stand } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
 import { LOOK } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
 import { armNear, arrives, canCrank, isAir, paceOf } from '../sim/szlaban.ts';
 import type { GameEvent, Player, SzlabanState } from '../sim/types.ts';
-import { armModel, type Bar, crankModel, DECK, drumModel, festoonModel, stageModel } from './models.ts';
+import { armModel, type Bar, CRANK, crankModel, DECK, drumModel, festoonModel, stageModel } from './models.ts';
 
 export type Spot = { x: number; y: number; on: boolean };
 type Man = {
@@ -22,9 +22,16 @@ type Man = {
   /** Kiedy oberwał, w którą stronę leci i skąd spadł. */
   hitAt: number;
   way: number;
+  /** Które ramię go zabrało i skąd potem leci. */
+  arm: number;
+  from: THREE.Vector3;
   /** Od kiedy wraca na scenę. */
   back: number;
+  /** Kiedy zaczął kręcić korbą. */
   turn: number;
+  /** Kiedy uniknął szlabanu na styk i kiedy ostatnio skakał albo kucał. */
+  close: number;
+  busy: number;
   /** Ile jest schowany, od 0 do 1. */
   duck: number;
   joy: number;
@@ -44,7 +51,12 @@ const LEAP = 1.5;
 const FLY = 50;
 const OUT = 2.7;
 const HOP = 46;
-const COVER: Hands = [{ x: -0.3, y: 2.05, z: 0.12, pitch: -1.2 }, { x: 0.3, y: 2.05, z: 0.12, pitch: -1.2 }];
+/** Tyle ticków jedzie zgięty wpół na szlabanie, zanim poleci. */
+const RIDE = 12;
+/** Skrzynka korby stoi tyle przed generałem. Dwa obroty trwają sekundę. */
+const BOX = 1.2;
+const HANDLE = { y: CRANK.y, z: BOX - 0.38 - CRANK.handle * 0.45, r: CRANK.r } as const;
+const SPIN = 60;
 /** Tyle ticków naprzód pokazuje wachlarz na podłodze. Gdy dojdzie do stóp, pora skakać. */
 const FAN = 19;
 const STEPS = 10;
@@ -118,11 +130,11 @@ export class World {
       const spin = group(figure.root);
       const root = group(spin);
       const crank = crankModel();
-      this.polar(this.bend(id / this.n), r + OUT - 0.95, crank.root.position);
+      this.polar(this.bend(id / this.n), r + OUT - BOX, crank.root.position);
       crank.root.rotation.y = this.bend(id / this.n) + Math.PI;
       crank.root.visible = false;
       this.scene.add(root, crank.root);
-      return { root, spin, figure, crank, hitAt: 0, way: 1, back: -999, turn: 0, duck: 0, joy: 0 };
+      return { root, spin, figure, crank, hitAt: 0, way: 1, arm: 0, from: new THREE.Vector3(), back: -999, turn: -999, close: -999, busy: -999, duck: 0, joy: 0 };
     });
     for (const bar of this.bars) this.scene.remove(bar.root, bar.fan);
     this.bars = Array.from({ length: 4 }, () => armModel(r + 0.35));
@@ -156,6 +168,7 @@ export class World {
         bits.burst(V, e.type === 'land' ? 7 : 4, 2.4, LOOK.dust, { from: 0.14, to: 0.03, life: 0.35, up: 0.35 });
       }
       if (e.type === 'pass' && e.close) {
+        this.men[e.player]!.close = state.tick;
         this.polar(this.bend(e.player / this.n), r, V).setY(DECK + (e.low ? 0.7 : 1.5));
         bits.burst(V, 10, 4.5, LOOK.spark, { from: 0.1, to: 0.02, life: 0.4 });
       }
@@ -166,7 +179,7 @@ export class World {
         bits.burst(V, 12, 6, LOOK.spark, { from: 0.14, to: 0.02, life: 0.5 });
         this.quake = Math.max(this.quake, e.player === human ? 1.2 : 0.35);
         if (e.type === 'helmet') continue;
-        Object.assign(man, { hitAt: state.tick, way: e.way });
+        Object.assign(man, { hitAt: state.tick, way: e.way, arm: e.arm });
         this.glances.notice(e.player, 1);
         if (e.by >= 0) {
           this.men[e.by]!.joy = 1.5;
@@ -174,7 +187,7 @@ export class World {
         }
       }
       if (e.type === 'arm') this.heights[e.arm] = -1;
-      if (e.type === 'warn' && e.by >= 0) this.men[e.by]!.turn = 1;
+      if (e.type === 'warn' && e.by >= 0) this.men[e.by]!.turn = state.tick;
       if (e.type === 'score') this.men.forEach((man, id) => state.players[id]!.in && (man.joy = 3));
     }
   }
@@ -211,7 +224,7 @@ export class World {
         return best;
       },
     });
-    this.men.forEach((man, id) => this.paint(man, state, state.players[id]!, id, tick, time, dt));
+    this.men.forEach((man, id) => this.paint(man, state, state.players[id]!, id, tick, time, dt, angle));
     if (!this.calm) waveFlag(this.field.flag, time);
     this.film(state, time, dt, eye);
     this.bits.draw(dt, this.camera.position);
@@ -286,28 +299,41 @@ export class World {
     mesh.frustumCulled = false;
   }
 
-  private paint(man: Man, state: SzlabanState, p: Player, id: number, tick: number, time: number, dt: number): void {
+  private paint(man: Man, state: SzlabanState, p: Player, id: number, tick: number, time: number, dt: number, angle: number): void {
     const { root, spin, figure, crank } = man;
+    const { calm } = this;
     const a = this.bend(id / this.n);
     const { r } = this;
     man.joy = Math.max(0, man.joy - dt);
     spin.position.set(0, 1, 0);
     spin.rotation.set(0, 0, 0);
     let motion: Motion | undefined;
-    let hands: Hands | undefined;
+    let pose: Stand | undefined;
     let yaw = a + Math.PI;
     const since = tick - man.hitAt;
     const hop = tick - man.back;
     const off = man.hitAt > 0 && since >= 0;
     const working = off && since > FLY + 40;
+    const flying = off && since >= RIDE && since < FLY;
+    let air = false;
     crank.root.visible = off && since > FLY;
-    if (off && since < FLY) {
-      // Zmieciony leci w bok, za szlabanem, i robi salto.
-      const k = since / FLY;
-      const drift = man.way * 0.34 * Math.sin(Math.PI * Math.min(1, k * 1.05)) * (4.6 / r);
-      this.polar(a + drift, r + OUT * ease(k), root.position);
-      root.position.y = DECK * (1 - k) + 4.2 * 4 * k * (1 - k);
-      spin.rotation.set(this.calm ? 0 : -ease(k) * TURN * 2, 0, this.calm ? 0 : man.way * Math.sin(Math.PI * k) * 0.9);
+    if (off && since < RIDE) {
+      // Zgięty wpół jedzie na ramieniu, które go trafiło, twarzą do niego.
+      const on = ease(since / 3);
+      const bar = state.arms[man.arm];
+      const at = bar ? this.bend(angle + bar.at) : a;
+      const ahead = 0.4 * man.way * on;
+      this.polar(at, r, root.position).add(V.set(Math.cos(at) * ahead, 0, -Math.sin(at) * ahead));
+      root.position.y = DECK + Math.max(0, (this.heights[man.arm] ?? LOW) - 0.45) * on;
+      yaw = Math.atan2(-Math.cos(at) * man.way, Math.sin(at) * man.way);
+      man.from.copy(root.position);
+      pose = foldPose(on);
+    } else if (flying) {
+      // Dopiero teraz leci w bok, za szlabanem, i robi salto.
+      const k = (since - RIDE) / (FLY - RIDE);
+      this.polar(a, r + OUT, W);
+      root.position.lerpVectors(man.from, W, ease(k)).setY(man.from.y * (1 - k) + 4 * 4 * k * (1 - k));
+      spin.rotation.set(calm ? 0 : -ease(k) * TURN * 2, 0, calm ? 0 : man.way * Math.sin(Math.PI * k) * 0.9);
       motion = { kind: 'fall', at: 0.25 + k * 0.5 };
     } else if (off) {
       this.polar(a, r + OUT, root.position);
@@ -322,43 +348,56 @@ export class World {
     } else {
       this.polar(a, r, root.position).setY(DECK);
       const whole = p.landAt - p.jumpAt;
+      const t = tick - p.jumpAt;
+      // Ściągnięty na ziemię spada z miejsca, do którego zdążył dolecieć.
+      const full = RULES.jump.air;
+      const slam = whole < full;
       if (isAir(state, p) || tick < p.landAt) {
-        const k = clamp((tick - p.jumpAt) / whole);
-        // Ściągnięty na ziemię spada z miejsca, do którego zdążył dolecieć.
-        const full = RULES.jump.air;
+        air = true;
         const free = (t: number) => LEAP * 4 * (t / full) * (1 - t / full);
-        const slam = whole < full;
         const cut = whole - RULES.jump.slam;
-        const t = tick - p.jumpAt;
+        const pulled = slam ? clamp((t - cut) / 1.5) : 0;
         root.position.y += slam && t > cut ? free(cut) * (1 - (t - cut) / RULES.jump.slam) : Math.max(0, free(t));
-        motion = { kind: 'jump', at: k };
-      } else if (tick - p.landAt < 14 && !p.duck) motion = { kind: 'land', at: (tick - p.landAt) / 14 };
+        pose = leapPose(t, full, RULES.jump.low, pulled, calm);
+      } else if (tick - p.landAt < 14 && !p.duck) {
+        motion = { kind: 'land', at: (tick - p.landAt) / 14 };
+        // Czapka dogania głowę dopiero po lądowaniu.
+        if (!slam) pose = { body: { cap: leapPose(t, full, RULES.jump.low, 0, calm).body.cap ?? 0 } };
+      }
     }
-    const want = p.in && p.duck && !motion ? 1 : 0;
-    man.duck += (want - man.duck) * soft(dt, want ? 34 : 20);
-    const won = !working && !motion && (state.phase === 'show' || state.phase === 'over') && p.in;
-    if (won) yaw = a + Math.PI - Math.atan2(Math.sin(a + Math.PI), Math.cos(a + Math.PI));
-    if (won) hands = cheer(time / 1000 + id, this.calm);
-    else if (man.duck > 0.3) hands = COVER;
-    man.turn = Math.max(0, man.turn - dt * 1.1);
+    // W dół schodzi dokładnie tak szybko jak w zasadach, a wstaje miękko.
+    if (p.in && p.duck && !air && !motion) man.duck = Math.max(man.duck, clamp((tick - Math.max(p.duckAt, p.landAt)) / RULES.duck));
+    else man.duck *= 1 - soft(dt, air ? 60 : 20);
+    if (!air && man.duck > 0.02) pose = squatPose(man.duck);
+    if (air || p.duck || motion) man.busy = tick;
+    const won = !off && !motion && !air && (state.phase === 'show' || state.phase === 'over') && p.in;
+    const glad = won ? joyPose(id, time / 1000 + id, calm) : null;
+    const wobble = (tick - man.busy) / 60;
+    if (glad) {
+      yaw = glad.spin;
+      pose = glad;
+    } else if (!pose && !motion && p.in && state.phase === 'play' && man.busy - man.close < 40 && wobble < WOBBLE) pose = wobblePose(wobble, id % 2 ? 1 : -1, calm);
+
+    const turning = (tick - man.turn) / SPIN;
+    const ready = canCrank(state, id) && state.phase === 'play';
+    const busy = working && turning >= 0 && turning < 1;
+    const crankAt = busy && !calm ? crankPose(turning, HANDLE) : crankPose(0, HANDLE);
     if (working) {
-      const spinning = man.turn > 0;
-      const t = spinning && !this.calm ? time / 70 : 0.6;
-      if (spinning) crank.wheel.rotation.z += dt * 15;
-      hands = [{ x: -0.16 + Math.sin(t) * 0.16, y: 0.94 + Math.cos(t) * 0.16, z: 0.62 }, { x: 0.34, y: 1.1, z: 0.55 }];
-      const ready = canCrank(state, id) && state.phase === 'play';
+      crank.wheel.rotation.z = -crankAt.angle;
+      // Kto czeka na swoją kolej, opiera się o skrzynkę. Kto może kręcić, już trzyma rączkę.
+      pose = busy || ready ? { body: crankAt.body, legs: crankAt.legs } : loungePose(time / 1000 + id * 2, CRANK.top, BOX - 0.24, calm);
       (crank.lamp.material as THREE.MeshBasicMaterial).color.set(ready ? LOOK.gold : '#5a4a3a');
     }
-    root.rotation.y = won ? 0 : yaw;
+    const wild = flying && !calm ? flail(time / 1000 + id) : null;
+    root.rotation.y = yaw;
     figure.pose({
-      loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time: time + id * 370, dt, calm: this.calm,
-      ...(motion && !this.calm ? { motion } : {}), ...(hands ? { hands } : {}), act: figure.actAt(tick),
-      mood: won || man.joy > 0 ? { kind: 'joy' } : man.duck > 0.3 ? { kind: 'fear', power: 0.9 } : p.in && state.phase === 'play' ? { kind: 'anger', power: 0.5 } : undefined,
+      loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time: time + id * 370, dt, calm,
+      ...(motion && !calm ? { motion } : {}), hands: pose?.hands, body: pose?.body, legs: wild?.legs ?? pose?.legs, act: figure.actAt(tick),
+      mood: won || man.joy > 0 ? { kind: 'joy' } : off && since < FLY ? { kind: 'hurt' } : man.duck > 0.3 ? { kind: 'fear', power: 0.9 } : p.in && state.phase === 'play' ? { kind: 'anger', power: 0.5 } : undefined,
     });
-    // Kucanie to zgniecenie całej postaci, bo ma być widać z końca sceny.
-    spin.scale.set(1 + man.duck * 0.14, 1 - man.duck * 0.47, 1 + man.duck * 0.14);
-    spin.position.y = 1 - man.duck * 0.47;
-    if (won && !this.calm) root.position.y += Math.abs(Math.sin(time / 190 + id)) * 0.3;
+    if (wild) for (const i of [0, 1] as const) figure.grip(i, figure.root.localToWorld(V.set(...wild.hands[i])));
+    if (working && (busy || ready)) for (const i of [0, 1] as const) figure.grip(i, figure.root.localToWorld(V.set(...crankAt.hands[i])));
+    if (glad) root.position.y += glad.hop;
   }
 
   private film(state: SzlabanState, time: number, dt: number, eye: number): void {
