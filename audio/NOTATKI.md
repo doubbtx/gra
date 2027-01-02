@@ -1,4 +1,37 @@
-# Za dużo generałów — 2882 nagrań
+# Za dużo generałów — 3078 nagrań
+
+## Etap 24
+
+196 plików: Cyrk garnizonowy, Łap pałki, Olimpiada, 32 kwestie Halinki i 3 tła. Lista kompletna. Sprawdzono cyfrowo nazwy, format i szczyty, mowę przez Whisper PL. Nie oceniono na słuch.
+
+Do odsłuchania:
+
+| Plik | Uwaga |
+|---|---|
+| cyrk_flinch_2.wav | ogon mógł się nie zmieścić, wygaszony |
+| cyrk_reload_1.wav | długi ogon (0.7 s) wyciszony do 0.4 s |
+| cyrk_stick_4.wav | długi ogon (0.8 s) wyciszony do 0.6 s |
+| olimp_gain_2.wav | długi ogon (0.7 s) wyciszony do 0.6 s |
+| olimp_hoof_1.wav | długi ogon (0.6 s) wyciszony do 0.4 s |
+| olimp_hoof_2.wav | długi ogon (0.7 s) wyciszony do 0.4 s |
+| olimp_hoof_3.wav | długi ogon (0.5 s) wyciszony do 0.4 s |
+| olimp_ribbon_l_1.wav | długi ogon (0.7 s) wyciszony do 0.6 s |
+| olimp_sign_l_1.wav | długi ogon (0.7 s) wyciszony do 0.4 s |
+| olimp_sign_r_1.wav | długi ogon (1.3 s) wyciszony do 0.4 s |
+| olimp_step_1.wav | długi ogon (0.5 s) wyciszony do 0.4 s |
+| olimp_step_2.wav | długi ogon (0.7 s) wyciszony do 0.4 s |
+| olimp_step_3.wav | długi ogon (0.4 s) wyciszony do 0.4 s |
+| olimp_step_4.wav | długi ogon (0.5 s) wyciszony do 0.4 s |
+| olimp_waddle_3.wav | długi ogon (0.5 s) wyciszony do 0.4 s |
+| palki_catch_2.wav | długi ogon (0.7 s) wyciszony do 0.4 s |
+| palki_catch_4.wav | długi ogon (0.7 s) wyciszony do 0.4 s |
+| palki_drop_2.wav | długi ogon (0.4 s) wyciszony do 0.4 s |
+| palki_drop_3.wav | długi ogon (0.5 s) wyciszony do 0.4 s |
+| palki_grenade_1.wav | długi ogon (1.6 s) wyciszony do 0.5 s |
+| palki_grenade_2.wav | długi ogon (1.1 s) wyciszony do 0.5 s |
+| palki_miss_2.wav | długi ogon (0.8 s) wyciszony do 0.5 s |
+| palki_twitch_1.wav | długi ogon (0.8 s) wyciszony do 0.5 s |
+| palki_twitch_3.wav | długi ogon (0.7 s) wyciszony do 0.5 s |
 
 ## Etap 23
 
