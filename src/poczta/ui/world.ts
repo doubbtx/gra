@@ -5,14 +5,14 @@ import { Bits } from '../../scrap/ui/bits.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { Glances } from '../../ui/gaze.ts';
 import { group } from '../../ui/kit.ts';
-import { cheer, type Hands } from '../../ui/moves.ts';
+import { billPose, blowPose, cheer, type Hands, innocentPose, lickPose, lungePose, shooPose, singedPose, type Stand, type Treat, treatPose } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
 import { LOOK } from '../data/look.ts';
 import { KINDS, type Kind, RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { isFree, isOpen, lanesOf, placesOf } from '../sim/poczta.ts';
 import type { GameEvent, Pack, PocztaState } from '../sim/types.ts';
-import { armModel, beltModel, type Box, Boxes, faceOf, gateModel, labelModel, LANE, LONG, ribs, roomModel, TOP } from './models.ts';
+import { armModel, beltModel, type Box, Boxes, faceOf, gateModel, HELD, labelModel, LANE, LONG, ribs, roomModel, sorePalm, stickerModel, TOP } from './models.ts';
 
 export type Spot = { x: number; y: number; on: boolean };
 type Man = {
@@ -26,8 +26,19 @@ type Man = {
   by: Kind | null;
   pet: THREE.Object3D;
   joy: number;
-  /** Do kiedy trzęsie przytrzaśniętą dłonią. */
+  /** Od kiedy dmucha na przytrzaśniętą dłoń. */
   sore: number;
+  /** Co wyjął z paczki, kiedy i jak długo się tym cieszy. */
+  got: Kind | null;
+  gotAt: number;
+  gotFor: number;
+  /** Kiedy przykleił serduszko. Tylko u siebie, żeby nikogo nie zdradzić. */
+  sly: number;
+  held: Partial<Record<Kind, THREE.Object3D>>;
+  swell: THREE.Object3D;
+  sticker: THREE.Object3D;
+  /** O ile może się przysunąć do burty, jak wysoko przy tym podskoczyć i jak się pochylić. W drugim rzędzie burty nie ma. */
+  lunge: { near: number; up: number; lean: number; edge: number | null };
 };
 /** Paczka, która już jedzie w łapie do generała. */
 type Trip = { box: Box; by: number; from: THREE.Vector3; at: number };
@@ -39,6 +50,18 @@ const FOV = 36;
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const soft = (dt: number, speed: number) => 1 - Math.exp(-dt * speed);
 const ease = (t: number) => { const k = clamp(t); return k * k * (3 - 2 * k); };
+/** Zabawa z tym, co było w paczce, trwa najwyżej pół sekundy, a przy szybszej taśmie krócej. Nowe sięgnięcie ją przerywa. */
+const TREAT = 30;
+const TREATS: Partial<Record<Kind, Treat>> = { sausage: 'eat', bottle: 'drink', cash: 'stash', mum: 'hug' };
+/** Osmalona twarz i dym z rękawów po bombie, dmuchanie na dłoń i niewinna mina, w tickach. */
+const SOOT = 150;
+const SMOKE = 100;
+const SORE = 75;
+const SLY = 60;
+/** Tyle ticków liże serduszko, zanim wyciągnie rękę. */
+const LICK = 4;
+/** Własny generał stoi tyłem, więc do zabawy z paczką odwraca się bokiem. */
+const ASIDE = 1.85;
 const REST: Hands = [{ x: -0.5, y: 1.08, z: 0.5, pitch: -0.3 }, { x: 0.5, y: 1.08, z: 0.5, pitch: -0.3 }];
 
 export class World {
@@ -137,10 +160,13 @@ export class World {
       const bird = pet.inside.goose!;
       bird.position.set(0, 2.35, 0);
       bird.visible = false;
-      const root = group(figure.root, bird);
+      const [swell, sticker] = [sorePalm(), stickerModel()];
+      swell.visible = sticker.visible = false;
+      const root = group(figure.root, bird, swell, sticker);
+      const lunge = id === this.me ? { near: 0.72, up: 0.42, lean: 0.8, edge: -far + 0.1 } : home.y ? { near: 0.2, up: 0, lean: 0.75, edge: null } : { near: 0.36, up: 0.04, lean: 0.95, edge: far - 0.1 };
       root.position.copy(home);
       this.scene.add(root, arm.root);
-      return { root, figure, arm, home, yaw: id === this.me ? Math.PI : 0, hurt: -999, by: null, pet: bird, joy: 0, sore: -999 };
+      return { root, figure, arm, home, yaw: id === this.me ? Math.PI : 0, hurt: -999, by: null, pet: bird, joy: 0, sore: -999, got: null, gotAt: -999, gotFor: 1, sly: -999, held: {}, swell, sticker, lunge };
     });
     const surface = new THREE.Mesh(new THREE.PlaneGeometry(LONG + 2, this.deep).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: this.map }));
     surface.position.y = TOP + 0.001;
@@ -185,6 +211,7 @@ export class World {
     for (const e of events) {
       if (e.type === 'scan') this.flash = Math.max(this.flash, e.good ? 0.5 : 1);
       if (e.type === 'stamp') {
+        if (e.player === human) this.men[human]!.sly = state.tick;
         const pack = state.packs.find((it) => it.id === e.pack);
         if (pack) bits.burst(this.spot(pack.x, pack.lane, V).setY(TOP + 0.9), 9, 2.4, LOOK.love, { from: 0.08, to: 0.02, life: 0.5, up: 1 });
       }
@@ -204,6 +231,7 @@ export class World {
           if (KINDS[e.kind].good) {
             man.joy = 0.7;
             man.figure.feel('joy', 0.9);
+            Object.assign(man, { got: e.kind, gotAt: this.now, gotFor: TREAT / Math.sqrt(Math.max(1, state.pace)) });
             bits.burst(chest, mine ? 14 : 6, 3.6, e.kind === 'mum' ? LOOK.love : LOOK.coins, { from: 0.09, to: 0.03, life: 0.6, up: 1.3 });
             return;
           }
@@ -329,35 +357,67 @@ export class World {
     const { reach } = p;
     // Gdzie teraz ma być rękawica: tam, gdzie paczka, a w drodze powrotnej coraz bliżej.
     let out = 0;
-    const goal = V.set(0, 0, 0);
+    let licking = false;
+    const goal = new THREE.Vector3();
     if (reach && state.phase === 'play') {
       const go = tick - reach.at;
       const pack = state.packs.find((it) => it.id === reach.pack);
       const fly = reach.way === 'stamp' ? RULES.stamp.fly : RULES.grab.fly;
       const back = reach.way === 'late' ? 14 : reach.way === 'stamp' ? RULES.stamp.fly : RULES.grab.back;
       const hold = reach.way === 'late' ? 12 : 0;
-      out = go < fly ? clamp(go / fly) ** 0.7 : 1 - ease((go - fly - hold) / back);
+      const wind = reach.way === 'stamp' ? LICK : 0;
+      licking = go < wind;
+      out = go < fly ? clamp((go - wind) / (fly - wind)) ** 0.7 : 1 - ease((go - fly - hold) / back);
       this.spot(reach.way === 'late' || !pack ? reach.x : pack.x + ahead, reach.lane, goal).y += 0.95;
       if (reach.way === 'late' && go >= fly && go < fly + hold && !this.calm) goal.y += Math.abs(Math.sin(go * 1.3)) * 0.12;
     }
-    const base = own ? Math.PI : 0;
-    const want = out > 0.02 ? Math.atan2(goal.x - home.x, goal.z - home.z) : base;
-    const turn = Math.atan2(Math.sin(want - base), Math.cos(want - base));
-    const to = base + clamp(turn, -0.8, 0.8);
-    man.yaw += Math.atan2(Math.sin(to - man.yaw), Math.cos(to - man.yaw)) * soft(dt, 16);
-    root.position.copy(home);
-    root.rotation.set(0, man.yaw, 0);
+    const { calm } = this;
     const over = state.phase === 'end' || state.phase === 'over';
     const won = over && places !== null && places[id]! <= Math.max(1, Math.round(places.length / 4));
+    // Nowe sięgnięcie przerywa wszystko, co generał robił z poprzednią paczką.
+    const idle = !won && !reach && !hurting;
+    const treat = man.got ? TREATS[man.got] : undefined;
+    const fun = (tick - man.gotAt) / man.gotFor;
+    const treating = idle && treat !== undefined && fun >= 0 && fun < 1;
+    const sore = !won && !hurting && (!reach || reach.way === 'late') && tick - man.sore >= RULES.grab.fly && tick - man.sore < SORE && out < 0.3;
+    const slyAt = (tick - man.sly) / SLY;
+    const sly = idle && !treating && !sore && slyAt >= 0 && slyAt < 1;
+    const bill = hurting && man.by === 'bill';
+
+    const base = own ? Math.PI : 0;
+    const want = out > 0.02 ? Math.atan2(goal.x - home.x, goal.z - home.z) : base - (own && (treating || sore || bill || licking) ? ASIDE : 0);
+    const turn = Math.atan2(Math.sin(want - base), Math.cos(want - base));
+    const to = base + clamp(turn, -ASIDE, out > 0.02 ? 0.8 : ASIDE);
+    man.yaw += Math.atan2(Math.sin(to - man.yaw), Math.cos(to - man.yaw)) * soft(dt, 16);
+    // Rzuca się na burtę razem z łapą i razem z nią wraca.
+    const dive = Math.sqrt(clamp(out));
+    const { lunge } = man;
+    root.position.copy(home);
+    root.position.z += (own ? -1 : 1) * lunge.near * dive;
+    root.position.y += lunge.up * dive;
+    root.rotation.set(0, man.yaw, 0);
     const joy = won || man.joy > 0;
-    let hands: Hands = REST;
-    if (won) hands = cheer(time / 1000 + id, this.calm);
-    else if (hurting) hands = [{ x: -0.34, y: 1.72, z: 0.42, pitch: -1.2 }, { x: 0.34, y: 1.72, z: 0.42, pitch: -1.2 }];
-    else if (out > 0.02) {
-      const bend = clamp(Math.atan2(Math.sin(want - man.yaw), Math.cos(want - man.yaw)), -0.7, 0.7);
-      hands = [{ x: -0.3 + Math.sin(bend) * 0.5, y: 1.3, z: 0.72, pitch: 0.1 }, REST[1]];
-    } else if (tick - man.sore < 60) hands = [{ x: -0.4 + (this.calm ? 0 : Math.sin(tick * 0.9) * 0.1), y: 1.5, z: 0.5, pitch: -0.9 }, REST[1]];
-    if (hurting && man.by === 'bomb' && !this.calm) {
+    let pose: Stand = { hands: REST, body: {} };
+    let size = 1;
+    let tilt = 0;
+    if (won) pose.hands = cheer(time / 1000 + id, calm);
+    else if (hurting && man.by === 'goose') pose = shooPose(time / 1000 + id, calm);
+    else if (bill) {
+      const read = billPose(since / RULES.stun.bill);
+      [pose, size] = [read, read.long];
+    } else if (hurting) pose = singedPose(time / 1000 + id, calm);
+    else if (licking) pose = lickPose();
+    else if (out > 0.02) pose = { hands: REST, ...lungePose(dive, lunge.lean) };
+    else if (sore) pose = blowPose((tick - man.sore) / 60, calm);
+    else if (treating) {
+      const play = treatPose(treat, fun);
+      [pose, size, tilt] = [play, play.size, play.tilt];
+    } else if (sly) pose = innocentPose(slyAt, calm);
+    const sooty = man.by === 'bomb' && since >= 0 && since < SOOT;
+    figure.sooty = sooty;
+    // Czapka zostaje na bakier, póki twarz jest czarna.
+    if (sooty && !hurting) pose = { ...pose, body: { ...pose.body, askew: 0.42 } };
+    if (hurting && man.by === 'bomb' && !calm) {
       const k = clamp(since / 26);
       root.position.y += Math.sin(Math.PI * k) * 0.9;
       root.rotation.x = -Math.sin(Math.PI * clamp(since / 40)) * 0.35;
@@ -365,25 +425,61 @@ export class World {
     man.pet.visible = hurting && man.by === 'goose';
     if (man.pet.visible) {
       man.pet.rotation.y = Math.sin(time / 160) * 0.7;
-      man.pet.rotation.x = this.calm ? 0 : Math.abs(Math.sin(time / 90)) * 0.6;
+      man.pet.rotation.x = calm ? 0 : Math.abs(Math.sin(time / 90)) * 0.6;
     }
-    if (won && !this.calm) root.position.y += Math.abs(Math.sin(time / 190 + id)) * 0.16;
+    if (won && !calm) root.position.y += Math.abs(Math.sin(time / 190 + id)) * 0.16;
     figure.pose({
-      loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: hurting, stack: [], time: time + id * 370, dt, calm: this.calm,
-      hands, act: figure.actAt(tick), mood: joy ? { kind: 'joy' } : hurting || tick - man.sore < 60 ? { kind: 'anger', power: 0.9 } : undefined,
+      loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time: time + id * 370, dt, calm,
+      hands: pose.hands, body: pose.body, legs: pose.legs, act: figure.actAt(tick),
+      mood: joy ? { kind: 'joy' } : bill ? { kind: 'tired' } : hurting ? { kind: 'fear' } : sore ? { kind: 'hurt' } : undefined,
     });
+    root.updateMatrixWorld(true);
+    if (out > 0.02) {
+      // Prawa ręka celuje w paczkę, a lewa trzyma się burty.
+      figure.grip(0, W.copy(figure.palms[0].getWorldPosition(W)).lerp(goal, clamp(out * 3)));
+      if (lunge.edge !== null && dive > 0.3) figure.grip(1, W.set(root.position.x + (own ? -0.55 : 0.55), TOP + 0.2, lunge.edge));
+      root.updateMatrixWorld(true);
+    }
+    const thing = bill ? 'bill' : treating ? man.got : null;
+    for (const [kind, it] of Object.entries(man.held)) it.visible = kind === thing;
+    const palm = (i: 0 | 1, to: THREE.Vector3) => root.worldToLocal(figure.palms[i].getWorldPosition(to));
+    if (thing) {
+      const it = (man.held[thing] ??= HELD[thing]!());
+      if (!it.parent) root.add(it);
+      it.visible = true;
+      palm(0, it.position);
+      if (thing === 'bill') it.position.lerp(palm(1, V), 0.5).setZ(it.position.z + 0.05);
+      else if (thing === 'cash' || thing === 'mum') it.position.lerp(palm(1, V), 0.5).setZ(it.position.z + 0.06);
+      // Rachunek sięga podłogi, a reszta leży w dłoni.
+      if (thing === 'bill') it.scale.set(1, Math.max(0.05, (it.position.y - 0.05) * size), 1);
+      else it.scale.setScalar(size);
+      it.rotation.set(thing === 'bottle' ? -tilt : 0, thing === 'sausage' ? 0.9 : 0, 0);
+    }
+    if (sooty && since > 26 && since < SMOKE && !calm && Math.random() < dt * 22) {
+      figure.palms[Math.random() < 0.5 ? 0 : 1].getWorldPosition(V);
+      this.bits.add(V, [(Math.random() - 0.5) * 0.3, 1, (Math.random() - 0.5) * 0.3], LOOK.smoke[Math.floor(Math.random() * 3)]!, { life: 0.9, from: 0.09, to: 0.24, fall: -0.6, drag: 1 });
+    }
+    man.swell.visible = sore;
+    if (sore) {
+      const t = (tick - man.sore - RULES.grab.fly) / (SORE - RULES.grab.fly);
+      palm(0, man.swell.position);
+      man.swell.scale.setScalar(Math.min(1, 0.5 + t * 4) * (1 - 0.4 * ease((t - 0.7) / 0.3)) * (calm ? 1 : 1 + 0.08 * Math.sin(time / 60)));
+      if (!calm && blowPose((tick - man.sore) / 60).puff > 0.5 && Math.random() < dt * 24) this.bits.add(root.localToWorld(V.copy(man.swell.position)), [(Math.random() - 0.5) * 0.8, 0.5, own ? -1 : 1], LOOK.white, { life: 0.35, from: 0.03, to: 0.09, fall: 0 });
+    }
 
+    man.sticker.visible = licking || (reach?.way === 'stamp' && tick - reach.at < RULES.stamp.fly);
+    if (licking) palm(0, man.sticker.position).setZ(man.sticker.position.z + 0.14);
     arm.root.visible = out > 0.03;
     if (!arm.root.visible) return;
-    root.updateMatrixWorld(true);
-    const palm = figure.palms[0].getWorldPosition(W);
-    const long = palm.distanceTo(goal) * out;
-    arm.root.position.copy(palm);
+    const hand = figure.palms[0].getWorldPosition(W);
+    const long = hand.distanceTo(goal) * out;
+    arm.root.position.copy(hand);
     arm.root.lookAt(goal);
     arm.pole.scale.z = Math.max(0.05, long);
     arm.glove.position.z = long;
     // Przy stemplu rękawica klepie płasko, a przy łapaniu zaciska się na paczce.
     arm.glove.rotation.x = reach?.way === 'stamp' ? 0.9 : 0.45;
+    if (man.sticker.visible) root.worldToLocal(man.sticker.position.copy(arm.root.localToWorld(V.set(0, -0.2, long + 0.15))));
   }
 
   /** Złota ramka wokół paczki pod myszą. */

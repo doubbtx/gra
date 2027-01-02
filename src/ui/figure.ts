@@ -407,6 +407,7 @@ export class Figure {
     const brim = extra?.brim ?? 0;
     hat.position.set(0, (HEAD_TOP - NECK + trim.lift - 0.11 * brim) * heads.size, 0.1 * brim).applyQuaternion(head.quaternion).y += NECK + neck + (extra?.cap ?? 0);
     if (brim) hat.rotateX(0.42 * brim);
+    if (extra?.askew) hat.rotateZ(extra.askew);
 
     // Stos buja się z opóźnieniem względem nóg.
     this.swayV += (p.sideSpeed - this.lastSide) * -1.0 + (-this.swayX * 90 - this.swayV * 6) * p.dt;

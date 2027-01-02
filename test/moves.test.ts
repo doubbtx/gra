@@ -8,7 +8,7 @@ import { Figure, type Pose } from '../src/ui/figure.ts';
 import { ahead, blinkAt, choose, follow, Glances, TURN } from '../src/ui/gaze.ts';
 import { bodyRadius, generalModel } from '../src/ui/model.ts';
 import { JOINT } from '../src/ui/rig.ts';
-import { ANKLE, HIP, THIGH, HIT_TICKS, actLength, actPose, advance, armPose, cheer, elbowAt, hitAt, hitPose, legPose, batPose, lobPose, stance, SWING_TIME, type Swing, bonkPose, peekPose, SHOVEL_DROP, shovelPose, shotPose, still, stride, trunk, type Act, crankPose, leapPose, squatPose, joyPose, JOYS } from '../src/ui/moves.ts';
+import { ANKLE, HIP, THIGH, HIT_TICKS, actLength, actPose, advance, armPose, cheer, elbowAt, hitAt, hitPose, legPose, batPose, lobPose, stance, SWING_TIME, type Swing, bonkPose, peekPose, SHOVEL_DROP, shovelPose, shotPose, still, stride, trunk, type Act, crankPose, leapPose, squatPose, joyPose, JOYS, billPose, blowPose, lungePose, shooPose, singedPose, treatPose } from '../src/ui/moves.ts';
 
 test('stopa w podporze stoi w miejscu, w przeniesieniu mieści się nad ziemią', () => {
   for (const speed of [0.6, 2.3, 5, 7, 8.7]) for (const back of [-1, 1]) {
@@ -535,4 +535,16 @@ test('radość: każdy rodzaj jest inny, a przy ograniczonym ruchu nikt nie skac
   const seen = new Set(Array.from({ length: JOYS }, (_, i) => JSON.stringify(joyPose(i, 0.4))));
   assert.equal(seen.size, JOYS);
   for (let i = 0; i < JOYS; i++) for (const t of [0.1, 0.5, 1.3]) assert.deepEqual([joyPose(i, t, true).hop, joyPose(i, t, true).spin], [0, 0]);
+});
+
+test('poczta: każda zabawa z paczką zaczyna się i kończy bez skoku, a przy ograniczonym ruchu nic nie drży', () => {
+  for (const kind of ['eat', 'drink', 'stash', 'hug'] as const) {
+    for (const k of [0, 1]) assert.ok(Math.abs(treatPose(kind, k).body.lean ?? 0) < 1e-9, kind);
+    for (let k = 0; k < 1; k += 0.02) assert.ok(Math.abs(treatPose(kind, k + 0.02).hands![0]!.y - treatPose(kind, k).hands![0]!.y) < 0.09, `${kind} ${k}`);
+  }
+  assert.ok(treatPose('eat', 1).size < 0.5);
+  assert.ok(billPose(1).long === 1 && billPose(0).long < 0.2);
+  for (const pose of [shooPose, blowPose, singedPose]) assert.deepEqual(pose(0.2, true).hands, pose(0.9, true).hands);
+  const { legs } = lungePose(1);
+  assert.ok(legs![1].thigh > legs![0].thigh + 0.5);
 });

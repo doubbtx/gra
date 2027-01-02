@@ -110,6 +110,21 @@ export class Boxes {
 }
 const paintPlate = (color: string) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false });
 
+/** To, co generał trzyma po wyjęciu z paczki. Rachunek wisi od góry i rozwija się przez `scale.y`. */
+export const HELD: Partial<Record<Kind, () => THREE.Object3D>> = {
+  sausage: () => bake(group(...[-1, 0, 1].map((i) => put(ball(0.115, i ? LOOK.sausage : LOOK.sausageDark, 'matte', [0.85, 0.85, 1.5]), 0, 0.05 * Math.abs(i), i * 0.24, -0.3 * i)))),
+  bottle: () => bake(group(put(tube(0.13, 0.13, 0.34, LOOK.glass, 'shiny', 12), 0, 0, 0), put(tube(0.05, 0.13, 0.12, LOOK.glass, 'shiny', 12), 0, 0.23, 0), put(tube(0.05, 0.05, 0.14, LOOK.glass, 'shiny', 10), 0, 0.35, 0), put(box(0.17, 0.16, 0.02, LOOK.paper), 0, 0, 0.125))),
+  cash: () => { const it = CONTENT.cash(); it.scale.setScalar(0.62); return group(it); },
+  mum: () => { const it = CONTENT.mum(); it.scale.setScalar(0.62); it.position.y = -0.18; return group(it); },
+  bill: () => bake(group(
+    put(box(0.56, 1, 0.014, LOOK.paper), 0, -0.5, 0), put(box(0.56, 0.09, 0.018, LOOK.red), 0, -0.06, 0),
+    ...Array.from({ length: 9 }, (_, i) => put(box(i % 3 ? 0.4 : 0.26, 0.018, 0.018, LOOK.steelDark), i % 3 ? 0 : 0.07, -0.16 - i * 0.09, 0)), put(tube(0.045, 0.045, 0.56, LOOK.paper, 'matte', 10), 0, -1, 0.03, 0, 0, Math.PI / 2),
+  ), { vary: 0 }),
+};
+/** Spuchnięta dłoń i serduszko, które generał liże. */
+export const sorePalm = () => bake(group(put(ball(0.19, LOOK.red, 'shiny', [1, 1, 1]), 0, 0, 0), ...[-0.12, 0, 0.12].map((x) => put(ball(0.075, LOOK.red, 'shiny'), x, 0.15, 0.03))), { vary: 0 });
+export const stickerModel = () => bake(group(put(heart(0.17, LOOK.heartFake), 0, 0, 0)), { vary: 0 });
+
 /** Łapa na kiju: kij ma długość 1 wzdłuż +z, a rękawica siedzi na końcu osobno, żeby się nie rozciągała. */
 export function armModel(color: string): { root: THREE.Group; pole: THREE.Group; glove: THREE.Group } {
   const pole = bake(group(put(tube(0.075, 0.095, 1, color, 'matte', 9), 0, 0, 0.5, Math.PI / 2)));
