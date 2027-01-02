@@ -1,4 +1,53 @@
-# Za dużo generałów — 2628 nagrań
+# Za dużo generałów — 2796 nagrań
+
+## Etap 22
+
+168 plików: Łopatą w łeb, Palant, Szlaban, Poczta wojskowa, 14 kwestii Halinki i 3 tła. Lista kompletna. Sprawdzono cyfrowo nazwy, format, długość i szczyty, mowę przez Whisper PL. Nie oceniono na słuch.
+
+Do odsłuchania:
+
+| Plik | Uwaga |
+|---|---|
+| lopata_down_1.wav | długi ogon (0.52 s) wygaszony do 0,15–0,28 s |
+| lopata_up_2.wav | długi ogon (0.52 s) wygaszony do 0,18–0,3 s |
+| lopata_up_3.wav | długi ogon (0.52 s) wygaszony do 0,18–0,3 s |
+| lopata_down_3.wav | długi ogon (0.52 s) wygaszony do 0,15–0,28 s |
+| lopata_tick_1.wav | długi ogon (0.60 s) wygaszony do 0,05–0,1 s |
+| lopata_down_2.wav | długi ogon (0.52 s) wygaszony do 0,15–0,28 s |
+| lopata_raise_1.wav | długi ogon (0.60 s) wygaszony do 0,2–0,35 s |
+| lopata_over_1.wav | długi ogon (0.68 s) wygaszony do 0,35–0,45 s |
+| lopata_raise_2.wav | długi ogon (0.60 s) wygaszony do 0,2–0,35 s |
+| lopata_bonk_4.wav | długi ogon (1.04 s) wygaszony do 0,3–0,55 s |
+| lopata_miss_1.wav | długi ogon (0.60 s) wygaszony do 0,2–0,35 s |
+| lopata_miss_2.wav | długi ogon (0.60 s) wygaszony do 0,2–0,35 s |
+| lopata_miss_3.wav | długi ogon (0.60 s) wygaszony do 0,2–0,35 s |
+| palant_weak_1.wav | długi ogon (0.45 s) wygaszony do 0,18–0,3 s |
+| palant_tap_1.wav | długi ogon (1.08 s) wygaszony do 0,2–0,35 s |
+| palant_weak_2.wav | długi ogon (0.51 s) wygaszony do 0,18–0,3 s |
+| palant_tap_2.wav | długi ogon (0.84 s) wygaszony do 0,2–0,35 s |
+| palant_mark_1.wav | długi ogon (0.48 s) wygaszony do 0,06–0,12 s |
+| palant_kick_1.wav | długi ogon (0.64 s) wygaszony do 0,25–0,4 s |
+| palant_kick_2.wav | długi ogon (0.64 s) wygaszony do 0,25–0,4 s |
+| szlaban_jump_1.wav | długi ogon (0.52 s) wygaszony do 0,15–0,28 s |
+| szlaban_duck_1.wav | długi ogon (0.48 s) wygaszony do 0,12–0,22 s |
+| szlaban_duck_3.wav | długi ogon (0.48 s) wygaszony do 0,12–0,22 s |
+| szlaban_duck_2.wav | długi ogon (0.48 s) wygaszony do 0,12–0,22 s |
+| szlaban_under_1.wav | długi ogon (0.53 s) wygaszony do 0,2–0,35 s |
+| szlaban_under_2.wav | długi ogon (0.60 s) wygaszony do 0,2–0,35 s |
+| szlaban_under_3.wav | długi ogon (0.60 s) wygaszony do 0,2–0,35 s |
+| szlaban_over_2.wav | długi ogon (0.60 s) wygaszony do 0,2–0,35 s |
+| szlaban_over_1.wav | długi ogon (0.60 s) wygaszony do 0,2–0,35 s |
+| szlaban_over_3.wav | długi ogon (0.59 s) wygaszony do 0,2–0,35 s |
+| szlaban_close_1.wav | długi ogon (0.52 s) wygaszony do 0,15–0,3 s |
+| szlaban_close_2.wav | długi ogon (0.52 s) wygaszony do 0,15–0,3 s |
+| poczta_scan_1.wav | długi ogon (0.60 s) wygaszony do 0,2–0,35 s |
+| poczta_scan_2.wav | długi ogon (0.60 s) wygaszony do 0,2–0,35 s |
+| poczta_open_3.wav | długi ogon (0.64 s) wygaszony do 0,25–0,4 s |
+| poczta_sausage_1.wav | długi ogon (0.60 s) wygaszony do 0,2–0,35 s |
+| poczta_bottle_2.wav | długi ogon (0.64 s) wygaszony do 0,25–0,4 s |
+| poczta_cash_2.wav | długi ogon (0.68 s) wygaszony do 0,25–0,45 s |
+| poczta_cash_1.wav | długi ogon (0.68 s) wygaszony do 0,25–0,45 s |
+| poczta_heart_2.wav | długi ogon (0.64 s) wygaszony do 0,25–0,4 s |
 
 ## Etap 21
 
