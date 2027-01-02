@@ -8,25 +8,29 @@ To opinia Claude poparta pomiarem na botach. **Nic stąd nie robić bez decyzji 
 
 | | Minigra | Co jest nie tak | Na co patrzeć przy graniu | Propozycja | Decyzja autora |
 |---|---|---|---|---|---|
-| 1 | [Desant](https://doubbtx.github.io/gra/airdrop/) | Jedna decyzja na skok: kiedy otworzyć. Resztę czasu się spada. Autor: „nie czuję, jakbym chciał, żeby mi się to wylosowało” | Czy w trakcie spadania jest co robić | Przerobić na „za mało spadochronów” (opis w `IDEAS.md`) albo wyrzucić | |
-| 2 | [Enigma](https://doubbtx.github.io/gra/enigma/) | Trzy i pół minuty cichego myślenia, każdy nad swoją kartką. Kto nie lubi łamigłówek, ten siedzi | Czy ktokolwiek przy stole coś mówi | Wyrzucić. Gdyby żal: dwa szyfry zamiast trzech i zegar na dwie minuty | |
-| 3 | [Przetarg](https://doubbtx.github.io/gra/auction/) | Trzy licytacje naraz i dużo czytania. Lepszy gracz wygrywa tylko 26% partii, więc wynik wygląda na przypadkowy | Czy wiadomo, kto kogo oszukał | Jedna skrzynia naraz, na środku, wszyscy licytują tę samą, a sprzedawca siedzi obok niej | |
-| 4 | [Portret pamięciowy](https://doubbtx.github.io/gra/portrait/) | Każdy gra sam, a cudzych portretów się nie rusza, bo tak chciał autor | Czy trzecia runda różni się czymś od pierwszej | Zostawić, ale w ostatniej rundzie szpieg przebiega przez bramę, zamiast stać | |
-| 5 | [Kapral patrzy](https://doubbtx.github.io/gra/corporal/) | Trzecia gra o wynoszeniu rzeczy, a Chowany robi to ciekawiej. Lepszy wygrywa 37% | Czy ludzie się popychają, czy każdy biega osobno | Skrzynka przechodzi na tego, kto kogoś wepchnął w światło. Jeśli dalej nudno, wyrzucić | |
-| 6 | [Zamach na ministra](https://doubbtx.github.io/gra/vip/) | Najdłuższa ze wszystkich, 5:12, i najwięcej zasad. Dobry pomysł, za dużo naraz | Czy w pierwszej rundzie wiadomo, co robić | Dwie rundy zamiast czterech, po jednej na stronę. Wtedy około 2:40 | |
-| 7 | [Kłamca](https://doubbtx.github.io/gra/liar/) | W ośmiu czeka się na swoją kolej po 20 sekund, a w szesnastu dużo dłużej | Ile razy ktoś sięgnie po telefon | Od siedmiu osób dwa stoły naraz, a na koniec wspólny | |
-| 8 | [Przemyt](https://doubbtx.github.io/gra/smuggle/) | Była nudna, jest po przeróbce, ale autor jeszcze o niej nie napisał | Czy po drugiej walizce dalej chce się grać | Nic, dopóki autor nie zagra | |
+| 1 | [Desant](https://doubbtx.github.io/gra/airdrop/) | Jedna decyzja na skok: kiedy otworzyć. Resztę czasu się spada. Autor: „nie czuję, jakbym chciał, żeby mi się to wylosowało” | Czy w trakcie spadania jest co robić | Przerobić na „za mało spadochronów” (opis w `IDEAS.md`) albo wyrzucić | **Usunąć.** „wyjebać” |
+| 2 | [Enigma](https://doubbtx.github.io/gra/enigma/) | Trzy i pół minuty cichego myślenia, każdy nad swoją kartką. Kto nie lubi łamigłówek, ten siedzi | Czy ktokolwiek przy stole coś mówi | Wyrzucić. Gdyby żal: dwa szyfry zamiast trzech i zegar na dwie minuty | **Zostaje bez zmian.** „2 nie” |
+| 3 | [Przetarg](https://doubbtx.github.io/gra/auction/) | Trzy licytacje naraz i dużo czytania. Lepszy gracz wygrywa tylko 26% partii, więc wynik wygląda na przypadkowy | Czy wiadomo, kto kogo oszukał | Jedna skrzynia naraz, na środku, wszyscy licytują tę samą, a sprzedawca siedzi obok niej | **Przerobić:** „jedna skrzynia, ale dużo w niej przedmiotów?” Projekt w `IDEAS.md` |
+| 4 | [Portret pamięciowy](https://doubbtx.github.io/gra/portrait/) | Każdy gra sam, a cudzych portretów się nie rusza, bo tak chciał autor | Czy trzecia runda różni się czymś od pierwszej | Zostawić, ale w ostatniej rundzie szpieg przebiega przez bramę, zamiast stać | **Zostaje bez zmian.** „4 nie” |
+| 5 | [Kapral patrzy](https://doubbtx.github.io/gra/corporal/) | Trzecia gra o wynoszeniu rzeczy, a Chowany robi to ciekawiej. Lepszy wygrywa 37% | Czy ludzie się popychają, czy każdy biega osobno | Skrzynka przechodzi na tego, kto kogoś wepchnął w światło. Jeśli dalej nudno, wyrzucić | Nie odpowiedział. Zapytać |
+| 6 | [Zamach na ministra](https://doubbtx.github.io/gra/vip/) | Najdłuższa ze wszystkich, 5:12, i najwięcej zasad. Dobry pomysł, za dużo naraz | Czy w pierwszej rundzie wiadomo, co robić | Dwie rundy zamiast czterech, po jednej na stronę. Wtedy około 2:40 | **Zgoda:** dwie rundy |
+| 7 | [Kłamca](https://doubbtx.github.io/gra/liar/) | W ośmiu czeka się na swoją kolej po 20 sekund, a w szesnastu dużo dłużej | Ile razy ktoś sięgnie po telefon | Od siedmiu osób dwa stoły naraz, a na koniec wspólny | **Zgoda:** osobne stoły. Szczegóły w `IDEAS.md` |
+| 8 | [Przemyt](https://doubbtx.github.io/gra/smuggle/) | Była nudna, jest po przeróbce, ale autor jeszcze o niej nie napisał | Czy po drugiej walizce dalej chce się grać | Nic, dopóki autor nie zagra | „muszę potestować ze znajomymi”. Nic nie robić |
 
-Jeśli wypadnie pierwsza i druga, zostaje 30 minigier i żaden rodzaj umiejętności nie znika poza łamigłówką.
+Decyzje są z 2 stycznia. Kolejność prac jest w `TODO.md`.
 
 ## Nikt z ludzi jeszcze nie grał
 
-[Drezyna](https://doubbtx.github.io/gra/handcar/) i [Artyleria na ślepo](https://doubbtx.github.io/gra/fog/). Boty mówią, że są równe, ale nie powiedzą, czy bawią. Obie grają pożyczonymi dźwiękami i zamówienie dla nich ma sens dopiero, gdy autor powie, że zostają. Palant, Szlaban, Poczta i Łopatą w łeb autorowi się podobają. Najbardziej niepewna jest Artyleria: we mgle mało widać i łatwo się zgubić.
+[Drezyna](https://doubbtx.github.io/gra/handcar/) i [Artyleria na ślepo](https://doubbtx.github.io/gra/fog/). Boty mówią, że są równe, ale nie powiedzą, czy bawią. Artylerię autor chce przerobić na widok przy dziale (`IDEAS.md`), a o Drezynie nic nie pisał. Obie grają pożyczonymi dźwiękami i zamówienie dla nich ma sens dopiero, gdy autor powie, że zostają. Palant, Szlaban, Poczta i Łopatą w łeb autorowi się podobają. Najbardziej niepewna jest Artyleria: we mgle mało widać i łatwo się zgubić.
 
 ## Dobre gry, w których coś nie gra
 
 - **Drift na rozkaz:** kto prowadzi w połowie, wygrywa trzy partie na cztery, a lepszy kierowca tylko jedną na cztery. O wyniku decyduje start. Można dać goniącym lepszą broń z pudełek.
 - **Wojna złomów:** lepszy wygrywa 26%. Częściowo to wina losowych części, ale warto sprawdzić, czy umiejętność jazdy w ogóle czuć.
+
+## Czego pomiar nie pokazał
+
+W Łopacie autor zauważył, że nie opłaca się bić. Boty tego nie pokazały, bo co trzeciej łopaty w ogóle nie zauważały. Gdy cała ósemka gra uważnie, ten, kto nigdy nie bije, wygrywa **100% partii**. Przy następnych grach głupie strategie trzeba puszczać także przeciw lepszym botom, a nie tylko przeciw zwykłym.
 
 ## Pomiar
 

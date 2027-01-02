@@ -16,4 +16,6 @@ Każdy siedzi w swojej dziurze w okopie. Wystawiona głowa zbiera punkty, coraz 
 
 2 stycznia, 8 osób: lepszy wygrywa 80%, a zwykły 11%. Autor chce, żeby bardzo dobry wygrywał często, więc tak zostaje. Na osobę: około 21 schowanych pul, 29 machnięć i 11 trafień, a prowadzący przed końcówką przegrywa w połowie partii. Garnek ze sklepu: 16% zamiast 13%. Głupie strategie: `camper` (tylko bije z dziury), `greedy` (trzyma do oporu), `tapper` (wychyla się na moment), `basher` (wali bez przerwy) wygrywają 0–1%, a `saint` (nie bije nikogo) 6%.
 
+**Znany błąd zasad (autor, 2 stycznia: „nie opłaca się bić łopatą”).** Powyższe jest przeciw zwykłym botom, które co trzeciej łopaty nie zauważają. Gdy cała ósemka jest na poziomie `hard`, kto nigdy nie bije, wygrywa 100% partii. Poprawka czeka w `docs/IDEAS.md`, „Po graniu 2 stycznia”.
+
 Boty rozglądają się za wszystkimi łopatami nad sobą naraz. Gdy patrzyły tylko na pierwszą, miejsca z dalszym numerem wygrywały dwa razy częściej.
