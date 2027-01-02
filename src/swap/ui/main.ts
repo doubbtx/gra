@@ -161,7 +161,7 @@ export const openSwap: OpenMinigame = (stage) => {
   function startGame(): void {
     mode = 'play';
     newGame(order?.party ?? ownParty(choice.difficulty));
-    sound.unlock(cast);
+    sound.unlock(cast, human);
     sound.place(hall());
     // O balu mówi tylko w sali balowej.
     if (hall().open) announcer.say('start');

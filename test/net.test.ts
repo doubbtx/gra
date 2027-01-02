@@ -56,7 +56,7 @@ test('wygładzanie ruchu przesuwa tylko kopie, a nie przewidywany stan', () => {
 });
 
 test('koniec meczu nie zawiesza przeglądarki, która jest daleko z tyłu', () => {
-  const rules = RULES.downhill;
+  const rules = RULES.swap;
   const sent: number[] = [];
   const round = new RemoteRound<State, Record<string, number | boolean>>(rules, { players: 5, seed: 1, me: 0, lead: 12 }, (tick) => {
     sent.push(tick);
@@ -134,7 +134,7 @@ test('gdy w jednym ticku zejdą się dwa kliknięcia, liczy się cel tego na cza
   assert.deepEqual(addPresses(fields, { ...idle, target: 1, use: true }, { ...idle, target: 9, use: true }), { ...idle, target: 1, use: true });
 });
 
-for (const key of ['liar', 'bomb', 'planes', 'heroes', 'nail', 'golf', 'scrap', 'submarine', 'downhill'] as const) {
+for (const key of ['liar', 'bomb', 'planes', 'heroes', 'nail', 'scrap', 'submarine'] as const) {
   test(`${key}: kampania dostaje miejsce każdego gracza, z remisami`, () => {
     const rules = RULES[key];
     const state = rules.create(5, 7);

@@ -121,7 +121,7 @@ export const openPortrait: OpenMinigame = (stage) => {
 
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
-    sound.unlock(cast);
+    sound.unlock(cast, human);
     announcer.say('start', 'portrait');
     mode = 'play';
     controls.active = true;

@@ -10,7 +10,7 @@ description: Sprawdza grę w prawdziwej przeglądarce. Użyj po każdej zmianie 
 3. Sprawdź całą pętlę, osobno dla każdej minigry. Skrypt sam dobiera wojnę, w której ta minigra wypada pierwsza. Z `quit` na końcu poddaje się po chwili i trwa to około pół minuty, bez niego gra do końca. `błędy` mają być puste, a po powrocie ma ruszyć następna runda:
 
    ```
-   node .claude/skills/verify/whole.cjs <katalog-na-zrzuty> http://localhost:5199/ "Na pełnej petardzie" quit
+   node .claude/skills/verify/whole.cjs <katalog-na-zrzuty> http://localhost:5199/ "Zamiana" quit
    ```
 
    Po zmianach w mapie albo w medalach przejdź całą wojnę, aż do apelu. To dwie części po około minucie, więc puść je naraz:

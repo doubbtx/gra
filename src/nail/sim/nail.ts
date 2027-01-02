@@ -33,18 +33,11 @@ const slipped = (state: NailState, tick: number): boolean => tick < state.slam.a
 function planOf(seed: number): Nail[] {
   const dice = { rng: seed };
   const roll = (n: number) => Math.floor(nextRandom(dice) * n);
-  // Pierwszy jest zwykły, a ostatni liczy się podwójnie. Pośrodku każdy rodzaj po równo i nigdy dwa takie same pod rząd.
-  const deck: Kind[] = ['plain', 'screw', 'pair', 'pair', 'bent', 'bent', 'long', 'long', 'knock', 'knock'];
-  let kinds: Kind[];
-  const alike = (a: Kind | undefined, b: Kind | undefined) => a === b || (a === 'plain' && b === 'screw') || (a === 'screw' && b === 'plain');
-  do {
-    kinds = [...deck];
-    for (let i = kinds.length - 1; i > 0; i--) {
-      const j = roll(i + 1);
-      [kinds[i], kinds[j]] = [kinds[j]!, kinds[i]!];
-    }
-    kinds = ['plain', ...kinds, 'plain'];
-  } while (kinds.some((kind, i) => i > 0 && alike(kind, kinds[i - 1])) || kinds.indexOf('screw') < 3);
+  // Cztery serie, a w każdej jedna zasada: najpierw zwykłe, potem dwie wylosowane, a na koniec zwykłe, wśród których siedzi śruba.
+  const deck: Kind[] = ['pair', 'bent', 'long', 'knock'];
+  const middle = [deck.splice(roll(4), 1)[0]!, deck.splice(roll(3), 1)[0]!];
+  const kinds: Kind[] = (['plain', ...middle, 'plain'] as const).flatMap((kind) => Array.from({ length: RULES.series }, () => kind));
+  kinds[RULES.nails - 2 - roll(2)] = 'screw';
   return kinds.map((kind, n) => {
     const { least, most } = RULES.wait;
     const last = n === kinds.length - 1;
@@ -189,13 +182,10 @@ function score(state: NailState): void {
 
 function setUp(state: NailState, n: number): void {
   state.nail = n;
-  const nail = nailOf(state);
-  const same = (kind: Kind) => (kind === 'screw' ? 'plain' : kind);
-  const fresh = !state.plan.slice(0, n).some((old) => same(old.kind) === same(nail.kind));
   for (const p of state.players)
     Object.assign(p, { ms: -1, off: 0, hits: 0, first: -1, last: -1, done: p.sick > 0 ? 4 : 0, lock: 0, place: 0, gain: 0, trouble: p.next, next: 0, picks: false, saved: false, sick: Math.max(0, p.sick - 1) });
-  enter(state, 'show', fresh ? RULES.showNew : RULES.show);
-  state.events.push({ type: 'show', nail: n, kind: nail.kind });
+  enter(state, 'show', n % RULES.series ? RULES.show : RULES.showNew);
+  state.events.push({ type: 'show', nail: n, kind: nailOf(state).kind });
 }
 
 export const canPick = (state: NailState, id: number, whom: number): boolean => state.phase === 'score' && !!state.players[id]?.picks && whom !== id && !!state.players[whom] && !state.players[whom]!.next;

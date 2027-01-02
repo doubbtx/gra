@@ -508,8 +508,15 @@ test('w czasie wykończenia ofiary nikt inny nie ruszy, a trafiony bijący ją p
   assert.ok(!wait(state, 90).some((e) => e.type === 'ko'));
 });
 
-test('żadne wykończenie nie trwa dłużej niż 0,7 s', () => {
-  for (const { key, ticks } of ENDS) assert.ok(ticks <= 42, key);
+test('wykończenie widać przez pół sekundy do sekundy, a potem bijący ma spokojną chwilę', () => {
+  for (const { key, ticks } of ENDS) assert.ok(ticks >= 30 && ticks <= 60, key);
+  const state = close(6);
+  state.players[1]!.hp = 20;
+  wait(state, RULES.grab.lunge, { 0: { ...NORTH, grab: true } });
+  while (!tick(state).some((e) => e.type === 'ko'));
+  assert.ok(isSafe(state, state.players[0]!));
+  wait(state, RULES.finish.gloat);
+  assert.ok(!isSafe(state, state.players[0]!));
 });
 
 test('po wstaniu nikt go nie ruszy, dopóki sam nie zaatakuje', () => {

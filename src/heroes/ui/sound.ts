@@ -13,7 +13,10 @@ const CASTS: Partial<Record<number, Effect>> = { [FIST]: 'hero_fist', [CLAP]: 'h
 /** Poniżej tej siły serce słychać samo. */
 const WEAK = 0.25;
 
-/** Dźwięki Nadgenerałów. */
+/**
+ * Dźwięki Nadgenerałów. Autor: „takie wymuszone, jakby były za krótkie”. Nagrania ciosów trwają po 0,2 s, więc każdy
+ * cios to dwie warstwy (trzask i głuche uderzenie ciała), zagrane trochę wolniej, za każdym razem w innym tempie i z pogłosem ulicy.
+ */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_city';
   protected override readonly music = 'music_hero';
@@ -27,6 +30,11 @@ export class Sound extends Synth {
   private strode = 0;
   /** Do którego ticku zagrały już trzaski wykończeń. */
   private beaten = 0;
+
+  /** Odgłos bójki: `slow` to tempo, mniej znaczy ciężej i dłużej. */
+  private knock(name: Effect, volume: number, pan: number, slow = 0.88, wet = 0.3, delay = 0): void {
+    if (volume > 0.05) this.effect(name, volume, { pan, wet, delay, rate: slow * (0.94 + Math.random() * 0.12) });
+  }
 
   onEvents(events: readonly GameEvent[], human: number, state: HeroesState): void {
     const me = state.players[human]!;
@@ -42,15 +50,16 @@ export class Sound extends Synth {
         this.effect('shift_bell', 0.5);
         this.effect('hero_takeoff', 0.7, { delay: 0.2 });
       }
-      if (e.type === 'break' && state.tick - this.crashed > 5) {
+      if (e.type === 'break' && state.tick - this.crashed > 14) {
         this.crashed = state.tick;
         const { near, pan } = place(e);
-        this.effect(e.count > 5 ? 'hero_collapse' : e.count > 2 ? 'hero_wall' : 'hero_chunk', (e.count > 2 ? 0.8 : 0.6) * near * near, { pan, wet: 0.2 });
-        if (e.count > 1) this.effect('hero_glass', 0.45 * near * near, { pan });
+        const far = near * near * near;
+        this.knock(e.count > 5 ? 'hero_collapse' : e.count > 2 ? 'hero_wall' : 'hero_chunk', (e.count > 2 ? 0.85 : 0.5) * far, pan, 0.9);
+        if (e.count > 2) this.knock('hero_glass', 0.4 * far, pan, 0.95, 0.3, 0.06);
       }
       if (e.type === 'smash' || e.type === 'pop') {
         const { near, pan } = place(e);
-        this.effect(e.type === 'pop' ? 'hero_twin_pop' : e.car ? 'hero_car' : 'hero_smash', 0.8 * near, { pan });
+        this.knock(e.type === 'pop' ? 'hero_twin_pop' : e.car ? 'hero_car' : 'hero_smash', 0.8 * near * near, pan, 0.92);
         continue;
       }
       if (!('player' in e)) continue;
@@ -59,35 +68,38 @@ export class Sound extends Synth {
       const { near, pan } = place(state.players[e.player]!);
       const loud = mine || byMe ? 1 : near * near * near * 0.5;
       if (e.type === 'pick' && mine) this.effect('hero_pick', 0.8);
-      if (e.type === 'swing') this.effect(e.heavy ? 'hero_swing_heavy' : 'hero_swing', (mine ? 0.55 : 0.35 * near) * (e.heavy ? 1.2 : 1), { pan });
-      if (e.type === 'dash' && !mine) this.effect('hero_dash', 0.25 * near, { pan });
+      // Cudze zamachy słychać tylko tuż obok. Przy ośmiu osobach jeden ciągły świst zagłuszał same trafienia.
+      if (e.type === 'swing') this.knock(e.heavy ? 'hero_swing_heavy' : 'hero_swing', mine ? (e.heavy ? 0.55 : 0.34) : 0.3 * near ** 5, pan, e.heavy ? 0.9 : 0.84, 0.16);
+      if (e.type === 'dash' && !mine) this.knock('hero_dash', 0.25 * near ** 4, pan, 0.9);
       if (e.type === 'hit') {
-        this.effect(e.heavy ? 'hero_heavy' : 'hero_punch', (e.heavy ? 0.9 : 0.75) * loud, { pan, wet: e.heavy ? 0.2 : 0.08 });
+        this.knock(e.heavy ? 'hero_heavy' : 'hero_punch', (e.heavy ? 0.95 : 0.7) * loud, pan, e.heavy ? 0.8 : 0.86, e.heavy ? 0.45 : 0.28);
+        this.knock('body_thud', (e.heavy ? 0.7 : 0.38) * loud, pan, e.heavy ? 0.72 : 0.95, 0.3, 0.015);
+        if (e.heavy) this.knock('hero_dash', 0.4 * loud, pan, 0.7, 0.4, 0.1);
         if (e.heavy) this.grunt(e.player, 'hit', 0.7 * loud, pan);
       }
-      if (e.type === 'seize') this.effect('hero_seize', 0.75 * loud, { pan });
-      if (e.type === 'hurl') this.effect('hero_hurl', 0.85 * loud, { pan });
+      if (e.type === 'seize') this.knock('hero_seize', 0.75 * loud, pan);
+      if (e.type === 'hurl') this.knock('hero_hurl', 0.85 * loud, pan, 0.85);
       if (e.type === 'hurl') this.grunt(e.player, 'flight', 0.7 * loud, pan);
-      if (e.type === 'free') this.effect('hero_free', 0.7 * loud, { pan });
-      if (e.type === 'clash') this.effect('hero_clash', 0.85 * Math.max(near, loud), { pan, wet: 0.2 });
-      if (e.type === 'bowl') this.effect('hero_bowl', 0.8 * loud, { pan });
-      if (e.type === 'through') this.effect('hero_through', 0.85 * Math.max(near * 0.6, loud), { pan });
-      if (e.type === 'recover') this.effect('hero_recover', 0.6 * loud, { pan });
+      if (e.type === 'free') this.knock('hero_free', 0.7 * loud, pan);
+      if (e.type === 'clash') this.knock('hero_clash', 0.9 * Math.max(near * near, loud), pan, 0.82, 0.5);
+      if (e.type === 'bowl') this.knock('hero_bowl', 0.8 * loud, pan);
+      if (e.type === 'through') this.knock('hero_through', 0.85 * Math.max(near * near * 0.6, loud), pan, 0.88, 0.35);
+      if (e.type === 'recover') this.knock('hero_recover', mine ? 0.45 : 0.25 * near ** 5, pan, 0.9, 0.2);
       if (e.type === 'revenge' && mine) this.effect('hero_revenge', 0.6, { delay: 0.5 });
       if (e.type === 'clash') this.grunt(e.player, 'effort', 0.5 * loud, pan);
-      if (e.type === 'crater') this.effect('hero_crater', 0.9 * Math.max(near * 0.7, loud), { pan });
+      if (e.type === 'crater') this.knock('hero_crater', 0.95 * Math.max(near * near * 0.7, loud), pan, 0.8, 0.45);
       if (e.type === 'ko') {
         // Wykończenie z bliska ma własne trzaski, a tu słychać tylko lot za horyzont.
-        if (e.end < 0) this.effect('hero_out', 0.85 * Math.max(near * 0.5, loud), { pan, wet: 0.3 });
+        if (e.end < 0) this.knock('hero_out', 0.85 * Math.max(near * near * 0.5, loud), pan, 0.85, 0.5);
         else this.effect(ENDS[e.end]!.key === 'crush' ? 'hero_out' : 'gore_splat', 0.7 * loud, { pan, delay: ENDS[e.end]!.key === 'crush' ? 0 : 0.5 });
         if (byMe) this.effect('cue_kill', 0.5, { delay: 0.25 });
         if (e.by >= 0) this.grunt(e.by, 'laugh', byMe ? 0.6 : 0.5 * loud, pan);
       }
-      if (e.type === 'land') this.effect('hero_return', mine ? 0.8 : 0.6 * near, { pan });
+      if (e.type === 'land') this.knock('hero_return', mine ? 0.8 : 0.5 * near ** 3, pan, 0.88, 0.35);
       if (e.type === 'soup' && mine) this.effect('hero_soup', 0.8);
-      if (e.type === 'crash') this.effect('hero_wall', 0.7 * Math.max(near, loud), { pan });
-      if (e.type === 'power' && CASTS[e.power]) this.effect(CASTS[e.power]!, mine ? 0.7 : 0.45 * near, { pan });
-      if (e.type === 'blast') this.effect(e.power === CLAP ? 'hero_clap' : 'hero_heavy', mine ? 0.85 : 0.7 * near, { pan, wet: 0.2 });
+      if (e.type === 'crash') this.knock('hero_wall', 0.75 * Math.max(near ** 3, loud), pan, 0.85, 0.35);
+      if (e.type === 'power' && CASTS[e.power]) this.knock(CASTS[e.power]!, mine ? 0.7 : 0.45 * near ** 3, pan, 0.92);
+      if (e.type === 'blast') this.knock(e.power === CLAP ? 'hero_clap' : 'hero_heavy', mine ? 0.85 : 0.7 * near ** 3, pan, 0.82, 0.45);
       if (e.type === 'steal') this.effect('hero_steal', 0.8 * loud, { pan });
     }
   }
@@ -114,7 +126,7 @@ export class Sound extends Synth {
       const near = id === human || p.hold === human ? 1 : Math.max(0, 1 - gap(me, q) / 60) ** 2 * 0.7;
       for (const { at, sound, rate = 1, loud = 1 } of BEATS[key]) {
         const due = q.since + 1 + Math.round(at * ticks);
-        if (due > last && due <= state.tick) this.effect(sound, 0.8 * near * loud, { rate, wet: 0.2 });
+        if (due > last && due <= state.tick) this.effect(sound, 0.9 * near * loud, { rate: rate * (0.86 + Math.random() * 0.08), wet: 0.3 });
       }
     });
     state.players.forEach((p, id) => {

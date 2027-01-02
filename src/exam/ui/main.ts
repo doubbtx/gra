@@ -119,7 +119,7 @@ export const openExam: OpenMinigame = (stage) => {
 
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
-    sound.unlock(cast);
+    sound.unlock(cast, human);
     announcer.say('start', 'exam');
     mode = 'play';
     controls.active = true;

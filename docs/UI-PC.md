@@ -1,6 +1,6 @@
 # Czytelność na PC · 26 minigier i mapa
 
-> **Tor pułapek usunięty 1 stycznia 2027.** Zastąpiła go [Na pełnej petardzie](../src/downhill/CLAUDE.md). To, co jest o nim niżej, zostaje jako zapis.
+> **Toru pułapek i Golfa armatniego już nie ma.** To, co jest o nich niżej, zostaje jako zapis.
 
 **Zacznij od wspólnej belki i konkretnej gry, którą masz zmienić.** Jeden arkusz odpowiada za słaby kontrast nicków w wielu grach. W Kłamcy już istnieje napis „Twój ruch”, a w Portrecie już jest licznik braków. Doprecyzuj je tam, gdzie gracz patrzy przed kliknięciem.
 

@@ -95,6 +95,25 @@ test('Wojna złomów: blacha z przodu chroni, a tył boli, chyba że jest pancer
   assert.ok(plated < back * 0.6, `pancerz ${plated}`);
 });
 
+test('Wojna złomów: bez tyłu widać bak, a trafiony bak boli dużo mocniej, ale nie od ściany', () => {
+  const hit = (turned: number, left: number) => {
+    const state = duel([[JEEP, SAW, CANNON, OIL], [TRUCK, SAW, CANNON, OIL]], 10, turned);
+    state.players[1]!.parts[REAR] = left;
+    const events = pass(state, 30, [{ roof: true }]);
+    return { lost: fullHp(state.players[1]!) - state.players[1]!.hp, tank: events.some((e) => e.type === 'hit' && e.player === 1 && e.tank) };
+  };
+  const [whole, bare, front] = [hit(1, 200), hit(1, 0), hit(-1, 0)];
+  assert.ok(bare.tank && !whole.tank && !front.tank);
+  assert.ok(bare.lost > whole.lost * 2, `bak ${bare.lost}, tył ${whole.lost}`);
+  assert.ok(front.lost < bare.lost / 5, `przód ${front.lost}`);
+  const state = duel([[JEEP, SAW, CANNON, OIL], [TRUCK, SAW, CANNON, OIL]], 10);
+  const p = state.players[1]!;
+  p.parts[REAR] = 0;
+  const before = p.hp;
+  hurt(state, 1, -1, 50, 'wall', p.x - p.hx * 3, p.y - p.hy * 3);
+  assert.ok(before - p.hp < 50 * R.rear + 0.01);
+});
+
 test('Wojna złomów: część odpada po dość mocnych trafieniach i daje punkt temu, kto trafił', () => {
   const state = duel([[JEEP, SAW, CANNON, OIL], [TRUCK, SAW, CANNON, MINES]], 10);
   state.players[1]!.parts[REAR] = 5;

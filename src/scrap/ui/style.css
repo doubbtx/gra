@@ -33,6 +33,8 @@
 .tags span { position: absolute; left: 0; top: 0; padding: 1px 9px 7px; overflow: hidden; border-radius: 7px; background: color-mix(in srgb, var(--c) 82%, #17131c); box-shadow: 0 0 0 2.500px var(--ink); color: #fff; font-size: 15px; font-weight: 700; line-height: 1.350; white-space: nowrap; transform-origin: 50% 100%; }
 .tags u { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: linear-gradient(90deg, var(--paper) var(--left), var(--ink) 0); }
 
+.tags em { margin-left: 7px; padding: 0 6px; border-radius: 4px; background: var(--gold); color: var(--ink); font-style: normal; font-weight: 900; }
+
 .pops { left: 50%; top: 32%; }
 .pops b { position: absolute; transform: translateX(-50%); font: 900 38px/1 Rubik, system-ui, sans-serif; paint-order: stroke fill; -webkit-text-stroke: 9px var(--ink); white-space: nowrap; }
 

@@ -120,7 +120,7 @@ export const openVip: OpenMinigame = (stage) => {
 
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
-    sound.unlock(cast);
+    sound.unlock(cast, human);
     announcer.say('start', 'vip');
     mode = 'play';
     controls.active = true;

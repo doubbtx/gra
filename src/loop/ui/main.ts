@@ -134,7 +134,7 @@ export const openLoop: OpenMinigame = (stage) => {
   function startGame(): void {
     mode = 'play';
     newGame(order?.party ?? ownParty(choice.difficulty));
-    sound.unlock(cast);
+    sound.unlock(cast, human);
     announcer.say('start', 'loop');
     controls.clear();
     controls.active = true;

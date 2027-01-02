@@ -5,6 +5,13 @@
 .own i { font-style: normal; }
 .own:not(.fighting) :is(.sight, .health, .tools) { visibility: hidden; }
 
+/* Wykończenie: dwa pasy jak w kinie, a reszta znika. */
+.own::before, .own::after { content: ''; position: absolute; left: 0; right: 0; height: 9vh; background: var(--ink); transition: translate 0.14s ease-out; z-index: 2; }
+.own::before { top: 0; translate: 0 -101%; }
+.own::after { bottom: 0; translate: 0 101%; }
+.own.cine::before, .own.cine::after { translate: 0 0; }
+.own.cine > :not(.pops, .losses, .pain) { visibility: hidden; }
+
 /* Zasłony na cały ekran: pęd, blask własnego lasera i ból. */
 .lines, .glare, .pain { inset: 0; opacity: 0; }
 .lines { background: repeating-conic-gradient(from 3deg, #ffffffc4 0 0.7deg, #0000 0.7deg 4.3deg, #ffffff8a 4.3deg 4.6deg, #0000 4.6deg 9.1deg); mask: radial-gradient(ellipse at center, #0000 44%, #000 92%); }

@@ -74,7 +74,8 @@ export function carry(state: HeroesState, p: Player, id: number, input: Input): 
     if (state.tick < p.grip) return true;
     const { end, hold } = p;
     p.hold = NOBODY;
-    p.wait = state.tick + 12;
+    // Chwila na obejrzenie tego, co się zrobiło. Nikt mu wtedy nie przeszkodzi.
+    p.stun = p.wait = p.safe = state.tick + RULES.finish.gloat;
     [q.vx, q.vy, q.vz] = [p.ax, p.ay, p.az];
     hurt(state, hold, id, RULES.hp * 9, end);
     return true;

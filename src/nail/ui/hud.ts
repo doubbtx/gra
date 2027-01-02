@@ -5,6 +5,7 @@ import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { canFist, canPick, nailOf } from '../sim/nail.ts';
 import type { NailState, Player } from '../sim/types.ts';
+import { demoOf } from './demo.ts';
 import type { World } from './world.ts';
 
 const FIST = '<svg viewBox="0 0 32 32"><path d="M5 13c0-3 2-5 5-5h12c3 0 5 2 5 5v6c0 5-4 8-9 8h-4c-5 0-9-3-9-8z" fill="currentColor"/><path d="M11 8v7M16 8v7M21 8v7M7 19h9c3 0 3-4 0-4H8" fill="none" stroke="var(--ink)" stroke-width="1.800" stroke-linecap="round"/></svg>';
@@ -13,6 +14,9 @@ const ICONS = [
   '<svg viewBox="0 0 32 32"><path d="M4 21c0-5 3-6 7-7 5-1 6-7 12-6 5 1 6 6 5 10-1 5-6 6-12 6H8c-3 0-4-1-4-3z" fill="currentColor"/><circle cx="20" cy="12" r="3" fill="#c32633"/></svg>',
   '<svg viewBox="0 0 32 32"><path d="M4 19h24c0 6-5 9-12 9S4 25 4 19z" fill="currentColor"/><path d="M10 15c-3-4 3-5 0-10M16 15c-3-4 3-5 0-10M22 15c-3-4 3-5 0-10" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>',
 ] as const;
+
+/** Tyle ticków na początku czekania widać, na co patrzeć. Pierwsza zmyłka jest dopiero później. */
+const WATCH = 30;
 
 /** Czas w setnych sekundy, a gdy ktoś ma taki sam, to w tysięcznych, bo o to będą się kłócić. */
 function clock(ms: number, all: readonly Player[]): string {
@@ -65,10 +69,15 @@ export class Hud {
     const me = state.players[human]!;
     const nail = nailOf(state);
     const last = state.nail === RULES.nails - 1;
-    const { name, how } = TEXTS.kinds[nail.kind];
-    const ticket = this.find('.ticket');
-    ticket.classList.toggle('small', state.phase !== 'show');
-    this.fill('.ticket', `<small>${last ? TEXTS.last : TEXTS.nail(state.nail + 1, RULES.nails)}</small><strong>${name}</strong><span>${how}</span>`);
+    const { series } = RULES;
+    const turn = Math.floor(state.nail / series);
+    const final = turn === RULES.nails / series - 1;
+    const { name, how } = final ? TEXTS.final : TEXTS.kinds[nail.kind];
+    // Nowa zasada zajmuje środek ekranu i sama się pokazuje. Potem karta zjeżdża w róg i tylko przypomina.
+    const big = state.phase === 'show' && state.nail % series === 0 && state.phaseEndsAt - state.tick > 26;
+    this.find('.ticket').classList.toggle('fresh', big);
+    const pips = Array.from({ length: series }, (_, n) => `<i class="${n < state.nail % series ? 'done' : n === state.nail % series ? 'now' : ''}"></i>`).join('');
+    this.fill('.ticket', `<small>${last ? TEXTS.last : TEXTS.series(turn + 1, RULES.nails / series)}</small><strong>${name}</strong>${big ? demoOf(final ? 'screw' : nail.kind) : ''}<span>${how}</span><p>${pips}</p>`);
 
     const steam = this.find('.steam');
     steam.classList.toggle('on', me.trouble === 2 && (state.phase === 'wait' || state.phase === 'go') && !me.done);
@@ -108,6 +117,7 @@ export class Hud {
     else if (me.done === 3) [big, tone] = [TEXTS.screwed, 'bad'];
     else if (me.done === 5) [big, tone] = [TEXTS.spared, 'good'];
     else if (me.done === 4) [big, tone] = scoring || !me.sick ? [scoring && me.place ? `${me.hits}/${RULES.long.hits}` : TEXTS.missed, ''] : [TEXTS.slow, 'bad'];
+    else if (state.phase === 'wait' && state.tick - state.phaseAt < WATCH) [big, tone] = [kind === 'knock' ? TEXTS.listen : TEXTS.watch, 'calm'];
     else if (state.phase === 'go' && kind === 'long' && me.hits) big = `${me.hits}/${RULES.long.hits + (me.trouble === 1 ? RULES.slipper.long : 0)}`;
     if (scoring && me.place) small = `${TEXTS.place(me.place)}${small ? `, ${small}` : ''}`;
     if (scoring && me.place === 1) tone = 'good';

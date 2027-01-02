@@ -42,14 +42,53 @@ function save(name: string, sound: Float32Array, channels: number, bitrate: stri
   return file;
 }
 
+/** Głośniej niż tyle (względem najgłośniejszej chwili) tuż przed końcem znaczy, że nagranie urwano w pół dźwięku. */
+const TORN = 0.05;
+/** Tyle trwa wybrzmienie dodane urwanemu nagraniu. */
+const RING = RATE * 0.38;
+/** Przyciski, klawisze, tykanie i kroki mają być suche, a werbel i świsty kończą się co do chwili (`ends`). Takie tylko schodzą łagodnie. */
+const DRY = /^(ui|tick|typewriter|step|time|drum_roll|shell_whistle|bottle_shake)_/;
+
+/**
+ * Co siódme nagranie z generatora kończy się w pół świstu i brzmi jak ucięte nożem. Takie schodzi łagodnie i jeszcze
+ * chwilę wybrzmiewa samym sobą: kilka rozmytych, coraz cichszych powtórzeń końcówki, jak odbicie od ścian.
+ */
+function ring(sound: Float32Array, dry: boolean): Float32Array {
+  const level = (from: number, to: number) => {
+    const part = sound.subarray(Math.max(0, from), to);
+    return Math.sqrt(part.reduce((sum, v) => sum + v * v, 0) / part.length);
+  };
+  let loudest = 0;
+  for (let i = 0; i < sound.length; i += RATE * 0.01) loudest = Math.max(loudest, level(i, i + RATE * 0.01));
+  if (level(sound.length - RATE * 0.06, sound.length - RATE * 0.03) < loudest * TORN) return sound;
+  const fade = Math.min(RATE * 0.16, Math.round(sound.length * 0.45));
+  const whole = new Float32Array(sound.length + (dry ? 0 : RING));
+  sound.forEach((v, i) => { whole[i] = v * Math.min(1, (sound.length - i) / fade) ** 1.5; });
+  if (dry) return whole;
+  // Cztery opóźnienia o różnych długościach, każde z uciętymi wysokimi tonami. Karmi je to samo nagranie.
+  for (const [gap, back] of [[0.0297, 0.71], [0.0371, 0.66], [0.0411, 0.63], [0.0437, 0.6]] as const) {
+    const size = Math.round(gap * RATE);
+    const line = new Float32Array(size);
+    let soft = 0;
+    for (let i = 0; i < whole.length; i++) {
+      const at = i % size;
+      const echo = line[at]!;
+      soft += (echo - soft) * 0.45;
+      line[at] = (sound[i] ?? 0) * 0.5 + soft * back;
+      whole[i]! += echo * 0.22 * Math.min(1, (whole.length - i) / (RATE * 0.12));
+    }
+  }
+  return whole;
+}
+
 /** Ucina ciszę na początku i końcu i wyrównuje głośność. Uderzenie ma się zacząć od razu, bo inaczej spóźnia się za obrazem. */
-function polish(sound: Float32Array): Float32Array {
+function polish(sound: Float32Array, dry = false): Float32Array {
   let peak = 0;
   for (const v of sound) peak = Math.max(peak, Math.abs(v));
   const first = Math.max(0, sound.findIndex((v) => Math.abs(v) > peak * 0.02) - RATE * 0.002);
   let last = sound.length;
   while (Math.abs(sound[last - 1]!) <= peak * 0.004) last--;
-  const cut = sound.slice(first, last + RATE * 0.02);
+  const cut = ring(sound.slice(first, last + RATE * 0.02), dry);
   const frame = RATE * 0.05;
   let loudest = 0;
   for (let i = 0; i < cut.length; i += frame / 2) {
@@ -102,7 +141,7 @@ for (const [file, , kind] of [...files, ...extra]) {
   if (!pack) packs.set(home, (pack = { parts: [], position: 0, names: new Set() }));
   const seconds = (samples: number) => Number((samples / RATE).toFixed(5));
   const loop = file.endsWith('_loop.wav');
-  const sound = loop ? steady(read(file, 1)) : polish(read(file, 1));
+  const sound = loop ? steady(read(file, 1)) : polish(read(file, 1), DRY.test(file));
   if (loop) hums[name] = [seconds(pack.position + SPARE), seconds(sound.length - SPARE * 2)];
   else (sounds[name] ??= []).push([seconds(pack.position), seconds(sound.length)]);
   pack.names.add(name);
@@ -127,5 +166,5 @@ const deal = save('rozdanie', polish(read('card_deal_2.wav', 1)), 1, '96k');
 if (existsSync(temp)) rmSync(temp);
 writeFileSync('src/ui/effects.json', `${JSON.stringify({ deal, packs: shelf, sounds, hums, loops, music }, null, 1).replace(/\[\s+([\d.]+),\s+([\d.]+)\s+\]/g, '[$1, $2]')}\n`);
 console.log(Object.keys(sounds).length, 'odgłosów,', Object.keys(hums).length, 'pętli,', Math.round(long / RATE), 's. Nieużywane:', [...unused].join(' ') || 'brak');
-const missing = [...asked.keys()].filter((name) => /^(amb|music|jingle|cue|hero|gore|scrap|golf|sub|cart|map|ui|vip)_/.test(name) && !sounds[name] && !hums[name] && !loops[name] && !music[name]);
+const missing = [...asked.keys()].filter((name) => /^(amb|music|jingle|cue|hero|gore|scrap|sub|map|ui|vip)_/.test(name) && !sounds[name] && !hums[name] && !loops[name] && !music[name]);
 if (missing.length) console.log('Kod prosi o coś, czego nie nagrano (albo to nie są nazwy odgłosów):', missing.join(' '));

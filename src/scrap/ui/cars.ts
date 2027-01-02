@@ -22,6 +22,16 @@ const SIDE = { y: 1.56, x: -0.5, z: 0.34 } as const;
 /** Wysokie bronie. Przy ramieniu muszą być mniejsze, bo zasłoniłyby pół placu. */
 const TALL: readonly number[] = [MORTAR, COIL, SOUP];
 
+/** Czerwona beczułka z paliwem i białym płomieniem na denku. Ma kłuć w oczy, bo w nią się celuje. */
+function fuelTank(): THREE.Group {
+  const root = bake(group(
+    put(tube(0.44, 0.44, 1.3, '#e8232e', 'glow', 16), 0, 0, 0, 0, 0, Math.PI / 2), ...[-0.42, 0.42].map((x) => put(tube(0.47, 0.47, 0.09, YELLOW, 'matte', 16), x, 0, 0, 0, 0, Math.PI / 2)),
+    put(tube(0.1, 0.1, 0.18, DARK, 'matte', 8), 0.3, 0.46, 0), put(box(0.5, 0.5, 0.04, YELLOW), 0, 0, -0.44, 0, 0, Math.PI / 4), put(ball(0.11, DARK), 0, -0.05, -0.47), put(tube(0.01, 0.1, 0.24, DARK, 'matte', 6), 0, 0.1, -0.47),
+  ));
+  root.visible = false;
+  return root;
+}
+
 // ——— Podwozia ———
 
 /** `high` to wysokość zderzaków, `wide` odległość boków od osi, a `deck` miejsce na silnik: wysokość maski i jej środek. */
@@ -163,6 +173,8 @@ export class Car {
   /** Własne auto oglądane z kabiny. */
   inside = false;
   hooded = true;
+  /** Bak, który widać dopiero, gdy odpadnie tył. */
+  private readonly tank = fuelTank();
 
   constructor(art: Art, general: number, paint: string, trim: string) {
     this.paint = paint;
@@ -172,7 +184,7 @@ export class Car {
     this.helm = put(helm('#f4eee2'), 0, 1.5, 0.3, -0.5);
     this.helm.rotation.order = 'YXZ';
     this.root.add(this.body);
-    this.body.add(this.turret, this.driver, this.helm);
+    this.body.add(this.turret, this.driver, this.helm, this.tank);
   }
 
   /** Składa auto z tych części. `parts` mówi, ile która jeszcze wytrzyma: zero to odpadła. */
@@ -210,6 +222,8 @@ export class Car {
         now.root.scale.setScalar(!this.inside ? 1 : tall ? 0.5 : 0.74);
       }
     }
+    this.tank.visible = parts[REAR]! <= 0;
+    this.tank.position.set(0, this.frame.high + 0.5, -1.86);
     this.turret.position.set(0, this.inside ? SIDE.y : TOP, this.inside ? EYE[2] : -0.34);
     this.driver.visible = !this.inside;
     this.helm.visible = this.inside;
@@ -239,6 +253,7 @@ export class Car {
     if (front && this.worn[FRONT] === CLAWS) openJaws(front, jaw);
     if (rear && this.worn[REAR] === SPRING) pushSpring(rear, leap);
     if (this.frame) this.frame.hood.visible = this.hooded;
+    if (this.tank.visible) this.tank.scale.setScalar(1 + Math.max(0, Math.sin(performance.now() / 110)) * 0.09);
   }
 
   /** Miejsce wylotu broni w świecie. */

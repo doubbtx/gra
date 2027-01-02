@@ -35,7 +35,7 @@ export class MapSound extends Synth {
 
   /** Dwie minigry mają na karcie własny sygnał orkiestry. */
   card(key: MinigameKey): void {
-    if (key === 'submarine' || key === 'downhill') this.effect(key === 'submarine' ? 'jingle_sub' : 'jingle_cart', 0.6, { delay: 0.5, wet: 0.15 });
+    if (key === 'submarine') this.effect('jingle_sub', 0.6, { delay: 0.5, wet: 0.15 });
     else this.effect('ui_card', 0.6, { delay: 0.3 });
   }
 

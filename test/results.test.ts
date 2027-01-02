@@ -52,18 +52,6 @@ test('Celność z jednego strzału pozostaje w tabeli, ale nie wystarcza do orde
   assert.deepEqual(best(sheets['one-bullet'].columns[0]!, 0, rows, [[100], [80]])?.winners, [1]);
 });
 
-test('Petarda: odzyskany fotel liczy się dopiero wtedy, gdy ktoś w nim siedział', () => {
-  const state = RULES.downhill.create(5, 1);
-  const rows = Array.from({ length: 5 }, () => new Row());
-  state.events = [
-    { type: 'seat', player: 0, cart: 0, on: -1, how: 'back' },
-    { type: 'seat', player: 1, cart: 1, on: 3, how: 'return' },
-    { type: 'seat', player: 2, cart: 4, on: 4, how: 'steal' },
-  ];
-  sheets.downhill.record(state, rows);
-  assert.deepEqual(rows.map((r, i) => sheets.downhill.cells(state, i, r)[2]), [0, 1, 0, 0, 0]);
-});
-
 test('Sieć: przewidywanie i powtórzone paczki nie zmieniają statystyk. Po luce nie ma zmyślonych rekordów', () => {
   const setup = { seed: 4, players: 5, me: 0, lead: 3 };
   const watch = () => track('one-bullet', ONE_BULLET, setup.players);

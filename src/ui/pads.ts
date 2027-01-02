@@ -30,10 +30,6 @@ export const PADS: Record<MinigameKey, Pad> = {
     stick: 'free', drag: 'look', tap: true, buttons: [{ label: 'Strzał', mouse: 0 }, { label: 'Szarża', key: 'Space' }],
     how: [STICK, LOOK, { keys: ['Strzał'], text: 'albo stuknięcie w ekran' }, { keys: ['Szarża'], text: 'wytrąca rywalowi nabój albo czapkę' }],
   },
-  downhill: {
-    stick: 'cross', buttons: [{ label: 'Skok', key: 'Space' }, { label: 'Petarda', key: 'ShiftLeft' }],
-    how: [{ keys: ['Gałka'], text: 'w bok skręt, a razem ze skokiem także kierunek' }, { keys: ['Skok'], text: 'nad szlabanem w miejscu, a do wózka w złotej ramce z gałką w jego stronę' }, { keys: ['Petarda'], text: 'krótki zryw' }],
-  },
   swap: {
     stick: 'free', drag: 'tap', chooser: '.armoury', buttons: [{ label: 'Czapka', mouse: 2 }, { label: 'Unik', key: 'Space' }],
     how: [STICK, { keys: ['Stuknięcie'], text: 'cios w tę stronę' }, { keys: ['Czapka'], text: 'rzut tam, gdzie był ostatni palec, czyli zamiana' }, { keys: ['Unik'], text: 'mija też czapki' }],
@@ -88,7 +84,6 @@ export const PADS: Record<MinigameKey, Pad> = {
     how: [{ keys: ['Gałka'], text: 'bieg' }, { keys: ['Skradaj się'], text: 'trzymaj, żeby stanąć prawie od razu' }, { keys: ['Pchnij'], text: 'najbliższego albo wiadro' }],
   },
   liar: { tap: true, buttons: [], how: [{ keys: ['Palec'], text: 'karty, oba przyciski i kopniak w generała' }] },
-  golf: { drag: 'look', buttons: [{ label: 'Proch', mouse: 0 }, { label: 'Cel', key: 'KeyR' }], how: [{ keys: ['Palec'], text: 'celujesz' }, { keys: ['Proch'], text: 'przytrzymaj i puść, a w locie otwórz parasol' }] },
   submarine: { stick: 'run', buttons: [{ label: 'E', key: 'KeyE' }], how: [{ keys: ['Gałka'], text: 'biegasz po przedziale' }, { keys: ['E'], text: 'dziura: trzymaj, pompa: w rytm, zawór: raz' }] },
   nail: { tap: true, buttons: [{ label: 'Pięść', key: 'KeyE' }], how: [{ keys: ['Palec'], text: 'uderzasz, a po gwoździu wybierasz, komu zrobić kłopot' }] },
   bomb: { tap: true, buttons: [], how: [{ keys: ['Palec'], text: 'klapki, instrukcja i psikusy' }] },

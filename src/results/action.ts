@@ -1,12 +1,10 @@
 import type { MatchState } from '../sim/types.ts';
-import type { DownhillState } from '../downhill/sim/types.ts';
 import type { SwapState } from '../swap/sim/types.ts';
 import type { SniperState } from '../snipers/sim/types.ts';
 import type { RallyState } from '../rally/sim/types.ts';
 import type { CrewState } from '../crew/sim/types.ts';
 import type { PlanesState } from '../planes/sim/types.ts';
 import type { HeroesState } from '../heroes/sim/types.ts';
-import type { Golf } from '../golf/sim/golf.ts';
 import type { ScrapState } from '../scrap/sim/types.ts';
 import { totalsOf } from '../rally/sim/race.ts';
 import { LEFT, RIGHT } from '../planes/data/rules.ts';
@@ -43,28 +41,6 @@ export const action = {
     (s, i, r) => {
       const p = s.players[i]!;
       return [percent(p.kills, p.shots), r.get('run'), r.get('bank'), r.get('range') || null, p.kills, p.hats.length];
-    },
-  ),
-
-  downhill: sheet<DownhillState>(
-    [
-      fastest('Najlepszy zjazd', 'Struś pędziwiatr'),
-      col('Kradzieże', 'Złodziej foteli', '', { live: true }),
-      col('Odzyskane', 'Mój fotel'),
-      col('Nad szlabanem', 'Skoczek'),
-      col('Petardy', 'Piroman'),
-      col('Na hełmie', 'Król ślizgu', 'm'),
-    ],
-    (s, rows) => {
-      for (const e of s.events) {
-        if (e.type === 'go') rows.forEach((r) => r.set('go', s.tick));
-        if (e.type === 'home') rows[e.player]!.min('time', s.tick - rows[e.player]!.get('go'));
-        if (e.type === 'seat' && e.how === 'return') rows[e.player]!.add('back');
-      }
-    },
-    (s, i, r) => {
-      const p = s.players[i]!;
-      return [r.time('time'), p.steals, r.get('back'), p.bars, p.rockets, Math.round(p.slid)];
     },
   ),
 
@@ -251,27 +227,4 @@ export const action = {
     },
   ),
 
-  golf: sheet<Golf>(
-    [
-      col('Za 1. razem', 'W punkt'),
-      col('Najdalej', 'Balistyk', 'm', { live: true }),
-      col('Zestrzelenia', 'Obrona przeciwlotnicza'),
-      col('Dołki', 'Do celu'),
-      col('Obrócone armaty', 'Sabotażysta'),
-      col('Strzały'),
-    ],
-    (s, rows) => {
-      for (const e of s.events)
-        if (e.type === 'cup') {
-          const p = s.players[e.player]!,
-            r = rows[e.player]!;
-          if (p.shots === 1) r.add('ace');
-          r.max('range', Math.round(Math.hypot(p.fromX - p.x, p.fromY - p.y) * 10) / 10);
-        }
-    },
-    (s, i, r) => {
-      const p = s.players[i]!;
-      return [r.get('ace'), r.get('range') || null, p.hits, p.finished, p.flips, p.total];
-    },
-  ),
 };

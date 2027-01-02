@@ -176,7 +176,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
 
   function startMatch(): void {
     newMatch(order?.party ?? ownParty(choice.difficulty));
-    sound.unlock(cast);
+    sound.unlock(cast, human);
     announcer.say('start', 'oneBullet');
     mode = 'play';
     controls.clear();

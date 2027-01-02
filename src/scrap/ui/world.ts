@@ -6,7 +6,7 @@ import { bake, ball, box, group, limb, put, tube } from '../../ui/kit.ts';
 import { Quality } from '../../ui/quality.ts';
 import { BALL, COIL, DRILL, ENGINE, FLAME, FRONT, GUN, HARPOON, HOVER, MAGNET, MORTAR, PROD, RACE, REAR, ROOF, SAW, SIDES, SOUP, WATER } from '../data/parts.ts';
 import { RULES as R } from '../data/rules.ts';
-import { fullHp, gap, halfOf, has, isIn, mortarAt, smokeAt } from '../sim/scrap.ts';
+import { bare, fullHp, gap, halfOf, has, isIn, mortarAt, smokeAt } from '../sim/scrap.ts';
 import type { GameEvent, Junk, Player, ScrapState } from '../sim/types.ts';
 import { MACHINES, LIFT } from '../data/yards.ts';
 import { machinesOf } from '../sim/machines.ts';
@@ -286,6 +286,11 @@ export class World {
         this.bits.burst(at(e, 1, spot), count, 3 + Math.min(8, e.damage * 0.2), SPARK, { from: 0.1, life: 0.45, up: 1 });
         if (e.player === human) this.shake = Math.max(this.shake, Math.min(0.8, e.damage * 0.022));
       }
+      if (e.type === 'hit' && e.tank) {
+        const p = state.players[e.player]!;
+        at({ x: p.x - p.hx * 2.1, y: p.y - p.hy * 2.1 }, 1.1, spot);
+        this.bits.burst(spot, Math.min(26, 3 + e.damage * 0.35), 4 + Math.min(7, e.damage * 0.1), FIRE, { from: 0.4, to: 0.08, fall: -2, life: 0.5, up: 1 });
+      }
       if (e.type === 'bump') {
         this.bits.burst(at(e, 0.5, spot), 8 + e.power * 30, 4 + e.power * 12, DUST, { from: 0.16, to: 0.4, fall: 3, life: 0.6 });
         if (e.player === human || e.other === human) this.shake = Math.max(this.shake, Math.min(0.9, e.power * 2.2));
@@ -497,6 +502,8 @@ export class World {
         bits.add(world(inside ? (Math.random() < 0.5 ? -0.7 : 0.7) : around(0.5), 1.2, 1.1 + around(0.4)), [around(0.6), 2.4, around(0.6)], p.how === 'wreck' && Math.random() < 0.4 ? FIRE[Math.floor(Math.random() * 4)]! : SOOT[Math.floor(Math.random() * 3)]!, { life: 1.1, from: 0.16, to: inside ? 0.4 : 0.85, fall: -1.5 });
       }
     }
+    // Z gołego baku kapie.
+    if (bare(p) && p.how === 'drive' && Math.random() < dt * 22) bits.add(world(around(0.5), 0.9, -2), [around(0.4), 0.4, around(0.4)], '#e0a021', { life: 0.5, from: 0.1, to: 0.05, fall: 9 });
     if (tick < p.burning) for (let i = 0; i < 2; i++) bits.add(world(inside ? (Math.random() < 0.5 ? -0.85 : 0.85) : around(0.9), 0.9 + Math.random() * 0.5, (inside ? 1.5 : 0) + around(inside ? 0.6 : 1.5)), [around(0.7), 2.6, around(0.7)], FIRE[Math.floor(Math.random() * 4)]!, { life: 0.42, from: inside ? 0.17 : 0.34, to: 0.05, fall: -4 });
     if (tick < p.wet && Math.random() < dt * 26) bits.add(world(around(1), 1.1, around(1.6)), [0, 0, 0], '#8fd3f4', { life: 0.5, from: 0.07, to: 0.05 });
     if (p.how !== 'drive') return;

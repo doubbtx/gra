@@ -1,29 +1,30 @@
 # Do zrobienia
 
-Stan na 2 stycznia 2027. Gra ma 28 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
+Stan na 2 stycznia 2027. Gra ma 26 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
 Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 26 minigrach](MECHANIKI.md), [UI na PC](UI-PC.md), [czas i decyzje](AUDYT-CZASU.md), [rewanż](ZAANGAZOWANIE.md), [Przetarg](PRZETARG.md). To propozycje, a nie ustalenia. Ustalone jest to, co niżej.
 
 ## Uwagi autora z 2 stycznia, po graniu
 
-Autor napisał „tylko uporządkuj”, więc to plan, który czeka na jego „tak”. Zgodził się już na: wydłużenie trzech minigier, nowy Przetarg, Artylerię na ślepo i dodatki z `IDEAS.md` (bez próby na sucho).
+Autor się zgodził i poszedł spać: „pracuj dalej, dopóki nie zrobisz wszystkiego, co trzeba”. Odpadły: Curling, otwieranie skrzyń łomem u Kaprala, wiadro, korona i powtórki śmierci.
 
 | Kolejność | Co | Słowa autora | Propozycja |
 |---|---|---|---|
-| 1 | Krzyki | „za dużo krzyków, ewidentnie w armatach” | Cudze jęki najwyżej jeden naraz i rzadziej. W Golfie krzyczy dziś każdy przy strzale i drugi raz przy upadku |
-| 1 | Ostatni gwóźdź | „jakaś lepsza informacja, co właśnie będzie, albo dłuższe przerwy, bo nie wiadomo, co się dzieje” | Cztery serie po trzy gwoździe tego samego rodzaju zamiast losowania co gwóźdź. Przed serią duża karta na środku (dziś mała w rogu, przez 1,4 s) i pokaz na sucho |
-| 1 | Nadgenerałowie: wykończenia | „są bardzo niewidoczne” | Trwają najwyżej 0,7 s, postacie są małe, a żółta klatka zasłania sam cios. Kamera dwa razy bliżej, całość około 1,5 s, błysk przed ciosem, a po ciosie chwila na trupa. Dopiero potem dziewięć nowych |
-| 1 | Wojna złomów | „dużo hp, ale jak się dobrze zagra, to i tak idzie kogoś szybko rozjebać” | Bak: gdy odpadnie tył auta, świeci pod nim zbiornik i trafienie w niego boli około cztery razy mocniej. Dobry gracz kończy w 20–25 s, strzelanie gdzie popadnie dalej trwa około 80 s. Broni się przodem do wroga |
-| 1 | Na pełnej petardzie | „nie pasują mi te wózki, nie było frajdy, ani nie było to trudne, bez celu” | Wyrzucić z losowania. Na jej miejsce Drezyna (`IDEAS.md`) |
-| 1 | Golf armatni | „nie podoba mi się to nadal, jeżeli nic ciekawego nie powiesz, to usuwamy” | Wyrzucić. Trzeciej poprawki nie robić. Ewentualnie Curling (`IDEAS.md`) |
-| 2 | Za krótkie minigry | „wydłużyć możesz” | Kapral: druga noc, w której śpi i chrapie. Snajperzy: trzecia broń. Kto tu jest człowiekiem: trzecia defilada. Po około 2:15 zamiast 1:20–1:35 |
-| 2 | Rytm jak przy pompie z Okrętu | „podoba mi się to pompowanie komuś, zobacz, gdzie możemy coś podobnego dodać” | Kapral: łom w takt chrapania, pudło brzęczy. Warsztat: pompowanie koła, a cudze można przepompować, aż pęknie. Złomy: zgaszony silnik odpala się korbą |
+| 1 | Krzyki | „za dużo krzyków, ewidentnie w armatach” | **Zrobione.** Nigdy dwa jęki naraz, własny najwyżej co 3,5 s, a cudzy co 7 s i tylko z bliska |
+| 1 | Ostatni gwóźdź | „jakaś lepsza informacja, co właśnie będzie, albo dłuższe przerwy, bo nie wiadomo, co się dzieje” | **Zrobione.** Cztery serie po trzy gwoździe, a przed każdą duża karta z ruchomym pokazem |
+| 1 | Nadgenerałowie: wykończenia | „są bardzo niewidoczne” | **Zrobione.** Kamera z boku i dużo bliżej, pasy jak w kinie, dłużej i z chwilą na trupa. Zostało dziewięć nowych |
+| 1 | Nadgenerałowie: dźwięki | „nie brzmi to naturalnie, takie wymuszone, jakby były za krótkie” | **Zrobione**, ale tylko autor oceni to na słuch. Urwane nagrania dostały wybrzmienie, a ciosy mają dwie warstwy |
+| 1 | Wojna złomów | „dużo hp, ale jak się dobrze zagra, to i tak idzie kogoś szybko rozjebać” | **Zrobione.** Gdy odpadnie tył, widać bak, a trafienie w niego boli cztery razy mocniej |
+| 1 | Na pełnej petardzie | „nie pasują mi te wózki, nie było frajdy, ani nie było to trudne, bez celu” | **Zrobione**, wyrzucone z gry. Kod jest w commicie `3f932f6` |
+| 1 | Golf armatni | „nie podoba mi się to nadal, jeżeli nic ciekawego nie powiesz, to usuwamy” | **Zrobione**, wyrzucony. Kod jest w commicie `3f932f6` |
+| 2 | Za krótkie minigry | „wydłużyć możesz” | Kapral: druga noc na innym placu. Snajperzy: trzecia broń. Kto tu jest człowiekiem: trzecia defilada. Po około 2:15 zamiast 1:20–1:35 |
+| 2 | Rytm jak przy pompie z Okrętu | „podoba mi się to pompowanie komuś, zobacz, gdzie możemy coś podobnego dodać” | Warsztat: pompowanie koła, a cudze można przepompować, aż pęknie. Złomy: zgaszony silnik odpala się korbą |
 | 3 | Nagranie przy zgłaszaniu gotowości | „może nie takie coś, ale fajnie by było może jakieś nagranie, czy coś, co pokaże się, jak się zgłasza gotowość” | Zamiast próby na sucho: 6–8 sekund filmu z gry na karcie z zasadami, w pętli, bez dźwięku. Ściąga się tylko ten z wylosowanej minigry |
-| 3 | Kara dla ostatniego | zgoda | Wiadro na głowie i korona |
 | 4 | Przetarg „Wciśnij mi złom” | zgoda | `PRZETARG.md` |
-| 5 | Drezyna | czeka na „tak” | `IDEAS.md` |
+| 5 | Drezyna | zgoda | `IDEAS.md` |
 | 6 | Artyleria na ślepo | zgoda | `IDEAS.md` |
-| 7 | Dziwna runda, zakłady, powtórka śmierci | zgoda | `IDEAS.md` |
+| 8 | Desant | „też nie czuję, jakbym chciał, żeby mi się to wylosowało” | Za mało spadochronów: plecaków jest mniej niż ludzi, trzeba je łapać i zdzierać (`IDEAS.md`). Autor jeszcze nie odpowiedział |
+| 7 | Dziwna runda i zakłady | zgoda | `IDEAS.md` |
 
 ## Uwagi autora z 1 stycznia, po kolei
 
@@ -36,7 +37,6 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 | 2 | Kłamca | 14 sekund na ruch, a po czasie gra nic nie kładzie, tylko przepada kolejka i 2 punkty. Sprawdza tylko następna osoba, a reszta może zgłosić „Ściema!”. Partia 3 minuty | **Zrobione** |
 | 2 | Portret pamięciowy | Bez podmieniania cudzych portretów, a szpiega widać trochę dłużej | **Zrobione** |
 | 2 | Jeden nabój | Trafienie to punkt na stałe, prowadzący (gwiazda nad głową) to trzy, czapka na głowie po gwizdku to jeden. Mecz 2:30 | **Zrobione** |
-| 3 | Golf armatni | Strzelanie od nowa: obręcz w miejscu lądowania, tarcza z metrami, parasol w locie, kartka z tym, o ile się chybiło, i zapowiadany ostrzał. Cztery dołki, ostatni podwójnie | **Zrobione** |
 | 4 | Wywiad i artyleria, a z nimi nowy widok mapy | Rozkazy wydaje się zza pleców własnego generała, dalekie kraje są pod mgłą, doszła bateria, ostrzał i szpieg | **Zrobione** |
 | 5 | Wojna złomów | Widok zza kierownicy, z lusterkiem. Cztery place z maszynami na czerwony przycisk. Sześć miejsc na części: doszły silnik i boki, trzy podwozia i dziewięć broni | **Zrobione** |
 | 6 | Więcej osób w pokoju | Autor: „to zróbmy lobby takie bez limitu, jak się da”. Do 16 osób. Kto przyjdzie w trakcie, przejmuje bota, a dla kogo nie ma miejsca, ten ogląda i wchodzi, gdy się zwolni. Doszło ośmiu generałów i dwie większe mapy | **Zrobione** |
@@ -47,7 +47,6 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 | 11 | Podsumowanie wieczoru | Po apelu kartka z całej wojny: wykres miejsc, wygrane minigry, pieniądze i ulubiony rywal każdego | **Zrobione** |
 | 12 | Granie bez botów | Autor: „chcę, żeby się dało grać bez botów”. Po założeniu pokoju od razu są ustawienia, a boty są domyślnie wyłączone. Od trzech osób, z osobnymi, mniejszymi mapami dla trzech i czterech | **Zrobione** |
 | 13 | Okręt podwodny | Nowa minigra: każdy ma swój przedział, łata dziury i pompuje wodę sąsiadowi, a po utonięciu wierci dziury reszcie. Opis w `src/submarine/CLAUDE.md` | **Zrobione** |
-| 14 | Na pełnej petardzie zamiast Toru pułapek | Zjazd na wózkach bez hamulców, kradzież foteli skokiem i ślizg na hełmie. Opis w `src/downhill/CLAUDE.md` | **Zrobione** |
 | 15 | Nowe nagrania | Odgłosy, muzyka, głosy ośmiu nowych generałów, nowe kwestie Halinki, jęki i śmiechy oraz 100 nowych słów do Dyktanda. Jak to działa, jest w `HANDOFF.md`, „Dźwięki” | **Zrobione** |
 
 [Pięć reakcji generałów](../src/campaign/CLAUDE.md#reakcje-generałów) jest w poczekalni i na podium. Wspólne gesty wymagają serwera z obsługą reakcji. Na starszym serwerze z tym samym numerem zasad widzi je tylko nadawca.
@@ -64,7 +63,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 
 - **Bez botów w trzy i cztery osoby:** czy na mapie jest dość miejsca do kłótni i które minigry są w tylu osobach za puste.
 - **Podsumowanie wieczoru:** czy ktoś je w ogóle otwiera i czego w nim brakuje.
-- **Dziewięć i więcej osób:** nikt jeszcze tak nie grał. Czy w minigrach nie jest za tłoczno (najbardziej w Zamianie, Golfie i Nadgenerałach), czy kolejki w Kłamcy i Przemycie nie są za długie i czy słabsze komputery to ciągną.
+- **Dziewięć i więcej osób:** nikt jeszcze tak nie grał. Czy w minigrach nie jest za tłoczno (najbardziej w Zamianie i Nadgenerałach), czy kolejki w Kłamcy i Przemycie nie są za długie i czy słabsze komputery to ciągną.
 - **Ośmiu nowych generałów** (Szpachla, Oscypek, Smalec, Szept, Wiatrak, Kajak, Żurek, Cekin): czy nazwiska, opisy i głosy są śmieszne.
 - **Wojna złomów:** czy z kabiny widać, co się dzieje, czy 28 sekund na sześć miejsc wystarcza, czy dwie bitwy po około dwie minuty są w sam raz i które części są za mocne. Czy po uporządkowaniu podpisów nadal jest chaos.
 - **Mapa zza stołu:** czy czuć, że wydaje się rozkazy, czy mgła nie zabiera za dużo, czy ktoś w ogóle wysyła szpiegów i czy prowincji nie jest za mało. Następny krok, gdyby było za ciasno: 40 prowincji i cztery rozkazy, razem.

@@ -41,17 +41,19 @@ const TUNES = { usual: 0.6, most: 1.7, aside: 0.35 };
 const PA_ON = 0.3;
 
 /** Jedna karta dźwiękowa, jedne nagrania i jedno wyciszenie na całą grę, choć każda część ma własny `Synth`. */
-const shared = { context: null as AudioContext | null, master: null as GainNode | null, tunes: null as GainNode | null, level: savedLevel(), echo: null as GainNode | null, noise: null as AudioBuffer | null, talking: 0, announcing: false, cast: [] as readonly number[], muted: wasMuted(), pack: '' };
+const shared = { context: null as AudioContext | null, master: null as GainNode | null, tunes: null as GainNode | null, level: savedLevel(), echo: null as GainNode | null, noise: null as AudioBuffer | null, talking: 0, announcing: false, cast: [] as readonly number[], me: -1, muted: wasMuted(), pack: '' };
 const speech = new Speech();
 const effects = new Effects();
 /** Co kto teraz mówi. Kto zaczyna nową kwestię, urywa poprzednią. */
 const speaking = new Map<string, AudioBufferSourceNode>();
 /** Do kiedy gracz nie jęczy drugi raz, w milisekundach strony. */
 const groaned = new Map<number, number>();
-const GROAN_MS = 2200;
-/** Tylu generałów może jęczeć naraz. */
-const MAX_GROANS = 3;
-let groaning = 0;
+const GROAN_MS = 3500;
+/** Cudzy jęk słychać najwyżej jeden na tyle czasu, niezależnie czyj. Autor: „za dużo krzyków”. */
+const OTHERS_MS = 7000;
+let othersFrom = 0;
+/** Czy ktoś właśnie jęczy. Dwóch naraz to już wrzask. */
+let groaning = false;
 /** Pętle, które teraz grają, według tego, kto je wydaje. */
 const humming = new Map<string, { name: Hum; source: AudioBufferSourceNode; gain: GainNode; panner: StereoPannerNode }>();
 /** Po tylu sekundach bez `hum` pętla sama cichnie: w pauzie, po wraku i po wyjściu z minigry. */
@@ -130,11 +132,12 @@ export class Synth {
     }
   }
 
-  /** Przeglądarka pozwala włączyć dźwięk dopiero po kliknięciu. `cast` to generałowie, których głosy będą potrzebne. */
-  unlock(cast: readonly number[] = []): void {
+  /** Przeglądarka pozwala włączyć dźwięk dopiero po kliknięciu. `cast` to generałowie, których głosy będą potrzebne, a `me` to numer gracza. */
+  unlock(cast: readonly number[] = [], me = -1): void {
     try {
       if (!shared.context) this.build(new AudioContext());
       shared.cast = cast;
+      shared.me = me;
       void shared.context!.resume();
       speech.load([NARRATOR, ...cast.map((general) => voiceOf(GENERALS[general]!))]);
       effects.load(shared.context!);
@@ -411,19 +414,21 @@ export class Synth {
     this.sample(line, NARRATOR, 0.5, 0, 0.2);
   }
 
-  /** Odgłos bez słów gracza numer `player`: jęk, śmiech, krzyk w locie. Nie przerywa kwestii i nie zajmuje miejsca mówiącym. */
+  /** Odgłos bez słów gracza numer `player`: jęk, śmiech, krzyk w locie. Nie przerywa kwestii i nie zajmuje miejsca mówiącym. Własny słychać zwykle, a cudzy rzadko. */
   grunt(player: number, kind: Grunt, volume = 0.7, pan = 0): void {
     const general = GENERALS[shared.cast[player] ?? -1];
     const now = performance.now();
-    if (!general || !this.ready || volume < 0.08 || groaning >= MAX_GROANS || now < (groaned.get(player) ?? 0)) return;
+    const mine = player === shared.me;
+    if (!general || !this.ready || volume < (mine ? 0.08 : 0.2) || groaning || now < (groaned.get(player) ?? 0) || (!mine && now < othersFrom)) return;
     const voice = voiceOf(general);
     if (speaking.has(voice)) return;
     const keys = gruntsOf(voice, kind);
     const key = keys[Math.floor(Math.random() * keys.length)];
     if (!key) return;
     groaned.set(player, now + GROAN_MS);
-    groaning++;
-    this.sample(key, voice, volume, pan, 0.12, () => groaning--);
+    if (!mine) othersFrom = now + OTHERS_MS;
+    groaning = true;
+    this.sample(key, voice, volume, pan, 0.12, () => (groaning = false));
   }
 
   /** Puszcza krótkie nagranie głosu obok wszystkiego innego. */

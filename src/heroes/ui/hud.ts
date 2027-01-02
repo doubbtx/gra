@@ -85,6 +85,9 @@ export class Hud {
   update(state: HeroesState, human: number, cast: readonly number[], world: World, now: number): void {
     const me = state.players[human]!;
     const { root } = this;
+    // Przy wykończeniu z ekranu znika wszystko oprócz dwóch pasów, jak w kinie.
+    const gloats = state.tick < me.stun && me.safe === me.stun;
+    root.classList.toggle('cine', state.phase === 'play' && (isFinishing(me) || gloats || (me.how === 'held' && isFinishing(state.players[me.tow] ?? me))));
     root.classList.toggle('fighting', state.phase === 'play' && me.how !== 'gone' && me.how !== 'drop');
     this.shelf(state, human, cast);
     this.splash(state);

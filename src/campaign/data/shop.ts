@@ -3,7 +3,6 @@ import type { MinigameKey } from './minigames.ts';
 /** Sprzęt do każdej minigry: jedna rzecz, która trochę pomaga i trochę przeszkadza. Działa w jednej minigrze. */
 export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> = {
   'one-bullet': { name: 'Magnes na sznurku', how: 'Nabój z ziemi sam do Ciebie przyskakuje. Magnes dzwoni, więc słychać, gdzie idziesz.' },
-  downhill: { name: 'Sprężyna z kanapy', how: 'Skaczesz z fotela dalej i wyżej trafiasz w cudzy wózek, ale po lądowaniu przez chwilę nie ma jak skręcić.' },
   swap: { name: 'Druga czapka', how: 'Rzucasz czapką co 4 sekundy zamiast co 8, ale leci krócej.' },
   loop: { name: 'Buty bez dziur', how: 'Biegasz szybciej, ale dłużej hamujesz.' },
   parade: { name: 'Zaświadczenie od lekarza', how: 'Pierwsze złe wskazanie uchodzi Ci na sucho.' },
@@ -26,7 +25,6 @@ export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> 
   heroes: { name: 'Atest na pelerynę', how: 'Zryw wraca szybciej, ale mocny cios ładuje się trochę dłużej.' },
   scrap: { name: 'Akumulator z autobusu', how: 'Prąd wraca o jedną czwartą szybciej, ale akumulator waży, więc auto wolniej się zbiera.' },
   submarine: { name: 'Olej do pompy', how: 'Pompa ciągnie trochę więcej wody i wolniej się grzeje. Olej kapie na podłogę, więc dłużej się hamuje.' },
-  golf: { name: 'Magnes', how: 'Dołek łapie Cię o 35 cm szerzej.' },
   nail: { name: 'Naparstek', how: 'Pierwsze uderzenie po palcach przy każdym gwoździu uchodzi na sucho i wolno poprawić, ale pięścią walniesz w wieko tylko raz.' },
   junk: { name: 'Skarpety na butelki', how: 'Łup pod spodem brzęczy dwa razy rzadziej, więc trudniej Cię usłyszeć. Za to mieszczą się dwie rzeczy zamiast trzech.' },
   exam: { name: 'Koperta dla komisji', how: 'Skreśla dwie złe odpowiedzi do każdego pytania, ale zła odpowiedź zabiera dwa punkty zamiast jednego.' },

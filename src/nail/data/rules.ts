@@ -8,9 +8,11 @@ export const TROUBLES = ['slipper', 'steam'] as const;
 export const RULES = {
   maxPlayers: 16,
   nails: 12,
-  /** Karta z rodzajem gwoździa. Pierwszy raz widać ją dłużej. */
-  show: 84,
-  showNew: 136,
+  /** Tyle gwoździ pod rząd ma tę samą zasadę. */
+  series: 3,
+  /** Przed serią jest czas na dużą kartę z pokazem, a między gwoździami krótki oddech. */
+  show: 72,
+  showNew: 290,
   /** Czekanie, aż szeregowy puści. */
   wait: { least: 70, most: 230 },
   score: 144,

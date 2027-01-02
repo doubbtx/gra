@@ -24,7 +24,7 @@ export const RULES = {
    */
   grab: { reach: 9, cone: 0.88, lunge: 12, speed: 1.2, touch: 3.1, every: 170, miss: 26, least: 18, most: 60, escape: 10, loose: 24, near: 2.5, slow: 0.5, damage: 8, throws: 1.45 },
   /** Wykończyć można kogoś, komu została taka część sił. Uratowanego przez `spare` nikt nie ruszy. */
-  finish: { part: 0.25, charge: 0.55, close: 5.5, stomp: 3.2, wall: 10, push: 0.55, spare: 50 },
+  finish: { part: 0.25, charge: 0.55, close: 5.5, stomp: 3.2, wall: 10, push: 0.55, spare: 50, gloat: 30 },
   /** Zryw i mocny cios przebijają ścianę, ale kosztuje to trochę sił i pędu. */
   ram: { hurt: 3, keeps: 0.85 },
   /** Lot po mocnym ciosie. `wall` to ile prędkości zostaje po przebiciu ściany. */

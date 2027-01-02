@@ -8,7 +8,7 @@ import { RULES as R } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { MACHINES } from '../data/yards.ts';
 import { inZone, machinesOf, phaseOf, works } from '../sim/machines.ts';
-import { aloft, fullEnergy, fullHp, gap, isIn, placesOf, smokeAt } from '../sim/scrap.ts';
+import { aloft, bare, fullEnergy, fullHp, gap, isIn, placesOf, smokeAt } from '../sim/scrap.ts';
 import type { Player, ScrapState } from '../sim/types.ts';
 import { pictures } from './pictures.ts';
 import type { World } from './world.ts';
@@ -275,7 +275,7 @@ export class Hud {
       const wait = waitOf(me, slot);
       const full = wait ? 1 - Math.max(0, me.waits[slot]! - tick) / wait : 1;
       const on = !gone && ((slot === ROOF && me.roof) || (slot === FRONT && me.front));
-      return `<li class="${look(slot)}${!gone && full >= 1 ? ' ready' : ''}${on ? ' on' : ''}" style="--full:${Math.round(full * 20) * 5}%;${strip(slot)}">${icon(slot)}<kbd>${part.passive ? TEXTS.passive : KEYS[slot]}</kbd><span>${gone ? TEXTS.tornOff : part.name}</span></li>`;
+      return `<li class="${look(slot)}${!gone && full >= 1 ? ' ready' : ''}${on ? ' on' : ''}" style="--full:${Math.round(full * 20) * 5}%;${strip(slot)}">${icon(slot)}<kbd>${part.passive ? TEXTS.passive : KEYS[slot]}</kbd><span>${gone ? (slot === REAR ? TEXTS.bare : TEXTS.tornOff) : part.name}</span></li>`;
     }).join('')}`);
   }
 
@@ -299,7 +299,7 @@ export class Hud {
     this.fill('.tags', apart(spots).map(({ x, y, id, kind, scale }) => {
       const { uniform, name } = GENERALS[cast[id]!]!;
       const p = state.players[id]!;
-      return `<span class="${kind}" style="--c:${uniform};--left:${Math.round((100 * p.hp) / fullHp(p))}%;transform:translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-100%) scale(${scale.toFixed(2)})">${kind.includes('far') ? '' : plain(name)}<u></u></span>`;
+      return `<span class="${kind}" style="--c:${uniform};--left:${Math.round((100 * p.hp) / fullHp(p))}%;transform:translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-100%) scale(${scale.toFixed(2)})">${kind.includes('far') ? '' : plain(name)}${bare(p) ? `<em>${TEXTS.bare}</em>` : ''}<u></u></span>`;
     }).join(''));
   }
 

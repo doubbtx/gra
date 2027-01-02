@@ -10,7 +10,6 @@ import { TEXTS as PLANES } from '../../planes/data/texts.ts';
 import { TEXTS as HEROES } from '../../heroes/data/texts.ts';
 import { TEXTS as NAIL } from '../../nail/data/texts.ts';
 import { TEXTS as SUBMARINE } from '../../submarine/data/texts.ts';
-import { TEXTS as GOLF } from '../../golf/data/texts.ts';
 import { TEXTS as SCRAP } from '../../scrap/data/texts.ts';
 import { TEXTS as JUNK } from '../../junk/data/texts.ts';
 import { TEXTS as CREW } from '../../crew/data/texts.ts';
@@ -23,21 +22,19 @@ import { TEXTS as SMUGGLE } from '../../smuggle/data/texts.ts';
 import { TEXTS as ENIGMA } from '../../enigma/data/texts.ts';
 import { TEXTS as SNIPERS } from '../../snipers/data/texts.ts';
 import { TEXTS as SWAP } from '../../swap/data/texts.ts';
-import { TEXTS as DOWNHILL } from '../../downhill/data/texts.ts';
 import { TEXTS as VIP } from '../../vip/data/texts.ts';
 import { TEXTS as WORKSHOP } from '../../workshop/data/texts.ts';
 
-export type MinigameKey = 'one-bullet' | 'downhill' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'airdrop' | 'auction' | 'corporal' | 'bomb' | 'planes' | 'junk' | 'liar' | 'heroes' | 'nail' | 'golf' | 'scrap' | 'submarine';
+export type MinigameKey = 'one-bullet' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'airdrop' | 'auction' | 'corporal' | 'bomb' | 'planes' | 'junk' | 'liar' | 'heroes' | 'nail' | 'scrap' | 'submarine';
 
 /** Czego minigra wymaga. Losowanie najpierw daje po jednej z każdego rodzaju, żeby każdy trafił na coś dla siebie. */
-export type Kind = 'shooting' | 'driving' | 'jumping' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs' | 'bluffing' | 'puzzling' | 'handling' | 'teaming' | 'fixing' | 'daring' | 'dealing' | 'sneaking' | 'reading' | 'flying' | 'hiding' | 'smashing' | 'building' | 'reacting' | 'sinking';
+export type Kind = 'shooting' | 'driving' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs' | 'bluffing' | 'puzzling' | 'handling' | 'teaming' | 'fixing' | 'daring' | 'dealing' | 'sneaking' | 'reading' | 'flying' | 'hiding' | 'smashing' | 'building' | 'reacting' | 'sinking';
 
 type Entry = { key: MinigameKey; kind: Kind; name: string; how: string; controls: readonly { keys: readonly string[]; text: string }[] };
 
 /** Minigry do wylosowania. Trafia tu tylko taka, w którą da się zagrać. Otwiera je src/game/main.ts. */
 export const MINIGAMES: readonly Entry[] = [
   { key: 'one-bullet', kind: 'shooting', name: ONE_BULLET.title, how: ONE_BULLET.lead, controls: ONE_BULLET.controls },
-  { key: 'downhill', kind: 'jumping', name: DOWNHILL.title, how: `${DOWNHILL.lead} ${DOWNHILL.scoring}`, controls: DOWNHILL.controls },
   { key: 'swap', kind: 'fighting', name: SWAP.title, how: `${SWAP.lead} ${SWAP.scoring}`, controls: SWAP.controls },
   { key: 'loop', kind: 'planning', name: LOOP.title, how: `${LOOP.lead} ${LOOP.scoring}`, controls: LOOP.controls },
   { key: 'parade', kind: 'watching', name: PARADE.title, how: `${PARADE.lead} ${PARADE.scoring}`, controls: PARADE.controls },
@@ -61,7 +58,6 @@ export const MINIGAMES: readonly Entry[] = [
   { key: 'heroes', kind: 'smashing', name: HEROES.title, how: HEROES.lead, controls: HEROES.controls },
   { key: 'nail', kind: 'reacting', name: NAIL.title, how: `${NAIL.lead} ${NAIL.scoring}`, controls: NAIL.controls },
   { key: 'submarine', kind: 'sinking', name: SUBMARINE.title, how: `${SUBMARINE.lead} ${SUBMARINE.scoring}`, controls: SUBMARINE.controls },
-  { key: 'golf', kind: 'shooting', name: GOLF.title, how: `${GOLF.lead} ${GOLF.scoring}`, controls: GOLF.controls },
   { key: 'scrap', kind: 'building', name: SCRAP.title, how: SCRAP.lead, controls: SCRAP.controls },
   { key: 'junk', kind: 'hiding', name: JUNK.title, how: `${JUNK.lead} ${JUNK.scoring}`, controls: JUNK.controls },
 ];

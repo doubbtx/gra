@@ -119,7 +119,7 @@ export const openDictation: OpenMinigame = (stage) => {
 
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
-    sound.unlock(cast);
+    sound.unlock(cast, human);
     sound.load(state);
     announcer.say('dictation');
     mode = 'play';

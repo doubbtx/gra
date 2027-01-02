@@ -6,8 +6,8 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 |---|---|
 | Wykończenia dziewięciu pozostałych mocy w Nadgenerałach | Zatwierdzone 29 grudnia, po pograniu |
 | Przetarg „Wciśnij mi złom” (zamiast Przetargu), Artyleria na ślepo | Autor się zgodził 2 stycznia |
-| Kara dla ostatniego, dziwna runda, zakłady, powtórka śmierci | Autor się zgodził 2 stycznia |
-| Drezyna (zamiast Petardy), Curling (zamiast Golfa) | Zaproponowane 2 stycznia, czekają na „tak” |
+| Dziwna runda, zakłady, Drezyna (zamiast Petardy) | Autor się zgodził 2 stycznia |
+| Desant: za mało spadochronów | Zaproponowane 2 stycznia, czeka na „tak” |
 | Wielka ucieczka, Złoty interes, Poczta wojskowa | Autorowi się podobają. Rozpisane niżej, na później |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
@@ -39,10 +39,8 @@ Wieczór to 8 rund, a minigier jest 28, więc więcej dają rzeczy działające 
 
 | Pomysł | Jak działa | Praca i ryzyko |
 |---|---|---|
-| Kara dla ostatniego | Kto był ostatni, gra następną minigrę z wiadrem na głowie, a zwycięzca w koronie. Tylko wygląd, bez wpływu na grę | Mało. Nakładka na model generała, wspólna dla wszystkich minigier |
 | Dziwna runda | Co trzecia minigra ma losowe utrudnienie: noc, śliska podłoga, mała grawitacja, wielkie głowy albo podwójne pieniądze | Średnio. Każda minigra dostaje dwa, trzy pasujące, a każde trzeba zmierzyć |
 | Zakłady | Przy karcie z zasadami każdy po cichu stawia parę złotych na to, kto będzie ostatni. Na siebie nie można | Mało. Nie może wydłużać czekania i nie może dawać zarobku za specjalne przegrywanie |
-| Powtórka najgłupszej śmierci | Po minigrze pięć sekund w zwolnionym tempie, a na koniec wieczoru trzy najlepsze | Najwięcej. W pokoju trzeba zapisywać ostatnie sekundy tego, co przysłał serwer |
 
 ## Drezyna (rytm i ucieczka), zamiast Na pełnej petardzie
 
@@ -56,15 +54,14 @@ Petarda nie miała celu i nie była trudna, a pompowanie w Okręcie autorowi si�
 
 **Praca:** średnio. Rytm jest z Okrętu, a okolica i krowy z Petardy. **Ryzyko:** nie może się skończyć na samym klikaniu do taktu, więc zakręty i zwrotnice muszą coś zmieniać co kilka sekund.
 
-## Curling generałami, zamiast Golfa
+## Desant: za mało spadochronów
 
-W Golfie każdy strzela sam do flagi i mało kogo obchodzi reszta. Tu jest jedna tarcza dla wszystkich.
+Dziś każdy przez 20 sekund spada sam, a liczy się jedno wciśnięcie spacji.
 
-1. Armata wystrzeliwuje generała po lodzie do namalowanej tarczy. **Punkty są dopiero na koniec rundy**, za to, gdzie kto leży, więc każdego można wybić.
-2. Reszta w tym czasie szoruje lód w rytmie: można komuś wygładzić drogę, żeby przeleciał za tarczę, albo ją popsuć.
-3. Strzela się od ostatniego w tabeli, a prowadzący pierwszy, więc ostatni strzał może wszystko odwrócić. Trzy rundy.
-
-**Praca:** średnio. **Ryzyko:** przy szesnastu osobach trzeba strzelać po dwie naraz, bo czekanie byłoby za długie.
+1. Trzy skoki. Z samolotu wylatuje mniej plecaków, niż jest ludzi: najpierw o jeden mniej, potem połowa, a na koniec jeden na trzech.
+2. Plecak trzeba złapać w powietrzu albo zedrzeć komuś z pleców, trzymając go przez chwilę.
+3. Kto nie ma, może uczepić się cudzych nóg. Dwie osoby na jednym spadochronie spadają za szybko, więc jedna musi skopać drugą.
+4. Punkty za przeżycie, za zdarty plecak i za lądowanie w kole.
 
 ## Ocena propozycji drugiego AI (1 stycznia)
 
@@ -178,6 +175,9 @@ Najsłabsza z tej czwórki: w pierwotnej wersji każdy klika zwrotnice i patrzy 
 
 | Pomysł | Dlaczego |
 |---|---|
+| Curling generałami, kara dla ostatniego (wiadro i korona), powtórki śmierci, skrzynia otwierana łomem w takt chrapania | Autor odrzucił 2 stycznia |
+| Na pełnej petardzie (wózki) | Była w grze jeden dzień: „nie było frajdy, ani nie było to trudne, bez celu” |
+| Golf armatni | Dwie wersje i dalej „nie podoba mi się to” |
 | Pociąg pancerny | Zastąpiła go Petarda. Byłoby to drugie bieganie z przeszkodami |
 | Król pontonu | Autor odrzucił. Wypychanie z areny przypomina Zamianę, a powrót z powietrza Nadgenerałów. |
 | Krzywa wieża, Zdjęcie do gazety, Helikopter ratunkowy, Wojna na farbę | Autor odrzucił wszystkie cztery. |
@@ -198,7 +198,7 @@ Autor chce tylu minigier, żeby każdy zawsze miał w czym wygrać. Losowanie na
 |---|---|
 | Strzelanie | Jeden nabój, Zawody snajperskie |
 | Jazda i latanie | Drift na rozkaz, Dwupłatowce, Wojna złomów |
-| Skakanie | Na pełnej petardzie |
+| Skakanie | nic |
 | Bijatyka | Zamiana, Nadgenerałowie |
 | Oko i pamięć | Portret pamięciowy, Kto tu jest człowiekiem |
 | Planowanie | Pętla |

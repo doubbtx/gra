@@ -112,7 +112,7 @@ export type GameEvent =
   | { type: 'fire'; player: number; roof: number }
   | { type: 'ray'; player: number; x: number; y: number; tx: number; ty: number; hit: boolean }
   | { type: 'rear'; player: number; rear: number }
-  | { type: 'hit'; player: number; by: number; damage: number; cause: Cause; x: number; y: number }
+  | { type: 'hit'; player: number; by: number; damage: number; cause: Cause; x: number; y: number; tank: boolean }
   | { type: 'bump'; player: number; other: number; power: number; x: number; y: number }
   | { type: 'zap'; player: number; by: number; wet: boolean }
   | { type: 'flip'; player: number; by: number }

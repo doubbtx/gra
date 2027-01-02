@@ -120,7 +120,7 @@ export const openWorkshop: OpenMinigame = (stage) => {
 
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
-    sound.unlock(cast);
+    sound.unlock(cast, human);
     announcer.say('start', 'workshop');
     mode = 'play';
     controls.active = true;

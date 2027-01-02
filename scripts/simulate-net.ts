@@ -1,5 +1,5 @@
 // Rozgrywa partie przez udawane łącze i wypisuje, jak bardzo obraz różni się od prawdy.
-// Użycie: node scripts/simulate-net.ts [--games 3] [--only downhill]
+// Użycie: node scripts/simulate-net.ts [--games 3] [--only swap]
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { RULES } from '../src/net/games.ts';

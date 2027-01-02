@@ -5,7 +5,7 @@ import {
 import { RULES as R } from '../data/rules.ts';
 import { BARREL, GRILL, MACHINES } from '../data/yards.ts';
 import { inZone, machinesOf, phaseOf, works } from './machines.ts';
-import { driveOf, floats, fullHp, gap, halfOf, has, IDLE_INPUT, isIn, pilesOf, ray, smokeAt, standing } from './scrap.ts';
+import { bare, driveOf, floats, fullHp, gap, halfOf, has, IDLE_INPUT, isIn, pilesOf, ray, smokeAt, standing } from './scrap.ts';
 import type { Input, Player, ScrapState } from './types.ts';
 
 type Point = { x: number; y: number };
@@ -87,6 +87,7 @@ function choose(state: ScrapState, mind: BotMind, id: number): number {
     if (p.foe === other) cost -= 14;
     if (p.hooked === other) cost -= 40;
     if (mind.skill.clever && state.tick < q.tipped) cost -= 12;
+    if (mind.skill.clever && bare(q)) cost -= 14;
     if (mind.skill.clever && has(p, FRONT, FLAME) && state.tick < q.oily) cost -= 8;
     if (mind.skill.clever && has(p, FRONT, PROD) && state.tick < q.wet) cost -= 10;
     if (mind.skill.clever) {
@@ -265,6 +266,8 @@ export function botInput(mind: BotMind, state: ScrapState, id: number): Input {
     // Z bliska celuje prosto w niego, inaczej przejechałby mu przed maską.
     const ahead = skill.clever && d < 7 ? 4 : Math.min(40, d / 0.35) * (skill.clever ? 0.7 : 0.35);
     goal = { x: saw.x + saw.vx * ahead, y: saw.y + saw.vy * ahead };
+    // Odsłonięty bak: celuje w zderzak, a nie w środek auta.
+    if (skill.clever && bare(q) && d < 14) goal = { x: goal.x - q.hx * 2.2, y: goal.y - q.hy * 2.2 };
   } else {
     const off = d < 11 ? -1 : d > 20 ? 1 : 0.1;
     goal = { x: p.x + ((q.x - p.x) / d) * off * 12 + ((q.y - p.y) / d) * 10 * mind.side, y: p.y + ((q.y - p.y) / d) * off * 12 - ((q.x - p.x) / d) * 10 * mind.side };

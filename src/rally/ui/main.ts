@@ -160,7 +160,7 @@ export const openRally: OpenMinigame = (stage) => {
   function startGame(): void {
     mode = 'play';
     newGame(order?.party ?? ownParty(choice.difficulty));
-    sound.unlock(cast);
+    sound.unlock(cast, human);
     announcer.say('start', 'rally', ...(cast.some((id) => GENERALS[id]!.name === 'Ogórek') ? (['rallyOgorek'] as const) : []));
     controls.clear();
     controls.active = true;

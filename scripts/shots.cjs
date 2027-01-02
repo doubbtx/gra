@@ -1,7 +1,7 @@
 // Zrzuty z jednej minigry w wybranych sekundach. Zegar gry idzie tak szybko, jak da radę komputer, a ziarno jest stałe, więc to samo polecenie daje te same obrazki.
 // Użycie: node scripts/shots.cjs <adres> <katalog> "<kroki>" [--size 1280x720] [--seed 11] [--density 1]
 // Krok to sekunda gry i czynność, a kroki dzieli średnik:
-//   node scripts/shots.cjs http://localhost:5173/downhill/ /tmp/zjazd "0 snap start; 6 down KeyD; 7 snap skret; 7 up KeyD; 8 press Space; 8.3 snap skok; 9 move 640 300; 9.1 click; 9.3 snap petarda"
+//   node scripts/shots.cjs http://localhost:5173/swap/ /tmp/zamiana "0 snap start; 6 down KeyD; 7 snap skret; 7 up KeyD; 8 press Space; 8.3 snap skok; 9 move 640 300; 9.1 click; 9.3 snap petarda"
 // Czynności: snap <nazwa>, down <klawisz>, up <klawisz>, press <klawisz>, move <x> <y>, click, right, log <wyrażenie w stronie>, set <kod w stronie>.
 // Na serwerze `npm run dev` strona ma window.game, czyli partię: `set game.state.players[game.me].x = 4000` ustawia scenę, którą trudno wygrać ręcznie.
 const { chromium } = require('playwright');

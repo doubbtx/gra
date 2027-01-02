@@ -78,6 +78,13 @@ const HURT = [100, 66, 34] as const;
 /** Szerokość i długość peleryny każdego gatunku: zasłona, szalik i płaszcz hrabiego. */
 const CAPES = [{ wide: 0.55, long: 1 }, { wide: 0.26, long: 1.4 }, { wide: 0.7, long: 1.12 }] as const;
 const FOV = 66;
+/** O tyle dalej staje kamera przy wykończeniach, które są wysokie albo szerokie, i o tyle wyżej patrzy. */
+const WIDE: Partial<Record<EndKey, readonly [far: number, up?: number]>> = { upper: [1.3, 1.1], lift: [1.5, -0.6], slam: [1.3], pile: [1.3], rubber: [1.7], twins: [1.35], crush: [1.15], knee: [1.2, 0.4] };
+/** Kierunek, w którym ktoś patrzy, w poziomie, i to, co ma po prawej. */
+function sides(p: Player): { f: THREE.Vector3; r: THREE.Vector3 } {
+  const flat = Math.hypot(p.ax, p.ay) || 1;
+  return { f: new THREE.Vector3(p.ax / flat, 0, -p.ay / flat), r: new THREE.Vector3(p.ay / flat, 0, p.ax / flat) };
+}
 
 const TUBE = new THREE.CylinderGeometry(1, 1, 1, 7, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5);
 const dummy = new THREE.Object3D();
@@ -106,6 +113,8 @@ export class World {
   private flash = { until: 0, last: -9999, paint: '#ffe14d' };
   private readonly renderer: THREE.WebGLRenderer;
   private readonly quality: Quality;
+  /** Kogo własny gracz właśnie wykończył i z której strony na to patrzy. */
+  private trophy: { who: number; by: number; until: number; f: THREE.Vector3; r: THREE.Vector3 } | null = null;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.4, 900);
   private readonly sun = new THREE.DirectionalLight('#fff', 3);
@@ -201,6 +210,7 @@ export class World {
     this.fill.intensity = sky.fill;
     this.fill.groundColor.set(sky.ground);
     this.gore.clear();
+    this.trophy = null;
   }
 
   reset(cast: readonly number[]): void {
@@ -326,7 +336,13 @@ export class World {
         if (end === 'flat') for (let i = 0; i < 9; i++) this.gore.stain(spot.clone().add(new THREE.Vector3(rand(6), 0, rand(6))), 1.2 + Math.random() * 1.6);
         actor.off = { from: spot.clone(), way, time: 0, end, scene: close && killer ? { ...this.cast(killer, this.actors[e.by]!, actor), v: new THREE.Vector3(), lying: { at: 0 }, from: spot.clone() } : null };
         if (e.player === human || e.by === human) this.zoom = 1;
-        if (e.player === human || e.by === human) this.impact(e.player === human ? '#ff3b2e' : '#ffe14d');
+        // Po wykończeniu błysk zasłoniłby to, na co się czekało, więc błyska na jego początku.
+        if (!close && (e.player === human || e.by === human)) this.impact(e.player === human ? '#ff3b2e' : '#ffe14d');
+        if (close && killer) this.trophy = { who: e.player, by: e.by, until: state.tick + RULES.finish.gloat, ...sides(killer) };
+      }
+      if (e.type === 'finish' && (e.player === human || e.by === human)) {
+        this.impact(e.player === human ? '#ff3b2e' : '#ffe14d');
+        this.shake = Math.max(this.shake, 0.5);
       }
       if (e.type === 'seize') {
         this.star(spot, 1.4);
@@ -614,7 +630,7 @@ export class World {
     if (p.how === 'flung' && speed > 0.6 && Math.random() < 0.8) this.puff(holder.position, '#ffffff', 0.55, 2, 0.35, { fall: 0 });
     // Im bardziej pobity, tym bardziej cieknie.
     if (p.hp < HURT[1] && state.phase === 'play' && Math.random() < (p.how === 'flung' ? 0.9 : p.hp < HURT[2] ? 0.2 : 0.07)) this.puff(holder.position, '#c8141f', 0.28, 2.5, 1.2, { up: 1, fall: 26, grow: 0, kind: 'blood' });
-    if (p.tow >= 0 && state.tick % 4 === 0) this.wave(holder.position, at({ x: p.vx, y: p.vy, z: p.vz }).normalize(), 2.6, 0.25, '#ff5a7a');
+    if (p.tow >= 0 && p.how !== 'held' && state.tick % 4 === 0) this.wave(holder.position, at({ x: p.vx, y: p.vy, z: p.vz }).normalize(), 2.6, 0.25, '#ff5a7a');
     if (Math.abs(holder.position.x - actor.was.x) + Math.abs(holder.position.z - actor.was.z) > 9) this.shift(actor, holder.position);
     this.wear(actor, time, dt);
   }
@@ -890,6 +906,7 @@ export class World {
       const way = at(this.way);
       if (cut) gaze.copy(way);
       gaze.lerp(way, soft(dt, 26)).normalize();
+      const trophy = this.trophy && this.trophy.by === eye && state.tick < this.trophy.until ? this.trophy : null;
       if (p.how === 'gone') {
         const { off } = actor;
         if (off && off.time < 1.5) {
@@ -902,18 +919,25 @@ export class World {
           this.look.lerp(new THREE.Vector3(0, 0, 0), soft(dt, 4));
         }
       } else if (isFinishing(p) && this.actors[p.hold]!.doll) {
-        // Bijący zasłoniłby sobie wszystko własnymi plecami, więc na te pół sekundy kamera odjeżdża w bok.
-        const flat = Math.hypot(p.ax, p.ay) || 1;
-        const [f, r] = [new THREE.Vector3(p.ax / flat, 0, -p.ay / flat), new THREE.Vector3(p.ay / flat, 0, p.ax / flat)];
-        const big = 0.6 + actor.size * 0.4;
+        // Bijący zasłoniłby sobie wszystko własnymi plecami, więc kamera staje tuż obok, z boku, jak w filmie.
+        const { f, r } = sides(p);
+        const big = 0.5 + actor.size * 0.5;
+        const [wide, up = 0] = WIDE[ENDS[p.end]!.key] ?? [1];
         const prey = this.actors[p.hold]!.holder.position;
-        this.look.lerp(spot.clone().lerp(prey, 0.6).add(new THREE.Vector3(0, 0.5, 0)), soft(dt, 15));
-        const want = spot.clone().lerp(prey, 0.5).addScaledVector(r, 7 * big).addScaledVector(f, -4.6 * big).add(new THREE.Vector3(0, 2.6 * big, 0));
-        this.eye.lerp(this.town.clear(want.setY(Math.max(1.6, want.y))), soft(dt, 15));
+        this.look.lerp(spot.clone().lerp(prey, 0.62).add(new THREE.Vector3(0, 0.35 + up, 0)), soft(dt, 20));
+        const want = spot.clone().lerp(prey, 0.6).addScaledVector(r, 4.9 * big * wide).addScaledVector(f, -0.8 * big * wide).add(new THREE.Vector3(0, 0.9 * big * wide + up * 0.5, 0));
+        this.eye.lerp(this.town.clear(want.setY(Math.max(1.3, want.y))), soft(dt, 20));
+      } else if (trophy) {
+        // Jeszcze pół sekundy na trupa. Za tym, kto odleciał za horyzont, kamera tylko się ogląda.
+        const prey = this.actors[trophy.who]!;
+        this.look.lerp(prey.holder.position, soft(dt, 26));
+        if (prey.off?.end !== 'crush') {
+          const want = prey.holder.position.clone().addScaledVector(trophy.r, 5.2).addScaledVector(trophy.f, -2).add(new THREE.Vector3(0, 1.9, 0));
+          this.eye.lerp(this.town.clear(want.setY(Math.max(1.5, want.y))), soft(dt, 16));
+        }
       } else if (p.how === 'held' && actor.doll && state.players[p.tow]) {
         const by = state.players[p.tow]!;
-        const flat = Math.hypot(by.ax, by.ay) || 1;
-        const [f, r] = [new THREE.Vector3(by.ax / flat, 0, -by.ay / flat), new THREE.Vector3(by.ay / flat, 0, by.ax / flat)];
+        const { f, r } = sides(by);
         this.look.lerp(spot.clone().addScaledVector(f, -0.8), soft(dt, 16));
         if (by.end >= 0) this.eye.lerp(this.town.clear(beside(ENDS[by.end]!.key, spot, f, r)), soft(dt, 13));
       } else if (p.how === 'drop') {

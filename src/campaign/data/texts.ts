@@ -157,7 +157,6 @@ export const orderText = (...order: Parameters<typeof orderWords>): string => or
 /** Jedno zdanie na kartę minigry. Dokładne zasady są na odwrocie zdjęcia. */
 export const PITCH: Readonly<Record<MinigameKey, string>> = {
   'one-bullet': 'Każdy ma jeden nabój. Trafisz, to masz punkt i cudzą czapkę. Za prowadzącego są trzy.',
-  downhill: 'Zjazd na wózkach bez hamulców. Nie podoba Ci się Twój? Wystrzel się z fotela i weź cudzy.',
   swap: 'Bijatyka, w której rzut czapką zamienia Was ciałami. Zostaw mu swoje siniaki.',
   loop: 'Noś skrzynie na swoją paletę. W każdej zmianie robią to z Tobą Twoje kopie.',
   parade: 'Udawaj rekruta i rób to, co każe tablica. Kto się pomyli, ten się wyda.',
@@ -181,7 +180,6 @@ export const PITCH: Readonly<Record<MinigameKey, string>> = {
   heroes: 'Załóż pelerynę z zasłony i przebij kogoś przez pół miasta.',
   scrap: 'Złóż auto ze złomu, a potem zrób złom z cudzych.',
   submarine: 'Okręt przecieka. Łataj kapciem, a wodę pompuj sąsiadowi.',
-  golf: 'Z armaty prosto do dołka. Pociskiem jesteś Ty.',
   nail: 'Szeregowy puszcza gwóźdź, a Ty walisz pierwszy. Uważaj na jego palce.',
   junk: 'Przebierz się za beczkę i wynieś oknem spirytus. Strażnicy pilnują ze śrutówkami.',
 };

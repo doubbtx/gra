@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 3–16 znajomych (najczęściej 5–8), w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a za wygrane pieniądze każdy rozwija na wspólnej mapie własne państwo: buduje, zbroi się i napada na resztę. Nazwa „gra” jest robocza.
 
-**Stan:** działa cała pętla, dla jednego człowieka z botami i dla znajomych w pokoju: losuje się minigra, wszyscy grają, za miejsca są pieniądze, a potem każdy po cichu wydaje trzy rozkazy i cała mapa rusza naraz. Jest 28 minigier.
+**Stan:** działa cała pętla, dla jednego człowieka z botami i dla znajomych w pokoju: losuje się minigra, wszyscy grają, za miejsca są pieniądze, a potem każdy po cichu wydaje trzy rozkazy i cała mapa rusza naraz. Jest 26 minigier.
 
 ## Gdzie szukać
 
@@ -24,7 +24,6 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | Katalog i strona | Nazwa | Co się w niej robi |
 |---|---|---|
 | `one-bullet` | Jeden nabój | Strzelanka z pierwszej osoby. Kod jest w `src/data`, `src/sim` i `src/ui`, a opis w `src/sim/CLAUDE.md` |
-| `downhill` | Na pełnej petardzie | Zjazd na wózkach bez hamulców i kradzież cudzych foteli |
 | `swap` | Zamiana | Bijatyka, w której rzut czapką zamienia ciałami |
 | `loop` | Pętla | Noszenie skrzyń razem z własnymi kopiami |
 | `parade` | Kto tu jest człowiekiem | Udawanie rekruta na defiladzie |
@@ -48,7 +47,6 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `planes` | Dwupłatowce | Walka samolotów |
 | `heroes` | Nadgenerałowie | Bijatyka superbohaterów w mieście, które się rozpada |
 | `nail` | Ostatni gwóźdź | Refleks: uderzyć młotkiem, gdy szeregowy puści gwóźdź |
-| `golf` | Golf armatni | Wystrzeliwanie generała do dołka z uwzględnieniem wiatru |
 | `scrap` | Wojna złomów | Składanie auta z części i bitwa zza kierownicy |
 | `submarine` | Okręt podwodny | Łatanie dziur i pompowanie wody sąsiadowi |
 

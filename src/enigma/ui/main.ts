@@ -118,7 +118,7 @@ export const openEnigma: OpenMinigame = (stage) => {
 
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
-    sound.unlock(cast);
+    sound.unlock(cast, human);
     announcer.say('start', 'enigma');
     mode = 'play';
     controls.active = true;

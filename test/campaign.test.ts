@@ -707,7 +707,7 @@ test('minigry nie wracają, dopóki nie zagracie we wszystkie, a najpierw jest p
     assert.equal(new Set(first).size, first.length, `ziarno ${seed}: ${first}`);
     for (const id of drawn) if (MINIGAMES[id]!.kind === 'shooting') seconds.add(MINIGAMES[id]!.key);
   }
-  assert.deepEqual([...seconds].sort(), ['golf', 'one-bullet', 'snipers'], 'losowanie uwzględnia wszystkie gry strzeleckie');
+  assert.deepEqual([...seconds].sort(), ['one-bullet', 'snipers'], 'losowanie uwzględnia wszystkie gry strzeleckie');
 });
 
 test('każda minigra wypada mniej więcej tak samo często, także z rodzaju, który ma ich kilka', () => {

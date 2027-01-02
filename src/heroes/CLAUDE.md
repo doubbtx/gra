@@ -8,8 +8,8 @@ Bijatyka superbohaterów w miasteczku, które się rozpada. Wszystko jest w metr
 - **Oddech** (`mercy`): po wstaniu przez 0,9 s nikt go nie ruszy, chyba że sam zaatakuje. **Odwet** (`foe`): pokonanie tego, kto ostatnio pokonał Ciebie, daje punkt więcej.
 - **Czytelność** (`ui/hud.ts` i wspólne `src/ui/duel.ts`): imię ma tylko ten, w kogo poleci cios, z kim się bijesz i na kim masz odwet. Reszta jest przygaszona, a dalej niż 30 m zostaje pasek życia. Cudze dalekie bójki mają mniejsze efekty (`share` w `ui/world.ts`) i ciszej grają.
 - **Chwyt** (`sim/grapple.ts`, klawisz F): doskok jak przy ciosie, tylko `blow` ma wartość `GRAB`. Złapany (`held`) wisi najwyżej sekundę tam, gdzie patrzy łapiący, a potem tam leci. Zryw albo Cofnięcie wyrywa, a cios z boku przerywa. Chwyt przegrywa ze zwykłym ciosem i wygrywa z ładowaniem mocnego.
-- **Wykończenia** (`data/ends.ts`, jest ich czternaście): tylko z bliska i tylko na kimś, komu zostało najwyżej 25% sił. Które to będzie, zależy od tego, czym się bije i z której strony (`endOf` w `sim/heroes.ts`, reszta w `grapple.ts` i `powers.ts`). Trwa najwyżej 0,7 s. Bijący stoi wtedy w miejscu, a trafiony puszcza, i ofiara jest przez chwilę nietykalna (`finish.spare`). Punkty jak za zwykłe pokonanie.
-- **Widok wykończeń** jest w `ui/ends.ts`: `Doll` tnie bryłę generała na części, `DURING` i `AFTER` to ruch w trakcie i po, `BEATS` dźwięki, a `ANGLES` kamera ofiary. Kamera bijącego odjeżdża w bok (`isFinishing` w `ui/world.ts`), bo inaczej zasłaniał sobie wszystko plecami. Nowe wykończenie to wpis w `data/ends.ts` i w tych trzech tabelach.
+- **Wykończenia** (`data/ends.ts`, jest ich czternaście): tylko z bliska i tylko na kimś, komu zostało najwyżej 25% sił. Które to będzie, zależy od tego, czym się bije i z której strony (`endOf` w `sim/heroes.ts`, reszta w `grapple.ts` i `powers.ts`). Trwa od pół sekundy do sekundy, bo krótsze były „bardzo niewidoczne”. Bijący stoi wtedy w miejscu, a trafiony puszcza, i ofiara jest przez chwilę nietykalna (`finish.spare`). Po udanym bijący ma jeszcze pół sekundy spokoju (`finish.gloat`), żeby się napatrzyć. Punkty jak za zwykłe pokonanie.
+- **Widok wykończeń** jest w `ui/ends.ts`: `Doll` tnie bryłę generała na części, `DURING` i `AFTER` to ruch w trakcie i po, `BEATS` dźwięki, a `ANGLES` kamera ofiary. Kamera bijącego staje z boku, pięć metrów od nich (`isFinishing` i `trophy` w `ui/world.ts`), bo inaczej zasłaniał sobie wszystko plecami, a z daleka nic nie było widać. Z ekranu znika wtedy wszystko oprócz dwóch pasów jak w kinie (`cine`), a żółta klatka błyska na początku, nie w chwili ciosu. Nowe wykończenie to wpis w `data/ends.ts` i w tych trzech tabelach.
 - **Moce** są w `data/powers.ts` (tekst na okładkę, haczyk i odnowienie) i `sim/powers.ts`. Jest ich piętnaście, po pięć na gatunek. Losuje się po jednej z każdego, a w drugiej połowie żadna się nie powtarza. Które działają przez jakiś czas, mówi `has`, a ile trwają, `LASTS` w `ui/hud.ts`. Nowa moc potrzebuje: wpisu tam, znaku w `ui/icons.ts`, odgałęzienia w `sim/bots.ts` i testu.
 - **Gatunki** (`KINDS` w `data/powers.ts`, liczby w `RULES.kinds`): Osiłek bije mocniej i lata wolniej, Śmigacz odwrotnie, a Kombinator najmocniej bije w plecy. Gatunek wynika z wybranej mocy, więc nie ma osobnego wyboru. Każdy ma swój strój (`kitModels` w `ui/costume.ts`), szerokość peleryny (`CAPES`) i własny trzeci cios: obie pięści z góry, kopniak albo główka.
 - **Krew i części** są w `ui/gore.ts`: plamy na jezdni i na ścianach (znikają razem ze ścianą), lecące ręce, buty, kiełbasy i sztuczne szczęki oraz rany w trzech stopniach, zależnie od sił. To tylko widok, zasady o tym nie wiedzą.
@@ -29,11 +29,15 @@ Bijatyka superbohaterów w miasteczku, które się rozpada. Wszystko jest w metr
 - 1 stycznia: „frajda jest, chaos trochę potrzebny, ale na razie mam wrażenie, jakby był jeden wielki chaos”, „to nawet nie chodzi o te boty”. Stąd oddech, odwet i porządek w podpisach. Maszyn, wybuchów i walących się domów nie ubyło.
 - Bez dymków i bez napisów przy biciu. Zostają punkty, na przykład „+3”, i to, ile i od kogo się dostało.
 
+## Dźwięk
+
+2 stycznia autor: „nie brzmi to naturalnie, co się dzieje, tylko takie wymuszone, jakby były za krótkie”. Powody były trzy. Co czwarte nagranie urywało się w pół świstu (naprawia to `ring` w `scripts/pack-effects.ts`, we wszystkich minigrach). Ciosy trwają po 0,2 s, więc teraz każdy to dwie warstwy zagrane wolniej i z pogłosem (`knock` w `ui/sound.ts`). A cudze zamachy z połowy miasta zlewały się w jeden świst, więc słychać tylko te obok.
+
 ## Pomiar
 
 `npm run sim:heroes -- --games 40 --players 8 --first hard`
 
-Ostatnio (1 stycznia, po uporządkowaniu, 44 partie w osiem osób): lepszy gracz wygrywa 58%, każdy pada 4,5 raza na partię i żyje średnio 22 s, a 70% pokonanych kończy się wykończeniem. Odrzuca go co 6,5 s, a po wstaniu obrywa w ciągu sekundy 19% razy (przed oddechem 25%). Trzech naraz celuje w jednego przez 35% czasu, a wcześniej było 56%.
+Ostatnio (1 stycznia, po uporządkowaniu, 44 partie w osiem osób): lepszy gracz wygrywa 58%, każdy pada 4,5 raza na partię i żyje średnio 22 s, a 70% pokonanych kończy się wykończeniem. Po ich wydłużeniu 2 stycznia udaje się trzy czwarte zaczętych (wcześniej 83%), a lepszy gracz wygrywa 53–73%. Odrzuca go co 6,5 s, a po wstaniu obrywa w ciągu sekundy 19% razy (przed oddechem 25%). Trzech naraz celuje w jednego przez 35% czasu, a wcześniej było 56%.
 
 **Do poprawy:** `jabber`, czyli samo klepanie zwykłym ciosem, wygrywa 36%. Wcześniej było 50%. `charger` wygrywał 18%, `coward` 0%, a `plain` 54%.
 

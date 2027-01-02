@@ -3,10 +3,13 @@ import { GENERALS } from '../../data/generals.ts';
 import type { Effect } from '../../ui/effects.ts';
 import type { Figure } from '../../ui/figure.ts';
 import { bake, ball, group, limb, put } from '../../ui/kit.ts';
-import type { EndKey } from '../data/ends.ts';
+import { END, ENDS, type EndKey } from '../data/ends.ts';
 import { holeModel, type Gore } from './gore.ts';
 
 // Jak wygląda każde wykończenie. Zasady znają tylko jego numer i czas.
+
+/** Ile sekund trwa podbródkowy. Głowa leci dalej także po nim. */
+const UPPER = ENDS[END.upper]!.ticks / 60;
 
 const RED = '#c8141f';
 const BONE = '#fbf3df';
@@ -43,12 +46,14 @@ export const BEATS: Record<EndKey, readonly { at: number; sound: Effect; rate?: 
   heart: [{ at: 0.1, sound: 'gore_through' }, { at: 0.35, sound: 'gore_heart' }, { at: 0.6, sound: 'gore_beat' }],
 };
 
+/** Z tak bliska, żeby na ekranie byli tylko oni dwaj. */
+const CLOSE = 0.66;
 /** Skąd ofiara patrzy na własny koniec: w prawo od bijącego, do przodu i w górę od siebie, w metrach. */
 const ANGLES: Partial<Record<EndKey, readonly [right: number, front: number, up: number]>> = {
   upper: [-6.4, -3.6, 1.9], slam: [6, -5, 3.4], lift: [6.4, -4.8, 3], knee: [3.6, 6.6, 1.6], stomp: [5, -5.4, 4], pile: [5, -4.4, 4], twins: [1.5, 7.6, 2.6], rubber: [2, 7.4, 2.2], crush: [8.4, 4, 1.8], heart: [6, -3.4, 2.2],
 };
 export function beside(key: EndKey, { x, y, z }: THREE.Vector3, f: THREE.Vector3, r: THREE.Vector3): THREE.Vector3 {
-  const [right, front, up] = ANGLES[key] ?? [6.4, -4.4, 1.9];
+  const [right, front, up] = (ANGLES[key] ?? [6.4, -4.4, 1.9]).map((far) => far * CLOSE) as [number, number, number];
   const eye = new THREE.Vector3(x, Math.max(1.4, y), z).addScaledVector(r, right).addScaledVector(f, front);
   return eye.setY(eye.y + up);
 }
@@ -242,7 +247,7 @@ export const DURING: Record<EndKey, (s: Scene, t: number, hit: (at: number) => b
       s.stage.star(s.holder.position.clone().add(new THREE.Vector3(0, 1.3, 0)), 2.6);
       spray(s, 1.1, 40, 15);
     }
-    beheaded(s, (t - 0.2) * (20 / 60));
+    beheaded(s, (t - 0.2) * UPPER);
   },
   clap(s, t, hit) {
     const open = 1 - ease(t, 0.12, 0.3);
@@ -418,7 +423,7 @@ export type After = Scene & { v: THREE.Vector3; lying: { at: number }; from: THR
 export const AFTER: Record<EndKey, (s: After, now: number, when: (at: number) => boolean) => void> = {
   gut: (s, now) => topple(s, now, 0),
   upper(s, now) {
-    beheaded(s, now + 0.26);
+    beheaded(s, now + 0.8 * UPPER);
     topple(s, now, 0.95);
   },
   clap(s, now) {

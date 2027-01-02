@@ -25,6 +25,7 @@ export class Sound extends Synth {
   /** Kiedy ostatnio brzęknęło, żeby seria z karabinu nie zagłuszyła reszty. */
   private clinked = -99;
   private readonly cut = new Map<Cause, number>();
+  private tanked = -99;
   private readonly flaming = new Set<number>();
 
   onEvents(events: readonly GameEvent[], human: number, state: ScrapState): void {
@@ -104,6 +105,10 @@ export class Sound extends Synth {
         // Zgniatarka ma własny huk przy uderzeniu, więc tu zostają kręcioła i elektromagnes.
         const machine = machinesOf(state).reduce((a, b) => (gap(b, state.players[e.player]!) < gap(a, state.players[e.player]!) ? b : a));
         if (machine.kind !== PRESS) this.effect(machine.kind === LIFT ? 'scrap_lift_drop' : 'scrap_beam', 0.9 * Math.max(loud, near * 0.6), { pan });
+      }
+      if (e.type === 'hit' && e.tank && tick - this.tanked > 14) {
+        this.tanked = tick;
+        this.effect('scrap_ignite', 0.8 * Math.max(loud, near * 0.5), { pan });
       }
       if (e.type === 'punch') {
         this.effect('scrap_fist', 0.9 * loud, { pan });

@@ -70,14 +70,9 @@ export const NARRATOR_LINES = {
   timeUp: ['Koniec czasu. Łapy przy sobie.', 'Czas minął. Mój też, dwie godziny temu.', 'Koniec. Kto jeszcze strzela, ten zamiata.'],
   /** Odliczanie końca minigry. Kolejność ma znaczenie: pierwsza kwestia to „jeden”. Puszcza je `Synth.count`, a nie Announcer. */
   count: ['Jeden.', 'Dwa.', 'Trzy.', 'Cztery.', 'Pięć.', 'Sześć.', 'Siedem.', 'Osiem.', 'Dziewięć.', 'Dziesięć.'],
-  /** Na pełnej petardzie. */
-  downhill: ['Wózki nie mają hamulców. Mają za to numery inwentarzowe.', 'Zjeżdżamy pojedynczo. Czyli wszyscy naraz, jak zwykle.'],
-  downhillLast: ['Ostatni zjazd. Karetka stoi na dole, żeby nie wracać.', 'Ostatni bieg. Potem zamykam.'],
   submarine: ['Okręt przecieka. Wodę proszę oddawać sąsiadowi.', 'Schodzimy pod wodę. Okna proszę zamknąć.'],
   submarineNext: ['Druga runda. Kto utonął, ten się wytrze i siada.'],
   submarineBomb: ['Bomba głębinowa. Kto ma sucho, ten będzie miał mokro.'],
-  golf: ['Golf. Piłek nie ma, więc panowie wiedzą, co robić.', 'Do armaty wchodzimy nogami. Głowa jeszcze się przyda. Komuś.'],
-  golfLast: ['Ostatni dołek, za podwójne punkty. Krowa jest ubezpieczona.'],
   scrap: ['Auta składamy z tego, co leży. Przegląd ważny do końca ulicy.', 'Prawa jazdy nie sprawdzam. Nie chcę wiedzieć.'],
   scrapRest: ['Przerwa. Można się pozbierać. Także z placu.'],
   scrapPress: ['Ściany ruszyły. Kto nie zdąży, idzie na wagę.'],

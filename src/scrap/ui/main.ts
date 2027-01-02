@@ -3,6 +3,7 @@ import type { OpenMinigame } from '../../game/minigame.ts';
 import { openShell } from '../../game/shell.ts';
 import { portraits } from '../../ui/figure.ts';
 import { clockOf } from '../../ui/panel.ts';
+import { REAR } from '../data/parts.ts';
 import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { SCRAP } from '../sim/online.ts';
@@ -62,7 +63,8 @@ export const openScrap: OpenMinigame = (stage) =>
           for (const e of events) {
             if (e.type === 'hit' && e.by === human && e.player !== human) hud().hit(now);
             if (e.type === 'hit' && e.player === human) hud().blow(e.x, e.y, e.damage, now);
-            if (e.type === 'tear' && e.player === human) panel.tell(TEXTS.lost(slotName(me.car, e.slot)), 'bad');
+            if (e.type === 'tear' && e.player === human) panel.tell(e.slot === REAR ? TEXTS.myTank : TEXTS.lost(slotName(me.car, e.slot)), 'bad');
+            if (e.type === 'tear' && e.by === human && e.slot === REAR && e.player !== human) panel.tell(TEXTS.tank(name(e.player)), 'good');
             if (e.type === 'wreck' && e.by === human) panel.tell(TEXTS.wreck(name(e.player)), 'good');
             if (e.type === 'revenge' && e.player === human) panel.tell(TEXTS.revenge(name(e.whom)), 'good');
             if (e.type === 'wreck' && e.player === human) panel.tell(e.by < 0 ? TEXTS.wrecked : TEXTS.wreckedBy(name(e.by), RULES.points.revenge), 'bad');

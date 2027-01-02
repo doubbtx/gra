@@ -53,20 +53,25 @@ test('Ostatni gwóźdź: ta sama partia dwa razy daje to samo i przeżywa JSON',
   assert.ok(state.tick / 60 < 125, `partia trwa ${state.tick / 60} s`);
 });
 
-test('Ostatni gwóźdź: pierwszy jest zwykły, śruba dopiero po chwili i nigdy dwa takie same pod rząd', () => {
+test('Ostatni gwóźdź: cztery serie po trzy, a śruba siedzi w ostatniej, ale nie na końcu', () => {
+  const seen = new Set<string>();
   for (let seed = 1; seed < 200; seed++) {
     const { plan } = createNail(4, seed);
-    const looks = plan.map(({ kind }) => (kind === 'screw' ? 'plain' : kind));
+    const kinds = plan.map(({ kind }) => kind);
     assert.equal(plan.length, RULES.nails);
-    assert.equal(plan[0]!.kind, 'plain');
-    assert.equal(plan.at(-1)!.kind, 'plain');
-    assert.ok(plan.findIndex(({ kind }) => kind === 'screw') >= 3);
-    looks.forEach((kind, i) => assert.notEqual(kind, looks[i - 1], `ziarno ${seed}`));
+    const series = [0, 1, 2, 3].map((n) => kinds.slice(n * RULES.series, (n + 1) * RULES.series));
+    assert.deepEqual(series[0], ['plain', 'plain', 'plain']);
+    for (const same of series.slice(1, 3)) assert.equal(new Set(same).size, 1, `ziarno ${seed}`);
+    assert.notEqual(series[1]![0], series[2]![0]);
+    seen.add(series[1]![0]!).add(series[2]![0]!);
+    assert.deepEqual([...series[3]!].sort(), ['plain', 'plain', 'screw']);
+    assert.equal(kinds.at(-1), 'plain');
     for (const { wait, fakes, backs, kind } of plan) {
       for (const [at] of fakes) assert.ok(at > 30 && at < wait - 20, 'fałszywy ruch nie może zlać się z puszczeniem');
       if (kind === 'long') for (const [from, to] of backs) assert.ok(from > RULES.long.reach && to < RULES.window.long!);
     }
   }
+  assert.deepEqual([...seen].sort(), ['bent', 'knock', 'long', 'pair']);
 });
 
 test('Ostatni gwóźdź: wygrywa najszybszy, a remis dostaje tyle samo', () => {

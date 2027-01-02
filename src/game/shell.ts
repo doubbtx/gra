@@ -157,7 +157,7 @@ export function openShell<S extends State, I extends Record<string, number | boo
 
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
-    sound.unlock(cast);
+    sound.unlock(cast, human);
     announcer.say(...parts.opening);
     mode = 'play';
     controls.active = true;

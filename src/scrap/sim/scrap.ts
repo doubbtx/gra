@@ -47,6 +47,8 @@ export const fullEnergy = (p: Player): number => (p.car[ENGINE] === BATTERY ? R.
 const battered = (p: Player): number => clamp(1 - p.hp / fullHp(p), 0, 1);
 export const floats = (p: Player): boolean => p.car[CHASSIS] === HOVER;
 export const isIn = (p: Player): boolean => p.how === 'drive';
+/** Tył odpadł i widać bak. */
+export const bare = (p: Player): boolean => p.parts[REAR]! <= 0;
 /** Może jechać i używać broni. */
 export const awake = (state: ScrapState, p: Player): boolean => isIn(p) && state.tick >= p.tipped && state.tick >= p.stun;
 /** Wisi na elektromagnesie albo leci. Nic z ziemi go nie dosięgnie. */
@@ -266,7 +268,9 @@ export function hurt(state: ScrapState, id: number, by: number, damage: number, 
   const hot = cause === 'flame' || cause === 'fire';
   if ((hot || cause === 'prod' || cause === 'coil') && has(p, SIDES, RUBBER)) force *= R.rubber.take;
   if (hot && has(p, ENGINE, MOONSHINE)) force *= R.moonshine.fire;
-  if (slot === REAR) force *= R.rear * (has(p, REAR, PLATE) ? R.plate.rear : 1);
+  const tank = side === REAR && by >= 0 && bare(p);
+  if (tank) force = Math.min(R.tank.most, force * R.tank.more);
+  else if (side === REAR) force *= R.rear * (has(p, REAR, PLATE) ? R.plate.rear : 1);
   const before = p.hp;
   p.hp -= force * body;
   if (by >= 0 && by !== id) {
@@ -277,7 +281,7 @@ export function hurt(state: ScrapState, id: number, by: number, damage: number, 
     if (has(q, SIDES, BASKET) && isIn(q)) q.hp = Math.min(fullHp(q), q.hp + took * R.basket.back);
     q.points += Math.floor(q.dealt / R.points.damage) - scored;
   }
-  if (force >= 1) state.events.push({ type: 'hit', player: id, by, damage: force, cause, x, y });
+  if (force >= 1) state.events.push({ type: 'hit', player: id, by, damage: force, cause, x, y, tank });
   if (p.parts[slot]! > 0) {
     p.parts[slot]! -= force * share;
     if (p.parts[slot]! <= 0) tear(state, id, slot, x, y);
