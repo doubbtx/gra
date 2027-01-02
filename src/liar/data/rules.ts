@@ -11,6 +11,12 @@ export const RULES = {
   chambers: 6,
   /** Cała partia. Rozpoczęte strzelanie zawsze się kończy. */
   playTicks: 10800,
+  /** Od tylu żywych osób siedzi się przy osobnych stołach, najwyżej po `seats`. Co `shiftTicks` dzwoni dzwonek i wszyscy się przesiadają. */
+  apart: 7,
+  seats: 5,
+  shiftTicks: 3600,
+  /** Z tylu losowych układów stołów bierze się ten, w którym najmniej osób trafia na siebie znowu. */
+  tries: 60,
   dealTicks: 96,
   /** Przed nowym rozdaniem tyle leżą odkryte karty z poprzedniego. */
   showTicks: 84,
@@ -21,7 +27,7 @@ export const RULES = {
   napTicks: 150,
   /** Tyle karty lecą na stół. Wcześniej następna osoba nic nie położy. */
   flyTicks: 36,
-  /** Gdy nikt już nie ma kart, tyle można jeszcze sprawdzić ostatnie. */
+  /** Gdy nikt już nie ma kart albo zadzwonił dzwonek, tyle można jeszcze sprawdzić ostatnie. */
   lastTicks: 210,
   check: {
     /** Pierwsza karta się odwraca, a następne co tyle. */
@@ -52,3 +58,6 @@ export function deckOf(players: number): { cooks: number; each: number } {
   while (!cooks || Math.abs(cooks + 3 - players * 0.4) < Math.abs(cooks - players * 0.4)) cooks += 3;
   return { cooks, each: (total - cooks) / 3 };
 }
+
+/** Ile stołów stoi dla tylu żywych osób. */
+export const tablesFor = (living: number): number => (living < RULES.apart ? 1 : Math.ceil(living / RULES.seats));

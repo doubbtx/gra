@@ -17,6 +17,9 @@ const [others, best] = [BOT_SKILLS[values.skill], BOT_SKILLS[first]];
 if (!others || !best) throw new Error(`Nieznany poziom: ${values.skill} albo ${first}`);
 
 let naps = 0;
+let bells = 0;
+/** Ile ticków każdy czeka na własny ruch albo na koniec przesiadki, a ile trwa cała partia. */
+let idle = 0;
 let [wins, place, own, rest, deals, lays, lies, calls, right, deaths, alive, seconds, took, kicks, bare] = Array<number>(15).fill(0) as [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number];
 const sizes = [0, 0, 0, 0];
 const caught = [0, 0, 0, 0];
@@ -26,19 +29,23 @@ for (let g = 0; g < games; g++) {
   const minds = state.players.map((_, id) => createBot(id ? others : best, seed + id * 31 + 5));
   while (state.phase !== 'over') {
     step(state, minds.map((mind, id) => botInput(mind, state, id)));
+    for (const at of state.tables) if (at.phase === 'done') idle += at.seats.length;
     for (const e of state.events) {
-      const last = lastLay(state);
+      if (e.type === 'bell') bells++;
+      const at = state.tables[e.table];
+      if (!at) continue;
+      const last = lastLay(at);
       if (e.type === 'deal') deals++;
       if (e.type === 'lay') {
         lays++;
         sizes[e.count]!++;
         took += last!.took;
-        if (isLie(state, last!)) lies++;
+        if (isLie(at, last!)) lies++;
       }
       if (e.type === 'call') {
         calls++;
         caught[last!.cards.length]!++;
-        if (state.check!.lie) right++;
+        if (at.check!.lie) right++;
       }
       if (e.type === 'shot') deaths++;
       if (e.type === 'nap') naps++;
@@ -59,3 +66,4 @@ console.log(`pierwszy gracz: wygrywa ${percent(wins, games)} (po równo ${percen
 console.log(`partia: ${(seconds / games).toFixed(0)} s, rozdania ${(deals / games).toFixed(1)}, ruchów na osobę ${(lays / games / players).toFixed(1)}, ruch trwa ${(took / lays / 60).toFixed(1)} s, odpada ${(deaths / games).toFixed(1)} osób, zostaje ${(alive / games).toFixed(1)}`);
 console.log(`ruchy: po jednej, dwie, trzy karty ${sizes.slice(1).map((n) => percent(n, lays)).join(', ')}, kłamstwa ${percent(lies, lays)}, sprawdzane ${percent(calls, lays)} (po liczbie kart ${[1, 2, 3].map((k) => percent(caught[k]!, sizes[k]!)).join(', ')}), trafnie ${percent(right, calls)}`);
 console.log(`przespane kolejki na partię ${(naps / games).toFixed(1)}; kopniaki: w rękę ${(kicks / games).toFixed(1)}, w stół ${(bare / games).toFixed(1)}`);
+console.log(`przesiadek na partię ${(bells / games).toFixed(1)}, na resztę stołów czeka się razem ${(idle / games / players / 60).toFixed(1)} s na osobę`);

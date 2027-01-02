@@ -1,10 +1,10 @@
 # Zamach na ministra
 
-Dawny VIP, stąd katalog i klucz `vip`. Minister idzie otworzyć rondo, jedni go pilnują, drudzy próbują go zdjąć. Kto kiedy broni, mówi `guardsIn` w `sim/vip.ts`: cztery rundy, każdy dwa razy po każdej stronie. Liczby są w `data/rules.ts`, a ulica, okna i dachy w `data/square.ts`.
+Dawny VIP, stąd katalog i klucz `vip`. Minister idzie otworzyć rondo, jedni go pilnują, drudzy próbują go zdjąć. Kto kiedy broni, mówi `guardsIn` w `sim/vip.ts`: dwie rundy, każdy raz po każdej stronie. Do 2 stycznia były cztery i gra trwała 5:12, najdłużej ze wszystkich. Liczby są w `data/rules.ts`, a ulica, okna i dachy w `data/square.ts`.
 
 ## Zasady
 
-- **Planowanie** (20 s, potem 14 s): widok z góry i jedno kliknięcie. Zamachowcy widzą dwie trasy (`falseRouteOf` to ta zmyślona), obstawa zna prawdziwą. Obie mają ten sam początek i koniec.
+- **Planowanie** (20 s w obu rundach, bo każdy jest wtedy po nowej stronie): widok z góry i jedno kliknięcie. Zamachowcy widzą dwie trasy (`falseRouteOf` to ta zmyślona), obstawa zna prawdziwą. Obie mają ten sam początek i koniec.
 - **Zamachowiec:** okno (`window`, trzy sekundy mierzenia i wtedy błyszczy luneta), tort z niespodzianką (`bomb`, stoi na trasie, a odpala go pilot) albo pistolet pod gazetą (`gun`, z trzech metrów). Na ulicy może w każdej chwili wejść do kamienicy i zostać strzelcem.
 - **Obstawa:** dach (`roof`, mieszczą się na nich dwie osoby, a w większej ekipie trzy albo cztery), garnitur (`suit`, zasłania sobą, skacze, kładzie ministra na ziemię) albo tajniak (`plain`, trzyma lewy i sprawdza dokumenty). Z dachu można zejść i wejść na inny. Kto wejdzie do kamienicy z bramy, ten łapie wszystkich strzelców w środku, ale oni słyszą kroki i mogą uciec.
 - **Bomba to karton po torcie**, bo taki sam stoi w kilku miejscach na ulicy. Tykanie słychać dopiero z bliska.
@@ -30,4 +30,4 @@ Dawny VIP, stąd katalog i klucz `vip`. Minister idzie otworzyć rondo, jedni go
 
 `--first runner` w ataku zawsze biega, `lazy` w obronie nic nie robi, `mad` w garniturze skacze na każdego, `peaceful` nie strzela i nie odpala, `hasty` strzela bez mierzenia, a `idle` nie robi nic. `--role roof` (albo inna) zawsze bierze tę rolę.
 
-Ostatni wynik: lepszy bot wygrywa 47% w osiem osób, 56% w pięć i 32% w czternaście. Partia trwa 5 minut, spacer 56 s, a minister dostaje 2,8 raza na cztery możliwe. Obrona ma 5,1, a atak 5,0 punktu na osobę i rundę (w pięć osób 4,5 i 6,3, w czternaście 5,6 i 4,6). `lazy`, `mad`, `peaceful` i `hasty` wygrywają najwyżej 2%, za to `runner` 16%, czyli tyle co wszyscy: boty słabo pilnują biegnących. Energetyk daje 19% wygranych zamiast 13%.
+Ostatni wynik, 2 stycznia, po przejściu na dwie rundy: partia trwa 2:42, a w czternaście osób 3:23. Lepszy bot wygrywa 32% w osiem osób, 37% w pięć i 31% w czternaście (wcześniej, przy czterech rundach, 47%, 56% i 32%): mniej rund to więcej przypadku. Minister dostaje około 3 razy na cztery możliwe. `lazy` nie wygrywa nigdy, a `runner` 8%. Energetyk dawał przy czterech rundach 19% wygranych zamiast 13%.

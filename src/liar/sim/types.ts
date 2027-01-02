@@ -46,7 +46,8 @@ export type Player = {
 
 export type Check = { by: number; on: number; lie: boolean; loser: number; dead: boolean };
 
-export type GameEvent =
+/** Każde zdarzenie mówi, przy którym stole się stało. -1 to zdarzenie dla wszystkich. */
+export type GameEvent = { table: number } & (
   | { type: 'start' }
   | { type: 'deal' }
   | { type: 'touch'; player: number }
@@ -61,28 +62,53 @@ export type GameEvent =
   | { type: 'kick'; player: number; on: number; hand: boolean }
   | { type: 'nap'; player: number }
   | { type: 'doubt'; player: number; on: boolean }
+  /** Policzone rozdanie: karty są w `past` tego stołu. */
+  | { type: 'settle' }
+  /** Dzwonek na przesiadkę, a potem nowe miejsca. */
+  | { type: 'bell' }
+  | { type: 'seats' }
   | { type: 'last' }
-  | { type: 'over' };
+  | { type: 'over' }
+);
 
-export type LiarState = {
-  tick: number;
-  phase: 'deal' | 'turn' | 'check' | 'over';
+/** Jeden stół. Każdy gra własne rozdania i własnym tempem. */
+export type Table = {
+  /** Kto przy nim siedzi, w kolejności ruchów. */
+  seats: number[];
+  /** `done` to koniec kart przed przesiadką: leżą odkryte i czeka się na resztę stołów. */
+  phase: 'deal' | 'turn' | 'check' | 'done';
   phaseAt: number;
   phaseEndsAt: number;
-  endsAt: number;
-  events: GameEvent[];
-  rng: number;
   deal: number;
   /** O jakim stopniu teraz mówią wszyscy. */
   rank: number;
   /** Ile kart jest w tym rozdaniu i ile z nich pasuje. */
   deck: number;
   good: number;
-  /** Czyj ruch. -1, gdy nikt już nie ma kart. */
+  /** Czyj ruch. -1, gdy nikt już nie ma kart albo zadzwonił dzwonek. */
   turn: number;
   pile: Lay[];
   /** Poprzednie rozdanie: karty odkrywa się dopiero po nim i wtedy widać, kto kłamał. `gains` to punkty każdego za to rozdanie. */
   past: { rank: number; pile: Lay[]; gains: number[] } | null;
   check: Check | null;
+};
+
+export type LiarState = {
+  tick: number;
+  phase: 'play' | 'over';
+  /** To samo co `endsAt`, tylko pod nazwą, której szuka sieć. */
+  phaseEndsAt: number;
+  endsAt: number;
+  events: GameEvent[];
+  rng: number;
+  /** Kiedy zadzwoni dzwonek i czy już zadzwonił, więc stoły tylko kończą, co zaczęły. */
+  bellAt: number;
+  closing: boolean;
+  tables: Table[];
+  /** Kto przy którym stole siedział w kolejnych częściach partii. */
+  seated: number[][];
   players: Player[];
 };
+
+/** To, co widać od jednego stołu. Czytają to boty, widok i napisy. */
+export type Seen = Omit<Table, 'phase'> & Pick<LiarState, 'tick' | 'endsAt' | 'bellAt' | 'closing' | 'players'> & { phase: Table['phase'] | 'over' };

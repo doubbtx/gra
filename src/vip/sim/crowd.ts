@@ -1,7 +1,7 @@
 import { nextRandom } from '../../sim/rng.ts';
 import type { Vec } from '../../sim/types.ts';
 import { LOOKS } from '../data/look.ts';
-import { planOf, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { ROUTE_COUNT, SQUARE, STREETS, streetOf, type Street } from '../data/square.ts';
 import type { VipState } from './types.ts';
 
@@ -85,9 +85,9 @@ const GLANCE = 12;
 
 function makeCrowd(seed: number, round: number, route: Route, street: Street): Way[] {
   const holder = { rng: (seed ^ Math.imul(round + 1, 0x9e3779b1)) | 0 };
-  const plan = planOf(round);
+  const plan = RULES.planTicks;
   // Tyle ticków trwa runda razem z wybieraniem miejsca, z zapasem.
-  const longest = planOf(0) + street.playTicks + RULES.tallyTicks;
+  const longest = RULES.planTicks + street.playTicks + RULES.tallyTicks;
   for (let i = 0; i < 4; i++) nextRandom(holder);
   const random = () => nextRandom(holder);
   const between = (low: number, high: number) => low + (high - low) * random();
@@ -166,7 +166,7 @@ export type Person = Vec & { dirX: number; dirY: number; walking: boolean; runni
 const PUSH = { from: 1.25, to: 2.3 };
 
 /** Ile ticków minęło w tej rundzie, licząc od wybierania miejsc. */
-export const roundTick = (state: Pick<VipState, 'tick' | 'phase' | 'phaseAt' | 'round'>): number => (state.phase === 'countdown' ? 0 : state.phase === 'plan' ? state.tick - state.phaseAt : planOf(state.round) + state.tick - state.phaseAt);
+export const roundTick = (state: Pick<VipState, 'tick' | 'phase' | 'phaseAt' | 'round'>): number => (state.phase === 'countdown' ? 0 : state.phase === 'plan' ? state.tick - state.phaseAt : RULES.planTicks + state.tick - state.phaseAt);
 
 /** Gdzie jest ktoś z tłumu o tej godzinie. `clock` może być ułamkiem, żeby obraz był płynny. */
 export function personAt(state: VipState, who: number, clock: number, minister: Vec | null): Person {

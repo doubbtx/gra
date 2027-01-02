@@ -4,10 +4,11 @@ const s = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);
 /** Zasady Zamachu. Odległości są w metrach, a prędkości w metrach na sekundę. */
 export const RULES = {
   maxPlayers: 16,
-  rounds: 4,
+  /** Każdy raz broni i raz atakuje. */
+  rounds: 2,
   countdownTicks: s(3),
-  /** Tyle jest na wybranie miejsca i roli. Za pierwszym razem trzeba jeszcze przeczytać, co jest co. */
-  planTicks: [s(20), s(14)],
+  /** Tyle jest na wybranie miejsca i roli. Za każdym razem po nowej stronie, więc trzeba jeszcze przeczytać, co jest co. */
+  planTicks: s(20),
   tallyTicks: s(5.5),
   /** Atak nie może zacząć bliżej ministra niż tyle metrów. */
   startGap: 9,
@@ -114,9 +115,6 @@ export const RULES = {
   /** `hit` dostaje ten, kto trafił ministra, a `team` reszta zamachowców. `wanted` to złapanie tego z własnego listu, a `reach` minister przy wstędze. */
   points: { hit: 4, team: 1, wanted: 3, caught: 1, shot: 4, saved: 3, bomb: 1, reach: 1, clean: 2, guard: 1, wrong: -1, civil: -3, stray: -1 },
 } as const;
-
-/** Ile trwa planowanie w tej rundzie. */
-export const planOf = (round: number): number => RULES.planTicks[round ? 1 : 0]!;
 
 /** Od tylu osób ulica jest dłuższa i chodzi po niej więcej ludzi. */
 export const MANY = 9;

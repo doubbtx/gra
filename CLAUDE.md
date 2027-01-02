@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 3–16 znajomych (najczęściej 5–8), w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a za wygrane pieniądze każdy rozwija na wspólnej mapie własne państwo: buduje, zbroi się i napada na resztę. Nazwa „gra” jest robocza.
 
-**Stan:** działa cała pętla, dla jednego człowieka z botami i dla znajomych w pokoju: losuje się minigra, wszyscy grają, za miejsca są pieniądze, a potem każdy po cichu wydaje trzy rozkazy i cała mapa rusza naraz. Są 32 minigry.
+**Stan:** działa cała pętla, dla jednego człowieka z botami i dla znajomych w pokoju: losuje się minigra, wszyscy grają, za miejsca są pieniądze, a potem każdy po cichu wydaje trzy rozkazy i cała mapa rusza naraz. Są 31 minigry.
 
 ## Gdzie szukać
 
@@ -39,7 +39,6 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `assembly` | Składanie broni | Kto pierwszy złoży, ten strzela |
 | `vip` | Zamach na ministra | Jedni go pilnują, drudzy zdejmują z okna, bombą albo z bliska |
 | `workshop` | Warsztat | Składanie pojazdu z kradzieżą części |
-| `airdrop` | Desant | Kto najniżej otworzy spadochron |
 | `auction` | Przetarg | Pakowanie skrzyń, kłamanie na etykiecie i licytowanie cudzych |
 | `corporal` | Kapral patrzy | Nocne skradanie po skrzynki |
 | `junk` | Chowany w graty | Prop hunt: graty wynoszą łup oknem, dwie osoby pilnują |

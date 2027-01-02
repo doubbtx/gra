@@ -1,7 +1,7 @@
 export const TEXTS = {
   title: 'Łopatą w łeb',
   lead: 'Siedzicie w okopie. Im dłużej trzymasz głowę na wierzchu, tym szybciej lecą punkty, ale liczą się dopiero schowane.',
-  scoring: 'Kto dostanie łopatą, oddaje całą pulę temu, kto bił. Kto machnie w pustą dziurę, stoi chwilę na widoku.',
+  scoring: 'Kto dostanie łopatą, oddaje całą pulę temu, kto bił. Kto przed nią ucieknie, gubi połowę. Po pudle stoisz na widoku.',
   controls: [
     { keys: ['Spacja'], text: 'trzymasz: głowa na wierzchu i lecą punkty. Puszczasz: chowasz się razem z nimi' },
     { keys: ['Mysz'], text: 'wybierasz dziurę' },
@@ -13,9 +13,12 @@ export const TEXTS = {
   hints: {
     peek: 'Trzymaj spację, żeby wystawić głowę',
     hide: 'Puść spację, żeby schować punkty',
-    hit: 'Kliknij generała z dużą pulą',
+    hit: 'Kliknij generała z żółtą pulą. Nawet jak ucieknie, zgubi połowę',
   },
   banked: (n: number) => `Schowane +${n}`,
+  dropped: (n: number, lost: number) => `+${n}, zgubione ${lost}`,
+  scoop: (n: number) => `Zgubione punkty! +${n}`,
+  scooped: (who: string, n: number) => `${who} zbiera Twoje ${n}`,
   hit: (n: number) => `Trafienie! +${n}`,
   bonk: (n: number) => (n ? `Łopatą w łeb! −${n}` : 'Łopatą w łeb!'),
   miss: 'Pusta dziura',

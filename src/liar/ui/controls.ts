@@ -1,6 +1,6 @@
 import { RULES } from '../data/rules.ts';
 import { canCall, canLay } from '../sim/liar.ts';
-import type { LiarState } from '../sim/types.ts';
+import type { Seen } from '../sim/types.ts';
 
 type Spot = { x: number; y: number };
 
@@ -64,7 +64,7 @@ export class Controls {
   }
 
   /** Rozkaz na ten tick. Enter wciśnięty chwilę za wcześnie czeka, aż będzie można położyć. */
-  take(state: LiarState, human: number): { touch: number; over: number; lay: boolean; call: boolean; at: Spot | null } {
+  take(state: Seen, human: number): { touch: number; over: number; lay: boolean; call: boolean; at: Spot | null } {
     const me = state.players[human]!;
     if (state.phase === 'deal' || state.tick < me.numb) this.chosen = [];
     this.chosen = this.chosen.filter((slot) => (me.hand[slot] ?? -1) >= 0);

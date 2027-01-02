@@ -1,7 +1,7 @@
 // Rozgrywa Łopatą w łeb samymi botami bez przeglądarki i wypisuje, jak wygląda.
 // Użycie: node scripts/simulate-lopata.ts --games 200 --players 8 --skill normal --seed 1
 // Z --first hard pierwszy gracz jest lepszy od reszty. Tak mierzymy, ile znaczą umiejętności.
-// --first idle nic nie robi, camper tylko bije, greedy trzyma głowę do oporu, tapper wygląda na moment, basher wali bez przerwy, a saint nikogo nie bije.
+// --first idle nic nie robi, camper tylko bije, greedy trzyma głowę do oporu, tapper wygląda na moment, basher wali bez przerwy, saint nikogo nie bije, a wild bije każdego, kto wystaje.
 import { parseArgs } from 'node:util';
 import { BOT_SKILLS } from '../src/lopata/data/bots.ts';
 import { botInput, createBot } from '../src/lopata/sim/bots.ts';
@@ -51,5 +51,5 @@ const share = (part: number, whole: number) => `${((100 * part) / Math.max(1, wh
 const each = (n = 0) => (n / games / players).toFixed(1);
 console.log(`${games} gier, ${players} graczy, poziom ${values.skill}, pierwszy gracz ${first}`);
 console.log(`pierwszy gracz: wygrywa ${share(wins, games)} (po równo ${share(1, players)}), średnie miejsce ${(place / games).toFixed(2)}, punkty: najlepszy ${(top / games).toFixed(0)}, średnio ${(mean / games).toFixed(0)}, ostatni ${(lowest / games).toFixed(0)}`);
-console.log(`na osobę: schowane pule ${each(count.bank)} (średnio po ${(banked / (count.bank ?? 1)).toFixed(0)}, rekord partii ${(biggest / games).toFixed(0)}), machnięcia ${each(count.swing)}, trafienia ${each(count.bonk)}, pudła ${each(count.miss)}, nabrani na hełm ${each(count.fooled)} z ${each(count.decoy)}`);
+console.log(`na osobę: schowane pule ${each(count.bank)} (średnio po ${(banked / (count.bank ?? 1)).toFixed(0)}, rekord partii ${(biggest / games).toFixed(0)}), machnięcia ${each(count.swing)}, trafienia ${each(count.bonk)}, zebrane po ucieczce ${each(count.scoop)}, pudła ${each(count.miss)}, nabrani na hełm ${each(count.fooled)} z ${each(count.decoy)}`);
 console.log(`punkty z puli ${share(banked, banked + stolen)}, z bicia ${share(stolen, banked + stolen)}; z gwiazdkami ${share(stunned, games * players * 6600)} czasu, na widoku z pulą ${share(peeking, games * players * 6600)}; prowadzący przed końcówką przegrywa w ${share(swaps, games)} partii`);

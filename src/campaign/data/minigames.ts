@@ -1,6 +1,5 @@
 import { TEXTS as ONE_BULLET } from '../../data/texts.ts';
 import { TEXTS as AUCTION } from '../../auction/data/texts.ts';
-import { TEXTS as AIRDROP } from '../../airdrop/data/texts.ts';
 import { TEXTS as ASSEMBLY } from '../../assembly/data/texts.ts';
 import { TEXTS as DICTATION } from '../../dictation/data/texts.ts';
 import { TEXTS as CORPORAL } from '../../corporal/data/texts.ts';
@@ -31,10 +30,10 @@ import { TEXTS as SWAP } from '../../swap/data/texts.ts';
 import { TEXTS as VIP } from '../../vip/data/texts.ts';
 import { TEXTS as WORKSHOP } from '../../workshop/data/texts.ts';
 
-export type MinigameKey = 'one-bullet' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'airdrop' | 'auction' | 'corporal' | 'bomb' | 'planes' | 'junk' | 'liar' | 'heroes' | 'nail' | 'scrap' | 'submarine' | 'handcar' | 'fog' | 'palant' | 'szlaban' | 'poczta' | 'lopata';
+export type MinigameKey = 'one-bullet' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'auction' | 'corporal' | 'bomb' | 'planes' | 'junk' | 'liar' | 'heroes' | 'nail' | 'scrap' | 'submarine' | 'handcar' | 'fog' | 'palant' | 'szlaban' | 'poczta' | 'lopata';
 
 /** Czego minigra wymaga. Losowanie najpierw daje po jednej z każdego rodzaju, żeby każdy trafił na coś dla siebie. */
-export type Kind = 'shooting' | 'driving' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs' | 'bluffing' | 'puzzling' | 'handling' | 'teaming' | 'fixing' | 'daring' | 'dealing' | 'sneaking' | 'reading' | 'flying' | 'hiding' | 'smashing' | 'building' | 'reacting' | 'sinking' | 'chasing' | 'listening' | 'batting' | 'jumping' | 'sorting' | 'nerves';
+export type Kind = 'shooting' | 'driving' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs' | 'bluffing' | 'puzzling' | 'handling' | 'teaming' | 'fixing' | 'dealing' | 'sneaking' | 'reading' | 'flying' | 'hiding' | 'smashing' | 'building' | 'reacting' | 'sinking' | 'chasing' | 'listening' | 'batting' | 'jumping' | 'sorting' | 'nerves';
 
 type Entry = { key: MinigameKey; kind: Kind; name: string; how: string; controls: readonly { keys: readonly string[]; text: string }[] };
 
@@ -55,7 +54,6 @@ export const MINIGAMES: readonly Entry[] = [
   { key: 'assembly', kind: 'handling', name: ASSEMBLY.title, how: `${ASSEMBLY.lead} ${ASSEMBLY.scoring}`, controls: ASSEMBLY.controls },
   { key: 'vip', kind: 'teaming', name: VIP.title, how: `${VIP.lead} ${VIP.scoring}`, controls: VIP.controls },
   { key: 'workshop', kind: 'fixing', name: WORKSHOP.title, how: `${WORKSHOP.lead} ${WORKSHOP.scoring}`, controls: WORKSHOP.controls },
-  { key: 'airdrop', kind: 'daring', name: AIRDROP.title, how: `${AIRDROP.lead} ${AIRDROP.scoring}`, controls: AIRDROP.controls },
   { key: 'auction', kind: 'dealing', name: AUCTION.title, how: `${AUCTION.lead} ${AUCTION.scoring}`, controls: AUCTION.controls },
   { key: 'corporal', kind: 'sneaking', name: CORPORAL.title, how: `${CORPORAL.lead} ${CORPORAL.scoring}`, controls: CORPORAL.controls },
   { key: 'liar', kind: 'bluffing', name: LIAR.title, how: LIAR.lead, controls: LIAR.controls },

@@ -35,7 +35,6 @@ export const FITS: Readonly<Record<MinigameKey, readonly Exclude<Twist, 'double'
   assembly: ['fast'],
   vip: ['fast'],
   workshop: ['fast', 'drunk', 'mirror', 'wet', 'dark'],
-  airdrop: ['fast', 'drunk', 'mirror'],
   auction: [],
   corporal: ['fast', 'drunk', 'mirror', 'wet', 'heads'],
   liar: [],

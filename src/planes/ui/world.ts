@@ -1,14 +1,13 @@
 import * as THREE from 'three';
-import { landscape } from '../../airdrop/ui/ground.ts';
-import { flatMesh } from '../../airdrop/ui/ground.ts';
-import { puffGeometry } from '../../airdrop/ui/models.ts';
 import type { Look } from '../../game/shell.ts';
 import { Art, Figure } from '../../ui/figure.ts';
+import { puffGeometry } from '../../ui/kit.ts';
 import { Quality } from '../../ui/quality.ts';
 import { ENGINE, LEFT, RIGHT, RULES, skyFor, type Sky } from '../data/rules.ts';
 import { axesOf, isHidden, isRolling, skyOf, type Vec } from '../sim/planes.ts';
 import type { GameEvent, Player, PlanesState } from '../sim/types.ts';
 import { airfield } from './airfield.ts';
+import { flatMesh, landscape } from './ground.ts';
 import { balloonModel, cableModel, cloudModel, gateModel, planeModel, rimModel, type PlaneModel } from './models.ts';
 
 export type Spot = { x: number; y: number; seen: boolean; ahead: boolean };

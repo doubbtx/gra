@@ -1,10 +1,9 @@
 import * as THREE from 'three';
-import { puffGeometry } from '../../airdrop/ui/models.ts';
 import { GENERALS } from '../../data/generals.ts';
 import type { Look } from '../../game/shell.ts';
 import { burstModel, fistModel } from '../../swap/ui/models.ts';
 import { Art, Figure } from '../../ui/figure.ts';
-import { bake, ball, box, group, limb, put } from '../../ui/kit.ts';
+import { bake, ball, box, group, limb, puffGeometry, put } from '../../ui/kit.ts';
 import { Quality } from '../../ui/quality.ts';
 import { END, ENDS, type EndKey } from '../data/ends.ts';
 import { ARMS, BALL, BLINK, CLAP, FIST, GIANT, LASER, REGROW, REWIND, TWINS } from '../data/powers.ts';

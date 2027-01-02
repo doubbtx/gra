@@ -8,7 +8,8 @@ import { cheer, type Hands } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
 import { LOOK, TABLE } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
-import type { GameEvent, LiarState } from '../sim/types.ts';
+import { seenBy } from '../sim/liar.ts';
+import type { GameEvent, LiarState, Seen } from '../sim/types.ts';
 import { type CardArt, drawCards } from './cards.ts';
 import { flashModel, gunModel, lampModel, roomModel, smokeModel, tableModel } from './models.ts';
 
@@ -61,7 +62,12 @@ export class World {
   private readonly gun = gunModel();
   private readonly flash = flashModel();
   private readonly smoke = smokeModel();
+  /** Wszyscy poza graczem, a w `men` tylko ci, którzy siedzą teraz z nim przy stole. */
+  private all: (Man | null)[] = [];
   private men: (Man | null)[] = [];
+  private seats: readonly number[] = [];
+  /** Która to przesiadka. Gdy się zmieni, siada się od nowa. */
+  private shift = 0;
   private pieces: Piece[] = [];
   private human = 0;
   private size = { width: 1, height: 1 };
@@ -103,26 +109,43 @@ export class World {
   reset(cast: readonly number[], state: LiarState, human: number): void {
     this.art.refresh();
     this.human = human;
-    for (const man of this.men) if (man) this.scene.remove(man.root, man.hat);
-    for (const { mesh } of this.pieces) this.scene.remove(mesh);
-    const others = cast.length - 1;
-    this.men = cast.map((general, id) => {
+    for (const man of this.all) if (man) this.scene.remove(man.root, man.hat);
+    this.all = cast.map((general, id) => {
       if (id === human) return null;
-      // Kolejka idzie zgodnie z zegarem, więc po graczu kładzie osoba po jego lewej.
-      const k = (id - human + cast.length) % cast.length - 1;
-      const angle = others === 1 ? 0 : (k / (others - 1) - 0.5) * SPREAD * Math.min(1, 0.45 + others * 0.09);
       const root = new THREE.Group();
       const figure = new Figure(this.art, general, false);
       root.add(figure.root);
-      const [x, z] = this.place(angle, TABLE.ring);
-      root.position.set(x, 0, z);
       this.scene.add(root);
       const hat = figure.root.getObjectByName('hat')!.clone();
       hat.visible = false;
       this.scene.add(hat);
-      return { root, figure, hat, angle, turn: 0, lean: 0, toss: 0, jolt: 0, joy: 0, sigh: 0, fall: 0 };
+      return { root, figure, hat, angle: 0, turn: 0, lean: 0, toss: 0, jolt: 0, joy: 0, sigh: 0, fall: 0 };
     });
-    this.pieces = cast.flatMap((_, player) => Array.from({ length: CARDS }, (_, slot): Piece => {
+    this.sit(state);
+  }
+
+  /** Sadza przy stole tych, z którymi gracz teraz gra, i kładzie świeżą talię. */
+  private sit(state: LiarState): void {
+    const { human } = this;
+    const { seats } = seenBy(state, human);
+    this.seats = seats;
+    this.shift = state.seated.length;
+    const others = seats.length - 1;
+    this.men = this.all.map((man, id) => {
+      if (!man) return null;
+      const here = seats.includes(id);
+      man.root.visible = here;
+      man.hat.visible = false;
+      if (!here) return null;
+      // Kolejka idzie zgodnie z zegarem, więc po graczu kładzie osoba po jego lewej.
+      const k = this.turnOf(id) - 1;
+      const angle = others === 1 ? 0 : (k / (others - 1) - 0.5) * SPREAD * Math.min(1, 0.45 + others * 0.09);
+      const [x, z] = this.place(angle, TABLE.ring);
+      man.root.position.set(x, 0, z);
+      return Object.assign(man, { angle, turn: 0, lean: 0, toss: 0, jolt: 0, joy: 0, sigh: 0, fall: state.players[id]!.out ? 1 : 0 });
+    });
+    for (const { mesh } of this.pieces) this.scene.remove(mesh);
+    this.pieces = seats.flatMap((player) => Array.from({ length: CARDS }, (_, slot): Piece => {
       const mesh = new THREE.Mesh(this.cards.blank, this.cards.material);
       mesh.castShadow = true;
       this.scene.add(mesh);
@@ -138,7 +161,12 @@ export class World {
     this.gunAt.set(1.95, TABLE.top, 0.95);
     this.gunTurn = -1.9;
     this.aim.set(0, 1.1, -0.6);
-    for (const [id, p] of state.players.entries()) if (p.out && this.men[id]) this.men[id]!.fall = 1;
+  }
+
+  /** Który z kolei po graczu siedzi ten ktoś. */
+  private turnOf(id: number): number {
+    const { length } = this.seats;
+    return (this.seats.indexOf(id) - this.seats.indexOf(this.human) + length) % length;
   }
 
   private readonly glances = new Glances();
@@ -146,8 +174,10 @@ export class World {
     return [Math.sin(angle) * far * TABLE.wide, -Math.cos(angle) * far];
   }
 
-  onEvents(events: readonly GameEvent[], state: LiarState, human: number): void {
+  onEvents(events: readonly GameEvent[], whole: LiarState, human: number): void {
+    const state = seenBy(whole, this.human);
     for (const e of events) {
+      if (e.table >= 0 && whole.tables[e.table]?.seats !== state.seats) continue;
       if (e.type === 'lay' && this.men[e.player]) {
         this.men[e.player]!.toss = 1;
         this.men[e.player]!.figure.act('reach', state.tick);
@@ -211,7 +241,9 @@ export class World {
     return best;
   }
 
-  render({ state, alpha, time, dt, eye }: Look<LiarState>): void {
+  render({ state: whole, alpha, time, dt, eye }: Look<LiarState>): void {
+    if (this.shift !== whole.seated.length) this.sit(whole);
+    const state = seenBy(whole, this.human);
     const now = state.tick + (state.phase === 'over' ? 0 : alpha);
     this.lights(state, now, dt);
     this.people(state, now, time, dt);
@@ -223,12 +255,12 @@ export class World {
   }
 
   /** Kto teraz jest najważniejszy: przegrany, sprawdzany albo ten, czyj ruch. */
-  private focus(state: LiarState, now: number): number {
+  private focus(state: Seen, now: number): number {
     if (state.phase !== 'check') return state.phase === 'turn' ? state.turn : -1;
     return now - state.phaseAt < RULES.check.verdict ? state.check!.on : state.check!.loser;
   }
 
-  private lights(state: LiarState, now: number, dt: number): void {
+  private lights(state: Seen, now: number, dt: number): void {
     const at = now - state.phaseAt;
     const { dark, shot } = RULES.check;
     const off = state.phase === 'check' && at > dark && at < shot + 34;
@@ -245,7 +277,7 @@ export class World {
     }
   }
 
-  private people(state: LiarState, now: number, time: number, dt: number): void {
+  private people(state: Seen, now: number, time: number, dt: number): void {
     const focus = this.focus(state, now);
     const checking = state.phase === 'check';
     // Wszyscy patrzą na tego, o kogo teraz chodzi. Gracz siedzi tam, gdzie kamera.
@@ -291,10 +323,10 @@ export class World {
   }
 
   /** Ustawia każdą kartę: na stosie, w ręce, na środku stołu albo przewróconą na suknie. */
-  private lay(state: LiarState, now: number, dt: number): void {
+  private lay(state: Seen, now: number, dt: number): void {
     const { past, pile, players, phase } = state;
     const since = now - state.phaseAt;
-    const showing = phase === 'deal' && !!past && since < RULES.showTicks;
+    const showing = !!past && (phase === 'done' || (phase === 'deal' && since < RULES.showTicks));
     const over = phase === 'over';
     // Nowe rozdanie zaczyna się od odkrycia starych kart, więc dopiero potem wracają do talii.
     if (!showing && this.dealt !== state.deal) {
@@ -323,7 +355,7 @@ export class World {
       let hidden = false;
       const man = this.men[player];
       const lay = piece.lay >= 0 ? shown[piece.lay] : undefined;
-      const order = (slot * players.length + ((player - this.human + players.length) % players.length)) * 1.9;
+      const order = (slot * this.seats.length + this.turnOf(player)) * 1.9;
       if (lay) {
         const last = piece.lay === shown.length - 1;
         const side = piece.k - (lay.cards.length - 1) / 2;
@@ -394,7 +426,7 @@ export class World {
   }
 
   /** Rewolwer: zwykle leży z boku, a po wyroku jedzie do przegranego i odwraca się do niego lufą. */
-  private arm(state: LiarState, now: number, time: number, dt: number): void {
+  private arm(state: Seen, now: number, time: number, dt: number): void {
     const { root, drum } = this.gun;
     const at = now - state.phaseAt;
     const { gun, dark, shot } = RULES.check;
@@ -433,7 +465,7 @@ export class World {
     }
   }
 
-  private shoot(state: LiarState, eye: number, now: number, time: number, dt: number): void {
+  private shoot(state: Seen, eye: number, now: number, time: number, dt: number): void {
     const { camera } = this;
     const { width, height } = this.size;
     const out = eye >= 0 && state.players[this.human]!.out;

@@ -119,6 +119,34 @@ test('Fałszywe serduszko daje punkty temu, kto je przykleił, i trzeba na nie c
   assert.equal(state.players[2]!.reach, null);
 });
 
+test('Bomba zabiera też dziesiątą część punktów, ale nie spycha głębiej tego, kto jest na minusie', () => {
+  const state = running();
+  state.players[0]!.points = 200;
+  fetch(state, 0, lay(state, 'bomb', 0.7));
+  assert.equal(state.players[0]!.points, 200 + KINDS.bomb.points - 200 * RULES.blast);
+  state.players[1]!.points = -30;
+  fetch(state, 1, lay(state, 'bomb', 0.7));
+  assert.equal(state.players[1]!.points, -30 + KINDS.bomb.points);
+});
+
+test('Trzy zmiany: każda rusza szybciej niż poprzednia', () => {
+  const state = running();
+  const shift = RULES.time / 3;
+  const paces: number[] = [];
+  let rang = 0;
+  while (state.phase === 'play') {
+    const played = state.tick - state.phaseAt;
+    if (played % shift === shift - 1) paces.push(state.pace);
+    step(state, []);
+    if (state.events.some((e) => e.type === 'shift')) {
+      rang++;
+      assert.equal(state.tick - state.phaseAt, shift);
+    }
+  }
+  assert.equal(rang, 1);
+  assert.ok(paces.length === 3 && paces[1]! > paces[0]! * 1.4 && paces[2]! > paces[0]! * 1.8);
+});
+
 test('Ostatnia dostawa: taśma zawraca i wszystko liczy się podwójnie', () => {
   const state = running();
   while (state.phaseEndsAt - state.tick > RULES.last.from) step(state, []);

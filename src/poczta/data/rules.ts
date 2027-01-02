@@ -4,9 +4,9 @@ export const KINDS = {
   mum: { points: 2, good: true, often: 20 },
   bottle: { points: 4, good: true, often: 17 },
   cash: { points: 7, good: true, often: 6 },
-  bomb: { points: -5, good: false, often: 21 },
-  goose: { points: -2, good: false, often: 9 },
-  bill: { points: -3, good: false, often: 9 },
+  bomb: { points: -10, good: false, often: 21 },
+  goose: { points: -4, good: false, often: 9 },
+  bill: { points: -6, good: false, often: 9 },
 } as const;
 export type Kind = keyof typeof KINDS;
 
@@ -15,15 +15,16 @@ export const RULES = {
   minPlayers: 3,
   maxPlayers: 16,
   ready: 190,
-  time: 105 * 60,
+  /** Trzy zmiany po równo. Ostatnia to `last`. */
+  time: 75 * 60,
   end: 130,
   belt: {
-    /** Ticki na przejechanie całej taśmy na początku i ile razy szybciej jedzie przed samą końcówką. */
-    cross: 420, faster: 1.55,
+    /** Ticki na przejechanie całej taśmy na początku i ile razy szybciej jedzie na początku i na końcu każdej zmiany. */
+    cross: 420, paces: [[1, 1.25], [1.6, 1.95], [2.1, 2.4]] as const,
     /** Rzędy paczek na taśmie przy tylu osobach. */
     lanes: [[6, 3], [11, 4], [99, 5]] as const,
   },
-  /** Tyle paczek na sekundę: tyle zawsze i tyle na osobę. */
+  /** Tyle paczek na sekundę: tyle zawsze i tyle na osobę. Szybsza taśma wozi ich więcej, ale są rzadziej. */
   flow: { base: 0.8, each: 0.31 },
   /** Tu stoi prześwietlarka. Kto weźmie dobrą paczkę wcześniej, w ciemno, dostaje tyle punktów więcej. */
   scan: 0.5,
@@ -34,6 +35,8 @@ export const RULES = {
   },
   /** Ile ticków otrząsa się po paskudztwie. */
   stun: { bomb: 80, goose: 55, bill: 35 },
+  /** Bomba zabiera jeszcze taką część tego, co się już ma. */
+  blast: 0.1,
   streak: {
     /** Od tylu dobrych z rzędu wszystko liczy się razy 2, a potem razy 3. */
     steps: [4, 10],
@@ -41,9 +44,9 @@ export const RULES = {
     fade: 6 * 60,
   },
   /** Fałszywy stempel „od mamy”: co ile, ile leci łapa i ile daje nabrany. */
-  stamp: { first: 240, every: 330, fly: 11, reward: 6 },
+  stamp: { first: 240, every: 330, fly: 11, reward: 10 },
   /** Ostatnia dostawa: taśma rusza w drugą stronę, a wszystko liczy się podwójnie. */
-  last: { from: 20 * 60, stop: 50, times: 2 },
+  last: { from: 25 * 60, stop: 50, times: 2 },
   /** Ile paczek ma na wierzchu wskazówkę, a reszta jest gładka. Im dalej, tym więcej gładkich. */
   plain: [0.1, 0.28],
 } as const;

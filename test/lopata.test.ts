@@ -69,19 +69,50 @@ test('Trafiony traci całą pulę na rzecz bijącego i chwilę siedzi w dziurze'
   assert.ok(isOut(state.players[0]!));
 });
 
-test('Kto zauważy łopatę i się schowa, ratuje pulę, a bijący stoi na widoku', () => {
+test('Kto ucieka przed łopatą z dużą pulą, gubi połowę, a zbiera ją bijący', () => {
   const state = running();
   run(state, 120, [UP]);
   run(state, 1, [UP, hit(0)]);
   run(state, swing.fly - peek.hide - 2, [UP]);
+  const pot = potOf(state, state.players[0]!);
   const all = run(state, peek.hide + 3);
-  assert.ok(all.some((e) => e.type === 'bank' && e.player === 0));
+  const bank = all.find((e) => e.type === 'bank');
+  assert.ok(bank?.type === 'bank' && bank.dropped > 3 && bank.points + bank.dropped >= pot);
+  const scoop = all.find((e) => e.type === 'scoop');
+  assert.ok(scoop?.type === 'scoop' && scoop.player === 1 && scoop.points === bank.dropped);
+  assert.deepEqual(state.players.map((p) => p.points), [bank.points, bank.dropped, 0, 0]);
+  assert.ok(!all.some((e) => e.type === 'miss'));
+  assert.equal(state.players[1]!.openUntil - state.players[1]!.landAt, swing.scoop);
+});
+
+test('Mała pula nic nie gubi, a bijący stoi za pudło na widoku', () => {
+  const state = running();
+  run(state, 60, [UP]);
+  run(state, 1, [UP, hit(0)]);
+  run(state, 12, [UP]);
+  const all = run(state, swing.fly - 11);
+  const bank = all.find((e) => e.type === 'bank');
+  assert.ok(bank?.type === 'bank' && bank.dropped === 0 && bank.points < swing.fat);
   const miss = all.find((e) => e.type === 'miss');
-  assert.ok(miss?.type === 'miss' && miss.late >= 0 && miss.late < 10, 'gra mówi, ile zabrakło');
+  assert.ok(miss?.type === 'miss' && miss.late >= 0, 'gra mówi, ile zabrakło');
   run(state, 10);
   assert.ok(isOut(state.players[1]!), 'nie może się schować');
   const revenge = run(state, swing.fly + 1, [hit(1)]);
   assert.ok(revenge.some((e) => e.type === 'bonk' && e.target === 1));
+});
+
+test('Gdy bijący sam oberwie w locie, zgubione punkty wracają', () => {
+  const state = running();
+  run(state, 110, [UP]);
+  run(state, 12, [UP, IDLE_INPUT, hit(1)]);
+  run(state, 1, [UP, hit(0), hit(1)]);
+  const before = state.players[0]!.points;
+  const all = run(state, swing.fly + 4);
+  const bank = all.find((e) => e.type === 'bank' && e.player === 0);
+  assert.ok(bank?.type === 'bank' && bank.dropped > 0);
+  assert.ok(all.some((e) => e.type === 'bonk' && e.target === 1));
+  assert.equal(state.players[0]!.points - before, bank.points + bank.dropped);
+  assert.ok(state.spill.every((n) => !n));
 });
 
 test('Hełm na kiju: nabrany stoi dłużej, a właściciel dostaje punkty', () => {

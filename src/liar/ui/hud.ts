@@ -2,8 +2,8 @@ import { GENERALS } from '../../data/generals.ts';
 import { plain } from '../../ui/plain.ts';
 import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { canCall, canDoubt, canKick, canLay, judgeOf, claimed, fits, isHere, lastLay } from '../sim/liar.ts';
-import type { LiarState } from '../sim/types.ts';
+import { canCall, canDoubt, canKick, canLay, judgeOf, claimed, fits, isHere, isShowing, lastLay } from '../sim/liar.ts';
+import type { Seen } from '../sim/types.ts';
 import type { Controls } from './controls.ts';
 import type { World } from './world.ts';
 
@@ -26,6 +26,7 @@ export class Hud {
   private readonly controls: Controls;
   private readonly find: (name: string) => HTMLElement;
   private keys: Record<string, string> = {};
+  private seats = '';
 
   constructor(root: HTMLElement, pictures: readonly string[], controls: Controls) {
     this.root = root;
@@ -38,7 +39,8 @@ export class Hud {
       <div class="left"><div class="barrel"></div><button class="call" type="button"></button></div>
       <div class="hand"></div>
       <button class="lay" type="button"></button>
-      <i class="fuse" hidden><i></i></i>`;
+      <i class="fuse" hidden><i></i></i>
+      <i class="curtain"></i>`;
     this.find = (name) => this.root.querySelector<HTMLElement>(name)!;
     const slotOf = (e: Event) => Number((e.target as HTMLElement).closest<HTMLElement>('[data-slot]')?.dataset.slot ?? -1);
     this.find('.hand').addEventListener('pointerdown', (e) => {
@@ -53,6 +55,7 @@ export class Hud {
 
   reset(): void {
     this.keys = {};
+    this.seats = '';
   }
 
   private fill(name: string, html: string): void {
@@ -61,13 +64,17 @@ export class Hud {
     this.find(name).innerHTML = html;
   }
 
-  update(state: LiarState, human: number, cast: readonly number[], world: World): void {
+  update(state: Seen, human: number, cast: readonly number[], world: World): void {
     const name = (id: number) => plain(GENERALS[cast[id]!]!.name);
     const me = state.players[human]!;
     const here = isHere(me);
     const { controls } = this;
     const at = state.tick - state.phaseAt;
-    const showing = state.phase === 'deal' && !!state.past && at < RULES.showTicks;
+    const showing = isShowing(state);
+    // Przesiadka: na chwilę robi się ciemno i siedzi się już z kim innym.
+    const seats = state.seats.join();
+    if (this.seats !== seats && this.seats) this.find('.curtain').animate([{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], 650);
+    this.seats = seats;
     this.claim(state, showing, human);
     this.plates(state, human, cast, world, name, showing);
     this.stamp(state, at);
@@ -78,7 +85,7 @@ export class Hud {
     const { mask } = controls;
     const hand = this.find('.hand');
     this.fill('.hand', !here ? `<p>${me.out ? TEXTS.out : TEXTS.awayMe}</p>` : me.hand.map((card, slot) => (card < 0 ? '<span class="gone"></span>' : `<button type="button" data-slot="${slot}"><img src="${this.pictures[card]}" alt="${TEXTS.cards[card]}"><kbd>${slot + 1}</kbd></button>`)).join(''));
-    hand.classList.toggle('low', here && (dealing || state.phase === 'check' || state.phase === 'over'));
+    hand.classList.toggle('low', here && (dealing || state.phase === 'check' || state.phase === 'done' || state.phase === 'over'));
     for (const button of hand.querySelectorAll<HTMLElement>('button')) {
       const slot = Number(button.dataset.slot);
       button.classList.toggle('on', !!(mask & (1 << slot)));
@@ -117,20 +124,21 @@ export class Hud {
   }
 
   /** Wywołany stopień i ile takich kart może naprawdę być. */
-  private claim(state: LiarState, showing: boolean, human: number): void {
+  private claim(state: Seen, showing: boolean, human: number): void {
     const laid = claimed(state);
     const cells = Array.from({ length: Math.max(state.good, laid) }, (_, i) => `<i class="${i < laid ? (i < state.good ? 'in' : 'over') : ''}"></i>`).join('');
     const many = laid > state.good;
     this.find('.claim').classList.toggle('many', many);
-    this.find('.claim').hidden = showing || state.phase === 'check' || state.phase === 'over';
-    this.fill('.claim', `<img src="${this.pictures[state.rank]}" alt=""><p>${TEXTS.claim} <b>${TEXTS.many[state.rank]}</b></p><div>${cells}</div><span>${many ? TEXTS.tooMany : state.phase === 'turn' && state.turn < 0 ? TEXTS.noCards : TEXTS.onTable(laid, state.good)}</span>${state.phase === 'turn' && state.turn === human ? `<em>${state.phaseEndsAt - state.tick <= 300 ? TEXTS.turnEnds(Math.max(1, Math.ceil((state.phaseEndsAt - state.tick) / 60))) : TEXTS.turn}</em>` : ''}`);
+    this.find('.claim').hidden = showing || state.phase === 'check' || state.phase === 'done' || state.phase === 'over';
+    this.fill('.claim', `<img src="${this.pictures[state.rank]}" alt=""><p>${TEXTS.claim} <b>${TEXTS.many[state.rank]}</b></p><div>${cells}</div><span>${many ? TEXTS.tooMany : state.phase === 'turn' && state.turn < 0 ? (state.closing ? TEXTS.rung : TEXTS.noCards) : TEXTS.onTable(laid, state.good)}</span>${state.phase === 'turn' && state.turn === human ? `<em>${state.phaseEndsAt - state.tick <= 300 ? TEXTS.turnEnds(Math.max(1, Math.ceil((state.phaseEndsAt - state.tick) / 60))) : TEXTS.turn}</em>` : ''}`);
   }
 
-  private plates(state: LiarState, human: number, cast: readonly number[], world: World, name: (id: number) => string, showing: boolean): void {
+  private plates(state: Seen, human: number, cast: readonly number[], world: World, name: (id: number) => string, showing: boolean): void {
     const hover = world.whoAt(this.controls.pointer.x, this.controls.pointer.y);
     const last = lastLay(state);
     const { past } = state;
-    this.fill('.plates', state.players.map((p, id) => {
+    this.fill('.plates', state.seats.map((id) => {
+      const p = state.players[id]!;
       const mine = state.phase === 'turn' && state.turn === id;
       const boot = id === hover && canKick(state, human, id);
       let line = '';
@@ -160,7 +168,7 @@ export class Hud {
     }
   }
 
-  private stamp(state: LiarState, at: number): void {
+  private stamp(state: Seen, at: number): void {
     const stamp = this.find('.stamp');
     const { verdict, gun } = RULES.check;
     stamp.hidden = !(state.phase === 'check' && at >= verdict && at < gun + 6);

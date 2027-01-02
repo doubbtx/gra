@@ -54,11 +54,13 @@ export type Player = {
 export type GameEvent =
   | { type: 'go' }
   | { type: 'reach'; player: number }
-  | { type: 'take'; player: number; pack: number; kind: Kind; points: number; times: number; dark: boolean; fake: number; x: number; lane: number }
+  | { type: 'take'; player: number; pack: number; kind: Kind; points: number; /** Ile z tego dostał ten, kto przykleił serduszko. */ reward: number; times: number; dark: boolean; fake: number; x: number; lane: number }
   /** `late`: o ile ticków wcześniej sięgnął ktoś inny. */
   | { type: 'late'; player: number; by: number; late: number }
   | { type: 'stamp'; player: number; pack: number }
   | { type: 'scan'; pack: number; good: boolean }
+  /** Druga zmiana: taśma przyspiesza. */
+  | { type: 'shift' }
   | { type: 'last' }
   | { type: 'end' }
   | { type: 'over' };

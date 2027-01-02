@@ -42,9 +42,12 @@ function play(state: PocztaState, inputs: readonly Input[]): void {
     state.way = -1;
     state.events.push({ type: 'last' });
   }
+  const shift = RULES.time / belt.paces.length;
+  if (played === shift) state.events.push({ type: 'shift' });
   // Przed ostatnią dostawą taśma na chwilę staje, a potem rusza w drugą stronę.
   const still = left <= last.from && left > last.from - last.stop;
-  state.pace = still ? 0 : 1 + (belt.faster - 1) * Math.min(1, played / (RULES.time - last.from));
+  const [slow, fast] = belt.paces[Math.min(belt.paces.length - 1, Math.floor(played / shift))]!;
+  state.pace = still ? 0 : slow + (fast - slow) * ((played % shift) / shift);
   const by = (state.way * state.pace) / belt.cross;
   state.rolled += by;
   for (const pack of state.packs) {
@@ -87,7 +90,7 @@ function play(state: PocztaState, inputs: readonly Input[]): void {
 function load(state: PocztaState, played: number): void {
   const { flow, plain } = RULES;
   const n = state.players.length;
-  state.due += ((flow.base + flow.each * n) / 60) * state.pace;
+  state.due += ((flow.base + flow.each * n) / 60) * (1 + state.pace) / 2;
   if (state.due < 1) return;
   state.due--;
   const lanes = lanesOf(n);
@@ -142,16 +145,18 @@ function take(state: PocztaState, pack: Pack): void {
   } else {
     p.bad++;
     if (!p.gear || pack.kind !== 'bomb') p.run = 0;
+    if (pack.kind === 'bomb') points -= Math.floor(Math.max(0, p.points) * RULES.blast);
     p.stunUntil = state.tick + RULES.stun[pack.kind as 'bomb'];
   }
   p.points += points;
+  const reward = RULES.stamp.reward * more;
   const fake = pack.fake >= 0 && pack.fake !== pack.by && !good ? pack.fake : -1;
   if (fake >= 0) {
     const q = state.players[fake]!;
     q.fooled++;
-    q.points += RULES.stamp.reward * more;
+    q.points += reward;
   }
-  state.events.push({ type: 'take', player: pack.by, pack: pack.id, kind: pack.kind, points, times, dark, fake, x: pack.x, lane: pack.lane });
+  state.events.push({ type: 'take', player: pack.by, pack: pack.id, kind: pack.kind, points, reward, times, dark, fake, x: pack.x, lane: pack.lane });
 }
 
 /** Miejsca: punkty, a przy remisie mniej paskudztw. */

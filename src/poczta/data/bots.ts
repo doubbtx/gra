@@ -19,7 +19,7 @@ export type BotSkill = {
 export const BOT_SKILLS = {
   easy: { look: 66, blind: 0.24, hand: [33, 66], dare: 0.4, stamp: 0.3, naive: 0.8 },
   normal: { look: 54, blind: 0.14, hand: [27, 54], dare: 0.45, stamp: 0.6, naive: 0.6 },
-  hard: { look: 50, blind: 0.12, hand: [26, 51], dare: 0.5, stamp: 0.85, naive: 0.4 },
+  hard: { look: 47, blind: 0.1, hand: [25, 48], dare: 0.5, stamp: 0.85, naive: 0.4 },
   /** Głupie strategie do pomiaru: nic, łapanie wszystkiego jak leci, tylko w ciemno, tylko po prześwietleniu i bez stempli. */
   idle: { look: 0, blind: 0, hand: [0, 0], dare: 0, stamp: 0, naive: 0, way: 'idle' },
   masher: { look: 0, blind: 0, hand: [10, 20], dare: 0, stamp: 0, naive: 0, way: 'masher' },

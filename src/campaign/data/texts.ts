@@ -171,7 +171,6 @@ export const PITCH: Readonly<Record<MinigameKey, string>> = {
   assembly: 'Złóż broń z części szybciej niż reszta. Kto pierwszy, ten strzela, do kogo chce.',
   vip: 'Połowa pilnuje ministra, a połowa na niego poluje: z okna, tortem albo z bliska.',
   workshop: 'Każdemu brakuje innej części. Znajdź ją, wygrzeb ze złomu albo wykręć koledze.',
-  airdrop: 'Otwórz spadochron najniżej ze wszystkich, ale nie za nisko. I uważaj na gęsi.',
   auction: 'Zapakuj kaczki, napisz „Silnik do czołgu” i wciśnij to koledze. On robi to samo.',
   corporal: 'Wymknij się nocą po skrzynki. Gdy kapral świeci latarką, ani drgnij.',
   liar: 'Połóż trzech szeregowych, przysięgnij, że to generałowie, i nie mrugnij.',

@@ -16,7 +16,6 @@ export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> 
   assembly: { name: 'Wkrętak na baterie', how: 'Śruby dokręcają się prawie trzy razy szybciej, ale z wkrętakiem w garści nie walniesz pięścią w stół.' },
   vip: { name: 'Energetyk', how: 'Mierzysz, podnosisz broń i wstajesz szybciej, ale ręce się trzęsą: strzał ucieka, a skok i pistolet sięgają bliżej.' },
   workshop: { name: 'Szara taśma', how: 'Każdą część mocujesz o połowę szybciej, ale taśma klei się do butów, więc chodzisz wolniej.' },
-  airdrop: { name: 'Spadochron z atestem', how: 'Otwiera się szybciej, więc można czekać niżej. Atest waży, więc wolniej lecisz w bok.' },
   auction: { name: 'Stetoskop', how: 'W każdej rundzie sprawdzasz jedną cechę więcej. Wymieniasz go za but, więc nie masz czym rzucić.' },
   corporal: { name: 'Filcowe podeszwy', how: 'Zatrzymujesz się dużo szybciej, więc kapral rzadziej Cię łapie. Za to biegasz trochę wolniej.' },
   liar: { name: 'As z rękawa', how: 'W każdym rozdaniu masz kucharza, a na partię dwa kopniaki.' },

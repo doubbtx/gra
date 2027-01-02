@@ -5,13 +5,24 @@ export const NARRATOR = 'Halinka';
  * Jej kwestie według chwili. Zatwierdził je autor gry i wszystkie są nagrane.
  */
 export const NARRATOR_LINES = {
-  airdrop: ['Skaczemy z samolotu do oprysków. Spadochron otwieramy dla siebie, a nie dla rodziny.'],
-  airdropEnd: ['Ostatni skok. Lądowanie w dziurze nie zwalnia z pracy.'],
   auction: ['Przetarg uważam za uczciwy. Kto rzuci butem, ten wraca bez buta.'],
   corporal: ['Po ciszy nocnej nikt nie wychodzi. Dla mnie dwie butelki.'],
   corporalEnd: ['Kapral robi się nerwowy. Ja też, bo sklep zamykają.'],
   junk: ['Inwentaryzacja magazynu. Kto się rusza, tego skreślam z listy.'],
   junkEnd: ['Ostatni szuka. Sprzętu ma być tyle, ile było.'],
+  /** Palant: początek, nowy granat w kole i ktoś, kto wraca zza worków. */
+  palant: ['Gramy w palanta. Piłki się skończyły, zostały granaty.', 'Kije są z inwentarza. Kto złamie, ten odbija głową.'],
+  palantMore: ['Dokładam jeden. I tak był po terminie.'],
+  palantBack: ['Zwolnienie lekarskie anulowane. Proszę wrócić do koła.'],
+  /** Szlaban: początek i ostatnia runda. */
+  szlaban: ['Szlaban otwarty. Zamknięty. Otwarty. No, mniej więcej.', 'Proszę nie stać na drodze. Innego miejsca nie ma.'],
+  szlabanEnd: ['Ostatnia runda. Skierowania na ortopedię są u mnie.'],
+  /** Poczta wojskowa: początek i ostatnia dostawa. */
+  poczta: ['Przyszły paczki z domu. Co tyka, to nie od mamy.', 'Wydajemy pocztę. Kolejki nie ma, są łokcie.', 'Kurwa, coś tu tyka. A, włączone. Zapraszam po paczki.'],
+  pocztaEnd: ['Ostatnia dostawa. Taśma wraca, bo kierowca nie podpisał.'],
+  /** Łopatą w łeb: początek i końcówka, w której punkty rosną dwa razy szybciej. */
+  lopata: ['Ćwiczenia w okopie. Kto wystaje, ten przestaje.', 'Głowy wystawiamy pojedynczo. Łopat starczy dla wszystkich.'],
+  lopataEnd: ['Końcówka. Głowa liczy się teraz podwójnie.'],
   ceremony: ['Rozdanie medali. Kto nie dostał złotego, dostanie kapsel.', 'Żony proszę usiąść. Obie.', 'Proszę nie sikać za pomnikiem.', 'Panie generale, rozporek.'],
   ceremonyTank: ['Czołg jest pożyczony. Do piątku.'],
   /** Początek każdej minigry. */
@@ -123,4 +134,4 @@ export const NARRATOR_LINES = {
 export type Announcement = keyof typeof NARRATOR_LINES;
 
 /** Zwykłe chwile. Halinka odzywa się wtedy tylko po dłuższej ciszy, a o reszcie mówi zawsze. */
-export const CASUAL: ReadonlySet<Announcement> = new Set<Announcement>(['swap', 'shift', 'lead', 'leadDown', 'streak', 'self', 'comeback', 'closing', 'province', 'draw', 'drawOgorek', 'orders', 'shelling', 'tiedLead', 'waiting', 'roomJoin', 'roomLeft', 'roomBack', 'roomWait', 'reserve']);
+export const CASUAL: ReadonlySet<Announcement> = new Set<Announcement>(['palantBack', 'swap', 'shift', 'lead', 'leadDown', 'streak', 'self', 'comeback', 'closing', 'province', 'draw', 'drawOgorek', 'orders', 'shelling', 'tiedLead', 'waiting', 'roomJoin', 'roomLeft', 'roomBack', 'roomWait', 'reserve']);

@@ -29,7 +29,6 @@ films=(
   "assembly|7|12||"
   "vip|7|36|x,y -1|"
   "workshop|7|16|lookX,lookY -1|"
-  "airdrop|7|40||"
   "auction|9|35.2||"
   "corporal|7|30||"
   "junk|24|20|lookX,lookY,tilt -1|"

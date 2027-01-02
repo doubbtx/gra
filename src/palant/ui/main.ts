@@ -56,7 +56,7 @@ export const openPalant: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: ['start'],
+        opening: ['palant'],
         input(state, human) {
           const { hit, tap } = controls.take();
           world.aim = world.pick(state, controls.cursor.x, controls.cursor.y, human);
@@ -79,11 +79,15 @@ export const openPalant: OpenMinigame = (stage) =>
               panel.announce(TEXTS.go, true);
               setTimeout(() => panel.announce(''), 800);
             }
-            if (e.type === 'more') panel.tell(TEXTS.more);
+            if (e.type === 'more') {
+              panel.tell(TEXTS.more);
+              desk.say('palantMore');
+            }
             if (e.type === 'blast' && e.by === human) panel.tell(TEXTS.killed(name(e.player)), 'good');
             if (e.type === 'blast' && e.player === human) panel.tell(e.lives ? TEXTS.lives(e.lives) : TEXTS.out, 'bad');
             if (e.type === 'throw' && e.player === human) threw = true;
             if (e.type === 'back') panel.tell(e.player === human ? TEXTS.back : TEXTS.backs(name(e.player)), e.player === human ? 'good' : '');
+            if (e.type === 'back') desk.say('palantBack');
             if (e.type === 'over') desk.announcer.watch(state.players.map((p) => p.points));
           }
         },

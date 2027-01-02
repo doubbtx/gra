@@ -38,7 +38,7 @@ export const openSzlaban: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: ['start'],
+        opening: ['szlaban'],
         input: () => controls.take(),
         reset: () => {
           own?.reset();
@@ -50,6 +50,7 @@ export const openSzlaban: OpenMinigame = (stage) =>
           const name = (id: number) => GENERALS[cast[id]!]!.name;
           for (const e of events) {
             if (e.type === 'round') panel.announce(TEXTS.round(e.round + 1, RULES.rounds), true);
+            if (e.type === 'round' && e.round === RULES.rounds - 1) desk.say('szlabanEnd');
             if (e.type === 'go') {
               panel.announce(TEXTS.go, true);
               setTimeout(() => panel.announce(''), 800);
