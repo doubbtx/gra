@@ -3,7 +3,7 @@ import type { OpenMinigame } from '../../game/minigame.ts';
 import { openShell } from '../../game/shell.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { isJailed, placesOf } from '../sim/corporal.ts';
+import { crateWorth, isJailed, placesOf } from '../sim/corporal.ts';
 import { CORPORAL } from '../sim/online.ts';
 import type { CorporalState, Input } from '../sim/types.ts';
 import { Controls } from './controls.ts';
@@ -35,20 +35,21 @@ export const openCorporal: OpenMinigame = (stage) =>
         opening: ['corporal'],
         input: () => ({ ...controls.steer, sneak: controls.sneak, act: controls.press() }),
         reset: () => own?.reset(),
-        clock: (state) => (state.phase === 'play' ? { left: state.phaseEndsAt - state.tick, whole: RULES.playTicks } : null),
+        clock: (state) => (state.phase === 'play' ? { left: state.phaseEndsAt - state.tick, whole: RULES.playTicks, last: state.night === RULES.nights - 1 } : null),
         onTick(events, state, human, cast, now) {
           const name = (player: number) => GENERALS[cast[player]!]!.name;
           const panel = desk.panel();
           for (const e of events) {
             if (e.type === 'start') panel.announce(TEXTS.go, true);
+            if (e.type === 'rest') panel.announce(TEXTS.second);
             if (e.type === 'feint') hud().pop(TEXTS.feint, RULES.guard.x, RULES.guard.y, '', now);
             if (e.type === 'clang') hud().pop(TEXTS.clang, state.buckets[e.bucket]!.x, state.buckets[e.bucket]!.y, 'red', now);
-            if (e.type === 'deliver') hud().pop(`+${e.count * RULES.points.crate}`, RULES.home, state.players[e.player]!.y, e.player === human ? 'gold' : '', now);
+            if (e.type === 'deliver') hud().pop(`+${e.count * crateWorth(state)}`, RULES.home, state.players[e.player]!.y, e.player === human ? 'gold' : '', now);
             if (e.type === 'shove' && e.whom === human) panel.tell(TEXTS.shoved(name(e.player)));
             if (e.type === 'caught' && e.player === human) panel.tell(e.by >= 0 ? TEXTS.bustBy(name(e.by)) : TEXTS.bust);
             if (e.type === 'caught' && e.by === human) panel.tell(TEXTS.tip(name(e.player)));
           }
-          if (state.phase === 'play' && state.phaseEndsAt - state.tick === CLOSING * TICKS_PER_SECOND) {
+          if (state.phase === 'play' && state.night === RULES.nights - 1 && state.phaseEndsAt - state.tick === CLOSING * TICKS_PER_SECOND) {
             desk.say('corporalEnd');
             panel.tell(TEXTS.hurry);
           }
@@ -60,12 +61,13 @@ export const openCorporal: OpenMinigame = (stage) =>
           const me = state.players[human]!;
           const left = Math.max(0, state.phaseEndsAt - state.tick);
           if (state.phase === 'play' && left < RULES.playTicks - 60) panel.announce('');
-          const seconds = state.phase === 'ready' ? RULES.playTicks / TICKS_PER_SECOND : Math.ceil(left / TICKS_PER_SECOND);
-          panel.time(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`, seconds <= CLOSING);
+          const seconds = state.phase === 'ready' || state.phase === 'rest' ? RULES.playTicks / TICKS_PER_SECOND : Math.ceil(left / TICKS_PER_SECOND);
+          panel.time(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`, seconds <= CLOSING && state.night === RULES.nights - 1);
           panel.score(placesOf(state), state.players.map((p) => p.points), cast, human, (id) => Hud.badge(state, id));
           // Podpowiedzi prowadzą tylko za pierwszym razem.
           const step = me.crates ? 2 : me.x > RULES.shop - 3 ? 1 : 0;
-          panel.hint(state.phase === 'over' || me.delivered || isJailed(state, me) ? '' : TEXTS.hints[step]!);
+          const fresh = state.night > 0 && (state.phase === 'rest' || (state.phase === 'play' && left > RULES.playTicks - 420));
+          panel.hint(fresh ? TEXTS.wet(crateWorth(state)) : state.phase === 'over' || me.delivered || isJailed(state, me) ? '' : TEXTS.hints[step]!);
           hud().update(state, human, cast, world, now);
         },
         results: (state) => ({

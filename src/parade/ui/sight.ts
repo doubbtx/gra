@@ -13,8 +13,14 @@ export class Sight {
     this.recruits = show.recruits.map((r) => ({ ...r }));
   }
 
+  /** Następna defilada: wszyscy wstają z przysiadu, w którym czekali, aż generałowie schowają się od nowa. */
+  private rise(show: Show): void {
+    this.recruits = show.recruits.map((r) => ({ ...r, before: 4, since: show.tick }));
+  }
+
   /** `mine` to rekrut człowieka, a `held` to postawa, w której go trzyma. 0 znaczy, że nic nie wcisnął. */
   follow(show: Show, events: readonly GameEvent[], mine: number, held: Pose): Show {
+    if (events.some((e) => e.type === 'next')) this.rise(show);
     this.recruits.forEach((r, i) => {
       const pose = i === mine && held ? held : show.recruits[i]!.pose;
       if (pose !== r.pose) Object.assign(r, { before: r.pose, pose, since: show.tick });

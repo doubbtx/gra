@@ -106,7 +106,7 @@ test('w sklepie bierze się skrzynki, a w koszarach zamienia je na punkty', () =
   assert.equal(state.players[0]!.crates, RULES.load.most);
   put(state, 0, RULES.home - 0.5, 2);
   tick(state);
-  assert.equal(state.players[0]!.points, RULES.load.most * RULES.points.crate);
+  assert.equal(state.players[0]!.points, RULES.load.most * RULES.points.crate[0]!);
   assert.equal(state.players[0]!.crates, 0);
 
   put(state, 1, RULES.shop + 1, 9);
@@ -137,8 +137,44 @@ test('partia botów kończy się na czas i nikt nie wypada z placu', () => {
       step(state, minds.map((mind, id) => botInput(mind, state, id)));
       for (const p of [...state.players, ...state.buckets]) assert.ok(p.x >= 0 && p.x <= RULES.yard.w && p.y >= 0 && p.y <= RULES.yard.h);
     }
-    assert.equal(state.tick, RULES.readyTicks + RULES.playTicks);
+    assert.equal(state.tick, RULES.readyTicks + RULES.playTicks * RULES.nights + RULES.restTicks);
     assert.ok(state.players.some((p) => p.delivered > 0));
     assert.equal(Math.min(...placesOf(state)), 1);
   }
+});
+
+test('druga noc jest na innym placu, po deszczu, i wszyscy zaczynają ją z koszar bez skrzynek', () => {
+  const state = createCorporal(4, 5);
+  const first = JSON.stringify(state.covers);
+  assert.deepEqual(state.puddles, []);
+  while (state.phase === 'ready') tick(state);
+  state.guard.calm = 1e9;
+  put(state, 0, 12, 5);
+  state.players[0]!.crates = 2;
+  state.players[0]!.points = 7;
+  while (state.phase === 'play') tick(state);
+  assert.equal(state.phase, 'rest');
+  assert.notEqual(JSON.stringify(state.covers), first);
+  assert.equal(state.puddles.length, RULES.puddle.count);
+  const me = state.players[0]!;
+  assert.ok(me.x < RULES.home && me.crates === 0 && me.points === 7);
+  while (state.phase === 'rest') tick(state, { 0: { x: 1 } });
+  assert.ok(me.x < RULES.home, 'na odprawie nikt nie biega');
+  assert.equal(state.phase, 'play');
+  me.crates = 1;
+  tick(state);
+  assert.equal(me.points, 7 + RULES.points.crate[1]!);
+});
+
+test('w kałuży hamuje się dużo dłużej', () => {
+  const stop = (wet: boolean): number => {
+    const state = open();
+    state.puddles = wet ? [{ x: 10, y: 5.5, r: 5 }] : [];
+    put(state, 0, 8, 5.5);
+    Object.assign(state.players[0]!, { vx: 4, vy: 0 });
+    const from = state.players[0]!.x;
+    wait(state, 90);
+    return state.players[0]!.x - from;
+  };
+  assert.ok(stop(true) > stop(false) * 2, `${stop(true)} i ${stop(false)}`);
 });

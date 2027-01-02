@@ -104,7 +104,8 @@ test('pytania w Egzaminie, bronie i trasy też nie wracają od razu', () => {
     for (let game = 0; game < 10; game++) {
       const now: number[] = rules.fresh!.topics(rules.create(6, freshSeed(rules, 6, past, () => Math.floor(nextRandom(luck) * 2 ** 31))));
       assert.ok(!now.some((topic) => before.includes(topic)));
-      before = now;
+      // Broni jest pięć, a na partię wypadają trzy, więc tam nie wraca tylko ostatnia.
+      before = now.slice(-rules.fresh!.memory);
     }
   }
 });

@@ -2,7 +2,7 @@ import { nextRandom } from '../../sim/rng.ts';
 import { COVERS, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { brakeOf, IDLE_INPUT, isJailed, preyOf, speedOf, topOf } from './corporal.ts';
 import type { CorporalState, Input, Player } from './types.ts';
-import { far2, isLit, reachOf } from './yard.ts';
+import { far2, isLit, isWet, reachOf } from './yard.ts';
 
 export type BotSkill = {
   /** Po ilu tickach zauważa, że kapral się odwraca, i o ile się to waha. */
@@ -57,7 +57,9 @@ export function botInput(mind: BotMind, state: CorporalState, id: number): Input
   if (skill.trick === 'sneak') return { ...way, sneak: true, act };
   // Zaraz po odwróceniu jest bezpiecznie, a potem biegnie tylko tak szybko, żeby zdążyć stanąć.
   const spare = guard.mode === 'away' ? Math.max(0, RULES.watch.calm[0] * RULES.watch.hurry - since) : 0;
-  const pace = Math.max(1.6, brakeOf(me) * ((RULES.watch.warn + RULES.seen.grace + spare - mind.react) / TICKS_PER_SECOND) * mind.bold);
+  // Przed kałużą bystry zwalnia, bo w niej nie zahamuje.
+  const slick = skill.dodge > 0 && [0.2, 0.9].some((far) => isWet(state.puddles, me.x + way.x * far, me.y + way.y * far)) ? 0.55 : 1;
+  const pace = Math.max(1.6, slick * brakeOf(me) * ((RULES.watch.warn + RULES.seen.grace + spare - mind.react) / TICKS_PER_SECOND) * mind.bold);
   const coast = skill.trick !== 'blind' && speedOf(me) > Math.min(pace, topOf(me) + 0.1);
   return coast ? { ...IDLE_INPUT, act } : { ...way, sneak: false, act };
 }

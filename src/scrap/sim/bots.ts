@@ -37,9 +37,12 @@ export type BotMind = {
   tired: number;
   /** Gdzie ostatnio widział cel. */
   saw: { x: number; y: number; vx: number; vy: number; at: number; who: number };
+  /** Ruch korbą, na który czeka, i kiedy go zrobi. */
+  stroke: number;
+  hands: number;
 };
 
-export const createBot = (skill: BotSkill, seed: number): BotMind => ({ skill, rng: seed >>> 0, want: [], battle: -1, next: 40, target: -1, chosen: -999, seen: 0, near: 0, error: 0, shaken: 0, back: 0, side: 1, stuck: 0, way: 0, roam: 0, spot: { x: 0, y: 0 }, lever: null, tired: 0, saw: { x: 0, y: 0, vx: 0, vy: 0, at: -999, who: -1 } });
+export const createBot = (skill: BotSkill, seed: number): BotMind => ({ skill, rng: seed >>> 0, want: [], battle: -1, next: 40, target: -1, chosen: -999, seen: 0, near: 0, error: 0, shaken: 0, back: 0, side: 1, stuck: 0, way: 0, roam: 0, spot: { x: 0, y: 0 }, lever: null, tired: 0, saw: { x: 0, y: 0, vx: 0, vy: 0, at: -999, who: -1 }, stroke: -1, hands: 0 });
 
 function random(mind: BotMind): number {
   mind.rng = (Math.imul(mind.rng, 1664525) + 1013904223) >>> 0;
@@ -88,6 +91,7 @@ function choose(state: ScrapState, mind: BotMind, id: number): number {
     if (p.hooked === other) cost -= 40;
     if (mind.skill.clever && state.tick < q.tipped) cost -= 12;
     if (mind.skill.clever && bare(q)) cost -= 14;
+    if (mind.skill.clever && q.stall) cost -= 10;
     if (mind.skill.clever && has(p, FRONT, FLAME) && state.tick < q.oily) cost -= 8;
     if (mind.skill.clever && has(p, FRONT, PROD) && state.tick < q.wet) cost -= 10;
     if (mind.skill.clever) {
@@ -205,6 +209,15 @@ function delivery(state: ScrapState, p: Player): Point | null {
   return best;
 }
 
+/** Kręci korbą: bystry prawie zawsze w rytm, słaby co drugi raz. */
+function crank(mind: BotMind, p: Player, tick: number): boolean {
+  if (mind.stroke !== p.crankAt) {
+    mind.stroke = p.crankAt;
+    mind.hands = p.crankAt + R.stall.beat + Math.round((random(mind) * 2 - 1) * (mind.skill.clever ? 8 : 15));
+  }
+  return tick + 1 === mind.hands;
+}
+
 export function botInput(mind: BotMind, state: ScrapState, id: number): Input {
   const { skill } = mind;
   const p = state.players[id]!;
@@ -305,6 +318,7 @@ export function botInput(mind: BotMind, state: ScrapState, id: number): Input {
     input.gas = -1;
     input.steer = mind.side * 0.6;
   }
+  if (p.stall) input.rear = crank(mind, p, tick);
   if (skill.odd === 'unarmed') return input;
 
   // Celowanie z poprawką na ruch.
@@ -354,6 +368,6 @@ export function botInput(mind: BotMind, state: ScrapState, id: number): Input {
     // Skacze komuś na dach, gdy wychodzi mu z rachunku odległość, albo ucieka z liny.
     : rear === SPRING ? (nose > 0.9 && Math.abs(d - speed * R.spring.ticks - R.spring.push * R.spring.ticks) < 2.2) || (skill.clever && held && random(mind) < 0.1)
     : rear === TOOLS ? p.hp < fullHp(p) - R.tools.hp || p.parts.some((left, slot) => slot > 0 && left <= 0) : false;
-  input.rear = wish && tick - mind.seen > skill.react * 0.5 && p.energy > 25 && random(mind) < (skill.clever ? 0.25 : 0.06);
+  if (!p.stall) input.rear = wish && tick - mind.seen > skill.react * 0.5 && p.energy > 25 && random(mind) < (skill.clever ? 0.25 : 0.06);
   return input;
 }

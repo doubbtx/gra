@@ -7,8 +7,8 @@ import { WIRES } from '../data/look.ts';
 import { PARTS, VEHICLES } from '../data/parts.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { NAMES, TEXTS } from '../data/texts.ts';
-import type { GameEvent, WorkshopState } from '../sim/types.ts';
-import { deedAt, emptyFor, hammerAt, inReach, isGone, isWhole, placesOf, slotOf, slotTarget, socketsOf, spotsOf, TARGET, partTarget, wireOf, zoneOf } from '../sim/workshop.ts';
+import type { GameEvent, Job, WorkshopState } from '../sim/types.ts';
+import { deedAt, emptyFor, hammerAt, inReach, isGone, isWhole, placesOf, plungerAt, slotOf, slotTarget, socketsOf, spotsOf, TARGET, partTarget, wireOf, zoneOf } from '../sim/workshop.ts';
 import type { Spot } from './world.ts';
 
 type Handlers = CardHandlers;
@@ -115,8 +115,10 @@ export class Hud {
       if (e.type === 'tight' && e.player === human) say(news.tight, points.tight);
       if (e.type === 'loot' && e.player === human) say(news.loot(name(e.whom)), points.stolen);
       if (e.type === 'stolen' && e.whom === human) say(news.robbed(name(e.player), nameOf(e.part)[0]), 0, false);
-      if (e.type === 'bonk' && e.whom === human) say(e.thrown ? news.hit(name(e.player)) : news.bonked(name(e.player)), 0, false);
-      if (e.type === 'bonk' && e.player === human) say(news.bonk(name(e.whom)));
+      if (e.type === 'burst' && e.player === human) say(news.burst(name(e.whom)), points.burst);
+      if (e.type === 'burst' && e.whom === human) say(news.burstOn(name(e.player)), 0, false);
+      if (e.type === 'bonk' && e.whom === human && !(e.with === 'burst' && this.news.until === state.tick + NEWS_TICKS)) say(e.with === 'burst' ? news.blown : e.with === 'part' ? news.hit(name(e.player)) : news.bonked(name(e.player)), 0, false);
+      if (e.type === 'bonk' && e.player === human && e.with !== 'burst') say(news.bonk(name(e.whom)));
       if (e.type === 'leave') {
         const gain = points.engine[e.place - 1] ?? points.rest;
         if (e.player === human) say(news.you(e.place), gain);
@@ -143,11 +145,12 @@ export class Hud {
     else if (phase === 'play' && tick - state.phaseAt < 55) this.announce(TEXTS.start);
     else this.announce('');
 
-    const thief = state.players.findIndex((o) => o.job?.kind === 'steal' && o.job.car === human);
+    const thief = state.players.findIndex((o) => (o.job?.kind === 'steal' || o.job?.kind === 'burst') && o.job.car === human);
     this.alarm.hidden = phase !== 'play' || thief < 0;
     if (thief >= 0) {
       const job = state.players[thief]!.job!;
-      const text = TEXTS.news.pry(GENERALS[cast[thief]!]!.name, nameOf(spotsOf(state)[job.kind === 'steal' ? job.slot : 0]!.type)[1]);
+      const who = GENERALS[cast[thief]!]!.name;
+      const text = job.kind === 'burst' ? TEXTS.news.puff(who) : TEXTS.news.pry(who, nameOf(spotsOf(state)[job.kind === 'steal' ? job.slot : 0]!.type)[1]);
       if (this.alarm.dataset.text !== text) this.alarm.innerHTML = `<i>➜</i>${plain((this.alarm.dataset.text = text))}`;
       // Strzałka pokazuje, w którą stronę się obrócić.
       (this.alarm.firstElementChild as HTMLElement).style.transform = `rotate(${(hand.home * (180 / Math.PI) - 90).toFixed(0)}deg)`;
@@ -202,14 +205,15 @@ export class Hud {
     this.list.innerHTML = spotsOf(state).map((spot, i) => {
       const slot = car.slots[i]!;
       const how = !slot.on ? 'missing' : slot.tight >= 1 ? 'tight' : 'loose';
-      return `<div class="${how}${!slot.on && held === spot.type ? ' held' : ''}${now === i ? ' now' : ''}" style="--t:${slot.tight}"><img src="${this.icons[spot.type]}" alt="" width="75" height="60"><span>${nameOf(spot.type)[0]}</span><small>${TEXTS.list[how]}</small></div>`;
+      return `<div class="${how}${!slot.on && held === spot.type ? ' held' : ''}${now === i ? ' now' : ''}" style="--t:${slot.tight}"><img src="${this.icons[spot.type]}" alt="" width="75" height="60"><span>${nameOf(spot.type)[0]}</span><small>${(PARTS[spot.type]!.task === 'pump' ? TEXTS.wheel : TEXTS.list)[how]}</small></div>`;
     }).join('');
   }
 
   private updateCross(state: WorkshopState, cast: readonly number[], human: number, target: number, alpha: number): void {
     const p = state.players[human]!;
     const { job } = p;
-    const on = state.phase === 'play' && job?.kind !== 'work' && state.tick >= p.stunUntil;
+    const busy = job?.kind === 'work' || job?.kind === 'burst';
+    const on = state.phase === 'play' && !busy && state.tick >= p.stunUntil;
     this.cross.hidden = !on;
     const { deeds } = TEXTS;
     let text = '';
@@ -226,16 +230,18 @@ export class Hud {
       const type = place ? spotsOf(state)[place.slot]!.type : (lying?.type ?? 0);
       const acc = nameOf(type)[1];
       good = !!deed && deed !== 'throw';
-      if (deed === 'pick' || deed === 'swap' || deed === 'fit' || deed === 'tighten') text = deeds[deed](acc);
+      if (deed === 'tighten' && PARTS[type]!.task === 'pump') text = deeds.pump;
+      else if (deed === 'pick' || deed === 'swap' || deed === 'fit' || deed === 'tighten') text = deeds[deed](acc);
+      else if (deed === 'burst') text = deeds.burst(GENERALS[cast[place!.car]!]!.name);
       else if (deed === 'steal') text = deeds.steal(acc, GENERALS[cast[place!.car]!]!.name);
       else if (deed === 'throw' && emptyFor(state, human, p.held) < 0) text = TEXTS.useless;
       else if (deed) text = deeds[deed];
       else if (place && place.car !== human && state.cars[place.car]!.slots[place.slot]!.tight >= 1 && target !== TARGET.none) text = TEXTS.tight;
-    } else if (state.phase === 'play' && job?.kind === 'work') text = TEXTS.leaveTask;
+    } else if (state.phase === 'play' && busy) text = TEXTS.leaveTask;
     else if (state.phase === 'play' && state.tick - state.phaseAt < p.sick * RULES.soupTicks) text = TEXTS.sick;
     this.arc.setAttribute('stroke-dasharray', `${(part * RING).toFixed(1)} ${RING.toFixed(1)}`);
     this.cross.classList.toggle('good', good);
-    this.hint.classList.toggle('low', job?.kind === 'work');
+    this.hint.classList.toggle('low', busy);
     if (this.hint.textContent !== text) this.hint.textContent = text;
   }
 
@@ -243,11 +249,13 @@ export class Hud {
   private updateTask(state: WorkshopState, human: number, now: number, hand: { socket: number; pull: number }): void {
     const p = state.players[human]!;
     const { job } = p;
-    const on = state.phase === 'play' && job?.kind === 'work';
+    const on = state.phase === 'play' && (job?.kind === 'work' || job?.kind === 'burst');
     this.task.hidden = !on;
-    if (!on || job?.kind !== 'work') return void (this.taskKey = '');
-    const slot = state.cars[human]!.slots[job.slot]!;
-    const { task } = PARTS[spotsOf(state)[job.slot]!.type]!;
+    if (!on) return void (this.taskKey = '');
+    const slot = state.cars[job.kind === 'burst' ? job.car : human]!.slots[job.slot]!;
+    const task = job.kind === 'burst' ? 'pump' : PARTS[spotsOf(state)[job.slot]!.type]!.task;
+    if (task === 'pump') return this.updatePump(job, job.kind === 'burst' ? slot.over : slot.tight, now);
+    if (job.kind !== 'work') return;
     const wire = wireOf(slot.tight);
     const zone = zoneOf(job.seed, slot.tight);
     const key = `${task}${job.seed}${task === 'turn' ? '' : slot.tight.toFixed(2)}`;
@@ -274,6 +282,26 @@ export class Hud {
     } else if (task === 'hit') find('.hammer')!.setAttribute('transform', `translate(${(150 + hammerAt(now, job.at, slot.tight) * 128).toFixed(1)} ${waits ? 12 : 0})`);
     else if (task === 'wires') find('.plug')!.setAttribute('transform', `translate(${(50 + hand.socket * 80).toFixed(1)} ${waits ? 62 : 48})`);
     else find('.grip')!.setAttribute('transform', `translate(0 ${(8 + (Math.min(1.2, waits ? 0 : hand.pull) / 1.2) * 194).toFixed(1)})`);
+  }
+
+  /** Pompka: tłok sam idzie w górę, a wciska się go na zielonym. Obok zegar z ciśnieniem. */
+  private updatePump(job: Job & { kind: 'work' | 'burst' }, air: number, now: number): void {
+    const key = `pump${job.kind}`;
+    if (key !== this.taskKey) {
+      this.taskKey = key;
+      const ticks = Array.from({ length: 9 }, (_, i) => `<path d="M0-46v9" transform="rotate(${-120 + i * 30})" />`).join('');
+      this.task.className = `task pump${job.kind === 'burst' ? ' over' : ''}`;
+      this.task.innerHTML = `<svg viewBox="0 0 270 170"><rect x="128" y="8" width="22" height="92" rx="6" class="track" /><rect x="128" width="22" class="zone" /><g class="grip"><path d="M68 8v100" /><rect x="22" y="-9" width="92" height="18" rx="9" /><path d="M114 0h34" class="mark" /></g><rect x="44" y="104" width="48" height="58" rx="6" class="barrel" /><path d="M92 150h44c20 0 12-38 30-44" class="hose" /><g transform="translate(212 70)"><circle r="54" class="dial" />${ticks}<path d="M${46 * Math.sin((80 * Math.PI) / 180)} ${-46 * Math.cos((80 * Math.PI) / 180)}A46 46 0 0 1 ${46 * Math.sin((120 * Math.PI) / 180)} ${-46 * Math.cos((120 * Math.PI) / 180)}" class="goal" /><path d="M0 8V-38" class="needle" /><circle r="7" class="hole" /></g></svg><p>${job.kind === 'burst' ? TEXTS.burstTask : TEXTS.tasks.pump}</p>`;
+    }
+    const { up, from, to } = plungerAt(job, now);
+    const y = (level: number) => 92 - level * 76;
+    const find = (name: string) => this.task.querySelector<SVGElement>(name)!;
+    this.task.classList.toggle('slip', now < job.wait);
+    this.task.classList.toggle('now', up >= from && up <= to && now >= job.wait);
+    find('.grip').setAttribute('transform', `translate(0 ${y(up).toFixed(1)})`);
+    find('.zone').setAttribute('y', y(to).toFixed(1));
+    find('.zone').setAttribute('height', (y(from) - y(to)).toFixed(1));
+    find('.needle').setAttribute('transform', `rotate(${(-120 + Math.min(1, air) * 240).toFixed(1)})`);
   }
 
   /** Karta po rundzie: kto wyjechał i ile kto zarobił. */

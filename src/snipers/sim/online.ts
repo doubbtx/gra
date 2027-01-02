@@ -9,7 +9,7 @@ export const SNIPERS: Rules<SniperState, Input, BotMind> = {
   idle: IDLE_INPUT,
   fields: { x: { scale: 100000, limit: 30000, with: 'fire' }, z: { scale: 100000, limit: 14000, with: 'fire' }, hold: 'held', fire: 'press' },
   create: createSnipers,
-  fresh: { key: 'snipers', memory: 2, topics: ({ guns }) => guns.map(({ gun }) => gun) },
+  fresh: { key: 'snipers', memory: 1, topics: ({ guns }) => guns.map(({ gun }) => gun) },
   step,
   outfit: (state, player) => void (state.players[player]!.gauge = true),
   places: placesOf,

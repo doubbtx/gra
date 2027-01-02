@@ -17,7 +17,14 @@ export type Input = {
 };
 
 /** Miejsce na część w pojeździe. `tight` rośnie od 0 do 1, a przy 1 nikt już części nie zabierze. */
-export type Slot = { on: boolean; tight: number; /** Czyja była ta część, albo -1. */ from: number };
+export type Slot = {
+  on: boolean;
+  tight: number;
+  /** Czyja była ta część, albo -1. */
+  from: number;
+  /** Koło: ile ktoś dopompował ponad miarę, od 0 do 1. Przy 1 pęka, a -1 znaczy, że jedno już tu pękło. */
+  over: number;
+};
 
 export type Car = {
   slots: Slot[];
@@ -34,9 +41,11 @@ export type Part = { id: number; type: number; x: number; y: number; z: number; 
 
 /** Co ktoś robi, stojąc w miejscu. */
 export type Job =
-  /** Dokręca. `seed` układa kable i zielone pole, `at` to początek bieżącego ruchu, `pull` naciąg, `wait` do kiedy ręka odpoczywa. */
+  /** Dokręca. `seed` układa kable i zielone pole, `at` to początek bieżącego ruchu, `pull` naciąg albo równe ruchy pompki pod rząd, `wait` do kiedy ręka odpoczywa. */
   | { kind: 'work'; slot: number; seed: number; since: number; at: number; pull: number; wait: number }
   | { kind: 'steal'; car: number; slot: number; at: number }
+  /** Przepompowuje cudze koło. `pull` to równe ruchy pod rząd. */
+  | { kind: 'burst'; car: number; slot: number; since: number; at: number; pull: number; wait: number }
   | { kind: 'dig'; at: number }
   | { kind: 'crank'; at: number };
 
@@ -63,6 +72,7 @@ export type Player = {
   tight: number;
   engines: number;
   stolen: number;
+  burst: number;
   robbed: number;
   bonks: number;
   bonked: number;
@@ -88,8 +98,11 @@ export type GameEvent =
   | { type: 'stolen'; player: number; whom: number; part: number }
   /** Ukradziona część siedzi już u złodzieja. */
   | { type: 'loot'; player: number; whom: number }
+  /** Ktoś dopompował cudze koło: `how` to 0 zły ruch, 1 słaby, 2 równy. */
+  | { type: 'puff'; player: number; whom: number; how: number; over: number }
+  | { type: 'burst'; player: number; whom: number; x: number; y: number }
   | { type: 'swing'; player: number }
-  | { type: 'bonk'; player: number; whom: number; thrown: boolean }
+  | { type: 'bonk'; player: number; whom: number; with: 'wrench' | 'part' | 'burst' }
   | { type: 'crank'; player: number }
   | { type: 'leave'; player: number; place: number; lost: number }
   | { type: 'rush' }

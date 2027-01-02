@@ -7,7 +7,7 @@ import { BOT_SKILLS } from '../data/bots.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { PARADE } from '../sim/online.ts';
-import { canWrite, IDLE_INPUT, INSPECTION, MIRROR, NOWHERE, PAIRS, results } from '../sim/parade.ts';
+import { canWrite, IDLE_INPUT, INSPECTION, MIRROR, NOWHERE, PAIRS, results, timesNow } from '../sim/parade.ts';
 import type { GameEvent, Input, ParadeState, Show } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { BEAT } from './crowd.ts';
@@ -27,6 +27,8 @@ const TICK_MS = 1000 / TICKS_PER_SECOND;
 const SAVE_KEY = 'defilada:1';
 /** Tyle milisekund widać na koniec, kto się za kim chował. */
 const REVEAL_MS = 2600;
+/** Tyle ticków czekamy z pokazaniem, kto się gdzie chował. */
+const LATE_NEWS = 20;
 /** Podpowiedzi zmieniają się o tych sekundach marszu. Potem znikają. */
 const HINTS = [[0, TEXTS.hintMarch], [8, TEXTS.hintFind], [16, '']] as const;
 /** Przy innych defiladach najpierw przypominamy ich zasadę. */
@@ -207,7 +209,7 @@ export const openParade: OpenMinigame = (stage) => {
     const events = round.advance(input);
     state = round.state;
     if (seatOf(human) !== before) controls.clear();
-    if (before === NOWHERE && seatOf(human) !== NOWHERE) joined = state.tick;
+    if ((before === NOWHERE && seatOf(human) !== NOWHERE) || events.some((e) => e.type === 'next')) joined = state.tick;
     show = sight.follow(state, events, seatOf(human), state.phase === 'march' && mode === 'play' ? controls.held : 0);
     world.onEvents(events, show);
     if (mode === 'menu') {
@@ -220,7 +222,7 @@ export const openParade: OpenMinigame = (stage) => {
     }
     if (state.phase === 'march' && state.tick % BEAT === 0) sound.beat(state.tick % (2 * BEAT) === 0);
     const left = state.phaseEndsAt - state.tick;
-    ending.watch(state.phase === 'march' ? { left, whole: RULES.marchTicks, last: true } : null);
+    ending.watch(state.phase === 'march' ? { left, whole: RULES.marchTicks, last: state.part === state.kinds.length - 1 } : null);
     if (state.phase === 'countdown' && left > 0 && left <= 3 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
     for (const event of events) onHumanEvent(event, now, led);
     if (state.phase === 'over') {
@@ -234,6 +236,9 @@ export const openParade: OpenMinigame = (stage) => {
     }
   }
 
+  /** Między defiladami wszyscy na chwilę zrzucają przebranie. Chwilę później niż koniec marszu, żeby zdążyły dojść ostatnie wieści z serwera. */
+  const unveiling = (): boolean => state.phase === 'unveil' && state.phaseEndsAt - state.tick < RULES.unveilTicks - LATE_NEWS && !state.hidden.seats.includes(NOWHERE);
+
   const winnerSeat = (): number => seatOf(results(state).places.indexOf(1));
 
   function onHumanEvent(e: GameEvent, now: number, led: readonly boolean[]): void {
@@ -243,11 +248,11 @@ export const openParade: OpenMinigame = (stage) => {
     if (e.type === 'wrong' && e.player === human && e.excused) hud.tell(TEXTS.excused);
     else if (e.type === 'wrong' && e.player === human) {
       hud.tell(TEXTS.wrong);
-      popups.push({ text: String(RULES.wrongPoints).replace('-', '−'), recruit: e.recruit, since: now, big: false });
+      popups.push({ text: String(RULES.wrongPoints * timesNow(state)).replace('-', '−'), recruit: e.recruit, since: now, big: false });
     }
     if (e.type !== 'caught') return;
     const mine = e.by.includes(human);
-    popups.push({ text: mine ? `${name(e.victim)} +${RULES.catchPoints}` : name(e.victim), recruit: e.recruit, since: now, big: mine });
+    popups.push({ text: mine ? `${name(e.victim)} +${RULES.catchPoints * timesNow(state)}` : name(e.victim), recruit: e.recruit, since: now, big: mine });
     if (e.victim === human) hud.tell(TEXTS.caught(name(e.by[0]!)));
     voices.caught(cast[e.victim]!, e.recruit, led[e.victim]!, now);
   }
@@ -257,10 +262,11 @@ export const openParade: OpenMinigame = (stage) => {
     const left = Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND);
     const gone = RULES.marchTicks / TICKS_PER_SECOND - left;
     if (state.phase === 'countdown') hud.announce(String(left));
+    else if (state.phase === 'unveil') hud.announce(state.part === state.kinds.length - 2 ? TEXTS.lastNext : TEXTS.next, true);
     else hud.announce(gone < 1 ? TEXTS.go : '');
     const hint = [...HINTS].reverse().find(([from]) => gone >= from)![1];
     const fresh = (since: number) => since > 0 && state.tick - since < 5 * TICKS_PER_SECOND;
-    hud.hint(state.phase === 'countdown' ? TEXTS.hintYou : fresh(chalkHint) ? TEXTS.hintChalk : fresh(trickHint) ? TEXTS.hintTrick : (hint === TEXTS.hintMarch && KIND_HINTS[state.kind]) || hint);
+    hud.hint(state.phase === 'unveil' ? TEXTS.hintUnveil : state.phase === 'countdown' ? (state.part ? TEXTS.kinds[state.kind]!.rule : TEXTS.hintYou) : fresh(chalkHint) ? TEXTS.hintChalk : fresh(trickHint) ? TEXTS.hintTrick : (hint === TEXTS.hintMarch && KIND_HINTS[state.kind]) || hint);
     hud.chalk(!canWrite(state, human) || seatOf(human) === NOWHERE ? 'off' : controls.chalk ? 'held' : 'ready');
     hud.update(state, cast, human);
   }
@@ -289,14 +295,15 @@ export const openParade: OpenMinigame = (stage) => {
     }
     if (mode === 'play') updateHud(now);
     const playing = mode === 'play' || mode === 'paused';
-    const mine = playing ? seatOf(human) : NOWHERE;
+    const unveiled = unveiling();
+    const mine = playing && !unveiled ? seatOf(human) : NOWHERE;
     world.render({
       show,
       alpha: running() ? carry / TICK_MS : 1,
       time: now,
       dt: mode === 'paused' && !round.live ? 0 : elapsed / 1000,
       mine,
-      reveal: mode === 'results' ? state.hidden.seats : null,
+      reveal: mode === 'results' || unveiled ? state.hidden.seats : null,
     });
     const aimed = mode === 'play' ? world.recruitAt(controls.cursor.x, controls.cursor.y) : NOWHERE;
     overlay.draw({ world, show, human: playing ? human : NOBODY, mine, joined, aimed, cursor: controls.cursor, popups, time: now, calm: world.calm });

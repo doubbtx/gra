@@ -182,7 +182,7 @@ export const openWorkshop: OpenMinigame = (stage) => {
     }
     // Ręka zmienia robotę razem z graczem. Gdy ktoś go odgoni, mysz znów obraca głową.
     const { job } = state.players[human]!;
-    const task = job?.kind === 'work' && state.phase === 'play' ? PARTS[spotsOf(state)[job.slot]!.type]!.task : null;
+    const task = state.phase !== 'play' ? null : job?.kind === 'burst' ? 'pump' : job?.kind === 'work' ? PARTS[spotsOf(state)[job.slot]!.type]!.task : null;
     if (task === 'turn') sound.spin(turned());
     controls.begin(task);
     if (task && controls.task && job?.kind === 'work' && state.tick < job.wait) controls.pull = 0;

@@ -8,7 +8,7 @@ import { RULES as R } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { MACHINES } from '../data/yards.ts';
 import { inZone, machinesOf, phaseOf, works } from '../sim/machines.ts';
-import { aloft, bare, fullEnergy, fullHp, gap, isIn, placesOf, smokeAt } from '../sim/scrap.ts';
+import { aloft, bare, fullEnergy, fullHp, gap, isIn, offBeat, placesOf, smokeAt } from '../sim/scrap.ts';
 import type { Player, ScrapState } from '../sim/types.ts';
 import { pictures } from './pictures.ts';
 import type { World } from './world.ts';
@@ -28,6 +28,10 @@ const waitOf = (p: Player, slot: number): number => WAITS[slot]?.[p.car[slot]!] 
 const NARROW = [CANNON, GUN, HARPOON, SOUP];
 /** Kto jest „na celowniku”: jak daleko i jak szeroko. Dalej niż `near` zostaje sam pasek życia. */
 const AIMS = { far: 50, wide: 0.5, near: 24 };
+
+/** Zielony kawałek koła korby: tyle stopni w obie strony od góry. */
+const GREEN = (R.stall.good / R.stall.beat) * 360;
+const around = (angle: number): string => `${(44 * Math.sin((angle * Math.PI) / 180)).toFixed(1)} ${(-44 * Math.cos((angle * Math.PI) / 180)).toFixed(1)}`;
 
 /** Grochówka na szybie: kleksy, groch i plasterki kiełbasy. Zawsze tak samo rozchlapana, a od środka widać przez dziury. */
 const SOUPY = (() => {
@@ -79,6 +83,7 @@ export class Hud {
       <div class="gauges"><p class="armour"><span>${TEXTS.armour}</span><i></i><b></b></p><p class="power"><span>${TEXTS.power}</span><i></i></p></div>
       <ul class="tools"></ul>
       <p class="warn" hidden></p>
+      <div class="stall" hidden><svg viewBox="-60 -60 120 120"><circle r="44" class="ring"/><path d="M${around(-GREEN)}A44 44 0 0 1 ${around(GREEN)}" class="green"/><g class="crank"><path d="M0 0V-44"/><circle cy="-44" r="12"/></g><circle r="9" class="hub"/></svg><p><strong>${TEXTS.stalled}</strong><span>${TEXTS.crank}</span><i></i><i></i><i></i></p></div>
       <section class="garage" hidden>
         <div class="shelves"><h2></h2><div class="rows"></div><p class="about"></p></div>
         <div class="stand"><p class="ribbon"></p><div class="sign"><button class="go" type="button"></button><p class="left"></p></div><div class="lot"></div></div>
@@ -176,13 +181,29 @@ export class Hud {
 
     const danger = this.danger(state, human);
     const text = danger || this.trouble(state, human);
+    const stalled = driving && state.phase === 'fight' && me.stall > 0;
+    this.crank(me, state.tick, stalled);
     const warn = this.find('.warn');
-    warn.hidden = !text;
+    warn.hidden = !text || (stalled && !danger);
+    warn.classList.toggle('high', stalled);
     warn.classList.toggle('bad', !!danger);
     if (warn.textContent !== text) warn.textContent = text;
 
     this.popups = this.popups.filter((p) => now - p.since < 1000);
     this.fill('.pops', this.popups.map((p, i, all) => `<b style="translate:0 ${(-((now - p.since) / 1000) * 40 - (all.length - 1 - i) * 36).toFixed(0)}px;opacity:${Math.min(1, 2.4 - (now - p.since) / 420).toFixed(2)}">${p.text}</b>`).join(''));
+  }
+
+  /** Korba: kręci się sama, a wciska się ją u góry, na zielonym. Zapalone kropki to równe ruchy. */
+  private crank(me: Player, tick: number, on: boolean): void {
+    const box = this.find('.stall');
+    box.hidden = !on;
+    if (!on) return;
+    const kicked = tick < me.crankAt;
+    const turn = kicked ? -24 * ((me.crankAt - tick) / R.stall.kick) : Math.min(400, ((tick - me.crankAt) / R.stall.beat) * 360);
+    box.querySelector<SVGElement>('.crank')!.setAttribute('transform', `rotate(${turn.toFixed(1)})`);
+    box.classList.toggle('kick', kicked);
+    box.classList.toggle('now', Math.abs(offBeat(me, tick)) <= R.stall.good);
+    box.querySelectorAll('i').forEach((pip, i) => pip.classList.toggle('on', i < me.cranked));
   }
 
   /** Przed czym trzeba uciec albo z czego się wyrwać w tej chwili. Ma czerwony pasek. */

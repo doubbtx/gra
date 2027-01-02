@@ -1,7 +1,7 @@
 /** Wszystkie teksty Zawodów snajperskich. Kwestie generałów są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
   title: 'Zawody snajperskie',
-  lead: 'Leżysz na skraju łąki i strzelasz, w co chcesz. Im dalej, tym więcej punktów. Broń jest co partię inna, a w połowie wydają następną.',
+  lead: 'Leżysz na skraju łąki i strzelasz, w co chcesz. Im dalej, tym więcej punktów. Broń jest co partię inna, a dwa razy wydają następną.',
   scoring: 'Pocisk opada i znosi go wiatr. Patrz, gdzie spada, i poprawiaj. Cel bierze ten, kto trafi pierwszy. Beczka zadymia rywali, a dzwon woła krowy.',
   controls: [
     { keys: ['Mysz'], text: 'celowanie' },

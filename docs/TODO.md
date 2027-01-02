@@ -17,8 +17,8 @@ Autor się zgodził i poszedł spać: „pracuj dalej, dopóki nie zrobisz wszys
 | 1 | Wojna złomów | „dużo hp, ale jak się dobrze zagra, to i tak idzie kogoś szybko rozjebać” | **Zrobione.** Gdy odpadnie tył, widać bak, a trafienie w niego boli cztery razy mocniej |
 | 1 | Na pełnej petardzie | „nie pasują mi te wózki, nie było frajdy, ani nie było to trudne, bez celu” | **Zrobione**, wyrzucone z gry. Kod jest w commicie `3f932f6` |
 | 1 | Golf armatni | „nie podoba mi się to nadal, jeżeli nic ciekawego nie powiesz, to usuwamy” | **Zrobione**, wyrzucony. Kod jest w commicie `3f932f6` |
-| 2 | Za krótkie minigry | „wydłużyć możesz” | Kapral: druga noc na innym placu. Snajperzy: trzecia broń. Kto tu jest człowiekiem: trzecia defilada. Po około 2:15 zamiast 1:20–1:35 |
-| 2 | Rytm jak przy pompie z Okrętu | „podoba mi się to pompowanie komuś, zobacz, gdzie możemy coś podobnego dodać” | Warsztat: pompowanie koła, a cudze można przepompować, aż pęknie. Złomy: zgaszony silnik odpala się korbą |
+| 2 | Za krótkie minigry | „wydłużyć możesz” | **Zrobione.** Kapral: druga noc na innym placu. Snajperzy: trzecia broń. Kto tu jest człowiekiem: trzy różne defilady, ostatnia za podwójne punkty. Po około 2:15 zamiast 1:20–1:35 |
+| 2 | Rytm jak przy pompie z Okrętu | „podoba mi się to pompowanie komuś, zobacz, gdzie możemy coś podobnego dodać” | **Zrobione.** Warsztat: koło się pompuje, a cudze można przepompować, aż pęknie. Złomy: po mocnym trafieniu gaśnie silnik i odpala się go korbą |
 | 3 | Nagranie przy zgłaszaniu gotowości | „może nie takie coś, ale fajnie by było może jakieś nagranie, czy coś, co pokaże się, jak się zgłasza gotowość” | Zamiast próby na sucho: 6–8 sekund filmu z gry na karcie z zasadami, w pętli, bez dźwięku. Ściąga się tylko ten z wylosowanej minigry |
 | 4 | Przetarg „Wciśnij mi złom” | zgoda | `PRZETARG.md` |
 | 5 | Drezyna | zgoda | `IDEAS.md` |
@@ -55,7 +55,7 @@ W Egzaminie są już pytania z `QUESTIONS.md`: 59 z 90, bo reszta powtarzała st
 
 **Animacje generałów** robi drugie AI, zlecenie jest w [ANIMACJE.md](ANIMACJE.md). Na stronie są już [bieg](animacje/README.md), [skok, upadek i wstawanie](animacje/skok/README.md) oraz [reakcje na cios i ogłuszenie](animacje/cios/README.md). **Punkty 4 i 5 gotowe do oceny** · [głowa żyje](animacje/glowa/README.md) i [czynności rąk](animacje/rece/README.md). Do czasu końca zlecenia nie zmieniaj `src/ui/figure.ts`, `model.ts` ani `gesture.ts`.
 
-**Czas minigier.** 90 sekund było tylko punktem odniesienia. Autor: „nie mamy problemu mieć długiej rozgrywki”. Celuj w 2–4 minuty. Za krótkie są Kapral patrzy, Zawody snajperskie i Kto tu jest człowiekiem (80–95 s), a za długi był Chowany (już poprawiony).
+**Czas minigier.** 90 sekund było tylko punktem odniesienia. Autor: „nie mamy problemu mieć długiej rozgrywki”. Celuj w 2–4 minuty. Trzy za krótkie minigry są już wydłużone, a za długi Chowany skrócony.
 
 ## 1. Czeka na wrażenia autora
 

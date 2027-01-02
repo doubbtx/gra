@@ -13,7 +13,7 @@ import { PARTS, SLOTS } from '../data/parts.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { CRANK, dist } from '../sim/hall.ts';
 import type { GameEvent, Part, Player, WorkshopState } from '../sim/types.ts';
-import { deedAt, emptyFor, hammerAt, heapBy, inReach, isGone, isStunned, isWhole, partTarget, slotTarget, spotsOf, TARGET } from '../sim/workshop.ts';
+import { deedAt, emptyFor, hammerAt, heapBy, inReach, isGone, isStunned, isWhole, partTarget, plungerAt, slotTarget, spotsOf, TARGET } from '../sim/workshop.ts';
 import { carModel, crankModel } from './cars.ts';
 import { GATE, gateModel, hallModel } from './hall.ts';
 import { ghost, loose, lying, mounted, wrenchModel } from './parts.ts';
@@ -158,6 +158,8 @@ export class World {
   }
 
   private readonly glances = new Glances();
+  /** Pompka, którą widać przed sobą tylko przy kole. */
+  private readonly pump = pumpModel();
   /** Własne ręce: rękaw munduru, rękawica i klucz. */
   private dress(uniform: string, trim: string): void {
     this.hands.clear();
@@ -170,7 +172,7 @@ export class World {
     this.tool.scale.setScalar(0.62);
     this.arms[1]!.add(put(this.tool, 0, 0.13, -0.01));
     this.pocket.clear();
-    this.hands.add(...this.arms, this.pocket);
+    this.hands.add(...this.arms, this.pocket, this.pump.root);
   }
 
   /** Pojazdy i tabliczki nowej rundy. */
@@ -282,9 +284,26 @@ export class World {
       if (e.type === 'bonk') {
         const o = state.players[e.whom]!;
         // Po trafieniu prędkość ofiary jest nadana przez klucz lub lecącą część.
-        this.figures[e.whom]!.figure.receiveHit(state.tick, o.vx, o.vy, e.thrown ? 0.62 : 1);
+        this.figures[e.whom]!.figure.receiveHit(state.tick, o.vx, o.vy, e.with === 'wrench' ? 1 : 0.62);
         for (let i = 0; i < 14; i++) this.puff(o.x, 1.95, o.y, 2.6, [LOOK.gold, LOOK.white, '#ffe38a'][i % 3]!, 0.7, 0.07);
         if (e.whom === human) this.shake = 0.9;
+      }
+      if (e.type === 'puff') {
+        const { job } = p!;
+        if (job?.kind === 'burst') {
+          const at = this.spotAt(state, job.car, job.slot);
+          for (let i = 0; i < (e.how ? 3 : 9); i++) this.puff(at.x, at.y + 0.2, at.z, e.how ? 0.7 : 1.5, '#e9eef2', 0.5, 0.06, true);
+        }
+      }
+      if (e.type === 'burst') {
+        // Strzępy gumy, kłąb kurzu i błysk.
+        for (let i = 0; i < 26; i++) this.puff(e.x, 0.5, e.y, 6, [LOOK.dark, '#3a3640', '#55505c'][i % 3]!, 1, 0.12);
+        for (let i = 0; i < 16; i++) this.puff(e.x, 0.5, e.y, 3, ['#efe9dc', '#cfc7b6'][i % 2]!, 1, 0.34, true);
+        for (let i = 0; i < 10; i++) this.puff(e.x, 0.6, e.y, 7, LOOK.gold, 0.35, 0.09);
+        this.figures[e.player]!.figure.feel('joy', 2);
+        this.figures[e.whom]!.figure.feel('anger', 2.5);
+        const me = state.players[human]!;
+        this.shake = Math.max(this.shake, 1.1 - dist(me.x, me.y, e.x, e.y) * 0.16);
       }
       if (e.type === 'swing') this.figures[e.player]!.figure.feel('anger', 0.7);
       // Zamach, podniesienie, rzut i włożenie części na miejsce widać w tym samym ticku, w którym się liczą.
@@ -358,7 +377,7 @@ export class World {
     this.mark(state, human, time, playing);
     this.aimCamera({ ...frame, playing }, now);
     // Kto pracuje, patrzy na swoją robotę, a reszta na najbliższego.
-    const jobs = state.players.map(({ job }, i) => (job?.kind === 'work' || job?.kind === 'steal' ? this.spotAt(state, job.kind === 'work' ? i : job.car, job.slot) : null));
+    const jobs = state.players.map(({ job }, i) => (job?.kind === 'work' || job?.kind === 'steal' || job?.kind === 'burst' ? this.spotAt(state, job.kind === 'work' ? i : job.car, job.slot) : null));
     this.glances.update(this.figures.map((view) => view.figure), dt, {
       range: 6, also: jobs.map((spot) => spot ?? { x: 0, y: 0, z: 0 }), focus: (i) => (jobs[i] ? state.players.length + i : -1),
       eye: playing ? { id: human, ...this.camera.position } : undefined,
@@ -401,6 +420,12 @@ export class World {
           model.position.x = s.x * (1 + t * 0.7);
           model.rotation.x = t * 1.4;
         } else model.rotation.x = 0;
+        // Koło bez powietrza siada, a przepompowane puchnie i drży, zanim pęknie.
+        if (PARTS[s.type]!.task !== 'pump') return;
+        const over = Math.max(0, slot.over);
+        const quiver = this.calm ? 0 : over * over * 0.05 * Math.sin(time / 21);
+        model.scale.set(1 + over * 0.75 + quiver, (0.8 + 0.2 * slot.tight) * (1 + over * 0.42 - quiver), 1 + over * 0.42 + quiver);
+        model.position.y += over * 0.08 - (1 - slot.tight) * 0.07;
       });
       view.crank.visible = car.slots.every((slot) => slot.on) && car.goneAt < 0;
       view.crank.rotation.z = -car.crank * 16;
@@ -466,7 +491,7 @@ export class World {
       mesh.rotation.y = time / 500;
       mesh.scale.setScalar(big * Math.min(1, dist(x, z, p.x, p.y) / 1.7));
     };
-    if (playing && state.phase === 'play' && !isGone(state, human) && p.job?.kind !== 'work') {
+    if (playing && state.phase === 'play' && !isGone(state, human) && p.job?.kind !== 'work' && p.job?.kind !== 'burst') {
       if (p.held < 0) {
         for (const part of state.parts) if (part.lands <= state.tick && emptyFor(state, human, part.type) >= 0) add(part.x, part.z + 0.62, part.y, LOOK.gold, 1);
         state.cars.forEach((car, i) => {
@@ -522,7 +547,7 @@ export class World {
     camera.lookAt(look);
     const free = camera.quaternion.clone();
     const job = p.job;
-    const near = job?.kind === 'work' ? this.spotAt(state, human, job.slot) : null;
+    const near = job?.kind === 'work' ? this.spotAt(state, human, job.slot) : job?.kind === 'burst' ? this.spotAt(state, job.car, job.slot) : null;
     this.lean += ((near ? 1 : 0) - this.lean) * (1 - Math.exp(-dt * 9));
     if (near) this.nearest = near;
     if (this.lean > 0.01 && this.nearest) {
@@ -572,7 +597,7 @@ export class World {
     root.rotation.order = 'YXZ';
     let turn = Math.atan2(p.dirX, p.dirY);
     const { job } = p;
-    if (job?.kind === 'work' || job?.kind === 'steal') {
+    if (job?.kind === 'work' || job?.kind === 'steal' || job?.kind === 'burst') {
       const at = this.spotAt(state, job.kind === 'work' ? player : job.car, job.slot);
       turn = Math.atan2(at.x - x, at.z - y);
     }
@@ -584,7 +609,10 @@ export class World {
     wrench.visible = p.held < 0;
     // Prawa kręci kluczem, a lewa przytrzymuje.
     const turnOf = this.calm ? 0 : Math.sin(time / 70);
-    const hands: Hands | undefined = job && p.held < 0 ? [{ x: -0.16, y: 1.16 + turnOf * 0.07, z: 0.8, pitch: 1 + turnOf * 0.5 }, { x: 0.28, y: 1.02, z: 0.78 }] : undefined;
+    const pumping = pumped(state, p);
+    wrench.visible &&= !pumping;
+    const down = pumping ? 0.5 + 0.55 * plungerAt(pumping, now).up : 0;
+    const hands: Hands | undefined = pumping ? [{ x: -0.13, y: 0.45 + down * 0.6, z: 0.72, pitch: 0.5 }, { x: 0.13, y: 0.45 + down * 0.6, z: 0.72, pitch: 0.5 }] : job && p.held < 0 ? [{ x: -0.16, y: 1.16 + turnOf * 0.07, z: 0.8, pitch: 1 + turnOf * 0.5 }, { x: 0.28, y: 1.02, z: 0.78 }] : undefined;
     const [sin, cos] = [Math.sin(root.rotation.y), Math.cos(root.rotation.y)];
     figure.pose({ loaded: false, calm: this.calm, act: figure.actAt(now), carry: view.carry, hands, hit: figure.hitAt(now), stunLeft: Math.max(0, p.stunUntil - now),
       speed, sideSpeed: p.vx * -cos + p.vy * sin, forward: p.vx * sin + p.vy * cos, slope: 0, charging: false, stunned: isStunned(state, p), stack: [], time, dt });
@@ -620,10 +648,18 @@ export class World {
     const [left, right] = this.arms as [THREE.Group, THREE.Group];
     const goal = { x: 0.37, y: -0.34, z: -0.62, rx: 0.1, ry: 0, rz: -0.06, lx: -0.42, ly: -0.6, lz: -0.5, lrz: 0 };
     this.tool.visible = p.held < 0;
+    const pumping = pumped(state, p);
+    this.pump.root.visible = !!pumping;
     if (p.held >= 0) {
       const wide = [0.09, 0.17, 0.27][PARTS[p.held]!.size]!;
       Object.assign(goal, { x: wide, y: -0.31, z: -0.62, rx: 0, rz: 0.3, lx: -wide, ly: -0.31, lz: -0.62, lrz: -0.3 });
       this.pocket.position.set(sway, -0.23 - (1 - this.bring) * 0.4 - dip, -0.72);
+    } else if (pumping) {
+      const { up } = plungerAt(pumping, now);
+      const y = -0.36 + up * 0.2;
+      Object.assign(goal, { x: 0.1, y, z: -0.64, rx: 0.1, rz: 0.25, lx: -0.1, ly: y, lz: -0.64, lrz: -0.25 });
+      this.pump.handle.position.y = y + 0.42;
+      this.tool.visible = false;
     } else if (job?.kind === 'work') {
       const slot = state.cars[human]!.slots[job.slot]!;
       const { task } = PARTS[spotsOf(state)[job.slot]!.type]!;
@@ -683,6 +719,21 @@ export class World {
     const p = this.seats[human]!;
     return { slot, turn: wrap(yaw - Math.atan2(at.x - p.x, at.z - p.y)), far: dist(at.x, at.z, p.x, p.y) };
   }
+}
+
+/** Robota gracza, jeśli właśnie pompuje koło: swoje albo cudze. */
+function pumped(state: WorkshopState, { job }: Player) {
+  if (job?.kind === 'burst') return job;
+  return job?.kind === 'work' && PARTS[spotsOf(state)[job.slot]!.type]!.task === 'pump' ? job : null;
+}
+
+/** Ręczna pompka: cylinder stoi w miejscu, a drążek chodzi razem z dłońmi. */
+function pumpModel(): { root: THREE.Group; handle: THREE.Group } {
+  const handle = group(put(tube(0.012, 0.012, 0.4, LOOK.iron, 'shiny', 8), 0, -0.2, 0), put(tube(0.02, 0.02, 0.3, LOOK.red, 'matte', 10), 0, 0, 0, 0, 0, Math.PI / 2));
+  const root = group(put(tube(0.05, 0.055, 0.36, LOOK.red, 'shiny', 14), 0, -0.24, 0), put(tube(0.058, 0.058, 0.03, LOOK.iron, 'shiny', 14), 0, -0.06, 0), handle);
+  root.position.set(0, -0.42, -0.62);
+  root.visible = false;
+  return { root, handle };
 }
 
 /** Rolka szarej taśmy przy pasie. */

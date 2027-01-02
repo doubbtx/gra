@@ -38,6 +38,8 @@ export type BotMind = {
   /** Postawa, w której teraz trzyma swojego rekruta. 0, dopóki w nowym nic nie zrobił. */
   held: Pose;
   seat: number;
+  /** Która to defilada. W następnej wszyscy stoją gdzie indziej, więc podejrzenia zaczynają się od zera. */
+  part: number;
   /** Podejrzenia wobec każdego rekruta. */
   doubts: number[];
   /** Od kiedy obowiązywała postawa, przy której już kogoś przyłapał. Dzięki temu jednej wpadki nie liczy dwa razy. */
@@ -61,7 +63,7 @@ const FOOLED = 1.7;
 const FADE = 0.94;
 
 export function createBot(skill: BotSkill, seed: number): BotMind {
-  return { rng: seed | 0, skill, order: 0, duty: 0, chalk: 0, writeAt: -1, pose: 0, poseAt: -1, fixAt: -1, held: 0, seat: -1, doubts: [], counted: [], moves: [], target: -1, aimAt: 0 };
+  return { rng: seed | 0, skill, order: 0, duty: 0, chalk: 0, writeAt: -1, pose: 0, poseAt: -1, fixAt: -1, held: 0, seat: -1, part: -1, doubts: [], counted: [], moves: [], target: -1, aimAt: 0 };
 }
 
 /**
@@ -70,12 +72,15 @@ export function createBot(skill: BotSkill, seed: number): BotMind {
  */
 export function botInput(mind: BotMind, show: Show, self: Self): Input {
   if (show.phase !== 'march') return IDLE_INPUT;
-  if (mind.doubts.length !== show.recruits.length) {
+  if (mind.part !== show.part) {
+    Object.assign(mind, { part: show.part, order: 0, duty: 0, chalk: 0, pose: 0, poseAt: -1, fixAt: -1, held: 0, target: -1 });
     mind.doubts = show.recruits.map(() => 0);
     mind.moves = show.recruits.map((r) => r.since);
     mind.counted = show.recruits.map(() => -1);
+    // Kredę bierze w losowej chwili losowej defilady.
     const start = show.phaseEndsAt - RULES.marchTicks + RULES.chalkFrom;
-    mind.writeAt = start + Math.floor(nextRandom(mind) * (RULES.marchTicks - RULES.chalkFrom - RULES.chalkUntil - 60));
+    const when = Math.floor(nextRandom(mind) * (RULES.marchTicks - RULES.chalkFrom - RULES.chalkUntil - 60));
+    mind.writeAt = nextRandom(mind) * (show.kinds.length - show.part) < 1 ? start + when : -1;
   }
   learn(mind, show);
   watch(mind, show, self);

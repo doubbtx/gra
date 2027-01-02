@@ -27,10 +27,10 @@ export const isWhole = (car: Car): boolean => car.slots.every((slot) => slot.on)
 /** Numer miejsca, w które pasuje część, jeśli w tym pojeździe jeszcze jej brakuje. */
 export const emptyFor = (state: WorkshopState, player: number, type: number): number => spotsOf(state).findIndex((spot, i) => spot.type === type && !state.cars[player]!.slots[i]!.on);
 
-const freshSlot = (on: boolean): Slot => ({ on, tight: 0, from: -1 });
+const freshSlot = (on: boolean): Slot => ({ on, tight: 0, from: -1, over: 0 });
 const freshPlayer = (): Player => ({
   x: 0, y: 0, vx: 0, vy: 0, dirX: 0, dirY: 1, bay: 0, held: -1, heldFrom: -1, job: null, stunUntil: 0, mercyUntil: 0, swingAt: -999, swingReady: 0,
-  points: 0, gained: 0, tight: 0, engines: 0, stolen: 0, robbed: 0, bonks: 0, bonked: 0, tape: false, sick: 0,
+  points: 0, gained: 0, tight: 0, engines: 0, stolen: 0, burst: 0, robbed: 0, bonks: 0, bonked: 0, tape: false, sick: 0,
 });
 
 function shuffled<T>(state: { rng: number }, list: readonly T[]): T[] {
@@ -129,6 +129,7 @@ export function step(state: WorkshopState, inputs: readonly Input[]): void {
     state.players.forEach((p, i) => act(state, p, i, inputs[i] ?? IDLE_INPUT));
     apart(state);
     fly(state);
+    leak(state);
     if (state.cars.every((car) => car.goneAt >= 0)) state.phaseEndsAt = Math.min(state.phaseEndsAt, state.tick + TICKS_PER_SECOND);
   } else if (state.phase === 'countdown') {
     // Przed startem można się rozejrzeć.
@@ -189,7 +190,7 @@ function act(state: WorkshopState, p: Player, player: number, input: Input): voi
 /** Czy z tego stanowiska pojazd już wyjechał. Na pustych stoi coś innego. */
 const isFreed = (state: WorkshopState, bay: number): boolean => state.players.some((p, i) => p.bay === bay && isGone(state, i));
 
-const sinceOf = (job: Job): number => (job.kind === 'work' ? job.since : job.at);
+const sinceOf = (job: Job): number => (job.kind === 'work' || job.kind === 'burst' ? job.since : job.at);
 
 /** Rozsuwa graczy, którzy na siebie weszli. */
 function apart(state: WorkshopState): void {
@@ -227,15 +228,15 @@ function swing(state: WorkshopState, p: Player, player: number): void {
   state.events.push({ type: 'swing', player });
   const whom = bonkTarget(state, player);
   p.swingReady = state.tick + (whom < 0 ? RULES.bonk.missTicks : RULES.bonk.againTicks);
-  if (whom >= 0) stun(state, whom, player, RULES.bonk.stunTicks, p.dirX, p.dirY, false);
+  if (whom >= 0) stun(state, whom, player, RULES.bonk.stunTicks, p.dirX, p.dirY, 'wrench');
 }
 
-function stun(state: WorkshopState, whom: number, by: number, ticks: number, dirX: number, dirY: number, thrown: boolean): void {
+function stun(state: WorkshopState, whom: number, by: number, ticks: number, dirX: number, dirY: number, how: 'wrench' | 'part' | 'burst'): void {
   const o = state.players[whom]!;
   Object.assign(o, { stunUntil: state.tick + ticks, mercyUntil: state.tick + RULES.bonk.mercyTicks, job: null, vx: dirX * 3.4, vy: dirY * 3.4 });
   o.bonked++;
   state.players[by]!.bonks++;
-  state.events.push({ type: 'bonk', player: by, whom, thrown });
+  state.events.push({ type: 'bonk', player: by, whom, with: how });
   if (o.held >= 0) {
     state.events.push({ type: 'drop', player: whom, x: o.x, y: o.y });
     letGo(state, o, whom, dirX * 0.7, dirY * 0.7);
@@ -266,7 +267,7 @@ export function inReach(state: WorkshopState, player: number, target: number): b
 }
 
 /** Co się stanie po kliknięciu w tę rzecz. Z tego samego korzysta podpowiedź na ekranie. */
-export type Deed = 'pick' | 'swap' | 'fit' | 'tighten' | 'steal' | 'dig' | 'crank' | 'throw' | null;
+export type Deed = 'pick' | 'swap' | 'fit' | 'tighten' | 'steal' | 'burst' | 'dig' | 'crank' | 'throw' | null;
 export function deedAt(state: WorkshopState, player: number, target: number): Deed {
   const p = state.players[player]!;
   const idle: Deed = p.held >= 0 ? 'throw' : null;
@@ -282,9 +283,16 @@ export function deedAt(state: WorkshopState, player: number, target: number): De
     return p.held < 0 && slot.tight < 1 ? 'tighten' : idle;
   }
   if (p.held >= 0) return idle;
+  if (slot.on && slot.tight >= 1) return canBurst(state, whose, at) ? 'burst' : null;
   const busy = state.players.some((o) => o.job?.kind === 'work' && o.job.slot === at && o === state.players[whose]);
   return slot.on && slot.tight < 1 && !busy && state.tick - state.cars[whose]!.robbedAt >= RULES.steal.mercyTicks ? 'steal' : null;
 }
+
+/** Czy to koło da się jeszcze przepompować: napompowane, nikt przy nim nie pompuje i żadne tu dziś nie pękło. */
+const canBurst = (state: WorkshopState, car: number, slot: number): boolean =>
+  taskOf(spotsOf(state)[slot]!.type) === 'pump' && state.cars[car]!.slots[slot]!.over >= 0 && !pumpedBy(state, car);
+/** Kto teraz pompuje cudze koło w tym pojeździe? */
+const pumpedBy = (state: WorkshopState, car: number): boolean => state.players.some((o) => o.job?.kind === 'burst' && o.job.car === car);
 
 function use(state: WorkshopState, p: Player, player: number, input: Input): void {
   const { events, tick } = state;
@@ -298,7 +306,8 @@ function use(state: WorkshopState, p: Player, player: number, input: Input): voi
     events.push({ type: 'pick', player, part: part.type });
   } else if (deed === 'fit') {
     const { slot } = slotOf(target)!;
-    state.cars[player]!.slots[slot] = { on: true, tight: 0, from: p.heldFrom };
+    const slots = state.cars[player]!.slots;
+    slots[slot] = { on: true, tight: 0, from: p.heldFrom, over: Math.min(0, slots[slot]!.over) };
     events.push({ type: 'fit', player, slot });
     if (p.heldFrom >= 0 && p.heldFrom !== player) {
       pay(p, RULES.points.stolen);
@@ -312,6 +321,9 @@ function use(state: WorkshopState, p: Player, player: number, input: Input): voi
     const { car, slot } = slotOf(target)!;
     p.job = { kind: 'steal', car, slot, at: tick };
     events.push({ type: 'pry', player, whom: car });
+  } else if (deed === 'burst') {
+    const { car, slot } = slotOf(target)!;
+    p.job = { kind: 'burst', car, slot, since: tick, at: tick, pull: 0, wait: 0 };
   } else if (deed === 'dig') {
     p.job = { kind: 'dig', at: tick };
     events.push({ type: 'dig', player });
@@ -345,7 +357,7 @@ function fly(state: WorkshopState): void {
     const whom = state.players.findIndex((o, i) => i !== part.by && state.tick >= o.mercyUntil && dist(o.x, o.y, x, y) < RULES.throw.hit);
     if (whom >= 0) {
       const { speed } = RULES.throw;
-      stun(state, whom, part.by, RULES.throw.stunTicks, part.vx / speed, part.vy / speed, true);
+      stun(state, whom, part.by, RULES.throw.stunTicks, part.vx / speed, part.vy / speed, 'part');
       land();
       continue;
     }
@@ -375,6 +387,60 @@ export function zoneOf(seed: number, tight: number): number {
   const holder = { rng: seed + Math.round(tight * 10) * 104729 };
   for (let i = 0; i < 3; i++) nextRandom(holder);
   return 0.45 + nextRandom(holder) * 0.36;
+}
+
+/** Po tylu tickach od ostatniego ruchu tłok pompki jest na górze. */
+export const beatOf = (combo: number): number => RULES.pump.beat - RULES.pump.faster * combo;
+/** Gdzie jest tłok pompki (0 dół, 1 góra) i między którymi wysokościami trzeba go wcisnąć. Z tego rysuje się robótka. */
+export function plungerAt(job: { at: number; pull: number }, now: number): { up: number; from: number; to: number } {
+  const { good, near } = RULES.pump;
+  const beat = beatOf(job.pull);
+  const fall = 6;
+  const whole = beat + near - fall;
+  const since = now - job.at;
+  return { up: since < fall ? 1 - since / fall : Math.min(1, (since - fall) / whole), from: (beat - good - fall) / whole, to: (beat + good - fall) / whole };
+}
+/** Jeden ruch pompką: 0 za szybko, 1 słaby, 2 równy. Od razu zapisuje, ile było równych pod rząd. */
+function stroke(job: Job & { kind: 'work' | 'burst' }, tick: number): 0 | 1 | 2 {
+  const { good, near, combo, missTicks } = RULES.pump;
+  const off = tick - job.at - beatOf(job.pull);
+  const how = Math.abs(off) <= good ? 2 : off < -near ? 0 : 1;
+  job.pull = how === 2 ? Math.min(combo, job.pull + 1) : how ? Math.max(0, job.pull - 1) : 0;
+  job.at = tick;
+  if (!how) job.wait = tick + missTicks;
+  return how;
+}
+
+/** Przepompowywanie cudzego koła. */
+function inflate(state: WorkshopState, p: Player, player: number, job: Job & { kind: 'burst' }, input: Input): void {
+  const car = state.cars[job.car]!;
+  const slot = car.slots[job.slot]!;
+  if (!slot.on || slot.tight < 1 || slot.over < 0 || car.goneAt >= 0) return void (p.job = null);
+  if (!input.use || state.tick < job.wait) return;
+  const how = stroke(job, state.tick);
+  slot.over = Math.max(0, slot.over + (how ? how / 2 / RULES.burst.times : -RULES.pump.lose));
+  state.events.push({ type: 'puff', player, whom: job.car, how, over: slot.over });
+  if (slot.over < 0.995) return;
+  const at = slotSpot(bayOf(state, job.car), spotsOf(state)[job.slot]!);
+  car.slots[job.slot] = { ...freshSlot(false), over: -1 };
+  state.players[job.car]!.robbed++;
+  p.burst++;
+  p.job = null;
+  pay(p, RULES.points.burst);
+  state.events.push({ type: 'burst', player, whom: job.car, ...at });
+  state.players.forEach((o, i) => {
+    const d = dist(o.x, o.y, at.x, at.y);
+    if (i === player || d > RULES.burst.range || state.tick < o.mercyUntil) return;
+    const far = Math.max(0.1, d);
+    stun(state, i, player, RULES.burst.stunTicks, (o.x - at.x) / far, (o.y - at.y) / far, 'burst');
+  });
+}
+
+/** Powietrze schodzi z kół, przy których nikt już nie pompuje. */
+function leak(state: WorkshopState): void {
+  state.cars.forEach((car, i) => {
+    for (const slot of car.slots) if (slot.over > 0 && !pumpedBy(state, i)) slot.over = Math.max(0, slot.over - RULES.burst.leak);
+  });
 }
 
 function work(state: WorkshopState, p: Player, player: number, input: Input): void {
@@ -409,6 +475,13 @@ function work(state: WorkshopState, p: Player, player: number, input: Input): vo
         const wire = wireOf(slot.tight);
         if (socketsOf(job.seed, wire)[clamp(Math.round(input.work), 0, RULES.wires.sockets - 1)] === wire) good(1 / RULES.wires.times);
         else bad(RULES.wires.shockTicks);
+      } else if (task === 'pump' && input.use) {
+        const how = stroke(job, tick);
+        if (how) good(how / 2 / RULES.pump.times);
+        else {
+          slot.tight = Math.max(0, slot.tight - RULES.pump.lose);
+          events.push({ type: 'slip', player, task });
+        }
       } else if (task === 'pull') {
         const zone = zoneOf(job.seed, slot.tight);
         if (input.hold) {
@@ -427,6 +500,7 @@ function work(state: WorkshopState, p: Player, player: number, input: Input): vo
     events.push({ type: 'tight', player, slot: job.slot });
     return;
   }
+  if (job.kind === 'burst') return inflate(state, p, player, job, input);
   // Reszta to trzymanie przycisku. Kto puści, zaczyna od nowa.
   if (!input.hold) return void (p.job = null);
   const done = tick - job.at;

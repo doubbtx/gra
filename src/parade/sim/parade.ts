@@ -6,11 +6,22 @@ export const IDLE_INPUT: Input = { pose: 0, aim: -1, point: false, chalk: 0, wri
 export const NOWHERE = -1;
 export const KINDS = 4;
 export const [PLAIN, MIRROR, INSPECTION, PAIRS] = [0, 1, 2, 3] as const;
+/** Ile razy liczą się teraz punkty. */
+export const timesNow = ({ part, kinds }: Pick<Show, 'part' | 'kinds'>): number => (part > 0 && part === kinds.length - 1 ? RULES.lastTimes : 1);
 /** Przy oficerze zdejmuje się czapkę. */
 const HATS_OFF: Pose = 3;
 
-/** Którą defiladę wybiera to ziarno. */
-export const kindOf = (seed: number): Kind => Math.floor(nextRandom({ rng: seed ^ 0x51ed270b }) * KINDS) as Kind;
+/** Trzy defilady z tego ziarna. Jednej z czterech nie ma, a zwykła idzie na rozgrzewkę. */
+export function kindsOf(seed: number): Kind[] {
+  const from = { rng: seed ^ 0x51ed270b };
+  const all: Kind[] = [PLAIN, MIRROR, INSPECTION, PAIRS];
+  all.splice(Math.floor(nextRandom(from) * KINDS), 1);
+  const kinds = all.splice(0, all[0] === PLAIN ? 1 : 0);
+  while (all.length) kinds.push(all.splice(Math.floor(nextRandom(from) * all.length), 1)[0]!);
+  return kinds;
+}
+/** Czwarta defilada, której w tej partii nie ma. */
+export const skipped = ({ kinds }: Pick<Show, 'kinds'>): number => [PLAIN, MIRROR, INSPECTION, PAIRS].findIndex((kind) => !kinds.includes(kind));
 
 /** Co znaczy rysunek na tablicy. W lustrze odwrotnie: lewo to prawo, a czapka to przysiad. */
 export const meaning = (kind: Kind, shown: Pose): Pose => (kind === MIRROR && shown ? ([0, 2, 1, 4, 3] as const)[shown] : shown);
@@ -26,15 +37,17 @@ export function dutyOf(show: Pick<Show, 'recruits' | 'order' | 'chalk' | 'office
   return { right: order.right, since: Math.max(order.at, chalk?.at ?? 0, freed) };
 }
 
-export function createParade(players: number, seed: number, kind: Kind = PLAIN): ParadeState {
+export function createParade(players: number, seed: number, kinds: readonly Kind[] = [PLAIN, PLAIN, PLAIN]): ParadeState {
   const count = recruitsFor(players);
   const state: ParadeState = {
     version: 2,
     tick: 0,
     phase: 'countdown',
     phaseEndsAt: RULES.countdownTicks,
-    kind,
-    order: { number: 0, pose: 0, trick: false, at: 0, right: 0, next: 0, done: 0 },
+    kinds: [...kinds],
+    part: 0,
+    kind: kinds[0]!,
+    order: { ...SILENCE },
     chalk: null,
     officer: null,
     recruits: Array.from({ length: count }, () => ({ pose: 0, before: 0, since: 0, hiccupUntil: 0, shownUntil: 0 })),
@@ -42,7 +55,18 @@ export function createParade(players: number, seed: number, kind: Kind = PLAIN):
     events: [],
     hidden: { rng: seed | 0, seats: [], returnsAt: new Array<number>(players).fill(0), joinedAt: new Array<number>(players).fill(0), plans: [], nextOrderAt: 0, nextHiccupAt: 0, chalks: [], chalkedAt: 0 },
   };
+  hideAll(state);
+  return state;
+}
+
+/** Cisza przed pierwszą komendą. */
+const SILENCE = { number: 0, pose: 0, trick: false, at: 0, right: 0, next: 0, done: 0 } as const;
+
+/** Wszyscy chowają się za losowymi rekrutami, a wśród prawdziwych losują się ciamajdy. */
+function hideAll(state: ParadeState): void {
   const { hidden } = state;
+  const players = state.players.length;
+  const count = state.recruits.length;
   const shuffled = Array.from({ length: count }, (_, i) => i);
   for (let i = count - 1; i > 0; i--) {
     const j = below(state, i + 1);
@@ -50,8 +74,25 @@ export function createParade(players: number, seed: number, kind: Kind = PLAIN):
   }
   hidden.seats = shuffled.slice(0, players);
   const clumsy = new Set(shuffled.slice(players, players + Math.round(players * RULES.clumsyPerPlayer)));
-  for (let i = 0; i < count; i++) hidden.plans.push({ pose: 0, at: -1, fixAt: -1, slow: below(state, 7), clumsy: clumsy.has(i) });
-  return state;
+  hidden.plans = state.recruits.map((_, i) => ({ pose: 0, at: -1, fixAt: -1, slow: below(state, 7), clumsy: clumsy.has(i) }));
+}
+
+/** Następna defilada: inna zasada, czysta tablica i nowe kryjówki. Punkty i kreda zostają. */
+function nextParade(state: ParadeState): void {
+  const { hidden } = state;
+  state.part++;
+  state.kind = state.kinds[state.part]!;
+  state.phase = 'countdown';
+  state.phaseEndsAt = state.tick + RULES.againTicks;
+  state.order = { ...SILENCE };
+  state.officer = null;
+  state.recruits = state.recruits.map(() => ({ pose: 0, before: 0, since: 0, hiccupUntil: 0, shownUntil: 0 }));
+  for (const p of state.players) p.readyAt = 0;
+  hidden.returnsAt.fill(0);
+  hidden.joinedAt.fill(0);
+  hidden.chalkedAt = 0;
+  hideAll(state);
+  state.events.push({ type: 'next' });
 }
 
 const below = (state: ParadeState, limit: number): number => Math.floor(nextRandom(state.hidden) * limit);
@@ -77,6 +118,10 @@ export function step(state: ParadeState, inputs: readonly (Input | undefined)[])
   if (state.phase === 'over') return;
   const { hidden } = state;
   state.tick++;
+  if (state.phase === 'unveil') {
+    if (state.tick >= state.phaseEndsAt) nextParade(state);
+    return;
+  }
   if (state.phase === 'countdown') {
     if (state.tick < state.phaseEndsAt) return;
     state.phase = 'march';
@@ -118,14 +163,22 @@ export function step(state: ParadeState, inputs: readonly (Input | undefined)[])
   if (state.tick < state.phaseEndsAt) return;
   // Na koniec każdy gdzieś stoi, żeby było z czego wyskoczyć.
   hidden.seats.forEach((seat, player) => seat === NOWHERE && hideAgain(state, player));
+  if (state.part < state.kinds.length - 1) {
+    state.phase = 'unveil';
+    state.phaseEndsAt = state.tick + RULES.unveilTicks;
+    state.chalk = null;
+    return;
+  }
   state.phase = 'over';
   state.events.push({ type: 'over' });
 }
 
 function giveOrder(state: ParadeState): void {
   const { hidden, order, kind } = state;
-  const gone = 1 - (state.phaseEndsAt - state.tick) / RULES.marchTicks;
-  const gap = Math.round(RULES.gapFirst + (RULES.gapLast - RULES.gapFirst) * gone);
+  const marched = RULES.marchTicks - (state.phaseEndsAt - state.tick);
+  const gone = marched / RULES.marchTicks;
+  const hurry = (gone + (state.part + gone) / state.kinds.length) / 2;
+  const gap = Math.round(RULES.gapFirst + (RULES.gapLast - RULES.gapFirst) * hurry);
   // Zawsze coś innego niż to, w czym kolumna już stoi. Inaczej nie byłoby czego wykonać.
   // Na inspekcji czapkę zdejmuje się tylko przed oficerem, więc tablica o niej nie mówi.
   const other = (than: Pose): Pose => {
@@ -138,7 +191,7 @@ function giveOrder(state: ParadeState): void {
     state.order = { number: order.number + 1, pose: order.next, trick: false, at: state.tick, right: order.next, next: 0, done: order.pose };
     hidden.nextOrderAt = state.tick + gap;
   } else {
-    const trick = !order.trick && order.number > 0 && gone * RULES.marchTicks >= RULES.tricksFrom && nextRandom(hidden) < RULES.trickChance;
+    const trick = !order.trick && order.number > 0 && marched >= RULES.tricksFrom[state.part ? 1 : 0] && nextRandom(hidden) < RULES.trickChance;
     const next = other(order.right);
     const wait = Math.round(Math.max(RULES.pairLeast, gap * RULES.pairShare));
     const pair = kind === PAIRS && !trick && state.tick + wait < state.phaseEndsAt - RULES.gapLast / 2;
@@ -157,7 +210,7 @@ export function canWrite(show: Pick<Show, 'phase' | 'phaseEndsAt' | 'tick' | 'pl
   return show.phase === 'march' && !show.players[player]!.wrote && RULES.marchTicks - left >= RULES.chalkFrom && left >= RULES.chalkUntil;
 }
 
-/** Każdy raz na partię pisze kredą własną komendę. Pojawia się w przerwie między prawdziwymi, a rekruci jej nie słuchają. */
+/** Każdy raz na partię, w dowolnej defiladzie, pisze kredą własną komendę. Pojawia się w przerwie między prawdziwymi, a rekruci jej nie słuchają. */
 function writeChalk(state: ParadeState, inputs: readonly (Input | undefined)[]): void {
   const { hidden, order, players } = state;
   players.forEach((p, player) => {
@@ -244,6 +297,7 @@ function hideAgain(state: ParadeState, player: number): void {
 
 function accuse(state: ParadeState, inputs: readonly (Input | undefined)[]): void {
   const { players, hidden } = state;
+  const times = timesNow(state);
   const aimed = players.flatMap((p, player) => {
     const input = inputs[player];
     const recruit = input?.point ? input.aim : NOWHERE;
@@ -263,7 +317,7 @@ function accuse(state: ParadeState, inputs: readonly (Input | undefined)[]): voi
         state.events.push({ type: 'wrong', player, recruit, excused: true });
         continue;
       }
-      me.points += RULES.wrongPoints;
+      me.points += RULES.wrongPoints * times;
       me.wrong++;
       me.readyAt = state.tick + RULES.againAfterWrong;
       state.events.push({ type: 'wrong', player, recruit });
@@ -271,7 +325,7 @@ function accuse(state: ParadeState, inputs: readonly (Input | undefined)[]): voi
       if (hidden.seats[player] !== NOWHERE) hiccup(state, seats[player]!);
       continue;
     }
-    me.points += RULES.catchPoints;
+    me.points += RULES.catchPoints * times;
     me.catches++;
     me.readyAt = state.tick + RULES.againAfterCatch;
     const known = state.events.find((e) => e.type === 'caught' && e.victim === victim);
@@ -279,7 +333,7 @@ function accuse(state: ParadeState, inputs: readonly (Input | undefined)[]): voi
       known.by.push(player);
       continue;
     }
-    players[victim]!.points += RULES.caughtPoints;
+    players[victim]!.points += RULES.caughtPoints * times;
     players[victim]!.caught++;
     hidden.seats[victim] = NOWHERE;
     hidden.returnsAt[victim] = state.tick + RULES.unmaskedTicks;

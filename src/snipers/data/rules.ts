@@ -6,7 +6,7 @@ export type Kind = 'pot' | 'gnome' | 'plate' | 'dummy' | 'board' | 'gold' | 'bar
 export const RULES = {
   maxPlayers: 16,
   countdownTicks: 4 * TICKS_PER_SECOND,
-  shootTicks: 90 * TICKS_PER_SECOND,
+  shootTicks: 132 * TICKS_PER_SECOND,
 
   /** Oko strzelca nad ziemią i odstęp między stanowiskami. */
   eye: 1.2,
@@ -20,8 +20,8 @@ export const RULES = {
    * `zero` to odległość, na którą ustawiona jest każda luneta: tam pocisk trafia dokładnie w krzyż.
    */
   bullet: { gravity: 14, zero: 100, range: 1000 },
-  /** W połowie partii wszyscy oddają broń i dostają inną. Tyle trwa wydawanie, a wtedy nikt nie strzela. */
-  rearm: { at: 45 * TICKS_PER_SECOND, ticks: 4 * TICKS_PER_SECOND },
+  /** Co `every` wszyscy oddają broń i dostają inną, aż przejdą przez `guns` różnych. Wydawanie trwa `ticks`, a wtedy nikt nie strzela. */
+  rearm: { guns: 3, every: 44 * TICKS_PER_SECOND, ticks: 4 * TICKS_PER_SECOND },
 
   /** Bujanie lunety w tysięcznych: zwykłe, na wstrzymanym oddechu i po tym, jak oddechu zabrakło. */
   sway: { free: 1.7, held: 0.3, winded: 3.2, ease: 0.07 },

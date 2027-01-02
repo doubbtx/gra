@@ -10,7 +10,7 @@ import { botInput, createBot } from '../src/workshop/sim/bots.ts';
 import { CRANK, dist, inHall, isClear, route, settle, standBy } from '../src/workshop/sim/hall.ts';
 import { WORKSHOP } from '../src/workshop/sim/online.ts';
 import type { GameEvent, Input, WorkshopState } from '../src/workshop/sim/types.ts';
-import { bayOf, createWorkshop, deedAt, hammerAt, IDLE_INPUT, inReach, isGone, isStunned, isWhole, partTarget, placesOf, sizeOf, slotTarget, socketsOf, spotsOf, step, TARGET, taskOf, wireOf, zoneOf } from '../src/workshop/sim/workshop.ts';
+import { bayOf, beatOf, createWorkshop, deedAt, hammerAt, IDLE_INPUT, inReach, isGone, isStunned, isWhole, partTarget, placesOf, sizeOf, slotTarget, socketsOf, spotsOf, step, TARGET, taskOf, wireOf, zoneOf } from '../src/workshop/sim/workshop.ts';
 
 /** Jeden tick, w którym coś robi tylko `player`. Oddaje zdarzenia. */
 const tick = (state: WorkshopState, player = 0, input: Partial<Input> = {}): GameEvent[] => {
@@ -43,6 +43,7 @@ function finish(state: WorkshopState, player: number): GameEvent[] {
     const zone = zoneOf(job.seed, tight);
     const input: Partial<Input> = task === 'turn' ? { work: 0.3 }
       : task === 'hit' ? { use: Math.abs(hammerAt(state.tick + 1, job.at, tight)) < 0.1 }
+        : task === 'pump' ? { use: state.tick + 1 - job.at >= beatOf(job.pull) }
         : task === 'wires' ? { use: true, work: socketsOf(job.seed, wire).indexOf(wire) }
           : job.pull < zone + 0.05 ? { hold: true, work: job.pull + 0.05 } : {};
     events.push(...tick(state, player, input));
@@ -116,7 +117,8 @@ test('część z podłogi wkłada się tylko tam, gdzie pasuje, a dokręcona daj
   assert.equal(state.players[0]!.points, RULES.points.tight);
   standAt(state, 1, 0, slot);
   place(state, 0, 0, 3);
-  assert.equal(deedAt(state, 1, slotTarget(0, slot)), null);
+  // Koło można jeszcze przepompować, ale wykręcić się już nie da.
+  assert.equal(deedAt(state, 1, slotTarget(0, slot)), taskOf(spotsOf(state)[slot]!.type) === 'pump' ? 'burst' : null);
 });
 
 test('pasującą część wkłada się z większej odległości niż wszystko inne, ale tylko do swojego pojazdu', () => {
@@ -132,8 +134,8 @@ test('pasującą część wkłada się z większej odległości niż wszystko in
   assert.equal(inReach(state, 0, slotTarget(1, slot)), false);
 });
 
-test('każdą z czterech robótek da się zrobić, a pomyłka tylko zabiera czas', () => {
-  for (const task of ['turn', 'hit', 'wires', 'pull']) {
+test('każdą z pięciu robótek da się zrobić, a pomyłka tylko zabiera czas', () => {
+  for (const task of ['turn', 'hit', 'wires', 'pull', 'pump']) {
     let state = playing();
     let slot = -1;
     for (let seed = 1; slot < 0; seed++) {
@@ -150,6 +152,7 @@ test('każdą z czterech robótek da się zrobić, a pomyłka tylko zabiera czas
       assert.deepEqual([...socketsOf(job.seed, 0)].sort(), [0, 1, 2, 3]);
       assert.equal(tick(state, 0, { use: true, work: (socketsOf(job.seed, 0).indexOf(0) + 1) % 4 })[0]!.type, 'slip');
     }
+    if (task === 'pump') assert.equal(tick(state, 0, { use: true })[0]!.type, 'slip');
     if (task === 'pull') assert.equal(tick(state, 0, { hold: true, work: 1.2 })[0]!.type, 'slip');
     if (task === 'hit') {
       while (Math.abs(hammerAt(state.tick + 1, job.at, 0)) < 0.6) tick(state);
@@ -160,6 +163,41 @@ test('każdą z czterech robótek da się zrobić, a pomyłka tylko zabiera czas
     assert.equal(state.cars[0]!.slots[slot]!.tight, 1);
     assert.ok(state.tick - before < 6 * TICKS_PER_SECOND, task);
   }
+});
+
+test('cudze napompowane koło można przepompować, aż pęknie, ale tylko raz na rundę', () => {
+  let state = playing();
+  for (let seed = 1; state.vehicles[0] === 2; seed++) state = playing(5, seed);
+  const slot = spotsOf(state).findIndex((s) => taskOf(s.type) === 'pump');
+  const car = state.cars[1]!;
+  Object.assign(car.slots[slot]!, { on: true, tight: 1 });
+  standAt(state, 0, 1, slot);
+  state.players[0]!.held = -1;
+  place(state, 1, state.players[0]!.x + 0.8, state.players[0]!.y);
+  const points = state.players[0]!.points;
+  tick(state, 0, { use: true, target: slotTarget(1, slot) });
+  const events: GameEvent[] = [];
+  for (let i = 0; i < 900 && state.players[0]!.job?.kind === 'burst'; i++) {
+    const { job } = state.players[0]!;
+    events.push(...tick(state, 0, { use: job?.kind === 'burst' && state.tick + 1 - job.at >= beatOf(job.pull) }));
+  }
+  assert.equal(events.filter((e) => e.type === 'puff').length, RULES.burst.times);
+  assert.ok(events.some((e) => e.type === 'burst' && e.whom === 1));
+  assert.ok(events.some((e) => e.type === 'bonk' && e.whom === 1 && e.with === 'burst'));
+  assert.equal(state.players[0]!.points, points + RULES.points.burst);
+  assert.equal(car.slots[slot]!.on, false);
+  // Nowe koło jest już bezpieczne.
+  Object.assign(car.slots[slot]!, { on: true, tight: 1 });
+  assert.equal(deedAt(state, 0, slotTarget(1, slot)), null);
+});
+
+test('z niedopompowanego cudzego koła powietrze samo schodzi', () => {
+  let state = playing();
+  for (let seed = 1; state.vehicles[0] === 2; seed++) state = playing(5, seed);
+  const slot = spotsOf(state).findIndex((s) => taskOf(s.type) === 'pump');
+  Object.assign(state.cars[1]!.slots[slot]!, { on: true, tight: 1, over: 0.5 });
+  wait(state, 7 * TICKS_PER_SECOND);
+  assert.equal(state.cars[1]!.slots[slot]!.over, 0);
 });
 
 test('luźną część wykręca się koledze, a za włożenie jej u siebie jest dodatkowy punkt', () => {
@@ -220,7 +258,7 @@ test('rzucona część leci, a trafiony staje', () => {
   place(state, 1, -1.5, 3);
   Object.assign(state.players[0]!, { held: PARTS.findIndex((p) => p.key === 'bolt') });
   tick(state, 0, { lookX: 1, use: true });
-  assert.ok(wait(state, 40).some((e) => e.type === 'bonk' && e.whom === 1 && e.thrown));
+  assert.ok(wait(state, 40).some((e) => e.type === 'bonk' && e.whom === 1 && e.with === 'part'));
   assert.ok(state.parts.every((p) => !p.vx && !p.vy));
 });
 

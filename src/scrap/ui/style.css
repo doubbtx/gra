@@ -73,6 +73,25 @@
 
 .warn { left: 50%; bottom: 128px; padding: 5px 20px 7px; translate: -50% 0; border: 3px solid var(--ink); border-radius: 6px; background: var(--paper); color: var(--ink); font-size: 20px; font-weight: 800; white-space: nowrap; }
 
+.warn.high { bottom: 268px; }
+/* Zgasł silnik: korba i trzy kropki. */
+.stall { left: 50%; bottom: 122px; display: flex; align-items: center; gap: 16px; padding: 8px 22px 8px 12px; translate: -50% 0; border: 4px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); }
+.stall[hidden] { display: none; }
+.stall svg { width: 124px; }
+.stall .ring { fill: none; stroke: #cbbfa8; stroke-width: 15; }
+.stall .green { fill: none; stroke: #4aa83d; stroke-width: 15; }
+.stall.now .green { stroke: #7be05f; stroke-width: 20; }
+.stall .crank path { stroke: var(--ink); stroke-width: 9; stroke-linecap: round; }
+.stall .crank circle { fill: var(--gold); stroke: var(--ink); stroke-width: 4; }
+.stall .hub { fill: var(--ink); }
+.stall p { display: grid; grid-template-columns: repeat(3, 26px) 1fr; gap: 4px 6px; margin: 0; }
+.stall strong, .stall span { grid-column: 1 / -1; }
+.stall strong { color: #c02a20; font-size: 24px; line-height: 1; }
+.stall span { font-size: 16px; font-weight: 700; }
+.stall i { height: 12px; border: 3px solid var(--ink); border-radius: 6px; background: #cbbfa8; }
+.stall i.on { background: #4aa83d; }
+.stall.kick { background: #ffd2c8; }
+
 /* Dźwig: krzyżyk tam, gdzie jedzie hak. */
 .goal { left: 0; top: 0; }
 .goal i { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border: 4px solid var(--ink); border-radius: 50%; background: conic-gradient(var(--paper) var(--full), #17131cb0 0); }

@@ -513,3 +513,42 @@ test('Wojna złomów: traktor ciągnie na linie mocniej niż motocykl', () => {
   };
   assert.ok(drag(TRACTOR) > drag(BIKE) * 1.3, `${drag(TRACTOR)} i ${drag(BIKE)}`);
 });
+
+test('Wojna złomów: mocne trafienie gasi silnik, trzy równe ruchy korbą go odpalają, a broń strzela cały czas', () => {
+  const hit = () => {
+    const state = duel([[], []]);
+    hurt(state, 0, 1, R.stall.force * 2.1, 'ram', 0, 20);
+    return state;
+  };
+  let state = hit();
+  assert.ok(state.players[0]!.stall > state.tick);
+  const at = state.players[0]!.y;
+  pass(state, 20, [{ gas: 1 }]);
+  assert.ok(Math.abs(state.players[0]!.y - at) < 0.01, 'bez silnika nie jedzie');
+  assert.ok(pass(state, 1, [{ roof: true }]).some((e) => e.type === 'fire'));
+  // W rytm: trzy ruchy.
+  state = hit();
+  const events: GameEvent[] = [];
+  for (let i = 0; i < R.stall.times; i++) events.push(...pass(state, R.stall.beat - 1), ...pass(state, 1, [{ rear: true }]));
+  assert.equal(events.filter((e) => e.type === 'crank' && e.good).length, R.stall.times);
+  assert.ok(events.some((e) => e.type === 'running'));
+  assert.ok(!events.some((e) => e.type === 'rear'), 'Spacja kręci korbą, a nie leje olej');
+  // Zaraz potem nie zgaśnie drugi raz.
+  hurt(state, 0, 1, R.stall.force * 2.1, 'ram', 0, 20);
+  assert.equal(state.players[0]!.stall, 0);
+  // Trzymana Spacja nic nie daje, a silnik i tak w końcu odpala sam.
+  state = hit();
+  assert.ok(!pass(state, R.stall.ticks - 2, [{ rear: true }]).some((e) => e.type === 'running'));
+  assert.ok(pass(state, 3, [{ rear: true }]).some((e) => e.type === 'running'));
+  // Klepanie Spacji na oślep nie jest szybsze niż czekanie.
+  state = hit();
+  let taps = 0;
+  while (state.players[0]!.stall) pass(state, 1, [{ rear: taps++ % 8 < 4 }]);
+  assert.ok(taps > R.stall.ticks * 0.8, `odpalił po ${taps}`);
+});
+
+test('Wojna złomów: prąd wyssany do zera też gasi silnik', () => {
+  const state = duel([[JEEP, PROD], []], 3.5);
+  state.players[1]!.energy = 5;
+  assert.ok(pass(state, 30, [{ gas: 1, front: true }]).some((e) => e.type === 'stall' && e.player === 1));
+});

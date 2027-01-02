@@ -2,7 +2,7 @@
 export const TEXTS = {
   title: 'Kapral patrzy',
   lead: 'Wymykasz się po ciszy nocnej do sklepu. Gdy kapral świeci latarką, stój jak wryty albo schowaj się w cieniu.',
-  scoring: 'Przynieś do koszar jak najwięcej skrzynek. Naraz weźmiesz trzy, ale im więcej niesiesz i im szybciej biegniesz, tym dłużej hamujesz. Skrzynka to 2 punkty, a wpadka rywala, którego popchniesz, 1 punkt.',
+  scoring: 'Przynieś do koszar jak najwięcej skrzynek. Naraz weźmiesz trzy, ale im więcej niesiesz i im szybciej biegniesz, tym dłużej hamujesz. Skrzynka to 2 punkty, a drugiej nocy, po deszczu, 3. Wpadka rywala, którego popchniesz, to 1 punkt.',
   controls: [
     { keys: ['W', 'A', 'S', 'D'], text: 'bieg' },
     { keys: ['Shift'], text: 'skradanie: stajesz prawie od razu' },
@@ -11,6 +11,8 @@ export const TEXTS = {
   go: 'Po cichu!',
   hints: ['Biegnij do sklepu po prawej, dopóki kapral stoi tyłem', 'Stań przy skrzynkach i weź, ile chcesz', 'Wracaj z nimi do koszar po lewej'],
   freeze: 'Stój!',
+  second: 'Druga noc',
+  wet: (points: number) => `Po deszczu: w kałuży nie zahamujesz. Skrzynka to ${points} punkty`,
   hidden: 'W cieniu',
   clang: 'Brzdęk!',
   feint: 'Udawał',

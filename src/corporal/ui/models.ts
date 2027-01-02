@@ -3,7 +3,7 @@ import { ball, bake, box, group, lathe, limb, paintLast, path, put, sign, slab, 
 import { LOOK } from '../data/look.ts';
 import { COVERS, RULES, type CoverKind } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import type { Cover } from '../sim/types.ts';
+import type { Cover, Puddle } from '../sim/types.ts';
 
 // Wszystko w metrach. Środek placu jest w punkcie 0, `x` rośnie do sklepu, a `z` w stronę kamery.
 export const X = (x: number): number => x - RULES.yard.w / 2;
@@ -28,6 +28,46 @@ export function bucketModel(): THREE.Group {
     put(tube(0.262, 0.255, 0.04, LOOK.steelDark, 'matte', 14), 0, 0.2, 0),
     path([[-0.31, 0.42, 0], [-0.25, 0.55, 0.16], [0, 0.6, 0.25], [0.25, 0.55, 0.16], [0.31, 0.42, 0]], 0.02, LOOK.steelDark, 'matte', 10),
   ));
+}
+
+/** Kałuża: ciemna woda, jaśniejszy brzeg i odbity księżyc. */
+export function puddleModel({ x, y, r }: Puddle): THREE.Group {
+  const random = seeded(Math.round(x * 97 + y * 31) + 5);
+  const bumps = Array.from({ length: 5 }, () => 0.9 + random() * 0.16);
+  const blob = (size: number, color: string, up: number) => {
+    const shape = new THREE.Shape(Array.from({ length: 30 }, (_, i) => {
+      const a = (i / 30) * Math.PI * 2;
+      const k = (i / 30) * bumps.length;
+      const mix = k - Math.floor(k);
+      const far = r * size * (bumps[Math.floor(k) % bumps.length]! * (1 - mix) + bumps[(Math.floor(k) + 1) % bumps.length]! * mix);
+      return new THREE.Vector2(Math.cos(a) * far, Math.sin(a) * far);
+    }));
+    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color }));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = up;
+    return mesh;
+  };
+  const shine = new THREE.Mesh(new THREE.CircleGeometry(r * 0.16, 14), new THREE.MeshBasicMaterial({ color: '#dfe9ff', transparent: true, opacity: 0.75, depthWrite: false }));
+  shine.rotation.x = -Math.PI / 2;
+  shine.scale.x = 2;
+  shine.position.set(-r * 0.3, 0.05, -r * 0.34);
+  return put(group(blob(1.07, '#9db9ec', 0.03), blob(1, '#1b3163', 0.042), shine), X(x), 0, Z(y));
+}
+
+/** Co tyle metrów powtarza się deszcz. */
+export const RAIN = 6;
+/** Deszcz nad placem. Jedna porcja kropli jest dwa razy, jedna nad drugą, więc spada bez końca. */
+export function rainLines(): THREE.LineSegments {
+  const random = seeded(41);
+  const at: number[] = [];
+  for (let i = 0; i < 170; i++) {
+    const [x, y, z] = [(random() - 0.5) * 32, random() * RAIN, (random() - 0.5) * 18];
+    for (const up of [0, RAIN]) at.push(x, y + up, z, x + 0.05, y + up + 0.55, z);
+  }
+  const lines = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)), new THREE.LineBasicMaterial({ color: '#b9cdf5', transparent: true, opacity: 0.34, depthWrite: false }));
+  lines.frustumCulled = false;
+  lines.visible = false;
+  return lines;
 }
 
 const DRAW: Record<CoverKind, (w: number, h: number, seed: number) => THREE.Object3D> = {

@@ -339,7 +339,7 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   const workshop = new WorkshopHud(page, choice, art, Array.from({ length: 20 }, () => ''), quiet);
   const hall = createWorkshop(5, 1);
   workshop.cards.showMenu();
-  workshop.onEvents([0, 1, 2, 3, 4].flatMap((id) => [{ type: 'leave', player: id, place: 2, lost: 0 }, { type: 'bonk', player: id, whom: 1, thrown: true }, { type: 'stolen', player: id, whom: 1, part: 0 }, { type: 'loot', player: 1, whom: id }] as const), hall, cast, 1);
+  workshop.onEvents([0, 1, 2, 3, 4].flatMap((id) => [{ type: 'leave', player: id, place: 2, lost: 0 }, { type: 'bonk', player: id, whom: 1, with: 'part' }, { type: 'stolen', player: id, whom: 1, part: 0 }, { type: 'loot', player: 1, whom: id }] as const), hall, cast, 1);
   for (const phase of ['countdown', 'play', 'tally'] as const) {
     Object.assign(hall, { phase, phaseAt: -900, phaseEndsAt: 999 });
     hall.players[0]!.job = { kind: 'steal', car: 1, slot: 0, at: 0 };

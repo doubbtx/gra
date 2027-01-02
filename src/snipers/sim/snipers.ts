@@ -46,8 +46,8 @@ export function createSnipers(players: number, seed: number): SniperState {
   add('gold', -1, NEVER);
   state.wind.now = state.wind.from = state.wind.to = freshWind(state);
   state.wind.turnAt = RULES.countdownTicks + between(state, RULES.wind.from, RULES.wind.to);
-  const one = Math.floor(nextRandom(state) * GUNS.length);
-  state.guns = [one, (one + 1 + Math.floor(nextRandom(state) * (GUNS.length - 1))) % GUNS.length].map((gun) => ({ gun, bend: bendOf(state, gun) }));
+  const rack = GUNS.map((_, gun) => gun);
+  state.guns = Array.from({ length: RULES.rearm.guns }, () => rack.splice(Math.floor(nextRandom(state) * rack.length), 1)[0]!).map((gun) => ({ gun, bend: bendOf(state, gun) }));
   return state;
 }
 
@@ -116,8 +116,9 @@ export function step(state: SniperState, inputs: readonly (Input | undefined)[])
     state.events.push({ type: 'go' });
     return;
   }
-  if (state.phaseEndsAt - state.tick === RULES.shootTicks - RULES.rearm.at) {
-    state.slot = 1;
+  const gone = RULES.shootTicks - (state.phaseEndsAt - state.tick);
+  if (gone > 0 && gone % RULES.rearm.every === 0 && state.slot < state.guns.length - 1) {
+    state.slot++;
     state.armedAt = state.tick + RULES.rearm.ticks;
     state.events.push({ type: 'rearm' });
   }

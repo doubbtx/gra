@@ -141,7 +141,7 @@ export function createScrap(players: number, seed: number): ScrapState {
     state.players.push({
       x: 0, y: 0, vx: 0, vy: 0, hx: 0, hy: 1, spin: 0, ax: 0, ay: 1, how: 'drive', since: 0, hp: 1, car, parts: [...R.partHp], energy: R.energy.full, waits: [0, 0, 0, 0],
       hop: false, grab: -1, grabUntil: 0, gripped: 0, grind: 0, blind: 0, flatAt: 0, ball: { x: 0, y: 0, vx: 0, vy: 0, at: 0 },
-      roof: false, front: false, wet: 0, oily: 0, burning: 0, stun: 0, tipped: 0, boost: 0, steady: 0, hooked: -1, rope: 0, held: -1, by: -1, byAt: -R.credit, foe: -1, lit: -1,
+      roof: false, front: false, wet: 0, oily: 0, burning: 0, stun: 0, tipped: 0, boost: 0, steady: 0, stall: 0, cranked: 0, crankAt: 0, stallAt: 0, space: false, hooked: -1, rope: 0, held: -1, by: -1, byAt: -R.credit, foe: -1, lit: -1,
       base: [...car], changed: [], done: false, swaps: SLOTS.length, lockAt: R.buildTicks, airAt: 0, airUntil: 0, airBy: -1, kit: false, points: 0, wrecks: 0, torn: 0, survived: 0, falls: 0, dealt: 0, crushed: 0,
     });
   }
@@ -177,7 +177,7 @@ function lineUp(state: ScrapState): void {
     Object.assign(p, {
       how: 'drive', since: state.tick, hp: fullHp(p), parts: [...R.partHp], energy: fullEnergy(p), waits: [0, 0, 0, 0], roof: false, front: false,
       hop: false, grab: -1, grabUntil: 0, gripped: 0, grind: 0, blind: 0, flatAt: 0, ball: { x: p.x - p.hx * (2.4 + R.ball.chain), y: p.y - p.hy * (2.4 + R.ball.chain), vx: 0, vy: 0, at: 0 },
-      wet: 0, oily: 0, burning: 0, stun: 0, tipped: 0, boost: 0, steady: 0, hooked: -1, rope: 0, held: -1, by: -1, byAt: state.tick - R.credit, lit: -1, airAt: 0, airUntil: 0, airBy: -1,
+      wet: 0, oily: 0, burning: 0, stun: 0, tipped: 0, boost: 0, steady: 0, stall: 0, cranked: 0, crankAt: 0, stallAt: 0, space: false, hooked: -1, rope: 0, held: -1, by: -1, byAt: state.tick - R.credit, lit: -1, airAt: 0, airUntil: 0, airBy: -1,
     });
   });
   state.machines = machines.map(({ hx, hy }) => ({ by: -1, at: -1, next: 0, hx, hy, hits: state.players.map(() => 0) }));
@@ -281,12 +281,42 @@ export function hurt(state: ScrapState, id: number, by: number, damage: number, 
     if (has(q, SIDES, BASKET) && isIn(q)) q.hp = Math.min(fullHp(q), q.hp + took * R.basket.back);
     q.points += Math.floor(q.dealt / R.points.damage) - scored;
   }
+  if (by >= 0 && by !== id && force >= R.stall.force) stall(state, id, by);
   if (force >= 1) state.events.push({ type: 'hit', player: id, by, damage: force, cause, x, y, tank });
   if (p.parts[slot]! > 0) {
     p.parts[slot]! -= force * share;
     if (p.parts[slot]! <= 0) tear(state, id, slot, x, y);
   }
   if (p.hp <= 0) wreck(state, id);
+}
+
+/** Gasi silnik. Broń działa dalej, bo bierze prąd z akumulatora. */
+function stall(state: ScrapState, id: number, by: number): void {
+  const p = state.players[id]!;
+  const { tick } = state;
+  if (p.stall || tick < p.stallAt || p.hp <= 0) return;
+  Object.assign(p, { stall: tick + R.stall.ticks, cranked: 0, crankAt: tick, boost: 0 });
+  state.events.push({ type: 'stall', player: id, by });
+}
+
+/** O ile ticków ruch korbą w tej chwili mija się z rytmem. Ujemne to za wcześnie. */
+export const offBeat = (p: Player, tick: number): number => tick - p.crankAt - R.stall.beat;
+
+/** Korba przy zgaszonym silniku. */
+function crank(state: ScrapState, p: Player, id: number, pressed: boolean): void {
+  const { tick } = state;
+  const { good, near, times, kick, again } = R.stall;
+  const off = offBeat(p, tick);
+  // Kto właśnie trzymał Spację, temu pierwszy odruch nic nie psuje.
+  if (pressed && tick >= p.crankAt && (p.cranked || off > good - R.stall.beat)) {
+    const even = Math.abs(off) <= good;
+    p.cranked = even ? p.cranked + 1 : Math.abs(off) <= near ? p.cranked : Math.max(0, p.cranked - 1);
+    p.crankAt = Math.abs(off) <= near ? tick : tick + kick;
+    state.events.push({ type: 'crank', player: id, good: even });
+  }
+  if (p.cranked < times && tick < p.stall) return;
+  Object.assign(p, { stall: 0, stallAt: tick + again });
+  state.events.push({ type: 'running', player: id });
 }
 
 function tear(state: ScrapState, id: number, slot: number, x: number, y: number): void {
@@ -312,7 +342,7 @@ function tear(state: ScrapState, id: number, slot: number, x: number, y: number)
 function wreck(state: ScrapState, id: number): void {
   const p = state.players[id]!;
   const by = credit(state, p);
-  Object.assign(p, { how: 'wreck', since: state.tick, hp: 0, roof: false, front: false, hooked: -1, held: -1, grab: -1, burning: 0 });
+  Object.assign(p, { how: 'wreck', since: state.tick, hp: 0, stall: 0, roof: false, front: false, hooked: -1, held: -1, grab: -1, burning: 0 });
   p.falls++;
   p.waits[ROOF] = state.tick + R.crane.first;
   if (by >= 0) {
@@ -358,6 +388,13 @@ const pay = (p: Player, cost: number): boolean => {
   p.energy -= cost;
   return true;
 };
+
+/** Wysysa prąd. Do zera: gaśnie silnik. */
+function drain(state: ScrapState, id: number, by: number, much: number): void {
+  const p = state.players[id]!;
+  p.energy = Math.max(0, p.energy - much);
+  if (!p.energy) stall(state, id, by);
+}
 
 /** Auta przed maską, w tym zasięgu od jej czubka. */
 export function touching(state: ScrapState, id: number, reach: number): number[] {
@@ -492,7 +529,7 @@ function roof(state: ScrapState, id: number, on: boolean): void {
     path.forEach((other, i) => {
       const q = state.players[other]!;
       const k = (tick < q.wet ? R.coil.wet : 1) * (i ? R.coil.fade : 1);
-      q.energy = Math.max(0, q.energy - R.coil.drain * k);
+      drain(state, other, id, R.coil.drain * k);
       if (tick < q.wet) q.stun = Math.max(q.stun, tick + R.coil.stun);
       const at = i ? state.players[path[i - 1]!]! : p;
       hurt(state, other, id, R.coil.damage * k, 'coil', at.x, at.y);
@@ -601,7 +638,7 @@ function front(state: ScrapState, id: number, on: boolean): void {
       const wet = tick < q.wet;
       const k = wet ? R.prod.wet : 1;
       q.stun = Math.max(q.stun, tick + R.prod.stun * k * (has(q, SIDES, RUBBER) ? R.rubber.take : 1));
-      q.energy = Math.max(0, q.energy - R.prod.drain * k);
+      drain(state, other, id, R.prod.drain * k);
       state.events.push({ type: 'zap', player: other, by: id, wet });
       hurt(state, other, id, R.prod.damage * k, 'prod', p.x, p.y);
     }
@@ -716,8 +753,8 @@ function drive(state: ScrapState, id: number, input: Input): void {
   const up = tick >= p.tipped;
   const live = awake(state, p) && state.phase === 'fight';
   const load = loadOf(p);
-  const gas = live && tick >= p.gripped ? clamp(input.gas, -1, 1) : 0;
-  const steer = live && tick >= p.gripped ? clamp(input.steer, -1, 1) : 0;
+  const gas = live && tick >= p.gripped && !p.stall ? clamp(input.gas, -1, 1) : 0;
+  const steer = live && tick >= p.gripped && !(p.stall && pivot) ? clamp(input.steer, -1, 1) : 0;
   let along = p.vx * p.hx + p.vy * p.hy;
   let side = p.vx * p.hy - p.vy * p.hx;
   const slick = tick < p.oily && p.car[CHASSIS] !== TRACKS && !floats(p);
@@ -1027,11 +1064,15 @@ function fight(state: ScrapState, inputs: readonly Input[]): void {
       p.ax = input.x / long;
       p.ay = input.y / long;
     }
+    const pressed = input.rear && !p.space;
+    p.space = input.rear;
+    const dead = p.stall > 0;
+    if (dead) crank(state, p, id, pressed);
     const live = awake(state, p);
     roof(state, id, live && input.roof);
     if (!isIn(p)) return;
     front(state, id, live && input.front);
-    if (live && input.rear && !aloft(state, p)) rear(state, id);
+    if (live && input.rear && !dead && !aloft(state, p)) rear(state, id);
     if (aloft(state, p)) return hang(state, p);
     drive(state, id, input);
     // Rakieta podpala to, co z tyłu.

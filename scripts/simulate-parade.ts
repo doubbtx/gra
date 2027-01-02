@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util';
 import { BOT_SKILLS } from '../src/parade/data/bots.ts';
 import { RULES, recruitsFor, TICKS_PER_SECOND } from '../src/parade/data/rules.ts';
 import { botInput, createBot, type BotSkill } from '../src/parade/sim/bots.ts';
-import { createParade, dutyOf, results, step } from '../src/parade/sim/parade.ts';
+import { createParade, dutyOf, kindsOf, results, step } from '../src/parade/sim/parade.ts';
 import type { Kind } from '../src/parade/sim/types.ts';
 import type { Difficulty } from '../src/data/bots.ts';
 
@@ -19,7 +19,7 @@ const { values } = parseArgs({
     skill: { type: 'string', default: 'normal' },
     first: { type: 'string' },
     seed: { type: 'string', default: '1' },
-    kind: { type: 'string', default: '0' },
+    kind: { type: 'string' },
   },
 });
 const games = Number(values.games);
@@ -31,7 +31,7 @@ const kinds: Record<string, BotSkill> = { ...BOT_SKILLS, blind: { ...others, not
 for (const name of [values.skill, first]) if (!(name in kinds)) throw new Error(`Nieznany poziom: ${name}`);
 
 const wins = new Array<number>(players).fill(0);
-const perPart = new Array<number>(5).fill(0);
+const perPart = new Array<number>(RULES.parades).fill(0);
 const firstScore = { place: 0, points: 0, catches: 0, caught: 0, wrong: 0 };
 const total = { catches: 0, caught: 0, wrong: 0, orders: 0, winner: 0, last: 0, shared: 0, leaderLost: 0 };
 const odd = { player: 0, recruit: 0 };
@@ -41,7 +41,7 @@ let quietest = 0;
 let quietSum = 0;
 
 for (let g = 0; g < games; g++) {
-  const state = createParade(players, seed + g * 7919, Number(values.kind) as Kind);
+  const state = createParade(players, seed + g * 7919, values.kind === undefined ? kindsOf(seed + g * 7919) : new Array<Kind>(RULES.parades).fill(Number(values.kind) as Kind));
   const minds = state.players.map((_, id) => createBot(id === 0 ? kinds[first]! : others, seed + g * 104729 + id * 31));
   let lastCatch = RULES.countdownTicks;
   let longest = 0;
@@ -59,7 +59,7 @@ for (let g = 0; g < games; g++) {
         if (r.pose !== dutyOf(state, i).right) odd[state.hidden.seats.includes(i) ? 'player' : 'recruit']++;
       });
     }
-    if (state.phaseEndsAt - state.tick === 10 * TICKS_PER_SECOND) {
+    if (state.part === state.kinds.length - 1 && state.phase === 'march' && state.phaseEndsAt - state.tick === 10 * TICKS_PER_SECOND) {
       const { places } = results(state);
       leaders = places.flatMap((p, id) => (p === 1 ? [id] : []));
     }
@@ -69,7 +69,7 @@ for (let g = 0; g < games; g++) {
       if (e.type === 'caught' && state.chalk) chalk.caught++;
       if (e.type === 'hiccup') hiccups[state.hidden.seats.includes(e.recruit) ? 'player' : 'recruit']++;
       if (e.type !== 'caught') continue;
-      perPart[Math.min(4, Math.floor((5 * (state.tick - RULES.countdownTicks)) / RULES.marchTicks))]!++;
+      perPart[state.part]!++;
       longest = Math.max(longest, state.tick - lastCatch);
       lastCatch = state.tick;
     }
@@ -96,7 +96,7 @@ const share = (part: number, whole: number) => `${((100 * part) / Math.max(1, wh
 const mean = (sum: number, count = games) => (sum / count).toFixed(1);
 const seconds = (t: number) => (t / TICKS_PER_SECOND).toFixed(1);
 console.log(`${games} gier, ${players} graczy, ${recruitsFor(players)} rekrutów, poziom ${values.skill}, pierwszy gracz ${first}`);
-console.log(`komendy: ${mean(total.orders)}, złapania w kolejnych piątych częściach gry: ${perPart.map((n) => mean(n)).join(' ')}`);
+console.log(`komendy: ${mean(total.orders)}, złapania w kolejnych defiladach: ${perPart.map((n) => mean(n)).join(' ')}`);
 console.log(`na gracza: złapania ${mean(total.catches, games * players)}, wpadki ${mean(total.caught, games * players)}, pomyłki ${mean(total.wrong, games * players)} (trafność ${share(total.catches, total.catches + total.wrong)})`);
 console.log(`wyróżnia się sekundę po komendzie: gracze ${mean(odd.player, total.orders)}, rekruci ${mean(odd.recruit, total.orders)} (to gracz w ${share(odd.player, odd.player + odd.recruit)})`);
 console.log(`kreda: ${mean(chalk.written)} napisów, na jeden nabiera się ${mean(chalk.fooled, chalk.written)} osób, a wpada ${mean(chalk.caught, chalk.written)}`);

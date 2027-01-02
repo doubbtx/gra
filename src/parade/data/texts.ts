@@ -1,7 +1,7 @@
 /** Wszystkie teksty Defilady. Kwestie generałów są wspólne dla całej gry, w src/data/voices.ts. */
 export const TEXTS = {
   title: 'Kto tu jest człowiekiem',
-  lead: 'Jesteś generałem przebranym za rekruta, więc rób to, co pokazuje tablica.',
+  lead: 'Jesteś generałem przebranym za rekruta, więc rób to, co pokazuje tablica. Są trzy defilady i każda ma inną zasadę.',
   scoring: 'Kto się myli albo spóźnia, pewnie też jest generałem: kliknij go i masz 2 punkty. Wpadka i pudło kosztują po punkcie, a po pudle dostajesz czkawkę, którą wszyscy widzą.',
   controls: [
     { keys: ['W', 'A', 'S', 'D'], text: 'postawa z tablicy, chyba że jest przekreślona' },
@@ -34,6 +34,9 @@ export const TEXTS = {
   you: 'Ty',
   fix: 'Źle stoisz!',
   go: 'Marsz!',
+  next: 'Następna defilada!',
+  lastNext: 'Ostatnia defilada, punkty podwójne!',
+  hintUnveil: 'Tak się chowaliście. Zaraz każdy będzie gdzie indziej.',
   hintYou: 'Złota obwódka to Ty. Widzisz ją tylko Ty.',
   hintMarch: 'Rób to, co na tablicy: W, A, S, D albo strzałki.',
   hintFind: 'Ktoś myli się drugi raz? Kliknij go.',

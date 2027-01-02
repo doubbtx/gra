@@ -125,6 +125,9 @@ export class Sound extends Synth {
         this.effect('scrap_wedge', 0.9 * loud, { pan });
         this.effect('scrap_flip', 0.9 * loud, { pan, delay: 0.4 });
       }
+      if (e.type === 'stall') this.effect('engine_choke', 0.95 * Math.max(loud, near * 0.5), { pan });
+      if (e.type === 'crank') this.effect(e.good ? 'crank_turn' : 'wrench_bonk', 0.8 * loud, { pan, rate: e.good ? 1 + state.players[e.player]!.cranked * 0.12 : 0.8 });
+      if (e.type === 'running') this.effect('engine_alive', 0.8 * loud, { pan });
       if (e.type === 'snap') this.effect('scrap_rope', 0.8 * loud, { pan });
       if (e.type === 'hook') this.effect('scrap_harpoon_hit', 0.8 * loud, { pan });
       if (e.type === 'crush') this.effect('scrap_crash', Math.max(loud, near * 0.7), { pan, rate: 0.85 });
@@ -159,9 +162,9 @@ export class Sound extends Synth {
       const pan = mine ? 0 : Math.max(-0.8, Math.min(0.8, ((p.x - me.x) * me.hy - (p.y - me.y) * me.hx) / 18));
       const speed = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
       const side = Math.abs(p.vx * p.hy - p.vy * p.hx);
-            if (state.tick >= p.stun) this.hum(`silnik${id}`, ENGINES[p.car[0]!]!, (mine ? 0.3 : 0.32) * near * (0.55 + speed * 1.6), 0.75 + speed * 1.6, pan);
+      if (state.tick >= p.stun && !p.stall) this.hum(`silnik${id}`, ENGINES[p.car[0]!]!, (mine ? 0.3 : 0.32) * near * (0.55 + speed * 1.6), 0.75 + speed * 1.6, pan);
       const motor = MOTORS[p.car[ENGINE]!];
-      if (mine && motor && speed > 0.05) this.hum('napęd', motor, 0.12 + speed * 0.3, 0.7 + speed * 1.8);
+      if (mine && motor && speed > 0.05 && !p.stall) this.hum('napęd', motor, 0.12 + speed * 0.3, 0.7 + speed * 1.8);
       if (side > 0.06 && p.car[0] !== HOVER) this.hum(`poślizg${id}`, 'scrap_skid', Math.min(0.35, side * 1.6) * near, 1, pan);
       const front: Hum | null = has(p, FRONT, SAW) ? 'scrap_saw' : has(p, FRONT, DRILL) ? 'scrap_drill' : has(p, FRONT, FLAME) ? 'scrap_flame' : null;
       const flames = p.front && front === 'scrap_flame';

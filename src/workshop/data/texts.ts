@@ -13,7 +13,7 @@ export const NAMES: Record<PartKey, readonly [string, string]> = {
 export const TEXTS = {
   title: 'Warsztat',
   lead: 'Każdy ma ten sam pojazd i każdemu brakuje czegoś innego. Znajdź to w hali, wygrzeb ze złomu albo wykręć koledze.',
-  scoring: 'Dokręconej części nikt Ci nie zabierze. Kto pierwszy wyjedzie, ten zostawia reszcie dwadzieścia sekund.',
+  scoring: 'Dokręconej części nikt Ci nie zabierze, ale koło można przepompować, aż pęknie. Kto pierwszy wyjedzie, ten zostawia reszcie dwadzieścia sekund.',
   controls: [
     { keys: ['W', 'A', 'S', 'D'], text: 'chodzisz, a myszą się rozglądasz' },
     { keys: ['Lewy przycisk'], text: 'weź, włóż, dokręć, rzuć' },
@@ -28,6 +28,8 @@ export const TEXTS = {
   ready: 'Zobacz, czego brakuje',
   start: 'Do roboty!',
   list: { missing: 'brak', loose: 'luźne', tight: 'dokręcone' },
+  /** Koło się pompuje, a nie dokręca. */
+  wheel: { missing: 'brak', loose: 'bez powietrza', tight: 'napompowane' },
   crankIt: 'Komplet! Kręć korbą z przodu',
   gone: 'Wyjechane. Teraz możesz przeszkadzać reszcie',
   deeds: {
@@ -35,13 +37,16 @@ export const TEXTS = {
     swap: (part: string) => `Zamień na ${part}`,
     fit: (part: string) => `Włóż ${part}`,
     tighten: (part: string) => `Dokręć ${part}`,
+    pump: 'Napompuj koło',
     steal: (part: string, whose: string) => `Trzymaj i wykręć ${part}: ${whose}`,
+    burst: (whose: string) => `Przepompuj koło, aż pęknie: ${whose}`,
     dig: 'Trzymaj i grzeb w złomie',
     crank: 'Trzymaj i kręć korbą',
     throw: 'Rzuć',
   },
   tight: 'Dokręcone, nie ruszysz',
-  tasks: { turn: 'Kręć myszą w kółko', hit: 'Klikaj, gdy młotek jest na zielonym', wires: 'Podłącz kabel do gniazda w tym kolorze', pull: 'Trzymaj, ciągnij w dół i puść na zielonym' },
+  tasks: { turn: 'Kręć myszą w kółko', hit: 'Klikaj, gdy młotek jest na zielonym', wires: 'Podłącz kabel do gniazda w tym kolorze', pull: 'Trzymaj, ciągnij w dół i puść na zielonym', pump: 'Klikaj w rytm, gdy tłok jest na zielonym' },
+  burstTask: 'Pompuj w rytm, aż pęknie!',
   leaveTask: 'Odejdź, żeby przerwać',
   /** Dokąd zanieść to, co jest w rękach. */
   guide: (part: string, where: string, metres: number) => `${part}: Twój pojazd, ${where}, ${metres} m`,
@@ -54,6 +59,10 @@ export const TEXTS = {
   gain: (points: number) => `+${points}`,
   news: {
     pry: (name: string, part: string) => `${name} wykręca Ci ${part}!`,
+    puff: (name: string) => `${name} zaraz rozsadzi Ci koło!`,
+    burst: (name: string) => `Bum! Koło z pojazdu: ${name}`,
+    burstOn: (name: string) => `${name} rozsadza Ci koło`,
+    blown: 'Koło pękło Ci przy uchu',
     robbed: (name: string, part: string) => `${name} ma Twój łup: ${part}`,
     loot: (name: string) => `Część z pojazdu: ${name}`,
     tight: 'Dokręcone',

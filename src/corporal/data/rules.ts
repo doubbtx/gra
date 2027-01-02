@@ -6,7 +6,12 @@ export type CoverKind = 'sheet' | 'bags' | 'barrels' | 'boxes';
 /** Wszystkie liczby minigry „Kapral patrzy”. Długości w metrach, prędkości w metrach na sekundę, czas w tickach po 1/60 sekundy. */
 export const RULES = {
   readyTicks: 180,
-  playTicks: 90 * TICKS_PER_SECOND,
+  /** Dwie noce, każda na innym placu, a między nimi chwila na odprawę. */
+  nights: 2,
+  playTicks: 66 * TICKS_PER_SECOND,
+  restTicks: 270,
+  /** Druga noc jest po deszczu: w kałuży prawie nie da się zahamować. */
+  puddle: { count: 7, size: [0.9, 1.5], brake: 0.3 },
   /** Plac: `x` rośnie od koszar do sklepu, a `y` w stronę kamery. */
   yard: { w: 26, h: 11 },
   /** Do tej linii są koszary i kapral tu nie zagląda, a za tą drugą leżą skrzynki. */
@@ -29,7 +34,8 @@ export const RULES = {
   bucket: { count: 5, radius: 0.32, quiet: 2.6, kick: 7.5, slow: 5.5 },
   /** Złapany najpierw stoi z rękami w górze, a potem robi pompki w koszarach. */
   caught: { stand: 45, pushups: 95 },
-  points: { crate: 2, tip: 1 },
+  /** Skrzynka pierwszej i drugiej nocy. */
+  points: { crate: [2, 3], tip: 1 },
   /** Filcowe podeszwy ze sklepu. */
   felt: { brake: 1.45, top: 0.94 },
 } as const;

@@ -103,13 +103,19 @@ export type GameEvent =
   | { type: 'caught'; by: number[]; victim: number; recruit: number }
   | { type: 'wrong'; player: number; recruit: number; excused?: boolean }
   | { type: 'hiccup'; recruit: number }
+  /** Zaczyna się następna defilada: inna zasada i nowe kryjówki. */
+  | { type: 'next' }
   | { type: 'over' };
 
 /** Wszystko, co widać na ekranie każdego gracza. */
 export type Show = {
   tick: number;
-  phase: 'countdown' | 'march' | 'over';
+  /** `unveil` to chwila między defiladami, w której wszyscy stoją bez przebrania. */
+  phase: 'countdown' | 'march' | 'unveil' | 'over';
   phaseEndsAt: number;
+  /** Trzy defilady tej partii, numer bieżącej i jej rodzaj. */
+  kinds: readonly Kind[];
+  part: number;
   kind: Kind;
   order: Order;
   /** Napis kredą, dopóki nie zetrze go następna komenda. */

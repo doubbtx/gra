@@ -116,8 +116,13 @@ export class World {
     this.camera.aspect = width / height;
   }
 
-  reset(cast: readonly number[], recruits: number, kind: Kind): void {
+  /** Na inspekcji przed kolumną chodzi oficer, więc potrzeba tam więcej miejsca. */
+  private room(kind: Kind): void {
     this.front = kind === INSPECTION ? PATROL + 0.9 : 2.1;
+  }
+
+  reset(cast: readonly number[], recruits: number, kind: Kind): void {
+    this.room(kind);
     for (const figure of this.figures) this.scene.remove(figure.root);
     this.art.refresh();
     this.figures = cast.map((general) => {
@@ -174,6 +179,7 @@ export class World {
 
   onEvents(events: readonly GameEvent[], show: Show): void {
     for (const e of events) {
+      if (e.type === 'next') this.room(show.kind);
       if (e.type === 'caught') {
         this.shown.set(e.recruit, { player: e.victim, since: show.tick });
         this.burst(e.recruit, 16);
@@ -189,6 +195,11 @@ export class World {
   private burst(recruit: number, count: number): void {
     const { x, z } = standing(recruit, this.recruits);
     for (let i = 0; i < count; i++) this.puff(x, 1.2, z, 4, [LOOK.uniform, LOOK.white, C.gold, LOOK.red][i % 4]!, 0.8, 0.15);
+  }
+
+  private vanish(recruit: number): void {
+    const { x, z } = standing(recruit, this.recruits);
+    for (let i = 0; i < 9; i++) this.puff(x, 0.5, z, 2, '#efe4d0', 0.5, 0.28);
   }
 
   private puff(x: number, y: number, z: number, speed: number, color: string, life: number, size: number): void {
@@ -247,6 +258,12 @@ export class World {
         this.burst(recruit, 10);
       });
     }
+    if (!frame.reveal && this.revealed) {
+      // Następna defilada: wszyscy naraz chowają się z powrotem.
+      this.revealed = false;
+      for (const recruit of this.shown.keys()) this.vanish(recruit);
+      this.shown.clear();
+    }
     this.poseGenerals(frame, now, dt);
     this.bow = frame.reveal ? this.bow + dt * 60 : 0;
     show.recruits.forEach((r, i) => {
@@ -299,8 +316,7 @@ export class World {
       if (left <= 0) {
         // Generał zapada się pod ziemię, a na miejsce wraca prawdziwy rekrut.
         this.shown.delete(recruit);
-        const { x, z } = standing(recruit, this.recruits);
-        for (let i = 0; i < 9; i++) this.puff(x, 0.5, z, 2, '#efe4d0', 0.5, 0.28);
+        this.vanish(recruit);
         continue;
       }
       const { root } = this.figures[player]!;

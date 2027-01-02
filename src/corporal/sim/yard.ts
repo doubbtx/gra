@@ -1,6 +1,6 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { COVERS, RULES, type CoverKind } from '../data/rules.ts';
-import type { Bucket, Cover } from './types.ts';
+import type { Bucket, Cover, Puddle } from './types.ts';
 
 type Point = { x: number; y: number };
 /** Kwadrat odległości. */
@@ -9,8 +9,8 @@ const KINDS: readonly CoverKind[] = ['sheet', 'bags', 'barrels', 'boxes'];
 /** Rzędy osłon, od koszar do sklepu. Między nimi zawsze jest kawałek gołego placu. */
 const ROWS = [6.4, 10.6, 14.8, 19];
 
-/** Osłony i wiadra na jedną partię. */
-export function layout(holder: { rng: number }): { covers: Cover[]; buckets: Bucket[] } {
+/** Osłony, wiadra i kałuże na jedną noc. */
+export function layout(holder: { rng: number }, night = 0): { covers: Cover[]; buckets: Bucket[]; puddles: Puddle[] } {
   const { h } = RULES.yard;
   const pick = (): CoverKind => KINDS[Math.floor(nextRandom(holder) * KINDS.length)]!;
   const covers = ROWS.flatMap((x, row): Cover[] => {
@@ -25,8 +25,19 @@ export function layout(holder: { rng: number }): { covers: Cover[]; buckets: Buc
     const free = covers.every((c) => Math.abs(c.x - spot.x) > COVERS[c.kind].w / 2 + 0.9 || Math.abs(c.y - spot.y) > COVERS[c.kind].h / 2 + 0.9);
     if (free && buckets.every((b) => far2(b, spot) > 9)) buckets.push({ ...spot, vx: 0, vy: 0 });
   }
-  return { covers, buckets };
+  const puddles: Puddle[] = [];
+  const [least, most] = RULES.puddle.size;
+  while (night && puddles.length < RULES.puddle.count) {
+    const r = least + nextRandom(holder) * (most - least);
+    const spot = { x: 4.6 + nextRandom(holder) * 16.5, y: r + nextRandom(holder) * (h - 2 * r), r };
+    const free = covers.every((c) => Math.abs(c.x - spot.x) > COVERS[c.kind].w / 2 + r * 0.6 || Math.abs(c.y - spot.y) > COVERS[c.kind].h / 2 + r * 0.6);
+    if (free && puddles.every((p) => far2(p, spot) > (p.r + r) * (p.r + r))) puddles.push(spot);
+  }
+  return { covers, buckets, puddles };
 }
+
+/** Czy stoi w kałuży. */
+export const isWet = (puddles: readonly Puddle[], x: number, y: number): boolean => puddles.some((p) => far2(p, { x, y }) < p.r * p.r);
 
 /** Jaką część drogi z `a` do `b` da się przejść, zanim trafi się na osłonę powiększoną o `grow`. 1, gdy nic nie stoi na drodze. */
 export function reachOf(a: Point, b: Point, cover: Cover, grow = 0): number {

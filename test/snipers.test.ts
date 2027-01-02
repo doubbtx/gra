@@ -128,12 +128,12 @@ test('przeładowanie trwa, a wiatromierz je wydłuża', () => {
   assert.ok(reloadOf(state, { gauge: true }) > GUNS[0]!.reload);
 });
 
-test('co partię losują się dwie różne bronie, a w połowie wszyscy dostają drugą i przez chwilę nikt nie strzela', () => {
+test('co partię losują się trzy różne bronie, a przy zmianie przez chwilę nikt nie strzela', () => {
   const first = new Set<number>();
   for (let seed = 1; seed < 60; seed++) {
     const { guns } = createSnipers(6, seed);
     first.add(guns[0]!.gun);
-    assert.notEqual(guns[0]!.gun, guns[1]!.gun);
+    assert.equal(new Set(guns.map(({ gun }) => gun)).size, RULES.rearm.guns);
     for (const { gun, bend } of guns) {
       const [least, most] = GUNS[gun]!.bend;
       assert.ok(Math.abs(bend.x) >= least && Math.abs(bend.x) <= most);
@@ -142,11 +142,14 @@ test('co partię losują się dwie różne bronie, a w połowie wszyscy dostają
   assert.equal(first.size, GUNS.length);
 
   const state = started();
-  run(state, RULES.rearm.at - 1);
+  run(state, RULES.rearm.every - 1);
   assert.equal(state.slot, 0);
   assert.ok(run(state, 1).some((e) => e.type === 'rearm') && isRearming(state));
   assert.ok(heldBy(state) === state.guns[1]);
   assert.ok(!run(state, RULES.rearm.ticks - 1, [{ fire: true }]).some((e) => e.type === 'shot'));
+  run(state, RULES.rearm.every - RULES.rearm.ticks + 1);
+  assert.ok(heldBy(state) === state.guns[2], 'trzecia broń na ostatnią część');
+  run(state, RULES.rearm.ticks - 1);
   assert.ok(run(state, 1, [{ fire: true }]).some((e) => e.type === 'shot'));
 });
 

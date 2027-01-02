@@ -9,8 +9,8 @@ import { LOOK } from '../data/look.ts';
 import { COVERS, RULES } from '../data/rules.ts';
 import { isFrozen, isJailed, speedOf } from '../sim/corporal.ts';
 import type { CorporalState, Cover, GameEvent } from '../sim/types.ts';
-import { reachOf } from '../sim/yard.ts';
-import { bucketModel, coverModel, CRATE, crateModel, guardModel, X, yardModel, Z } from './models.ts';
+import { isWet, reachOf } from '../sim/yard.ts';
+import { bucketModel, coverModel, CRATE, crateModel, guardModel, puddleModel, RAIN, rainLines, X, yardModel, Z } from './models.ts';
 
 type Man = { root: THREE.Group; figure: Figure; crates: THREE.Group; yaw: number; lie: number; was: { x: number; y: number }; dust: number };
 type Puff = { x: number; y: number; z: number; vx: number; vz: number; life: number; size: number };
@@ -62,6 +62,9 @@ export class World {
   private readonly puffs: THREE.InstancedMesh;
   private readonly live: Puff[] = [];
   private readonly covers = new THREE.Group();
+  private readonly rain = rainLines();
+  /** Która noc stoi na scenie. */
+  private night = -1;
   private readonly buckets: { mesh: THREE.Object3D; spin: number; jump: number }[] = [];
   private readonly loose: THREE.Object3D[] = [];
   private readonly crate = crateModel();
@@ -102,7 +105,7 @@ export class World {
     this.guard.root.position.set(X(RULES.guard.x), 0, Z(RULES.guard.y));
     this.puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: '#8e99b3', transparent: true, opacity: 0.55, depthWrite: false }), PUFFS);
     this.puffs.frustumCulled = false;
-    this.scene.add(moon, door, shop, new THREE.HemisphereLight('#a9bdf0', '#3b3a4c', 1.75), yardModel(), this.covers, this.guard.root, this.light, this.puffs);
+    this.scene.add(moon, door, shop, new THREE.HemisphereLight('#a9bdf0', '#3b3a4c', 1.75), yardModel(), this.covers, this.rain, this.guard.root, this.light, this.puffs);
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -115,10 +118,7 @@ export class World {
     this.art.refresh();
     this.glances.reset();
     for (const man of this.men) this.scene.remove(man.root);
-    this.covers.clear();
-    for (const cover of state.covers) this.covers.add(coverModel(cover));
-    this.light.geometry.dispose();
-    this.light.geometry = pool(state.covers);
+    this.furnish(state);
     this.men = cast.map((general, id) => {
       const root = new THREE.Group();
       root.rotation.order = 'YXZ';
@@ -137,14 +137,25 @@ export class World {
       const { x, y } = state.players[id]!;
       return { root, figure, crates, yaw: Math.PI / 2, lie: 0, was: { x, y }, dust: 0 };
     });
+    this.live.length = 0;
+    this.facing = Math.PI / 2;
+  }
+
+  /** Ustawia plac tej nocy: osłony, kałuże, wiadra i światło latarki. */
+  private furnish(state: CorporalState): void {
+    this.night = state.night;
+    this.covers.clear();
+    for (const cover of state.covers) this.covers.add(coverModel(cover));
+    for (const puddle of state.puddles) this.covers.add(puddleModel(puddle));
+    this.light.geometry.dispose();
+    this.light.geometry = pool(state.covers);
+    this.rain.visible = state.night > 0;
     for (const bucket of this.buckets.splice(0)) this.scene.remove(bucket.mesh);
     for (const _ of state.buckets) {
       const mesh = bucketModel();
       this.scene.add(mesh);
       this.buckets.push({ mesh, spin: 0, jump: 0 });
     }
-    this.live.length = 0;
-    this.facing = Math.PI / 2;
   }
 
   onEvents(events: readonly GameEvent[], state: CorporalState, human: number): void {
@@ -196,6 +207,8 @@ export class World {
 
   render({ state, alpha, time, dt, eye }: Look<CorporalState>): void {
     const now = state.tick + (state.phase === 'over' ? 0 : alpha);
+    if (this.night !== state.night) this.furnish(state);
+    if (this.rain.visible) this.rain.position.y = -((time / 1000) * 15) % RAIN;
     this.people(state, alpha, now, time, dt);
     this.watch(state, now, time, dt);
     state.buckets.forEach((b, i) => {
@@ -254,10 +267,12 @@ export class World {
       man.crates.children.forEach((one, i) => (one.visible = i < p.crates));
       // Wieża skrzynek chwieje się tym bardziej, im szybciej się biegnie.
       man.crates.rotation.set(-ahead * 0.02, 0, Math.sin(time / 90 + id) * 0.012 * speed);
-      man.dust += speed > 4.2 ? dt : 0;
+      // Na mokrym chlapie dużo mocniej, niż kurzy się na suchym.
+      const wet = speed > 1.2 && isWet(state.puddles, p.x, p.y);
+      man.dust += wet ? dt * 2.4 : speed > 4.2 ? dt : 0;
       if (man.dust > 0.09) {
         man.dust = 0;
-        this.puff(p.x, p.y, 0.12, 0.6, 0.16);
+        this.puff(p.x, p.y, wet ? 0.25 : 0.12, wet ? 2.2 : 0.6, wet ? 0.2 : 0.16);
       }
     });
   }

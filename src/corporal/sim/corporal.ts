@@ -1,7 +1,7 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import type { CorporalState, Input, Player } from './types.ts';
-import { far2, isLit, layout, settle } from './yard.ts';
+import { far2, isLit, isWet, layout, settle } from './yard.ts';
 
 export const IDLE_INPUT: Input = { x: 0, y: 0, sneak: false, act: false };
 const DT = 1 / TICKS_PER_SECOND;
@@ -11,13 +11,15 @@ export const bunkOf = (player: number, count: number): { x: number; y: number } 
 
 export function createCorporal(count: number, seed: number): CorporalState {
   const holder = { rng: seed | 0 };
-  const { covers, buckets } = layout(holder);
+  const { covers, buckets, puddles } = layout(holder);
   return {
     version: 1,
     tick: 0,
     phase: 'ready',
     phaseEndsAt: RULES.readyTicks,
+    night: 0,
     covers,
+    puddles,
     buckets,
     loose: [],
     guard: { mode: 'away', since: 0, until: 0, calm: RULES.watch.first, feint: false },
@@ -49,6 +51,8 @@ export function createCorporal(count: number, seed: number): CorporalState {
   };
 }
 
+/** Ile punktów jest za skrzynkę tej nocy. */
+export const crateWorth = (state: CorporalState): number => RULES.points.crate[state.night]!;
 export const speedOf = (p: { vx: number; vy: number }): number => Math.sqrt(p.vx * p.vx + p.vy * p.vy);
 /** Wpadł i nie może się ruszyć: stoi z rękami w górze albo robi pompki. */
 export const isJailed = (state: CorporalState, p: Player): boolean => state.tick < p.freeAt;
@@ -70,19 +74,18 @@ export function step(state: CorporalState, inputs: readonly Input[]): void {
   if (state.phase === 'over') return;
   state.tick++;
   if (state.phase === 'ready') {
-    if (state.tick >= state.phaseEndsAt) {
-      state.phase = 'play';
-      state.phaseEndsAt = state.tick + RULES.playTicks;
-      state.guard.since = state.tick;
-      state.events.push({ type: 'start' });
-    }
+    if (state.tick >= state.phaseEndsAt) dusk(state);
+    return;
+  }
+  if (state.phase === 'rest') {
+    if (state.tick >= state.phaseEndsAt) dusk(state);
     return;
   }
   state.players.forEach((p, id) => {
     const input = inputs[id] ?? IDLE_INPUT;
     release(state, p, id);
     if (isJailed(state, p)) return;
-    move(p, state.tick < p.stunUntil ? IDLE_INPUT : input);
+    move(p, state.tick < p.stunUntil ? IDLE_INPUT : input, isWet(state.puddles, p.x, p.y) ? RULES.puddle.brake : 1);
     if (input.act && state.tick >= p.readyAt && state.tick >= p.stunUntil && p.x > RULES.home) shove(state, id);
   });
   bump(state);
@@ -94,8 +97,29 @@ export function step(state: CorporalState, inputs: readonly Input[]): void {
   buckets(state);
   watch(state);
   if (state.tick < state.phaseEndsAt) return;
+  if (state.night < RULES.nights - 1) return dawn(state);
   state.phase = 'over';
   state.events.push({ type: 'over' });
+}
+
+/** Zaczyna się noc. */
+function dusk(state: CorporalState): void {
+  state.phase = 'play';
+  state.phaseEndsAt = state.tick + RULES.playTicks;
+  Object.assign(state.guard, { mode: 'away', since: state.tick, until: 0, calm: RULES.watch.first, feint: false });
+  state.events.push({ type: 'start' });
+}
+
+/** Koniec nocy: wszyscy wracają do koszar, niedoniesione skrzynki przepadają, a plac jest już inny. */
+function dawn(state: CorporalState): void {
+  state.night++;
+  state.phase = 'rest';
+  state.phaseEndsAt = state.tick + RULES.restTicks;
+  Object.assign(state, layout(state, state.night));
+  state.loose = [];
+  Object.assign(state.guard, { mode: 'away', since: state.tick, until: 0, calm: RULES.watch.first, feint: false });
+  state.players.forEach((p, id) => Object.assign(p, bunkOf(id, state.players.length), { vx: 0, vy: 0, dx: 1, dy: 0, crates: 0, loading: 0, caughtAt: -1, freeAt: 0, readyAt: 0, stunUntil: 0, blameUntil: 0 }));
+  state.events.push({ type: 'rest' });
 }
 
 /** Złapany po chwili trafia do koszar, a potem jeszcze odrabia pompki. */
@@ -104,10 +128,11 @@ function release(state: CorporalState, p: Player, id: number): void {
   Object.assign(p, bunkOf(id, state.players.length), { vx: 0, vy: 0, dx: 1, dy: 0 });
 }
 
-function move(p: Player, { x, y, sneak }: Input): void {
+/** `grip` to przyczepność: w kałuży mniej niż 1. */
+function move(p: Player, { x, y, sneak }: Input, grip: number): void {
   const { run } = RULES;
   const size = Math.sqrt(x * x + y * y);
-  const brake = brakeOf(p) * DT;
+  const brake = brakeOf(p) * grip * DT;
   if (size < 0.1) {
     const speed = speedOf(p);
     const left = speed > brake ? (speed - brake) / speed : 0;
@@ -233,7 +258,7 @@ function bump(state: CorporalState): void {
 function cargo(state: CorporalState, p: Player, id: number): void {
   if (p.x < RULES.home && p.crates) {
     p.delivered += p.crates;
-    p.points += p.crates * RULES.points.crate;
+    p.points += p.crates * crateWorth(state);
     state.events.push({ type: 'deliver', player: id, count: p.crates });
     p.crates = 0;
   }
@@ -317,8 +342,8 @@ function watch(state: CorporalState): void {
     state.events.push({ type: 'back' });
   } else {
     if (guard.mode === 'turn') state.events.push({ type: 'feint' });
-    // Pod koniec partii kapral robi się nerwowy.
-    const late = 1 - Math.max(0, state.phaseEndsAt - state.tick) / RULES.playTicks;
+    // Z każdą chwilą kapral robi się nerwowy, a drugiej nocy od razu jest w połowie drogi.
+    const late = (state.night + 1 - Math.max(0, state.phaseEndsAt - state.tick) / RULES.playTicks) / RULES.nights;
     turn('away', 0);
     guard.calm = between(w.calm) * (1 + (w.hurry - 1) * late);
   }

@@ -37,6 +37,12 @@ export type Player = {
   stun: number;
   tipped: number;
   boost: number;
+  /** Zgasł silnik: tick, w którym odpali sam, albo 0. Obok równe ruchy korbą, początek bieżącego ruchu, od kiedy może zgasnąć znowu i czy Spacja jest wciśnięta. */
+  stall: number;
+  cranked: number;
+  crankAt: number;
+  stallAt: number;
+  space: boolean;
   /** Od tego ticku klin może go znowu przewrócić. */
   steady: number;
   /** Kogo ciągnie na linie i do kiedy, albo -1. */
@@ -116,6 +122,9 @@ export type GameEvent =
   | { type: 'bump'; player: number; other: number; power: number; x: number; y: number }
   | { type: 'zap'; player: number; by: number; wet: boolean }
   | { type: 'flip'; player: number; by: number }
+  | { type: 'stall'; player: number; by: number }
+  | { type: 'crank'; player: number; good: boolean }
+  | { type: 'running'; player: number }
   | { type: 'hook'; player: number; by: number }
   | { type: 'snap'; player: number }
   | { type: 'ignite'; x: number; y: number }

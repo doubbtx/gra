@@ -493,7 +493,7 @@ export class World {
       seat.dust -= 1;
       bits.add(world(around(1), 0.2, -1.3 + around(0.5)), [around(1) - p.vx * 12, 0.8 + Math.random(), around(1) + p.vy * 12], tick < p.oily ? '#2a242f' : DUST[Math.floor(Math.random() * 3)]!, { life: 0.7, from: 0.14, to: 0.62, fall: -0.4, drag: 2 });
     }
-    const choked = p.parts[ENGINE]! <= 0;
+    const choked = p.parts[ENGINE]! <= 0 || p.stall > 0;
     if (p.how === 'wreck' || life < 0.3 || choked) {
       seat.smoke += dt * (p.how === 'wreck' ? 34 : 15);
       while (seat.smoke > 1) {

@@ -5,7 +5,7 @@ import type { GameEvent, Input, WorkshopState } from './types.ts';
 import { createWorkshop, IDLE_INPUT, placesOf, step } from './workshop.ts';
 
 /** To, co zrobiły własne ręce. Kto kogo trafił i co komu ukradł, mówi serwer. */
-const MINE = new Set<GameEvent['type']>(['pick', 'throw', 'fit', 'work', 'slip', 'tight', 'dig', 'pry', 'swing', 'crank']);
+const MINE = new Set<GameEvent['type']>(['pick', 'throw', 'fit', 'work', 'slip', 'tight', 'dig', 'pry', 'puff', 'swing', 'crank']);
 
 /** Warsztat dla sieci. */
 export const WORKSHOP: Rules<WorkshopState, Input, BotMind> = {
@@ -19,7 +19,7 @@ export const WORKSHOP: Rules<WorkshopState, Input, BotMind> = {
   outfit: (state, player) => void (state.players[player]!.tape = true),
   sicken: (state, player, soups) => void (state.players[player]!.sick = soups),
   places: placesOf,
-  tally: (state) => state.players.map((p) => ({ hits: p.bonks + p.stolen, falls: p.bonked })),
+  tally: (state) => state.players.map((p) => ({ hits: p.bonks + p.stolen + p.burst, falls: p.bonked })),
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),
   think: (mind, state, player) => {
     const input = botInput(mind, state, player);
@@ -34,8 +34,8 @@ export const WORKSHOP: Rules<WorkshopState, Input, BotMind> = {
       : {
           ...ahead,
           players: ahead.players.map((p, i) => {
-            const { points, gained, tight, engines, stolen, robbed, bonks, bonked, stunUntil, mercyUntil } = sure.players[i]!;
-            return { ...p, points, gained, tight, engines, stolen, robbed, bonks, bonked, stunUntil, mercyUntil };
+            const { points, gained, tight, engines, stolen, burst, robbed, bonks, bonked, stunUntil, mercyUntil } = sure.players[i]!;
+            return { ...p, points, gained, tight, engines, stolen, burst, robbed, bonks, bonked, stunUntil, mercyUntil };
           }),
           cars: ahead.cars.map((car, i) => ({ ...car, goneAt: sure.cars[i]!.goneAt, place: sure.cars[i]!.place })),
         },

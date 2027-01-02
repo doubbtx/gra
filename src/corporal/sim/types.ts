@@ -36,6 +36,7 @@ export type Player = {
 export type Bucket = { x: number; y: number; vx: number; vy: number };
 /** Osłona: środek i rozmiar. */
 export type Cover = { x: number; y: number; kind: CoverKind };
+export type Puddle = { x: number; y: number; r: number };
 
 /** `away` stoi tyłem, `turn` się odwraca, `look` patrzy, a `back` wraca do gazety. */
 export type Guard = {
@@ -51,6 +52,8 @@ export type Guard = {
 
 export type GameEvent =
   | { type: 'start' }
+  /** Koniec pierwszej nocy i nowy plac. */
+  | { type: 'rest' }
   | { type: 'turn' }
   | { type: 'look' }
   /** Udawał. */
@@ -69,9 +72,12 @@ export type GameEvent =
 export type CorporalState = {
   version: 1;
   tick: number;
-  phase: 'ready' | 'play' | 'over';
+  phase: 'ready' | 'play' | 'rest' | 'over';
   phaseEndsAt: number;
+  /** Która to noc, od zera. */
+  night: number;
   covers: Cover[];
+  puddles: Puddle[];
   buckets: Bucket[];
   /** Skrzynki, które zgubili złapani. */
   loose: { x: number; y: number }[];

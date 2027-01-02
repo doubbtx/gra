@@ -35,7 +35,7 @@ for (let g = 0; g < games; g++) {
     for (const e of state.events) {
       count[e.type] = (count[e.type] ?? 0) + 1;
       if ('player' in e && e.player === 0) count[`my-${e.type}`] = (count[`my-${e.type}`] ?? 0) + 1;
-      if (e.type === 'bonk' && e.thrown) count.thrown = (count.thrown ?? 0) + 1;
+      if (e.type === 'bonk' && e.with === 'part') count.thrown = (count.thrown ?? 0) + 1;
       if (e.type === 'leave') {
         count.lost = (count.lost ?? 0) + e.lost;
         if (e.place === 1) {
@@ -76,6 +76,6 @@ console.log(`${games} partii, ${players} graczy, poziom ${values.skill}, pierwsz
 console.log(`pierwszy gracz: wygrywa ${pct(wins, games)} (po równo ${pct(1, players)}), średnie miejsce ${(place / games).toFixed(2)}; na partię: dokręconych ${my('tight')}, silników ${my('leave')}, ukradzionych ${my('stolen')}, z tego u siebie ${my('loot')}, uderzeń ${my('bonk')}`);
 console.log(`trwa ${(ticks / games / TICKS_PER_SECOND).toFixed(0)} s, zwycięzca ma ${(winner / games).toFixed(1)}, ostatni ${(last / games).toFixed(1)}, remis na szczycie ${pct(shared, games)}`);
 console.log(`pierwszy silnik po ${(firsts / Math.max(1, seen) / TICKS_PER_SECOND).toFixed(0)} s, wyjeżdża ${(left / rounds).toFixed(1)} z ${players}, z kompletem nie zdążyło ${(unfinished / rounds).toFixed(1)}`);
-console.log(`na rundę: dokręconych ${per('tight')}, złych ruchów ${per('slip')}, podniesionych ${per('pick')}, rzutów ${per('throw')}, kradzieży ${per('stolen')} z ${per('pry')} prób, u złodzieja ${per('loot')}, z grzebania ${per('dug')} z ${per('dig')}, uderzeń ${per('bonk')} (rzutem ${per('thrown')}), zgubionych przy wyjeździe ${per('lost')}`);
+console.log(`na rundę: dokręconych ${per('tight')}, złych ruchów ${per('slip')}, podniesionych ${per('pick')}, rzutów ${per('throw')}, kradzieży ${per('stolen')} z ${per('pry')} prób, u złodzieja ${per('loot')}, z grzebania ${per('dug')} z ${per('dig')}, uderzeń ${per('bonk')} (rzutem ${per('thrown')}), zgubionych przy wyjeździe ${per('lost')}, przepompowanych kół ${per('burst')}`);
 console.log(`punkty na osobę i rundę: bliżej sterty ${(inner[0]! / stood[0]!).toFixed(2)}, dalej ${(inner[1]! / stood[1]!).toFixed(2)}`);
 console.log(byCar.map((c, i) => `${VEHICLES[i]!.key}: pierwszy po ${(c.first / Math.max(1, c.rounds) / TICKS_PER_SECOND).toFixed(0)} s, wyjeżdża ${(c.left / Math.max(1, c.rounds)).toFixed(1)}`).join('; '));

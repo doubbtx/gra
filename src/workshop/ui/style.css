@@ -99,6 +99,17 @@ kbd {
 .task.pull svg { width: 104px; grid-row: span 2; }
 .task.pull p { align-self: end; }
 .task.pull .pips { align-self: start; justify-self: start; order: 2; }
+.task.pump svg { width: 270px; }
+.task.pump .grip path:first-child { stroke: var(--ink); stroke-width: 9; }
+.task.pump .grip .mark { stroke: var(--ink); stroke-width: 6; }
+.task.pump .barrel { fill: #c9ced6; stroke: var(--ink); stroke-width: 4; }
+.task.pump .hose { fill: none; stroke: var(--ink); stroke-width: 7; stroke-linecap: round; }
+.task.pump .dial { fill: #fffaf0; stroke: var(--ink); stroke-width: 5; }
+.task.pump .dial ~ path { fill: none; stroke: var(--ink); stroke-width: 4; }
+.task.pump .dial ~ .goal { stroke: #4aa83d; stroke-width: 11; }
+.task.pump.over .dial ~ .goal { stroke: var(--red); }
+.task.pump .dial ~ .needle { stroke: var(--red); stroke-width: 6; stroke-linecap: round; transition: transform 0.12s; }
+.task.pump.now .zone { fill: #7be05f; }
 .task .track { fill: #cbbfa8; stroke: var(--ink); stroke-width: 4; }
 .task.turn .track { fill: none; stroke: #cbbfa8; stroke-width: 15; }
 .task .done { fill: none; stroke: #4aa83d; stroke-width: 15; transform: rotate(-90deg); }

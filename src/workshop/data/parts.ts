@@ -1,10 +1,10 @@
 /** Ruch, którym mocuje się część. */
-export type Task = 'turn' | 'hit' | 'wires' | 'pull';
+export type Task = 'turn' | 'hit' | 'wires' | 'pull' | 'pump';
 export type PartType = { key: string; size: 0 | 1 | 2; task: Task };
 
 /** Części. Numer w tej liście to numer części wszędzie indziej. */
 export const PARTS = [
-  { key: 'wheel', size: 2, task: 'turn' },
+  { key: 'wheel', size: 2, task: 'pump' },
   { key: 'radiator', size: 2, task: 'pull' },
   { key: 'exhaust', size: 2, task: 'hit' },
   { key: 'chimney', size: 2, task: 'hit' },

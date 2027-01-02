@@ -48,10 +48,18 @@ export const RULES = {
   /** Naciąganie: przeciągnij i puść w zielonym. Za mocno i pasek strzela. */
   pull: { times: 2, width: 0.17, top: 1.08, slipTicks: s(0.7) },
 
+  /**
+   * Pompowanie: klik, gdy tłok jest na górze. `beat` to ticki między ruchami, a z każdym równym o `faster` mniej, aż do `combo` równych pod rząd.
+   * O `good` ticków obok liczy się całe, o `near` połowa, a wciśnięte za szybko wypuszcza powietrze (`lose`). `times` to równe ruchy na całe koło.
+   */
+  pump: { beat: 36, faster: 2.4, combo: 5, good: 5, near: 11, times: 6, lose: 0.08, missTicks: s(0.25) },
+  /** Cudze napompowane koło można przepompować, aż pęknie. Powietrze samo schodzi, gdy nikt nie pompuje, a huk ogłusza wszystkich wokół. Na jeden pojazd i rundę pęka jedno. */
+  burst: { times: 9, leak: 1 / s(6), range: 2.3, stunTicks: s(0.9) },
+
   /** Taśma ze sklepu: dokręca się szybciej, ale chodzi wolniej. */
   tape: { work: 1.5, speed: 0.86 },
   /** Po zepsutej grochówce tyle stoi się na początku każdej rundy. */
   soupTicks: s(3),
 
-  points: { tight: 1, engine: [5, 3, 2], rest: 1, stolen: 1 },
+  points: { tight: 1, engine: [5, 3, 2], rest: 1, stolen: 1, burst: 1 },
 } as const;

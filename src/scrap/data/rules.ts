@@ -27,6 +27,11 @@ export const RULES = {
   rear: 1.7,
   /** Gdy odpadnie tył, na wierzchu zostaje bak. Cudze trafienie w bak boli `more` razy mocniej, ale najwyżej tyle, co `most`. */
   tank: { more: 4, most: 420 },
+  /**
+   * Jedno trafienie mocniejsze niż `force` albo wyssany do zera prąd gasi silnik. Korba: Spacja co `beat` ticków, o `good` obok jeszcze się liczy, a `times` równych ruchów odpala.
+   * Ruch gorszy niż `near` odbija korbę i zabiera jeden równy. Po `ticks` silnik odpala sam, a przez `again` nie zgaśnie drugi raz.
+   */
+  stall: { force: 75, ticks: 270, again: 900, beat: 32, good: 6, near: 12, times: 3, kick: 16 },
   /** `most` i `wall` to najwięcej, ile boli jedno zderzenie z autem i ze ścianą, zanim doliczy się tył i dach. Bez tego kolce z rozpędu zabierały całe auto. */
   ram: { most: 180, wall: 90, least: 0.11, power: 114, nose: 0.35, bounce: 0.3, spikes: 3, spikesFlat: 10, spikesTake: 0.1 },
   wedge: { speed: 0.1, head: 0.17, mass: 2.4, ticks: 125, safe: 200, hurt: 1.5, damage: 26 },

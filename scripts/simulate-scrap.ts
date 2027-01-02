@@ -24,6 +24,9 @@ const cost: Record<string, number> = {};
 let [pressed, barrels] = [0, 0];
 let [wins, place, seconds, flips, torn, wrecks, crushed, fights] = [0, 0, 0, 0, 0, 0, 0, 0];
 const first = empty();
+let [stalls, ran, dark] = [0, 0, 0];
+const stalledAt: number[] = [];
+const choked: Record<string, number> = {};
 
 for (let g = 0; g < games; g++) {
   const seed = Number(values.seed) + g * 7919;
@@ -51,6 +54,17 @@ for (let g = 0; g < games; g++) {
         cost[e.cause] = (cost[e.cause] ?? 0) + e.damage;
       }
       if (e.type === 'flip') flips++;
+      if (e.type === 'stall') {
+        stalls++;
+        stalledAt[e.player] = state.tick;
+        const blow = state.events.filter((o) => o.type === 'hit' && o.player === e.player).at(-1);
+        const why = blow?.type === 'hit' ? blow.cause : 'prąd';
+        choked[why] = (choked[why] ?? 0) + 1;
+      }
+      if (e.type === 'running') {
+        ran++;
+        dark += state.tick - (stalledAt[e.player] ?? state.tick);
+      }
       if (e.type === 'machine') pressed++;
       if (e.type === 'boom' && e.what === 'barrel') barrels++;
       if (e.type === 'tear') torn++;
@@ -92,3 +106,4 @@ PARTS.forEach((list, slot) => console.log([SLOTS[slot], ...list.flatMap((part, i
 console.log(['Połączenia', ...COMBOS.flatMap((combo, i) => (combos[i]!.used ? [show(combo.name, combos[i]!)] : []))].join('\n'));
 const share = (from: Record<string, number>) => Object.entries(from).sort((a, b) => b[1] - a[1]).map(([name, v]) => `${name} ${Math.round((v / Object.values(from).reduce((a, b) => a + b, 0)) * 100)}%`).join(', ');
 console.log(`Obrażenia: ${share(cost)}\nOstatni cios: ${share(causes)}`);
+console.log(`Silnik gaśnie ${(stalls / fights / n).toFixed(1)} razy na auto i bitwę i stoi ${(dark / Math.max(1, ran) / 60).toFixed(1)} s: ${share(choked)}`);
