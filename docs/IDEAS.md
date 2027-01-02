@@ -5,6 +5,7 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Projekt | Stan |
 |---|---|
 | Desant: za mało spadochronów | Zaproponowane 2 stycznia, czeka na „tak” |
+| Cztery zręcznościówki: Palant, Szlaban, Taśma, Łopatą w łeb | Autor chce krótkich gier na zręczność jak w Pummel Party. Zaproponowane 2 stycznia, czekają na wybór |
 | Wielka ucieczka, Złoty interes, Poczta wojskowa | Autorowi się podobają. Rozpisane niżej, na później |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
@@ -20,6 +21,20 @@ Dziś każdy przez 20 sekund spada sam, a liczy się jedno wciśnięcie spacji.
 2. Plecak trzeba złapać w powietrzu albo zedrzeć komuś z pleców, trzymając go przez chwilę.
 3. Kto nie ma, może uczepić się cudzych nóg. Dwie osoby na jednym spadochronie spadają za szybko, więc jedna musi skopać drugą.
 4. Punkty za przeżycie, za zdarty plecak i za lądowanie w kole.
+
+## Cztery zręcznościówki
+
+Autor: podoba mu się pompowanie wody w Okręcie, a w Pummel Party kucanie i skakanie, walenie kijem i łapanie dobrych rzeczy z taśmy. Chce czegoś takiego u siebie. Każda ma dwa przyciski, trwa około dwóch minut, a tempo ciągle rośnie.
+
+**Palant (wyczucie chwili i złośliwość).** Wszyscy stoją w kole z kijami, a środkiem lata granat. Mysz wybiera, do kogo go odbić, lewy przycisk uderza. Im lepiej trafiona chwila, tym szybciej leci, a każde odbicie go przyspiesza. Prawy przycisk to zmyłka: zamach bez uderzenia. Kto spudłuje, wylatuje w powietrze i traci życie. Życia są trzy, a pod koniec latają dwa granaty. W dużej grupie od początku jest ich więcej.
+
+**Szlaban (skakanie i kucanie).** Wszyscy stoją na obrotowej scenie, a wokół środka kręcą się szlabany: nad niskim się skacze, pod wysokim kuca. Przyspieszają, zmieniają kierunek i czasem opadają w ostatniej chwili. Odrzucony siada przy korbie i co kilka sekund dokłada pozostałym zmyłkę. Trzy rundy, punkty za to, jak długo się ustało.
+
+**Taśma (refleks i oko).** Jedna wspólna taśma w wojskowej kuchni, a wszyscy siedzą po obu jej stronach. Klik łapie rzecz: kiełbasa i konserwa to punkty, a granat, szczur i but zabierają. Kto pierwszy, ten ma, a spóźniony dostaje po łapach i przez chwilę nie łapie. Prawym przyciskiem przykleja się na paskudztwo etykietę „kiełbasa”. Zastępuje Pocztę wojskową.
+
+**Łopatą w łeb (nerwy).** Każdy siedzi w swojej dziurze w okopie. Spacja wystawia głowę i dopóki wystaje, lecą punkty, a im dłużej, tym szybciej. Mysz wybiera dziurę, a klik wali w nią łopatą. Kto dostanie, traci to, czego nie schował. Machnięcie w pustą dziurę na chwilę odsłania tego, kto machał.
+
+Kolejność według autora tego opisu: Palant, Szlaban, Taśma, Łopatą w łeb. Palant ma najwięcej wchodzenia sobie w drogę, a Szlaban wypełnia puste „Skakanie” w tabeli na dole.
 
 ## Ocena propozycji drugiego AI (1 stycznia)
 

@@ -312,6 +312,10 @@ const RIFLES: Record<GunKey, (uniform: string, way: number) => THREE.Object3D[]>
   ],
 };
 
+/** Wylot lufy. Stąd wylatuje pocisk i dym. */
+const MUZZLES: Record<GunKey, readonly [x: number, y: number, z: number]> = { choice: [0, 0, -1.5], veteran: [0, 0.01, -1.79], air: [0, 0.01, -1.2], tank: [0, 0, -1.99], tender: [0.2, 0.05, -1.44] };
+export const muzzleOf = (key: GunKey, way: number): [number, number, number] => [MUZZLES[key][0] * way, MUZZLES[key][1], MUZZLES[key][2]];
+
 /** Broń z lunetą. Lufa patrzy w -z, a luneta jest nad zerem. `way` to w którą stronę krzywa jest lufa: 1 w prawo, -1 w lewo. */
 export const rifleModel = (uniform: string, key: GunKey, way: number): THREE.Group => bake(group(...RIFLES[key](uniform, way)));
 

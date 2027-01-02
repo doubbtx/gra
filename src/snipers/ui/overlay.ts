@@ -8,7 +8,8 @@ import { gunOf, isRearming } from '../sim/flight.ts';
 import { isUp, pointsOf, reloadOf } from '../sim/snipers.ts';
 import type { SniperState } from '../sim/types.ts';
 import { at } from './meadow.ts';
-import { TRAIL_MS, type World } from './world.ts';
+import { landed } from './tracer.ts';
+import { glowOf, type World } from './world.ts';
 
 /** Napis, który unosi się nad trafionym celem i znika. */
 export type Popup = { text: string; at: THREE.Vector3; since: number; mine: boolean };
@@ -61,16 +62,18 @@ export class Overlay {
   /** Świecący pocisk i smuga za nim. Każdy kawałek smugi gaśnie osobno, więc zostaje widać przede wszystkim to, gdzie pocisk skręcił. */
   private trails({ world, cast, human, time }: OverlayFrame, unit: number): void {
     const { ctx } = this;
-    ctx.lineCap = 'round';
-    for (const trail of world.trails.values()) {
-      const mine = trail.player === human;
-      const color = mine ? '#ffd873' : GENERALS[cast[trail.player]!]!.uniform;
+    // Kawałki są przezroczyste, więc zaokrąglone końce nachodziłyby na siebie jak koraliki.
+    ctx.lineCap = 'butt';
+    for (const { tracer, points } of world.trails) {
+      const mine = tracer.player === human;
+      const color = mine ? '#ffd873' : GENERALS[cast[tracer.player]!]!.uniform;
       /** Z bliska smuga jest gruba, a daleko cienka jak nitka. */
       const wide = (far: number): number => Math.min(mine ? 9 : 4, (mine ? 1.7 : 1.3) + (mine ? 85 : 30) / far) * unit;
       let before: { x: number; y: number } | null = null;
-      for (const { spot: point, far, at: born } of trail.points) {
+      for (const { spot: point, far, at: born } of points) {
         const spot = world.project(point);
-        const age = Math.min(1, (time - born) / TRAIL_MS);
+        const age = Math.min(1, (time - born) / glowOf(far));
+        if (spot && before && point !== points.at(-1)!.spot && Math.hypot(spot.x - before.x, spot.y - before.y) < 3) continue;
         if (spot && before && age < 1) {
           for (const [ink, width, alpha] of mine ? ([[color, 2.6, 0.28], ['#fffbe6', 1, 0.9]] as const) : ([[color, 1, 0.65]] as const)) {
             ctx.globalAlpha = (1 - age) * (1 - age) * alpha;
@@ -84,10 +87,9 @@ export class Overlay {
         }
         before = spot;
       }
-      const last = trail.points.at(-1)!;
-      if (!before || time - trail.since > 40) continue;
+      if (!before || landed(tracer)) continue;
       const { x, y } = before as { x: number; y: number };
-      const r = wide(last.far) * 1.25 + unit;
+      const r = wide(tracer.reach) * 1.25 + unit * (mine ? 1.8 : 1);
       if (mine) {
         const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 3.4);
         glow.addColorStop(0, 'rgba(255, 190, 70, 0.75)');
@@ -132,6 +134,15 @@ export class Overlay {
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.clip();
     ctx.translate(cx, cy);
+    if (world.flash > 0.02) {
+      // Błysk z lufy, która jest tuż pod lunetą.
+      const fire = ctx.createRadialGradient(0, r, 0, 0, r, r * 0.95);
+      fire.addColorStop(0, `rgba(255, 236, 170, ${0.95 * world.flash})`);
+      fire.addColorStop(0.35, `rgba(255, 170, 60, ${0.5 * world.flash})`);
+      fire.addColorStop(1, 'rgba(255, 150, 40, 0)');
+      ctx.fillStyle = fire;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+    }
     if (scope.cracked) this.crack(r, unit);
     ctx.rotate(scope.tilt);
     ctx.strokeStyle = ctx.fillStyle = scope.ink;

@@ -55,6 +55,8 @@ export const openSnipers: OpenMinigame = (stage) => {
   let cast: number[] = [];
   let popups: Popup[] = [];
   let carry = 0;
+  /** Kiedy gracz strzelił i o ile mocniej buja się przez to luneta. */
+  let shot = { tick: -999, kick: 0 };
   let lastFrame = 0;
   let awake = false;
 
@@ -110,6 +112,7 @@ export const openSnipers: OpenMinigame = (stage) => {
     controls.reset();
     popups = [];
     carry = 0;
+    shot = { tick: -999, kick: 0 };
     voices.reset();
     announcer.reset(human, sound);
     ending.reset();
@@ -177,7 +180,7 @@ export const openSnipers: OpenMinigame = (stage) => {
     const input = mode === 'play' ? humanInput() : mode === 'paused' ? { ...IDLE_INPUT, ...controls.aim } : null;
     const events = round.advance(input);
     state = round.state;
-    world.track(state, human, now);
+    world.track(state, mode === 'menu' ? NOBODY : human);
     world.onEvents(events, state, mode === 'menu' ? NOBODY : human, now);
     if (mode === 'menu') {
       if (state.phase === 'over') newGame(ownParty('easy'));
@@ -193,6 +196,7 @@ export const openSnipers: OpenMinigame = (stage) => {
     const left = state.phaseEndsAt - state.tick;
     ending.watch(state.phase === 'shoot' ? { left, whole: RULES.shootTicks, last: true } : null);
     if (state.phase === 'countdown' && left > 0 && left <= 3 * TICKS_PER_SECOND && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
+    if (events.some((e) => e.type === 'shot' && e.player === human)) shot = { tick: state.tick, kick: gunOf(state).kick };
     for (const event of events) onHumanEvent(event, now);
     if (state.phase === 'over') {
       mode = 'results';
@@ -203,6 +207,9 @@ export const openSnipers: OpenMinigame = (stage) => {
       voices.win(cast[winner()]!, now);
     }
   }
+
+  /** Odrzut rozbujałby lunetę w jednym ticku, a obraz by przeskoczył. Na ekranie narasta przez chwilę i jest prawdziwy, zanim da się znowu strzelić. */
+  const calmed = (tick: number) => state.players.map((p, i) => (i === human ? { ...p, shake: Math.max(0, p.shake - shot.kick * Math.exp((shot.tick - 1 - tick) * 0.12)) } : p));
 
   const winner = (): number => placesOf(state).indexOf(1);
 
@@ -259,7 +266,7 @@ export const openSnipers: OpenMinigame = (stage) => {
     const playing = mode === 'play' || mode === 'paused';
     const alpha = running() ? carry / TICK_MS : 1;
     const eye = playing ? human : NOBODY;
-    const sway = playing && state.phase === 'shoot' ? swayOf({ ...state, tick: state.tick - 1 + alpha }, human) : { x: 0, z: 0 };
+    const sway = playing && state.phase === 'shoot' ? swayOf({ tick: state.tick - 1 + alpha, players: calmed(state.tick - 1 + alpha) }, human) : { x: 0, z: 0 };
     world.render({
       state,
       alpha,
