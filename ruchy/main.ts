@@ -13,6 +13,7 @@ import { HIT_TICKS, actLength, hitAt, stride, turnUp, DESPAIR, despairPose, plug
 import { dressFor, poseTrial, propOf, TRIALS } from './olimpiada.ts';
 import { heldModel } from '../src/cyrk/ui/models.ts';
 import { DUST, GUILT, throwerPose } from '../src/cyrk/ui/poses.ts';
+import { bombPose, FUSE, GRAB, grabPose, liftOf, MISS, missPose, reachOf, waitPose } from '../src/palki/ui/poses.ts';
 import { SPORTS, type SportKey } from '../src/olimpiada/ui/costumes.ts';
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -59,6 +60,16 @@ const tossing = (t: number, calm: boolean) => {
   const thrown = mode.startsWith('toss') && t >= 0.08 ? t - 0.08 : -1;
   return { thrown, ...throwerPose({ ready: 1, thrown, dust: mode === 'dust' ? t : -1, guilt: mode === 'guilt' ? t : -1, side: mode === 'tossLeft' ? -0.5 : 0.5, seconds: mode === 'aim' ? t : 0 }, calm) };
 };
+/** Łap pałki: na jakiej wysokości łapie. Pałki i palce widać dopiero w grze. */
+const GRABS: Record<string, number> = { grabHigh: 3, grabMid: 1.5, split: 0.7, knees: 0.7 };
+for (const key of Object.keys(GRABS)) duration[key] = GRAB / TICKS_PER_SECOND;
+Object.assign(duration, { ready: 2.6, missed: MISS / TICKS_PER_SECOND, proud: FUSE / TICKS_PER_SECOND });
+function catching(t: number, calm: boolean): (Stand & { high?: number }) | undefined {
+  const k = t * TICKS_PER_SECOND;
+  const h = GRABS[mode];
+  if (h) return { ...grabPose(h, k, -1, mode === 'split', calm), high: liftOf(h, k) };
+  return mode === 'ready' ? waitPose(5, 1, t, calm) : mode === 'missed' ? missPose(k, -1) : mode === 'proud' ? bombPose(k, -1, calm) : undefined;
+}
 /** Olimpiada: sport wybiera się z listy, a strój idzie za nim albo jest osobno. */
 for (const [key, { name, long }] of Object.entries(TRIALS)) {
   duration[key] = long;
@@ -234,7 +245,7 @@ function pose(person: Figure, t: number, dt: number) {
   const wild = mode === 'flail' ? flail(t) : undefined;
   const lob = mode === 'lob' ? lobPose(t) : undefined;
   const toss = tossing(t, calm);
-  const stand = toss ?? standing(t, calm, line.indexOf(person));
+  const stand = toss ?? catching(t, calm) ?? standing(t, calm, line.indexOf(person));
   if (stand && 'high' in stand && stand.high) root.position.y = stand.high;
   // Obrót całej postaci przy pudle i przy radości.
   root.userData.spin = bat?.spin ?? (stand && 'spin' in stand ? stand.spin : undefined) ?? 0;
@@ -252,6 +263,11 @@ function pose(person: Figure, t: number, dt: number) {
   const knife = root.getObjectByName('knife')!;
   knife.visible = Boolean(toss && mode !== 'guilt' && (toss.thrown < 0 || toss.thrown > 0.37));
   if (toss) person.wield(knife, toss.way, undefined, null, toss.hand);
+  if (GRABS[mode]) {
+    const k = t * TICKS_PER_SECOND;
+    const palm = person.palms[0].getWorldPosition(new T.Vector3());
+    person.grip(0, palm.lerp(root.localToWorld(new T.Vector3(-0.42, Math.min(1.95, GRABS[mode]! - liftOf(GRABS[mode]!, k)), 0.5)), reachOf(k, true)));
+  }
   person.sooty = Boolean(wild);
   if (mode === 'run') {
     const old = spots.get(person);
@@ -264,7 +280,7 @@ function pose(person: Figure, t: number, dt: number) {
 // Rozbieg przed pierwszą klatką biegu i hamowania. Startujemy z tego samego miejsca w cyklu.
 function reset(person: Figure) {
   person.pose({ speed: 0, sideSpeed: 0, loaded: false, slope: 0, charging: false, stunned: false, stack: [], time: 0, dt: 2 });
-  pose(person, 0, TRIALS[mode] || tossing(0, true) ? 2 : 0);
+  pose(person, 0, TRIALS[mode] || tossing(0, true) || catching(0, true) ? 2 : 0);
   if (mode === 'run' || mode === 'stop' || mode === 'carry') for (let i = 0; i < 120; i++) pose(person, -1, 2 * cycle / 120);
 }
 function row() {

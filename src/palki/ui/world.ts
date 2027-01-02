@@ -5,17 +5,18 @@ import { Bits } from '../../scrap/ui/bits.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { Glances } from '../../ui/gaze.ts';
 import { bake, group } from '../../ui/kit.ts';
-import { joyPose, pair, singedPose, stance, type Stand } from '../../ui/moves.ts';
+import { joyPose, singedPose } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
 import { DECK, FRONT, LOOK, OTHER_RIG, OWN_RIG, type Rig } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
 import { fallen, has, isBomb, seriesOf, under } from '../sim/palki.ts';
 import type { GameEvent, PalkiState } from '../sim/types.ts';
-import { aimModel, barrelModel, grenadeModel, heightAt, hookX, rigModel, stepModel, stickModel, yardModel } from './models.ts';
+import { aimModel, barrelModel, fingerModel, grenadeModel, heightAt, hookX, rigModel, stepModel, stickModel, yardModel } from './models.ts';
+import { bombPose, dumpPose, fingerAt, FUSE, GRAB, grabPose, liftOf, MISS, missPose, reachOf, type Story, TUCK, TUCKED, tuckedAt, waitPose } from './poses.ts';
 
 export type Spot = { x: number; y: number; on: boolean };
-/** Kiedy, gdzie i na jakiej wysokości złapał. */
-type Grip = { tick: number; x: number; y: number };
+/** Kiedy, gdzie i na jakiej wysokości złapał. `from` i `off` mówią, skąd i od kiedy pałka leci pod pachę. */
+type Grip = { tick: number; x: number; y: number; from?: THREE.Vector3; off?: number };
 type Man = {
   root: THREE.Group;
   rig: Rig;
@@ -27,19 +28,28 @@ type Man = {
   reach: Grip & { held: number; hook: number };
   x: number;
   joy: number;
+  /** Pod którą pachą trzyma: -1 prawa, 1 lewa. Przekłada płynnie. */
+  side: number;
+  /** Kiedy zacisnął dłoń na powietrzu. */
+  miss: number;
+  /** Granat w ręce. Wybucha dopiero po chwili. */
+  bomb: { item: number; tick: number; done: boolean } | null;
+  /** Jak mocno dłonie są zaciśnięte, od 0 do 1. */
+  fists: [number, number];
   crown: THREE.Vector3;
 };
 
 const FOV = 40;
 const FAR = 10.6;
-const RISE = 4;
-/** Tyle ticków trzyma złapaną, zanim wrzuci ją do beczki, i tyle ona tam leci. */
-const [HOLD, THROW] = [16, 13];
+/** Po serii wyrzuca pałki do beczki: pierwszą po `DUMP` tickach, następne co `EACH`, a każda leci `THROW`. */
+const [DUMP, EACH, THROW] = [8, 5, 13];
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = (t: number) => { const k = clamp(t); return k * k * (3 - 2 * k); };
-const [V, W, Q, E3, ONE] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Euler(), new THREE.Vector3()];
+const [V, W, Q, Q2, E3, ONE] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Euler(), new THREE.Vector3()];
 const M = new THREE.Matrix4();
-const UP = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+const N = new THREE.Matrix4();
+const TINT = new THREE.Color();
 /** Gdzie w beczce stoi pałka o tym numerze. */
 const SLOTS = Array.from({ length: RULES.sticks }, (_, i) => ({ x: Math.sin(i * 2.4) * 0.19, z: Math.cos(i * 2.4) * 0.19, tilt: [Math.cos(i * 2.4) * 0.22, -Math.sin(i * 2.4) * 0.22] as const }));
 
@@ -58,6 +68,8 @@ export class World {
   private readonly yard = yardModel();
   /** Wszystkie pałki i granaty na wszystkich stojakach to trzy bryły. */
   private readonly things: Record<'stick' | 'gold' | 'grenade' | 'extra', THREE.InstancedMesh>;
+  /** Palce wszystkich dłoni to też jedna bryła. */
+  private readonly fingers: THREE.InstancedMesh;
   private readonly aim = aimModel(OWN_RIG);
   private men: Man[] = [];
   private steps: THREE.Object3D[] = [];
@@ -95,6 +107,7 @@ export class World {
     };
     const most = RULES.maxPlayers;
     this.things = { stick: instanced(stickModel(), most * RULES.sticks), gold: instanced(stickModel(true), most), grenade: instanced(grenadeModel(), most), extra: instanced(grenadeModel(true), most) };
+    this.fingers = instanced(fingerModel(), most * 8);
     this.scene.add(this.sun, this.sun.target, this.sky, this.flash, this.bits.mesh, this.yard.root);
   }
 
@@ -121,8 +134,10 @@ export class World {
       });
       const root = group(rigModel(rig, GENERALS[general]!.uniform, own), barrel, ...lamps, figure.root);
       this.scene.add(root);
-      return { root, rig, figure, barrel, lamps, grips: [], reach: { tick: -999, x: 0, y: 2, held: -1, hook: 0 }, x: 0, joy: 0, crown: new THREE.Vector3() };
+      return { root, rig, figure, barrel, lamps, grips: [], reach: { tick: -999, x: 0, y: 2, held: -1, hook: 0 }, x: 0, joy: 0, side: 1, miss: -999, bomb: null, fists: [0, 0], crown: new THREE.Vector3() };
     });
+    this.men.forEach((man, id) => { for (let i = 0; i < 8; i++) this.fingers.setColorAt(id * 8 + i, TINT.set(man.figure.general.gloves ?? '#f3eadb')); });
+    if (this.fingers.instanceColor) this.fingers.instanceColor.needsUpdate = true;
     this.aim.root.removeFromParent();
     if (human >= 0) this.men[this.me]!.root.add(this.aim.root);
     this.layout = '';
@@ -174,6 +189,8 @@ export class World {
         for (const man of this.men) {
           man.grips = [];
           man.reach.held = -1;
+          man.bomb = null;
+          man.miss = -999;
         }
         this.was = state.players.map((p) => p.points);
       }
@@ -191,32 +208,47 @@ export class World {
         const i = under(state, state.players[e.player]!, e.hook);
         const y = i < 0 ? 2.2 : this.heightOf(man, state, i, state.tick);
         man.reach = { tick: state.tick, x: hookX(man.rig, e.hook), y, held: i, hook: e.hook };
-        if (i >= 0 && !isBomb(state.items[i]!.kind)) man.grips[i] = { tick: state.tick, x: hookX(man.rig, e.hook), y };
+        man.miss = i < 0 ? state.tick : -999;
+        man.bomb = i >= 0 && isBomb(state.items[i]!.kind) ? { item: i, tick: state.tick, done: false } : null;
+        if (i >= 0 && !man.bomb) man.grips[i] = { tick: state.tick, x: hookX(man.rig, e.hook), y };
       }
       if (e.type === 'catch') {
         const y = Math.max(man.rig.floor, heightAt(man.rig, Math.min(1, e.ticks / seriesOf(state).fall)));
         const late = man.reach.hook === e.hook && state.tick - man.reach.tick < 40 ? man.reach.tick : state.tick;
-        man.grips[e.item] = { tick: late, x: hookX(man.rig, e.hook), y };
+        man.miss = -999;
+        man.grips[e.item] = { ...man.grips[e.item], tick: late, x: hookX(man.rig, e.hook), y };
         Object.assign(man.reach, { tick: late, x: hookX(man.rig, e.hook), y, held: e.item, hook: e.hook });
         const at = man.root.localToWorld(V.set(hookX(man.rig, e.hook), y, FRONT + 0.1));
         bits.burst(at, own ? 6 + e.high * 4 : 4, 2 + e.high, e.first ? [LOOK.gold, LOOK.white] : LOOK.spark, { from: own ? 0.08 : 0.05, to: 0.01, life: 0.35, up: 0.8 });
         if (e.high === 3 || e.first) man.figure.feel('joy', 0.9);
       }
-      if (e.type === 'empty') man.figure.feel('anger', 0.8);
+      if (e.type === 'empty' && state.tick - man.miss > 40) {
+        man.miss = state.tick;
+        man.reach.held = -1;
+      }
       if (e.type === 'full') man.figure.feel('joy', 2);
       if (e.type === 'lost') {
         man.figure.feel('fear', 0.7);
         if (own) bits.burst(man.root.localToWorld(V.set(hookX(man.rig, e.hook), DECK + 0.05, FRONT)), 7, 1.6, LOOK.dust, { from: 0.09, to: 0.02, life: 0.4, up: 0.4 });
       }
       if (e.type === 'boom') {
-        man.reach.held = -1;
+        // Sam wybuch robi `explode`, po chwili dumy.
         man.grips[e.item] = undefined;
-        const at = man.root.localToWorld(V.set(man.reach.x, Math.min(2, man.reach.y), FRONT));
-        bits.burst(at, own ? 40 : 14, own ? 6 : 3.5, LOOK.soot, { from: own ? 0.22 : 0.12, to: 0.04, life: 0.8, up: 0.9, fall: 4 });
-        if (own) this.quake = 1;
-        man.figure.receiveHit(state.tick, 0, -1, 0.9);
+        man.miss = -999;
+        if (man.bomb?.item !== e.item) man.bomb = { item: e.item, tick: state.tick, done: false };
+        man.reach.held = e.item;
       }
     }
+  }
+
+  /** Granat w dłoni wybucha. */
+  private explode(man: Man, own: boolean, tick: number): void {
+    man.bomb!.done = true;
+    man.reach.held = -1;
+    this.palm(man, V);
+    this.bits.burst(man.root.localToWorld(V), own ? 40 : 14, own ? 6 : 3.5, LOOK.soot, { from: own ? 0.22 : 0.12, to: 0.04, life: 0.8, up: 0.9, fall: 4 });
+    if (own) this.quake = 1;
+    man.figure.receiveHit(tick, 0, -1, 0.9);
   }
 
   private heightOf(man: Man, state: PalkiState, i: number, tick: number): number {
@@ -268,15 +300,25 @@ export class World {
     const spots = this.men.map((man, id) => {
       const p = state.players[id]!;
       const flying = state.items.findIndex((item, i) => p.fates[i] === 'none' && has(p, item) && tick >= item.at && fallen(state, item, tick) < 1);
-      const wander = Math.floor(time / 900 + id * 1.7) % RULES.hooks;
+      // Skacze po tym, co jeszcze wisi, raz dłużej, raz krócej.
+      const left = state.items.filter((item) => has(p, item) && tick < item.at);
+      const beat = Math.floor(time / 430 + id * 1.7 + Math.sin(time / 900 + id));
+      const wander = left.length ? left[(beat * 5 + id) % left.length]!.hook : beat % RULES.hooks;
       return man.root.localToWorld(flying < 0 ? new THREE.Vector3(hookX(man.rig, wander), man.rig.top, FRONT + 0.8) : new THREE.Vector3(hookX(man.rig, state.items[flying]!.hook), this.heightOf(man, state, flying, tick), FRONT + 0.4));
     });
     const showing = state.phase === 'show' || state.phase === 'over';
     this.glances.update(this.men.map((man) => man.figure), dt, { range: 0.1, also: [...spots, this.camera.position], focus: (id) => this.men.length + (showing ? spots.length : id) });
-    this.men.forEach((_, id) => {
+    this.men.forEach((man, id) => {
+      const story = this.story(man, tick, state);
+      if (story?.gaze === 'hand') man.figure.look = man.figure.palms[man.reach.x > 0 ? 1 : 0]!.getWorldPosition(new THREE.Vector3());
+      if (story?.gaze === 'floor') man.figure.look = man.root.localToWorld(new THREE.Vector3(man.reach.x, DECK, FRONT + 0.3));
       this.paint(state, id, tick, time, dt);
+      man.figure.root.updateWorldMatrix(true, false);
       this.hang(state, id, tick, time, counts);
+      this.curl(man, id, time);
     });
+    this.fingers.count = this.men.length * 8;
+    this.fingers.instanceMatrix.needsUpdate = true;
     for (const key of ['stick', 'gold', 'grenade', 'extra'] as const) {
       this.things[key].count = counts[key];
       this.things[key].instanceMatrix.needsUpdate = true;
@@ -307,6 +349,9 @@ export class World {
     const p = state.players[id]!;
     const { rig } = man;
     const shelf = tick - state.phaseAt;
+    const showing = state.phase === 'show' || state.phase === 'over';
+    const load = p.fates.filter((fate) => fate === 'got').length;
+    const { girth } = man.figure.general;
     let slot = 0;
     state.items.forEach((item, i) => {
       const lit = has(p, item) && tick < item.at && (state.phase !== 'intro' || shelf > 24 + item.hook * 7);
@@ -323,19 +368,37 @@ export class World {
       const order = fate === 'got' ? slot++ : slot;
       if (caught || fate === 'got') {
         const k = grip ? tick - grip.tick : 999;
-        const s = SLOTS[order % SLOTS.length]!;
-        W.set(s.x, 0.52, s.z).multiplyScalar(man.barrel.scale.x).add(man.barrel.position);
-        if (k < HOLD) {
-          if (k < RISE || man.reach.held !== i) V.set(grip!.x, grip!.y, FRONT);
+        if (grip && man.reach.held === i && k < TUCK + 4) {
+          // W ręce. Gdy sięga po następną, ta leci pod pachę z miejsca, w którym była.
+          if (k < 1) V.set(grip.x, grip.y, FRONT);
           else this.palm(man, V);
-          E3.set(0, 0, 0.5 * ease((k - RISE) / 6));
+          grip.from = (grip.from ?? new THREE.Vector3()).copy(V);
+          grip.off = tick;
+          Q.setFromEuler(E3.set(0, 0, 0.5 * ease((k - 4) / 6)));
         } else {
-          const t = ease((k - HOLD) / THROW);
-          if (t < 1) this.palm(man, V);
-          V.lerp(W, t);
-          V.y += Math.sin(Math.PI * t) * 0.9;
-          E3.set(s.tilt[0] + Math.PI * t, 0, s.tilt[1] + 0.5 * (1 - t) + Math.PI * 2 * (1 - t));
+          const tuck = tuckedAt(order, Math.max(1, load), man.side, girth, time / 1000 + id, this.calm);
+          man.root.worldToLocal(man.figure.root.localToWorld(V.set(...tuck.at)));
+          Q.setFromUnitVectors(UP, W.set(...tuck.way)).premultiply(man.figure.root.quaternion);
+          const t = grip?.from ? ease((tick - grip.off!) / TUCKED) : 1;
+          if (t < 1) {
+            V.lerpVectors(grip!.from!, W.copy(V), t);
+            V.y += Math.sin(Math.PI * t) * 0.16;
+          }
+          const gone = showing ? clamp((shelf - DUMP - order * EACH) / THROW) : 0;
+          if (gone > 0) {
+            const s = SLOTS[order % SLOTS.length]!;
+            V.lerp(W.set(s.x, 0.52, s.z).multiplyScalar(man.barrel.scale.x).add(man.barrel.position), gone);
+            V.y += Math.sin(Math.PI * gone) * 0.9;
+            Q.slerp(Q2.setFromEuler(E3.set(s.tilt[0], 0, s.tilt[1])), gone);
+            if (gone < 1) Q.multiply(Q2.setFromEuler(E3.set(Math.PI * 2 * gone, 0, 0)));
+          }
         }
+        this.lay(item.kind, man, size, counts);
+        return;
+      } else if (man.bomb?.item === i && (fate === 'boom' || tick - man.bomb.tick < 40)) {
+        if (man.bomb.done) return;
+        if (tick - man.bomb.tick < 1) V.set(man.reach.x, man.reach.y, FRONT);
+        else this.palm(man, V);
       } else if (fate === 'boom') {
         return;
       } else if (since < 0) {
@@ -367,10 +430,38 @@ export class World {
           size *= 1 - ease((t - 50) / 14);
         }
       }
-      const key: keyof World['things'] = item.kind;
-      M.compose(V, Q.setFromEuler(E3), ONE.setScalar(size)).premultiply(man.root.matrixWorld);
-      this.things[key].setMatrixAt(counts[key]++, M);
+      Q.setFromEuler(E3);
+      this.lay(item.kind, man, size, counts);
     });
+  }
+  /** Kładzie jedną rzecz tam, gdzie są `V` i `Q`, w układzie stojaka. */
+  private lay(key: keyof World['things'], man: Man, size: number, counts: Record<keyof World['things'], number>): void {
+    M.compose(V, Q, ONE.setScalar(size)).premultiply(man.root.matrixWorld);
+    this.things[key].setMatrixAt(counts[key]++, M);
+  }
+
+  /** Cztery palce na każdej dłoni. Gdy czeka, przebierają, a przy chwycie się zaciskają. */
+  private curl(man: Man, id: number, time: number): void {
+    man.figure.palms.forEach((palm, hand) => {
+      palm.updateWorldMatrix(true, false);
+      for (let i = 0; i < 4; i++) {
+        const fist = man.fists[hand as 0 | 1];
+        const { out, curl } = fingerAt(i, fist, this.calm ? 0 : 1, time / 1000 + id + hand * 0.4);
+        const a = (hand ? -1 : 1) * out;
+        N.makeRotationFromEuler(E3.set(1.9 * curl, 0, a, 'ZXY'));
+        E3.order = 'XYZ';
+        N.setPosition(-Math.sin(a) * (0.105 - 0.02 * curl), Math.cos(a) * (0.105 - 0.02 * curl), 0.03 + 0.05 * curl);
+        this.fingers.setMatrixAt(id * 8 + hand * 4 + i, N.premultiply(palm.matrixWorld));
+      }
+    });
+  }
+
+  /** Co się z nim dzieje po złym chwycie: granat albo powietrze. */
+  private story(man: Man, tick: number, state: PalkiState): Story | null {
+    const s = man.reach.x > 0 ? 1 : -1;
+    if (man.bomb && !man.bomb.done && tick >= man.bomb.tick) return bombPose(Math.min(FUSE, tick - man.bomb.tick), s, this.calm);
+    const k = tick - man.miss;
+    return state.phase === 'play' && k >= 0 && k < MISS ? missPose(k, s) : null;
   }
 
   /** Gdzie jest dłoń, w której coś trzyma. */
@@ -389,41 +480,62 @@ export class World {
     const joy = glad ? joyPose(id, time / 1000 + id, this.calm) : null;
     const k = tick - reach.tick;
     const hand = reach.x > 0 ? 1 : 0;
-    const grabbing = k >= 0 && k < 26 && !showing;
-    const singed = p.stunned && tick < p.lockUntil;
+    const s = hand ? 1 : -1;
+    const grabbing = k >= 0 && k < GRAB && !showing;
+    if (man.bomb && !man.bomb.done) {
+      // Serwer mógł uznać, że granatu w ręce nie było.
+      if (p.fates[man.bomb.item] === 'boom' && tick - man.bomb.tick >= FUSE) this.explode(man, id === this.me, state.tick);
+      else if (p.fates[man.bomb.item] !== 'boom' && tick - man.bomb.tick >= 40) man.bomb = null;
+    }
+    const story = this.story(man, tick, state);
+    const singed = Boolean(man.bomb?.done) && p.stunned && tick < p.lockUntil;
+
+    // Pałki trzyma zawsze wolną ręką, więc przy chwycie drugą dłonią przekłada cały pęk.
+    const load = p.fates.filter((fate) => fate === 'got').length;
+    const before = man.side;
+    if (k < 60) man.side += (-s - man.side) * (1 - Math.exp(-dt * 14));
+    if (Math.abs(man.side - before) < 1e-4) man.side = Math.sign(man.side) || 1;
 
     // Gdzie stoi: pod własnym kursorem albo tam, gdzie ostatnio łapał.
-    const hook = id === this.me && !grabbing ? hookX(rig, this.hook) : reach.x;
-    const home = showing || (id !== this.me && !grabbing && k > 50) ? 0 : clamp(hook + (hook > 0 ? -0.42 : 0.42), -rig.half + 0.75, rig.half - 0.75);
-    const before = man.x;
-    man.x += (home - man.x) * (1 - Math.exp(-dt * (grabbing ? 38 : 9)));
-    const speed = dt > 0 ? (man.x - before) / dt : 0;
+    const stays = grabbing || story !== null;
+    const hook = id === this.me && !stays ? hookX(rig, this.hook) : reach.x;
+    const home = showing || (id !== this.me && !stays && k > 50) ? 0 : clamp(hook + (hook > 0 ? -0.42 : 0.42), -rig.half + 0.75, rig.half - 0.75);
+    const was = man.x;
+    man.x += (home - man.x) * (1 - Math.exp(-dt * (grabbing ? 60 : 9)));
+    const speed = dt > 0 ? (man.x - was) / dt : 0;
 
-    // Skok po to, co wysoko, i przysiad po to, co nisko.
-    const up = grabbing ? ease(k / RISE) * (1 - ease((k - 9) / 15)) : 0;
-    const lift = Math.max(0, reach.y - DECK - 1.78) * up;
-    const duck = Math.max(0, DECK + 1.05 - reach.y) * 0.55 * up;
-    const out = grabbing ? ease(k / RISE) * (1 - ease((k - HOLD + 2) / 9)) : 0;
-    const wait = this.calm ? 0 : Math.sin(time / 300 + id * 1.9) * 0.05;
-    const low = 0.05 + duck;
-    const ready: Stand = { hands: pair(0.62, 1.5 + wait, 0.42), body: { sink: low, lean: 0.08 + duck * 0.5 }, legs: stance(low, 0, 0.35) };
-    const pose = joy ?? (singed ? singedPose(time / 1000, this.calm) : showing ? undefined : ready);
-    figure.root.position.set(man.x, DECK + lift + (joy?.hop ?? 0), 0.02 + 0.2 * out);
-    figure.root.rotation.y = joy ? joy.spin : clamp(speed * 0.12, -0.5, 0.5) + (hand ? 0.16 : -0.16) * out;
-    figure.sooty = singed;
+    const h = reach.y - DECK;
+    const lift = grabbing ? liftOf(h, k) : 0;
+    const out = grabbing ? reachOf(k, reach.held >= 0 && !man.bomb) * (man.bomb ? 1 - ease(k / 4) : 1) : 0;
+    const shelf = tick - state.phaseAt;
+    const dumping = showing && load > 0 && shelf < DUMP + load * EACH + 8;
+    const dump = dumping ? dumpPose(shelf / (DUMP + load * EACH + 8), Math.sign(man.barrel.position.x - man.x)) : null;
+    const party = dumping ? null : joy;
+    const wait = waitPose(load, man.side, time / 1000 + id, this.calm);
+    const grab = grabbing && !(story && k > 8) ? grabPose(h, k, s, (reach.hook + id) % 2 === 0, this.calm) : null;
+    const pose = singed ? singedPose(time / 1000, this.calm) : dump ?? party ?? grab ?? story ?? (showing ? undefined : wait);
+    // Wolna ręka nie puszcza pałek, nawet w skoku.
+    const hands = grab && load > (reach.held >= 0 ? 1 : 0) ? ([0, 1] as const).map((i) => (i === hand ? grab : wait).hands![i]!) as unknown as typeof grab.hands : story && !grab && load ? ([0, 1] as const).map((i) => (i === hand ? story : wait).hands![i]!) as unknown as typeof story.hands : pose?.hands;
+    figure.root.position.set(man.x, DECK + lift + (party?.hop ?? 0), 0.02 + 0.2 * out);
+    figure.root.rotation.y = party ? party.spin : clamp(speed * 0.12, -0.5, 0.5) * (grabbing ? 0 : 1) + (hand ? 0.16 : -0.16) * out;
+    // Sadza zostaje dłużej niż ogłuszenie.
+    figure.sooty = Boolean(man.bomb?.done) && tick - man.bomb!.tick < FUSE + 90;
+    const walking = Math.abs(speed) > 0.8 && !grabbing && !story;
     figure.pose({
-      loaded: false, speed: 0, sideSpeed: lift > 0.1 ? 0 : clamp(speed, -5, 5), slope: 0, charging: false, stunned: false, stack: [], time: time + id * 370, dt, calm: this.calm,
-      hands: pose?.hands, body: pose?.body, legs: Math.abs(speed) > 0.8 && lift < 0.1 ? undefined : pose?.legs, act: figure.actAt(tick), hit: figure.hitAt(tick),
-      mood: glad ? { kind: 'joy' } : singed ? { kind: 'fear' } : showing ? undefined : { kind: 'anger', power: 0.3 },
+      loaded: false, speed: 0, sideSpeed: walking ? clamp(speed, -5, 5) : 0, slope: 0, charging: false, stunned: false, stack: [], time: time + id * 370, dt, calm: this.calm,
+      hands, body: pose?.body, legs: walking ? undefined : pose?.legs, act: figure.actAt(tick), hit: figure.hitAt(tick),
+      mood: singed ? { kind: 'fear' } : story ? { kind: story.mood } : glad ? { kind: 'joy' } : showing ? undefined : { kind: 'anger', power: 0.3 },
     });
-    if (out > 0.02 && !joy) {
-      // Dłoń idzie dokładnie tam, gdzie była rzecz, a potem unosi zdobycz nad głowę.
-      const keep = ease((k - 7) / 8);
+    if (out > 0.02) {
+      // Dłoń jest dokładnie tam, gdzie rzecz, a potem niesie ją pod pachę.
       const palm = this.palm(man, W);
-      V.set(reach.x, Math.min(reach.y, figure.root.position.y + 1.8), FRONT - 0.04);
-      if (reach.held >= 0) V.lerp(UP.set(man.x + (hand ? 0.6 : -0.6), figure.root.position.y + 1.95, 0.34), keep);
+      V.set(reach.x, Math.min(reach.y, figure.root.position.y + 1.95), FRONT - 0.04);
       V.lerpVectors(palm, V, out);
       figure.grip(hand, man.root.localToWorld(V));
+    }
+    for (const i of [0, 1] as const) {
+      const full = (load > 0 && !showing && i === (man.side > 0 ? 1 : 0)) || (grabbing && i === hand && (k >= 1 || reach.held >= 0));
+      man.fists[i] += ((singed ? 0 : story && i === hand ? story.fist : full ? 1 : 0) - man.fists[i]) * (1 - Math.exp(-dt * (full ? 60 : 14)));
     }
     man.root.localToWorld(man.crown.set(man.x, DECK + 2.5, 0));
   }
