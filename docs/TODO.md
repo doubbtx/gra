@@ -1,6 +1,6 @@
 # Do zrobienia
 
-Stan na 2 stycznia 2027. Gra ma 32 minigry, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
+Stan na 2 stycznia 2027. Gra ma 31 minigry, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
 Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 26 minigrach](MECHANIKI.md), [UI na PC](UI-PC.md), [czas i decyzje](AUDYT-CZASU.md), [rewanż](ZAANGAZOWANIE.md). To propozycje, a nie ustalenia. Ustalone jest to, co niżej.
 
@@ -23,12 +23,12 @@ Autor się zgodził i poszedł spać: „pracuj dalej, dopóki nie zrobisz wszys
 | 4 | Przetarg „Wciśnij mi złom” | zgoda | **Zrobione.** Każdy pakuje skrzynię, pisze na niej prawdę albo kłamstwo i licytuje trzy cudze naraz. Opis w `src/auction/CLAUDE.md` |
 | 5 | Drezyna | zgoda | **Zrobione.** Nowa minigra `handcar`. Opis w `src/handcar/CLAUDE.md` |
 | 6 | Artyleria na ślepo | zgoda | **Zrobione.** Nowa minigra `fog`. Opis w `src/fog/CLAUDE.md` |
-| 8 | Desant | „desant wyjebać” | Usunąć z gry, patrz wiersz 13 |
 | 9 | Większe mapy na 16 osób | „potrzebujemy większych map minigier na 16 osób” | **Zrobione.** Od dziewięciu osób większe są: Nadgenerałowie, Wojna złomów, Jeden nabój, Chowany w graty, Kapral patrzy, Dwupłatowce, Zamiana, Drift, Zamach i Załoga. Pętla, Drezyna, Okręt, Warsztat, Snajperzy, Artyleria i Kto tu jest człowiekiem rosły już wcześniej. Do ośmiu osób nic się nie zmieniło |
 | 10 | Zręcznościówki jak w Pummel Party | „podobają mi się takie zręcznościówki”, „możesz dodać wszystkie” | **Zrobione.** Palant, Szlaban, Poczta wojskowa i Łopatą w łeb. Opis każdej jest w jej `CLAUDE.md` |
 | 11 | Audyt minigier | „zrób audyt całej gry, które będą najgorsze według ciebie, potem ja je zagram i postanowimy, co zrobić” | [Ranking najsłabszych](AUDYT-MINIGIER.md) jest gotowy. **Nic nie usuwać ani nie przerabiać, zanim autor zagra i powie** |
 | 12 | Dźwięki i animacje do czterech zręcznościówek | „fajne, podobają mi się, zrób zamówienie na dźwięki i animacje” | **Zamówione**, robią je osobne czaty: [dźwięki](audio/ZRECZNOSC-22.md) (etap 22, 168 plików) i [animacje](ANIMACJE-ZRECZNOSC.md). Gdy nagrania będą na gałęzi `dzwieki`, podłącz je w `ui/sound.ts` tych czterech gier, a Halinkę przez `opening` i `desk.say` |
-| 13 | Po graniu: usunięcie Desantu, poprawki Łopaty, Poczty, Zamachu i Kłamcy, nowy Przetarg i nowa Artyleria | „desant wyjebać”, „w łopacie nie opłaca się bić łopatą”, „w poczcie trochę za długo trwa”, „zamiast widoku z góry”. Zaraz potem: „teraz tylko uporządkuj” | Rozpisane w [IDEAS.md](IDEAS.md), „Po graniu 2 stycznia”. **Czeka na „działaj”** |
+| 13 | Po graniu: Desant, Łopata, Poczta, Zamach i Kłamca | „desant wyjebać”, „w łopacie nie opłaca się bić łopatą”, „w poczcie trochę za długo trwa” | **Zrobione.** Desantu nie ma. W Łopacie uciekający z dużą pulą gubi połowę, a bijący ją zbiera. Poczta trwa 75 sekund, przyspiesza i mocniej karze. Zamach ma dwie rundy. W Kłamcy od siedmiu osób są osobne stoły i przesiadka co minutę |
+| 15 | Przetarg i Artyleria od nowa | „jedna skrzynia, ale dużo w niej przedmiotów”, „stoimy przy artylerii… nie wiemy, czy trafiliśmy” | **Zgoda autora, w robocie.** Projekty są w [IDEAS.md](IDEAS.md), „Po graniu 2 stycznia”. Wypuszczać osobno, każde do próby |
 | 14 | Przegląd interfejsu | „komunikaty, które zaczynają się od wykrzyknika”, „żeby nic na siebie nie nachodziło” | Zlecenie dla drugiego AI: [PRZEGLAD-UI.md](PRZEGLAD-UI.md) |
 | 7 | Dziwna runda i zakłady | zgoda | **Zrobione.** Co trzecia runda ma jedno z siedmiu utrudnień, a na karcie minigry można postawić 1 zł na to, kto będzie ostatni. Opis w `src/campaign/CLAUDE.md` i `src/net/CLAUDE.md` |
 

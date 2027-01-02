@@ -14,10 +14,12 @@ export const RULES = {
   swing: {
     /** Łopata wisi nad dziurą i spada w tym ticku od kliknięcia. Kto ją widzi, zdąży się schować. */
     fly: 27,
-    /** Po trafieniu chwilę się stoi, a po pudle dużo dłużej. Nabrany na hełm stoi najdłużej. */
-    after: 14, miss: 48, fooled: 80,
+    /** Po trafieniu chwilę się stoi, przy zbieraniu zgubionych punktów dłużej, a po pudle najdłużej. Nabrany na hełm stoi jeszcze dłużej. */
+    after: 14, scoop: 24, miss: 48, fooled: 80,
     /** Tyle za trafienie, a do tego cała pula ofiary. */
     reward: 4,
+    /** Kto ma w puli co najmniej `fat` i schowa się przed łopatą, która już leci, gubi `drop` tej puli. Zbiera ją bijący. */
+    fat: 8, drop: 0.5,
   },
   /** Tyle siedzi się w dziurze z gwiazdkami przed oczami. */
   stun: 75,

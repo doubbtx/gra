@@ -1,6 +1,6 @@
 export const TEXTS = {
   title: 'Kłamca',
-  lead: 'Kładziesz zakryte karty i twierdzisz, że to sam wywołany stopień. Prawdziwa daje punkt, a fałszywa, której nikt nie sprawdzi, dwa. Kucharz pasuje do każdego stopnia, więc nigdy nie jest kłamstwem. Gdy przyjdzie Twoja kolej, możesz nie uwierzyć osobie przed Tobą i krzyknąć „Sprawdzam!”. Poza kolejką możesz tylko zgłosić, że to ściema: trafne daje punkt, a pudło zabiera dwa, gdy ktoś sprawdzi. Za złapanego kłamcę masz 2 punkty, a gdy się mylisz, oskarżony dostaje 3. Kto nie miał racji, pociąga za spust. Za dożycie końca są 4 punkty, a przespana kolejka kosztuje 2.',
+  lead: 'Kładziesz zakryte karty i twierdzisz, że to sam wywołany stopień. Prawdziwa daje punkt, a fałszywa, której nikt nie sprawdzi, dwa. Kucharz pasuje do każdego stopnia, więc nigdy nie jest kłamstwem. Gdy przyjdzie Twoja kolej, możesz nie uwierzyć osobie przed Tobą i krzyknąć „Sprawdzam!”. Poza kolejką możesz tylko zgłosić, że to ściema: trafne daje punkt, a pudło zabiera dwa, gdy ktoś sprawdzi. Za złapanego kłamcę masz 2 punkty, a gdy się mylisz, oskarżony dostaje 3. Kto nie miał racji, pociąga za spust. Za dożycie końca są 4 punkty, a przespana kolejka kosztuje 2. Od siedmiu osób siedzicie przy osobnych stołach i co minutę się przesiadacie.',
   controls: [
     { keys: ['Mysz', '1–5'], text: 'zaznacz do trzech kart' },
     { keys: ['Enter'], text: 'połóż je na stole' },
@@ -27,6 +27,12 @@ export const TEXTS = {
   nap: 'przespana kolejka',
   napMe: 'Czas minął. Kolejka przepadła, a z nią 2 punkty',
   noCards: 'Koniec kart. Ostatnia szansa!',
+  rung: 'Dzwonek! Można już tylko sprawdzić',
+  soon: 'Za 10 sekund przesiadka',
+  bell: 'Przesiadka!',
+  waiting: 'Zaraz siadasz z kim innym',
+  /** Strzał, który słychać z drugiego końca kantyny. */
+  elsewhere: (name: string) => `Przy innym stole ${name} spada pod stół`,
   out: 'Leżysz pod stołem i masz nogi. Raz na rozdanie kliknij w generała, żeby go kopnąć.',
   drum: 'Twój bęben',
   odds: (left: number) => (left <= 1 ? 'następny strzał jest Twój' : `strzeli raz&nbsp;na&nbsp;${left}`),

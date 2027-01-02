@@ -4,58 +4,17 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 
 | Projekt | Stan |
 |---|---|
-| Po graniu 2 stycznia: siedem zmian | Rozpisane niżej, czeka na „działaj” |
+| Przetarg i Artyleria od nowa | Zgoda autora z 2 stycznia, w robocie. Rozpisane niżej |
 | Wielka ucieczka, Złoty interes | Autorowi się podobają. Rozpisane niżej, na później |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
-# Czekają na „tak” autora
+# Uzgodnione i na później
 
 ## Po graniu 2 stycznia
 
-Kolejność od najszybszych. Pierwsze cztery mogą iść jednym wypuszczeniem, a Przetarg i Artyleria osobno, każde po próbie autora.
-
-### 1. Desant: usunąć
-
-Zostaje 31 minigier. Razem z katalogiem `airdrop` znikają: rzecz w sklepie, dziwna runda, medale, kwestia Halinki, film, zdjęcie, testy i skrypt. Dwupłatowce biorą z `airdrop/ui` ziemię i chmury, a Nadgenerałowie chmury, więc najpierw przenieś te funkcje do `src/ui`.
-
-### 2. Łopatą w łeb: bicie ma się opłacać
-
-Autor: „w łopacie nie opłaca się bić łopatą”. Pomiar to potwierdza: wśród ośmiu uważnych graczy ten, kto nigdy nie bije, wygrywa 100% partii. Uważny zawsze zdąży się schować, a bijący po pudle stoi 0,8 sekundy na widoku i nic z tego nie ma.
-
-**Propozycja: kto ucieka przed łopatą, gubi połowę puli, a zbiera ją bijący.** Trafienie dalej daje całą pulę i 4 punkty. Karą za pudło jest wtedy tylko cios w dziurę, w której nikogo nie było.
-
-Próba na botach, 130 partii na wiersz, osiem osób, po równo wypada 13%:
-
-| Zasada | Nigdy nie bije | Bije dużo | Tylko bije |
-|---|---|---|---|
-| Dziś | 100% | 0% | 0% |
-| Nagroda 8 zamiast 4 | 99% | 0% | 0% |
-| Dwa razy krótsza kara za pudło | 98% | 0% | 0% |
-| Uciekający gubi jedną trzecią puli | 55% | 3% | 2% |
-| **Uciekający gubi połowę puli** | **5%** | **21%** | **21%** |
-| Połowa puli, krótsza kara i nagroda 8 | 0% | 98% | 63% |
-
-Sama większa nagroda nic nie daje. Po zmianie boty trzeba nauczyć nowej gry i zmierzyć od nowa, także przeciw lepszym.
-
-### 3. Poczta wojskowa: krócej, szybciej, boleśniej
-
-Autor: „trochę za długo trwa i może potem szybciej leci taśma, bo tak się klika i klika, i większe straty”.
-
-- **75 sekund zamiast 105**, w trzech zmianach po 25: spokojna, szybka i powrotna za podwójne punkty. Każdą zapowiada dzwonek.
-- **Taśma na koniec jedzie 2,4 raza szybciej** niż na początku. Dziś 1,55 raza, więc prawie tego nie widać.
-- **Straty dwa razy większe:** bomba 10, rachunek 6, gęś 4. Bomba dodatkowo zabiera jedną dziesiątą punktów, więc prowadzący ma się czego bać.
-
-Próba bez tej dziesiątej części: lepszy wygrywa 32% zamiast 60%, a kto łapie wszystko jak leci, kończy średnio na minusie. Lepszy bot nie umie jeszcze grać w szybszą taśmę, więc trzeba go poprawić i zmierzyć od nowa.
-
-### 4. Zamach na ministra: dwie rundy
-
-Zgoda autora. Każdy raz broni i raz atakuje, więc z 5:12 robi się około 2:40. Drugie planowanie też ma trwać 20 sekund, bo dla każdego to pierwszy raz po tej stronie.
-
-### 5. Kłamca: osobne stoły
-
-Zgoda autora. W audycie było „dwa stoły, a na koniec wspólny”. **Lepiej bez wspólnego finału**, bo przy nim znowu wszyscy czekają. Od siedmiu osób stoły po cztery albo pięć, a po każdym rozdaniu połowa się przesiada, więc każdy z każdym zagra. Punkty są wspólne. Przy czterech osobach wypada 8,2 ruchu na osobę zamiast 3,6 przy ośmiu.
+Pięć pierwszych punktów (Desant, Łopata, Poczta, Zamach, Kłamca) jest już w grze. Zostały dwa, każdy do osobnego wypuszczenia i próby autora.
 
 ### 6. Przetarg: jedna skrzynia, dużo w środku
 

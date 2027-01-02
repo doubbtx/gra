@@ -35,6 +35,12 @@ export class Sound extends Synth {
         if (e.target === human) this.effect('cue_minus', 0.6, { delay: 0.25 });
         if (e.player === human) this.effect('cue_kill', 0.55, { delay: 0.12 });
       }
+      if (e.type === 'scoop') {
+        const near = e.player === human || e.target === human;
+        this.effect('body_thud', near ? 0.6 : 0.1);
+        this.effect('coins', e.player === human ? 0.7 : e.target === human ? 0.35 : 0, { delay: 0.08 });
+        if (e.target === human) this.effect('cue_minus', 0.45, { delay: 0.1 });
+      }
       if (e.type === 'helmet') this.effect('target_steel', e.player === human || e.target === human ? 0.9 : 0.25);
       if (e.type === 'miss') this.effect('body_thud', e.player === human || e.target === human ? 0.8 : 0.14);
       if (e.type === 'fooled') {

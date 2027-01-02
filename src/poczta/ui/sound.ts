@@ -14,6 +14,7 @@ export class Sound extends Synth {
       if (e.type === 'go') this.effect('shift_bell', 0.6);
       if (e.type === 'over') this.finale(placesOf(state)[human]!, state.players.length);
       if (e.type === 'end') this.effect('whistle', 0.7);
+      if (e.type === 'shift') this.effect('shift_bell', 0.8);
       if (e.type === 'last') {
         this.effect('shift_bell', 0.8);
         this.effect('cue_danger', 0.6, { delay: 0.25 });

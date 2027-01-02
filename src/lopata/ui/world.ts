@@ -155,13 +155,14 @@ export class World {
         man.joy = 0.5;
         bits.burst(V.copy(man.home).setY(0.5), Math.min(22, 4 + e.points), e.player === human ? 4 : 2.6, LOOK.coins, { from: 0.09, to: 0.03, life: 0.55, up: 1.5 });
       }
-      if (e.type === 'bonk' || e.type === 'miss' || e.type === 'fooled' || e.type === 'helmet') {
+      if (e.type === 'bonk' || e.type === 'miss' || e.type === 'scoop' || e.type === 'fooled' || e.type === 'helmet') {
         const man = this.men[e.player]!;
         const goal = this.men[e.target]!;
         const near = e.player === human || e.target === human;
-        man.slam = { at: state.tick, target: e.target, high: e.type === 'miss' ? 0.25 : e.type === 'bonk' ? HEAD - 0.5 : HEAD };
+        man.slam = { at: state.tick, target: e.target, high: e.type === 'miss' || e.type === 'scoop' ? 0.25 : e.type === 'bonk' ? HEAD - 0.5 : HEAD };
         V.copy(goal.home).setY(man.slam.high);
-        if (e.type === 'miss') bits.burst(V, 16, 5, LOOK.dirt, { from: 0.17, to: 0.08, life: 0.7, up: 1.3 });
+        if (e.type === 'scoop') bits.burst(V, Math.min(26, 8 + e.points), 6, LOOK.coins, { from: 0.11, to: 0.04, life: 0.8, up: 1.7 });
+        if (e.type === 'miss' || e.type === 'scoop') bits.burst(V, 16, 5, LOOK.dirt, { from: 0.17, to: 0.08, life: 0.7, up: 1.3 });
         else bits.burst(V, e.type === 'bonk' ? 24 : 12, 6, LOOK.stars, { from: 0.14, to: 0.03, life: 0.5, up: 0.9 });
         if (e.type === 'bonk') {
           goal.hurt = state.tick;

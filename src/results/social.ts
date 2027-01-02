@@ -25,14 +25,14 @@ export const social = {
       // Oceniaj zagrania dopiero po rozliczeniu rozdania. Ostatni ruch mógł zostać zakwestionowany.
       for (const e of s.events) {
         if (e.type === 'verdict' && e.lie) rows[e.on]!.set('caught', 1);
-        if ((e.type === 'deal' || e.type === 'over') && s.past) {
-          const { pile, rank } = s.past;
+        if (e.type === 'settle') {
+          const { pile, rank } = s.tables[e.table]!.past!;
           pile.forEach(({ player, cards }, i) => {
             const r = rows[player]!;
             const success = cards.some((c) => !fits({ rank }, c)) && !(i === pile.length - 1 && r.get('caught'));
             if (success) r.add('bluffs');
           });
-          rows.forEach((r) => r.set('caught', 0));
+          for (const id of s.tables[e.table]!.seats) rows[id]!.set('caught', 0);
         }
       }
     },

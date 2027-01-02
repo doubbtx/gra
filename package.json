@@ -41,7 +41,6 @@
     "sim:fog": "node scripts/simulate-fog.ts",
     "sim:nail": "node scripts/simulate-nail.ts",
     "sim:heroes": "node scripts/simulate-heroes.ts",
-    "sim:airdrop": "node scripts/simulate-airdrop.ts",
     "sim:auction": "node scripts/simulate-auction.ts",
     "sim:corporal": "node scripts/simulate-corporal.ts",
     "sim:junk": "node scripts/simulate-junk.ts",

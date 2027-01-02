@@ -1,6 +1,5 @@
 import type { LoopState } from '../loop/sim/types.ts';
 import type { WorkshopState } from '../workshop/sim/types.ts';
-import type { AirdropState } from '../airdrop/sim/types.ts';
 import type { SubmarineState } from '../submarine/sim/types.ts';
 import type { HandcarState } from '../handcar/sim/types.ts';
 import type { CorporalState } from '../corporal/sim/types.ts';
@@ -53,30 +52,6 @@ export const tasks = {
     (s, i, r) => {
       const p = s.players[i]!;
       return [p.engines, r.time('time'), p.stolen, p.tight, r.get('parts'), p.robbed, p.bonks];
-    },
-  ),
-
-  airdrop: sheet<AirdropState>(
-    [
-      col('Najniżej', 'Na żyletki', 'm', { low: true, live: true }),
-      col('W kole', 'Precyzyjny desant'),
-      col('Puszki', 'Złomiarz'),
-      col('Cudze linki', 'Szarpał za sznurki'),
-      col('Lądowania', 'Bezpieczny lot'),
-      col('Rozbicia'),
-    ],
-    (s, rows) => {
-      for (const e of s.events) {
-        if (e.type === 'can') rows[e.player]!.add('cans');
-        if (e.type === 'land') {
-          rows[e.player]!.add('land');
-          if (e.inside) rows[e.player]!.add('circle');
-        }
-      }
-    },
-    (s, i, r) => {
-      const p = s.players[i]!;
-      return [p.lowest ? Math.round(p.lowest * 10) / 10 : null, r.get('circle'), r.get('cans'), p.cords, r.get('land'), p.crashes];
     },
   ),
 

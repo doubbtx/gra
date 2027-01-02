@@ -20,7 +20,6 @@ const actions: Record<MinigameKey, Bindings> = {
   assembly: { 1: ['right', 'Odłóż'], 2: ['KeyE', 'Obróć'], 3: ['KeyF', 'Pięść'], 6: ['Space', 'Pod stół'] },
   vip: { 0: ['Space', 'Akcja'], 2: ['KeyE', 'Brama / tort'], 6: ['right', 'Luneta / na ziemię'], 7: ['left', 'Strzał / akcja'] },
   workshop: { 0: ['Space', 'Ręka'], 6: ['right', 'Klucz'], 7: ['left', 'Ręka'] },
-  airdrop: { 0: ['Space', 'Spadochron'], 2: ['ShiftLeft', 'W dół'], 6: ['right', 'Linka'], 7: ['left', 'Kopnij'] },
   auction: { 1: ['KeyS', 'Schyl się'], 3: ['Enter', 'Zabij wieko'], 13: ['KeyS', 'Schyl się'], 14: ['Digit1', 'Lewa skrzynia'], 12: ['Digit2', 'Środkowa skrzynia'], 15: ['Digit3', 'Prawa skrzynia'] },
   corporal: { 0: ['Space', 'Pchnij'], 6: ['ShiftLeft', 'Skradanie'] },
   junk: { 0: ['Space', 'Gwizd'], 7: ['KeyE', 'Akcja'] },

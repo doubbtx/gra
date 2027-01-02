@@ -58,7 +58,7 @@ export type Desk = { panel: () => Panel; say: (...moments: Announcement[]) => vo
 
 /**
  * Wspólna rama minigry: menu, pauza, wyniki, pętla ticków i klatek, zapis wyboru.
- * Na niej stoją Desant, Przetarg i Kapral patrzy. Starsze minigry mają własne kopie tego samego w `ui/main.ts`.
+ * Na niej stoją Przetarg, Kapral patrzy i wszystkie nowsze. Starsze minigry mają własne kopie tego samego w `ui/main.ts`.
  */
 export function openShell<S extends State, I extends Record<string, number | boolean>>(
   stage: HTMLElement,

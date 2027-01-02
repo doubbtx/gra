@@ -11,6 +11,7 @@ export function createLopata(players: number, seed: number): LopataState {
       points: 0, out: 0, pot: 0, ripe: 0, target: -1, swingAt: 0, landAt: 0, openUntil: 0, stunUntil: 0, decoyAt: -999, nextDecoy: RULES.ready + RULES.decoy.first, helmet: false, hits: 0, bonked: 0, fooled: 0, best: 0,
     })),
     hidAt: Array.from({ length: players }, () => -999),
+    spill: Array.from({ length: players }, () => 0),
     events: [],
   };
 }
@@ -25,6 +26,8 @@ export const canSwing = (state: LopataState, p: Player): boolean => state.phase 
 export const canDecoy = (state: LopataState, p: Player): boolean => canSwing(state, p) && p.out === 0 && state.tick >= p.nextDecoy;
 export const isLast = (state: LopataState): boolean => state.phase === 'play' && state.phaseEndsAt - state.tick <= RULES.last.from;
 const timesOf = (state: LopataState): number => (isLast(state) ? RULES.last.times : 1);
+/** Na tyle dużo, że przy ucieczce coś się gubi. Liczone bez końcówki. */
+export const isFat = (pot: number): boolean => pot >= RULES.swing.fat;
 /** Pula w pełnych punktach, już z końcówką. */
 export const potOf = (state: LopataState, p: Player): number => Math.floor(p.pot) * timesOf(state);
 /** Ile pokazuje hełm na kiju, żeby z daleka wyglądał jak czyjaś rosnąca pula. */
@@ -73,6 +76,12 @@ function play(state: LopataState, inputs: readonly Input[]): void {
   // Kto pierwszy machnął, ten pierwszy trafia, a przy remisie się losuje.
   const due = state.players.flatMap((p, id) => (p.target >= 0 && p.landAt === state.tick ? [{ p, id, at: nextRandom(state) }] : [])).sort((a, b) => a.p.swingAt - b.p.swingAt || a.at - b.at);
   for (const { p, id } of due) land(state, p, id);
+  // Bijący sam oberwał i łopata nie spadła: zgubione wraca do właściciela.
+  state.spill.forEach((points, id) => {
+    if (!points || (left && state.players.some((p) => p.target === id))) return;
+    state.players[id]!.points += points;
+    state.spill[id] = 0;
+  });
 
   if (left) return;
   // Gwizdek ratuje pulę: kto jeszcze wystaje, chowa ją na koniec.
@@ -85,12 +94,17 @@ function play(state: LopataState, inputs: readonly Input[]): void {
 }
 
 function bank(state: LopataState, p: Player, id: number): void {
-  const points = potOf(state, p);
+  const { drop } = RULES.swing;
+  const pot = potOf(state, p);
+  const fat = isFat(p.pot) && state.tick < state.phaseEndsAt;
   p.pot = p.ripe = 0;
-  if (!points) return;
+  if (!pot) return;
+  const dropped = fat && state.players.some((q) => q.target === id) ? Math.floor(pot * drop) : 0;
+  const points = pot - dropped;
+  state.spill[id]! += dropped;
   p.points += points;
   p.best = Math.max(p.best, points);
-  state.events.push({ type: 'bank', player: id, points });
+  state.events.push({ type: 'bank', player: id, points, dropped });
 }
 
 function land(state: LopataState, p: Player, id: number): void {
@@ -108,12 +122,16 @@ function land(state: LopataState, p: Player, id: number): void {
     state.events.push({ type: 'fooled', player: id, target });
     return;
   }
+  const found = state.spill[target]!;
+  state.spill[target] = 0;
+  p.points += found;
+  if (found) state.events.push({ type: 'scoop', player: id, target, points: found });
   if (!isOut(q)) {
     // Dwie łopaty naraz: druga trafia w tego, kto już leży, więc nie ma za co karać.
     const down = isStunned(state, q) && q.stunUntil - state.tick > RULES.stun - 14;
-    p.openUntil = state.tick + (down ? swing.after : swing.miss);
+    p.openUntil = state.tick + (down ? swing.after : found ? swing.scoop : swing.miss);
     const late = state.tick - state.hidAt[target]!;
-    if (!down) state.events.push({ type: 'miss', player: id, target, late: late < 40 ? late : -1 });
+    if (!down && !found) state.events.push({ type: 'miss', player: id, target, late: late < 40 ? late : -1 });
     return;
   }
   p.openUntil = state.tick + swing.after;

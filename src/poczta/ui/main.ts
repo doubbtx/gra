@@ -61,6 +61,11 @@ export const openPoczta: OpenMinigame = (stage) =>
               panel.announce(TEXTS.go, true);
               setTimeout(() => panel.announce(''), 800);
             }
+            if (e.type === 'shift') {
+              panel.announce(TEXTS.shift, true);
+              panel.tell(TEXTS.shiftTell, 'good');
+              setTimeout(() => panel.announce(''), 1100);
+            }
             if (e.type === 'last') {
               panel.announce(TEXTS.lastCall, true);
               panel.tell(TEXTS.lastTell, 'good');
@@ -81,7 +86,7 @@ export const openPoczta: OpenMinigame = (stage) =>
                 } });
               } else {
                 later.push({ at, run: () => hud().float(e.player, e.points, at + 50) });
-                if (e.fake === human) panel.tell(TEXTS.fooled(name(e.player)), 'good');
+                if (e.fake === human) panel.tell(TEXTS.fooled(name(e.player), e.reward), 'good');
               }
             }
             if (e.type === 'over') desk.announcer.watch(state.players.map((p) => p.points));

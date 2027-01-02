@@ -1,6 +1,6 @@
 import type { Rules } from '../../net/rules.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
-import { planOf, RULES } from '../data/rules.ts';
+import { RULES } from '../data/rules.ts';
 import { botInput, createBot, type BotMind } from './bots.ts';
 import type { GameEvent, Input, VipState } from './types.ts';
 import { createVip, IDLE_INPUT, placesOf, step } from './vip.ts';
@@ -20,7 +20,7 @@ export const VIP: Rules<VipState, Input, BotMind> = {
   step,
   outfit: (state, player) => void (state.players[player]!.fizz = true),
   sicken: (state, player, soups) => void (state.players[player]!.sick = soups),
-  startedAt: () => RULES.countdownTicks + planOf(0),
+  startedAt: () => RULES.countdownTicks + RULES.planTicks,
   places: placesOf,
   tally: (state) => state.players.map((p) => ({ hits: p.hits + p.caught + p.saved + p.bombs, falls: p.jailed })),
   createBot: (difficulty, seed) => createBot(BOT_SKILLS[difficulty], seed),

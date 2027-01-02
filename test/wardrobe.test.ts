@@ -30,8 +30,6 @@ import { createJunk } from '../src/junk/sim/junk.ts';
 import { Hud as JunkHud } from '../src/junk/ui/hud.ts';
 import { createCorporal } from '../src/corporal/sim/corporal.ts';
 import { Hud as CorporalHud } from '../src/corporal/ui/hud.ts';
-import { createAirdrop } from '../src/airdrop/sim/airdrop.ts';
-import { Hud as AirdropHud } from '../src/airdrop/ui/hud.ts';
 import { Panel } from '../src/ui/panel.ts';
 import { createWorkshop } from '../src/workshop/sim/workshop.ts';
 import { Hud as WorkshopHud } from '../src/workshop/ui/hud.ts';
@@ -348,20 +346,10 @@ test('nazwisko z HTML w środku trafia na ekran jako zwykły tekst', () => {
   }
   workshop.showResults(hall, cast, 1);
 
-  const panel = new Panel(page, 'airdrop', choice, art, quiet);
+  const panel = new Panel(page, 'corporal', choice, art, quiet);
   panel.cards.showMenu();
   panel.cards.showResults({ places: [1, 2, 3, 4, 5], points: [5, 4, 3, 2, 1], columns: [], cells: () => [] }, cast, 1);
   panel.score([1, 2, 3, 4, 5], [5, 4, 3, 2, 1], cast, 1);
-
-  const airdrop = new AirdropHud(page, art.hats);
-  const sky = createAirdrop(5, 1);
-  const world = { above: false, spot: () => ({ x: 0, y: 0, seen: true }) } as unknown as Parameters<AirdropHud['update']>[3];
-  for (const p of sky.players) p.how = 'air';
-  sky.players[0]!.tugWhom = 1;
-  for (const phase of ['fall', 'show'] as const) {
-    sky.phase = phase;
-    airdrop.update(sky, 1, cast, world, 1);
-  }
 
   const auction = new AuctionHud(page, art.hats, [], () => {});
   const sale = createAuction(5, 1);

@@ -64,9 +64,12 @@ export const openLopata: OpenMinigame = (stage) =>
             }
             if (e.type === 'bank' && e.player === human) {
               banked++;
-              judge(TEXTS.banked(e.points), e.points >= 15 ? 'top' : 'ok', tick + 50);
+              if (e.dropped) judge(TEXTS.dropped(e.points, e.dropped), 'bad', tick + 60);
+              else judge(TEXTS.banked(e.points), e.points >= 15 ? 'top' : 'ok', tick + 50);
             }
             if (e.type === 'swing' && e.player === human) swung++;
+            if (e.type === 'scoop' && e.player === human) judge(TEXTS.scoop(e.points), 'top', tick + 60);
+            if (e.type === 'scoop' && e.target === human) panel.tell(TEXTS.scooped(name(e.player), e.points), 'bad');
             if (e.type === 'bonk' && e.player === human) judge(TEXTS.hit(e.stolen), 'top', tick + 60);
             if (e.type === 'bonk' && e.target === human) {
               judge(TEXTS.bonk(e.lost), 'bad', tick + 80);

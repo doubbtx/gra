@@ -34,7 +34,9 @@ export type Player = {
 
 export type GameEvent =
   | { type: 'go' }
-  | { type: 'bank'; player: number; points: number }
+  /** `dropped`: ile pogubił po drodze, bo uciekał przed łopatą. */
+  | { type: 'bank'; player: number; points: number; dropped: number }
+  | { type: 'scoop'; player: number; target: number; points: number }
   | { type: 'swing'; player: number; target: number }
   | { type: 'bonk'; player: number; target: number; stolen: number; lost: number }
   /** `late`: o ile ticków wcześniej ofiara zdążyła się schować, albo -1, gdy nikogo tam nie było. */
@@ -55,5 +57,7 @@ export type LopataState = {
   players: Player[];
   /** Kiedy kto ostatnio zniknął pod ziemią, żeby powiedzieć bijącemu, ile zabrakło. */
   hidAt: number[];
+  /** Zgubione punkty leżą przy dziurze, dopóki nie spadnie na nią łopata. */
+  spill: number[];
   events: GameEvent[];
 };

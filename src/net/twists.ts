@@ -26,7 +26,6 @@ const LEGS: Partial<Record<MinigameKey, Legs>> = {
   loop: { walk: ['moveX', 'moveY'] },
   fog: { walk: ['moveX', 'moveY'] },
   corporal: { walk: ['x', 'y'] },
-  airdrop: { walk: ['x', 'y'] },
   rally: { wheel: 'steer' },
   scrap: { wheel: 'steer' },
   submarine: { wheel: 'move' },

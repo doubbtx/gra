@@ -1,7 +1,7 @@
 import { type BotSkill, HABITS } from '../data/bots.ts';
 import { RULES } from '../data/rules.ts';
-import { canCall, canDoubt, canKick, canLay, cardsOf, claimed, fits, IDLE_INPUT, lastLay } from './liar.ts';
-import type { Input, Lay, LiarState } from './types.ts';
+import { canCall, canDoubt, canKick, canLay, cardsOf, claimed, fits, IDLE_INPUT, lastLay, seenBy } from './liar.ts';
+import type { Input, Lay, LiarState, Seen } from './types.ts';
 
 export type BotMind = {
   skill: BotSkill;
@@ -46,7 +46,7 @@ function chance(hand: number, k: number, p: number): number {
 
 
 /** Jak bardzo ten ruch wygląda na kłamstwo, od 0 do 1. Bot liczy z własnych kart i z tego, co leży na wierzchu. */
-export function doubt(state: LiarState, id: number, lay: Lay, skill: BotSkill): number {
+export function doubt(state: Seen, id: number, lay: Lay, skill: BotSkill): number {
   if (lay.bare >= 0 && !fits(state, lay.cards[lay.bare]!)) return 1;
   const me = state.players[id]!;
   const mine = state.pile.filter((l) => l.player === id).flatMap((l) => l.cards).concat(me.hand.filter((card) => card >= 0));
@@ -68,12 +68,12 @@ export function doubt(state: LiarState, id: number, lay: Lay, skill: BotSkill): 
   return lie / Math.max(1e-6, truth + lie);
 }
 
-/** Ile warte jest życie: premia za przeżycie i to, co jeszcze można zarobić. */
-const worth = (state: LiarState): number => RULES.points.alive + Math.max(0, state.endsAt - state.tick) / 1030;
-const risk = (state: LiarState, id: number): number => 1 / Math.max(1, RULES.chambers - state.players[id]!.pulls);
+/** Ile warte jest życie: premia za przeżycie i to, co jeszcze można zarobić. Przy mniejszym stole kolej przychodzi częściej, więc zarabia się szybciej. */
+const worth = (state: Seen): number => RULES.points.alive + Math.max(0, state.endsAt - state.tick) / (state.seats.length * 125);
+const risk = (state: Seen, id: number): number => 1 / Math.max(1, RULES.chambers - state.players[id]!.pulls);
 
 /** Postanawia, czy sprawdzić świeżo położone karty. */
-function weigh(mind: BotMind, state: LiarState, id: number, lay: Lay): void {
+function weigh(mind: BotMind, state: Seen, id: number, lay: Lay): void {
   const { skill } = mind;
   mind.callAt = mind.kickAt = mind.doubtAt = -1;
   // Kto nie ma kolei, może co najwyżej kopnąć, żeby następna osoba zobaczyła kartę.
@@ -99,7 +99,7 @@ function weigh(mind: BotMind, state: LiarState, id: number, lay: Lay): void {
 }
 
 /** Układa własny ruch: ile prawdziwych, ile fałszywych i jak długo się przy tym waha. */
-function plan(mind: BotMind, state: LiarState, id: number): void {
+function plan(mind: BotMind, state: Seen, id: number): void {
   const { skill } = mind;
   const p = state.players[id]!;
   const held = p.hand.flatMap((card, slot) => (card >= 0 ? [slot] : []));
@@ -145,8 +145,9 @@ function plan(mind: BotMind, state: LiarState, id: number): void {
   mind.layAt = Math.min(state.phaseEndsAt - 30, at + 12 + Math.floor(random(mind) * (nervous ? 60 : 24)));
 }
 
-export function botInput(mind: BotMind, state: LiarState, id: number): Input {
+export function botInput(mind: BotMind, whole: LiarState, id: number): Input {
   const { skill } = mind;
+  const state = seenBy(whole, id);
   const p = state.players[id]!;
   if (skill.odd === 'idle') return IDLE_INPUT;
   if (state.phase === 'deal') mind.judged = mind.planned = -1;

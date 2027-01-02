@@ -53,13 +53,12 @@ function aimed(seed = 1): { state: VipState; foe: number; at: { x: number; y: nu
   throw new Error('znikąd nie widać ministra');
 }
 
-test('każdy broni dwa razy i dwa razy atakuje, a co drugą rundę strony się zamieniają', () => {
+test('każdy raz broni i raz atakuje', () => {
+  assert.equal(RULES.rounds, 2);
   for (const players of [2, 3, 5, 6, 7, 8, 13, 16]) for (const seed of [1, 77, 1234]) {
-    const rounds = [0, 1, 2, 3].map((round) => guardsIn(players, seed, round));
-    for (let i = 0; i < players; i++) assert.equal(rounds.filter((r) => r[i]).length, 2, `${players} graczy, gracz ${i}`);
-    for (const r of rounds) assert.ok(Math.abs(r.filter(Boolean).length * 2 - players) <= 1);
-    assert.deepEqual(rounds[1], rounds[0]!.map((g) => !g));
-    assert.deepEqual(rounds[3], rounds[2]!.map((g) => !g));
+    const [first, second] = [0, 1].map((round) => guardsIn(players, seed, round)) as [boolean[], boolean[]];
+    for (const r of [first, second]) assert.ok(Math.abs(r.filter(Boolean).length * 2 - players) <= 1);
+    assert.deepEqual(second, first.map((g) => !g));
   }
 });
 

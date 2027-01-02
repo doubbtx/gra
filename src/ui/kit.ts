@@ -211,3 +211,6 @@ export function sign(w: number, h: number, back: string, front: string, lines: r
   map.anisotropy = 8;
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map }));
 }
+
+/** Kłąb dymu, obłok i pył to ta sama bryła. */
+export const puffGeometry = (): THREE.BufferGeometry => new THREE.IcosahedronGeometry(1, 1);

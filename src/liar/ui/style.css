@@ -103,6 +103,8 @@
 .stamp.lie { color: var(--red); }
 .stamp.truth { color: #1f7a4d; }
 
+.curtain { inset: 0; background: #17131c; opacity: 0; pointer-events: none; }
+
 @media (max-width: 1100px) {
   .plates > div { min-width: 0; padding: 2px 7px 4px 4px; border-width: 2px; column-gap: 5px; }
   .plates b { max-width: 74px; font-size: 13px; }

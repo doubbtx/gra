@@ -5,7 +5,6 @@ import { guardModel, guardTurn, poseGuard } from '../src/corporal/ui/models.ts';
 import { RULES } from '../src/corporal/data/rules.ts';
 import { posePrivate, privateModel } from '../src/nail/ui/models.ts';
 import { cowModel, poseCow } from '../src/snipers/ui/models.ts';
-import { Flock } from '../src/airdrop/ui/geese.ts';
 
 test('kapral nie zdradza zmyłki głową, gazetą ani latarką', () => {
   const a = guardModel(), b = guardModel();
@@ -46,23 +45,6 @@ test('kłus krowy w obie strony bez poślizgu kopyta w podporze', () => {
         if (!j) start = point.x;
         assert.ok(Math.abs(point.x - start) < 1e-6 && Math.abs(point.y - 0.07) < 1e-6);
       }
-    }
-  }
-});
-
-test('lotki gęsi są połączone ze skrzydłami i nie mnożą liczby siatek', () => {
-  const birds = new Flock(4);
-  const items = birds.root.children as THREE.InstancedMesh[];
-  for (let t = 0; t < 6.3; t += 0.15) {
-    birds.begin();
-    for (let i = 0; i < 4; i++) birds.add(new THREE.Matrix4().makeTranslation(i, 2, 0), t, false);
-    birds.end();
-    assert.deepEqual(items.map(o => o.count), [4, 4, 8, 8]);
-    for (let side = 0; side < 2; side++) {
-      const arm = new THREE.Matrix4(), tip = new THREE.Matrix4();
-      items[2]!.getMatrixAt(side, arm);
-      items[3]!.getMatrixAt(side, tip);
-      assert.ok(new THREE.Vector3(1.1, 0, 0).applyMatrix4(arm).distanceTo(new THREE.Vector3().setFromMatrixPosition(tip)) < 1e-6);
     }
   }
 });

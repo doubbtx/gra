@@ -2,7 +2,11 @@
 
 Kłamca, karty w kantynie. Karta to numer: 0–2 to stopnie, a `COOK` (3) to kucharz, który pasuje zawsze. Pasuje się do `rank` z tego rozdania, a pyta się o to `fits`. Talię układa `deckOf`: każdego stopnia jest tyle samo, więc z własnych kart da się policzyć, ile prawdziwych mają inni.
 
-Fazy to `deal`, `turn`, `check` i `over`, a przebieg sceny z rewolwerem to ticki w `RULES.check`: z tych samych czyta je widok, światło i dźwięk. Karta wyłożona ma miejsce w ręce puste (-1), więc numery kart się nie przesuwają. `touch` przy graczu to karty, których właśnie dotyka: widzą to wszyscy, a kopniak wybija właśnie tę.
+**Od siedmiu żywych osób stoły są osobne** (`tablesFor`, najwyżej po pięć osób), a do sześciu jeden. Autor: zgoda na stoły, a bez wspólnego finału, bo przy nim znowu wszyscy czekają. Każdy stół (`Table`) ma własne fazy, talię i tempo, a wspólne są gracze, punkty i zegar. Boty, obraz i napisy nie czytają całej partii, tylko `seenBy(state, id)`, czyli to, co widać od stołu tej osoby. Zdarzenie mówi, przy którym stole się stało (`table`, -1 to wszystkie).
+
+**Dzwonek** co minutę (`shiftTicks`, `bellAt`): nikt już nie kładzie, ale ostatnie karty można jeszcze przez chwilę sprawdzić, więc nie opłaca się kłamać na sam koniec. Kto skończył wcześniej, ogląda odkryte karty (faza `done`). Potem `seat` sadza wszystkich od nowa i wybiera układ, w którym najwięcej osób jeszcze ze sobą nie grało. Tak samo jest, gdy przy którymś stole zostanie jedna żywa osoba. W projekcie była przesiadka po każdym rozdaniu, ale rozdania trwają różnie długo i jeden stół czekałby na drugi.
+
+Fazy stołu to `deal`, `turn`, `check` i `done`, a przebieg sceny z rewolwerem to ticki w `RULES.check`: z tych samych czyta je widok, światło i dźwięk. Karta wyłożona ma miejsce w ręce puste (-1), więc numery kart się nie przesuwają. `touch` przy graczu to karty, których właśnie dotyka: widzą to wszyscy, a kopniak wybija właśnie tę.
 
 Odkryte karty to `bare`, a kto gra w tym rozdaniu, mówi `isHere` (nie leży pod stołem i nie siedzi po grochówce w latrynie). Punkty za karty liczy `settle` dopiero po rozdaniu, razem z odkryciem wszystkich, bo wcześniej zdradzałyby kłamstwo. Dlatego interfejs w trakcie rozdania nie pokazuje niczego, co wynika z zakrytych kart.
 
@@ -22,4 +26,4 @@ Boty mają dwie części: co kładą (`BOT_SKILLS`), i jak wyceniają podejrzeni
 
 Pokazuje też to, jak często się kłamie i sprawdza. `--first honest` kłamie tylko, gdy musi, `liar` kłamie, kiedy się da, `paranoid` sprawdza prawie każdego, `trusting` prawie nikogo, `blind` sprawdza na oślep, `one` kładzie po jednej karcie, a `idle` nic nie robi.
 
-Ostatni wynik dla 8 osób (po równo wypada 13%): lepszy bot wygrywa 21%, kto kłamie tylko z musu, 23%, kto sprawdza prawie każdego, 18%, kto kłamie, kiedy się da, 12%, na oślep 11%, prawie nigdy nie sprawdza 8%, a kto śpi, jest zawsze ostatni. W 3 osoby lepszy wygrywa 54%. Odkąd sprawdza jedna osoba, a nie cały stół, w partii jest 3,6 ruchu na osobę i mniej zależy od refleksu.
+Ostatni wynik dla 8 osób, 2 stycznia (po równo wypada 13%): lepszy bot wygrywa 22%, kto kłamie, kiedy się da, 23%, kto kłamie tylko z musu, 22%, na oślep 6%, kto sprawdza prawie każdego, 4%, kto prawie nigdy nie sprawdza albo kładzie po jednej, 3%, a kto śpi, jest zawsze ostatni. W 4 osoby lepszy wygrywa 37%, a w 16 osób 11% (po równo 6%). Ruchów na osobę jest 7,2 zamiast 3,6 przy jednym stole. Na resztę stołów czeka się razem 5 sekund, a w 16 osób 8.

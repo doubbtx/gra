@@ -4,7 +4,7 @@ import { RULES } from './rules.ts';
 export const TEXTS = {
   title: 'Zamach na ministra',
   lead: 'Minister idzie przez miasto przeciąć wstęgę. Połowa z Was go pilnuje, a połowa chce go zdjąć: z okna, tortem z niespodzianką albo z pistoletu pod gazetą.',
-  scoring: 'Przed każdą rundą wybierasz miejsce i sposób. Strony zmieniają się co rundę, więc każdy dwa razy broni i dwa razy atakuje.',
+  scoring: 'Przed każdą rundą wybierasz miejsce i sposób. Potem zamieniacie się stronami, więc każdy raz broni i raz atakuje.',
   controls: [
     { keys: ['W', 'A', 'S', 'D'], text: 'chodzisz, a z Shiftem biegniesz' },
     { keys: ['Lewy przycisk'], text: 'strzał, bomba albo zatrzymanie' },

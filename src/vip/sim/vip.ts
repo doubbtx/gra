@@ -1,7 +1,7 @@
 import { nextRandom } from '../../sim/rng.ts';
 import type { Vec } from '../../sim/types.ts';
 import { LOOKS, TRAITS } from '../data/look.ts';
-import { CROWD, planOf, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { CROWD, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { firstRoute, ROOF, ROUTE_COUNT, SILL, SQUARE, streetOf, windowSpot } from '../data/square.ts';
 import { along, dist, falseRouteOf, isDown, isFree, ministerAt, peopleAt, routeOf, type Person } from './crowd.ts';
 import { eyeOf, gateAt, heightOf, isExposed, isJailed, isOnStairs, isOnStreet, isPushed, isSwapped, spreadOf, steadyOf, trace } from './shots.ts';
@@ -54,17 +54,11 @@ function shuffled<T>(state: { rng: number }, list: readonly T[]): T[] {
   return result;
 }
 
-/**
- * Kto w której rundzie pilnuje. Rundy idą parami: w drugiej z pary strony się zamieniają, więc każdy broni dwa razy i dwa razy atakuje.
- * W drugiej parze połowa ekipy jest inna. Przy nieparzystej liczbie większa ekipa raz broni, a raz atakuje.
- */
+/** Kto w której rundzie pilnuje. Strony zamieniają się co rundę, a przy nieparzystej liczbie większa ekipa raz broni, a raz atakuje. */
 export function guardsIn(players: number, seed: number, round: number): boolean[] {
   const holder = { rng: seed ^ 0x51ed27 };
   for (let i = 0; i < 4; i++) nextRandom(holder);
-  const order = shuffled(holder, Array.from({ length: players }, (_, i) => i));
-  const half = Math.floor(players / 2);
-  // W drugiej parze bierzemy co drugą osobę z tej samej kolejki.
-  const team = round < 2 ? order.slice(0, half) : order.filter((_, i) => i % 2 === 1).slice(0, half);
+  const team = shuffled(holder, Array.from({ length: players }, (_, i) => i)).slice(0, Math.floor(players / 2));
   return Array.from({ length: players }, (_, i) => team.includes(i) === (round % 2 === 0));
 }
 
@@ -191,7 +185,7 @@ function go(state: VipState, phase: VipState['phase'], ticks: number): void {
 function next(state: VipState): void {
   const { events } = state;
   if (state.phase === 'countdown') {
-    go(state, 'plan', planOf(0));
+    go(state, 'plan', RULES.planTicks);
     events.push({ type: 'go' }, { type: 'plan', round: state.round });
   } else if (state.phase === 'plan') {
     go(state, 'play', streetOf(state).playTicks);
@@ -203,7 +197,7 @@ function next(state: VipState): void {
   } else if (state.round + 1 < RULES.rounds) {
     state.round++;
     setUp(state);
-    go(state, 'plan', planOf(state.round));
+    go(state, 'plan', RULES.planTicks);
     events.push({ type: 'plan', round: state.round });
   } else {
     go(state, 'over', 0);

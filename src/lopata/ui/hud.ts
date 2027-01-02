@@ -3,14 +3,12 @@ import { apart } from '../../ui/apart.ts';
 import { plain } from '../../ui/plain.ts';
 import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { canDecoy, fakePot, hasDecoy, isStunned, potOf } from '../sim/lopata.ts';
+import { canDecoy, fakePot, hasDecoy, isFat, isLast, isStunned, potOf } from '../sim/lopata.ts';
 import type { LopataState, Player } from '../sim/types.ts';
 import type { World } from './world.ts';
 
 /** Co się właśnie stało z graczem, na chwilę nad własną dziurą. */
 export type Judge = { text: string; tone: 'top' | 'ok' | 'bad'; until: number };
-/** Od takiej puli warto już walić. */
-const FAT = 12;
 
 /** Nazwiska i pule nad dziurami, własna pula i hełm do wystawienia. */
 export class Hud {
@@ -40,12 +38,13 @@ export class Hud {
     const me = state.players[human]!;
     /** Hełm na kiju pokazuje udawaną pulę, więc samo czytanie liczb nie wystarczy. */
     const shown = (p: Player) => (hasDecoy(state, p) ? fakePot(state, p) : potOf(state, p));
+    const times = isLast(state) ? RULES.last.times : 1;
     this.fill('.plates', state.players.map((p, id) => {
       if (id === human) return '';
       const g = GENERALS[cast[id]!]!;
       const pot = state.phase === 'play' ? shown(p) : 0;
       const size = Math.min(44, 22 + pot * 0.8);
-      return `<div data-id="${id}" style="--c:${g.uniform}" class="${isStunned(state, p) ? 'down' : ''}">${pot ? `<em class="${pot >= FAT ? 'fat' : ''}" style="font-size:${size.toFixed(0)}px">${pot}</em>` : ''}<b>${plain(g.name)}</b></div>`;
+      return `<div data-id="${id}" style="--c:${g.uniform}" class="${isStunned(state, p) ? 'down' : ''}">${pot ? `<em class="${isFat(pot / times) ? 'fat' : ''}" style="font-size:${size.toFixed(0)}px">${pot}</em>` : ''}<b>${plain(g.name)}</b></div>`;
     }).join(''));
     const spots = ([...this.find('.plates').children] as HTMLElement[]).map((el) => ({ el, ...world.crown(Number(el.dataset.id)) }));
     for (const { el, x, y } of apart(spots, Math.max(0, ...spots.map(({ el }) => el.offsetWidth)) + 4, 24)) el.style.translate = `calc(${Math.round(x)}px - 50%) calc(${Math.round(Math.max(118, y))}px - 100%)`;
@@ -59,7 +58,7 @@ export class Hud {
 
     // Ostrzeżenie o łopacie jest ważniejsze niż ostatnia ocena.
     const danger = state.phase === 'play' && state.players.some((p) => p.target === human) && me.out > 0;
-    const stuck = state.phase === 'play' && me.target < 0 && me.openUntil - state.tick > 4 && me.openUntil - me.landAt > RULES.swing.after;
+    const stuck = state.phase === 'play' && me.target < 0 && me.openUntil - state.tick > 4 && me.openUntil - me.landAt > RULES.swing.scoop;
     const { judge } = this;
     const now: Pick<Judge, 'text' | 'tone'> | null = danger ? { text: TEXTS.danger, tone: 'bad' } : judge && state.tick < judge.until ? judge : stuck ? { text: TEXTS.open, tone: 'bad' } : null;
     const line = this.find('.judge');

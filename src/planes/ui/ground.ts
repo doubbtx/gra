@@ -1,14 +1,32 @@
 import * as THREE from 'three';
 import { bake, box, group, put, sign, slab, tube } from '../../ui/kit.ts';
-import { LOOK } from '../data/look.ts';
+
+const LOOK = {
+  fields: ['#a9b44a', '#c9b04c', '#7f9e45', '#dcc66a', '#93a83f', '#b98f4a', '#6d8f42', '#e3d07c', '#8a6f45'],
+  meadow: '#93a94c',
+  poligon: '#c4a869',
+  track: '#a88c55',
+  road: '#8d8a88',
+  water: '#4b93b5',
+  bank: '#b9a56a',
+  tree: ['#3f7a3b', '#4e8a3f', '#356b3a', '#5f9546'],
+  trunk: '#6b4a34',
+  walls: ['#efe3cb', '#e6cfa8', '#dcd8cf', '#e9b99a'],
+  roofs: ['#b8492f', '#8f3b2e', '#6f6a70', '#c0653a'],
+  army: '#66734a',
+  white: '#fbf4e6',
+  red: '#d5303a',
+  hole: '#4a3524',
+  dirt: '#8d6b42',
+} as const;
 
 /** Pół boku całej okolicy i promień samego poligonu, na którym nic nie rośnie. */
 const HALF = 1000;
-export const CLEAR = 92;
+const CLEAR = 92;
 const dummy = new THREE.Object3D();
 
 /** Ta sama okolica za każdym razem. */
-export function randomFrom(seed: number): () => number {
+function randomFrom(seed: number): () => number {
   let s = seed;
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
