@@ -11,8 +11,12 @@ Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 
 | 1 | Wyrzucić Drezynę i Kaprala | „drezyny wypierdalamy i kapral też” | **Zrobione.** Kod jest w commicie `cb1a39c` |
 | 2 | Zawody snajperskie: krowy i dym | „znerfić te krowy i dym jeszcze bardziej, bo to wkurwia tylko” | **Zrobione.** Razem około 24 s na partię zamiast 100. Opis w `src/snipers/CLAUDE.md` |
 | 3 | Przetarg: kupowanie ma się opłacać | „w przetargu nie ma sensu kupować” | **Zrobione.** Każdy ma tajnego klienta. Zarabia się na 60% zakupów zamiast na 40%. Opis w `src/auction/CLAUDE.md` |
-| 4 | Cyrk garnizonowy | „tylko 1 i 4 mi się podoba” | Następne. Projekt w [`IDEAS.md`](IDEAS.md#cyrk-garnizonowy) |
-| 5 | Komisja lekarska | „tylko 1 i 4 mi się podoba” | Po Cyrku. Projekt w [`IDEAS.md`](IDEAS.md#komisja-lekarska) |
+| 4 | Cyrk garnizonowy | „tylko 1 i 4 mi się podoba” | W robocie, w `src/cyrk`. Projekt w [`IDEAS.md`](IDEAS.md#cyrk-garnizonowy) |
+| 5 | Łap pałki | „każdy po prostu ma swoje te i musi łapać, i kilka rund” (film z łapaniem spadających pałek) | Po Cyrku. Projekt w [`IDEAS.md`](IDEAS.md#łap-pałki) |
+| 6 | Olimpiada | „12 sportów, rozgrywane na minigrę są 3, wszystkie polegają na zręczności gracza, jakieś klikanie w tempo, szybkie klikanie itd. Generałowie ubierają się w jakieś stroje, żeby śmiesznie wyglądało” | Po pałkach. Projekt w [`IDEAS.md`](IDEAS.md#olimpiada). Stroje i ruchy: [`ANIMACJE-OLIMPIADA.md`](ANIMACJE-OLIMPIADA.md) |
+| 7 | Komisja lekarska | „tylko 1 i 4 mi się podoba” | Na końcu, bo to też seria krótkich zadań. Zapytać autora, gdy zagra w Olimpiadę. Projekt w [`IDEAS.md`](IDEAS.md#komisja-lekarska) |
+
+Dźwięki do punktów 4–6 są zamówione jako etap 24: [`audio/TRZY-GRY-24.md`](audio/TRZY-GRY-24.md).
 
 ## Uwagi autora z 2 stycznia, po graniu
 

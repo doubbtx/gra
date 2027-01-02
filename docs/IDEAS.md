@@ -5,7 +5,8 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Projekt | Stan |
 |---|---|
 | Wielka ucieczka, Złoty interes | Autorowi się podobają. Rozpisane niżej, na później |
-| Komisja lekarska, Cyrk garnizonowy | Autorowi się podobają. Następne do zrobienia |
+| Cyrk garnizonowy, Łap pałki, Olimpiada | Autor chce. W robocie, w tej kolejności |
+| Komisja lekarska | Autorowi się podoba, ale po Olimpiadzie trzeba zapytać, czy się nie dubluje |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
@@ -84,6 +85,32 @@ Autor wybrał je 2 stycznia z ośmiu pomysłów: „tylko 1 i 4 mi się podoba�
 **Żeby się nie nudziło:** Koło zmienia prędkość i kierunek, co rundę jest na nim coś nowego.
 
 **Praca:** Mała. Zacząć od niej, bo jest mniejsza
+
+## Łap pałki i Olimpiada
+
+Pomysły autora z 2 stycznia.
+
+### Łap pałki
+
+**Cel i sterowanie:** Nad każdym własny łuk, a na nim sześć pałek na magnesach. Spadają bez ostrzeżenia, wszystkim w tej samej chwili i w tej samej kolejności. Celujesz myszą i klikasz, gdy pałka leci. Im wyżej złapana, tym więcej punktów, a komplet sześciu daje premię.
+
+**Żeby się nie nudziło:** Kilka serii, coraz szybciej. Dochodzą zmyłki (pałka drgnie, ale wisi), dwie naraz i granat, którego się nie łapie. Kto klika w wiszące, temu na chwilę zamyka się dłoń, więc nie opłaca się klikać na ślepo.
+
+**Praca:** Mała.
+
+### Olimpiada
+
+**Cel i sterowanie:** Dwanaście sportów, na partię losują się trzy, po jednym z każdej grupy. Wszystko na dwa klawisze, lewy i prawy, a każdy sport sprawdza co innego.
+
+| Grupa | Sporty |
+|---|---|
+| Szybkość | Sto metrów (na zmianę, jak najszybciej), chód sportowy (na zmianę, ale nie za szybko, bo kartka), ciężary (klepanie, a potem równowaga), składaki (trzymanie tempa, raz pod górę, raz z górki) |
+| Wyczucie | Jeździectwo w stroju konia (skok przed drążkiem), skok o tyczce (wbij i puść), rzut kotłem (rozpędź i puść w dobrą stronę), skoki narciarskie (wybicie, równowaga, lądowanie) |
+| Rytm i refleks | Pływanie (w tempo), skoki do wody (kręć salta i wpadnij pionowo), wstążka (układ z tabliczki), szermierka (na sygnał, w dobrą stronę) |
+
+**Żeby się nie nudziło:** 64 zestawy. Curlingu nie ma, bo odpadł wcześniej.
+
+**Praca:** Duża.
 
 # Autor nie zdecydował
 

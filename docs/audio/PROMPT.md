@@ -1,16 +1,16 @@
-# Nagrania do „Za dużo generałów” • etap 23
+# Nagrania do „Za dużo generałów” • etap 24
 
-Polecenie dla czatu Claude, który nagrywa dźwięki do gry przez ElevenLabs. Etapy 1–22 są gotowe: 2796 nagrań leży w `audio/` na gałęzi `dzwieki`.
+Polecenie dla czatu Claude, który nagrywa dźwięki do gry przez ElevenLabs. Etapy 1–23 są gotowe: 2882 nagrania leżą w `audio/` na gałęzi `dzwieki`.
 
-**Etap 23 jest skończony i gra w grze (2882 nagrania). Nowego zamówienia nie ma, więc niczego nie nagrywaj, dopóki nie pojawi się tu następny etap.** Ostatnie zamówienie to 86 plików: 73 odgłosy, 1 tło i 12 kwestii Halinki do Artylerii na ślepo. Opis każdego dźwięku jest w [ARTYLERIA-23.md](ARTYLERIA-23.md), a lista w [files.csv](files.csv): bierz wiersze z `stage` równym 23. Gdy plik leży już w `audio/`, pomiń go.
+**Teraz etap 24: 196 plików** do trzech nowych minigier, Cyrku garnizonowego, Łap pałki i Olimpiady. To 161 odgłosów, 3 tła i 32 kwestie Halinki. Opis każdego dźwięku jest w [TRZY-GRY-24.md](TRZY-GRY-24.md), a lista w [files.csv](files.csv): bierz wiersze z `stage` równym 24. Gdy plik leży już w `audio/`, pomiń go.
 
-Kolejność: huki, pociski, szeregowy i telefon, działo w rękach, pchanie, akta, tło, Halinka. Po każdej części commit i push.
+Kolejność: Cyrk, Łap pałki, Halinka, Olimpiada, tła. Po każdej części commit i push, bo gry wychodzą po kolei.
 
-Starsze zamówienia ([VOICES.md](VOICES.md), [EFFECTS.md](EFFECTS.md), [EFEKTY-16.md](EFEKTY-16.md), [GLOSY-19.md](GLOSY-19.md), [ODLICZANIE-15.md](ODLICZANIE-15.md), [DYKTANDO-14.md](DYKTANDO-14.md), [ZRECZNOSC-22.md](ZRECZNOSC-22.md)) są zrobione. Zaglądaj do nich tylko po wzór brzmienia.
+Starsze zamówienia ([VOICES.md](VOICES.md), [EFFECTS.md](EFFECTS.md), [EFEKTY-16.md](EFEKTY-16.md), [GLOSY-19.md](GLOSY-19.md), [ODLICZANIE-15.md](ODLICZANIE-15.md), [DYKTANDO-14.md](DYKTANDO-14.md), [ZRECZNOSC-22.md](ZRECZNOSC-22.md), [ARTYLERIA-23.md](ARTYLERIA-23.md)) są zrobione. Zaglądaj do nich tylko po wzór brzmienia.
 
 ## O co pytać autora
 
-Autor nie chce oceniać setek plików, więc zapytaj tylko raz, na początku. Wyślij jeden plik MP3 z sześcioma próbkami: `fog_boom_near_1`, `fog_boom_far_1`, `fog_shot_1`, `fog_sneeze_1`, `fog_phone_1` i `narrator_artyleria_4`. Po zgodzie zrób resztę bez pytania.
+Autor nie chce oceniać setek plików, więc zapytaj tylko raz, na początku. Wyślij jeden plik MP3 z sześcioma próbkami: `cyrk_near_1`, `cyrk_ouch_1`, `palki_catch_1`, `olimp_flop_1`, `olimp_neigh_1` i `narrator_cyrk_2`. Po zgodzie zrób resztę bez pytania.
 
 Jeśli autor skreśli którąś kwestię Halinki, nie zastępuj jej własną. Wpisz ją do `audio/NOTATKI.md`.
 
@@ -32,11 +32,11 @@ Dotąd używane modele: mowa Eleven v4 (`eleven_v4`), efekty Sound Effects v3 (`
 
 ### Te same głosy co wcześniej
 
-Gracze znają te głosy, więc nie podmieniaj ich i nie klonuj prawdziwych osób. `voice_id`, model i ustawienia każdej postaci są w `audio/NOTATKI.md` na gałęzi `dzwieki`, w części „Głosy i ustawienia”. W etapie 23 mówi tylko Halinka (Halinka B).
+Gracze znają te głosy, więc nie podmieniaj ich i nie klonuj prawdziwych osób. `voice_id`, model i ustawienia każdej postaci są w `audio/NOTATKI.md` na gałęzi `dzwieki`, w części „Głosy i ustawienia”. W etapie 24 mówi tylko Halinka (Halinka B).
 
 ### Kredyty
 
-Etap 23 to najwyżej około 170 sekund odgłosów i tła oraz 525 znaków mowy. Przy 40 kredytach za sekundę daje to około 7,5 tysiąca, a z poprawkami nie powinno przekroczyć 14 tysięcy.
+Etap 24 to najwyżej około 220 sekund odgłosów i tła oraz 1510 znaków mowy. Przy 40 kredytach za sekundę daje to około 11 tysięcy, a z poprawkami nie powinno przekroczyć 20 tysięcy. Po etapie 23 zostało około 58 tysięcy.
 
 - Sprawdź stan konta przed startem. Gdy nie starczy, powiedz, ile brakuje. Nie kupuj kredytów i nie zmieniaj planu.
 - Warianty rób jednym nagraniem: osobne uderzenia z ciszą między nimi, a potem potnij. To najważniejsza oszczędność.
