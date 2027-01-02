@@ -52,7 +52,7 @@ export const openCyrk: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: ['start'],
+        opening: ['cyrk'],
         input: () => {
           const { hit, tap } = controls.take();
           return { throw: hit || tap };
@@ -67,7 +67,10 @@ export const openCyrk: OpenMinigame = (stage) =>
           const name = (id: number) => GENERALS[cast[id]!]!.name;
           if (!before.length) before = state.players.map(() => 0);
           for (const e of events) {
-            if (e.type === 'round') before = pointsOf(state);
+            if (e.type === 'round') {
+              before = pointsOf(state);
+              if (isLast(state)) desk.say('cyrkEnd');
+            }
             if (e.type === 'go') {
               panel.announce(TEXTS.go, true);
               setTimeout(() => panel.announce(''), 700);
@@ -81,6 +84,7 @@ export const openCyrk: OpenMinigame = (stage) =>
               thrown++;
               tellOwn(e, name, state.tick);
             }
+            if (e.type === 'ouch' && e.wheel === state.players[human]?.wheel) desk.say('cyrkHit');
             if (e.type === 'split' && e.victim === human) panel.tell(TEXTS.robbed(name(e.player), e.lost), 'bad');
           }
         },

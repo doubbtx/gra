@@ -47,10 +47,12 @@ export const openPalki: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: ['start'],
+        opening: ['palki'],
         input: (state, human) => {
           const { hit, tap } = controls.take();
-          return { grab: hit || tap, hook: world.pick(controls.cursor.x, state, human) };
+          const hook = world.pick(controls.cursor.x, state, human);
+          sound.under = hook;
+          return { grab: hit || tap, hook };
         },
         reset: () => {
           own?.reset();
@@ -63,6 +65,7 @@ export const openPalki: OpenMinigame = (stage) =>
           for (const e of events) {
             if (e.type === 'round') {
               before = pointsOf(state);
+              if (isLast(state)) desk.say('palkiEnd');
               const sender = state.senders.find((id) => id !== human);
               if (state.players[human]?.extra && sender !== undefined) panel.tell(TEXTS.sent(GENERALS[cast[sender]!]!.name), 'bad');
             }
@@ -72,6 +75,7 @@ export const openPalki: OpenMinigame = (stage) =>
             }
             if (e.type === 'score') {
               gains = pointsOf(state).map((points, id) => points - before[id]!);
+              if (e.full.length) desk.say('palkiFull');
               desk.announcer.watch(pointsOf(state));
             }
             if (!('player' in e) || e.player !== human) continue;
