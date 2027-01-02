@@ -38,7 +38,7 @@ export class Hud {
       <div class="board"></div>
       <div class="ticket"></div>
       <div class="referee"></div>
-      <div class="foot"><div class="judge"></div><div class="desk">
+      <div class="bench"><div class="judge"></div><div class="desk">
         <div class="key left"><b>${ARROW}</b><kbd>A</kbd><span></span></div>
         <div class="tool">
           <div class="meter"><small></small><div class="rail"><em></em><u></u></div></div>

@@ -44,7 +44,7 @@
 .ticket kbd { background: var(--gold); }
 
 /* Ocena ostatniego ruchu stoi zawsze tuż nad klawiszami. */
-.foot { left: 50%; bottom: 14px; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.bench { left: 50%; bottom: 14px; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .judge { color: #fff; font: 900 38px/1 Rubik, system-ui, sans-serif; text-align: center; white-space: nowrap; paint-order: stroke fill; -webkit-text-stroke: 9px var(--ink); }
 .judge b { display: block; font-weight: 900; }
 .judge small { display: block; margin-top: 4px; font-size: 24px; font-weight: 800; -webkit-text-stroke-width: 7px; }
