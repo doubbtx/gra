@@ -115,7 +115,7 @@ Wszystko, co zamówiono do 1 stycznia 2027 (etapy 1–21), jest nagrane i **jest
 - **Halinka** mówi przez `announcer.say('chwila')`. Chwile z `CASUAL` w `src/data/narrator.ts` czekają 16 sekund od poprzedniej, a reszta nie. Ostatnie dziesięć sekund minigry liczy na głos `Synth.count`, a robi to `Ending`, więc wystarczy, że zegar minigry ma `last`.
 - **Wspólne sygnały** to `cue_…`: punkt, strata, prowadzenie, własna kolej, powrót do gry. Używaj ich w nowych minigrach zamiast wymyślać własne.
 
-Zamówienie jest w `docs/audio/`: `PROMPT.md` to polecenie dla czatu od dźwięku razem z ustawieniem ElevenLabs, `VOICES.md` głosy, `EFFECTS.md` i `EFEKTY-16.md` odgłosy, `GLOSY-19.md` nowe głosy, a `files.csv` lista plików. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Gałąź sprawdzona do commitu c32dda9.
+Zamówienie jest w `docs/audio/`: `PROMPT.md` to polecenie dla czatu od dźwięku razem z ustawieniem ElevenLabs, `VOICES.md` głosy, `EFFECTS.md` i `EFEKTY-16.md` odgłosy, `GLOSY-19.md` nowe głosy, `ZRECZNOSC-22.md` cztery zręcznościówki, a `files.csv` lista plików. Nagrane są etapy 1–21, a czeka 22. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Gałąź sprawdzona do commitu c32dda9.
 
 ### Podłączanie nowych nagrań
 

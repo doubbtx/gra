@@ -21,7 +21,7 @@ Jeśli wypadnie pierwsza i druga, zostaje 30 minigier i żaden rodzaj umiejętno
 
 ## Nikt z ludzi jeszcze nie grał
 
-[Drezyna](https://doubbtx.github.io/gra/handcar/), [Artyleria na ślepo](https://doubbtx.github.io/gra/fog/), [Palant](https://doubbtx.github.io/gra/palant/), [Szlaban](https://doubbtx.github.io/gra/szlaban/), [Poczta wojskowa](https://doubbtx.github.io/gra/poczta/) i [Łopatą w łeb](https://doubbtx.github.io/gra/lopata/). Boty mówią, że są równe, ale nie powiedzą, czy bawią. Najbardziej niepewna jest Artyleria: we mgle mało widać i łatwo się zgubić.
+[Drezyna](https://doubbtx.github.io/gra/handcar/) i [Artyleria na ślepo](https://doubbtx.github.io/gra/fog/). Boty mówią, że są równe, ale nie powiedzą, czy bawią. Obie grają pożyczonymi dźwiękami i zamówienie dla nich ma sens dopiero, gdy autor powie, że zostają. Palant, Szlaban, Poczta i Łopatą w łeb autorowi się podobają. Najbardziej niepewna jest Artyleria: we mgle mało widać i łatwo się zgubić.
 
 ## Dobre gry, w których coś nie gra
 

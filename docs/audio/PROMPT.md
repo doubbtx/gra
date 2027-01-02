@@ -1,34 +1,18 @@
-# Nagrania do „Za dużo generałów” • etapy 11–21
+# Nagrania do „Za dużo generałów” • etap 22
 
-Polecenie dla czatu Claude, który nagrywa dźwięki do gry przez ElevenLabs. To **komplet: 1419 plików**, po którym gra nie pożycza już żadnego odgłosu. Poprzednie 1206 jest gotowych i leży w `audio/` na gałęzi `dzwieki`.
+Polecenie dla czatu Claude, który nagrywa dźwięki do gry przez ElevenLabs. Etapy 1–21 są gotowe: 2628 nagrań leży w `audio/` na gałęzi `dzwieki`.
 
-Rób w tej kolejności. Na górze jest to, co najszybciej słychać w grze, a na dole to, co najłatwiej odłożyć.
+**Teraz do zrobienia jest etap 22, 168 plików:** 151 odgłosów, 3 tła i 14 kwestii Halinki do czterech nowych minigier. Opis każdego dźwięku jest w [ZRECZNOSC-22.md](ZRECZNOSC-22.md), a lista w [files.csv](files.csv): bierz wiersze z `stage` równym 22. Gdy plik leży już w `audio/`, pomiń go.
 
-| Kolejność | Etap | Co | Plików | Opis |
-|---|---|---|---|---|
-| 1 | 15 | Koniec czasu: odliczanie Halinki i dzwonki | 30 | [ODLICZANIE-15.md](ODLICZANIE-15.md) |
-| 2 | 14 | Dyktando: 88 haseł i 12 zdań Halinki | 100 | [DYKTANDO-14.md](DYKTANDO-14.md) |
-| 3 | 12 | Efekty do dziewięciu minigier | 46 | [EFFECTS.md](EFFECTS.md), „Etap 12” |
-| 4 | 13 | Efekty do Nadgenerałów i Ostatniego gwoździa | 83 | [EFFECTS.md](EFFECTS.md), „Etap 13” |
-| 5 | 16 | Golf, Wojna złomów, walka i wykończenia Nadgenerałów, Zamach i nieme chwile | 373 | [EFEKTY-16.md](EFEKTY-16.md) |
-| 6 | 11 | 30 kwestii generałów i 15 kwestii Halinki | 45 | [VOICES.md](VOICES.md), „Etap 11” |
-| 7 | 17 | Dwie nowe minigry: Okręt podwodny i Na pełnej petardzie | 136 | [EFEKTY-16.md](EFEKTY-16.md) |
-| 8 | 19 | Zapowiedzi Halinki do minigier, mapy i pokoju | 51 | [GLOSY-19.md](GLOSY-19.md) |
-| 9 | 18 | Mapa, pokój, menu, wspólne sygnały i tła | 153 | [EFEKTY-16.md](EFEKTY-16.md) |
-| 10 | 20 | Głosy ośmiu nowych generałów i odgłosy bez słów dla wszystkich | 380 | [GLOSY-19.md](GLOSY-19.md) |
-| 11 | 21 | Muzyka i krótkie sygnały orkiestry | 22 | [EFEKTY-16.md](EFEKTY-16.md) |
+Kolejność: Łopatą w łeb, Palant, Szlaban, Poczta wojskowa, Halinka, tła. Po każdej grze commit i push.
 
-Listą plików jest [files.csv](files.csv): bierz wiersze z `stage` od 11 do 21. Opis mówi, jak to ma brzmieć. Gdy plik z takiej listy leży już w `audio/`, pomiń go.
+Starsze zamówienia ([VOICES.md](VOICES.md), [EFFECTS.md](EFFECTS.md), [EFEKTY-16.md](EFEKTY-16.md), [GLOSY-19.md](GLOSY-19.md), [ODLICZANIE-15.md](ODLICZANIE-15.md), [DYKTANDO-14.md](DYKTANDO-14.md)) są zrobione. Zaglądaj do nich tylko po wzór brzmienia.
 
 ## O co pytać autora
 
-Autor nie chce oceniać setek plików, więc pytaj tylko trzy razy, a resztę rób bez pytania:
+Autor nie chce oceniać setek plików, więc zapytaj tylko raz, na początku. Wyślij jeden plik MP3 z sześcioma próbkami: `lopata_bonk_1`, `palant_perfect_1`, `szlaban_low_loop`, `szlaban_high_loop`, `poczta_goose_1` i `narrator_poczta_3`. Po zgodzie zrób resztę bez pytania.
 
-1. **Próbki na początku**: stare głosy, odliczanie i pięć efektów w jednym pliku MP3.
-2. **Nowe teksty i nowe głosy**, najlepiej w jednej wiadomości: 51 kwestii Halinki z etapu 19, 64 własne kwestie nowych generałów z etapu 20 i po trzy próbki głosu na każdego z ośmiu. Autor mówi, co skreślić i który głos bierze. Zapytaj o to zaraz po próbkach, a w oczekiwaniu rób efekty.
-3. **Jeden utwór muzyczny**, zanim zrobisz pozostałe.
-
-Skreślonej kwestii nie zastępuj własną. Wpisz ją do `audio/NOTATKI.md`.
+Jeśli autor skreśli którąś kwestię Halinki, nie zastępuj jej własną. Wpisz ją do `audio/NOTATKI.md`.
 
 ## Gdzie pracować
 
@@ -40,36 +24,23 @@ Skreślonej kwestii nie zastępuj własną. Wpisz ją do `audio/NOTATKI.md`.
 ## ElevenLabs
 
 1. **Klucz.** Poproś o niego narzędziem `request_credential`: host `api.elevenlabs.io`, nagłówek `xi-api-key`. Autor wpisuje go w bezpiecznej karcie, a pośrednik sieci sam dokłada go do zapytań. Nigdy nie proś o klucz na czacie i nie zapisuj go w plikach ani w repozytorium. Jeśli narzędzia nie ma, autor doda klucz w ustawieniach środowiska, w „Network secrets”.
-2. **Co ma umieć klucz.** Zamiana tekstu na mowę, efekty dźwiękowe, muzyka i tworzenie głosów, a do tego odczyt głosów, historii i konta. Dobrze ustawić mu też miesięczny limit kredytów.
-3. **Sprawdzenie.** Zacznij od `GET /v1/user/subscription`. Zapisz, ile zostało kredytów. Autor przechodzi na plan Creator. Jeśli konto nadal pokazuje darmowy plan albo Starter bez kredytów, zatrzymaj się i powiedz o tym autorowi.
+2. **Co ma umieć klucz.** Zamiana tekstu na mowę i efekty dźwiękowe, a do tego odczyt głosów, historii i konta. Dobrze ustawić mu też miesięczny limit kredytów.
+3. **Sprawdzenie.** Zacznij od `GET /v1/user/subscription`. Zapisz, ile zostało kredytów. Dotąd był to plan Creator. Jeśli konto pokazuje co innego albo brakuje kredytów, zatrzymaj się i powiedz o tym autorowi.
 4. **Dokumentacja** jest na `elevenlabs.io`. Jeśli sieć ją blokuje, wystarczy wyszukiwarka albo prośba o dodanie tego hosta. Nazw modeli i parametrów nie zgaduj: listę daje `GET /v1/models`.
 
-Dotąd używane modele: mowa Eleven v4 (`eleven_v4`), efekty Sound Effects v3 (`eleven_text_to_sound_v3`). Muzykę robi Eleven Music, a głosy nowych generałów Voice Design z promptu. Proś o najlepszy format, na jaki pozwala plan, i zamień go na WAV.
+Dotąd używane modele: mowa Eleven v4 (`eleven_v4`), efekty Sound Effects v3 (`eleven_text_to_sound_v3`). Proś o najlepszy format, na jaki pozwala plan, i zamień go na WAV.
 
 ### Te same głosy co wcześniej
 
-To najważniejsza rzecz w całym zamówieniu: gracze znają już te głosy. W `audio/gotowe.csv` nazywają się Klopsik F, Pompa A, Kartofel A, Ogórek C, Wąsalski B, Guzik C, Trąba B, Kapeć C i Halinka B.
-
-1. Poszukaj ich na liście głosów konta.
-2. Jeśli nie poznajesz ich po nazwach, przejrzyj historię (`GET /v1/history`). Każdy wpis ma tekst i `voice_id`, a teksty starych kwestii są w `files.csv`. Przykłady: „Nogi razem, jak już leżysz.” to Pompa, „No widzisz, i masz już spokój.” to Kapeć. Weź stamtąd także ustawienia.
-3. Porównaj barwę z nagraniami w `audio/`.
-4. Gdy jakiegoś głosu nie ma, przygotuj trzy próbki według opisu postaci w `VOICES.md` i zapytaj autora. Sam nie podmieniaj głosu i nie klonuj prawdziwych osób. Resztę w tym czasie nagrywaj dalej.
-
-Zapisz `voice_id`, model i ustawienia w `audio/NOTATKI.md` na gałęzi `dzwieki`, żeby następnym razem nie trzeba było ich szukać. To nie są sekrety.
-
-### Najpierw próbki
-
-Zanim ruszysz z całością, nagraj po jednej kwestii na każdy głos, liczby od dziesięciu do jednego i pięć efektów. Wyślij je autorowi jako jeden plik MP3 i poczekaj na zgodę. Potem rób etapy po kolei. O co jeszcze zapytać, mówi „O co pytać autora”.
+Gracze znają te głosy, więc nie podmieniaj ich i nie klonuj prawdziwych osób. `voice_id`, model i ustawienia każdej postaci są w `audio/NOTATKI.md` na gałęzi `dzwieki`, w części „Głosy i ustawienia”. W etapie 22 mówi tylko Halinka (Halinka B).
 
 ### Kredyty
 
-Creator to 121 000 kredytów na miesiąc. Szacunek na całość to 90–110 tysięcy: efekty po około 40 kredytów za sekundę, muzyka około 900 za minutę, mowa 1 za znak. To ciasno, więc:
+Etap 22 to najwyżej około 200 sekund odgłosów i teł oraz 700 znaków mowy. Przy 40 kredytach za sekundę daje to około 8 tysięcy, a z poprawkami nie powinno przekroczyć 15 tysięcy.
 
-- Użycie przez API bywa liczone w dolarach z limitu planu, a nie w kredytach. Sprawdź to na koncie.
-- Po próbkach policz zużycie na prawdziwych liczbach i powiedz autorowi, czy starczy. Potem podawaj stan po każdym etapie.
-- Kilka krótkich wariantów rób jednym nagraniem: osobne uderzenia z ciszą między nimi, a potem potnij. To najważniejsza oszczędność.
+- Sprawdź stan konta przed startem. Gdy nie starczy, powiedz, ile brakuje. Nie kupuj kredytów i nie zmieniaj planu.
+- Warianty rób jednym nagraniem: osobne uderzenia z ciszą między nimi, a potem potnij. To najważniejsza oszczędność.
 - Kwestię nagraj raz i powtarzaj tylko wtedy, gdy coś jest nie tak.
-- Gdyby miało zabraknąć, skończ to, co jest wyżej na liście, i powiedz, ile brakuje. Nie kupuj kredytów i nie zmieniaj planu.
 
 ## Jak mają wyglądać pliki
 
@@ -79,7 +50,6 @@ Creator to 121 000 kredytów na miesiąc. Szacunek na całość to 90–110 tysi
 - **Muzyka i tła**: stereo, bez mowy. Pętla zamyka się bez kliknięcia.
 - **Tekst** czytaj dokładnie tak, jak jest w kolumnie `text`, razem z przekleństwami. Nic nie dopowiadaj. Kolumna `direction` mówi, jak zagrać, i nie wolno jej czytać na głos.
 - **Efekty:** długość z kolumny `seconds`, szczyt najwyżej −1,5 dB, początek w pierwszych 5 ms. Bez mowy, muzyki i tła. Generator nie robi tak krótkich dźwięków, więc utnij je z dłuższego nagrania i wygładź koniec.
-- **Liczby w odliczaniu** trwają najwyżej 0,7 s i są nagrane jednym ciągiem.
 
 Żart z kwestii działa tylko na poważnie. Generałowie brzmią jak ludzie w pracy i nie podkreślają puenty.
 
@@ -91,5 +61,5 @@ Sam dźwięku nie usłyszysz, więc po każdym etapie wyślij autorowi jeden pli
 
 Na gałęzi `dzwieki` uzupełnij:
 
-- `audio/gotowe.csv` (`file,tool,licence,checked`), jeden wiersz na plik, z wariantem głosu,
+- `audio/gotowe.csv` (`file,tool,licence,checked`), jeden wiersz na plik,
 - `audio/NOTATKI.md`, na górze krótko o każdym nowym etapie: ile plików, czego brakuje i co trzeba odsłuchać.
