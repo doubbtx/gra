@@ -8,15 +8,14 @@ Do odsłuchania:
 
 | Plik | Uwaga |
 |---|---|
-| fog_crank_loop.wav | nierówna głośność w pętli |
 | fog_cross_1.wav | ogon mógł się nie zmieścić, wygaszony |
 | fog_pencil_2.wav | ogon mógł się nie zmieścić, wygaszony |
 | fog_pencil_3.wav | ogon mógł się nie zmieścić, wygaszony |
 | fog_pencil_4.wav | ogon mógł się nie zmieścić, wygaszony |
-| fog_push_loop.wav | nierówna głośność w pętli |
-| fog_soft_loop.wav | nierówna głośność w pętli |
 
 Świsty (`fog_whistle`) to wycięta sekunda z dłuższego nagrania z dołożonym narastaniem głośności.
+
+`fog_whistle_3` to `fog_whistle_1` zagrany odrobinę wyżej.
 
 ## Etap 22
 
