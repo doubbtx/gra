@@ -15,7 +15,7 @@ function side(points: readonly (readonly [x: number, y: number])[], near: number
 
 /** Wysokość drogi na składakach. Zakręty terenu są zaokrąglone, żeby rower nie podskakiwał. */
 export function roadAt(course: readonly number[], x: number): number {
-  const slope = [0, 0.13, -0.13];
+  const slope = [0.2, 0.1, 0, -0.1, -0.2];
   let y = 0;
   for (let i = 0; i < course.length; i++) y += slope[course[i]!]! * clamp(x - i * BIKE.part, 0, i === course.length - 1 ? 999 : BIKE.part);
   return y;
@@ -158,7 +158,7 @@ export function scenery(sport: SportKey, lanes: number, course: readonly number[
     strip(0, near + 0.5, far - 0.5, LOOK.asphalt);
     strip(-0.12, far - 0.5, far - 60, LOOK.grass);
     for (let i = 1; i < lanes; i++) for (let x = -8; x < end; x += 4) ground.add(put(box(1.6, 0.03, 0.07, LOOK.line), x, roadAt(course, x) + 0.02, near - i * lane, 0, 0, Math.atan(roadSlope(course, x))));
-    course.forEach((land, i) => solid.add(post(i * BIKE.part + 1.2, roadAt(course, i * BIKE.part + 1.2), far - 0.9, TEXTS.signs[land]!, [LOOK.white, '#ffb199', '#bdeaa0'][land]!)));
+    course.forEach((land, i) => solid.add(post(i * BIKE.part + 1.2, roadAt(course, i * BIKE.part + 1.2), far - 0.9, TEXTS.signs[land]!, ['#ff9d8a', '#ffc4b3', LOOK.white, '#cdeeb6', '#9fdd80'][land]!)));
     solid.add(gate(BIKE.length, near + 0.3, far - 0.3, roadAt(course, BIKE.length)));
     const random = dice(5);
     for (let x = -6; x < end; x += 3.4) {

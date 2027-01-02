@@ -14,7 +14,7 @@ Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 
 | 4 | Cyrk garnizonowy | „tylko 1 i 4 mi się podoba” | Zrobione 2 stycznia, opis w `src/cyrk/CLAUDE.md`. Ma własne nagrania i ruchy |
 | 5 | Łap pałki | „każdy po prostu ma swoje te i musi łapać, i kilka rund” (film z łapaniem spadających pałek) | Zrobione 2 stycznia, opis w `src/palki/CLAUDE.md`. Ma własne nagrania i ruchy |
 | 6 | Olimpiada | „12 sportów, rozgrywane na minigrę są 3, wszystkie polegają na zręczności gracza, jakieś klikanie w tempo, szybkie klikanie itd. Generałowie ubierają się w jakieś stroje, żeby śmiesznie wyglądało” | Zrobione 2 stycznia, opis w `src/olimpiada/CLAUDE.md`. Ma własne stroje, ruchy i nagrania |
-| 7 | Olimpiada: poradnik i różne sterowanie | „w olimpiadzie jakiś lepszy poradnik albo coś przed konkurencją i większą różnorodność niż A D. Tylko uporządkuj” | Rozpisane w [`IDEAS.md`](IDEAS.md#olimpiada-poradnik-i-różne-sterowanie). **Nie robić, dopóki autor nie powie „tak”** |
+| 7 | Olimpiada: poradnik i różne sterowanie | „w olimpiadzie jakiś lepszy poradnik albo coś przed konkurencją i większą różnorodność niż A D” | Zrobione 2 stycznia: różne sterowanie, pokaz i podpowiedzi. Opis w `src/olimpiada/CLAUDE.md`. Próby na sucho autor nie chciał |
 | 8 | Komisja lekarska | „tylko 1 i 4 mi się podoba” | **Teraz zapytać autora**, gdy zagra w Olimpiadę, bo to też seria krótkich zadań. Projekt w [`IDEAS.md`](IDEAS.md#komisja-lekarska) |
 | 9 | Garnizonowe koło magiczne, czyli bitwa na czary | „jakieś rysowanie myszką czarów? To by było spoko, ale skąd znać czary? Tylko uporządkuj” | Rozpisane w [`IDEAS.md`](IDEAS.md#garnizonowe-koło-magiczne-bitwa-na-czary). **Nie robić, dopóki autor nie powie „tak”** |
 

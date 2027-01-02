@@ -1,9 +1,9 @@
 import { nextRandom } from '../../sim/rng.ts';
-import { FENCE, RULES, SPRINT, type SportKey } from '../data/rules.ts';
+import { FENCE, MOUSE, RULES, SPRINT, type SportKey } from '../data/rules.ts';
 import { newBody, PLAY } from './sports.ts';
 import type { GameEvent, Input, OlimpiadaState } from './types.ts';
 
-export const IDLE_INPUT: Input = { left: false, right: false, holdLeft: false, holdRight: false };
+export const IDLE_INPUT: Input = { left: false, right: false, up: false, act: false, lower: false, higher: false, holdUp: false, holdDown: false, hold: false, spot: 0, aim: 0 };
 
 const roll = (state: { rng: number }, many: number): number => Math.min(many - 1, Math.floor(nextRandom(state) * many));
 export const sportOf = (state: Pick<OlimpiadaState, 'sports' | 'round'>): SportKey => state.sports[state.round]!;
@@ -16,7 +16,12 @@ export function createOlimpiada(players: number, seed: number): OlimpiadaState {
     tick: 0, phase: 'dress', phaseAt: 0, phaseEndsAt: RULES.firstDress, round: 0, sports: [], course: [], touched: 0, rng: seed | 0, events: [],
     players: Array.from({ length: players }, () => ({ body: newBody(), points: 0, gain: 0, medals: [0, 0, 0], marks: [], places: [], slips: 0, gear: false })),
   };
-  const sports = RULES.groups.map((group) => group[roll(state, group.length)]!);
+  // Z drugiej albo z trzeciej grupy jest sport na mysz, a z tej drugiej na klawisze.
+  const mouse = 1 + roll(state, 2);
+  const sports = RULES.groups.map((group, i) => {
+    const list = i ? group.filter((sport) => MOUSE.has(sport) === (i === mouse)) : group;
+    return list[roll(state, list.length)]!;
+  });
   while (sports.length) state.sports.push(...sports.splice(roll(state, sports.length), 1));
   open(state);
   return state;

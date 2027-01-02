@@ -1,12 +1,12 @@
 import type { Effect } from '../../ui/effects.ts';
 import { Synth } from '../../ui/synth.ts';
 import { INDOOR } from '../data/look.ts';
-import { HAMMER, SKI, type SportKey } from '../data/rules.ts';
+import { HAMMER, SKI, type SportKey, WAY } from '../data/rules.ts';
 import { clockOf, placesOf, sportOf } from '../sim/olimpiada.ts';
 import type { GameEvent, OlimpiadaState, Slip } from '../sim/types.ts';
 
 /** Co słychać po pomyłce. Gdzie nic nie ma, tam mówi za to inny dźwięk. */
-const SLIPS: Partial<Record<Slip, Effect>> = { trip: 'olimp_stumble', card: 'olimp_card', rail: 'olimp_rail', chain: 'olimp_chain', drop: 'olimp_drop', crash: 'olimp_crash', splash: 'olimp_splash', tangle: 'olimp_tangle', cage: 'olimp_cage' };
+const SLIPS: Partial<Record<Slip, Effect>> = { trip: 'olimp_stumble', card: 'olimp_card', rail: 'olimp_rail', chain: 'olimp_chain', drop: 'olimp_drop', crash: 'olimp_crash', splash: 'olimp_splash', tangle: 'olimp_tangle', cage: 'olimp_cage', gulp: 'olimp_splash', blunt: 'olimp_stumble', dig: 'olimp_stumble' };
 /** Strzał jest tam, gdzie się gdzieś biegnie albo płynie. W pozostałych sportach zaczyna gwizdek. */
 const GUN: ReadonlySet<SportKey> = new Set(['sprint', 'walk', 'horse', 'bike', 'swim']);
 
@@ -52,8 +52,10 @@ export class Sound extends Synth {
     const loud = own ? 1 : 0.14;
     if (e.type === 'press' && own) {
       if (sport === 'sprint' || (sport === 'vault' && body.stage === 0)) this.effect('olimp_step', 0.55);
-      if (sport === 'walk') this.effect(body.v < 0.13 ? 'olimp_waddle' : 'olimp_step', 0.6);
-      if (sport === 'ribbon') this.effect(e.side < 0 ? 'olimp_ribbon_l' : 'olimp_ribbon_r', 0.8, { pan: e.side * 0.35 });
+      // W górę i w dół to te same dwa machnięcia, trochę wyżej i niżej.
+      if (sport === 'ribbon') this.effect(e.side < 0 || (!e.side && body.b === WAY.down) ? 'olimp_ribbon_l' : 'olimp_ribbon_r', 0.8, { pan: e.side * 0.35, rate: e.side ? 1 : body.b === WAY.up ? 1.15 : 0.88 });
+      if (sport === 'hammer' && !body.stage) this.effect('olimp_gain', 0.35 + 0.5 * Math.min(1, Math.abs(body.v) / HAMMER.fast));
+      if (sport === 'bike') this.effect('cue_point', 0.3, { rate: 0.85 + body.n * 0.08 });
       if (sport === 'lift' && body.stage === 1) this.effect('step_yard', 0.35, { pan: e.side * 0.4 });
     }
     if (e.type === 'good' && own) {
@@ -61,7 +63,6 @@ export class Sound extends Synth {
         this.effect('olimp_stroke', 0.5 + 0.35 * e.q, { pan: body.side * 0.3 });
         if (++this.steps % 6 === 0) this.effect('olimp_duck', 0.3);
       }
-      if (sport === 'hammer' && !body.stage) this.effect('olimp_gain', 0.5 + 0.4 * e.q);
       if (sport === 'fence') this.effect('olimp_lunge', 0.9, { pan: body.side * 0.3 });
       if (sport === 'horse') this.effect('cue_point', 0.25 + 0.25 * e.q);
     }
@@ -69,11 +70,11 @@ export class Sound extends Synth {
     if (e.type === 'touch' && own) this.effect('cue_big', 0.45, { delay: 0.05 });
     if (e.type === 'stage') this.stage(sport, e.stage, loud, own, body.v);
     if (e.type === 'slip') {
-      if (e.why === 'hit' || (e.why === 'early' && sport === 'fence')) {
+      if (e.why === 'hit' || e.why === 'white' || e.why === 'miss') {
         if (!own) return;
-        const swung = state.tick - state.phaseAt - body.pressAt < 2;
-        if (swung) this.effect('olimp_parry', 0.7);
-        if (e.why === 'hit') this.effect('olimp_colander', 0.8, { delay: swung ? 0.14 : 0 });
+        if (e.why === 'hit') this.effect('olimp_colander', 0.8);
+        if (e.why === 'white') this.effect('olimp_parry', 0.8);
+        if (e.why === 'miss') this.effect('olimp_lunge', 0.3, { rate: 1.2 });
       } else if (e.why === 'early') this.effect('olimp_card', own ? 0.8 : 0.3);
       else if (e.why === 'flop') this.effect('olimp_flop', own ? 0.95 : 0.25);
       else if (e.why === 'bad') own && this.effect('cue_minus', 0.4);
@@ -123,6 +124,12 @@ export class Sound extends Synth {
     if (sport === 'ski' && body.stage === 1) this.hum('sprzet', 'olimp_flight', 0.5, 0.95 + 0.15 * Math.abs(body.a));
     if (sport === 'dive' && body.stage === 1 && body.v > 0.014) this.hum('sprzet', 'olimp_tuck', 0.5, 0.6 + body.v * 18);
     if (sport === 'horse' && !body.stage && since % 15 === 0) this.effect('olimp_hoof', 0.5);
+    // W chodzie klawisz się trzyma, więc kroki liczą się z prędkości.
+    if (sport === 'walk') {
+      const before = this.steps;
+      this.steps += body.v / 1.35;
+      if (Math.floor(this.steps) !== Math.floor(before)) this.effect(body.v < 0.1 ? 'olimp_waddle' : 'olimp_step', 0.55);
+    }
   }
 
   /** Kołatka znaczy w lewo, a dzwonek w prawo. Zmyłki nie słychać, bo szeregowy wychodzi po cichu. */

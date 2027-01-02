@@ -55,7 +55,7 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `lopata` | Łopatą w łeb | Wystawianie głowy z okopu dla punktów i walenie łopatą w cudze |
 | `cyrk` | Cyrk garnizonowy | Rzucanie nożami w kręcące się koło, jak najbliżej szeregowego |
 | `palki` | Łap pałki | Łapanie pałek, które same spadają z magnesów, jak najwyżej nad ziemią |
-| `olimpiada` | Olimpiada | Trzy konkurencje z dwunastu na dwa klawisze, w śmiesznych strojach |
+| `olimpiada` | Olimpiada | Trzy konkurencje z dwunastu, każda sterowana inaczej, w śmiesznych strojach |
 
 ## Polecenia
 

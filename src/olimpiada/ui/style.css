@@ -39,11 +39,20 @@
 .ticket { left: 50%; bottom: 18px; width: min(820px, 94vw); translate: -50% 0; padding: 10px 26px 14px; border: 3px solid var(--ink); border-radius: 16px; background: var(--paper); color: var(--ink); text-align: center; }
 .ticket small { font-size: 16px; font-weight: 600; }
 .ticket h2 { font-size: 42px; font-weight: 900; line-height: 1.05; }
-.ticket p { margin: 4px 0 10px; font-size: 20px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
-.ticket div { display: flex; justify-content: center; gap: 34px; font-size: 18px; font-weight: 700; }
-.ticket kbd { background: var(--gold); }
+.ticket ol { display: flex; justify-content: center; gap: 10px 34px; margin: 6px 0 0; padding: 0; counter-reset: step; list-style: none; font-size: 20px; font-weight: 600; line-height: 1.25; text-align: left; }
+.ticket li { position: relative; max-width: 340px; padding-left: 38px; text-wrap: balance; counter-increment: step; }
+.ticket li::before { content: counter(step); position: absolute; left: 0; top: -2px; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--paper); line-height: 28px; text-align: center; font-weight: 800; }
+/* W pokazie karta idzie na górę, bo na dole są klawisze. */
+.referee.low { top: 178px; }
+.ticket.demo { z-index: 1; bottom: auto; top: 70px; width: max-content; max-width: 94vw; padding: 6px 22px 12px; }
+.ticket.demo h2 { font-size: 26px; }
+.ticket.demo small { padding: 1px 12px; border-radius: 8px; background: var(--ink); color: #fff; }
+.ticket.demo li.now::before { background: var(--gold); color: var(--ink); }
+.cursor { left: 0; top: 0; width: 40px; fill: #fff; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; overflow: visible; }
+.cursor circle { fill: none; stroke: none; }
+.cursor.on circle { stroke: var(--gold); stroke-width: 5; r: 15px; }
 
-/* Ocena ostatniego ruchu stoi zawsze tuż nad klawiszami. */
+.advice { padding: 6px 18px; border: 3px solid var(--ink); border-radius: 12px; background: #45404f; color: var(--gold); font-size: 21px; font-weight: 800; text-align: center; }
 .bench { left: 50%; bottom: 14px; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .judge { color: #fff; font: 900 38px/1 Rubik, system-ui, sans-serif; text-align: center; white-space: nowrap; paint-order: stroke fill; -webkit-text-stroke: 9px var(--ink); }
 .judge b { display: block; font-weight: 900; }
@@ -60,17 +69,34 @@
 .referee.looks { background: var(--red); }
 .referee.looks::before { background: #fff; }
 
-/* Dwa klawisze po bokach, a między nimi to, na co trzeba patrzeć. */
+/* Klawisze po bokach, a między nimi to, na co trzeba patrzeć. */
 .desk { display: flex; align-items: center; gap: 16px; }
-.key { display: grid; grid-template: 'a k' auto 't t' auto / auto auto; justify-content: center; align-items: center; gap: 2px 8px; width: 138px; padding: 8px 8px 7px; border: 3px solid var(--ink); border-bottom-width: 7px; border-radius: 14px; background: var(--paper); color: var(--ink); text-align: center; }
-.key.on { border-bottom-width: 3px; translate: 0 4px; background: var(--gold); }
-.key span { grid-area: t; font-size: 14px; font-weight: 700; line-height: 1.15; }
-.key kbd { border: 0; padding: 0; background: none; font-size: 24px; font-weight: 900; }
-.key svg { display: block; width: 30px; fill: var(--ink); }
-.key.right { grid-template-areas: 'k a' 't t'; }
-.key.right svg, .beat .r svg { scale: -1 1; }
+.caps { display: flex; gap: 10px; }
+.caps:empty { display: none; }
+.key { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 122px; min-height: 74px; padding: 7px 7px 6px; border: 3px solid var(--ink); border-bottom-width: 7px; border-radius: 14px; background: var(--paper); color: var(--ink); text-align: center; }
+.key span { font-size: 14px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.key kbd { border: 0; padding: 0; background: none; font-size: 25px; line-height: 1.1; font-weight: 900; }
+.key.idle { background: #8f8898; color: #3d3747; }
+.key.on { border-bottom-width: 3px; margin-top: 4px; background: var(--gold); color: var(--ink); }
 .desk.locked .key { background: #b9b2c4; color: #59525f; }
-.desk.locked .key svg { fill: #59525f; }
+.mouse { display: block; width: 50px; }
+.mouse rect { fill: #fff; stroke: var(--ink); stroke-width: 3; }
+.mouse .button { fill: none; }
+.mouse.click .button, .mouse.circle .button, .key.on .mouse .button { fill: var(--red); }
+.mouse .line { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+.mouse .go { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Kółko wokół generała w rzucie kotłem i kółka na kukłach w szermierce. */
+.whirl { left: 0; top: 0; display: grid; justify-items: center; width: 300px; }
+.whirl svg { width: 300px; }
+.whirl path, .whirl .base { fill: none; stroke-width: 14; }
+.whirl .base { stroke: #241f2b66; }
+.whirl .front { stroke: #4d7d3a; }
+.whirl .front.ready { stroke: #7fce5c; }
+.whirl .pot circle { fill: #fff; stroke: var(--ink); stroke-width: 5; }
+.whirl .pot.on circle { fill: var(--gold); }
+.aims { inset: 0; }
+.aims i { position: absolute; left: 0; top: 0; border: 4px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink); }
 
 .meter.off, .dial.off { visibility: hidden; }
 .meter { width: min(440px, 44vw); padding: 6px 14px 14px; border: 3px solid var(--ink); border-radius: 14px; background: #45404f; color: #fff; text-align: center; }
@@ -83,12 +109,18 @@
 .rail i.fine { background: #a79fb5; }
 .rail u { position: absolute; top: -8px; bottom: -8px; width: 9px; translate: -50% 0; border: 3px solid var(--ink); border-radius: 5px; background: #fff; }
 .rail.bad u { background: #ffb3a8; }
+.rail s { position: absolute; top: 20px; width: 0; translate: -50% 0; border: 8px solid transparent; border-top: 0; border-bottom: 13px solid var(--gold); }
 
 .beat { position: relative; width: min(560px, 50vw); height: 76px; overflow: hidden; border: 3px solid var(--ink); border-radius: 14px; background: #45404f; }
 .lane { position: absolute; inset: 0; left: 74px; }
 .lane i { position: absolute; left: -25px; top: 10px; display: grid; place-items: center; width: 50px; height: 50px; border: 3px solid var(--ink); border-radius: 50%; }
 .lane i.l { background: #6cc4f2; }
 .lane i.r { background: #ffbf3a; }
+.lane .r svg { scale: -1 1; }
+.lane i.u { background: #fff; }
+.lane i.d { background: #e59be0; }
+.lane .u svg { rotate: 90deg; }
+.lane .d svg { rotate: -90deg; }
 .lane svg { width: 32px; fill: var(--ink); }
 .ring { position: absolute; left: 74px; top: 50%; width: 64px; height: 64px; translate: -50% -50%; border: 6px solid #fff; border-radius: 50%; }
 .ring.hit { border-color: #7fce5c; scale: 1.1; }
@@ -102,19 +134,14 @@
 .dial path, .dial .base { fill: none; stroke-width: 13; }
 .dial .base { stroke: #7b7488; }
 .dial .left { stroke: #7fce5c; }
-.dial .right { stroke: #8f8540; }
-.dial .right.ready { stroke: var(--gold); }
-.dial text { fill: #fff; font: 900 15px Rubik, system-ui, sans-serif; text-anchor: middle; }
-.dial .pot path { stroke: #d5dae2; stroke-width: 3; stroke-dasharray: 4 3; }
-.dial .pot circle { fill: #241f2b; stroke: #fff; stroke-width: 3; }
-.dial .man { fill: #fff; }
 .dial .body path { stroke: #fff; stroke-width: 15; stroke-linecap: round; }
 .dial .body circle { fill: #ffcfa8; stroke: #241f2b; stroke-width: 2; }
 
 @media (max-width: 1000px) {
   .ticket h2 { font-size: 32px; }
-  .ticket p { font-size: 17px; }
-  .key { width: 104px; }
+  .advice { font-size: 18px; }
+  .ticket ol { font-size: 17px; }
+  .key { width: 96px; }
   .key span { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .judge { animation: none !important; } .ring.hit { scale: 1; } }

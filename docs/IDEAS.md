@@ -5,7 +5,6 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Projekt | Stan |
 |---|---|
 | Wielka ucieczka, Złoty interes | Autorowi się podobają. Rozpisane niżej, na później |
-| Olimpiada: poradnik i różne sterowanie | Sama gra jest zrobiona. Poprawka po graniu autora jest rozpisana niżej i czeka na „tak” |
 | Komisja lekarska | Autorowi się podoba, ale po Olimpiadzie trzeba zapytać, czy się nie dubluje |
 | Garnizonowe koło magiczne | Pomysł autora na bitwę na czary. Rozpisany niżej, czeka na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
@@ -74,49 +73,6 @@ Autor wybrał ją 2 stycznia z ośmiu pomysłów: „tylko 1 i 4 mi się podoba�
 **Żeby się nie nudziło:** Za każdym razem inny zestaw, a nowe badania łatwo dokładać.
 
 **Praca:** Średnia, bo dużo małych zadań. Zacząć od dwunastu. Dźwięki zamówić dopiero, gdy autor zagra
-
-## Olimpiada: poradnik i różne sterowanie
-
-Autor po zagraniu, 2 stycznia: „jakiś lepszy poradnik albo coś przed konkurencją i większą różnorodność niż A D”. Jedno wymaga drugiego: im więcej rodzajów sterowania, tym ważniejsza próba przed startem.
-
-### Przed konkurencją
-
-Dziś przez 5,5 sekundy wisi karta z jednym zdaniem i dwoma klawiszami. Zamiast niej:
-
-1. **Pokaz, około 4 sekund.** Własny generał robi ruch na scenie, a narysowane obok klawisze albo mysz wciskają się razem z nim. Najwyżej dwa krótkie kroki zamiast długiego zdania.
-2. **Próba na sucho, najwyżej 10 sekund.** Kawałek prawdziwego sportu, bez punktów. Trzy dobre ruchy to trzy ptaszki i „Umiem”. Gdy wszyscy umieją, start jest od razu. Boty są gotowe od razu.
-3. **Podpowiedź po pomyłce.** Kto w zawodach dwa razy z rzędu psuje to samo, widzi, co jest nie tak, np. „Skaczesz za wcześnie”.
-
-Partia wydłuży się z półtorej minuty do około dwóch.
-
-### Sterowanie
-
-| Grupa | Sport | Dziś | Propozycja |
-|---|---|---|---|
-| Szybkość | Sto metrów | A i D na zmianę | Bez zmian, jako jedyny sport z samym waleniem |
-| Szybkość | Chód | A i D na zmianę | Trzymasz spację, to biegniesz. Puszczasz, gdy sędzia patrzy |
-| Szybkość | Ciężary | A i D na zmianę, potem równowaga | Walisz w spację, aż sztanga pójdzie w górę, potem A i D na równowagę |
-| Szybkość | Kolarstwo | A i D w tempie | Trzymasz W, a kółkiem myszy (albo Q i E) zmieniasz przerzutki: pod górę lekka, z górki ciężka |
-| Wyczucie | Jeździectwo | A krótki, D długi skok | Sama spacja: stuknięcie to krótki skok, przytrzymanie długi |
-| Wyczucie | Tyczka | A i D, potem raz na zielonym | A i D w rozbiegu, spacja wbija tyczkę, puszczasz na górze |
-| Wyczucie | Rzut kotłem | A rozpędza, D puszcza | Kręcisz myszą kółka z wciśniętym przyciskiem i puszczasz w dobrą stronę |
-| Wyczucie | Skoki narciarskie | A i D | Klik na progu, w locie równowaga myszą, klik przy lądowaniu |
-| Rytm i refleks | Pływanie | A i D w rytm | A i D w rytm, a co kilka ruchów W na oddech |
-| Rytm i refleks | Skoki do wody | Trzymanie A albo D | Trzymanie S: zwijasz się i kręcisz. Puszczasz, żeby wpaść prosto |
-| Rytm i refleks | Wstążka | A i D w rytm | Machasz myszą w stronę strzałki: góra, dół, lewo, prawo |
-| Rytm i refleks | Szermierka | A i D w stronę kukły | Kukły wyskakują w różnych miejscach, a ty w nie klikasz. Szeregowego omijasz |
-
-**Losowanie:** w każdej partii ma być co najmniej jeden sport na mysz i jeden na klawisze.
-
-### Na co uważać
-
-- Mysz każdy ma inną, więc liczy się kierunek i rytm ruchu, a nie odległość. Inaczej wygrywałaby czułość.
-- Ruch myszy trzeba dołożyć do `Input`, `online.ts` i pada, a boty i pomiary dwunastu sportów zrobić od nowa.
-- Stroje, ruchy i nagrania zostają. Do pokazu wystarczą te same.
-
-**Kolejność:** najpierw pokaz i próba, potem cztery sporty na mysz (kocioł, narty, wstążka, szermierka), na końcu reszta klawiszy.
-
-**Praca:** Pokaz i próba średnia, sterowanie duża. Machanie myszą we wstążce sprawdzi przy okazji, czy da się tak rysować w bitwie na czary.
 
 ## Garnizonowe koło magiczne (bitwa na czary)
 

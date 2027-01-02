@@ -7,7 +7,10 @@ import type { Input, OlimpiadaState } from './types.ts';
 /** Olimpiada dla sieci. */
 export const OLIMPIADA: Rules<OlimpiadaState, Input, BotMind> = {
   idle: IDLE_INPUT,
-  fields: { left: 'press', right: 'press', holdLeft: 'held', holdRight: 'held' },
+  fields: {
+    left: 'press', right: 'press', up: 'press', act: 'press', lower: 'press', higher: 'press', holdUp: 'held', holdDown: 'held', hold: 'held',
+    spot: { scale: 1, limit: 9, with: 'act' }, aim: { scale: 1000, limit: 1000 },
+  },
   create: createOlimpiada,
   step,
   outfit: (state, player) => void (state.players[player]!.gear = true),

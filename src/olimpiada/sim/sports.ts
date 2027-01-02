@@ -1,5 +1,5 @@
 import { nextRandom } from '../../sim/rng.ts';
-import { BIKE, DIVE, FENCE, HAMMER, HORSE, LIFT, QUICKEST, RIBBON, type Running, RULES, SKI, type SportKey, SPRINT, SWIM, VAULT, WALK } from '../data/rules.ts';
+import { BIKE, DIVE, FENCE, HAMMER, HORSE, LIFT, QUICKEST, RIBBON, type Running, RULES, SKI, type SportKey, SPRINT, SWIM, VAULT, WALK, WAY } from '../data/rules.ts';
 import type { Body, GameEvent, Input, Mark, Side, Slip } from './types.ts';
 
 /** Jeden zawodnik w jednym ticku. `t` liczy się od strzału. Nikt nikomu nie wchodzi w drogę, więc reszty tu nie ma. */
@@ -19,6 +19,8 @@ export const newBody = (): Body => ({ stage: 0, since: 0, x: 0, v: 0, a: 0, b: 0
 const span = (dice: Dice, from: number, to: number): number => from + nextRandom(dice) * (to - from);
 const clamp = (x: number, low = 0, high = 1): number => Math.max(low, Math.min(high, x));
 const frac = (x: number): number => x - Math.floor(x);
+/** Najkrótszą drogą po kole: od -0,5 do 0,5 obrotu. */
+export const around = (x: number): number => x - Math.round(x);
 const none = (): number[] => [];
 
 const good = ({ body, t, id, emit }: Turn, q: number): void => {
@@ -45,7 +47,13 @@ const record = ({ body, id, emit }: Turn, value: number): void => {
   body.tries.push(value);
   emit({ type: 'try', player: id, value });
 };
-/** Który klawisz teraz wszedł. Oba naraz to zero razem z `both`. */
+/** Spacja albo kliknięcie. Fałsz także wtedy, gdy klawisze akurat nic nie robią. */
+function acted({ keys, body, t, id, emit }: Turn): boolean {
+  if (!keys.act) return false;
+  emit({ type: 'press', player: id, side: 0 });
+  return t >= body.lock;
+}
+/** Która noga albo ręka teraz weszła. Obie naraz to zero razem z `both`. */
 function pressed({ keys, body, t, id, emit }: Turn): { side: Side; both: boolean } | null {
   if (!keys.left && !keys.right) return null;
   const both = keys.left && keys.right;
@@ -105,32 +113,31 @@ const sprint: Sport = {
   mark: race(SPRINT.length),
 };
 
-/** Kiedy sędzia patrzy: pary tików od i do. */
-export const judgeLooks = (course: readonly number[], t: number): boolean => course.some((from, i) => i % 2 === 0 && t >= from && t < course[i + 1]!);
-/** Za ile ticków spojrzy. Gdy patrzy, to zero. */
-export const judgeIn = (course: readonly number[], t: number): number => {
-  for (let i = 0; i < course.length; i += 2) if (t < course[i + 1]!) return Math.max(0, course[i]! - t);
-  return Infinity;
+/** Za ile ticków sędzia spojrzy i ile wcześniej zaczyna opuszczać gazetę. Gdy patrzy, `left` to zero. W `course` trójki: od, do i to wyprzedzenie. */
+export const judgeOf = (course: readonly number[], t: number): { left: number; warn: number } => {
+  for (let i = 0; i < course.length; i += 3) if (t < course[i + 1]!) return { left: Math.max(0, course[i]! - t), warn: course[i + 2]! };
+  return { left: Infinity, warn: 1 };
 };
-/** Jak sprint, a `n` to kartki. */
+/** Trzymany klawisz to bieg, puszczony to przepisowy chód. `n` to kartki. */
 const walk: Sport = {
   limit: WALK.limit,
   lay(dice) {
     const looks: number[] = [];
-    for (let t = span(dice, 100, 160); t < WALK.limit; t += span(dice, WALK.away.from, WALK.away.to)) {
-      looks.push(Math.round(t));
+    for (let t = span(dice, 110, 170); t < WALK.limit; t += span(dice, WALK.away.from, WALK.away.to)) {
+      const from = Math.round(t);
       t += span(dice, WALK.look.from, WALK.look.to);
-      looks.push(Math.round(t));
+      looks.push(from, Math.round(t), Math.round(span(dice, WALK.warn.from, WALK.warn.to)));
     }
     return looks;
   },
   step(turn) {
-    const { body, t, course } = turn;
-    run(turn, WALK.run);
-    if (judgeLooks(course, t) && body.v > WALK.legal) {
+    const { body, t, course, keys } = turn;
+    acted(turn);
+    if (t >= body.lock) body.v += keys.hold ? (WALK.run - body.v) * WALK.push : (WALK.stroll - body.v) * WALK.fade;
+    body.x += body.v;
+    if (!judgeOf(course, t).left && body.v > WALK.legal) {
       body.v = 0;
       body.n++;
-      body.side = 0;
       slip(turn, 'card', WALK.card);
     }
     if (body.x >= WALK.length) finish(turn);
@@ -152,15 +159,16 @@ const horse: Sport = {
     return rails;
   },
   step(turn) {
-    const { body, t, course, gear } = turn;
-    const key = pressed(turn);
+    const { body, t, keys, course, gear } = turn;
+    const key = acted(turn);
     if (key && !body.stage) {
-      body.side = key.side || 1;
       body.pressAt = t;
-      go(turn, body.side < 0 ? 1 : 2);
+      go(turn, 1);
     }
+    // Przytrzymany klawisz w pierwszej chwili lotu zamienia krótki skok w długi.
+    if (body.stage === 1 && t - body.since === HORSE.swap && keys.hold) body.stage = 2;
     if (!body.v) body.v = HORSE.pace * 0.6;
-    body.v += (HORSE.pace - body.v) * HORSE.back;
+    body.v += (HORSE.pace * (body.stage === 2 ? HORSE.heavy : 1) - body.v) * HORSE.back;
     body.x += body.v;
     const length = HORSE.hops[body.stage - 1] ?? 1;
     const part = body.stage ? (t - body.since) / length : 0;
@@ -189,27 +197,35 @@ const horse: Sport = {
   mark: race(HORSE.length),
 };
 
-/** Etapy: 0 rozbieg, 1 tyczka się gnie (`a` to postęp), 2 lot, 3 spadanie, 4 leżenie. `b` to wysokość tej próby. */
+/** Etapy: 0 rozbieg, 1 tyczka się gnie, póki się trzyma (`a` to postęp), 2 lot, 3 spadanie, 4 leżenie. `b` to wysokość tej próby. */
 const vault: Sport = {
   limit: VAULT.limit,
   lay: none,
   step(turn) {
-    const { body, t, gear } = turn;
+    const { body, t, keys, gear } = turn;
     const since = t - body.since;
     if (body.stage === 0) {
       run(turn, VAULT.run);
-      if (body.v < VAULT.crawl) {
-        body.x += VAULT.crawl - body.v;
-      }
-      if (body.x >= VAULT.runway) {
+      if (body.v < VAULT.crawl) body.x += VAULT.crawl - body.v;
+      const plant = acted(turn);
+      const near = 1 - (VAULT.runway - body.x) / VAULT.zone;
+      const missed = body.x >= VAULT.runway;
+      if (plant && near < 0) {
+        // Wbita za wcześnie: tyczka ryje w bieżni.
+        body.v *= 0.5;
+        slip(turn, 'dig', VAULT.run.trip);
+      } else if (plant || missed) {
+        // Im bliżej dołka, tym więcej rozpędu idzie w tyczkę.
+        body.q = missed ? 0 : near;
+        body.v *= missed ? VAULT.blunt : VAULT.soon + (1 - VAULT.soon) * near;
+        if (missed) slip(turn, 'blunt');
         body.a = 0;
         body.lock = 0;
         go(turn, 1);
       }
     } else if (body.stage === 1) {
       body.a = since / VAULT.bend;
-      const key = pressed(turn);
-      if ((key && body.a >= VAULT.deaf) || body.a >= VAULT.late) {
+      if (!keys.hold || body.a >= VAULT.late) {
         const q = clamp(1 - Math.abs(body.a - VAULT.best) / (VAULT.miss * (gear ? RULES.gear.ease : 1)));
         body.b = VAULT.low + VAULT.gain * Math.min(1.25, Math.max(body.v, VAULT.crawl) / VAULT.fast) * (VAULT.share + (1 - VAULT.share) * q);
         body.pressAt = t;
@@ -230,41 +246,39 @@ const vault: Sport = {
   mark: best,
 };
 
-/** `a` to obroty kotła, `v` prędkość, `n` ostatni zaliczony obrót. Etapy: 0 kręci, 1 kocioł leci, 2 przerwa. `b` to odległość. */
+/** `a` to obroty kotła razem z kierunkiem, `v` prędkość, `x` ostatni kąt myszy (-1, gdy nie trzyma), `n` obroty. Etapy: 0 kręci, 1 kocioł leci, 2 przerwa. `b` to odległość. */
 const hammer: Sport = {
   limit: HAMMER.limit,
   lay: none,
   step(turn) {
-    const { body, t, gear } = turn;
+    const { body, t, keys, id, gear, emit } = turn;
     const since = t - body.since;
     const ease = gear ? RULES.gear.ease : 1;
     if (body.stage === 0) {
-      if (!body.v) body.v = HAMMER.slow;
-      body.a += body.v;
-      const key = pressed(turn);
-      if (key) {
-        body.side = key.side;
-        body.pressAt = t;
-      }
-      if (key?.side === -1) {
-        const off = Math.abs(frac(body.a) - HAMMER.tap);
-        const lap = Math.floor(body.a) + 1;
-        if (off > HAMMER.fine * ease || lap === body.n) {
-          body.v = Math.max(HAMMER.slow, body.v - HAMMER.less);
-          slip(turn, 'bad');
-        } else {
-          body.v = Math.min(HAMMER.fast, body.v + (off < HAMMER.perfect * ease ? HAMMER.more : HAMMER.some));
-          body.n = lap;
-          good(turn, 1 - off / (HAMMER.fine * ease));
-        }
-      }
       const dizzy = since >= HAMMER.dizzy;
-      if (key?.side === 1 || dizzy) {
+      if (keys.hold && !dizzy) {
+        const fresh = body.x < 0 || since <= 1;
+        const turned = fresh ? 0 : around(keys.aim - body.x);
+        if (fresh) body.a = keys.aim;
+        const was = Math.floor(body.a);
+        body.x = keys.aim;
+        body.a += turned;
+        body.v += (clamp(turned, -HAMMER.most, HAMMER.most) - body.v) * HAMMER.catch;
+        body.side = body.v < 0 ? -1 : 1;
+        if (Math.floor(body.a) !== was && Math.abs(body.v) > HAMMER.slow) {
+          body.n++;
+          emit({ type: 'press', player: id, side: body.side });
+        }
+      } else if (body.x >= 0 && !dizzy && Math.abs(body.v) < HAMMER.slow) {
+        // Puszczony bez rozpędu po prostu zostaje w rękach.
+        Object.assign(body, { x: -1, v: 0 });
+      } else if (body.x >= 0 || dizzy) {
         // Kocioł leci prosto, gdy puści się go, gdy jest z przodu.
-        const off = Math.abs(body.a - Math.round(body.a)) / (HAMMER.cage * ease);
-        const speed = body.v / HAMMER.fast;
+        const off = Math.abs(around(body.a)) / (HAMMER.cage * ease);
+        const speed = Math.min(1, Math.abs(body.v) / HAMMER.fast);
         const caged = dizzy || off >= 1;
         body.b = caged ? HAMMER.net : HAMMER.near + HAMMER.far * speed * speed * (1 - off * off);
+        body.pressAt = t;
         if (caged) slip(turn, 'cage');
         else good(turn, 1 - off);
         go(turn, 1);
@@ -275,7 +289,7 @@ const hammer: Sport = {
       go(turn, 2);
     } else if (body.stage === 2 && since >= HAMMER.rest) {
       if (body.tries.length >= HAMMER.tries) return finish(turn);
-      Object.assign(body, { a: 0, v: 0, n: 0 });
+      Object.assign(body, { a: 0, v: 0, x: -1, n: 0 });
       go(turn, 0);
     }
   },
@@ -290,12 +304,12 @@ const lift: Sport = {
     const { body, t, course } = turn;
     const since = t - body.since;
     if (body.stage === 0) {
-      const step = stride(turn, LIFT.trip);
-      if (step > 0) {
+      if (acted(turn) && t - body.pressAt >= QUICKEST) {
+        body.pressAt = t;
         body.x += LIFT.up;
         good(turn, body.x);
       }
-      body.x = Math.max(0, body.x - LIFT.sag - (step < 0 ? 0.06 : 0));
+      body.x = Math.max(0, body.x - LIFT.sag);
       if (body.x >= 1) {
         Object.assign(body, { x: 1, a: 0, b: 0, v: LIFT.base });
         go(turn, 1);
@@ -308,7 +322,7 @@ const lift: Sport = {
         // Klawisz popycha sztangę w swoją stronę.
         body.b += key.side * LIFT.tap;
       }
-      if (since % LIFT.every === LIFT.every - 1) body.b += course[Math.floor(since / LIFT.every) % course.length]! * LIFT.gust * (turn.gear ? 0.75 : 1);
+      if (since % LIFT.every === LIFT.every - 1) body.b += course[Math.floor(since / LIFT.every) % course.length]! * LIFT.gust * (1 + since * LIFT.rough) * (turn.gear ? 0.75 : 1);
       body.b = (body.b + body.a * (LIFT.wobble + LIFT.harder * since)) * LIFT.damp;
       body.a += body.b;
       body.v += LIFT.more;
@@ -329,59 +343,60 @@ const lift: Sport = {
   },
 };
 
-/** Jaki teren jest w tym miejscu: 0 płasko, 1 pod górę, 2 z górki. */
+/** Jaki teren jest w tym miejscu: od 0, stromo pod górę, przez 2, płasko, do 4, stromo z górki. */
 export const landAt = (course: readonly number[], x: number): number => course[Math.max(0, Math.min(course.length - 1, Math.floor(x / BIKE.part)))]!;
-/** `a` to ostatnie tempo względem dobrego: 1 jest w sam raz, mniej to za szybko. `b` to obrót korby. */
+/** `n` to bieg od 1 do 5, a `a`, od 0 do 1, jak bardzo napięty jest łańcuch. */
 const bike: Sport = {
   limit: BIKE.limit,
   lay(dice) {
-    const lands = [0];
+    const lands = [2];
     while (lands.length * BIKE.part < BIKE.length) {
       const last = lands.at(-1)!;
-      lands.push((last + (nextRandom(dice) < 0.5 ? 1 : 2)) % 3);
+      const next = Math.min(BIKE.gears - 2, Math.floor(nextRandom(dice) * (BIKE.gears - 1)));
+      lands.push(next >= last ? next + 1 : next);
     }
     return lands;
   },
   step(turn) {
-    const { body, t, course, gear } = turn;
-    const land = BIKE.lands[landAt(course, body.x)]!;
-    const key = pressed(turn);
-    if (key) {
-      // Pierwsze depnięcie, na starcie i po założeniu łańcucha, nie ma z czym się mierzyć.
-      const fresh = !body.side;
-      const ratio = fresh ? 1.25 : (t - body.pressAt) / land.beat;
-      const wrong = key.both || (!fresh && key.side === body.side);
-      body.side = key.side;
-      body.pressAt = t;
-      if (wrong || ratio < BIKE.chain) {
-        body.v *= 0.55;
-        body.a = ratio;
-        body.side = 0;
-        slip(turn, 'chain', BIKE.off);
-      } else {
-        const q = clamp(1 - Math.abs(ratio - 1) / (BIKE.spread * (gear ? RULES.gear.ease : 1)));
-        body.a = Math.min(2, ratio);
-        body.v += (land.pace * (BIKE.worst + (1 - BIKE.worst) * q) - body.v) * BIKE.grip;
-        good(turn, q);
+    const { body, t, keys, course, gear, id, emit } = turn;
+    body.n ||= 3;
+    const land = landAt(course, body.x);
+    const way = Number(keys.higher) - Number(keys.lower);
+    if (way && t >= body.lock) {
+      const next = clamp(body.n + way, 1, BIKE.gears);
+      if (next !== body.n) {
+        body.n = next;
+        body.side = way as Side;
+        body.pressAt = t;
+        emit({ type: 'press', player: id, side: body.side });
+        if (next - 1 === land) good(turn, 1);
       }
     }
-    body.v *= BIKE.fade;
+    const off = Math.abs(body.n - 1 - land);
+    const riding = keys.holdUp && t >= body.lock;
+    if (riding) body.v += (BIKE.paces[land]! * BIKE.fits[off]! - body.v) * BIKE.grip;
+    else body.v *= BIKE.fade;
+    body.a = clamp(body.a + (riding && off > 1 ? 1 : -2.5) / (BIKE.strain * (gear ? RULES.gear.ease : 1)));
+    if (body.a >= 1) {
+      body.v *= 0.55;
+      body.a = 0;
+      slip(turn, 'chain', BIKE.off);
+    }
     body.x += body.v;
-    body.b += body.v * 0.16;
     if (body.x >= BIKE.length) finish(turn);
   },
   mark: race(BIKE.length),
 };
 
-/** Etapy: 0 rozbieg, 1 lot, 2 odjazd, 3 leży. `a` to przechył, `b` jego prędkość, `x` suma przechyłów, `v` jakość wybicia, `q` ostatni ruch. */
+/** Etapy: 0 rozbieg, 1 lot, 2 odjazd, 3 leży. `a` to przechył, `b` wiatr, `x` suma przechyłów, `v` jakość wybicia, `q` ostatni ruch. */
 const ski: Sport = {
   limit: SKI.limit,
-  lay: (dice) => Array.from({ length: 12 }, () => span(dice, 0.45, 1) * (nextRandom(dice) < 0.5 ? -1 : 1)),
+  lay: (dice) => Array.from({ length: 12 }, () => span(dice, 0.35, 1) * (nextRandom(dice) < 0.5 ? -1 : 1)),
   step(turn) {
     const { body, t, keys, course, gear } = turn;
     const since = t - body.since;
     const ease = gear ? RULES.gear.ease : 1;
-    const key = pressed(turn);
+    const key = acted(turn);
     if (key) body.pressAt = t;
     if (body.stage === 0) {
       const off = since - SKI.inrun;
@@ -394,10 +409,12 @@ const ski: Sport = {
       }
     } else if (body.stage === 1) {
       const left = SKI.flight - since;
-      if (since % SKI.every === SKI.every - 1 && left > SKI.land) body.b += course[(body.tries.length * 6 + Math.floor(since / SKI.every)) % course.length]! * SKI.gust;
-      const push = left > SKI.land ? (Number(keys.holdRight) - Number(keys.holdLeft)) * SKI.push : 0;
-      body.b = (body.b + body.a * SKI.wobble + push) * SKI.damp;
-      if (left > SKI.land) body.a += body.b;
+      if (left > SKI.land) {
+        // Wiatr pcha, mysz odpycha. Przy ziemi już się tylko ląduje.
+        const wind = course[(body.tries.length * 6 + Math.floor(since / SKI.every)) % course.length]! * SKI.wind * (gear ? 0.85 : 1);
+        body.b += (wind - body.b) * SKI.turn;
+        body.a += (body.b + clamp(keys.aim, -1, 1) * SKI.reach - body.a) * SKI.lean;
+      }
       body.x += Math.abs(body.a);
       const metres = (style: number) => SKI.low + SKI.kick * body.v + SKI.calm * (1 - clamp(body.x / since)) + style;
       if (Math.abs(body.a) >= 1) {
@@ -431,41 +448,60 @@ const ski: Sport = {
   mark: total,
 };
 
-/** Trafianie w nuty: `n` to numer następnej. Oddaje jakość od 0 do 1, -1 za pomyłkę, a null, gdy nic się nie stało. */
-function beat(turn: Turn, at: number | undefined, side: Side, window: number, free: number): number | null {
-  const { body, t } = turn;
-  const key = pressed(turn);
-  if (key) {
-    body.side = key.side;
+/**
+ * Trafianie w nuty: `n` to numer następnej, a w `course` są pary: tick i kierunek z `WAY`. Oddaje jakość od 0 do 1, -1 za pomyłkę,
+ * -2, gdy nuta uciekła, a null, gdy nic się nie stało. Z `loose` ruch między nutami nic nie znaczy.
+ */
+function beat({ body, t, course }: Turn, key: number | null, window: number, free: number, loose = false): number | null {
+  const [at, way] = [course[body.n * 2], course[body.n * 2 + 1]];
+  const off = at === undefined ? Infinity : Math.abs(t - at);
+  if (key !== null && (off <= window || !loose)) {
     body.pressAt = t;
-    const off = at === undefined ? Infinity : Math.abs(t - at);
-    if (off > window || key.both || key.side !== side) {
-      if (off <= window) body.n++;
-      return -1;
-    }
-    body.n++;
-    return clamp(1 - Math.max(0, off - free) / (window - free + 4));
+    if (off <= window) body.n++;
+    return off <= window && key === way ? clamp(1 - Math.max(0, off - free) / (window - free + 4)) : -1;
   }
-  if (at !== undefined && t > at + window) body.n++;
-  return null;
+  if (at === undefined || t <= at + window) return null;
+  body.n++;
+  return -2;
 }
-/** Kolejne ruchy rąk: parzyste w lewo, nieparzyste w prawo. W `course` ich ticki. */
+/** Ręce na zmianę, a co kilka ruchów oddech. `b` liczy ruchy rąk, więc wiadomo, która jest teraz z przodu. */
 const swim: Sport = {
   limit: SWIM.limit,
-  lay() {
-    const beats: number[] = [];
-    for (let t = 30, gap: number = SWIM.beat; t < SWIM.limit; t += Math.round(gap), gap = Math.max(SWIM.end, gap - SWIM.shrink)) beats.push(t);
-    return beats;
+  lay(dice) {
+    const notes: number[] = [];
+    const wait = () => Math.round(span(dice, SWIM.breath.from, SWIM.breath.to));
+    let [arm, left]: [number, number] = [WAY.left, wait()];
+    for (let t = 30, gap: number = SWIM.beat; t < SWIM.limit; t += Math.round(gap), gap = Math.max(SWIM.end, gap - SWIM.shrink)) {
+      if (left-- > 0) {
+        notes.push(t, arm);
+        arm = arm === WAY.left ? WAY.right : WAY.left;
+      } else {
+        notes.push(t, WAY.up);
+        left = wait();
+      }
+    }
+    return notes;
   },
   step(turn) {
-    const { body, course, gear } = turn;
-    const q = beat(turn, course[body.n], body.n % 2 ? 1 : -1, SWIM.window * (gear ? RULES.gear.ease : 1), 3);
+    const { body, keys, course, gear } = turn;
+    const key = pressed(turn);
+    const breath = !key && keys.up;
+    if (breath) turn.emit({ type: 'press', player: turn.id, side: 0 });
+    const way = course[body.n * 2 + 1];
+    const before = body.n;
+    const hit = key ? (key.both ? 0 : key.side < 0 ? WAY.left : WAY.right) : breath && turn.t >= body.lock ? WAY.up : null;
+    const q = beat(turn, hit, SWIM.window * (gear ? RULES.gear.ease : 1), 3);
+    if (key) body.side = key.side;
+    if (body.n > before && way !== WAY.up) body.b++;
     if (q !== null && q >= 0) {
       body.v += SWIM.pull * (0.35 + 0.65 * q);
       good(turn, q);
-    } else if (q !== null) {
+    } else if (q === -1) {
       body.v *= SWIM.choke;
       slip(turn, 'splash');
+    } else if (q === -2 && way === WAY.up) {
+      body.v *= SWIM.gulp;
+      slip(turn, 'gulp');
     }
     body.v *= SWIM.fade;
     body.x += body.v;
@@ -481,12 +517,11 @@ const dive: Sport = {
   step(turn) {
     const { body, t, keys, gear } = turn;
     const since = t - body.since;
-    if (pressed(turn)) body.pressAt = t;
     if (body.stage === 0 && since >= DIVE.stand) {
       Object.assign(body, { a: 0, v: DIVE.open });
       go(turn, 1);
     } else if (body.stage === 1) {
-      const tuck = keys.holdLeft || keys.holdRight;
+      const tuck = keys.holdDown;
       body.v += ((tuck ? DIVE.tuck : DIVE.open) - body.v) * DIVE.turn;
       body.a += body.v;
       if (since >= DIVE.fall) {
@@ -504,33 +539,36 @@ const dive: Sport = {
   mark: total,
 };
 
-/** W `course` pary: tick i strona. `x` to suma punktów za nuty. */
+/** W `course` pary jak w pływaniu. `x` to suma punktów za nuty, a `b` ostatnie machnięcie. Układ nie wychodzi poza kartkę, więc ręka zawsze wraca tam, skąd zaczęła. */
 const ribbon: Sport = {
   limit: RIBBON.limit,
   lay(dice) {
     const notes: number[] = [];
-    let side: Side = nextRandom(dice) < 0.5 ? -1 : 1;
+    let [x, y, last]: [number, number, number] = [0, 0, 0];
     for (let t: number = RIBBON.lead; t < RIBBON.limit - 90; ) {
-      const gap = t < RIBBON.limit * 0.5 ? RIBBON.beat : RIBBON.quick;
-      const roll = nextRandom(dice);
-      // Takt to cztery nuty: równo, z przerwą albo z dwoma szybkimi na środku.
-      const steps = roll < 0.45 ? [1, 1, 1, 1] : roll < 0.7 ? [1, 2, 1, 1] : [1, 0.5, 0.5, 2];
-      for (const step of steps) {
-        notes.push(Math.round(t), side);
-        t += step * gap;
-        // Szybkie nuty idą na zmianę, bo jednym palcem nikt nie zdąży.
-        if (step < 1 || nextRandom(dice) < 0.62) side = side < 0 ? 1 : -1;
-      }
+      const ways = [WAY.left, WAY.right, WAY.up, WAY.down].filter((way) => way !== last && (way === WAY.left ? x > -1 : way === WAY.right ? x < 1 : way === WAY.up ? y < 1 : y > -1));
+      const way = ways[Math.min(ways.length - 1, Math.floor(nextRandom(dice) * ways.length))]!;
+      x += Number(way === WAY.right) - Number(way === WAY.left);
+      y += Number(way === WAY.up) - Number(way === WAY.down);
+      last = way;
+      notes.push(Math.round(t), way);
+      t += (t < RIBBON.limit * 0.5 ? RIBBON.beat : RIBBON.quick) * (nextRandom(dice) < 0.2 ? 2 : 1);
     }
     return notes;
   },
   step(turn) {
-    const { body, t, course, gear } = turn;
-    const q = beat(turn, course[body.n * 2], (course[body.n * 2 + 1] ?? 0) as Side, RIBBON.window * (gear ? RULES.gear.ease : 1), RIBBON.free);
+    const { body, t, keys, id, course, gear, emit } = turn;
+    const swung = keys.act && keys.spot > 0;
+    if (swung) emit({ type: 'press', player: id, side: keys.spot === WAY.left ? -1 : keys.spot === WAY.right ? 1 : 0 });
+    const q = beat(turn, swung && t >= body.lock ? keys.spot : null, RIBBON.window * (gear ? RULES.gear.ease : 1), RIBBON.free, true);
+    if (q !== null && q > -2) {
+      body.b = keys.spot;
+      body.side = keys.spot === WAY.left ? -1 : keys.spot === WAY.right ? 1 : 0;
+    }
     if (q !== null && q >= 0) {
       body.x += q;
       good(turn, q);
-    } else if (q !== null) {
+    } else if (q === -1) {
       body.x = Math.max(0, body.x - RIBBON.wrong);
       slip(turn, 'tangle', 8);
     }
@@ -540,47 +578,54 @@ const ribbon: Sport = {
   mark: (body) => ({ rank: body.a, value: body.a, ok: true }),
 };
 
-/** W `course` pary: tick sygnału i strona, a zero to zmyłka. `n` to następny sygnał, `x` punkty, `a` najszybsze pchnięcia. */
+/** W `course` trójki: tick, miejsce kukły i miejsce szeregowego, a -1 to nikogo. `n` to następny sygnał, `x` punkty, `a` najszybsze cięcia. */
 const fence: Sport = {
   limit: FENCE.limit,
   lay(dice) {
-    const kinds: Side[] = Array.from({ length: FENCE.bouts + FENCE.fakes }, (_, i) => (i < FENCE.fakes ? 0 : nextRandom(dice) < 0.5 ? -1 : 1));
+    const many = FENCE.spots.length;
+    const kinds: number[] = Array.from({ length: FENCE.bouts + FENCE.fakes }, (_, i) => (i < FENCE.fakes ? 0 : i < FENCE.fakes + FENCE.mixed ? 2 : 1));
     for (let i = kinds.length - 1; i > 0; i--) {
       const j = Math.min(i, Math.floor(nextRandom(dice) * (i + 1)));
       [kinds[i], kinds[j]] = [kinds[j]!, kinds[i]!];
     }
-    let t = 20;
-    return kinds.flatMap((kind) => [Math.round((t += span(dice, FENCE.gap.from, FENCE.gap.to) * 0.85)), kind]);
+    let [t, last] = [20, -1];
+    return kinds.flatMap((kind) => {
+      // Nigdy dwa razy z rzędu w tym samym miejscu, a szeregowy staje gdzie indziej niż kukła.
+      const spot = (last + 1 + Math.min(many - 2, Math.floor(nextRandom(dice) * (many - 1)))) % many;
+      const other = (spot + 1 + Math.min(many - 2, Math.floor(nextRandom(dice) * (many - 1)))) % many;
+      last = spot;
+      return [Math.round((t += span(dice, FENCE.gap.from, FENCE.gap.to))), kind ? spot : -1, kind === 1 ? -1 : kind ? other : spot];
+    });
   },
   step(turn) {
-    const { body, t, course } = turn;
-    const [at, side] = [course[body.n * 2], course[body.n * 2 + 1]];
-    const key = pressed(turn);
-    if (key) {
-      body.side = key.side;
-      body.pressAt = t;
+    const { body, t, keys, course } = turn;
+    const [at, dummy, white] = [course[body.n * 3], course[body.n * 3 + 1], course[body.n * 3 + 2]];
+    if (acted(turn)) {
+      const { spot } = keys;
       const quick = at === undefined ? -1 : t - at;
-      if (quick < 0) {
-        // Machanie przed sygnałem: kłuje powietrze i chwilę się zbiera.
+      body.pressAt = t;
+      body.side = ((FENCE.spots[spot]?.[0] ?? 1) < 0 ? -1 : 1) as Side;
+      if (quick < 0 || spot < 0 || (spot !== dummy && spot !== white)) {
+        // Cięcie w powietrze: chwilę się zbiera.
         body.x -= 1;
-        slip(turn, 'early', FENCE.lock);
+        slip(turn, 'miss', FENCE.lock);
       } else {
         body.n++;
-        if (key.side === side) {
+        if (spot === dummy) {
           const q = clamp(1 - Math.max(0, quick - FENCE.human) / (FENCE.window - FENCE.human));
           body.x += 1 + 9 * q;
           body.b = quick;
           good(turn, q);
         } else {
           body.x -= FENCE.wrong;
-          slip(turn, 'hit');
+          slip(turn, 'white');
         }
       }
     } else if (at !== undefined && t > at + FENCE.window) {
       body.n++;
-      if (side) slip(turn, 'hit');
+      if (dummy! >= 0) slip(turn, 'hit');
     }
-    if (body.n * 2 >= course.length && t > course.at(-2)! + FENCE.window + 20) finish(turn);
+    if (body.n * 3 >= course.length && t > course.at(-3)! + FENCE.window + 20) finish(turn);
   },
   mark: (body) => ({ rank: body.x + body.a * FENCE.touch, value: Math.max(0, body.x + body.a * FENCE.touch), ok: true }),
 };

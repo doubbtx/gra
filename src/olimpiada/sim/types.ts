@@ -1,7 +1,25 @@
 import type { SportKey } from '../data/rules.ts';
 
-/** Dwa klawisze: naciśnięcia i to, czy są teraz wciśnięte. */
-export type Input = { left: boolean; right: boolean; holdLeft: boolean; holdRight: boolean };
+/** Wszystko, czym się gra. Każdy sport patrzy tylko na swoje. */
+export type Input = {
+  /** Naciśnięcia A, D i W. */
+  left: boolean;
+  right: boolean;
+  up: boolean;
+  /** Spacja albo kliknięcie, a we wstążce machnięcie myszą. */
+  act: boolean;
+  /** Przerzutka w dół i w górę. */
+  lower: boolean;
+  higher: boolean;
+  /** Trzymane W, S i spacja albo przycisk myszy. */
+  holdUp: boolean;
+  holdDown: boolean;
+  hold: boolean;
+  /** Czego dotyczy `act`: numer miejsca w szermierce (-1 to nic) albo kierunek machnięcia z `WAY`. */
+  spot: number;
+  /** Mysz: w kotle kąt wokół zawodnika od 0 do 1, a w locie na nartach wychylenie od -1 do 1. */
+  aim: number;
+};
 export type Side = -1 | 0 | 1;
 
 /** Zawodnik w jednym sporcie. Co znaczą `x`, `v`, `a` i `b`, zależy od sportu i jest opisane w `sports.ts`. */
@@ -22,7 +40,7 @@ export type Body = {
   lock: number;
   /** Jak dobry był ostatni ruch, od 0 do 1. */
   q: number;
-  /** Licznik sportu: kartki, drążki, następna nuta. */
+  /** Licznik sportu: kartki, drążki, następna nuta, bieg w rowerze. */
   n: number;
   tries: number[];
   /** Kiedy skończył. Zero, gdy jeszcze nie. */
@@ -44,7 +62,7 @@ export type Player = {
 /** `rank` służy do porównania, im wyżej, tym lepiej. `value` pokazujemy. `ok` jest fałszem, gdy ktoś nie skończył. */
 export type Mark = { rank: number; value: number; ok: boolean };
 
-export type Slip = 'trip' | 'card' | 'rail' | 'chain' | 'bad' | 'cage' | 'drop' | 'crash' | 'flop' | 'splash' | 'tangle' | 'hit' | 'early';
+export type Slip = 'trip' | 'card' | 'rail' | 'chain' | 'bad' | 'cage' | 'drop' | 'crash' | 'flop' | 'splash' | 'tangle' | 'hit' | 'early' | 'gulp' | 'miss' | 'white' | 'blunt' | 'dig';
 export type GameEvent =
   | { type: 'round'; round: number; sport: SportKey }
   | { type: 'ready' }

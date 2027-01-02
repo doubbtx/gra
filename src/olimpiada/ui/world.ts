@@ -8,9 +8,9 @@ import { horizon, skyOf } from '../../ui/horizon.ts';
 import { bake, put, tube } from '../../ui/kit.ts';
 import { Quality } from '../../ui/quality.ts';
 import { FIELD, HILL, INDOOR, LANE, LOOK, PIT, TOWER } from '../data/look.ts';
-import { BIKE, DIVE, FENCE, HAMMER, HORSE, SKI, type SportKey, SWIM, VAULT, WALK } from '../data/rules.ts';
+import { BIKE, DIVE, FENCE, HAMMER, HORSE, SKI, type SportKey, SWIM, VAULT, WALK, WAY } from '../data/rules.ts';
 import { clockOf, sportOf } from '../sim/olimpiada.ts';
-import { judgeIn } from '../sim/sports.ts';
+import { judgeOf } from '../sim/sports.ts';
 import type { Body, GameEvent, OlimpiadaState, Player } from '../sim/types.ts';
 import { bendPole, CHAIN, giveMedal, GRIP, type Hold, holdProp, POLE, suit, type Suit, trailRibbon } from './costumes.ts';
 import { bikePose, divePose, faceOf, fencePose, fenceWay, type Look as Face, hammerPose, hammerSpin, HANG, horsePose, liftPose, lostPose, medalPose, type Move, ribbonPose, ribbonWay, skiPose, sprintPose, swimPose, vaultPose, walkPose } from './poses.ts';
@@ -34,7 +34,9 @@ type Man = {
   splashed: number;
   /** Gdzie naprawdę jest teraz na obrazku. */
   at: THREE.Vector3;
+  /** Kukły i szeregowi: po dwóch na zmianę, a pod każdym kij, na którym wyjeżdża. */
   dummies: THREE.Group[];
+  poles: THREE.Mesh[];
   mark: THREE.Group;
 };
 
@@ -77,6 +79,11 @@ export class World {
   private readonly judge = judgeModel();
   private readonly rails: THREE.InstancedMesh;
   private readonly sand: THREE.BufferGeometry;
+  private readonly stick = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1, 8).translate(0, 0.5, 0), new THREE.MeshLambertMaterial({ color: LOOK.steelDark }));
+  /** Gdzie na obrazku są teraz własne kukły i szeregowi. */
+  /** Pokaz przed konkurencją: rysuje się to, a nie prawdziwy stan. */
+  private demo: OlimpiadaState | null = null;
+  private marks: { spot: number; x: number; y: number; r: number }[] = [];
   private place: { key: string; set: Scenery } | null = null;
   private men: Man[] = [];
   private seats: ReturnType<typeof seatsOf> = [];
@@ -85,7 +92,7 @@ export class World {
   private cheer = 0;
   private quake = 0;
   private gaze = { at: new THREE.Vector3(), fresh: true };
-  private size = { width: 1, height: 1 };
+  size = { width: 1, height: 1 };
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -126,7 +133,7 @@ export class World {
       mark.scale.setScalar(1.8);
       mark.visible = false;
       this.scene.add(figure.root, mark);
-      return { figure, general, worn: null, medal: null, lane: id === this.me ? 0 : lane++, gait: id * 0.37, tuck: 0, rails: new Set(), splashed: -1, at: new THREE.Vector3(), dummies: [], mark };
+      return { figure, general, worn: null, medal: null, lane: id === this.me ? 0 : lane++, gait: id * 0.37, tuck: 0, rails: new Set(), splashed: -1, at: new THREE.Vector3(), dummies: [], poles: [], mark };
     });
     this.dressed = '';
     this.gaze.fresh = true;
@@ -138,8 +145,8 @@ export class World {
     man.medal?.off();
     man.worn?.prop?.removeFromParent();
     man.worn?.off();
-    for (const one of man.dummies) one.removeFromParent();
-    Object.assign(man, { medal: null, worn: null, dummies: [] });
+    for (const one of [...man.dummies, ...man.poles]) one.removeFromParent();
+    Object.assign(man, { medal: null, worn: null, dummies: [], poles: [] });
     if (whole) this.scene.remove(man.figure.root, man.mark);
   }
 
@@ -158,7 +165,8 @@ export class World {
       man.mark.visible = false;
       if (sport === 'fence') {
         man.dummies = [dummyModel(), dummyModel(), privateModel(-1), privateModel(1)];
-        this.scene.add(...man.dummies);
+        man.poles = man.dummies.map(() => new THREE.Mesh(this.stick.geometry, this.stick.material));
+        this.scene.add(...man.dummies, ...man.poles);
       }
     });
     if (this.place) this.scene.remove(this.place.set.root);
@@ -189,7 +197,7 @@ export class World {
       const sport = sportOf(state);
       if (e.type === 'slip') {
         if (e.why === 'rail') man.rails.add(state.players[e.player]!.body.n - 1);
-        if (e.why === 'trip' || e.why === 'chain' || e.why === 'rail') bits.burst(W.copy(man.at).setY(man.at.y + 0.15), own ? 12 : 5, 2, LOOK.dust, { from: 0.13, to: 0.02, life: 0.5, up: 0.6 });
+        if (e.why === 'trip' || e.why === 'dig' || e.why === 'chain' || e.why === 'rail') bits.burst(W.copy(man.at).setY(man.at.y + 0.15), own ? 12 : 5, 2, LOOK.dust, { from: 0.13, to: 0.02, life: 0.5, up: 0.6 });
         if (e.why === 'drop') {
           bits.burst(W.copy(man.at).setY(man.at.y + 0.15), own ? 26 : 9, 3, LOOK.dust, { from: 0.16, to: 0.03, life: 0.6, up: 0.5 });
           if (own) this.quake = 1;
@@ -197,7 +205,7 @@ export class World {
         if (e.why === 'crash') bits.burst(W.copy(man.at), own ? 40 : 12, 4, LOOK.snowdust, { from: 0.25, to: 0.04, life: 0.9, up: 0.9 });
         if (e.why === 'splash') bits.burst(W.copy(man.at).setY(0.1), own ? 14 : 5, 2.4, LOOK.splash, { from: 0.1, to: 0.02, life: 0.5, up: 1.2 });
       }
-      if (e.type === 'good' && sport === 'fence') bits.burst(W.copy(man.at).add(V.set(state.players[e.player]!.body.side * 1.15, 1.2, 0.5)), own ? 20 : 6, 3, [LOOK.straw, LOOK.strawDark, LOOK.gold], { from: 0.07, to: 0.02, life: 0.7, up: 1 });
+      if (e.type === 'good' && sport === 'fence') bits.burst(own ? this.spotOf(state, e.player) : W.copy(man.at).add(V.set(state.players[e.player]!.body.side * 1.15, 1.2, 0.5)), own ? 20 : 6, 3, [LOOK.straw, LOOK.strawDark, LOOK.gold], { from: 0.07, to: 0.02, life: 0.7, up: 1 });
       if (e.type === 'good' && sport === 'swim') bits.burst(W.copy(man.at).add(V.set(0.9, 0.1, 0)).setY(0.1), own ? 6 : 2, 1.6, LOOK.splash, { from: 0.08, to: 0.02, life: 0.4, up: 1.1 });
       if (e.type === 'try' && sport === 'hammer') {
         const x = e.value > 0 ? thrownTo(e.value) : -2.1;
@@ -221,9 +229,49 @@ export class World {
     return this.project(V.copy(man.at).setY(man.at.y + 2.55 * man.figure.root.scale.y));
   }
 
-  render({ state, alpha, time, dt, eye }: Look<OlimpiadaState>): void {
+  /** Zaczyna albo kończy pokaz. */
+  stage(demo: OlimpiadaState | null): void {
+    if (!demo !== !this.demo) {
+      this.gaze.fresh = true;
+      for (const man of this.men) {
+        man.rails.clear();
+        man.splashed = -1;
+        man.mark.visible = false;
+      }
+    }
+    this.demo = demo;
+  }
+  /** Punkt na scenie obok zawodnika, na ekranie. */
+  over(id: number, x: number, y: number): Spot {
+    const seat = this.seats[id]!;
+    return this.project(V.set(seat.x + x, seat.y + y, seat.z + 0.55));
+  }
+
+  /** Środek własnego generała, czyli środek kółek w rzucie kotłem. */
+  belly(): Spot {
+    const man = this.men[this.me];
+    return man ? this.project(V.copy(man.at).setY(man.at.y + 1.05)) : { x: this.size.width / 2, y: this.size.height / 2, on: false };
+  }
+  targets(): readonly { spot: number; x: number; y: number; r: number }[] {
+    return this.marks;
+  }
+  /** Które miejsce kliknięto. Kto trafia między dwa, bierze bliższe, a obok wszystkiego jest -1. */
+  pick(x: number, y: number): number {
+    const near = this.marks.map(({ spot, r, ...at }) => ({ spot, off: Math.hypot(at.x - x, at.y - y) / r })).sort((a, b) => a.off - b.off)[0];
+    return near && near.off < 1.1 ? near.spot : -1;
+  }
+  /** Gdzie na scenie stoi ostatnia cięta kukła. */
+  private spotOf(state: OlimpiadaState, id: number): THREE.Vector3 {
+    const spot = state.course[(state.players[id]!.body.n - 1) * 3 + 1] ?? -1;
+    const [x, y] = FENCE.spots[spot] ?? [0, 0];
+    const seat = this.seats[id]!;
+    return W.set(seat.x + x, seat.y + y + 1, seat.z + 0.7);
+  }
+
+  render({ state: real, alpha, time, dt, eye }: Look<OlimpiadaState>): void {
     if (!this.men.length) return;
-    this.dress(state);
+    this.dress(real);
+    const state = this.demo ?? real;
     const sport = sportOf(state);
     const onStage = state.phase === 'dress' || state.phase === 'show' || state.phase === 'over' || ON_STAGE.has(sport);
     const t = state.phase === 'play' ? clockOf(state) + alpha : 0;
@@ -243,6 +291,7 @@ export class World {
     if (this.rails.visible) this.layRails(state);
     if (this.judge.root.visible) this.seatJudge(state, t, time);
     if (sport === 'fence') this.popDummies(state, t);
+    else if (this.marks.length) this.marks = [];
     this.men.forEach((man) => (man.mark.visible &&= sport === 'hammer'));
     if (this.place?.set.tape) this.place.set.tape.visible = !state.players.some((p) => p.body.done);
     this.wave(time, indoor);
@@ -265,7 +314,9 @@ export class World {
       const turn = -x * 0.045;
       return { x, y, z, yaw: turn, ...this.showOff(sport, s, id) };
     }
-    const shot = onStage ? { ...this.seats[id]!, ...this.onStage(sport, p.body, t, s, state.course) } : this.onTrack(sport, state, p.body, man, t, s, dt);
+    // W pokazie gra tylko własny generał. Reszta stoi na scenie, a poza nią jej nie ma.
+    if (this.demo && id !== this.me) return { ...this.seats[id]!, yaw: 0, ...this.showOff(sport, s, id), hidden: !onStage };
+    const shot = onStage ? { ...this.seats[id]!, ...this.onStage(sport, p.body, t, s) } : this.onTrack(sport, state, p.body, man, t, s, dt);
     return calm && shot.spin === undefined ? { ...shot } : shot;
   }
 
@@ -305,7 +356,7 @@ export class World {
     return { move: lostPose(since + id * 0.7, this.calm), face: faceOf({ sport: 'sprint', place: 0 }), x: sideways * (3.9 + spot * 1.75 + (row % 2) * 0.8), y: 0.02 + Math.max(0, row - 1) * 0, z: 0.9 - row * 1.7 - spot * 0.25, yaw: sideways * -0.3, gone: true };
   }
 
-  private onStage(sport: SportKey, body: Body, t: number, s: number, course: readonly number[]): Omit<Shot, 'x' | 'y' | 'z'> {
+  private onStage(sport: SportKey, body: Body, t: number, s: number): Omit<Shot, 'x' | 'y' | 'z'> {
     const { calm } = this;
     const since = t - body.since;
     if (sport === 'lift') {
@@ -319,10 +370,11 @@ export class World {
     if (sport === 'ribbon') {
       const tangled = body.slipAt > body.goodAt ? fresh(t, body.slipAt, 45) : 0;
       const ago = seconds(t - body.pressAt);
-      return { move: ribbonPose(body.side, ago, tangled, calm), hold: { way: ribbonWay(body.side, ago, tangled) }, tangled, face: faceOf({ sport, force: tangled }), yaw: 0 };
+      const tall = body.b === WAY.up ? 1 : body.b === WAY.down ? -1 : 0;
+      return { move: ribbonPose(body.side, ago, tangled, calm, tall), hold: { way: ribbonWay(body.side, ago, tangled, tall) }, tangled, face: faceOf({ sport, force: tangled }), yaw: 0 };
     }
-    // Szermierka: cięcie, oberwanie w durszlak albo garda. Lewy klawisz to lewa strona ekranu, czyli prawa ręka generała.
-    const hurt = body.slipAt >= body.pressAt - 1 && t - body.slipAt < 50 && !(body.slipAt === body.pressAt && course.length && t - body.slipAt < 12);
+    // Szermierka: cięcie, oberwanie w durszlak albo garda. Lewa strona ekranu to prawa ręka generała.
+    const hurt = body.slipAt > body.pressAt && t - body.slipAt < 50;
     if (hurt) return { move: fencePose('hit', seconds(t - body.slipAt), calm), hold: { way: fenceWay('hit', 0) }, face: faceOf({ sport, stage: 'hit', k: seconds(t - body.slipAt) }), yaw: 0 };
     const stage = body.side && t - body.pressAt < 36 ? (body.side < 0 ? 'right' : 'left') : 'guard';
     const ago = stage === 'guard' ? s : seconds(t - body.pressAt);
@@ -350,7 +402,9 @@ export class World {
       return { move: sprintPose(walk(2.7), clamp(v / 0.15), trip, calm), face: faceOf({ sport: 'sprint', force: trip }), x, y: 0.02, z, yaw: TURNED };
     }
     if (sport === 'horse') {
-      const air = body.stage ? clamp(since / HORSE.hops[body.stage - 1]!) : -1;
+      // Długi skok zaczyna się jak krótki, a potem leci dalej, więc droga w powietrzu jest z dwóch kawałków.
+      const turn = HORSE.swap / HORSE.hops[0]!;
+      const air = !body.stage ? -1 : body.stage === 1 ? clamp(since / HORSE.hops[0]!) : clamp(turn + ((1 - turn) * (since - HORSE.swap)) / (HORSE.hops[1]! - HORSE.swap));
       const hit = bump(t, body.slipAt, 26);
       return { move: horsePose(walk(2.3), air, hit, calm), face: faceOf({ sport, force: hit }), x: body.x + glide, y: 0.02, z, yaw: FRONT - 0.3 };
     }
@@ -361,16 +415,20 @@ export class World {
       return { move: bikePose(man.gait, clamp(v / 0.2), calm), hold: { turn: man.gait }, face: off ? faceOf({ sport: 'sprint', force: 1 }) : faceOf({ sport }), x, y: roadAt(state.course, x) + 0.02, z, yaw: FRONT - 0.34, spin: -Math.atan(roadSlope(state.course, x)) };
     }
     if (sport === 'swim') {
-      man.gait += (body.n / 2 + clamp((t - body.pressAt) / 30) * 0.35 - man.gait) * (1 - Math.exp(-dt * 9));
+      man.gait += (body.b / 2 + clamp((t - body.pressAt) / 30) * 0.35 - man.gait) * (1 - Math.exp(-dt * 9));
       const bad = body.slipAt > body.goodAt ? fresh(t, body.slipAt, 34) : 0;
-      return { move: swimPose(play ? man.gait : s * 0.25, bad, calm), face: faceOf({ sport, force: bad }), x: Math.min(SWIM.length + 0.2, body.x + glide), y: -0.98 + (calm ? 0 : Math.sin(s * 2.1) * 0.04), z, yaw: FRONT - 0.22 };
+      // Oddech: przewraca się na bok i wystawia głowę.
+      const inhaled = play && body.n > 0 && state.course[(body.n - 1) * 2 + 1] === WAY.up && !bad ? bump(t, body.goodAt, 30) : 0;
+      const pose = swimPose(play ? man.gait : s * 0.25, bad, calm);
+      return { move: { ...pose, roll: pose.roll + (calm ? 0 : 0.75 * inhaled), up: pose.up + 0.2 * inhaled }, face: faceOf({ sport, force: bad }), x: Math.min(SWIM.length + 0.2, body.x + glide), y: -0.98 + (calm ? 0 : Math.sin(s * 2.1) * 0.04), z, yaw: FRONT - 0.22 };
     }
     if (sport === 'dive') return this.diver(body, man, t, z, play);
     if (sport === 'hammer') {
       const turn = body.a * TAU;
       const thrown = body.stage ? seconds(since) : -1;
+      const force = clamp(Math.abs(body.v) / HAMMER.fast);
       if (body.stage === 2 && since > 20) return { move: STILL, x: 0, y: 0.05, z, yaw: FRONT - 0.5, gone: since < 24, face: {} };
-      return { move: hammerPose(clamp(body.v / HAMMER.fast), thrown, calm), face: faceOf({ sport, force: body.stage ? 0 : clamp(body.v / HAMMER.fast) }), x: 0, y: 0.05, z, yaw: FRONT + turn + (play && !body.stage ? body.v * TAU * (t - Math.floor(t)) : 0) + (body.stage ? hammerSpin(thrown) : 0), gone: body.stage > 0 };
+      return { move: hammerPose(force, thrown, calm), face: faceOf({ sport, force: body.stage ? 0 : force }), x: 0, y: 0.05, z, yaw: FRONT + turn + (play && !body.stage ? body.v * TAU * (t - Math.floor(t)) : 0) + (body.stage ? hammerSpin(thrown) : 0), gone: body.stage > 0 };
     }
     if (sport === 'vault') return this.vaulter(body, man, t, z, dt);
     return this.skier(body, t, z, play);
@@ -543,9 +601,9 @@ export class World {
   /** Sędzia od chodu jedzie na krześle obok kamery i czyta. Gazeta opada, zanim spojrzy. */
   private seatJudge(state: OlimpiadaState, t: number, time: number): void {
     const { root, paper, whistle } = this.judge;
-    const left = judgeIn(state.course, t);
+    const { left, warn } = judgeOf(state.course, t);
     const looks = left <= 0;
-    const down = looks ? 1 : ease(1 - left / WALK.warn);
+    const down = looks ? 1 : ease(1 - left / warn);
     // Siedzi po stronie kamery, duży i z prawej, bo to na niego trzeba patrzeć.
     root.position.set(this.camera.position.x + 1.35, 0, 1.9);
     root.rotation.y = -0.75;
@@ -558,29 +616,43 @@ export class World {
 
   private popDummies(state: OlimpiadaState, t: number): void {
     const play = state.phase === 'play' && sportOf(state) === 'fence';
+    const { course } = state;
+    this.marks = [];
     this.men.forEach((man, id) => {
-      const { n, pressAt, side } = state.players[id]!.body;
-      const up = [0, 0, 0, 0];
-      const tip = [0, 0];
-      if (play) {
-        for (let i = Math.max(0, n - 1); i <= n && i * 2 < state.course.length; i++) {
-          const [at, way] = [state.course[i * 2]!, state.course[i * 2 + 1]!];
-          if (t < at || t > at + FENCE.window + 16) continue;
-          const slot = way ? (way < 0 ? 0 : 1) : 2 + (i % 2);
-          // Kto już odpowiedział, temu kukła chowa się od razu, a trafiona jeszcze się przewraca.
-          const ended = i < n ? Math.min(at + FENCE.window, pressAt >= at ? pressAt : at + FENCE.window) : Infinity;
-          const rise = ease((t - at + 1) / 4) * (1 - ease((t - ended - 6) / 10));
-          up[slot] = Math.max(up[slot]!, rise);
-          if (way && side === way && pressAt >= at && t >= ended) tip[slot] = ease((t - ended) / 8);
-        }
-      }
+      const { n, pressAt, goodAt, done } = state.players[id]!.body;
+      const own = id === this.me;
       const { x, y, z, size } = this.seats[id]!;
       man.dummies.forEach((one, slot) => {
-        const s = slot % 2 ? 1 : -1;
-        one.visible = up[slot]! > 0.01;
-        one.position.set(x + s * 1.22 * size, y - 2.3 * size * (1 - up[slot]!), z + 0.55);
-        one.rotation.set(0, -s * 0.25, slot < 2 ? -s * 1.1 * tip[slot]! : 0);
-        one.scale.setScalar(size);
+        one.visible = man.poles[slot]!.visible = false;
+        // Białe flagi reszty tylko by myliły.
+        if (!play || done || (!own && (slot > 1 || this.demo))) return;
+        // Ten i poprzedni sygnał: poprzednia kukła jeszcze się chowa.
+        for (let i = Math.max(0, n - 1); i <= n && i * 3 < course.length; i++) {
+          const spot = course[i * 3 + (slot < 2 ? 1 : 2)]!;
+          const at = course[i * 3]!;
+          if (spot < 0 || slot % 2 !== i % 2 || t < at || t > at + FENCE.window + 16) continue;
+          // Kto już odpowiedział, temu chowa się od razu, a trafiona kukła jeszcze się przewraca.
+          const ended = i < n ? Math.min(at + FENCE.window, pressAt >= at ? pressAt : at + FENCE.window) : Infinity;
+          const up = ease((t - at + 1) / 5) * (1 - ease((t - ended - 6) / 10));
+          if (up <= 0.01) continue;
+          const [dx, dy] = FENCE.spots[spot]!;
+          const s = dx < 0 ? -1 : 1;
+          // U reszty wszystko dzieje się z boku, żeby scena nie zarosła kukłami.
+          const high = own ? dy : 0;
+          const tip = slot < 2 && goodAt >= at && t >= ended ? ease((t - ended) / 8) : 0;
+          one.visible = true;
+          one.position.set(x + (own ? dx : s * 1.22 * size), y + high - (2.3 * size + high) * (1 - up), z + 0.55);
+          one.rotation.set(0, -s * 0.25, -s * 1.1 * tip);
+          one.scale.setScalar(size * (own ? 0.86 : 1));
+          const pole = man.poles[slot]!;
+          pole.visible = high > 0 && one.position.y > y;
+          pole.position.set(one.position.x, y - 0.05, one.position.z);
+          pole.scale.set(1, Math.max(0.01, one.position.y - y + 0.1), 1);
+          if (!own || ended < Infinity || up < 0.35) continue;
+          const middle = this.project(V.copy(one.position).setY(one.position.y + 1));
+          const edge = this.project(W.copy(one.position).add(V.set(0.72, 1, 0)));
+          this.marks.push({ spot, x: middle.x, y: middle.y, r: Math.max(42, edge.x - middle.x) });
+        }
       });
     });
   }
@@ -620,6 +692,10 @@ export class World {
       } else if (show) {
         target.set(-1.4, 1.5, 0);
         from.set(-1.4, 2.5, 9.7);
+      } else if (sport === 'fence') {
+        // Bliżej, bo klika się w to, co wyskakuje wokół własnego generała.
+        target.set(-0.55, 1.6, 0);
+        from.set(-0.55, 2.5, 9);
       } else {
         // Z lewej jest tabela, więc scena przesuwa się w prawo.
         target.set(-1.1, many > 11 ? 1.4 : 0.95, 0);

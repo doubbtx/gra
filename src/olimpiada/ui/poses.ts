@@ -271,13 +271,16 @@ const SWEEP = 0.16;
 /** Gdzie jest ręka: od -1 do 1. Zaczyna po przeciwnej stronie, mija środek i zostaje z boku. */
 const sweep = (side: number, since: number) => (side ? side * (-1 + 2 * (1 - (1 - clamp(since / SWEEP)) ** 3)) * (1 - 0.75 * span(since, 0.35, 1.1)) : 0);
 /** Dokąd celuje kijek ze wstążką, w układzie generała. */
-export function ribbonWay(side: -1 | 0 | 1, since: number, tangled = 0): Spot {
+export function ribbonWay(side: -1 | 0 | 1, since: number, tangled = 0, tall: -1 | 0 | 1 = 0): Spot {
   const at = sweep(side, since);
-  return [at * 0.9, mix(0.8 - 0.35 * Math.abs(at), -0.2, tangled), 0.55];
+  return [at * 0.9, mix(tall ? 0.3 + 0.8 * sweep(tall, since) : 0.8 - 0.35 * Math.abs(at), -0.2, tangled), 0.55];
 }
-/** Wstążka. `side` to strona ostatniego machnięcia: -1, 1 albo 0. `since` to sekundy od niego. `tangled` od 0 do 1: zaplątał się. */
-export function ribbonPose(side: -1 | 0 | 1, since: number, tangled = 0, calm = false): Move {
+/** Wstążka. `side` to strona ostatniego machnięcia: -1, 1 albo 0, a `tall` to samo w dół i w górę. `since` to sekundy od niego. `tangled` od 0 do 1: zaplątał się. */
+export function ribbonPose(side: -1 | 0 | 1, since: number, tangled = 0, calm = false, tall: -1 | 0 | 1 = 0): Move {
   const at = sweep(side, since);
+  // W górę wspina się na palce, a w dół przysiada.
+  const rise = sweep(tall, since) * (1 - clamp(tangled));
+  const dip = 0.16 * Math.max(0, -rise);
   const t = clamp(tangled);
   const sway = calm ? 0 : Math.sin(since * 2.4) * 0.05 * (1 - t);
   const free = 1 - t;
@@ -286,10 +289,10 @@ export function ribbonPose(side: -1 | 0 | 1, since: number, tangled = 0, calm = 
   const high = free * (side ? 0.45 + 0.55 * span(since, 0, 0.14) * (1 - span(since, 0.7, 1.3)) : 0.45);
   const hop = calm ? 0 : t * Math.abs(Math.sin(since * 9)) * 0.06;
   return move({
-    hands: two([mix(-0.28 + at * 0.52, -0.5, t), mix(1.95 - 0.28 * Math.abs(at), 0.95, t), mix(0.42, 0.3, t)], [mix(0.92 - 0.15 * at, 0.5, t), mix(1.62 + 0.16 * at + sway, 0.95, t), mix(-0.1, 0.3, t)]),
-    body: { lean: 0.3 * high, twist: -at * 0.35 * free, roll: -at * 0.16 * free + sway, nod: -0.28 * high + 0.25 * t, turn: at * 0.3 * free, tilt: at * 0.24 * free, neck: 0.08 * free - 0.03 * t, sink: 0.02, squash: -0.03 * t },
-    legs: both((_, i) => (i === up && high > 0.02 ? { thigh: 1.25 * high, knee: 0.75 * high, ankle: 0.8 * high, out: 0.35 * high, wide: 0.06 * high } : foot(0.02, 0, 0, free * 0.45, -0.06 * t))),
-  }, hop);
+    hands: two([mix(-0.28 + at * 0.52, -0.5, t), mix(1.95 - 0.28 * Math.abs(at) + (tall ? 0.34 * rise - 0.3 : 0), 0.95, t), mix(0.42, 0.3, t)], [mix(0.92 - 0.15 * at, 0.5, t), mix(1.62 + 0.16 * at + sway, 0.95, t), mix(-0.1, 0.3, t)]),
+    body: { lean: 0.3 * high, twist: -at * 0.35 * free, roll: -at * 0.16 * free + sway, nod: -0.28 * high + 0.25 * t, turn: at * 0.3 * free, tilt: at * 0.24 * free, neck: 0.08 * free - 0.03 * t, sink: 0.02 + dip, squash: -0.03 * t },
+    legs: both((_, i) => (i === up && high > 0.02 ? { thigh: 1.25 * high, knee: 0.75 * high, ankle: 0.8 * high, out: 0.35 * high, wide: 0.06 * high } : foot(0.02 + dip, 0, 0, free * 0.45, -0.06 * t))),
+  }, hop + (calm ? 0 : 0.14 * Math.max(0, rise)));
 }
 
 /** Dokąd celuje szpada, w układzie generała. Cięcie mija czoło rywala łukiem. */

@@ -3,11 +3,13 @@ import type { OpenMinigame } from '../../game/minigame.ts';
 import { openShell } from '../../game/shell.ts';
 import { RULES, type SportKey } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { clockOf, isLast, placesOf, pointsOf, sportOf } from '../sim/olimpiada.ts';
+import { Streak } from '../sim/causes.ts';
+import { isLast, placesOf, pointsOf, sportOf } from '../sim/olimpiada.ts';
 import { OLIMPIADA } from '../sim/online.ts';
 import { PLAY } from '../sim/sports.ts';
 import type { GameEvent, Input, OlimpiadaState } from '../sim/types.ts';
 import { Hud, type Word } from './hud.ts';
+import { Demo } from './demo.ts';
 import { Keys } from './keys.ts';
 import { Sound } from './sound.ts';
 import css from './style.css?inline';
@@ -29,6 +31,12 @@ export const openOlimpiada: OpenMinigame = (stage) =>
       const world = new World(canvas);
       const controls = new Keys(canvas);
       const sound = new Sound();
+      controls.pick = (x, y) => {
+        const { left, top } = canvas.getBoundingClientRect();
+        return world.pick(x - left, y - top);
+      };
+      const demo = new Demo();
+      const streak = new Streak();
       let own: Hud | null = null;
       const hud = () => (own ??= new Hud(desk.panel().own));
       const word = (text: string, note: string, tone: Word['tone'], state: OlimpiadaState, long = 46) => void (hud().word = { text, note, tone, until: state.tick + long });
@@ -41,12 +49,7 @@ export const openOlimpiada: OpenMinigame = (stage) =>
           else if (PRAISED.has(sport) && !(sport === 'vault' && body.stage === 0)) word(TEXTS.quality(e.q), '', e.q > 0.85 ? 'top' : e.q > 0.5 ? 'good' : 'flat', state, 26);
         }
         if (e.type === 'touch') word(TEXTS.first(ms(body.b)), '+3', 'top', state, 60);
-        if (e.type === 'slip') {
-          if (e.why !== 'hit') return word(sport === 'fence' && e.why === 'early' ? TEXTS.slip.bad : TEXTS.slip[e.why], '', 'bad', state);
-          const side = state.course[(body.n - 1) * 2 + 1] ?? 0;
-          const swung = clockOf(state) - body.pressAt < 2;
-          word(!swung ? TEXTS.late : side ? TEXTS.wrong : TEXTS.white, '', 'bad', state);
-        }
+        if (e.type === 'slip') word(TEXTS.slip[e.why], '', 'bad', state);
         if (e.type === 'try') {
           const best = Math.max(...body.tries) <= e.value && body.tries.length > 1;
           word(TEXTS.sport[sport].value(e.value), sport === 'dive' && !e.value ? TEXTS.slip.flop : '', e.value <= 0 ? 'bad' : best ? 'top' : 'good', state, 75);
@@ -60,7 +63,11 @@ export const openOlimpiada: OpenMinigame = (stage) =>
         sound,
         opening: ['olimpiada'],
         input: () => controls.take(),
-        reset: () => own?.reset(),
+        reset() {
+          own?.reset();
+          streak.reset();
+          world.stage(null);
+        },
         onTick(events, state, human) {
           const panel = desk.panel();
           for (const e of events) {
@@ -68,6 +75,8 @@ export const openOlimpiada: OpenMinigame = (stage) =>
             if (e.type === 'ready') {
               panel.announce(TEXTS.ready, true);
               hud().word = null;
+              hud().tip = null;
+              streak.reset();
               if (!state.round) desk.say(SAYS[sportOf(state)]);
             }
             if (e.type === 'go') {
@@ -80,6 +89,10 @@ export const openOlimpiada: OpenMinigame = (stage) =>
             }
             if ('player' in e && e.player === human) tellOwn(e, state, human);
           }
+          const sport = sportOf(state);
+          const cause = streak.watch(sport, events, human, state.players[human]!.body, state.tick - state.phaseAt, state.course);
+          const text = cause && TEXTS.tips[sport]?.[cause];
+          if (text) hud().tip = { text, until: state.tick + 210 };
         },
         // Ostrzeżenie o końcu czasu ma sens tylko wtedy, gdy ktoś jeszcze walczy, a zostało kilka sekund.
         clock: (state) => (state.phase === 'play' && state.phaseEndsAt - state.tick <= 300 ? { left: state.phaseEndsAt - state.tick, whole: 480 } : null),
@@ -89,7 +102,16 @@ export const openOlimpiada: OpenMinigame = (stage) =>
           panel.time(state.phase === 'play' ? String(Math.ceil(left / 60)) : `${state.round + 1}/${RULES.rounds}`, state.phase === 'play' && left < 300);
           panel.score(placesOf(state), pointsOf(state), cast, human);
           if (state.phase === 'dress' || state.phase === 'show') panel.announce('');
-          hud().update(state, human, cast, world, controls.held);
+          controls.sport = sportOf(state);
+          const { left: x, top: y } = canvas.getBoundingClientRect();
+          const middle = world.belly();
+          Object.assign(controls.centre, { x: x + middle.x, y: y + middle.y });
+          const shown = demo.follow(state, human);
+          world.stage(shown);
+          if (!shown) return hud().update(state, human, cast, world, controls);
+          world.onEvents(demo.events, shown, human);
+          for (const e of demo.events) tellOwn(e, shown, human);
+          hud().update(shown, human, cast, world, demo, demo.cursor(world) ?? true);
         },
         results: (state) => ({
           points: pointsOf(state),

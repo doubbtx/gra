@@ -1,29 +1,48 @@
 import { GENERALS } from '../../data/generals.ts';
 import { plain } from '../../ui/plain.ts';
 import { BIKE, DIVE, HAMMER, HORSE, RIBBON, RULES, SKI, SPRINT, type SportKey, SWIM, VAULT, WALK } from '../data/rules.ts';
-import { TEXTS } from '../data/texts.ts';
+import { type KeyHint, type KeyName, TEXTS } from '../data/texts.ts';
 import { clockOf, sportOf, standing } from '../sim/olimpiada.ts';
-import { judgeIn, landAt, PLAY } from '../sim/sports.ts';
+import { judgeOf, landAt, PLAY } from '../sim/sports.ts';
 import type { Body, OlimpiadaState } from '../sim/types.ts';
+import type { Act, Pad } from './keys.ts';
 import type { World } from './world.ts';
 
 export type Word = { text: string; note: string; tone: 'good' | 'top' | 'bad' | 'flat'; until: number };
 type Zone = readonly [from: number, to: number, kind: 'good' | 'bad' | 'fine'];
-type Meter = { label: string; at: number; zones: readonly Zone[]; tone?: 'bad' | '' };
-type Note = { at: number; side: number; done: boolean };
+type Meter = { label: string; at: number; zones: readonly Zone[]; tone?: 'bad' | ''; /** Gdzie jest mysz. */ mouse?: number };
+type Note = { at: number; way: number };
 
 /** Długości wyścigów. Tam, gdzie się nie ściga, zamiast paska jest tabela. */
 const RACE: Partial<Record<SportKey, number>> = { sprint: SPRINT.length, walk: WALK.length, horse: HORSE.length, bike: BIKE.length, swim: SWIM.length };
 const TRIES: Partial<Record<SportKey, number>> = { vault: VAULT.tries, hammer: HAMMER.tries, ski: SKI.tries, dive: DIVE.tries };
-const METERS: ReadonlySet<SportKey> = new Set(['walk', 'bike', 'vault', 'lift', 'ski']);
+const METERS: ReadonlySet<SportKey> = new Set(['hammer', 'walk', 'bike', 'vault', 'lift', 'ski']);
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const ARROW = '<svg viewBox="0 0 24 24"><path d="M14.5 3 5 12l9.500 9v-5.500H20v-7h-5.500z"/></svg>';
-/** Ile pikseli na tick jadą strzałki z rytmem. We wstążce bywają gęściej, więc jadą szybciej. */
-const PACE = { swim: 3.4, ribbon: 4.5 };
+/** Ile pikseli na tick jadą strzałki z rytmem. */
+const PACE = { swim: 3.4, ribbon: 3.6 };
+const WAYS = ['', 'l', 'r', 'u', 'd'];
+/** Mysz i to, co się nią robi: klik, przechył na boki, kółka albo machnięcia. */
+const mouse = (kind: string): string => `<svg class="mouse ${kind}" viewBox="0 0 48 48"><g class="body"><rect x="15" y="9" width="18" height="29" rx="9"/><path class="button" d="M24 9v12H15v-3a9 9 0 0 1 9-9z"/><path class="line" d="M15 21h18M24 9v12"/></g>${{
+  click: '', tilt: '<path class="go" d="M11 18l-6 6 6 6M37 18l6 6-6 6"/>', circle: '<path class="go" d="M7 30a19 19 0 1 1 6 9M14 31l-7-2-2 7"/>', swipe: '<path class="go" d="M11 19l-6 5 6 5M37 19l6 5-6 5M19 6l5-5 5 5M19 42l5 5 5-5"/>',
+}[kind]}</svg>`;
+const CAPS: Record<KeyName, string> = { A: '<kbd>A</kbd>', D: '<kbd>D</kbd>', W: '<kbd>W</kbd>', S: '<kbd>S</kbd>', Q: '<kbd>Q</kbd>', E: '<kbd>E</kbd>', space: `<kbd>${TEXTS.space}</kbd>`, click: mouse('click'), tilt: mouse('tilt'), circle: mouse('circle'), swipe: mouse('swipe') };
+const ACTS: Partial<Record<KeyName, Act>> = { A: 'left', D: 'right', W: 'up', S: 'down', Q: 'lower', E: 'higher', space: 'act', click: 'act', circle: 'act' };
+const capsOf = (keys: readonly KeyHint[]): string => keys.map(({ key, text }) => `<div class="key" data-key="${key}">${CAPS[key]}<span>${text}</span></div>`).join('');
+/** Sporty, w których drugi krok zaczyna się po pierwszym, a nie obok niego. */
+const STAGED: ReadonlySet<SportKey> = new Set(['vault', 'hammer', 'lift', 'ski']);
+/** Czy ten klawisz coś teraz robi. Tam, gdzie gra zmienia się po drodze, reszta klawiszy przygasa. */
+function useful(sport: SportKey, key: KeyName, body: Body): boolean {
+  if (sport === 'lift') return (key === 'space') === !body.stage;
+  if (sport === 'vault') return body.stage ? key === 'space' && body.stage === 1 : key !== 'space' || body.x >= VAULT.runway - VAULT.zone;
+  return true;
+}
 
-/** Wszystko, co jest na obrazku, a nie jest stadionem: karta konkurencji, dwa klawisze, wskaźniki, pasek wyścigu i tabela. */
+/** Wszystko, co jest na obrazku, a nie jest stadionem: karta konkurencji, klawisze, wskaźniki, pasek wyścigu i tabela. */
 export class Hud {
   word: Word | null = null;
+  /** Podpowiedź dla kogoś, kto psuje ciągle to samo. */
+  tip: { text: string; until: number } | null = null;
   private readonly find: (name: string) => HTMLElement;
   private keys: Record<string, string> = {};
   /** Tabela odświeża się co kilka klatek, żeby dało się ją czytać. */
@@ -38,14 +57,17 @@ export class Hud {
       <div class="board"></div>
       <div class="ticket"></div>
       <div class="referee"></div>
-      <div class="bench"><div class="judge"></div><div class="desk">
-        <div class="key left"><b>${ARROW}</b><kbd>A</kbd><span></span></div>
+      <div class="aims"></div>
+      <svg class="cursor" viewBox="-4 -4 32 36"><circle r="3"/><path d="M0 0v24l6-6 4 9 5-2-4-9h8z"/></svg>
+      <div class="whirl"><svg viewBox="-150 -150 300 300"></svg></div>
+      <div class="bench"><div class="advice"></div><div class="judge"></div><div class="desk">
+        <div class="caps left"></div>
         <div class="tool">
-          <div class="meter"><small></small><div class="rail"><em></em><u></u></div></div>
+          <div class="meter"><small></small><div class="rail"><em></em><s></s><u></u></div></div>
           <div class="beat"><div class="lane"></div><div class="ring"></div></div>
           <div class="dial"><svg viewBox="-60 -60 120 120"></svg><small></small></div>
         </div>
-        <div class="key right"><b>${ARROW}</b><kbd>D</kbd><span></span></div>
+        <div class="caps right"></div>
       </div></div>`;
     this.find = (name) => root.querySelector<HTMLElement>(name)!;
   }
@@ -53,6 +75,7 @@ export class Hud {
   reset(): void {
     this.keys = {};
     this.word = null;
+    this.tip = null;
   }
   private fill(name: string, html: string): void {
     if (this.keys[name] === html) return;
@@ -60,7 +83,7 @@ export class Hud {
     this.find(name).innerHTML = html;
   }
 
-  update(state: OlimpiadaState, human: number, cast: readonly number[], world: World, held: { left: boolean; right: boolean }): void {
+  update(state: OlimpiadaState, human: number, cast: readonly number[], world: World, pad: Pad, demo: { x: number; y: number } | boolean = false): void {
     const sport = sportOf(state);
     const words = TEXTS.sport[sport];
     const me = state.players[human]!;
@@ -68,40 +91,67 @@ export class Hud {
     const play = state.phase === 'play' || state.phase === 'ready';
     const over = state.phase === 'over';
 
-    // Karta konkurencji, póki wszyscy się przebierają.
-    this.find('.ticket').hidden = state.phase !== 'dress';
-    if (state.phase === 'dress') {
-      const [left, right] = words.keys;
-      const same = left === right;
-      this.fill('.ticket', `<small>${state.round === RULES.rounds - 1 ? TEXTS.last : TEXTS.nth(state.round + 1, RULES.rounds)}</small><h2>${words.name}</h2><p>${words.how}</p><div>${same ? `<span><kbd>A</kbd><kbd>D</kbd> ${left}</span>` : `<span><kbd>A</kbd><kbd>←</kbd> ${left}</span><span><kbd>D</kbd><kbd>→</kbd> ${right}</span>`}</div>`);
+    // Karta konkurencji, póki wszyscy się przebierają, a w pokazie same kroki na górze.
+    this.find('.ticket').hidden = state.phase !== 'dress' && !demo;
+    this.find('.ticket').classList.toggle('demo', !!demo);
+    if (state.phase === 'dress' || demo) {
+      const now = demo && STAGED.has(sport) ? Math.min(1, me.body.stage) : -1;
+      const steps = words.steps.map((text, i) => `<li class="${i === now ? 'now' : ''}">${text}</li>`).join('');
+      this.fill('.ticket', `<small>${demo ? TEXTS.demo : state.round === RULES.rounds - 1 ? TEXTS.last : TEXTS.nth(state.round + 1, RULES.rounds)}</small><h2>${words.name}</h2><ol>${steps}</ol>`);
     }
 
     this.tags(state, human, cast, world, play);
-    this.track(state, human, cast, sport, play);
+    this.find('.tags').hidden ||= !!demo;
+    this.track(state, human, cast, sport, play && !demo);
     if (++this.slow % 5 === 0 || state.phase === 'show') this.board(state, human, cast, sport);
-    this.find('.board').hidden = !(state.phase === 'show' || (state.phase === 'play' && !RACE[sport])) || over;
+    this.find('.board').hidden = !(state.phase === 'show' || (state.phase === 'play' && !RACE[sport])) || over || !!demo;
     this.find('.board').classList.toggle('final', state.phase === 'show');
 
     const desk = this.find('.desk');
     desk.hidden = !play || me.body.done > 0;
     if (!desk.hidden) {
-      this.fill('.key.left span', words.keys[0]);
-      this.fill('.key.right span', words.keys[1]);
-      this.find('.key.left').classList.toggle('on', held.left);
-      this.find('.key.right').classList.toggle('on', held.right);
+      // Klawisze stoją tak jak na klawiaturze, a między nimi jest to, na co trzeba patrzeć.
+      const half = Math.ceil(words.keys.length / 2);
+      this.fill('.caps.left', capsOf(words.keys.slice(0, half)));
+      this.fill('.caps.right', capsOf(words.keys.slice(half)));
+      for (const el of desk.querySelectorAll<HTMLElement>('.key')) {
+        const key = el.dataset.key as KeyName;
+        el.classList.toggle('on', key === 'swipe' ? pad.swinging : !!ACTS[key] && pad.held[ACTS[key]]);
+        el.classList.toggle('idle', state.phase === 'play' && !useful(sport, key, me.body));
+      }
       const locked = state.phase === 'play' && t < me.body.lock;
       desk.classList.toggle('locked', locked);
-      this.tools(state, me.body, sport, t, me.gear);
+      this.tools(state, me.body, sport, t, me.gear, pad);
     }
+    this.whirl(state, me.body, sport, me.gear, world, pad);
+    const cursor = this.find('.cursor');
+    cursor.hidden = typeof demo !== 'object';
+    if (typeof demo === 'object') {
+      cursor.style.translate = `${Math.round(demo.x)}px ${Math.round(demo.y)}px`;
+      cursor.classList.toggle('on', pad.held.act && sport !== 'ribbon');
+    }
+    // Kółka na tym, co można kliknąć. Nie mówią, kto jest kim.
+    const aims = sport === 'fence' && state.phase === 'play' ? world.targets() : [];
+    this.find('.aims').hidden = !aims.length;
+    this.fill('.aims', aims.map(({ spot }) => `<i data-spot="${spot}"></i>`).join(''));
+    [...(this.find('.aims').children as HTMLCollectionOf<HTMLElement>)].forEach((el, i) => {
+      const { x, y, r } = aims[i]!;
+      el.style.cssText = `translate:calc(${Math.round(x)}px - 50%) calc(${Math.round(y)}px - 50%);width:${Math.round(r * 2)}px;height:${Math.round(r * 2)}px`;
+    });
 
     const referee = this.find('.referee');
     referee.hidden = !(sport === 'walk' && state.phase === 'play' && !me.body.done);
     if (!referee.hidden) {
-      const left = judgeIn(state.course, t);
-      const look = left <= 0 ? 'looks' : left <= WALK.warn ? 'soon' : 'away';
-      referee.className = `referee ${look}`;
+      const { left, warn } = judgeOf(state.course, t);
+      const look = left <= 0 ? 'looks' : left <= warn ? 'soon' : 'away';
+      referee.className = `referee ${look}${demo ? ' low' : ''}`;
       this.fill('.referee', TEXTS.judge[look]);
     }
+
+    const { tip } = this;
+    const told = tip && state.tick < tip.until && state.phase === 'play' && !demo;
+    this.find('.advice').hidden = !told;
+    if (told) this.fill('.advice', tip.text);
 
     const { word } = this;
     const on = word && state.tick < word.until && play;
@@ -156,16 +206,18 @@ export class Hud {
     }).join('')}</table>${!final && many ? `<footer>${TEXTS.tries} <b>${Array.from({ length: many }, (_, i) => { const v = state.players[human]!.body.tries[i]; return v === undefined ? '·' : TEXTS.sport[sport].value(v); }).join('</b><b>')}</b></footer>` : ''}`);
   }
 
-  private tools(state: OlimpiadaState, body: Body, sport: SportKey, t: number, gear: boolean): void {
-    const meter = state.phase === 'play' ? meterOf(state, body, sport, t, gear) : null;
+  private tools(state: OlimpiadaState, body: Body, sport: SportKey, t: number, gear: boolean, pad: Pad): void {
+    const meter = state.phase === 'play' ? meterOf(state, body, sport, t, gear, pad.aim) : null;
     // Miejsce na wskaźnik zostaje także wtedy, gdy na chwilę go nie ma, żeby klawisze nie skakały.
-    const round = sport === 'hammer' || sport === 'dive';
-    this.find('.meter').hidden = round || !METERS.has(sport);
+    const round = sport === 'dive';
+    this.find('.meter').hidden = !METERS.has(sport);
     this.find('.meter').classList.toggle('off', !meter);
     if (meter) {
       this.fill('.meter small', meter.label);
       this.fill('.rail em', meter.zones.map(([from, to, kind]) => `<i class="${kind}" style="left:${(100 * clamp(from)).toFixed(1)}%;right:${(100 * (1 - clamp(to))).toFixed(1)}%"></i>`).join(''));
       this.find('.rail u').style.left = `${(100 * clamp(meter.at)).toFixed(1)}%`;
+      this.find('.rail s').hidden = meter.mouse === undefined;
+      this.find('.rail s').style.left = `${(100 * clamp(meter.mouse ?? 0)).toFixed(1)}%`;
       this.find('.rail').className = `rail ${meter.tone ?? ''}`;
     }
 
@@ -173,10 +225,10 @@ export class Hud {
     this.find('.beat').hidden = !beat;
     if (beat) this.notes(state, body, sport, t);
 
-    const dial = state.phase === 'play' && ((sport === 'hammer' && body.stage === 0) || (sport === 'dive' && body.stage === 1));
+    const dial = state.phase === 'play' && round && body.stage === 1;
     this.find('.dial').hidden = !round;
     this.find('.dial').classList.toggle('off', !dial);
-    if (dial) this.dial(body, sport, t, gear);
+    if (dial) this.dial(body, t, gear);
   }
 
   private notes(state: OlimpiadaState, body: Body, sport: SportKey, t: number): void {
@@ -184,11 +236,11 @@ export class Hud {
     const list: Note[] = [];
     const ribbon = sport === 'ribbon';
     const pace = ribbon ? PACE.ribbon : PACE.swim;
-    for (let i = Math.max(0, body.n - 1); i < (ribbon ? course.length / 2 : course.length) && list.length < 12; i++) list.push({ at: ribbon ? course[i * 2]! : course[i]!, side: ribbon ? course[i * 2 + 1]! : i % 2 ? 1 : -1, done: i < body.n });
-    const key = list.filter(({ done }) => !done).map(({ at, side }) => `${at}:${side}`).join(' ');
+    for (let i = body.n; i < course.length / 2 && list.length < 12; i++) list.push({ at: course[i * 2]!, way: course[i * 2 + 1]! });
+    const key = list.map(({ at, way }) => `${at}:${way}`).join(' ');
     if (this.keys.notes !== key) {
       this.keys.notes = key;
-      this.find('.lane').innerHTML = list.filter(({ done }) => !done).map(({ at, side }) => `<i data-at="${at}" class="${side < 0 ? 'l' : 'r'}">${ARROW}</i>`).join('');
+      this.find('.lane').innerHTML = list.map(({ at, way }) => `<i data-at="${at}" class="${WAYS[way]}">${ARROW}</i>`).join('');
     }
     for (const el of this.find('.lane').children as HTMLCollectionOf<HTMLElement>) el.style.translate = `${((Number(el.dataset.at) - t) * pace).toFixed(1)}px 0`;
     const window = ribbon ? RIBBON.window : SWIM.window;
@@ -198,43 +250,56 @@ export class Hud {
     ring.style.setProperty('--w', `${Math.round(window * pace * 0.9)}px`);
   }
 
-  /** Kociołek widziany z góry, gdzie przód jest po prawej, albo skoczek z boku, który ma wpaść głową w dół. */
-  private dial(body: Body, sport: SportKey, t: number, gear: boolean): void {
+  /** Kółko wokół generała w rzucie kotłem: po prawej jest przód, a kocioł jest tam, gdzie mysz. */
+  private whirl(state: OlimpiadaState, body: Body, sport: SportKey, gear: boolean, world: World, pad: Pad): void {
+    const root = this.find('.whirl');
+    const on = sport === 'hammer' && (state.phase === 'ready' || (state.phase === 'play' && !body.stage && !body.done));
+    root.hidden = !on;
+    if (!on) return;
+    const { x, y } = world.belly();
+    root.style.translate = `calc(${Math.round(x)}px - 50%) calc(${Math.round(y)}px - 150px)`;
+    const speed = Math.min(1, Math.abs(body.v) / HAMMER.fast);
+    const ready = speed > 0.8;
+    const spinning = state.phase === 'play' && body.x >= 0 && pad.held.act;
+    const turn = spinning ? body.a : pad.aim;
+    const wide = HAMMER.cage * 0.75 * (gear ? RULES.gear.ease : 1);
+    this.fill('.whirl svg', `<circle r="128" class="base"/>${arc(-wide, wide, 128, ready ? 'front ready' : 'front')}<g class="pot ${spinning ? 'on' : ''}" transform="rotate(${(-(turn % 1) * 360).toFixed(0)})"><circle cx="128" r="15"/></g>`);
+  }
+
+  /** Skoczek z boku, który ma wpaść głową w dół. */
+  private dial(body: Body, t: number, gear: boolean): void {
     const ease = gear ? RULES.gear.ease : 1;
-    const hammer = sport === 'hammer';
-    const arc = (from: number, to: number, r: number, cls: string) => {
-      const [a, b] = [from * Math.PI * 2, to * Math.PI * 2];
-      return `<path class="${cls}" d="M${(Math.cos(a) * r).toFixed(1)} ${(-Math.sin(a) * r).toFixed(1)}A${r} ${r} 0 ${to - from > 0.5 ? 1 : 0} 0 ${(Math.cos(b) * r).toFixed(1)} ${(-Math.sin(b) * r).toFixed(1)}"/>`;
-    };
-    if (hammer) {
-      const speed = body.v / HAMMER.fast;
-      const ready = speed > 0.6;
-      const turn = body.a % 1;
-      this.fill('.dial svg', `<circle r="46" class="base"/>${arc(HAMMER.tap - HAMMER.fine * ease, HAMMER.tap + HAMMER.fine * ease, 46, 'left')}${arc(-HAMMER.cage * 0.75 * ease, HAMMER.cage * 0.75 * ease, 46, ready ? 'right ready' : 'right')}<text x="-24" y="5">A</text><text x="24" y="5">D</text><g class="pot" transform="rotate(${(-turn * 360).toFixed(0)})"><path d="M0 0H44"/><circle cx="46" r="9"/></g><circle r="7" class="man"/>`);
-      this.fill('.dial small', `${TEXTS.speed} <b class="${ready ? 'ready' : ''}">${Math.round(speed * 100)}%</b>`);
-    } else {
-      // Zero to stanie prosto, a w pół obrotu głowa jest na dole.
-      this.fill('.dial svg', `<circle r="46" class="base"/>${arc(-0.25 - DIVE.miss * ease * 0.8, -0.25 + DIVE.miss * ease * 0.8, 46, 'left')}<g class="body" transform="rotate(${((body.a % 1) * 360).toFixed(0)})"><path d="M0 30V-22"/><circle cy="-32" r="11"/></g>`);
-      const left = Math.max(0, DIVE.fall - (t - body.since));
-      this.fill('.dial small', `<b>${TEXTS.flips(Math.floor(body.a))}</b><s style="width:${Math.round((100 * left) / DIVE.fall)}%"></s>`);
-    }
+    // Zero to stanie prosto, a w pół obrotu głowa jest na dole.
+    this.fill('.dial svg', `<circle r="46" class="base"/>${arc(-0.25 - DIVE.miss * ease * 0.8, -0.25 + DIVE.miss * ease * 0.8, 46, 'left')}<g class="body" transform="rotate(${((body.a % 1) * 360).toFixed(0)})"><path d="M0 30V-22"/><circle cy="-32" r="11"/></g>`);
+    const left = Math.max(0, DIVE.fall - (t - body.since));
+    this.fill('.dial small', `<b>${TEXTS.flips(Math.floor(body.a))}</b><s style="width:${Math.round((100 * left) / DIVE.fall)}%"></s>`);
   }
 }
 
+/** Łuk na kółku, w częściach obrotu. Zero jest po prawej, a dalej przeciwnie do zegara. */
+function arc(from: number, to: number, r: number, cls: string): string {
+  const [a, b] = [from * Math.PI * 2, to * Math.PI * 2];
+  return `<path class="${cls}" d="M${(Math.cos(a) * r).toFixed(1)} ${(-Math.sin(a) * r).toFixed(1)}A${r} ${r} 0 ${to - from > 0.5 ? 1 : 0} 0 ${(Math.cos(b) * r).toFixed(1)} ${(-Math.sin(b) * r).toFixed(1)}"/>`;
+}
+
 /** Pasek ze wskazówką dla sportów, w których liczy się jedna chwila albo równowaga. */
-function meterOf(state: OlimpiadaState, body: Body, sport: SportKey, t: number, gear: boolean): Meter | null {
+function meterOf(state: OlimpiadaState, body: Body, sport: SportKey, t: number, gear: boolean, aim: number): Meter | null {
   const since = t - body.since;
   const ease = gear ? RULES.gear.ease : 1;
-  if (sport === 'walk') return { label: TEXTS.speed, at: body.v / 0.26, zones: [[0, WALK.legal / 0.26, 'good'], [WALK.legal / 0.26, 1, judgeIn(state.course, t) <= WALK.warn ? 'bad' : 'fine']] };
+  if (sport === 'hammer') return body.stage || body.done ? null : { label: TEXTS.speed, at: Math.abs(body.v) / HAMMER.fast, zones: [[0.8, 1, 'good']] };
+  if (sport === 'walk') {
+    const { left, warn } = judgeOf(state.course, t);
+    return { label: TEXTS.speed, at: body.v / 0.24, zones: [[0, WALK.legal / 0.24, 'good'], [WALK.legal / 0.24, 1, left <= warn ? 'bad' : 'fine']] };
+  }
   if (sport === 'bike') {
+    // Wskazówka z lewej znaczy, że bieg jest za ciężki, a z prawej, że za lekki.
     const land = landAt(state.course, body.x);
-    const { beat } = BIKE.lands[land]!;
-    const ratio = body.side && t >= body.lock ? (t - body.pressAt) / beat : 1;
-    const wide = BIKE.spread * 0.42 * ease;
-    return { label: TEXTS.lands[land]!, at: ratio / 2, zones: [[0, BIKE.chain / 2, 'bad'], [(1 - wide) / 2, (1 + wide) / 2, 'good']] };
+    const off = land + 1 - (body.n || 3);
+    const label = TEXTS.gear(body.n || 3, TEXTS.lands[land]!);
+    return { label: off ? `${label}: ${off < 0 ? TEXTS.heavy : TEXTS.light}` : label, at: 0.5 + off * 0.115, zones: [[0, 0.33, 'bad'], [0.44, 0.56, 'good'], [0.67, 1, 'bad']], tone: body.a > 0.35 ? 'bad' : '' };
   }
   if (sport === 'vault') {
-    if (body.stage === 0) return { label: TEXTS.speed, at: body.v / (VAULT.fast * 1.25), zones: [[0.75, 1, 'good']] };
+    if (body.stage === 0) return { label: TEXTS.run, at: body.x / VAULT.runway, zones: [[1 - VAULT.zone / VAULT.runway, 1, 'good']] };
     return body.stage === 1 ? { label: TEXTS.pole, at: body.a / VAULT.late, zones: [[(VAULT.best - 0.13 * ease) / VAULT.late, (VAULT.best + 0.13 * ease) / VAULT.late, 'good']] } : null;
   }
   if (sport === 'lift') {
@@ -249,7 +314,7 @@ function meterOf(state: OlimpiadaState, body: Body, sport: SportKey, t: number, 
     }
     const left = SKI.flight - since;
     if (body.stage === 1 && left <= SKI.land) return body.n ? null : { label: TEXTS.landing, at: 1 - left / SKI.land, zones: [[1 - (SKI.ideal + 8 * ease) / SKI.land, 1 - (SKI.ideal - 8 * ease) / SKI.land, 'good']] };
-    return body.stage === 1 ? { label: TEXTS.balance, at: (body.a + 1) / 2, zones: [[0, 0.12, 'bad'], [0.4, 0.6, 'good'], [0.88, 1, 'bad']], tone: Math.abs(body.a) > 0.6 ? 'bad' : '' } : null;
+    return body.stage === 1 ? { label: TEXTS.wind, at: (body.a + 1) / 2, mouse: (aim + 1) / 2, zones: [[0, 0.12, 'bad'], [0.4, 0.6, 'good'], [0.88, 1, 'bad']], tone: Math.abs(body.a) > 0.6 ? 'bad' : '' } : null;
   }
   return null;
 }
