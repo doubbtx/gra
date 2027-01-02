@@ -41,6 +41,7 @@ films=(
   "scrap|7|14||1 set for(const o of game.state.players){o.done=true;o.lockAt=1}"
   "submarine|11|24||"
   "handcar|5|33.3||"
+  "fog|13|9.9|lookX,lookY @ 3|"
 )
 for film in "${films[@]}"; do
   if (( $# == 0 )) || [[ " $* " == *" ${film%%|*} "* ]]; then printf '%s\0' "$film"; fi

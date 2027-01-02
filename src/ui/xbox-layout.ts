@@ -28,6 +28,7 @@ const actions: Record<MinigameKey, Bindings> = {
   heroes: { 0: ['Space', 'Zryw'], 1: ['KeyF', 'Chwyt'], 2: ['KeyE', 'Moc'], 6: ['right', 'Mocny cios'], 7: ['left', 'Cios'], 12: ['Digit2', 'Druga moc'], 14: ['Digit1', 'Pierwsza moc'], 15: ['Digit3', 'Trzecia moc'] },
   scrap: { 0: ['Space', 'Tył'], 6: ['right', 'Przód'], 7: ['left', 'Dach / dźwig'] },
   handcar: { 0: ['Space', 'Pompuj / węgiel'], 1: ['KeyS', 'Hamulec i unik'], 2: ['KeyA', 'Zwrotnica po lewej'], 3: ['KeyW', 'Własna zwrotnica'], 5: ['KeyD', 'Zwrotnica po prawej'] },
+  fog: { 0: ['ShiftLeft', 'Po cichu'], 6: ['right', 'Petarda / worek'], 7: ['left', 'Strzał / raca'] },
   submarine: { 0: ['KeyE', 'Zatkaj / pompuj / zawór'] },
   nail: { 0: ['left', 'Lewy gwóźdź'], 1: ['right', 'Prawy gwóźdź'], 3: ['KeyE', 'Pięść w wieko'] },
   liar: { 2: ['Enter', 'Wyłóż'], 3: ['Space', 'Sprawdzam!'] },

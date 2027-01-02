@@ -25,6 +25,7 @@ export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> 
   heroes: { name: 'Atest na pelerynę', how: 'Zryw wraca szybciej, ale mocny cios ładuje się trochę dłużej.' },
   scrap: { name: 'Akumulator z autobusu', how: 'Prąd wraca o jedną czwartą szybciej, ale akumulator waży, więc auto wolniej się zbiera.' },
   handcar: { name: 'Smar do osi', how: 'Drezyna toczy się trochę lżej, więc po puszczeniu pompy dłużej trzyma prędkość. Pachnie jak stołówka.' },
+  fog: { name: 'Filc na koła', how: 'Na koła idzie stary koc, więc po cichu pchasz działo prawie tak szybko jak zwykle. Koc był czyjś.' },
   submarine: { name: 'Olej do pompy', how: 'Pompa ciągnie trochę więcej wody i wolniej się grzeje. Olej kapie na podłogę, więc dłużej się hamuje.' },
   nail: { name: 'Naparstek', how: 'Pierwsze uderzenie po palcach przy każdym gwoździu uchodzi na sucho i wolno poprawić, ale pięścią walniesz w wieko tylko raz.' },
   junk: { name: 'Skarpety na butelki', how: 'Łup pod spodem brzęczy dwa razy rzadziej, więc trudniej Cię usłyszeć. Za to mieszczą się dwie rzeczy zamiast trzech.' },

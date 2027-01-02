@@ -157,6 +157,8 @@ test('szpieg widzi, co rysuje podglądany, a reszta pokoju nie', () => {
   spy.say(BOTS);
   spy.say({ t: 'start' });
   spy.script = () => [{ act: 'spy', player: victim.me }];
+  // Bot za tamtych mógłby sam wysłać szpiega, zależnie od ziarna.
+  victim.script = other.script = () => [];
   run(() => room.stage === 'orders');
   victim.say({ t: 'plan', orders: [] });
   assert.equal(spy.peek, null, 'szpieg zaczyna od następnej rundy');

@@ -5,7 +5,6 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Projekt | Stan |
 |---|---|
 | Wykończenia dziewięciu pozostałych mocy w Nadgenerałach | Zatwierdzone 29 grudnia, po pograniu |
-| Artyleria na ślepo | Autor się zgodził 2 stycznia |
 | Dziwna runda i zakłady | Autor się zgodził 2 stycznia |
 | Desant: za mało spadochronów | Zaproponowane 2 stycznia, czeka na „tak” |
 | Wielka ucieczka, Złoty interes, Poczta wojskowa | Autorowi się podobają. Rozpisane niżej, na później |
@@ -35,7 +34,7 @@ Chwyt i czternaście wykończeń już są, opis w `src/heroes/CLAUDE.md`. Te dzi
 
 ## Dodatki do tego, co jest (2 stycznia)
 
-Wieczór to 8 rund, a minigier jest 27, więc więcej dają rzeczy działające we wszystkich naraz niż kolejne minigry. Kolejność jest zalecana.
+Wieczór to 8 rund, a minigier jest 28, więc więcej dają rzeczy działające we wszystkich naraz niż kolejne minigry. Kolejność jest zalecana.
 
 | Pomysł | Jak działa | Praca i ryzyko |
 |---|---|---|
@@ -55,32 +54,13 @@ Dziś każdy przez 20 sekund spada sam, a liczy się jedno wciśnięcie spacji.
 
 | Propozycja | Ocena |
 |---|---|
-| Artyleria na ślepo | Najlepszy z czterech polubionych: chowanie się, podsłuch i strzał w jednym |
+| Artyleria na ślepo | Zrobiona |
 | Wielka ucieczka | Dobry, ale najwięcej pracy |
 | Złoty interes | Dobry. Ryzyko widać na linie dźwigu |
 | Poczta wojskowa | Najsłabszy z czterech: każdy pilnuje taśm, a nie ludzi |
 | Wielki przekręt | Warty rozwinięcia: oszukujesz, gdy sędzia nie patrzy |
 | Napad na bank | Po przeróbce Chowanego i przy Kapralu byłoby to trzecie wynoszenie łupu |
 | Katapulta, Minister finansów, Ryby głosu nie mają, Ostatnia promocja | Nie. Katapulta to Golf, reszta to granie obok siebie |
-
-## Artyleria na ślepo (strzelanie i nasłuch)
-
-**Cel jednym zdaniem:** rozwal cudze działo, zanim ktoś usłyszy Twoje.
-
-**Widok i sterowanie:** poligon z góry, cały we mgle. Widać tylko własne działo i kawałek trawy wokół. WASD pcha działo, myszą wskazuje się miejsce na mapie, lewy przycisk strzela, prawy rzuca petardę.
-
-1. Trzy rundy po około 70 sekund. Nikt nikogo nie widzi, ale każdy strzał zdradza strzelca: wszyscy widzą błysk we mgle i słyszą, z której strony huknęło.
-2. Pocisk leci około dwóch sekund i na chwilę rozwiewa mgłę tam, gdzie spadł. Kto tam stoi, tego widać.
-3. **Pchanie działa skrzypi.** Słyszą to najbliżsi, więc albo się strzela, albo ucieka, ale ucieczkę też słychać.
-4. **Petarda** udaje Twój wystrzał w innym miejscu. Po mgle chodzą też krowy, które skrzypią tak samo jak działo.
-5. Trafiony siada do balonu. Widzi kawałek pola z góry i może raz na kilka sekund zapalić racę nad wybranym miejscem. Może pokazać prawdę albo skłamać.
-6. Na ostatnie 20 sekund mgła się podnosi i wszyscy strzelają do wszystkich.
-
-**Punkty:** 3 za rozwalone działo, 1 za trafienie tuż obok, 2 za przeżycie rundy, 1 dla balonu za racę, po której ktoś trafił.
-
-**Na co uważać:** strzelanie w ciemno nie może być loterią, więc pole jest małe, a każdy strzał coś mówi. Kto tylko siedzi cicho, ma przegrywać.
-
-**Praca:** średnio mało. Jeden widok, mało modeli, proste boty. Pierwsza minigra na słuch, a takiej nie mamy.
 
 ## Wielka ucieczka (kopanie i kradzież)
 

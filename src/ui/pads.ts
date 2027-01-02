@@ -85,6 +85,7 @@ export const PADS: Record<MinigameKey, Pad> = {
   },
   liar: { tap: true, buttons: [], how: [{ keys: ['Palec'], text: 'karty, oba przyciski i kopniak w generała' }] },
   handcar: { buttons: [{ label: 'Pompuj', key: 'Space' }, { label: 'S', key: 'KeyS' }, { label: 'A', key: 'KeyA' }, { label: 'W', key: 'KeyW' }, { label: 'D', key: 'KeyD' }], how: [{ keys: ['Pompuj'], text: 'w rytm, a na lokomotywie rzut węglem' }, { keys: ['S'], text: 'hamulec i unik' }, { keys: ['A', 'D', 'W'], text: 'łopata w zwrotnicę sąsiada albo własną' }] },
+  fog: { stick: 'free', drag: 'look', tap: true, buttons: [{ label: 'Ogień', mouse: 0 }, { label: 'Petarda', mouse: 2 }, { label: 'Cicho', key: 'ShiftLeft' }], how: [{ keys: ['Gałka'], text: 'pchanie działa' }, { keys: ['Palec na ekranie'], text: 'celowanie' }, { keys: ['Ogień'], text: 'strzał, a z balonu raca' }, { keys: ['Petarda'], text: 'udaje wystrzał, a z balonu leci worek' }, { keys: ['Cicho'], text: 'trzymaj, a działo nie skrzypi' }] },
   submarine: { stick: 'run', buttons: [{ label: 'E', key: 'KeyE' }], how: [{ keys: ['Gałka'], text: 'biegasz po przedziale' }, { keys: ['E'], text: 'dziura: trzymaj, pompa: w rytm, zawór: raz' }] },
   nail: { tap: true, buttons: [{ label: 'Pięść', key: 'KeyE' }], how: [{ keys: ['Palec'], text: 'uderzasz, a po gwoździu wybierasz, komu zrobić kłopot' }] },
   bomb: { tap: true, buttons: [], how: [{ keys: ['Palec'], text: 'klapki, instrukcja i psikusy' }] },

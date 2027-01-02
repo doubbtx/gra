@@ -5,7 +5,7 @@
 // Czynności: snap <nazwa>, down <klawisz>, up <klawisz>, press <klawisz>, move <x> <y>, click, right, log <wyrażenie w stronie>, set <kod w stronie>.
 // `bot` oddaje człowieka botowi, a `film <nazwa> <sekundy>` zapisuje po 15 klatek na sekundę gry (`scripts/films.sh`). Gdy kamera idzie za myszą,
 // `bot lookX,lookY -1` obraca ją tam, gdzie patrzy bot: najpierw dwa pola rozkazu (trzecie to wysokość), a potem, w którą stronę kręci mysz.
-// Przy celowniku na ekranie jest `bot x,z = 1500`, gdzie liczba to siła ruchu myszy. `beat KeyD 80` wciska klawisz co 80 ticków gry.
+// Przy celowniku na ekranie jest `bot x,z = 1500`, gdzie liczba to siła ruchu myszy, a przy celowaniu w miejsce na polu `bot lookX,lookY @ 3`. `beat KeyD 80` wciska klawisz co 80 ticków gry.
 // Na serwerze `npm run dev` strona ma window.game, czyli partię: `set game.state.players[game.me].x = 4000` ustawia scenę, którą trudno wygrać ręcznie.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -71,8 +71,18 @@ const fs = require('fs');
       let asked = null;
       round.rules = { ...rules, think: (mind, state, id) => { const order = rules.think(mind, state, id); if (id === round.me) asked = order; return order; } };
       const real = round.advance.bind(round);
+      const mouse = { x: innerWidth / 2, y: innerHeight / 2, goal: null, until: 0 };
       round.advance = (input) => {
         const events = real(null);
+        if (way === '@' && input && asked) {
+          const [x, y] = pair.split(',');
+          // Bot patrzy w cel tylko w chwili strzału, więc mysz zostaje tam jeszcze przez sekundę.
+          if (asked.act || round.state.tick > mouse.until) Object.assign(mouse, { goal: [asked[x], asked[y]], until: round.state.tick + (asked.act ? 70 : 0) });
+          mouse.x = Math.max(0, Math.min(innerWidth, mouse.x + (mouse.goal[0] - input[x]) * gain));
+          mouse.y = Math.max(0, Math.min(innerHeight, mouse.y + (mouse.goal[1] - input[y]) * gain));
+          window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: mouse.x, clientY: mouse.y }));
+          return events;
+        }
         if (pair && input && asked) {
           const [x, y, up] = pair.split(',');
           const push = (x, y) => { const e = new PointerEvent('pointermove', { bubbles: true }); Object.defineProperty(e, 'movementX', { value: x }); Object.defineProperty(e, 'movementY', { value: y }); window.dispatchEvent(e); };

@@ -6,6 +6,7 @@ import type { CrewState } from '../crew/sim/types.ts';
 import type { PlanesState } from '../planes/sim/types.ts';
 import type { HeroesState } from '../heroes/sim/types.ts';
 import type { ScrapState } from '../scrap/sim/types.ts';
+import type { FogState } from '../fog/sim/types.ts';
 import { totalsOf } from '../rally/sim/race.ts';
 import { LEFT, RIGHT } from '../planes/data/rules.ts';
 import { col, fastest, percent, sheet } from './book.ts';
@@ -41,6 +42,36 @@ export const action = {
     (s, i, r) => {
       const p = s.players[i]!;
       return [percent(p.kills, p.shots), r.get('run'), r.get('bank'), r.get('range') || null, p.kills, p.hats.length];
+    },
+  ),
+
+  fog: sheet<FogState>(
+    [
+      col('Działa', 'Głuchy, ale celny'),
+      col('Tuż obok', 'Mechanik od kół'),
+      accuracy('Trafia w mleko'),
+      col('Najdalej', 'Daleki zasięg', 'm'),
+      col('Nabrani petardą', 'Iluzjonista'),
+      col('Udane race', 'Latarnik'),
+      col('Krowy', 'Wróg rolnika'),
+      col('Kichnięcia'),
+    ],
+    (s, rows) => {
+      for (const e of s.events) {
+        if (e.type === 'shot') {
+          rows[e.by]!.add('shots');
+          const shell = s.flights.find((f) => f.what === 'shell' && f.by === e.by && f.at === s.tick);
+          if (shell) rows[e.by]!.set('range', Math.round(Math.hypot(shell.toX - shell.x, shell.toY - shell.y)));
+        }
+        if (e.type === 'cow') rows[e.by]!.add('cows');
+        if ((e.type !== 'kill' && e.type !== 'graze') || e.by === e.on) continue;
+        rows[e.by]!.add('hits');
+        rows[e.by]!.max('far', rows[e.by]!.get('range'));
+      }
+    },
+    (s, i, r) => {
+      const p = s.players[i]!;
+      return [p.kills, p.grazes, percent(r.get('hits'), r.get('shots')), r.get('far') || null, p.fooled, p.flares, r.get('cows'), p.sneezes];
     },
   ),
 
