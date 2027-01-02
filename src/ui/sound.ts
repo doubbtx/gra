@@ -57,6 +57,7 @@ export class Sound extends Synth {
       if (e.type === 'tackle') {
         const k = near(e.x, e.y);
         this.thud(0.1 + 0.75 * k * k, side(e.x, e.y));
+        this.grunt(e.player, 'effort', e.player === human ? 0.6 : 0.4 * k * k, side(e.x, e.y));
       }
       if (e.type === 'hit') {
         const mine = e.shooter === human || e.victim === human;
@@ -65,6 +66,7 @@ export class Sound extends Synth {
         const pan = e.victim === human ? 0 : side(e.x, e.y);
         this.thud(v, pan);
         this.effect('body_fall', v, { pan, delay: 0.3 });
+        this.grunt(e.victim, 'hit', v, pan);
         // Garnek na głowie dostaje osobno. Po tym dźwięku poznajesz własne trafienie bez patrzenia.
         this.bonk(mine ? 0.75 : v * 0.6, pan);
       }

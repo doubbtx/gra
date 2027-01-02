@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { MAP_LINES } from '../src/campaign/data/voices.ts';
+import { MAP_LINES, OWN_MAP_LINES } from '../src/campaign/data/voices.ts';
 import { clipKey, VOICE_CLIPS, type VoiceClips } from '../src/data/clips.ts';
 import { GENERALS } from '../src/data/generals.ts';
 import { NARRATOR, NARRATOR_LINES } from '../src/data/narrator.ts';
@@ -23,7 +23,10 @@ const out = resolve('public/voices');
 /** Jeden wiersz tabeli. Tekst w cudzysłowie może mieć przecinki, a podwojony cudzysłów to zwykły znak. */
 const cells = (row: string) => [...row.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map((m) => (m[1] ?? m[2] ?? '').replaceAll('""', '"'));
 const [head, ...rows] = readFileSync('docs/audio/files.csv', 'utf8').trim().split(/\r?\n/).map(cells);
-const lines = rows.map((row) => Object.fromEntries(head!.map((name, i) => [name, row[i] ?? ''])) as Record<'file' | 'kind' | 'who' | 'text', string>).filter((l) => l.kind === 'voice' || l.kind === 'narrator' || l.kind === 'retired');
+const lines = rows.map((row) => Object.fromEntries(head!.map((name, i) => [name, row[i] ?? ''])) as Record<'file' | 'kind' | 'who' | 'text', string>).filter((l) => l.kind === 'voice' || l.kind === 'narrator' || l.kind === 'retired' || l.kind === 'grunt');
+/** Odgłosy bez słów mają u każdego ten sam tekst, więc ich klucz bierze się z nazwy pliku: `*oberwal_1`. */
+const gruntKey = (file: string) => `*${/_x-([a-z]+_\d+)\.wav$/.exec(file)?.[1]}`;
+const keyOf = (line: (typeof lines)[number]) => (line.kind === 'grunt' ? gruntKey(line.file) : clipKey(line.text));
 const temp = join(tmpdir(), `glos-${process.pid}.mp3`);
 const run = (args: string[], input?: Buffer) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { input, maxBuffer: 1 << 28 });
 
@@ -51,7 +54,7 @@ function polish(file: string): Buffer {
 }
 
 /** Co dana osoba może w grze powiedzieć. */
-const bookOf = (name: string) => new Set((name === NARRATOR ? [NARRATOR_LINES] : [OWN_LINES[name]!, COMMON_LINES, MAP_LINES]).flatMap((b) => Object.values(b).flat()).map(clipKey));
+const bookOf = (name: string) => new Set((name === NARRATOR ? [NARRATOR_LINES] : [OWN_LINES[name]!, OWN_MAP_LINES[name] ?? {}, COMMON_LINES, MAP_LINES]).flatMap((b) => Object.values(b).flat()).map(clipKey).concat(lines.filter((l) => l.who === name && l.kind === 'grunt').map(keyOf)));
 
 /** Wszystkie nagrania jednej osoby: stare, które nadal są w grze, i nowe z katalogu. */
 function collect(general: string): Map<string, Buffer> {
@@ -66,8 +69,8 @@ function collect(general: string): Map<string, Buffer> {
     const data = readFileSync(join(out, old.file));
     for (const [key, [start, length]] of Object.entries(old.lines)) if (book.has(key)) parts.set(key, data.subarray(start, start + length));
   }
-  for (const { file, text } of lines.filter((l) => l.who === general)) {
-    if (book.has(clipKey(text)) && existsSync(join(from, file))) parts.set(clipKey(text), polish(join(from, file)));
+  for (const line of lines.filter((l) => l.who === general && l.kind !== 'retired')) {
+    if (book.has(keyOf(line)) && existsSync(join(from, line.file))) parts.set(keyOf(line), polish(join(from, line.file)));
   }
   return parts;
 }

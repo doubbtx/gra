@@ -103,19 +103,16 @@ Po kwadransie bez gry serwer zasypia i budzi się około minuty. To normalne na 
 
 ## Dźwięki
 
-Wszystko, co zamówiono do 1 stycznia 2027 (etapy 1–21), jest nagrane i leży na gałęzi `dzwieki`. **Odgłosy, tła i muzyka są już w grze.** Zostały głosy:
-
-- **Etap 11:** 45 kwestii z `docs/audio/VOICES.md`. Dopisz je do list w grze i przypisz do zdarzeń, bo skrypt pomija teksty spoza list. Zachowaj wykluczenia `retired`.
-- **Halinka (etapy 15 i 19):** dopisz kwestie do `src/data/narrator.ts` razem z chwilą, w której je mówi. Kwestie o torcie w `vip` i `vipSwap` oraz o Torze pułapek są nieaktualne.
-- **Nowi generałowie (etap 20):** ich kwestie idą do `OWN_LINES` w `src/data/voices.ts`, a pole `voice` w `src/data/generals.ts` znika.
-- **Odgłosy bez słów** mają w `files.csv` rodzaj `grunt`. Skrypty go jeszcze nie znają.
-- **Dyktando (etap 14):** 100 nowych słów w `data/words.ts`. Numer słowa to numer nagrania, a po zmianie trzeba wdrożyć serwer.
+Wszystko, co zamówiono do 1 stycznia 2027 (etapy 1–21), jest nagrane i **jest już w grze**: odgłosy, tła, muzyka, kwestie, odgłosy bez słów i 320 słów do Dyktanda. Poza grą są tylko nagrania wycofane przez autora (`retired`) i cztery kwestie Halinki o dawnym Torze pułapek.
 
 ### Jak to jest zbudowane
 
 - **Paczki.** `scripts/pack-effects.ts` robi jedną paczkę wspólną i po jednej na minigrę. `scripts/asked.ts` czyta z kodu, kto o jaką nazwę prosi: gdy tylko jedna minigra, nagranie idzie do jej paczki, a gdy kilka albo mapa, do wspólnej. Gdy kod zacznie używać cudzej nazwy, test powie, że trzeba spakować od nowa. Minigra dociąga swoją paczkę przy losowaniu (`expectSounds` w `src/ui/synth.ts`).
 - **Nazwa bez użycia nie trafia do gry.** Skrypt wypisuje je na końcu. To między innymi dziewięć wykończeń do Nadgenerałów (`gore_…`) i pojedyncze odgłosy wózków.
 - **Muzyka** jest w polu `music`, a tło w `scene` w `ui/sound.ts` każdej minigry. Mapa zmienia utwór przez `mood`. Suwak „Muzyka” jest w menu i w pauzie (`src/ui/tunes.ts`) i nie rusza reszty dźwięków. Gdy mówi Halinka, muzyka cichnie.
+- **Kwestie** jednej osoby leżą w jednym pliku `public/voices/`. Skrypt bierze tylko teksty, które są w grze: wspólne w `COMMON_LINES`, własne w `OWN_LINES`, na mapę w `MAP_LINES` i `OWN_MAP_LINES`. Wszystkich szesnastu generałów ma własny głos.
+- **Odgłosy bez słów** (oberwanie, wysiłek, lot, śmiech, złość, ulga, bulgotanie, okrzyk) gra `this.grunt(gracz, 'hit', głośność, strona)`. Ten sam generał odzywa się tak najwyżej co 2,2 sekundy, a naraz najwyżej trzech. Nie używaj ich tam, gdzie głos zdradzi schowanego, na przykład na defiladzie.
+- **Halinka** mówi przez `announcer.say('chwila')`. Chwile z `CASUAL` w `src/data/narrator.ts` czekają 16 sekund od poprzedniej, a reszta nie. Ostatnie dziesięć sekund minigry liczy na głos `Synth.count`, a robi to `Ending`, więc wystarczy, że zegar minigry ma `last`.
 - **Wspólne sygnały** to `cue_…`: punkt, strata, prowadzenie, własna kolej, powrót do gry. Używaj ich w nowych minigrach zamiast wymyślać własne.
 
 Zamówienie jest w `docs/audio/`: `PROMPT.md` to polecenie dla czatu od dźwięku razem z ustawieniem ElevenLabs, `VOICES.md` głosy, `EFFECTS.md` i `EFEKTY-16.md` odgłosy, `GLOSY-19.md` nowe głosy, a `files.csv` lista plików. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Gałąź sprawdzona do commitu c32dda9.
@@ -128,4 +125,4 @@ Zamówienie jest w `docs/audio/`: `PROMPT.md` to polecenie dla czatu od dźwięk
 4. Posłuchaj w grze. Nowe nagrania zaczynaj od `rate` 1 i głośności około 0,7.
 5. Zmiana w `ui` nie wymaga wdrożenia serwera. Zmiana w `data/words.ts` już tak.
 
-Zwykłe kwestie Halinki dopisuje się w `src/data/narrator.ts`, a ogłasza przez `announcer.say(...)`, tak jak w Warsztacie. Dyktando używa 220 nagrań, a zmiana puli wymaga wdrożenia serwera.
+Dyktando używa 320 nagrań, a zmiana puli wymaga wdrożenia serwera.

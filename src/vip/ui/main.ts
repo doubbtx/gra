@@ -182,6 +182,8 @@ export const openVip: OpenMinigame = (stage) => {
     sound.walk(state, human);
     hud.onEvents(events, state, cast, human);
     for (const e of events) {
+      if (e.type === 'plan' && e.round) announcer.say('vipSwap');
+      if (e.type === 'swap') announcer.say('vipDouble');
       if (e.type === 'arrive' || e.type === 'plan' || ((e.type === 'back' || e.type === 'arrived') && e.player === human)) face();
       if (e.type === 'stairs' && e.player === human) controls.window = null;
     }

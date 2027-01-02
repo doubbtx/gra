@@ -1,6 +1,7 @@
 import { Reactions } from '../online/reactions.ts';
 import { reactionBar } from './reactionBar.ts';
 import { format, type Report } from '../results/book.ts';
+import { Announcer } from './announcer.ts';
 import { arrange, commendation, fact, medal } from './awards.ts';
 import { MINIGAMES, type MinigameKey } from '../campaign/data/minigames.ts';
 import { PITCH } from '../campaign/data/texts.ts';
@@ -92,9 +93,12 @@ export class Cards {
   private readonly choice: Choice;
   private readonly art: Portraits;
   private readonly sound = new Synth();
+  private readonly announcer = new Announcer((line) => this.sound.announce(line));
+  private verdict?: ReturnType<typeof setTimeout>;
   private zoom = 1;
   private refreshReady?: number;
   private clearResults(): void {
+    clearTimeout(this.verdict);
     clearInterval(this.refreshReady);
     this.panel.parentElement?.querySelector('.match-record')?.remove();
     stopPodium();
@@ -218,6 +222,9 @@ export class Cards {
     const nameOf = (id: number) => plain(GENERALS[cast[id]!]!.name);
     const title = winners.length > 1 ? CARDS.draw : winners[0] === human && !social?.watching ? CARDS.youWin : CARDS.someoneWins(nameOf(winners[0]!));
     const count = unit?.count ?? pointsOf;
+    // Halinka czeka, aż zwycięzca skończy mówić.
+    const near = order.length > 1 && !unit && points[order[0]!]! - points[order[1]!]! === 1;
+    const verdict = winners.length > 1 ? 'tie' : near ? 'close' : null;
     const report = getReport();
     const awards = report?.awards ?? [];
     const headings = report?.columns.map((c) => c.label) ?? columns;
@@ -274,6 +281,7 @@ export class Cards {
         <button type="button" class="press" data-act="${this.linked ? 'leave' : 'play'}">${this.linked ? 'Gotowe ✓' : CARDS.again}</button>
       </div></div>`,
     );
+    if (verdict) this.verdict = setTimeout(() => this.announcer.say(verdict), 5000);
     const photo = lastPhoto();
     if (photo) this.panel.prepend(photo);
     const root = this.panel.querySelector<HTMLElement>('.end')!;

@@ -65,7 +65,7 @@ export const openDownhill: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: ['start'],
+        opening: ['start', 'downhill'],
         input: () => controls.take(),
         reset: () => own?.reset(),
         onTick(events, state, human, cast) {
@@ -73,6 +73,7 @@ export const openDownhill: OpenMinigame = (stage) =>
           const name = (id: number) => GENERALS[cast[id]!]!.name;
           for (const e of events) {
             if (e.type === 'grid') panel.announce(TEXTS.race(e.race + 1, RULES.races), true);
+            if (e.type === 'grid' && e.race && e.race === RULES.races - 1) desk.say('downhillLast');
             if (e.type === 'beep') panel.announce(String(e.left));
             if (e.type === 'go') {
               startedAt = state.tick;

@@ -161,7 +161,7 @@ export const openRally: OpenMinigame = (stage) => {
     mode = 'play';
     newGame(order?.party ?? ownParty(choice.difficulty));
     sound.unlock(cast);
-    announcer.say('start');
+    announcer.say('start', 'rally', ...(cast.some((id) => GENERALS[id]!.name === 'Ogórek') ? (['rallyOgorek'] as const) : []));
     controls.clear();
     controls.active = true;
     controls.garage = { move: (by) => look((pick + by + VEHICLES.length) % VEHICLES.length), take };
@@ -246,6 +246,10 @@ export const openRally: OpenMinigame = (stage) => {
     if (state.phase === 'race') {
       announcer.watch(state.racers.map((r) => r.score));
       if (events.some((e) => e.type === 'finish' && e.place === 1)) announcer.say('closing');
+      // Ostatnie okrążenie ogłasza raz, gdy wjedzie na nie pierwszy.
+      const { laps } = trackOf(state.course);
+      const last = (player: number) => lapOf(trackOf(state.course), state.racers[player]!) === laps;
+      if (laps > 1 && events.some((e) => e.type === 'lap' && last(e.player)) && state.racers.filter((_, id) => last(id)).length === 1) announcer.say('rallyLast');
       if (events.some((e) => e.type === 'wreck' && announcer.leads(e.player))) announcer.say('leadDown');
     }
     voices.onEvents(events, state, cast, now, (player) => {

@@ -40,6 +40,8 @@ export class Sound extends Synth {
         this.effect('punch', 0.75 * near, { pan });
         this.effect('effort', 0.4 * near, { pan });
       }
+      if (e.type === 'shove') this.grunt(e.whom, 'hit', 0.7 * (e.whom === human ? 1 : loud), pan);
+      if (e.type === 'caught') this.grunt(e.player, 'anger', 0.8 * loud, pan);
       if (e.type === 'swing' && mine) this.whoosh(0.4);
       if (e.type === 'clang') this.effect('bucket_clang', 0.9 * Math.max(0.5, loud), { pan });
       if (e.type === 'caught') {

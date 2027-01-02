@@ -47,3 +47,17 @@ export const MAP_LINES: Readonly<Record<MapMoment, readonly string[]>> = {
     'Co to jest i czemu cieknie?',
   ],
 };
+
+/** Kwestie, które na mapie mówi tylko jeden generał. Klucz to jego nazwisko. */
+export const OWN_MAP_LINES: Readonly<Record<string, Partial<Record<MapMoment, readonly string[]>>>> = {
+  Klopsik: { take: ['O, tu mieszka ta kurwa z księgowości.'], breach: ['Łopatę połamał. No artysta, kurwa.'], robbed: ['Kto zajebał drzwi od kibla?!'] },
+  Ogórek: { robbed: ['Nazwisko! Dobra, już cię pamiętam.'] },
+  Kapeć: { robbed: ['Kurwa, człowiek na pięć minut wyjdzie.'] },
+  Pompa: { blocked: ['No popatrzcie, jaki kurwa samodzielny.'] },
+  Guzik: { blocked: ['Kto wam pozwolił mieć własne zdanie?'] },
+  Wąsalski: { held: ['Kurwa, skąd oni was biorą?'] },
+  Trąba: { win: ['Wypierdalać malować trawę na zielono!'] },
+};
+
+/** Wszystko, co dana osoba może powiedzieć w tej chwili. */
+export const mapLines = (voice: string, moment: MapMoment): readonly string[] => [...(OWN_MAP_LINES[voice]?.[moment] ?? []), ...MAP_LINES[moment]];

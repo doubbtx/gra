@@ -29,7 +29,7 @@ export const openLiar: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: [],
+        opening: ['liar'],
         input(state, human) {
           const { at, ...rest } = controls.take(state, human);
           const whom = at ? world.whoAt(at.x, at.y) : -1;

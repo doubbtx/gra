@@ -15,3 +15,10 @@ export function recorded(name: string, lines: readonly string[]): readonly strin
   const voice = VOICE_CLIPS[name];
   return voice ? lines.filter((line) => clipKey(line) in voice.lines) : [];
 }
+
+/** Odgłosy bez słów: oberwanie, wysiłek, lot, śmiech, złość, ulga, bulgotanie pod wodą i okrzyk po wygranej. Wartość to nazwa z pliku nagrania. */
+export const GRUNTS = { hit: 'oberwal', effort: 'wysilek', flight: 'lot', laugh: 'smiech', anger: 'zlosc', relief: 'ulga', water: 'woda', cheer: 'brawo' } as const;
+export type Grunt = keyof typeof GRUNTS;
+
+/** Klucze odgłosów danego głosu. W spisie stoją obok kwestii i zaczynają się od gwiazdki: `*oberwal_1`. */
+export const gruntsOf = (voice: string, grunt: Grunt): string[] => Object.keys(VOICE_CLIPS[voice]?.lines ?? {}).filter((key) => key.startsWith(`*${GRUNTS[grunt]}_`));

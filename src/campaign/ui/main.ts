@@ -13,7 +13,7 @@ import { MINIGAMES } from '../data/minigames.ts';
 import { CAMPAIGN, DEFAULTS, orderSeconds, payFor } from '../data/rules.ts';
 import { GEAR, SHOP_NAMES } from '../data/shop.ts';
 import { armyText, BUILDINGS, describe, generalName, ONLINE, placeName, SHOP, TEXTS, WAR } from '../data/texts.ts';
-import { MAP_LINES, type MapMoment } from '../data/voices.ts';
+import { mapLines, type MapMoment } from '../data/voices.ts';
 import { botBuy, botPlans, createCampaignBot, finalOrders, remember, type CampaignBot } from '../sim/bots.ts';
 import { applyResult, createCampaign, defenceOf, isCapital, powers, provincesOf, ranking, resolve, shop, unitsOf } from '../sim/campaign.ts';
 import { sees } from '../sim/fog.ts';
@@ -79,6 +79,8 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   const ceremony = new Ceremony(ui, art, faces.heads);
   const sound = new MapSound();
   const announcer = new Announcer((line) => sound.announce(line));
+  /** Ile wojen skończyło się od otwarcia strony. */
+  let wars = 0;
   const ending = new Ending(ui, sound, announcer);
   const setup = load();
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -205,7 +207,9 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     hud.close();
     sitDown();
     hud.rank(state, cast, powers(state), me);
-    announcer.say('draw');
+    if (state.round === 1) announcer.say(wars ? 'again' : 'war');
+    else if (state.round === state.settings.rounds) announcer.say('lastRound');
+    else announcer.say('draw', ...(cast.some((id) => GENERALS[id]!.name === 'Ogórek') ? (['drawOgorek'] as const) : []));
     buying = null;
     asking = false;
     void hud.draw(state, cast, board.calm, Boolean(session)).then(() => {
@@ -349,6 +353,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     ordering = true;
     secondsLeft = turnSeconds = seconds;
     plans = session ? [] : botPlans(bots, state);
+    if (!last && Math.random() < 0.35) announcer.say('orders');
     peeked = [];
     peekIn = PEEK;
     hud.whole = false;
@@ -438,7 +443,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     if (fast || now < quietUntil || (!important && Math.random() > 0.45)) return;
     const general = GENERALS[cast[player]!]!;
     // Mówi tylko to, co ma nagrane. Lepiej zmilczeć niż powtórzyć żart sprzed chwili.
-    const fresh = recorded(voiceOf(general), MAP_LINES[moment]).filter((line) => !said.includes(line));
+    const fresh = recorded(voiceOf(general), mapLines(voiceOf(general), moment)).filter((line) => !said.includes(line));
     if (!fresh.length) return;
     const line = fresh[Math.floor(Math.random() * fresh.length)]!;
     said.push(line);
@@ -518,6 +523,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       const { player, from, province, fort, killed } = e;
       const mine = player === me || e.owner === me;
       hud.story(WAR.shelling, describe(e, names), fast);
+      if (!fast && Math.random() < 0.4) announcer.say('shelling');
       sound.fire(mine);
       await board.shell(from, province, fort, mine ? 0.9 : 0.6, () => sound.boom(fort, mine));
       const goal = land[province]!;
@@ -583,8 +589,11 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     }
     await board.wait(0.3);
     show();
-    const leading = ranking(state)[0]!.player;
+    const [first, second] = ranking(state);
+    const leading = first!.player;
     if (state.phase !== 'over' && leading !== led) sound.leads(leading === me);
+    // Mówi w czasie losowania następnej minigry, więc zastępuje zwykły komunikat.
+    if (state.phase !== 'over' && first!.total === second?.total) announcer.say('tiedLead');
     if (state.phase === 'over') await finish();
     else beforeMinigame();
   }
@@ -606,6 +615,8 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     hud.hint(null);
     board.highlight(new Map());
     waiting(ONLINE.ordersSent);
+    const { round } = state;
+    setTimeout(() => session && state.round === round && state.phase === 'orders' && !ordering && announcer.say('waiting'), 7000);
   }
 
   // Pokój ze znajomymi
@@ -662,7 +673,10 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     hud.front.settings = !code;
     let heard: RoomInfo | null = null;
     session.onRoom = (room) => {
-      if (!away) sound.room(heard, room);
+      if (!away) {
+        sound.room(heard, room);
+        greet(heard, room);
+      }
       heard = room;
       if (room.stage === 'lobby' && room.host === room.me) {
         try {
@@ -783,6 +797,18 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
     hud.rank(state, cast, powers(state), me);
   }
 
+  /** Co Halinka mówi o tych, którzy przychodzą, wychodzą i każą na siebie czekać. */
+  function greet(was: RoomInfo | null, now: RoomInfo): void {
+    if (!was) return;
+    const idle = (room: RoomInfo) => room.guests.filter((g) => g.here && !g.ready).length;
+    const back = now.guests.some((g, i) => g.here && was.guests[i]?.here === false);
+    if (now.guests.length > was.guests.length) announcer.say('roomJoin');
+    else if (now.guests.length < was.guests.length) announcer.say('roomLeft');
+    else if (back) announcer.say('roomBack');
+    else if (was.stage === 'lobby' && now.stage !== 'lobby' && sizeOf(now.options, now.guests.length) > now.guests.length) announcer.say('reserve');
+    else if (now.stage === was.stage && now.stage !== 'lobby' && now.guests.length > 2 && idle(was) > 1 && idle(now) === 1 && now.guests[now.me]?.ready) announcer.say('roomWait');
+  }
+
   /** Kto już kliknął „Gotowe”. */
   function counted(room: RoomInfo): void {
     hud.count(room.guests.map((g) => (g.here ? g.ready : null)));
@@ -891,6 +917,7 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
   /** Apel z medalami, na którym zostaje się aż do następnej wojny. Kto wraca do pokoju po wojnie, widzi od razu ostatni obraz. */
   async function finish(parade = true): Promise<void> {
     const war = state;
+    wars++;
     hud.clear();
     const shown: War = { state, cast, me: session?.watching ? -1 : me, photos: hud.photos, room: session?.room ?? null };
     // Same minigry nie mają medali, więc sam finał oglądają wszyscy.
@@ -986,7 +1013,11 @@ function start(canvas: HTMLCanvasElement, ui: HTMLElement, playMinigame: PlayMin
       else go('menu');
     }
     if (act === 'evening' || act === 'apel') {
-      if (act === 'evening') sound.evening(state.players.length);
+      if (act === 'evening') {
+        sound.evening(state.players.length);
+        const war = state;
+        setTimeout(() => state === war && !away && announcer.say('evening'), 2200);
+      }
       ceremony.tell(act === 'evening');
     }
     if (act === 'war' || act === 'photos') go(act);

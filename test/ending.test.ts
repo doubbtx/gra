@@ -12,8 +12,10 @@ function open() {
   };
   Object.assign(globalThis, { document: { createElement: element }, window: globalThis });
   const heard: string[] = [];
-  const ending = new Ending({ insertBefore() {}, querySelector: () => null } as unknown as HTMLElement, { countdown: (left) => heard.push(left > 5 ? 'tyk' : String(left)), warning: () => heard.push('dzwonek'), timeUp: () => heard.push('gwizdek') }, { say: () => heard.push('Halinka') > 0 });
-  return { ending, heard, digits: made[1]!, note: made[2]! };
+  /** Co Halinka odliczyła na głos. */
+  const counted: number[] = [];
+  const ending = new Ending({ insertBefore() {}, querySelector: () => null } as unknown as HTMLElement, { countdown: (left) => heard.push(left > 5 ? 'tyk' : String(left)), count: (left) => counted.push(left), warning: () => heard.push('dzwonek'), timeUp: () => heard.push('gwizdek') }, { say: () => heard.push('Halinka') > 0 });
+  return { ending, heard, counted, digits: made[1]!, note: made[2]! };
 }
 
 test('koniec czasu: ostrzega raz na 20 sekund przed końcem, a potem odlicza od dziesięciu', () => {
@@ -27,20 +29,22 @@ test('koniec czasu: ostrzega raz na 20 sekund przed końcem, a potem odlicza od 
     if (digits.textContent && shown.at(-1) !== digits.textContent) shown.push(digits.textContent);
   }
   assert.deepEqual(shown, ['10', '9', '8', '7', '6', '5', '4', '3', '2', '1']);
-  assert.deepEqual(heard.slice(1), [...Array(5).fill('tyk'), '5', '4', '3', '2', '1', 'gwizdek']);
+  assert.deepEqual(heard.slice(1), [...Array(5).fill('tyk'), '5', '4', '3', '2', '1', 'gwizdek', 'Halinka']);
   assert.equal(digits.textContent, '', 'po czasie nic nie wisi na ekranie');
   assert.equal(note.textContent, '');
 });
 
-test('koniec czasu: w następnej rundzie ostrzega znowu, a Halinka mówi tylko w ostatniej', () => {
-  const { ending, heard } = open();
+test('koniec czasu: ostrzega w każdej rundzie, a na głos odlicza tylko w ostatniej', () => {
+  const { ending, heard, counted } = open();
   const round = (last: boolean) => {
-    for (let left = 60 * 60; left > 12 * 60; left--) ending.watch({ left, whole: 60 * 60, last });
+    for (let left = 60 * 60; left > 5 * 60; left--) ending.watch({ left, whole: 60 * 60, last });
     ending.watch(null);
   };
   round(false);
+  assert.deepEqual(counted, []);
   round(true);
-  assert.deepEqual(heard, ['dzwonek', 'Halinka']);
+  assert.deepEqual(counted, [10, 9, 8, 7, 6]);
+  assert.deepEqual(heard.filter((what) => what !== 'tyk'), ['Halinka', 'Halinka']);
   ending.reset();
 });
 

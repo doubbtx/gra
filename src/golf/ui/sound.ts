@@ -20,6 +20,7 @@ export class Sound extends Synth {
       const volume = mine ? 0.8 : 0.14;
       if (e.type === 'over') this.finale(placesOf(state)[human]!, state.players.length);
       if (e.type === 'fire') this.effect(mine ? 'golf_fire' : 'golf_far', mine ? 0.85 : 0.22);
+      if (e.type === 'fire') this.grunt(e.player, 'flight', mine ? 0.7 : 0.15);
       if (e.type === 'blast') this.effect('golf_flak', mine ? 0.9 : 0.25, { wet: 0.25 });
       // Gwizd pocisku ma słyszeć każdy, kto właśnie leci.
       if (e.type === 'shell') this.effect('golf_shell', mine || me.flying ? 0.6 : 0.2);
@@ -31,6 +32,9 @@ export class Sound extends Synth {
       if (e.type === 'land') this.effect('golf_turf', volume);
       if (e.type === 'land' && mine && me.sliding) this.effect('golf_roll', 0.5, { delay: 0.12 });
       if (e.type === 'crash') this.effect('body_thud', volume);
+      if (e.type === 'crash') this.grunt(e.player, 'hit', volume);
+      if (e.type === 'cup') this.grunt(e.player, 'cheer', mine ? 0.9 : 0.3);
+      if (e.type === 'out' && mine) this.grunt(e.player, 'anger', 0.8);
       if (e.type === 'mud' && mine) this.effect('golf_stuck', 0.5, { delay: 0.3 });
       const knock = KNOCKS[e.type];
       if (knock) this.effect(knock, volume);

@@ -151,8 +151,7 @@ test('własny generał ma co powiedzieć w każdej minigrze', () => {
     const { own: mine, common } = linesFor(voiceOf(own), 'win');
     assert.ok(mine.length + common.length > 0);
   }
-  // Nowa ósemka nie ma nagrań, więc mówi głosami starej.
-  assert.deepEqual(VOICES, GENERALS.slice(0, 8).map((g) => g.name));
+  assert.deepEqual(VOICES, GENERALS.slice(0, OWN).map((g) => g.name));
   for (const general of GENERALS.slice(0, OWN)) assert.ok(VOICES.includes(voiceOf(general)), general.name);
 });
 

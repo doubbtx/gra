@@ -7,7 +7,7 @@ Dawny VIP, stąd katalog i klucz `vip`. Minister idzie otworzyć rondo, jedni go
 - **Planowanie** (20 s, potem 14 s): widok z góry i jedno kliknięcie. Zamachowcy widzą dwie trasy (`falseRouteOf` to ta zmyślona), obstawa zna prawdziwą. Obie mają ten sam początek i koniec.
 - **Zamachowiec:** okno (`window`, trzy sekundy mierzenia i wtedy błyszczy luneta), tort z niespodzianką (`bomb`, stoi na trasie, a odpala go pilot) albo pistolet pod gazetą (`gun`, z trzech metrów). Na ulicy może w każdej chwili wejść do kamienicy i zostać strzelcem.
 - **Obstawa:** dach (`roof`, mieszczą się na nich dwie osoby, a w większej ekipie trzy albo cztery), garnitur (`suit`, zasłania sobą, skacze, kładzie ministra na ziemię) albo tajniak (`plain`, trzyma lewy i sprawdza dokumenty). Z dachu można zejść i wejść na inny. Kto wejdzie do kamienicy z bramy, ten łapie wszystkich strzelców w środku, ale oni słyszą kroki i mogą uciec.
-- **Bomba to karton po torcie**, bo taki sam stoi w kilku miejscach na ulicy i nagrana zapowiedź mówi o „osobach z tortem”. Tykanie słychać dopiero z bliska.
+- **Bomba to karton po torcie**, bo taki sam stoi w kilku miejscach na ulicy. Tykanie słychać dopiero z bliska.
 - **Sobowtóry** (`lives`) wychodzą ze studzienki tam, gdzie padł poprzedni, a nie z limuzyny: inaczej każdy strzał cofałby spacer na początek. Przez `swapTicks` i `safeTicks` są nietykalni.
 - Złapany albo zastrzelony wraca po sześciu sekundach w innym przebraniu i z innej strony.
 

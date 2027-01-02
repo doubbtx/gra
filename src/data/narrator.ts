@@ -3,7 +3,6 @@ export const NARRATOR = 'Halinka';
 
 /**
  * Jej kwestie według chwili. Zatwierdził je autor gry i wszystkie są nagrane.
- * Dwie nagrane nie mają już swojej chwili, bo Tor pułapek ma nowe zasady: o stawianiu pułapek i o własnej pułapce.
  */
 export const NARRATOR_LINES = {
   airdrop: ['Skaczemy z samolotu do oprysków. Spadochron otwieramy dla siebie, a nie dla rodziny.'],
@@ -14,10 +13,10 @@ export const NARRATOR_LINES = {
   corporalEnd: ['Kapral robi się nerwowy. Ja też, bo sklep zamykają.'],
   junk: ['Inwentaryzacja magazynu. Kto się rusza, tego skreślam z listy.'],
   junkEnd: ['Ostatni szuka. Sprzętu ma być tyle, ile było.'],
-  ceremony: ['Rozdanie medali. Kto nie dostał złotego, dostanie kapsel.'],
+  ceremony: ['Rozdanie medali. Kto nie dostał złotego, dostanie kapsel.', 'Żony proszę usiąść. Obie.', 'Proszę nie sikać za pomnikiem.', 'Panie generale, rozporek.'],
   ceremonyTank: ['Czołg jest pożyczony. Do piątku.'],
   /** Początek każdej minigry. */
-  start: ['Ćwiczenia uznaje się za rozpoczęte. Kto nie podpisał listy, też bierze udział.', 'Kurwa, znowu oni. A, włączone. Dzień dobry.'],
+  start: ['Ćwiczenia uznaje się za rozpoczęte. Kto nie podpisał listy, też bierze udział.', 'Kurwa, znowu oni. A, włączone. Dzień dobry.', 'Alkomat się zepsuł. Można zaczynać.'],
   oneBullet: ['Uwaga, uwaga. Starczyło po jednym naboju na osobę. Proszę się nie pchać.'],
   ball: ['Bal uznaje się za otwarty. Krzesła wydajemy do odwołania.'],
   /** Zawody snajperskie: początek i złoty krasnal na łące. */
@@ -44,9 +43,10 @@ export const NARRATOR_LINES = {
   /** Składanie broni: początek i ostatnia broń. */
   assembly: ['Części są na stole, instrukcja pod grochówką. Kto pierwszy, ten strzela.'],
   assemblyLast: ['Ostatnia broń. Jak komuś zostaną części, to ja nic nie widziałam.'],
-  /** VIP: początek i zmiana stron. */
-  vip: ['Pan minister otwiera rondo. Osoby z tortem proszone są o cofnięcie się.'],
-  vipSwap: ['Zmiana stron. Kto pilnował, ten teraz rzuca.'],
+  /** Zamach na ministra: początek, zmiana stron i sobowtór w miejsce trafionego. */
+  vip: ['Pan minister wita się z ludem. Nie wszyscy się ucieszą.'],
+  vipSwap: ['Zmiana stron. Kto pilnował, ten teraz celuje.'],
+  vipDouble: ['Minister cały i zdrowy. Wyjęliśmy następnego.'],
   /** Warsztat: początek i pierwszy pojazd za bramą. */
   workshop: ['Pojazdy są prawie sprawne. Czego brakuje, tego szukamy u kolegi.'],
   workshopOut: ['Pierwszy wyjechał. Reszta ma dwadzieścia sekund i klucz francuski.'],
@@ -57,22 +57,76 @@ export const NARRATOR_LINES = {
   /** Ktoś inny wychodzi na prowadzenie. */
   lead: ['Zmiana na prowadzeniu. Poprzedni proszony o zdanie czapki.', 'Mamy nowego lidera. Premii nie przewidziano.'],
   /** Prowadzący oberwał. */
-  leadDown: ['Prowadzący leży. Proszę nie deptać.', 'Lider odpadł. Zwolnienie do odbioru w pokoju osiem.'],
+  leadDown: ['Prowadzący leży. Proszę nie deptać.', 'Lider odpadł. Zwolnienie do odbioru w pokoju osiem.', 'A taki był z siebie zadowolony.'],
   /** Ktoś trafia trzeci raz z rzędu. */
   streak: ['Trzeci pod rząd. Kończą mi się druki.', 'Proszę zwolnić. Nie nadążam z pieczątkami.'],
   self: ['Postrzelił się sam. Wpisuję: wypadek przy pracy.'],
   /** Zostało dokładnie dwadzieścia sekund. */
-  lastSeconds: ['Zostało dwadzieścia sekund. Potem obiad.', 'Kończymy. Kto coś jeszcze chce, to teraz.'],
+  lastSeconds: ['Zostało dwadzieścia sekund. Potem obiad.', 'Kończymy. Kto coś jeszcze chce, to teraz.', 'Dwadzieścia sekund. Kto nie zdąży, ten zdąży jutro.', 'Zostało dwadzieścia sekund. Ja już mam płaszcz.', 'Dwadzieścia sekund. Kurwa, gdzie ja mam klucze.', 'Zostało dwadzieścia sekund. Proszę się spieszyć z godnością.', 'Dwadzieścia sekund. Przegrywających proszę nie pocieszać.'],
   /** Zaraz koniec, ale nie wiadomo dokładnie kiedy. */
-  closing: ['Kończymy. Kto coś jeszcze chce, to teraz.'],
-  /** Tor pułapek: następny i ostatni bieg oraz bieg, w którym nikt nie dobiegł. */
-  run: ['Tor przejezdny. Do wczoraj.'],
-  lastRun: ['Ostatni bieg. Potem zamykam.'],
-  nobody: ['Nikt nie dobiegł. Napiszę, że tor był za długi.'],
+  closing: ['Kończymy. Kto coś jeszcze chce, to teraz.', 'Dość tego. Ja mam autobus za osiem.'],
+  /** Będzie jeszcze jedna runda, a ta kończy się za dwadzieścia sekund. */
+  roundSeconds: ['Dwadzieścia sekund do końca rundy. Przerwy na papierosa nie będzie.', 'Runda kończy się za dwadzieścia sekund. Zaległości odrobicie w następnej.', 'Za dwadzieścia sekund zmiana. Proszę po sobie posprzątać.'],
+  timeUp: ['Koniec czasu. Łapy przy sobie.', 'Czas minął. Mój też, dwie godziny temu.', 'Koniec. Kto jeszcze strzela, ten zamiata.'],
+  /** Odliczanie końca minigry. Kolejność ma znaczenie: pierwsza kwestia to „jeden”. Puszcza je `Synth.count`, a nie Announcer. */
+  count: ['Jeden.', 'Dwa.', 'Trzy.', 'Cztery.', 'Pięć.', 'Sześć.', 'Siedem.', 'Osiem.', 'Dziewięć.', 'Dziesięć.'],
+  /** Na pełnej petardzie. */
+  downhill: ['Wózki nie mają hamulców. Mają za to numery inwentarzowe.', 'Zjeżdżamy pojedynczo. Czyli wszyscy naraz, jak zwykle.'],
+  downhillLast: ['Ostatni zjazd. Karetka stoi na dole, żeby nie wracać.', 'Ostatni bieg. Potem zamykam.'],
+  submarine: ['Okręt przecieka. Wodę proszę oddawać sąsiadowi.', 'Schodzimy pod wodę. Okna proszę zamknąć.'],
+  submarineNext: ['Druga runda. Kto utonął, ten się wytrze i siada.'],
+  submarineBomb: ['Bomba głębinowa. Kto ma sucho, ten będzie miał mokro.'],
+  golf: ['Golf. Piłek nie ma, więc panowie wiedzą, co robić.', 'Do armaty wchodzimy nogami. Głowa jeszcze się przyda. Komuś.'],
+  golfLast: ['Ostatni dołek, za podwójne punkty. Krowa jest ubezpieczona.'],
+  scrap: ['Auta składamy z tego, co leży. Przegląd ważny do końca ulicy.', 'Prawa jazdy nie sprawdzam. Nie chcę wiedzieć.'],
+  scrapRest: ['Przerwa. Można się pozbierać. Także z placu.'],
+  scrapPress: ['Ściany ruszyły. Kto nie zdąży, idzie na wagę.'],
+  heroes: ['Przyznano moce. Peleryny proszę oddać wyprane.', 'Latamy nad miastem. Kamienice potrącamy z żołdu.'],
+  heroesHalf: ['Druga połowa. Miasta zostało mniej niż czasu.'],
+  nail: ['Wieko samo się nie przybije. Palce liczymy przed i po.'],
+  nailLast: ['Ostatni gwóźdź. Ten w środku prosi o ciszę.'],
+  liar: ['Gramy w karty. Kłamać wolno, dać się złapać nie.', 'Rewolwer jest służbowy. Po użyciu proszę odłożyć.'],
+  bomb: ['Bomba jest prawdziwa. Instrukcja trochę mniej.', 'Kto się boi, niech stanie dalej. W Niemczech na przykład.'],
+  planes: ['Samoloty starsze ode mnie. Proszę nie szarpać.'],
+  rally: ['Trasa przejezdna. Krowy uprzedzono na piśmie.'],
+  /** Tylko wtedy, gdy jedzie Ogórek. */
+  rallyOgorek: ['Pan Ogórek odda kluczyki.'],
+  rallyLast: ['Ostatnie okrążenie. Hamulców i tak nikt nie używa.'],
+  loop: ['Zaczynamy zmianę. Kto się zdubluje, ten robi za dwóch.'],
+  parade: ['Defilada. Generałów proszę udawać ludzi.'],
+  portrait: ['Świadek widział sprawcę. Rysujemy, zanim wytrzeźwieje.'],
+  /** Wyniki każdej minigry: remis na szczycie, wygrana o punkt i wszyscy odpadli naraz. */
+  tie: ['Remis. Nagrodę przetnę na pół.'],
+  close: ['Jeden punkt różnicy. Ja bym się wstydziła.'],
+  nobody: ['Nikt nie przeżył. Nareszcie cicho.'],
+  /** Ostatni w tabeli wychodzi na pierwsze miejsce. */
+  comeback: ['Ostatni wyszedł na pierwszego. Kontrola w drodze.'],
+  /** Mapa: początek wojny, rozkazy, ostatnia runda, ostrzał z baterii i dwóch na pierwszym miejscu. */
+  war: ['Wojna otwarta. Faktury zbieram od razu.', 'W poniedziałek kontrola. Schować ludzi.', 'Kurwa mać. Czy to już nadaje?'],
+  orders: ['Wydajemy rozkazy. Po cichu, ściany mają szwagrów.', 'Czas na rozkazy. Kto nie umie czytać mapy, niech atakuje.', 'Panowie, ja wszystko słyszę.'],
+  lastRound: ['Ostatnia runda wojny. Co kto ma zepsuć, to teraz.'],
+  shelling: ['Ostrzał. Pranie proszę zebrać z balkonów.'],
+  tiedLead: ['Dwóch na pierwszym miejscu. Biurko mam jedno.'],
+  /** Czeka się na resztę. Gwiazdka to odgłos bez słów: siorbnięcie, ziewnięcie, westchnienie i chrząknięcie. */
+  waiting: ['*herbata_1', '*ziewniecie_1', '*westchnienie_1', '*chrzakniecie_1'],
+  /** Pokój. */
+  roomJoin: ['Kolejny generał. Krzeseł już nie mam.', 'Nowy przyszedł. Proszę mu nie mówić, co tu robimy.'],
+  roomLeft: ['Ktoś wyszedł. Liczymy łyżeczki.'],
+  roomBack: ['Wrócił. Bez usprawiedliwienia.'],
+  roomWait: ['Czekamy na jednego. Jak zawsze tego samego.'],
+  reserve: ['Brakuje ludzi, więc dosiada się rezerwa.'],
+  /** Podsumowanie wieczoru i następna wojna. */
+  evening: ['Podsumowanie wieczoru. Rodzin prosimy nie zawiadamiać.', 'Wszystko policzone. Kto wygrał, ten wynosi butelki.'],
+  again: ['Jeszcze raz? Dobrze, ale piszę nadgodziny.'],
   /** Mapa: prowincja zmienia właściciela, losuje się minigra i koniec całej gry. */
   province: ['Prowincja przekazana. Klucze u portiera.'],
-  draw: ['Losujemy następne zadanie. Reklamacji nie przyjmujemy.'],
-  end: ['Koniec. Wygrał ten, co jeszcze stoi.'],
+  draw: ['Losujemy następne zadanie. Reklamacji nie przyjmujemy.', 'Ktoś zostawił zęby na stołówce.', 'Pan generał ma telefon. Żona. Zła.', 'Ktoś mi podpierdolił zszywacz.'],
+  /** Tylko wtedy, gdy gra Ogórek. */
+  drawOgorek: ['Pan Ogórek znowu śpi w radiowozie.'],
+  end: ['Koniec. Wygrał ten, co jeszcze stoi.', 'Kto zajebał mikrofon? A, mam.'],
 } satisfies Record<string, readonly string[]>;
 
 export type Announcement = keyof typeof NARRATOR_LINES;
+
+/** Zwykłe chwile. Halinka odzywa się wtedy tylko po dłuższej ciszy, a o reszcie mówi zawsze. */
+export const CASUAL: ReadonlySet<Announcement> = new Set<Announcement>(['swap', 'shift', 'lead', 'leadDown', 'streak', 'self', 'comeback', 'closing', 'province', 'draw', 'drawOgorek', 'orders', 'shelling', 'tiedLead', 'waiting', 'roomJoin', 'roomLeft', 'roomBack', 'roomWait', 'reserve']);

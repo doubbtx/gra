@@ -1,5 +1,5 @@
 import { GENERALS, voiceOf } from '../data/generals.ts';
-import { COMMON_LINES, OWN_LINES, type Moment, type OwnMoment } from '../data/voices.ts';
+import { COMMON_LINES, OWN_LINES, type Moment } from '../data/voices.ts';
 import type { GameEvent, MatchState } from '../sim/types.ts';
 import { Talk } from './talk.ts';
 
@@ -53,7 +53,7 @@ export class Voices {
 
   say(player: number, moment: Moment, cast: readonly number[], now: number, at: Place | null = null): void {
     const general = GENERALS[cast[player]!]!;
-    const text = this.talk.pick(general, OWN_LINES[voiceOf(general)]![moment as OwnMoment] ?? [], COMMON_LINES[moment], now);
+    const text = this.talk.pick(general, OWN_LINES[voiceOf(general)]![moment] ?? [], COMMON_LINES[moment], now);
     if (text) this.onSay(player, text, at);
   }
 }

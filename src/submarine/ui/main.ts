@@ -49,7 +49,7 @@ export const openSubmarine: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: ['start'],
+        opening: ['start', 'submarine'],
         input: (state, human) => controls.take(state, human),
         reset: () => own?.reset(),
         onTick(events, state, human, cast) {
@@ -57,6 +57,9 @@ export const openSubmarine: OpenMinigame = (stage) =>
           const name = names(cast);
           for (const e of events) {
             if (e.type === 'seats') panel.announce(TEXTS.round(e.round + 1, RULES.rounds), true);
+            if (e.type === 'seats' && e.round) desk.say('submarineNext');
+            if (e.type === 'warn') desk.say('submarineBomb');
+            if (e.type === 'score' && state.players.every((p) => p.out)) desk.say('nobody');
             if (e.type === 'go') {
               panel.announce(TEXTS.go, true);
               setTimeout(() => panel.announce(''), 900);

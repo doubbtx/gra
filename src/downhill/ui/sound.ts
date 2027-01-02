@@ -66,6 +66,11 @@ export class Sound extends Synth {
       }
       if (e.type === 'load' && mine) this.effect('cue_item', 0.7);
       if (e.type === 'down') this.effect(e.why === 'train' ? 'plane_crash' : 'body_fall', v, { pan });
+      if (e.type === 'down') this.grunt(e.player, 'flight', 0.8 * v, pan);
+      if (e.type === 'bar') this.grunt(e.player, 'hit', 0.8 * v, pan);
+      if (e.type === 'bounce') this.grunt(e.player, 'anger', 0.6 * v, pan);
+      if (e.type === 'seat' && e.how === 'steal') this.grunt(e.player, 'laugh', 0.7 * v, pan);
+      if (e.type === 'home' && e.place === 1) this.grunt(e.player, 'cheer', mine ? 0.9 : 0.5, pan);
       if (e.type === 'home' && (mine || e.place === 1)) {
         this.effect(mine ? 'cart_finish' : 'cart_crowd', 0.7);
         if (mine) this.effect('cart_hay', 0.7, { delay: 0.5 });

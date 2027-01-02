@@ -34,7 +34,7 @@ export const openHeroes: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: ['start'],
+        opening: ['start', 'heroes'],
         reset: () => {
           own?.reset();
           half = -1;
@@ -54,6 +54,7 @@ export const openHeroes: OpenMinigame = (stage) =>
           const panel = desk.panel();
           const { points } = RULES;
           for (const e of events) {
+            if (e.type === 'half') desk.say('heroesHalf');
             if (e.type === 'hit' && e.by === human) hud().hit(now);
             if (e.type === 'hit' && e.player === human) hud().hurt(now);
             if (e.type === 'through' && e.by === human) hud().pop(`+${points.wall}`, now);

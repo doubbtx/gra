@@ -1,4 +1,4 @@
-/** Słowa i zdania, które dyktuje pani Halinka, w kolejności nagrań: `dictation_001.wav` to `WORDS[0]`. Lista jest też w `docs/audio/DICTATION.md`. */
+/** Słowa i zdania, które dyktuje pani Halinka, w kolejności nagrań: `dictation_001.wav` to `WORDS[0]`. Lista jest też w `docs/audio/DICTATION.md` i `docs/audio/DYKTANDO-14.md`. */
 export const WORDS: readonly string[] = [
   // Łatwe.
   'żołd', 'rozkaz', 'żołdak', 'sierżant', 'chorąży', 'hasło',
@@ -71,17 +71,47 @@ export const WORDS: readonly string[] = [
   'Przegraliśmy, ale w równym szeregu.',
   'Spadochrony są wypożyczone, proszę skakać.',
   'Pogrzeb przełożono, nieboszczyk na przepustce.',
+  // Etap 14. Średnie.
+  'musztra', 'schron', 'drużyna', 'bagaż', 'przyłbica', 'bunkier',
+  'służba', 'łuska', 'ładunek', 'przydział', 'hełmofon', 'rynsztunek',
+  'kapuśniak', 'kuchnia', 'mundur', 'ogródek', 'chustka', 'dyżur',
+  'wózek', 'węzeł', 'piechota', 'sznurówka', 'żeton', 'puchacz',
+  // Trudne.
+  'haubica', 'wachmistrz', 'kwatermistrz', 'rozprzężenie', 'przyczółek', 'gąsienica',
+  'przegrupowanie', 'żołnierski', 'ciężkozbrojny', 'przydrożny', 'sprzymierzeńcy', 'uzbrojenie',
+  'wstrzemięźliwość', 'ciemiężca', 'dojrzeć', 'rozróżnić', 'zardzewiały', 'roztrzęsiony',
+  'rozchełstany', 'rozchichotany', 'zgrzytnięcie', 'zatrzaśnięty', 'zjełczały', 'spóźnialski',
+  'niezrównoważony', 'niesubordynacja', 'nierozłączny', 'podejrzliwość', 'nieustraszony', 'próżniactwo',
+  'niechybnie', 'nie lada', 'wzdłuż', 'wszerz', 'wśród', 'chyłkiem',
+  'chrupnięcie', 'właściwie', 'na próżno', 'wkrótce', 'stchórzyć', 'schrzanić',
+  'wykrztusić', 'przełknąć', 'przymrużyć', 'przysiąc', 'powściągnąć', 'dźwignąć',
+  'wstrząśnięty', 'złorzeczyć', 'skarżypyta', 'brzęczyk', 'grzechotnik', 'rzeźbiarz',
+  'półciężarówka', 'włóczęga', 'żółknięcie', 'krótkowzroczność', 'na oślep', 'bez wątpienia',
+  'z pewnością', 'w poprzek', 'na przełaj', 'w przeddzień',
+  // Całe rozkazy.
+  'Generał zgubił hełm podczas szukania hełmu.',
+  'Kto ukradł czołg, niech odda chociaż kluczyki.',
+  'Żołnierz zasnął podczas ćwiczeń z czujności.',
+  'Od jutra obowiązuje dobrowolny przymus.',
+  'Proszę nie strzelać do kucharza przed obiadem.',
+  'Zwiad wrócił po lornetkę.',
+  'Kto ma obie lewe ręce, salutuje prawą.',
+  'Wróg już jest, a my wciąż w piżamach.',
+  'Na rozkaz ciszy proszę nie odpowiadać chórem.',
+  'Pułkownik kazał wyrównać kałuże.',
+  'W razie odwrotu ostatni gasi światło.',
+  'Zbiórka odwołana, bo wszyscy już są.',
 ];
 
-/** Tyle słów ma już nagranie. Dalsze czekają w zamówieniu i jeszcze się nie losują. Po włożeniu nagrań trzeba tu wpisać 220. */
-export const RECORDED = 220;
+/** Tyle słów ma już nagranie. Dalsze jeszcze się nie losują. Po włożeniu nagrań trzeba podnieść tę liczbę. */
+export const RECORDED = 320;
 
 export type Level = 'medium' | 'hard' | 'sentence';
 /** Skąd dokąd w `WORDS` sięga każdy poziom. Pierwsze 36 słów, te łatwe, już się nie losuje. */
 const SPANS: Record<Level, readonly (readonly [from: number, to: number])[]> = {
-  medium: [[36, 72], [120, 140]],
-  hard: [[72, 108], [140, 200]],
-  sentence: [[108, 120], [200, 220]],
+  medium: [[36, 72], [120, 140], [220, 244]],
+  hard: [[72, 108], [140, 200], [244, 308]],
+  sentence: [[108, 120], [200, 220], [308, 320]],
 };
 /** Numery słów z tego poziomu, które mają nagranie. */
 export const poolOf = (level: Level, recorded = RECORDED): number[] =>

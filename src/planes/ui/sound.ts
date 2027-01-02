@@ -48,7 +48,9 @@ export class Sound extends Synth {
       }
       if (e.type === 'ram') this.effect('plane_ram', mine || e.whom === human ? 0.9 : 0.5 * near, { pan });
       if (e.type === 'down') this.effect('plane_smoke', mine || e.by === human ? 0.7 : 0.4 * near, { pan });
+      if (e.type === 'down') this.grunt(e.player, 'flight', mine ? 0.9 : 0.4 * near, pan);
       if (e.type === 'down' && e.by === human && !mine) this.effect('cue_kill', 0.6, { delay: 0.2 });
+      if (e.type === 'down' && e.by === human && !mine) this.grunt(human, 'laugh', 0.7);
       if (e.type === 'spawn' && mine) this.effect('plane_spawn', 0.6);
       if (e.type === 'roll') this.effect('plane_roll', 0.7 * near, { pan });
       if (e.type === 'crash') this.effect('plane_crash', mine ? 0.85 : 0.6 * near, { pan });

@@ -17,8 +17,14 @@ export const COMMON_FIT: Readonly<Record<Moment, readonly string[]>> = {
 export const OWN_FIT: Readonly<Record<string, Partial<Record<Moment, readonly string[]>>>> = {
   Klopsik: { lost: ['Kurwa, a już miałem na niego kupca.', 'Dobra, wpiszę, że myszy zjadły.'] },
   Guzik: { lost: ['A dobra, weźmie się z innej kupki.', 'Reklamację się napisze.'] },
-  Trąba: { lost: ['CO TO, KURWA, MA BYĆ?!'] },
+  Trąba: { lost: ['CO TO, KURWA, MA BYĆ?!'], start: ['Jak skończycie, to zaczniecie od nowa.'] },
   Kapeć: { lost: ['Pierdolę, niech leży. Nie schylam się.'] },
+  Kartofel: { lost: ['Kto to tak spierdolił? Przyznać się!'] },
+  Szpachla: { lost: ['To nie ja, to fabryka tak daje.'] },
+  Oscypek: { lost: ['I znowu na dół, ja pierdolę.'] },
+  Szept: { lost: ['Kurwa. Znaczy: bez komentarza.'] },
+  Wiatrak: { lost: ['Części miały być we wtorek. W którym, kurwa?'] },
+  Żurek: { lost: ['Ja tu w ogóle nie pracuję.', 'Mnie tu miało być na godzinę.'] },
 };
 
 const approved = new Set([...Object.values(COMMON_LINES), ...Object.values(OWN_LINES).flatMap((own) => Object.values(own))].flat());

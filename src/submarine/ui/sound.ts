@@ -41,6 +41,7 @@ export class Sound extends Synth {
         if (own && e.why === 'pop') this.effect('sub_leak', 0.5, { delay: 0.08 });
       }
       if (e.type === 'drown') {
+        this.grunt(e.on, 'water', e.on === human ? 0.9 : 0.4, e.on === human ? 0 : this.side(e.on, human, state));
         this.effect('sub_drown', e.on === human ? 0.9 : 0.5, { pan: this.side(e.on, human, state) });
         this.effect('sub_launch', e.on === human ? 0.9 : 0.35, { pan: this.side(e.on, human, state), delay: 0.9 });
         if (e.by === human && e.on !== human) this.effect('cue_kill', 0.6, { delay: 0.25 });
@@ -58,12 +59,14 @@ export class Sound extends Synth {
       }
       if (e.type === 'patch') this.effect(PATCHES[ITEMS[e.item]!.key] ?? 'sub_patch', loud * 0.9, { pan });
       if (e.type === 'tight') this.effect('sub_patch', loud * 0.6, { pan, rate: 1.2 });
+      if (e.type === 'tight' && mine) this.grunt(e.player, 'relief', 0.6);
       if (e.type === 'jam') this.effect('sub_pump_hot', loud * 0.9, { pan });
       if (e.type === 'shut') this.effect('sub_valve', loud, { pan });
       if (e.type === 'return') {
         this.effect('sub_backflow', mine || toMe ? 0.9 : 0.18, { pan });
       }
       if (e.type === 'bonk') this.effect('helmet_bonk', mine || toMe ? 1 : 0.2, { pan });
+      if (e.type === 'bonk') this.grunt(e.on, 'hit', toMe ? 0.8 : 0.25, pan);
     }
   }
 

@@ -122,7 +122,7 @@ export const openPortrait: OpenMinigame = (stage) => {
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
     sound.unlock(cast);
-    announcer.say('start');
+    announcer.say('start', 'portrait');
     mode = 'play';
     controls.active = true;
     hud.cards.close();

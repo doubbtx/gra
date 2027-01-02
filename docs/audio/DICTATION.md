@@ -1,6 +1,6 @@
 # Dyktando
 
-[Nowe zamówienie dla Halinki · etap 14, pliki 221–320](DYKTANDO-14.md) czeka na nagrania. Poniżej są pozycje 1–220 podłączone do gry.
+Poniżej są pozycje 1–220. Dalsze, 221–320, są w [zamówieniu etapu 14](DYKTANDO-14.md). Wszystkie są nagrane i podłączone do gry.
 
 Słowa, które pani Halinka dyktuje w nowej minigrze. Głos i postać są w [VOICES.md](VOICES.md) pod „Narratorka: pani Halinka z kadr”, a zasady pracy w [PROMPT.md](PROMPT.md).
 

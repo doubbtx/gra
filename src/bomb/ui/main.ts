@@ -30,7 +30,7 @@ export const openBomb: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: [],
+        opening: ['bomb'],
         input: (state, human) => controls.take(state, human),
         reset: () => own?.reset(),
         clock: (state) => ({ left: RULES.playTicks - state.tick, whole: RULES.playTicks, last: true }),

@@ -23,22 +23,28 @@ export const openGolf: OpenMinigame = (stage) =>
       let hud: Instruments | undefined;
       /** Kto raz otworzył parasol, temu już nie trzeba o nim mówić. */
       let opened = false;
+      let hole = 0;
       return {
         world,
         controls,
         sound: new Sound(),
-        opening: [],
+        opening: ['golf'],
         input: (s, i) => controls.take(s, i),
         reset() {
           world.marker = null;
           hud = undefined;
           opened = false;
+          hole = 0;
         },
         clock: (s) => (s.phase === 'play' ? { left: s.phaseEndsAt - s.tick, whole: R.seconds * 60, last: s.hole === R.holes - 1 } : null),
         onTick(events, s, i) {
           const panel = desk.panel(),
             me = s.players[i]!;
           hud?.onEvents(events, s, i);
+          if (s.hole !== hole) {
+            hole = s.hole;
+            if (hole === R.holes - 1) desk.say('golfLast');
+          }
           for (const e of events) {
             if (e.type === 'hurry') panel.tell(TEXTS.hurry);
             if (e.type === 'shift') panel.tell(TEXTS.shift);

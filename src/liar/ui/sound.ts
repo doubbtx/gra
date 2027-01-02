@@ -39,6 +39,8 @@ export class Sound extends Synth {
       if (e.type === 'nap') this.effect('liar_nap', e.player === human ? 0.9 : 0.5, { pan });
       if (e.type === 'call') this.effect('liar_slam', 1, { pan });
       if (e.type === 'doubt' && e.on) this.effect('table_slam', e.player === human ? 0.35 : 0.2, { pan, rate: 1.25 });
+      if (e.type === 'click') this.grunt(e.player, 'relief', e.player === human ? 0.9 : 0.6, pan);
+      if (e.type === 'kick') this.grunt(e.on, 'hit', e.on === human ? 0.8 : 0.4, this.side(e.on, human, state.players.length));
       if (e.type === 'click') {
         this.effect('revolver_click', 1, { pan });
         this.effect('relief', check?.loser === human ? 0.8 : 0.45, { pan, delay: 0.35 });

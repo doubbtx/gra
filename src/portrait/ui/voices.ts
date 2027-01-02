@@ -1,5 +1,5 @@
 import { GENERALS, voiceOf } from '../../data/generals.ts';
-import { COMMON_LINES, OWN_LINES, type OwnMoment } from '../../data/voices.ts';
+import { COMMON_LINES, OWN_LINES } from '../../data/voices.ts';
 import { Talk } from '../../ui/talk.ts';
 
 /** Kwestie są wspólne dla całej gry, a część mówi o umieraniu i zbieraniu czapek. Tu by nie pasowały. */
@@ -21,7 +21,7 @@ export class Voices {
 
   win(general: number, now: number): void {
     const who = GENERALS[general]!;
-    const text = this.talk.pick(who, fits(OWN_LINES[voiceOf(who)]?.['win' as OwnMoment]), fits(COMMON_LINES.win), now);
+    const text = this.talk.pick(who, fits(OWN_LINES[voiceOf(who)]?.win), fits(COMMON_LINES.win), now);
     if (text) this.onSay(text, general);
   }
 }
