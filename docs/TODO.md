@@ -4,6 +4,17 @@ Stan na 2 stycznia 2027. Gra ma 31 minigry, Wielką wojnę, pokoje i skończony 
 
 Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 26 minigrach](MECHANIKI.md), [UI na PC](UI-PC.md), [czas i decyzje](AUDYT-CZASU.md), [rewanż](ZAANGAZOWANIE.md). To propozycje, a nie ustalenia. Ustalone jest to, co niżej.
 
+## Czeka na „działaj” (2 stycznia, wieczór)
+
+Autor napisał i poprosił, żeby to **tylko uporządkować**, więc w grze nic się jeszcze nie zmieniło.
+
+| Kolejność | Co | Słowa autora | Propozycja |
+|---|---|---|---|
+| 1 | Wyrzucić Drezynę i Kaprala | „drezyny wypierdalamy i kapral też” | **Postanowione.** Zostanie 29 minigier. Uwaga na zależności: Artyleria bierze horyzont z `handcar/ui/scenery.ts`, a `test/supporting-cast.test.ts` wartownika z `corporal/ui/models.ts`. Znikają też dwie rzeczy ze sklepu i kwestie Halinki. Numer commita z kodem wpisać do `IDEAS.md` |
+| 2 | Zawody snajperskie: krowy i dym | „znerfić te krowy i dym jeszcze bardziej, bo to wkurwia tylko” | Pomiar w 8 osób: krowy idą 5 razy po 14,5 s, czyli ponad połowę z 132 sekund strzelania, a w dymie każdy siedzi dodatkowe 32 s. Ma być: dym 2,5 s dla każdego, dwie szybkie krowy przez 5–6 s, bez karnych punktów, a beczka i dzwon stoją tylko raz na każdą broń. Razem około 20 s zamiast 100 |
+| 3 | Przetarg: kupowanie ma się opłacać | „w przetargu nie ma sensu kupować” | Pomiar w 8 osób: skrzynia kosztuje średnio 614 zł, a jest warta 521, na 58% zakupów się traci, a kto nic nie kupuje, kończy z kasą powyżej średniej (1677 zł przy 1575). Powód: skrzynia jest dla wszystkich warta tyle samo, więc bierze ją ten, kto się najbardziej pomyli. Ma być: **każdy ma tajnego klienta**, który za jeden rodzaj rzeczy (broń, żarcie, złom, błyskotki) płaci podwójnie, więc ta sama skrzynia jest dla każdego warta co innego. Do tego dwa kłopoty w zapasie zamiast trzech, a boty przestają przepłacać. Cel: zarobek na około 60% zakupów, a `seller` (nic nie kupuje) poniżej średniej |
+| 4 | Nowe minigry | „podaj więcej pomysłów na minigry” | Osiem propozycji w [`IDEAS.md`](IDEAS.md#osiem-pomysłów-z-2-stycznia-wieczór). Autor wybiera |
+
 ## Uwagi autora z 2 stycznia, po graniu
 
 Autor się zgodził i poszedł spać: „pracuj dalej, dopóki nie zrobisz wszystkiego, co trzeba”. Odpadły: Curling, otwieranie skrzyń łomem u Kaprala, wiadro, korona i powtórki śmierci.

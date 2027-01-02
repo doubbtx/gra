@@ -5,6 +5,7 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Projekt | Stan |
 |---|---|
 | Wielka ucieczka, Złoty interes | Autorowi się podobają. Rozpisane niżej, na później |
+| Osiem pomysłów z 2 stycznia: Komisja lekarska, Kabel, Koszary do rozbiórki i inne | Czekają na wybór autora |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
@@ -62,6 +63,21 @@ Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 # Autor nie zdecydował
 
+## Osiem pomysłów z 2 stycznia, wieczór
+
+Szukane pod to, co autor chwali: krótkie zręcznościówki, przeszkadzanie sobie i cel, który widać od razu. Claude poleca pierwsze trzy.
+
+| | Minigra | Cel i sterowanie | Jak się przeszkadza | Dlaczego się nie znudzi | Praca |
+|---|---|---|---|---|---|
+| 1 | **Komisja lekarska** | Seria badań po kilka sekund, każde inne i coraz szybsze: złap muchę, nalej do kreski, traf pieczątką w ramkę, dopnij guziki, zatrzymaj wskazówkę, nie mrugnij. Na końcu kategoria od A do E | Kto wygra badanie, wybiera, komu następne wypadnie do góry nogami albo lewą ręką | Za każdym razem inny zestaw, a nowe badania łatwo dokładać | Średnia, bo dużo małych zadań. Zacząć od dwunastu |
+| 2 | **Kabel** | Jak „Achtung, die Kurve!”. Każdy jedzie motocyklem i rozwija za sobą kabel telefoniczny. Skręca się w lewo i w prawo. Kto wjedzie w kabel, odpada. Pięć krótkich rund | Zajeżdżanie drogi i zamykanie w pułapce. Kabel co chwilę ma przerwę, przez którą da się uciec. Jeden skok na rundę | O wszystkim decydują gracze, a nie losowość | Mała |
+| 3 | **Koszary do rozbiórki** | Trzy piętra z płyt. Po czym przebiegniesz, to po sekundzie spada. Wygrywa ten, kto najdłużej nie doleci do piwnicy. WASD i skok | Tupnięcie wyrywa płytę obok, a wyrwa odcina drogę innym | Mapa znika za każdym razem inaczej. Dobre także w szesnaście osób, a skakanie mamy tylko w Szlabanie | Średnia |
+| 4 | **Cyrk garnizonowy** | Szeregowy kręci się przywiązany do koła, a wszyscy naraz rzucają w nie nożami. Im bliżej niego, tym więcej punktów, a trafienie w niego kosztuje. Jeden klawisz | Nóż zajmuje miejsce, a trafiony w cudzy odbija się. Wbity blisko blokuje innym najlepszy kawałek | Koło zmienia prędkość i kierunek, co rundę jest na nim coś nowego | Mała |
+| 5 | **Kelnerzy** | Niesiesz przez stołówkę wieżę talerzy i myszą łapiesz równowagę. Im wyższa, tym więcej punktów i tym mocniej się chwieje | Podstawiasz nogę, rzucasz grochem i trącasz łokciem | Sam decydujesz, ile bierzesz, a tłum robi resztę | Średnia, bo trzeba stroić chwianie |
+| 6 | **Śnieżna kula** | Toczysz kulę, która rośnie. Większa wciąga mniejszą razem z właścicielem i ten kręci się w środku, aż się wygrzebie. Na koniec wszystkie kule lecą z górki na bałwana | Zajeżdżanie, spychanie na lód i podkradanie śniegu | Widać z daleka, kto rośnie, więc wszyscy się na niego rzucają | Średnia |
+| 7 | **Bimbrownia** | Jeden wspólny kocioł. Trzymasz kran i lejesz do swojej butelki, a ciśnienie rośnie wszystkim. Gdy kocioł wybuchnie, traci ten, kto jeszcze lał | Dorzucasz do ognia, gdy inni nie patrzą. Kto spuści parę, ratuje wszystkich, ale sam wtedy nie leje | Próg wybuchu jest za każdym razem inny. Uwaga: trochę podobne do Łopatą w łeb | Mała |
+| 8 | **Przeciąganie liny** | Dwie drużyny nad gnojówką ciągną linę w jeden rytm, jak pompę w Okręcie | Cała drużyna może naraz puścić, żeby tamci polecieli na plecy. Zły moment i sami leżycie w gnojówce | Zmyłki z puszczaniem i nowe drużyny co rundę | Mała |
+
 ## Sześć propozycji do rozważenia
 
 - **8. Napad na bank.** Wszyscy plądrują jeden skarbiec. Im więcej niesiesz, tym wolniej biegniesz. Możesz odłożyć łup w aucie albo zaryzykować kolejny kurs. Rywale mogą zatrzasnąć ci drzwi przed nosem, uruchomić alarm i ukraść łup. Wygrywa ten, kto wywiezie najwięcej przed końcem ewakuacji.
@@ -83,6 +99,7 @@ Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 | Pomysł | Dlaczego |
 |---|---|
+| Drezyna i Kapral patrzy | Były w grze. 2 stycznia, wieczór: „drezyny wypierdalamy i kapral też” |
 | Curling generałami, kara dla ostatniego (wiadro i korona), powtórki śmierci, skrzynia otwierana łomem w takt chrapania | Autor odrzucił 2 stycznia |
 | Desant, także w wersji „za mało spadochronów” | „desant wyjebać” |
 | Na pełnej petardzie (wózki) | Była w grze jeden dzień: „nie było frajdy, ani nie było to trudne, bez celu” |

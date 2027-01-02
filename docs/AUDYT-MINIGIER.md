@@ -12,7 +12,7 @@ To opinia Claude poparta pomiarem na botach. **Nic stąd nie robić bez decyzji 
 | 2 | [Enigma](https://doubbtx.github.io/gra/enigma/) | Trzy i pół minuty cichego myślenia, każdy nad swoją kartką. Kto nie lubi łamigłówek, ten siedzi | Czy ktokolwiek przy stole coś mówi | Wyrzucić. Gdyby żal: dwa szyfry zamiast trzech i zegar na dwie minuty | **Zostaje bez zmian.** „2 nie” |
 | 3 | [Przetarg](https://doubbtx.github.io/gra/auction/) | Trzy licytacje naraz i dużo czytania. Lepszy gracz wygrywa tylko 26% partii, więc wynik wygląda na przypadkowy | Czy wiadomo, kto kogo oszukał | Jedna skrzynia naraz, na środku, wszyscy licytują tę samą, a sprzedawca siedzi obok niej | **Przerobić:** „jedna skrzynia, ale dużo w niej przedmiotów?” Projekt w `IDEAS.md` |
 | 4 | [Portret pamięciowy](https://doubbtx.github.io/gra/portrait/) | Każdy gra sam, a cudzych portretów się nie rusza, bo tak chciał autor | Czy trzecia runda różni się czymś od pierwszej | Zostawić, ale w ostatniej rundzie szpieg przebiega przez bramę, zamiast stać | **Zostaje bez zmian.** „4 nie” |
-| 5 | [Kapral patrzy](https://doubbtx.github.io/gra/corporal/) | Trzecia gra o wynoszeniu rzeczy, a Chowany robi to ciekawiej. Lepszy wygrywa 37% | Czy ludzie się popychają, czy każdy biega osobno | Skrzynka przechodzi na tego, kto kogoś wepchnął w światło. Jeśli dalej nudno, wyrzucić | Nie odpowiedział. Zapytać |
+| 5 | [Kapral patrzy](https://doubbtx.github.io/gra/corporal/) | Trzecia gra o wynoszeniu rzeczy, a Chowany robi to ciekawiej. Lepszy wygrywa 37% | Czy ludzie się popychają, czy każdy biega osobno | Skrzynka przechodzi na tego, kto kogoś wepchnął w światło. Jeśli dalej nudno, wyrzucić | **Wyrzucić.** „kapral też”. Czeka na „działaj” |
 | 6 | [Zamach na ministra](https://doubbtx.github.io/gra/vip/) | Najdłuższa ze wszystkich, 5:12, i najwięcej zasad. Dobry pomysł, za dużo naraz | Czy w pierwszej rundzie wiadomo, co robić | Dwie rundy zamiast czterech, po jednej na stronę. Wtedy około 2:40 | **Zrobione:** dwie rundy, 2:42 |
 | 7 | [Kłamca](https://doubbtx.github.io/gra/liar/) | W ośmiu czeka się na swoją kolej po 20 sekund, a w szesnastu dużo dłużej | Ile razy ktoś sięgnie po telefon | Od siedmiu osób dwa stoły naraz, a na koniec wspólny | **Zrobione:** osobne stoły od siedmiu osób, 7 ruchów na osobę zamiast 3,6 |
 | 8 | [Przemyt](https://doubbtx.github.io/gra/smuggle/) | Była nudna, jest po przeróbce, ale autor jeszcze o niej nie napisał | Czy po drugiej walizce dalej chce się grać | Nic, dopóki autor nie zagra | „muszę potestować ze znajomymi”. Nic nie robić |
@@ -21,7 +21,7 @@ Decyzje są z 2 stycznia. Kolejność prac jest w `TODO.md`. Tabela z pomiarami 
 
 ## Nikt z ludzi jeszcze nie grał
 
-[Drezyna](https://doubbtx.github.io/gra/handcar/) i nowa [Artyleria na ślepo](https://doubbtx.github.io/gra/fog/), zrobiona od początku 2 stycznia. Boty mówią, że są równe, ale nie powiedzą, czy bawią. O Drezynie autor nic nie pisał. Obie grają pożyczonymi dźwiękami. Artyleria ma już [zamówienie na własne](audio/ARTYLERIA-23.md), a dla Drezyny ma ono sens dopiero, gdy autor powie, że zostaje. Palant, Szlaban, Poczta i Łopatą w łeb autorowi się podobają.
+[Drezyna](https://doubbtx.github.io/gra/handcar/) i nowa [Artyleria na ślepo](https://doubbtx.github.io/gra/fog/), zrobiona od początku 2 stycznia. Boty mówią, że są równe, ale nie powiedzą, czy bawią. Drezynę autor kazał wyrzucić 2 stycznia wieczorem. Artyleria ma już własne nagrania. Palant, Szlaban, Poczta i Łopatą w łeb autorowi się podobają.
 
 ## Dobre gry, w których coś nie gra
 
