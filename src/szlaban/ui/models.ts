@@ -66,19 +66,22 @@ export function armModel(long: number): Bar {
   return { root: group(low, high), low, high, fan };
 }
 
+/** Korba w układzie skrzynki: wysokość środka koła, promień i dokąd wystaje rączka. */
+export const CRANK = { y: 0.82, r: 0.3, handle: 0.3, top: 1.12 } as const;
+
 /** Korba na postumencie, przy której siada odpadnięty. */
 export function crankModel(): { root: THREE.Group; wheel: THREE.Group; lamp: THREE.Mesh } {
   const body = bake(group(
-    put(box(0.62, 0.72, 0.44, LOOK.drum), 0, 0.36, 0), put(box(0.7, 0.09, 0.52, LOOK.steelDark, 'shiny'), 0, 0.75, 0),
-    put(tube(0.09, 0.09, 0.2, LOOK.steel, 'shiny', 8), 0, 0.52, -0.28, Math.PI / 2),
+    put(box(0.62, CRANK.top - 0.05, 0.44, LOOK.drum), 0, (CRANK.top - 0.05) / 2, 0), put(box(0.7, 0.09, 0.52, LOOK.steelDark, 'shiny'), 0, CRANK.top - 0.045, 0),
+    put(tube(0.09, 0.09, 0.2, LOOK.steel, 'shiny', 8), 0, CRANK.y, -0.28, Math.PI / 2),
   ), { vary: 0.04 });
   const wheel = bake(group(
-    put(part(new THREE.TorusGeometry(0.27, 0.035, 6, 16), LOOK.red), 0, 0, 0), limb([-0.27, 0, 0], [0.27, 0, 0], 0.025, LOOK.steel), limb([0, -0.27, 0], [0, 0.27, 0], 0.025, LOOK.steel),
-    limb([0.2, 0.18, 0], [0.2, 0.18, -0.2], 0.04, LOOK.plank[0]),
+    put(part(new THREE.TorusGeometry(CRANK.r, 0.035, 6, 16), LOOK.red), 0, 0, 0), limb([-CRANK.r, 0, 0], [CRANK.r, 0, 0], 0.025, LOOK.steel), limb([0, -CRANK.r, 0], [0, CRANK.r, 0], 0.025, LOOK.steel),
+    limb([0, CRANK.r, 0], [0, CRANK.r, -CRANK.handle], 0.04, LOOK.plank[0]),
   ));
-  wheel.position.set(0, 0.52, -0.38);
+  wheel.position.set(0, CRANK.y, -0.38);
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: LOOK.gold }));
-  lamp.position.set(0, 0.86, 0);
+  lamp.position.set(-0.2, CRANK.top + 0.05, 0.1);
   return { root: group(body, wheel, lamp), wheel, lamp };
 }
 

@@ -1,3 +1,4 @@
+import { RULES as SZLABAN } from '../src/szlaban/data/rules.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -7,7 +8,7 @@ import { Figure, type Pose } from '../src/ui/figure.ts';
 import { ahead, blinkAt, choose, follow, Glances, TURN } from '../src/ui/gaze.ts';
 import { bodyRadius, generalModel } from '../src/ui/model.ts';
 import { JOINT } from '../src/ui/rig.ts';
-import { ANKLE, HIP, THIGH, HIT_TICKS, actLength, actPose, advance, armPose, cheer, elbowAt, hitAt, hitPose, legPose, bonkPose, peekPose, SHOVEL_DROP, shovelPose, shotPose, still, stride, trunk, type Act } from '../src/ui/moves.ts';
+import { ANKLE, HIP, THIGH, HIT_TICKS, actLength, actPose, advance, armPose, cheer, elbowAt, hitAt, hitPose, legPose, batPose, lobPose, stance, SWING_TIME, type Swing, bonkPose, peekPose, SHOVEL_DROP, shovelPose, shotPose, still, stride, trunk, type Act, crankPose, leapPose, squatPose, joyPose, JOYS } from '../src/ui/moves.ts';
 
 test('stopa w podporze stoi w miejscu, w przeniesieniu mieści się nad ziemią', () => {
   for (const speed of [0.6, 2.3, 5, 7, 8.7]) for (const back of [-1, 1]) {
@@ -443,4 +444,95 @@ test('cios w łeb wbija głowę i mija, a wyglądanie przy ograniczonym ruchu ni
   f.pose(REST);
   f.root.updateMatrixWorld(true);
   assert.ok(Math.abs(f.headAt().y - before) < 0.01, 'następna poza nie pamięta ciosu');
+});
+
+const STRIKE = [-0.42, 1.42, 1.02] as const;
+test('kij: w chwili kliknięcia gruby koniec jest przy granacie, a po ruchu wraca nad bark bez skoku', () => {
+  const far = (a: readonly number[], b: readonly number[]) => Math.hypot(...a.map((n, i) => n - b[i]!));
+  for (const kind of ['hit', 'perfect', 'weak', 'tap', 'miss'] as Swing[]) {
+    const swing = (since: number) => batPose(0, 0.3, { kind, since, at: STRIKE });
+    const { hand, way } = swing(0);
+    const long = far(STRIKE, hand);
+    assert.ok(long > 0.5 && long < 1.05, `${kind} ${long.toFixed(2)}`);
+    assert.ok(far(STRIKE, hand.map((n, i) => n + way[i]! * long)) < 0.01, kind);
+    const end = kind === 'miss' ? 0.66 : SWING_TIME[kind];
+    const rest = batPose(0, 0.3);
+    assert.ok(far(swing(end - 0.001).hand, rest.hand) < 0.02 && far(swing(end - 0.001).way, rest.way) < 0.03, kind);
+  }
+});
+test('pudło obraca o cały krąg w czasie blokady, a przy ograniczonym ruchu wcale', () => {
+  const miss = (since: number, long: number, calm = false) => batPose(0, 0, { kind: 'miss', since, at: STRIKE, long }, calm);
+  for (const long of [26 / 60, 40 / 60]) {
+    assert.ok(Math.abs(miss(long, long).spin - Math.PI * 2) < 1e-9);
+    assert.ok(miss(long / 2, long).spin > 2);
+  }
+  assert.equal(miss(0.2, 26 / 60, true).spin, 0);
+});
+test('obie dłonie trzymają kij u każdego, a stopy przy ugiętych kolanach zostają na ziemi', () => {
+  for (const general of [0, 2, 7]) {
+    const f = person(general);
+    const stick = new THREE.Group();
+    f.root.add(stick);
+    const sole = () => { f.root.updateMatrixWorld(true); return f.root.worldToLocal(f.palms[1].getWorldPosition(new THREE.Vector3())); };
+    for (const kind of ['hit', 'perfect', 'tap', 'miss'] as Swing[]) for (let t = 0; t < 0.6; t += 0.03) {
+      const bat = batPose(0.5, t, { kind, since: t, at: STRIKE });
+      f.pose({ ...REST, body: bat.body, legs: bat.legs });
+      f.wield(stick, bat.way, bat.hand, bat.free);
+      const off = sole().sub(stick.position);
+      const along = new THREE.Vector3(...bat.way);
+      const gap = off.clone().addScaledVector(along, -off.dot(along)).length();
+      assert.ok(gap < 0.15, `${general} ${kind} ${t.toFixed(2)} ${gap.toFixed(2)}`);
+    }
+  }
+  for (const sink of [0.03, 0.1, 0.13]) for (const { thigh, knee } of stance(sink, 0.12)) {
+    const ankle = HIP - sink - THIGH * Math.cos(thigh) - (HIP - ANKLE - THIGH) * Math.cos(thigh + knee);
+    assert.ok(Math.abs(ankle - ANKLE - 0.0105) < 0.002, String(ankle));
+  }
+  assert.ok(lobPose(0).hand[1] > 1.6);
+});
+
+test('skok: nogi są podkurczone dokładnie wtedy, gdy w zasadach szlaban przechodzi pod spodem', () => {
+  const { air, low } = SZLABAN.jump;
+  const knee = (t: number, pulled = 0) => leapPose(t, air, low, pulled).legs![0].knee;
+  for (let t = low; t <= air - low; t++) assert.ok(knee(t) > 1.8, `${t}`);
+  assert.equal(knee(0), 0);
+  assert.equal(knee(air), 0);
+  assert.equal(knee(air / 2, 1), 0);
+  for (let t = 0; t <= air + 10; t++) assert.equal(leapPose(t, air, low, 0, true).body.cap, 0);
+});
+
+test('przysiad jest tak niski jak dawne zgniecenie całej postaci', () => {
+  for (const general of [0, 2, 7]) {
+    const f = person(general);
+    const top = () => { f.root.updateMatrixWorld(true); return new THREE.Box3().setFromObject(f.root).max.y; };
+    f.pose({ ...REST });
+    const tall = top();
+    const { body, legs } = squatPose(1);
+    f.pose({ ...REST, body, legs });
+    assert.ok(top() < tall * 0.58, `${general} ${(top() / tall).toFixed(2)}`);
+  }
+});
+
+test('korba: dłonie jadą po kole z rączką, a na dole obrotu generał przysiada', () => {
+  const at = { y: 0.82, z: 0.69, r: 0.3 };
+  for (let t = 0; t < 1; t += 0.05) for (const [x, y] of crankPose(t, at, 1).hands) assert.ok(Math.abs(Math.hypot(x, y - at.y) - at.r) < 1e-9);
+  assert.ok(crankPose(0.5, at, 1).body.sink! > crankPose(0, at, 1).body.sink! + 0.15);
+  for (const general of [0, 2, 7]) for (let t = 0; t < 1; t += 0.05) {
+    const f = person(general);
+    const { body, legs, hands } = crankPose(t, at, 1);
+    f.pose({ ...REST, body, legs });
+    for (const i of [0, 1] as const) {
+      const want = f.root.localToWorld(new THREE.Vector3(...hands[i]));
+      f.grip(i, want);
+      f.root.updateMatrixWorld(true);
+      const gap = f.palms[i].getWorldPosition(new THREE.Vector3()).distanceTo(want);
+      assert.ok(gap < 0.15, `${general} ${t.toFixed(2)} ${i} ${gap.toFixed(2)}`);
+    }
+  }
+});
+
+test('radość: każdy rodzaj jest inny, a przy ograniczonym ruchu nikt nie skacze ani się nie kręci', () => {
+  const seen = new Set(Array.from({ length: JOYS }, (_, i) => JSON.stringify(joyPose(i, 0.4))));
+  assert.equal(seen.size, JOYS);
+  for (let i = 0; i < JOYS; i++) for (const t of [0.1, 0.5, 1.3]) assert.deepEqual([joyPose(i, t, true).hop, joyPose(i, t, true).spin], [0, 0]);
 });

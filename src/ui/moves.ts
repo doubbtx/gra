@@ -257,8 +257,9 @@ export function elbowAt(shoulder: Point, hand: Point, upper: number, lower: numb
   return { elbow: [at(0), at(1), at(2)], hand: [shoulder[0] + dir[0] * d, shoulder[1] + dir[1] * d, shoulder[2] + dir[2] * d] };
 }
 
-/** Nakładka na tułów i głowę w radianach. `neck` wysuwa głowę z ramion w metrach, a `brim` zsuwa czapkę na nos, od 0 do 1. */
-export type Body = { lean?: number; twist?: number; roll?: number; nod?: number; turn?: number; tilt?: number; neck?: number; brim?: number };
+/** Nakładka na tułów i głowę w radianach. `neck` wysuwa głowę z ramion w metrach, `brim` zsuwa czapkę na nos, od 0 do 1, a `sink` obniża biodra, razem z `Pose.legs`.
+ * `squash` ugniata tułów w dół (ujemny wyciąga), a `cap` unosi czapkę nad głowę w metrach. */
+export type Body = { lean?: number; twist?: number; roll?: number; nod?: number; turn?: number; tilt?: number; neck?: number; brim?: number; sink?: number; squash?: number; cap?: number };
 
 /** Płynne przejście przez kolejne punkty: pierwsza liczba to chwila, reszta to wartości. */
 function track(t: number, points: readonly (readonly number[])[]): number[] {
@@ -310,4 +311,183 @@ export function peekPose(ticks: number, greed: number, seconds: number, calm = f
     body: { turn: calm ? 0 : look * 0.75, neck: -0.07 * (1 - span(ticks, 26, 48)) + 0.13 * proud, roll: Math.sin(seconds * 57) * 0.022 * shake, lean: 0.1 * greed + Math.sin(seconds * 71) * 0.012 * shake, nod: -0.12 * proud, tilt: calm ? 0 : Math.sin(seconds * 5) * 0.14 * proud },
     rise: -0.24 * (1 - span(ticks, 20, 48)) + 0.1 * proud,
   };
+}
+
+/** Noga ustawiona ręcznie. `out` odwraca kolano na zewnątrz, a `wide` i `fore` wysuwają całą nogę w bok i w przód spod brzucha. */
+export type Limb = { thigh: number; knee: number; ankle: number; out: number; wide?: number; fore?: number };
+export type Legs = readonly [Limb, Limb];
+/** Stopy stoją na ziemi, a biodra są niżej o `sink` metrów. `step` wysuwa lewą nogę i cofa prawą. */
+export const stance = (sink: number, step = 0, out = 0): Legs => [-step, step].map((z) => ({ ...bend(HIP - sink - ANKLE - 0.0105, z, 0), out })) as unknown as Legs;
+/** Wierzga nogami i macha rękami w powietrzu. */
+export function flail(seconds: number): { hands: readonly [Point, Point]; legs: Legs } {
+  const a = seconds * 17;
+  const hand = (s: number): Point => [s * 0.78, 1.34 + 0.34 * Math.sin(a + s), 0.12 + 0.34 * Math.cos(a + s)];
+  const leg = (s: number): Limb => ({ thigh: -0.35 + 0.75 * s * Math.sin(a * 0.8), knee: 0.75 + 0.45 * s * Math.cos(a * 0.8), ankle: 0.2, out: 0.3 });
+  return { hands: [hand(-1), hand(1)], legs: [leg(-1), leg(1)] };
+}
+
+/** Kierunek z dwóch kątów: w bok od przodu, dodatni w lewo generała, i w górę. */
+export const wayOf = (side: number, up: number): Point => [Math.sin(side) * Math.cos(up), Math.sin(up), Math.cos(side) * Math.cos(up)];
+export type Swing = 'hit' | 'perfect' | 'weak' | 'tap' | 'miss';
+/** Kij oburącz: prawa dłoń, kierunek grubego końca i ciało. `free` to lewa dłoń, gdy puściła kij, a `spin` obrót całej postaci. */
+export type Bat = { hand: Point; way: Point; body: Body; legs: Legs; free: Point | null; spin: number };
+// Prawa dłoń, kij w bok i w górę, pochylenie, skręt, głowa, ugięcie kolan i wykrok.
+const REST_BAT = [-0.26, 1.34, 0.42, -2.45, 0.98, -0.03, -0.28, 0, 0.02, 0.05] as const;
+const COIL_BAT = [-0.3, 1.44, 0.34, -2.8, 0.8, -0.2, -0.64, 0.06, 0.13, 0.12] as const;
+/** Ile trwa ruch po uderzeniu. Potem kij czeka już nad barkiem. */
+export const SWING_TIME: Readonly<Record<Swing, number>> = { hit: 0.52, perfect: 0.72, weak: 0.72, tap: 0.55, miss: 0.66 };
+
+/**
+ * Uderzenie kijem. Kliknięcie to już kontakt, więc w chwili 0 kij dotyka granatu w miejscu `at`, a zebranie się pokazuje
+ * `coil` od 0 do 1, póki granat leci. `long` to sekundy blokady po pudle.
+ */
+export function batPose(coil: number, seconds: number, swing?: { kind: Swing; since: number; at: Point; long?: number }, calm = false): Bat {
+  const wind = ease(clip(coil));
+  const ready = REST_BAT.map((v, i) => v + (COIL_BAT[i]! - v) * wind);
+  if (!calm) {
+    ready[3]! += Math.cos(seconds * 7) * 0.13;
+    ready[4]! += Math.sin(seconds * 7) * 0.08;
+  }
+  let now = ready;
+  let free: Point | null = null;
+  let spin = 0;
+  let roll = 0;
+  if (swing && swing.since >= 0 && swing.since < (swing.kind === 'miss' ? (swing.long ?? 0.43) + 0.23 : SWING_TIME[swing.kind])) {
+    const { kind, since: t, at } = swing;
+    const from = kind === 'tap' ? [-0.05, 1.1, 0.74] : [0.02, 1.24, 0.64];
+    const [x, y, z] = [at[0] - from[0]!, at[1] - from[1]!, at[2] - from[2]!];
+    const side = Math.atan2(x, z);
+    const up = Math.atan2(y, Math.sqrt(x * x + z * z));
+    const over = [0.04, 1.34, 0.66, 0.1, 1.3, 0, 0, 0, 0.04, 0.08];
+    if (kind === 'tap') {
+      now = track(t, [[0, ...from, side, up, 0.16, 0.05, 0.05, 0.12, 0.05], [0.09, -0.1, 1.5, 0.55, -0.3, 1.05, -0.08, 0, -0.2, 0, 0.05], [0.17, -0.06, 1.72, 0.42, -0.2, 1.35, -0.2, 0, -0.42, 0, 0.05], [0.33, -0.06, 1.7, 0.42, -0.2, 1.35, -0.18, 0, -0.42, 0, 0.05], [0.55, ...ready]]);
+    } else if (kind === 'weak') {
+      now = track(t, [[0, ...from, side, up, 0.08, 0.15, 0, 0.07, 0.16], [0.07, 0.06, 1.22, 0.56, 0.35, 0.02, 0.14, 0.3, 0.1, 0.05, 0.14], [0.5, 0, 1.15, 0.58, 0.1, 0.1, 0.08, 0.1, 0.16, 0.03, 0.1], [0.72, ...ready]]);
+      const buzz = calm ? 0 : 1 - span(t, 0.2, 0.5);
+      now[3]! += Math.sin(t * 95) * 0.24 * buzz;
+      now[4]! += Math.sin(t * 77) * 0.13 * buzz;
+      // Lewa dłoń puszcza kij i się otrzepuje.
+      if (t > 0.1 && t < 0.54) free = [0.5 + (calm ? 0 : Math.sin(t * 70) * 0.1), 1.3, 0.6];
+    } else if (kind === 'miss') {
+      const long = swing.long ?? 0.43;
+      const turn = clip(t / (long * 0.76));
+      spin = calm ? 0 : TAU * (1 - (1 - turn) * (1 - turn));
+      now = track(t, [[0, ...from, side, up, 0.12, 0.2, 0, 0.1, 0.18], [0.07, 0.08, 1.24, 0.58, 0.5, 0.04, 0.16, 0.5, 0, 0.08, 0.16], [long * 0.74, 0.12, 1.2, 0.58, 0.75, -0.05, 0.05, 0.55, 0, 0.05, 0.05], [long, 0.02, 1.24, 0.7, 0.2, 0.35, 0.05, 0, 0, 0.1, 0.14], [long + 0.23, ...ready]]);
+      // Łapie równowagę, przechylając się z nogi na nogę.
+      const off = t - long * 0.6;
+      if (!calm && off > 0) roll = Math.sin(off * 20) * 0.3 * (1 - span(t, long * 0.8, long + 0.2));
+    } else {
+      const best = kind === 'perfect';
+      const [stop, over1, end] = best ? [0.44, 0.58, 0.72] : [0.2, 0.36, 0.52];
+      const done = [0.34, 1.5, 0.34, best ? 2.75 : 2.3, best ? 0.35 : 0.55, best ? -0.1 : 0, best ? 1.3 : 0.9, 0, best ? 0.1 : 0.06, best ? 0.2 : 0.16];
+      now = track(t, [[0, ...from, side, up, 0.14, 0.18, 0, 0.09, 0.2], [0.05, 0.18, 1.32, 0.56, 0.75, 0.22, 0.1, 0.62, 0, 0.09, 0.2], [0.12, ...done], [stop, ...done], [over1, ...over], [end, ...ready]]);
+    }
+  }
+  const [hx, hy, hz, side, up, lean, twist, nod, sink, step] = now as [number, number, number, number, number, number, number, number, number, number];
+  return { hand: [hx, hy, hz], way: wayOf(side, up), body: { lean, twist, nod, roll, turn: -twist * 0.75, sink }, legs: stance(sink, step, 0.25), free, spin };
+}
+
+/** Rzut od dołu zza worków. W chwili 0 granat opuszcza dłoń. Lewa ręka opiera się cały czas o worki. */
+export function lobPose(since: number): { hand: Point; body: Body } {
+  const [x, y, z, lean, twist] = track(since, [[0, -0.34, 1.7, 0.55, 0.05, 0.3], [0.12, -0.28, 2, 0.32, -0.08, 0.4], [0.28, -0.28, 2, 0.32, -0.08, 0.4], [0.55, -0.46, 1.16, 0.56, 0.2, 0]]) as [number, number, number, number, number];
+  return { hand: [x, y, z], body: { lean, twist, turn: -twist * 0.75 } };
+}
+
+export type Stand = { hands?: Hands; body: Body; legs?: Legs };
+/** Przysiad z dłońmi na czapce. `k` od 0 do 1. Na dole czubek czapki jest nieco ponad metr nad ziemią. */
+export const squatPose = (k: number): Stand => ({
+  hands: pair(0.3, 2.05 - 0.25 * k, 0.1, k),
+  body: { sink: 0.44 * k, squash: 0.26 * k, neck: -0.25 * k, lean: 0.1 * k },
+  legs: stance(0.44 * k, 0, 1.1 * k).map((leg) => ({ ...leg, wide: 0.26 * k, fore: 0.16 * k })) as unknown as Legs,
+});
+
+/**
+ * Skok w miejscu: kolana pod brodę, ręce w górę. `t` i `air` w tickach od odbicia i całego lotu. Nogi są podkurczone od
+ * `low` ticków po odbiciu do `low` przed lądowaniem. `pulled` od 0 do 1 to ściągnięcie na ziemię, jakby ktoś szarpnął za nogi.
+ */
+export function leapPose(t: number, air: number, low: number, pulled = 0, calm = false): Stand {
+  const tuck = ease(clip(t / low)) * ease(clip((air - t) / low)) * (1 - pulled);
+  const leg = (s: number): Limb => ({ thigh: -2 * tuck, knee: 1.9 * tuck, ankle: -0.1 * tuck + 0.5 * pulled, out: 0.35 * tuck + 0.02 * s, wide: 0.1 * tuck, fore: 0.42 * tuck });
+  const up = Math.max(tuck, pulled);
+  // Czapka nie nadąża za głową, gdy ta zaczyna spadać.
+  const cap = calm ? 0 : 0.5 * span(t, air * 0.4, air * 0.68) * (1 - span(t, air * 0.84, air * 1.3)) + 0.22 * pulled;
+  return {
+    hands: pair(0.44 + 0.1 * pulled, 1.3 + 0.72 * up, 0.16, up),
+    body: { lean: 0.2 * tuck, squash: 0.06 * tuck - 0.16 * pulled, cap, nod: -0.15 * tuck },
+    legs: [leg(-1), leg(1)],
+  };
+}
+
+/** Uniknął na styk: łapie równowagę na jednej nodze, a potem ociera czoło. */
+export const WOBBLE = 0.95;
+export function wobblePose(t: number, side: number, calm = false): Stand {
+  const k = calm ? 0 : pulse(t, 0, 0.08, 0.5);
+  const relief = pulse(t, 0.42, 0.56, WOBBLE);
+  const sway = Math.sin(t * 19) * k;
+  const [down, lifted] = [stance(0.03 * k, 0)[0], { thigh: -1.05 * k, knee: 1.15 * k, ankle: 0.2 * k, out: 0.5 * k }];
+  const wing = (s: number): Hold => ({ x: s * 0.84, y: 1.32 - s * sway * 0.45, z: 0.14, weight: k });
+  const wipe: Hold = { x: -0.12 - 0.2 * span(t, 0.58, 0.78), y: 1.84, z: 0.4, weight: relief };
+  return {
+    hands: [relief > 0 ? wipe : wing(-1), wing(1)],
+    body: { roll: side * (0.16 * k + 0.2 * sway), lean: 0.08 * relief, neck: -0.05 * relief, sink: 0.03 * k, nod: 0.1 * relief },
+    legs: side < 0 ? [down, lifted] : [lifted, down],
+  };
+}
+
+/** Zgięty wpół na szlabanie, który dmuchnął go w brzuch. `k` od 0 do 1. */
+export const foldPose = (k: number): Stand => ({
+  hands: [{ x: -0.34, y: 1.5, z: 0.86, weight: k }, { x: 0.34, y: 1.5, z: 0.86, weight: k }],
+  body: { lean: 1.25 * k, nod: 0.3 * k, cap: 0.12 * k },
+  legs: [{ thigh: -0.75 * k, knee: 0.25 * k, ankle: 0, out: 0.1 }, { thigh: -0.95 * k, knee: 0.35 * k, ankle: 0, out: 0.1 }],
+});
+
+/** Korba: środek koła na wysokości `y`, rączka `z` przed generałem i promień `r`, w metrach modelu. */
+export type Crank = { y: number; z: number; r: number };
+/**
+ * Kręci oburącz całym ciałem. Na wejściu sekundy od początku kręcenia i obroty na sekundę, na wyjściu dłonie, ciało i nogi,
+ * a `angle` to obrót koła: od góry w stronę lewej ręki generała, czyli dla koła twarzą do niego `rotation.z = -angle`.
+ */
+export function crankPose(seconds: number, at: Crank, pace = 2): { angle: number; hands: readonly [Point, Point]; body: Body; legs: Legs } {
+  const angle = TAU * pace * seconds;
+  const [x, y] = [Math.sin(angle) * at.r, at.y + Math.cos(angle) * at.r];
+  // Na dole obrotu przysiada, na górze się prostuje.
+  const low = (1 - Math.cos(angle)) / 2;
+  const sink = 0.03 + 0.2 * low;
+  return {
+    angle, hands: [[x, y, at.z + 0.06], [x, y, at.z + 0.14]],
+    body: { sink, lean: 0.06 + 0.18 * low, twist: 0.24 * Math.sin(angle), roll: -0.13 * Math.sin(angle), turn: -0.18 * Math.sin(angle), nod: -0.2 * low },
+    legs: stance(sink, 0.12, 0.35),
+  };
+}
+/** Opiera się łokciem o skrzynkę korby, na wysokości `y`, i rozgląda się, kogo by tu zmieść. */
+export const loungePose = (seconds: number, y: number, z: number, calm = false): Stand => ({
+  hands: [{ x: -0.66, y: 0.98, z: 0.12 }, { x: 0.3, y: y + 0.1, z }],
+  body: { lean: 0.2, roll: -0.14, twist: -0.16, sink: 0.03, turn: calm ? 0.1 : 0.75 * Math.sin(seconds * 0.9), tilt: 0.12 },
+  legs: stance(0.03, 0.1, 0.25),
+});
+
+/** Radość wygranych, każdemu inna. `hop` i `spin` to podskok w metrach i obrót całej postaci. */
+export const JOYS = 5;
+export function joyPose(kind: number, seconds: number, calm = false): Stand & { hop: number; spin: number } {
+  const t = calm ? 0 : seconds;
+  const beat = Math.abs(Math.sin(t * 5.2));
+  const jump = (high: number) => (calm ? 0 : beat * high);
+  switch (kind % JOYS) {
+    // Jedna pięść w górę i w dół, druga na biodrze.
+    case 1: return { hands: [{ x: -0.42, y: 1.62 + 0.34 * beat, z: 0.24 }, { x: 0.64, y: 0.98, z: 0.1 }], body: { roll: 0.08 * Math.sin(t * 5.2), nod: -0.1 }, hop: jump(0.14), spin: 0 };
+    // Tańczy z rękami na biodrach.
+    case 2: {
+      const sway = Math.sin(t * 6.4);
+      const sink = 0.06 + 0.05 * Math.cos(t * 12.8);
+      return { hands: [{ x: -0.64, y: 0.98, z: 0.14 }, { x: 0.64, y: 0.98, z: 0.14 }], body: { roll: 0.2 * sway, twist: 0.3 * sway, tilt: -0.2 * sway, sink: calm ? 0 : sink }, legs: stance(calm ? 0 : sink, 0.05 * sway, 0.4), hop: 0, spin: 0 };
+    }
+    // Macha obiema rękami nad głową z boku na bok.
+    case 3: {
+      const sway = Math.sin(t * 5);
+      return { hands: [{ x: -0.34 + 0.24 * sway, y: 2, z: 0.16 }, { x: 0.34 + 0.24 * sway, y: 2, z: 0.16 }], body: { roll: -0.15 * sway, tilt: 0.1 * sway }, hop: jump(0.1), spin: 0 };
+    }
+    // Kręci się w kółko z rozłożonymi rękami.
+    case 4: return { hands: pair(0.84, 1.42, 0.14), body: { nod: -0.25 }, hop: jump(0.08), spin: t * 6 };
+    default: return { hands: cheer(seconds, calm), body: {}, hop: jump(0.3), spin: 0 };
+  }
 }
