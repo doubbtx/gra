@@ -8,7 +8,8 @@ import { RULES } from '../data/rules.ts';
 import { birdsOf, isTumbling, lateOf } from '../sim/airdrop.ts';
 import type { AirdropState, GameEvent, Player } from '../sim/types.ts';
 import { flatMesh, landscape, randomFrom } from './ground.ts';
-import { canGeometry, canopyModel, circleModel, gooseGeometry, gooseWingGeometry, holeModel, packModel, planeModel, puffGeometry } from './models.ts';
+import { Flock } from './geese.ts';
+import { canGeometry, canopyModel, circleModel, holeModel, packModel, planeModel, puffGeometry } from './models.ts';
 
 export type Spot = { x: number; y: number; seen: boolean };
 type Bit = { p: THREE.Vector3; v: THREE.Vector3; fall: number; grow: number; life: number; total: number; size: number; color: string };
@@ -43,8 +44,6 @@ const SMOKES = 26;
 const MAX_GEESE = Math.max(...RULES.geese.flocks) * RULES.geese.birds + RULES.maxPlayers * 3;
 
 const dummy = new THREE.Object3D();
-const hinge = new THREE.Object3D();
-const held = new THREE.Matrix4();
 const perched = new THREE.Matrix4();
 const color = new THREE.Color();
 const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -64,8 +63,7 @@ export class World {
   private readonly plane = planeModel(RULES.maxPlayers * RULES.row + 4);
   private readonly cans: THREE.InstancedMesh;
   private readonly gold: THREE.Mesh;
-  private readonly geese: THREE.InstancedMesh;
-  private readonly wings: THREE.InstancedMesh;
+  private readonly geese = new Flock(MAX_GEESE);
   private flap = 0;
   /** Gęsi, które ktoś strząsnął: lecą swoją drogą, aż znikną. */
   private readonly strays: { p: THREE.Vector3; way: number; left: number }[] = [];
@@ -108,21 +106,18 @@ export class World {
     const plain = () => new THREE.MeshLambertMaterial({ emissive: '#ffffff', emissiveIntensity: 0.16 });
     this.cans = new THREE.InstancedMesh(canGeometry(false), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0.1 }), 32);
     this.gold = new THREE.Mesh(canGeometry(true), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#ffb020', emissiveIntensity: 0.25 }));
-    const feathers = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0.12, side: THREE.DoubleSide });
-    this.geese = new THREE.InstancedMesh(gooseGeometry(), feathers, MAX_GEESE);
-    this.wings = new THREE.InstancedMesh(gooseWingGeometry(), feathers, MAX_GEESE * 2);
     this.dust = new THREE.InstancedMesh(puffGeometry(), plain(), MAX_BITS);
     this.smoke = new THREE.InstancedMesh(puffGeometry(), plain(), SMOKES);
     this.clouds = cloudMesh();
     this.specks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.035, 1, 0.035), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, fog: false }), SPECKS);
     const random = randomFrom(9);
     this.speckAt = Array.from({ length: SPECKS }, () => new THREE.Vector3(random() * AIR, random() * AIR, random() * AIR));
-    for (const mesh of [this.cans, this.geese, this.wings, this.dust, this.smoke, this.specks]) mesh.frustumCulled = false;
+    for (const mesh of [this.cans, this.dust, this.smoke, this.specks]) mesh.frustumCulled = false;
     this.dust.setColorAt(0, color);
     for (let i = 0; i < SMOKES; i++) this.smoke.setColorAt(i, color.set(LOOK.smoke).lerp(new THREE.Color('#fff2e0'), (i % 3) * 0.12 + (i / SMOKES) * 0.35));
     this.deck = new THREE.Mesh(new THREE.PlaneGeometry(5200, 5200).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#eef3f5', side: THREE.DoubleSide }));
     this.mark = flatMesh(new THREE.RingGeometry(1.5, 2, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, fog: false }), 40);
-    this.scene.add(sun, sun.target, this.fill, landscape(), this.circle, this.mark, this.plane.root, this.cans, this.gold, this.geese, this.wings, this.dust, this.smoke, this.clouds, this.specks, this.deck);
+    this.scene.add(sun, sun.target, this.fill, landscape(), this.circle, this.mark, this.plane.root, this.cans, this.gold, this.geese.root, this.dust, this.smoke, this.clouds, this.specks, this.deck);
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -240,7 +235,7 @@ export class World {
     const spots = state.players.map((p) => new THREE.Vector3(p.x + p.vx * ahead, Math.max(0, p.z - p.fall * ahead), p.y + p.vy * ahead));
     state.players.forEach((p, id) => this.pose(this.men[id]!, p, spots[id]!, state, id, time, dt));
     this.fly(state, time, dt);
-    this.honk(state, time, dt, ahead);
+    this.honk(state, dt, ahead);
     this.lights(state, spots, eye);
     this.shoot(state, spots, eye, time, dt);
     this.air(state);
@@ -369,31 +364,19 @@ export class World {
   }
 
   /** Klucze, gęsi na plecach i te strząśnięte. Skrzydła machają każda w swoim rytmie. */
-  private honk(state: AirdropState, time: number, dt: number, ahead: number): void {
-    let n = 0;
+  private honk(state: AirdropState, dt: number, ahead: number): void {
     this.flap += dt * 9;
-    const put = (at: THREE.Matrix4, beat: number) => {
-      if (n >= MAX_GEESE) return;
-      this.geese.setMatrixAt(n, at);
-      for (const side of [1, -1]) {
-        hinge.position.set(side * 0.36, 0.16, -0.1);
-        hinge.rotation.set(0, 0, side * beat);
-        hinge.scale.set(side, 1, 1);
-        hinge.updateMatrix();
-        this.wings.setMatrixAt(n * 2 + (side > 0 ? 0 : 1), held.multiplyMatrices(at, hinge.matrix));
-      }
-      n++;
-    };
+    this.geese.begin();
     if (state.phase !== 'show' && state.phase !== 'over') {
       state.flocks.forEach((flock, f) => {
         const facing = Math.atan2(-flock.vx, -flock.vy);
         birdsOf(flock).forEach((bird, i) => {
           if (flock.gone[i]) return;
-          dummy.position.set(bird.x + flock.vx * ahead, flock.z + Math.sin(this.flap * 0.4 + i * 2 + f) * 0.5, bird.y + flock.vy * ahead);
+          dummy.position.set(bird.x + flock.vx * ahead, flock.z + (this.calm ? 0 : Math.sin(this.flap * 0.4 + i * 2 + f) * 0.5), bird.y + flock.vy * ahead);
           dummy.rotation.set(0, facing, 0);
           dummy.scale.setScalar(1.35);
           dummy.updateMatrix();
-          put(dummy.matrix, Math.sin(this.flap + i * 0.9 + f) * 0.7);
+          this.geese.add(dummy.matrix, this.flap + i * 0.9 + f, this.calm);
         });
       });
     }
@@ -403,11 +386,14 @@ export class World {
       // Siedzi na plecaku, trzyma się linek i dziobie generała w głowę.
       const lean = man.figure.root.parent!;
       lean.updateWorldMatrix(true, false);
-      dummy.position.set(0, 0.35 + Math.max(0, Math.sin(time / 90 + id)) * 0.14, -1.28);
-      dummy.rotation.set(-Math.PI / 2 + Math.max(0, Math.sin(time / 90 + id)) * 0.3, 0, 0);
+      const elapsed = state.tick - p.goose;
+      const until = RULES.goose.eats - elapsed % RULES.goose.eats;
+      const peck = this.calm ? 0 : Math.max(0, 1 - Math.min(until, elapsed % RULES.goose.eats) / 8) ** 2;
+      dummy.position.set(0, 0.35, -1.28);
+      dummy.rotation.set(-Math.PI / 2 + peck * 0.14, 0, 0);
       dummy.scale.setScalar(0.95);
       dummy.updateMatrix();
-      put(perched.multiplyMatrices(lean.matrixWorld, dummy.matrix), 0.35 + Math.sin(this.flap * 2.4 + id) * 0.8);
+      this.geese.add(perched.multiplyMatrices(lean.matrixWorld, dummy.matrix), this.flap * 2.4 + id, this.calm, peck);
     });
     for (let i = this.strays.length - 1; i >= 0; i--) {
       const stray = this.strays[i]!;
@@ -423,12 +409,9 @@ export class World {
       dummy.rotation.set(0, stray.way, 0);
       dummy.scale.setScalar(Math.min(1.1, stray.left * 2));
       dummy.updateMatrix();
-      put(dummy.matrix, Math.sin(this.flap * 2) * 0.9);
+      this.geese.add(dummy.matrix, this.flap * 2, this.calm);
     }
-    this.geese.count = n;
-    this.wings.count = n * 2;
-    this.geese.instanceMatrix.needsUpdate = true;
-    this.wings.instanceMatrix.needsUpdate = true;
+    this.geese.end();
   }
 
   /** Cienie liczymy tylko tam, gdzie patrzy kamera: wokół gracza w górze i wokół koła na dole. */

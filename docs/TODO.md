@@ -53,7 +53,7 @@ Robi je Claude, który prowadzi minigry. Najpierw to, co było ustalone wcześni
 
 W Egzaminie są już pytania z `QUESTIONS.md`: 59 z 90, bo reszta powtarzała stare albo była niepewna, i 21 nowych zmyśleń.
 
-**Animacje generałów** robi drugie AI, zlecenie jest w [ANIMACJE.md](ANIMACJE.md). Na stronie są już [bieg](animacje/README.md), [skok, upadek i wstawanie](animacje/skok/README.md) oraz [reakcje na cios i ogłuszenie](animacje/cios/README.md). Punkty 4 i 5 obejmują [ruch głowy](animacje/glowa/README.md) i [czynności rąk](animacje/rece/README.md). **Punkt 6** · [czapki, pióra, ordery i kurz](animacje/detale/README.md). Do czasu końca zlecenia nie zmieniaj `src/ui/figure.ts`, `model.ts` ani `gesture.ts`.
+**Animacje generałów** · [Wszystkie siedem punktów](ANIMACJE.md) jest gotowych do oceny. Na stronie są już [bieg](animacje/README.md), [skok, upadek i wstawanie](animacje/skok/README.md) oraz [reakcje na cios i ogłuszenie](animacje/cios/README.md). Punkty 4 i 5 obejmują [ruch głowy](animacje/glowa/README.md) i [czynności rąk](animacje/rece/README.md). **Punkt 6** · [czapki, pióra, ordery i kurz](animacje/detale/README.md). **Punkt 7** · [kapral, szeregowy, krowy i gęsi](animacje/obsada/README.md).
 
 **Czas minigier.** 90 sekund było tylko punktem odniesienia. Autor: „nie mamy problemu mieć długiej rozgrywki”. Celuj w 2–4 minuty. Trzy za krótkie minigry są już wydłużone, a za długi Chowany skrócony.
 

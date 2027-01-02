@@ -121,7 +121,7 @@ export function targetModel(kind: Kind): THREE.Object3D {
 }
 
 /** Krowa idzie w +x. Nogi ruszają się osobno. */
-export function cowModel(): { root: THREE.Group; legs: THREE.Object3D[]; head: THREE.Object3D } {
+export function cowModel() {
   const [white, black] = LOOK.cow;
   const spot = (x: number, y: number, z: number, r: number) => put(ball(r, black, 'matte', [1, 0.85, 0.35], 1), x, y, z);
   const body = bake(group(
@@ -129,11 +129,13 @@ export function cowModel(): { root: THREE.Group; legs: THREE.Object3D[]; head: T
     put(ball(0.42, white, 'matte', [1, 1, 0.8], 2), 0.72, 1.3, 0),
     ...[1, -1].flatMap((z) => [spot(-0.45, 1.36, z * 0.36, 0.34), spot(0.25, 1.06, z * 0.42, 0.36), spot(0.8, 1.42, z * 0.26, 0.2), spot(-0.15, 1.6, z * 0.18, 0.22)]),
     put(ball(0.2, LOOK.nose, 'matte', [1.1, 0.8, 1], 1), -0.35, 0.62, 0),
-    limb([-1.02, 1.4, 0], [-1.16, 0.75, 0], 0.035, white),
-    put(ball(0.08, black, 'matte', [1, 1.6, 1], 1), -1.17, 0.7, 0),
     put(tube(0.2, 0.2, 0.09, LOOK.red, 'matte', 12), 1.02, 1.42, 0, 0, 0, HALF - 0.5),
-    put(lathe([[0, 0.1], [0.05, 0.1], [0.1, -0.08], [0, -0.08]], LOOK.gold, 'shiny', 8), 1.06, 1.16, 0),
   ));
+  const tail = put(bake(group(
+    limb([0, 0, 0], [-0.14, -0.65, 0], 0.035, white),
+    put(ball(0.08, black, 'matte', [1, 1.6, 1], 1), -0.15, -0.7, 0),
+  )), -1.02, 1.4, 0);
+  const bell = put(bake(group(put(lathe([[0, 0.1], [0.05, 0.1], [0.1, -0.08], [0, -0.08]], LOOK.gold, 'shiny', 8), 0.065, -0.14, 0))), 1.115, 1.32, 0);
   const head = put(bake(group(
     put(ball(0.25, white, 'matte', [1.15, 1, 0.85], 2), 0, 0, 0),
     put(ball(0.19, LOOK.nose, 'matte', [0.9, 0.8, 1.05], 1), 0.26, -0.1, 0),
@@ -144,9 +146,36 @@ export function cowModel(): { root: THREE.Group; legs: THREE.Object3D[]; head: T
       put(ball(0.03, LOOK.dark), 0.4, -0.08, z * 0.07),
     ]),
   )), 1.32, 1.62, 0);
-  const leg = bake(group(put(tube(0.12, 0.085, 0.66, white, 'matte', 7), 0, -0.33, 0), put(tube(0.1, 0.11, 0.14, LOOK.dark, 'matte', 7), 0, -0.69, 0)));
-  const legs = ([[0.72, 0.26], [-0.72, 0.26], [0.72, -0.26], [-0.72, -0.26]] as const).map(([x, z], i) => put(i ? leg.clone() : leg, x, 0.76, z));
-  return { root: group(body, head, ...legs), legs, head };
+  const shin = bake(group(put(tube(0.12, 0.085, 0.66, white, 'matte', 7), 0, -0.33, 0)));
+  const shoe = bake(group(tube(0.1, 0.11, 0.14, LOOK.dark, 'matte', 7)));
+  const legs = ([[0.72, 0.26], [-0.72, 0.26], [0.72, -0.26], [-0.72, -0.26]] as const).map(([x, z]) => ({
+    joint: put(shin.clone(), x, 0.76, z), hoof: put(shoe.clone(), x, 0.07, z),
+  }));
+  const back = group(body, head, tail, bell);
+  return { root: group(back, ...legs.flatMap(l => [l.joint, l.hoof])), back, legs, head, tail, bell };
+}
+
+/** Kłus parami po przekątnej. Kopyto w podporze cofa się o tyle, o ile krowa jedzie do przodu. */
+export function poseCow(cow: ReturnType<typeof cowModel>, metres: number, calm: boolean) {
+  const phase = metres / 1.52;
+  const t = phase * Math.PI * 2;
+  const lift = calm ? 0 : -0.03 * (1 - Math.cos(2 * t));
+  cow.back.position.y = lift;
+  cow.head.rotation.z = calm ? 0 : 0.12 * Math.sin(2 * t - 0.8) - 0.06;
+  cow.tail.rotation.x = calm ? 0 : 0.55 * Math.sin(t * 0.5) + 0.18 * Math.sin(t);
+  cow.bell.rotation.z = calm ? 0 : 0.42 * Math.sin(2 * t - 1.4);
+  cow.legs.forEach(({ joint, hoof }, i) => {
+    const p = phase + (i === 0 || i === 3 ? 0 : 0.5);
+    const u = p - Math.floor(p);
+    const swing = Math.max(0, 2 * u - 1);
+    const x = 1.52 * (0.25 - u + swing * swing * (3 - 2 * swing));
+    hoof.position.x = joint.position.x + x;
+    hoof.position.y = 0.07 + (calm ? 0.055 : 0.17) * Math.sin(swing * Math.PI) ** 2;
+    joint.position.y = 0.76 + lift;
+    const y = joint.position.y - hoof.position.y;
+    joint.rotation.z = Math.atan2(x, y);
+    joint.scale.y = Math.hypot(x, y) / 0.69;
+  });
 }
 
 const SOCK = 5;

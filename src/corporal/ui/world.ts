@@ -10,7 +10,7 @@ import { COVERS, RULES } from '../data/rules.ts';
 import { isFrozen, isJailed, speedOf } from '../sim/corporal.ts';
 import type { CorporalState, Cover, GameEvent } from '../sim/types.ts';
 import { isWet, reachOf } from '../sim/yard.ts';
-import { bucketModel, coverModel, CRATE, crateModel, guardModel, puddleModel, RAIN, rainLines, X, yardModel, Z } from './models.ts';
+import { bucketModel, coverModel, CRATE, crateModel, guardModel, guardTurn, poseGuard, puddleModel, RAIN, rainLines, X, yardModel, Z } from './models.ts';
 
 type Man = { root: THREE.Group; figure: Figure; crates: THREE.Group; yaw: number; lie: number; was: { x: number; y: number } };
 type Puff = { x: number; y: number; z: number; vx: number; vz: number; life: number; size: number };
@@ -101,7 +101,7 @@ export class World {
     this.beam.position.set(-0.28, 1.36, 1.3);
     this.beam.renderOrder = 4;
     this.spark.position.copy(this.beam.position);
-    this.guard.root.add(this.beam, this.spark);
+    this.guard.torch.add(this.beam, this.spark);
     this.guard.root.position.set(X(RULES.guard.x), 0, Z(RULES.guard.y));
     this.puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: '#8e99b3', transparent: true, opacity: 0.55, depthWrite: false }), PUFFS);
     this.puffs.frustumCulled = false;
@@ -280,22 +280,12 @@ export class World {
   private watch(state: CorporalState, now: number, time: number, dt: number): void {
     const { guard } = state;
     const { mode } = guard;
-    const { watch } = RULES;
     const since = now - guard.since;
-    // Odwraca się przodem do kamery. Gdy udaje, w połowie drogi się rozmyśla.
-    const part = mode === 'look' ? 1 : mode === 'back' ? 1 - since / (watch.back + 6) : mode === 'turn' ? (guard.feint ? 0.45 * Math.sin(Math.min(1, since / watch.feint) * Math.PI) : 0.45 * Math.sin(Math.min(1, since / watch.feint / 0.94) * (Math.PI / 2)) + (since > watch.feint / 2 ? 0.55 * Math.min(1, (since - watch.feint / 2) / (watch.warn - watch.feint / 2)) ** 2 : 0)) : 0;
+    const part = guardTurn(mode, since, guard.feint);
     const want = Math.PI / 2 - Math.max(0, Math.min(1, part)) * Math.PI;
     this.facing += (want - this.facing) * (dt ? soft(dt, 30) : 1);
     const looking = mode === 'look';
-    const { root, paper, torch, brow } = this.guard;
-    root.rotation.y = this.facing + (looking ? Math.sin(time / 260) * 0.35 : 0);
-    root.position.y = looking ? Math.abs(Math.sin(Math.min(1, since / 12) * Math.PI)) * 0.25 : 0;
-    root.rotation.z = mode === 'away' ? Math.sin(time / 900) * 0.03 : 0;
-    const awake = mode !== 'away' && !(mode === 'back' && since > 8);
-    paper.visible = !awake;
-    torch.visible = awake;
-    brow.position.y = awake ? -0.02 : 0.05;
-    this.beam.visible = this.spark.visible = awake && (looking || part > 0.3);
+    this.beam.visible = this.spark.visible = poseGuard(this.guard, mode, since, part, this.facing, time, this.calm);
     const goal = looking ? 0.42 + Math.sin(time / 45) * 0.012 : 0;
     this.light.material.opacity += (goal - this.light.material.opacity) * (dt ? soft(dt, looking ? 40 : 16) : 1);
     this.light.visible = this.light.material.opacity > 0.01;
