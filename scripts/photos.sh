@@ -28,7 +28,7 @@ ahead='const s=game.state,m=s.players[game.me];'
 shots=(
   "palant|7|0.6 bot; 33 snap a|0.5|0.55|1.25"
   "szlaban|11|1 bot; 29 snap a|0.5|0.6|1.2"
-  "poczta|7|0.6 bot; 24 snap a|0.5|0.6|1.3"
+  "poczta|7|0.6 bot; 18 snap a|0.46|0.45|1.12"
   "lopata|5|0.6 bot; 33 snap a|0.52|0.5|1.1"
   "heroes|9|3 press Digit1; 5 set game.state.players.forEach(p=>p.picked=true); 8 set $ahead const L=Math.hypot(m.ax,m.ay),f=(id,d,r,u,o)=>Object.assign(s.players[id],{x:m.x+m.ax/L*d+m.ay/L*r,y:m.y+m.ay/L*d-m.ax/L*r,z:9+u,vx:0,vy:0,vz:0,ax:-m.ax/L,ay:-m.ay/L,az:0,how:'fly',stun:s.tick+200,safe:0,hp:130},o);Object.assign(m,{x:m.x+m.ax/L*18,y:m.y+m.ay/L*18,z:9,safe:0});f(1,7,2,1,{power:1,on:s.tick+14,stun:0});f(2,11,-4,3,{how:'flung',vx:-m.ay*.9,vy:m.ax*.9,vz:.1});f(3,16,5,5,{power:0});f(4,22,-1,9,{how:'drop',z:22});f(5,24,7,1,{});f(6,30,-6,8,{});f(7,34,3,12,{}); 8.2 snap a|0.28|0.52|1.55"
   "scrap|7|0.5 set const s=game.state;s.yard=0;s.players.forEach((p,i)=>{p.done=true;p.car=i===game.me?[0,3,0,0,1,4]:[[4,5,3,6,1,1],[5,6,6,5,2,2],[6,0,7,2,0,0],[1,1,5,1,4,4],[2,7,1,6,0,2],[3,4,6,3,2,3],[5,5,4,7,4,1]][i%7]}); 4.2 set const s=game.state,m=s.players[game.me];s.players.forEach((p,i)=>{if(i!==game.me)Object.assign(p,{x:-6+i*3.4,y:-12+(i%3)*5,hx:i%2?0.9:-0.6,hy:i%2?0.43:0.8,stun:s.tick+900,vx:0,vy:0})});Object.assign(m,{x:-2,y:-19,hx:0.1,hy:0.995,vx:0,vy:0});s.spots.push({kind:'oil',by:game.me,x:3,y:-13,r:3,since:s.tick,until:s.tick+800}); 4.3 set const c=document.querySelector('canvas');for(const b of [0,2])c.dispatchEvent(new MouseEvent('mousedown',{button:b,bubbles:true})); 4.8 snap a|0.5|0.47|1.06"
