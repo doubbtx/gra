@@ -1,0 +1,30 @@
+export const TEXTS = {
+  title: 'Łap pałki',
+  lead: 'Nad każdym wisi sześć pałek na magnesach. Spadają bez ostrzeżenia, a Ty masz je łapać.',
+  scoring: 'Złapana wysoko daje trzy punkty, przy ziemi jeden. Komplet to trzy dodatkowe, a granat zabiera trzy. Pięć serii, każda szybsza.',
+  controls: [
+    { keys: ['Mysz'], text: 'wybierasz, pod którym hakiem stoisz' },
+    { keys: ['Lewy przycisk', 'Spacja'], text: 'łapiesz to, co tam spada. Gdy nic nie spada, zaciska Ci się dłoń' },
+  ],
+  columns: { caught: 'Złapane', high: 'Wysoko', fastest: 'Najszybsza' },
+  round: (n: number, of: number) => `Seria ${n} z ${of}`,
+  /** Co nowego w tej serii. */
+  news: [
+    'Mysz wybiera hak. Klikaj, gdy coś spada',
+    'Kto pierwszy złapie złotą, dostaje 3 punkty więcej. Granatów nie łapcie',
+    'Pałka czasem tylko drgnie. Lampka gaśnie dopiero, gdy magnes puszcza',
+    'Coraz szybciej',
+    'Lecą po dwie',
+  ],
+  last: 'Ostatnia seria',
+  sent: (who: string) => `${who} ma komplet, więc na Twoim łuku wisi dodatkowy granat`,
+  go: 'Uwaga',
+  gain: (n: number) => (n < 0 ? `−${-n}` : `+${n}`),
+  first: 'Złota!',
+  late: 'Złota, ale druga',
+  high: 'Wysoko',
+  empty: 'Pusto',
+  boom: 'Granat',
+  full: 'Komplet',
+  ms: (ticks: number) => (ticks ? `${Math.round((ticks * 1000) / 60)} ms` : '–'),
+} as const;

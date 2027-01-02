@@ -5,8 +5,9 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Projekt | Stan |
 |---|---|
 | Wielka ucieczka, Złoty interes | Autorowi się podobają. Rozpisane niżej, na później |
-| Cyrk garnizonowy, Łap pałki, Olimpiada | Autor chce. W robocie, w tej kolejności |
+| Olimpiada | Autor chce. W robocie |
 | Komisja lekarska | Autorowi się podoba, ale po Olimpiadzie trzeba zapytać, czy się nie dubluje |
+| Garnizonowe koło magiczne | Pomysł autora na bitwę na czary. Rozpisany niżej, czeka na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
@@ -62,11 +63,9 @@ Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
 
 **Praca:** średnio. Jeden widok i proste boty, ale trzeba długo stroić bujanie.
 
-## Komisja lekarska i Cyrk garnizonowy
+## Komisja lekarska
 
-Autor wybrał je 2 stycznia z ośmiu pomysłów: „tylko 1 i 4 mi się podoba”.
-
-### Komisja lekarska
+Autor wybrał ją 2 stycznia z ośmiu pomysłów: „tylko 1 i 4 mi się podoba”. Druga z tej pary, Cyrk garnizonowy, jest już w grze.
 
 **Cel i sterowanie:** Seria badań po kilka sekund, każde inne i coraz szybsze: złap muchę, nalej do kreski, traf pieczątką w ramkę, dopnij guziki, zatrzymaj wskazówkę, nie mrugnij. Na końcu kategoria od A do E.
 
@@ -76,29 +75,9 @@ Autor wybrał je 2 stycznia z ośmiu pomysłów: „tylko 1 i 4 mi się podoba�
 
 **Praca:** Średnia, bo dużo małych zadań. Zacząć od dwunastu. Dźwięki zamówić dopiero, gdy autor zagra
 
-### Cyrk garnizonowy
+## Olimpiada
 
-**Cel i sterowanie:** Szeregowy kręci się przywiązany do koła, a wszyscy naraz rzucają w nie nożami. Im bliżej niego, tym więcej punktów, a trafienie w niego kosztuje. Jeden klawisz.
-
-**Przeszkadzanie:** Nóż zajmuje miejsce, a trafiony w cudzy odbija się. Wbity blisko blokuje innym najlepszy kawałek.
-
-**Żeby się nie nudziło:** Koło zmienia prędkość i kierunek, co rundę jest na nim coś nowego.
-
-**Praca:** Mała. Zacząć od niej, bo jest mniejsza
-
-## Łap pałki i Olimpiada
-
-Pomysły autora z 2 stycznia.
-
-### Łap pałki
-
-**Cel i sterowanie:** Nad każdym własny łuk, a na nim sześć pałek na magnesach. Spadają bez ostrzeżenia, wszystkim w tej samej chwili i w tej samej kolejności. Celujesz myszą i klikasz, gdy pałka leci. Im wyżej złapana, tym więcej punktów, a komplet sześciu daje premię.
-
-**Żeby się nie nudziło:** Kilka serii, coraz szybciej. Dochodzą zmyłki (pałka drgnie, ale wisi), dwie naraz i granat, którego się nie łapie. Kto klika w wiszące, temu na chwilę zamyka się dłoń, więc nie opłaca się klikać na ślepo.
-
-**Praca:** Mała.
-
-### Olimpiada
+Pomysł autora z 2 stycznia.
 
 **Cel i sterowanie:** Dwanaście sportów, na partię losują się trzy, po jednym z każdej grupy. Wszystko na dwa klawisze, lewy i prawy, a każdy sport sprawdza co innego.
 
@@ -111,6 +90,41 @@ Pomysły autora z 2 stycznia.
 **Żeby się nie nudziło:** 64 zestawy. Curlingu nie ma, bo odpadł wcześniej.
 
 **Praca:** Duża.
+
+## Garnizonowe koło magiczne (bitwa na czary)
+
+Autor, 2 stycznia: „coś w stylu bitwy czarów z Harry’ego Pottera, jakieś rysowanie myszką czarów? To by było spoko, ale skąd znać czary?”. Generałowie machają pałeczkami z garnizonowej orkiestry. Nazwy, stroje i czary są nasze własne, z Pottera nic nie bierzemy.
+
+**Cel i sterowanie:** Wszyscy stoją w kole. Wciskasz przycisk na przeciwniku, jednym ruchem rysujesz w powietrzu znak i puszczasz, a czar leci w niego. Im szybciej i dokładniej, tym mocniejszy. Punkty są za trafienia, a trafiony na chwilę wypada z gry. Nikt nie odpada na stałe.
+
+**Skąd znać czary:**
+
+1. Jest ich najwyżej siedem, a kształt przypomina skutek, więc nie ma czego wkuwać.
+2. Pierwsza runda ma dwa czary, a każda następna dokłada jeden. Przed rundą karta przez trzy sekundy pokazuje, jak rysować nowy.
+3. Ściąga ze znakami wisi na dole ekranu przez całą partię. Kto pamięta, ten nie musi na nią patrzeć, więc jest szybszy.
+4. Gdy ktoś rysuje, jego znak świeci nad nim w powietrzu. Widać, co leci, i przy okazji uczysz się od innych.
+
+| Czar | Znak | Co robi |
+|---|---|---|
+| Piorun | zygzak | Zwykły atak, szybki |
+| Tarcza | kółko | Zatrzymuje jeden czar. Rysuje się ją gdziekolwiek |
+| Płomień | trójkąt | Mocny, ale leci powoli |
+| Wichura | spirala | Zdmuchuje cudzy rysunek w połowie |
+| Kura | W, jak grzebień | Zamienia w kurę. Przez trzy sekundy możesz tylko gdakać |
+| Sen | S | Zasypia i chrapie, dopóki ktoś go nie trafi |
+| Podmiana | ósemka | To, co leci w Ciebie, poleci w niego |
+
+**Odbicie, czyli najważniejsza rzecz:** kto zdąży narysować ten sam znak, który na niego leci, odsyła czar z podwójną siłą. Dlatego opłaca się znać wszystkie, a nie klepać samych piorunów.
+
+**Żeby się nie nudziło:** co partię losuje się inny zestaw pięciu z siedmiu. W ostatniej rundzie ściąga znika.
+
+**Ryzyko:** wszystko stoi na tym, czy gra dobrze rozpozna znak. Dlatego najpierw sama próba rysowania, bez reszty gry. Jeśli myli znaki, wyrzucamy ten, który się myli. Na gładziku rysuje się gorzej niż myszą.
+
+**W sieci:** znak rozpoznaje przeglądarka, a do serwera idzie tylko numer czaru, dokładność i cel.
+
+**Odrzucone:** wpisywanie nazw czarów, bo to drugie Dyktando, i czary pod klawiszami 1–7, bo nie ma w tym zręczności.
+
+**Praca:** Duża: nowe ruchy, dużo efektów i około 40 dźwięków.
 
 # Autor nie zdecydował
 
