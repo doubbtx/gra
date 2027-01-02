@@ -6,9 +6,13 @@ import type { GameEvent, LiarState } from '../sim/types.ts';
 /** Dźwięki Kłamcy: karty na suknie, okrzyk, a potem cisza i bęben. */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_canteen';
+  protected override readonly music = 'music_table';
+  private turn = -1;
 
   onEvents(events: readonly GameEvent[], human: number, state: LiarState): void {
     const { check } = state;
+    if (state.turn !== this.turn && state.turn === human) this.effect('cue_turn', 0.5);
+    this.turn = state.turn;
     for (const e of events) {
       if (e.type === 'over') this.finale(placesOf(state)[human]!, state.players.length);
       if (e.type === 'deal') {
@@ -32,6 +36,7 @@ export class Sound extends Synth {
       const pan = this.side(e.player, human, state.players.length);
       if (e.type === 'touch') this.effect('card_turn', e.player === human ? 0.45 : state.turn === e.player ? 0.3 : 0.12, { pan });
       if (e.type === 'lay') for (let i = 0; i < e.count; i++) this.effect('card_place', 0.75, { pan, delay: i * 0.07 });
+      if (e.type === 'nap') this.effect('liar_nap', e.player === human ? 0.9 : 0.5, { pan });
       if (e.type === 'call') this.effect('liar_slam', 1, { pan });
       if (e.type === 'doubt' && e.on) this.effect('table_slam', e.player === human ? 0.35 : 0.2, { pan, rate: 1.25 });
       if (e.type === 'click') {

@@ -7,6 +7,7 @@ import type { GameEvent, PortraitState } from '../sim/types.ts';
 /** Dźwięki Portretu pamięciowego. */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_yard';
+  protected override readonly music = 'music_work';
 
   onEvents(events: readonly GameEvent[], human: number, state: PortraitState): void {
     for (const e of events) {
@@ -14,7 +15,7 @@ export class Sound extends Synth {
       if (e.type === 'over') this.finale(placesOf(state)[human]!, state.players.length);
       if (e.type === 'build') this.effect('cardboard_fall', 0.4, { wet: 0.1 });
       if (e.type === 'pick' && e.player === human) this.effect('ui_tap', 0.6);
-      if (e.type === 'done') this.effect(e.player === human ? 'delivery' : 'map_take', e.player === human ? 0.7 : 0.25);
+      if (e.type === 'done') this.effect('portrait_done', e.player === human ? 0.8 : 0.25);
       if (e.type === 'reveal') {
         this.effect('drum_roll', 0.4, { wet: 0.15 });
         this.effect('cloth_rip', 0.35, { delay: 0.35 });
@@ -23,9 +24,9 @@ export class Sound extends Synth {
         // Własna zgodna rzecz dzwoni, a niezgodna stuka.
         const right = state.players[human]?.picks[e.slot] === answerOf(state, e.slot);
         if (right) this.tone({ from: 660 + e.slot * 70, time: 0.16, type: 'sine', volume: 0.28, wet: 0.2 });
-        else this.tone({ from: 190, to: 140, time: 0.16, type: 'triangle', volume: 0.35 });
+        else if (!this.effect('portrait_wrong', 0.6)) this.tone({ from: 190, to: 140, time: 0.16, type: 'triangle', volume: 0.35 });
       }
-      if (e.type === 'scored' && state.players[human]?.bonus) this.effect('medal', 0.7, { wet: 0.2 });
+      if (e.type === 'scored' && state.players[human]?.bonus) this.effect('cue_big', 0.7, { wet: 0.1 });
     }
     this.chase(state);
   }

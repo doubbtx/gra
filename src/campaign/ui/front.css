@@ -43,6 +43,11 @@
   right: 38px;
   top: 22px;
 }
+.sounds {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
 .title,
 .headline {
   left: 40px;

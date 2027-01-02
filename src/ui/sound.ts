@@ -11,12 +11,13 @@ const STEP_REACH = 380;
 /** Dźwięki Jednego naboju. */
 export class Sound extends Synth {
   protected override scene: Scene = 'amb_yard';
+  protected override readonly music = 'music_fight';
   protected override ground: 'step_yard' | 'step_concrete' = 'step_yard';
   private walked: number[] = [];
 
   /** W Magazynie buczą świetlówki, a pod butami jest beton. */
   place(look: Arena['look']): void {
-    this.scene = look === 'depot' ? 'amb_store' : 'amb_yard';
+    this.scene = look === 'depot' ? 'amb_store' : look === 'station' ? 'amb_station' : 'amb_yard';
     this.ground = look === 'depot' ? 'step_concrete' : 'step_yard';
     this.settle();
   }

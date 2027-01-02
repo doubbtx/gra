@@ -1,3 +1,4 @@
+import { tunesHtml } from '../../ui/tunes.ts';
 import { photoOf } from '../../game/photos.ts';
 import { GENERALS, OWN } from '../../data/generals.ts';
 import { plain } from '../../ui/plain.ts';
@@ -121,7 +122,7 @@ export class Front {
       ${sign('photos', FRONT.photos, FRONT.photosHow)}
       ${online ? sign('online', FRONT.online, FRONT.onlineHow) : ''}
       ${this.plate(setup.general, OWN in GENERALS)}
-      <button type="button" class="link-like corner" data-act="mute">${muted ? COMMON.soundOff : COMMON.soundOn}</button>
+      <div class="corner sounds">${tunesHtml()}<button type="button" class="link-like" data-act="mute">${muted ? COMMON.soundOff : COMMON.soundOn}</button></div>
       ${problem ? `<p class="slip problem" role="alert">${problem}</p>` : ''}`);
   }
 

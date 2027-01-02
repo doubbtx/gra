@@ -111,7 +111,7 @@ export const openSnipers: OpenMinigame = (stage) => {
     popups = [];
     carry = 0;
     voices.reset();
-    announcer.reset();
+    announcer.reset(human, sound);
     ending.reset();
     world.reset(cast, state, human);
   }

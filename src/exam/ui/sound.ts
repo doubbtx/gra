@@ -5,6 +5,7 @@ import type { ExamState, GameEvent } from '../sim/types.ts';
 /** Dźwięki Egzaminu. */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_exam_hall';
+  protected override readonly music = 'music_table';
   protected override readonly ground = 'step_parquet';
 
   onEvents(events: readonly GameEvent[], human: number, state: ExamState): void {

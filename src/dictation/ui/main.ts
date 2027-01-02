@@ -103,7 +103,7 @@ export const openDictation: OpenMinigame = (stage) => {
     controls.reset();
     carry = 0;
     voices.reset();
-    announcer.reset();
+    announcer.reset(human, sound);
     ending.reset();
     world.reset(cast, human);
   }

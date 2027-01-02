@@ -33,6 +33,7 @@ import { openDownhill } from '../downhill/ui/main.ts';
 import { openOneBullet } from '../ui/main.ts';
 import { takePhoto } from '../ui/film.ts';
 import { stopSoup } from '../ui/soup.ts';
+import { expectSounds } from '../ui/synth.ts';
 import { TEXTS as WARDROBE } from '../wardrobe/data/texts.ts';
 import { readyTouch, useTouch } from '../ui/touch.ts';
 import { openWardrobe, type Wardrobe } from '../wardrobe/ui/main.ts';
@@ -108,6 +109,7 @@ let playing: Minigame | null = null;
 /** Wchodzi do minigry przez zdjęcie z karty, czeka na wynik i wraca. `home` pokazuje mapę i oddaje ramkę na ostatnie zdjęcie. */
 async function playMinigame(index: number, party: Party, news: readonly string[], home: () => HTMLElement | null): Promise<MinigameResult | null> {
   const { key, name } = MINIGAMES[index]!;
+  expectSounds(key);
   await rouse(key);
   let result: Promise<MinigameResult | null> | null = null;
   try {

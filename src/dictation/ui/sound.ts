@@ -10,6 +10,7 @@ const AGAIN = { word: 4.6 * TICKS_PER_SECOND, sentence: 9 * TICKS_PER_SECOND } a
 /** Dźwięki Dyktanda. */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_office';
+  protected override readonly music = 'music_work';
   /** Ile liter miał każdy na kartce, żeby było słychać, że ktoś pisze. */
   private letters: number[] = [];
   private spokenUntil = 0;

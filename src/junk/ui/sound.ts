@@ -21,6 +21,7 @@ const PICKS: readonly Effect[] = ['pack_bottle', 'can_grab', 'pack_soft'];
 /** Dźwięki magazynu. Hałas dobiega z tej strony, z której naprawdę jest schowany, więc słuch pomaga szukać. */
 export class Sound extends Synth {
   protected override scene: Scene = 'amb_store';
+  protected override readonly music = 'music_sneak';
   protected override ground: (typeof FLOORS)[number] = 'step_concrete';
   /** Dokąd patrzy gracz, żeby wiedzieć, co jest po lewej, a co po prawej. */
   yaw = 0;
@@ -85,10 +86,13 @@ export class Sound extends Synth {
         if (e.whom === human) this.effect('jingle_lose', 0.45, { delay: 0.15 });
       }
       // Własny łup brzęczy cicho, a cudzy tym głośniej, im go więcej. Po tym szuka się najłatwiej.
-      if (e.type === 'clink') this.effect('bottle_shake', (mine ? 0.28 : 0.3 + e.count * 0.13) * loud, { pan, rate: 0.9 + Math.random() * 0.2 });
-      if (e.type === 'pick') this.effect(PICKS[e.kind]!, (mine ? 0.6 : 0.2) * loud, { pan });
+      if (e.type === 'clink') this.effect('loot_clink', (mine ? 0.28 : 0.3 + e.count * 0.13) * loud, { pan, rate: 0.9 + Math.random() * 0.2 });
+      if (e.type === 'pick') {
+        this.effect('loot_take', (mine ? 0.6 : 0.2) * loud, { pan });
+        this.effect(PICKS[e.kind]!, (mine ? 0.35 : 0.1) * loud, { pan, delay: 0.1 });
+      }
       if (e.type === 'out') {
-        this.effect('window_out', 0.55 * loud, { pan });
+        this.effect('loot_out', 0.7 * loud, { pan });
         if (mine) this.effect('coins', 0.65, { delay: 0.2 });
       }
       if (e.type === 'back' && mine) this.effect('prop_change', 0.5);

@@ -140,7 +140,7 @@ export function openShell<S extends State, I extends Record<string, number | boo
     controls.reset();
     carry = 0;
     voices.reset();
-    announcer.reset();
+    announcer.reset(human, sound);
     ending.reset();
     parts.reset?.();
     world.reset(cast, state, human);

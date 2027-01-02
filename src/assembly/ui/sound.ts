@@ -6,6 +6,7 @@ import type { AssemblyState, GameEvent } from '../sim/types.ts';
 /** Dźwięki Składania broni. Własne ręce słychać głośno, cudze ledwo, a strzały wszystkie. */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_armory';
+  protected override readonly music = 'music_work';
   protected override readonly ground = 'step_concrete';
   private squeak = 0;
 
@@ -23,7 +24,7 @@ export class Sound extends Synth {
         case 'build': this.effect('whistle', 0.5); break;
         case 'pick': this.effect('gun_part_pick', 0.6 * near, at); break;
         case 'drop': this.effect('gun_part_drop', 0.6 * near, at); break;
-        case 'turn': if (own) this.effect('ui_tap', 0.35, { rate: 1.3 }); break;
+        case 'turn': if (own) this.effect('gun_turn', 0.6); break;
         case 'fit': this.effect('bullet_load', 0.5 * near, at); break;
         case 'clank': this.effect('gun_wrong', 0.75 * near, at); break;
         case 'work': {

@@ -27,20 +27,20 @@ const rand = (size: number) => (Math.random() - 0.5) * size;
 
 /** Kiedy w czasie wykończenia coś trzaska, chrupie albo pęka, od 0 do 1. */
 export const BEATS: Record<EndKey, readonly { at: number; sound: Effect; rate?: number; loud?: number }[]> = {
-  gut: [{ at: 0.1, sound: 'hammer_slam' }, { at: 0.14, sound: 'cloth_rip', rate: 0.7 }, { at: 0.75, sound: 'cloth_rip', rate: 0.6, loud: 0.6 }],
-  upper: [{ at: 0.2, sound: 'punch', rate: 0.8 }, { at: 0.25, sound: 'glove_spring' }],
-  clap: [{ at: 0.3, sound: 'cannon' }, { at: 0.72, sound: 'crate_burst', rate: 1.3 }],
-  slam: [{ at: 0, sound: 'whoosh_heavy' }, { at: 0.35, sound: 'whoosh_heavy', rate: 1.2 }],
-  lift: [{ at: 0, sound: 'whoosh_heavy', rate: 1.2 }],
-  whiskers: [{ at: 0.35, sound: 'cloth_rip' }, { at: 0.85, sound: 'glove_spring', rate: 0.8 }],
-  knee: [{ at: 0.55, sound: 'table_break' }, { at: 0.57, sound: 'cloth_rip', rate: 0.7 }],
-  stomp: [{ at: 0.2, sound: 'ditch_land' }],
-  wall: [{ at: 0.1, sound: 'hammer_slam' }, { at: 0.8, sound: 'table_break' }],
-  pile: [{ at: 0.72, sound: 'hammer_slam' }, { at: 0.84, sound: 'hammer_slam', rate: 0.9 }, { at: 0.96, sound: 'hammer_slam', rate: 0.8 }],
-  twins: [{ at: 0.2, sound: 'cloth_rip', rate: 0.6, loud: 0.5 }, { at: 0.8, sound: 'cloth_rip', rate: 0.8 }],
-  rubber: [{ at: 0.1, sound: 'glove_spring', rate: 0.6 }, { at: 0.5, sound: 'cloth_rip', rate: 0.6, loud: 0.5 }],
-  crush: [{ at: 0.3, sound: 'greenhouse_crush' }, { at: 0.55, sound: 'car_crash' }, { at: 0.95, sound: 'hammer_slam', rate: 1.4 }],
-  heart: [{ at: 0.1, sound: 'punch', rate: 0.7 }, { at: 0.4, sound: 'cloth_rip', rate: 0.8 }],
+  gut: [{ at: 0.1, sound: 'gore_through' }, { at: 0.6, sound: 'gore_out' }],
+  upper: [{ at: 0.2, sound: 'hero_heavy' }, { at: 0.25, sound: 'gore_pop' }],
+  clap: [{ at: 0.3, sound: 'hero_clap' }, { at: 0.72, sound: 'gore_pop' }],
+  slam: [{ at: 0, sound: 'gore_spin' }, { at: 0.95, sound: 'gore_flat' }],
+  lift: [{ at: 0, sound: 'hero_swing_heavy' }, { at: 0.9, sound: 'gore_split' }],
+  whiskers: [{ at: 0.35, sound: 'gore_moustache' }, { at: 0.85, sound: 'gore_rip' }],
+  knee: [{ at: 0.55, sound: 'gore_snap' }],
+  stomp: [{ at: 0.2, sound: 'gore_flat' }],
+  wall: [{ at: 0.1, sound: 'hero_heavy' }, { at: 0.8, sound: 'gore_shape' }],
+  pile: [{ at: 0.72, sound: 'gore_hammer' }, { at: 0.84, sound: 'gore_hammer' }, { at: 0.96, sound: 'gore_hammer' }],
+  twins: [{ at: 0.1, sound: 'gore_stretch', loud: 0.7 }, { at: 0.8, sound: 'gore_split' }],
+  rubber: [{ at: 0.1, sound: 'gore_stretch' }, { at: 0.85, sound: 'gore_rip' }],
+  crush: [{ at: 0.3, sound: 'gore_press' }, { at: 0.95, sound: 'gore_burst' }],
+  heart: [{ at: 0.1, sound: 'gore_through' }, { at: 0.35, sound: 'gore_heart' }, { at: 0.6, sound: 'gore_beat' }],
 };
 
 /** Skąd ofiara patrzy na własny koniec: w prawo od bijącego, do przodu i w górę od siebie, w metrach. */

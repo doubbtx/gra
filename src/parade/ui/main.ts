@@ -129,7 +129,7 @@ export const openParade: OpenMinigame = (stage) => {
     joined = trickHint = chalkHint = 0;
     carry = 0;
     voices.reset();
-    announcer.reset();
+    announcer.reset(human, sound);
     ending.reset();
     world.reset(cast, state.recruits.length, state.kind);
   }

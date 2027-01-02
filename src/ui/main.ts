@@ -150,7 +150,7 @@ export const openOneBullet: OpenMinigame = (stage) => {
     world.reset();
     overlay.reset();
     voices.reset();
-    announcer.reset();
+    announcer.reset(human, sound);
     ending.reset();
     streaks = cast.map(() => 0);
     flight = null;

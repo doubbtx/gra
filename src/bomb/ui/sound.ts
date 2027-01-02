@@ -6,6 +6,7 @@ import type { Controls } from './controls.ts';
 /** Dźwięki Rozbrajania bomby: budzik tyka tym szybciej, im mniej zostało. */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_bunker';
+  protected override readonly music = 'music_work';
 
   onEvents(events: readonly GameEvent[], human: number, state: BombState): void {
     for (const e of events) {
@@ -21,16 +22,16 @@ export class Sound extends Synth {
       const mine = e.player === human;
       const pan = mine ? 0 : this.side(e.player, state);
       if (e.type === 'boom') this.effect('bomb_blast', mine ? 1 : 0.4, { pan, wet: 0.3 });
-      if (e.type === 'defused' && !mine) this.effect('exam_stamp', 0.25, { pan });
+      if (e.type === 'defused' && !mine) this.effect('bomb_done', 0.25, { pan });
       if (!mine) continue;
       if (e.type === 'cut') this.effect('wire_cut', 1);
       if (e.type === 'press') this.effect('button_push', 0.6);
       if (e.type === 'safe') {
         this.effect('part_safe', 0.9, { delay: 0.05 });
-        this.effect('garage_gate', 0.25, { rate: 2 });
+        this.effect('bomb_latch', 0.7, { delay: 0.18 });
       }
-      if (e.type === 'wrong') this.effect(e.shield ? 'lamp_off' : 'part_wrong', 1);
-      if (e.type === 'defused') this.effect('exam_stamp', 1, { delay: 0.35 });
+      if (e.type === 'wrong') this.effect(e.shield ? 'bomb_fuse' : 'part_wrong', 1);
+      if (e.type === 'defused') this.effect('bomb_done', 1, { delay: 0.35 });
       if (e.type === 'next') this.effect('part_heavy', 0.9, { delay: 0.24 });
     }
   }
@@ -39,7 +40,7 @@ export class Sound extends Synth {
   feel(what: Parameters<Controls['onFeel']>[0]): void {
     if (what === 'notch') this.effect('dial_click', 0.55);
     if (what === 'turn') this.effect('crank_turn', 0.8);
-    if (what === 'lever') this.effect('button_push', 0.7, { rate: 0.85 });
+    if (what === 'lever') this.effect('bomb_lever', 0.8);
     if (what === 'push') this.effect('button_push', 0.8);
     if (what === 'page') this.effect('page_turn', 0.7);
     if (what === 'side') this.effect('whoosh_light', 0.35);

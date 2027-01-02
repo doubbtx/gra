@@ -8,6 +8,7 @@ const GUST_MS = 170;
 /** Dźwięki Desantu. Wiatr w uszach robi przeglądarka, bo jego siła zależy od prędkości. */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_sky';
+  protected override readonly music = 'music_field';
   private gustAt = 0;
   private honkAt = 0;
 

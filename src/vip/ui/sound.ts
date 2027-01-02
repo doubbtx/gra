@@ -5,11 +5,17 @@ import { isJailed, isOnStreet } from '../sim/shots.ts';
 import type { GameEvent, VipState } from '../sim/types.ts';
 import { placesOf } from '../sim/vip.ts';
 
+/** Tyle ticków tłum panikuje po strzale albo wybuchu. */
+const PANIC = 5 * TICKS_PER_SECOND;
+
 /** Dźwięki Zamachu. Co się dzieje daleko, to słychać ciszej i z tej strony, z której się dzieje. */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_square';
+  protected override readonly music = 'music_sneak';
   protected override readonly ground = 'step_concrete';
   private stride = 0;
+  /** Do tego ticku tłum biega i krzyczy. */
+  private panic = 0;
 
   onEvents(events: readonly GameEvent[], human: number, state: VipState, yaw: number): void {
     const ear = state.players[human]!;
@@ -28,48 +34,49 @@ export class Sound extends Synth {
         case 'over': this.finale(placesOf(state)[human]!, state.players.length); break;
         case 'plan': if (e.round) this.effect('jingle_round', 0.45); break;
         case 'placed': if (own) this.effect('ui_tap', 0.6); break;
-        case 'arrive': this.effect('minister_brass', 0.75); break;
+        case 'arrive': this.effect('vip_car', 0.8); this.effect('minister_brass', 0.7, { delay: 1.4 }); break;
         case 'greet': this.effect('crowd_laugh', 0.3 * near, { pan }); break;
-        case 'scope': if (own) this.effect('breath_hold', 0.5); break;
+        case 'scope': if (own) this.effect('vip_scope', 0.6); break;
         case 'raise':
-          this.effect('paper_pull', (own ? 0.8 : 0.9) * near, { pan });
+          this.effect('vip_gun_out', (own ? 0.8 : 0.9) * near, { pan });
           if (ear.guard && far < RULES.alarm) this.effect('crowd_gasp', 0.5, { pan });
           break;
-        case 'hide': if (own) this.effect('paper_back', 0.6); break;
+        case 'hide': if (own) this.effect('vip_gun_in', 0.7); break;
         case 'shot':
-          if (!e.rifle) this.effect('shot', own ? 0.9 : 0.35 + 0.6 * near, { pan });
+          if (!e.rifle) this.effect('vip_shot', own ? 0.9 : 0.35 + 0.6 * near, { pan });
           else if (own) {
             this.effect('sniper_shot', 0.9);
             this.effect('sniper_bolt', 0.6, { delay: 0.7 });
           } else this.effect(far < 14 ? 'sniper_shot' : 'sniper_shot_far', 0.45 + 0.4 * near, { pan });
           if (e.target === 'wall') this.effect('ricochet', 0.5 * from(e.to.x, e.to.y).near, { pan: from(e.to.x, e.to.y).pan });
-          this.effect('crowd_gasp', 0.4, { delay: 0.25 });
+          this.effect('vip_panic', 0.45, { delay: 0.25 });
+          this.panic = state.tick + PANIC;
           break;
         case 'hit':
           this.effect('body_fall', 0.4 + 0.5 * near, { pan, delay: 0.25 });
           // Klapa studzienki: raz, gdy minister w niej znika, i drugi raz, gdy wychodzi sobowtór.
-          this.effect('trapdoor', 0.3 + 0.5 * near, { pan, delay: 0.95 });
-          this.effect('trapdoor', 0.3 + 0.5 * near, { pan, delay: 2, rate: 1.2 });
-          if (e.left > 0) this.effect('crowd_laugh', 0.4, { delay: 2.9 });
+          this.effect('vip_lid', 0.3 + 0.5 * near, { pan, delay: 0.95 });
+          this.effect('vip_lid', 0.3 + 0.5 * near, { pan, delay: 2, rate: 1.1 });
+          if (e.left > 0) this.effect('vip_double', 0.5, { delay: 2.5 });
           break;
-        case 'saved': this.effect('bullet_drop', 0.8 * near, { pan }); this.effect('relief', 0.6 * near, { pan, delay: 0.3 }); break;
+        case 'saved': this.effect('vip_shield', 0.9 * near, { pan }); this.effect('relief', 0.6 * near, { pan, delay: 0.3 }); break;
         case 'killed': this.effect('body_fall', 0.9 * near, { pan, delay: e.whom === human ? 0 : 0.5 }); break;
         case 'civil': this.effect('body_fall', 0.8 * near, { pan, delay: 0.3 }); this.effect('crowd_gasp', 0.6 * near, { pan, delay: 0.15 }); break;
-        case 'drop': if (own) this.effect('pack_soft', 0.7); break;
+        case 'drop': if (own) this.effect('vip_case', 0.8); break;
         case 'pick': if (own) this.effect('crate_pick', 0.6); break;
         case 'box': if (own) this.effect('hat_pick', 0.6); break;
         case 'fire':
           if (own) this.effect('detonator', 0.8);
           for (let i = 0; i < 4; i++) this.effect('tick_last', 0.7 * near, { pan, delay: i * 0.1, rate: 1.5 + i * 0.2 });
           break;
-        case 'blast': this.effect('bomb_blast', 0.5 + 0.5 * near, { pan }); this.effect('cake_splat', 0.9 * near, { pan, delay: 0.35 }); this.effect('crowd_gasp', 0.5, { delay: 0.3 }); break;
-        case 'carried': if (e.by >= 0) this.effect('wire_cut', 0.8 * near, { pan }); this.effect(e.by >= 0 ? 'relief' : 'pack_soft', 0.6 * near, { pan, delay: 0.2 }); break;
+        case 'blast': this.effect('vip_blast', 0.5 + 0.5 * near, { pan }); this.effect('vip_panic', 0.55, { delay: 0.3 }); this.panic = state.tick + PANIC; break;
+        case 'carried': if (e.by >= 0) this.effect('vip_defuse', 0.9 * near, { pan }); this.effect(e.by >= 0 ? 'relief' : 'pack_soft', 0.6 * near, { pan, delay: 0.2 }); break;
         case 'lunge': this.whoosh(0.7 * near, pan); break;
         case 'push': this.effect('guard_tackle', 0.9 * near, { pan }); this.effect('crowd_gasp', 0.5 * near, { pan, delay: 0.1 }); break;
-        case 'check': this.effect('paper_pull', (own ? 0.6 : 0.8) * near, { pan, rate: 1.2 }); break;
-        case 'papers': this.effect('customs_stamp', 0.5 * near, { pan }); break;
-        case 'caught': this.effect('guard_tackle', (e.whom === human ? 1 : 0.9) * near, { pan }); this.effect('whistle_caught', 0.4 * near, { pan, delay: 0.2 }); break;
-        case 'wrong': this.effect('guard_tackle', 0.7 * near, { pan }); this.effect('crowd_gasp', 0.45 * near, { pan, delay: 0.25 }); break;
+        case 'check': this.effect('vip_papers', (own ? 0.7 : 0.8) * near, { pan }); break;
+        case 'papers': this.effect('vip_clean', 0.6 * near, { pan }); break;
+        case 'caught': this.effect('vip_grab', (e.whom === human ? 1 : 0.9) * near, { pan }); this.effect('vip_cuffs', 0.8 * near, { pan, delay: 0.5 }); break;
+        case 'wrong': this.effect('vip_grab', 0.7 * near, { pan }); this.effect('vip_wrong', 0.7 * near, { pan, delay: 0.3 }); break;
         case 'stairs':
           // Kto siedzi na górze, ten słyszy drzwi i buty na schodach.
           if (own || (ear.window >= 0 && ear.house === e.house)) {
@@ -78,7 +85,8 @@ export class Sound extends Synth {
           }
           break;
         case 'arrived': if (own) this.effect(ear.window >= 0 ? 'curtain_open' : 'depot_door', 0.5); break;
-        case 'clue': if (ear.guard && ear.hunt === e.player) this.effect('guard_radio', 0.6); break;
+        case 'clue': if (ear.guard && ear.hunt === e.player) this.effect('vip_wanted', 0.7); break;
+        case 'full': if (own) this.effect('vip_full', 0.7); break;
         case 'mark': if (ear.guard) this.effect('guard_radio', own ? 0.55 : 0.4); break;
         case 'back': if (own) this.effect('whistle', 0.35); break;
         case 'ribbon': this.effect('ribbon_cut', 0.9); this.effect('minister_brass', e.clean ? 0.8 : 0.4, { delay: 0.35 }); break;
@@ -91,6 +99,7 @@ export class Sound extends Synth {
   /** Własne kroki, i tykanie w kartonie obok. */
   walk(state: VipState, human: number): void {
     if (state.phase !== 'play') return;
+    if (state.tick < this.panic && state.tick > this.panic - PANIC) this.hum('panika', 'vip_panic', 0.3 * Math.min(1, (this.panic - state.tick) / 120));
     const p = state.players[human]!;
     if (isJailed(state, p)) return;
     if (p.guard && isOnStreet(state, p)) {

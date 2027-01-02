@@ -10,7 +10,7 @@ Minigra na czysty refleks. Szeregowy trzyma gwóźdź, a uderzyć wolno dopiero,
 - **Rękę z młotkiem rysuje stanowisko** (`Post` w `ui/world.ts`), a prawa ręka generała jest schowana, bo młotek musi trafić dokładnie w gwóźdź.
 - `view` w `sim/online.ts` pokazuje własne uderzenie od razu, a miejsca i punkty dopiero z serwera.
 - Trumny odpadły (`docs/DESIGN.md`), więc zabijamy skrzynię, a w środku siedzi gęś.
-- Własnych nagrań nie ma i nie będzie. Wszystko jest pożyczone z `src/ui/effects.json`.
+- Dźwięki to własne nagrania `nail_…`.
 
 ## Pomiar
 

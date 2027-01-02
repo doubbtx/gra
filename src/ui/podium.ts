@@ -226,7 +226,9 @@ class Podium {
       const fall = p.landed || since >= 0 ? 0 : Math.max(0, -since / FALL);
       if (!p.landed && since >= 0) {
         p.landed = true;
-        this.sound.effect('podium_land',.7);if(!p.rank)this.sound.effect('crowd_cheer',.7,{delay:.2});
+        this.sound.effect(p.rank ? 'cue_row' : 'cue_first', 0.7);
+        this.sound.effect('podium_land', 0.5);
+        if (!p.rank) this.sound.effect('crowd_cheer', 0.7, { delay: 0.2 });
         if (!p.rank) this.burst(p.y);
       }
       root.visible = fall <= 1;

@@ -1,11 +1,15 @@
-// Skleja nagrane odgłosy w jeden plik MP3, a każde tło i utwór zapisuje osobno, i robi ich spis w src/ui/effects.json.
+// Skleja nagrane odgłosy w paczki MP3, a każde tło i utwór zapisuje osobno, i robi ich spis w src/ui/effects.json.
 // Użycie: node scripts/pack-effects.ts <katalog z nagraniami WAV>. Nazwy plików są w docs/audio/files.csv.
 // Za każdym razem robi wszystko od nowa, więc katalog musi mieć komplet.
+//
+// Co do której paczki, wynika z kodu: odgłos, o który prosi tylko jedna minigra, trafia do jej paczki i pobiera się przy wejściu do niej.
+// Używany w kilku miejscach idzie do paczki wspólnej, a nieużywany do żadnej. Dlatego najpierw wpisz nazwę w kodzie, a potem pakuj.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { askedIn, COMMON } from './asked.ts';
 
 const RATE = 48000;
 /** Tyle ciszy jest między odgłosami, żeby jeden nie wszedł w drugi. */
@@ -13,8 +17,6 @@ const GAP = 0.06;
 /** Najgłośniejszy moment każdego odgłosu i to, jak głośne może być jego najgłośniejsze 50 ms. */
 const PEAK = 0.85;
 const PUNCH = 0.3;
-/** Nagrane, ale na razie niczego takiego w grze nie ma. */
-const UNUSED = ['build', 'build_no', 'wire_twang', 'kettle_roll', 'stamp', 'ui_open', 'pa_chime', 'chair_lift', 'heal'];
 /** Tak głośny jest równy szum w pętli, na przykład silnik. */
 const HUM = 0.16;
 /** MP3 przesuwa dźwięk o ułamek chwili, więc pętla ma z obu stron kawałek siebie samej. Wtedy przesunięcie nie robi w niej dziury. */
@@ -69,40 +71,61 @@ function steady(sound: Float32Array): Float32Array {
 
 mkdirSync(out, { recursive: true });
 for (const old of readdirSync(out)) if (old.endsWith('.mp3')) rmSync(join(out, old));
+const asked = askedIn(resolve('.'));
 const sounds: Record<string, [number, number][]> = {};
 const hums: Record<string, [number, number]> = {};
 const loops: Record<string, string> = {};
-const music: Record<string, string> = {};
-const parts: Float32Array[] = [];
-let position = 0;
-for (const [file, , kind] of files) {
+/** Utwór może mieć kilka wersji, na przykład mapa. Gra wybiera je po kolei. */
+const music: Record<string, string[]> = {};
+type Pack = { parts: Float32Array[]; position: number; names: Set<string> };
+const packs = new Map<string, Pack>();
+const unused = new Set<string>();
+const extra = readdirSync(from).filter((file) => /^music_\w+_loop_\d+\.wav$/.test(file)).map((file) => [file, '', 'music'] as const);
+for (const [file, , kind] of [...files, ...extra]) {
   if (!['effect', 'ambience', 'music'].includes(kind) || !existsSync(join(from, file))) continue;
-  const name = file.replace('.wav', '').replace(/_(\d+|loop)$/, '');
-  if (UNUSED.includes(name)) continue;
+  const name = file.replace('.wav', '').replace(/(_loop)?(_\d+)?$/, '');
+  const home = asked.get(name);
+  if (!home) {
+    unused.add(name);
+    continue;
+  }
   if (kind !== 'effect') {
     const sound = read(file, 2);
     const loud = Math.sqrt(sound.reduce((sum, v) => sum + v * v, 0) / sound.length);
     // Nagrania różnią się głośnością nawet trzykrotnie, a tła i utwory mają brzmieć podobnie cicho.
-    (kind === 'music' ? music : loops)[name] = save(name, sound.map((v) => Math.max(-PEAK, Math.min(PEAK, (v * 0.045) / loud))), 2, kind === 'music' ? '96k' : '80k');
+    const saved = save(file.replace(/(_loop)?\.wav$/, ''), sound.map((v) => Math.max(-PEAK, Math.min(PEAK, (v * 0.045) / loud))), 2, kind === 'music' ? '96k' : '80k');
+    if (kind === 'music') (music[name] ??= []).push(saved);
+    else loops[name] = saved;
     continue;
   }
+  let pack = packs.get(home);
+  if (!pack) packs.set(home, (pack = { parts: [], position: 0, names: new Set() }));
   const seconds = (samples: number) => Number((samples / RATE).toFixed(5));
   const loop = file.endsWith('_loop.wav');
   const sound = loop ? steady(read(file, 1)) : polish(read(file, 1));
-  if (loop) hums[name] = [seconds(position + SPARE), seconds(sound.length - SPARE * 2)];
-  else (sounds[name] ??= []).push([seconds(position), seconds(sound.length)]);
-  parts.push(sound, new Float32Array(RATE * GAP));
-  position += sound.length + RATE * GAP;
+  if (loop) hums[name] = [seconds(pack.position + SPARE), seconds(sound.length - SPARE * 2)];
+  else (sounds[name] ??= []).push([seconds(pack.position), seconds(sound.length)]);
+  pack.names.add(name);
+  pack.parts.push(sound, new Float32Array(RATE * GAP));
+  pack.position += sound.length + RATE * GAP;
 }
-const whole = new Float32Array(position);
-let at = 0;
-for (const part of parts) {
-  whole.set(part, at);
-  at += part.length;
+const shelf: Record<string, { file: string; names: string[] }> = {};
+let long = 0;
+for (const [key, pack] of [...packs].sort(([a], [b]) => (a === COMMON ? -1 : b === COMMON ? 1 : a < b ? -1 : 1))) {
+  const whole = new Float32Array(pack.position);
+  let at = 0;
+  for (const part of pack.parts) {
+    whole.set(part, at);
+    at += part.length;
+  }
+  shelf[key] = { file: save(key, whole, 1, '96k'), names: [...pack.names] };
+  long += pack.position;
+  console.log(`  ${key}: ${pack.names.size} nazw, ${Math.round(pack.position / RATE)} s, w pamięci ${Math.round((pack.position * 4) / 1e6)} MB`);
 }
 // Pierwsze rozdanie w osobnej minigrze wypada przed rozpakowaniem całej paczki.
 const deal = save('rozdanie', polish(read('card_deal_2.wav', 1)), 1, '96k');
-const file = save('odglosy', whole, 1, '96k');
 if (existsSync(temp)) rmSync(temp);
-writeFileSync('src/ui/effects.json', `${JSON.stringify({ file, deal, sounds, hums, loops, music }, null, 1).replace(/\[\s+([\d.]+),\s+([\d.]+)\s+\]/g, '[$1, $2]')}\n`);
-console.log(Object.keys(sounds).length, 'odgłosów,', Object.keys(hums).length, 'pętli,', parts.length / 2, 'nagrań,', Math.round(position / RATE), 's');
+writeFileSync('src/ui/effects.json', `${JSON.stringify({ deal, packs: shelf, sounds, hums, loops, music }, null, 1).replace(/\[\s+([\d.]+),\s+([\d.]+)\s+\]/g, '[$1, $2]')}\n`);
+console.log(Object.keys(sounds).length, 'odgłosów,', Object.keys(hums).length, 'pętli,', Math.round(long / RATE), 's. Nieużywane:', [...unused].join(' ') || 'brak');
+const missing = [...asked.keys()].filter((name) => /^(amb|music|jingle|cue|hero|gore|scrap|golf|sub|cart|map|ui|vip)_/.test(name) && !sounds[name] && !hums[name] && !loops[name] && !music[name]);
+if (missing.length) console.log('Kod prosi o coś, czego nie nagrano (albo to nie są nazwy odgłosów):', missing.join(' '));

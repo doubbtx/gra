@@ -8,6 +8,7 @@ const STRIDE = 1.15;
 /** Dźwięki placu. Kapral najpierw chrząka, a dopiero potem świeci, więc da się go też usłyszeć. */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_night';
+  protected override readonly music = 'music_sneak';
   private walked = 0;
 
   onEvents(events: readonly GameEvent[], human: number, state: CorporalState): void {
@@ -15,6 +16,7 @@ export class Sound extends Synth {
     for (const e of events) {
       if (e.type === 'over') this.finale(placesOf(state)[human]!, state.players.length);
       if (e.type === 'start') this.opening();
+      if (e.type === 'feint') this.effect('corporal_feint', 0.7);
       if (e.type === 'turn') {
         this.effect('corporal_grunt',.7);
       }

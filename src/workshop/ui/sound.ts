@@ -6,6 +6,7 @@ import { bayOf, placesOf, sizeOf } from '../sim/workshop.ts';
 /** Dźwięki Warsztatu. Co się dzieje daleko, to słychać ciszej i z tej strony, z której się dzieje. */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_garage';
+  protected override readonly music = 'music_work';
   protected override readonly ground = 'step_concrete';
   private stride = 0;
 
@@ -23,6 +24,8 @@ export class Sound extends Synth {
         case 'go': this.opening(); break;
         case 'round': this.effect('jingle_round', 0.45); break;
         case 'over': this.finale(placesOf(state)[human]!, state.players.length); break;
+        case 'rush': this.effect('garage_rush', 0.7); break;
+        case 'loot': if (own || e.whom === human) this.effect('garage_loot', own ? 0.7 : 0.9); break;
         case 'pick': this.effect(heavy(e.part), 0.7 * near, { pan }); break;
         case 'land': this.effect(heavy(e.part), 0.9 * near, { pan }); break;
         case 'drop': this.effect('part_small', 0.6 * near, { pan }); break;

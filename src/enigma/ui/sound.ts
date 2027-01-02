@@ -5,6 +5,7 @@ import type { EnigmaState, GameEvent } from '../sim/types.ts';
 /** Dźwięki Enigmy. */
 export class Sound extends Synth {
   protected override readonly scene = 'amb_bunker';
+  protected override readonly music = 'music_work';
   protected override readonly ground = 'step_concrete';
 
   onEvents(events: readonly GameEvent[], human: number, state: EnigmaState): void {
