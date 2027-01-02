@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import { bake, ball, box, group, limb, put, sign, tube } from '../../ui/kit.ts';
-import { RULES as R } from '../data/rules.ts';
 import { YARDS } from '../data/yards.ts';
-import { halfOf } from '../sim/scrap.ts';
+import { halfOf, wholeOf } from '../sim/scrap.ts';
 import type { ScrapState } from '../sim/types.ts';
 import type { Beams, Bits } from './bits.ts';
 import { dice, ground } from './ground.ts';
@@ -74,9 +73,9 @@ function heap(r: number, seed: number): THREE.Group {
 }
 
 /** Jedna ściana prasy: stalowe zęby, a za nimi sprasowane auta. Środek boku jest w zerze, plac od strony +z. */
-function press(seed: number): THREE.Group {
+function press(seed: number, half: number): THREE.Group {
   const random = dice(seed);
-  const long = R.yard.half * 2 + 8;
+  const long = half * 2 + 8;
   const g = group(put(box(long, 1.5, 0.4, STEEL), 0, 0.75, -0.2), put(box(long, 0.16, 0.5, DARK), 0, 1.52, -0.2), put(box(long, 0.2, 0.5, DARK), 0, 0.1, -0.2));
   for (let x = -long / 2 + 1; x < long / 2; x += 1.5) g.add(put(box(0.5, 1.2, 0.06, YELLOW), x, 0.76, 0.02, 0, 0, 0.5));
   for (let x = -long / 2 + 2.4; x < long / 2; x += 4.7) {
@@ -91,7 +90,10 @@ function press(seed: number): THREE.Group {
     if (random() < 0.3) g.add(put(cube(random, 1.7), x, y, -2, 0, random()));
     else if (random() < 0.4) for (let i = 0; i < 3; i++) g.add(put(tube(0.6, 0.6, 0.36, i % 2 ? '#3a3641' : TYRE, 'matte', 12), x + 0.8, y + 0.2 + i * 0.37, -1.9));
   }
-  for (const x of [-24, -8, 8, 24]) g.add(put(tube(0.5, 0.5, 30, STEEL, 'matte', 10), x, 1.1, -19, Math.PI / 2), put(tube(0.8, 0.8, 3, DARK, 'matte', 10), x, 1.1, -5.4, Math.PI / 2));
+  for (const k of [-0.7, -0.23, 0.23, 0.7]) {
+    const x = half * k;
+    g.add(put(tube(0.5, 0.5, 30, STEEL, 'matte', 10), x, 1.1, -19, Math.PI / 2), put(tube(0.8, 0.8, 3, DARK, 'matte', 10), x, 1.1, -5.4, Math.PI / 2));
+  }
   return bake(g);
 }
 
@@ -99,8 +101,8 @@ function press(seed: number): THREE.Group {
 
 /** Trybuna: schodki z ławkami i dach z chorągiewkami. Widownia siedzi na nich osobno. Plac jest od strony +z. */
 const ROWS = 6;
-const STAND = 44;
-function stand(seed: number): THREE.Group {
+const standOf = (half: number): number => half * 1.3;
+function stand(seed: number, STAND: number): THREE.Group {
   const g = group();
   for (let i = 0; i < ROWS; i++) g.add(put(box(STAND, 3 + i * 1.1, 1.5, i % 2 ? '#7b6a5c' : '#8a7868'), 0, (3 + i * 1.1) / 2, -i * 1.5), put(box(STAND, 0.16, 0.6, '#b98a55'), 0, 3.3 + i * 1.1, -i * 1.5 - 0.3));
   g.add(put(box(STAND + 0.6, 1, 0.2, WHITE), 0, 3.4, 0.9));
@@ -121,7 +123,7 @@ class Crowd {
   private joy = 0;
   private frame = 0;
 
-  constructor(stands: readonly { x: number; z: number; turn: number }[]) {
+  constructor(stands: readonly { x: number; z: number; turn: number }[], long: number) {
     const random = dice(77);
     const LOOKS = [['#5d6b3a', '#4a5630', '#e9b48f'], ['#7a7f4a', '#c32633', '#c98f6c'], ['#3f5f7f', '#2f4560', '#f0c3a0'], ['#8a5a3a', '#d9a441', '#dba27c']] as const;
     for (const [i, [coat, cap, skin]] of LOOKS.entries()) {
@@ -136,7 +138,7 @@ class Crowd {
     for (let i = 0; i < SEATS * LOOKS.length; i++) {
       const { x, z, turn } = stands[i % stands.length]!;
       const row = Math.floor(random() * ROWS);
-      const [side, back] = [(random() - 0.5) * (STAND - 2), -row * 1.5 - 0.2];
+      const [side, back] = [(random() - 0.5) * (long - 2), -row * 1.5 - 0.2];
       this.spots[i % LOOKS.length]!.push({ x: x + Math.cos(turn) * side + Math.sin(turn) * back, y: 3.1 + row * 1.1, z: z - Math.sin(turn) * side + Math.cos(turn) * back, turn: turn + (random() - 0.5) * 0.6, beat: random() * 6 });
     }
   }
@@ -161,8 +163,8 @@ class Crowd {
   }
 }
 
-/** Hala z dachem w zęby, kominy, suwnica, kontenery i wzgórza. */
-function town(mood: Mood): THREE.Group {
+/** Hala z dachem w zęby, kominy, suwnica, kontenery i wzgórza. Przy dużym placu wszystko stoi o tyle dalej, ile wynosi `out`. */
+function town(mood: Mood, out: number): THREE.Group {
   const random = dice(5);
   const g = group();
   const glass = mood.lit ? '#ffd98a' : '#a9cbd6';
@@ -175,31 +177,33 @@ function town(mood: Mood): THREE.Group {
     light.add(put(box(3.2, 4, 0.34, glass, 'glow'), -27 + i * 5.4, 7.6, 0.1));
     hall.add(put(box(0.2, 4.2, 0.4, '#6d3f33'), -27 + i * 5.4, 7.6, 0.14), put(box(3.4, 0.2, 0.4, '#6d3f33'), -27 + i * 5.4, 7.9, 0.14));
   }
-  const spot = (thing: THREE.Object3D) => put(thing, 62, 0, 0, 0, -Math.PI / 2);
+  const spot = (thing: THREE.Object3D) => put(thing, 62 + out, 0, 0, 0, -Math.PI / 2);
   g.add(spot(hall));
-  for (const [x, z, high] of [[78, 20, 34], [84, 8, 42], [78, -24, 30]] as const) g.add(put(tube(1.7, 2.6, high, '#b8644a', 'matte', 12), x, high / 2, z), put(tube(1.95, 1.95, 2.6, WHITE, 'matte', 12), x, high - 4, z), put(tube(1.85, 1.85, 2.2, RED, 'matte', 12), x, high - 1, z));
+  for (const [x, z, high] of [[78, 20, 34], [84, 8, 42], [78, -24, 30]] as const) g.add(put(tube(1.7, 2.6, high, '#b8644a', 'matte', 12), x + out, high / 2, z), put(tube(1.95, 1.95, 2.6, WHITE, 'matte', 12), x + out, high - 4, z), put(tube(1.85, 1.85, 2.2, RED, 'matte', 12), x + out, high - 1, z));
   // Kontenery i stosy na zachodzie
   for (let i = 0; i < 9; i++) for (let k = 0; k < 1 + Math.floor(random() * 3.4); k++) {
     const color = pick(random, PAINTS);
     const at = group(put(box(10.6, 3.4, 4, color), 0, 1.7, 0));
     for (let r = 0; r < 9; r++) at.add(put(box(0.16, 3, 0.16, DARK), -4.8 + r * 1.2, 1.7, 2));
-    g.add(put(at, -54 - (i % 3) * 5, k * 3.44, -46 + i * 11.4 + random() * 2, 0, Math.PI / 2 + (random() - 0.5) * 0.1));
+    g.add(put(at, -54 - out - (i % 3) * 5, k * 3.44, -46 + i * 11.4 + random() * 2, 0, Math.PI / 2 + (random() - 0.5) * 0.1));
   }
   // Suwnica nad kontenerami i dwa dźwigi
-  for (const z of [-38, 36]) g.add(limb([-52, 0, z], [-52, 24, z + 3], 0.5, YELLOW), limb([-52, 0, z + 6], [-52, 24, z + 3], 0.5, YELLOW), limb([-78, 0, z], [-78, 24, z + 3], 0.5, YELLOW), limb([-78, 0, z + 6], [-78, 24, z + 3], 0.5, YELLOW), put(box(30, 2, 2.4, YELLOW), -65, 24.4, z + 3));
+  const gantry = group();
+  for (const z of [-38, 36]) gantry.add(limb([-52, 0, z], [-52, 24, z + 3], 0.5, YELLOW), limb([-52, 0, z + 6], [-52, 24, z + 3], 0.5, YELLOW), limb([-78, 0, z], [-78, 24, z + 3], 0.5, YELLOW), limb([-78, 0, z + 6], [-78, 24, z + 3], 0.5, YELLOW), put(box(30, 2, 2.4, YELLOW), -65, 24.4, z + 3));
+  g.add(put(gantry, -out, 0, 0));
   for (const [x, z, turn] of [[-44, -66, 0.4], [48, 66, 2.6]] as const) {
     const crane = group(put(box(3.4, 1.4, 4.4, DARK), 0, 0.7, 0), put(box(3, 2.6, 3.4, YELLOW), 0, 2.7, 0), put(box(1, 1.4, 0.1, '#bcd6de'), 0.8, 3.1, 1.75), limb([0, 3, 1], [0, 29, 15], 0.4, YELLOW), limb([0, 4, -1], [0, 29, 15], 0.14, DARK), limb([0, 29, 15], [0, 15, 15], 0.1, DARK), put(tube(1.5, 1.5, 0.6, DARK, 'matte', 12), 0, 14.6, 15), put(flat(random), 0, 12.8, 15, 0.2, 0.6, 0.1));
-    g.add(put(crane, x, 0, z, 0, turn));
+    g.add(put(crane, x + Math.sign(x) * out, 0, z + Math.sign(z) * out, 0, turn));
   }
   // Słupy z drutami za trybunami
-  for (const z of [-74, 76]) for (let i = 0; i < 5; i++) {
+  for (const z of [-74 - out, 76 + out]) for (let i = 0; i < 5; i++) {
     const x = -60 + i * 30;
     g.add(limb([x, 0, z], [x, 17, z], 0.26, '#5b4634'), put(box(5, 0.3, 0.3, '#5b4634'), x, 16, z));
     if (i) for (const dx of [-2.2, 2.2]) g.add(limb([x - 30 + dx, 16.2, z], [x - 15 + dx, 14.6, z], 0.05, DARK), limb([x - 15 + dx, 14.6, z], [x + dx, 16.2, z], 0.05, DARK));
   }
   for (let i = 0; i < 30; i++) {
     const a = (i / 30) * Math.PI * 2 + random() * 0.1;
-    const far = 128 + random() * 46;
+    const far = 128 + out + random() * 46;
     const size = 20 + random() * 18;
     g.add(put(ball(size, mood.hill, 'matte', [1.6, 0.5 + random() * 0.45, 1.2], 1), Math.sin(a) * far, -3, Math.cos(a) * far, 0, random() * 6));
   }
@@ -208,10 +212,10 @@ function town(mood: Mood): THREE.Group {
 }
 
 /** Maszty z reflektorami w rogach. W nocy świecą i widać snopy światła. */
-function towers(mood: Mood): THREE.Group {
+function towers(mood: Mood, far: number): THREE.Group {
   const g = group();
   const root = new THREE.Group();
-  for (const [x, z] of [[-46, -46], [46, -46], [46, 46], [-46, 46]] as const) {
+  for (const [x, z] of [[-far, -far], [far, -far], [far, far], [-far, far]] as const) {
     const turn = Math.atan2(-x, -z);
     const mast = group(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => limb([a!, 0, b!], [a! * 0.4, 21, b! * 0.4], 0.14, DARK)));
     for (let i = 0; i < 6; i++) mast.add(limb([-0.95 + i * 0.08, i * 3.4, 0.9], [0.95 - i * 0.08, i * 3.4 + 3, 0.9], 0.07, DARK), put(box(1.9 - i * 0.18, 0.1, 1.9 - i * 0.18, DARK), 0, i * 3.4, 0));
@@ -243,6 +247,8 @@ function clouds(mood: Mood): THREE.Group {
   return baked;
 }
 
+/** Prasa, trybuny i widownia. Są takie same na każdym placu tej samej wielkości. */
+type Frame = { root: THREE.Group; walls: THREE.Group[]; lamps: THREE.Mesh[]; crowd: Crowd };
 /** Wszystko, co jest inne na każdym placu. Buduje się dopiero, gdy ktoś na niego wjedzie. */
 type Place = { root: THREE.Group; heaps: { mesh: THREE.Group; x: number; y: number }[]; machines: MachineView[] };
 
@@ -256,50 +262,55 @@ function blocks({ from, to }: { from: THREE.Vector3; to: THREE.Vector3 }, x: num
 /** Plac, sterty, maszyny, prasa i cała okolica. */
 export class Yard {
   readonly root = new THREE.Group();
-  private readonly walls: THREE.Group[] = [];
-  private readonly lamps: THREE.Mesh[] = [];
+  private readonly frames = new Map<number, Frame>();
   private readonly places = new Map<number, Place>();
-  private readonly crowd: Crowd;
   private readonly barrel = barrelModel();
   private readonly pool: THREE.Object3D[] = [];
   private readonly lit = new THREE.MeshBasicMaterial({ color: '#ff5a48' });
   private readonly dark = new THREE.MeshLambertMaterial({ color: '#6e2a2a' });
 
-  constructor() {
+  private frame(half: number): Frame {
+    const ready = this.frames.get(half);
+    if (ready) return ready;
+    const [root, walls, lamps] = [new THREE.Group(), [] as THREE.Group[], [] as THREE.Mesh[]];
     const lamp = new THREE.SphereGeometry(0.34, 10, 8);
     for (let i = 0; i < 4; i++) {
-      const wall = press(i + 20);
+      const wall = press(i + 20, half);
       wall.rotation.y = (i * Math.PI) / 2;
-      for (const x of [-30, -15, 0, 15, 30]) {
-        const one = put(new THREE.Mesh(lamp, this.dark), x, 1.85, -0.2);
-        this.lamps.push(one);
+      for (const k of [-2, -1, 0, 1, 2]) {
+        const one = put(new THREE.Mesh(lamp, this.dark), k * half * 0.44, 1.85, -0.2);
+        lamps.push(one);
         wall.add(one);
       }
-      this.walls.push(wall);
-      this.root.add(wall);
+      walls.push(wall);
+      root.add(wall);
     }
-    const sides = [{ x: 0, z: -46, turn: 0 }, { x: 0, z: 46, turn: Math.PI }];
-    sides.forEach(({ x, z, turn }, i) => this.root.add(put(stand(i), x, 0, z, 0, turn)));
-    this.crowd = new Crowd(sides);
-    this.root.add(this.crowd.root);
+    const sides = [{ x: 0, z: -half - 12, turn: 0 }, { x: 0, z: half + 12, turn: Math.PI }];
+    sides.forEach(({ x, z, turn }, i) => root.add(put(stand(i, standOf(half)), x, 0, z, 0, turn)));
+    const crowd = new Crowd(sides, standOf(half));
+    root.add(crowd.root);
     for (const [i, { x, z, turn }] of sides.entries()) {
       const title = sign(15, 3.6, i ? '#7b2b2b' : '#35493f', WHITE, i ? [['Kupujemy wraki', 0.42], ['z kierowcą lub bez', 0.25]] : [['Skup złomu', 0.5], ['płacimy byle czym', 0.26]]);
       title.position.set(x, 18.4, z + (i ? 1 : -1));
       title.rotation.y = turn;
-      this.root.add(title);
+      root.add(title);
     }
+    this.root.add(root);
+    const frame = { root, walls, lamps, crowd };
+    this.frames.set(half, frame);
+    return frame;
   }
 
   cheer(how: number): void {
-    this.crowd.cheer(how);
+    for (const { crowd } of this.frames.values()) crowd.cheer(how);
   }
 
   private place(yard: number): Place {
     let place = this.places.get(yard);
     if (place) return place;
-    const mood = MOODS[yard]!;
-    const { piles, machines } = YARDS[yard]!;
-    const root = group(ground(yard, mood), town(mood), towers(mood), clouds(mood));
+    const mood = MOODS[yard % MOODS.length]!;
+    const { half, piles, machines } = YARDS[yard]!;
+    const root = group(ground(yard, mood), town(mood, half - 34), towers(mood, half + 12), clouds(mood));
     place = {
       root, machines: machines.map((machine) => new MachineView(machine)),
       heaps: piles.map(([x, y, r], i) => ({ mesh: put(heap(r, yard * 100 + i * 7 + 3), x, 0, -y), x, y })),
@@ -313,15 +324,17 @@ export class Yard {
   /** Ustawia ściany, sterty i maszyny. Co prasa zgarnęła, znika pod nią. */
   update(state: ScrapState, time: number, dt: number, bits: Bits, beams: Beams, clear: { from: THREE.Vector3; to: THREE.Vector3 } | null): void {
     const half = halfOf(state);
-    const moving = state.phase === 'fight' && half < R.yard.half;
+    const moving = state.phase === 'fight' && half < wholeOf(state);
+    const frame = this.frame(wholeOf(state));
+    for (const one of this.frames.values()) one.root.visible = one === frame;
     const now = this.place(state.yard);
     for (const place of this.places.values()) place.root.visible = place === now;
-    this.walls.forEach((wall, i) => {
+    frame.walls.forEach((wall, i) => {
       const a = (i * Math.PI) / 2;
       const far = half + (moving ? Math.sin(time / 23 + i) * 0.03 : 0);
       wall.position.set(-Math.sin(a) * far, 0, -Math.cos(a) * far);
     });
-    for (const [i, lamp] of this.lamps.entries()) lamp.material = moving && Math.sin(time / 90 + i) > 0 ? this.lit : this.dark;
+    for (const [i, lamp] of frame.lamps.entries()) lamp.material = moving && Math.sin(time / 90 + i) > 0 ? this.lit : this.dark;
     for (const { mesh, x, y } of now.heaps) {
       const free = half - Math.max(Math.abs(x), Math.abs(y));
       mesh.visible = free > -1.5 && !(clear && blocks(clear, x, -y));
@@ -341,7 +354,7 @@ export class Yard {
       if (hot && dt) bits.add(new THREE.Vector3(barrel.x, 1.4, -barrel.y), [0, 4, 0], '#ffe07a', { life: 0.3, from: 0.3, to: 0.05 });
     });
     for (let i = state.barrels.length; i < this.pool.length; i++) this.pool[i]!.visible = false;
-    this.crowd.update(time, dt);
+    frame.crowd.update(time, dt);
   }
 }
 

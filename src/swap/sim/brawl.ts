@@ -1,5 +1,5 @@
 import { nextRandom } from '../../sim/rng.ts';
-import { CROWD, HALLS } from '../data/hall.ts';
+import { CROWD, HALLS, PACKED } from '../data/hall.ts';
 import { RULES } from '../data/rules.ts';
 import { CORK_SPEED, WEAPONS, type Weapon } from '../data/weapons.ts';
 import type { Body, Cork, Exit, Hall, Hat, Input, Round, Side, SwapState, Vec } from './types.ts';
@@ -15,7 +15,7 @@ const SLIDE = 1.2;
 const FASTEST = 17;
 
 /** W której sali bije się partia z tym ziarnem i tylu graczami. */
-export const hallOf = (seed: number, players: number): number => Math.floor(nextRandom({ rng: seed ^ 0x2f6b9d13 }) * 2) + (players < CROWD ? 0 : 2);
+export const hallOf = (seed: number, players: number): number => Math.floor(nextRandom({ rng: seed ^ 0x2f6b9d13 }) * 2) + (players < CROWD ? 0 : players < PACKED ? 2 : 4);
 
 export function createBrawl(hall: Hall, players: number, seed: number): SwapState {
   const state: SwapState = {

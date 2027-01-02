@@ -21,6 +21,8 @@ export type Course = {
   pits: readonly (readonly [meters: number, side: number])[];
   /** Stanowiska dział między odcinkami trasy, po kolei dookoła: x i y w metrach od początku pierwszej prostej. */
   posts: readonly (readonly [x: number, y: number])[];
+  /** Ile razy dalej niż zwykle sięgają tu działa. Na większej trasie muszą sięgać dalej, żeby nie było kątów, w których nic nie grozi. */
+  reach?: number;
   /** Wysokość drogi: na którym metrze za linią startu i ile metrów nad nią. Między punktami droga idzie prosto, a na każdym jest zaokrąglona. Bez tego trasa jest płaska. */
   hills?: readonly (readonly [meters: number, high: number])[];
   /** Trasa bez okrążeń: jedzie się ją raz, a kończy progiem skoczni. `at` to metr progu, a droga wraca dopiero `gap` metrów dalej. Wysokości za progiem też są w `hills`. */
@@ -222,3 +224,37 @@ const DESCENT: Course = {
 export const LEDGE = 1.3;
 
 export const COURSES: readonly Course[] = [RANGE, QUARRY, CAUSEWAY, HAIRPINS, DESCENT];
+
+/** Ta sama trasa, tylko cała `by` razy większa: szersza droga i dłuższe zakręty. Wyrwy zostają tej samej długości, żeby dało się je przeskoczyć. */
+function wider(course: Course, by: number): Course {
+  const { leap, hills } = course;
+  // Co leży za brzegiem wyrwy, przesuwa się razem z nim.
+  const far = (meters: number): number => {
+    const over = course.gaps.find(([from, to]) => meters > from && meters <= to);
+    return over ? over[0] * by + meters - over[0] : meters * by;
+  };
+  return {
+    path: course.path.map((leg) => ('straight' in leg ? { straight: leg.straight * by } : { ...leg, radius: leg.radius * by })),
+    start: course.start * by,
+    half: course.half * by,
+    verge: course.verge * by,
+    cliffs: course.cliffs.map(([from, to, side]) => [from * by, to * by, side] as const),
+    gaps: course.gaps.map(([from, to]) => [from * by, far(to)] as const),
+    mud: course.mud.map(([meters, side, r]) => [meters * by, side * by, r * by] as const),
+    ramps: course.ramps.map((meters) => meters * by),
+    pits: course.pits.map(([meters, side]) => [meters * by, side * by] as const),
+    posts: course.posts.map(([x, y]) => [x * by, y * by] as const),
+    reach: (course.reach ?? 1) * by,
+    ...(hills ? { hills: hills.map(([meters, high]) => [far(meters), high * by] as const) } : {}),
+    ...(leap ? { leap: { at: leap.at * by, gap: leap.gap } } : {}),
+  };
+}
+
+/** Od tylu osób jedzie się po większej trasie. */
+export const CROWD = 9;
+/** Stan pamięta numer z tej listy. Druga połowa to te same trasy dla dużej grupy, więc wygląd i nazwę daje numer bez reszty z liczby tras. */
+export const ALL: readonly Course[] = [
+  ...COURSES,
+  ...COURSES.map((course) => wider(course, 1.25)),
+];
+export const placeOf = (course: number): number => course % COURSES.length;

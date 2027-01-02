@@ -3,7 +3,7 @@ import { photos } from '../../ui/figure.ts';
 import { bake, ball, box, group, lathe, limb, paintLast, part, path, put, sign, tube } from '../../ui/kit.ts';
 import { dice } from '../../ui/yard.ts';
 import { LOOK, THEMES } from '../data/look.ts';
-import { RULES } from '../data/rules.ts';
+import { HALLS, RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { DARK, KINDS, LOOT, type Box } from '../data/things.ts';
 
@@ -231,9 +231,11 @@ export function rackModel({ x, y, w, h }: Box, seed: number, shelves: 'boxes' | 
 }
 
 export type Hall = { root: THREE.Group; /** Dach i ściana od strony kamery: znikają, gdy patrzy się z góry. */ lid: THREE.Group };
-/** Sala: `place` to numer z `PLACES`. Wszystkie są tej samej wielkości i mają te same okna, tylko wyglądają inaczej. */
-export function hallModel(place: number): Hall {
-  const { w, h } = RULES.hall;
+/** Sala: `place` to numer z `PLACES`, a `big` z `HALLS`. Miejsca mają te same okna, tylko wyglądają inaczej. */
+export function hallModel(place: number, big: number): Hall {
+  const { w, h, exits } = HALLS[big]!;
+  // Duża sala jest rozciągnięta, więc okna, belki i lampy też stoją dalej od siebie.
+  const k = w / 12;
   const look = THEMES[place]!;
   const random = dice(91);
   const root = new THREE.Group();
@@ -273,8 +275,8 @@ export function hallModel(place: number): Hall {
     wall(to, 0, z, 2 * w + 0.4, 0, 0, ROOF, look.wall);
     wall(to, 0, z, 2 * w + 0.4, 0, 0, 1.1, look.dado, 0.24);
     wall(to, 0, z, 2 * w + 0.4, 0, 1.1, 1.17, look.trim, 0.26);
-    for (const x of [-8, -2.7, 2.7, 8]) window(to, x, z - s * 0.08, 0);
-    for (const x of [-5.4, 0, 5.4]) to.add(put(box(0.3, ROOF, 0.18, look.beam), x, ROOF / 2, z - s * 0.13));
+    for (const x of [-8, -2.7, 2.7, 8]) window(to, x * k, z - s * 0.08, 0);
+    for (const x of [-5.4, 0, 5.4]) to.add(put(box(0.3, ROOF, 0.18, look.beam), x * k, ROOF / 2, z - s * 0.13));
   }
   const x = w + 0.1;
   for (const [low, high, color, thick] of [[0, ROOF, look.wall, 0.2], [0, 1.1, look.dado, 0.24], [1.1, 1.17, look.trim, 0.26]] as const) {
@@ -284,13 +286,13 @@ export function hallModel(place: number): Hall {
   }
   wall(sides, -x, 0, 2.2, PI / 2, 2.5, ROOF, look.wall);
   sides.add(put(box(0.12, 2.5, 2, LOOK.woodDark), -x - 0.08, 1.25, 0), ...[-0.5, 0.5].map((z) => put(box(0.05, 2.2, 0.86, LOOK.wood), -x + 0.02, 1.22, z)), put(ball(0.05, LOOK.brass, 'shiny'), -x + 0.09, 1.15, -0.12), put(ball(0.05, LOOK.brass, 'shiny'), -x + 0.09, 1.15, 0.12), ...[-1, 1].map((s) => put(box(0.24, 2.6, 0.14, LOOK.white), -x + 0.02, 1.3, s * 1.07)), put(box(0.24, 0.14, 2.28, LOOK.white), -x + 0.02, 2.6, 0));
-  for (const z of [-4.6, 4.6]) window(sides, x - 0.08, z, PI / 2);
-  for (const e of RULES.exits) {
+  for (const z of [-4.6, 4.6]) window(sides, x - 0.08, z * k, PI / 2);
+  for (const e of exits) {
     const side = Math.abs(e.x) >= w;
     const one = wayOut(look.out, place === DARK);
     sides.add(put(one, side ? e.x - Math.sign(e.x) * 0.02 : e.x, 0, side ? e.y : e.y - Math.sign(e.y) * 0.02, 0, side ? (e.x > 0 ? -PI / 2 : PI / 2) : e.y > 0 ? PI : 0));
   }
-  decorate(place, sides);
+  decorate(place, sides, w, h);
   root.add(paintLast(bake(sides, { vary: 0.025, shadows: false })));
   lid.add(paintLast(bake(near, { vary: 0.025, shadows: false })));
 
@@ -298,26 +300,26 @@ export function hallModel(place: number): Hall {
   root.add(
     put(sign(3.2, 0.62, look.dado, LOOK.paper, [[words.door, 0.5]]), -w + 0.03, 3.05, 0, 0, PI / 2),
     put(sign(2.5, 0.56, LOOK.red, LOOK.paper, [[words.front, 0.4]]), w - 0.16, 2.2, 0, 0, -PI / 2),
-    put(sign(2, 0.5, LOOK.paper, LOOK.red, [[words.left, 0.36]]), -9.6, 1.95, -h + 0.16),
+    put(sign(2, 0.5, LOOK.paper, LOOK.red, [[words.left, 0.36]]), -9.6 * k, 1.95, -h + 0.16),
     put(sign(2.1, 0.5, LOOK.paper, LOOK.ink, [[words.right, 0.34]]), 4, 1.95, -h + 0.16),
   );
-  lid.add(put(sign(1.6, 0.5, LOOK.paper, LOOK.red, [[words.near, 0.4]]), -4, 1.95, h - 0.16, 0, PI));
+  lid.add(put(sign(1.6, 0.5, LOOK.paper, LOOK.red, [[words.near, 0.4]]), -4 * k, 1.95, h - 0.16, 0, PI));
 
   const roof = group(put(box(2 * w + 0.6, 0.12, 2 * h + 0.6, look.roof), 0, ROOF + 0.4, 0));
-  for (let at = -9; at <= 9; at += 4.5) roof.add(put(box(0.16, 0.2, 2 * h, look.beam), at, ROOF - 0.1, 0), ...[-6, -3, 0, 3, 6].map((z) => limb([at, ROOF - 0.1, z - 1.4], [at, ROOF + 0.35, z], 0.04, look.beam)));
-  for (const at of [-6.8, 0, 6.8]) for (const z of [-3.6, 3.6]) roof.add(limb([at, ROOF + 0.3, z], [at, 3.86, z], 0.015, LOOK.dark), put(lathe([[0, 0.2], [0.08, 0.2], [0.34, 0], [0.3, 0]], LOOK.dado, 'matte', 12), at, 3.7, z), put(ball(0.1, look.lamp, place === DARK ? 'matte' : 'glow'), at, 3.72, z));
+  for (const at of [-9, -4.5, 0, 4.5, 9].map((x) => x * k)) roof.add(put(box(0.16, 0.2, 2 * h, look.beam), at, ROOF - 0.1, 0), ...[-6, -3, 0, 3, 6].map((z) => z * k).map((z) => limb([at, ROOF - 0.1, z - 1.4], [at, ROOF + 0.35, z], 0.04, look.beam)));
+  for (const at of [-6.8 * k, 0, 6.8 * k]) for (const z of [-3.6 * k, 3.6 * k]) roof.add(limb([at, ROOF + 0.3, z], [at, 3.86, z], 0.015, LOOK.dark), put(lathe([[0, 0.2], [0.08, 0.2], [0.34, 0], [0.3, 0]], LOOK.dado, 'matte', 12), at, 3.7, z), put(ball(0.1, look.lamp, place === DARK ? 'matte' : 'glow'), at, 3.72, z));
   lid.add(bake(roof, { vary: 0.03, shadows: false }));
   root.add(lid);
   return { root, lid };
 }
 
 /** Rzeczy na ścianach, których nie da się ruszyć. Wszystko wisi, więc nie przeszkadza w chodzeniu. */
-function decorate(place: number, to: THREE.Group): void {
-  const { w, h } = RULES.hall;
+function decorate(place: number, to: THREE.Group, w: number, h: number): void {
+  const k = w / 12;
   const { shelves } = THEMES[place]!;
   if (shelves === 'pots') {
     // Drążki z garnkami i okap.
-    for (const x of [-9.4, 5.4, 9.2]) {
+    for (const x of [-9.4 * k, 5.4 * k, 9.2 * k]) {
       to.add(put(box(2.2, 0.05, 0.05, LOOK.iron), x, 2.62, -h + 0.22));
       for (let i = 0; i < 5; i++) {
         const at = x - 0.88 + i * 0.44;
@@ -325,7 +327,7 @@ function decorate(place: number, to: THREE.Group): void {
         to.add(limb([at, 2.6, -h + 0.22], [at, 2.42, -h + 0.2], 0.016, LOOK.dark), put(tube(r, r, 0.08, i % 2 ? LOOK.rust : LOOK.pot, 'shiny', 14), at, 2.3 - r * 0.6, -h + 0.17, PI / 2));
       }
     }
-    for (const z of [-6.4, 6.4]) to.add(put(lathe([[0, 0.5], [0.3, 0.5], [0.95, 0], [0.9, 0]], LOOK.steel, 'shiny', 4), -w + 0.75, 2.5, z, 0, PI / 4), put(box(0.4, 1.7, 0.4, LOOK.steel, 'shiny'), -w + 0.75, 3.8, z));
+    for (const z of [-6.4 * k, 6.4 * k]) to.add(put(lathe([[0, 0.5], [0.3, 0.5], [0.95, 0], [0.9, 0]], LOOK.steel, 'shiny', 4), -w + 0.75, 2.5, z, 0, PI / 4), put(box(0.4, 1.7, 0.4, LOOK.steel, 'shiny'), -w + 0.75, 3.8, z));
     return;
   }
   if (shelves === 'books') {
@@ -335,8 +337,8 @@ function decorate(place: number, to: THREE.Group): void {
       put(ball(0.055, '#c9785c'), 0, 0, 0.12), ...[-1, 1].map((s) => put(ball(0.08, [LOOK.woodDark, LOOK.steel, LOOK.dark][i % 3]!, 'matte', [1.5, 0.55, 0.5]), s * 0.08, -0.07, 0.12, 0, 0, s * -0.3)), ...[-1, 1].map((s) => put(box(0.09, 0.025, 0.02, LOOK.dark), s * 0.075, 0.09, 0.13, 0, 0, s * 0.35)),
       put(tube(0.25, 0.2, 0.12, [LOOK.dado, LOOK.red, LOOK.dark][i % 3]!, 'matte', 12), 0, 0.25, 0.04, 0.1), ...[0, 1, 2].map((k) => put(ball(0.03, LOOK.gold, 'shiny'), -0.16 + k * 0.08, -0.38, 0.12)),
     ), x, y, z, 0, turn));
-    for (const [i, x] of [-10.7, -6.7, 1.4, 6.8, 10].entries()) portrait(x, 2.05, -h + 0.18, 0, i);
-    for (const [i, z] of [-5, 5].entries()) portrait(-w + 0.16, 2.1, z, PI / 2, i + 1);
+    for (const [i, x] of [-10.7, -6.7, 1.4, 6.8, 10].entries()) portrait(x * k, 2.05, -h + 0.18, 0, i);
+    for (const [i, z] of [-5, 5].entries()) portrait(-w + 0.16, 2.1, z * k, PI / 2, i + 1);
     for (const s of [-1, 1]) to.add(put(box(0.06, 1.9, 1, s > 0 ? LOOK.red : LOOK.white), w - 0.14, 2.45, s * 1.9), put(tube(0.03, 0.03, 1.3, LOOK.brass, 'shiny', 8), w - 0.18, 3.42, s * 1.9, PI / 2));
   }
 }

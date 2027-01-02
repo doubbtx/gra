@@ -6,6 +6,7 @@ import { Quality } from '../../ui/quality.ts';
 import { glow } from '../../ui/yard.ts';
 import { CHASE, LOOK, PLACES } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
+import { placeOf } from '../data/track.ts';
 import { VEHICLES } from '../data/vehicles.ts';
 import { inDraft, inRace, isDown, speedOf, stageOf, WEAPON } from '../sim/race.ts';
 import { slipOf } from '../sim/drive.ts';
@@ -207,7 +208,7 @@ export class World {
 
   /** Układa trasę razem z całą okolicą i niebem nad nią. */
   private lay(course: number): Scenery {
-    const place = PLACES[course]!;
+    const place = PLACES[placeOf(course)]!;
     if (this.scene.background instanceof THREE.Texture) this.scene.background.dispose();
     this.scene.background = skyTexture(place);
     this.scene.fog = new THREE.Fog(place.haze, 70, 330);
@@ -620,7 +621,7 @@ export class World {
       if (e.type === 'jump' || e.type === 'fall') this.wild = 1;
       if (e.type === 'fall') {
         const r = state.racers[e.player]!;
-        for (let i = 0; i < 14; i++) this.puff(this.spot(r.x + (Math.random() - 0.5) * 2, 0.2, r.y + (Math.random() - 0.5) * 2), 4, PLACES[this.course]!.rock[i % 3]!, 0.8, 0.28);
+        for (let i = 0; i < 14; i++) this.puff(this.spot(r.x + (Math.random() - 0.5) * 2, 0.2, r.y + (Math.random() - 0.5) * 2), 4, PLACES[placeOf(this.course)]!.rock[i % 3]!, 0.8, 0.28);
         if (e.player === human) this.shake = Math.max(this.shake, 0.3);
       }
       if (e.type === 'crash') {
@@ -642,7 +643,7 @@ export class World {
 
   /** Plusk w miejscu, w którym pojazd wpadł do wody. */
   private plunge(x: number, water: number, z: number): void {
-    for (let i = 0; i < 26; i++) this.puff(new THREE.Vector3(x + (Math.random() - 0.5) * 2.4, water + 0.4, z + (Math.random() - 0.5) * 2.4), 9, i % 3 ? '#e8f4f6' : PLACES[this.course]!.sea, 0.9, 0.34, 0.2, 13);
+    for (let i = 0; i < 26; i++) this.puff(new THREE.Vector3(x + (Math.random() - 0.5) * 2.4, water + 0.4, z + (Math.random() - 0.5) * 2.4), 9, i % 3 ? '#e8f4f6' : PLACES[placeOf(this.course)]!.sea, 0.9, 0.34, 0.2, 13);
   }
 
   /** Od 0 z daleka do 1 z bliska. */
@@ -766,7 +767,7 @@ export class World {
     // Wraca na drogę jednym skokiem, więc nie ma czego wygładzać.
     if (from.z < 0 && r.z === 0) [x, y, hx, hy, z, high] = [r.x, r.y, r.hx, r.hy, 0, now];
     const down = isDown(r);
-    const { water } = PLACES[this.course]!;
+    const { water } = PLACES[placeOf(this.course)]!;
     if (down && water !== null && from.z > water && r.z <= water) this.plunge(r.x, water, r.y);
     car.root.visible = !down || water === null || z > water - 2.5;
     car.spin += dt / 0.95;

@@ -8,6 +8,7 @@ import { Ending } from '../../ui/ending.ts';
 import { Voices } from '../../portrait/ui/voices.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
 import { CROWD, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { streetOf } from '../data/square.ts';
 import { TEXTS } from '../data/texts.ts';
 import { ministerAt } from '../sim/crowd.ts';
 import { isOnStreet } from '../sim/shots.ts';
@@ -188,7 +189,7 @@ export const openVip: OpenMinigame = (stage) => {
       if (e.type === 'stairs' && e.player === human) controls.window = null;
     }
     const left = state.phaseEndsAt - state.tick;
-    ending.watch(state.phase === 'plan' ? { left, whole: RULES.planTicks[1] } : state.phase === 'play' ? { left, whole: RULES.playTicks, last: state.round === RULES.rounds - 1 } : null);
+    ending.watch(state.phase === 'plan' ? { left, whole: RULES.planTicks[1] } : state.phase === 'play' ? { left, whole: streetOf(state).playTicks, last: state.round === RULES.rounds - 1 } : null);
     if (state.phase === 'countdown' && left > 0 && left % TICKS_PER_SECOND === 0) sound.tick(left === TICKS_PER_SECOND);
     if (state.phase === 'over') {
       mode = 'results';

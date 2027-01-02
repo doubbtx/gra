@@ -5,7 +5,7 @@ import {
 import { RULES as R } from '../data/rules.ts';
 import { BARREL, GRILL, MACHINES } from '../data/yards.ts';
 import { inZone, machinesOf, phaseOf, works } from './machines.ts';
-import { bare, driveOf, floats, fullHp, gap, halfOf, has, IDLE_INPUT, isIn, pilesOf, ray, smokeAt, standing } from './scrap.ts';
+import { bare, driveOf, floats, fullHp, gap, halfOf, has, IDLE_INPUT, isIn, pilesOf, ray, smokeAt, standing, wholeOf } from './scrap.ts';
 import type { Input, Player, ScrapState } from './types.ts';
 
 type Point = { x: number; y: number };
@@ -195,7 +195,7 @@ function crane(state: ScrapState, mind: BotMind, id: number): Input {
   if (!q) return IDLE_INPUT;
   const ahead = R.crane.fall * (mind.skill.clever ? 0.6 : 0.35);
   const goal = { x: q.x + q.vx * ahead, y: q.y + q.vy * ahead };
-  return { ...IDLE_INPUT, x: goal.x / R.yard.half, y: goal.y / R.yard.half, roof: gap(p, goal) < (mind.skill.clever ? 1 : 2.4) };
+  return { ...IDLE_INPUT, x: goal.x / wholeOf(state), y: goal.y / wholeOf(state), roof: gap(p, goal) < (mind.skill.clever ? 1 : 2.4) };
 }
 
 /** Najbliższa maszyna, pod którą warto kogoś podrzucić. */

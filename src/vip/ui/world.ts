@@ -4,7 +4,7 @@ import { Art, Figure } from '../../ui/figure.ts';
 import { Quality } from '../../ui/quality.ts';
 import { LOOK } from '../data/look.ts';
 import { CROWD, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
-import { BAKERY, BAND, GRILL, HOUSES, KIOSK, MONUMENT, SQUARE, WINDOWS, windowSpot, type Post } from '../data/square.ts';
+import { MONUMENT, SQUARE, STREETS, streetOf, windowSpot, type Post, type Street } from '../data/square.ts';
 import { along, falseRouteOf, isDown, lookOf, ministerAt, personAt, roundTick, routeOf, type Person, type Route } from '../sim/crowd.ts';
 import { eyeOf, gateAt, heightOf, isExposed, isJailed, isOnStreet, isPushed, shields, steadyOf } from '../sim/shots.ts';
 import type { GameEvent, Player, Point, VipState } from '../sim/types.ts';
@@ -37,7 +37,7 @@ const CHASE = { back: 4.3, side: 0.7, up: 2.45, fov: 58 };
 /** Kąt widzenia przez lunetę z okna i z dachu. */
 const SCOPE = { window: 17, roof: 13 };
 /** W tym kamera nie może się znaleźć: budki, orkiestra i krasnal. */
-const WALLS: readonly Post[] = [{ ...BAKERY, r: 2.6 }, { ...KIOSK, r: 2.4 }, { ...BAND, r: 2.4 }, { ...GRILL, r: 2 }, { ...MONUMENT, r: 1.7 }];
+const wallsOf = ({ bakery, kiosk, band, grill }: Street): readonly Post[] => [{ ...bakery, r: 2.6 }, { ...kiosk, r: 2.4 }, { ...band, r: 2.4 }, { ...grill, r: 2 }, { ...MONUMENT, r: 1.7 }];
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Kiedy po trafieniu minister pada, znika w studzience i wychodzi z niej sobowtór. W tickach. */
 const SWAP = { fell: 22, sink: 74, gone: 112, rise: 134, out: 200 };
@@ -92,6 +92,10 @@ export class World {
   private readonly dust: THREE.InstancedMesh;
   private readonly panes: THREE.InstancedMesh;
   private readonly decks: THREE.Mesh[];
+  /** Ulica, która teraz stoi, i jej model. Dłuższa jest tylko dla dużej grupy, więc buduje się dopiero wtedy. */
+  private street: Street = STREETS[0];
+  private square: THREE.Group | null = null;
+  private walls: readonly Post[] = [];
   private readonly glints: THREE.Sprite[];
   private readonly tracers: { mesh: THREE.Mesh; until: number }[];
   private readonly rings: Record<'mine' | 'target' | 'box', THREE.Mesh>;
@@ -153,12 +157,12 @@ export class World {
     this.dust.count = 0;
     this.dust.setColorAt(0, new THREE.Color());
     // Znaczniki okien i dachów widać przez wszystko, bo wybiera się je z góry.
-    this.panes = new THREE.InstancedMesh(new THREE.CircleGeometry(0.85, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ depthTest: false, transparent: true }), WINDOWS.length);
+    this.panes = new THREE.InstancedMesh(new THREE.CircleGeometry(0.85, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ depthTest: false, transparent: true }), Math.max(...STREETS.map((s) => s.windows.length)));
     this.panes.renderOrder = 8;
     this.panes.frustumCulled = false;
-    WINDOWS.forEach((_, i) => this.panes.setColorAt(i, new THREE.Color('#ffffff')));
+    for (let i = 0; i < this.panes.count; i++) this.panes.setColorAt(i, new THREE.Color('#ffffff'));
     this.decks = [-1, 1].map((side) => {
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(51, 2.8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55, depthTest: false }));
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 2.8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55, depthTest: false }));
       mesh.position.set(0, 10.4, side * (SQUARE.h + 1.9));
       mesh.renderOrder = 7;
       return mesh;
@@ -176,7 +180,7 @@ export class World {
       return { mesh, until: 0 };
     });
     this.hole.visible = false;
-    this.scene.add(sun, sun.target, new THREE.HemisphereLight('#e2efff', '#b7a184', 1.75), buildSquare(), this.people.root, this.minister.root, this.hole, this.limo, this.ribbon.root, this.dust, this.panes, ...this.decks, ...this.glints, ...this.tracers.map((t) => t.mesh));
+    this.scene.add(sun, sun.target, new THREE.HemisphereLight('#e2efff', '#b7a184', 1.75), this.people.root, this.minister.root, this.hole, this.limo, this.ribbon.root, this.dust, this.panes, ...this.decks, ...this.glints, ...this.tracers.map((t) => t.mesh));
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -185,7 +189,21 @@ export class World {
     this.camera.aspect = width / height;
   }
 
+  /** Stawia ulicę tej długości, jeśli stoi inna. */
+  private pave(street: Street): void {
+    if (this.square && this.street === street) return;
+    this.square?.removeFromParent();
+    this.square?.traverse((part) => (part as THREE.Mesh).geometry?.dispose());
+    this.street = street;
+    this.square = buildSquare(street);
+    this.walls = wallsOf(street);
+    this.panes.count = street.windows.length;
+    for (const deck of this.decks) deck.scale.x = (street.w - 1.5) * 2;
+    this.scene.add(this.square);
+  }
+
   reset(cast: readonly number[], state: VipState): void {
+    this.pave(streetOf(state));
     for (const { free, armed } of this.figures) this.scene.remove(free.figure.root, armed.figure.root);
     this.art.refresh();
     this.figures = cast.map((general, i) => {
@@ -278,29 +296,29 @@ export class World {
     this.hover = -1;
     if (p.guard) {
       const roof = at(10.4);
-      if (Math.abs(roof.y) > SQUARE.h + 0.3 && Math.abs(roof.y) < SQUARE.h + 7 && Math.abs(roof.x) < 25.5) {
+      if (Math.abs(roof.y) > SQUARE.h + 0.3 && Math.abs(roof.y) < SQUARE.h + 7 && Math.abs(roof.x) < this.street.w - 1.5) {
         this.hover = roof.y > 0 ? 1 : 0;
         return { ...roof, z: 10 };
       }
     } else {
       let least = Math.max(20, this.size.height * 0.032);
-      WINDOWS.forEach((w, i) => {
-        const { side } = windowSpot(i);
+      this.street.windows.forEach((w, i) => {
+        const { side } = windowSpot(this.street, i);
         const on = this.project(w.x, w.z + 1, side * (SQUARE.h - 0.9));
         const far = Math.hypot(on.x - cursor.x, on.y - cursor.y);
         if (far < least) [this.hover, least] = [i, far];
       });
-      if (this.hover >= 0) return { ...windowSpot(this.hover) };
+      if (this.hover >= 0) return { ...windowSpot(this.street, this.hover) };
     }
     const ground = at(0);
-    return { x: Math.max(-SQUARE.w, Math.min(SQUARE.w, ground.x)), y: Math.max(-SQUARE.h, Math.min(SQUARE.h, ground.y)), z: 0 };
+    return { x: Math.max(-this.street.w, Math.min(this.street.w, ground.x)), y: Math.max(-SQUARE.h, Math.min(SQUARE.h, ground.y)), z: 0 };
   }
 
   /** Punkt, na który patrzy gracz. Obstawa na ulicy łapie wzrokiem najbliższą osobę na środku ekranu, więc sięga tam, gdzie widać obwódkę. */
   aimAt(state: VipState, human: number, yaw: number, pitch: number): Point {
     const p = state.players[human]!;
     if (p.window >= 0 || p.roof) {
-      const { eye, way } = p.window >= 0 || p.scopeAt >= 0 ? this.inside(p, yaw, pitch) : this.behind(p.x, p.y, heightOf(p), yaw, pitch);
+      const { eye, way } = p.window >= 0 || p.scopeAt >= 0 ? this.inside(state, p, yaw, pitch) : this.behind(p.x, p.y, heightOf(state, p), yaw, pitch);
       return { x: eye.x + way.x * 50, y: eye.z + way.z * 50, z: eye.y + way.y * 50 };
     }
     const { eye, way } = this.behind(p.x, p.y, 0, yaw, pitch);
@@ -331,8 +349,8 @@ export class World {
   }
 
   /** Własne oczy: w oknie i przy lunecie. */
-  private inside(p: Player, yaw: number, pitch: number): { eye: THREE.Vector3; way: THREE.Vector3 } {
-    const eye = eyeOf(p);
+  private inside(state: VipState, p: Player, yaw: number, pitch: number): { eye: THREE.Vector3; way: THREE.Vector3 } {
+    const eye = eyeOf(state, p);
     return { eye: new THREE.Vector3(eye.x, eye.z, eye.y), way: World.way(yaw, pitch) };
   }
 
@@ -344,7 +362,7 @@ export class World {
     // Budka albo ściana za plecami dosuwa kamerę, żeby w niej nie siedziała.
     for (let back = CHASE.back; back > 0.4; back -= 0.3) {
       eye.set(x - way.x * back - Math.cos(yaw) * CHASE.side, z + Math.max(0.5, CHASE.up - way.y * back), y - way.z * back + Math.sin(yaw) * CHASE.side);
-      if (Math.abs(eye.z) < most && (z || !WALLS.some((w) => Math.hypot(eye.x - w.x, eye.z - w.y) < w.r))) break;
+      if (Math.abs(eye.z) < most && (z || !this.walls.some((w) => Math.hypot(eye.x - w.x, eye.z - w.y) < w.r))) break;
     }
     if (!z) eye.z = Math.max(-most, Math.min(most, eye.z));
     return { eye, way };
@@ -390,7 +408,7 @@ export class World {
   /** Na jakiej wysokości był ktoś, kogo właśnie zdjęto: po współrzędnej widać, czy siedział w oknie. */
   private heightAt(state: VipState, who: number, y: number): number {
     const p = state.players[who]!;
-    return Math.abs(y) > SQUARE.h && !p.guard ? (this.seats[who]?.z ?? 4) : p.roof ? heightOf(p) : 0;
+    return Math.abs(y) > SQUARE.h && !p.guard ? (this.seats[who]?.z ?? 4) : p.roof ? heightOf(state, p) : 0;
   }
 
   /** Zamachowiec wylatuje z płaszcza albo z okna i okazuje się generałem. */
@@ -474,7 +492,7 @@ export class World {
     const plan = playing && state.phase === 'plan';
 
     this.placeMinister(state, m, walking, out, now, time, dt);
-    this.spots = Array.from({ length: CROWD }, (_, who) => {
+    this.spots = Array.from({ length: this.street.people }, (_, who) => {
       const spot = personAt(state, who, clock, out ? m : null);
       // Kogo minister rozpycha w ostatniej chwili, ten odskakuje, a nie znika i pojawia się obok.
       const old = this.spots[who];
@@ -483,7 +501,7 @@ export class World {
       if (!old || far <= most || far > 3) return spot;
       return { ...spot, x: old.x + ((spot.x - old.x) / far) * most, y: old.y + ((spot.y - old.y) / far) * most };
     });
-    this.seats = state.players.map((p) => ({ x: p.x - (p.vx / TICKS_PER_SECOND) * (1 - alpha), y: p.y - (p.vy / TICKS_PER_SECOND) * (1 - alpha), z: heightOf(p) }));
+    this.seats = state.players.map((p) => ({ x: p.x - (p.vx / TICKS_PER_SECOND) * (1 - alpha), y: p.y - (p.vy / TICKS_PER_SECOND) * (1 - alpha), z: heightOf(state, p) }));
     this.scares = this.scares.filter((s) => s.until > state.tick);
     this.aimCamera(frame, m);
     this.placeCrowd(state, human, playing && state.phase === 'play' ? 9 : 2, m, out, now, time, dt);
@@ -518,8 +536,8 @@ export class World {
     if (!this.panes.visible) return;
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
-    WINDOWS.forEach((w, i) => {
-      const { side } = windowSpot(i);
+    this.street.windows.forEach((w, i) => {
+      const { side } = windowSpot(this.street, i);
       const taken = state.players.findIndex((p) => p.window === i);
       dummy.position.set(w.x, w.z + 1, side * (SQUARE.h - 0.9));
       dummy.scale.setScalar(taken === human ? 1.25 : this.hover === i && taken < 0 ? 1.3 : taken >= 0 ? 0.6 : 1);
@@ -609,7 +627,7 @@ export class World {
       if (p.window >= 0) {
         // W oknie widać tylko tego, kto mierzy. Swoi wiedzą, gdzie siedzi reszta, więc mają podpis.
         if (i === human || !isExposed(state, p)) return;
-        return draw(CROWD + i, x, y - Math.sign(y) * 0.45, p.look, false, false, p.dirX, p.dirY, { y: heightOf(p) - 0.22, rifle: true });
+        return draw(CROWD + i, x, y - Math.sign(y) * 0.45, p.look, false, false, p.dirX, p.dirY, { y: heightOf(state, p) - 0.22, rifle: true });
       }
       const speed = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
       const down = p.downAt >= 0 && now < p.stuckUntil;
@@ -729,7 +747,7 @@ export class World {
     }
     if (!act) return;
     const on = handTarget(state, p, human);
-    const gate = gateAt(p);
+    const gate = gateAt(state, p);
     const wave = 1 + Math.sin(time / 160) * 0.06;
     // Drugi tort można postawić w każdej chwili, więc o tym nie przypominamy.
     const first = on !== OWN || p.handAt >= 0 || !state.boxes.some((b) => b.by === human);
@@ -737,7 +755,7 @@ export class World {
     else if (on >= 0) {
       const b = state.boxes.find((o) => o.id === on)!;
       box.position.set(b.x, 0.06, b.y);
-    } else if (gate >= 0 && (p.guard || p.role === 'window')) box.position.set(HOUSES[gate]!.x, 0.06, HOUSES[gate]!.side * (SQUARE.h - 0.5));
+    } else if (gate >= 0 && (p.guard || p.role === 'window')) box.position.set(this.street.houses[gate]!.x, 0.06, this.street.houses[gate]!.side * (SQUARE.h - 0.5));
     box.visible = (on !== -1 && first) || (gate >= 0 && (p.guard || p.role === 'window'));
     box.scale.setScalar(wave);
     (box.material as THREE.MeshBasicMaterial).color.set(on >= 0 && p.guard && state.boxes.find((o) => o.id === on)!.by >= 0 ? '#ff4b3a' : LOOK.gold);
@@ -781,18 +799,18 @@ export class World {
     if (Math.abs(this.zoom - (scoped ? 1 : 0)) < 0.01) this.zoom = scoped ? 1 : 0;
     if (inside) {
       const { x, y, z } = this.seats[human]!;
-      const view = p.window >= 0 ? this.inside(p, yaw, pitch) : this.behind(x, y, z, yaw, pitch);
+      const view = p.window >= 0 ? this.inside(state, p, yaw, pitch) : this.behind(x, y, z, yaw, pitch);
       eye = view.eye;
       // Schowany siedzi niżej i wygląda znad parapetu.
       if (p.window >= 0) eye.y -= 0.42 * (1 - this.zoom) * (state.tick < p.stuckUntil ? 2 : 1);
-      else if (p.roof && this.zoom) eye.lerp(this.inside(p, yaw, pitch).eye, this.zoom);
+      else if (p.roof && this.zoom) eye.lerp(this.inside(state, p, yaw, pitch).eye, this.zoom);
       look = eye.clone().addScaledVector(view.way, 8);
       fov = CHASE.fov + (SCOPE[p.roof ? 'roof' : 'window'] - CHASE.fov) * this.zoom;
       // Po zmianie widoku kamera dojeżdża, a potem trzyma się pleców.
       const gap = this.eye.distanceTo(eye);
       pace = gap > 2.5 && gap < 80 ? 1 - Math.exp(-dt * 9) : 1;
     } else if (playing && state.phase === 'play' && p.stairsAt >= 0) {
-      const house = HOUSES[p.house]!;
+      const house = this.street.houses[p.house]!;
       eye.set(house.x + 6, 4.2, house.side * (SQUARE.h - 11));
       look.set(house.x, 4.2, house.side * SQUARE.h);
       fov = 50;
@@ -800,7 +818,7 @@ export class World {
     } else if (playing && (state.phase === 'plan' || state.phase === 'countdown')) {
       // Karta z rolami zasłania lewą część ekranu, więc ulica mieści się na prawo od niej.
       const free = Math.max(0.5, 1 - 385 / this.size.width);
-      const half = Math.max(21.5, (SQUARE.w + 1.5) / (this.camera.aspect * free));
+      const half = Math.max(21.5, (this.street.w + 1.5) / (this.camera.aspect * free));
       const shift = -half * this.camera.aspect * (1 - free);
       eye.set(shift, 72, 9);
       look.set(shift, 4, -1.6);

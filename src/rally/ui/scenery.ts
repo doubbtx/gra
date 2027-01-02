@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { bake, ball, box, group, limb, paintLast, part, put, sign, tube } from '../../ui/kit.ts';
 import { LOOK, PLACES, type Place } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
-import { LEDGE } from '../data/track.ts';
+import { LEDGE, placeOf } from '../data/track.ts';
 import { isGapRamp } from '../sim/race.ts';
 import { pointAt } from '../sim/track.ts';
 import type { Track } from '../sim/types.ts';
@@ -323,7 +323,7 @@ const recruit = () => group(put(tube(0.24, 0.3, 0.8, '#ffffff', 'matte', 7), 0, 
 export type Scenery = { root: THREE.Group; relief: Relief; /** Chowa drobiazgi, które i tak giną we mgle. */ near: (eye: THREE.Vector3) => void; /** Wysokość terenu obok drogi. */ height(x: number, z: number): number; /** Rusza kibicami. `wild` od 0 do 1. */ cheer(time: number, wild: number): void; dispose(): void };
 
 export function buildScenery(track: Track, course: number): Scenery {
-  const place = PLACES[course]!;
+  const place = PLACES[placeOf(course)]!;
   const relief = new Relief(track);
   const height = terrainOf(track, place, !relief.flat);
   const root = new THREE.Group();

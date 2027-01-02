@@ -8,7 +8,7 @@ import { RULES as R } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { MACHINES } from '../data/yards.ts';
 import { inZone, machinesOf, phaseOf, works } from '../sim/machines.ts';
-import { aloft, bare, fullEnergy, fullHp, gap, isIn, offBeat, placesOf, smokeAt } from '../sim/scrap.ts';
+import { aloft, bare, fullEnergy, fullHp, gap, isIn, offBeat, placesOf, smokeAt, wholeOf } from '../sim/scrap.ts';
 import type { Player, ScrapState } from '../sim/types.ts';
 import { pictures } from './pictures.ts';
 import type { World } from './world.ts';
@@ -328,7 +328,7 @@ export class Hud {
     const me = state.players[human]!;
     const goal = this.find('.goal');
     if (me.how !== 'crane' || state.phase !== 'fight') return;
-    const spot = world.spot({ x: world.aim.x * R.yard.half, y: world.aim.y * R.yard.half });
+    const spot = world.spot({ x: world.aim.x * wholeOf(state), y: world.aim.y * wholeOf(state) });
     goal.style.transform = `translate(${spot.x.toFixed(0)}px,${spot.y.toFixed(0)}px)`;
     const full = 1 - Math.max(0, me.waits[ROOF]! - state.tick) / (me.waits[ROOF]! - me.since > R.crane.wait ? R.crane.wait : R.crane.first);
     goal.style.setProperty('--full', `${Math.round(Math.max(0, Math.min(1, full)) * 100)}%`);

@@ -1,8 +1,8 @@
 import { nextRandom } from '../../sim/rng.ts';
 import type { Vec } from '../../sim/types.ts';
 import { LOOKS } from '../data/look.ts';
-import { CROWD, planOf, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
-import { POSTS, ROUTES, SQUARE } from '../data/square.ts';
+import { planOf, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { ROUTE_COUNT, SQUARE, STREETS, streetOf, type Street } from '../data/square.ts';
 import type { VipState } from './types.ts';
 
 /** Trasa ministra z długościami odcinków, żeby po przejściu tylu metrów było wiadomo, gdzie jest. */
@@ -11,9 +11,9 @@ export type Route = { points: readonly Vec[]; at: readonly number[]; length: num
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 export const dist = (ax: number, ay: number, bx: number, by: number): number => Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
 
-function makeRoute(index: number): Route {
+function makeRoute(routes: Street['routes'], index: number): Route {
   const [flipX, flipY] = [index & 1 ? -1 : 1, index & 2 ? -1 : 1];
-  let points: Vec[] = ROUTES[index >> 2]!.map(([x, y]) => ({ x: x * flipX, y: y * flipY }));
+  let points: Vec[] = routes[index >> 2]!.map(([x, y]) => ({ x: x * flipX, y: y * flipY }));
   // Ścięte rogi, żeby minister nie skręcał jak czołg.
   for (let turn = 0; turn < 2; turn++) {
     points = points.flatMap((p, i) => {
@@ -31,9 +31,7 @@ function makeRoute(index: number): Route {
 
 /** Ta sama trasa odbita w górę i w dół. Zamachowcy nie wiedzą, która z dwóch jest prawdziwa. */
 export const twinOf = (index: number): number => index ^ 2;
-const ROUTE_LIST: readonly Route[] = Array.from({ length: ROUTES.length * 4 }, (_, i) => makeRoute(i));
-export const ROUTE_COUNT = ROUTE_LIST.length;
-export const routeBy = (index: number): Route => ROUTE_LIST[index]!;
+const ROUTE_LIST: readonly Route[] = STREETS.flatMap(({ routes }) => Array.from({ length: ROUTE_COUNT }, (_, i) => makeRoute(routes, i)));
 export const routeOf = (state: Pick<VipState, 'routes' | 'round'>): Route => ROUTE_LIST[state.routes[state.round]!]!;
 export const falseRouteOf = (state: Pick<VipState, 'routes' | 'round'>): Route => ROUTE_LIST[twinOf(state.routes[state.round]!)]!;
 
@@ -66,14 +64,14 @@ export function planned(route: Route, ticks: number): number {
 }
 
 /** Wolne miejsce: na placu i poza pomnikiem, budkami i latarniami. */
-export const isFree = (x: number, y: number, gap: number = RULES.body): boolean =>
-  Math.abs(x) <= SQUARE.w - gap && Math.abs(y) <= SQUARE.h - gap && !POSTS.some((p) => dist(x, y, p.x, p.y) < p.r + gap);
+export const isFree = (street: Street, x: number, y: number, gap: number = RULES.body): boolean =>
+  Math.abs(x) <= street.w - gap && Math.abs(y) <= SQUARE.h - gap && !street.posts.some((p) => dist(x, y, p.x, p.y) < p.r + gap);
 
 /** Czy da się przejść prosto z miejsca na miejsce. */
-function isClear(ax: number, ay: number, bx: number, by: number): boolean {
+function isClear(street: Street, ax: number, ay: number, bx: number, by: number): boolean {
   const [dx, dy] = [bx - ax, by - ay];
   const long = dx * dx + dy * dy || 1;
-  return !POSTS.some((p) => {
+  return !street.posts.some((p) => {
     const t = clamp(((p.x - ax) * dx + (p.y - ay) * dy) / long, 0, 1);
     return dist(ax + dx * t, ay + dy * t, p.x, p.y) < p.r + 0.45;
   });
@@ -84,31 +82,31 @@ type Way = { at: number[]; to: number[]; x: number[]; y: number[]; look: number 
 
 /** Co ile ticków tłum sprawdza, czy nie wchodzi ministrowi w drogę. */
 const GLANCE = 12;
-/** Tyle ticków trwa runda razem z wybieraniem miejsca, z zapasem. */
-const LONGEST = planOf(0) + RULES.playTicks + RULES.tallyTicks;
 
-function makeCrowd(seed: number, round: number, route: Route): Way[] {
+function makeCrowd(seed: number, round: number, route: Route, street: Street): Way[] {
   const holder = { rng: (seed ^ Math.imul(round + 1, 0x9e3779b1)) | 0 };
   const plan = planOf(round);
+  // Tyle ticków trwa runda razem z wybieraniem miejsca, z zapasem.
+  const longest = planOf(0) + street.playTicks + RULES.tallyTicks;
   for (let i = 0; i < 4; i++) nextRandom(holder);
   const random = () => nextRandom(holder);
   const between = (low: number, high: number) => low + (high - low) * random();
   // Gdzie według planu będzie minister, co kilka ticków. Tłum schodzi mu z drogi, zamiast na niego wpadać.
-  const visits = Array.from({ length: Math.ceil(LONGEST / GLANCE) + 1 }, (_, i) => along(route, planned(route, i * GLANCE - plan)));
+  const visits = Array.from({ length: Math.ceil(longest / GLANCE) + 1 }, (_, i) => along(route, planned(route, i * GLANCE - plan)));
   const isApart = (ax: number, ay: number, bx: number, by: number, from: number, to: number, till: number) => {
-    for (let tick = Math.max(plan, from); tick <= Math.min(LONGEST, till); tick += GLANCE) {
+    for (let tick = Math.max(plan, from); tick <= Math.min(longest, till); tick += GLANCE) {
       const t = clamp((tick - from) / (to - from), 0, 1);
       const m = visits[Math.floor(tick / GLANCE)]!;
       if (dist(ax + (bx - ax) * t, ay + (by - ay) * t, m.x, m.y) < 1.9) return false;
     }
     return true;
   };
-  return Array.from({ length: CROWD }, (_, who) => {
+  return Array.from({ length: street.people }, (_, who) => {
     // Połowa chce zobaczyć ministra z bliska, a reszta po prostu tędy idzie.
     const fan = who % 2 === 0;
     const spot = (tick: number): Vec => {
       for (let i = 0; i < 12; i++) {
-        let [x, y] = [between(-SQUARE.w, SQUARE.w), between(-SQUARE.h, SQUARE.h)];
+        let [x, y] = [between(-street.w, street.w), between(-SQUARE.h, SQUARE.h)];
         if (fan) {
           const near = along(route, planned(route, tick - plan) + between(-3, 6));
           const a = between(-1, 1);
@@ -116,14 +114,14 @@ function makeCrowd(seed: number, round: number, route: Route): Way[] {
           const far = between(2.6, 11);
           [x, y] = [near.x + a * far, near.y + b * far];
         }
-        if (isFree(x, y, 0.6)) return { x, y };
+        if (isFree(street, x, y, 0.6)) return { x, y };
       }
-      return { x: SQUARE.w - 1, y: 0 };
+      return { x: street.w - 1, y: 0 };
     };
     const first = spot(0);
     const way: Way = { at: [], to: [], x: [first.x], y: [first.y], look: Math.floor(random() * LOOKS) };
     let tick = Math.round(between(0, 3) * TICKS_PER_SECOND);
-    while (tick < LONGEST) {
+    while (tick < longest) {
       const [x, y] = [way.x.at(-1)!, way.y.at(-1)!];
       let next = { x, y, walk: 1, wait: Math.round(TICKS_PER_SECOND * 0.7) };
       for (let i = 0; i < 14; i++) {
@@ -136,7 +134,7 @@ function makeCrowd(seed: number, round: number, route: Route): Way[] {
         const pace = random() < 0.02 ? RULES.run * 0.9 : RULES.walk * between(0.9, 1.06);
         const walk = Math.max(1, Math.round(((far * part) / pace) * TICKS_PER_SECOND));
         const wait = Math.round(between(0.4, random() < 0.3 ? 6 : 2.6) * TICKS_PER_SECOND);
-        if (far < 1.2 || !isFree(gx, gy, 0.6) || !isClear(x, y, gx, gy) || !isApart(x, y, gx, gy, tick, tick + walk, tick + walk + wait)) continue;
+        if (far < 1.2 || !isFree(street, gx, gy, 0.6) || !isClear(street, x, y, gx, gy) || !isApart(x, y, gx, gy, tick, tick + walk, tick + walk + wait)) continue;
         next = { x: gx, y: gy, walk, wait };
         break;
       }
@@ -151,12 +149,13 @@ function makeCrowd(seed: number, round: number, route: Route): Way[] {
 }
 
 /** Tłum układa się raz na rundę. Pamiętamy kilka ostatnich, bo mecz i jego przewidywana kopia mogą być w różnych rundach. */
-const made: { seed: number; round: number; ways: Way[] }[] = [];
+const made: { seed: number; round: number; street: Street; ways: Way[] }[] = [];
 function crowdOf(state: Pick<VipState, 'seed' | 'round' | 'routes'>): Way[] {
-  const known = made.find((m) => m.seed === state.seed && m.round === state.round);
+  const street = streetOf(state);
+  const known = made.find((m) => m.seed === state.seed && m.round === state.round && m.street === street);
   if (known) return known.ways;
-  const ways = makeCrowd(state.seed, state.round, routeOf(state));
-  made.unshift({ seed: state.seed, round: state.round, ways });
+  const ways = makeCrowd(state.seed, state.round, routeOf(state), street);
+  made.unshift({ seed: state.seed, round: state.round, street, ways });
   if (made.length > 6) made.pop();
   return ways;
 }
@@ -209,5 +208,5 @@ export const isDown = (b: VipState['bystanders'][number], tick: number): boolean
 export function peopleAt(state: VipState): Person[] {
   const clock = roundTick(state);
   const minister = state.phase === 'plan' || state.phase === 'countdown' ? null : ministerAt(state);
-  return Array.from({ length: CROWD }, (_, who) => personAt(state, who, clock, minister));
+  return Array.from({ length: streetOf(state).people }, (_, who) => personAt(state, who, clock, minister));
 }

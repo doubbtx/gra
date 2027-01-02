@@ -1,5 +1,5 @@
 import { nextRandom } from '../../sim/rng.ts';
-import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { CROWD, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import type { CorporalState, Input, Player } from './types.ts';
 import { far2, isLit, isWet, layout, settle } from './yard.ts';
 
@@ -7,17 +7,21 @@ export const IDLE_INPUT: Input = { x: 0, y: 0, sneak: false, act: false };
 const DT = 1 / TICKS_PER_SECOND;
 
 /** Miejsce gracza w koszarach. */
-export const bunkOf = (player: number, count: number): { x: number; y: number } => ({ x: 1.3, y: (RULES.yard.h * (player + 0.5)) / count });
+const bunkOf = (player: number, count: number): { x: number; y: number } => ({ x: 1.3, y: (wideFor(count) * (player + 0.5)) / count });
+/** Szerokość placu dla tylu osób. */
+const wideFor = (count: number): number => RULES.yard.h[count >= CROWD ? 1 : 0];
 
 export function createCorporal(count: number, seed: number): CorporalState {
   const holder = { rng: seed | 0 };
-  const { covers, buckets, puddles } = layout(holder);
+  const h = wideFor(count);
+  const { covers, buckets, puddles } = layout(holder, h);
   return {
     version: 1,
     tick: 0,
     phase: 'ready',
     phaseEndsAt: RULES.readyTicks,
     night: 0,
+    h,
     covers,
     puddles,
     buckets,
@@ -91,7 +95,7 @@ export function step(state: CorporalState, inputs: readonly Input[]): void {
   bump(state);
   state.players.forEach((p, id) => {
     if (isJailed(state, p)) return;
-    settle(state.covers, p, RULES.radius);
+    settle(state, p, RULES.radius);
     cargo(state, p, id);
   });
   buckets(state);
@@ -115,7 +119,7 @@ function dawn(state: CorporalState): void {
   state.night++;
   state.phase = 'rest';
   state.phaseEndsAt = state.tick + RULES.restTicks;
-  Object.assign(state, layout(state, state.night));
+  Object.assign(state, layout(state, state.h, state.night));
   state.loose = [];
   Object.assign(state.guard, { mode: 'away', since: state.tick, until: 0, calm: RULES.watch.first, feint: false });
   state.players.forEach((p, id) => Object.assign(p, bunkOf(id, state.players.length), { vx: 0, vy: 0, dx: 1, dy: 0, crates: 0, loading: 0, caughtAt: -1, freeAt: 0, readyAt: 0, stunUntil: 0, blameUntil: 0 }));
@@ -308,7 +312,7 @@ function buckets(state: CorporalState): void {
       b.vy = ny * hit * 1.3;
       clang(state, id, index);
     });
-    settle(state.covers, b, radius);
+    settle(state, b, radius);
   });
 }
 
@@ -330,7 +334,7 @@ function watch(state: CorporalState): void {
   }
   if (guard.mode === 'look' && state.tick >= guard.since + RULES.seen.grace) {
     state.players.forEach((p, id) => {
-      if (!isJailed(state, p) && speedOf(p) > RULES.seen.speed && isLit(state.covers, p.x, p.y)) caught(state, id);
+      if (!isJailed(state, p) && speedOf(p) > RULES.seen.speed && isLit(state, p.x, p.y)) caught(state, id);
     });
   }
   if (state.tick < guard.until) return;
@@ -359,7 +363,7 @@ function caught(state: CorporalState, id: number): void {
   p.blameUntil = 0;
   for (let i = 0; i < p.crates; i++) {
     const spot = { x: p.x + (nextRandom(state) - 0.5) * 1.6, y: p.y + (nextRandom(state) - 0.5) * 1.6, vx: 0, vy: 0 };
-    settle(state.covers, spot, 0.35);
+    settle(state, spot, 0.35);
     state.loose.push({ x: Math.max(RULES.home + 0.6, spot.x), y: spot.y });
   }
   state.events.push({ type: 'caught', player: id, by, crates: p.crates });

@@ -23,7 +23,7 @@ export const PLANES: Rules<PlanesState, Input, BotMind> = {
   // Ruch bierze się z tego, co przewidziane, a to, kto komu co urwał i kto spada, mówi serwer.
   view: (ahead, sure) => ({
     ...ahead,
-    flour: sure.flour,
+    flour: [...sure.flour],
     players: ahead.players.map((p, i) => {
       const q = sure.players[i]!;
       if (p.plane !== q.plane) return { ...q };

@@ -1,5 +1,6 @@
 import { nextRandom } from '../../sim/rng.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
+import { CROWD } from '../data/track.ts';
 import { VEHICLES, type Vehicle } from '../data/vehicles.ts';
 import { rotate, slipOf, steerTo } from './drive.ts';
 import { roll, tyres } from './tyres.ts';
@@ -43,9 +44,11 @@ export function createRally(track: Track, players: number, seed: number, course 
     const j = Math.floor(nextRandom(holder) * (i + 1));
     [slots[i], slots[j]] = [slots[j]!, slots[i]!];
   }
+  // Na szerszej drodze stoi się w trzech kolumnach.
+  const lanes = players >= CROWD ? 3 : 2;
   const racers = slots.map((slot, id): Racer => {
-    const travel = -4 - slot * (RULES.gridRow / 2);
-    const side = slot % 2 ? RULES.gridSide : -RULES.gridSide;
+    const travel = -4 - slot * (RULES.gridRow / lanes);
+    const side = (2 * (slot % lanes) - lanes + 1) * RULES.gridSide;
     const { x, y } = pointAt(track, travel, side);
     const at = Math.round((travel + track.length) / track.step) % track.marks.length;
     const { tx, ty } = track.marks[at]!;
@@ -383,7 +386,7 @@ function gunner(state: RallyState, r: Racer, input: Input, track: Track): void {
   const [x, y] = [Number.isFinite(input.aimX) ? input.aimX : 0, Number.isFinite(input.aimY) ? input.aimY : 0];
   const wide = Math.sqrt(x * x + y * y);
   if (wide > 0.5) {
-    const want = Math.max(mortar.near, Math.min(mortar.reach, wide)) / wide;
+    const want = Math.max(mortar.near, Math.min(track.reach, wide)) / wide;
     const [dx, dy] = [x * want - r.aimX, y * want - r.aimY];
     const k = Math.min(1, (mortar.turn * DT) / Math.max(1e-6, Math.sqrt(dx * dx + dy * dy)));
     r.aimX += dx * k;

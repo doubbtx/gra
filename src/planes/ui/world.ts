@@ -5,8 +5,8 @@ import { puffGeometry } from '../../airdrop/ui/models.ts';
 import type { Look } from '../../game/shell.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { Quality } from '../../ui/quality.ts';
-import { BALLOONS, CLOUDS, ENGINE, KITCHEN, LEFT, RIGHT, RULES } from '../data/rules.ts';
-import { axesOf, isHidden, isRolling, type Vec } from '../sim/planes.ts';
+import { ENGINE, LEFT, RIGHT, RULES, skyFor, type Sky } from '../data/rules.ts';
+import { axesOf, isHidden, isRolling, skyOf, type Vec } from '../sim/planes.ts';
 import type { GameEvent, Player, PlanesState } from '../sim/types.ts';
 import { airfield } from './airfield.ts';
 import { balloonModel, cableModel, cloudModel, gateModel, planeModel, rimModel, type PlaneModel } from './models.ts';
@@ -47,8 +47,11 @@ export class World {
   private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 1, 2400);
   private readonly sun = new THREE.DirectionalLight('#fff0cf', 2.7);
   private readonly animate: (camera: THREE.Camera, tick: number) => void;
-  private readonly clouds: THREE.Group[];
-  private readonly flour = balloonModel(true);
+  /** Chmury, balony i kuchnie tego nieba, w którym teraz się lata, a obok brzeg, za którym wieje. */
+  private readonly sky = new THREE.Group();
+  private shown: Sky | null = null;
+  private clouds: THREE.Group[] = [];
+  private kitchens: THREE.Group[] = [];
   private readonly dust: THREE.InstancedMesh;
   private readonly fire: THREE.InstancedMesh;
   private readonly tracers: THREE.InstancedMesh;
@@ -105,27 +108,39 @@ export class World {
     this.ribbons.frustumCulled = false;
 
     const fill = new THREE.HemisphereLight('#dff0ff', '#b5c7a7', 1.9);
-    this.clouds = CLOUDS.map((spot, i) => {
-      const model = cloudModel(i * 3);
-      at(spot, model.position);
-      model.traverse((o) => o instanceof THREE.Mesh && (o.material = this.fluff));
-      return model;
-    });
-    for (const spot of BALLOONS) {
-      const balloon = balloonModel(false);
-      at(spot, balloon.position);
-      const cable = cableModel(spot.z);
-      cable.position.set(spot.x, 0, -spot.y);
-      scene.add(balloon, cable);
-    }
-    at(KITCHEN, this.flour.position);
     for (const side of [-1, 1]) {
       const gate = gateModel(RULES.strip.wide, RULES.strip.below + 4);
       gate.position.z = side * RULES.strip.long;
       scene.add(gate);
     }
-    scene.add(sun, sun.target, fill, landscape(), rimModel(RULES.field.radius + 30), this.flour, this.ribbons, this.shades, ...this.clouds);
+    scene.add(sun, sun.target, fill, landscape(), this.sky, this.ribbons, this.shades);
     this.animate = airfield(scene);
+  }
+
+  /** Wiesza niebo dla tylu osób, ile lata. */
+  private hang(sky: Sky): void {
+    if (this.shown === sky) return;
+    this.shown = sky;
+    this.sky.clear();
+    this.clouds = sky.clouds.map((spot, i) => {
+      const model = cloudModel(i * 3);
+      at(spot, model.position);
+      model.traverse((o) => o instanceof THREE.Mesh && (o.material = this.fluff));
+      return model;
+    });
+    this.kitchens = sky.kitchens.map((spot) => {
+      const model = balloonModel(true);
+      at(spot, model.position);
+      return model;
+    });
+    for (const spot of sky.balloons) {
+      const balloon = balloonModel(false);
+      at(spot, balloon.position);
+      const cable = cableModel(spot.z);
+      cable.position.set(spot.x, 0, -spot.y);
+      this.sky.add(balloon, cable);
+    }
+    this.sky.add(rimModel(sky.radius + 30), ...this.clouds, ...this.kitchens);
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -136,6 +151,7 @@ export class World {
 
   reset(cast: readonly number[]): void {
     this.art.refresh();
+    this.hang(skyFor(cast.length));
     for (const craft of this.crafts) this.scene.remove(craft.root);
     for (const { part } of this.loose) this.scene.remove(part);
     this.loose.length = this.bits.length = 0;
@@ -238,10 +254,12 @@ export class World {
     const ahead = state.phase === 'over' ? 0 : alpha;
     state.players.forEach((p, id) => this.pose(this.crafts[id]!, p, id, state, ahead, time, dt));
     this.shoot(state, eye, dt);
-    const inside = isHidden({ x: this.camera.position.x, y: -this.camera.position.z, z: this.camera.position.y });
+    const inside = isHidden(skyOf(state), { x: this.camera.position.x, y: -this.camera.position.z, z: this.camera.position.y });
     this.clouds.forEach((cloud) => (cloud.visible = !inside));
-    this.flour.visible = state.tick >= state.flour;
-    this.flour.rotation.y = time / 4000;
+    this.kitchens.forEach((kitchen, i) => {
+      kitchen.visible = state.tick >= state.flour[i]!;
+      kitchen.rotation.y = time / 4000;
+    });
     this.fly(state, ahead, dt);
     this.ribbon();
     this.animate(this.camera, state.tick + alpha);

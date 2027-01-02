@@ -3,7 +3,7 @@ import { turnOf } from '../../sim/turns.ts';
 import type { Vec } from '../../sim/types.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { DARK, KINDS, LOOT, PLACES } from '../data/things.ts';
-import { dist, DOOR, middleOf, nearestOpen, placeOf, settle, sightOf, stashOf } from './stash.ts';
+import { countsOf, dist, middleOf, nearestOpen, roomOfStash, settle, sightOf, stashFor, stashOf } from './stash.ts';
 import type { Input, JunkState, Player } from './types.ts';
 
 export const IDLE_INPUT: Input = { moveX: 0, moveY: 0, lookX: 1, lookY: 0, tilt: 0, act: false, sing: false };
@@ -64,29 +64,30 @@ export const isIn = (state: JunkState, id: number): boolean => (seeks(state, id)
 export const roomOf = (p: Player): number => (p.socks ? RULES.socks.most : RULES.loot.most);
 export const worthOf = (loot: readonly number[]): number => loot.reduce((sum, kind) => sum + LOOT[kind]!.worth, 0);
 /** Najbliższe okno i odległość do niego. */
-export function exitBy(x: number, y: number): { exit: number; far: number } {
-  const all = RULES.exits.map((e) => dist(x, y, e.x, e.y));
+export function exitBy(state: JunkState, x: number, y: number): { exit: number; far: number } {
+  const all = roomOfStash(state.stash).exits.map((e) => dist(x, y, e.x, e.y));
   const far = Math.min(...all);
   return { exit: all.indexOf(far), far };
 }
 
 /** Nowa runda: inne miejsce. Schowani zaczynają przy drzwiach, już jako graty. */
 function lay(state: JunkState): void {
-  state.stash = Math.floor(nextRandom(state) * 500_000_000) * PLACES.length + state.route[state.round]!;
+  state.stash = stashFor(state.players.length, nextRandom(state), state.route[state.round]!);
   state.gone = [];
   state.loot = [];
-  const { open } = stashOf(state.stash);
+  const { open, room } = stashOf(state.stash);
+  const { door } = room;
   const free: Vec[] = [];
   open.forEach((on, cell) => {
-    const at = middleOf(cell);
-    const far = dist(at.x, at.y, DOOR.x, DOOR.y);
+    const at = middleOf(room, cell);
+    const far = dist(at.x, at.y, door.x, door.y);
     if (on && far > RULES.start.near && far < RULES.start.far) free.push(at);
   });
   const taken: Vec[] = [];
   state.players.forEach((p, id) => {
     const boss = seeks(state, id);
     // Szukający stoją w drzwiach jeden obok drugiego.
-    let at: Vec = { x: DOOR.x, y: DOOR.y + (seekersOf(state).indexOf(id) - (seekersOf(state).length - 1) / 2) * 0.9 };
+    let at: Vec = { x: door.x, y: door.y + (seekersOf(state).indexOf(id) - (seekersOf(state).length - 1) / 2) * 0.9 };
     for (let tries = 0; !boss && tries < 40; tries++) {
       at = free[Math.floor(nextRandom(state) * free.length)]!;
       if (taken.every((o) => dist(o.x, o.y, at.x, at.y) > 0.9)) break;
@@ -105,20 +106,20 @@ function lay(state: JunkState): void {
 
 /** Losowy pospolity grat z tego miejsca. */
 function common(state: JunkState): number {
-  const often = PLACES[placeOf(state.stash)]!.counts.flatMap(([, to], kind) => (to >= 5 ? [kind] : []));
+  const often = countsOf(state.stash).flatMap(([, to], kind) => (to >= 5 ? [kind] : []));
   return often[Math.floor(nextRandom(state) * often.length)]!;
 }
 
 /** Kładzie nową rzecz gdzieś daleko od okien i od innych. */
 function drop(state: JunkState, wait: number): void {
-  const { open } = stashOf(state.stash);
+  const { open, room } = stashOf(state.stash);
   const { apart, fromExit, prize } = RULES.loot;
-  let at: Vec = DOOR;
+  let at: Vec = room.door;
   for (let tries = 0; tries < 60; tries++) {
     const cell = Math.floor(nextRandom(state) * open.length);
     if (!open[cell]) continue;
-    at = middleOf(cell);
-    if (at.x > DOOR.x + 2 && exitBy(at.x, at.y).far > fromExit && state.loot.every((o) => dist(o.x, o.y, at.x, at.y) > apart)) break;
+    at = middleOf(room, cell);
+    if (at.x > room.door.x + 2 && exitBy(state, at.x, at.y).far > fromExit && state.loot.every((o) => dist(o.x, o.y, at.x, at.y) > apart)) break;
   }
   const roll = nextRandom(state);
   const kind = roll < prize ? 2 : roll < 0.6 ? 0 : 1;
@@ -288,7 +289,7 @@ function kick(state: JunkState, id: number, whom: number): void {
   const kind = o.loot.pop() ?? -1;
   if (kind >= 0) {
     const cell = nearestOpen(stashOf(state.stash), { x: p.x + (o.x - p.x) * 0.25, y: p.y + (o.y - p.y) * 0.25 });
-    const at = cell < 0 ? { x: p.x, y: p.y } : middleOf(cell);
+    const at = cell < 0 ? { x: p.x, y: p.y } : middleOf(roomOfStash(state.stash), cell);
     state.loot.push({ ...at, kind, at: state.tick + 18 });
   }
   state.events.push({ type: 'kick', player: id, whom, lost: kind });
@@ -299,8 +300,7 @@ export type Hit = { far: number; thing: number; whom: number };
 export function hitOf(state: JunkState, id: number): Hit {
   const { x, y, lookX, lookY, tilt } = state.players[id]!;
   const { eye, range, slack } = RULES.seeker;
-  const { racks, things } = stashOf(state.stash);
-  const { w, h } = RULES.hall;
+  const { racks, things, room: { w, h } } = stashOf(state.stash);
   const wall = Math.min(range, Math.abs(lookX) > 1e-6 ? ((lookX > 0 ? w : -w) - x) / lookX : range, Math.abs(lookY) > 1e-6 ? ((lookY > 0 ? h : -h) - y) / lookY : range);
   const hit: Hit = { far: wall * sightOf(racks, x, y, x + lookX * wall, y + lookY * wall), thing: -1, whom: -1 };
   // Śrut leci w podłogę, gdy celuje się pod nogi.
@@ -368,11 +368,12 @@ function comeBack(state: JunkState, id: number): void {
   const since = state.tick - p.foundAt;
   if (since === RULES.found.dazed) {
     const bosses = seekersOf(state).map((boss) => state.players[boss]!);
-    const safe = RULES.exits.map((e) => Math.min(...bosses.map((b) => dist(b.x, b.y, e.x, e.y))) + nextRandom(state));
-    const { x, y } = RULES.exits[safe.indexOf(Math.max(...safe))]!;
+    const { w, h, exits } = roomOfStash(state.stash);
+    const safe = exits.map((e) => Math.min(...bosses.map((b) => dist(b.x, b.y, e.x, e.y))) + nextRandom(state));
+    const { x, y } = exits[safe.indexOf(Math.max(...safe))]!;
     // Pół metra od ściany, tyłem do okna.
-    const at = { x: Math.max(-RULES.hall.w + 0.6, Math.min(RULES.hall.w - 0.6, x)), y: Math.max(-RULES.hall.h + 0.6, Math.min(RULES.hall.h - 0.6, y)) };
-    const side = Math.abs(x) >= RULES.hall.w;
+    const at = { x: Math.max(-w + 0.6, Math.min(w - 0.6, x)), y: Math.max(-h + 0.6, Math.min(h - 0.6, y)) };
+    const side = Math.abs(x) >= w;
     const [dirX, dirY] = side ? [x > 0 ? -1 : 1, 0] : [0, y > 0 ? -1 : 1];
     Object.assign(p, { ...at, dirX, dirY });
   }
@@ -394,7 +395,7 @@ function steal(state: JunkState, id: number): void {
     }
   }
   if (!p.loot.length) return;
-  const { exit, far } = exitBy(p.x, p.y);
+  const { exit, far } = exitBy(state, p.x, p.y);
   if (far > RULES.exit.reach) return;
   const points = worthOf(p.loot);
   gain(state, id, points);

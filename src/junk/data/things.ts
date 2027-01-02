@@ -43,10 +43,21 @@ export const LOOT = [
 ] as const;
 
 export type Box = { x: number; y: number; w: number; h: number };
+/** W większej sali stoi tyle razy więcej gratów. */
+export const MORE = 1.6;
 /** Cztery ustawienia regałów: środek i połowy boków. Każde można odbić góra–dół. */
-export const RACKS: readonly (readonly Box[])[] = [
+const RACKS: readonly (readonly Box[])[] = [
   [{ x: -5.4, y: -2.6, w: 0.5, h: 3.2 }, { x: -0.4, y: 2.6, w: 0.5, h: 3.2 }, { x: 4.6, y: -2.6, w: 0.5, h: 3.2 }, { x: 8.6, y: 3.4, w: 0.5, h: 2.2 }],
   [{ x: -3.2, y: -3, w: 3.4, h: 0.5 }, { x: 4.6, y: 3, w: 3.6, h: 0.5 }, { x: -2.6, y: 3.4, w: 0.5, h: 2 }, { x: 5.6, y: -2.6, w: 0.5, h: 2.4 }],
   [{ x: -5, y: 3.6, w: 1.8, h: 0.5 }, { x: -5, y: -3.6, w: 1.8, h: 0.5 }, { x: 0.6, y: 0, w: 0.5, h: 2.8 }, { x: 6.2, y: 3.4, w: 2, h: 0.5 }, { x: 6.2, y: -3.4, w: 2, h: 0.5 }],
   [{ x: -4.6, y: 0, w: 1.1, h: 1.1 }, { x: 0.4, y: -4.2, w: 1.1, h: 1.1 }, { x: 0.4, y: 3.9, w: 1.1, h: 1.1 }, { x: 5.4, y: -0.4, w: 0.5, h: 3.2 }, { x: 9.2, y: 4.4, w: 1, h: 0.5 }],
 ];
+/** To samo w większej sali. */
+const BIG_RACKS: readonly (readonly Box[])[] = [
+  [{ x: -8, y: -4, w: 0.5, h: 3.4 }, { x: -3.4, y: 4, w: 0.5, h: 3.4 }, { x: 1.4, y: -4, w: 0.5, h: 3.4 }, { x: 6, y: 3.8, w: 0.5, h: 3.4 }, { x: 9.4, y: -4.4, w: 1.6, h: 0.5 }, { x: 11.6, y: 1, w: 0.5, h: 2.4 }, { x: -9, y: 5.8, w: 1.8, h: 0.5 }],
+  [{ x: -5.4, y: -4, w: 3.6, h: 0.5 }, { x: 5.2, y: -4.6, w: 3.8, h: 0.5 }, { x: 6.4, y: 3.9, w: 3.6, h: 0.5 }, { x: -3.4, y: 4.6, w: 0.5, h: 2.8 }, { x: 10.8, y: -1, w: 0.5, h: 2.2 }, { x: 1, y: 0.4, w: 2.2, h: 0.5 }, { x: -9, y: 5, w: 1.8, h: 0.5 }],
+  [{ x: -6.5, y: 4.8, w: 2.2, h: 0.5 }, { x: -6.5, y: -4.8, w: 2.2, h: 0.5 }, { x: -2, y: 0, w: 0.5, h: 2.8 }, { x: 3.4, y: 0, w: 0.5, h: 2.8 }, { x: 8.6, y: 4.6, w: 2.4, h: 0.5 }, { x: 8.6, y: -4.6, w: 2.4, h: 0.5 }, { x: 9, y: 0, w: 1.1, h: 1.1 }],
+  [{ x: -7, y: 0, w: 1.1, h: 1.1 }, { x: -1.6, y: -5.4, w: 1.1, h: 1.1 }, { x: -1.6, y: 5.2, w: 1.1, h: 1.1 }, { x: 3.2, y: -0.4, w: 0.5, h: 3.4 }, { x: 8, y: 4.8, w: 1.1, h: 1.1 }, { x: 8, y: -4.8, w: 1.1, h: 1.1 }, { x: 11.4, y: 0, w: 0.5, h: 2.2 }, { x: -7.4, y: 6.4, w: 1.8, h: 0.5 }],
+];
+/** Regały do każdej z `HALLS`. */
+export const LAYOUTS = [RACKS, BIG_RACKS] as const;

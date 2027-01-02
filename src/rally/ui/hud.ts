@@ -3,6 +3,7 @@ import type { Portraits } from '../../ui/figure.ts';
 import { chip } from '../../ui/chip.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
+import { placeOf } from '../data/track.ts';
 import { VEHICLES, type Vehicle } from '../data/vehicles.ts';
 import { LOOK } from '../data/look.ts';
 import { atStake, inRace, lapOf, lostOf, placesOf, speedOf, stageOf, totalsOf, vehicleOf } from '../sim/race.ts';
@@ -171,7 +172,7 @@ export class Hud {
 const first = state.racers.some((r) => r.finishedAt >= 0);
     const ending = state.phase === 'race' && first ? TEXTS.ending(Math.max(0, Math.ceil((state.phaseEndsAt - state.tick) / TICKS_PER_SECOND)), me.finishedAt >= 0) : '';
     const lap = me.wreckedAt >= 0 ? TEXTS.gunLap : track.end ? TEXTS.toGoal(Math.max(0, Math.ceil((track.goal - me.travel) / 10) * 10)) : TEXTS.lap(lapOf(track, me), track.laps);
-    say(this.lap, garage ? TEXTS.courses[state.course]! : ending || lap);
+    say(this.lap, garage ? TEXTS.courses[placeOf(state.course)]! : ending || lap);
 
     const driving = !garage && inRace(me);
     this.speed.hidden = this.hull.hidden = !driving;

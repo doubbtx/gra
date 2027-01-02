@@ -6,9 +6,9 @@ import { bake, ball, box, group, limb, put, tube } from '../../ui/kit.ts';
 import { Quality } from '../../ui/quality.ts';
 import { BALL, COIL, DRILL, ENGINE, FLAME, FRONT, GUN, HARPOON, HOVER, MAGNET, MORTAR, PROD, RACE, REAR, ROOF, SAW, SIDES, SOUP, WATER } from '../data/parts.ts';
 import { RULES as R } from '../data/rules.ts';
-import { bare, fullHp, gap, halfOf, has, isIn, mortarAt, smokeAt } from '../sim/scrap.ts';
+import { bare, fullHp, gap, halfOf, has, isIn, mortarAt, smokeAt, wholeOf } from '../sim/scrap.ts';
 import type { GameEvent, Junk, Player, ScrapState } from '../sim/types.ts';
-import { MACHINES, LIFT } from '../data/yards.ts';
+import { MACHINES, LIFT, YARDS } from '../data/yards.ts';
 import { machinesOf } from '../sim/machines.ts';
 import { Beams, Bits } from './bits.ts';
 import { Car, EYE } from './cars.ts';
@@ -140,7 +140,6 @@ export class World {
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.normalBias = 0.05;
     sun.shadow.bias = -0.0006;
-    Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 10, far: 170 });
     this.quality = new Quality(this.renderer, [sun]);
     scene.fog = this.fog;
     this.dome.renderOrder = -2;
@@ -162,7 +161,10 @@ export class World {
   private light(yard: number): void {
     if (this.mood === yard) return;
     this.mood = yard;
-    const { top, low, fog, sun, power, from, sky, earth, fill } = MOODS[yard]!;
+    const { top, low, fog, sun, power, from, sky, earth, fill } = MOODS[yard % MOODS.length]!;
+    // Cienie obejmują cały plac i trybuny, więc na dużym sięgają dalej.
+    const far = YARDS[yard]!.half + 14;
+    Object.assign(this.sun.shadow.camera, { left: -far, right: far, top: far, bottom: -far, near: 10, far: 170 }).updateProjectionMatrix();
     const spots = this.dome.geometry.getAttribute('position');
     const paint = new THREE.BufferAttribute(new Float32Array(spots.count * 3), 3);
     const [a, b] = [new THREE.Color(low), new THREE.Color(top)];
@@ -776,9 +778,10 @@ export class World {
       fov = 52;
     } else {
       mode = 'crane';
-      const k = halfOf(state) / R.yard.half;
+      const whole = wholeOf(state);
+      const k = halfOf(state) / whole;
       target.set(me.x * 0.55, 0, -me.y * 0.55);
-      wanted.set(target.x, 26 + 20 * k, target.z + 15);
+      wanted.set(target.x, (26 + 20 * k) * (whole / 34), target.z + 15);
       fov = 56;
     }
     if (mode !== 'cabin') {

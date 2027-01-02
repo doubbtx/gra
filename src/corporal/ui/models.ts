@@ -7,7 +7,7 @@ import type { Cover, Puddle } from '../sim/types.ts';
 
 // Wszystko w metrach. Środek placu jest w punkcie 0, `x` rośnie do sklepu, a `z` w stronę kamery.
 export const X = (x: number): number => x - RULES.yard.w / 2;
-export const Z = (y: number): number => y - RULES.yard.h / 2;
+export const Z = (y: number, h: number): number => y - h / 2;
 
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 export const CRATE = { w: 0.62, h: 0.36, d: 0.44 };
@@ -31,7 +31,7 @@ export function bucketModel(): THREE.Group {
 }
 
 /** Kałuża: ciemna woda, jaśniejszy brzeg i odbity księżyc. */
-export function puddleModel({ x, y, r }: Puddle): THREE.Group {
+export function puddleModel({ x, y, r }: Puddle, wide: number): THREE.Group {
   const random = seeded(Math.round(x * 97 + y * 31) + 5);
   const bumps = Array.from({ length: 5 }, () => 0.9 + random() * 0.16);
   const blob = (size: number, color: string, up: number) => {
@@ -51,7 +51,7 @@ export function puddleModel({ x, y, r }: Puddle): THREE.Group {
   shine.rotation.x = -Math.PI / 2;
   shine.scale.x = 2;
   shine.position.set(-r * 0.3, 0.05, -r * 0.34);
-  return put(group(blob(1.07, '#9db9ec', 0.03), blob(1, '#1b3163', 0.042), shine), X(x), 0, Z(y));
+  return put(group(blob(1.07, '#9db9ec', 0.03), blob(1, '#1b3163', 0.042), shine), X(x), 0, Z(y, wide));
 }
 
 /** Co tyle metrów powtarza się deszcz. */
@@ -104,27 +104,30 @@ const DRAW: Record<CoverKind, (w: number, h: number, seed: number) => THREE.Obje
   },
 };
 
-export function coverModel({ kind, x, y }: Cover): THREE.Group {
+export function coverModel({ kind, x, y }: Cover, wide: number): THREE.Group {
   const { w, h } = COVERS[kind];
   const model = bake(DRAW[kind](w, h, Math.floor(x * 31 + y * 17) + 1), { vary: 0.07 });
-  model.position.set(X(x), 0, Z(y));
+  model.position.set(X(x), 0, Z(y, wide));
   return model;
 }
 
-/** Plac, koszary po lewej, sklep po prawej i mur z tyłu. */
-export function yardModel(): THREE.Group {
-  const { w, h } = RULES.yard;
+/** Plac szeroki na `h`, koszary po lewej, sklep po prawej i mur z tyłu. */
+export function yardModel(h: number): THREE.Group {
+  const { w } = RULES.yard;
+  const Z = (y: number): number => y - h / 2;
+  // Szerszy plac ma więcej płyt, desek i okien, a nie większe.
+  const [slabs, boards, lines, panes] = [2.2, 11 / 9, 11 / 18, 2.7].map((one) => Math.round(h / one)) as [number, number, number, number];
   const random = seeded(77);
   const ground = group(put(box(w + 16, 0.3, h + 12, LOOK.grass), 0, -0.19, 2.6), put(box(w + 0.5, 0.3, h + 0.5, LOOK.ground), 0, -0.16, 0), put(box(w + 0.7, 0.16, 0.3, LOOK.seam), 0, 0.02, h / 2 + 0.35));
   for (let i = 0; i < 60; i++) ground.add(put(tube(0, 0.09, 0.3 + random() * 0.25, i % 3 ? LOOK.grassLight : LOOK.grass, 'matte', 4), -17 + random() * 34, 0.05, h / 2 + 1 + random() * 4, 0, random() * 3, (random() - 0.5) * 0.5));
-  for (let x = 0; x < w; x += 2.6) for (let z = 0; z < 5; z++) if (random() < 0.75) ground.add(put(box(2.5, 0.02, h / 5 - 0.1, random() < 0.5 ? LOOK.slab : LOOK.ground), X(x + 1.3), 0, Z(((z + 0.5) * h) / 5)));
+  for (let x = 0; x < w; x += 2.6) for (let z = 0; z < slabs; z++) if (random() < 0.75) ground.add(put(box(2.5, 0.02, h / slabs - 0.1, random() < 0.5 ? LOOK.slab : LOOK.ground), X(x + 1.3), 0, Z(((z + 0.5) * h) / slabs)));
   for (let x = 0; x <= w; x += 2.6) ground.add(put(box(0.06, 0.03, h, LOOK.seam), X(x), 0, 0));
   // Próg koszar: na deskach nikt już nikogo nie łapie.
-  for (let i = 0; i < 9; i++) ground.add(put(box(RULES.home + 0.5, 0.07, h / 9 - 0.05, i % 2 ? LOOK.boards : LOOK.boardsDark), X(RULES.home / 2 - 0.25), 0.01, Z(((i + 0.5) * h) / 9)));
-  for (let i = 0; i < 18; i++) ground.add(put(box(0.16, 0.075, h / 18, i % 2 ? LOOK.gold : LOOK.ink), X(RULES.home), 0.015, Z(((i + 0.5) * h) / 18)));
+  for (let i = 0; i < boards; i++) ground.add(put(box(RULES.home + 0.5, 0.07, h / boards - 0.05, i % 2 ? LOOK.boards : LOOK.boardsDark), X(RULES.home / 2 - 0.25), 0.01, Z(((i + 0.5) * h) / boards)));
+  for (let i = 0; i < lines; i++) ground.add(put(box(0.16, 0.075, h / lines, i % 2 ? LOOK.gold : LOOK.ink), X(RULES.home), 0.015, Z(((i + 0.5) * h) / lines)));
   // Mata przed sklepem pokazuje, gdzie bierze się skrzynki.
   ground.add(put(box(w - RULES.shop, 0.03, h, LOOK.kioskDark), X((w + RULES.shop) / 2), 0.005, 0));
-  for (let i = 0; i < 18; i++) if (i % 2) ground.add(put(box(0.14, 0.035, h / 18, LOOK.awning), X(RULES.shop), 0.01, Z(((i + 0.5) * h) / 18)));
+  for (let i = 0; i < lines; i++) if (i % 2) ground.add(put(box(0.14, 0.035, h / lines, LOOK.awning), X(RULES.shop), 0.01, Z(((i + 0.5) * h) / lines)));
 
   const props = group();
   const back = Z(0) - 0.5;
@@ -135,7 +138,7 @@ export function yardModel(): THREE.Group {
   // Koszary: niski front, żeby nie zasłaniał tych, co robią pompki.
   const left = X(0) - 0.4;
   props.add(put(box(0.5, 1.7, h + 1, LOOK.barracks), left, 0.85, 0), put(box(2.6, 0.2, h + 1.4, LOOK.barracksDark), left - 1.1, 1.78, 0), put(box(3, 1.6, h + 1, LOOK.barracksDark), left - 1.7, 0.8, 0));
-  for (let i = 0; i < 4; i++) props.add(put(box(0.08, 0.85, 1.15, i === 2 ? '#39465f' : LOOK.lit, i === 2 ? 'shiny' : 'glow'), left + 0.26, 0.95, Z(1.7 + i * 2.55)), put(box(0.1, 0.85, 0.07, LOOK.white), left + 0.28, 0.95, Z(1.7 + i * 2.55)), put(box(0.16, 0.09, 1.35, LOOK.white), left + 0.28, 0.5, Z(1.7 + i * 2.55)));
+  for (let i = 0; i < panes; i++) props.add(put(box(0.08, 0.85, 1.15, i === 2 ? '#39465f' : LOOK.lit, i === 2 ? 'shiny' : 'glow'), left + 0.26, 0.95, Z(1.7 + i * 2.55)), put(box(0.1, 0.85, 0.07, LOOK.white), left + 0.28, 0.95, Z(1.7 + i * 2.55)), put(box(0.16, 0.09, 1.35, LOOK.white), left + 0.28, 0.5, Z(1.7 + i * 2.55)));
   // Sklep: buda z okienkiem i dwa stosy skrzynek po bokach.
   const right = X(w) + 1.1;
   props.add(put(box(1.9, 2.3, 4.6, LOOK.kiosk), right, 1.15, 0), put(box(0.1, 1.05, 2.8, LOOK.lit, 'glow'), right - 0.94, 1.35, 0), put(box(0.5, 0.12, 3.2, LOOK.boards), right - 1.1, 0.8, 0), put(box(2.3, 0.16, 5, LOOK.kioskDark), right, 2.36, 0));

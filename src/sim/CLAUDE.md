@@ -11,6 +11,6 @@ Punkty to `score`, czyli trafienia, i czapki na głowie. `score` tylko rośnie. 
 
 ## Pomiar
 
-`npm run sim -- --matches 70 --first hard --arena 0` (`1` to Dworzec, `2` to Magazyn)
+`npm run sim -- --matches 70 --first hard --arena 0` (`1` to Dworzec, `2` to Magazyn, a `3`–`5` te same trzy areny w wersji dla 9–16 osób, które wybiera `arenaOf`)
 
 Ostatni wynik dla 8 osób: lepszy bot wygrywa około 75%, a w co czwartym meczu wygrywa ktoś, kto nie miał najwięcej trafień. To więcej niż zwykłe 50–65%, bo trudny bot trafia dwa razy częściej od reszty, a autor chce, żeby trafienia ważyły. Kto prowadzi na 15 sekund przed końcem, przegrywa w co trzecim meczu, a przedtem w co drugim.

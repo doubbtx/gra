@@ -1,5 +1,5 @@
 import { RULES } from '../data/rules.ts';
-import { COURSES, LEDGE, type Course, type Leg } from '../data/track.ts';
+import { ALL, LEDGE, type Course, type Leg } from '../data/track.ts';
 import { rotate } from './drive.ts';
 import type { Mark, Point, Track } from './types.ts';
 
@@ -79,7 +79,7 @@ export function buildTrack(course: Course): Track {
   const hills = profile(course, count, step, lip, end);
   const marks: Mark[] = turned(points.map((p, k) => ({ ...p, ...ways[k]!, line: road.side[k]!, bend: road.bend[k]!, cut: wide.side[k]!, cutBend: wide.bend[k]! }))).map((m, k) => ({ ...m, left: cliff(k, -1), right: cliff(k, 1), ...hills[k]! }));
   const laps = open ? 1 : RULES.laps;
-  const track: Track = { marks, step, length, laps, goal: open ? lip * step : laps * length, end, half: course.half, verge: course.verge, mud: [], ramps: [...course.ramps, ...gaps.slice(0, course.gaps.length).map((g) => g.from - LIP)], gaps, pits: [], posts: course.posts.map(([x, y]) => ({ x, y })) };
+  const track: Track = { marks, step, length, laps, goal: open ? lip * step : laps * length, end, half: course.half, verge: course.verge, mud: [], ramps: [...course.ramps, ...gaps.slice(0, course.gaps.length).map((g) => g.from - LIP)], gaps, pits: [], posts: course.posts.map(([x, y]) => ({ x, y })), reach: RULES.mortar.reach * (course.reach ?? 1) };
   return {
     ...track,
     mud: course.mud.map(([meters, side, r]) => ({ ...pointAt(track, meters, side), r })),
@@ -229,4 +229,4 @@ export function gapAt(track: Track, travel: number): Track['gaps'][number] | und
 const built: (Track | undefined)[] = [];
 
 /** Trasa o tym numerze. Liczy się raz i zostaje w pamięci. */
-export const trackOf = (course: number): Track => (built[course] ??= buildTrack(COURSES[course]!));
+export const trackOf = (course: number): Track => (built[course] ??= buildTrack(ALL[course]!));

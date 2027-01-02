@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util';
 import type { Difficulty } from '../src/data/bots.ts';
 import { BOT_SKILLS } from '../src/vip/data/bots.ts';
 import { RULES, TICKS_PER_SECOND } from '../src/vip/data/rules.ts';
-import { WINDOWS, windowSpot } from '../src/vip/data/square.ts';
+import { streetOf, windowSpot } from '../src/vip/data/square.ts';
 import { botInput, createBot, peopleNow, type BotSkill } from '../src/vip/sim/bots.ts';
 import { dist } from '../src/vip/sim/crowd.ts';
 import type { Input, Role } from '../src/vip/sim/types.ts';
@@ -40,7 +40,7 @@ for (let g = 0; g < games; g++) {
       const p = state.players[0]!;
       if (first === 'idle') return IDLE_INPUT;
       if (state.phase === 'plan' && role && p.guard === ['roof', 'suit', 'plain'].includes(role) && (input.act || input.trick)) {
-        const window = windowSpot((g * 5 + state.round) % WINDOWS.length);
+        const window = windowSpot(streetOf(state), (g * 5 + state.round) % streetOf(state).windows.length);
         if (role === 'window') return { ...input, ...window, act: true };
         if (role === 'roof') return { ...input, y: g % 2 ? 15 : -15, x: 0, z: 10, act: true };
         const [x, y] = input.z > 2 ? [p.x, p.y] : [input.x, input.y];

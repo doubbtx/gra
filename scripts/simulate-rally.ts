@@ -7,7 +7,7 @@
 import { parseArgs } from 'node:util';
 import { BOT_SKILLS } from '../src/rally/data/bots.ts';
 import { RULES, TICKS_PER_SECOND } from '../src/rally/data/rules.ts';
-import { COURSES } from '../src/rally/data/track.ts';
+import { ALL, COURSES, CROWD } from '../src/rally/data/track.ts';
 import { VEHICLES } from '../src/rally/data/vehicles.ts';
 import { botInput, createBot, type BotSkill } from '../src/rally/sim/bots.ts';
 import { createRally, inRace, placesOf, roadOf, step, WEAPON } from '../src/rally/sim/race.ts';
@@ -30,7 +30,7 @@ const firstSkill = values.first ?? values.skill;
 const SKILLS: Record<string, BotSkill> = { ...BOT_SKILLS, grip: { ...BOT_SKILLS.normal, slide: 0 }, centre: { ...BOT_SKILLS.normal, blind: true }, slow: { ...BOT_SKILLS.hard, lazy: 0.6 } };
 for (const name of [values.skill, firstSkill]) if (!(name in SKILLS)) throw new Error(`Nieznany poziom: ${name}`);
 
-const perCourse = COURSES.map(() => ({ games: 0, falls: 0, pushed: 0, gaps: 0, ticks: 0, done: 0, wrecks: 0, first: 0, jumps: 0 }));
+const perCourse = ALL.map(() => ({ games: 0, falls: 0, pushed: 0, gaps: 0, ticks: 0, done: 0, wrecks: 0, first: 0, jumps: 0 }));
 const holes = new Map<string, number>();
 const leaps: number[] = [];
 const wins = new Array<number>(players).fill(0);
@@ -41,7 +41,7 @@ const war = { wrecks: 0, at: 0, byOthers: 0, first: -1, firsts: 0, firstGames: 0
 const drift = { scores: 0, best: 0, last: 0, banks: 0, banked: 0, lostSelf: 0, lostOther: 0, taken: 0, mult: 0, slides: 0, meters: 0, driven: 0, roadWins: 0, meta: 0 };
 
 for (let g = 0; g < games; g++) {
-  const course = values.course ? Number(values.course) : g % COURSES.length;
+  const course = values.course ? Number(values.course) : (g % COURSES.length) + (players >= CROWD ? COURSES.length : 0);
   const track = trackOf(course);
   const where = perCourse[course]!;
   where.games++;

@@ -10,14 +10,15 @@ export const RULES = {
   nights: 2,
   playTicks: 66 * TICKS_PER_SECOND,
   restTicks: 270,
-  /** Druga noc jest po deszczu: w kałuży prawie nie da się zahamować. */
-  puddle: { count: 7, size: [0.9, 1.5], brake: 0.3 },
-  /** Plac: `x` rośnie od koszar do sklepu, a `y` w stronę kamery. */
-  yard: { w: 26, h: 11 },
+  /** Druga noc jest po deszczu: w kałuży prawie nie da się zahamować. Liczby kałuż i wiader są dla małego i dużego placu. */
+  puddle: { count: [7, 11], size: [0.9, 1.5], brake: 0.3 },
+  /** Plac: `x` rośnie od koszar do sklepu, a `y` w stronę kamery. Druga szerokość jest dla dużej grupy. */
+  yard: { w: 26, h: [11, 16] },
   /** Do tej linii są koszary i kapral tu nie zagląda, a za tą drugą leżą skrzynki. */
   home: 2.6,
   shop: 22.6,
-  guard: { x: 24.3, y: 5.5, radius: 0.6 },
+  /** Kapral stoi zawsze pośrodku szerokości placu. */
+  guard: { x: 24.3, radius: 0.6 },
   radius: 0.45,
   /** Bieg: do `quick` rusza się od razu, a dalej rozpędza powoli. Im szybciej, tym dłużej się hamuje. */
   run: { top: 7, quick: 3.4, start: 17, gain: 3, brake: 9.6, sneak: 2.3 },
@@ -31,7 +32,7 @@ export const RULES = {
   noise: 0.16,
   shove: { reach: 1.6, push: 5.8, stun: 24, again: 150, miss: 40, blame: 90 },
   /** Wiadro. Kto na nie wejdzie szybciej niż `quiet`, ten je kopnie. */
-  bucket: { count: 5, radius: 0.32, quiet: 2.6, kick: 7.5, slow: 5.5 },
+  bucket: { count: [5, 8], radius: 0.32, quiet: 2.6, kick: 7.5, slow: 5.5 },
   /** Złapany najpierw stoi z rękami w górze, a potem robi pompki w koszarach. */
   caught: { stand: 45, pushups: 95 },
   /** Skrzynka pierwszej i drugiej nocy. */
@@ -39,6 +40,9 @@ export const RULES = {
   /** Filcowe podeszwy ze sklepu. */
   felt: { brake: 1.45, top: 0.94 },
 } as const;
+
+/** Od tylu osób gra się na szerszym placu. */
+export const CROWD = 9;
 
 /** Rozmiary osłon: w głąb placu i w poprzek. */
 export const COVERS: Record<CoverKind, { w: number; h: number }> = {

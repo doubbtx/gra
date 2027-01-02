@@ -59,7 +59,7 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `npm run dev` | Cała gra pod `http://localhost:5173/`, a sama minigra pod nazwą katalogu, np. `/rally/` |
 | `bash scripts/check-all.sh` | Typy i wszystkie testy równolegle. Wypisuje tylko to, co nie przeszło |
 | `npm run check`, `npm test` | Same typy, same testy |
-| `npm run sim:<minigra> -- --games 200 --players 8 --first hard` | Rozgrywa minigrę samymi botami. Głupie strategie do `--first` są w `CLAUDE.md` minigry. Jeden nabój to `npm run sim -- --matches 100 --first hard` (`--arena 1` i `2` to Dworzec i Magazyn), a mapa `sim:campaign` |
+| `npm run sim:<minigra> -- --games 200 --players 8 --first hard` | Rozgrywa minigrę samymi botami. Głupie strategie do `--first` są w `CLAUDE.md` minigry. Jeden nabój to `npm run sim -- --matches 100 --first hard` (`--arena 1` i `2` to Dworzec i Magazyn, a `3`–`5` duże wersje aren na 9–16 osób), a mapa `sim:campaign` |
 | `npm run sim:gear -- --only swap --games 400 --kit gear` | Ile daje rzecz ze sklepu. `--kit soup` mierzy grochówkę, a `none` grę bez zakupów |
 | `npm run sim:net -- --only swap` | Ta sama minigra przez udawane, słabe łącze |
 | `npm run server` | Serwer pokoi na porcie 8787. Z nim działa „Zagraj ze znajomymi” |

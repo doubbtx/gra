@@ -236,7 +236,7 @@ test('wyrzucony przez okno daje punkt i wraca z pełnym zdrowiem, a kto wyskoczy
 
 test('sala zależy od ziarna, a dwa razy z rzędu nie trafia się ta sama', () => {
   // Przy większej grupie te same sale są szersze.
-  for (const [players, halls] of [[5, [0, 1]], [8, [0, 1]], [9, [2, 3]], [16, [2, 3]]] as const) {
+  for (const [players, halls] of [[5, [0, 1]], [8, [0, 1]], [9, [2, 3]], [12, [2, 3]], [13, [4, 5]], [16, [4, 5]]] as const) {
     const seen = HALLS.map(() => 0);
     for (let seed = 0; seed < 400; seed++) seen[hallOf(seed, players)]!++;
     seen.forEach((count, hall) => assert.ok((halls as readonly number[]).includes(hall) ? count > 140 : count === 0, `${players} osób: ${seen}`));

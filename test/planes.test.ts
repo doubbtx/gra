@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { equip } from '../src/net/kits.ts';
 import { BOT_SKILLS } from '../src/planes/data/bots.ts';
-import { BALLOONS, CABIN, CLOUDS, ENGINE, KITCHEN, LEFT, RIGHT, RULES, TAIL } from '../src/planes/data/rules.ts';
+import { CABIN, ENGINE, LEFT, RIGHT, RULES, skyFor, TAIL } from '../src/planes/data/rules.ts';
 import { botInput, createBot } from '../src/planes/sim/bots.ts';
 import { PLANES } from '../src/planes/sim/online.ts';
 import { axesOf, createPlanes, gap, hurt, IDLE_INPUT, isHidden, leadOf, localOf, placesOf, step } from '../src/planes/sim/planes.ts';
@@ -23,6 +23,10 @@ function flying(players = 3, seed = 3): PlanesState {
   return state;
 }
 
+/** Niebo małej grupy. */
+const { balloons: BALLOONS, clouds: CLOUDS, kitchens } = skyFor(2);
+const KITCHEN = kitchens[0]!;
+
 test('partia botów kończy się po czasie i jest powtarzalna', () => {
   const play = () => {
     const state = createPlanes(8, 11);
@@ -32,7 +36,7 @@ test('partia botów kończy się po czasie i jest powtarzalna', () => {
       for (const p of state.players) {
         for (const n of [p.x, p.y, p.z, p.fx, p.fy, p.fz, p.v, p.bank, p.heat]) assert.ok(Number.isFinite(n), 'zepsuta liczba w stanie');
         assert.ok(Math.abs(p.fx ** 2 + p.fy ** 2 + p.fz ** 2 - 1) < 1e-4, 'przód samolotu ma długość jeden');
-        assert.ok(Math.hypot(p.x, p.y) < RULES.field.hard + 40, 'nikt nie odlatuje za brzeg');
+        assert.ok(Math.hypot(p.x, p.y) < skyFor(state.players.length).hard + 40, 'nikt nie odlatuje za brzeg');
       }
       assert.ok(state.tick <= RULES.readyTicks + RULES.playTicks);
     }
@@ -45,11 +49,11 @@ test('partia botów kończy się po czasie i jest powtarzalna', () => {
 
 test('na starcie nikt nie ma nikogo blisko i nikt nie strzela', () => {
   for (let seed = 0; seed < 40; seed++) {
-    const state = createPlanes(8, seed);
-    for (const [i, p] of state.players.entries()) for (const q of state.players.slice(i + 1)) assert.ok(gap(p, q) > 200);
+    const state = createPlanes(seed % 2 ? 8 : 16, seed);
+    for (const [i, p] of state.players.entries()) for (const q of state.players.slice(i + 1)) assert.ok(gap(p, q) > (seed % 2 ? 200 : 150));
     assert.ok(!wait(state, RULES.readyTicks - 1, { 0: { fire: true } }).some((e) => e.type === 'shot'));
     // Kto przez cały rozlot nie dotknie myszy, nadal leci cały i nie wpada w wiatr.
-    for (const p of state.players) assert.ok(p.how === 'fly' && p.plane === 1 && p.hp.every((hp, i) => hp === RULES.hp[i]) && Math.hypot(p.x, p.y) < RULES.field.radius);
+    for (const p of state.players) assert.ok(p.how === 'fly' && p.plane === 1 && p.hp.every((hp, i) => hp === RULES.hp[i]) && Math.hypot(p.x, p.y) < skyFor(state.players.length).radius);
   }
 });
 
@@ -188,7 +192,7 @@ test('kółko wyprzedzenia leży przed celem, a w chmurze nikogo nie widać', ()
   const [p, q] = state.players as [PlanesState['players'][0], PlanesState['players'][0]];
   Object.assign(q, { x: p.x + 40, y: p.y + 200, fx: 1, fy: 0 });
   assert.ok(leadOf(p, q).x > q.x + 10);
-  assert.ok(isHidden(CLOUDS[0]!) && !isHidden({ x: 0, y: 0, z: 30 }));
+  assert.ok(isHidden(skyFor(2), CLOUDS[0]!) && !isHidden(skyFor(2), { x: 0, y: 0, z: 30 }));
   assert.ok(gap(KITCHEN, CLOUDS[0]!) > RULES.cloud);
 });
 
@@ -207,4 +211,17 @@ test('grochówka trzyma na starcie, a chłodnica studzi szybciej', () => {
   assert.ok(state.players[1]!.cooler);
   assert.equal(CABIN, 4);
   assert.equal(placesOf(state).length, 2);
+});
+
+test('powyżej ośmiu osób niebo jest większe, a balony i chmury na siebie nie wchodzą', () => {
+  const [few, many] = [skyFor(8), skyFor(9)];
+  assert.ok(many.radius > few.radius && many.clouds.length > few.clouds.length && many.kitchens.length > few.kitchens.length);
+  for (const sky of [few, many]) {
+    const spots = [...sky.clouds.map((at) => ({ ...at, r: RULES.cloud })), ...sky.balloons.map((at) => ({ ...at, r: RULES.balloon.radius })), ...sky.kitchens.map((at) => ({ ...at, r: RULES.flour.reach }))];
+    spots.forEach((a, i) => {
+      // Kto na starcie leci prosto, mija środek w odległości 0,866 promienia startu i na nic nie trafia.
+      if (sky === many) assert.ok(Math.hypot(a.x, a.y) + a.r < sky.start * 0.866, `${a.x},${a.y} stoi na drodze ze startu`);
+      for (const b of spots.slice(i + 1)) assert.ok(gap(a, b) > a.r + b.r, `${a.x},${a.y} i ${b.x},${b.y}`);
+    });
+  }
 });

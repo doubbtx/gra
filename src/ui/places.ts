@@ -197,10 +197,12 @@ function buildDepot(arena: Arena): Yard {
     for (const [y, tall] of [[H + 0.1, 0.16], [H + 1.1, 0.12]] as const) around.add(put(box(0.14, tall, D, '#6b3b2f'), x, y, D / 2));
     for (let k = 0; k < 14; k++) around.add(limb([x, H + (k % 2 ? 1.1 : 0.1), (k / 14) * D], [x, H + (k % 2 ? 0.1 : 1.1), ((k + 1) / 14) * D], 0.045, '#7d4636', 'matte', 5));
   }
+  // Lamp jest zawsze sześć, więc w dużym magazynie każda świeci dalej.
+  const bright = Math.max(1, W / 46.8);
   const spots = [[0.13, 0.27], [0.13, 0.75], [0.5, 0.2], [0.5, 0.8], [0.87, 0.25], [0.87, 0.73]] as const;
   for (const [kx, kz] of spots) around.add(put(tube(0.015, 0.015, 1.5, '#2b2530', 'matte', 4), kx * W, H - 0.55, kz * D), put(tube(0.08, 0.5, 0.34, '#3f5a55', 'matte', 12), kx * W, H - 1.3, kz * D), put(ball(0.13, '#ffe6b0', 'glow'), kx * W, H - 1.48, kz * D));
   root.add(bake(around, { grounded: true }));
-  for (const [kx, kz] of spots) root.add(...lamp(kx * W, H - 1.6, kz * D, '#ffc36e', 62, 19));
+  for (const [kx, kz] of spots) root.add(...lamp(kx * W, H - 1.6, kz * D, '#ffc36e', 62 * bright, 19 * bright));
 
   const beyond = group();
   for (let i = 0; i < 30; i++) {

@@ -1,5 +1,5 @@
 // Rozgrywa partie przez udawane łącze i wypisuje, jak bardzo obraz różni się od prawdy.
-// Użycie: node scripts/simulate-net.ts [--games 3] [--only swap]
+// Użycie: node scripts/simulate-net.ts [--games 3] [--only swap] [--players 16]
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { RULES } from '../src/net/games.ts';
@@ -93,6 +93,7 @@ export function play(rules: AnyRules, { players = 8, humans = 3, seed = 5, delay
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const games = Number(process.argv[process.argv.indexOf('--games') + 1]) || 3;
+  const players = Number(process.argv[process.argv.indexOf('--players') + 1]) || 8;
   const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
   if (only && !(only in RULES)) throw new Error(`Nieznana minigra: ${only}`);
   console.log('gra         w jedną stronę  własna postać: średni i 99% błąd  szarpnięcia na minutę  opóźnienie rywali  przegapione rozkazy  liczenie ticku: średnio i 99%');
@@ -108,7 +109,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       let ahead = 0;
       let looks = 0;
       for (let seed = 1; seed <= games; seed++) {
-        const { guests, truth, seconds, misses, asked } = play(rules, { seed, delay, jitter });
+        const { guests, truth, seconds, misses, asked } = play(rules, { players, seed, delay, jitter });
         for (const g of guests) work.push(...g.work);
         missed += misses;
         orders += asked;

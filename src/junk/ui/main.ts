@@ -6,7 +6,7 @@ import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { IDLE_INPUT, isOut, placesOf, roundsOf, seekersOf, seeks as seeksNow } from '../sim/junk.ts';
 import { JUNK } from '../sim/online.ts';
-import { stashOf } from '../sim/stash.ts';
+import { roomOfStash, stashOf } from '../sim/stash.ts';
 import type { Input, JunkState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { Hud } from './hud.ts';
@@ -77,7 +77,7 @@ export const openJunk: OpenMinigame = (stage) =>
             if (e.type === 'clink' && seeks) hud().hear(state, human, state.players[e.player]!.x, state.players[e.player]!.y, now, 5 + e.count * 1.5);
             if (e.type === 'pick' && e.player === human) hud().pop(TEXTS.picked[e.kind]!, state.players[human]!.x, state.players[human]!.y, 1.4, e.kind === 2 ? 'gold' : '', now);
             if (e.type === 'out') {
-              const { x, y } = RULES.exits[e.exit]!;
+              const { x, y } = roomOfStash(state.stash).exits[e.exit]!;
               if (seeks) hud().hear(state, human, x, y, now);
               else hud().pop(`+${e.points}`, x, y, 1.7, 'gold', now);
               if (e.player === human) panel.tell(TEXTS.outNow(e.points));

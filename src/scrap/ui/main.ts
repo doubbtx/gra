@@ -7,7 +7,7 @@ import { REAR } from '../data/parts.ts';
 import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { SCRAP } from '../sim/online.ts';
-import { placesOf } from '../sim/scrap.ts';
+import { placesOf, wholeOf } from '../sim/scrap.ts';
 import type { Input, ScrapState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { Hud, slotName } from './hud.ts';
@@ -47,7 +47,7 @@ export const openScrap: OpenMinigame = (stage) =>
         },
         input(state, human) {
           const me = state.players[human]!;
-          const half = RULES.yard.half;
+          const half = wholeOf(state);
           controls.sit(state.phase === 'build' ? 'build' : me.how === 'drive' ? 'drive' : 'crane', { x: me.x / half, y: me.y / half });
           return controls.read(me);
         },

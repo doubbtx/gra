@@ -10,12 +10,9 @@ export const RULES = {
   showTicks: 4 * S,
   /** Szuka po tyle osób naraz. Przy większej grupie więcej, żeby rund było najwyżej cztery. */
   seekers: (players: number) => Math.max(2, Math.ceil(players / 4)),
-  /** Pół boku sali. Drzwi są po lewej, na środku. */
-  hall: { w: 12, h: 8 },
   /** Tyle miejsca przy drzwiach zawsze jest puste. */
   lobby: { x: 2.8, y: 1.8 },
-  /** Okna, przez które wynosi się łup, i jak blisko trzeba podejść. */
-  exits: [{ x: 12, y: -4.6 }, { x: 12, y: 4.6 }, { x: -2.7, y: -8 }],
+  /** Jak blisko okna trzeba podejść, żeby wyrzucić przez nie łup. */
   exit: { reach: 1.35 },
   /** Jak daleko od drzwi stoją schowani na początku rundy. */
   start: { near: 1.6, far: 6.5 },
@@ -39,3 +36,11 @@ export const RULES = {
   /** O ile zwalnia i przyspiesza się w sekundę. */
   gain: 30,
 } as const;
+
+/** Od tylu osób gra się w większej sali. */
+export const CROWD = 9;
+/** Sala: pół boku i okna, przez które wynosi się łup. Drzwi są po lewej, na środku. Druga jest dla dużej grupy. */
+export const HALLS = [
+  { w: 12, h: 8, exits: [{ x: 12, y: -4.6 }, { x: 12, y: 4.6 }, { x: -2.7, y: -8 }] },
+  { w: 15.6, h: 10.4, exits: [{ x: 15.6, y: -6 }, { x: 15.6, y: 6 }, { x: -3.5, y: -10.4 }, { x: 3.5, y: 10.4 }] },
+] as const;

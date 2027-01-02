@@ -114,5 +114,5 @@ export const TEXTS = {
   late: 'Wstęga musi poczekać',
   gain: (n: number) => (n > 0 ? `+${n} pkt` : `${n} pkt`),
   columns: { hits: 'Minister', caught: 'Złapani', saved: 'Zasłonięte', wrong: 'Skargi' },
-  signs: { grill: 'Kiełbasa 19 zł', bakery: 'Cukiernia', kiosk: 'Prasa', monument: ['Rondo imienia', 'Poprzedniego Ronda'], shops: ['Lombard', 'Szewc', 'Obuwie', 'Fryzjer', 'Mięso', 'Bar Mleczny', 'Kwiaty', 'Zegary'] },
+  signs: { grill: 'Kiełbasa 19 zł', bakery: 'Cukiernia', kiosk: 'Prasa', monument: ['Rondo imienia', 'Poprzedniego Ronda'], shops: ['Lombard', 'Szewc', 'Obuwie', 'Fryzjer', 'Mięso', 'Bar Mleczny', 'Kwiaty', 'Zegary', 'Pralnia', 'Optyk'] },
 } as const;

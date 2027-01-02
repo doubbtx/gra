@@ -1,6 +1,6 @@
 import type { BotSkill } from '../data/bots.ts';
-import { BALLOONS, CLOUDS, KITCHEN, RULES } from '../data/rules.ts';
-import { canRoll, gap, IDLE_INPUT, isBlind, isHidden, isSafe, leadOf, long, type Vec, worstOf } from './planes.ts';
+import { RULES } from '../data/rules.ts';
+import { canRoll, gap, IDLE_INPUT, isBlind, isHidden, isSafe, leadOf, long, skyOf, type Vec, worstOf } from './planes.ts';
 import type { Input, Player, PlanesState } from './types.ts';
 
 export type BotMind = {
@@ -48,7 +48,7 @@ function choose(state: PlanesState, mind: BotMind, id: number): number {
   let best = -1;
   let least = Infinity;
   state.players.forEach((q, other) => {
-    if (other === id || q.how !== 'fly' || state.tick < q.safe || (isHidden(q) && gap(p, q) > 60)) return;
+    if (other === id || q.how !== 'fly' || state.tick < q.safe || (isHidden(skyOf(state), q) && gap(p, q) > 60)) return;
     const d = gap(p, q);
     // Bliski, przed nosem, postrzelany i najlepiej prowadzący.
     const cost = d * (1.5 - 0.5 * ahead(p, aimAt(p, q))) - (q.points === lead && lead > 0 ? 45 : 0) - (q.hp.some((hp) => !hp) ? 40 : 0) + random(mind) * 50;
@@ -60,9 +60,10 @@ function choose(state: PlanesState, mind: BotMind, id: number): number {
 export function botInput(mind: BotMind, state: PlanesState, id: number): Input {
   const { skill } = mind;
   const p = state.players[id]!;
+  const sky = skyOf(state);
   if (p.how === 'gone' || skill.odd === 'still' || skill.odd === 'straight') return IDLE_INPUT;
   if (skill.odd === 'circle') return { ...IDLE_INPUT, x: p.fy, y: -p.fx, z: 0, fire: true };
-  if (skill.odd === 'cloud') return { ...IDLE_INPUT, ...aimAt(p, CLOUDS[0]!), gas: -1 };
+  if (skill.odd === 'cloud') return { ...IDLE_INPUT, ...aimAt(p, sky.clouds[0]!), gas: -1 };
 
   if (state.tick >= mind.shaken) {
     mind.shaken = state.tick + skill.shake;
@@ -105,7 +106,7 @@ export function botInput(mind: BotMind, state: PlanesState, id: number): Input {
   if (close) return steer({ x: p.fx, y: p.fy, z: close.z > p.z || (close.z === p.z && id % 2) ? -0.8 : 0.8 }, { drop });
 
   // Liny i balony omija bokiem, gdy ma je przed nosem.
-  for (const balloon of BALLOONS) {
+  for (const balloon of sky.balloons) {
     const [x, y] = [balloon.x - p.x, balloon.y - p.y];
     const d = long(x, y);
     if (p.z > balloon.z + 24 || d > 110 || d < 1) continue;
@@ -118,7 +119,8 @@ export function botInput(mind: BotMind, state: PlanesState, id: number): Input {
     const lined = Math.abs(p.x) < 18 && Math.abs(p.y) < RULES.strip.long + 40;
     return steer(aimAt(p, lined ? { x: 0, y: -end * 60, z: 18 } : { x: 0, y: end * (RULES.strip.long + 10), z: 26 }), { drop });
   }
-  if (!p.bag && state.tick >= state.flour && gap(p, KITCHEN) < 130 && ahead(p, aimAt(p, KITCHEN)) > 0.6) return steer(aimAt(p, KITCHEN), { drop });
+  const kitchen = p.bag ? undefined : sky.kitchens.find((spot, i) => state.tick >= state.flour[i]! && gap(p, spot) < 130 && ahead(p, aimAt(p, spot)) > 0.6);
+  if (kitchen) return steer(aimAt(p, kitchen), { drop });
 
   const q = state.players[mind.target];
   if (!q || q.how !== 'fly') return steer(aimAt(p, { x: 0, y: 0, z: 140 }), { drop });
@@ -127,7 +129,7 @@ export function botInput(mind: BotMind, state: PlanesState, id: number): Input {
   const d = gap(p, q);
   const front = ahead(p, way);
   mind.hot = p.heat > (mind.hot ? 25 : skill.odd === 'greedy' ? 200 : skill.hot);
-  const fire = skill.odd !== 'peaceful' && !mind.hot && front > skill.cone && d < skill.range && !isHidden(q) && !isHidden(p) && !isBlind(state, p);
+  const fire = skill.odd !== 'peaceful' && !mind.hot && front > skill.cone && d < skill.range && !isHidden(sky, q) && !isHidden(sky, p) && !isBlind(state, p);
   const gas = front < 0.6 && d < 180 ? (skill.clever ? -1 : 0) : d > 150 ? 1 : 0;
   return steer(way, { fire, gas, drop });
 }

@@ -295,7 +295,7 @@ export class Hud {
       if (canPush(state, p) && state.players.some((o) => !o.guard && (isExposed(state, o) || (o.outAt >= 0 && dist(o.x, o.y, m.x, m.y) < RULES.alarm)))) return { text: hints.push };
       if (on !== -1) return { text: hints.carry };
     }
-    if (gateAt(p) >= 0) {
+    if (gateAt(state, p) >= 0) {
       if (p.guard) return { text: p.role === 'roof' ? hints.gateRoof : hints.gateCheck };
       if (p.role === 'window') return { text: hints.gate };
     }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { bake, ball, box, group, lathe, limb, paintLast, part, put, tube } from '../../ui/kit.ts';
 import { buildEstate } from '../../crew/ui/plots.ts';
 import { LOOK } from '../data/look.ts';
-import { BAKERY, BAND, GRILL, HOUSES, ISLAND, KIOSK, LAMPS, ROOF, SQUARE, WINDOWS, type House, type Post } from '../data/square.ts';
+import { ISLAND, ROOF, SQUARE, type Post, type Street } from '../data/square.ts';
 import { boardOf, SIGNS } from './models.ts';
 
 /** Osiedle jest ze starych ogródków, tylko bliżej, bo ulica jest w środku miasta. */
@@ -56,8 +56,8 @@ function sweets(post: Post): THREE.Group {
   return root;
 }
 
-function band(): THREE.Group {
-  const root = put(group(put(tube(2.1, 2.1, 0.36, LOOK.wood, 'matte', 20), 0, 0.18, 0), put(tube(2.14, 2.14, 0.1, LOOK.red, 'matte', 20), 0, 0.33, 0)), BAND.x, 0, BAND.y);
+function band(at: Post): THREE.Group {
+  const root = put(group(put(tube(2.1, 2.1, 0.36, LOOK.wood, 'matte', 20), 0, 0.18, 0), put(tube(2.14, 2.14, 0.1, LOOK.red, 'matte', 20), 0, 0.33, 0)), at.x, 0, at.y);
   const brass = '#e2ab35';
   for (const [x, z, kind] of [[-1.1, 0.6, 0], [0, 0.95, 1], [1.1, 0.6, 2], [0, -0.5, 3]] as const) {
     const man = put(group(
@@ -73,13 +73,13 @@ function band(): THREE.Group {
   return root;
 }
 
-function grill(): THREE.Group {
+function grill(at: Post): THREE.Group {
   const root = put(group(
     put(box(2.4, 0.12, 0.9, '#3a3640'), 0, 0.95, 0), ...[-1, 1].flatMap((s) => [limb([s * 1.05, 0, 0.35], [s * 1.05, 0.95, 0.35], 0.05, '#3a3640'), limb([s * 1.05, 0, -0.35], [s * 1.05, 0.95, -0.35], 0.05, '#3a3640')]),
     ...[0, 1, 2, 3, 4, 5, 6].map((i) => put(limb([0, 0, -0.28], [0, 0, 0.28], 0.065, '#a4462c'), -0.9 + i * 0.3, 1.07, 0)),
     limb([0, 0, -0.75], [0, 2.9, -0.75], 0.06, LOOK.wood), put(tube(0.05, 1.7, 0.6, LOOK.red, 'matte', 8), 0, 2.9, -0.4), put(tube(0.05, 1.72, 0.3, LOOK.white, 'matte', 8), 0, 3.06, -0.4),
-  ), GRILL.x, 0, GRILL.y);
-  root.rotation.y = GRILL.y > 0 ? Math.PI : 0;
+  ), at.x, 0, at.y);
+  root.rotation.y = at.y > 0 ? Math.PI : 0;
   return root;
 }
 
@@ -104,8 +104,9 @@ const DEEP = 6.5;
 const SHOP = 3.3;
 
 /** Kamienica z frontem na `z = 0`, zwróconym w stronę rosnącego `z`. */
-function house(h: House, index: number): THREE.Group {
-  const [wall, trim] = PLASTER[index]!;
+function house({ houses, windows }: Street, index: number): THREE.Group {
+  const h = houses[index]!;
+  const [wall, trim] = PLASTER[index % PLASTER.length]!;
   const wide = h.half * 2;
   const root = group(
     put(box(wide, h.roof, DEEP, wall), 0, h.roof / 2, -DEEP / 2),
@@ -133,7 +134,7 @@ function house(h: House, index: number): THREE.Group {
     limb([-h.half * 0.7, h.roof, -4.6], [-h.half * 0.7, h.roof + 2.6, -4.6], 0.035, '#5d5b66'),
     ...[0.9, 1.3, 1.7].map((y, i) => limb([-h.half * 0.7 - 0.55 + i * 0.1, h.roof + y + 0.8, -4.6], [-h.half * 0.7 + 0.55 - i * 0.1, h.roof + y + 0.8, -4.6], 0.02, '#5d5b66', 'matte', 4)),
   );
-  const open = WINDOWS.filter((w) => w.house === HOUSES.indexOf(h)).map((w) => `${Math.round((w.x - h.x) * h.side * -10)}|${w.z}`);
+  const open = windows.filter((w) => w.house === index).map((w) => `${Math.round((w.x - h.x) * h.side * -10)}|${w.z}`);
   for (const floor of [3.6, 6.7]) for (const x of [-4.35, -2.9, -1.45, 0, 1.45, 2.9, 4.35]) {
     const y = floor + 1.35;
     if (open.includes(`${Math.round(x * 10)}|${floor}`)) {
@@ -152,13 +153,14 @@ function house(h: House, index: number): THREE.Group {
 }
 
 /** Cała ulica bez ludzi, limuzyny i wstęgi. */
-export function buildSquare(): THREE.Group {
+export function buildSquare(street: Street): THREE.Group {
+  const { houses, bakery, kiosk: press } = street;
   const root = group();
   const estate = buildEstate();
   estate.scale.setScalar(NEAR);
   root.add(estate);
 
-  const [w, h] = [SQUARE.w + 1.2, SQUARE.h + 0.2];
+  const [w, h] = [street.w + 1.2, SQUARE.h + 0.2];
   const floor = group(
     put(box(w * 2 + 14, 0.1, h * 2 + 16, LOOK.paving), 0, -0.14, 0),
     put(box(w * 2, 0.12, h * 2, LOOK.asphalt), 0, -0.07, 0),
@@ -166,23 +168,25 @@ export function buildSquare(): THREE.Group {
     disc(9.6, -0.012, LOOK.line, 56), disc(9.45, -0.008, LOOK.asphalt, 56),
     disc(ISLAND.r + 0.5, 0, LOOK.line), disc(ISLAND.r + 0.35, 0.004, LOOK.asphalt),
   );
-  for (const s of [-1, 1]) for (let i = 0; i < 8; i++) floor.add(put(box(1.1, 0.02, 0.18, LOOK.line), s * (11 + i * 2), 0, 0));
+  for (const s of [-1, 1]) for (let x = 11; x < street.w - 1; x += 2) floor.add(put(box(1.1, 0.02, 0.18, LOOK.line), s * x, 0, 0));
   root.add(paintLast(bake(floor, { vary: 0.012 })));
 
   const things = group(
     put(tube(ISLAND.r, ISLAND.r + 0.08, 0.26, LOOK.kerb, 'matte', 36), 0, 0.1, 0),
     put(tube(ISLAND.r - 0.35, ISLAND.r - 0.35, 0.1, LOOK.grass, 'matte', 36), 0, 0.24, 0),
-    monument(), band(), grill(), sweets(BAKERY), kiosk(KIOSK, ['#2c6bd1', LOOK.white], 3),
+    monument(), band(street.band), grill(street.grill), sweets(bakery), kiosk(press, ['#2c6bd1', LOOK.white], 3),
   );
   for (let i = 0; i < 30; i++) {
     const a = (i / 30) * Math.PI * 2;
     things.add(put(ball(0.2, i % 2 ? '#e8465a' : '#fbf6ec', 'matte', [1, 0.8, 1], 1), Math.sin(a) * 3.4, 0.4, Math.cos(a) * 3.4), put(ball(0.26, LOOK.hedge, 'matte', [1.3, 0.8, 1.3], 1), Math.sin(a + 0.1) * 2.5, 0.38, Math.cos(a + 0.1) * 2.5));
   }
-  for (const { x, y } of LAMPS) things.add(
+  for (const { x, y } of street.lamps) things.add(
     put(tube(0.2, 0.28, 0.3, LOOK.dark, 'matte', 8), x, 0.15, y), limb([x, 0.2, y], [x, 4.7, y], 0.075, LOOK.dark, 'matte', 7),
     put(ball(0.26, '#fff0c2', 'glow'), x, 4.95, y), put(tube(0.05, 0.26, 0.14, LOOK.dark, 'matte', 8), x, 5.2, y),
   );
-  for (const x of [-13.5, 13.5]) things.add(bunting({ x: x - 2, y: -h, r: 0 }, { x: x + 2, y: h, r: 0 }, 9.2));
+  // Zaułki między kamienicami, po jednej stronie takie same jak po drugiej.
+  const alleys = houses.flatMap((one, i) => (one.side < 0 && houses[i + 1]?.side === one.side ? [(one.x + houses[i + 1]!.x) / 2] : []));
+  for (const x of [alleys[0]!, alleys.at(-1)!]) things.add(bunting({ x: x - 2, y: -h, r: 0 }, { x: x + 2, y: h, r: 0 }, 9.2));
   // Płotki na obu końcach ulicy i w zaułkach.
   const fence = (x: number, z: number, turn: number) => {
     const f = group(limb([-0.95, 0.95, 0], [0.95, 0.95, 0], 0.03, LOOK.steel, 'matte', 5), limb([-0.95, 0.22, 0], [0.95, 0.22, 0], 0.025, LOOK.steel, 'matte', 5));
@@ -191,14 +195,14 @@ export function buildSquare(): THREE.Group {
     things.add(put(f, x, 0, z, 0, turn));
   };
   for (let z = -h + 1; z <= h - 0.9; z += 2) for (const s of [-1, 1]) fence(s * w, z, Math.PI / 2);
-  for (const s of [-1, 1]) for (const x of [-13.5, 0, 13.5]) {
+  for (const s of [-1, 1]) for (const x of alleys) {
     fence(x, s * (h + 0.3), 0);
     // Kosze i skrzynki w zaułku, a nad nim kładka z dachu na dach.
     things.add(put(tube(0.4, 0.36, 1, '#5f7a5a', 'matte', 10), x - 0.4, 0.5, s * (h + 1.6)), put(box(0.7, 0.6, 0.6, LOOK.wood), x + 0.4, 0.3, s * (h + 2.2)));
   }
-  HOUSES.forEach((one, i) => things.add(house(one, i)));
+  houses.forEach((_, i) => things.add(house(street, i)));
   for (const side of [-1, 1] as const) {
-    const row = HOUSES.filter((one) => one.side === side);
+    const row = houses.filter((one) => one.side === side);
     row.slice(1).forEach((b, i) => {
       const a = row[i]!;
       const [x0, x1] = [a.x + a.half - 0.5, b.x - b.half + 0.5];
@@ -210,10 +214,10 @@ export function buildSquare(): THREE.Group {
   }
   root.add(bake(things));
 
-  root.add(put(boardOf(2.9, 0.6, '#b23a5c', LOOK.white, SIGNS.bakery), BAKERY.x, 2.98, BAKERY.y + counter(BAKERY) * 0.44, 0, 0));
-  root.add(put(boardOf(2.2, 0.6, '#24447e', LOOK.white, SIGNS.kiosk), KIOSK.x, 2.98, KIOSK.y + counter(KIOSK) * 0.44, 0, Math.PI));
-  root.add(put(boardOf(1.7, 0.5, LOOK.white, LOOK.red, SIGNS.grill), GRILL.x, 0.62, GRILL.y + counter(GRILL) * 0.47, 0, Math.PI));
-  HOUSES.forEach((one, i) => root.add(put(boardOf(2.5, 0.5, PLASTER[i]![1], '#3b2a24', SIGNS.shops[i]!), one.x + (i % 2 ? 3.25 : -3.25), 3, one.side * (SQUARE.h - 0.2), 0, one.side > 0 ? Math.PI : 0)));
+  root.add(put(boardOf(2.9, 0.6, '#b23a5c', LOOK.white, SIGNS.bakery), bakery.x, 2.98, bakery.y + counter(bakery) * 0.44, 0, 0));
+  root.add(put(boardOf(2.2, 0.6, '#24447e', LOOK.white, SIGNS.kiosk), press.x, 2.98, press.y + counter(press) * 0.44, 0, Math.PI));
+  root.add(put(boardOf(1.7, 0.5, LOOK.white, LOOK.red, SIGNS.grill), street.grill.x, 0.62, street.grill.y + counter(street.grill) * 0.47, 0, Math.PI));
+  houses.forEach((one, i) => root.add(put(boardOf(2.5, 0.5, PLASTER[i % PLASTER.length]![1], '#3b2a24', SIGNS.shops[i]!), one.x + (i % 2 ? 3.25 : -3.25), 3, one.side * (SQUARE.h - 0.2), 0, one.side > 0 ? Math.PI : 0)));
   for (const turn of [0, Math.PI]) root.add(put(boardOf(1.9, 0.72, LOOK.dark, LOOK.gold, ...SIGNS.monument), 0, 0.74, Math.cos(turn) * 1.42, 0, turn));
   return root;
 }

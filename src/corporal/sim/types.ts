@@ -76,6 +76,8 @@ export type CorporalState = {
   phaseEndsAt: number;
   /** Która to noc, od zera. */
   night: number;
+  /** Szerokość placu. */
+  h: number;
   covers: Cover[];
   puddles: Puddle[];
   buckets: Bucket[];

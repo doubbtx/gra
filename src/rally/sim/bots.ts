@@ -291,7 +291,7 @@ function gunner(mind: BotMind, state: RallyState, me: Racer, track: Track): Inpu
   };
   const fits = (r: Racer) => {
     const far = farOf(meet(r));
-    return far < mortar.reach && far > mortar.near;
+    return far < track.reach && far > mortar.near;
   };
   const road = roadOf(state);
   const alive = state.racers.filter((r) => inRace(r) && state.tick >= r.mercyUntil).sort((a, b) => road[a.id]! - road[b.id]!);

@@ -15,7 +15,8 @@ export const RULES = {
   restTicks: 210,
   /** Punkt za każde `damage` obrażeń, a oprócz tego za dobicie, odwet na tym, kto ostatnio rozbił Ciebie, oderwaną część, dotrwanie do końca i trafienie z dźwigu. */
   points: { damage: 190, wreck: 2, revenge: 1, part: 1, alive: 3, junk: 1 },
-  yard: { half: 34, squeezed: 14, squeezeTicks: 1500 },
+  /** Ile trwa zjeżdżanie się ścian. Jak duży jest plac, mówi `half` w `data/yards.ts`. */
+  yard: { squeezeTicks: 1500 },
   /** Auto to dwa koła na osi: odległość od środka i promień. */
   car: { long: 1.05, r: 1.15, nose: 2.3 },
   energy: { full: 100, regen: 0.32 },

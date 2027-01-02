@@ -8,8 +8,6 @@ export const RULES = {
   countdownTicks: s(3),
   /** Tyle jest na wybranie miejsca i roli. Za pierwszym razem trzeba jeszcze przeczytać, co jest co. */
   planTicks: [s(20), s(14)],
-  /** Najdłużej tyle trwa spacer. Zwykle minister dochodzi wcześniej. */
-  playTicks: s(80),
   tallyTicks: s(5.5),
   /** Atak nie może zacząć bliżej ministra niż tyle metrów. */
   startGap: 9,
@@ -120,5 +118,7 @@ export const RULES = {
 /** Ile trwa planowanie w tej rundzie. */
 export const planOf = (round: number): number => RULES.planTicks[round ? 1 : 0]!;
 
-/** Ilu osób jest w tłumie. */
-export const CROWD = 60;
+/** Od tylu osób ulica jest dłuższa i chodzi po niej więcej ludzi. */
+export const MANY = 9;
+/** Od tego numeru liczą się gracze, a niżej są przechodnie. Ilu ich jest na danej ulicy, mówi `Street.people`. */
+export const CROWD = 80;

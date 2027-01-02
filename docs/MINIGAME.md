@@ -22,6 +22,8 @@ Najłatwiej wzorować się na Desancie (`src/airdrop/`). Menu, pauzę, wyniki i 
 12. `test/<nazwa>.test.ts`, a do tego spis w `test/net.test.ts` i `test/wardrobe.test.ts`. Zakupy sprawdzą się same w `test/kits-*.test.ts`. Dopisz też minigrę do `FITS` w `src/campaign/data/twists.ts`: które utrudnienia dziwnej rundy do niej pasują. Jeśli gracz chodzi albo skręca w nowy sposób, dopisz klawisze do `LEGS` w `src/net/twists.ts`.
 
 Zasady muszą działać od 3 do 16 graczy, a wygląd ma być najlepszy przy 5–8. Miejsca startu, tabliczki i szeregi sprawdź pod `/<nazwa>/?players=16`.
+
+**Powyżej ośmiu osób mapa ma być większa** (autor: „potrzebujemy większych map minigier na 16 osób”). Próg to 9, a stan pamięta tylko numer mapy, przy czym większe mają numery po zwykłych. Dobrą wielkość daje pomiar: w 16 osób na jedną ma wypadać mniej więcej tyle samo miejsca, trafień i zderzeń co w 8. Partia w 8 osób ma wyjść identycznie jak przed zmianą.
 13. `src/<nazwa>/CLAUDE.md` z opisem budowy, pomiarem i tym, co mówi autor. Do tego wiersz w tabeli w głównym `CLAUDE.md` i stan w `TODO.md`.
 14. `src/ui/xbox-layout.ts`: przypisania na pada.
 15. Dodaj arkusz wyników do odpowiedniego pliku w `src/results/`. Sprawdź go poleceniem `node --test test/results.test.ts`.

@@ -2,9 +2,9 @@ import { GENERALS } from '../../data/generals.ts';
 import { plain } from '../../ui/plain.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
 import { nameOf, TEXTS } from '../data/texts.ts';
-import { KINDS, PLACES } from '../data/things.ts';
+import { KINDS } from '../data/things.ts';
 import { exitBy, isHidden, isOut, modelAt, palAt, roomOf, roundsOf, seekersOf, seeks as seeksNow } from '../sim/junk.ts';
-import { dist, placeOf, stashOf } from '../sim/stash.ts';
+import { countsOf, dist, placeOf, roomOfStash, stashOf } from '../sim/stash.ts';
 import type { JunkState } from '../sim/types.ts';
 import type { World } from './world.ts';
 
@@ -133,7 +133,7 @@ export class Hud {
     if (!on || key === this.listed) return;
     this.listed = key;
     const { things } = stashOf(state.stash);
-    const { counts } = PLACES[placeOf(state.stash)]!;
+    const counts = countsOf(state.stash);
     list.querySelector('ul')!.innerHTML = KINDS.flatMap((k, kind) => {
       if (!counts[kind]![1]) return [];
       const left = things.filter((t, i) => t.kind === kind && !state.gone.includes(i)).length;
@@ -164,8 +164,8 @@ export class Hud {
   private ways(state: JunkState, human: number, world: World): string {
     const me = state.players[human]!;
     const { innerWidth: w, innerHeight: h } = window;
-    const near = exitBy(me.x, me.y).exit;
-    return RULES.exits.map((e, i) => {
+    const near = exitBy(state, me.x, me.y).exit;
+    return roomOfStash(state.stash).exits.map((e, i) => {
       const spot = world.spot(e.x, e.y, 2.35);
       const inside = spot && spot.x > EDGE && spot.x < w - EDGE;
       if (!inside && i !== near) return '';

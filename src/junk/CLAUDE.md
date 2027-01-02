@@ -2,7 +2,7 @@
 
 Schowani udają graty i wynoszą oknem spirytus, konserwy i kiełbasę generała, a dwie osoby pilnują ze śrutówkami. Wszystko jest w metrach: drzwi są po lewej (`x` ujemne), a `y` rośnie w stronę kamery.
 
-**Duża grupa:** pilnuje co czwarta osoba, najmniej dwie (`RULES.seekers(players)`), więc rund jest zawsze tyle samo.
+**Duża grupa:** pilnuje co czwarta osoba, najmniej dwie (`RULES.seekers(players)`), więc rund jest zawsze tyle samo. Powyżej ośmiu osób sala jest większa (`HALLS`), ma czwarte okno i więcej gratów. Która to sala, mówi sam numer układu (`stash`, `roomOfStash`).
 
 ## Budowa
 

@@ -6,7 +6,7 @@ import { clockOf } from '../../ui/panel.ts';
 import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { PLANES } from '../sim/online.ts';
-import { placesOf } from '../sim/planes.ts';
+import { placesOf, skyOf } from '../sim/planes.ts';
 import type { Input, PlanesState } from '../sim/types.ts';
 import { Controls } from './controls.ts';
 import { Hud } from './hud.ts';
@@ -44,7 +44,7 @@ export const openPlanes: OpenMinigame = (stage) =>
             plane = me.plane;
             controls.face(me.fx, me.fy, me.fz);
           }
-          return controls.read(me, me.x * me.x + me.y * me.y > RULES.field.radius ** 2);
+          return controls.read(me, me.x * me.x + me.y * me.y > skyOf(state).radius ** 2);
         },
         clock: (state) => (state.phase === 'play' ? { left: state.phaseEndsAt - state.tick, whole: RULES.playTicks, last: true } : null),
         onTick(events, _state, human, cast, now) {

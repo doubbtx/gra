@@ -1,6 +1,6 @@
 import type { Vec } from '../../sim/types.ts';
 import { CROWD, RULES } from '../data/rules.ts';
-import { COVER, HOUSES, roofAt, SILL, SQUARE, WINDOWS, windowSpot, ROOF } from '../data/square.ts';
+import { ROOF, roofAt, SILL, SQUARE, streetOf, windowSpot } from '../data/square.ts';
 import { isDown, ministerAt, type Person } from './crowd.ts';
 import type { Player, Point, Target, VipState } from './types.ts';
 
@@ -12,9 +12,9 @@ export const isOnStreet = (state: Pick<VipState, 'tick'>, p: Player): boolean =>
 export const isExposed = (state: Pick<VipState, 'tick'>, p: Player): boolean => p.window >= 0 && !isJailed(state, p) && p.stairsAt < 0 && (p.scopeAt >= 0 || state.tick < p.seenUntil);
 
 /** Na jakiej wysokości stoją nogi. */
-export const heightOf = (p: Player): number => (p.window >= 0 ? WINDOWS[p.window]!.z : p.roof ? roofAt(p.y < 0 ? -1 : 1, p.x) : 0);
+export const heightOf = (state: Pick<VipState, 'routes'>, p: Player): number => (p.window >= 0 ? streetOf(state).windows[p.window]!.z : p.roof ? roofAt(streetOf(state), p.y < 0 ? -1 : 1, p.x) : 0);
 /** Skąd patrzy i skąd leci kula. */
-export const eyeOf = (p: Player): Point => ({ x: p.x, y: p.window >= 0 ? (p.y < 0 ? -1 : 1) * (SQUARE.h - SILL.out) : p.y, z: heightOf(p) + (p.window >= 0 ? SILL.eye : p.roof ? ROOF.eye : 1.4) });
+export const eyeOf = (state: Pick<VipState, 'routes'>, p: Player): Point => ({ x: p.x, y: p.window >= 0 ? (p.y < 0 ? -1 : 1) * (SQUARE.h - SILL.out) : p.y, z: heightOf(state, p) + (p.window >= 0 ? SILL.eye : p.roof ? ROOF.eye : 1.4) });
 
 const hitAgo = (state: Pick<VipState, 'tick' | 'minister'>): number => (state.minister.hitAt < 0 ? Infinity : state.tick - state.minister.hitAt);
 /** Właśnie zamieniają ministra na sobowtóra i nic mu nie można zrobić. */
@@ -30,14 +30,14 @@ type Body = { x: number; y: number; r: number; low: number; high: number; target
 /** Wszystko, co może zatrzymać kulę, oprócz ziemi i ścian. */
 function bodies(state: VipState, shooter: number, people: readonly Person[], skip: number): Body[] {
   const at = ministerAt(state);
-  const list: Body[] = COVER.map((c) => ({ x: c.x, y: c.y, r: c.r, low: 0, high: c.tall ?? 2, target: 'wall', who: -1 }));
+  const list: Body[] = streetOf(state).cover.map((c) => ({ x: c.x, y: c.y, r: c.r, low: 0, high: c.tall ?? 2, target: 'wall', who: -1 }));
   if (!isSwapped(state) && !isPushed(state)) {
     list.push({ x: at.x, y: at.y, r: RULES.minister.body, low: 0, high: RULES.minister.tall, target: 'minister', who: -1 });
   }
   people.forEach((p, who) => list.push({ x: p.x, y: p.y, r: 0.34, low: 0, high: state.bystanders.some((b) => b.who === who && isDown(b, state.tick)) ? 0.5 : 1.75, target: 'person', who }));
   state.players.forEach((p, i) => {
     if (i === shooter || i === skip || isJailed(state, p) || isOnStairs(p) || (p.window >= 0 && !isExposed(state, p))) return;
-    const z = heightOf(p);
+    const z = heightOf(state, p);
     const lying = p.downAt >= 0 && state.tick < p.stuckUntil;
     if (p.window >= 0) list.push({ x: p.x, y: p.y, r: 0.46, low: z + SILL.low, high: z + SILL.high, target: 'person', who: CROWD + i });
     else list.push({ x: p.x, y: p.y, r: !lying && shields(p, at) ? RULES.shield.wide : 0.42, low: z, high: z + (lying ? 0.5 : 1.85), target: 'person', who: CROWD + i });
@@ -60,8 +60,9 @@ export function trace(state: VipState, shooter: number, from: Point, to: Point, 
   if (face > 0.6 && face < best.far) {
     const [x, z] = [from.x + dx * face, from.z + dz * face];
     const side = dy > 0 ? 1 : -1;
-    const house = HOUSES.find((h) => h.side === side && Math.abs(x - h.x) < h.half);
-    const open = WINDOWS.some((w, i) => windowSpot(i).side === side && Math.abs(x - w.x) < 0.75 && z > w.z + 0.5 && z < w.z + 2.3);
+    const street = streetOf(state);
+    const house = street.houses.find((h) => h.side === side && Math.abs(x - h.x) < h.half);
+    const open = street.windows.some((w, i) => windowSpot(street, i).side === side && Math.abs(x - w.x) < 0.75 && z > w.z + 0.5 && z < w.z + 2.3);
     if (house && z < house.roof && !open) best = { target: 'wall', who: -1, at: from, far: face };
   }
   for (const b of bodies(state, shooter, people, skip)) {
@@ -94,4 +95,4 @@ export const spreadOf = (p: Player, steady: number): number => {
 };
 
 /** Czyją kamienicę widać z bramy, przy której stoi, albo -1. */
-export const gateAt = (p: Vec): number => HOUSES.findIndex((h) => Math.abs(p.x - h.x) < RULES.gate.reach && p.y * h.side > SQUARE.h - RULES.gate.reach);
+export const gateAt = (state: Pick<VipState, 'routes'>, p: Vec): number => streetOf(state).houses.findIndex((h) => Math.abs(p.x - h.x) < RULES.gate.reach && p.y * h.side > SQUARE.h - RULES.gate.reach);

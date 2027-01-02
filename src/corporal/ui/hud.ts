@@ -4,7 +4,7 @@ import { RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
 import { isFrozen, isJailed } from '../sim/corporal.ts';
 import type { CorporalState } from '../sim/types.ts';
-import { isLit } from '../sim/yard.ts';
+import { guardSpot, isLit } from '../sim/yard.ts';
 import type { World } from './world.ts';
 
 const CRATE = '<svg viewBox="0 0 24 24"><path d="M3 11h18v10H3zM6 3h2v3l1 2v2H5V8l1-2zM11 3h2v3l1 2v2h-4V8l1-2zM16 3h2v3l1 2v2h-4V8l1-2z" fill="currentColor"/></svg>';
@@ -44,7 +44,7 @@ export class Hud {
     const me = state.players[human]!;
     const { mode } = state.guard;
     const danger = state.phase === 'play' && (mode === 'turn' || mode === 'look') && !isJailed(state, me) && me.x > RULES.home;
-    const lit = isLit(state.covers, me.x, me.y);
+    const lit = isLit(state, me.x, me.y);
     this.find('.alarm').className = `alarm${mode === 'look' && state.phase === 'play' ? ' on' : ''}`;
     this.find('.tags').innerHTML = state.players.map((p, id) => {
       const mine = id === human;
@@ -60,7 +60,8 @@ export class Hud {
     const shown = state.phase !== 'play' ? '' : mode === 'turn' ? '?' : mode === 'look' ? '!' : '';
     if (sign.textContent !== shown) sign.textContent = shown;
     sign.className = `sign${mode === 'look' ? ' look' : ''}`;
-    const over = world.spot(RULES.guard.x, RULES.guard.y, 3.2);
+    const guard = guardSpot(state.h);
+    const over = world.spot(guard.x, guard.y, 3.2);
     sign.style.transform = `translate(${over.x.toFixed(1)}px,${over.y.toFixed(1)}px) translate(-50%,-100%)`;
 
     this.find('.gear').hidden = state.phase !== 'play';

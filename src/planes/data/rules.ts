@@ -16,14 +16,11 @@ export const RULES = {
   readyTicks: 240,
   playTicks: 6000,
   field: {
-    /** Za tym promieniem wiatr zawraca do środka, a za drugim robi to na siłę. */
-    radius: 440,
-    hard: 500,
     ceiling: 330,
     /** Niżej jest już ziemia. */
     ground: 7,
   },
-  start: { radius: 330, height: 130, step: 9 },
+  start: { height: 130, step: 9 },
   flight: {
     /** Prędkość bez gazu, na pełnym gazie i z przykręconym. */
     cruise: 1.45,
@@ -91,19 +88,37 @@ export const RULES = {
 } as const;
 
 type Spot = { x: number; y: number; z: number };
-/** `x` to wschód, `y` północ, a `z` wysokość. */
-export const CLOUDS: readonly Spot[] = [
-  { x: 140, y: 120, z: 150 },
-  { x: -195, y: -120, z: 190 },
-  { x: 30, y: -210, z: 235 },
-];
-/** Balony zaporowe na linach. */
-export const BALLOONS: readonly Spot[] = [
-  { x: 165, y: -60, z: 170 },
-  { x: -140, y: 100, z: 150 },
-  { x: 60, y: 165, z: 120 },
-];
-export const KITCHEN: Spot = { x: -60, y: -40, z: 120 };
+/** Niebo nad lotniskiem. `x` to wschód, `y` północ, a `z` wysokość. */
+export type Sky = {
+  /** Za promieniem `radius` wiatr zawraca do środka, a za `hard` robi to na siłę. `start` to promień, na którym pojawiają się samoloty. */
+  radius: number;
+  hard: number;
+  start: number;
+  clouds: readonly Spot[];
+  /** Balony zaporowe na linach. */
+  balloons: readonly Spot[];
+  /** Balony kuchni polowej, z których bierze się mąkę. */
+  kitchens: readonly Spot[];
+};
+const SMALL: Sky = {
+  radius: 440,
+  hard: 500,
+  start: 330,
+  clouds: [{ x: 140, y: 120, z: 150 }, { x: -195, y: -120, z: 190 }, { x: 30, y: -210, z: 235 }],
+  balloons: [{ x: 165, y: -60, z: 170 }, { x: -140, y: 100, z: 150 }, { x: 60, y: 165, z: 120 }],
+  kitchens: [{ x: -60, y: -40, z: 120 }],
+};
+/** Od tylu osób lata się na większym niebie. */
+export const CROWD = 9;
+const BIG: Sky = {
+  radius: 590,
+  hard: 655,
+  start: 460,
+  clouds: [...SMALL.clouds, { x: -270, y: 170, z: 145 }, { x: 280, y: -150, z: 205 }, { x: -20, y: 320, z: 250 }],
+  balloons: [...SMALL.balloons, { x: -330, y: -60, z: 130 }, { x: 180, y: -310, z: 160 }, { x: 310, y: 150, z: 140 }],
+  kitchens: [...SMALL.kitchens, { x: 170, y: 290, z: 130 }, { x: -160, y: -290, z: 110 }],
+};
+export const skyFor = (players: number): Sky => (players >= CROWD ? BIG : SMALL);
 
 /**
  * Gdzie na samolocie jest która część: środek i połowa rozmiaru, w układzie samolotu (w prawo, w górę, do tyłu).

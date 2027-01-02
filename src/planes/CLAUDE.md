@@ -6,6 +6,8 @@ Trafienie liczy `localOf` w układzie samolotu, więc odpada to, w co się napra
 
 Za brzegiem (`field`) wiatr zawraca i niesie do środka także tego, kto nie umie już skręcić. Kamera patrzy tam, gdzie mysz, a nie tam, gdzie dziób. Po zmianie zasad patrz na wiersz „życie samolotu”: środek ma być koło 25 sekund, a sprawdź też `--first tame` i `greedy`.
 
+**Duża grupa:** powyżej ośmiu osób niebo jest o jedną trzecią szersze, z sześcioma chmurami, sześcioma balonami i trzema kuchniami (`skyFor`, `skyOf`).
+
 ## Co mówi autor
 
 - Druga wersja, z 28 grudnia. Pierwsza „odstawała”, a jej napisy nie pasowały do reszty.

@@ -59,7 +59,8 @@ const wider = (hall: Hall, by: number): Hall => {
   };
 };
 
-/** Od tylu graczy bije się w większej sali. */
+/** Od tylu graczy bije się w większej sali, a od tylu w jeszcze większej. */
 export const CROWD = 9;
-/** Stan pamięta numer z tej listy. Druga połowa to te same sale dla dużej grupy. */
-export const HALLS: readonly Hall[] = [BALLROOM, ROOF, wider(BALLROOM, 1.3), wider(ROOF, 1.3)];
+export const PACKED = 13;
+/** Stan pamięta numer z tej listy. Dalsze pary to te same dwie sale dla dużej i dla bardzo dużej grupy. */
+export const HALLS: readonly Hall[] = [BALLROOM, ROOF, wider(BALLROOM, 1.3), wider(ROOF, 1.3), wider(BALLROOM, 1.45), wider(ROOF, 1.5)];

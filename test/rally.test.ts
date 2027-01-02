@@ -6,7 +6,7 @@ import { Referee } from '../src/net/round.ts';
 import { pack } from '../src/net/rules.ts';
 import { BOT_SKILLS } from '../src/rally/data/bots.ts';
 import { RULES } from '../src/rally/data/rules.ts';
-import { COURSES } from '../src/rally/data/track.ts';
+import { ALL, COURSES } from '../src/rally/data/track.ts';
 import { VEHICLES, type VehicleKey } from '../src/rally/data/vehicles.ts';
 import { COMMON_FIT, OWN_FIT } from '../src/rally/data/voices.ts';
 import { botInput, createBot } from '../src/rally/sim/bots.ts';
@@ -88,7 +88,7 @@ test('ten sam wyścig daje ten sam wynik, także po skopiowaniu stanu w środku'
   assert.deepEqual([...placesOf(plain)].sort(), [1, 2, 3, 4, 5, 6]);
 });
 
-test('każda trasa się zamyka i nigdzie się ze sobą nie styka', () => COURSES.forEach((_, course) => {
+test('każda trasa się zamyka i nigdzie się ze sobą nie styka', () => ALL.forEach((_, course) => {
   const { marks, half, verge, end, step: gap } = trackOf(course);
   marks.forEach((a, i) => {
     // Trasa bez okrążeń kończy się tam, gdzie lista punktów wraca do początku drogi.
@@ -571,15 +571,15 @@ test('gdy wszyscy dojechali albo się rozbili, wyścig się kończy', () => {
   assert.equal(state.phase, 'over');
 });
 
-test('stanowiska dział stoją za wałem, a z któregoś sięga się do każdego miejsca trasy', () => COURSES.forEach((_, course) => {
-  const { posts, marks, half, verge, goal, end, step: gap } = trackOf(course);
+test('stanowiska dział stoją za wałem, a z któregoś sięga się do każdego miejsca trasy', () => ALL.forEach((_, course) => {
+  const { posts, reach, marks, half, verge, goal, end, step: gap } = trackOf(course);
   for (const p of posts) assert.ok(marks.every((m) => Math.hypot(m.x - p.x, m.y - p.y) > half + verge + 4), `trasa ${course}: ${p.x},${p.y}`);
   // Za metą nikt już do nikogo nie strzela.
   const used = marks.filter((_, i) => !end || i * gap <= goal || i * gap >= end);
-  for (const m of used) assert.ok(posts.some((p) => Math.hypot(m.x - p.x, m.y - p.y) < RULES.mortar.reach - 5), `trasa ${course}: ${m.x},${m.y}`);
+  for (const m of used) assert.ok(posts.some((p) => Math.hypot(m.x - p.x, m.y - p.y) < reach - 5), `trasa ${course}: ${m.x},${m.y}`);
 }));
 
-test('na każdej trasie jest skąd spaść, a naprawa, start i wyrwy są tam, gdzie mają sens', () => COURSES.forEach((course, i) => {
+test('na każdej trasie jest skąd spaść, a naprawa, start i wyrwy są tam, gdzie mają sens', () => ALL.forEach((course, i) => {
   const track = trackOf(i);
   const at = (meters: number) => Math.round((((meters % track.length) + track.length) % track.length) / track.step) % track.marks.length;
   assert.ok(track.marks.some((m) => m.left || m.right), `trasa ${i} ma wszędzie wał`);
@@ -631,7 +631,7 @@ test('po drugiej stronie tego samego miejsca wał dalej trzyma', () => {
 });
 
 test('wyrwę przeskakuje się z rozpędu, a kto jedzie za wolno, ten wpada i wraca już za nią', () => {
-  for (const course of [2, 3]) {
+  for (const course of [2, 3, 7, 8]) {
     const [gap] = trackOf(course).gaps;
     for (const key of ['jeep', 'tank', 'bike'] as const) {
       const fast = placed(course, gap!.from - 6, 0, 18, key);
@@ -648,7 +648,7 @@ test('wyrwę przeskakuje się z rozpędu, a kto jedzie za wolno, ten wpada i wra
 const DESCENT = COURSES.findIndex((c) => c.leap);
 const isOver = (state: RallyState): boolean => state.phase === 'over';
 
-test('góry są tylko tam, gdzie mają być, a droga nigdzie nie staje dęba', () => COURSES.forEach((course, i) => {
+test('góry są tylko tam, gdzie mają być, a droga nigdzie nie staje dęba', () => ALL.forEach((course, i) => {
   const { marks, end, step: gap, goal } = trackOf(i);
   if (!course.hills) return assert.ok(marks.every((m) => m.high === 0 && m.slope === 0), `trasa ${i} miała być płaska`);
   // Za progiem skoczni jest już stromy zeskok.
@@ -769,8 +769,14 @@ test('boty dojeżdżają na każdej trasie i na każdej czasem z niej wypadają'
 });
 
 test('trasa zależy od ziarna i z czasem trafia się każda', () => {
-  const seen = new Set(Array.from({ length: 60 }, (_, seed) => RALLY.create(4, seed).course));
-  assert.deepEqual([...seen].sort(), COURSES.map((_, i) => i));
+  const seen = (players: number) => [...new Set(Array.from({ length: 60 }, (_, seed) => RALLY.create(players, seed).course))].sort();
+  assert.deepEqual(seen(4), COURSES.map((_, i) => i));
+  // Powyżej ośmiu osób są te same trasy, tylko większe, i nikt na starcie nie stoi na nikim.
+  assert.deepEqual(seen(9), COURSES.map((_, i) => i + COURSES.length));
+  for (let seed = 0; seed < 12; seed++) {
+    const { racers, course } = RALLY.create(16, seed);
+    racers.forEach((r, i) => assert.ok(Math.abs(r.side) < trackOf(course).half - 1 && racers.slice(i + 1).every((o) => Math.hypot(o.x - r.x, o.y - r.y) > 3.5), `ziarno ${seed}`));
+  }
   assert.equal(RALLY.create(4, 7).course, RALLY.create(4, 7).course);
 });
 

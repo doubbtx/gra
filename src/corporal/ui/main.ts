@@ -42,7 +42,7 @@ export const openCorporal: OpenMinigame = (stage) =>
           for (const e of events) {
             if (e.type === 'start') panel.announce(TEXTS.go, true);
             if (e.type === 'rest') panel.announce(TEXTS.second);
-            if (e.type === 'feint') hud().pop(TEXTS.feint, RULES.guard.x, RULES.guard.y, '', now);
+            if (e.type === 'feint') hud().pop(TEXTS.feint, RULES.guard.x, state.h / 2, '', now);
             if (e.type === 'clang') hud().pop(TEXTS.clang, state.buckets[e.bucket]!.x, state.buckets[e.bucket]!.y, 'red', now);
             if (e.type === 'deliver') hud().pop(`+${e.count * crateWorth(state)}`, RULES.home, state.players[e.player]!.y, e.player === human ? 'gold' : '', now);
             if (e.type === 'shove' && e.whom === human) panel.tell(TEXTS.shoved(name(e.player)));

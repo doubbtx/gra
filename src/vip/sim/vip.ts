@@ -2,8 +2,8 @@ import { nextRandom } from '../../sim/rng.ts';
 import type { Vec } from '../../sim/types.ts';
 import { LOOKS, TRAITS } from '../data/look.ts';
 import { CROWD, planOf, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
-import { HOUSES, POSTS, ROOF, SILL, SQUARE, WINDOWS, windowSpot } from '../data/square.ts';
-import { along, dist, falseRouteOf, isDown, isFree, ministerAt, peopleAt, ROUTE_COUNT, routeOf, type Person } from './crowd.ts';
+import { firstRoute, ROOF, ROUTE_COUNT, SILL, SQUARE, streetOf, windowSpot } from '../data/square.ts';
+import { along, dist, falseRouteOf, isDown, isFree, ministerAt, peopleAt, routeOf, type Person } from './crowd.ts';
 import { eyeOf, gateAt, heightOf, isExposed, isJailed, isOnStairs, isOnStreet, isPushed, isSwapped, spreadOf, steadyOf, trace } from './shots.ts';
 import type { Box, Bystander, Input, Player, Point, Role, VipState } from './types.ts';
 
@@ -40,7 +40,7 @@ export function createVip(players: number, seed: number): VipState {
   };
   // Pierwsze liczby z sąsiednich ziaren są do siebie podobne.
   for (let i = 0; i < 4; i++) nextRandom(state);
-  state.routes = shuffled(state, Array.from({ length: ROUTE_COUNT }, (_, i) => i)).slice(0, RULES.rounds);
+  state.routes = shuffled(state, Array.from({ length: ROUTE_COUNT }, (_, i) => i + firstRoute(players))).slice(0, RULES.rounds);
   setUp(state);
   return state;
 }
@@ -70,9 +70,9 @@ export function guardsIn(players: number, seed: number, round: number): boolean[
 
 const free = (state: VipState, ok: (x: number, y: number) => boolean): Vec => {
   for (let i = 0; i < 60; i++) {
-    const x = (nextRandom(state) * 2 - 1) * (SQUARE.w - 1);
+    const x = (nextRandom(state) * 2 - 1) * (streetOf(state).w - 1);
     const y = (nextRandom(state) * 2 - 1) * (SQUARE.h - 1);
-    if (isFree(x, y) && ok(x, y)) return { x, y };
+    if (isFree(streetOf(state), x, y) && ok(x, y)) return { x, y };
   }
   return { x: 0, y: -8 };
 };
@@ -80,7 +80,7 @@ const free = (state: VipState, ok: (x: number, y: number) => boolean): Vec => {
 /** Czy w tym miejscu wolno zacząć rundę. */
 export function canStart(state: VipState, player: Player, x: number, y: number): boolean {
   const start = along(routeOf(state), 0);
-  return isFree(x, y) && (player.guard || dist(x, y, start.x, start.y) >= RULES.startGap);
+  return isFree(streetOf(state), x, y) && (player.guard || dist(x, y, start.x, start.y) >= RULES.startGap);
 }
 
 const isTaken = (state: VipState, window: number, by: Player): boolean => state.players.some((p) => p !== by && p.window === window && p.stairsAt < 0 && !isJailed(state, p));
@@ -112,7 +112,7 @@ function setUp(state: VipState): void {
       const near = along(road, road.length * (0.18 + 0.72 * nextRandom(state)));
       const side = (nextRandom(state) < 0.5 ? -1 : 1) * (0.9 + 2.2 * nextRandom(state));
       const [x, y] = [near.x - near.dirY * side, near.y + near.dirX * side];
-      if (!isFree(x, y, 0.5) || state.boxes.some((b) => dist(b.x, b.y, x, y) < 2.2)) continue;
+      if (!isFree(streetOf(state), x, y, 0.5) || state.boxes.some((b) => dist(b.x, b.y, x, y) < 2.2)) continue;
       state.boxes.push({ id: state.nextBox++, by: -1, x, y, firedAt: -1 });
       break;
     }
@@ -194,7 +194,7 @@ function next(state: VipState): void {
     go(state, 'plan', planOf(0));
     events.push({ type: 'go' }, { type: 'plan', round: state.round });
   } else if (state.phase === 'plan') {
-    go(state, 'play', RULES.playTicks);
+    go(state, 'play', streetOf(state).playTicks);
     hand(state);
     for (const p of state.players) Object.assign(p, { stuckUntil: state.tick + p.sick * RULES.soupTicks, clueAt: state.tick + RULES.clue.firstTicks, readyAt: p.window >= 0 ? state.tick + RULES.rifle.firstTicks : 0 });
     events.push({ type: 'arrive' });
@@ -227,11 +227,11 @@ function plan(state: VipState, inputs: readonly Input[]): void {
     if (!pick) return;
     if ((input.act && !p.held) || (input.trick && !p.tricked)) state.events.push({ type: 'placed', player: i });
     state.boxes = state.boxes.filter((b) => b.by !== i);
-    Object.assign(p, { ...pick, placed: true, box: pick.role === 'bomb', house: pick.window >= 0 ? WINDOWS[pick.window]!.house : -1 });
+    Object.assign(p, { ...pick, placed: true, box: pick.role === 'bomb', house: pick.window >= 0 ? streetOf(state).windows[pick.window]!.house : -1 });
     if (pick.role !== 'bomb') return;
     state.boxes.push({ id: state.nextBox++, by: i, x: pick.x, y: pick.y, firedAt: -1 });
     // Sam staje krok dalej, żeby nie deptać po kartonie.
-    for (const [dx, dy] of [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]] as const) if (isFree(pick.x + dx, pick.y + dy)) return void Object.assign(p, { x: pick.x + dx, y: pick.y + dy });
+    for (const [dx, dy] of [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]] as const) if (isFree(streetOf(state), pick.x + dx, pick.y + dy)) return void Object.assign(p, { x: pick.x + dx, y: pick.y + dy });
   });
 }
 
@@ -239,13 +239,13 @@ type Pick = { role: Role; x: number; y: number; window: number; roof: boolean };
 /** Co wybierze gracz, który przed rundą wskaże ten punkt, albo null, gdy tam nie wolno. */
 export function pickAt(state: VipState, p: Player, { x, y, z, act }: Input): Pick | null {
   if (z > 2) {
-    if (p.guard) return hasRoofLeft(state, p) && Math.abs(x) < 26 ? { role: 'roof', x, y: (y < 0 ? -1 : 1) * (SQUARE.h + 1), window: -1, roof: true } : null;
+    if (p.guard) return hasRoofLeft(state, p) && Math.abs(x) < streetOf(state).w - 1 ? { role: 'roof', x, y: (y < 0 ? -1 : 1) * (SQUARE.h + 1), window: -1, roof: true } : null;
     let best = -1;
-    WINDOWS.forEach((w, i) => {
-      const at = windowSpot(i);
+    streetOf(state).windows.forEach((w, i) => {
+      const at = windowSpot(streetOf(state), i);
       if (at.side * y > 0 && Math.abs(w.x - x) < 1.6 && Math.abs(w.z - z) < 1.6 && !isTaken(state, i, p)) best = i;
     });
-    return best < 0 ? null : { role: 'window', x: windowSpot(best).x, y: windowSpot(best).y, window: best, roof: false };
+    return best < 0 ? null : { role: 'window', x: windowSpot(streetOf(state), best).x, y: windowSpot(streetOf(state), best).y, window: best, roof: false };
   }
   if (!canStart(state, p, x, y)) return null;
   return { role: p.guard ? (act ? 'suit' : 'plain') : act ? 'gun' : 'bomb', x, y, window: -1, roof: false };
@@ -301,10 +301,10 @@ function walkMinister(state: VipState): void {
 function comeBack(state: VipState, p: Player, player: number): void {
   if (state.tick !== p.jailUntil) return;
   const m = ministerAt(state);
-  const windows = p.role === 'window' ? shuffled(state, WINDOWS.map((_, i) => i).filter((i) => WINDOWS[i]!.house !== p.house && !isTaken(state, i, p))) : [];
-  const at = windows.length ? windowSpot(windows[0]!) : free(state, (x, y) => dist(x, y, m.x, m.y) > 11 && !state.players.some((o) => o.guard && dist(x, y, o.x, o.y) < 5));
+  const windows = p.role === 'window' ? shuffled(state, streetOf(state).windows.map((_, i) => i).filter((i) => streetOf(state).windows[i]!.house !== p.house && !isTaken(state, i, p))) : [];
+  const at = windows.length ? windowSpot(streetOf(state), windows[0]!) : free(state, (x, y) => dist(x, y, m.x, m.y) > 11 && !state.players.some((o) => o.guard && dist(x, y, o.x, o.y) < 5));
   Object.assign(p, {
-    x: at.x, y: at.y, vx: 0, vy: 0, look: disguise(state), known: 0, clueAt: state.tick + RULES.clue.firstTicks, window: windows[0] ?? -1, house: windows.length ? WINDOWS[windows[0]!]!.house : -1,
+    x: at.x, y: at.y, vx: 0, vy: 0, look: disguise(state), known: 0, clueAt: state.tick + RULES.clue.firstTicks, window: windows[0] ?? -1, house: windows.length ? streetOf(state).windows[windows[0]!]!.house : -1,
     outAt: -1, scopeAt: -1, readyAt: state.tick, box: p.role === 'bomb', handAt: -1, stuckUntil: 0, downAt: -1,
   });
   state.events.push({ type: 'back', player });
@@ -313,7 +313,7 @@ function comeBack(state: VipState, p: Player, player: number): void {
 /** Na schodach: po chwili jest się na górze albo z powrotem na ulicy. Obstawa po drodze wyprasza strzelców z tej kamienicy. */
 function climb(state: VipState, p: Player, player: number): void {
   if (state.tick < p.stairsAt + (p.leaving ? RULES.gate.outTicks : RULES.gate.upTicks)) return;
-  const house = HOUSES[p.house]!;
+  const house = streetOf(state).houses[p.house]!;
   p.stairsAt = -1;
   let up = false;
   if (!p.leaving && p.guard) {
@@ -325,9 +325,9 @@ function climb(state: VipState, p: Player, player: number): void {
       if (up) Object.assign(p, { roof: true, x: house.x, y: house.side * (SQUARE.h + 1) });
     }
   } else if (!p.leaving) {
-    const window = WINDOWS.findIndex((w, i) => w.house === p.house && !isTaken(state, i, p));
+    const window = streetOf(state).windows.findIndex((w, i) => w.house === p.house && !isTaken(state, i, p));
     up = window >= 0;
-    if (up) Object.assign(p, { window, x: windowSpot(window).x, y: windowSpot(window).y });
+    if (up) Object.assign(p, { window, x: windowSpot(streetOf(state), window).x, y: windowSpot(streetOf(state), window).y });
     else state.events.push({ type: 'full', player });
   }
   if (!up) Object.assign(p, { window: -1, roof: false, x: house.x, y: house.side * (SQUARE.h - 0.6), dirX: 0, dirY: -house.side });
@@ -336,7 +336,7 @@ function climb(state: VipState, p: Player, player: number): void {
 }
 
 function enter(state: VipState, p: Player, player: number, house: number, leaving: boolean): void {
-  const { x, side } = HOUSES[house]!;
+  const { x, side } = streetOf(state).houses[house]!;
   Object.assign(p, { stairsAt: state.tick, house, leaving, scopeAt: -1, seenUntil: 0, outAt: -1, checkAt: -1, handAt: -1, lungeAt: -1, vx: 0, vy: 0, x, y: side * (SQUARE.h + 0.4), ...(leaving ? { window: -1, roof: false } : {}) });
   state.events.push({ type: 'stairs', player, house });
 }
@@ -345,7 +345,7 @@ function enter(state: VipState, p: Player, player: number, house: number, leavin
 function aloft(state: VipState, p: Player, player: number, input: Input, people: readonly Person[]): void {
   if (!canAct(state, p)) return void (p.scopeAt = -1);
   if (input.use && !p.used) {
-    const near = p.roof ? HOUSES.reduce((best, h, i) => (h.side * p.y > 0 && (best < 0 || Math.abs(h.x - p.x) < Math.abs(HOUSES[best]!.x - p.x)) ? i : best), -1) : p.house;
+    const near = p.roof ? streetOf(state).houses.reduce((best, h, i) => (h.side * p.y > 0 && (best < 0 || Math.abs(h.x - p.x) < Math.abs(streetOf(state).houses[best]!.x - p.x)) ? i : best), -1) : p.house;
     return enter(state, p, player, near, true);
   }
   // Z lunetą przy oku na dachu stoi się w miejscu, bo inaczej mierzy się od nowa.
@@ -356,7 +356,7 @@ function aloft(state: VipState, p: Player, player: number, input: Input, people:
       state.events.push({ type: 'scope', player });
     }
   } else p.scopeAt = -1;
-  const eye = eyeOf(p);
+  const eye = eyeOf(state, p);
   const far = dist(eye.x, eye.y, input.x, input.y);
   if (far > 0.2) [p.dirX, p.dirY] = [(input.x - eye.x) / far, (input.y - eye.y) / far];
   if (p.scopeAt >= 0 && input.act && !p.held && state.tick >= p.readyAt) {
@@ -370,14 +370,14 @@ function aloft(state: VipState, p: Player, player: number, input: Input, people:
     p.readyAt = state.tick + Math.round(RULES.rifle.reloadTicks[p.roof ? 'roof' : 'window'] * (p.fizz ? RULES.fizz.time : 1));
     p.seenUntil = state.tick + RULES.rifle.exposedTicks;
   } else if (p.window >= 0 && p.scopeAt < 0 && Math.abs(input.moveX) > 0.5) {
-    const other = WINDOWS.findIndex((w, i) => w.house === p.house && (w.x - p.x) * input.moveX > 0.1 && !isTaken(state, i, p));
-    if (other >= 0) Object.assign(p, { window: other, x: windowSpot(other).x, stuckUntil: state.tick + RULES.gate.shiftTicks, seenUntil: 0 });
+    const other = streetOf(state).windows.findIndex((w, i) => w.house === p.house && (w.x - p.x) * input.moveX > 0.1 && !isTaken(state, i, p));
+    if (other >= 0) Object.assign(p, { window: other, x: windowSpot(streetOf(state), other).x, stuckUntil: state.tick + RULES.gate.shiftTicks, seenUntil: 0 });
   }
 }
 
 /** Strzał z karabinu albo z pistoletu i wszystko, co z niego wynika. */
 function fire(state: VipState, p: Player, player: number, to: { x: number; y: number; z: number }, reach: number, people: readonly Person[], rifle: boolean): void {
-  const from = eyeOf(p);
+  const from = eyeOf(state, p);
   const hit = trace(state, player, from, to, reach, people);
   if (p.guard && rifle) scare(state, from, hit.at);
   state.events.push({ type: 'shot', player, from, to: hit.at, target: hit.target, who: hit.who, rifle });
@@ -424,7 +424,7 @@ function scare(state: VipState, from: Point, to: Point): void {
   const long = dx * dx + dy * dy + dz * dz || 1;
   state.players.forEach((o) => {
     if (!isExposed(state, o)) return;
-    const eye = { x: o.x, y: o.y, z: heightOf(o) + SILL.eye };
+    const eye = { x: o.x, y: o.y, z: heightOf(state, o) + SILL.eye };
     const t = Math.max(0, Math.min(1.1, ((eye.x - from.x) * dx + (eye.y - from.y) * dy + (eye.z - from.z) * dz) / long));
     const [ax, ay, az] = [from.x + dx * t - eye.x, from.y + dy * t - eye.y, from.z + dz * t - eye.z];
     if (ax * ax + ay * ay + az * az < RULES.rifle.scare.gap * RULES.rifle.scare.gap) Object.assign(o, { scopeAt: -1, seenUntil: 0, stuckUntil: Math.max(o.stuckUntil, state.tick + RULES.rifle.scare.ticks) });
@@ -513,7 +513,7 @@ function attackActs(state: VipState, p: Player, player: number, input: Input, pe
 /** Karton pod ręką: obstawie każdy, a zamachowcowi tylko własny. `OWN` to miejsce na postawienie swojego, a -1 to nic. */
 export function handTarget(state: VipState, p: Player, player: number): number {
   if (!p.guard && p.role !== 'bomb') return -1;
-  if (!p.guard && p.box) return state.boxes.filter((b) => b.by === player).length < RULES.bomb.most && isFree(p.x + p.dirX * 0.7, p.y + p.dirY * 0.7, 0.3) ? OWN : -1;
+  if (!p.guard && p.box) return state.boxes.filter((b) => b.by === player).length < RULES.bomb.most && isFree(streetOf(state), p.x + p.dirX * 0.7, p.y + p.dirY * 0.7, 0.3) ? OWN : -1;
   let [best, least] = [-1, RULES.bomb.grab as number];
   for (const b of state.boxes) {
     const far = dist(p.x, p.y, b.x, b.y);
@@ -529,7 +529,7 @@ function hands(state: VipState, p: Player, player: number, input: Input): void {
     if (!input.use || p.used) return;
     const on = handTarget(state, p, player);
     if (on !== -1) return void Object.assign(p, { handAt: state.tick, handOn: on });
-    const house = gateAt(p);
+    const house = gateAt(state, p);
     if (house >= 0 && (p.guard || p.role === 'window')) enter(state, p, player, house, false);
     return;
   }
@@ -719,8 +719,8 @@ function move(state: VipState, p: Player, input: Input, people: readonly Person[
     for (const o of state.players) if (o !== p && isOnStreet(state, o)) push(o.x, o.y, 0.7, 0.4);
   }
   if (!isPushed(state) && !isSwapped(state)) push(minister.x, minister.y, RULES.minister.body + RULES.body, 1);
-  for (const post of POSTS) push(post.x, post.y, post.r + RULES.body, 1);
-  p.x = Math.max(-SQUARE.w + RULES.body, Math.min(SQUARE.w - RULES.body, p.x));
+  for (const post of streetOf(state).posts) push(post.x, post.y, post.r + RULES.body, 1);
+  p.x = Math.max(-streetOf(state).w + RULES.body, Math.min(streetOf(state).w - RULES.body, p.x));
   p.y = Math.max(-SQUARE.h + RULES.body, Math.min(SQUARE.h - RULES.body, p.y));
 }
 

@@ -27,8 +27,8 @@ const cache = new Map<string, Garden>();
 
 /** Ogródki na tę partię. Sąsiednie ziarna dają różne, a stan pamięta tylko ziarno. */
 export function gardenOf(seed: number, tanks: number): Garden {
-  // Im więcej czołgów, tym dłuższe ogródki.
-  const columns = tanks > 6 ? 6 : tanks > 4 ? 5 : tanks > 3 ? 4 : 3;
+  // Im więcej czołgów, tym dłuższe ogródki: kolumna działek na czołg.
+  const columns = Math.max(3, Math.min(8, tanks));
   const key = `${seed}:${columns}`;
   let garden = cache.get(key);
   if (!garden) {
@@ -142,8 +142,9 @@ export function flightTo({ solids, width, height }: Garden, x: number, y: number
   return Math.max(0, best);
 }
 
-const queue = new Int32Array(4096);
-const steps = new Int16Array(4096);
+// Pole na całe największe ogródki. Za krótka lista zapętlałaby szukanie.
+const queue = new Int32Array(16384);
+const steps = new Int16Array(16384);
 
 /** Następny punkt drogi do celu, omijającej altanki i drzewa. */
 export function wayTo(garden: Garden, x: number, y: number, goalX: number, goalY: number): Vec {

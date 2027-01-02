@@ -39,6 +39,8 @@ export type Track = {
   pits: readonly (Point & { meters: number; side: number })[];
   /** Stanowiska dział przy torze, po kolei dookoła. */
   posts: readonly Point[];
+  /** Na ile metrów strzelają działa wraków. */
+  reach: number;
 };
 
 /** Rozkaz jednego gracza na jeden tick. Tylko tyle będzie kiedyś szło przez sieć. */

@@ -4,7 +4,7 @@ import {
   REAR, ROCKET, ROOF, RUBBER, SAW, SHEETS, SIDES, SLOTS, SMOKE, SOUP, SPIKES, SPRING, TOOLS, TRACKS, TRACTOR, TYRES, WATER, WEDGE,
 } from '../data/parts.ts';
 import { DRIVE, RULES as R } from '../data/rules.ts';
-import { BARREL, MACHINES, PRESS, BEAM, YARDS } from '../data/yards.ts';
+import { BARREL, MACHINES, nextYard, PRESS, BEAM, YARDS, yardsFor } from '../data/yards.ts';
 import { light, lightAround, pressAt, run } from './machines.ts';
 import { roll, swing } from './contact.ts';
 import type { Cause, Input, Player, ScrapState, Spot } from './types.ts';
@@ -69,12 +69,15 @@ const piles = YARDS.map((yard) => [
   }),
 ]);
 export const pilesOf = (state: ScrapState) => piles[state.yard]!;
+/** Połowa boku całego placu, zanim ruszy prasa. */
+export const wholeOf = (state: { yard: number }): number => YARDS[state.yard]!.half;
 /** Połowa boku placu. W ostatnich sekundach bitwy ściany zjeżdżają się jak prasa. */
 export function halfOf(state: ScrapState): number {
-  if (state.phase !== 'fight' && state.phase !== 'rest') return R.yard.half;
+  const { half, squeezed } = YARDS[state.yard]!;
+  if (state.phase !== 'fight' && state.phase !== 'rest') return half;
   const left = state.phase === 'rest' ? 0 : state.phaseEndsAt - state.tick;
   const k = clamp(1 - left / R.yard.squeezeTicks, 0, 1);
-  return R.yard.half - (R.yard.half - R.yard.squeezed) * k;
+  return half - (half - squeezed) * k;
 }
 /** Sterta, którą prasa już zgarnęła, nikomu nie przeszkadza. */
 export const standing = (pile: { x: number; y: number; r: number }, half: number): boolean => Math.max(Math.abs(pile.x), Math.abs(pile.y)) < half;
@@ -134,7 +137,8 @@ export function createScrap(players: number, seed: number): ScrapState {
     tick: 0, phase: 'build', phaseEndsAt: R.buildTicks, startedAt: R.buildTicks + R.readyTicks, battle: 0, rng: seed | 0, yard: 0,
     offer: [], players: [], shots: [], spots: [], junk: [], machines: [], barrels: [], events: [],
   };
-  state.yard = Math.floor(nextRandom(state) * YARDS.length);
+  state.yard = yardsFor(players);
+  for (let skip = Math.floor(nextRandom(state) * 4); skip > 0; skip--) state.yard = nextYard(state.yard);
   state.offer = drawOffer(state);
   for (let id = 0; id < players; id++) {
     const car = state.offer.map((three) => three[Math.floor(nextRandom(state) * 3)]!);
@@ -153,7 +157,7 @@ export function createScrap(players: number, seed: number): ScrapState {
 function lineUp(state: ScrapState): void {
   const count = state.players.length;
   // Miejsca na obwodzie kwadratu, bo krąg wymagałby sinusów.
-  const edge = 27;
+  const edge = wholeOf(state) - 7;
   const shift = nextRandom(state);
   const order = shuffled(state, count);
   const { machines, barrels } = YARDS[state.yard]!;
@@ -166,7 +170,8 @@ function lineUp(state: ScrapState): void {
     const far = Math.sqrt(x * x + y * y);
     const long = edge / Math.max(1, far * 0.86);
     Object.assign(p, { x: x * long, y: y * long, vx: 0, vy: 0, hx: -x / far, hy: -y / far, ax: -x / far, ay: -y / far, spin: 0 });
-    for (const pile of taken) {
+    // Odsunięcie od jednej rzeczy może wepchnąć na drugą, więc idzie kilka razy.
+    for (let again = 0; again < 4; again++) for (const pile of taken) {
       const d = gap(p, pile);
       const least = pile.r + 3;
       if (d < least) {
@@ -230,7 +235,7 @@ function openSwap(state: ScrapState): void {
   const places = placesOf(state);
   const last = Math.max(...places);
   state.battle++;
-  state.yard = (state.yard + 1) % YARDS.length;
+  state.yard = nextYard(state.yard);
   state.players.forEach((p, id) => {
     const behind = places[id] === last && last > 1;
     Object.assign(p, { base: [...p.car], changed: [], done: false, swaps: behind ? R.swapsLast : R.swaps, lockAt: state.tick + R.swapTicks + (behind ? R.swapExtra : 0) });
@@ -804,7 +809,8 @@ function bounce(state: ScrapState, id: number, at: Point, nx: number, ny: number
 function bounds(state: ScrapState, id: number): void {
   const p = state.players[id]!;
   const half = halfOf(state);
-  const moving = state.phase === 'fight' && half < R.yard.half ? (R.yard.half - R.yard.squeezed) / R.yard.squeezeTicks : 0;
+  const yard = YARDS[state.yard]!;
+  const moving = state.phase === 'fight' && half < yard.half ? (yard.half - yard.squeezed) / R.yard.squeezeTicks : 0;
   for (const side of [0, 1]) {
     const at = () => ends(p)[side]!;
     for (const pile of pilesOf(state)) {
@@ -995,7 +1001,8 @@ function crane(state: ScrapState, id: number, input: Input): void {
     if (state.tick - p.since >= 75) Object.assign(p, { how: 'crane', since: state.tick, vx: 0, vy: 0, spin: 0 });
     return;
   }
-  const goal = { x: clamp(input.x, -1, 1) * R.yard.half, y: clamp(input.y, -1, 1) * R.yard.half };
+  const whole = wholeOf(state);
+  const goal = { x: clamp(input.x, -1, 1) * whole, y: clamp(input.y, -1, 1) * whole };
   const d = gap(p, goal);
   const go = Math.min(d, R.crane.speed);
   if (d > 0.01) {

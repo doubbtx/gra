@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { BEAM, GRILL, LIFT, MACHINES, PRESS, YARDS } from '../data/yards.ts';
 import type { Mood } from './moods.ts';
 
-/** Bok namalowanego placu w metrach i tyle pikseli ma jego obraz. */
-export const WIDE = 92;
-const PIXELS = 2048;
 const INK = '#2f2b36';
 const YELLOW = '#f2b632';
 const LIGHT = '#f4eee2';
+
+/** Bok namalowanego placu w metrach: sam plac i brzeg pod prasą. */
+const wideOf = (half: number): number => half * 2 + 24;
 
 /** Przypadek, który za każdym razem wygląda tak samo. */
 export function dice(seed: number): () => number {
@@ -53,20 +53,26 @@ function stain(ctx: Ctx, x: number, y: number, r: number, color: string, alpha: 
 
 /** Cały plac na jednym obrazie: płyty, pęknięcia, ślady opon i znaki wokół maszyn. */
 function draw(yard: number, mood: Mood): HTMLCanvasElement {
+  const { half: HALF } = YARDS[yard]!;
+  // Bok obrazu w metrach i w pikselach. Duży plac ma i więcej pikseli, i więcej plam.
+  const wide = wideOf(HALF);
+  const pixels = HALF > 40 ? 2560 : 2048;
+  const more = (HALF / 34) ** 2;
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = PIXELS;
+  canvas.width = canvas.height = pixels;
   const ctx = canvas.getContext('2d')!;
   const random = dice(yard * 97 + 5);
   const some = (half: number) => (random() - 0.5) * 2 * half;
   // Układ w metrach, środek na środku, a oś y placu idzie w górę obrazu, więc przed rysowaniem trzeba zmienić znak.
-  ctx.scale(PIXELS / WIDE, PIXELS / WIDE);
-  ctx.translate(WIDE / 2, WIDE / 2);
+  ctx.scale(pixels / wide, pixels / wide);
+  ctx.translate(wide / 2, wide / 2);
   ctx.fillStyle = mood.ground;
-  ctx.fillRect(-WIDE / 2, -WIDE / 2, WIDE, WIDE);
+  ctx.fillRect(-wide / 2, -wide / 2, wide, wide);
 
   // Betonowe płyty, każda trochę inna
   const size = 5.5;
-  for (let x = -38.5; x < 38.5; x += size) for (let y = -38.5; y < 38.5; y += size) {
+  const slabs = Math.ceil((HALF + 4) / size) * size;
+  for (let x = -slabs; x < slabs; x += size) for (let y = -slabs; y < slabs; y += size) {
     ctx.fillStyle = mood.slabs[Math.floor(random() * mood.slabs.length)]!;
     ctx.globalAlpha = 0.85;
     ctx.fillRect(x + 0.07, y + 0.07, size - 0.14, size - 0.14);
@@ -83,12 +89,12 @@ function draw(yard: number, mood: Mood): HTMLCanvasElement {
     }
   }
   ctx.globalAlpha = 1;
-  for (let i = 0; i < 46; i++) stain(ctx, some(40), some(40), 1 + random() * 4.5, i % 3 ? mood.dirt : mood.slabs[2]!, 0.13 + random() * 0.16, random);
+  for (let i = 0; i < 46 * more; i++) stain(ctx, some(HALF + 6), some(HALF + 6), 1 + random() * 4.5, i % 3 ? mood.dirt : mood.slabs[2]!, 0.13 + random() * 0.16, random);
   // Pęknięcia
   ctx.strokeStyle = mood.track;
   ctx.lineCap = ctx.lineJoin = 'round';
-  for (let i = 0; i < 34; i++) {
-    let [x, y, a] = [some(36), some(36), random() * 6.3];
+  for (let i = 0; i < 34 * more; i++) {
+    let [x, y, a] = [some(HALF + 2), some(HALF + 2), random() * 6.3];
     ctx.lineWidth = 0.06 + random() * 0.07;
     ctx.globalAlpha = 0.55;
     ctx.beginPath();
@@ -102,10 +108,10 @@ function draw(yard: number, mood: Mood): HTMLCanvasElement {
     ctx.stroke();
   }
   // Ślady opon: długie łuki, kółka po driftach i dwa bieżniki w każdym
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 26 * more; i++) {
     const round = i % 4 === 0;
     const r = round ? 3.5 + random() * 3 : 12 + random() * 24;
-    const [x, y, a] = [some(30), some(30), random() * 6.3];
+    const [x, y, a] = [some(HALF - 4), some(HALF - 4), random() * 6.3];
     const long = round ? 3 + random() * 3.2 : 0.5 + random() * 0.8;
     ctx.globalAlpha = 0.2 + random() * 0.25;
     for (const side of [-0.95, 0.95]) {
@@ -124,7 +130,7 @@ function draw(yard: number, mood: Mood): HTMLCanvasElement {
   ctx.globalAlpha = 0.6;
   ctx.lineWidth = 0.28;
   ctx.setLineDash([2.4, 1.5]);
-  ctx.strokeRect(-31, -31, 62, 62);
+  ctx.strokeRect(3 - HALF, 3 - HALF, HALF * 2 - 6, HALF * 2 - 6);
   ctx.setLineDash([]);
   ctx.globalAlpha = 1;
 
@@ -241,12 +247,12 @@ function draw(yard: number, mood: Mood): HTMLCanvasElement {
     ctx.restore();
   }
   // Olej i drobny żwir na wierzchu, żeby farba nie wyglądała na nową
-  for (let i = 0; i < 12; i++) stain(ctx, some(34), some(34), 0.4 + random() * 1.3, '#1d1a22', 0.35, random);
-  for (let i = 0; i < 5200; i++) {
+  for (let i = 0; i < 12 * more; i++) stain(ctx, some(HALF), some(HALF), 0.4 + random() * 1.3, '#1d1a22', 0.35, random);
+  for (let i = 0; i < 5200 * more; i++) {
     ctx.fillStyle = i % 2 ? mood.track : mood.slabs[2]!;
     ctx.globalAlpha = 0.18 + random() * 0.3;
     const r = 0.04 + random() * 0.1;
-    ctx.fillRect(some(45), some(45), r * 1.6, r);
+    ctx.fillRect(some(HALF + 11), some(HALF + 11), r * 1.6, r);
   }
   ctx.globalAlpha = 1;
   return canvas;
@@ -258,7 +264,8 @@ export function ground(yard: number, mood: Mood): THREE.Group {
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
   const root = new THREE.Group();
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(WIDE, WIDE).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map }));
+  const { half } = YARDS[yard]!;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(wideOf(half), wideOf(half)).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map }));
   const far = new THREE.Mesh(new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: mood.ground }));
   far.position.y = -0.06;
   floor.receiveShadow = far.receiveShadow = true;
@@ -266,7 +273,7 @@ export function ground(yard: number, mood: Mood): THREE.Group {
   if (mood.wet) {
     const random = dice(yard + 41);
     const water = new THREE.MeshStandardMaterial({ color: new THREE.Color(mood.low).lerp(new THREE.Color(mood.top), 0.5), roughness: 0.08, metalness: 0.25, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < 15 * (half / 34) ** 2; i++) {
       const shape = new THREE.Shape();
       const r = 0.8 + random() * 2.1;
       const turn = random() * 6;
@@ -276,7 +283,7 @@ export function ground(yard: number, mood: Mood): THREE.Group {
         shape[k ? 'lineTo' : 'moveTo'](Math.cos(a) * far * 1.4, Math.sin(a) * far * 0.8);
       }
       const puddle = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), water);
-      puddle.position.set((random() - 0.5) * 62, 0.02, (random() - 0.5) * 62);
+      puddle.position.set((random() - 0.5) * (half * 2 - 6), 0.02, (random() - 0.5) * (half * 2 - 6));
       puddle.receiveShadow = true;
       root.add(puddle);
     }

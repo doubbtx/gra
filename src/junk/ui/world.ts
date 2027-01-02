@@ -7,9 +7,9 @@ import { Quality } from '../../ui/quality.ts';
 import { glow } from '../../ui/yard.ts';
 import { BITS, LOOK, THEMES } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
-import { DARK, KINDS, LOOT, PLACES } from '../data/things.ts';
+import { DARK, KINDS, LOOT, MORE, PLACES } from '../data/things.ts';
 import { isHidden, isOut, modelAt, palAt, seekersOf, seeks } from '../sim/junk.ts';
-import { placeOf, sightOf, stashOf } from '../sim/stash.ts';
+import { bigOf, placeOf, roomOfStash, sightOf, stashOf } from '../sim/stash.ts';
 import type { GameEvent, JunkState, Player } from '../sim/types.ts';
 import { bootModel, hallModel, prizeModel, rackModel, shotgunModel, thingModel, type Hall } from './models.ts';
 
@@ -22,7 +22,6 @@ const MAX_BITS = 320;
 const MAX_MEN = 16;
 const MAX_LOOT = 20;
 const { eye: EYE } = RULES.seeker;
-const { w: W, h: H } = RULES.hall;
 const WHO = 1000;
 const soft = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
 
@@ -40,10 +39,11 @@ export class World {
   private readonly quality: Quality;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(60, 1, 0.05, 70);
-  /** Sale buduje się przy pierwszym wejściu. Numer to miejsce z `PLACES`. */
-  private readonly halls: (Hall | undefined)[] = PLACES.map(() => undefined);
+  /** Sale buduje się przy pierwszym wejściu. Numer to miejsce z `PLACES`, a dla dużej sali jeszcze o tyle dalej, ile jest miejsc. */
+  private readonly halls: (Hall | undefined)[] = [];
   private hall: Hall;
   private site = -1;
+  private big = 0;
   private readonly sun = new THREE.DirectionalLight('#fff0d2', 2.5);
   private readonly sky = new THREE.HemisphereLight('#eaf4ff', '#a99a82', 1.9);
   private readonly torches: Torch[];
@@ -83,7 +83,6 @@ export class World {
     sun.position.set(6, 15, 8);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 12, bottom: -12, near: 2, far: 34 });
     sun.shadow.normalBias = 0.05;
     sun.shadow.bias = -0.0008;
     this.quality = new Quality(this.renderer, [sun]);
@@ -96,7 +95,7 @@ export class World {
       this.scene.add(mesh);
       return mesh;
     });
-    this.kinds = KINDS.map((_, kind) => many(thingModel(kind), Math.max(...PLACES.map((place) => place.counts[kind]![1])) + MAX_MEN));
+    this.kinds = KINDS.map((_, kind) => many(thingModel(kind), Math.ceil(Math.max(...PLACES.map((place) => place.counts[kind]![1])) * MORE) + MAX_MEN));
     this.prizes = LOOT.map((_, kind) => many(prizeModel(kind), MAX_LOOT));
     this.rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.26, 0.33, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: LOOK.gold, transparent: true, opacity: 0.85, depthWrite: false }), MAX_LOOT);
     this.rings.frustumCulled = false;
@@ -131,7 +130,7 @@ export class World {
     this.flash.visible = false;
     this.gun.add(shotgunModel(), this.flash);
     this.camera.add(this.gun);
-    this.hall = this.enter(0);
+    this.hall = this.enter(0, 0);
     this.scene.add(sun, this.sky, this.racks, this.ring, this.rings, this.dust, this.camera);
   }
 
@@ -159,12 +158,16 @@ export class World {
   private readonly glances = new Glances();
 
   /** Pokazuje salę, w której jest ta runda, i zmienia światło. */
-  private enter(site: number): Hall {
-    if (site === this.site) return this.hall;
+  private enter(site: number, big: number): Hall {
+    if (site === this.site && big === this.big) return this.hall;
     if (this.site >= 0) this.hall.root.visible = false;
     this.site = site;
-    let hall = this.halls[site];
-    if (!hall) this.scene.add((hall = this.halls[site] = hallModel(site)).root);
+    this.big = big;
+    const own = site + big * PLACES.length;
+    let hall = this.halls[own];
+    if (!hall) this.scene.add((hall = this.halls[own] = hallModel(site, big)).root);
+    const k = big ? 1.3 : 1;
+    Object.assign(this.sun.shadow.camera, { left: -15 * k, right: 15 * k, top: 12 * k, bottom: -12 * k, near: 2, far: 34 * k }).updateProjectionMatrix();
     hall.root.visible = true;
     const look = THEMES[site]!;
     this.sun.color.set(look.sun);
@@ -179,7 +182,7 @@ export class World {
   private lay(state: JunkState): void {
     if (state.stash === this.stash) return;
     this.stash = state.stash;
-    this.hall = this.enter(placeOf(state.stash));
+    this.hall = this.enter(placeOf(state.stash), bigOf(state.stash));
     for (const rack of this.racks.children) for (const mesh of rack.children) (mesh as THREE.Mesh).geometry.dispose();
     this.racks.clear();
     stashOf(state.stash).racks.forEach((rack, i) => this.racks.add(rackModel(rack, 11 + i * 7 + (state.stash % 89), THEMES[this.site]!.shelves)));
@@ -234,7 +237,7 @@ export class World {
         for (let i = 0; i < 8; i++) this.spray(p.x, 0.15, p.y, 1.4, LOOK.gold, 0.05, false);
       }
       if (e.type === 'out') {
-        const at = RULES.exits[e.exit]!;
+        const at = roomOfStash(state.stash).exits[e.exit]!;
         for (let i = 0; i < 20; i++) this.spray(at.x, 1 + Math.random() * 0.6, at.y, 2.6, i % 3 ? LOOK.gold : LOOK.smoke, 0.07, i % 3 === 0);
       }
       if (e.type === 'show' && state.phase === 'show') state.players.forEach((p, id) => isHidden(state, id) && Array.from({ length: 14 }, () => this.spray(p.x, 0.3 + Math.random() * 0.9, p.y, 2.4, LOOK.smoke, 0.17, true)));
@@ -504,7 +507,7 @@ export class World {
         const tall = state.players[eye]!.foundAt >= 0 ? 0.6 : Math.max(0, (KINDS[state.players[eye]!.kind]?.h ?? 1) - 1.1);
         const lift = Math.max(0.06, Math.min(1.25, 0.5 + tall * 0.3 - this.pitch * 0.9));
         const [dx, dz] = [-Math.sin(this.yaw) * Math.cos(lift), -Math.cos(this.yaw) * Math.cos(lift)];
-        const { racks } = stashOf(state.stash);
+        const { racks, room: { w: W, h: H } } = stashOf(state.stash);
         const most = Math.min(3.9, dx ? ((dx > 0 ? W : -W) - x) / dx - 0.25 / Math.abs(dx) : 9, dz ? ((dz > 0 ? H : -H) - y) / dz - 0.25 / Math.abs(dz) : 9);
         const seen = sightOf(racks, x, y, x + dx * 3.7, y + dz * 3.7);
         const room = Math.max(0.7, seen < 1 ? Math.min(most, seen * 3.7 - 0.25) : most);
@@ -520,6 +523,7 @@ export class World {
         const span = Math.tan((fov * Math.PI) / 360) * 2;
         // Na zdjęciu po lewej leży spis, a dookoła jest ramka, więc magazyn musi się zmieścić w tym, co zostało.
         const edge = mode === 'photo' ? { left: 300, right: 40, top: 84, bottom: 74 } : { left: 8, right: 8, top: 74, bottom: 14 };
+        const { w: W, h: H } = roomOfStash(state.stash);
         const [wide, high] = [width - edge.left - edge.right, height - edge.top - edge.bottom];
         const scale = Math.max(4, Math.min(wide / (2 * W + 1.2), high / (2 * H + 0.4))) * (mode === 'menu' ? 1.08 : mode === 'show' ? 0.98 : 1);
         const far = height / scale / span;

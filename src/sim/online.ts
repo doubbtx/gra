@@ -1,4 +1,4 @@
-import { ARENAS } from '../data/arena.ts';
+import { ARENAS, CROWD, KINDS } from '../data/arena.ts';
 import { BOT_SKILLS } from '../data/bots.ts';
 import type { Rules } from '../net/rules.ts';
 import { botInput, createBot, type BotMind } from './bots.ts';
@@ -9,7 +9,7 @@ import type { Input, MatchState } from './types.ts';
 
 const GRIDS = ARENAS.map(buildGrid);
 /** Którą arenę wybiera to ziarno. */
-export const arenaOf = (seed: number): number => Math.floor(nextRandom({ rng: seed ^ 0x3c6ef372 }) * ARENAS.length);
+export const arenaOf = (seed: number, players: number): number => Math.floor(nextRandom({ rng: seed ^ 0x3c6ef372 }) * KINDS) + (players >= CROWD ? KINDS : 0);
 
 /** Jeden nabój dla sieci. */
 export const ONE_BULLET: Rules<MatchState, Input, BotMind> = {
@@ -19,7 +19,7 @@ export const ONE_BULLET: Rules<MatchState, Input, BotMind> = {
     lookX: { scale: 10000, limit: 10000, with: 'fire' }, lookY: { scale: 10000, limit: 10000, with: 'fire' }, slope: { scale: 10000, limit: 20000, with: 'fire' },
     fire: 'press', charge: 'press',
   },
-  create: (players, seed) => createMatch(ARENAS[arenaOf(seed)]!, players, seed, arenaOf(seed)),
+  create: (players, seed) => createMatch(ARENAS[arenaOf(seed, players)]!, players, seed, arenaOf(seed, players)),
   // Każda następna partia jest gdzie indziej.
   fresh: { key: 'one-bullet', memory: 1, topics: ({ arena }) => [arena] },
   step: (state, inputs) => step(state, inputs, ARENAS[state.arena]!),

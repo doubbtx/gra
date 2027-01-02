@@ -24,6 +24,7 @@ Autor się zgodził i poszedł spać: „pracuj dalej, dopóki nie zrobisz wszys
 | 5 | Drezyna | zgoda | **Zrobione.** Nowa minigra `handcar`. Opis w `src/handcar/CLAUDE.md` |
 | 6 | Artyleria na ślepo | zgoda | **Zrobione.** Nowa minigra `fog`. Opis w `src/fog/CLAUDE.md` |
 | 8 | Desant | „też nie czuję, jakbym chciał, żeby mi się to wylosowało” | Za mało spadochronów: plecaków jest mniej niż ludzi, trzeba je łapać i zdzierać (`IDEAS.md`). Autor jeszcze nie odpowiedział |
+| 9 | Większe mapy na 16 osób | „potrzebujemy większych map minigier na 16 osób” | **Zrobione.** Od dziewięciu osób większe są: Nadgenerałowie, Wojna złomów, Jeden nabój, Chowany w graty, Kapral patrzy, Dwupłatowce, Zamiana, Drift, Zamach i Załoga. Pętla, Drezyna, Okręt, Warsztat, Snajperzy, Artyleria i Kto tu jest człowiekiem rosły już wcześniej. Do ośmiu osób nic się nie zmieniło |
 | 7 | Dziwna runda i zakłady | zgoda | **Zrobione.** Co trzecia runda ma jedno z siedmiu utrudnień, a na karcie minigry można postawić 1 zł na to, kto będzie ostatni. Opis w `src/campaign/CLAUDE.md` i `src/net/CLAUDE.md` |
 
 ## Uwagi autora z 1 stycznia, po kolei
@@ -67,7 +68,7 @@ To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to prz
 - **Dziwna runda:** czy co trzecia to w sam raz, które utrudnienie denerwuje, a nie śmieszy, i czy w ciemności coś widać.
 - **Zakłady:** czy ktoś stawia i czy reszta się czepia tego, na kogo postawiono najwięcej.
 - **Podsumowanie wieczoru:** czy ktoś je w ogóle otwiera i czego w nim brakuje.
-- **Dziewięć i więcej osób:** nikt jeszcze tak nie grał. Czy w minigrach nie jest za tłoczno (najbardziej w Zamianie i Nadgenerałach), czy kolejki w Kłamcy i Przemycie nie są za długie i czy słabsze komputery to ciągną.
+- **Dziewięć i więcej osób:** nikt jeszcze tak nie grał. Mapy są teraz większe i na botach tłok na osobę jest podobny jak w ósemkę. Czy na dużych mapach ludzie się nie szukają za długo, czy kolejki w Kłamcy i Przemycie nie są za długie i czy słabsze komputery to ciągną.
 - **Ośmiu nowych generałów** (Szpachla, Oscypek, Smalec, Szept, Wiatrak, Kajak, Żurek, Cekin): czy nazwiska, opisy i głosy są śmieszne.
 - **Wojna złomów:** czy z kabiny widać, co się dzieje, czy 28 sekund na sześć miejsc wystarcza, czy dwie bitwy po około dwie minuty są w sam raz i które części są za mocne. Czy po uporządkowaniu podpisów nadal jest chaos.
 - **Mapa zza stołu:** czy czuć, że wydaje się rozkazy, czy mgła nie zabiera za dużo, czy ktoś w ogóle wysyła szpiegów i czy prowincji nie jest za mało. Następny krok, gdyby było za ciasno: 40 prowincji i cztery rozkazy, razem.

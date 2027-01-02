@@ -1,9 +1,9 @@
 import { nextRandom } from '../../sim/rng.ts';
 import type { Vec } from '../../sim/types.ts';
 import { RULES } from '../data/rules.ts';
-import { DARK, KINDS, PLACES } from '../data/things.ts';
+import { DARK, KINDS } from '../data/things.ts';
 import { exitBy, IDLE_INPUT, isHidden, isIn, likeAt, palAt, roomOf, seekersOf, seeks } from './junk.ts';
-import { dist, middleOf, nearestOpen, placeOf, routeTo, sightOf, stashOf } from './stash.ts';
+import { countsOf, dist, middleOf, nearestOpen, placeOf, roomOfStash, routeTo, sightOf, stashOf } from './stash.ts';
 import type { Input, JunkState } from './types.ts';
 
 /**
@@ -89,11 +89,11 @@ function send(mind: BotMind, state: JunkState, id: number, goal: Vec): void {
 function hide(mind: BotMind, state: JunkState, id: number): Input {
   const { skill } = mind;
   const me = state.players[id]!;
-  const { things } = stashOf(state.stash);
-  const { counts } = PLACES[placeOf(state.stash)]!;
+  const { things, room } = stashOf(state.stash);
+  const counts = countsOf(state.stash);
   if (mind.want < 0) {
     const wise = nextRandom(mind) < skill.hide;
-    const near = things.map((t, i) => ({ i, t, far: dist(me.x, me.y, t.x, t.y) })).filter(({ t, far }) => far < 9 && t.x > -7);
+    const near = things.map((t, i) => ({ i, t, far: dist(me.x, me.y, t.x, t.y) })).filter(({ t, far }) => far < 9 && t.x > -room.w + 5);
     const common = near.filter(({ t }) => counts[t.kind]![1] >= 8);
     const { t } = pick(mind, wise && common.length ? common : near) ?? { t: things[0]! };
     mind.want = t.kind;
@@ -123,10 +123,10 @@ function spotFor(mind: BotMind, state: JunkState, id: number, wide: number): Vec
   for (let i = 0; i < 22; i++) {
     const cell = nearestOpen(stash, { x: me.x + (nextRandom(mind) * 2 - 1) * wide, y: me.y + (nextRandom(mind) * 2 - 1) * wide });
     if (cell < 0) continue;
-    const at = middleOf(cell);
+    const at = middleOf(stash.room, cell);
     const close = stash.things.filter((t) => dist(t.x, t.y, at.x, at.y) < 1.5);
     const prize = Math.min(9, ...state.loot.map((l) => dist(l.x, l.y, at.x, at.y)));
-    const score = Math.min(2, close.length) + (close.some((t) => t.kind === me.kind) ? 1.5 * mind.skill.hide : 0) + (at.x + RULES.hall.w) * 0.05 - prize * 0.25 + nextRandom(mind) * 2
+    const score = Math.min(2, close.length) + (close.some((t) => t.kind === me.kind) ? 1.5 * mind.skill.hide : 0) + (at.x + stash.room.w) * 0.05 - prize * 0.25 + nextRandom(mind) * 2
       - state.players.filter((o, other) => other !== id && isHidden(state, other) && dist(o.x, o.y, at.x, at.y) < 2).length * 2;
     if (score > most) [best, most] = [at, score];
   }
@@ -158,7 +158,7 @@ function sneak(mind: BotMind, state: JunkState, id: number): Input {
   const pal = palAt(state, id);
   const act = pal >= 0 && state.tick >= me.readyAt && near < 9 && (trick === 'kicker' || nextRandom(mind) < skill.kick);
   const left = state.phaseEndsAt - state.tick;
-  const { far } = exitBy(me.x, me.y);
+  const { far } = exitBy(state, me.x, me.y);
   mind.home = me.loot.length > 0 && (me.loot.length >= mind.greed || mind.home || (far + 2) * 26 > left);
   if (!me.loot.length && mind.home === false && state.events.some((e) => e.type === 'out' && e.player === id)) mind.greed = greedOf(mind, state, id);
 
@@ -166,7 +166,7 @@ function sneak(mind: BotMind, state: JunkState, id: number): Input {
     mind.thinkAt = state.tick + 40 + Math.floor(nextRandom(mind) * 40);
     if (mind.home) {
       // Okno, przy którym nikt nie stoi.
-      const exits = RULES.exits.map((e) => ({ e, score: dist(e.x, e.y, me.x, me.y) + Math.max(0, 5 - Math.min(...bosses.map((b) => dist(b.x, b.y, e.x, e.y)))) * 2.5 * skill.wary })).sort((a, b) => a.score - b.score);
+      const exits = roomOfStash(state.stash).exits.map((e) => ({ e, score: dist(e.x, e.y, me.x, me.y) + Math.max(0, 5 - Math.min(...bosses.map((b) => dist(b.x, b.y, e.x, e.y)))) * 2.5 * skill.wary })).sort((a, b) => a.score - b.score);
       send(mind, state, id, exits[0]!.e);
     } else {
       const loot = state.loot.filter((l) => state.tick >= l.at - 60).map((l) => ({ l, score: dist(l.x, l.y, me.x, me.y) + Math.max(0, 5 - Math.min(...bosses.map((b) => dist(b.x, b.y, l.x, l.y)))) * 1.5 * skill.wary - (l.kind === 2 ? 4 : 0) })).sort((a, b) => a.score - b.score)[0];
@@ -197,7 +197,7 @@ function seek(mind: BotMind, state: JunkState, id: number): Input {
   const me = state.players[id]!;
   const stash = stashOf(state.stash);
   const reach = placeOf(state.stash) === DARK ? RULES.dark : 14;
-  const { counts } = PLACES[placeOf(state.stash)]!;
+  const counts = countsOf(state.stash);
   const spots = [
     ...stash.things.flatMap((t, i) => (state.gone.includes(i) ? [] : [{ key: i, x: t.x, y: t.y, h: KINDS[t.kind]!.h, fake: -1 }])),
     ...state.players.flatMap((p, other) => (isHidden(state, other) ? [{ key: WHO + other, x: p.x, y: p.y, h: KINDS[p.kind]!.h, fake: other }] : [])),
@@ -223,7 +223,7 @@ function seek(mind: BotMind, state: JunkState, id: number): Input {
     if (e.type === 'noise') hear(state.players[e.player]!.x, state.players[e.player]!.y, 11, 1.5, e.own ? 0.6 : 1);
     if (e.type === 'clink') hear(state.players[e.player]!.x, state.players[e.player]!.y, 6 + e.count, 0.35, 1.2);
     if (e.type === 'kick') hear(state.players[e.whom]!.x, state.players[e.whom]!.y, 10, 1.4, 0.8);
-    if (e.type === 'out') hear(RULES.exits[e.exit]!.x, RULES.exits[e.exit]!.y, 12, 0.7, 0.8);
+    if (e.type === 'out') hear(stash.room.exits[e.exit]!.x, stash.room.exits[e.exit]!.y, 12, 0.7, 0.8);
   }
   for (const s of spots) {
     if (s.fake < 0 || !seesAt(s.x, s.y)) continue;
@@ -304,10 +304,10 @@ function seek(mind: BotMind, state: JunkState, id: number): Input {
 /** Obchód: raz do łupu, raz do okna, a szukający trzymają się z dala od siebie. */
 function patrol(mind: BotMind, state: JunkState, id: number): void {
   const me = state.players[id]!;
-  if (mind.skill.trick === 'camper') return send(mind, state, id, RULES.exits[seekersOf(state).indexOf(id) % RULES.exits.length]!);
+  const { things, room: { exits } } = stashOf(state.stash);
+  if (mind.skill.trick === 'camper') return send(mind, state, id, exits[seekersOf(state).indexOf(id) % exits.length]!);
   const pals = seekersOf(state).filter((other) => other !== id).map((other) => state.players[other]!);
-  const { things } = stashOf(state.stash);
-  const goals: Vec[] = [pick(mind, things), pick(mind, things), ...(state.loot.length ? [pick(mind, state.loot), pick(mind, state.loot)] : []), pick(mind, RULES.exits)];
+  const goals: Vec[] = [pick(mind, things), pick(mind, things), ...(state.loot.length ? [pick(mind, state.loot), pick(mind, state.loot)] : []), pick(mind, exits)];
   const score = (at: Vec) => dist(at.x, at.y, me.x, me.y) + Math.min(6, ...pals.map((p) => dist(p.x, p.y, at.x, at.y))) * 1.3 + nextRandom(mind) * 6;
   send(mind, state, id, goals.map((at) => ({ at, by: score(at) })).sort((a, b) => b.by - a.by)[0]!.at);
 }

@@ -6,6 +6,8 @@ Czy kapral coś widzi, mówi `isLit` w `sim/yard.ts`, i z tego samego `reachOf` 
 
 Rozmiary osłon są w `COVERS` w `data/rules.ts`, a ich bryły w `ui/models.ts`, więc nowa osłona musi być w obu miejscach. Interfejs nie zdradza, że kapral tylko udaje, dopóki nie skończy. Po zmianie liczb sprawdź `--first sneak`, `rush` i `gentle`.
 
+**Duża grupa:** powyżej ośmiu osób plac jest szerszy (`state.h`, 16 metrów zamiast 11), a w każdym rzędzie stoi jedna osłona więcej.
+
 ## Pomiar
 
 `npm run sim:corporal -- --games 150 --players 8 --first hard`

@@ -79,6 +79,6 @@ export type PlanesState = {
   shots: Shot[];
   puffs: Puff[];
   /** Tick, w którym nad kuchnią znowu wisi worek. */
-  flour: number;
+  flour: number[];
   events: GameEvent[];
 };

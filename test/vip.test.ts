@@ -4,9 +4,9 @@ import { equip } from '../src/net/kits.ts';
 import { BOT_SKILLS } from '../src/vip/data/bots.ts';
 import { LOOKS, traitsOf } from '../src/vip/data/look.ts';
 import { CROWD, RULES, TICKS_PER_SECOND } from '../src/vip/data/rules.ts';
-import { HOUSES, POSTS, SQUARE, WINDOWS, windowSpot } from '../src/vip/data/square.ts';
+import { ROUTE_COUNT, SQUARE, STREETS, streetOf, windowSpot } from '../src/vip/data/square.ts';
 import { botInput, createBot } from '../src/vip/sim/bots.ts';
-import { along, dist, falseRouteOf, isDown, ministerAt, peopleAt, personAt, planned, roundTick, ROUTE_COUNT, routeOf } from '../src/vip/sim/crowd.ts';
+import { along, dist, falseRouteOf, isDown, isFree, ministerAt, peopleAt, personAt, planned, roundTick, routeOf } from '../src/vip/sim/crowd.ts';
 import { VIP } from '../src/vip/sim/online.ts';
 import { eyeOf, isExposed, isJailed, isSwapped, spreadOf, trace } from '../src/vip/sim/shots.ts';
 import type { GameEvent, Input, Player, Role, VipState } from '../src/vip/sim/types.ts';
@@ -30,9 +30,11 @@ function playing(players = 6, seed = 4, round = 0): VipState {
 const guardOf = (state: VipState) => state.players.findIndex((p) => p.guard);
 const foeOf = (state: VipState) => state.players.findIndex((p) => !p.guard);
 /** Zabiera wszystkich w róg ulicy, żeby nikt nie przeszkadzał. */
-const clear = (state: VipState): void => state.players.forEach((p, i) => Object.assign(p, { x: SQUARE.w - 1, y: SQUARE.h - 1 - i * 0.8, vx: 0, vy: 0 }));
+/** Testy w ośmioro i mniej grają na zwykłej ulicy. */
+const [{ w: WIDE, houses: HOUSES, windows: WINDOWS }] = STREETS;
+const clear = (state: VipState): void => state.players.forEach((p, i) => Object.assign(p, { x: WIDE - 1, y: SQUARE.h - 1 - i * 0.8, vx: 0, vy: 0 }));
 const give = (p: Player, role: Role, more: Partial<Player> = {}): Player => Object.assign(p, { role, window: -1, roof: false, box: false, readyAt: 0, vx: 0, vy: 0 }, more);
-const put = (p: Player, window: number): Player => give(p, 'window', { window, house: WINDOWS[window]!.house, x: windowSpot(window).x, y: windowSpot(window).y });
+const put = (p: Player, window: number): Player => give(p, 'window', { window, house: WINDOWS[window]!.house, x: windowSpot(STREETS[0], window).x, y: windowSpot(STREETS[0], window).y });
 /** Minister stoi, a gracz `player` siedzi w oknie, z którego go widać. Tłum czasem zasłania, więc szukamy partii, w której nie. */
 function aimed(seed = 1): { state: VipState; foe: number; at: { x: number; y: number; z: number } } {
   for (; seed < 60; seed++) {
@@ -45,7 +47,7 @@ function aimed(seed = 1): { state: VipState; foe: number; at: { x: number; y: nu
     const at = { x: m.x, y: m.y, z: 1.5 };
     for (let w = 0; w < WINDOWS.length; w++) {
       const p = put(state.players[foe]!, w);
-      if (trace(state, foe, eyeOf(p), at, RULES.rifle.far, peopleAt(state)).target === 'minister') return { state, foe, at };
+      if (trace(state, foe, eyeOf(state, p), at, RULES.rifle.far, peopleAt(state)).target === 'minister') return { state, foe, at };
     }
   }
   throw new Error('znikąd nie widać ministra');
@@ -62,17 +64,30 @@ test('każdy broni dwa razy i dwa razy atakuje, a co drugą rundę strony się z
 });
 
 test('żadna trasa ministra nie wchodzi na pomnik ani w budkę, a wszystkie są podobnie długie', () => {
-  const lengths = Array.from({ length: ROUTE_COUNT }, (_, i) => {
+  const lengths = STREETS.map(({ w, posts }, which) => Array.from({ length: ROUTE_COUNT }, (_, n) => {
+    const i = n + which * ROUTE_COUNT;
     const route = routeOf({ routes: [i], round: 0 });
     for (let d = 0; d <= route.length; d += 0.25) {
       const { x, y } = along(route, d);
-      assert.ok(Math.abs(x) < SQUARE.w && Math.abs(y) < SQUARE.h);
-      for (const p of POSTS) assert.ok(dist(x, y, p.x, p.y) > p.r + RULES.minister.body, `trasa ${i}, metr ${d}`);
+      assert.ok(Math.abs(x) < w && Math.abs(y) < SQUARE.h);
+      for (const p of posts) assert.ok(dist(x, y, p.x, p.y) > p.r + RULES.minister.body, `trasa ${i}, metr ${d}`);
     }
     return route.length;
-  });
-  assert.ok(Math.max(...lengths) - Math.min(...lengths) < 10, `długości ${lengths.map(Math.round)}`);
-  assert.equal(new Set(createVip(5, 9).routes).size, RULES.rounds);
+  }));
+  for (const some of lengths) assert.ok(Math.max(...some) - Math.min(...some) < 10, `długości ${some.map(Math.round)}`);
+  for (const players of [5, 16]) assert.equal(new Set(createVip(players, 9).routes).size, RULES.rounds);
+});
+
+test('powyżej ośmiu osób ulica jest dłuższa, ma więcej okien i przechodniów', () => {
+  const [small, big] = [createVip(8, 3), createVip(9, 3)];
+  assert.deepEqual([streetOf(small), streetOf(big)], STREETS);
+  assert.ok(streetOf(big).w > WIDE * 1.2 && streetOf(big).windows.length === 20 && WINDOWS.length === 16);
+  assert.deepEqual([small, big].map((state) => peopleAt(state).length), [60, 80]);
+  // W każdym oknie i przy każdej bramie jest miejsce, a z okna widać ulicę.
+  for (const street of STREETS) {
+    for (const { x, side } of street.houses) assert.ok(isFree(street, x, side * (SQUARE.h - 0.6)) && Math.abs(x) < street.w);
+    for (const a of street.posts) for (const b of street.posts) assert.ok(a === b || dist(a.x, a.y, b.x, b.y) > a.r + b.r + 2 * RULES.body);
+  }
 });
 
 test('tłum jest wszędzie ten sam, nie skacze i nie wchodzi w ściany', () => {
@@ -90,7 +105,7 @@ test('tłum jest wszędzie ten sam, nie skacze i nie wchodzi w ściany', () => {
   const m = ministerAt(a);
   for (const o of before) {
     assert.ok(dist(o.x, o.y, m.x, m.y) > 1.1, 'ktoś wszedł w ministra');
-    for (const p of POSTS) assert.ok(dist(o.x, o.y, p.x, p.y) > p.r - 1.3);
+    for (const p of STREETS[0].posts) assert.ok(dist(o.x, o.y, p.x, p.y) > p.r - 1.3);
   }
 });
 
@@ -130,7 +145,7 @@ test('przed rundą okno, dach i ulica dają różne role, a zajętego okna ani p
     tick(state);
     return state.players[player]!;
   };
-  const spot = windowSpot(3);
+  const spot = windowSpot(STREETS[0], 3);
   assert.equal(click(foes[0]!, { act: true, ...spot }).window, 3);
   assert.equal(click(foes[1]!, { act: true, ...spot }).window, -1, 'okno jest zajęte');
   const far = { x: falseRouteOf(state).points.at(-1)!.x, y: 6 };
@@ -165,7 +180,7 @@ test('garnitur przy ministrze bierze kulę na siebie', () => {
   const { state, foe, at } = aimed();
   const guard = guardOf(state);
   const g = give(state.players[guard]!, 'suit');
-  const eye = eyeOf(state.players[foe]!);
+  const eye = eyeOf(state, state.players[foe]!);
   const far = dist(eye.x, eye.y, at.x, at.y);
   Object.assign(g, { x: at.x + ((eye.x - at.x) / far) * 1, y: at.y + ((eye.y - at.y) / far) * 1 });
   wait(state, RULES.rifle.steadyTicks.window + 2, foe, { trick: true, ...at });
@@ -193,7 +208,7 @@ test('snajper z dachu zdejmuje strzelca tylko wtedy, gdy ten wystaje, a kula obo
   const g = give(state.players[guard]!, 'roof', { roof: true, x: o.x, y: side * (SQUARE.h + 1) });
   const body = { x: o.x, y: o.y, z: WINDOWS[o.window]!.z + 1.3 };
   const people = peopleAt(state);
-  assert.notEqual(trace(state, guard, eyeOf(g), body, RULES.rifle.far, people).who, CROWD + foe, 'schowanego nie widać');
+  assert.notEqual(trace(state, guard, eyeOf(state, g), body, RULES.rifle.far, people).who, CROWD + foe, 'schowanego nie widać');
   // Obaj mierzą naraz.
   const both = (foeAct: Partial<Input>, guardAct: Partial<Input>) => {
     step(state, state.players.map((_, i) => ({ ...IDLE_INPUT, ...(i === foe ? { trick: true, ...at, ...foeAct } : i === guard ? { trick: true, ...body, ...guardAct } : {}) })));
@@ -223,7 +238,7 @@ test('pistolet podnosi się przez chwilę i sięga tylko z bliska', () => {
   for (let i = 0; i < 24 && !hit; i++) {
     const a = (i / 24) * Math.PI * 2;
     Object.assign(p, { x: m.x + Math.sin(a) * 1.6, y: m.y + Math.cos(a) * 1.6, vx: 0, vy: 0, readyAt: 0 });
-    hit = trace(state, foe, eyeOf(p), { x: m.x, y: m.y, z: 1.35 }, rangeOf(p), peopleAt(state)).target === 'minister';
+    hit = trace(state, foe, eyeOf(state, p), { x: m.x, y: m.y, z: 1.35 }, rangeOf(p), peopleAt(state)).target === 'minister';
   }
   assert.ok(hit);
   tick(state, foe, { act: true, x: m.x, y: m.y });
@@ -330,11 +345,12 @@ test('minister bez szwanku przy wstędze daje punkty całej obstawie, a gdy sko�
 });
 
 test('spacer mieści się w czasie, nawet gdy po drodze zmieni się kilku sobowtórów', () => {
-  for (let i = 0; i < ROUTE_COUNT; i++) {
+  for (let i = 0; i < ROUTE_COUNT * 2; i++) {
+    const [players, street] = i < ROUTE_COUNT ? [8, STREETS[0]] : [16, STREETS[1]];
     const route = routeOf({ routes: [i], round: 0 });
     let ticks = 0;
     while (planned(route, ticks) < route.length) ticks += 10;
-    assert.ok(ticks + (RULES.lives(8) - 1) * RULES.minister.swapTicks < RULES.playTicks, `trasa ${i}: ${ticks / TICKS_PER_SECOND} s`);
+    assert.ok(ticks + (RULES.lives(players) - 1) * RULES.minister.swapTicks < street.playTicks, `trasa ${i}: ${ticks / TICKS_PER_SECOND} s`);
     const twin = falseRouteOf({ routes: [i], round: 0 });
     for (const end of [0, -1]) assert.equal(dist(twin.points.at(end)!.x, twin.points.at(end)!.y, route.points.at(end)!.x, route.points.at(end)!.y), 0, 'z początku i z końca nie widać, która trasa jest prawdziwa');
   }
@@ -377,7 +393,7 @@ test('partia botów kończy się, jest powtarzalna i przeżywa JSON', () => {
       if (reload && state.tick % 500 === 0) state = JSON.parse(JSON.stringify(state)) as VipState;
       step(state, minds.map((mind, id) => botInput(mind, state, id)));
       assert.ok(state.tick < 9 * 60 * TICKS_PER_SECOND);
-      for (const p of state.players) assert.ok(Math.abs(p.x) <= SQUARE.w && Math.abs(p.y) <= SQUARE.h + 4);
+      for (const p of state.players) assert.ok(Math.abs(p.x) <= streetOf(state).w && Math.abs(p.y) <= SQUARE.h + 4);
     }
     return state;
   };

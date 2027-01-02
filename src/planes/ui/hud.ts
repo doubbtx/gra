@@ -2,7 +2,7 @@ import { GENERALS } from '../../data/generals.ts';
 import { plain } from '../../ui/plain.ts';
 import { CABIN, ENGINE, RULES } from '../data/rules.ts';
 import { TEXTS } from '../data/texts.ts';
-import { gap, isBlind, isHidden, leadOf } from '../sim/planes.ts';
+import { gap, isBlind, isHidden, leadOf, skyOf } from '../sim/planes.ts';
 import type { Player, PlanesState } from '../sim/types.ts';
 import { AIM, type World } from './world.ts';
 
@@ -83,13 +83,14 @@ export class Hud {
     const me = state.players[human]!;
     const flying = me.how === 'fly';
     this.root.classList.toggle('flying', flying);
-    const inside = isHidden(me);
+    const sky = skyOf(state);
+    const inside = isHidden(sky, me);
     this.find('.mist').style.opacity = inside && me.how !== 'gone' ? '1' : '0';
     this.find('.flour').style.opacity = me.how === 'gone' ? '0' : String(Math.max(0, Math.min(1, (me.blind - state.tick) / 40)));
     this.find('.pain').style.opacity = String(Math.max(0, 1 - (now - this.hurtAt) / 420));
 
     // Kropka to mysz, a kółko to lufy. Samolot dociąga kółko do kropki.
-    const seen = state.players.map((q, id) => id !== human && q.how === 'fly' && !isHidden(q) && !inside);
+    const seen = state.players.map((q, id) => id !== human && q.how === 'fly' && !isHidden(sky, q) && !inside);
     const target = flying ? this.target(state, me, seen, world) : null;
     const reach = target ? gap(me, target.lead) : AIM;
     const nose = world.spot({ x: me.x + me.fx * reach, y: me.y + me.fy * reach, z: me.z + me.fz * reach });
@@ -139,7 +140,7 @@ export class Hud {
   private tags(state: PlanesState, human: number, cast: readonly number[], world: World, seen: readonly boolean[]): void {
     const me = state.players[human]!;
     this.fill('.tags', state.players.map((p, id) => {
-      const wreck = p.how === 'wreck' && !isHidden(p) && id !== human;
+      const wreck = p.how === 'wreck' && !isHidden(skyOf(state), p) && id !== human;
       if (!seen[id] && !wreck) return '';
       const d = gap(me, p);
       const spot = world.spot(p, 11);
@@ -193,7 +194,7 @@ export class Hud {
       : me.how === 'gone' ? TEXTS.gone(Math.max(1, Math.ceil((RULES.goneTicks - (state.tick - me.since)) / 60)))
       : low ? TEXTS.pullUp
       : state.tick < me.jammed ? TEXTS.jammed
-      : Math.sqrt(me.x * me.x + me.y * me.y) > field.radius ? TEXTS.wind
+      : Math.sqrt(me.x * me.x + me.y * me.y) > skyOf(state).radius ? TEXTS.wind
       : !me.hp[ENGINE] && me.hp[CABIN] ? TEXTS.engine
       : '';
     const warn = this.find('.warn');

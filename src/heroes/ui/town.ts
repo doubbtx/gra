@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { bake, ball, box, group, limb, paintLast, put, sign, slab, tube } from '../../ui/kit.ts';
-import { RULES } from '../data/rules.ts';
-import { CHUNK, fullMask, LOT, townOf, type Building, type Kind } from '../data/town.ts';
+import { CHUNK, edgeOf, fullMask, LOT, townOf, type Building, type Kind } from '../data/town.ts';
 import { bitOf, chunkAt } from '../sim/town.ts';
 import type { HeroesState } from '../sim/types.ts';
 
@@ -99,6 +98,9 @@ const parapet = () => group(put(box(W + 0.2, 0.8, 0.4, '#fffaf0'), 0, 0.4, 2.95)
 
 type Bunch = { mesh: THREE.InstancedMesh; count: number };
 const DEBRIS = 260;
+/** Najwięcej sztuk jednej części domów i gruzu. Duże miasto ma dwa razy tyle działek. */
+const MOST = 1600;
+const RUBBLE = 840;
 type Bit = { p: THREE.Vector3; v: THREE.Vector3; r: THREE.Vector3; spin: THREE.Vector3; size: number; color: string; life: number };
 
 /** Miasteczko: ściany, wnętrza i dachy z klocków, które jeszcze stoją, oraz gruz z tych, które już nie. */
@@ -109,6 +111,8 @@ export class TownView {
   private readonly debris: THREE.InstancedMesh;
   private readonly bits: Bit[] = [];
   private readonly statue: THREE.Object3D;
+  /** Ulice i wszystko, co jest za miastem, osobno dla zwykłego i dla dużego miasta. */
+  private readonly grounds = new Map<number, THREE.Group>();
   private yards = new THREE.Group();
   private pots: { root: THREE.Object3D; soup: THREE.Object3D }[] = [];
   private masks: number[] = [];
@@ -119,8 +123,8 @@ export class TownView {
   onFall: (spot: THREE.Vector3, paint: string) => void = () => {};
 
   constructor() {
-    this.root.add(this.yards, ground());
-    this.rubble = this.instanced(new THREE.DodecahedronGeometry(1, 0), 420);
+    this.root.add(this.yards);
+    this.rubble = this.instanced(new THREE.DodecahedronGeometry(1, 0), RUBBLE);
     this.debris = this.instanced(new THREE.BoxGeometry(1, 0.7, 0.45), DEBRIS);
     this.statue = monument();
     this.root.add(this.statue);
@@ -141,10 +145,10 @@ export class TownView {
     let bunch = this.bunches.get(name);
     if (!bunch) {
       const baked = bake(make(), { vary: 0.015, only: 'matte' }).children[0] as THREE.Mesh;
-      bunch = { mesh: this.instanced(baked.geometry, 900, new THREE.MeshLambertMaterial({ vertexColors: true, side: name === 'roof-house' ? THREE.DoubleSide : THREE.FrontSide })), count: 0 };
+      bunch = { mesh: this.instanced(baked.geometry, MOST, new THREE.MeshLambertMaterial({ vertexColors: true, side: name === 'roof-house' ? THREE.DoubleSide : THREE.FrontSide })), count: 0 };
       this.bunches.set(name, bunch);
     }
-    if (bunch.count >= 900) return;
+    if (bunch.count >= MOST) return;
     dummy.position.set(x, z, -y);
     dummy.rotation.set(0, turn, 0);
     dummy.scale.setScalar(1);
@@ -161,6 +165,12 @@ export class TownView {
       this.seed = state.town;
       this.bits.length = 0;
       this.furnish(town);
+      const { lots } = edgeOf(state.town);
+      if (!this.grounds.has(lots)) {
+        this.grounds.set(lots, ground(state.town));
+        this.root.add(this.grounds.get(lots)!);
+      }
+      this.grounds.forEach((one, size) => (one.visible = size === lots));
     }
     if (other || state.masks.some((mask, i) => mask !== this.masks[i])) {
       if (!other) state.masks.forEach((mask, i) => this.burst(town.buildings[i]!, i, this.masks[i]! & ~mask));
@@ -263,7 +273,7 @@ export class TownView {
         for (let iz = 0; iz < b.h; iz++) if (!has(ix, iy, iz)) lost++;
         const { x, y } = chunkAt(b, bitOf(b, ix, iy, 0));
         if (!lost || has(ix, iy, 0)) lost = Math.min(lost, 1);
-        for (let k = 0; k < lost * 3 && piles < 420; k++) {
+        for (let k = 0; k < lost * 3 && piles < RUBBLE; k++) {
           const a = k * 2.4 + i;
           const far = has(ix, iy, 0) ? 4.4 : 0.6 + (k % 4) * 0.8;
           dummy.position.set(x + Math.sin(a) * far, 0.2, -y + Math.cos(a) * far);
@@ -364,16 +374,18 @@ function monument(): THREE.Group {
 }
 
 /** Ulice, chodniki, trawa i wszystko, co jest za miastem. */
-function ground(): THREE.Group {
+function ground(town: number): THREE.Group {
+  const { lots, hard } = edgeOf(town);
   const flat = group(put(tube(420, 420, 0.4, '#8cc46a', 'matte', 40), 0, -0.6, 0));
-  const half = LOT * 2.5 + 3;
+  const half = LOT * (lots + 0.5) + 3;
   flat.add(put(box(half * 2, 0.4, half * 2, '#6b6878'), 0, -0.35, 0));
-  for (let row = -2; row <= 2; row++) for (let column = -2; column <= 2; column++) {
+  for (let row = -lots; row <= lots; row++) for (let column = -lots; column <= lots; column++) {
     const [x, z] = [column * LOT, row * LOT];
     const middle = !row && !column;
     flat.add(put(box(20.4, 0.42, 20.4, '#d8cfc4'), x, -0.27, z), put(box(18.8, 0.42, 18.8, middle ? '#e8d9b8' : '#a5cf7c'), x, -0.2, z));
   }
-  for (let i = -2; i < 2; i++) for (let k = -14; k <= 14; k++) for (const across of [true, false]) {
+  const dashes = Math.floor(half / 5);
+  for (let i = -lots; i < lots; i++) for (let k = -dashes; k <= dashes; k++) for (const across of [true, false]) {
     const [at, along] = [(i + 0.5) * LOT, k * 5];
     flat.add(put(box(across ? 0.4 : 2.2, 0.1, across ? 2.2 : 0.4, '#fff6dc'), across ? at : along, -0.11, across ? along : at));
   }
@@ -382,19 +394,21 @@ function ground(): THREE.Group {
   const far = group();
   let s = 11;
   const random = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 90; i++) {
-    const a = (i / 90) * Math.PI * 2;
-    const r = RULES.field.hard + 12 + random() * 46;
+  const trees = Math.round(hard * 0.94);
+  for (let i = 0; i < trees; i++) {
+    const a = (i / trees) * Math.PI * 2;
+    const r = hard + 12 + random() * 46;
     far.add(tree(Math.sin(a) * r, Math.cos(a) * r, 1.6 + random() * 1.8));
   }
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2 + 0.2;
-    far.add(put(ball(60 + random() * 40, i % 2 ? '#6fae74' : '#7fbd7c', 'matte', [1.3, 0.42, 1.3], 2), Math.sin(a) * 270, -8, Math.cos(a) * 270));
+    far.add(put(ball(60 + random() * 40, i % 2 ? '#6fae74' : '#7fbd7c', 'matte', [1.3, 0.42, 1.3], 2), Math.sin(a) * (hard + 174), -8, Math.cos(a) * (hard + 174)));
   }
   // Płot, za którym nic już nie ma w budżecie.
-  for (let i = 0; i < 72; i++) {
-    const a = (i / 72) * Math.PI * 2;
-    far.add(put(box(7.9, 2.4, 0.4, i % 2 ? '#e8dcc8' : '#d9ccb6'), Math.sin(a) * (RULES.field.hard + 4), 1.2, Math.cos(a) * (RULES.field.hard + 4), 0, a));
+  const planks = Math.round(hard * 0.76);
+  for (let i = 0; i < planks; i++) {
+    const a = (i / planks) * Math.PI * 2;
+    far.add(put(box(7.9, 2.4, 0.4, i % 2 ? '#e8dcc8' : '#d9ccb6'), Math.sin(a) * (hard + 4), 1.2, Math.cos(a) * (hard + 4), 0, a));
   }
   const rim = bake(far, { vary: 0.03 });
   rim.traverse((o) => (o.castShadow = false));

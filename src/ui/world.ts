@@ -157,7 +157,9 @@ export class World {
     this.sun.intensity = power;
     this.sun.position.copy(middle).addScaledVector(this.sunFrom, 1.7);
     this.sun.target.position.copy(middle);
-    Object.assign(this.sun.shadow.camera, { left: -W * 0.48, right: W * 0.48, top: 20, bottom: -17, near: 1, far: 84 });
+    // Na dużej arenie cienie muszą sięgać dalej.
+    const more = Math.max(1, D / 29.5);
+    Object.assign(this.sun.shadow.camera, { left: -W * 0.48, right: W * 0.48, top: 20 * more, bottom: -17 * more, near: 1, far: 84 * more });
     this.sun.shadow.camera.updateProjectionMatrix();
     this.sunHalo.material.color.set(halo[0]);
     this.sunHalo.material.opacity = halo[2];

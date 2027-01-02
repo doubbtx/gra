@@ -2,7 +2,7 @@
 
 Bijatyka superbohaterów w miasteczku, które się rozpada. Wszystko jest w metrach: `x` na wschód, `y` na północ, `z` w górę, a miejsce gracza to środek ciała, więc stopy są `RULES.field.ground` niżej. Fazy: `pick` (wybór mocy) → `ready` (zapowiedź i tytuł) → `play` → `rest` → druga połowa z nowym miastem i innymi mocami → `over`.
 
-- **Miasto** (`data/town.ts`): budynek to klocki 6 × 6 × 5 m, a to, które jeszcze stoją, trzyma jedna liczba, bit na klocek. Dlatego budynek ma najwyżej 27 klocków. Kawałek bez podparcia zdejmuje `crush` w `sim/town.ts`.
+- **Miasto** (`data/town.ts`): budynek to klocki 6 × 6 × 5 m, a to, które jeszcze stoją, trzyma jedna liczba, bit na klocek. Dlatego budynek ma najwyżej 27 klocków. Kawałek bez podparcia zdejmuje `crush` w `sim/town.ts`. Powyżej ośmiu osób jest większe miasto z większą liczbą domów (`BIG`, `townNumber`).
 - **`how`**: `fly` lata i bije, `flung` leci po ciosie i przebija ściany, `down` leży w kraterze, `gone` jest za horyzontem, a `drop` spada z nieba.
 - **Zwykły cios** sam doskakuje do rywala przed celownikiem, a trzeci z serii odrzuca. **Mocny** ładuje się przytrzymaniem: im dłużej, tym dalej się leci. Dwa mocne naraz odrzucają obu. **Zryw** omija cios, a w locie po ciosie hamuje.
 - **Oddech** (`mercy`): po wstaniu przez 0,9 s nikt go nie ruszy, chyba że sam zaatakuje. **Odwet** (`foe`): pokonanie tego, kto ostatnio pokonał Ciebie, daje punkt więcej.

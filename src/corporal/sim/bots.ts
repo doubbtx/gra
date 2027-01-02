@@ -26,9 +26,12 @@ export type BotMind = { skill: BotSkill; rng: number; lane: number; mark: number
 
 export const createBot = (skill: BotSkill, seed: number): BotMind => {
   const mind: BotMind = { skill, rng: seed | 0, lane: 0, mark: -1, react: skill.react, bold: skill.bold, hides: false, back: false };
-  mind.lane = 1 + nextRandom(mind) * (RULES.yard.h - 2);
+  mind.lane = nextRandom(mind);
   return mind;
 };
+
+/** Którędy bot chodzi: `lane` to część szerokości placu. */
+const laneOf = (mind: BotMind, state: CorporalState): number => 1 + mind.lane * (state.h - 2);
 
 export function botInput(mind: BotMind, state: CorporalState, id: number): Input {
   const { skill } = mind;
@@ -51,7 +54,7 @@ export function botInput(mind: BotMind, state: CorporalState, id: number): Input
   const alert = (guard.mode === 'turn' && since >= mind.react) || guard.mode === 'look' || (guard.mode === 'back' && since < mind.react * 0.6);
   if (alert && skill.trick !== 'blind') {
     // W cieniu osłony można iść dalej, byle nie wyjść na światło.
-    const ahead = [0, 0.6, 1.1].every((far) => !isLit(state.covers, me.x + way.x * far, me.y + way.y * far));
+    const ahead = [0, 0.6, 1.1].every((far) => !isLit(state, me.x + way.x * far, me.y + way.y * far));
     return ahead && mind.hides && guard.mode === 'look' ? { ...way, sneak: true, act } : { ...IDLE_INPUT, act };
   }
   if (skill.trick === 'sneak') return { ...way, sneak: true, act };
@@ -83,9 +86,11 @@ function goalOf(mind: BotMind, state: CorporalState, id: number): { x: number; y
     const found = state.loose.filter((c) => gap(c, me) < 3.5).sort((a, b) => gap(a, me) - gap(b, me))[0];
     if (found) return found;
   }
-  if (mind.back && me.crates) return { x: 1.2, y: me.y * 0.6 + mind.lane * 0.4 };
+  if (mind.back && me.crates) return { x: 1.2, y: me.y * 0.6 + laneOf(mind, state) * 0.4 };
   mind.back = false;
-  const y = mind.lane < RULES.yard.h / 2 ? Math.min(3.6, mind.lane) : Math.max(RULES.yard.h - 3.6, mind.lane);
+  // Skrzynki leżą po obu stronach kaprala.
+  const lane = laneOf(mind, state);
+  const y = lane < state.h / 2 ? Math.min(state.h / 2 - 1.9, lane) : Math.max(state.h / 2 + 1.9, lane);
   return me.x > RULES.shop + 0.4 ? null : { x: RULES.shop + 0.8, y };
 }
 
@@ -101,7 +106,7 @@ function steer(mind: BotMind, state: CorporalState, me: Player, goal: { x: numbe
     first = reach;
     const { w, h } = COVERS[cover.kind];
     const corners = [-1, 1].flatMap((sx) => [-1, 1].map((sy) => ({ x: cover.x + sx * (w / 2 + 0.7), y: cover.y + sy * (h / 2 + 0.7) })));
-    const long = (c: { x: number; y: number }) => gap(me, c) + gap(c, goal) + (reachOf(me, c, cover, 0.45) < 1 ? 50 : 0) + (c.y < 0.5 || c.y > RULES.yard.h - 0.5 ? 50 : 0) + (gap(me, c) < 0.25 ? 50 : 0);
+    const long = (c: { x: number; y: number }) => gap(me, c) + gap(c, goal) + (reachOf(me, c, cover, 0.45) < 1 ? 50 : 0) + (c.y < 0.5 || c.y > state.h - 0.5 ? 50 : 0) + (gap(me, c) < 0.25 ? 50 : 0);
     to = corners.reduce((best, c) => (long(c) < long(best) ? c : best));
   }
   let [x, y] = [to.x - me.x, to.y - me.y];
@@ -130,7 +135,7 @@ function wantsShove(mind: BotMind, state: CorporalState, id: number): boolean {
   if (whom >= 0) {
     const other = state.players[whom]!;
     const watched = guard.mode === 'look' ? state.tick < guard.until - 20 : guard.mode === 'turn' && state.tick - guard.since > Math.max(20, mind.react);
-    return watched && isLit(state.covers, other.x, other.y) && nextRandom(mind) < skill.fight;
+    return watched && isLit(state, other.x, other.y) && nextRandom(mind) < skill.fight;
   }
   // Wiadro kopie, gdy sam ledwo idzie, a kilku innych biegnie.
   if (guard.mode !== 'away' || speedOf(me) > 2.4) return false;

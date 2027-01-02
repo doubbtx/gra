@@ -6,6 +6,8 @@ Każda rola umie tylko swoje i widzi tylko swoje: mapkę ma kierowca, a kreski c
 
 Ogródki układa z ziarna `gardenOf` w `sim/garden.ts` z działek opisanych w `data/lots.ts`, a stan pamięta tylko, co już rozjechano (`broken`). Do jakiej wysokości coś zatrzymuje pocisk, mówi `HEIGHTS`. Po zmianie zasad sprawdź `--first parked` i `peaceful`, bo obie role mają być potrzebne.
 
+**Duża grupa:** ogródki mają tyle kolumn, ile jest czołgów, od trzech do ośmiu.
+
 ## Co mówi autor
 
 - Autor chciał trudnego prowadzenia i strzelania, żeby podział na role miał sens.

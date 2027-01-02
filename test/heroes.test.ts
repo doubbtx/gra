@@ -4,7 +4,7 @@ import { BOT_SKILLS } from '../src/heroes/data/bots.ts';
 import { END, ENDS } from '../src/heroes/data/ends.ts';
 import { ARMS, BALL, BLINK, CLAP, FIST, GHOST, GIANT, KINDS, LASER, MAGNET, POWERS, REGROW, REWIND, SPEED, THIEF, TOSS, TWINS } from '../src/heroes/data/powers.ts';
 import { RULES } from '../src/heroes/data/rules.ts';
-import { CHUNK, fullMask, townOf } from '../src/heroes/data/town.ts';
+import { CHUNK, edgeOf, fullMask, LOT, townOf } from '../src/heroes/data/town.ts';
 import { botInput, createBot } from '../src/heroes/sim/bots.ts';
 import { createHeroes, gap, hurt, IDLE_INPUT, isGhost, isSafe, pickTarget, powerOf, recover, step, twinAt } from '../src/heroes/sim/heroes.ts';
 import { HEROES } from '../src/heroes/sim/online.ts';
@@ -28,6 +28,16 @@ function fight(far: number, power = SPEED, players = 3): HeroesState {
   return state;
 }
 
+test('powyżej ośmiu osób miasto rośnie, a każdy zaczyna na własnej ulicy', () => {
+  const [small, big] = [createHeroes(8, 4), createHeroes(16, 4)];
+  const room = ({ town, players }: HeroesState) => edgeOf(town).radius ** 2 / players.length;
+  assert.equal(townOf(small.town).buildings.length + townOf(small.town).yards.length, 25);
+  assert.equal(townOf(big.town).buildings.length + townOf(big.town).yards.length, 49);
+  assert.ok(room(big) > room(small) * 0.8, 'na osobę jest prawie tyle samo miejsca');
+  assert.equal(big.masks.length, townOf(big.town).buildings.length);
+  for (const state of [small, big]) state.players.forEach((p, i) => state.players.slice(i + 1).forEach((q) => assert.ok(gap(p, q) >= LOT - 1, 'nikt nie zaczyna na kimś')));
+});
+
 test('partia botów kończy się po czasie, jest powtarzalna i przeżywa JSON', () => {
   const play = (copy: boolean) => {
     let state = createHeroes(8, 11);
@@ -37,7 +47,7 @@ test('partia botów kończy się po czasie, jest powtarzalna i przeżywa JSON', 
       step(state, minds.map((mind, id) => botInput(mind, state, id)));
       for (const p of state.players) {
         for (const n of [p.x, p.y, p.z, p.vx, p.vy, p.vz, p.ax, p.ay, p.az, p.hp, p.charge, p.energy]) assert.ok(Number.isFinite(n), 'zepsuta liczba w stanie');
-        assert.ok(p.how === 'gone' || Math.hypot(p.x, p.y) < RULES.field.hard + 25, 'nikt nie odlatuje za płot');
+        assert.ok(p.how === 'gone' || Math.hypot(p.x, p.y) < edgeOf(state.town).hard + 25, 'nikt nie odlatuje za płot');
         assert.ok(p.how === 'gone' || p.z >= RULES.field.ground - 1e-6, 'nikt nie wchodzi pod ziemię');
       }
     }

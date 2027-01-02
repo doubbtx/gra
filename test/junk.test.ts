@@ -7,7 +7,7 @@ import { DARK, KINDS, LOOT, PLACES } from '../src/junk/data/things.ts';
 import { botInput, createBot } from '../src/junk/sim/bots.ts';
 import { bodyOf, createJunk, hitOf, IDLE_INPUT, isHidden, isOut, likeAt, placesOf, roundsOf, seekersOf, seeks, step } from '../src/junk/sim/junk.ts';
 import { JUNK } from '../src/junk/sim/online.ts';
-import { cellOf, dist, DOOR, placeOf, routeTo, stashOf } from '../src/junk/sim/stash.ts';
+import { cellOf, countsOf, dist, roomOfStash, routeTo, stashFor, stashOf } from '../src/junk/sim/stash.ts';
 import type { GameEvent, Input, JunkState } from '../src/junk/sim/types.ts';
 import { equip } from '../src/net/kits.ts';
 
@@ -50,32 +50,50 @@ test('każdy szuka dokładnie raz, a partia nie trwa za długo', () => {
 });
 
 test('w każdym magazynie graty nie wchodzą na siebie, a do wszystkich da się dojść', () => {
-  for (let seed = 1; seed <= 240; seed++) {
-    const stash = stashOf(seed * 7);
+  for (let seed = 1; seed <= 480; seed++) {
+    // Co druga sala jest duża, taka jak dla szesnastu osób.
+    const number = stashFor(seed % 2 ? 8 : 16, seed / 481, seed % PLACES.length);
+    const stash = stashOf(number);
+    const { w, h, exits, door } = stash.room;
     stash.things.forEach((t, i) => {
-      assert.ok(Math.abs(t.x) <= RULES.hall.w && Math.abs(t.y) <= RULES.hall.h);
-      assert.ok(Math.abs(t.y) > RULES.lobby.y || t.x > -RULES.hall.w + RULES.lobby.x, 'przy drzwiach nic nie stoi');
+      assert.ok(Math.abs(t.x) <= w && Math.abs(t.y) <= h);
+      assert.ok(Math.abs(t.y) > RULES.lobby.y || t.x > -w + RULES.lobby.x, 'przy drzwiach nic nie stoi');
       for (const o of stash.things.slice(i + 1)) assert.ok(dist(t.x, t.y, o.x, o.y) >= KINDS[t.kind]!.r + KINDS[o.kind]!.r - 0.1);
     });
     KINDS.forEach((k, kind) => {
       const count = stash.things.filter((t) => t.kind === kind).length;
-      const [from, to] = PLACES[placeOf(seed * 7)]!.counts[kind]!;
+      const [from, to] = countsOf(number)[kind]!;
       assert.ok(count >= Math.min(1, from) && count <= to, `${k.key}: ${count}`);
     });
-    for (const e of RULES.exits) assert.ok(stash.things.every((t) => dist(t.x, t.y, e.x, e.y) > 0.9), 'okno nie jest zastawione');
-    assert.ok(routeTo(stash, DOOR, stash.things.at(-1)!).length > 0);
+    for (const e of exits) assert.ok(stash.things.every((t) => dist(t.x, t.y, e.x, e.y) > 0.9), 'okno nie jest zastawione');
+    assert.ok(routeTo(stash, door, stash.things.at(-1)!).length > 0);
+    for (const e of exits) assert.ok(routeTo(stash, door, e).length > 0, 'do okna da się dojść');
+    // Między regałami i przy ścianach da się przejść.
+    stash.racks.forEach((a, i) => {
+      assert.ok(w - Math.abs(a.x) - a.w > 1 && h - Math.abs(a.y) - a.h > 1 && a.x - a.w > -w + RULES.lobby.x, `regał ${a.x},${a.y} przy ścianie albo przy drzwiach`);
+      for (const b of stash.racks.slice(i + 1)) assert.ok(Math.max(Math.abs(a.x - b.x) - a.w - b.w, Math.abs(a.y - b.y) - a.h - b.h) > 0.9, `regały ${a.x},${a.y} i ${b.x},${b.y}`);
+    });
   }
   assert.equal(BITS.length, KINDS.length);
 });
 
+test('powyżej ośmiu osób sala jest większa i stoi w niej więcej gratów', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const [few, many] = [8, 9].map((players) => stashOf(createJunk(players, seed).stash));
+    assert.ok(few!.room.w === 12 && many!.room.w > 15);
+    assert.ok(many!.room.exits.length > few!.room.exits.length);
+    assert.ok(many!.things.length > few!.things.length);
+  }
+});
+
 test('na początku rundy wszyscy stoją przy drzwiach w pustym miejscu i już są gratami', () => {
   for (let seed = 1; seed <= 80; seed++) {
-    const state = createJunk(8, seed);
-    const { open } = stashOf(state.stash);
+    const state = createJunk(seed % 2 ? 8 : 16, seed);
+    const { open, room } = stashOf(state.stash);
     state.players.forEach((p, id) => {
       if (seeks(state, id)) return assert.equal(p.kind, -1);
-      assert.ok(p.kind >= 0 && open[cellOf(p.x, p.y)]);
-      assert.ok(dist(p.x, p.y, DOOR.x, DOOR.y) <= RULES.start.far);
+      assert.ok(p.kind >= 0 && open[cellOf(room, p.x, p.y)]);
+      assert.ok(dist(p.x, p.y, room.door.x, room.door.y) <= RULES.start.far);
       state.players.forEach((o, other) => assert.ok(other === id || seeks(state, other) || dist(o.x, o.y, p.x, p.y) > 0.5));
     });
   }
@@ -251,7 +269,7 @@ test('kwatermistrz nie wchodzi, dopóki inni się chowają, a zepsuta grochówka
   const state = createJunk(5, 4);
   const [boss] = seekersOf(state) as [number];
   wait(state, 100, { [boss]: { moveX: 1, act: true } });
-  assert.equal(state.players[boss]!.x, DOOR.x);
+  assert.equal(state.players[boss]!.x, roomOfStash(state.stash).door.x);
 
   const kits = state.players.map(() => ({ gear: false, soup: 1 }));
   const sick = equip(JUNK, kits);
@@ -263,9 +281,9 @@ test('kwatermistrz nie wchodzi, dopóki inni się chowają, a zepsuta grochówka
   assert.equal(other.players[slow]!.x, x, 'schowany traci trzy sekundy chowania');
   while (other.phase === 'hide') sick.step(other, orders());
   for (let i = 0; i < 170; i++) sick.step(other, orders());
-  assert.equal(other.players[boss]!.x, DOOR.x);
+  assert.equal(other.players[boss]!.x, roomOfStash(other.stash).door.x);
   for (let i = 0; i < 40; i++) sick.step(other, orders());
-  assert.ok(other.players[boss]!.x > DOOR.x + 0.5);
+  assert.ok(other.players[boss]!.x > roomOfStash(other.stash).door.x + 0.5);
 });
 
 test('co rundę jest inne miejsce, a prąd nigdy nie wysiada na początku', () => {
@@ -284,9 +302,9 @@ test('partia botów kończy się, nikt nie wypada z magazynu ani nie stoi w rega
     const minds = state.players.map((_, i) => createBot(BOT_SKILLS.normal, seed + i * 9));
     while (state.phase !== 'over') {
       step(state, minds.map((mind, id) => botInput(mind, state, id)));
-      const { racks } = stashOf(state.stash);
+      const { racks, room } = stashOf(state.stash);
       for (const p of state.players) {
-        assert.ok(Math.abs(p.x) <= RULES.hall.w && Math.abs(p.y) <= RULES.hall.h);
+        assert.ok(Math.abs(p.x) <= room.w && Math.abs(p.y) <= room.h);
         assert.ok(p.loot.length <= RULES.loot.most);
         assert.ok(racks.every((b) => Math.abs(p.x - b.x) > b.w + bodyOf(p) - 0.2 || Math.abs(p.y - b.y) > b.h + bodyOf(p) - 0.2));
       }

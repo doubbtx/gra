@@ -1,7 +1,7 @@
 import { END } from '../data/ends.ts';
 import { ARMS, BALL, GHOST, GIANT, KINDS, LASER, POWERS, REGROW, REWIND, SPEED, THIEF, TOSS, TWINS } from '../data/powers.ts';
 import { RULES } from '../data/rules.ts';
-import { fullMask, LOT, townOf } from '../data/town.ts';
+import { CROWD, edgeOf, fullMask, LOT, townNumber, townOf } from '../data/town.ts';
 import { carry, dangle, drift, finish, GRAB, isFinishing, isWeak, letGo, seize, stomp } from './grapple.ts';
 import { drive, fly as flyThrown, powerStep, startPower, tug } from './powers.ts';
 import { crush, long, look, touch, type Vec } from './town.ts';
@@ -24,6 +24,8 @@ export function random(state: HeroesState): number {
 const GATES: readonly (readonly [x: number, y: number, street: number])[] = [
   [0, 1, 0.5], [0, -1, 0.5], [1, 0, 0.5], [-1, 0, 0.5], [0, 1, -1.5], [0, -1, -1.5], [1, 0, -1.5], [-1, 0, -1.5],
 ];
+/** W dużym mieście ulic jest więcej, więc w szesnaście osób każdy ma własną. */
+const MORE_GATES: typeof GATES = [0.5, -2.5, -0.5, 2.5].flatMap((street) => [[0, 1, street], [0, -1, street], [1, 0, street], [-1, 0, street]] as const);
 
 /** Moc, którą gracz ma teraz w rękach, albo -1, gdy ktoś mu ją ukradł. */
 export const powerOf = (state: { tick: number }, p: Player): number => (state.tick < p.robbed ? -1 : state.tick < p.lentUntil ? p.lent : p.power);
@@ -73,15 +75,17 @@ function deal(state: HeroesState): void {
 }
 
 function open(state: HeroesState): void {
-  state.town = Math.floor(random(state) * 1e6);
+  state.town = townNumber(state.players.length, Math.floor(random(state) * 1e6));
   state.masks = townOf(state.town).buildings.map(fullMask);
   state.soup = townOf(state.town).pots.map(() => 0);
   state.thrown = [];
-  const shift = Math.floor(random(state) * GATES.length);
+  const gates = state.players.length >= CROWD ? MORE_GATES : GATES;
+  const shift = Math.floor(random(state) * gates.length);
+  const far = edgeOf(state.town).start;
   state.players.forEach((p, id) => {
-    const [x, y, street] = GATES[(id + shift) % GATES.length]!;
+    const [x, y, street] = gates[(id + shift) % gates.length]!;
     fresh(p, state.tick);
-    Object.assign(p, { how: 'fly', x: x * RULES.start.far + y * street * LOT, y: y * RULES.start.far - x * street * LOT, z: RULES.start.height, ax: -x, ay: -y, az: 0, safe: 0 });
+    Object.assign(p, { how: 'fly', x: x * far + y * street * LOT, y: y * far - x * street * LOT, z: RULES.start.height, ax: -x, ay: -y, az: 0, safe: 0 });
   });
   deal(state);
 }
@@ -328,11 +332,12 @@ function move(state: HeroesState, p: Player, id: number, input: Input): void {
   if (isDashing(state, p) && p.how === 'fly') stomp(state, p, id);
 
   const far = long(p.x, p.y);
-  if (far > field.radius) {
+  const { radius, hard } = edgeOf(state.town);
+  if (far > radius) {
     // Za miastem kończy się budżet, więc dalej nikt nie leci.
-    const push = Math.min(1, (far - field.radius) / (field.hard - field.radius));
-    p.x -= (p.x / far) * push * (far - field.radius) * 0.5;
-    p.y -= (p.y / far) * push * (far - field.radius) * 0.5;
+    const push = Math.min(1, (far - radius) / (hard - radius));
+    p.x -= (p.x / far) * push * (far - radius) * 0.5;
+    p.y -= (p.y / far) * push * (far - radius) * 0.5;
     const out = (p.vx * p.x + p.vy * p.y) / far;
     if (out > 0) {
       p.vx -= (p.x / far) * out * 1.3 * push;
@@ -677,8 +682,9 @@ function away(state: HeroesState, p: Player): void {
   if (state.tick - p.since < RULES.goneTicks) return;
   fresh(p, state.tick);
   p.how = 'drop';
-  p.x = (random(state) * 2 - 1) * 42;
-  p.y = (random(state) * 2 - 1) * 42;
+  const { drop } = edgeOf(state.town);
+  p.x = (random(state) * 2 - 1) * drop;
+  p.y = (random(state) * 2 - 1) * drop;
   p.z = RULES.drop.height;
 }
 
@@ -694,7 +700,8 @@ function fallDown(state: HeroesState, p: Player, id: number, input: Input): void
   p.y += p.vy;
   p.z += p.vz;
   const far = long(p.x, p.y);
-  if (far > RULES.field.radius) [p.x, p.y] = [(p.x / far) * RULES.field.radius, (p.y / far) * RULES.field.radius];
+  const { radius } = edgeOf(state.town);
+  if (far > radius) [p.x, p.y] = [(p.x / far) * radius, (p.y / far) * radius];
   const roof = touch(state, p.x, p.y, p.z, RULES.body);
   if (!roof && p.z > RULES.field.ground) return;
   if (roof) crush(state, roof.b, roof.bit, { x: 0, y: 0, z: -1 });

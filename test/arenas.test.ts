@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ARENAS, BARRACKS_YARD } from '../src/data/arena.ts';
+import { ARENAS, BARRACKS_YARD, KINDS } from '../src/data/arena.ts';
 import { BOT_SKILLS } from '../src/data/bots.ts';
 import { RULES } from '../src/data/rules.ts';
 import { botInput, createBot } from '../src/sim/bots.ts';
@@ -13,8 +13,11 @@ import { freshSeed } from '../src/net/fresh.ts';
 /** Plac sprawdza `match.test.ts`, a tu są pozostałe areny i to, jak się je losuje. */
 test('ziarno trafia na każdą arenę, a następna partia jest gdzie indziej', () => {
   const seen = ARENAS.map(() => 0);
-  for (let seed = 0; seed < 900; seed++) seen[arenaOf(seed)]!++;
+  for (let seed = 0; seed < 900; seed++) for (const players of [8, 9]) seen[arenaOf(seed, players)]!++;
   for (const count of seen) assert.ok(count > 230, `areny: ${seen}`);
+  // Do ośmiu osób zwykłe areny, a powyżej te same, tylko duże.
+  for (const players of [2, 8, 9, 16]) assert.equal(ARENAS[arenaOf(5, players)]!.width > 2700, players > 8);
+  ARENAS.slice(KINDS).forEach((big, i) => assert.ok(big.look === ARENAS[i]!.look && big.width * big.height > 1.5 * ARENAS[i]!.width * ARENAS[i]!.height));
 
   const past = {};
   let roll = 1;
@@ -28,7 +31,8 @@ test('ziarno trafia na każdą arenę, a następna partia jest gdzie indziej', (
 });
 
 ARENAS.forEach((arena, number) => {
-  test(`${arena.look}: każdy startuje na wolnym miejscu, z dala od innych, i wszędzie da się dojść`, () => {
+  const name = number < KINDS ? arena.look : `${arena.look}, duża wersja`;
+  test(`${name}: każdy startuje na wolnym miejscu, z dala od innych, i wszędzie da się dojść`, () => {
     assert.ok(arena.spawns.length >= RULES.maxPlayers);
     arena.spawns.forEach((spawn, i) => {
       assert.ok(isFree(arena, spawn.x, spawn.y, RULES.playerRadius + 4), `start ${i} stoi w murze`);
@@ -49,7 +53,7 @@ ARENAS.forEach((arena, number) => {
     assert.equal(reached.size, free.filter(Boolean).length, 'jest miejsce odcięte od reszty');
   });
 
-  test(`${arena.look}: obrót o 180 stopni daje te same osłony`, () => {
+  test(`${name}: obrót o 180 stopni daje te same osłony`, () => {
     const key = (x: number, y: number, solid: (typeof arena.solids)[number]) => [solid.kind, solid.height, Math.round(x), Math.round(y)].join();
     const here = arena.solids.map((s) => key(s.x, s.y, s)).sort();
     const turned = arena.solids.map((s) => (s.kind === 'disc' ? key(arena.width - s.x, arena.height - s.y, s) : key(arena.width - s.x - s.w, arena.height - s.y - s.h, s))).sort();
@@ -57,9 +61,9 @@ ARENAS.forEach((arena, number) => {
   });
 
   if (arena === BARRACKS_YARD) return;
-  test(`${arena.look}: przez cały mecz nikt nie wchodzi w mur, a nabój nigdzie nie utyka`, () => {
+  test(`${name}: przez cały mecz nikt nie wchodzi w mur, a nabój nigdzie nie utyka`, () => {
     const grid = buildGrid(arena);
-    const state = createMatch(arena, 8, 7, number);
+    const state = createMatch(arena, number < KINDS ? 8 : 16, 7, number);
     const minds = state.players.map((p) => createBot(BOT_SKILLS.normal, 7 + p.id));
     const stuck: number[] = [];
     while (state.phase !== 'over') {
@@ -74,7 +78,7 @@ ARENAS.forEach((arena, number) => {
     }
   });
 
-  test(`${arena.look}: z wierzchu każdej przeszkody czapka spada na ziemię`, () => {
+  test(`${name}: z wierzchu każdej przeszkody czapka spada na ziemię`, () => {
     for (const solid of arena.solids) {
       const state = createMatch(arena, 2, 1, number);
       while (state.phase === 'countdown') step(state, [], arena);

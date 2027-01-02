@@ -11,8 +11,9 @@ export const RULES = {
   /** Po pierwszej połowie: chwila na tablicę z punktami. */
   restTicks: 200,
   hp: 130,
-  field: { radius: 90, hard: 96, ceiling: 40, ground: 1.7 },
-  start: { far: 70, height: 13 },
+  /** Sufit i ziemia. Jak szerokie jest miasto, mówi `edgeOf` w `data/town.ts`. */
+  field: { ceiling: 40, ground: 1.7 },
+  start: { height: 13 },
   body: 1.25,
   fly: { speed: 0.4, pull: 0.13 },
   dash: { speed: 1.35, ticks: 10, every: 84, recover: 130, from: 13 },

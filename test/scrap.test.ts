@@ -12,7 +12,7 @@ import { botInput, createBot } from '../src/scrap/sim/bots.ts';
 import { SCRAP } from '../src/scrap/sim/online.ts';
 import { BARREL, BEAM, BUTTON, GRILL, LIFT, MACHINES, PRESS, YARDS } from '../src/scrap/data/yards.ts';
 import { inZone, machinesOf, phaseOf } from '../src/scrap/sim/machines.ts';
-import { aloft, createScrap, fullEnergy, fullHp, gap, halfOf, hurt, IDLE_INPUT, pilesOf, placesOf, step } from '../src/scrap/sim/scrap.ts';
+import { aloft, createScrap, fullEnergy, fullHp, gap, halfOf, hurt, IDLE_INPUT, pilesOf, placesOf, step, wholeOf } from '../src/scrap/sim/scrap.ts';
 import type { GameEvent, Input, ScrapState } from '../src/scrap/sim/types.ts';
 
 const input = (more: Partial<Input> = {}): Input => ({ ...IDLE_INPUT, ...more });
@@ -183,8 +183,26 @@ test('Wojna złomów: na każdym placu da się wszędzie wjechać, a nic na nicz
     }
     for (const machine of machines) for (const pile of solid) assert.ok(!inZone(machine, pile, pile.r + 0.6), `plac ${yard}: ${pile.x},${pile.y} stoi pod maszyną ${machine.x},${machine.y}`);
     solid.forEach((one, i) => solid.slice(i + 1).forEach((other) => assert.ok(gap(one, other) > one.r + other.r || (one.r === BARREL.r && other.r === BARREL.r), `plac ${yard}: ${one.x},${one.y} wchodzi na ${other.x},${other.y}`)));
-    for (const one of [...solid, ...buttons]) assert.ok(Math.max(Math.abs(one.x), Math.abs(one.y)) + one.r < R.yard.half);
+    for (const one of [...solid, ...buttons]) assert.ok(Math.max(Math.abs(one.x), Math.abs(one.y)) + one.r < YARDS[yard]!.half);
     for (const p of state.players) assert.ok(solid.every((pile) => gap(p, pile) > pile.r));
+  }
+});
+
+test('Wojna złomów: powyżej ośmiu osób plac rośnie, a każdy zaczyna z dala od reszty', () => {
+  for (let seed = 1; seed <= 8; seed++) for (const players of [8, 9, 16]) {
+    const state = createScrap(players, seed);
+    const big = players > 8;
+    assert.equal(wholeOf(state) > 40, big);
+    state.players.forEach((p, id) => {
+      assert.ok(pilesOf(state).every((pile) => gap(p, pile) > pile.r + 2), `ziarno ${seed}, ${players} osób: ${id} stoi na stercie`);
+      assert.ok(state.players.every((q, other) => other === id || gap(p, q) > 6), `ziarno ${seed}, ${players} osób: ${id} stoi na kimś`);
+    });
+    // Następna bitwa też jest na placu dla tylu osób.
+    while (state.battle === 0) {
+      state.phaseEndsAt = state.tick + 1;
+      pass(state, 1);
+    }
+    assert.equal(wholeOf(state) > 40, big);
   }
 });
 
@@ -285,7 +303,7 @@ test('Wojna złomów: rozbity siada do dźwigu i trafia złomem, za co ma punkt'
   state.players[2]!.burning = state.tick + 200;
   pass(state, 120);
   assert.equal(state.players[2]!.how, 'crane');
-  const aim = { x: state.players[0]!.x / R.yard.half, y: state.players[0]!.y / R.yard.half };
+  const aim = { x: state.players[0]!.x / wholeOf(state), y: state.players[0]!.y / wholeOf(state) };
   const events = pass(state, 420, [{}, {}, { ...aim, roof: true }]);
   assert.ok(events.some((e) => e.type === 'junk' && e.by === 2 && e.hits > 0));
   assert.ok(state.players[2]!.points >= 1);
@@ -295,8 +313,8 @@ test('Wojna złomów: prasa zjeżdża się na koniec i nikogo nie zostawia w śc
   const state = duel([]);
   state.players.forEach((p, id) => Object.assign(p, { x: -30 + id * 30, y: 30 }));
   while (state.phase === 'fight') pass(state, 1);
-  assert.equal(halfOf(state), R.yard.squeezed);
-  for (const p of state.players) assert.ok(Math.max(Math.abs(p.x), Math.abs(p.y)) <= R.yard.squeezed, `${p.x} ${p.y}`);
+  assert.equal(halfOf(state), YARDS[state.yard]!.squeezed);
+  for (const p of state.players) assert.ok(Math.max(Math.abs(p.x), Math.abs(p.y)) <= YARDS[state.yard]!.squeezed, `${p.x} ${p.y}`);
 });
 
 test('Wojna złomów: głupie strategie przegrywają', () => {

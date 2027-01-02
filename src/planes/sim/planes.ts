@@ -1,4 +1,4 @@
-import { BALLOONS, BOXES, CABIN, CLOUDS, ENGINE, KITCHEN, LEFT, RIGHT, RULES, TAIL } from '../data/rules.ts';
+import { BOXES, CABIN, ENGINE, LEFT, RIGHT, RULES, skyFor, TAIL, type Sky } from '../data/rules.ts';
 import type { Input, Player, PlanesState, Shot } from './types.ts';
 
 export const IDLE_INPUT: Input = { x: 0, y: 0, z: 0, gas: 0, fire: false, roll: false, drop: false };
@@ -16,17 +16,25 @@ function random(state: PlanesState): number {
   return state.rng / 4294967296;
 }
 
-/** Miejsca na kole startowym i kierunki, bez sinusów. */
+/** Niebo, na którym trwa ta bitwa. */
+export const skyOf = (state: PlanesState): Sky => skyFor(state.players.length);
+
+/** Miejsca na kole startowym i kierunki, bez sinusów. Druga ósemka jest dla dużej grupy. */
 const RING: readonly (readonly [number, number])[] = [
   [0, 1], [1, 0], [0, -1], [-1, 0], [0.7071, 0.7071], [-0.7071, -0.7071], [0.7071, -0.7071], [-0.7071, 0.7071],
+  [0.3827, 0.9239], [0.9239, -0.3827], [-0.3827, -0.9239], [-0.9239, 0.3827], [0.9239, 0.3827], [-0.9239, -0.3827], [0.3827, -0.9239], [-0.3827, 0.9239],
 ];
+/** Ile z tych miejsc jest w użyciu. */
+const placesFor = (players: number): number => (players > 8 ? 16 : 8);
 
 /** Miejsce na kole, od którego do najbliższego lecącego jest najdalej. */
 function freePlace(state: PlanesState, id: number): number {
-  let best = id % RING.length;
+  const places = placesFor(state.players.length);
+  const { start } = skyOf(state);
+  let best = id % places;
   let room = -1;
-  RING.forEach(([x, y], i) => {
-    const spot = { x: x * RULES.start.radius, y: y * RULES.start.radius, z: RULES.start.height };
+  RING.slice(0, places).forEach(([x, y], i) => {
+    const spot = { x: x * start, y: y * start, z: RULES.start.height };
     const near = Math.min(...state.players.map((p, other) => (other === id || p.how === 'gone' ? 9999 : gap(p, spot))));
     if (near > room) [best, room] = [i, near];
   });
@@ -34,10 +42,10 @@ function freePlace(state: PlanesState, id: number): number {
 }
 
 /** Nowy samolot: na brzegu, skosem do środka. Lecąc prosto, nikt nie wpada od razu na nikogo, na balon ani w wiatr. */
-function launch(p: Player, place: number, id: number, tick: number): void {
+function launch(p: Player, place: number, id: number, tick: number, start: number): void {
   const [x, y] = RING[place]!;
   Object.assign(p, {
-    x: x * RULES.start.radius, y: y * RULES.start.radius, z: RULES.start.height + id * RULES.start.step,
+    x: x * start, y: y * start, z: RULES.start.height + id * RULES.start.step,
     fx: -y * 0.866 - x * 0.5, fy: x * 0.866 - y * 0.5, fz: 0, tx: 0, ty: 0, tz: 0, bank: 0, v: flight.cruise,
     how: 'fly', since: tick, plane: p.plane + 1, hp: [...RULES.hp], safe: tick + RULES.safeTicks,
     heat: 0, jammed: 0, rolled: -9999, rollSide: 1, blind: 0, by: -1, byAt: -9999, bag: false,
@@ -45,11 +53,12 @@ function launch(p: Player, place: number, id: number, tick: number): void {
 }
 
 export function createPlanes(players: number, seed: number): PlanesState {
-  const state: PlanesState = { tick: 0, phase: 'ready', phaseEndsAt: RULES.readyTicks, rng: seed >>> 0, players: [], shots: [], puffs: [], flour: 0, events: [] };
-  const shift = Math.floor(random(state) * RING.length);
+  const state: PlanesState = { tick: 0, phase: 'ready', phaseEndsAt: RULES.readyTicks, rng: seed >>> 0, players: [], shots: [], puffs: [], flour: skyFor(players).kitchens.map(() => 0), events: [] };
+  const places = placesFor(players);
+  const shift = Math.floor(random(state) * places);
   for (let id = 0; id < players; id++) {
     const p = { plane: 0, fixed: -9999, cut: -9999, cooler: false, points: 0, downs: 0, parts: 0, rams: 0, falls: 0 } as Player;
-    launch(p, (id + shift) % RING.length, id, 0);
+    launch(p, (id + shift) % places, id, 0, skyFor(players).start);
     p.safe = RULES.readyTicks + 60;
     state.players.push(p);
   }
@@ -79,7 +88,7 @@ export const canRoll = (state: { tick: number }, p: Player): boolean => p.how ==
 export const isSafe = (state: { tick: number }, p: Player): boolean => state.tick < p.safe || isRolling(state, p);
 export const isBlind = (state: { tick: number }, p: Player): boolean => state.tick < p.blind;
 /** W chmurze nikogo nie widać, ani z zewnątrz, ani od środka. */
-export const isHidden = (spot: Vec): boolean => CLOUDS.some((cloud) => gap(cloud, spot) < RULES.cloud);
+export const isHidden = (sky: Sky, spot: Vec): boolean => sky.clouds.some((cloud) => gap(cloud, spot) < RULES.cloud);
 export const placesOf = (state: PlanesState): number[] => state.players.map((p) => 1 + state.players.filter((o) => o.points > p.points).length);
 
 /** Gdzie trzeba celować, żeby pocisk spotkał się z celem. */
@@ -111,7 +120,7 @@ export function step(state: PlanesState, inputs: readonly Input[]): void {
   state.players.forEach((p, id) => {
     if (p.how === 'gone') {
       if (state.tick - p.since < RULES.goneTicks) return;
-      launch(p, freePlace(state, id), 0, state.tick);
+      launch(p, freePlace(state, id), 0, state.tick, skyOf(state).start);
       state.events.push({ type: 'spawn', player: id });
       return;
     }
@@ -127,7 +136,7 @@ export function step(state: PlanesState, inputs: readonly Input[]): void {
 }
 
 /** Dokąd samolot naprawdę ciągnie: tam, gdzie mysz, chyba że to za brzegiem, za wysoko albo w ziemię. */
-function wish(p: Player, input: Input): Vec {
+function wish(p: Player, input: Input, sky: Sky): Vec {
   let { x, y, z } = input;
   let size = long(x, y, z);
   if (size < 0.1) [x, y, z, size] = [p.fx, p.fy, p.hp[ENGINE] ? 0 : p.fz, 1];
@@ -135,9 +144,9 @@ function wish(p: Player, input: Input): Vec {
   if (p.how === 'wreck') z = Math.min(z, 0.05) - 0.45;
   else if (!p.hp[ENGINE]) z = Math.min(z, -0.1);
   const far = long(p.x, p.y);
-  if (far > field.radius) {
+  if (far > sky.radius) {
     // Wiatr zawraca coraz mocniej, im dalej.
-    const push = Math.min(1, (far - field.radius) / (field.hard - field.radius));
+    const push = Math.min(1, (far - sky.radius) / (sky.hard - sky.radius));
     x -= (p.x / far) * push * 2.4;
     y -= (p.y / far) * push * 2.4;
   }
@@ -152,7 +161,7 @@ function wish(p: Player, input: Input): Vec {
 }
 
 function fly(state: PlanesState, p: Player, id: number, input: Input): void {
-  const want = wish(p, input);
+  const want = wish(p, input, skyOf(state));
   const flat = long(p.fx, p.fy) || 1;
   const side = { x: p.fy / flat, y: -p.fx / flat };
   const top = { x: -p.fx * p.fz / flat, y: -p.fy * p.fz / flat, z: flat };
@@ -191,7 +200,8 @@ function fly(state: PlanesState, p: Player, id: number, input: Input): void {
 
   // Kto bez ogona i skrzydła nie umie zawrócić, tego wiatr po prostu niesie z powrotem.
   const far = long(p.x, p.y);
-  const gust = far > field.radius ? Math.min(1, (far - field.radius) / (field.hard - field.radius)) : 0;
+  const sky = skyOf(state);
+  const gust = far > sky.radius ? Math.min(1, (far - sky.radius) / (sky.hard - sky.radius)) : 0;
   p.x += p.fx * p.v - (gust * gust * flight.most * p.x) / (far || 1);
   p.y += p.fy * p.v - (gust * gust * flight.most * p.y) / (far || 1);
   p.z = Math.min(field.ceiling, p.z + p.fz * p.v);
@@ -236,9 +246,10 @@ function shoot(state: PlanesState, p: Player, id: number, input: Input): void {
 
 /** Worek z mąką i naprawa nad pasem. */
 function supply(state: PlanesState, p: Player, id: number, input: Input): void {
-  if (!p.bag && state.tick >= state.flour && gap(p, KITCHEN) < RULES.flour.reach) {
+  const from = p.bag ? -1 : skyOf(state).kitchens.findIndex((kitchen, i) => state.tick >= state.flour[i]! && gap(p, kitchen) < RULES.flour.reach);
+  if (from >= 0) {
     p.bag = true;
-    state.flour = state.tick + RULES.flour.again;
+    state.flour[from] = state.tick + RULES.flour.again;
     state.events.push({ type: 'bag', player: id });
   }
   if (p.bag && input.drop && state.phase === 'play') {
@@ -304,7 +315,7 @@ function bump(state: PlanesState, p: Player, id: number): void {
     hurt(state, q, other, his, 99, -1);
     return;
   }
-  for (const balloon of BALLOONS) {
+  for (const balloon of skyOf(state).balloons) {
     if (gap(p, balloon) < RULES.balloon.radius + 3) return fall(state, p, id);
     const away = long(p.x - balloon.x, p.y - balloon.y);
     if (p.z > balloon.z || away > RULES.balloon.cable || state.tick - p.cut < RULES.balloon.again) continue;

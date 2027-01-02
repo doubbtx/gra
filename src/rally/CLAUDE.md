@@ -12,7 +12,7 @@ Drift nie jest trybem, tylko tym, co wychodzi, gdy tył puści, a punkty za nieg
 
 `style` przy pojeździe wyrównuje szanse: to przelicznik punktów.
 
-**Duża grupa:** premie za metę rozciągają się na wszystkich (`prizeOf`), ostatni zawsze dostaje zero.
+**Duża grupa:** powyżej ośmiu osób te same trasy są o ćwierć większe i szersze, startuje się w trzech rzędach, a działa wraków sięgają dalej. Lista `ALL` ma najpierw pięć zwykłych tras, a potem pięć dużych, więc wygląd i nazwę daje `placeOf(course)`. Premie za metę rozciągają się na wszystkich (`prizeOf`), ostatni zawsze dostaje zero.
 
 ## Co mówi autor
 

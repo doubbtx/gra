@@ -13,7 +13,8 @@ Dawny VIP, stąd katalog i klucz `vip`. Minister idzie otworzyć rondo, jedni go
 
 ## Budowa
 
-- Tłumu (`CROWD`, 60 osób) nie ma w stanie: `sim/crowd.ts` układa go raz na rundę z ziarna, a `personAt` liczy, gdzie kto jest w danym ticku. Stan pamięta tylko tych, których coś spotkało (`bystanders`). Trasa jest z góry znana (`planned`), więc tłum schodzi ministrowi z drogi.
+- **Duża grupa:** powyżej ośmiu osób ulica jest dłuższa: pięć kamienic na stronę, 20 okien, 80 przechodniów zamiast 60 i dłuższy spacer. Obie ulice są w `STREETS`, a `streetOf(state)` poznaje swoją po numerze trasy. `CROWD` to numer, od którego liczą się gracze, a nie liczba ludzi.
+- Tłumu nie ma w stanie: `sim/crowd.ts` układa go raz na rundę z ziarna, a `personAt` liczy, gdzie kto jest w danym ticku. Stan pamięta tylko tych, których coś spotkało (`bystanders`). Trasa jest z góry znana (`planned`), więc tłum schodzi ministrowi z drogi.
 - Strzały liczy `sim/shots.ts`. Kula leci od razu, a `trace` mówi, w co trafi. **Oko strzelca w oknie jest przed fasadą** (`SILL.out`, `eyeOf`) i w widoku, i w zasadach. Bez tego zasłaniały mu okiennice, a kula szła obok celownika.
 - Gracz na ulicy wygląda jak tłum (`look`, `styleOf` w `data/look.ts`), więc interfejs podpisuje tylko swoich. Numer wyglądu to trzy cechy: płaszcz, nakrycie głowy i twarz (`traitsOf`). Dopisuje je po kolei list gończy: `hunt` przy obrońcy mówi, kogo szuka, a `known` przy zamachowcu, ile cech sztab już zna.
 - Nowe nakrycie głowy trzeba dopisać w `ui/people.ts` i na rysunku w `ui/poster.ts`. Ministra i sześć jego sobowtórów rysuje `ui/models.ts`.

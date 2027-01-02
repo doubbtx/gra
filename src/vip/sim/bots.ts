@@ -2,7 +2,7 @@ import { nextRandom } from '../../sim/rng.ts';
 import type { Vec } from '../../sim/types.ts';
 import { fits } from '../data/look.ts';
 import { CROWD, RULES, TICKS_PER_SECOND } from '../data/rules.ts';
-import { HOUSES, POSTS, SQUARE, WINDOWS, windowSpot } from '../data/square.ts';
+import { SQUARE, streetOf, windowSpot } from '../data/square.ts';
 import { along, dist, falseRouteOf, isDown, isFree, lookOf, ministerAt, peopleAt, routeOf, type Person, type Route } from './crowd.ts';
 import { eyeOf, gateAt, heightOf, isExposed, isJailed, isOnStairs, isOnStreet, isPushed, isSwapped, spreadOf, steadyOf, trace } from './shots.ts';
 import type { Input, Player, Point, VipState } from './types.ts';
@@ -61,12 +61,12 @@ export function peopleNow(state: VipState): Person[] {
 }
 
 /** Omija pomnik i budki: gdy coś stoi na drodze, idzie bokiem, po krótszej stronie. */
-function steer(p: Player, goal: Vec, run: boolean, stop = 0.35): Pick<Input, 'moveX' | 'moveY' | 'run'> {
+function steer(state: VipState, p: Player, goal: Vec, run: boolean, stop = 0.35): Pick<Input, 'moveX' | 'moveY' | 'run'> {
   let [dx, dy] = [goal.x - p.x, goal.y - p.y];
   const far = Math.sqrt(dx * dx + dy * dy);
   if (far < stop) return { moveX: 0, moveY: 0, run: false };
   [dx, dy] = [dx / far, dy / far];
-  for (const post of POSTS) {
+  for (const post of streetOf(state).posts) {
     const [ox, oy] = [post.x - p.x, post.y - p.y];
     const ahead = ox * dx + oy * dy;
     const side = ox * dy - oy * dx;
@@ -100,13 +100,13 @@ function place(mind: BotMind, state: VipState, p: Player): Input {
   if (state.tick < mind.placeAt || p.placed) return IDLE_INPUT;
   const roll = nextRandom(mind);
   if (p.guard) {
-    if (roll < 0.34 && hasRoofLeft(state, p)) return { ...IDLE_INPUT, x: between(mind, -18, 18), y: nextRandom(mind) < 0.5 ? -15 : 15, z: 10, act: true };
+    if (roll < 0.34 && hasRoofLeft(state, p)) return { ...IDLE_INPUT, x: between(mind, 9 - streetOf(state).w, streetOf(state).w - 9), y: nextRandom(mind) < 0.5 ? -15 : 15, z: 10, act: true };
     const suit = roll < 0.72;
     const at = along(routeOf(state), suit ? between(mind, 1, 7) : between(mind, 6, 22));
     return somewhere(mind, state, p, at, suit ? 3 : 5, suit);
   }
   if (roll < 0.4) {
-    const at = windowSpot(Math.floor(nextRandom(mind) * WINDOWS.length));
+    const at = windowSpot(streetOf(state), Math.floor(nextRandom(mind) * streetOf(state).windows.length));
     const input = { ...IDLE_INPUT, x: at.x, y: at.y, z: at.z, act: true };
     return pickAt(state, p, input) ? input : IDLE_INPUT;
   }
@@ -127,9 +127,9 @@ function somewhere(mind: BotMind, state: VipState, p: Player, at: Vec, gap: numb
 /** Miejsce obok trasy, tyle metrów przed ministrem i tyle w bok. */
 function beside(state: VipState, forward: number, side: number, route: Route = routeOf(state)): Vec {
   const at = along(route, state.minister.walked + forward);
-  const x = Math.max(-SQUARE.w + 1, Math.min(SQUARE.w - 1, at.x - at.dirY * side));
+  const x = Math.max(-streetOf(state).w + 1, Math.min(streetOf(state).w - 1, at.x - at.dirY * side));
   const y = Math.max(-SQUARE.h + 1, Math.min(SQUARE.h - 1, at.y + at.dirX * side));
-  return isFree(x, y) ? { x, y } : { x: at.x, y: at.y };
+  return isFree(streetOf(state), x, y) ? { x, y } : { x: at.x, y: at.y };
 }
 
 /** Losuje, o ile chybi następny strzał z tej odległości. */
@@ -152,7 +152,7 @@ function shooter(mind: BotMind, state: VipState, p: Player, player: number): Inp
   if (climber && mind.quitAt && state.tick >= mind.quitAt) return { ...IDLE_INPUT, use: !p.used };
   const m = ministerAt(state);
   if (isSwapped(state) || isPushed(state)) return IDLE_INPUT;
-  const eye = eyeOf(p);
+  const eye = eyeOf(state, p);
   if (state.tick >= mind.lookAt) {
     mind.lookAt = state.tick + 8;
     mind.clear = trace(state, player, eye, { x: m.x, y: m.y, z: 1.2 }, RULES.rifle.far, peopleNow(state)).target === 'minister';
@@ -169,16 +169,16 @@ function shooter(mind: BotMind, state: VipState, p: Player, player: number): Inp
 /** Strzelec, który uciekł schodami, szuka innej bramy. */
 function stray(mind: BotMind, state: VipState, p: Player): Input {
   if (mind.house < 0 || state.tick >= mind.thinkAt) {
-    const list = HOUSES.map((h, i) => ({ i, far: dist(h.x, h.side * SQUARE.h, p.x, p.y) })).filter(({ i }) => i !== p.house).sort((a, b) => a.far - b.far);
+    const list = streetOf(state).houses.map((h, i) => ({ i, far: dist(h.x, h.side * SQUARE.h, p.x, p.y) })).filter(({ i }) => i !== p.house).sort((a, b) => a.far - b.far);
     mind.house = list[Math.floor(nextRandom(mind) * 3)]!.i;
     mind.thinkAt = state.tick + s(14);
   }
-  return toGate(p, mind.house, nextRandom(mind) > mind.skill.calm * 0.9);
+  return toGate(state, p, mind.house, nextRandom(mind) > mind.skill.calm * 0.9);
 }
-function toGate(p: Player, house: number, run: boolean): Input {
-  const h = HOUSES[house]!;
-  if (gateAt(p) === house) return { ...IDLE_INPUT, use: !p.used };
-  return { ...IDLE_INPUT, ...steer(p, { x: h.x, y: h.side * (SQUARE.h - 0.8) }, run) };
+function toGate(state: VipState, p: Player, house: number, run: boolean): Input {
+  const h = streetOf(state).houses[house]!;
+  if (gateAt(state, p) === house) return { ...IDLE_INPUT, use: !p.used };
+  return { ...IDLE_INPUT, ...steer(state, p, { x: h.x, y: h.side * (SQUARE.h - 0.8) }, run) };
 }
 
 /** Czy na linii strzału z pistoletu nikt nie stoi. `wary` to miejsce, które zostawia na skok obstawy. */
@@ -207,7 +207,7 @@ function pistol(mind: BotMind, state: VipState, p: Player): Input {
     const ready = mind.throwAt > p.outAt && state.tick >= mind.throwAt;
     const late = state.tick > p.outAt + s(3);
     if (ready && ((quiet && far < rangeOf(p) - 0.2 && isOpen(state, p, m, people, 0)) || late)) return { ...IDLE_INPUT, x: m.x + between(mind, -error, error), y: m.y + between(mind, -error, error) };
-    return { ...IDLE_INPUT, ...(far > 2.3 ? steer(p, m, false) : {}), x: m.x, y: m.y, act: true };
+    return { ...IDLE_INPUT, ...(far > 2.3 ? steer(state, p, m, false) : {}), x: m.x, y: m.y, act: true };
   }
   if (quiet && far < rangeOf(p) + 0.6 && state.tick >= p.readyAt && isOpen(state, p, m, people, wary) && (close > 4.4 - 1.6 * skill.aim || nextRandom(mind) > 0.985)) return { ...IDLE_INPUT, x: m.x, y: m.y, act: !p.held };
   if (state.tick >= mind.thinkAt) {
@@ -225,7 +225,7 @@ function pistol(mind: BotMind, state: VipState, p: Player): Input {
     }
     mind.thinkAt = state.tick + s(between(mind, 1.2, 2.8));
   }
-  return { ...IDLE_INPUT, x: m.x, y: m.y, ...steer(p, mind.goal, mind.running) };
+  return { ...IDLE_INPUT, x: m.x, y: m.y, ...steer(state, p, mind.goal, mind.running) };
 }
 
 /** Bomba w kartonie: stoi na trasie, a ten, kto ją postawił, czeka w tłumie, aż minister podejdzie. */
@@ -258,20 +258,20 @@ function bomber(mind: BotMind, state: VipState, p: Player, player: number): Inpu
       mind.thinkAt = state.tick + s(5);
     }
     if (dist(p.x, p.y, mind.goal.x, mind.goal.y) < 0.9 && handTarget(state, p, player) === OWN) return { ...look, use: !p.used };
-    return { ...look, ...steer(p, mind.goal, dist(p.x, p.y, mind.goal.x, mind.goal.y) > 4 && nextRandom(mind) > skill.calm * 0.3) };
+    return { ...look, ...steer(state, p, mind.goal, dist(p.x, p.y, mind.goal.x, mind.goal.y) > 4 && nextRandom(mind) > skill.calm * 0.3) };
   }
   const lost = known ? mine.find((b) => !passes(b) && dist(b.x, b.y, m.x, m.y) > reach + 1) : undefined;
   if (lost && !p.box) {
     if (handTarget(state, p, player) === lost.id) return { ...look, use: !p.used };
-    return { ...look, ...steer(p, lost, nextRandom(mind) > skill.calm * 0.6, 0.9) };
+    return { ...look, ...steer(state, p, lost, nextRandom(mind) > skill.calm * 0.6, 0.9) };
   }
   // Czeka w bezpiecznej odległości od własnej bomby, ale w zasięgu pilota.
   const wait = mine.find(passes) ?? mine[0];
-  if (!wait) return { ...look, ...steer(p, mind.goal, false) };
+  if (!wait) return { ...look, ...steer(state, p, mind.goal, false) };
   const far = dist(p.x, p.y, wait.x, wait.y);
   if (far < 5 || far > 13) {
     const away = { x: wait.x + ((p.x - wait.x) / (far || 1)) * 7 + 0.3, y: wait.y + ((p.y - wait.y) / (far || 1)) * 7 };
-    return { ...look, ...steer(p, isFree(away.x, away.y) ? away : beside(state, 4, 8), false) };
+    return { ...look, ...steer(state, p, isFree(streetOf(state), away.x, away.y) ? away : beside(state, 4, 8), false) };
   }
   return look;
 }
@@ -301,10 +301,10 @@ function marksman(mind: BotMind, state: VipState, p: Player, player: number): In
     }
     if (state.tick < mind.chaseAt) return IDLE_INPUT;
     if (p.scopeAt < 0) wobble(mind, dist(p.x, p.y, o.x, o.y) * 0.8);
-    const at = { x: o.x + mind.off.x, y: o.y + mind.off.y, z: heightOf(o) + 1.3 + mind.off.z };
+    const at = { x: o.x + mind.off.x, y: o.y + mind.off.y, z: heightOf(state, o) + 1.3 + mind.off.z };
     const ready = isReady(mind, state, p, dist(p.x, p.y, o.x, o.y));
     // Na ulicy najpierw sprawdza, czy nikt nie stoi na linii.
-    const sure = !ready || o.window >= 0 || trace(state, player, eyeOf(p), { ...at, x: o.x, y: o.y }, RULES.rifle.far, peopleNow(state)).who === mind.suspect;
+    const sure = !ready || o.window >= 0 || trace(state, player, eyeOf(state, p), { ...at, x: o.x, y: o.y }, RULES.rifle.far, peopleNow(state)).who === mind.suspect;
     return { ...IDLE_INPUT, ...at, trick: true, act: ready && sure && !p.held };
   }
   const gap = m.x - p.x;
@@ -335,7 +335,7 @@ function guard(mind: BotMind, state: VipState, p: Player, player: number): Input
   if (p.handAt >= 0) return { ...input, use: true };
   if (p.checkAt >= 0) {
     const at = p.checkWho < CROWD ? people[p.checkWho]! : state.players[p.checkWho - CROWD]!;
-    return { ...input, ...steer(p, at, true, 1.3), x: at.x, y: at.y, act: true };
+    return { ...input, ...steer(state, p, at, true, 1.3), x: at.x, y: at.y, act: true };
   }
   // Tyka w kartonie.
   const ticking = state.boxes.filter((b) => b.by >= 0 && b.firedAt < 0 && dist(b.x, b.y, p.x, p.y) < RULES.bomb.ticking).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y))[0];
@@ -343,7 +343,7 @@ function guard(mind: BotMind, state: VipState, p: Player, player: number): Input
     // W gwarze nie każdy to usłyszy.
     if (nextRandom(mind) < 0.045 * (1.15 - skill.eyes)) mind.ignored.push({ who: -10 - ticking.id, until: state.tick + s(6) });
     if (dist(ticking.x, ticking.y, p.x, p.y) < RULES.bomb.grab - 0.2) return { ...input, use: !p.used };
-    return { ...input, ...steer(p, ticking, true, 0.8) };
+    return { ...input, ...steer(state, p, ticking, true, 0.8) };
   }
   // Ktoś wyciągnął pistolet tuż przy ministrze: na ziemię z nim.
   const danger = state.players.some((o) => !o.guard && isOnStreet(state, o) && o.outAt >= 0 && dist(o.x, o.y, m.x, m.y) < 5);
@@ -352,18 +352,18 @@ function guard(mind: BotMind, state: VipState, p: Player, player: number): Input
   mind.ignored = mind.ignored.filter((i) => i.until > state.tick);
   // Błysk w oknie, a brama niedaleko: biegnie na górę.
   if (mind.house < 0 && !suit) state.players.forEach((o) => {
-    const h = o.window >= 0 ? HOUSES[o.house]! : null;
+    const h = o.window >= 0 ? streetOf(state).houses[o.house]! : null;
     if (!h || !isExposed(state, o) || mind.house >= 0) return;
     const far = dist(h.x, h.side * SQUARE.h, p.x, p.y);
     if (far < 20 && nextRandom(mind) < 0.006 * skill.eyes) Object.assign(mind, { house: o.house, thinkAt: state.tick + s(9) });
   });
   if (mind.house >= 0) {
     if (state.tick >= mind.thinkAt) mind.house = -1;
-    else if (gateAt(p) === mind.house) {
+    else if (gateAt(state, p) === mind.house) {
       const house = mind.house;
       mind.house = -1;
-      return toGate(p, house, true);
-    } else return { ...input, ...toGate(p, mind.house, true) };
+      return toGate(state, p, house, true);
+    } else return { ...input, ...toGate(state, p, mind.house, true) };
   }
   if (mind.suspect < 0) {
     // Widać tylko to, co widzi każdy: kto trzyma pistolet, kto biegnie i kogo wskazał kolega.
@@ -418,7 +418,7 @@ function guard(mind: BotMind, state: VipState, p: Player, player: number): Input
         if (who < CROWD) mind.cleared.push(who);
         return { ...input, ...goal, act: true };
       }
-      return { ...input, ...goal, ...steer(p, at, true), trick: !suit && far > 6 && !p.tricked && p.mark !== who };
+      return { ...input, ...goal, ...steer(state, p, at, true), trick: !suit && far > 6 && !p.tricked && p.mark !== who };
     }
   }
   if (state.tick >= mind.thinkAt) {
@@ -451,5 +451,5 @@ function guard(mind: BotMind, state: VipState, p: Player, player: number): Input
     spot = { x: m.x + ((glint.x - m.x) / long) * 1.05, y: m.y + ((glint.y - m.y) / long) * 1.05 };
   }
   const far = dist(p.x, p.y, spot.x, spot.y);
-  return { ...input, ...(far > (glint ? 0.3 : 0.8) ? steer(p, spot, suit ? far > 2 || !!glint : far > 5 || nextRandom(mind) > skill.calm) : {}) };
+  return { ...input, ...(far > (glint ? 0.3 : 0.8) ? steer(state, p, spot, suit ? far > 2 || !!glint : far > 5 || nextRandom(mind) > skill.calm) : {}) };
 }

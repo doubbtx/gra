@@ -45,9 +45,9 @@ test('kto się rusza w świetle, wpada i gubi skrzynki, a kto stoi, ten nie', ()
 test('za osłoną i w koszarach można się ruszać', () => {
   const state = open();
   state.covers = [{ x: 14, y: 5.5, kind: 'bags' }];
-  assert.equal(isLit(state.covers, 12, 5.5), false);
-  assert.equal(isLit(state.covers, 16, 5.5), true, 'przed osłoną nie ma cienia');
-  assert.equal(isLit(state.covers, 12, 1.5), true);
+  assert.equal(isLit(state, 12, 5.5), false);
+  assert.equal(isLit(state, 16, 5.5), true, 'przed osłoną nie ma cienia');
+  assert.equal(isLit(state, 12, 1.5), true);
   put(state, 0, 12.4, 5.5);
   put(state, 1, 1, 5);
   look(state);
@@ -115,14 +115,22 @@ test('w sklepie bierze się skrzynki, a w koszarach zamienia je na punkty', () =
   assert.equal(state.players[1]!.crates, 0, 'gdy kapral patrzy, nie bierze się nic');
 });
 
+test('powyżej ośmiu osób plac jest szerszy, a każdy ma w koszarach swoje miejsce', () => {
+  const [few, many] = [8, 9].map((players) => createCorporal(players, 5));
+  assert.ok(few!.h === 11 && many!.h === 16);
+  assert.ok(many!.covers.length > few!.covers.length && many!.buckets.length > few!.buckets.length);
+  const { players } = createCorporal(16, 5);
+  players.forEach((p, id) => assert.ok(!id || p.y - players[id - 1]!.y > 2 * RULES.radius, 'nikt nie stoi na nikim'));
+});
+
 test('na każdym placu da się przejść, a wiadra nie stoją w osłonach', () => {
   for (let seed = 1; seed <= 300; seed++) {
-    const { covers, buckets } = createCorporal(8, seed * 13);
+    const { covers, buckets, h } = createCorporal(seed % 2 ? 8 : 16, seed * 13);
     for (const b of buckets) assert.ok(covers.every((c) => Math.abs(c.x - b.x) > COVERS[c.kind].w / 2 || Math.abs(c.y - b.y) > COVERS[c.kind].h / 2));
     for (const c of covers) {
       // Wolna luka w rzędzie musi być szersza niż dwóch generałów.
       const row = covers.filter((o) => Math.abs(o.x - c.x) < 2).sort((a, b) => a.y - b.y);
-      const edges = [0, ...row.flatMap((o) => [o.y - COVERS[o.kind].h / 2, o.y + COVERS[o.kind].h / 2]), RULES.yard.h];
+      const edges = [0, ...row.flatMap((o) => [o.y - COVERS[o.kind].h / 2, o.y + COVERS[o.kind].h / 2]), h];
       const gaps = edges.filter((_, i) => i % 2 === 0).map((from, i) => edges[i * 2 + 1]! - from);
       assert.ok(Math.max(...gaps) > 4 * RULES.radius);
     }
@@ -131,11 +139,11 @@ test('na każdym placu da się przejść, a wiadra nie stoją w osłonach', () =
 
 test('partia botów kończy się na czas i nikt nie wypada z placu', () => {
   for (let seed = 1; seed <= 6; seed++) {
-    const state = createCorporal(8, seed * 31);
+    const state = createCorporal(seed % 2 ? 8 : 16, seed * 31);
     const minds = state.players.map((_, i) => createBot(BOT_SKILLS.normal, seed + i * 9));
     while (state.phase !== 'over') {
       step(state, minds.map((mind, id) => botInput(mind, state, id)));
-      for (const p of [...state.players, ...state.buckets]) assert.ok(p.x >= 0 && p.x <= RULES.yard.w && p.y >= 0 && p.y <= RULES.yard.h);
+      for (const p of [...state.players, ...state.buckets]) assert.ok(p.x >= 0 && p.x <= RULES.yard.w && p.y >= 0 && p.y <= state.h);
     }
     assert.equal(state.tick, RULES.readyTicks + RULES.playTicks * RULES.nights + RULES.restTicks);
     assert.ok(state.players.some((p) => p.delivered > 0));
@@ -155,7 +163,7 @@ test('druga noc jest na innym placu, po deszczu, i wszyscy zaczynają ją z kosz
   while (state.phase === 'play') tick(state);
   assert.equal(state.phase, 'rest');
   assert.notEqual(JSON.stringify(state.covers), first);
-  assert.equal(state.puddles.length, RULES.puddle.count);
+  assert.equal(state.puddles.length, RULES.puddle.count[0]);
   const me = state.players[0]!;
   assert.ok(me.x < RULES.home && me.crates === 0 && me.points === 7);
   while (state.phase === 'rest') tick(state, { 0: { x: 1 } });

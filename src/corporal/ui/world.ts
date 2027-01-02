@@ -9,7 +9,7 @@ import { LOOK } from '../data/look.ts';
 import { COVERS, RULES } from '../data/rules.ts';
 import { isFrozen, isJailed, speedOf } from '../sim/corporal.ts';
 import type { CorporalState, Cover, GameEvent } from '../sim/types.ts';
-import { isWet, reachOf } from '../sim/yard.ts';
+import { guardSpot, isWet, reachOf } from '../sim/yard.ts';
 import { bucketModel, coverModel, CRATE, crateModel, guardModel, puddleModel, RAIN, rainLines, X, yardModel, Z } from './models.ts';
 
 type Man = { root: THREE.Group; figure: Figure; crates: THREE.Group; yaw: number; lie: number; was: { x: number; y: number }; dust: number };
@@ -25,8 +25,9 @@ const soft = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
 const turnTo = (from: number, to: number, k: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
 
 /** Światło latarki na ziemi: promienie do pierwszej osłony. Z tego samego sprawdzenia korzysta kapral. */
-function pool(covers: readonly Cover[]): THREE.BufferGeometry {
-  const { guard, yard, home } = RULES;
+function pool(covers: readonly Cover[], h: number): THREE.BufferGeometry {
+  const { home } = RULES;
+  const guard = guardSpot(h);
   const angles: number[] = [];
   for (let i = 0; i <= 240; i++) angles.push(Math.PI / 2 + (Math.PI * i) / 240);
   for (const c of covers) for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
@@ -36,13 +37,13 @@ function pool(covers: readonly Cover[]): THREE.BufferGeometry {
   angles.sort((a, b) => a - b);
   const points = angles.map((a) => {
     const [dx, dy] = [Math.cos(a), Math.sin(a)];
-    const far = Math.min(dx < -1e-6 ? (home - guard.x) / dx : 99, dy > 1e-6 ? (yard.h - guard.y) / dy : dy < -1e-6 ? -guard.y / dy : 99);
+    const far = Math.min(dx < -1e-6 ? (home - guard.x) / dx : 99, dy > 1e-6 ? (h - guard.y) / dy : dy < -1e-6 ? -guard.y / dy : 99);
     const end = { x: guard.x + dx * far, y: guard.y + dy * far };
     const t = Math.min(1, ...covers.map((c) => reachOf(guard, end, c)));
-    return [X(guard.x + dx * far * t), Z(guard.y + dy * far * t)] as const;
+    return [X(guard.x + dx * far * t), Z(guard.y + dy * far * t, h)] as const;
   });
   const at: number[] = [];
-  for (let i = 1; i < points.length; i++) at.push(X(guard.x), 0, Z(guard.y), points[i]![0], 0, points[i]![1], points[i - 1]![0], 0, points[i - 1]![1]);
+  for (let i = 1; i < points.length; i++) at.push(X(guard.x), 0, Z(guard.y, h), points[i]![0], 0, points[i]![1], points[i - 1]![0], 0, points[i - 1]![1]);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
   return geometry;
@@ -62,6 +63,10 @@ export class World {
   private readonly puffs: THREE.InstancedMesh;
   private readonly live: Puff[] = [];
   private readonly covers = new THREE.Group();
+  private readonly yard = new THREE.Group();
+  private readonly moon = new THREE.DirectionalLight('#c3d3ff', 2.1);
+  /** Szerokość placu, który stoi na scenie. */
+  private wide = 0;
   private readonly rain = rainLines();
   /** Która noc stoi na scenie. */
   private night = -1;
@@ -83,12 +88,11 @@ export class World {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.scene.background = new THREE.Color(LOOK.sky);
-    const moon = new THREE.DirectionalLight('#c3d3ff', 2.1);
+    const { moon } = this;
     moon.position.set(-9, 18, 9);
     moon.castShadow = true;
     moon.shadow.mapSize.set(2048, 2048);
     moon.shadow.normalBias = 0.04;
-    Object.assign(moon.shadow.camera, { left: -17, right: 17, top: 12, bottom: -12, near: 1, far: 45 });
     this.quality = new Quality(this.renderer, [moon]);
     const [door, shop] = [new THREE.PointLight('#ffb765', 34, 9, 1.6), new THREE.PointLight('#ffb765', 46, 10, 1.6)];
     door.position.set(X(1.5), 2.6, 0);
@@ -102,10 +106,10 @@ export class World {
     this.beam.renderOrder = 4;
     this.spark.position.copy(this.beam.position);
     this.guard.root.add(this.beam, this.spark);
-    this.guard.root.position.set(X(RULES.guard.x), 0, Z(RULES.guard.y));
+    this.guard.root.position.set(X(RULES.guard.x), 0, 0);
     this.puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: '#8e99b3', transparent: true, opacity: 0.55, depthWrite: false }), PUFFS);
     this.puffs.frustumCulled = false;
-    this.scene.add(moon, door, shop, new THREE.HemisphereLight('#a9bdf0', '#3b3a4c', 1.75), yardModel(), this.covers, this.rain, this.guard.root, this.light, this.puffs);
+    this.scene.add(moon, door, shop, new THREE.HemisphereLight('#a9bdf0', '#3b3a4c', 1.75), this.yard, this.covers, this.rain, this.guard.root, this.light, this.puffs);
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -141,14 +145,26 @@ export class World {
     this.facing = Math.PI / 2;
   }
 
+  /** Stawia plac tej szerokości, a razem z nim cienie i deszcz. */
+  private build(h: number): void {
+    this.wide = h;
+    this.yard.traverse((part) => (part as Partial<THREE.Mesh>).geometry?.dispose());
+    this.yard.clear();
+    this.yard.add(yardModel(h));
+    const k = h / RULES.yard.h[0];
+    this.rain.scale.z = k;
+    Object.assign(this.moon.shadow.camera, { left: -17, right: 17, top: 12 * k, bottom: -12 * k, near: 1, far: 45 }).updateProjectionMatrix();
+  }
+
   /** Ustawia plac tej nocy: osłony, kałuże, wiadra i światło latarki. */
   private furnish(state: CorporalState): void {
     this.night = state.night;
+    if (this.wide !== state.h) this.build(state.h);
     this.covers.clear();
-    for (const cover of state.covers) this.covers.add(coverModel(cover));
-    for (const puddle of state.puddles) this.covers.add(puddleModel(puddle));
+    for (const cover of state.covers) this.covers.add(coverModel(cover, state.h));
+    for (const puddle of state.puddles) this.covers.add(puddleModel(puddle, state.h));
     this.light.geometry.dispose();
-    this.light.geometry = pool(state.covers);
+    this.light.geometry = pool(state.covers, state.h);
     this.rain.visible = state.night > 0;
     for (const bucket of this.buckets.splice(0)) this.scene.remove(bucket.mesh);
     for (const _ of state.buckets) {
@@ -192,7 +208,7 @@ export class World {
     if (this.live.length >= PUFFS) return;
     const a = Math.random() * Math.PI * 2;
     const v = speed * (0.3 + Math.random() * 0.7);
-    this.live.push({ x: X(x), y: up, z: Z(y), vx: Math.cos(a) * v, vz: Math.sin(a) * v, life: 1, size: size * (0.7 + Math.random() * 0.6) });
+    this.live.push({ x: X(x), y: up, z: Z(y, this.wide), vx: Math.cos(a) * v, vz: Math.sin(a) * v, life: 1, size: size * (0.7 + Math.random() * 0.6) });
   }
 
   get width(): number {
@@ -201,7 +217,7 @@ export class World {
 
   /** Miejsce na placu na ekranie, w pikselach. */
   spot(x: number, y: number, up: number): { x: number; y: number } {
-    const v = new THREE.Vector3(X(x), up, Z(y)).project(this.camera);
+    const v = new THREE.Vector3(X(x), up, Z(y, this.wide)).project(this.camera);
     return { x: ((v.x + 1) / 2) * this.size.width, y: ((1 - v.y) / 2) * this.size.height };
   }
 
@@ -216,14 +232,14 @@ export class World {
       const speed = speedOf(b);
       view.spin += speed * dt * 2.4;
       view.jump = Math.max(0, view.jump - dt * 2.4);
-      view.mesh.position.set(X(b.x), Math.sin(view.jump * Math.PI) * 0.4, Z(b.y));
+      view.mesh.position.set(X(b.x), Math.sin(view.jump * Math.PI) * 0.4, Z(b.y, this.wide));
       const tip = Math.min(1, speed / 1.5);
       view.mesh.rotation.set(tip * 1.2, speed > 0.1 ? Math.atan2(b.vx, b.vy) : view.mesh.rotation.y, view.spin * tip);
     });
     state.loose.forEach((c, i) => {
       const mesh = (this.loose[i] ??= this.scene.add(this.crate.clone()).children.at(-1)!);
       mesh.visible = true;
-      mesh.position.set(X(c.x), 0, Z(c.y));
+      mesh.position.set(X(c.x), 0, Z(c.y, this.wide));
       mesh.rotation.y = c.x * 7;
     });
     for (let i = state.loose.length; i < this.loose.length; i++) this.loose[i]!.visible = false;
@@ -237,7 +253,7 @@ export class World {
     // Gdy kapral się odwraca, wszyscy patrzą na niego.
     const alarm = state.guard.mode === 'look' || state.guard.mode === 'turn';
     this.glances.update(this.men.map((man) => man.figure), dt, {
-      range: 7, also: [{ x: X(RULES.guard.x), y: 1.8, z: Z(RULES.guard.y) }], focus: alarm ? this.men.length : -1,
+      range: 7, also: [{ x: X(RULES.guard.x), y: 1.8, z: 0 }], focus: alarm ? this.men.length : -1,
     });
     state.players.forEach((p, id) => {
       const man = this.men[id]!;
@@ -254,7 +270,7 @@ export class World {
       if (rise > 0) man.lie = 1 - turnUp(rise);
       else man.lie += ((pushups ? 1 : 0) - man.lie) * soft(dt, 10);
       const bob = Math.abs(Math.sin((now / 60) * 5.2 + id));
-      man.root.position.set(X(x) - man.lie * 0.75, man.lie * (0.42 + bob * 0.3), Z(y));
+      man.root.position.set(X(x) - man.lie * 0.75, man.lie * (0.42 + bob * 0.3), Z(y, this.wide));
       man.root.rotation.set(man.lie * (1.5 - bob * 0.16), man.yaw, 0);
       const side = p.vx * Math.cos(man.yaw) - p.vy * Math.sin(man.yaw);
       const ahead = p.vx * Math.sin(man.yaw) + p.vy * Math.cos(man.yaw);
@@ -322,8 +338,10 @@ export class World {
   }
 
   private shoot(state: CorporalState, eye: number, time: number, dt: number): void {
-    const from = new THREE.Vector3(0, 16.5, 19.5);
-    const to = new THREE.Vector3(0, 0.2, -1.5);
+    // Na szerszy plac patrzy się trochę bardziej z góry i z dalsza.
+    const more = state.h / RULES.yard.h[0] - 1;
+    const from = new THREE.Vector3(0, 16.5 + more * 8, 19.5 + more * 1.5);
+    const to = new THREE.Vector3(0, 0.2, -1.5 + more * 1.6);
     if (eye >= 0) {
       const { x } = state.players[eye]!;
       from.x = X(x) * 0.13;
