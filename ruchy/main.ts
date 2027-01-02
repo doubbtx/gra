@@ -11,6 +11,8 @@ import { UNITS } from '../src/ui/yard.ts';
 import { bake, box, group, put, tube } from '../src/ui/kit.ts';
 import { HIT_TICKS, actLength, hitAt, stride, turnUp, DESPAIR, despairPose, plugPose, billPose, blowPose, innocentPose, lungePose, shooPose, singedPose, treatPose, crankPose, foldPose, joyPose, leapPose, loungePose, squatPose, WOBBLE, wobblePose, type Stand, batPose, bonkPose, flail, lobPose, SWING_TIME, type Bat, type Swing, peekPose, shovelPose, type Act, type Body, type Hands, type Motion } from '../src/ui/moves.ts';
 import { dressFor, poseTrial, propOf, TRIALS } from './olimpiada.ts';
+import { heldModel } from '../src/cyrk/ui/models.ts';
+import { DUST, GUILT, throwerPose } from '../src/cyrk/ui/poses.ts';
 import { SPORTS, type SportKey } from '../src/olimpiada/ui/costumes.ts';
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -50,6 +52,13 @@ const batAt = (t: number, calm: boolean): Bat | undefined => BATS[mode] && batPo
 Object.assign(duration, { squat: 0.05, leap: 42 / TICKS_PER_SECOND, pulled: 25 / TICKS_PER_SECOND, wobble: WOBBLE, fold: 0.1, crank: 1, lounge: 6, glad: 1.6 });
 /** Poczta. Rzeczy trzymane w dłoniach widać dopiero w grze. */
 Object.assign(duration, { lunge: 24 / TICKS_PER_SECOND, eat: 0.5, drink: 0.5, stash: 0.5, hug: 0.5, bill: 0.6, shoo: 0.7, blow: 1, innocent: 1, singed: 1, despair: DESPAIR + 0.6, plug: 1.1 });
+/** Cyrk. Nóż wylatuje na drugiej klatce rzutu. */
+Object.assign(duration, { aim: 2.1, toss: 0.56, tossLeft: 0.56, dust: DUST, guilt: GUILT });
+const tossing = (t: number, calm: boolean) => {
+  if (!['aim', 'toss', 'tossLeft', 'dust', 'guilt'].includes(mode)) return undefined;
+  const thrown = mode.startsWith('toss') && t >= 0.08 ? t - 0.08 : -1;
+  return { thrown, ...throwerPose({ ready: 1, thrown, dust: mode === 'dust' ? t : -1, guilt: mode === 'guilt' ? t : -1, side: mode === 'tossLeft' ? -0.5 : 0.5, seconds: mode === 'aim' ? t : 0 }, calm) };
+};
 /** Olimpiada: sport wybiera się z listy, a strój idzie za nim albo jest osobno. */
 for (const [key, { name, long }] of Object.entries(TRIALS)) {
   duration[key] = long;
@@ -134,7 +143,9 @@ const line: Figure[] = GENERALS.map((g, i) => {
   pole.name = 'pole';
   const stick = batModel(false);
   stick.name = 'stick';
-  figure.root.add(pole, stick);
+  const knife = heldModel(g.uniform);
+  knife.name = 'knife';
+  figure.root.add(pole, stick, knife);
   return figure;
 });
 // Ten sam moment kontaktu co na placu. W próbie postać biegnie w miejscu, więc ziemia odjeżdża.
@@ -222,14 +233,15 @@ function pose(person: Figure, t: number, dt: number) {
   const bat = batAt(t, calm);
   const wild = mode === 'flail' ? flail(t) : undefined;
   const lob = mode === 'lob' ? lobPose(t) : undefined;
-  const stand = standing(t, calm, line.indexOf(person));
-  if (stand?.high) root.position.y = stand.high;
+  const toss = tossing(t, calm);
+  const stand = toss ?? standing(t, calm, line.indexOf(person));
+  if (stand && 'high' in stand && stand.high) root.position.y = stand.high;
   // Obrót całej postaci przy pudle i przy radości.
-  root.userData.spin = bat?.spin ?? stand?.spin ?? 0;
+  root.userData.spin = bat?.spin ?? (stand && 'spin' in stand ? stand.spin : undefined) ?? 0;
   root.rotation.y = (pressed('side') ? Math.PI / 2 : 0) + root.userData.spin;
   const body: Body | undefined = stand?.body ?? bat?.body ?? lob?.body ?? bonk?.body ?? (mode === 'shovel' ? shovelPose(Math.min(1, ticks / 27), ticks < 27 ? -1 : ticks - 27).body : mode === 'tug' ? shovelPose(1, ticks, Math.min(1, ticks / 80)).body : mode === 'peek' ? peekPose(ticks, Math.max(0, t - 0.7) / 0.7, t, calm).body : undefined);
   const rim: Hands | undefined = mode === 'peek' ? [{ x: -0.9, y: 1.35, z: 0.62 }, { x: 0.9, y: 1.35, z: 0.62 }] : undefined;
-  person.pose({ motion, hit, act, carry, hands: stand?.hands ?? rim, legs: stand?.legs ?? bat?.legs ?? wild?.legs, body: calm && TOOLS.includes(mode) ? undefined : body, cross: bonk?.cross ?? 0, mood: face ? { kind: mode as Mood, power: t < length! + 0.25 ? 1 : 0 } : undefined, stunLeft, speed: speed * v, sideSpeed: 0, loaded: mode === 'shoot' && t <= 0, slope: 0, charging: false, stunned: stunLeft > 0, stack: [], calm, time: t * 1000, dt });
+  person.pose({ wink: toss?.wink, motion, hit, act, carry, hands: stand?.hands ?? rim, legs: stand?.legs ?? bat?.legs ?? wild?.legs, body: calm && TOOLS.includes(mode) ? undefined : body, cross: bonk?.cross ?? 0, mood: face ? { kind: mode as Mood, power: t < length! + 0.25 ? 1 : 0 } : undefined, stunLeft, speed: speed * v, sideSpeed: 0, loaded: mode === 'shoot' && t <= 0, slope: 0, charging: false, stunned: stunLeft > 0, stack: [], calm, time: t * 1000, dt });
   dig(person, t);
   const stick = root.getObjectByName('stick')!;
   stick.visible = Boolean(bat || wild);
@@ -237,6 +249,9 @@ function pose(person: Figure, t: number, dt: number) {
   if (wild) person.wield(stick, [-0.7, 0.5, 0.5], wild.hands[0], wild.hands[1]);
   if (mode === 'crank') crankPose(t, CRANK, 1).hands.forEach((at, i) => person.grip(i as 0 | 1, root.localToWorld(new T.Vector3(...at))));
   if (lob) person.grip(0, root.localToWorld(new T.Vector3(...lob.hand)));
+  const knife = root.getObjectByName('knife')!;
+  knife.visible = Boolean(toss && mode !== 'guilt' && (toss.thrown < 0 || toss.thrown > 0.37));
+  if (toss) person.wield(knife, toss.way, undefined, null, toss.hand);
   person.sooty = Boolean(wild);
   if (mode === 'run') {
     const old = spots.get(person);
@@ -249,7 +264,7 @@ function pose(person: Figure, t: number, dt: number) {
 // Rozbieg przed pierwszą klatką biegu i hamowania. Startujemy z tego samego miejsca w cyklu.
 function reset(person: Figure) {
   person.pose({ speed: 0, sideSpeed: 0, loaded: false, slope: 0, charging: false, stunned: false, stack: [], time: 0, dt: 2 });
-  pose(person, 0, TRIALS[mode] ? 2 : 0);
+  pose(person, 0, TRIALS[mode] || tossing(0, true) ? 2 : 0);
   if (mode === 'run' || mode === 'stop' || mode === 'carry') for (let i = 0; i < 120; i++) pose(person, -1, 2 * cycle / 120);
 }
 function row() {

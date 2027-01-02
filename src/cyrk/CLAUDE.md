@@ -9,6 +9,7 @@ Szeregowy w bokserkach w serduszka kręci się przypięty do koła, a wszyscy na
 - **Od dziewięciu osób są dwa koła.** Co numer stoi się z kimś innym, a każdy ma tyle samo noży. Własne koło jest w widoku zawsze na środku.
 - **Noże na desce bierze się ze stanu,** a nie ze zdarzeń. Nóż ma klucz z ticku i gracza, więc po zgubionym pakiecie obraz sam się naprawia.
 - **Rzut i jego skutek to dwa zdarzenia.** `toss` widać i słychać od razu, a `stick`, `split`, `clash` i `ouch` dopiero od serwera, bo ktoś mógł rzucić tick wcześniej. W widoku skutek czeka, aż nóż doleci (`land`).
+- **Ruchy** generałów i szeregowego są w `ui/poses.ts`, a paski klatek w `docs/animacje/cyrk`. Kto stoi po prawej, rzuca lewą ręką.
 
 ## Pomiar
 

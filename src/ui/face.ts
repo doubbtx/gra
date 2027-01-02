@@ -53,7 +53,7 @@ const bulge = (x: number, y: number) => 0.064 * Math.sqrt(Math.max(0, 1 - (x / 0
 /** `tilt` to przechył brwi w spoczynku. W stawach siedzi już w bryle. */
 export function applyFace({ eyes, lips, teeth, mouth }: FaceParts, e: Expression, tilt = 0): void {
   for (const { s, white, pupil, lid, brow, stache, arc } of eyes) {
-    const closed = Math.min(1, Math.max(e.blink, e.shut, s < 0 ? e.wink : 0));
+    const closed = Math.min(1, Math.max(e.blink, e.shut, -s * e.wink));
     const open = closed < 0.81;
     for (const part of [white, pupil, lid]) show(part, open);
     show(arc, !open);

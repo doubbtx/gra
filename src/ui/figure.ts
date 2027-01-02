@@ -44,6 +44,8 @@ export type Pose = {
   legs?: Legs | undefined;
   /** Zez po ciosie w głowę, od 0 do 1. */
   cross?: number;
+  /** Przymknięte oko, tak się celuje: prawe na plusie, lewe na minusie, do 1. */
+  wink?: number;
   /** Ruch w bok, w prawo dodatni. */
   sideSpeed: number;
   /** Ruch w stronę, w którą generał patrzy, ujemny to tyłem. Bez tego zakładamy, że idzie przodem. */
@@ -277,7 +279,7 @@ export class Figure {
     // Śmieje się falami: co chwilę zamyka oczy, a w przerwach patrzy, czy inni widzą.
     const laugh = joy * rest * THREE.MathUtils.clamp(0.5 + 2.2 * Math.sin(this.clock * 2.6 + this.seed), 0, 1);
     face.shut = Math.max(face.shut, laugh);
-    applyFace(this.joints.face, { ...face, cross: p.cross ?? 0, blink: blinkAt(this.clock, this.seed), lookX: eyeX, lookY: eyeY });
+    applyFace(this.joints.face, { ...face, cross: p.cross ?? 0, wink: p.wink || face.wink, blink: blinkAt(this.clock, this.seed), lookX: eyeX, lookY: eyeY });
   }
 
   private impact?: Impact;
@@ -499,12 +501,12 @@ export class Figure {
 
   /**
    * Kij oburącz. Rzecz ma uchwyt w początku układu, biegnie w górę i wisi na `root`. Prawa dłoń trafia w `hand`, lewa
-   * chwyta niżej albo idzie w `free`. Bez `hand` kij idzie za prawą dłonią tam, gdzie ją postawiła poza.
+   * chwyta niżej albo idzie w `free`. Bez `hand` kij idzie za dłonią `palm` tam, gdzie ją postawiła poza.
    */
-  wield(stick: THREE.Object3D, way: readonly [number, number, number], hand?: readonly [number, number, number], free?: readonly [number, number, number] | null): void {
+  wield(stick: THREE.Object3D, way: readonly [number, number, number], hand?: readonly [number, number, number], free?: readonly [number, number, number] | null, palm: 0 | 1 = 0): void {
     this.root.updateWorldMatrix(true, false);
     const spot = new THREE.Vector3();
-    const at = hand ? this.grip(0, this.root.localToWorld(spot.set(...hand))) : this.palms[0].getWorldPosition(new THREE.Vector3());
+    const at = hand ? this.grip(0, this.root.localToWorld(spot.set(...hand))) : this.palms[palm].getWorldPosition(new THREE.Vector3());
     this.root.worldToLocal(at);
     AIM.set(...way);
     stick.quaternion.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, AIM);
