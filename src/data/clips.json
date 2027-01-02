@@ -604,7 +604,7 @@
   }
  },
  "Halinka": {
-  "file": "halinka-93a7a44e.mp3",
+  "file": "halinka-c9746704.mp3",
   "lines": {
    "uwaga, uwaga. starczyło po jednym naboju na osobę. proszę się nie pchać.": [0, 38556],
    "ćwiczenia uznaje się za rozpoczęte. kto nie podpisał listy, też bierze udział.": [38556, 36288],
@@ -772,7 +772,25 @@
    "sprzęt pożyczyła żandarmeria. liczą każdą sztukę.": [3947328, 27720],
    "sześć na sześć. proszę pokazać ręce.": [3975048, 20916],
    "komplet. żandarmeria prosi o zwrot.": [3995964, 18144],
-   "ostatnia seria. lecą po dwie, rąk nie dokładamy.": [4014108, 26964]
+   "ostatnia seria. lecą po dwie, rąk nie dokładamy.": [4014108, 26964],
+   "otwieram igrzyska. dopingu nie badamy, bo nie ma czym.": [4041072, 28728],
+   "znicz zgasł dwa razy. trzeci raz nie zapalam.": [4069800, 28224],
+   "liczy się udział. tak mówią ci, co przegrali.": [4098024, 24192],
+   "stroje są w szatni. został tylko rozmiar dziecięcy.": [4122216, 24444],
+   "sto metrów. ostatni zamiata bieżnię.": [4146660, 21672],
+   "chód sportowy. idziemy tak, jakby do toalety była kolejka.": [4168332, 32508],
+   "jeździectwo. koni nie przydzielono, radzimy sobie sami.": [4200840, 27216],
+   "skok o tyczce. tyczka jest z anteny, więc dzisiaj bez telewizji.": [4228056, 35280],
+   "rzut kotłem. grochówkę proszę wcześniej wylać.": [4263336, 23688],
+   "podnoszenie ciężarów. przepukliny zgłaszamy do piętnastej.": [4287024, 26460],
+   "kolarstwo. rowery są z komunii. czyjej, nie wiem.": [4313484, 28980],
+   "skoki narciarskie. śniegu nie ma, ale spadać można.": [4342464, 29736],
+   "pływanie. proszę nie pić, woda jest jeszcze po zeszłym turnusie.": [4372200, 30996],
+   "skoki do wody. najpierw sprawdzamy, czy jest woda.": [4403196, 26964],
+   "gimnastyka ze wstążką. kto się zaśmieje, ten jest następny.": [4430160, 29232],
+   "szermierka. masek nie ma, są durszlaki.": [4459392, 23688],
+   "koniec igrzysk. medale proszę oddać, są na stanie.": [4483080, 24696],
+   "hymnu nie będzie. wciągnęło kasetę.": [4507776, 18648]
   }
  }
 }

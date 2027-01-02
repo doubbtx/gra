@@ -525,6 +525,59 @@
     "nail_slipper"
    ]
   },
+  "olimpiada": {
+   "file": "olimpiada-1497ddae.mp3",
+   "names": [
+    "olimp_gun",
+    "olimp_suit",
+    "olimp_board",
+    "olimp_aww",
+    "olimp_step",
+    "olimp_stumble",
+    "olimp_tape",
+    "olimp_waddle",
+    "olimp_card",
+    "olimp_hoof",
+    "olimp_neigh",
+    "olimp_rail",
+    "olimp_plant",
+    "olimp_bend",
+    "olimp_fling",
+    "olimp_mat",
+    "olimp_whirl",
+    "olimp_gain",
+    "olimp_letgo",
+    "olimp_pot",
+    "olimp_cage",
+    "olimp_bar_up",
+    "olimp_sway",
+    "olimp_drop",
+    "olimp_lock",
+    "olimp_pedal",
+    "olimp_chain",
+    "olimp_inrun",
+    "olimp_takeoff",
+    "olimp_flight",
+    "olimp_land",
+    "olimp_crash",
+    "olimp_stroke",
+    "olimp_splash",
+    "olimp_duck",
+    "olimp_wall",
+    "olimp_board_up",
+    "olimp_tuck",
+    "olimp_entry",
+    "olimp_flop",
+    "olimp_ribbon_l",
+    "olimp_ribbon_r",
+    "olimp_tangle",
+    "olimp_sign_l",
+    "olimp_sign_r",
+    "olimp_lunge",
+    "olimp_parry",
+    "olimp_colander"
+   ]
+  },
   "palant": {
    "file": "palant-ba2e99be.mp3",
    "names": [
@@ -3711,6 +3764,173 @@
   "palki_head": [
    [19.95131, 0.98848],
    [20.99979, 0.85458]
+  ],
+  "olimp_gun": [
+   [0, 1.36],
+   [1.42, 1.34169]
+  ],
+  "olimp_suit": [
+   [2.82169, 1.36352],
+   [4.24521, 1.36867]
+  ],
+  "olimp_board": [
+   [5.67387, 0.73915],
+   [6.47302, 0.97665]
+  ],
+  "olimp_aww": [
+   [7.50967, 1.98612],
+   [9.55579, 1.97517]
+  ],
+  "olimp_step": [
+   [11.59096, 0.28629],
+   [11.93725, 0.30723],
+   [12.30448, 0.28071],
+   [12.64519, 0.25752]
+  ],
+  "olimp_stumble": [
+   [12.96271, 1.43354],
+   [14.45625, 1.14052]
+  ],
+  "olimp_tape": [
+   [15.65677, 2.12862]
+  ],
+  "olimp_waddle": [
+   [17.8454, 0.31783],
+   [18.22323, 0.39223],
+   [18.67546, 0.2794],
+   [19.01485, 0.33502]
+  ],
+  "olimp_card": [
+   [19.40987, 1.40244],
+   [20.87231, 1.13077]
+  ],
+  "olimp_hoof": [
+   [22.06308, 0.18773],
+   [22.31081, 0.32908],
+   [22.6999, 0.36677],
+   [23.12667, 0.21485]
+  ],
+  "olimp_neigh": [
+   [23.40152, 1.11323],
+   [24.57475, 1.52092]
+  ],
+  "olimp_rail": [
+   [26.15567, 1.10342],
+   [27.31908, 0.69475]
+  ],
+  "olimp_plant": [
+   [28.07383, 0.93346],
+   [29.06729, 1.58665]
+  ],
+  "olimp_fling": [
+   [33.37394, 1.18846],
+   [34.6224, 1.19869]
+  ],
+  "olimp_mat": [
+   [35.88108, 1.2679],
+   [37.20898, 1.27781]
+  ],
+  "olimp_gain": [
+   [41.20679, 0.56423],
+   [41.83102, 0.46198]
+  ],
+  "olimp_letgo": [
+   [42.353, 0.91352],
+   [43.32652, 0.50867]
+  ],
+  "olimp_pot": [
+   [43.89519, 1.59271],
+   [45.5479, 1.31679]
+  ],
+  "olimp_cage": [
+   [46.92469, 1.33065]
+  ],
+  "olimp_bar_up": [
+   [48.31533, 1.18392],
+   [49.55925, 1.17206]
+  ],
+  "olimp_drop": [
+   [53.45131, 1.36767],
+   [54.87898, 1.47471]
+  ],
+  "olimp_lock": [
+   [56.41369, 0.91554]
+  ],
+  "olimp_chain": [
+   [60.04923, 1.1864],
+   [61.29563, 1.00296]
+  ],
+  "olimp_takeoff": [
+   [65.01858, 1.00483],
+   [66.08342, 1.49652]
+  ],
+  "olimp_land": [
+   [71.29994, 1.19323],
+   [72.55317, 1.19748]
+  ],
+  "olimp_crash": [
+   [73.81065, 1.89017],
+   [75.76081, 1.88708]
+  ],
+  "olimp_stroke": [
+   [77.7079, 0.87644],
+   [78.64433, 0.86556],
+   [79.5699, 0.85694]
+  ],
+  "olimp_splash": [
+   [80.48683, 0.98129],
+   [81.52813, 1]
+  ],
+  "olimp_duck": [
+   [82.58813, 0.61917],
+   [83.26729, 0.41642]
+  ],
+  "olimp_wall": [
+   [83.74371, 1.08]
+  ],
+  "olimp_board_up": [
+   [84.88371, 1.10994],
+   [86.05365, 1.18973]
+  ],
+  "olimp_entry": [
+   [89.46337, 1.28],
+   [90.80338, 1.27742]
+  ],
+  "olimp_flop": [
+   [92.14079, 2.2],
+   [94.40079, 1.4381],
+   [95.8989, 1.46002]
+  ],
+  "olimp_ribbon_l": [
+   [97.41892, 0.49252],
+   [97.97144, 0.55008]
+  ],
+  "olimp_ribbon_r": [
+   [98.58152, 0.46113],
+   [99.10265, 0.65277]
+  ],
+  "olimp_tangle": [
+   [99.81542, 0.8535],
+   [100.72892, 0.82583]
+  ],
+  "olimp_sign_l": [
+   [101.61475, 0.30621]
+  ],
+  "olimp_sign_r": [
+   [101.98096, 0.37144]
+  ],
+  "olimp_lunge": [
+   [102.4124, 0.87196],
+   [103.34435, 0.81206],
+   [104.21642, 0.81023]
+  ],
+  "olimp_parry": [
+   [105.08665, 0.56646],
+   [105.7131, 0.39975]
+  ],
+  "olimp_colander": [
+   [106.17285, 1.54735],
+   [107.78021, 0.99294]
   ]
  },
  "hums": {
@@ -3767,7 +3987,14 @@
   "fog_push": [92.0571, 3],
   "fog_soft": [95.2171, 3],
   "fog_tape": [136.14748, 3.48],
-  "cyrk_wheel": [0.05, 3.5]
+  "cyrk_wheel": [0.05, 3.5],
+  "olimp_bend": [30.76394, 2.5],
+  "olimp_whirl": [38.59679, 2.5],
+  "olimp_sway": [50.84131, 2.5],
+  "olimp_pedal": [57.43923, 2.5],
+  "olimp_inrun": [62.40858, 2.5],
+  "olimp_flight": [67.68994, 3.5],
+  "olimp_tuck": [87.35337, 2]
  },
  "loops": {
   "amb_yard": "amb_yard-3d93aaf0.mp3",
@@ -3799,7 +4026,9 @@
   "amb_post": "amb_post-8216a5ec.mp3",
   "amb_trench": "amb_trench-90956f81.mp3",
   "amb_guns": "amb_guns-98fb8404.mp3",
-  "amb_circus": "amb_circus-daa48cae.mp3"
+  "amb_circus": "amb_circus-daa48cae.mp3",
+  "amb_stadium": "amb_stadium-def9dcfb.mp3",
+  "amb_pool": "amb_pool-b8416a4c.mp3"
  },
  "music": {
   "music_menu": [

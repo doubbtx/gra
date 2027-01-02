@@ -1,6 +1,6 @@
 # Do zrobienia
 
-Stan na 2 stycznia 2027. Gra ma 31 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
+Stan na 2 stycznia 2027. Gra ma 32 minigry, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
 Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 26 minigrach](MECHANIKI.md), [UI na PC](UI-PC.md), [czas i decyzje](AUDYT-CZASU.md), [rewanż](ZAANGAZOWANIE.md). To propozycje, a nie ustalenia. Ustalone jest to, co niżej.
 
@@ -13,8 +13,8 @@ Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 
 | 3 | Przetarg: kupowanie ma się opłacać | „w przetargu nie ma sensu kupować” | **Zrobione.** Każdy ma tajnego klienta. Zarabia się na 60% zakupów zamiast na 40%. Opis w `src/auction/CLAUDE.md` |
 | 4 | Cyrk garnizonowy | „tylko 1 i 4 mi się podoba” | Zrobione 2 stycznia, opis w `src/cyrk/CLAUDE.md`. Ma własne nagrania i ruchy |
 | 5 | Łap pałki | „każdy po prostu ma swoje te i musi łapać, i kilka rund” (film z łapaniem spadających pałek) | Zrobione 2 stycznia, opis w `src/palki/CLAUDE.md`. Ma własne nagrania. Zostało odebrać animacje |
-| 6 | Olimpiada | „12 sportów, rozgrywane na minigrę są 3, wszystkie polegają na zręczności gracza, jakieś klikanie w tempo, szybkie klikanie itd. Generałowie ubierają się w jakieś stroje, żeby śmiesznie wyglądało” | **Teraz.** Projekt w [`IDEAS.md`](IDEAS.md#olimpiada). Stroje i ruchy: [`ANIMACJE-OLIMPIADA.md`](ANIMACJE-OLIMPIADA.md) |
-| 7 | Komisja lekarska | „tylko 1 i 4 mi się podoba” | Na końcu, bo to też seria krótkich zadań. Zapytać autora, gdy zagra w Olimpiadę. Projekt w [`IDEAS.md`](IDEAS.md#komisja-lekarska) |
+| 6 | Olimpiada | „12 sportów, rozgrywane na minigrę są 3, wszystkie polegają na zręczności gracza, jakieś klikanie w tempo, szybkie klikanie itd. Generałowie ubierają się w jakieś stroje, żeby śmiesznie wyglądało” | Zrobione 2 stycznia, opis w `src/olimpiada/CLAUDE.md`. Ma własne stroje, ruchy i nagrania |
+| 7 | Komisja lekarska | „tylko 1 i 4 mi się podoba” | **Teraz zapytać autora**, gdy zagra w Olimpiadę, bo to też seria krótkich zadań. Projekt w [`IDEAS.md`](IDEAS.md#komisja-lekarska) |
 | 8 | Garnizonowe koło magiczne, czyli bitwa na czary | „jakieś rysowanie myszką czarów? To by było spoko, ale skąd znać czary? Tylko uporządkuj” | Rozpisane w [`IDEAS.md`](IDEAS.md#garnizonowe-koło-magiczne-bitwa-na-czary). **Nie robić, dopóki autor nie powie „tak”** |
 
 Dźwięki do punktów 4–6 to etap 24. Nagrania są na gałęzi `dzwieki`, a opisy: [`audio/TRZY-GRY-24.md`](audio/TRZY-GRY-24.md).

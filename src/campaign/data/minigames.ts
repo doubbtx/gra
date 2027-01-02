@@ -11,6 +11,7 @@ import { TEXTS as SUBMARINE } from '../../submarine/data/texts.ts';
 import { TEXTS as FOG } from '../../fog/data/texts.ts';
 import { TEXTS as PALANT } from '../../palant/data/texts.ts';
 import { TEXTS as CYRK } from '../../cyrk/data/texts.ts';
+import { TEXTS as OLIMPIADA } from '../../olimpiada/data/texts.ts';
 import { TEXTS as PALKI } from '../../palki/data/texts.ts';
 import { TEXTS as SZLABAN } from '../../szlaban/data/texts.ts';
 import { TEXTS as POCZTA } from '../../poczta/data/texts.ts';
@@ -30,10 +31,10 @@ import { TEXTS as SWAP } from '../../swap/data/texts.ts';
 import { TEXTS as VIP } from '../../vip/data/texts.ts';
 import { TEXTS as WORKSHOP } from '../../workshop/data/texts.ts';
 
-export type MinigameKey = 'one-bullet' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'auction' | 'bomb' | 'planes' | 'junk' | 'liar' | 'heroes' | 'nail' | 'scrap' | 'submarine' | 'fog' | 'palant' | 'szlaban' | 'cyrk' | 'palki' | 'poczta' | 'lopata';
+export type MinigameKey = 'one-bullet' | 'swap' | 'loop' | 'parade' | 'rally' | 'snipers' | 'portrait' | 'dictation' | 'exam' | 'crew' | 'smuggle' | 'enigma' | 'assembly' | 'vip' | 'workshop' | 'auction' | 'bomb' | 'planes' | 'junk' | 'liar' | 'heroes' | 'nail' | 'scrap' | 'submarine' | 'fog' | 'palant' | 'szlaban' | 'cyrk' | 'palki' | 'olimpiada' | 'poczta' | 'lopata';
 
 /** Czego minigra wymaga. Losowanie najpierw daje po jednej z każdego rodzaju, żeby każdy trafił na coś dla siebie. */
-export type Kind = 'shooting' | 'driving' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs' | 'bluffing' | 'puzzling' | 'handling' | 'teaming' | 'fixing' | 'dealing' | 'reading' | 'flying' | 'hiding' | 'smashing' | 'building' | 'reacting' | 'sinking' | 'listening' | 'batting' | 'jumping' | 'sorting' | 'nerves' | 'throwing' | 'catching';
+export type Kind = 'shooting' | 'driving' | 'fighting' | 'watching' | 'planning' | 'typing' | 'knowing' | 'pairs' | 'bluffing' | 'puzzling' | 'handling' | 'teaming' | 'fixing' | 'dealing' | 'reading' | 'flying' | 'hiding' | 'smashing' | 'building' | 'reacting' | 'sinking' | 'listening' | 'batting' | 'jumping' | 'sorting' | 'nerves' | 'throwing' | 'catching' | 'competing';
 
 type Entry = { key: MinigameKey; kind: Kind; name: string; how: string; controls: readonly { keys: readonly string[]; text: string }[] };
 
@@ -65,6 +66,7 @@ export const MINIGAMES: readonly Entry[] = [
   { key: 'palant', kind: 'batting', name: PALANT.title, how: `${PALANT.lead} ${PALANT.scoring}`, controls: PALANT.controls },
   { key: 'cyrk', kind: 'throwing', name: CYRK.title, how: `${CYRK.lead} ${CYRK.scoring}`, controls: CYRK.controls },
   { key: 'palki', kind: 'catching', name: PALKI.title, how: `${PALKI.lead} ${PALKI.scoring}`, controls: PALKI.controls },
+  { key: 'olimpiada', kind: 'competing', name: OLIMPIADA.title, how: `${OLIMPIADA.lead} ${OLIMPIADA.scoring}`, controls: OLIMPIADA.controls },
   { key: 'szlaban', kind: 'jumping', name: SZLABAN.title, how: `${SZLABAN.lead} ${SZLABAN.scoring}`, controls: SZLABAN.controls },
   { key: 'poczta', kind: 'sorting', name: POCZTA.title, how: `${POCZTA.lead} ${POCZTA.scoring}`, controls: POCZTA.controls },
   { key: 'lopata', kind: 'nerves', name: LOPATA.title, how: `${LOPATA.lead} ${LOPATA.scoring}`, controls: LOPATA.controls },

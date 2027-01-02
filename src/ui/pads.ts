@@ -79,6 +79,7 @@ export const PADS: Record<MinigameKey, Pad> = {
   palant: { tap: true, buttons: [{ label: 'Podbij', key: 'KeyE' }], how: [{ keys: ['Palec'], text: 'odbijasz do tego, kogo dotkniesz' }, { keys: ['Podbij'], text: 'granat leci nad Ciebie, a potem szybciej dalej' }] },
   cyrk: { tap: true, buttons: [], how: [{ keys: ['Palec'], text: 'rzucasz w to, co jest pod złotą strzałką' }] },
   palki: { tap: true, buttons: [], how: [{ keys: ['Palec'], text: 'łapiesz to, co spada tam, gdzie dotkniesz' }] },
+  olimpiada: { buttons: [{ label: 'Lewy', key: 'KeyA' }, { label: 'Prawy', key: 'KeyD' }], how: [{ keys: ['Lewy', 'Prawy'], text: 'dwa klawisze do wszystkiego. Co robią, mówi karta przed konkurencją' }] },
   szlaban: { buttons: [{ label: 'Skok', key: 'Space' }, { label: 'Kucnij', key: 'KeyS' }], how: [{ keys: ['Skok'], text: 'skaczesz, a przy korbie zawracasz szlabany' }, { keys: ['Kucnij'], text: 'kucasz, a przy korbie przestawiasz najbliższy' }] },
   poczta: { tap: true, buttons: [{ label: 'Serduszko', key: 'KeyE' }], how: [{ keys: ['Palec'], text: 'łapiesz paczkę, której dotkniesz' }, { keys: ['Serduszko'], text: 'przyklejasz „od mamy” na ostatnio dotkniętą' }] },
   lopata: { tap: true, buttons: [{ label: 'Wystaw głowę', key: 'Space' }, { label: 'Hełm', key: 'KeyE' }], how: [{ keys: ['Wystaw głowę'], text: 'trzymasz, a punkty lecą. Puszczasz i są Twoje' }, { keys: ['Palec'], text: 'walisz łopatą w dziurę, której dotkniesz' }, { keys: ['Hełm'], text: 'wystawiasz hełm na kiju, żeby ktoś się nabrał' }] },

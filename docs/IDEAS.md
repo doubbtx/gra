@@ -5,7 +5,7 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Projekt | Stan |
 |---|---|
 | Wielka ucieczka, Złoty interes | Autorowi się podobają. Rozpisane niżej, na później |
-| Olimpiada | Autor chce. W robocie |
+| Olimpiada | Zrobiona 2 stycznia, opis w `src/olimpiada/CLAUDE.md` |
 | Komisja lekarska | Autorowi się podoba, ale po Olimpiadzie trzeba zapytać, czy się nie dubluje |
 | Garnizonowe koło magiczne | Pomysł autora na bitwę na czary. Rozpisany niżej, czeka na „tak” |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
@@ -74,22 +74,6 @@ Autor wybrał ją 2 stycznia z ośmiu pomysłów: „tylko 1 i 4 mi się podoba�
 **Żeby się nie nudziło:** Za każdym razem inny zestaw, a nowe badania łatwo dokładać.
 
 **Praca:** Średnia, bo dużo małych zadań. Zacząć od dwunastu. Dźwięki zamówić dopiero, gdy autor zagra
-
-## Olimpiada
-
-Pomysł autora z 2 stycznia.
-
-**Cel i sterowanie:** Dwanaście sportów, na partię losują się trzy, po jednym z każdej grupy. Wszystko na dwa klawisze, lewy i prawy, a każdy sport sprawdza co innego.
-
-| Grupa | Sporty |
-|---|---|
-| Szybkość | Sto metrów (na zmianę, jak najszybciej), chód sportowy (na zmianę, ale nie za szybko, bo kartka), ciężary (klepanie, a potem równowaga), składaki (trzymanie tempa, raz pod górę, raz z górki) |
-| Wyczucie | Jeździectwo w stroju konia (skok przed drążkiem), skok o tyczce (wbij i puść), rzut kotłem (rozpędź i puść w dobrą stronę), skoki narciarskie (wybicie, równowaga, lądowanie) |
-| Rytm i refleks | Pływanie (w tempo), skoki do wody (kręć salta i wpadnij pionowo), wstążka (układ z tabliczki), szermierka (na sygnał, w dobrą stronę) |
-
-**Żeby się nie nudziło:** 64 zestawy. Curlingu nie ma, bo odpadł wcześniej.
-
-**Praca:** Duża.
 
 ## Garnizonowe koło magiczne (bitwa na czary)
 

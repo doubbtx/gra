@@ -43,6 +43,7 @@ films=(
   "szlaban|11|24||"
   "cyrk|11|24||"
   "palki|11|38||"
+  "olimpiada|11|4||0.5 set import('/src/olimpiada/sim/sports.ts').then(m=>window.put=(sport,at=0,n=1)=>{const s=game.state;Object.assign(s,{phase:'play',phaseAt:s.tick-at,phaseEndsAt:s.tick+1200,sports:[sport,sport,sport],course:m.PLAY[sport].lay({rng:n})});s.players.forEach(p=>p.body=m.newBody())}); 2 set put('horse',0,3); 3.9 set const end=game.state.tick+6,plan=[[130,'dive'],[335,'ribbon']];const go=()=>{const next=plan[0];if(next&&game.state.tick>=end+next[0]){plan.shift();put(next[1])}requestAnimationFrame(go)};go()"
   "poczta|7|30||"
   "lopata|5|18||"
 )

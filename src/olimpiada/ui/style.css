@@ -1,0 +1,120 @@
+@import '../../ui/panel.css';
+:root { --wall: #2f6a8c; }
+
+.own > * { position: absolute; }
+.own [hidden] { display: none !important; }
+.note { top: 104px; bottom: auto; }
+.tip { top: 62px; bottom: auto; }
+.big { top: 26%; }
+
+.tags { inset: 0; }
+.tags b { position: absolute; left: 0; top: 0; max-width: 124px; padding: 0 8px 1px; overflow: hidden; border: 2px solid var(--ink); border-radius: 7px; background: color-mix(in srgb, var(--c) 60%, #17131c); color: #fff; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.tags b.me { border-color: var(--gold); }
+
+/* Pasek wyścigu: od startu do mety, każdy w swoim kolorze. */
+.track { left: 50%; top: 74px; width: min(640px, 62vw); height: 16px; translate: -50% 0; border: 3px solid var(--ink); border-radius: 10px; background: #45404f; }
+.track::after { content: ''; position: absolute; right: -3px; top: -9px; width: 14px; height: 28px; border: 3px solid var(--ink); background: repeating-conic-gradient(#fff 0 25%, #241f2b 0 50%) 0 0 / 8px 8px; }
+.dots { position: absolute; inset: 0 8px; }
+.dots i { position: absolute; top: 50%; width: 16px; height: 16px; translate: -50% -50%; border: 2px solid var(--ink); border-radius: 50%; background: var(--c); }
+.dots i.me { z-index: 1; width: 24px; height: 24px; outline: 3px solid var(--gold); }
+
+.board { left: 16px; top: 76px; padding: 8px 10px; border: 3px solid var(--ink); border-radius: 12px; background: #45404ff2; color: #fff; }
+.board table { width: auto; }
+.board th { min-width: 26px; padding: 1px 5px; border-radius: 6px; font-size: 16px; font-weight: 800; text-align: center; }
+.board th.gold { background: #ffc933; color: var(--ink); }
+.board th.silver { background: #d5dae2; color: var(--ink); }
+.board th.bronze { background: #d98d4f; color: var(--ink); }
+.board td { padding: 2px 6px; font-size: 16px; font-weight: 600; }
+.board td:nth-child(2) { width: auto; text-align: left; }
+.board td span { display: block; width: 104px; padding: 0 7px; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--c) 60%, #17131c); text-overflow: ellipsis; }
+.board tr.me td { background: none; color: var(--gold); }
+.board tr.me span { outline: 2px solid var(--gold); color: #fff; }
+.board td.gain { color: #a5e887; font-weight: 800; }
+.board footer { display: flex; gap: 10px; align-items: baseline; margin-top: 5px; padding: 5px 5px 0; border-top: 2px solid #6b6577; font-size: 14px; }
+.board footer b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.board.final td, .board.final th { font-size: 17px; }
+.board:has(tr:nth-child(11)) td, .board:has(tr:nth-child(11)) th { padding-block: 0; font-size: 15px; }
+
+/* Karta konkurencji na dole, a nad nią wszyscy w strojach. */
+.ticket { left: 50%; bottom: 18px; width: min(820px, 94vw); translate: -50% 0; padding: 10px 26px 14px; border: 3px solid var(--ink); border-radius: 16px; background: var(--paper); color: var(--ink); text-align: center; }
+.ticket small { font-size: 16px; font-weight: 600; }
+.ticket h2 { font-size: 42px; font-weight: 900; line-height: 1.05; }
+.ticket p { margin: 4px 0 10px; font-size: 20px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.ticket div { display: flex; justify-content: center; gap: 34px; font-size: 18px; font-weight: 700; }
+.ticket kbd { background: var(--gold); }
+
+/* Ocena ostatniego ruchu stoi zawsze tuż nad klawiszami. */
+.foot { left: 50%; bottom: 14px; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.judge { color: #fff; font: 900 38px/1 Rubik, system-ui, sans-serif; text-align: center; white-space: nowrap; paint-order: stroke fill; -webkit-text-stroke: 9px var(--ink); }
+.judge b { display: block; font-weight: 900; }
+.judge small { display: block; margin-top: 4px; font-size: 24px; font-weight: 800; -webkit-text-stroke-width: 7px; }
+.judge.good { color: #a5e887; }
+.judge.top { color: #a5e887; font-size: 50px; animation: knock 0.16s ease-out; }
+.judge.bad { color: #ff9d8a; animation: knock 0.16s ease-out; }
+@keyframes knock { from { scale: 1.3; } }
+
+.referee { right: 18px; top: 108px; padding: 6px 16px; border: 3px solid var(--ink); border-radius: 12px; background: #45404f; color: #fff; font-size: 22px; font-weight: 800; }
+.referee::before { content: ''; display: inline-block; width: 16px; height: 16px; margin-right: 10px; border: 2px solid var(--ink); border-radius: 50%; background: #7fce5c; vertical-align: -1px; }
+.referee.soon { background: var(--gold); color: var(--ink); }
+.referee.soon::before { background: #fff; }
+.referee.looks { background: var(--red); }
+.referee.looks::before { background: #fff; }
+
+/* Dwa klawisze po bokach, a między nimi to, na co trzeba patrzeć. */
+.desk { display: flex; align-items: center; gap: 16px; }
+.key { display: grid; grid-template: 'a k' auto 't t' auto / auto auto; justify-content: center; align-items: center; gap: 2px 8px; width: 138px; padding: 8px 8px 7px; border: 3px solid var(--ink); border-bottom-width: 7px; border-radius: 14px; background: var(--paper); color: var(--ink); text-align: center; }
+.key.on { border-bottom-width: 3px; translate: 0 4px; background: var(--gold); }
+.key span { grid-area: t; font-size: 14px; font-weight: 700; line-height: 1.15; }
+.key kbd { border: 0; padding: 0; background: none; font-size: 24px; font-weight: 900; }
+.key svg { display: block; width: 30px; fill: var(--ink); }
+.key.right { grid-template-areas: 'k a' 't t'; }
+.key.right svg, .beat .r svg { scale: -1 1; }
+.desk.locked .key { background: #b9b2c4; color: #59525f; }
+.desk.locked .key svg { fill: #59525f; }
+
+.meter.off, .dial.off { visibility: hidden; }
+.meter { width: min(440px, 44vw); padding: 6px 14px 14px; border: 3px solid var(--ink); border-radius: 14px; background: #45404f; color: #fff; text-align: center; }
+.meter small { font-size: 18px; font-weight: 800; }
+.rail { position: relative; height: 26px; margin-top: 4px; border: 3px solid var(--ink); border-radius: 8px; background: #7b7488; }
+.rail em { position: absolute; inset: 0; overflow: hidden; border-radius: 5px; }
+.rail i { position: absolute; inset-block: 0; }
+.rail i.good { background: #7fce5c; }
+.rail i.bad { background: #d9443c; }
+.rail i.fine { background: #a79fb5; }
+.rail u { position: absolute; top: -8px; bottom: -8px; width: 9px; translate: -50% 0; border: 3px solid var(--ink); border-radius: 5px; background: #fff; }
+.rail.bad u { background: #ffb3a8; }
+
+.beat { position: relative; width: min(560px, 50vw); height: 76px; overflow: hidden; border: 3px solid var(--ink); border-radius: 14px; background: #45404f; }
+.lane { position: absolute; inset: 0; left: 74px; }
+.lane i { position: absolute; left: -25px; top: 10px; display: grid; place-items: center; width: 50px; height: 50px; border: 3px solid var(--ink); border-radius: 50%; }
+.lane i.l { background: #6cc4f2; }
+.lane i.r { background: #ffbf3a; }
+.lane svg { width: 32px; fill: var(--ink); }
+.ring { position: absolute; left: 74px; top: 50%; width: 64px; height: 64px; translate: -50% -50%; border: 6px solid #fff; border-radius: 50%; }
+.ring.hit { border-color: #7fce5c; scale: 1.1; }
+.ring.miss { border-color: #ff6a5c; }
+
+.dial { display: grid; justify-items: center; width: 196px; padding: 4px 10px 8px; border: 3px solid var(--ink); border-radius: 14px; background: #45404f; color: #fff; }
+.dial svg { width: 142px; }
+.dial small { width: 100%; font-size: 17px; font-weight: 700; text-align: center; }
+.dial small b.ready { color: #a5e887; }
+.dial small s { display: block; height: 7px; margin: 4px auto 0; border-radius: 4px; background: var(--gold); }
+.dial path, .dial .base { fill: none; stroke-width: 13; }
+.dial .base { stroke: #7b7488; }
+.dial .left { stroke: #7fce5c; }
+.dial .right { stroke: #8f8540; }
+.dial .right.ready { stroke: var(--gold); }
+.dial text { fill: #fff; font: 900 15px Rubik, system-ui, sans-serif; text-anchor: middle; }
+.dial .pot path { stroke: #d5dae2; stroke-width: 3; stroke-dasharray: 4 3; }
+.dial .pot circle { fill: #241f2b; stroke: #fff; stroke-width: 3; }
+.dial .man { fill: #fff; }
+.dial .body path { stroke: #fff; stroke-width: 15; stroke-linecap: round; }
+.dial .body circle { fill: #ffcfa8; stroke: #241f2b; stroke-width: 2; }
+
+@media (max-width: 1000px) {
+  .ticket h2 { font-size: 32px; }
+  .ticket p { font-size: 17px; }
+  .key { width: 104px; }
+  .key span { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .judge { animation: none !important; } .ring.hit { scale: 1; } }

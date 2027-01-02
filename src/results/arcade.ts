@@ -1,10 +1,14 @@
 import type { CyrkState } from '../cyrk/sim/types.ts';
 import type { LopataState } from '../lopata/sim/types.ts';
+import type { OlimpiadaState } from '../olimpiada/sim/types.ts';
 import type { PalantState } from '../palant/sim/types.ts';
 import type { PalkiState } from '../palki/sim/types.ts';
 import type { PocztaState } from '../poczta/sim/types.ts';
 import type { SzlabanState } from '../szlaban/sim/types.ts';
 import { col, percent, sheet } from './book.ts';
+
+/** Konkurencje Olimpiady, w których liczy się wyczucie chwili. */
+const TIMED: ReadonlySet<string> = new Set(['horse', 'hammer', 'bike', 'ski', 'swim', 'ribbon']);
 
 /** Zręcznościówki na jeden i dwa przyciski. */
 export const arcade = {
@@ -40,6 +44,23 @@ export const arcade = {
     (s, i) => {
       const p = s.players[i]!;
       return [p.caught, p.high, p.full, p.gold, p.fastest ? Math.round((p.fastest * 1000) / 60) : null, p.empty, p.booms];
+    },
+  ),
+  olimpiada: sheet<OlimpiadaState>(
+    [
+      col('Złote', 'Duma garnizonu'),
+      col('Srebrne', 'Wiecznie drugi'),
+      col('Brązowe', 'Kolekcjoner brązu'),
+      col('Idealne', 'Metronom w mundurze', '', { live: true, eligible: (r) => r.get('perfect') >= 8 }),
+      col('Pomyłki', 'Kontuzja przed startem'),
+    ],
+    (s, rows) => {
+      // W biegach każdy krok jest dobry, więc się nie liczy.
+      if (TIMED.has(s.sports[s.round]!)) for (const e of s.events) if (e.type === 'good' && e.q > 0.85) rows[e.player]!.add('perfect');
+    },
+    (s, i, r) => {
+      const p = s.players[i]!;
+      return [...p.medals, r.get('perfect'), p.slips];
     },
   ),
   palant: sheet<PalantState>(

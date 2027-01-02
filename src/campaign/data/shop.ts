@@ -25,6 +25,7 @@ export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> 
   palant: { name: 'Długi kij', how: 'Sięga dalej, więc możesz uderzyć odrobinę za wcześnie. Po machnięciu w powietrze dłużej się go podnosi.' },
   cyrk: { name: 'Szpikulce', how: 'Noże cienkie jak igły. Mieszczą się tam, gdzie zwykły nóż odbija się od cudzego.' },
   palki: { name: 'Rękawice bramkarskie', how: 'Pałkę, która już odbiła się od podestu, możesz jeszcze przez chwilę złapać.' },
+  olimpiada: { name: 'Witaminy', how: 'Po pomyłce szybciej dochodzisz do siebie, a zielone pola na wskaźnikach są szersze. Recepty nie było.' },
   szlaban: { name: 'Kask z demobilu', how: 'Raz na partię wytrzyma uderzenie wysokiego szlabanu. Niski i tak podetnie Ci nogi.' },
   poczta: { name: 'Rękawice sapera', how: 'Wybuch boli tak samo, ale nie kasuje Twojej serii.' },
   lopata: { name: 'Garnek na głowę', how: 'Pierwsza łopata w tej partii robi tylko brzdęk, a pula zostaje Twoja.' },

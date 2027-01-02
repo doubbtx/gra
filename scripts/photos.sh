@@ -30,6 +30,7 @@ shots=(
   "szlaban|11|1 bot; 29 snap a|0.5|0.6|1.2"
   "cyrk|11|1 bot; 29 snap a|0.5|0.5|1.1"
   "palki|11|1 bot; 24 snap a|0.5|0.5|1.1"
+  "olimpiada|11|0.5 set import('/src/olimpiada/sim/sports.ts').then(m=>window.put=(sport,at=0,n=1)=>{const s=game.state;Object.assign(s,{phase:'play',phaseAt:s.tick-at,phaseEndsAt:s.tick+1200,sports:[sport,sport,sport],course:m.PLAY[sport].lay({rng:n})});s.players.forEach(p=>p.body=m.newBody())}); 1 bot; 1.5 set put('horse',0,3); 7.3 snap a|0.5|0.5|1.1"
   "poczta|7|0.6 bot; 18 snap a|0.46|0.45|1.12"
   "lopata|5|0.6 bot; 33 snap a|0.52|0.5|1.1"
   "heroes|9|3 press Digit1; 5 set game.state.players.forEach(p=>p.picked=true); 8 set $ahead const L=Math.hypot(m.ax,m.ay),f=(id,d,r,u,o)=>Object.assign(s.players[id],{x:m.x+m.ax/L*d+m.ay/L*r,y:m.y+m.ay/L*d-m.ax/L*r,z:9+u,vx:0,vy:0,vz:0,ax:-m.ax/L,ay:-m.ay/L,az:0,how:'fly',stun:s.tick+200,safe:0,hp:130},o);Object.assign(m,{x:m.x+m.ax/L*18,y:m.y+m.ay/L*18,z:9,safe:0});f(1,7,2,1,{power:1,on:s.tick+14,stun:0});f(2,11,-4,3,{how:'flung',vx:-m.ay*.9,vy:m.ax*.9,vz:.1});f(3,16,5,5,{power:0});f(4,22,-1,9,{how:'drop',z:22});f(5,24,7,1,{});f(6,30,-6,8,{});f(7,34,3,12,{}); 8.2 snap a|0.28|0.52|1.55"

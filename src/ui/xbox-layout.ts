@@ -28,6 +28,7 @@ const actions: Record<MinigameKey, Bindings> = {
   palant: { 0: ['left', 'Odbij'], 1: ['right', 'Podbij'], 6: ['right', 'Podbij'], 7: ['left', 'Odbij'] },
   cyrk: { 0: ['Space', 'Rzut'] },
   palki: { 0: ['left', 'Złap'], 7: ['left', 'Złap'] },
+  olimpiada: { 2: ['KeyA', 'Lewy'], 1: ['KeyD', 'Prawy'], 6: ['KeyA', 'Lewy'], 7: ['KeyD', 'Prawy'], 4: ['KeyA', 'Lewy'], 5: ['KeyD', 'Prawy'] },
   szlaban: { 0: ['Space', 'Skok'], 1: ['KeyS', 'Kucnij'], 2: ['KeyS', 'Kucnij'] },
   poczta: { 0: ['left', 'Złap'], 1: ['right', 'Serduszko'], 6: ['right', 'Serduszko'], 7: ['left', 'Złap'] },
   lopata: { 0: ['Space', 'Wystaw głowę'], 1: ['right', 'Hełm na kiju'], 6: ['Space', 'Wystaw głowę'], 7: ['left', 'Łopata'] },
