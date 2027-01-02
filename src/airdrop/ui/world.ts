@@ -277,7 +277,7 @@ export class World {
     // Jedna pięść do przodu, jak na plakacie. Przy nurkowaniu ręce idą wzdłuż ciała, kopiąc kogoś łapie się go oburącz, a pod czaszą trzyma linki.
     const shake = Math.sin(time / 45) * 0.06;
     const hands: Hands | undefined = p.tugWhom >= 0 ? pair(0.3, 1.72 + shake, 0.55) : flying ? (p.diving ? undefined : [{ x: -0.62, y: 1.94 + Math.sin(time / 130 + id) * 0.04, z: 0.1 }, null]) : hanging ? pair(0.46, 2.02, 0.06) : bounce > 0 ? cheer(time / 1000 + id) : undefined;
-    figure.pose({ hands, mood: tumbling ? { kind: 'fear' } : bounce ? { kind: 'joy' } : undefined, loaded: false, speed: flying ? 2.2 : 0, sideSpeed: 0, slope: 0, charging: false, stunned: tumbling, stack: [], time: time + id * 300, dt });
+    figure.pose({ hands, calm: this.calm, landing: p.how === 'down' ? (state.tick - p.downTick) / 20 : undefined, mood: tumbling ? { kind: 'fear' } : bounce ? { kind: 'joy' } : undefined, loaded: false, speed: flying ? 2.2 : 0, sideSpeed: 0, slope: 0, charging: false, stunned: tumbling, stack: [], time: time + id * 300, dt });
     if (man.kick > 0 && flying) lean.rotation.z += Math.sin(man.kick * Math.PI) * 1.5;
     pack.visible = !hanging && p.how !== 'down';
     // Na ziemi czasza opada za plecy i znika.

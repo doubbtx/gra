@@ -12,7 +12,7 @@ import type { CorporalState, Cover, GameEvent } from '../sim/types.ts';
 import { isWet, reachOf } from '../sim/yard.ts';
 import { bucketModel, coverModel, CRATE, crateModel, guardModel, puddleModel, RAIN, rainLines, X, yardModel, Z } from './models.ts';
 
-type Man = { root: THREE.Group; figure: Figure; crates: THREE.Group; yaw: number; lie: number; was: { x: number; y: number }; dust: number };
+type Man = { root: THREE.Group; figure: Figure; crates: THREE.Group; yaw: number; lie: number; was: { x: number; y: number } };
 type Puff = { x: number; y: number; z: number; vx: number; vz: number; life: number; size: number };
 
 const PUFFS = 90;
@@ -135,7 +135,7 @@ export class World {
       root.add(figure.root);
       this.scene.add(root);
       const { x, y } = state.players[id]!;
-      return { root, figure, crates, yaw: Math.PI / 2, lie: 0, was: { x, y }, dust: 0 };
+      return { root, figure, crates, yaw: Math.PI / 2, lie: 0, was: { x, y } };
     });
     this.live.length = 0;
     this.facing = Math.PI / 2;
@@ -269,10 +269,10 @@ export class World {
       man.crates.rotation.set(-ahead * 0.02, 0, Math.sin(time / 90 + id) * 0.012 * speed);
       // Na mokrym chlapie dużo mocniej, niż kurzy się na suchym.
       const wet = speed > 1.2 && isWet(state.puddles, p.x, p.y);
-      man.dust += wet ? dt * 2.4 : speed > 4.2 ? dt : 0;
-      if (man.dust > 0.09) {
-        man.dust = 0;
-        this.puff(p.x, p.y, wet ? 0.25 : 0.12, wet ? 2.2 : 0.6, wet ? 0.2 : 0.16);
+      const foot = man.figure.footstep();
+      if (foot && !jailed && (wet || speed > 3)) {
+        const fx = foot.x - X(0), fy = foot.z - Z(0);
+        for (let i = 0; i < (wet ? 4 : 2); i++) this.puff(fx, fy, wet ? 0.25 : 0.12, wet ? 2.2 : 0.65, wet ? 0.2 : 0.15);
       }
     });
   }

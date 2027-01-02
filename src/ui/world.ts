@@ -399,6 +399,8 @@ export class World {
       time: time + id * 300,
       dt,
     });
+    const foot = figure.root.visible && figure.footstep();
+    if (foot) this.emit(0, foot.x, foot.z, 0.09, 0.65, '#d7c6aa', 0.26, 0.13);
     if (!stunned) return;
     const dummy = new THREE.Object3D();
     for (let i = 0; i < 4; i++) {

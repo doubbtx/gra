@@ -453,6 +453,8 @@ export class World {
     view.figure.pose({ motion, hit: stunned ? view.figure.hitAt(now) : undefined, loaded: false, speed, pace: speed * TICKS_PER_SECOND / (UNITS * BODY_SCALE), calm: this.calm, act: view.figure.actAt(now), carry: a.crate >= 0 ? HOLD : null, sideSpeed: 0, forward: speed, slope: 0, charging: false, stunned: false, stack: [], time: time + a.id * 300, dt });
 
     view.figure.root.updateWorldMatrix(true, true);
+    const foot = view.figure.footstep();
+    if (foot) this.puff(foot.x * UNITS, foot.z * UNITS, 0.08, 0.85, '#c9ccd4', 0.28, 0.12);
   }
 
   private poseCopies(frame: Frame): void {

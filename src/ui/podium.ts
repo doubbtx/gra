@@ -225,7 +225,7 @@ class Podium {
       // Drugie miejsce boli najbardziej. Trzeci się cieszy, że w ogóle stoi na pudle.
       const wave: Hands = [{ x: -0.72, y: 1.84, z: 0.2 + (this.calm ? 0 : Math.sin(t * 7) * 0.06) }, null];
       const hands = !p.landed || since < 0.35 ? undefined : !p.rank ? cheer(since, this.calm) : p.rank === 2 && p.rank !== last && (since + 1) % 4 < 2 ? wave : undefined;
-      p.figure.pose({ hands, mood: { kind: mood, power: !p.rank || !p.landed ? 1 : 0.75 }, ...POSE, speed: 0, time: now + p.rank * 700, dt });
+      p.figure.pose({ hands, calm: this.calm, landing: p.land ? since / 0.34 : undefined, mood: { kind: mood, power: !p.rank || !p.landed ? 1 : 0.75 }, ...POSE, speed: 0, time: now + p.rank * 700, dt });
       const fall = p.landed || since >= 0 ? 0 : Math.max(0, -since / FALL);
       if (!p.landed && since >= 0) {
         p.landed = true;

@@ -4,6 +4,7 @@ import { stackHeight } from '../sim/match.ts';
 import { bodyRadius, bulletMesh, generalModel, HEAD_TOP, HIP, hatMesh, type GeneralModel } from './model.ts';
 import { bake, ball, group, limb, put, tube } from './kit.ts';
 import { ANKLE, actLength, actPose, advance, armPose, elbowAt, shotPose, type Act, legPose, motionLeg, motionPose, still, trunk, type Motion, type MotionPose, hitAt, hitPose, HIT_TICKS, type Hands, type Hold, type Hit, type Impact } from './moves.ts';
+import { contact, trimmings } from './decorations.ts';
 import { heads } from './heads.ts';
 import { armPoints, NECK, SHOULDER, rig } from './rig.ts';
 import { applyFace, calmFace, mixMoods, type Mood, type Moods } from './face.ts';
@@ -23,6 +24,8 @@ export type Pose = {
   /** Metry modelu na sekundę, gdy plansza ma własną skalę. */
   pace?: number;
   motion?: Motion;
+  /** Od 0 do 1 po dotknięciu ziemi, także bez pełnej pozy lądowania. */
+  landing?: number;
   hit?: Hit;
   /** Tylko faktyczne ogłuszenie na ziemi. Pole stunned służy też do innych reakcji. */
   stunLeft?: number;
@@ -82,6 +85,12 @@ export class Figure {
   private readonly joints: ReturnType<typeof rig>;
   private readonly reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   private movement = still();
+  private foot: number | null = null;
+
+  /** Miejsce kontaktu buta z ziemią w tej klatce, dla istniejących efektów pyłu. */
+  footstep(): THREE.Vector3 | null {
+    return this.foot === null ? null : this.joints.legs[this.foot]!.ankle.getWorldPosition(new THREE.Vector3());
+  }
   private tumbleAt = 0;
   /** Wygładzone: rozmach kroku, skręt nóg i pochylenie tułowia. Dzięki temu nic nie przeskakuje z klatki na klatkę. */
   private direction = 1;
@@ -110,7 +119,7 @@ export class Figure {
     upper.add(armed, empty, free);
     const hat = source.hat.clone();
     upper.add(hat);
-    this.model = { general: source.general, root: this.root, upper, legs, armed, empty, free, hat };
+    this.model = { general: source.general, mounts: source.mounts, root: this.root, upper, legs, armed, empty, free, hat };
     this.model.hat.position.set(0, HEAD_TOP, 0);
     for (const leg of legs) leg.rotation.order = 'YXZ';
     this.waist.position.y = HIP;
@@ -288,7 +297,9 @@ export class Figure {
     const speed = p.stunned || !p.speed ? 0 : p.pace ?? p.speed;
     const soft = 1 - Math.exp(-p.dt * 16);
     const moving = speed > 0.05;
-    this.movement = advance(this.movement, moving ? speed : 0, p.dt);
+    const previous = this.movement;
+    this.movement = advance(previous, moving ? speed : 0, p.dt);
+    this.foot = calm || p.motion ? null : contact(previous, this.movement, speed);
     const { phase, power } = this.movement;
     const body = trunk(this.movement, calm);
 
@@ -351,10 +362,17 @@ export class Figure {
     // Grymas wyskakuje z uderzeniem, a puszcza później niż sam odrzut.
     this.liven(p, p.hit ? Math.min(1, 0.45 + p.hit.force * 0.6) * (1 - p.hit.at * 0.4) : 0);
     // Zachowaj rodzica i lokalne współrzędne czapki używane m.in. przez Zamianę.
+    const landed = p.landing ?? (p.motion?.kind === 'land' ? p.motion.at : 1);
+    const trim = trimmings(this.movement, landed, calm);
+    for (const { kind, bone, side } of this.joints.decorations) {
+      bone.rotation.x = kind === 'medal' ? -trim.out : trim.flex + side * trim.sway * 0.4;
+      bone.rotation.z = kind === 'medal' ? trim.swing : trim.sway;
+    }
     hat.quaternion.copy(head.quaternion);
+    if (trim.tip) hat.rotateX(trim.tip);
     head.scale.setScalar(heads.size);
     hat.scale.setScalar(heads.size);
-    hat.position.set(0, (HEAD_TOP - NECK) * heads.size, 0).applyQuaternion(head.quaternion).y += NECK;
+    hat.position.set(0, (HEAD_TOP - NECK + trim.lift) * heads.size, 0).applyQuaternion(head.quaternion).y += NECK;
 
     // Stos buja się z opóźnieniem względem nóg.
     this.swayV += (p.sideSpeed - this.lastSide) * -1.0 + (-this.swayX * 90 - this.swayV * 6) * p.dt;
@@ -378,7 +396,7 @@ export class Figure {
       hat.material = source.material;
       const k = (i + 1) / Math.max(5, count);
       // Każda czapka leży trochę inaczej, ale zawsze tak samo dla tego samego miejsca w stosie.
-      hat.position.set(this.swayX * k * (1 + k) * 0.55 + Math.sin(i * 2.7) * 0.05, HEAD_TOP - NECK + 0.08 + (i + 1) * step, Math.cos(i * 1.9) * 0.04);
+      hat.position.set(this.swayX * k * (1 + k) * 0.55 + Math.sin(i * 2.7) * 0.05, HEAD_TOP - NECK + trim.lift + 0.08 + (i + 1) * step, Math.cos(i * 1.9) * 0.04);
       hat.rotation.set(Math.sin(i * 2.1) * 0.07, Math.sin(i * 3.7) * 0.5, -this.swayX * k * 0.35 + Math.sin(i * 1.7) * 0.08);
     });
   }
