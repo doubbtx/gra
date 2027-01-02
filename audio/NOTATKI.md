@@ -1,4 +1,23 @@
-# Za dużo generałów — 2796 nagrań
+# Za dużo generałów — 2882 nagrań
+
+## Etap 23
+
+86 plików do Artylerii na ślepo: 73 odgłosy, tło `amb_guns.wav` i 12 kwestii Halinki. Lista kompletna. Sprawdzono cyfrowo nazwy, format i szczyty, mowę przez Whisper PL. Dłuższe, ładnie wybrzmiewające dźwięki zostawiono bez skracania. Nie oceniono na słuch.
+
+Do odsłuchania:
+
+| Plik | Uwaga |
+|---|---|
+| fog_crank_loop.wav | nierówna głośność w pętli |
+| fog_cross_1.wav | ogon mógł się nie zmieścić, wygaszony |
+| fog_pencil_2.wav | ogon mógł się nie zmieścić, wygaszony |
+| fog_pencil_3.wav | ogon mógł się nie zmieścić, wygaszony |
+| fog_pencil_4.wav | ogon mógł się nie zmieścić, wygaszony |
+| fog_push_loop.wav | nierówna głośność w pętli |
+| fog_soft_loop.wav | nierówna głośność w pętli |
+| fog_whistle_1.wav | krótszy: 0.20 s |
+| fog_whistle_2.wav | krótszy: 0.20 s |
+| fog_whistle_3.wav | krótszy: 0.16 s |
 
 ## Etap 22
 
