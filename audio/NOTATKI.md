@@ -15,9 +15,8 @@ Do odsłuchania:
 | fog_pencil_4.wav | ogon mógł się nie zmieścić, wygaszony |
 | fog_push_loop.wav | nierówna głośność w pętli |
 | fog_soft_loop.wav | nierówna głośność w pętli |
-| fog_whistle_1.wav | krótszy: 0.20 s |
-| fog_whistle_2.wav | krótszy: 0.20 s |
-| fog_whistle_3.wav | krótszy: 0.16 s |
+
+Świsty (`fog_whistle`) to wycięta sekunda z dłuższego nagrania z dołożonym narastaniem głośności.
 
 ## Etap 22
 
