@@ -43,6 +43,7 @@ export const FITS: Readonly<Record<MinigameKey, readonly Exclude<Twist, 'double'
   nail: ['heads'],
   submarine: ['mirror', 'heads'],
   palant: ['fast', 'heads'],
+  cyrk: ['fast', 'heads'],
   szlaban: ['fast', 'heads'],
   poczta: ['fast', 'heads'],
   lopata: ['fast', 'heads'],

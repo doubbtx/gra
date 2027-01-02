@@ -29,7 +29,7 @@ Inne gałęzie zostaw w spokoju. `dzwieki` należy do osoby od dźwięku i leż�
 
 ## Co jest zrobione
 
-Gra działa od początku do końca: menu, przebieralnia, pokój z linkiem i nickami, mapa co wojnę inna, losowanie, 29 minigier, Wielka wojna na mapie (pieniądze, budynki, wojsko, tajne rozkazy i zadania), sklepy i apel z medalami w 3D. Wszystko działa z botami i ze znajomymi. Odgłosy, tła i muzyka są w grze, a część nowych głosów czeka na podłączenie.csv`).
+Gra działa od początku do końca: menu, przebieralnia, pokój z linkiem i nickami, mapa co wojnę inna, losowanie, 30 minigier, Wielka wojna na mapie (pieniądze, budynki, wojsko, tajne rozkazy i zadania), sklepy i apel z medalami w 3D. Wszystko działa z botami i ze znajomymi. Odgłosy, tła i muzyka są w grze, a część nowych głosów czeka na podłączenie.csv`).
 
 **Nowy wygląd jest skończony** (28 grudnia) i autor powiedział, że wygląda super. Nie wracaj do paneli z boku ani do pigułek. Zasady są trzy: obraz zajmuje cały ekran, na nim leżą rzeczy ze stołu sztabu (zdjęcia, kartki, pieczątki), a główny przycisk jest zawsze w prawym dolnym rogu, powrót w lewym górnym. Menu, pokój, przebieralnia, mapa, karta minigry, pauza, podium i apel już tak wyglądają.
 
@@ -115,7 +115,7 @@ Wszystko, co zamówiono do 2 stycznia 2027 (etapy 1–22), jest nagrane i **jest
 - **Halinka** mówi przez `announcer.say('chwila')`. Chwile z `CASUAL` w `src/data/narrator.ts` czekają 16 sekund od poprzedniej, a reszta nie. Ostatnie dziesięć sekund minigry liczy na głos `Synth.count`, a robi to `Ending`, więc wystarczy, że zegar minigry ma `last`.
 - **Wspólne sygnały** to `cue_…`: punkt, strata, prowadzenie, własna kolej, powrót do gry. Używaj ich w nowych minigrach zamiast wymyślać własne.
 
-Zamówienie jest w `docs/audio/`: `PROMPT.md` to polecenie dla czatu od dźwięku razem z ustawieniem ElevenLabs, `VOICES.md` głosy, `EFFECTS.md` i `EFEKTY-16.md` odgłosy, `GLOSY-19.md` nowe głosy, `ZRECZNOSC-22.md` cztery zręcznościówki, `ARTYLERIA-23.md` Artyleria na ślepo, a `files.csv` lista plików. Nagrane i podłączone są etapy 1–22, a **etap 23 czeka na nagranie**. Co potem podmienić w kodzie, jest na końcu `ARTYLERIA-23.md`. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Gałąź sprawdzona do commitu e6beb30.
+Zamówienie jest w `docs/audio/`: `PROMPT.md` to polecenie dla czatu od dźwięku razem z ustawieniem ElevenLabs, `VOICES.md` głosy, `EFFECTS.md` i `EFEKTY-16.md` odgłosy, `GLOSY-19.md` nowe głosy, `ZRECZNOSC-22.md` cztery zręcznościówki, `ARTYLERIA-23.md` Artyleria na ślepo, `TRZY-GRY-24.md` Cyrk, Łap pałki i Olimpiada, a `files.csv` lista plików. Nagrane i podłączone są etapy 1–23, a **etap 24 czeka na nagranie**. Co potem podmienić w kodzie, jest na końcu `TRZY-GRY-24.md`. Nagrania trafiają na gałąź `dzwieki`, do katalogu `audio/`. Do gry wkłada je `node scripts/pack-voices.ts <katalog>` i `node scripts/pack-effects.ts <katalog>`. Do głównej gałęzi idą tylko spakowane pliki z `public/`, a nie surowe WAV-y. Gałąź sprawdzona do commitu e6beb30.
 
 ### Podłączanie nowych nagrań
 

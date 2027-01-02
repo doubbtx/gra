@@ -218,3 +218,25 @@ Ten sam głos co zawsze (Halinka B). Mówi jak w kadrach: bez emocji, bez podkre
 | `narrator_olimpiada-szermierka_1.wav` | Olimpiada: szermierka | Szermierka. Masek nie ma, są durszlaki. | reading a delivery note |
 | `narrator_olimpiada-koniec_1.wav` | Olimpiada: koniec | Koniec igrzysk. Medale proszę oddać, są na stanie. | end of working hours |
 | `narrator_olimpiada-koniec_2.wav` | Olimpiada: koniec | Hymnu nie będzie. Wciągnęło kasetę. | technical announcement |
+
+## Dla czatu od gry: co podmienić, gdy nagrania będą
+
+Do tego czasu Cyrk gra pożyczonymi dźwiękami, a Halinka otwiera go zwykłą zapowiedzią.
+
+| Gdzie (`src/cyrk/ui/sound.ts`) | Dziś | Ma być |
+|---|---|---|
+| tło | `amb_fair` | `amb_circus` |
+| koło, pętla | `szlaban_motor` | `cyrk_wheel_loop` |
+| rzut | `whoosh_light` | `cyrk_throw` |
+| zwykłe wbicie | `nail_deep` | `cyrk_stick` |
+| wbicie za 5 punktów | `nail_deep` | `cyrk_near` i trochę później `cyrk_flinch` |
+| klejnoty | `nail_deep`, `crowd_gasp` | `cyrk_jewels`, `crowd_gasp` |
+| odbicie | `target_steel`, `gun_part_drop` | `cyrk_clash`, `cyrk_fall` |
+| wybicie cudzego | `target_steel`, `nail_deep` | `cyrk_split` |
+| w szeregowego | `gore_splat`, `nail_finger` | `cyrk_ouch` |
+| jabłko i następne jabłko | `potato`, `cork_pop` | `cyrk_apple`, `cyrk_bite` |
+| balonik | `cork_pop` | `cyrk_balloon` |
+| zmiana kierunku i szarpnięcie | `szlaban_flip`, nic | `cyrk_turn`, `cyrk_jerk` |
+| następny nóż w dłoni | nic | `cyrk_reload`, tylko własny |
+
+Kwestie Halinki wpisać do `src/data/narrator.ts` jako `cyrk` (w `opening`), `cyrkHit` (ktoś trafił w szeregowego przy Twoim kole, najwyżej raz na 20 sekund) i `cyrkEnd` (początek ostatniego numeru).

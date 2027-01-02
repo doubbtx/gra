@@ -1,0 +1,38 @@
+/** Kolory cyrku. Złoty pas na kole to najwięcej punktów, a im bledszy, tym mniej. */
+export const LOOK = {
+  gold: '#ffbf3a',
+  orange: '#f2793a',
+  pale: '#ecd9a8',
+  red: '#d8342c',
+  redDark: '#a3241f',
+  cream: '#fff1d6',
+  white: '#fff8ea',
+  black: '#2b2630',
+  plank: ['#a9743f', '#9c6936', '#b57f48', '#a26d3a'],
+  woodDark: '#6a4526',
+  steel: '#dfe5ec',
+  steelDark: '#6a707c',
+  brass: '#c9973f',
+  sand: ['#d9a866', '#cf9c59', '#e2b677'],
+  ring: '#8a2a24',
+  skin: '#f4b58d',
+  nose: '#e8956f',
+  shirt: '#f3efe6',
+  shorts: '#e4455f',
+  heart: '#fff3f0',
+  boots: '#3a2f2a',
+  helmet: '#5d6b41',
+  strap: '#7a4a28',
+  plaster: '#f7dcb4',
+  apple: '#e02f2a',
+  leaf: '#5fae3b',
+  balloons: ['#ff5f7e', '#4fb0ff', '#ffd23f', '#7ed957', '#c58bff', '#ff9a3c'],
+  spark: ['#fff6cf', '#ffd84d', '#ffffff'],
+  blood: ['#d3212c', '#a9131f', '#f04a4a'],
+  chips: ['#a9743f', '#e2b677', '#8a5a30'],
+  crowd: ['#3c4a35', '#47563d', '#34402e', '#4d4438'],
+  bulbs: ['#ffd27a', '#ffe9b8', '#ff8d6b'],
+} as const;
+
+/** Wymiary w metrach. Nóż wbija się czubkiem na promieniu `knife`. */
+export const SIZE = { board: 2.38, knife: 1.7, hub: 2.72 } as const;

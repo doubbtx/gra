@@ -10,6 +10,7 @@ import { NAIL } from '../nail/sim/online.ts';
 import { SUBMARINE } from '../submarine/sim/online.ts';
 import { FOG } from '../fog/sim/online.ts';
 import { PALANT } from '../palant/sim/online.ts';
+import { CYRK } from '../cyrk/sim/online.ts';
 import { SZLABAN } from '../szlaban/sim/online.ts';
 import { POCZTA } from '../poczta/sim/online.ts';
 import { LOPATA } from '../lopata/sim/online.ts';
@@ -31,4 +32,4 @@ import { WORKSHOP } from '../workshop/sim/online.ts';
 import type { AnyRules } from './rules.ts';
 
 /** Zasady każdej minigry dla serwera. */
-export const RULES: Record<MinigameKey, AnyRules> = { 'one-bullet': ONE_BULLET, swap: SWAP, loop: LOOP, parade: PARADE, rally: RALLY, snipers: SNIPERS, portrait: PORTRAIT, dictation: DICTATION, exam: EXAM, crew: CREW, smuggle: SMUGGLE, enigma: ENIGMA, assembly: ASSEMBLY, vip: VIP, workshop: WORKSHOP, auction: AUCTION, junk: JUNK, planes: PLANES, heroes: HEROES, nail: NAIL, submarine: SUBMARINE, fog: FOG, scrap: SCRAP, bomb: BOMB, liar: LIAR, palant: PALANT, szlaban: SZLABAN, poczta: POCZTA, lopata: LOPATA };
+export const RULES: Record<MinigameKey, AnyRules> = { 'one-bullet': ONE_BULLET, swap: SWAP, loop: LOOP, parade: PARADE, rally: RALLY, snipers: SNIPERS, portrait: PORTRAIT, dictation: DICTATION, exam: EXAM, crew: CREW, smuggle: SMUGGLE, enigma: ENIGMA, assembly: ASSEMBLY, vip: VIP, workshop: WORKSHOP, auction: AUCTION, junk: JUNK, planes: PLANES, heroes: HEROES, nail: NAIL, submarine: SUBMARINE, fog: FOG, scrap: SCRAP, bomb: BOMB, liar: LIAR, palant: PALANT, szlaban: SZLABAN, cyrk: CYRK, poczta: POCZTA, lopata: LOPATA };

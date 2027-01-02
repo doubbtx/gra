@@ -23,6 +23,7 @@ export const GEAR: Readonly<Record<MinigameKey, { name: string; how: string }>> 
   heroes: { name: 'Atest na pelerynę', how: 'Zryw wraca szybciej, ale mocny cios ładuje się trochę dłużej.' },
   scrap: { name: 'Akumulator z autobusu', how: 'Prąd wraca o jedną czwartą szybciej, ale akumulator waży, więc auto wolniej się zbiera.' },
   palant: { name: 'Długi kij', how: 'Sięga dalej, więc możesz uderzyć odrobinę za wcześnie. Po machnięciu w powietrze dłużej się go podnosi.' },
+  cyrk: { name: 'Szpikulce', how: 'Noże cienkie jak igły. Mieszczą się tam, gdzie zwykły nóż odbija się od cudzego.' },
   szlaban: { name: 'Kask z demobilu', how: 'Raz na partię wytrzyma uderzenie wysokiego szlabanu. Niski i tak podetnie Ci nogi.' },
   poczta: { name: 'Rękawice sapera', how: 'Wybuch boli tak samo, ale nie kasuje Twojej serii.' },
   lopata: { name: 'Garnek na głowę', how: 'Pierwsza łopata w tej partii robi tylko brzdęk, a pula zostaje Twoja.' },

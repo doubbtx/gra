@@ -1,11 +1,30 @@
+import type { CyrkState } from '../cyrk/sim/types.ts';
 import type { LopataState } from '../lopata/sim/types.ts';
 import type { PalantState } from '../palant/sim/types.ts';
 import type { PocztaState } from '../poczta/sim/types.ts';
 import type { SzlabanState } from '../szlaban/sim/types.ts';
 import { col, percent, sheet } from './book.ts';
 
-/** Zręcznościówki na dwa przyciski. */
+/** Zręcznościówki na jeden i dwa przyciski. */
 export const arcade = {
+  cyrk: sheet<CyrkState>(
+    [
+      col('Tuż przy nim', 'Fryzjer szeregowego', '', { live: true, eligible: (r) => r.get('close') >= 3 }),
+      col('Wybite cudze', 'Złodziej miejsc'),
+      col('Klejnoty', 'Jubiler'),
+      col('Jabłka i baloniki', 'Postrach odpustu'),
+      col('Najlepszy rzut', 'Gwiazda areny', 'pkt'),
+      col('W szeregowego', 'Lekarz bez dyplomu'),
+    ],
+    (s, rows) => {
+      for (const e of s.events) if (e.type === 'stick' && e.what === 'jewels') rows[e.player]!.add('jewels');
+      s.players.forEach((p, i) => rows[i]!.max('close', p.close));
+    },
+    (s, i, r) => {
+      const p = s.players[i]!;
+      return [p.close, p.split, r.get('jewels'), p.treats, p.best, p.ouch];
+    },
+  ),
   palant: sheet<PalantState>(
     [
       col('Wysadzeni', 'Postrach koła'),
