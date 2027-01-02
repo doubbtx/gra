@@ -5,9 +5,10 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Projekt | Stan |
 |---|---|
 | Wykończenia dziewięciu pozostałych mocy w Nadgenerałach | Zatwierdzone 29 grudnia, po pograniu |
-| Artyleria na ślepo, Wielka ucieczka, Złoty interes, Poczta wojskowa | Autorowi się podobają. Rozpisane niżej, czekają na „tak” |
-| Przetarg „Wciśnij mi złom” (zamiast Przetargu) | Rozpisany w osobnym pliku, czeka na „tak” |
-| Kara dla ostatniego, próba na sucho, dziwna runda, zakłady, powtórka śmierci | Zaproponowane 2 stycznia, czekają na „tak” |
+| Przetarg „Wciśnij mi złom” (zamiast Przetargu), Artyleria na ślepo | Autor się zgodził 2 stycznia |
+| Kara dla ostatniego, dziwna runda, zakłady, powtórka śmierci | Autor się zgodził 2 stycznia |
+| Drezyna (zamiast Petardy), Curling (zamiast Golfa) | Zaproponowane 2 stycznia, czekają na „tak” |
+| Wielka ucieczka, Złoty interes, Poczta wojskowa | Autorowi się podobają. Rozpisane niżej, na później |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
@@ -39,10 +40,31 @@ Wieczór to 8 rund, a minigier jest 28, więc więcej dają rzeczy działające 
 | Pomysł | Jak działa | Praca i ryzyko |
 |---|---|---|
 | Kara dla ostatniego | Kto był ostatni, gra następną minigrę z wiadrem na głowie, a zwycięzca w koronie. Tylko wygląd, bez wpływu na grę | Mało. Nakładka na model generała, wspólna dla wszystkich minigier |
-| Próba na sucho | Gdy minigra wypada w pokoju pierwszy raz, przed startem jest około 15 sekund biegania bez punktów | Średnio. Nie dla gier z tajemnicą, jak Portret, Przetarg i Kłamca |
 | Dziwna runda | Co trzecia minigra ma losowe utrudnienie: noc, śliska podłoga, mała grawitacja, wielkie głowy albo podwójne pieniądze | Średnio. Każda minigra dostaje dwa, trzy pasujące, a każde trzeba zmierzyć |
 | Zakłady | Przy karcie z zasadami każdy po cichu stawia parę złotych na to, kto będzie ostatni. Na siebie nie można | Mało. Nie może wydłużać czekania i nie może dawać zarobku za specjalne przegrywanie |
 | Powtórka najgłupszej śmierci | Po minigrze pięć sekund w zwolnionym tempie, a na koniec wieczoru trzy najlepsze | Najwięcej. W pokoju trzeba zapisywać ostatnie sekundy tego, co przysłał serwer |
+
+## Drezyna (rytm i ucieczka), zamiast Na pełnej petardzie
+
+Petarda nie miała celu i nie była trudna, a pompowanie w Okręcie autorowi się spodobało. Tu jest cel: uciec przed pociągiem.
+
+1. Wszyscy pompują drezyny po równoległych torach, a z tyłu goni ich pancerny pociąg. **Co 20 sekund zgarnia ostatniego.** Zostaje jeden.
+2. Jedzie się rytmem, tym samym co pompa w Okręcie: równo znaczy szybciej, a im szybciej, tym trudniejszy takt.
+3. Przed zakrętem trzeba odpuścić, bo drezyna wypada z szyn.
+4. Łopatą przestawia się zwrotnicę sąsiadowi: trafia na tor z krową albo na bocznicę. Widać to wcześniej i może zdążyć ją odbić.
+5. Kogo zgarnie pociąg, ten siada na lokomotywie, rzuca węglem i zwrotnicami uprzykrza życie reszcie.
+
+**Praca:** średnio. Rytm jest z Okrętu, a okolica i krowy z Petardy. **Ryzyko:** nie może się skończyć na samym klikaniu do taktu, więc zakręty i zwrotnice muszą coś zmieniać co kilka sekund.
+
+## Curling generałami, zamiast Golfa
+
+W Golfie każdy strzela sam do flagi i mało kogo obchodzi reszta. Tu jest jedna tarcza dla wszystkich.
+
+1. Armata wystrzeliwuje generała po lodzie do namalowanej tarczy. **Punkty są dopiero na koniec rundy**, za to, gdzie kto leży, więc każdego można wybić.
+2. Reszta w tym czasie szoruje lód w rytmie: można komuś wygładzić drogę, żeby przeleciał za tarczę, albo ją popsuć.
+3. Strzela się od ostatniego w tabeli, a prowadzący pierwszy, więc ostatni strzał może wszystko odwrócić. Trzy rundy.
+
+**Praca:** średnio. **Ryzyko:** przy szesnastu osobach trzeba strzelać po dwie naraz, bo czekanie byłoby za długie.
 
 ## Ocena propozycji drugiego AI (1 stycznia)
 

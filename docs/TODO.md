@@ -1,8 +1,29 @@
 # Do zrobienia
 
-Stan na 1 stycznia 2027. Gra ma 28 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
+Stan na 2 stycznia 2027. Gra ma 28 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
 Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 26 minigrach](MECHANIKI.md), [UI na PC](UI-PC.md), [czas i decyzje](AUDYT-CZASU.md), [rewanż](ZAANGAZOWANIE.md), [Przetarg](PRZETARG.md). To propozycje, a nie ustalenia. Ustalone jest to, co niżej.
+
+## Uwagi autora z 2 stycznia, po graniu
+
+Autor napisał „tylko uporządkuj”, więc to plan, który czeka na jego „tak”. Zgodził się już na: wydłużenie trzech minigier, nowy Przetarg, Artylerię na ślepo i dodatki z `IDEAS.md` (bez próby na sucho).
+
+| Kolejność | Co | Słowa autora | Propozycja |
+|---|---|---|---|
+| 1 | Krzyki | „za dużo krzyków, ewidentnie w armatach” | Cudze jęki najwyżej jeden naraz i rzadziej. W Golfie krzyczy dziś każdy przy strzale i drugi raz przy upadku |
+| 1 | Ostatni gwóźdź | „jakaś lepsza informacja, co właśnie będzie, albo dłuższe przerwy, bo nie wiadomo, co się dzieje” | Cztery serie po trzy gwoździe tego samego rodzaju zamiast losowania co gwóźdź. Przed serią duża karta na środku (dziś mała w rogu, przez 1,4 s) i pokaz na sucho |
+| 1 | Nadgenerałowie: wykończenia | „są bardzo niewidoczne” | Trwają najwyżej 0,7 s, postacie są małe, a żółta klatka zasłania sam cios. Kamera dwa razy bliżej, całość około 1,5 s, błysk przed ciosem, a po ciosie chwila na trupa. Dopiero potem dziewięć nowych |
+| 1 | Wojna złomów | „dużo hp, ale jak się dobrze zagra, to i tak idzie kogoś szybko rozjebać” | Bak: gdy odpadnie tył auta, świeci pod nim zbiornik i trafienie w niego boli około cztery razy mocniej. Dobry gracz kończy w 20–25 s, strzelanie gdzie popadnie dalej trwa około 80 s. Broni się przodem do wroga |
+| 1 | Na pełnej petardzie | „nie pasują mi te wózki, nie było frajdy, ani nie było to trudne, bez celu” | Wyrzucić z losowania. Na jej miejsce Drezyna (`IDEAS.md`) |
+| 1 | Golf armatni | „nie podoba mi się to nadal, jeżeli nic ciekawego nie powiesz, to usuwamy” | Wyrzucić. Trzeciej poprawki nie robić. Ewentualnie Curling (`IDEAS.md`) |
+| 2 | Za krótkie minigry | „wydłużyć możesz” | Kapral: druga noc, w której śpi i chrapie. Snajperzy: trzecia broń. Kto tu jest człowiekiem: trzecia defilada. Po około 2:15 zamiast 1:20–1:35 |
+| 2 | Rytm jak przy pompie z Okrętu | „podoba mi się to pompowanie komuś, zobacz, gdzie możemy coś podobnego dodać” | Kapral: łom w takt chrapania, pudło brzęczy. Warsztat: pompowanie koła, a cudze można przepompować, aż pęknie. Złomy: zgaszony silnik odpala się korbą |
+| 3 | Nagranie przy zgłaszaniu gotowości | „może nie takie coś, ale fajnie by było może jakieś nagranie, czy coś, co pokaże się, jak się zgłasza gotowość” | Zamiast próby na sucho: 6–8 sekund filmu z gry na karcie z zasadami, w pętli, bez dźwięku. Ściąga się tylko ten z wylosowanej minigry |
+| 3 | Kara dla ostatniego | zgoda | Wiadro na głowie i korona |
+| 4 | Przetarg „Wciśnij mi złom” | zgoda | `PRZETARG.md` |
+| 5 | Drezyna | czeka na „tak” | `IDEAS.md` |
+| 6 | Artyleria na ślepo | zgoda | `IDEAS.md` |
+| 7 | Dziwna runda, zakłady, powtórka śmierci | zgoda | `IDEAS.md` |
 
 ## Uwagi autora z 1 stycznia, po kolei
 
@@ -41,13 +62,10 @@ W Egzaminie są już pytania z `QUESTIONS.md`: 59 z 90, bo reszta powtarzała st
 
 To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to przerabiać.
 
-- **Na pełnej petardzie:** czy od razu wiadomo, jak zabrać komuś wózek, czy okradziony się śmieje, a nie złości, i czy jazda na hełmie nie trwa za długo.
-- **Okręt podwodny:** czy od razu wiadomo, co robić, czy rytm pompy jest wygodny, czy druga osoba po utonięciu dalej ma co robić i czy dwóch sąsiadów na jednego to zabawa, a nie złość.
 - **Bez botów w trzy i cztery osoby:** czy na mapie jest dość miejsca do kłótni i które minigry są w tylu osobach za puste.
 - **Podsumowanie wieczoru:** czy ktoś je w ogóle otwiera i czego w nim brakuje.
 - **Dziewięć i więcej osób:** nikt jeszcze tak nie grał. Czy w minigrach nie jest za tłoczno (najbardziej w Zamianie, Golfie i Nadgenerałach), czy kolejki w Kłamcy i Przemycie nie są za długie i czy słabsze komputery to ciągną.
 - **Ośmiu nowych generałów** (Szpachla, Oscypek, Smalec, Szept, Wiatrak, Kajak, Żurek, Cekin): czy nazwiska, opisy i głosy są śmieszne.
-- **Jęki, śmiechy i krzyki** bez słów: czy nie ma ich za dużo i czy któryś nie drażni.
 - **Wojna złomów:** czy z kabiny widać, co się dzieje, czy 28 sekund na sześć miejsc wystarcza, czy dwie bitwy po około dwie minuty są w sam raz i które części są za mocne. Czy po uporządkowaniu podpisów nadal jest chaos.
 - **Mapa zza stołu:** czy czuć, że wydaje się rozkazy, czy mgła nie zabiera za dużo, czy ktoś w ogóle wysyła szpiegów i czy prowincji nie jest za mało. Następny krok, gdyby było za ciasno: 40 prowincji i cztery rozkazy, razem.
 - **Wielka wojna:** wojsko, budynki, tajne rozkazy i zadania na mapie. Najważniejsze pytania: czy trzy rozkazy w 45 sekund to w sam raz, czy widać, kto kogo napadł, i czy między minigrami ktoś się kłóci. Opis i pomiary są w `src/campaign/CLAUDE.md`.
