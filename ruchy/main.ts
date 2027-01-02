@@ -8,7 +8,7 @@ import type { Mood } from '../src/ui/face.ts';
 import { blinkAt } from '../src/ui/gaze.ts';
 import { UNITS } from '../src/ui/yard.ts';
 import { bake, box, group, put, tube } from '../src/ui/kit.ts';
-import { HIT_TICKS, actLength, hitAt, stride, turnUp, type Act, type Motion } from '../src/ui/moves.ts';
+import { HIT_TICKS, actLength, hitAt, stride, turnUp, bonkPose, peekPose, shovelPose, type Act, type Body, type Hands, type Motion } from '../src/ui/moves.ts';
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
 const who = $<HTMLSelectElement>('who');
@@ -35,6 +35,28 @@ const LEAD = 0.2;
 const HANDS: Record<string, Act['kind']> = { swing: 'swing', throw: 'throw', heave: 'heave', shove: 'shove', snap: 'shove', reach: 'reach', lift: 'lift', shoot: 'shoot' };
 const leadOf = (kind: string) => (kind === 'snap' || kind === 'shoot' || kind === 'lift' ? 0 : LEAD);
 for (const [kind, act] of Object.entries(HANDS)) duration[kind] = leadOf(kind) + actLength(act);
+/** Łopatą w łeb: 27 ticków do uderzenia i 16 powrotu, a zaklinowana łopata trzyma 80. */
+Object.assign(duration, { shovel: 43 / TICKS_PER_SECOND, tug: 80 / TICKS_PER_SECOND, bonk: 66 / TICKS_PER_SECOND, peek: 1.4 });
+const TOOLS = ['shovel', 'tug'];
+const [along, tip] = [new T.Vector3(), new T.Vector3()];
+/** Trzonek jak w grze: od prawej dłoni do płatu, który wisi i spada według zasad. */
+function dig(person: Figure, t: number) {
+  const pole = person.root.getObjectByName('pole');
+  if (!pole) return;
+  pole.visible = TOOLS.includes(mode);
+  if (!pole.visible) return;
+  const tick = t * TICKS_PER_SECOND;
+  const stuck = mode === 'tug' ? Math.min(1, tick / 80) : -1;
+  const heft = shovelPose(Math.min(1, tick / 27), mode === 'tug' ? tick : tick < 27 ? -1 : tick - 27, stuck);
+  const fall = Math.min(1, Math.max(0, (tick / 27 - 0.76) / 0.24)) ** 2;
+  const up = Math.min(1, tick / 11);
+  tip.set(0, mode === 'tug' ? 1.3 : 1 + 2.6 * up * (1 - fall), 0.9 + 1.6 * (mode === 'tug' ? 1 : up));
+  const at = person.grip(0, person.root.localToWorld(new T.Vector3(...heft.hand)));
+  along.copy(person.root.localToWorld(tip)).sub(at).normalize();
+  person.grip(1, at.clone().addScaledVector(along, 0.2));
+  pole.position.copy(person.root.worldToLocal(at.clone().addScaledVector(along, -0.22)));
+  pole.lookAt(at.addScaledVector(along, 9));
+}
 const CARRY = { y: 2.32, z: 0.1, half: 0.31 };
 const pressed = (id: string) => $(id).getAttribute('aria-pressed') === 'true';
 const set = (id: string, value: boolean) => $(id).setAttribute('aria-pressed', String(value));
@@ -61,6 +83,9 @@ const line: Figure[] = GENERALS.map((g, i) => {
   const club = bake(group(put(tube(0.04, 0.05, 0.62, '#7d5228'), 0, 0.3, 0), put(box(0.16, 0.16, 0.3, '#8f97a6', 'shiny'), 0, 0.62, 0)));
   club.name = 'club';
   figure.palms[0].add(club);
+  const pole = bake(group(put(tube(0.055, 0.065, 2, '#b98a4e'), 0, 0, 1, Math.PI / 2), put(box(0.6, 0.05, 0.7, '#c9d0d8', 'shiny'), 0, 0, 2.2)));
+  pole.name = 'pole';
+  figure.root.add(pole);
   return figure;
 });
 // Ten sam moment kontaktu co na placu. W próbie postać biegnie w miejscu, więc ziemia odjeżdża.
@@ -136,7 +161,12 @@ function pose(person: Figure, t: number, dt: number) {
   const club = person.palms[0].getObjectByName('club');
   if (club) club.visible = mode === 'swing' || (mode === 'throw' && t < LEAD);
   const stunLeft = mode === 'stun' ? Math.max(0, 36 - tick) : 0;
-  person.pose({ motion, hit, act, carry, mood: face ? { kind: mode as Mood, power: t < length! + 0.25 ? 1 : 0 } : undefined, stunLeft, speed: speed * v, sideSpeed: 0, loaded: mode === 'shoot' && t <= 0, slope: 0, charging: false, stunned: stunLeft > 0, stack: [], calm, time: t * 1000, dt });
+  const ticks = t * TICKS_PER_SECOND;
+  const bonk = mode === 'bonk' ? bonkPose(ticks) : undefined;
+  const body: Body | undefined = bonk?.body ?? (mode === 'shovel' ? shovelPose(Math.min(1, ticks / 27), ticks < 27 ? -1 : ticks - 27).body : mode === 'tug' ? shovelPose(1, ticks, Math.min(1, ticks / 80)).body : mode === 'peek' ? peekPose(ticks, Math.max(0, t - 0.7) / 0.7, t, calm).body : undefined);
+  const rim: Hands | undefined = mode === 'peek' ? [{ x: -0.9, y: 1.35, z: 0.62 }, { x: 0.9, y: 1.35, z: 0.62 }] : undefined;
+  person.pose({ motion, hit, act, carry, hands: rim, body: calm && TOOLS.includes(mode) ? undefined : body, cross: bonk?.cross ?? 0, mood: face ? { kind: mode as Mood, power: t < length! + 0.25 ? 1 : 0 } : undefined, stunLeft, speed: speed * v, sideSpeed: 0, loaded: mode === 'shoot' && t <= 0, slope: 0, charging: false, stunned: stunLeft > 0, stack: [], calm, time: t * 1000, dt });
+  dig(person, t);
   if (mode === 'run') {
     const old = spots.get(person);
     if (old && (old.age += dt) >= 0.23) spots.delete(person);
@@ -180,7 +210,7 @@ function frames() {
   actor.root.rotation.y = side ? Math.PI / 2 : 0;
   actor.root.position.x = 0;
   const near = pressed('near');
-  const size = near ? 0.42 : mode === 'jump' || mode === 'carry' || mode === 'lift' || mode === 'heave' ? 1.58 : duration[mode] ? 1.28 : 1;
+  const size = near ? 0.42 : mode === 'jump' || mode === 'carry' || mode === 'lift' || mode === 'heave' || TOOLS.includes(mode) ? 1.58 : duration[mode] ? 1.28 : 1;
   camera.top = 1.6 * size;
   camera.bottom = -camera.top;
   camera.position.y = near ? 1.78 : 1.4 * size;

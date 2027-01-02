@@ -3,7 +3,7 @@ import { GENERALS, type General } from '../data/generals.ts';
 import { stackHeight } from '../sim/match.ts';
 import { bodyRadius, bulletMesh, generalModel, HEAD_TOP, HIP, hatMesh, type GeneralModel } from './model.ts';
 import { bake, ball, group, limb, put, tube } from './kit.ts';
-import { ANKLE, actLength, actPose, advance, armPose, elbowAt, shotPose, type Act, legPose, motionLeg, motionPose, still, trunk, type Motion, type MotionPose, hitAt, hitPose, HIT_TICKS, type Hands, type Hold, type Hit, type Impact } from './moves.ts';
+import { ANKLE, actLength, actPose, advance, armPose, elbowAt, shotPose, type Act, legPose, motionLeg, motionPose, still, trunk, type Motion, type MotionPose, hitAt, hitPose, HIT_TICKS, type Body, type Hands, type Hold, type Hit, type Impact } from './moves.ts';
 import { contact, trimmings } from './decorations.ts';
 import { heads } from './heads.ts';
 import { armPoints, NECK, SHOULDER, rig } from './rig.ts';
@@ -38,6 +38,10 @@ export type Pose = {
   carry?: Load | null;
   /** Dłonie w danym miejscu, prawa i lewa. Tak się pracuje, trzyma karty i podnosi ręce na podium. */
   hands?: Hands | undefined;
+  /** Nakładka na tułów i głowę, po kroku i czynności. Minigra podaje gotowe kąty, także przy `calm`. */
+  body?: Body | undefined;
+  /** Zez po ciosie w głowę, od 0 do 1. */
+  cross?: number;
   /** Ruch w bok, w prawo dodatni. */
   sideSpeed: number;
   /** Ruch w stronę, w którą generał patrzy, ujemny to tyłem. Bez tego zakładamy, że idzie przodem. */
@@ -269,7 +273,7 @@ export class Figure {
     // Śmieje się falami: co chwilę zamyka oczy, a w przerwach patrzy, czy inni widzą.
     const laugh = joy * rest * THREE.MathUtils.clamp(0.5 + 2.2 * Math.sin(this.clock * 2.6 + this.seed), 0, 1);
     face.shut = Math.max(face.shut, laugh);
-    applyFace(this.joints.face, { ...face, blink: blinkAt(this.clock, this.seed), lookX: eyeX, lookY: eyeY });
+    applyFace(this.joints.face, { ...face, cross: p.cross ?? 0, blink: blinkAt(this.clock, this.seed), lookX: eyeX, lookY: eyeY });
   }
 
   private impact?: Impact;
@@ -358,6 +362,17 @@ export class Figure {
       head.rotation.z += hit.tilt;
     }
     if (!calm) this.waist.rotation.x -= 0.2 * shot.kick;
+    const { body: extra } = p;
+    if (extra) {
+      this.waist.rotation.x += extra.lean ?? 0;
+      this.waist.rotation.y += extra.twist ?? 0;
+      this.waist.rotation.z += extra.roll ?? 0;
+      head.rotation.x += extra.nod ?? 0;
+      head.rotation.y += extra.turn ?? 0;
+      head.rotation.z += extra.tilt ?? 0;
+    }
+    const neck = extra?.neck ?? 0;
+    head.position.y = NECK + neck;
     this.reach(p, calm, holdRight);
     // Grymas wyskakuje z uderzeniem, a puszcza później niż sam odrzut.
     this.liven(p, p.hit ? Math.min(1, 0.45 + p.hit.force * 0.6) * (1 - p.hit.at * 0.4) : 0);
@@ -372,7 +387,10 @@ export class Figure {
     if (trim.tip) hat.rotateX(trim.tip);
     head.scale.setScalar(heads.size);
     hat.scale.setScalar(heads.size);
-    hat.position.set(0, (HEAD_TOP - NECK + trim.lift) * heads.size, 0).applyQuaternion(head.quaternion).y += NECK;
+    // Po ciosie z góry czapka zjeżdża na nos.
+    const brim = extra?.brim ?? 0;
+    hat.position.set(0, (HEAD_TOP - NECK + trim.lift - 0.11 * brim) * heads.size, 0.1 * brim).applyQuaternion(head.quaternion).y += NECK + neck;
+    if (brim) hat.rotateX(0.42 * brim);
 
     // Stos buja się z opóźnieniem względem nóg.
     this.swayV += (p.sideSpeed - this.lastSide) * -1.0 + (-this.swayX * 90 - this.swayV * 6) * p.dt;
@@ -445,6 +463,21 @@ export class Figure {
       const k = from?.weight ?? 0;
       this.load.position.set(0, carry.y + ((from?.hand[1] ?? 0) - carry.y) * k, carry.z + ((from?.hand[2] ?? 0) + PALM - carry.z) * k);
     }
+  }
+
+  /**
+   * Dłoń dokładnie w tym miejscu sceny, bez wygładzania. Wołać po `pose`, gdy ręka ma trzymać coś, czego położenie
+   * wynika z zasad: trzonek łopaty, kij albo krawędź. Oddaje miejsce, w którym dłoń naprawdę jest.
+   */
+  grip(i: 0 | 1, spot: THREE.Vector3): THREE.Vector3 {
+    const upper = this.load.parent!;
+    upper.updateWorldMatrix(true, false);
+    const { x, y, z } = upper.worldToLocal(SPOT.copy(spot));
+    Object.assign(this.held[i]!, { x, y, z, pitch: 0 });
+    this.grasp[i] = 1;
+    this.joints.arms[i]!.shoulder.scale.setScalar(1);
+    this.place(i, [x, y, z], 1, 0, false);
+    return this.palms[i]!.getWorldPosition(new THREE.Vector3());
   }
 
   /** Jedna ręka od barku do dłoni w danym miejscu. Dłoń nigdy nie wchodzi w brzuch. */

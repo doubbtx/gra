@@ -256,3 +256,58 @@ export function elbowAt(shoulder: Point, hand: Point, upper: number, lower: numb
   const at = (i: 0 | 1 | 2) => shoulder[i] + dir[i] * along + (side[i] / size) * out;
   return { elbow: [at(0), at(1), at(2)], hand: [shoulder[0] + dir[0] * d, shoulder[1] + dir[1] * d, shoulder[2] + dir[2] * d] };
 }
+
+/** Nakładka na tułów i głowę w radianach. `neck` wysuwa głowę z ramion w metrach, a `brim` zsuwa czapkę na nos, od 0 do 1. */
+export type Body = { lean?: number; twist?: number; roll?: number; nod?: number; turn?: number; tilt?: number; neck?: number; brim?: number };
+
+/** Płynne przejście przez kolejne punkty: pierwsza liczba to chwila, reszta to wartości. */
+function track(t: number, points: readonly (readonly number[])[]): number[] {
+  const next = points.findIndex(([at]) => at! > t);
+  if (next <= 0) return (next ? points.at(-1)! : points[0]!).slice(1);
+  const [a, b] = [points[next - 1]!, points[next]!];
+  const k = span(t, a[0]!, b[0]!);
+  return a.slice(1).map((v, i) => v + (b[i + 1]! - v) * k);
+}
+
+/** Zebranie się kończy się, zanim łopata zacznie spadać. Od `SHOVEL_DROP` do 1 ręce spadają razem z nią. */
+export const SHOVEL_DROP = 0.76;
+// Chwila, prawa dłoń w układzie modelu, pochylenie, skręt i o ile generał się wychyla.
+const READY = [0.02, 1.82, 0.13, -0.36, -0.2, 0.3] as const;
+const SLAM = [-0.1, 1.46, 0.74, 0.46, 0.14, 0.3] as const;
+export type Heft = { hand: Point; body: Body; lift: number };
+/** Cios łopatą oburącz. `t` od 0 do 1 to droga do uderzenia, a `after` ticki po nim. Przy pudle łopata grzęźnie, `stuck` to od 0 do 1 całe uwalnianie jej. */
+export function shovelPose(t: number, after: number, stuck = -1): Heft & { pull: number } {
+  const heft = (v: readonly number[]) => ({ hand: [v[0]!, v[1]!, v[2]!] as Point, body: { lean: v[3]!, twist: v[4]!, nod: -v[3]! * 0.35 }, lift: v[5]! });
+  if (after < 0) {
+    if (t <= SHOVEL_DROP) return { ...heft(track(t, [[0, -0.1, 1.05, 0.72, 0.16, 0, 0], [0.42, -0.02, 1.76, 0.2, -0.24, -0.1, 0.3], [SHOVEL_DROP, ...READY]])), pull: 0 };
+    const fall = clip((t - SHOVEL_DROP) / (1 - SHOVEL_DROP)) ** 2;
+    return { ...heft(READY.map((v, i) => v + (SLAM[i]! - v) * fall)), pull: 0 };
+  }
+  if (stuck < 0) return { ...heft(track(after, [[0, ...SLAM], [5, -0.1, 1.42, 0.74, 0.52, 0.14, 0.26], [16, -0.1, 1.05, 0.72, 0.1, 0, 0]])), pull: 0 };
+  // Szarpie raz, potem mocniej, a za trzecim razem łopata puszcza.
+  const pull = pulse(stuck, 0.16, 0.28, 0.4) * 0.7 + pulse(stuck, 0.42, 0.56, 0.68) + span(stuck, 0.72, 0.86) * 1.2;
+  const done = span(stuck, 0.86, 1);
+  const mix = (a: number, b: number) => a + (b - a) * done;
+  return { hand: [-0.1, mix(1.46 - 0.06 * pull, 1.05), 0.74], body: { lean: mix(0.44 - 0.85 * pull, 0.1), twist: 0.16 * pull, nod: 0.2 * pull }, lift: mix(0.3, 0), pull };
+}
+
+/** Dostał z góry. Głowa wbija się w ramiona, a potem ciało osuwa się na dno. `sink` i `hang` od 0 do 1, ticki od ciosu. */
+export function bonkPose(since: number) {
+  const hit = clip(since / 3);
+  const deep = hit * (1 - 0.45 * span(since, 6, 14) - 0.3 * span(since, 48, 64));
+  return {
+    body: { neck: -0.3 * deep, lean: 0.14 * hit, tilt: 0.24 * span(since, 8, 20), roll: -0.16 * span(since, 12, 26), brim: hit * (1 - 0.62 * span(since, 6, 12)) * (1 - span(since, 50, 66)) } satisfies Body,
+    press: hit * (1 - span(since, 5, 13)), cross: hit, sink: span(since, 12, 27), hang: hit * (1 - span(since, 56, 62)),
+  };
+}
+
+/** Wygląda z dziury. Rozgląda się w lewo i w prawo, a z rosnącą pulą (`greed` od 0 do 1) wyciąga szyję i coraz bardziej się trzęsie. */
+export function peekPose(ticks: number, greed: number, seconds: number, calm = false): { body: Body; rise: number } {
+  const look = pulse(ticks, 2, 12, 24) - pulse(ticks, 22, 34, 48);
+  const shake = calm ? 0 : greed;
+  const proud = span(greed, 0.62, 0.72);
+  return {
+    body: { turn: calm ? 0 : look * 0.75, neck: -0.07 * (1 - span(ticks, 26, 48)) + 0.13 * proud, roll: Math.sin(seconds * 57) * 0.022 * shake, lean: 0.1 * greed + Math.sin(seconds * 71) * 0.012 * shake, nod: -0.12 * proud, tilt: calm ? 0 : Math.sin(seconds * 5) * 0.14 * proud },
+    rise: -0.24 * (1 - span(ticks, 20, 48)) + 0.1 * proud,
+  };
+}

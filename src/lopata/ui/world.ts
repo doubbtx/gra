@@ -6,7 +6,7 @@ import { Art, Figure } from '../../ui/figure.ts';
 import { Glances } from '../../ui/gaze.ts';
 import { group } from '../../ui/kit.ts';
 import { corners } from '../../ui/marks.ts';
-import { cheer, type Hands } from '../../ui/moves.ts';
+import { bonkPose, cheer, peekPose, shovelPose, type Body, type Hands } from '../../ui/moves.ts';
 import { Quality } from '../../ui/quality.ts';
 import { LOOK } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
@@ -30,6 +30,10 @@ type Man = {
   /** Ostatni cios: kiedy spadł, gdzie i czy w coś trafił. */
   slam: { at: number; target: number; high: number };
   joy: number;
+  /** Ile wystawał w poprzedniej klatce, żeby wiedzieć, czy się chowa. */
+  out: number;
+  /** Na czyj hełm ktoś się nabrał. */
+  mock: { at: number; whom: number };
 };
 
 const V = new THREE.Vector3();
@@ -42,8 +46,13 @@ const ease = (t: number) => { const k = clamp(t); return k * k * (3 - 2 * k); };
 const DEEP = -3.1;
 const HIGH = -0.92;
 const HEAD = 1.62;
-const GRIP: Hands = [{ x: -0.42, y: 1.32, z: 0.56, pitch: 0 }, { x: 0.3, y: 1.24, z: 0.6, pitch: 0 }];
-const LEAN: Hands = [{ x: -0.72, y: 1.2, z: 0.42, pitch: -0.1 }, { x: 0.72, y: 1.2, z: 0.42, pitch: -0.1 }];
+/** Wierzch worków i miejsce na nich, gdzie leżą dłonie, licząc od środka dziury. */
+const RIM = { x: 0.9, y: 0.44, z: 0.62 } as const;
+/** Chowa się: obie ręce trzymają czapkę. */
+const DUCK: Hands = [{ x: -0.34, y: 2.02, z: 0.1 }, { x: 0.34, y: 2.02, z: 0.1 }];
+/** Odstęp dłoni na trzonku, kawałek trzonka za prawą dłonią i miejsce, z którego łopata wyjeżdża. */
+const GRIP = { gap: 0.2, tail: 0.22, from: 0.85 } as const;
+const MOCK = 62;
 
 /** Ile osób stoi w kolejnych rzędach, licząc od najbliższego. */
 export function rowsOf(others: number): number[] {
@@ -116,9 +125,10 @@ export class World {
       const home = new THREE.Vector3(seat.x, 0, seat.z);
       const pan = potModel();
       pan.position.y = 2.28;
-      const squash = group(figure.root, pan);
+      figure.wear(pan);
+      const squash = group(figure.root);
       const root = group(squash);
-      const man: Man = { root, squash, figure, shovel: shovelModel(), decoy: decoyModel(general), pan, stars: starsModel(), home, yaw: own ? Math.PI : 0, hurt: -999, slam: { at: -999, target: -1, high: 0 }, joy: 0 };
+      const man: Man = { root, squash, figure, shovel: shovelModel(), decoy: decoyModel(general), pan, stars: starsModel(), home, yaw: own ? Math.PI : 0, hurt: -999, slam: { at: -999, target: -1, high: 0 }, joy: 0, out: 0, mock: { at: -999, whom: -1 } };
       man.stars.position.copy(home).setY(1.15);
       const hole = holeModel(id + 1);
       hole.position.copy(home);
@@ -171,6 +181,7 @@ export class World {
         if (e.type === 'fooled') {
           bits.burst(V, 14, 5, [LOOK.cloth, LOOK.wood], { from: 0.13, to: 0.07, life: 0.9, up: 1.5 });
           goal.joy = 1.2;
+          goal.mock = { at: state.tick, whom: e.player };
         }
         this.quake = Math.max(this.quake, near ? (e.type === 'bonk' ? (e.target === human ? 1.1 : 0.5) : 0.35) : e.type === 'bonk' ? 0.1 : 0);
       }
@@ -229,83 +240,134 @@ export class World {
   private paint(man: Man, state: LopataState, id: number, tick: number, time: number, dt: number, places: number[] | null): void {
     const p = state.players[id]!;
     const { root, squash, figure, home } = man;
+    const { calm } = this;
     const own = id === this.me;
     man.joy = Math.max(0, man.joy - dt);
-    const since = tick - man.hurt;
-    const flat = since >= 0 && since < 26;
-    // Dostał w łeb: najpierw robi się płaski, a dopiero potem spada na dno.
     const won = places !== null && places[id]! <= Math.max(1, Math.round(places.length / 4));
-    let out = won ? 1 : places ? 0.72 : ease(p.out);
-    if (flat) out = 1 - ease((since - 12) / 14) * 0.95;
-    root.position.copy(home).setY(DEEP + (HIGH - DEEP) * out);
-    const press = flat ? clamp(since / 3) * (1 - 0.35 * clamp((since - 6) / 8)) : 0;
-    squash.scale.set(1 + press * 0.45, 1 - press * 0.5, 1 + press * 0.45);
-    if (won && !this.calm) root.position.y += Math.abs(Math.sin(time / 190 + id)) * 0.3;
+    const since = tick - man.hurt;
+    const hurt = since >= 0 && since < 66 && !places && isStunned(state, p) ? bonkPose(since) : null;
+    const swinging = p.target >= 0;
+    const after = tick - man.slam.at;
+    const stuckFor = p.openUntil - p.landAt;
+    const stuck = !swinging && tick < p.openUntil && stuckFor > RULES.swing.after ? clamp(after / stuckFor) : -1;
+    const whom = swinging ? p.target : (after < 17 || stuck >= 0) && !hurt ? man.slam.target : -1;
+    const goal = whom >= 0 ? this.men[whom]!.home : null;
+    const heft = goal ? shovelPose(clamp((tick - p.swingAt) / RULES.swing.fly), swinging ? -1 : after, stuck) : null;
+    const bait = hasDecoy(state, p) && state.phase === 'play';
+    // Własny hełm trzyma się za kij. Cudzych dłoni nie widać, bo zdradziłyby przynętę.
+    const stick = bait && own && p.out === 0;
+    const laugh = tick - man.mock.at;
+    const mocking = laugh >= 0 && laugh < MOCK && !heft && !hurt && !places;
+    const hiding = !places && !heft && !hurt && (p.out < man.out || p.out === 0);
+    man.out = p.out;
+
+    const greed = clamp(p.pot / 30);
+    const peek = !heft && !hurt && !places && !hiding ? peekPose(p.ripe, greed, time / 1000 + id, calm) : null;
+    const out = won ? 1 : places ? 0.72 : ease(p.out);
+    let y = DEEP + (HIGH + (peek?.rise ?? 0) + (heft && !calm ? heft.lift : 0) - DEEP) * out;
+    // Oberwał: osuwa się, ale wisi jeszcze na jednej ręce, zanim zniknie na dnie.
+    if (hurt) y = HIGH + (-1.92 - HIGH) * hurt.sink + (DEEP + 1.92) * (1 - hurt.hang) * ease((since - 54) / 10);
+    if (mocking) y = Math.max(y, DEEP + (HIGH - 0.42 - DEEP) * Math.min(ease(laugh / 7), ease((MOCK - laugh) / 8)));
+    if (stick) y = -1.98;
+    root.position.copy(home).setY(y);
+    const press = hurt && !calm ? hurt.press : 0;
+    squash.scale.set(1 + press * 0.16, 1 - press * 0.16, 1 + press * 0.16);
+    if (won && !calm) root.position.y += Math.abs(Math.sin(time / 190 + id)) * 0.3;
 
     // W czasie ciosu patrzy na ofiarę, a poza tym w stronę gracza, czyli do kamery.
     const base = own ? Math.PI : 0;
-    const swinging = p.target >= 0;
-    const after = tick - man.slam.at;
-    const whom = swinging ? p.target : after < 22 ? man.slam.target : -1;
-    const goal = whom >= 0 ? this.men[whom]!.home : null;
-    const want = goal ? Math.atan2(goal.x - home.x, goal.z - home.z) : base;
+    const fool = mocking ? this.men[man.mock.whom] : undefined;
+    const face = goal ?? fool?.home;
+    const want = face ? Math.atan2(face.x - home.x, face.z - home.z) : base;
     man.yaw += Math.atan2(Math.sin(want - man.yaw), Math.cos(want - man.yaw)) * soft(dt, 15);
     root.rotation.y = man.yaw;
-    root.visible = out > 0.03;
-    const stuck = !swinging && tick < p.openUntil && p.openUntil - p.landAt > RULES.swing.after;
-    const hands = won ? cheer(time / 1000 + id, this.calm) : goal ? GRIP : LEAN;
+    // Przy szarpaniu zapiera się całym ciałem.
+    if (heft?.pull && !calm) root.position.addScaledVector(V.set(Math.sin(man.yaw), 0, Math.cos(man.yaw)), -0.2 * heft.pull);
+    root.visible = y > DEEP + 0.06;
+
+    const still: Body | undefined = heft && calm ? undefined : heft?.body ?? hurt?.body ?? (mocking ? { lean: 0.16, tilt: calm ? 0 : Math.sin(time / 90) * 0.1 } : peek ? peek.body : hiding && !calm ? { lean: 0.2, nod: 0.3, neck: -0.12 } : undefined);
+    // Dłonie leżą na workach, więc gdy ciało się podnosi, one zostają.
+    const rest = clamp(RIM.y - root.position.y, 0.95, 2);
+    const rim: Hands = [{ x: -RIM.x, y: rest, z: RIM.z }, { x: RIM.x, y: rest, z: RIM.z }];
+    const wag = calm ? 0 : Math.sin(time / 80) * 0.05;
+    const hands: Hands | undefined = won ? cheer(time / 1000 + id, calm) : hurt ? [null, null] : mocking ? [{ x: -0.2 + wag, y: 1.5 + wag, z: 0.9 }, rim[1]] : hiding ? DUCK : rim;
+    // Kto uderzył w hełm, nie wierzy własnej łopacie.
+    if (stuck >= 0 && man.slam.high === HEAD) figure.look = { x: goal!.x, y: 0.6, z: goal!.z };
     figure.pose({
-      loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: flat || stuck, stack: [], time: time + id * 370, dt, calm: this.calm,
-      hands, act: figure.actAt(tick), mood: won || man.joy > 0 ? { kind: 'joy' } : flat || swinging || stuck ? { kind: 'anger', power: 0.9 } : undefined,
+      loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: false, stack: [], time: time + id * 370, dt, calm,
+      hands, body: still, cross: hurt?.cross ?? 0,
+      mood: hurt ? { kind: since < 26 ? 'hurt' : 'tired' } : won || mocking || man.joy > 0 || p.pot >= 20 ? { kind: 'joy' } : heft ? { kind: 'anger', power: 0.9 } : greed > 0.3 ? { kind: 'fear', power: greed } : undefined,
     });
+    if (hurt && hurt.hang > 0.3) figure.grip(0, this.onRim(man, -1));
     man.pan.visible = p.helmet;
     man.stars.visible = isStunned(state, p) && since > 20;
-    if (man.stars.visible) man.stars.rotation.y = this.calm ? 0 : time / 260;
+    if (man.stars.visible) man.stars.rotation.y = calm ? 0 : time / 260;
 
-    const bait = hasDecoy(state, p) && state.phase === 'play';
     man.decoy.visible = bait;
     if (bait) {
       const k = Math.min(ease((tick - p.decoyAt) / 8), ease((p.decoyAt + RULES.decoy.lasts - tick) / 8));
-      man.decoy.position.copy(home).setY(-2.6 + 1.72 * k + (this.calm ? 0 : Math.sin(time / 210 + id) * 0.05));
-      man.decoy.rotation.set(0, base + (this.calm ? 0 : Math.sin(time / 340 + id) * 0.25), this.calm ? 0 : Math.sin(time / 270 + id) * 0.06);
+      man.decoy.position.copy(home).setY(-2.6 + 1.72 * k + (calm ? 0 : Math.sin(time / 210 + id) * 0.05));
+      man.decoy.rotation.set(0, base + (calm ? 0 : Math.sin(time / 340 + id) * 0.25), calm ? 0 : Math.sin(time / 270 + id) * 0.06);
+      if (stick) for (const i of [0, 1] as const) figure.grip(i, man.decoy.localToWorld(W.set(0, 1.0 + i * 0.24, 0)));
     }
-    this.shovel(man, p.swingAt, swinging, goal, tick, after);
+    man.shovel.root.visible = Boolean(goal && heft && root.visible);
+    if (goal && heft) this.shovel(man, heft, clamp((tick - p.swingAt) / RULES.swing.fly), swinging, goal, after, stuck);
   }
 
-  /** Łopata wysuwa się nad dziurę, zawisa, a potem spada. Dzięki temu widać, na kogo i kiedy. */
-  private shovel(man: Man, swingAt: number, swinging: boolean, goal: THREE.Vector3 | null, tick: number, after: number): void {
+  /** Miejsce na workach po prawej (-1) albo po lewej stronie generała. */
+  private onRim(man: Man, s: number): THREE.Vector3 {
+    return W.set(s * RIM.x, 0, RIM.z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, man.yaw).add(man.home).setY(RIM.y);
+  }
+
+  /** Łopata wysuwa się nad dziurę, zawisa, a potem spada. Dzięki temu widać, na kogo i kiedy. Trzonek zawsze wychodzi z dłoni. */
+  private shovel(man: Man, heft: ReturnType<typeof shovelPose>, t: number, swinging: boolean, goal: THREE.Vector3, after: number, stuck: number): void {
     const { root, pole, blade } = man.shovel;
-    root.visible = goal !== null;
-    if (!goal) return;
-    const from = W.copy(man.home).setY(0.55);
-    const t = clamp((tick - swingAt) / RULES.swing.fly);
+    const { home, figure } = man;
     const above = 3.5;
-    let k = 1;
-    let y = above;
-    let tilt = -0.5;
+    const far = Math.hypot(goal.x - home.x, goal.z - home.z);
+    const start = GRIP.from / far;
+    let k: number;
+    let y: number;
+    let tilt: number;
     if (swinging) {
-      k = ease(t / 0.42);
-      y = 0.8 + (above - 0.8) * k + 0.55 * ease((t - 0.42) / 0.3);
+      // Wyjeżdża z własnej dziury, a od 0,42 drogi wisi dokładnie nad cudzą.
+      const go = ease(t / 0.42);
+      k = start + (1 - start) * go;
+      y = 0.8 + (above - 0.8) * go + 0.55 * ease((t - 0.42) / 0.3);
       const fall = clamp((t - 0.76) / 0.24) ** 2;
       y += (HEAD - 0.3 - y) * fall;
       tilt = -0.75 + 0.75 * fall;
+    } else if (stuck >= 0) {
+      // Spada z celu na worki przed cudzą dziurą i tam grzęźnie.
+      const edge = 1 - 1.2 / far;
+      const down = ease((after - 5) / 6);
+      const loose = ease((stuck - 0.72) / 0.28);
+      const jerk = this.calm ? 0 : heft.pull * 0.24;
+      k = 1 + (edge - 1) * down;
+      k += (start - k) * loose - (jerk / far) * (1 - loose);
+      y = man.slam.high + (0.42 - man.slam.high) * down + jerk + Math.sin(loose * Math.PI) * 1.1 - loose * 0.5;
+      tilt = 0.45 * down * (1 - loose);
     } else {
-      const back = ease((after - 9) / 13);
-      k = 1 - back;
-      y = man.slam.high + Math.sin(back * Math.PI) * 1.2;
+      const back = ease((after - 5) / 11);
+      k = 1 + (start - 1) * back;
+      y = man.slam.high + Math.sin(back * Math.PI) * 1.2 - back * (man.slam.high + 0.2);
       tilt = 0;
     }
-    const tip = V.set(from.x + (goal.x - from.x) * k, y, from.z + (goal.z - from.z) * k);
-    const long = from.distanceTo(tip);
-    root.visible = long > 0.6;
-    root.position.copy(from);
+    const tip = V.set(home.x + (goal.x - home.x) * k, y, home.z + (goal.z - home.z) * k);
+    // Prawa dłoń trzyma koniec trzonka, a lewa tam, gdzie trzonek akurat biegnie.
+    const [hx, hy, hz] = heft.hand;
+    const right = figure.grip(0, W.set(hx, hy, hz).applyAxisAngle(THREE.Object3D.DEFAULT_UP, man.yaw).add(man.root.position));
+    const along = tip.clone().sub(right);
+    const long = along.length();
+    along.divideScalar(long || 1);
+    figure.grip(1, W.copy(right).addScaledVector(along, GRIP.gap));
+    root.position.copy(right).addScaledVector(along, -GRIP.tail);
     root.lookAt(tip);
-    const reach = Math.max(0.2, long - 0.7);
+    const reach = Math.max(0.2, long + GRIP.tail - 0.7);
     pole.scale.z = reach;
     blade.position.z = reach;
     // Płat ma leżeć płasko nad głową, bez względu na to, jak pochylony jest trzonek.
-    const pitch = Math.asin(clamp((tip.y - from.y) / Math.max(0.01, long), -1, 1));
-    blade.rotation.x = pitch + tilt;
+    blade.rotation.x = Math.asin(clamp(along.y, -1, 1)) + tilt;
   }
 
   private film(time: number, dt: number): void {

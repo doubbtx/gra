@@ -27,8 +27,10 @@ export type Expression = {
   /** Dokąd patrzą oczy, od -1 do 1: w stronę +X i w górę. */
   lookX: number;
   lookY: number;
+  /** Zez: obie źrenice do nosa. */
+  cross: number;
 };
-export const PLAIN: Expression = { shut: 0, blink: 0, wink: 0, brow: 0, slant: 0, open: 0, grin: 0, up: 0, flutter: 0, wide: 0, lookX: 0, lookY: 0 };
+export const PLAIN: Expression = { shut: 0, blink: 0, wink: 0, brow: 0, slant: 0, open: 0, grin: 0, up: 0, flutter: 0, wide: 0, lookX: 0, lookY: 0, cross: 0 };
 
 export type EyeParts = { s: number; white: T.Object3D; pupil: T.Object3D; lid: T.Object3D; brow: T.Object3D; stache?: T.Object3D; arc: T.Object3D };
 export type FaceParts = { eyes: readonly EyeParts[]; lips: T.Object3D; teeth: T.Object3D; /** Zwykłe, zamknięte usta figurki. Gesty ich nie mają. */ mouth?: T.Object3D };
@@ -62,7 +64,7 @@ export function applyFace({ eyes, lips, teeth, mouth }: FaceParts, e: Expression
       pupil.scale.set(1 - 0.22 * e.wide, (1 - closed * 0.86) * (1 - 0.22 * e.wide), 1);
       const rest = -s * 0.018;
       // Przy nosie miejsca jest mniej, więc oko po tej stronie dochodzi do tego samego brzegu białka.
-      const x = Math.max(-0.05, Math.min(0.05, rest + 0.044 * e.lookX)) - rest;
+      const x = Math.max(-0.05, Math.min(0.05, rest + 0.044 * e.lookX * (1 - e.cross) - s * 0.05 * e.cross)) - rest;
       const y = 0.033 * e.up + 0.03 * e.lookY;
       pupil.position.set(s * 0.1 + x, 0.062 + y, 0.302 + (x || e.lookY ? bulge(rest + x, y - 0.008) - bulge(rest, -0.008) : 0));
     }
