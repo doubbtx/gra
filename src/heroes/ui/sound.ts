@@ -63,21 +63,25 @@ export class Sound extends Synth {
       if (e.type === 'dash' && !mine) this.effect('hero_dash', 0.25 * near, { pan });
       if (e.type === 'hit') {
         this.effect(e.heavy ? 'hero_heavy' : 'hero_punch', (e.heavy ? 0.9 : 0.75) * loud, { pan, wet: e.heavy ? 0.2 : 0.08 });
+        if (e.heavy) this.grunt(e.player, 'hit', 0.7 * loud, pan);
       }
       if (e.type === 'seize') this.effect('hero_seize', 0.75 * loud, { pan });
       if (e.type === 'hurl') this.effect('hero_hurl', 0.85 * loud, { pan });
+      if (e.type === 'hurl') this.grunt(e.player, 'flight', 0.7 * loud, pan);
       if (e.type === 'free') this.effect('hero_free', 0.7 * loud, { pan });
       if (e.type === 'clash') this.effect('hero_clash', 0.85 * Math.max(near, loud), { pan, wet: 0.2 });
       if (e.type === 'bowl') this.effect('hero_bowl', 0.8 * loud, { pan });
       if (e.type === 'through') this.effect('hero_through', 0.85 * Math.max(near * 0.6, loud), { pan });
       if (e.type === 'recover') this.effect('hero_recover', 0.6 * loud, { pan });
       if (e.type === 'revenge' && mine) this.effect('hero_revenge', 0.6, { delay: 0.5 });
+      if (e.type === 'clash') this.grunt(e.player, 'effort', 0.5 * loud, pan);
       if (e.type === 'crater') this.effect('hero_crater', 0.9 * Math.max(near * 0.7, loud), { pan });
       if (e.type === 'ko') {
         // Wykończenie z bliska ma własne trzaski, a tu słychać tylko lot za horyzont.
         if (e.end < 0) this.effect('hero_out', 0.85 * Math.max(near * 0.5, loud), { pan, wet: 0.3 });
         else this.effect(ENDS[e.end]!.key === 'crush' ? 'hero_out' : 'gore_splat', 0.7 * loud, { pan, delay: ENDS[e.end]!.key === 'crush' ? 0 : 0.5 });
         if (byMe) this.effect('cue_kill', 0.5, { delay: 0.25 });
+        if (e.by >= 0) this.grunt(e.by, 'laugh', byMe ? 0.6 : 0.5 * loud, pan);
       }
       if (e.type === 'land') this.effect('hero_return', mine ? 0.8 : 0.6 * near, { pan });
       if (e.type === 'soup' && mine) this.effect('hero_soup', 0.8);

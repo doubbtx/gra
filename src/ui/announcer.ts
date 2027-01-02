@@ -1,10 +1,9 @@
 import { recorded } from '../data/clips.ts';
-import { NARRATOR, NARRATOR_LINES, type Announcement } from '../data/narrator.ts';
+import { CASUAL, NARRATOR, NARRATOR_LINES, type Announcement } from '../data/narrator.ts';
 import type { Synth } from './synth.ts';
 
-/** Tyle milisekund mija między zwykłymi komunikatami. Początek, koniec i ostatnie sekundy nie czekają. */
+/** Tyle milisekund mija między zwykłymi komunikatami. Początek, koniec i wszystko, czego nie ma w `CASUAL`, nie czeka. */
 const QUIET_MS = 16_000;
-const URGENT: ReadonlySet<Announcement> = new Set(['start', 'oneBullet', 'ball', 'range', 'gnome', 'dictation', 'sentence', 'blank', 'exam', 'examLast', 'crew', 'crewSwap', 'smuggle', 'smuggleLast', 'enigma', 'enigmaLast', 'rearm', 'assembly', 'assemblyLast', 'vip', 'vipSwap', 'workshop', 'workshopOut', 'lastSeconds', 'lastRun', 'nobody', 'end']);
 /** Wspólne dla mapy i wszystkich minigier, żeby po powrocie na mapę nie mówiła tego samego. */
 const REMEMBERED = 9;
 const recent: string[] = [];
@@ -14,6 +13,8 @@ export class Announcer {
   private readonly play: (line: string) => boolean;
   private spokeAt = -Infinity;
   private leader = -1;
+  /** Punkty z poprzedniego sprawdzenia. Po nich widać, kto był ostatni. */
+  private before: readonly number[] = [];
   private me = -1;
   private sound: Pick<Synth, 'effect'> | null = null;
 
@@ -27,13 +28,14 @@ export class Announcer {
     this.me = me;
     this.sound = sound;
     this.leader = -1;
+    this.before = [];
     this.spokeAt = -Infinity;
   }
 
   /** Kilka chwil naraz łączy ich kwestie w jedną pulę. Oddaje, czy coś powiedziała. */
   say(...moments: Announcement[]): boolean {
     const now = performance.now();
-    if (now - this.spokeAt < QUIET_MS && !moments.some((moment) => URGENT.has(moment))) return false;
+    if (now - this.spokeAt < QUIET_MS && moments.every((moment) => CASUAL.has(moment))) return false;
     const fresh = recorded(NARRATOR, moments.flatMap((moment) => NARRATOR_LINES[moment])).filter((line) => !recent.includes(line));
     const line = fresh[Math.floor(Math.random() * fresh.length)];
     if (!line || !this.play(line)) return false;
@@ -51,8 +53,11 @@ export class Announcer {
   watch(points: readonly number[]): void {
     const best = Math.max(...points);
     const first = points.indexOf(best);
+    const { before } = this;
+    this.before = [...points];
     if (best <= 0 || first === this.leader || points.lastIndexOf(best) !== first) return;
-    if (this.leader >= 0) this.say('lead');
+    const last = points.length > 2 && before.every((n, id) => id === first || n > before[first]!);
+    if (this.leader >= 0) this.say(last ? 'comeback' : 'lead');
     if (first === this.me) this.sound?.effect('cue_lead', 0.5);
     else if (this.leader === this.me) this.sound?.effect('cue_lead_lost', 0.5);
     this.leader = first;

@@ -89,6 +89,9 @@ export class Sound extends Synth {
         if (mine) this.fanfare([659, 880], 0.07);
       }
       if (e.type === 'wreck' && !this.effect('wreck', mine ? 1.2 : v, { pan, wet: 0.25 })) this.clunk(mine ? 1 : v, pan);
+      if (e.type === 'wreck') this.grunt(e.player, 'anger', mine ? 0.9 : v * 0.6, pan);
+      if (e.type === 'fall') this.grunt(e.player, 'flight', mine ? 0.9 : v * 0.6, pan);
+      if (e.type === 'knock' && e.by === human && !mine) this.grunt(human, 'laugh', 0.6);
       if (e.type === 'mult' && mine) {
         // Każdy stopień mnożnika brzmi wyżej, więc słychać go bez patrzenia.
         const from = [587, 698, 784, 1047][e.mult - 2]!;

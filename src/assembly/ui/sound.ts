@@ -42,7 +42,7 @@ export class Sound extends Synth {
         case 'spring': this.effect('gun_spring_fly', own || e.at === human ? 0.9 : 0.4, at); if (e.at === human) this.effect('helmet_bonk', 0.7, { delay: 0.3 }); break;
         case 'armed': this.effect('gun_done', own ? 0.9 : 0.65, at); this.effect('shift_bell', 0.35, at); break;
         case 'shot': this.effect('table_shot', 1, at); this.effect(e.hit ? 'body_thud' : 'ricochet', e.at === human ? 0.9 : 0.6, { pan: pan(e.at), delay: 0.12 }); if (e.hit) this.effect('chair_crash', 0.5, { pan: pan(e.at), delay: 0.35 }); break;
-        case 'burst': this.effect('gun_burst', own ? 1 : 0.65, at); this.effect('body_thud', 0.5, { ...at, delay: 0.3 }); break;
+        case 'burst': this.grunt(e.player, 'anger', own ? 0.9 : 0.5, at.pan); this.effect('gun_burst', own ? 1 : 0.65, at); this.effect('body_thud', 0.5, { ...at, delay: 0.3 }); break;
         case 'wasted': this.effect('gun_empty', own ? 0.8 : 0.3, at); break;
         case 'slam': this.effect('table_slam', own ? 0.95 : 0.65, at); break;
         case 'flick': this.effect('magnet_clink', own || e.at === human ? 0.6 : 0.1, { ...at, rate: 2 }); break;

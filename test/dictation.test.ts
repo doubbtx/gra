@@ -37,9 +37,9 @@ function hand(state: DictationState, player: number, text: string): void {
 }
 
 test('każde słowo da się napisać i mieści się na kartce, a losują się tylko nagrane', () => {
-  assert.equal(WORDS.length, 220);
-  assert.equal(new Set(WORDS).size, 220);
-  assert.equal(new Set(WORDS.map(heard)).size, 220);
+  assert.equal(WORDS.length, RECORDED);
+  assert.equal(new Set(WORDS).size, RECORDED);
+  assert.equal(new Set(WORDS.map(heard)).size, RECORDED);
   assert.equal(readdirSync('public/words').length, RECORDED, 'są nowe nagrania: popraw RECORDED');
   WORDS.forEach((word, i) => {
     const plain = plainOf(word);
@@ -49,12 +49,12 @@ test('każde słowo da się napisać i mieści się na kartce, a losują się ty
     assert.ok(encode(plain).every((chunk) => chunk <= MAX_CHUNK));
     if (i < RECORDED) assert.ok(existsSync(`public/words/${String(i + 1).padStart(3, '0')}.mp3`), word);
   });
-  assert.deepEqual([poolOf('medium', 220).length, poolOf('hard', 220).length, poolOf('sentence', 220).length], [56, 96, 32]);
-  for (const level of ['medium', 'hard', 'sentence'] as const) for (const word of poolOf(level, 220)) assert.equal(WORDS[word]!.endsWith('.'), level === 'sentence');
+  assert.deepEqual([poolOf('medium').length, poolOf('hard').length, poolOf('sentence').length], [80, 160, 44]);
+  for (const level of ['medium', 'hard', 'sentence'] as const) for (const word of poolOf(level)) assert.equal(WORDS[word]!.endsWith('.'), level === 'sentence');
 });
 
 test('lista słów w grze jest ta sama co w zamówieniu na nagrania', () => {
-  const ordered = [...readFileSync('docs/audio/DICTATION.md', 'utf8').matchAll(/`dictation_\d+\.wav` \| (.+?) \|/g)].map((m) => m[1]);
+  const ordered = ['DICTATION', 'DYKTANDO-14'].flatMap((file) => [...readFileSync(`docs/audio/${file}.md`, 'utf8').matchAll(/`dictation_\d+\.wav` \| (.+?) \|/g)].map((m) => m[1]));
   assert.deepEqual([...WORDS], ordered);
 });
 

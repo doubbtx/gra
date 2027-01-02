@@ -60,7 +60,7 @@ export class Sound extends Synth {
           if (e.left > 0) this.effect('vip_double', 0.5, { delay: 2.5 });
           break;
         case 'saved': this.effect('vip_shield', 0.9 * near, { pan }); this.effect('relief', 0.6 * near, { pan, delay: 0.3 }); break;
-        case 'killed': this.effect('body_fall', 0.9 * near, { pan, delay: e.whom === human ? 0 : 0.5 }); break;
+        case 'killed': this.grunt(e.whom, 'hit', 0.9 * near, pan); this.effect('body_fall', 0.9 * near, { pan, delay: e.whom === human ? 0 : 0.5 }); break;
         case 'civil': this.effect('body_fall', 0.8 * near, { pan, delay: 0.3 }); this.effect('crowd_gasp', 0.6 * near, { pan, delay: 0.15 }); break;
         case 'drop': if (own) this.effect('vip_case', 0.8); break;
         case 'pick': if (own) this.effect('crate_pick', 0.6); break;
@@ -72,10 +72,10 @@ export class Sound extends Synth {
         case 'blast': this.effect('vip_blast', 0.5 + 0.5 * near, { pan }); this.effect('vip_panic', 0.55, { delay: 0.3 }); this.panic = state.tick + PANIC; break;
         case 'carried': if (e.by >= 0) this.effect('vip_defuse', 0.9 * near, { pan }); this.effect(e.by >= 0 ? 'relief' : 'pack_soft', 0.6 * near, { pan, delay: 0.2 }); break;
         case 'lunge': this.whoosh(0.7 * near, pan); break;
-        case 'push': this.effect('guard_tackle', 0.9 * near, { pan }); this.effect('crowd_gasp', 0.5 * near, { pan, delay: 0.1 }); break;
+        case 'push': this.grunt(e.player, 'effort', 0.7 * near, pan); this.effect('guard_tackle', 0.9 * near, { pan }); this.effect('crowd_gasp', 0.5 * near, { pan, delay: 0.1 }); break;
         case 'check': this.effect('vip_papers', (own ? 0.7 : 0.8) * near, { pan }); break;
         case 'papers': this.effect('vip_clean', 0.6 * near, { pan }); break;
-        case 'caught': this.effect('vip_grab', (e.whom === human ? 1 : 0.9) * near, { pan }); this.effect('vip_cuffs', 0.8 * near, { pan, delay: 0.5 }); break;
+        case 'caught': this.grunt(e.whom, 'anger', 0.8 * near, pan); this.effect('vip_grab', (e.whom === human ? 1 : 0.9) * near, { pan }); this.effect('vip_cuffs', 0.8 * near, { pan, delay: 0.5 }); break;
         case 'wrong': this.effect('vip_grab', 0.7 * near, { pan }); this.effect('vip_wrong', 0.7 * near, { pan, delay: 0.3 }); break;
         case 'stairs':
           // Kto siedzi na górze, ten słyszy drzwi i buty na schodach.

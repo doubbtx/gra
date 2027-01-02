@@ -39,6 +39,9 @@ export class Sound extends Synth {
       if(e.type==='goose'){this.effect('goose_honk',near*.6,{pan});this.effect('goose_grab',near*.7,{pan})}
       if(e.type==='peck'&&mine)this.effect('goose_peck',.7);
       if(e.type==='shoo')this.effect('goose_off',.7*near,{pan});
+      if (e.type === 'kick') this.grunt(e.whom, 'hit', e.whom === human ? 0.8 : 0.5 * near, pan);
+      if (e.type === 'crash') this.grunt(e.player, 'flight', mine ? 0.9 : 0.4 * near, pan);
+      if (e.type === 'land' && mine && e.inside) this.grunt(human, 'relief', 0.7);
       if (e.type === 'swing' && mine) this.whoosh(0.4);
       if (e.type === 'grab' && (mine || e.whom === human)) this.effect('chute_yank', 0.5);
       if (e.type === 'open') {

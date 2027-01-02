@@ -29,7 +29,7 @@ export const openNail: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: [],
+        opening: ['nail'],
         input(state, human) {
           const { at, ...rest } = controls.take(state);
           const whom = at ? world.whoAt(at.x, at.y) : -1;
@@ -42,6 +42,7 @@ export const openNail: OpenMinigame = (stage) =>
           for (const e of events) {
             if (e.type === 'fingers' && e.player === human && e.saved) panel.tell(TEXTS.thimble);
             if (e.type === 'pick' && e.on === human) panel.tell(TEXTS.troubles[e.what]!.got(GENERALS[cast[e.player]!]!.name));
+            if (e.type === 'show' && e.nail === state.plan.length - 1) desk.say('nailLast');
             if (e.type === 'over') desk.announcer.watch(state.players.map((p) => p.points));
           }
         },

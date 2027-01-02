@@ -98,6 +98,9 @@ export class Sound extends Synth {
       if (e.type === 'back' && mine) this.effect('prop_change', 0.5);
       if (e.type === 'pellet') this.effect('punch', 0.7 * loud, { pan });
       if (e.type === 'kick') this.effect('junk_kick', 0.65 * loud, { pan });
+      if (e.type === 'kick') this.grunt(e.whom, 'hit', 0.7 * loud, pan);
+      if (e.type === 'found') this.grunt(e.whom, 'anger', 0.7 * loud, pan);
+      if (e.type === 'out' && mine) this.grunt(human, 'relief', 0.6);
     }
   }
 

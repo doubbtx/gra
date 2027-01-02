@@ -68,6 +68,7 @@ export class Sound extends Synth {
         const victim = state.actors[e.victim]!;
         const mine = state.actors[e.actor]!.owner === human || victim.owner === human;
         const v = mine ? 0.9 : 0.15;
+        if (victim.tape < 0) this.grunt(victim.owner, 'hit', v * 0.7, pan(victim.x));
         if (e.how === 'crate') this.clunk(v * 0.8, pan(victim.x));
         if (victim.tape < 0) this.thud(v, pan(victim.x));
         // Tektura klapie o beton.

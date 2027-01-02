@@ -22,6 +22,8 @@ export class Sound extends Synth {
       const mine = e.player === human;
       const pan = mine ? 0 : this.side(e.player, state);
       if (e.type === 'boom') this.effect('bomb_blast', mine ? 1 : 0.4, { pan, wet: 0.3 });
+      if (e.type === 'boom') this.grunt(e.player, 'anger', mine ? 0.8 : 0.35, pan);
+      if (e.type === 'defused') this.grunt(e.player, 'relief', mine ? 0.8 : 0.3, pan);
       if (e.type === 'defused' && !mine) this.effect('bomb_done', 0.25, { pan });
       if (!mine) continue;
       if (e.type === 'cut') this.effect('wire_cut', 1);

@@ -33,7 +33,7 @@ export const openPlanes: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: ['start'],
+        opening: ['start', 'planes'],
         reset: () => {
           own?.reset();
           plane = -1;

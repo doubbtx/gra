@@ -125,6 +125,9 @@ export class Sound extends Synth {
       if (e.type === 'crush') this.effect('scrap_crash', Math.max(loud, near * 0.7), { pan, rate: 0.85 });
       if (e.type === 'land') this.effect('scrap_slam', Math.max(loud, near * 0.7), { pan });
       if (e.type === 'tear') this.effect('scrap_tear', 0.8 * Math.max(loud, near * 0.5), { pan });
+      if (e.type === 'wreck') this.grunt(e.player, 'anger', 0.8 * Math.max(loud, near * 0.5), pan);
+      if (e.type === 'revenge') this.grunt(e.player, 'laugh', 0.7 * loud, pan);
+      if (e.type === 'flip') this.grunt(e.player, 'flight', 0.6 * loud, pan);
       if (e.type === 'wreck') {
         this.effect('scrap_wreck', 0.9 * Math.max(loud, near * 0.7), { pan });
         this.effect(e.player === human ? 'crowd_gasp' : 'crowd_cheer', 0.3, { delay: 0.25 });

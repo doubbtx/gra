@@ -49,6 +49,8 @@ export class Sound extends Synth {
       if (e.type === 'toss' && !this.effect('hat_throw', own ? 0.9 : 0.4, { pan: at })) this.whoosh(own ? 0.75 : 0.35, at);
       if (e.type === 'miss') this.effect('hat_miss', e.player === human ? 0.8 : 0.25, { pan: sideOf(e.x) });
       if (e.type === 'hit') this.hurt(WEAPONS[e.weapon]!.key, e.player === human || e.victim === human ? 1 : 0.3, at);
+      if (e.type === 'hit') this.grunt(e.victim, 'hit', e.victim === human ? 0.7 : e.player === human ? 0.55 : 0.2, at);
+      if (e.type === 'out') this.grunt(e.victim, 'flight', e.victim === human || e.player === human ? 0.8 : 0.35, at);
       if (e.type === 'bump') this.thud(own ? 1 : 0.35, at);
       if (e.type === 'block') this.bonk(own ? 0.55 : 0.12, at);
       if (e.type === 'parry') {

@@ -232,6 +232,7 @@ class Podium {
         this.sound.effect(p.rank ? 'cue_row' : 'cue_first', 0.7);
         this.sound.effect('podium_land', 0.5);
         if (!p.rank) this.sound.effect('crowd_cheer', 0.7, { delay: 0.2 });
+        if (!p.rank) this.sound.grunt(p.id, 'cheer', 0.8);
         if (!p.rank) this.burst(p.y);
       }
       root.visible = fall <= 1;

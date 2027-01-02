@@ -39,7 +39,7 @@ export const openScrap: OpenMinigame = (stage) =>
         world,
         controls,
         sound,
-        opening: ['start'],
+        opening: ['start', 'scrap'],
         reset: () => {
           own?.reset();
           points = 0;
@@ -68,6 +68,8 @@ export const openScrap: OpenMinigame = (stage) =>
             if (e.type === 'wreck' && e.player === human) panel.tell(e.by < 0 ? TEXTS.wrecked : TEXTS.wreckedBy(name(e.by), RULES.points.revenge), 'bad');
             if (e.type === 'fix' && e.player === human) panel.tell(e.slot < 0 ? TEXTS.patched : TEXTS.fixed(slotName(me.car, e.slot)), 'good');
             if (e.type === 'squeeze') panel.tell(TEXTS.squeeze);
+            if (e.type === 'squeeze') desk.say('scrapPress');
+            if (e.type === 'rest') desk.say('scrapRest');
             if (e.type === 'alive' && e.player === human) panel.tell(TEXTS.alive, 'good');
           }
           if (me.points > points) hud().pop(`+${me.points - points}`, now);

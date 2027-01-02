@@ -35,6 +35,9 @@ export class Sound extends Synth {
       if (e.type === 'fingers') {
         this.effect('nail_finger', mine ? 1 : 0.45, { pan });
       }
+      if (e.type === 'fingers' && !e.saved) this.grunt(e.player, 'hit', mine ? 0.9 : 0.5, pan);
+      if (e.type === 'fist') this.grunt(e.player, 'anger', mine ? 0.8 : 0.5, pan);
+      if (e.type === 'in' && mine) this.grunt(human, 'relief', 0.6);
       if (e.type === 'screw') this.effect('nail_screw', mine ? 0.9 : 0.35, { pan, delay: 0.03 });
       if (e.type === 'fist') this.effect('table_slam', mine ? 1 : 0.8, { pan });
       if (e.type === 'pick') this.effect((['boot_throw', 'body_thud', 'soup_splash'] as const)[e.what]!, e.on === human || mine ? 0.9 : 0.35, { pan });

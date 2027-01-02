@@ -17,12 +17,20 @@ export const COMMON_FIT: Readonly<Record<Moment, readonly string[]>> = {
 export const OWN_FIT: Readonly<Record<string, Partial<Record<Moment, readonly string[]>>>> = {
   Klopsik: { spun: ['Dobra, chuj, wpisze się, że nie było.'] },
   Pompa: { hit: ['No i chuj, i nikt nie widział, jak ładnie.'], spun: ['Nikt mi nie mówił, że to trzeba umieć.', 'Na defiladzie to nikt tak nie lata.', 'No i cały mundur w pizdu.'] },
-  Kartofel: { spun: ['Kurwa, ręce mam całe w smalcu!'] },
-  Ogórek: { spun: ['Dwóch was było, to jebnąłem w środek.'] },
-  Wąsalski: { hit: ['Kiedyś to by cię za to zamknęli.'], spun: ['Czterdzieści lat służby i takie gówno.'] },
+  Kartofel: { spun: ['Kurwa, ręce mam całe w smalcu!'], start: ['Nie ma, że deszcz. Ja też moknę.'] },
+  Ogórek: { spun: ['Dwóch was było, to jebnąłem w środek.'], start: ['Co to za mordy niewyspane?'], hit: ['A ty dokąd? Wojna ci się skończyła?'] },
+  Wąsalski: { hit: ['Kiedyś to by cię za to zamknęli.', 'Wolniej, kurwa, bo się spocisz.'], spun: ['Czterdzieści lat służby i takie gówno.'] },
   Guzik: { hit: ['Załatwione. Na fakturę czy bez?'], spun: ['Reklamację się napisze.'] },
-  Trąba: { spun: ['CO TO, KURWA, MA BYĆ?!', 'KTO SIĘ ŚMIEJE?! KTO SIĘ, KURWA, ŚMIEJE?!'] },
-  Kapeć: { hit: ['Mnie to się nawet, kurwa, nie chciało.'], spun: ['Za te pieniądze to i tak dobrze.', 'Dwa lata mi, kurwa, zostały!'] },
+  Trąba: { spun: ['CO TO, KURWA, MA BYĆ?!', 'KTO SIĘ ŚMIEJE?! KTO SIĘ, KURWA, ŚMIEJE?!'], start: ['Jak skończycie, to zaczniecie od nowa.'] },
+  Kapeć: { hit: ['Mnie to się nawet, kurwa, nie chciało.'], spun: ['Za te pieniądze to i tak dobrze.', 'Dwa lata mi, kurwa, zostały!', 'Jeszcze jeden taki i idę na rentę.'] },
+  Szpachla: { hit: ['Nie deptać trawnika, mówiłem, kurwa.'], spun: ['To nie ja, to fabryka tak daje.', 'Nic się nie stało, mam jeszcze siedem.'] },
+  Oscypek: { hit: ['Za zdjęcie płacisz, za leżenie też.'], spun: ['Halny, kurwa. Zawsze halny.', 'I znowu na dół, ja pierdolę.'] },
+  Smalec: { hit: ['Proszę nie umierać w kolejce.'], spun: ['Kurwa, okulary zostały w kimś.', 'Tylko nie do naszego szpitala.'] },
+  Szept: { hit: ['Mnie tu nie było. Ciebie też już nie ma.'], spun: ['Kurwa. Znaczy: bez komentarza.', 'To celowo. Nie mogę powiedzieć czemu.'] },
+  Wiatrak: { hit: ['Pasy to się, kurwa, zapina.', 'Pilot na ziemi też potrafi, nie?'], spun: ['W symulatorze to siedziało.', 'Turbulencje były. Tu, nisko.'] },
+  Kajak: { hit: ['Człowiek za burtą. No i niech tam siedzi.'], spun: ['Bujało. Co z tego, że na lądzie.', 'Ktoś mi, kurwa, korek wyjął.'] },
+  Żurek: { hit: ['Ja tylko po zaświadczenie, przepraszam.'], spun: ['Ja tu w ogóle nie pracuję.', 'Na komisji mówiłem, że nie widzę.'] },
+  Cekin: { hit: ['I proszę bardzo, finał. Kłaniamy się.'], spun: ['Fałsz. Jeden mały, kurwa, fałsz.', 'I nawet, kurwa, nikt nie klaszcze.'] },
 };
 
 const approved = new Set([...Object.values(COMMON_LINES), ...Object.values(OWN_LINES).flatMap((own) => Object.values(own))].flat());

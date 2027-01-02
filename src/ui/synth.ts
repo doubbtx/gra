@@ -1,5 +1,6 @@
 import { GENERALS, voiceOf } from '../data/generals.ts';
-import { NARRATOR } from '../data/narrator.ts';
+import { gruntsOf, type Grunt } from '../data/clips.ts';
+import { NARRATOR, NARRATOR_LINES } from '../data/narrator.ts';
 import { Effects, type Effect, type Hum, type Music, type Scene } from './effects.ts';
 import { Speech } from './speech.ts';
 
@@ -45,6 +46,12 @@ const speech = new Speech();
 const effects = new Effects();
 /** Co kto teraz mówi. Kto zaczyna nową kwestię, urywa poprzednią. */
 const speaking = new Map<string, AudioBufferSourceNode>();
+/** Do kiedy gracz nie jęczy drugi raz, w milisekundach strony. */
+const groaned = new Map<number, number>();
+const GROAN_MS = 2200;
+/** Tylu generałów może jęczeć naraz. */
+const MAX_GROANS = 3;
+let groaning = 0;
 /** Pętle, które teraz grają, według tego, kto je wydaje. */
 const humming = new Map<string, { name: Hum; source: AudioBufferSourceNode; gain: GainNode; panner: StereoPannerNode }>();
 /** Po tylu sekundach bez `hum` pętla sama cichnie: w pauzie, po wraku i po wyjściu z minigry. */
@@ -136,6 +143,11 @@ export class Synth {
     } catch {
       shared.context = null;
     }
+  }
+
+  /** Czy głos generała numer `general` już się pobrał. */
+  knows(general: number): boolean {
+    return speech.has(voiceOf(GENERALS[general]!));
   }
 
   /** Włącza tło i muzykę tej części gry. Do wywołania też po powrocie z innej. */
@@ -390,6 +402,45 @@ export class Synth {
     shared.announcing = this.speak(text, NARRATOR, 0.62, speaker, this.output(0, 0.32), PA_ON);
     tuneIn();
     return shared.announcing;
+  }
+
+  /** Halinka odlicza na głos ostatnie sekundy. Nie czeka, aż ktoś skończy mówić, bo liczba musi paść co do sekundy. */
+  count(left: number): void {
+    const line = NARRATOR_LINES.count[left - 1];
+    if (!line || !this.ready || shared.announcing) return;
+    this.sample(line, NARRATOR, 0.5, 0, 0.2);
+  }
+
+  /** Odgłos bez słów gracza numer `player`: jęk, śmiech, krzyk w locie. Nie przerywa kwestii i nie zajmuje miejsca mówiącym. */
+  grunt(player: number, kind: Grunt, volume = 0.7, pan = 0): void {
+    const general = GENERALS[shared.cast[player] ?? -1];
+    const now = performance.now();
+    if (!general || !this.ready || volume < 0.08 || groaning >= MAX_GROANS || now < (groaned.get(player) ?? 0)) return;
+    const voice = voiceOf(general);
+    if (speaking.has(voice)) return;
+    const keys = gruntsOf(voice, kind);
+    const key = keys[Math.floor(Math.random() * keys.length)];
+    if (!key) return;
+    groaned.set(player, now + GROAN_MS);
+    groaning++;
+    this.sample(key, voice, volume, pan, 0.12, () => groaning--);
+  }
+
+  /** Puszcza krótkie nagranie głosu obok wszystkiego innego. */
+  private sample(line: string, name: string, volume: number, pan: number, wet: number, done: () => void = () => {}): void {
+    const context = shared.context!;
+    const clip = speech.find(line, name, context);
+    if (!clip) return done();
+    void clip.then((buffer) => {
+      if (!buffer || !this.ready) return done();
+      const source = context.createBufferSource();
+      const gain = context.createGain();
+      source.buffer = buffer;
+      gain.gain.value = volume;
+      source.connect(gain).connect(this.output(pan, wet));
+      source.onended = done;
+      source.start();
+    });
   }
 
   /** Puszcza nagranie przez filtry. False, gdy go nie ma. */

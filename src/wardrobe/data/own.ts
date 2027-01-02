@@ -1,4 +1,4 @@
-import { GENERALS, type General } from '../../data/generals.ts';
+import { GENERALS, OWN, type General } from '../../data/generals.ts';
 import { BACKS, BUILDS, FACES, FEET, FRONTS, GIRTHS, GLOVES, HAIRS, HATS, MOUSTACHES, NAMES, NOSES, PATTERNS, SKINS, TRIMS, TROUSERS, UNIFORMS, WEAPONS } from './options.ts';
 
 /** Najdłuższe napisy, jakie mieszczą się na pasku z wynikami i w dzienniku. */
@@ -6,7 +6,7 @@ export const LIMITS = { name: 12, nameAcc: 15, country: 24 } as const;
 export type TextField = keyof typeof LIMITS;
 
 /** Głosy do wyboru: nazwiska generałów z gry. */
-export const VOICES: readonly string[] = GENERALS.filter((g) => !g.voice).map((g) => g.name);
+export const VOICES: readonly string[] = GENERALS.slice(0, OWN).map((g) => g.name);
 
 /** Litery, cyfry i kilka znaków, które bywają w nazwiskach. Nic, z czego da się złożyć HTML. */
 const ALLOWED = /^[\p{L}\p{N}_][\p{L}\p{N}_ .’-]*$/u;

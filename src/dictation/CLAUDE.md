@@ -8,7 +8,7 @@ Litery służą do pisania, więc minigra nie ma skrótów na literach. Po zmian
 
 ## Co mówi autor
 
-- Autor chciał więcej słów i trochę trudniejszych. Jest 220 nagranych.
+- Autor chciał więcej słów i trochę trudniejszych. Jest 320 nagranych, z czego losuje się 284.
 
 ## Pomiar
 

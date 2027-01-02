@@ -118,8 +118,7 @@ export function openWardrobe(stage: HTMLElement): Wardrobe {
     rows.setAttribute('aria-labelledby', `tab-${tab}`);
     fill();
     if (moved) rows.scrollTop = 0;
-    // Głosy pobierają się od razu, żeby pierwsze kliknięcie już mówiło.
-    if (tab === 'name') sound.unlock(VOICES.map((_, i) => i));
+    if (tab === 'name') sound.unlock([VOICES.indexOf(general.voice!)]);
   }
 
   function fill(): void {
@@ -147,10 +146,16 @@ export function openWardrobe(stage: HTMLElement): Wardrobe {
     const lines = recorded(general.voice!, Object.values(OWN_LINES[general.voice!]!).flat()).filter((line) => line !== heard);
     const line = lines[Math.floor(Math.random() * lines.length)];
     if (!line) return;
+    heard = line;
     sound.unlock([voice]);
     sound.hush();
-    sound.say(line, voice, 0.8, 0, true);
-    heard = line;
+    // Głos waży pół megabajta, więc pobiera się dopiero po wyborze. Mówi ostatnio wybrany.
+    const say = (tries: number) => {
+      if (heard !== line) return;
+      if (sound.knows(voice)) sound.say(line, voice, 0.8, 0, true);
+      else if (tries) setTimeout(() => say(tries - 1), 150);
+    };
+    say(40);
   }
 
   function randomize(): void {

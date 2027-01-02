@@ -46,6 +46,10 @@ export class Speech {
     }
   }
 
+  has(name: string): boolean {
+    return Boolean(this.files.get(name));
+  }
+
   /** Null, gdy nie ma takiego nagrania albo jeszcze się pobiera. */
   find(text: string, name: string, context: BaseAudioContext): Promise<AudioBuffer | null> | null {
     const at = VOICE_CLIPS[name]?.lines[clipKey(text)];

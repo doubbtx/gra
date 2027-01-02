@@ -1,7 +1,7 @@
 import type { Announcer } from './announcer.ts';
 import type { Synth } from './synth.ts';
 
-type EndingSound = Pick<Synth, 'countdown' | 'warning' | 'timeUp'>;
+type EndingSound = Pick<Synth, 'countdown' | 'count' | 'warning' | 'timeUp'>;
 
 const SECOND = 60;
 /** Ostrzeżenie przed końcem. Tyle samo mówi nagrana pani Halinka. */
@@ -35,6 +35,8 @@ export class Ending {
   private readonly announcer: Pick<Announcer, 'say'>;
   private shown = 0;
   private warned = true;
+  /** Czy po tym zegarze kończy się minigra i czy jest na tyle długi, że Halinka liczy na głos. */
+  private final = false;
   private timer = 0;
 
   constructor(ui: HTMLElement, sound: EndingSound, announcer: Pick<Announcer, 'say'>) {
@@ -58,10 +60,14 @@ export class Ending {
     const seconds = clock ? Math.ceil(clock.left / SECOND) : 0;
     if (!clock || seconds <= 0) {
       // Gwizdek tylko wtedy, gdy czas naprawdę doszedł do zera, a nie gdy ktoś skończył wcześniej.
-      if (this.shown === 1) this.sound.timeUp();
+      if (this.shown === 1) {
+        this.sound.timeUp();
+        if (this.final) this.announcer.say('timeUp');
+      }
       return this.count(0);
     }
     const from = countFrom(clock.whole);
+    this.final = Boolean(clock.last) && clock.whole >= LONG * SECOND;
     if (clock.whole >= LONG * SECOND) {
       if (seconds > WARNING) this.warned = false;
       else if (!this.warned) {
@@ -69,7 +75,7 @@ export class Ending {
         // Gdy ktoś skończy przed czasem, zegar potrafi przeskoczyć od razu na ostatnie sekundy.
         if (seconds > from) {
           this.warn(leftText(seconds));
-          const spoken = clock.last && seconds === WARNING && this.announcer.say('lastSeconds');
+          const spoken = seconds === WARNING && this.announcer.say(clock.last ? 'lastSeconds' : 'roundSeconds');
           if (!spoken) this.sound.warning();
         }
       }
@@ -87,6 +93,7 @@ export class Ending {
     void this.digits.offsetWidth;
     this.digits.classList.add('thump');
     this.sound.countdown(seconds);
+    if (this.final) this.sound.count(seconds);
   }
 
   private warn(text: string): void {

@@ -146,7 +146,7 @@ export const openParade: OpenMinigame = (stage) => {
   function startGame(): void {
     newGame(order?.party ?? ownParty(choice.difficulty));
     sound.unlock(cast);
-    announcer.say('start');
+    announcer.say('start', 'parade');
     mode = 'play';
     controls.clear();
     controls.active = true;
