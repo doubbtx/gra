@@ -42,6 +42,7 @@ films=(
   "palant|7|30||"
   "szlaban|11|24||"
   "cyrk|11|24||"
+  "palki|11|38||"
   "poczta|7|30||"
   "lopata|5|18||"
 )

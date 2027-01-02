@@ -1,0 +1,41 @@
+import { Synth } from '../../ui/synth.ts';
+import { RULES } from '../data/rules.ts';
+import { isBomb, placesOf } from '../sim/palki.ts';
+import type { GameEvent, PalkiState } from '../sim/types.ts';
+
+const MID = (RULES.hooks - 1) / 2;
+
+/** Dźwięki Łap pałki. Na razie z nagrań, które już są. Najważniejszy jest klik magnesu: mówi, że coś leci, i z której strony. */
+export class Sound extends Synth {
+  protected override readonly scene = 'amb_night';
+  protected override readonly music = 'music_chase';
+
+  onEvents(events: readonly GameEvent[], human: number, state: PalkiState): void {
+    const me = state.players[human];
+    for (const e of events) {
+      if (e.type === 'round') for (let i = 0; i < RULES.sticks; i++) this.effect('magnet_catch', 0.4, { delay: 0.35 + i * 0.13, pan: (i - 2.5) / 4 });
+      if (e.type === 'go') this.effect('whistle', 0.5);
+      if (e.type === 'score') this.effect('crowd_cheer', 0.5);
+      if (e.type === 'over') this.finale(placesOf(state)[human]!, state.players.length);
+      if (e.type === 'drop' && (e.kind !== 'extra' || me?.extra)) this.effect('magnet_clink', 1, { pan: (e.hook - MID) / MID, rate: isBomb(e.kind) ? 0.7 : 1 });
+      if (e.type === 'twitch') this.effect('dial_click', 0.3, { pan: (e.hook - MID) / MID, rate: 0.6 });
+      if (!('player' in e)) continue;
+      // Cudze łapanie słychać ledwo, żeby nie zagłuszało własnych magnesów.
+      const own = e.player === human;
+      const loud = own ? 1 : 0.16;
+      const pan = 'hook' in e && own ? ((e.hook - MID) / MID) * 0.6 : 0;
+      if (e.type === 'reach' && own) this.effect('whoosh_light', 0.35, { pan });
+      if (e.type === 'catch') {
+        this.effect('pack_soft', 0.9 * loud, { pan, rate: 1.25 });
+        if (own) this.effect(e.first ? 'cue_big' : 'cue_point', e.high === 3 ? 0.5 : 0.3, { delay: 0.05 });
+      }
+      if (e.type === 'empty' && own) this.effect('cue_empty', 0.45, { pan });
+      if (e.type === 'lost' && own) this.effect('gun_part_drop', 0.8, { pan });
+      if (e.type === 'boom') {
+        this.effect('blast', own ? 0.9 : 0.25, { pan });
+        if (own) this.effect('cue_minus', 0.6, { delay: 0.25 });
+      }
+      if (e.type === 'full') this.effect('shift_bell', own ? 0.7 : 0.15, { delay: 0.12 });
+    }
+  }
+}

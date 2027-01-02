@@ -1,6 +1,7 @@
 import type { CyrkState } from '../cyrk/sim/types.ts';
 import type { LopataState } from '../lopata/sim/types.ts';
 import type { PalantState } from '../palant/sim/types.ts';
+import type { PalkiState } from '../palki/sim/types.ts';
 import type { PocztaState } from '../poczta/sim/types.ts';
 import type { SzlabanState } from '../szlaban/sim/types.ts';
 import { col, percent, sheet } from './book.ts';
@@ -23,6 +24,22 @@ export const arcade = {
     (s, i, r) => {
       const p = s.players[i]!;
       return [p.close, p.split, r.get('jewels'), p.treats, p.best, p.ouch];
+    },
+  ),
+  palki: sheet<PalkiState>(
+    [
+      col('Złapane', 'Łapacz garnizonu', '', { live: true, eligible: (r) => r.get('caught') >= 20 }),
+      col('Wysoko', 'Spod samego magnesu'),
+      col('Komplety', 'Dostawca żandarmerii'),
+      col('Złote', 'Pierwszy do złota'),
+      col('Najszybsza', 'Ręka szybsza od oka', 'ms', { low: true }),
+      col('Puste łapy', 'Łowca powietrza'),
+      col('Granaty', 'Miłośnik niespodzianek'),
+    ],
+    (s, rows) => s.players.forEach((p, i) => rows[i]!.max('caught', p.caught)),
+    (s, i) => {
+      const p = s.players[i]!;
+      return [p.caught, p.high, p.full, p.gold, p.fastest ? Math.round((p.fastest * 1000) / 60) : null, p.empty, p.booms];
     },
   ),
   palant: sheet<PalantState>(

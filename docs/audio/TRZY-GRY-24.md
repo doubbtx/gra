@@ -221,7 +221,7 @@ Ten sam głos co zawsze (Halinka B). Mówi jak w kadrach: bez emocji, bez podkre
 
 ## Dla czatu od gry: co podmienić, gdy nagrania będą
 
-Do tego czasu Cyrk gra pożyczonymi dźwiękami, a Halinka otwiera go zwykłą zapowiedzią.
+Do tego czasu Cyrk i Łap pałki grają pożyczonymi dźwiękami, a Halinka otwiera je zwykłą zapowiedzią.
 
 | Gdzie (`src/cyrk/ui/sound.ts`) | Dziś | Ma być |
 |---|---|---|
@@ -239,4 +239,18 @@ Do tego czasu Cyrk gra pożyczonymi dźwiękami, a Halinka otwiera go zwykłą z
 | zmiana kierunku i szarpnięcie | `szlaban_flip`, nic | `cyrk_turn`, `cyrk_jerk` |
 | następny nóż w dłoni | nic | `cyrk_reload`, tylko własny |
 
-Kwestie Halinki wpisać do `src/data/narrator.ts` jako `cyrk` (w `opening`), `cyrkHit` (ktoś trafił w szeregowego przy Twoim kole, najwyżej raz na 20 sekund) i `cyrkEnd` (początek ostatniego numeru).
+| Gdzie (`src/palki/ui/sound.ts`) | Dziś | Ma być |
+|---|---|---|
+| magnes puszcza pałkę | `magnet_clink` | `palki_drop`, głośno i z właściwej strony |
+| magnes puszcza granat | `magnet_clink` wolniej | `palki_grenade` |
+| zmyłka | `dial_click` wolniej | `palki_twitch` |
+| złapana | `pack_soft` | `palki_catch`, wysoko `palki_high`, przy ziemi `palki_low` |
+| dłoń łapie powietrze | `whoosh_light`, `cue_empty` | `palki_miss` |
+| spadła na podest | `gun_part_drop` | `palki_floor`, czasem najpierw `palki_head`, gdy generał stał pod spodem |
+| wybuch w ręce | `blast` | `palki_blast` |
+| nowa seria na łuku | sześć razy `magnet_catch` | `palki_rack` |
+| komplet | `shift_bell` | `palki_full` |
+
+Kwestie Halinki wpisać do `src/data/narrator.ts` jako `palki` (w `opening`), `palkiFull` (ktoś ma komplet, raz na serię) i `palkiEnd` (ostatnia seria).
+
+Kwestie Halinki do Cyrku wpisać tam jako `cyrk` (w `opening`), `cyrkHit` (ktoś trafił w szeregowego przy Twoim kole, najwyżej raz na 20 sekund) i `cyrkEnd` (początek ostatniego numeru).

@@ -35,6 +35,7 @@
     "sim:submarine": "node scripts/simulate-submarine.ts",
     "sim:palant": "node scripts/simulate-palant.ts",
     "sim:cyrk": "node scripts/simulate-cyrk.ts",
+    "sim:palki": "node scripts/simulate-palki.ts",
     "sim:szlaban": "node scripts/simulate-szlaban.ts",
     "sim:poczta": "node scripts/simulate-poczta.ts",
     "sim:lopata": "node scripts/simulate-lopata.ts",

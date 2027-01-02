@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 3–16 znajomych (najczęściej 5–8), w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a za wygrane pieniądze każdy rozwija na wspólnej mapie własne państwo: buduje, zbroi się i napada na resztę. Nazwa „gra” jest robocza.
 
-**Stan:** działa cała pętla, dla jednego człowieka z botami i dla znajomych w pokoju: losuje się minigra, wszyscy grają, za miejsca są pieniądze, a potem każdy po cichu wydaje trzy rozkazy i cała mapa rusza naraz. Jest 30 minigier.
+**Stan:** działa cała pętla, dla jednego człowieka z botami i dla znajomych w pokoju: losuje się minigra, wszyscy grają, za miejsca są pieniądze, a potem każdy po cichu wydaje trzy rozkazy i cała mapa rusza naraz. Jest 31 minigier.
 
 ## Gdzie szukać
 
@@ -54,6 +54,7 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `poczta` | Poczta wojskowa | Łapanie dobrych paczek ze wspólnej taśmy, zanim zrobi to ktoś inny |
 | `lopata` | Łopatą w łeb | Wystawianie głowy z okopu dla punktów i walenie łopatą w cudze |
 | `cyrk` | Cyrk garnizonowy | Rzucanie nożami w kręcące się koło, jak najbliżej szeregowego |
+| `palki` | Łap pałki | Łapanie pałek, które same spadają z magnesów, jak najwyżej nad ziemią |
 
 ## Polecenia
 
