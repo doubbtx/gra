@@ -182,6 +182,10 @@ export const PITCH: Readonly<Record<MinigameKey, string>> = {
   handcar: 'Goni Was pociąg i zjada ostatniego. Pompuj w rytm, a sąsiadowi przestaw zwrotnicę.',
   fog: 'We mgle widzisz tylko własne działo. Strzelaj tam, gdzie błysnęło, i uciekaj, zanim oddadzą.',
   submarine: 'Okręt przecieka. Łataj kapciem, a wodę pompuj sąsiadowi.',
+  palant: 'Stoicie w kole i walicie kijami w granat. Kto nie trafi, ten leci.',
+  szlaban: 'Kręcą się szlabany. Nad niskim skacz, pod wysokim kucaj, a potem siadaj przy korbie.',
+  poczta: 'Paczki z domu jadą taśmą. W co czwartej jest kiełbasa, a w co piątej bomba.',
+  lopata: 'Wystaw głowę z okopu i licz punkty. Zanim ktoś przypieprzy w nią łopatą.',
   nail: 'Szeregowy puszcza gwóźdź, a Ty walisz pierwszy. Uważaj na jego palce.',
   junk: 'Przebierz się za beczkę i wynieś oknem spirytus. Strażnicy pilnują ze śrutówkami.',
 };

@@ -5,8 +5,7 @@ Tu jest to, co przed nami. Gdy coś trafi do gry, usuń stąd projekt, a opis bu
 | Projekt | Stan |
 |---|---|
 | Desant: za mało spadochronów | Zaproponowane 2 stycznia, czeka na „tak” |
-| Cztery zręcznościówki: Palant, Szlaban, Taśma, Łopatą w łeb | Autor chce krótkich gier na zręczność jak w Pummel Party. Zaproponowane 2 stycznia, czekają na wybór |
-| Wielka ucieczka, Złoty interes, Poczta wojskowa | Autorowi się podobają. Rozpisane niżej, na później |
+| Wielka ucieczka, Złoty interes | Autorowi się podobają. Rozpisane niżej, na później |
 | Nasłuch, Kuchnia polowa, Nocna warta, Survivors na dwóch arenach | Autor nie zdecydował |
 
 Liczby w projektach to pierwszy strzał i wyjdą z pomiarów.
@@ -22,20 +21,6 @@ Dziś każdy przez 20 sekund spada sam, a liczy się jedno wciśnięcie spacji.
 3. Kto nie ma, może uczepić się cudzych nóg. Dwie osoby na jednym spadochronie spadają za szybko, więc jedna musi skopać drugą.
 4. Punkty za przeżycie, za zdarty plecak i za lądowanie w kole.
 
-## Cztery zręcznościówki
-
-Autor: podoba mu się pompowanie wody w Okręcie, a w Pummel Party kucanie i skakanie, walenie kijem i łapanie dobrych rzeczy z taśmy. Chce czegoś takiego u siebie. Każda ma dwa przyciski, trwa około dwóch minut, a tempo ciągle rośnie.
-
-**Palant (wyczucie chwili i złośliwość).** Wszyscy stoją w kole z kijami, a środkiem lata granat. Mysz wybiera, do kogo go odbić, lewy przycisk uderza. Im lepiej trafiona chwila, tym szybciej leci, a każde odbicie go przyspiesza. Prawy przycisk to zmyłka: zamach bez uderzenia. Kto spudłuje, wylatuje w powietrze i traci życie. Życia są trzy, a pod koniec latają dwa granaty. W dużej grupie od początku jest ich więcej.
-
-**Szlaban (skakanie i kucanie).** Wszyscy stoją na obrotowej scenie, a wokół środka kręcą się szlabany: nad niskim się skacze, pod wysokim kuca. Przyspieszają, zmieniają kierunek i czasem opadają w ostatniej chwili. Odrzucony siada przy korbie i co kilka sekund dokłada pozostałym zmyłkę. Trzy rundy, punkty za to, jak długo się ustało.
-
-**Taśma (refleks i oko).** Jedna wspólna taśma w wojskowej kuchni, a wszyscy siedzą po obu jej stronach. Klik łapie rzecz: kiełbasa i konserwa to punkty, a granat, szczur i but zabierają. Kto pierwszy, ten ma, a spóźniony dostaje po łapach i przez chwilę nie łapie. Prawym przyciskiem przykleja się na paskudztwo etykietę „kiełbasa”. Zastępuje Pocztę wojskową.
-
-**Łopatą w łeb (nerwy).** Każdy siedzi w swojej dziurze w okopie. Spacja wystawia głowę i dopóki wystaje, lecą punkty, a im dłużej, tym szybciej. Mysz wybiera dziurę, a klik wali w nią łopatą. Kto dostanie, traci to, czego nie schował. Machnięcie w pustą dziurę na chwilę odsłania tego, kto machał.
-
-Kolejność według autora tego opisu: Palant, Szlaban, Taśma, Łopatą w łeb. Palant ma najwięcej wchodzenia sobie w drogę, a Szlaban wypełnia puste „Skakanie” w tabeli na dole.
-
 ## Ocena propozycji drugiego AI (1 stycznia)
 
 | Propozycja | Ocena |
@@ -43,7 +28,7 @@ Kolejność według autora tego opisu: Palant, Szlaban, Taśma, Łopatą w łeb.
 | Artyleria na ślepo | Zrobiona |
 | Wielka ucieczka | Dobry, ale najwięcej pracy |
 | Złoty interes | Dobry. Ryzyko widać na linie dźwigu |
-| Poczta wojskowa | Najsłabszy z czterech: każdy pilnuje taśm, a nie ludzi |
+| Poczta wojskowa | Zrobiona, ale jako jedna wspólna taśma, a nie zwrotnice |
 | Wielki przekręt | Warty rozwinięcia: oszukujesz, gdy sędzia nie patrzy |
 | Napad na bank | Po przeróbce Chowanego i przy Kapralu byłoby to trzecie wynoszenie łupu |
 | Katapulta, Minister finansów, Ryby głosu nie mają, Ostatnia promocja | Nie. Katapulta to Golf, reszta to granie obok siebie |
@@ -84,22 +69,6 @@ Kolejność według autora tego opisu: Palant, Szlaban, Taśma, Łopatą w łeb.
 **Na co uważać:** bujanie liny musi być proste, żeby przez internet nie skakało. W szesnaście osób potrzebne są dwa tory.
 
 **Praca:** średnio. Jeden widok i proste boty, ale trzeba długo stroić bujanie.
-
-## Poczta wojskowa (zręczność i podrzucanie)
-
-Najsłabsza z tej czwórki: w pierwotnej wersji każdy klika zwrotnice i patrzy na taśmy, a nie na ludzi. Żeby się z nią kłócić, trzeba ją odwrócić.
-
-**Cel jednym zdaniem:** dobre paczki do siebie, tykające do kolegi.
-
-**Widok i sterowanie:** sortownia z góry, pełna ruchomych taśm. WASD biega, spacja podnosi i rzuca, E przestawia zwrotnicę, przy której się stoi.
-
-1. Dwie rundy po 80 sekund. Każdy ma swoje okienko, a paczki jadą wspólnymi taśmami.
-2. Paczka z Twoim kolorem daje punkty, a cudza tylko właścicielowi. Chyba że ją podbijesz pieczątką, wtedy jest Twoja.
-3. Tykająca wybucha w okienku, do którego wjedzie, i zamyka je na chwilę. Zwrotnicą wysyła się ją komu trzeba.
-4. Kilka dobrych paczek z rzędu podnosi mnożnik, a wybuch go zeruje.
-5. Pod koniec taśmy przyspieszają i połowa zmienia kierunek.
-
-**Praca:** średnio. Blisko jej do Pętli (noszenie skrzyń), więc brałbym ją na końcu.
 
 # Autor nie zdecydował
 
@@ -147,7 +116,7 @@ Autor chce tylu minigier, żeby każdy zawsze miał w czym wygrać. Losowanie na
 |---|---|
 | Strzelanie | Jeden nabój, Zawody snajperskie |
 | Jazda i latanie | Drift na rozkaz, Dwupłatowce, Wojna złomów |
-| Skakanie | nic |
+| Skakanie | Szlaban |
 | Bijatyka | Zamiana, Nadgenerałowie |
 | Oko i pamięć | Portret pamięciowy, Kto tu jest człowiekiem |
 | Planowanie | Pętla |
@@ -156,6 +125,6 @@ Autor chce tylu minigier, żeby każdy zawsze miał w czym wygrać. Losowanie na
 | Granie w parze albo w drużynie | Załoga, Zamach na ministra |
 | Majsterkowanie i sprawne ręce | Warsztat, Składanie broni |
 | Łamigłówka i liczenie | Enigma, Przetarg |
-| Mocne nerwy i skradanie | Desant, Kapral patrzy, Chowany w graty |
-| Czysty refleks | Ostatni gwóźdź |
+| Mocne nerwy i skradanie | Desant, Kapral patrzy, Chowany w graty, Łopatą w łeb |
+| Czysty refleks | Ostatni gwóźdź, Palant, Poczta wojskowa |
 | Słuch | nic |

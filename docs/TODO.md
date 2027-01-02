@@ -1,6 +1,6 @@
 # Do zrobienia
 
-Stan na 2 stycznia 2027. Gra ma 28 minigier, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
+Stan na 2 stycznia 2027. Gra ma 32 minigry, Wielką wojnę, pokoje i skończony nowy wygląd. Kolejność jest zalecana. Gdy coś skończysz, skreśl to tutaj i popraw stan w `IDEAS.md`.
 
 Materiały drugiego AI, po które sięgaj tylko przy danej grze: [20 mechanik w 26 minigrach](MECHANIKI.md), [UI na PC](UI-PC.md), [czas i decyzje](AUDYT-CZASU.md), [rewanż](ZAANGAZOWANIE.md). To propozycje, a nie ustalenia. Ustalone jest to, co niżej.
 
@@ -25,6 +25,8 @@ Autor się zgodził i poszedł spać: „pracuj dalej, dopóki nie zrobisz wszys
 | 6 | Artyleria na ślepo | zgoda | **Zrobione.** Nowa minigra `fog`. Opis w `src/fog/CLAUDE.md` |
 | 8 | Desant | „też nie czuję, jakbym chciał, żeby mi się to wylosowało” | Za mało spadochronów: plecaków jest mniej niż ludzi, trzeba je łapać i zdzierać (`IDEAS.md`). Autor jeszcze nie odpowiedział |
 | 9 | Większe mapy na 16 osób | „potrzebujemy większych map minigier na 16 osób” | **Zrobione.** Od dziewięciu osób większe są: Nadgenerałowie, Wojna złomów, Jeden nabój, Chowany w graty, Kapral patrzy, Dwupłatowce, Zamiana, Drift, Zamach i Załoga. Pętla, Drezyna, Okręt, Warsztat, Snajperzy, Artyleria i Kto tu jest człowiekiem rosły już wcześniej. Do ośmiu osób nic się nie zmieniło |
+| 10 | Zręcznościówki jak w Pummel Party | „podobają mi się takie zręcznościówki”, „możesz dodać wszystkie” | **Zrobione.** Palant, Szlaban, Poczta wojskowa i Łopatą w łeb. Opis każdej jest w jej `CLAUDE.md` |
+| 11 | Audyt minigier | „zrób audyt całej gry, które będą najgorsze według ciebie, potem ja je zagram i postanowimy, co zrobić” | [Ranking najsłabszych](AUDYT-MINIGIER.md) jest gotowy. **Nic nie usuwać ani nie przerabiać, zanim autor zagra i powie** |
 | 7 | Dziwna runda i zakłady | zgoda | **Zrobione.** Co trzecia runda ma jedno z siedmiu utrudnień, a na karcie minigry można postawić 1 zł na to, kto będzie ostatni. Opis w `src/campaign/CLAUDE.md` i `src/net/CLAUDE.md` |
 
 ## Uwagi autora z 1 stycznia, po kolei
@@ -63,6 +65,7 @@ W Egzaminie są już pytania z `QUESTIONS.md`: 59 z 90, bo reszta powtarzała st
 To jest nowe i autor jeszcze o tym nie napisał. Zapytaj, zanim zaczniesz to przerabiać.
 
 - **Bez botów w trzy i cztery osoby:** czy na mapie jest dość miejsca do kłótni i które minigry są w tylu osobach za puste.
+- **Palant, Szlaban, Poczta wojskowa i Łopatą w łeb:** czy tempo jest w sam raz, czy widać, kiedy kliknąć, i czy odpadnięci się nie nudzą.
 - **Drezyna i Artyleria na ślepo:** nikt z ludzi jeszcze w nie nie grał. Czy pompowanie do taktu bawi, czy pociąg nie zjada za szybko i czy we mgle słychać, skąd strzelają.
 - **Dźwięki ciosów w Nadgenerałach:** czy po zmianie brzmią naturalnie. Tego nie da się zmierzyć.
 - **Dziwna runda:** czy co trzecia to w sam raz, które utrudnienie denerwuje, a nie śmieszy, i czy w ciemności coś widać.

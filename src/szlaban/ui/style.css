@@ -1,0 +1,31 @@
+@import '../../ui/panel.css';
+:root { --wall: #6b5a3f; }
+
+.own > * { position: absolute; }
+.chips .gone { opacity: 0.55; }
+.note { top: 31%; bottom: auto; }
+.tip { top: auto; bottom: 18px; }
+.big { top: 27%; }
+
+.plates { inset: 0; }
+.plates > div { position: absolute; left: 0; top: 0; display: grid; justify-items: center; }
+.plates b { max-width: 130px; padding: 0 8px 1px; overflow: hidden; border: 2px solid var(--ink); border-radius: 7px; background: color-mix(in srgb, var(--c) 60%, #17131c); color: #fff; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.plates .gone b { opacity: 0.72; font-size: 13px; }
+.plates .me b { background: var(--gold); color: var(--ink); }
+.plates i { color: #a5f07f; font: 900 26px/1.1 Rubik, system-ui, sans-serif; paint-order: stroke fill; -webkit-text-stroke: 7px var(--ink); }
+
+.judge, .alarm { left: 0; top: 0; font: 900 32px/1.1 Rubik, system-ui, sans-serif; white-space: nowrap; paint-order: stroke fill; -webkit-text-stroke: 8px var(--ink); color: #fff; }
+.judge.top { color: #a5f07f; animation: knock 0.16s ease-out; }
+.judge.bad { color: #ff8f8a; }
+.alarm { color: #ff8f8a; font-size: 30px; }
+@keyframes knock { from { scale: 1.35; } }
+
+.crank { right: 18px; bottom: 18px; display: flex; gap: 22px; align-items: center; min-width: 290px; min-height: 62px; justify-content: center; padding: 6px 20px; overflow: hidden; border: 3px solid var(--ink); border-radius: 12px; background: #45404f; color: #fff; font-size: 20px; }
+.crank b { position: relative; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.crank::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--done, 0%); background: #6b6679; }
+.crank.on { background: var(--gold); color: var(--ink); }
+.crank.on::before { display: none; }
+.mouse { width: 24px; height: 32px; fill: none; stroke: var(--ink); stroke-width: 2.5; }
+.mouse path { fill: var(--ink); stroke: none; }
+@media (prefers-reduced-motion: reduce) { .judge.top { animation: none; } }
+@media (max-width: 1200px) { .crank { bottom: 76px; } }

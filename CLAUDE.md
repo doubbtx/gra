@@ -2,7 +2,7 @@
 
 Gra imprezowa w przeglądarce dla 3–16 znajomych (najczęściej 5–8), w duchu Pummel Party. Śmieszni generałowie grają w krótkie minigry, a za wygrane pieniądze każdy rozwija na wspólnej mapie własne państwo: buduje, zbroi się i napada na resztę. Nazwa „gra” jest robocza.
 
-**Stan:** działa cała pętla, dla jednego człowieka z botami i dla znajomych w pokoju: losuje się minigra, wszyscy grają, za miejsca są pieniądze, a potem każdy po cichu wydaje trzy rozkazy i cała mapa rusza naraz. Jest 28 minigier.
+**Stan:** działa cała pętla, dla jednego człowieka z botami i dla znajomych w pokoju: losuje się minigra, wszyscy grają, za miejsca są pieniądze, a potem każdy po cichu wydaje trzy rozkazy i cała mapa rusza naraz. Są 32 minigry.
 
 ## Gdzie szukać
 
@@ -15,6 +15,7 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `docs/MINIGAME.md` | Zanim zrobisz nową minigrę albo nowy widok |
 | `docs/IDEAS.md` | Projekty tego, co przed nami, i lista „odpadło, nie proponuj” |
 | `docs/PRODUCT.md`, `docs/DESIGN.md` | Co jest ustalone. Wygląd i humor |
+| `docs/AUDYT-MINIGIER.md` | Które minigry są najsłabsze i co z nimi zrobić. Czeka na decyzje autora |
 | `docs/BUGS.md` | Błędy zgłoszone przez drugie AI |
 | `docs/SECURITY.md` | Granie przez internet i o co najpierw trzeba zapytać |
 | `docs/audio/` | Zamówienie na dźwięki dla kogoś z zewnątrz. Pliki są duże, więc szukaj w nich, zamiast czytać całe |
@@ -51,6 +52,10 @@ Ten plik wczytuje się zawsze, więc jest krótki. **Opis minigry, mapy, sieci i
 | `submarine` | Okręt podwodny | Łatanie dziur i pompowanie wody sąsiadowi |
 | `handcar` | Drezyna | Pompowanie do taktu i ucieczka przed pociągiem, który zjada ostatniego |
 | `fog` | Artyleria na ślepo | Działa we mgle: strzelasz w błyski i skrzypienie, a własny strzał Cię zdradza |
+| `palant` | Palant | Odbijanie granatu kijem w kole, kto nie odbije, wylatuje |
+| `szlaban` | Szlaban | Skakanie i kucanie na scenie z kręcącymi się szlabanami |
+| `poczta` | Poczta wojskowa | Łapanie dobrych paczek ze wspólnej taśmy, zanim zrobi to ktoś inny |
+| `lopata` | Łopatą w łeb | Wystawianie głowy z okopu dla punktów i walenie łopatą w cudze |
 
 ## Polecenia
 
@@ -89,7 +94,7 @@ Każde wypchnięcie na główną gałąź wystawia grę na https://doubbtx.githu
 ## Sprawdzanie pracy
 
 - Zmiana zasad albo liczb: testy oraz pomiar przed zmianą i po niej. Podaj, co się zmieniło.
-- „Pół na pół” mierzymy przez `--first hard`: lepszy gracz powinien wygrywać mniej więcej 50–65% partii, a głupia strategia ma przegrywać.
+- Umiejętności mierzymy przez `--first hard`: lepszy gracz powinien wygrywać co najmniej mniej więcej połowę partii, a głupia strategia ma przegrywać. Górnej granicy nie ma: kto jest bardzo dobry, ma wygrywać często. Tak chce autor, więc nie osłabiaj gry tylko dlatego, że lepszy wygrywa 80%.
 - Zmiana w interfejsie: użyj skilla `verify` i obejrzyj zrzuty.
 - Naprawa błędu: najpierw test, który go odtwarza.
 

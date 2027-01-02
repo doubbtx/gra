@@ -42,6 +42,10 @@ films=(
   "submarine|11|24||"
   "handcar|5|33.3||"
   "fog|13|9.9|lookX,lookY @ 3|"
+  "palant|7|30||"
+  "szlaban|11|24||"
+  "poczta|7|30||"
+  "lopata|5|18||"
 )
 for film in "${films[@]}"; do
   if (( $# == 0 )) || [[ " $* " == *" ${film%%|*} "* ]]; then printf '%s\0' "$film"; fi

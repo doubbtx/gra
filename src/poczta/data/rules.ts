@@ -1,0 +1,52 @@
+/** Co może siedzieć w paczce. Ujemne to paskudztwa: zerują serię. */
+export const KINDS = {
+  sausage: { points: 3, good: true, often: 26 },
+  mum: { points: 2, good: true, often: 20 },
+  bottle: { points: 4, good: true, often: 17 },
+  cash: { points: 7, good: true, often: 6 },
+  bomb: { points: -5, good: false, often: 21 },
+  goose: { points: -2, good: false, often: 9 },
+  bill: { points: -3, good: false, often: 9 },
+} as const;
+export type Kind = keyof typeof KINDS;
+
+/** Liczby Poczty wojskowej. Czas w tickach (60 na sekundę), a taśma ma długość 1. */
+export const RULES = {
+  minPlayers: 3,
+  maxPlayers: 16,
+  ready: 190,
+  time: 105 * 60,
+  end: 130,
+  belt: {
+    /** Ticki na przejechanie całej taśmy na początku i ile razy szybciej jedzie przed samą końcówką. */
+    cross: 420, faster: 1.55,
+    /** Rzędy paczek na taśmie przy tylu osobach. */
+    lanes: [[6, 3], [11, 4], [99, 5]] as const,
+  },
+  /** Tyle paczek na sekundę: tyle zawsze i tyle na osobę. */
+  flow: { base: 0.8, each: 0.31 },
+  /** Tu stoi prześwietlarka. Kto weźmie dobrą paczkę wcześniej, w ciemno, dostaje tyle punktów więcej. */
+  scan: 0.5,
+  dark: 2,
+  grab: {
+    /** Łapa leci do paczki i wraca. W locie każdy następny się spóźnia i dostaje po łapach. */
+    fly: 9, back: 15, slap: 44,
+  },
+  /** Ile ticków otrząsa się po paskudztwie. */
+  stun: { bomb: 80, goose: 55, bill: 35 },
+  streak: {
+    /** Od tylu dobrych z rzędu wszystko liczy się razy 2, a potem razy 3. */
+    steps: [4, 10],
+    /** Po tylu tickach bez dobrej paczki seria gaśnie. */
+    fade: 6 * 60,
+  },
+  /** Fałszywy stempel „od mamy”: co ile, ile leci łapa i ile daje nabrany. */
+  stamp: { first: 240, every: 330, fly: 11, reward: 6 },
+  /** Ostatnia dostawa: taśma rusza w drugą stronę, a wszystko liczy się podwójnie. */
+  last: { from: 20 * 60, stop: 50, times: 2 },
+  /** Ile paczek ma na wierzchu wskazówkę, a reszta jest gładka. Im dalej, tym więcej gładkich. */
+  plain: [0.1, 0.28],
+} as const;
+
+/** Wygląd bomby: każdy udaje co innego. Dynamit kiełbasę, trzonek butelkę, a budzik paczkę od mamy. */
+export const LOOKS = { bomb: 3, other: 1 } as const;

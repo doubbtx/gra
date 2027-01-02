@@ -1,0 +1,22 @@
+/** Kolory okopu. */
+export const LOOK = {
+  ink: '#241f2b',
+  gold: '#ffbf3a',
+  red: '#e2382f',
+  white: '#ffffff',
+  hole: '#2b2119',
+  holeEdge: '#5b452c',
+  mud: '#8c6c43',
+  plank: '#a97b46',
+  plankDark: '#82592f',
+  wire: '#5a5f66',
+  steel: '#c3cad1',
+  steelDark: '#7f8890',
+  wood: '#b98146',
+  cloth: '#d8c396',
+  rope: '#8a6a3c',
+  pan: '#3b3e46',
+  dirt: ['#8a6a43', '#a88555', '#6c5236'],
+  stars: ['#ffd84d', '#fff6cf', '#ffffff'],
+  coins: ['#ffd84d', '#ffbf3a', '#fff6cf'],
+} as const;

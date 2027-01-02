@@ -1,12 +1,13 @@
 import type { MinigameKey } from '../campaign/data/minigames.ts';
 import { copy, type Rules, type State } from '../net/rules.ts';
 import { action } from './action.ts';
+import { arcade } from './arcade.ts';
 import { precision } from './precision.ts';
 import { social } from './social.ts';
 import { tasks } from './tasks.ts';
 import { best, Row, selectAwards, type Award, type Report, type Sheet } from './book.ts';
 
-export const sheets: Record<MinigameKey, Sheet> = { ...action, ...precision, ...social, ...tasks };
+export const sheets: Record<MinigameKey, Sheet> = { ...action, ...arcade, ...precision, ...social, ...tasks };
 
 /** Osobny arkusz per partia. Nie dopisuje niczego do stanu gry ani do wiadomości sieciowych. */
 export function track<S extends State, I extends Record<string, number | boolean>, M>(
