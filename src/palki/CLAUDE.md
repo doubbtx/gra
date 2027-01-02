@@ -11,6 +11,7 @@ Nad każdym generałem wisi na magnesach sześć pałek żandarmerii. Spadają b
 - **Kursor pomaga:** `World.pick` wybiera sąsiedni hak, jeśli tam akurat coś leci. Na granaty to nie działa.
 - **W sieci** od razu rusza tylko ręka (`reach`), a co złapała, mówi serwer. Widok zakłada, że się udało (`grips`), i cofa to, jeśli serwer powie inaczej.
 - Wszystkie pałki i granaty na wszystkich stojakach to cztery bryły (`things`). Gdzie która jest, wynika ze stanu, więc zgubione zdarzenie niczego nie psuje.
+- **Ruchy** są w `ui/poses.ts`, a paski klatek w `docs/animacje/palki`. Granat wybucha w widoku `FUSE` ticków po złapaniu, żeby był czas na dumę, a zasady liczą go od razu.
 
 ## Pomiar
 

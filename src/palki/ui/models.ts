@@ -61,6 +61,9 @@ export function grenadeModel(extra = false): THREE.Group {
   return g;
 }
 
+/** Jeden palec w rękawicy, od nasady w górę. Kolor dostaje z sceny, bo wszystkie palce to jedna bryła. */
+export const fingerModel = (): THREE.Group => group(limb([0, 0, 0], [0, 0.1, 0], 0.036, '#ffffff'));
+
 /** Beczka na złapane. */
 export function barrelModel(): THREE.Group {
   return bake(group(
