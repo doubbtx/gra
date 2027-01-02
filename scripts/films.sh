@@ -41,6 +41,7 @@ films=(
   "fog|13|13.6|dirX,dirY,reach 1|"
   "palant|7|30||"
   "szlaban|11|24||"
+  "cyrk|11|24||"
   "poczta|7|30||"
   "lopata|5|18||"
 )

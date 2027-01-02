@@ -180,6 +180,7 @@ export const PITCH: Readonly<Record<MinigameKey, string>> = {
   fog: 'Licz sekundy od błysku do huku. Ile sekund, tyle kratek, a potem modlitwa.',
   submarine: 'Okręt przecieka. Łataj kapciem, a wodę pompuj sąsiadowi.',
   palant: 'Stoicie w kole i walicie kijami w granat. Kto nie trafi, ten leci.',
+  cyrk: 'Szeregowy kręci się na kole. Rzucasz nożami tak blisko niego, jak się odważysz.',
   szlaban: 'Kręcą się szlabany. Nad niskim skacz, pod wysokim kucaj, a potem siadaj przy korbie.',
   poczta: 'Paczki z domu jadą taśmą. W co czwartej jest kiełbasa, a w co piątej bomba.',
   lopata: 'Wystaw głowę z okopu i licz punkty. Zanim ktoś przypieprzy w nią łopatą.',
