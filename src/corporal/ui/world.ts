@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Look } from '../../game/shell.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { turnUp } from '../../ui/moves.ts';
+import { Glances } from '../../ui/gaze.ts';
 import { Quality } from '../../ui/quality.ts';
 import { glow } from '../../ui/yard.ts';
 import { LOOK } from '../data/look.ts';
@@ -63,6 +64,7 @@ export class World {
   private readonly loose: THREE.Object3D[] = [];
   private readonly crate = crateModel();
   private men: Man[] = [];
+  private readonly glances = new Glances();
   private facing = Math.PI / 2;
   private readonly eye = new THREE.Vector3(0, 17, 20);
   private readonly aim = new THREE.Vector3();
@@ -109,6 +111,7 @@ export class World {
 
   reset(cast: readonly number[], state: CorporalState): void {
     this.art.refresh();
+    this.glances.reset();
     for (const man of this.men) this.scene.remove(man.root);
     this.covers.clear();
     for (const cover of state.covers) this.covers.add(coverModel(cover));
@@ -153,10 +156,15 @@ export class World {
         const { x, y } = state.players[e.whom]!;
         const by = state.players[e.player]!;
         this.men[e.whom]!.figure.receiveHit(state.tick, by.dx, by.dy, 0.68);
+        this.men[e.player]!.figure.feel('anger', 0.9);
         for (let i = 0; i < 6; i++) this.puff(x, y, 1, 2.6, 0.18);
         if (e.whom === human) this.shake = 1;
       }
-      if (e.type === 'caught' && e.player === human) this.shake = 1;
+      if (e.type === 'deliver') this.men[e.player]!.figure.feel('joy', 1.6);
+      if (e.type === 'caught') {
+        this.glances.notice(e.player);
+        if (e.player === human) this.shake = 1;
+      }
     }
   }
 
@@ -204,6 +212,11 @@ export class World {
   }
 
   private people(state: CorporalState, alpha: number, now: number, time: number, dt: number): void {
+    // Gdy kapral się odwraca, wszyscy patrzą na niego.
+    const alarm = state.guard.mode === 'look' || state.guard.mode === 'turn';
+    this.glances.update(this.men.map((man) => man.figure), dt, {
+      range: 7, also: [{ x: X(RULES.guard.x), y: 1.8, z: Z(RULES.guard.y) }], focus: alarm ? this.men.length : -1,
+    });
     state.players.forEach((p, id) => {
       const man = this.men[id]!;
       const jailed = isJailed(state, p);
@@ -224,7 +237,7 @@ export class World {
       const side = p.vx * Math.cos(man.yaw) - p.vy * Math.sin(man.yaw);
       const ahead = p.vx * Math.sin(man.yaw) + p.vy * Math.cos(man.yaw);
       const push = Math.max(0, 1 - (now - p.shoveAt) / 14);
-      man.figure.pose({ loaded: false, calm: this.calm,
+      man.figure.pose({ loaded: false, calm: this.calm, mood: frozen || state.guard.mode === 'look' ? { kind: 'fear' } : pushups ? { kind: 'tired' } : undefined,
         hit: jailed ? undefined : man.figure.hitAt(now, man.yaw), stunLeft: jailed ? 0 : Math.max(0, p.stunUntil - now),
         motion: rise > 0 ? { kind: 'pushup', at: rise } : undefined,
         holdRight: frozen || (pushups && !rise) || p.crates > 0 || push > 0, speed: pushups ? 0 : speed, sideSpeed: jailed ? 0 : side, forward: jailed ? 0 : ahead, slope: 0, charging: false, stunned: now < p.stunUntil, stack: [], time: time + id * 300, dt });

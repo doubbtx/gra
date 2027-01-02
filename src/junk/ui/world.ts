@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Look } from '../../game/shell.ts';
 import { Art, Figure } from '../../ui/figure.ts';
+import { Glances } from '../../ui/gaze.ts';
 import { Quality } from '../../ui/quality.ts';
 import { glow } from '../../ui/yard.ts';
 import { BITS, LOOK, THEMES } from '../data/look.ts';
@@ -152,7 +153,9 @@ export class World {
     this.wobbles.clear();
     this.stash = -1;
     this.mode = null;
+    this.glances.reset();
   }
+  private readonly glances = new Glances();
 
   /** Pokazuje salę, w której jest ta runda, i zmienia światło. */
   private enter(site: number): Hall {
@@ -202,7 +205,9 @@ export class World {
         const found = e.type === 'found';
         (found ? man.plain : man.armed).receiveHit(state.tick, shooter.lookX, shooter.lookY, found ? 0.92 : 0.5);
       }
+      if (e.type === 'wrong') this.men[e.player]!.armed.feel('anger', 1.5);
       if (e.type === 'found') {
+        this.men[e.player]!.armed.feel('joy', 1.8);
         const p = state.players[e.whom]!;
         for (let i = 0; i < 26; i++) this.spray(p.x, 0.4 + Math.random() * 0.8, p.y, 3.4, i % 2 ? LOOK.gold : LOOK.smoke, 0.1, i % 2 === 0);
         if (e.whom === human) this.shake = 1;
@@ -307,6 +312,10 @@ export class World {
 
   private people(state: JunkState, at: (p: Player) => { x: number; y: number }, now: number, time: number, dt: number, mode: Mode, eye: number): void {
     const shown = state.phase === 'show' || state.phase === 'over';
+    // W czasie szukania twarz pilnującego mówi, gdzie celuje, więc rozgląda się dopiero po rundzie.
+    const faces = this.men.map((man, id) => (seeks(state, id) ? man.armed : man.plain));
+    if (shown) this.glances.update(faces, dt, { range: 5 });
+    else for (const figure of faces) figure.look = null;
     this.men.forEach((man, id) => {
       const p = state.players[id]!;
       const { x, y } = at(p);
@@ -341,7 +350,7 @@ export class World {
       figure.root.position.set(x, joy, y);
       figure.root.rotation.y = man.yaw;
       const side = -(p.vx * Math.cos(man.yaw) - p.vy * Math.sin(man.yaw));
-      figure.pose({ loaded: true, calm: this.calm, hit: shown ? undefined : figure.hitAt(now),
+      figure.pose({ loaded: true, calm: this.calm, mood: shown ? (p.gained > 0 ? { kind: 'joy' } : { kind: 'tired', power: 0.7 }) : !boss ? { kind: 'fear' } : undefined, hit: shown ? undefined : figure.hitAt(now),
         stunLeft: shown ? 0 : Math.max(0, p.stunUntil - now), speed: shown ? 0 : speed, sideSpeed: shown ? 0 : side, forward: p.vx * Math.sin(man.yaw) + p.vy * Math.cos(man.yaw), slope: boss ? p.tilt : 0, charging: false, stunned: !shown && now < p.stunUntil, stack: [], time: time + id * 300, dt });
     });
   }

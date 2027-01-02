@@ -4,6 +4,8 @@ import { Art, Figure, studio } from '../src/ui/figure.ts';
 import { GENERALS, OWN, setOwn } from '../src/data/generals.ts';
 import { randomOwn } from '../src/wardrobe/data/own.ts';
 import { BODY_SCALE, CENTRE, centreOf, fallMotion, RULES, TICKS_PER_SECOND, tiltOf, type Fall } from './fall.ts';
+import type { Mood } from '../src/ui/face.ts';
+import { blinkAt } from '../src/ui/gaze.ts';
 import { UNITS } from '../src/ui/yard.ts';
 import { HIT_TICKS, hitAt, stride, turnUp, type Motion } from '../src/ui/moves.ts';
 
@@ -24,6 +26,9 @@ const duration: Record<string, number> = {
   fall: 12 / TICKS_PER_SECOND, rise: 14 / TICKS_PER_SECOND, pushup: 22 / TICKS_PER_SECOND,
 };
 let time = 0;
+/** Miny i spojrzenie ogląda się z bliska i od przodu. */
+const FACES = ['blink', 'look', 'hurt', 'fear', 'joy', 'anger', 'tired'];
+Object.assign(duration, { blink: 0.24, look: 2.8, hurt: 0.5, fear: 0.5, joy: 0.5, anger: 0.5, tired: 0.5 });
 const pressed = (id: string) => $(id).getAttribute('aria-pressed') === 'true';
 const set = (id: string, value: boolean) => $(id).setAttribute('aria-pressed', String(value));
 set('calm', matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -79,8 +84,12 @@ function pose(person: Figure, t: number, dt: number) {
     x: mode === 'sideHit' ? 1 : 0, z: mode === 'sideHit' ? 0 : mode === 'rear' ? 1 : -1,
     force: mode === 'light' ? 0.44 : mode === 'stun' ? 0.75 : 1, tick: 0,
   }, tick, 0) : undefined;
+  const face = FACES.includes(mode) && mode !== 'look' && mode !== 'blink';
+  // Cel przeskakuje z lewej na prawo, a potem za plecy, tak jak przy zmianie rywala w grze.
+  root.updateWorldMatrix(true, false);
+  person.look = mode === 'look' && t > 0.1 && t < 2.3 ? root.localToWorld(new T.Vector3(t < 0.9 ? 3 : -3, t < 0.9 ? 2.4 : 1.2, t < 0.9 ? 2 : t < 1.6 ? 1.6 : -0.4)) : null;
   const stunLeft = mode === 'stun' ? Math.max(0, 36 - tick) : 0;
-  person.pose({ motion, hit, stunLeft, speed: speed * v, sideSpeed: 0, loaded: false, slope: 0, charging: false, stunned: stunLeft > 0, stack: [], calm, time: t * 1000, dt });
+  person.pose({ motion, hit, mood: face ? { kind: mode as Mood, power: t < length! + 0.25 ? 1 : 0 } : undefined, stunLeft, speed: speed * v, sideSpeed: 0, loaded: false, slope: 0, charging: false, stunned: stunLeft > 0, stack: [], calm, time: t * 1000, dt });
 }
 
 // Rozbieg przed pierwszą klatką biegu i hamowania. Startujemy z tego samego miejsca w cyklu.
@@ -101,15 +110,25 @@ function row() {
   $('calls').textContent = 'Osiem postaci · ' + renderer.info.render.calls + ' wywołań rysowania na klatkę';
 }
 
+function firstBlink(actor: Figure) {
+  let t = 0;
+  while (!blinkAt(actor.clock + step, actor.seed)) {
+    t += step;
+    pose(actor, t, step);
+  }
+  return t;
+}
 function frames() {
   const actor = line[+who.value]!;
   line.forEach(f => f.root.visible = f === actor);
-  actor.root.rotation.y = Math.PI / 2;
+  const side = pressed('side');
+  actor.root.rotation.y = side ? Math.PI / 2 : 0;
   actor.root.position.x = 0;
-  const size = mode === 'jump' ? 1.58 : duration[mode] ? 1.28 : 1;
+  const near = pressed('near');
+  const size = near ? 0.42 : mode === 'jump' ? 1.58 : duration[mode] ? 1.28 : 1;
   camera.top = 1.6 * size;
   camera.bottom = -camera.top;
-  camera.position.y = 1.4 * size;
+  camera.position.y = near ? 1.78 : 1.4 * size;
   camera.left = -1.2 * size;
   camera.right = 1.2 * size;
   camera.updateProjectionMatrix();
@@ -119,15 +138,17 @@ function frames() {
   ctx.fillStyle = '#8991aa';
   ctx.fillRect(0, 300, strip.width, 2);
   reset(actor);
-  let t = 0;
+  // Mrugnięcie wypada co kilka sekund, więc pasek zaczyna się tuż przed nim.
+  let t = mode === 'blink' ? firstBlink(actor) : 0;
+  const from = t;
   for (let i = 0; i < 8; i++) {
-    const until = duration[mode] ? i * duration[mode]! / 7 : mode === 'run' ? i * cycle / 8 : i * 0.085;
+    const until = from + (duration[mode] ? i * duration[mode]! / 7 : mode === 'run' ? i * cycle / 8 : i * 0.085);
     while (t < until) {
       const dt = Math.min(step, until - t);
       t += dt;
       pose(actor, t, dt);
     }
-    actor.root.position.x = actor.root.position.z;
+    if (side) actor.root.position.x = actor.root.position.z;
     renderer.render(scene, camera);
     ctx.drawImage(renderer.domElement, i * 240, 0);
     ctx.fillStyle = '#626c88';
@@ -142,23 +163,34 @@ function frames() {
   camera.right = 9.6 * size;
   camera.updateProjectionMatrix();
   renderer.setSize(strip.width, strip.height, false);
+  if (near) {
+    // Cały rząd zostaje w zwykłej skali, z bliska jest tylko pasek.
+    camera.left = -9.6;
+    camera.right = 9.6;
+    camera.top = 1.6;
+    camera.bottom = -1.6;
+    camera.position.y = 1.4;
+    camera.updateProjectionMatrix();
+  }
   time = 0;
   line.forEach(reset);
   row();
 }
 for (const button of document.querySelectorAll<HTMLButtonElement>('#mode button')) {
   button.onclick = () => {
-    if (button.value === 'sideHit') set('side', false);
-    else if (mode === 'sideHit') set('side', true);
+    const front = (kind: string) => kind === 'sideHit' || FACES.includes(kind);
+    if (front(button.value)) set('side', false);
+    else if (front(mode)) set('side', true);
+    set('near', FACES.includes(button.value));
     mode = button.value;
     for (const other of document.querySelectorAll('#mode button')) other.setAttribute('aria-pressed', String(other === button));
     frames();
   };
 }
-for (const id of ['side', 'calm', 'slow', 'pause']) $(id).onclick = () => {
+for (const id of ['side', 'near', 'calm', 'slow', 'pause']) $(id).onclick = () => {
   set(id, !pressed(id));
   $('pause').textContent = pressed('pause') ? 'Wznów' : 'Pauza';
-  if (id === 'calm') frames();
+  if (id !== 'slow' && id !== 'pause') frames();
   else row();
 };
 who.onchange = frames;

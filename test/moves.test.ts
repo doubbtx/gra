@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { GENERALS } from '../src/data/generals.ts';
+import { calmFace, mixMoods, MOODS, type Mood } from '../src/ui/face.ts';
 import { Figure } from '../src/ui/figure.ts';
+import { ahead, blinkAt, choose, follow, Glances, TURN } from '../src/ui/gaze.ts';
 import { bodyRadius, generalModel } from '../src/ui/model.ts';
 import { JOINT } from '../src/ui/rig.ts';
 import { ANKLE, HIP, THIGH, HIT_TICKS, advance, armPose, hitAt, hitPose, legPose, still, stride, trunk } from '../src/ui/moves.ts';
@@ -205,4 +207,95 @@ test('ogłuszenie zgina kolana i opuszcza obie dłonie bez przesuwania stóp ani
     assert.ok(bones[JOINT.leftArm]!.rotation.x > 0);
     assert.equal(f.hitAt(12), undefined);
   }
+});
+
+test('każdy mruga co trzy do sześciu sekund i w swoim czasie', () => {
+  const starts = (seed: number) => {
+    const at: number[] = [];
+    for (let t = 1, shut = false; t < 90; t += 1 / 120) {
+      const now = blinkAt(t, seed) > 0;
+      if (now && !shut) at.push(t);
+      shut = now;
+    }
+    return at;
+  };
+  const first = [0, 1, 2, 3, 4, 5, 6, 7].map((seed) => {
+    const at = starts(seed);
+    for (let i = 1; i < at.length; i++) assert.ok(at[i]! - at[i - 1]! > 2.95 && at[i]! - at[i - 1]! < 6.05);
+    return at[2]!;
+  });
+  assert.ok(new Set(first.map((t) => t.toFixed(1))).size >= 7);
+  assert.equal(blinkAt(0, 3), 0);
+});
+
+test('głowa skręca najwyżej o 60 stopni, a zmiana celu w pół obrotu nią nie szarpie', () => {
+  const dt = 1 / 60;
+  let g = ahead();
+  const at = (degrees: number) => ({ x: Math.sin(degrees * Math.PI / 180) * 3, y: 0, z: Math.cos(degrees * Math.PI / 180) * 3 });
+  let [speed, jolt] = [0, 0];
+  for (let i = 0; i < 400; i++) {
+    const before = g.yaw;
+    g = follow(g, i < 90 ? at(100) : i < 100 ? at(-100) : i < 105 ? at(70) : i < 250 ? at(-120) : null, dt);
+    const now = (g.yaw - before) / dt;
+    jolt = Math.max(jolt, Math.abs(now - speed));
+    speed = now;
+    assert.ok(Math.abs(g.yaw) <= TURN && TURN <= (61 * Math.PI) / 180);
+    assert.ok(Math.abs(g.eyeX) <= 1);
+    if (i === 89) assert.ok(g.yaw > 0.98 && g.eyeX > 0.9, 'resztę skrętu robią oczy');
+  }
+  assert.ok(jolt < 3, `prędkość głowy skoczyła o ${jolt.toFixed(2)}`);
+  assert.ok(Math.abs(g.yaw) < 0.01);
+  assert.equal(follow(g, at(50), 0), g);
+  // Tuż za plecami, na granicy lewego i prawego ramienia, głowa stoi prosto.
+  assert.ok(Math.abs(follow(ahead(), at(179), 5).yaw) < 0.01);
+});
+
+test('dwóch rywali w podobnej odległości nie kręci głową w kółko, a ważna osoba ma pierwszeństwo', () => {
+  let watch = { at: -1, since: 0 };
+  let changes = 0;
+  for (let i = 0; i < 600; i++) {
+    const next = choose(watch, [Infinity, 3 + Math.sin(i) * 0.3, 3 - Math.sin(i) * 0.3], -1, 1 / 60);
+    if (next.at !== watch.at) changes++;
+    watch = next;
+  }
+  assert.equal(changes, 1);
+  assert.equal(choose(watch, [Infinity, 3, 3, 9], 3, 1 / 60).at, 3);
+  assert.equal(choose({ at: 1, since: 9 }, [Infinity, 3, 1], -1, 1 / 60).at, 2);
+  assert.equal(choose({ at: 1, since: 9 }, [Infinity, Infinity, Infinity], -1, 1 / 60).at, -1);
+});
+
+test('wszyscy patrzą na tego, kto oberwał, a schowany za murem nikogo nie przyciąga', () => {
+  const figures = [0, 2, 7].map((general, i) => {
+    const f = new Figure({ generals: [generalModel(GENERALS[general]!)], hats: [] }, 0, false);
+    f.root.position.set([0, 2, -4][i]!, 0, 0);
+    f.root.updateMatrixWorld(true);
+    return f;
+  });
+  const glances = new Glances();
+  glances.update(figures, 1 / 60);
+  const [a, near, far] = figures as [Figure, Figure, Figure];
+  assert.deepEqual(a.look, near.headAt());
+  far.receiveHit(0, 1, 0, 1);
+  glances.update(figures, 1 / 60);
+  assert.deepEqual(a.look, far.headAt());
+  assert.deepEqual(near.look, far.headAt());
+  glances.reset();
+  glances.update(figures, 1 / 60, { clear: () => false });
+  assert.equal(a.look, null);
+});
+
+test('mina pojawia się i znika płynnie, a bez niej twarz jest taka jak w spoczynku', () => {
+  const moods = Object.keys(MOODS) as Mood[];
+  const none = mixMoods(calmFace());
+  for (const mood of moods) {
+    const full = mixMoods({ ...calmFace(), [mood]: 1 });
+    const half = mixMoods({ ...calmFace(), [mood]: 0.5 });
+    assert.notDeepEqual(full, none);
+    for (const key of Object.keys(none) as (keyof typeof none)[]) assert.ok(Math.abs(half[key]! - (none[key]! + full[key]!) / 2) < 0.35);
+  }
+  // Oczy, brwi i usta nie mogą dołożyć siatek do rysowania.
+  const f = new Figure({ generals: [generalModel(GENERALS[0]!)], hats: [] }, 0, false);
+  let meshes = 0;
+  f.root.traverseVisible((o) => { if ((o as THREE.Mesh).isMesh) meshes++; });
+  assert.equal(meshes, 12);
 });

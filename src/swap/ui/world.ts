@@ -5,6 +5,7 @@ import { paintLast } from '../../ui/kit.ts';
 import { HEAD_TOP } from '../../ui/model.ts';
 import { turnUp, type Motion } from '../../ui/moves.ts';
 import { C } from '../../ui/palette.ts';
+import { Glances } from '../../ui/gaze.ts';
 import { Quality } from '../../ui/quality.ts';
 import { UNITS } from '../../ui/yard.ts';
 import { RULES } from '../data/rules.ts';
@@ -105,6 +106,7 @@ export class World {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 1, 200);
   private actors: Actor[] = [];
+  private readonly glances = new Glances();
   private cast: readonly number[] = [];
   private readonly corks: THREE.Object3D[] = [];
   private readonly reaches = WEAPONS.map(reachShape);
@@ -205,6 +207,7 @@ export class World {
     for (const view of [...this.flying, ...this.corks, ...this.threats]) this.scene.remove(view);
     this.flying.length = this.corks.length = this.threats.length = this.trades.length = this.bits.length = 0;
     this.distance = this.shake = this.punchIn = 0;
+    this.glances.reset();
     this.kick.set(0, 0);
     this.art.refresh();
     this.cast = cast;
@@ -215,7 +218,8 @@ export class World {
       const wounds = ([1, 2] as const).map((step) => {
         const dressing = bandage(step);
         dressing.position.set(0, 1.71, 0.02);
-        hat.parent!.add(dressing);
+        // Bandaż siedzi na głowie, więc skręca się razem z nią.
+        figure.wear(dressing);
         return dressing;
       });
       const shield = new THREE.Mesh(BUBBLE, new THREE.MeshBasicMaterial({ color: '#7fc8ff', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -319,8 +323,9 @@ export class World {
       }
       if (e.type === 'parry') {
         const b = state.bodies[e.body]!;
-        const from = state.bodies[e.from]!;
-        this.actors[e.from]!.figure.receiveHit(state.tick, from.x - b.x, from.y - b.y, 0.55);
+        // Odbita czapka albo korek nie mają ciała, które mogłoby się zachwiać.
+        const from = state.bodies[e.from];
+        if (from) this.actors[e.from]!.figure.receiveHit(state.tick, from.x - b.x, from.y - b.y, 0.55);
         spray(b.x + b.aimX * 32, b.y + b.aimY * 32, 48, 10, 5, ['#ffffff', '#ffe08a', '#c3cad6'], 0.3, 0.12);
         if (e.body === mine || e.from === mine) this.shake = Math.max(this.shake, 0.1);
       }
@@ -451,6 +456,7 @@ export class World {
     this.quality.frame();
     const now = frame.state.tick + frame.alpha;
     this.trades = this.trades.filter((t) => now < t.at + RULES.swapTicks);
+    this.glances.update(this.actors.map((actor) => actor.figure), dt, { range: 7 });
     for (const b of frame.state.bodies) this.poseBody(frame, b, now, dt);
     this.poseHats(frame, now);
     this.poseRoom(frame);
@@ -525,6 +531,7 @@ export class World {
     if (!out && flying && !stopped && flight) motion = { kind: 'fall', at: 1 - (b.flightUntil - now) / flight.total };
     else if (!out && !flying && lying) motion = rise > 0 ? { kind: 'rise', at: rise } : { kind: 'fall', at: 1 };
     figure.pose({
+      mood: now < b.dashUntil || (b.strikeAt >= 0 && Math.abs(now - b.strikeAt) < 16) ? { kind: 'anger' } : b.health <= 1 ? { kind: 'tired' } : undefined,
       motion, calm: this.calm, hit: out ? undefined : figure.hitAt(now, actor.yaw),
       stunLeft: standing ? Math.max(0, b.stunnedUntil - now) : 0, loaded: false, speed, sideSpeed: still || !standing ? 0 : -b.vx * b.aimY + b.vy * b.aimX, forward: still ? 0 : struggling ? 6 : b.vx * b.aimX + b.vy * b.aimY,
       slope: 0, charging: now < b.dashUntil, stunned: standing && b.stunnedUntil > state.tick, stack: [], time: time + b.id * 300, dt,

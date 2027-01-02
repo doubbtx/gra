@@ -36,9 +36,13 @@
       <button value="fall">Upadek</button><button value="rise">Wstawanie</button><button value="pushup">Po pompkach</button>
       <button value="light">Lekki cios</button><button value="heavy" aria-pressed="true">Mocny cios</button>
       <button value="rear">Cios od tyłu</button><button value="sideHit">Cios z boku</button><button value="stun">Ogłuszenie</button>
+      <button value="blink">Mruganie</button><button value="look">Spojrzenie</button>
+      <button value="hurt">Ból</button><button value="fear">Strach</button><button value="joy">Radość</button>
+      <button value="anger">Złość</button><button value="tired">Zmęczenie</button>
     </fieldset>
     <fieldset aria-label="Podgląd">
       <button id="side" aria-pressed="true">Z boku</button>
+      <button id="near">Z bliska</button>
       <button id="slow" aria-pressed="true">Tempo ×0,25</button>
       <button id="calm">Mniej ruchu</button>
       <button id="pause">Pauza</button>
@@ -46,7 +50,7 @@
   </nav>
   <section><div id="stage"></div><div id="names" style="min-width:1060px"></div></section>
   <nav>
-    <label>Osiem klatek z boku <select id="who"></select></label>
+    <label>Osiem klatek <select id="who"></select></label>
     <a id="save" download="bieg.png">Zapisz pasek PNG</a>
   </nav>
   <section><canvas id="strip" width="1920" height="320"></canvas></section>

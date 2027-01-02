@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { GENERALS } from '../../data/generals.ts';
 import type { Look } from '../../game/shell.ts';
 import { Art, Figure } from '../../ui/figure.ts';
+import { Glances } from '../../ui/gaze.ts';
+import type { Mood } from '../../ui/face.ts';
 import { Quality } from '../../ui/quality.ts';
 import { CRATE, LOOK, NAIL } from '../data/look.ts';
 import { type Kind, RULES } from '../data/rules.ts';
@@ -319,7 +321,16 @@ export class World {
     this.renderer.render(this.scene, this.camera);
   }
 
+  private readonly glances = new Glances();
   private people(state: NailState, time: number, dt: number): void {
+    // Przed uderzeniem każdy pilnuje własnego gwoździa, a potem patrzy, komu się nie udało.
+    const wait = state.phase === 'wait' || state.phase === 'go';
+    const { x: ex, y: ey, z: ez } = this.camera.position;
+    const hurt = this.men.findIndex((man) => man && man.grief > 0.3);
+    this.glances.update(this.men.map((man) => man?.figure), dt, {
+      range: 6, also: this.men.map((man) => ({ x: (man?.root.position.x ?? 0) * 0.6, y: 0.9, z: (man?.root.position.z ?? 0) * 0.6 })),
+      eye: { id: this.men.findIndex((man) => !man), x: ex, y: ey, z: ez }, focus: (id) => (wait && !state.players[id]!.done ? this.men.length + id : hurt),
+    });
     this.men.forEach((man, id) => {
       if (!man) return;
       const p = state.players[id]!;
@@ -331,7 +342,8 @@ export class World {
       const [x, z] = this.place(man.angle, CRATE.ring);
       man.root.position.set(x, joy * 0.22 + Math.sin(man.jolt * Math.PI) * 0.12, z);
       man.root.rotation.set((ready ? 0.16 : 0.04) + blow * 0.16 - Math.sin(man.grief * Math.PI) * 0.1, -man.angle * FACE, Math.sin(time / 740 + id * 1.9) * 0.02 + Math.sin(man.grief * 26) * man.grief * 0.09, 'YXZ');
-      man.figure.pose({ loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: man.grief > 0.5, stack: [], time: time + id * 370, dt });
+      const mood: Mood | null = man.grief > 0.05 ? 'hurt' : man.joy > 0.05 ? 'joy' : ready ? 'anger' : null;
+      man.figure.pose({ mood: mood ? { kind: mood, power: mood === 'anger' ? 0.6 : 1 } : undefined, loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: man.grief > 0.5, stack: [], time: time + id * 370, dt });
     });
   }
 

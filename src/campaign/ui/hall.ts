@@ -4,6 +4,8 @@ import { vehicleModel } from '../../rally/ui/vehicles.ts';
 import { Figure, type Art } from '../../ui/figure.ts';
 import { bake, ball, box, group, limb, paintLast, path, put, sign, tube } from '../../ui/kit.ts';
 import { hatMesh } from '../../ui/model.ts';
+import { Glances } from '../../ui/gaze.ts';
+import type { Mood } from '../../ui/face.ts';
 import { Quality } from '../../ui/quality.ts';
 import type { Medal } from '../data/medals.ts';
 import { chainMesh, medalMesh } from './medal.ts';
@@ -154,6 +156,7 @@ export class Hall {
     this.black = this.rays.visible = this.chain.visible = false;
     for (const f of this.flying) f.y = -50;
     const tallest = Math.max(1, ...people.map(({ slabs }) => slabs.reduce((sum, s) => sum + s.high, 0)));
+    this.glances.reset();
     this.point = Math.min(MOST, TALL / (tallest + 6));
     this.men = people.map(({ general, slabs }, i) => {
       const figure = new Figure(this.art, general, false);
@@ -166,6 +169,7 @@ export class Hall {
     });
     this.hang(photos);
   }
+  private readonly glances = new Glances();
   /** Ile metrów ma jeden punkt potęgi. */
   private point = MOST;
 
@@ -541,10 +545,18 @@ export class Hall {
   }
 
   private people(now: number, dt: number): void {
+    // Wszyscy patrzą tam, gdzie świeci lampa, a zwycięzca i znudzeni w kamerę.
+    const { x, y, z } = this.camera.position;
+    const star = this.rider >= 0 ? this.rider : this.lit ? this.men.findIndex((man) => Math.abs(man.x - this.aim.x) < GAP / 3) : -1;
+    this.glances.update(this.men.map((man) => man.figure), dt, {
+      range: 0, also: [{ x, y, z }],
+      focus: (i) => (star >= 0 && star !== i && (this.time + i * 1.37) % 5 < 2.2 ? star : this.men.length),
+    });
     this.men.forEach((man, i) => {
       const { root } = man.figure;
       const since = (at: number) => (at < 0 || this.time < at ? 9 : this.time - at);
-      man.figure.pose({ ...POSE, bare: man.bare, time: this.calm ? 0 : now + i * 700, dt });
+      const mood: Mood | null = since(man.bonk) < 0.45 ? 'hurt' : since(man.sour) < 2.2 ? 'anger' : since(man.glad) < 3 || i === this.rider ? 'joy' : null;
+      man.figure.pose({ mood: mood ? { kind: mood } : undefined, ...POSE, bare: man.bare, time: this.calm ? 0 : now + i * 700, dt });
       if (i === this.rider && this.tank) {
         // Od pasa w górę wystaje z wieży, a nogi chowają się w kadłubie.
         this.kick = Math.max(0, this.kick - dt * 3);

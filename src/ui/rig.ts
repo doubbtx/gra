@@ -1,11 +1,17 @@
 import * as THREE from 'three';
 import { HIP, ANKLE, THIGH } from './moves.ts';
+import { FACE, type EyeParts, type FaceParts } from './face.ts';
 import { put, skinFor } from './kit.ts';
 import type { GeneralModel } from './model.ts';
 
 // Te same numery wpisujemy przy sklejaniu geometrii i przy zakładaniu jej na szkielet.
 // Trzy kolejne części kończyny sąsiadują w tablicy kości.
-export const JOINT = { body: 0, head: 1, rightLeg: 2, leftLeg: 5, rightArm: 8, leftArm: 11 } as const;
+export const JOINT = { body: 0, head: 1, rightLeg: 2, leftLeg: 5, rightArm: 8, leftArm: 11, eyes: 14, mouth: 26, lips: 27, teeth: 28 } as const;
+/** Części oka, 0 to prawe generała. */
+export const eyeJoints = (i: number) => {
+  const at = JOINT.eyes + i * 6;
+  return { white: at, pupil: at + 1, lid: at + 2, brow: at + 3, stache: at + 4, arc: at + 5 } as const;
+};
 export const NECK = 1.45;
 export const SHOULDER = 1.23;
 export const armPoints = (s: number, fat: number) => ({
@@ -26,6 +32,17 @@ export function rig(model: GeneralModel) {
   const body = pivot(upper, 0, 0, 0);
   const head = pivot(upper, 0, NECK, 0);
   const bones = [body, head];
+  // Punkty obrotu są tam, gdzie części leżą w `faceParts`. Łuki oczu i usta z zębami spoczywają w środku głowy.
+  const skull = put(new THREE.Object3D(), 0, FACE.y - NECK, FACE.z);
+  head.add(skull);
+  const eyes = [-1, 1].map((s, i): EyeParts => {
+    const ids = eyeJoints(i);
+    const at = { white: [0.118, 0.07, 0.238], pupil: [0.1, 0.062, 0.302], lid: [0.118, 0.128, 0.262], brow: [0.125, 0.168, 0.29], stache: [0, -0.135, 0.325], arc: [0, 0, 0] } as const;
+    const eye = Object.fromEntries((Object.keys(at) as (keyof typeof at)[]).map((key) => [key, (bones[ids[key]] = pivot(skull, s * at[key][0], at[key][1], at[key][2]))]));
+    return { s, ...eye } as EyeParts;
+  });
+  const lips = (bones[JOINT.lips] = pivot(skull, 0, 0, 0));
+  const face: FaceParts = { eyes, lips, teeth: (bones[JOINT.teeth] = pivot(lips, 0, 0, 0)), mouth: (bones[JOINT.mouth] = pivot(skull, 0, -0.235, 0.275)) };
   const legs = model.legs.map((leg, i) => {
     const thigh = pivot(leg, 0, 0, 0);
     const knee = pivot(thigh, 0, -THIGH, 0);
@@ -71,5 +88,5 @@ export function rig(model: GeneralModel) {
     mesh.parent!.add(skin);
     mesh.removeFromParent();
   }
-  return { legs, arms, head };
+  return { legs, arms, head, face };
 }

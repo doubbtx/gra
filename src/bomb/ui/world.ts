@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { Look } from '../../game/shell.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { HEAD_TOP } from '../../ui/model.ts';
+import { Glances } from '../../ui/gaze.ts';
+import type { Mood } from '../../ui/face.ts';
 import { Quality } from '../../ui/quality.ts';
 import { BOX, LOOK } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
@@ -239,7 +241,12 @@ export class World {
     this.renderer.render(this.scene, this.camera);
   }
 
+  private readonly glances = new Glances();
   private people(state: BombState, time: number, dt: number): void {
+    // Przeważnie patrzą na własną bombę, a czasem zerkają, jak idzie sąsiadowi.
+    this.glances.update(this.men.map((man) => man?.figure), dt, {
+      range: 6, also: this.men.map((man) => man?.bomb.root.position ?? V), focus: (id) => (state.players[id]!.wait || (time / 1000 + id * 1.37) % 5 < 1.3 ? -1 : this.men.length + id),
+    });
     this.men.forEach((man, id) => {
       if (!man) return;
       const p = state.players[id]!;
@@ -255,7 +262,8 @@ export class World {
       const nerves = this.calm ? 0 : late * Math.sin(time / 26 + id) * 0.025;
       man.figure.root.position.set(nerves, joy * 0.16 + Math.sin(man.jolt * Math.PI) * 0.22 + (man.bang < 0.5 ? Math.sin((man.bang / 0.5) * Math.PI) * 0.4 : 0), 0);
       man.root.rotation.set(man.lean + cough, -man.x * 0.045, Math.sin(time / 760 + id * 1.9) * 0.02 + man.jolt * Math.sin(time / 40) * 0.08, 'YXZ');
-      man.figure.pose({ loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: man.jolt > 0.4 || (p.sooty && man.bang < 2), bare: false, stack: [], time: time + id * 370, dt });
+      const mood: Mood | null = man.jolt > 0.1 || man.bang < 0.6 ? 'hurt' : man.joy > 0.05 ? 'joy' : late ? 'fear' : p.sooty ? 'tired' : null;
+      man.figure.pose({ mood: mood ? { kind: mood } : undefined, loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: man.jolt > 0.4 || (p.sooty && man.bang < 2), bare: false, stack: [], time: time + id * 370, dt });
       man.arm.rotation.x = -0.55 - joy * 1.8 + (working ? Math.sin(time / (150 + id * 11) + id) * 0.14 : 0);
       man.bomb.root.visible = !p.wait || (p.solved > 0 && !p.sooty);
       const done = solvedOf(p);

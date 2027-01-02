@@ -478,7 +478,7 @@ export class World {
     const joy = celebrate ? Math.abs(Math.sin(time / 170)) * 0.3 : 0;
     man.position.set(cabin.root.position.x + standAt(p.x), lift + bob - dip * 0.1 + joy, 0.5);
     man.rotation.set(0, 0, 0);
-    figure.pose({ loaded: false, calm: this.calm, stunLeft: dazed ? p.stun - tick : 0, holdRight: pumping || patching || celebrate, speed: walking ? speed : 0, pace: speed * 0.9, sideSpeed: 0, forward: speed, slope: 0, charging: dip > 0.3, stunned: dazed, stack: [], time: time + id * 300, dt });
+    figure.pose({ mood: celebrate ? { kind: 'joy' } : cabin.wave.level > 1.05 ? { kind: 'fear' } : pumping ? { kind: 'anger', power: 0.7 } : undefined, loaded: false, calm: this.calm, stunLeft: dazed ? p.stun - tick : 0, holdRight: pumping || patching || celebrate, speed: walking ? speed : 0, pace: speed * 0.9, sideSpeed: 0, forward: speed, slope: 0, charging: dip > 0.3, stunned: dazed, stack: [], time: time + id * 300, dt });
     figure.root.rotation.set(0, cabin.yaw, 0);
     arm.rotation.x = celebrate ? -2.7 : pumping ? -1.15 + dip * 0.75 : patching ? -2.3 + Math.sin(time / 60) * 0.3 : 0;
   }

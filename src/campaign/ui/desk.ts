@@ -1,4 +1,5 @@
 import type { Reactions } from '../../online/reactions.ts';
+import { Glances } from '../../ui/gaze.ts';
 import { Performer } from '../../ui/gesture.ts';
 import * as THREE from 'three';
 import { photoOf } from '../../game/photos.ts';
@@ -37,6 +38,7 @@ export class Desk {
   private reactions?: Reactions;
   private figures: { figure: Figure; human: boolean; performer: Performer }[] = [];
   private seated = '';
+  private readonly glances = new Glances();
   /** Kiedy generał wskoczył na cokół. */
   private hopAt = -1;
   private time = 0;
@@ -106,6 +108,7 @@ export class Desk {
     this.seated = now;
     for (const f of this.figures) f.performer.dispose();
     this.line.clear();
+    this.glances.reset();
     this.figures = seats.map(({ general, human }, i) => {
       const figure = new Figure(this.art, general, false);
       const stand = this.stand(general, SOLDIER.stand);
@@ -129,12 +132,13 @@ export class Desk {
   }
 
   /** Ruch generałów. Oddaje, czy trzeba przeliczyć cienie. */
-  update(dt: number, calm: boolean): boolean {
+  update(dt: number, calm: boolean, eye?: THREE.Vector3): boolean {
     this.time += dt;
     const time = calm ? 0 : this.time * 1000;
     if (this.menu.visible && this.hero) {
       const since = this.hopAt < 0 ? 1 : (this.time - this.hopAt) / 0.38;
-      this.hero.pose({ ...POSE, loaded: true, time, dt });
+      this.hero.look = eye ?? null;
+      this.hero.pose({ ...POSE, mood: since < 1 ? { kind: 'joy' } : undefined, loaded: true, time, dt });
       this.hero.root.position.y = 0.62 + (since < 1 ? Math.sin(since * Math.PI) * 0.9 : 0);
       if (since < 1.2 && this.hopAt >= 0) return true;
       this.hopAt = -1;
@@ -142,9 +146,14 @@ export class Desk {
     if (this.line.visible) {
       const now = performance.now();
       let changed = false;
+      // Czekają w szeregu: patrzą na tego, kto się wygłupia, a bez niego na sąsiada i w kamerę. Cienie botów nie mają twarzy.
+      const star = this.figures.findIndex((_, i) => this.reactions?.current(i, now));
+      this.glances.update(this.figures.map((one) => (one.human ? one.figure : null)), dt, {
+        range: 30, also: eye ? [eye] : [], focus: (i) => (star >= 0 && star !== i ? star : eye && (this.time + i * 1.7) % 5.2 > 1.9 ? this.figures.length : -1),
+      });
       this.figures.forEach(({ figure, human, performer }, i) => {
         if (!human) return;
-        figure.pose({ ...POSE, loaded: false, time: time + i * 430, dt });
+        figure.pose({ ...POSE, mood: star >= 0 && star !== i ? { kind: 'joy', power: 0.8 } : undefined, loaded: false, time: time + i * 430, dt });
         if (performer.update(this.reactions?.current(i, now), now, calm)) changed = true;
       });
       return changed;

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { Look } from '../../game/shell.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { HEAD_TOP } from '../../ui/model.ts';
+import type { Mood } from '../../ui/face.ts';
+import { Glances } from '../../ui/gaze.ts';
 import { Quality } from '../../ui/quality.ts';
 import { LOOK, TABLE } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
@@ -128,6 +130,7 @@ export class World {
       mesh.rotation.set(Math.PI / 2, 0, 0);
       return { mesh, player, slot, lay: -1, k: 0, at: new THREE.Vector3(), turn: new THREE.Quaternion(), size: 1, hop: 0 };
     }));
+    this.glances.reset();
     this.dealt = -1;
     this.taken = 0;
     this.dark = this.quake = this.down = 0;
@@ -138,6 +141,7 @@ export class World {
     for (const [id, p] of state.players.entries()) if (p.out && this.men[id]) this.men[id]!.fall = 1;
   }
 
+  private readonly glances = new Glances();
   private place(angle: number, far: number): [number, number] {
     return [Math.sin(angle) * far * TABLE.wide, -Math.cos(angle) * far];
   }
@@ -239,6 +243,9 @@ export class World {
   private people(state: LiarState, now: number, time: number, dt: number): void {
     const focus = this.focus(state, now);
     const checking = state.phase === 'check';
+    // Wszyscy patrzą na tego, o kogo teraz chodzi. Gracz siedzi tam, gdzie kamera.
+    const { x: ex, y: ey, z: ez } = this.camera.position;
+    this.glances.update(this.men.map((man) => man?.figure), dt, { range: 12, focus, eye: { id: this.human, x: ex, y: ey, z: ez } });
     this.men.forEach((man, id) => {
       if (!man) return;
       const p = state.players[id]!;
@@ -263,7 +270,8 @@ export class World {
       const [x, z] = this.place(man.angle, TABLE.ring + man.fall * 0.25);
       man.root.position.set(x + nerves, joy * 0.2 + Math.sin(man.jolt * Math.PI) * 0.34 - ease(man.fall * 1.25 - 0.1) * 2.6 - Math.sin(man.sigh * Math.PI) * 0.09, z);
       man.root.rotation.set(man.lean - Math.sin(man.toss * Math.PI) * -0.16 - Math.sin(Math.min(1, man.fall * 2) * Math.PI) * 0.4, -man.angle * FACE + man.turn, nerves + Math.sin(time / 760 + id * 1.9) * 0.02 + man.jolt * Math.sin(time / 40) * 0.08, 'YXZ');
-      man.figure.pose({ loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: man.jolt > 0.4, bare: p.out, stack: [], time: time + id * 370, dt });
+      const mood: Mood | null = man.jolt > 0.1 ? 'hurt' : victim || p.out || late > 0.25 ? 'fear' : man.joy > 0.05 ? 'joy' : man.sigh > 0.05 ? 'tired' : null;
+      man.figure.pose({ mood: mood ? { kind: mood } : undefined, loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: man.jolt > 0.4, bare: p.out, stack: [], time: time + id * 370, dt });
       const holds = p.hand.some((card) => card >= 0) && !p.out;
       const fuss = holds && p.touch ? Math.sin(time / 120 + id) * 0.05 : 0;
       man.arm.rotation.x = (holds ? -0.82 : -0.25) - Math.sin(man.toss * Math.PI) * 0.75 - joy * 1.5 + fuss;

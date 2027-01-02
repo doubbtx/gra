@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HIP } from './moves.ts';
-import { JOINT, SHOULDER, armPoints } from './rig.ts';
+import { FACE, arcPart, lipsPart, teethPart } from './face.ts';
+import { JOINT, SHOULDER, armPoints, eyeJoints } from './rig.ts';
 import type { Build, FaceExtra, General, HatShape, Nose, Weapon } from '../data/generals.ts';
 import { bake, ball, box, group, lathe, limb, part, path, put, slab, tube, type Finish } from './kit.ts';
 
@@ -751,9 +752,17 @@ export function generalModel(g: General): GeneralModel {
     parts.children.forEach((part, i) => joints.set(part, first + [0, 1, 1, 2][i]!));
     return parts;
   };
-  const { head } = faceParts(g);
+  const { head, eyes, mouth } = faceParts(g);
   joints.set(head, JOINT.head);
-  torso.add(put(head, 0, 1.71, 0.02), sleeve(1, JOINT.leftArm));
+  joints.set(mouth, JOINT.mouth);
+  // Zamknięte oczy i otwarte usta czekają w środku czaszki, aż staw wysunie je na twarz. Są na końcu, żeby nie zmienić odcieni reszty.
+  const hidden = group(lipsPart(), teethPart(), ...eyes.map(arcPart));
+  hidden.children.forEach((part, i) => joints.set(part, [JOINT.lips, JOINT.teeth, eyeJoints(0).arc, eyeJoints(1).arc][i]!));
+  eyes.forEach((eye, i) => {
+    const ids = eyeJoints(i);
+    for (const key of ['white', 'pupil', 'lid', 'brow', 'stache'] as const) if (eye[key]) joints.set(eye[key], ids[key]);
+  });
+  torso.add(put(head, 0, FACE.y, FACE.z), sleeve(1, JOINT.leftArm), put(hidden, 0, FACE.y, FACE.z));
   const shoulder = SHOULDER;
   // Prawa ręka ma trzy wersje: celuje, zwisa bezradnie z pustą bronią albo nie ma broni.
   const armed = group(bake(put(group(arm(-1, [-0.68 * fat, 0.98, 0.12], [-0.46, 1.06, 0.54]), put(gunModel(g, true), -0.46, 1.11, 0.66)), 0, -shoulder, 0)));

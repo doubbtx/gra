@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { bodyParts, faceParts, hatMesh } from './model.ts';
-import { group, bake, put, ball, tube, path, limb, slab } from './kit.ts';
+import { PLAIN, applyFace, arcPart, lipsPart, teethPart } from './face.ts';
+import { group, bake, put, ball, tube, limb, slab } from './kit.ts';
 import { GENERALS, type General } from '../data/generals.ts';
 import { GESTURES, type Gesture, type Reaction } from '../online/reactions.ts';
 
@@ -78,26 +79,12 @@ function soldier(g: General) {
     face.add(a);
     return a;
   };
-  const mouth = group(ball(0.1, '#481c24', 'matte', [1, 1, 0.32]), put(ball(0.065, '#ee6d69', 'matte', [1, 0.47, 0.23]), 0, -0.052, 0.021));
-  const lips = bake(mouth),
-    teeth = bake(put(ball(0.08, '#fff8e9', 'matte', [1, 0.27, 0.15]), 0, 0.061, 0.024));
+  const lips = bake(lipsPart()),
+    teeth = bake(teethPart());
   lips.add(teeth);
   face.add(lips);
   const eyes = features.map(({ s, white, pupil, lid, brow, stache }) => {
-    const arc = bake(
-      path(
-        [
-          [-0.074, -0.012, 0],
-          [0, 0.025, 0.013],
-          [0.073, -0.012, 0],
-        ],
-        0.016,
-        '#382223',
-        'matte',
-        10,
-      ),
-    );
-    put(arc, s * 0.125, 0.058, 0.297, 0, s * 0.25);
+    const arc = bake(arcPart());
     face.add(arc);
     return { s, white: move(white), pupil: move(pupil), lid: move(lid), brow: move(brow), stache: stache && move(stache), arc };
   });
@@ -262,24 +249,9 @@ function soldier(g: General) {
     face.rotation.set(tilt, look, nod, 'YXZ');
     hat.position.set(-0.11 * cap, 0.229 + 1.123 * cap + wobble * 0.36, -0.02 + 0.47 * cap);
     hat.rotation.set(-tilt * cap + 0.12 * cap - (g.hat === 'garrison' || g.hat === 'rogatywka' ? 0.104 : 0), spin, wobble + 0.28 * cap);
-    for (const { s, white, pupil, lid, brow: b, stache, arc } of eyes) {
-      const bLink = Math.max(blink, shut);
-      white.visible = pupil.visible = lid.visible = bLink < 0.81;
-      arc.visible = !white.visible;
-      white.scale.y = pupil.scale.y = 1 - bLink * 0.86;
-      arc.scale.y = 1 - 2 * (index === 3 ? shut : 0);
-      pupil.position.y = 0.062 + 0.033 * up;
-      b.position.y = 0.168 + 0.033 * brow - 0.033 * shut;
-      b.rotation.z = s * (0.32 - 0.55 * grin - 0.5 * shut);
-      lid.position.y = 0.128 + 0.026 * brow - 0.055 * bLink;
-      if (stache) {
-        stache.position.y = -0.135 + 0.035 * open + 0.012 * flutter;
-        stache.rotation.z = s * (0.125 * grin + 0.11 * flutter);
-      }
-    }
-    lips.position.set(0, -0.225, 0.275 + 0.022 * open);
-    lips.scale.set(0.65 + 0.38 * open + 0.38 * grin, 0.27 + 0.72 * open, 0.89);
-    teeth.visible = grin > 0.28;
+    applyFace({ eyes, lips, teeth }, { ...PLAIN, shut, blink, brow, open, grin, up, flutter }, 0.32);
+    // Przy ziewaniu powieki są wygięte w dół.
+    for (const { arc } of eyes) arc.scale.y *= 1 - 2 * (index === 3 ? shut : 0);
     accents.pose(index, t);
   }
   return { root, pose };

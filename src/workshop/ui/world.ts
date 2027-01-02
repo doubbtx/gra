@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GENERALS } from '../../data/generals.ts';
 import { Art, Figure } from '../../ui/figure.ts';
 import { bake, ball, group, limb, put, sign, tube } from '../../ui/kit.ts';
+import { Glances } from '../../ui/gaze.ts';
 import { Quality } from '../../ui/quality.ts';
 import { BAYS, hallsFor, NEXT_HALL, shiftAt } from '../data/hall.ts';
 import { LOOK } from '../data/look.ts';
@@ -150,9 +151,11 @@ export class World {
     });
     this.dress(GENERALS[cast[human]!]!.uniform, GENERALS[cast[human]!]!.trim);
     this.round = this.holding = -1;
+    this.glances.reset();
     this.bits.length = 0;
   }
 
+  private readonly glances = new Glances();
   /** Własne ręce: rękaw munduru, rękawica i klucz. */
   private dress(uniform: string, trim: string): void {
     this.hands.clear();
@@ -281,6 +284,9 @@ export class World {
         for (let i = 0; i < 14; i++) this.puff(o.x, 1.95, o.y, 2.6, [LOOK.gold, LOOK.white, '#ffe38a'][i % 3]!, 0.7, 0.07);
         if (e.whom === human) this.shake = 0.9;
       }
+      if (e.type === 'swing') this.figures[e.player]!.figure.feel('anger', 0.7);
+      if (e.type === 'loot' || e.type === 'leave') this.figures[e.player]!.figure.feel('joy', 2);
+      if (e.type === 'stolen') this.figures[e.whom]!.figure.feel('anger', 2);
       if (e.type === 'swing' && e.player === human) this.swing = 1;
       if (e.type === 'dug') for (let i = 0; i < 16; i++) this.puff(p!.x * 0.7, 0.8, p!.y * 0.7, 2.6, [LOOK.rust, LOOK.iron, LOOK.dark][i % 3]!, 0.8, 0.09);
       if ((e.type === 'work' || e.type === 'slip') && p?.job?.kind === 'work') {
@@ -346,6 +352,12 @@ export class World {
     this.placeParts(state, alpha);
     this.mark(state, human, time, playing);
     this.aimCamera({ ...frame, playing }, now);
+    // Kto pracuje, patrzy na swoją robotę, a reszta na najbliższego.
+    const jobs = state.players.map(({ job }, i) => (job?.kind === 'work' || job?.kind === 'steal' ? this.spotAt(state, job.kind === 'work' ? i : job.car, job.slot) : null));
+    this.glances.update(this.figures.map((view) => view.figure), dt, {
+      range: 6, also: jobs.map((spot) => spot ?? { x: 0, y: 0, z: 0 }), focus: (i) => (jobs[i] ? state.players.length + i : -1),
+      eye: playing ? { id: human, ...this.camera.position } : undefined,
+    });
     state.players.forEach((p, i) => this.placeFigure(state, p, i, playing ? human : -1, now, time, dt));
     this.placeHands({ ...frame, playing }, now);
     this.moveBits(dt);

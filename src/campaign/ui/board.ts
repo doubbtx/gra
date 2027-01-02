@@ -880,7 +880,7 @@ export class Board {
   update(dt: number): void {
     this.time += dt;
     this.slide(dt);
-    if (this.desk.update(dt, this.calm)) this.dirty = true;
+    if (this.desk.update(dt, this.calm, this.camera.position)) this.dirty = true;
     const moving = this.dirty || this.tweens.length > 0 || this.bits.length > 0;
     this.dirty = false;
     const fast = dt * this.speed;

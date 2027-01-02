@@ -5,6 +5,7 @@ import { bake, limb, paintLast } from '../../ui/kit.ts';
 import { HEAD_TOP } from '../../ui/model.ts';
 import { turnUp, type Motion } from '../../ui/moves.ts';
 import { C } from '../../ui/palette.ts';
+import { Glances } from '../../ui/gaze.ts';
 import { Quality } from '../../ui/quality.ts';
 import { RULES, TICKS_PER_SECOND, UNITS } from '../data/rules.ts';
 import type { Aim } from '../sim/loop.ts';
@@ -70,6 +71,7 @@ export class World {
   private readonly aim = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.58, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
   private cast: readonly number[] = [];
   private live: Live[] = [];
+  private readonly glances = new Glances();
   private copies: THREE.InstancedMesh[] = [];
   private docks: THREE.Object3D[] = [];
   private seen: Seen[] = [];
@@ -183,6 +185,7 @@ export class World {
     this.scene.add(...this.docks, ...this.barrels, ...this.copies, ...this.live.map((l) => l.figure.root));
     this.bits.length = 0;
     this.distance = this.shake = this.round = 0;
+    this.glances.reset();
     this.clearRound();
   }
 
@@ -259,6 +262,9 @@ export class World {
         const dock = this.floor.docks[state.actors[e.actor]!.owner]!;
         if (e.points > 1) for (let i = 0; i < 8; i++) this.puff(dock.x, dock.y, 1, 3, C.gold, 0.5, 0.14);
       }
+      // Kopie są z tektury i mają numery dalej niż żywi.
+      if (e.type === 'shove' || e.type === 'throw') this.live[e.actor]?.figure.feel('anger', 0.8);
+      if (e.type === 'steal') this.live[e.actor]?.figure.feel('joy', 1.4);
       if (e.type === 'shove' || e.type === 'throw' || e.type === 'steal') this.shoveAt.set(e.actor, state.tick);
       if (e.type === 'steal') {
         const dock = this.floor.docks[e.victim]!;
@@ -330,6 +336,7 @@ export class World {
     const dt = Math.min(frame.dt, 0.05);
     this.quality.frame();
     this.seen = frame.state.actors.map((a) => this.place(frame, a));
+    this.glances.update(this.live.map((one) => one.figure), dt, { range: 6 });
     for (const a of frame.state.actors) if (a.tape < 0) this.poseLive(frame, a, dt);
     this.poseCopies(frame);
     this.poseCrates(frame);

@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { GENERALS } from '../data/generals.ts';
 import { RULES, TICKS_PER_SECOND } from '../data/rules.ts';
-import { resolveContacts } from '../sim/geometry.ts';
+import { hasClearPath, resolveContacts } from '../sim/geometry.ts';
 import { bulletOf, isLethal, leaderOf, speedOf, stackHeight } from '../sim/match.ts';
 import type { Arena, GameEvent, MatchState } from '../sim/types.ts';
 import { Art, Figure, studio } from './figure.ts';
 import { handModel } from './model.ts';
+import { Glances } from './gaze.ts';
 import { Quality } from './quality.ts';
 import { buildPlace } from './places.ts';
 import { glow, UNITS, type Yard } from './yard.ts';
@@ -191,7 +192,9 @@ export class World {
     this.figures = [];
     if (this.art.refresh()) this.handOf = -1;
     this.recoil = this.lowered = 0;
+    this.glances.reset();
   }
+  private readonly glances = new Glances();
 
   onEvents(events: readonly GameEvent[], state: MatchState, cast: readonly number[], viewer: number): void {
     for (const e of events) {
@@ -210,6 +213,7 @@ export class World {
         for (let i = 0; i < 7; i++) this.emit(1, e.x / UNITS, e.y / UNITS, e.z / UNITS, 3.5, '#ffd27a', 0.35, 0.07);
       } else if (e.type === 'tackle') {
         const by = state.players[e.player]!;
+        this.figures[e.player]?.figure.feel('joy', 1.2);
         this.figures[e.victim]?.figure.receiveHit(state.tick, by.chargeX, by.chargeY, 0.82);
         for (let i = 0; i < 9; i++) this.emit(0, e.x / UNITS, e.y / UNITS, 0.7, 2.2, '#cdb9ae', 0.55, 0.22);
       } else if (e.type === 'spawn' && e.player !== viewer) {
@@ -225,6 +229,7 @@ export class World {
         for (let i = 0; i < 8; i++) this.emit(0, x, y, 1.2, 2, '#fff4ea', 0.6, 0.32);
         const slot = this.figures[e.victim];
         slot?.figure.receiveHit(state.tick, e.dirX, e.dirY, 1);
+        if (e.shooter !== e.victim) this.figures[e.shooter]?.figure.feel('joy', 2);
         if (slot && e.victim !== viewer) slot.figure.launch(x, y, e.dirX * 4.5, e.dirY * 4.5);
       }
     }
@@ -297,6 +302,11 @@ export class World {
     this.stars.count = 0;
     this.leader = leaderOf(state);
     this.mark.visible = false;
+    // Patrzą tylko na tych, których naprawdę widzą, więc głowa nie zdradza nikogo za murem.
+    this.glances.update(this.figures.map((slot) => slot?.figure), dt, {
+      range: 14, eye: state.players[frame.viewer]?.alive ? { id: frame.viewer, ...this.camera.position } : undefined,
+      clear: (from, to) => hasClearPath(this.arena, { x: from.x * UNITS, y: from.z * UNITS }, { x: to.x * UNITS, y: to.z * UNITS }, 1),
+    });
     for (const player of state.players) this.poseFigure(frame, player.id, cast[player.id]!, dt);
     this.stars.instanceMatrix.needsUpdate = true;
     while (this.bullets.length < state.bullets.length) this.bullets.push(this.makeBullet());

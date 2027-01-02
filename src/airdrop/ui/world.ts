@@ -274,7 +274,7 @@ export class World {
     lean.rotation.set(man.pitch + man.spin, facing, man.roll + man.spin * 0.4 + (hanging ? Math.sin(time / 420 + id) * 0.07 : 0));
     const bounce = p.how === 'down' && p.inside && state.phase !== 'over' ? Math.abs(Math.sin(time / 190 + id)) * 0.45 : 0;
     lean.position.y = bounce;
-    figure.pose({ loaded: false, speed: flying ? 2.2 : 0, sideSpeed: 0, slope: 0, charging: false, stunned: tumbling, stack: [], time: time + id * 300, dt });
+    figure.pose({ mood: tumbling ? { kind: 'fear' } : bounce ? { kind: 'joy' } : undefined, loaded: false, speed: flying ? 2.2 : 0, sideSpeed: 0, slope: 0, charging: false, stunned: tumbling, stack: [], time: time + id * 300, dt });
     if (man.arm) {
       // Jedna pięść do przodu, jak na plakacie. Przy nurkowaniu ręka idzie wzdłuż ciała, a przy kopniaku na bok.
       const reach = p.tugWhom >= 0 ? -1.9 + Math.sin(time / 45) * 0.4 : flying ? (p.diving ? 0.2 : -2.5 + Math.sin(time / 130 + id) * 0.12) : hanging ? -2.7 : bounce > 0 ? -2.6 : 0;

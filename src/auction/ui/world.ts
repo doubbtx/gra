@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { Look } from '../../game/shell.ts';
 import { Art, Figure } from '../../ui/figure.ts';
+import { Glances } from '../../ui/gaze.ts';
+import type { Mood } from '../../ui/face.ts';
 import { Quality } from '../../ui/quality.ts';
 import { LOOK } from '../data/look.ts';
 import { RULES } from '../data/rules.ts';
@@ -104,7 +106,9 @@ export class World {
     for (const loose of this.falling.splice(0)) this.scene.remove(loose.mesh);
     this.crateNow = -1;
     this.goodsKey = '';
+    this.glances.reset();
   }
+  private readonly glances = new Glances();
 
   onEvents(events: readonly GameEvent[], _state: AuctionState, human: number): void {
     for (const e of events) {
@@ -120,6 +124,7 @@ export class World {
       this.scene.add(mesh);
       if (e.type === 'hit') {
         target.daze = 1;
+        this.glances.notice(e.to, 1.6);
         if (e.to === human) this.shake = 1;
         this.falling.push({ mesh, v: new THREE.Vector3(-way * 1.5, 4, 3), life: 1.4 });
       } else this.falling.push({ mesh, v: new THREE.Vector3(way * 5, 1, -2.5), life: 1.2 });
@@ -168,6 +173,18 @@ export class World {
   }
 
   private people(state: AuctionState, now: number, time: number, dt: number): void {
+    // Na zmianę: na skrzynię, na sąsiada i na tego, kto podbija. Każdy w swoim czasie.
+    const bidders = state.players.flatMap((p, id) => (p.up ? [id] : []));
+    const buyer = state.phase === 'open' ? state.sale?.winner ?? -1 : -1;
+    this.glances.update(this.men.map((man) => man.figure), dt, {
+      range: 5, also: [{ x: PLACE.x, y: PLACE.y + CRATE.h * 0.6, z: PLACE.z }],
+      focus: (id) => {
+        const turn = Math.floor(now / 110 + id * 0.37) % 3;
+        if (turn === 0) return -1;
+        const whom = buyer >= 0 ? buyer : bidders.length ? bidders[(turn + Math.floor(now / 330)) % bidders.length]! : -1;
+        return turn === 1 && whom !== id && whom >= 0 ? whom : this.men.length;
+      },
+    });
     state.players.forEach((p, id) => {
       const man = this.men[id]!;
       const up = p.up || (state.phase === 'open' && state.sale?.winner === id);
@@ -179,7 +196,9 @@ export class World {
       man.root.position.y = happy ? Math.abs(Math.sin(time / 170)) * 0.22 : 0;
       man.root.scale.set(1 + man.low * 0.12, 1 - man.low * 0.42, 1 + man.low * 0.12);
       man.root.rotation.z = man.daze > 0 ? Math.sin(time / 60) * 0.12 * man.daze : 0;
-      man.figure.pose({ loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: man.daze > 0.25, stack: [], time: time + id * 370, dt });
+      const cheated = state.phase === 'open' && state.sale?.winner === id && !happy && now > state.phaseAt + RULES.lidTicks;
+      const mood: Mood | null = man.daze > 0.1 ? 'hurt' : man.low > 0.4 ? 'fear' : happy ? 'joy' : man.toss > 0 || cheated ? 'anger' : null;
+      man.figure.pose({ mood: mood ? { kind: mood } : undefined, loaded: false, speed: 0, sideSpeed: 0, slope: 0, charging: false, stunned: man.daze > 0.25, stack: [], time: time + id * 370, dt });
       man.arm.rotation.x = RAISED * man.lift + Math.sin(time / 260 + id) * 0.05 * man.lift - Math.sin(man.toss * Math.PI) * 2.2 * (1 - man.lift);
       man.paddle.visible = man.lift > 0.04;
     });

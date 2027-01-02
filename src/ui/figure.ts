@@ -5,6 +5,8 @@ import { bulletMesh, generalModel, HEAD_TOP, HIP, hatMesh, type GeneralModel } f
 import { bake, ball, group, limb, put, tube } from './kit.ts';
 import { ANKLE, advance, armPose, legPose, motionLeg, motionPose, still, trunk, type Motion, type MotionPose, hitAt, hitPose, HIT_TICKS, type Hit, type Impact } from './moves.ts';
 import { NECK, rig } from './rig.ts';
+import { applyFace, calmFace, mixMoods, type Mood, type Moods } from './face.ts';
+import { ahead, blinkAt, follow } from './gaze.ts';
 import { UNITS } from './yard.ts';
 
 const MAX_HATS = 40;
@@ -32,6 +34,8 @@ export type Pose = {
   slope: number;
   charging: boolean;
   stunned: boolean;
+  /** Mina z siłą od 0 do 1. Ból po ciosie, oszołomienie i strach przy upadku figurka robi sama. */
+  mood?: { kind: Mood; power?: number };
   /** Bez czapki na głowie. */
   bare?: boolean;
   stack: readonly number[];
@@ -42,8 +46,15 @@ export type Pose = {
 /** Środek ciała nad podeszwami i grubość leżącego generała, w metrach. */
 const CENTRE = 1;
 const LYING = 0.6;
+/** Środek twarzy nad szyją. */
+const FACE_UP = 0.26;
 const LAUNCH_SPEED = 9.5;
 const HALF_TURN = Math.PI / 2;
+const GAZE = new THREE.Quaternion();
+const TILT = new THREE.Euler(0, 0, 0, 'YXZ');
+const SPOT = new THREE.Vector3();
+/** Każda figurka mruga w innym momencie. */
+let born = 0;
 
 /** Generał ze stosem czapek. Ten sam kod rysuje rywali na placu i Twoją figurkę w rogu. */
 export class Figure {
@@ -120,6 +131,89 @@ export class Figure {
       this.waist.add(this.horseshoe);
     }
     if (this.horseshoe) this.horseshoe.visible = on;
+  }
+
+  /** Na co patrzy, w układzie sceny. Zwykle ustawia to `Glances` z gaze.ts. */
+  look: { x: number; y: number; z: number } | null = null;
+  private gaze = ahead();
+  private readonly moods = calmFace();
+  readonly seed = born++;
+  /** Sekundy tej figurki, stoją razem z pauzą. */
+  clock = 0;
+  /** Ile już biegnie bez odpoczynku, od 0 do 1. */
+  private effort = 0;
+  private wince = 0;
+
+  private felt: { kind: Mood; left: number } | null = null;
+  /** Mina po czymś, co właśnie się stało. Mija sama. Stała mina z `pose` ma pierwszeństwo. */
+  feel(kind: Mood, seconds = 1.2): void {
+    this.felt = { kind, left: seconds };
+  }
+
+  /** Ostatni cios. Po zmianie tego obiektu widać, że ktoś właśnie oberwał. */
+  get struck(): object | undefined {
+    return this.impact;
+  }
+
+  /** Zakłada na głowę coś, co ma miejsce podane w układzie modelu, od podeszew. */
+  wear(thing: THREE.Object3D): void {
+    thing.position.y -= NECK;
+    this.joints.head.add(thing);
+  }
+
+  get shown(): boolean {
+    for (let o: THREE.Object3D | null = this.root; o; o = o.parent) if (!o.visible) return false;
+    return true;
+  }
+
+  headAt(): THREE.Vector3 {
+    return new THREE.Vector3(0, FACE_UP, 0).applyMatrix4(this.joints.head.matrixWorld);
+  }
+
+  /** 1, gdy to miejsce jest na wprost, a -1, gdy za plecami. */
+  facing(spot: { x: number; z: number }): number {
+    const e = this.root.matrixWorld.elements;
+    const [x, z] = [spot.x - e[12]!, spot.z - e[14]!];
+    return (x * e[8]! + z * e[10]!) / ((Math.hypot(x, z) || 1) * (Math.hypot(e[8]!, e[10]!) || 1));
+  }
+
+  /** Spojrzenie i mina, na wierzchu tego, co z głową zrobił krok, skok albo cios. */
+  private liven(p: Pose, hurt: number): void {
+    const { dt } = p;
+    this.clock += dt;
+    const kind = p.motion?.kind;
+    const down = kind === 'fall' || kind === 'rise' || kind === 'pushup' || Boolean(this.flight);
+    const dazed = p.stunned || Boolean(p.stunLeft);
+    let at = null;
+    if (this.look && !down && !dazed) {
+      at = this.root.worldToLocal(SPOT.set(this.look.x, this.look.y, this.look.z));
+      at.y -= NECK + FACE_UP;
+    }
+    this.gaze = follow(this.gaze, at, dt);
+    const { yaw, pitch, eyeX, eyeY } = this.gaze;
+    // Gdy tułów się pochyla, wzrok zostaje na celu.
+    const level = at ? this.waist.rotation.x * 0.55 : 0;
+    this.joints.head.quaternion.multiply(GAZE.setFromEuler(TILT.set(-pitch - level, yaw, 0)));
+
+    const soft = 1 - Math.exp(-dt * 11);
+    this.effort = THREE.MathUtils.clamp(this.effort + (this.movement.power > 0.8 ? dt / 7 : -dt / 2.5), 0, 1);
+    this.wince = Math.max(hurt, this.wince * Math.exp(-dt * 5));
+    const want: Moods = calmFace();
+    if (this.felt && (this.felt.left -= dt) <= 0) this.felt = null;
+    if (p.mood) want[p.mood.kind] = p.mood.power ?? 1;
+    else if (this.felt) want[this.felt.kind] = 1;
+    if (kind === 'fall') want.fear = 1;
+    if (p.charging) want.anger = 1;
+    if (dazed) want.tired = Math.max(want.tired, 1);
+    want.tired = Math.max(want.tired, 0.75 * Math.max(0, this.effort * 2 - 1) * (1 - Math.max(want.anger, want.fear, want.joy)));
+    for (const mood of Object.keys(want) as Mood[]) this.moods[mood] += (want[mood] - this.moods[mood]) * soft;
+    const rest = 1 - this.wince;
+    const { hurt: sore, fear, joy, anger, tired } = this.moods;
+    const face = mixMoods({ hurt: Math.max(sore, this.wince), fear: fear * rest, joy: joy * rest, anger: anger * rest, tired: tired * rest });
+    // Śmieje się falami: co chwilę zamyka oczy, a w przerwach patrzy, czy inni widzą.
+    const laugh = joy * rest * THREE.MathUtils.clamp(0.5 + 2.2 * Math.sin(this.clock * 2.6 + this.seed), 0, 1);
+    face.shut = Math.max(face.shut, laugh);
+    applyFace(this.joints.face, { ...face, blink: blinkAt(this.clock, this.seed), lookX: eyeX, lookY: eyeY });
   }
 
   private impact?: Impact;
@@ -203,6 +297,8 @@ export class Figure {
       head.rotation.x += hit.nod;
       head.rotation.z += hit.tilt;
     }
+    // Grymas wyskakuje z uderzeniem, a puszcza później niż sam odrzut.
+    this.liven(p, p.hit ? Math.min(1, 0.45 + p.hit.force * 0.6) * (1 - p.hit.at * 0.4) : 0);
     // Zachowaj rodzica i lokalne współrzędne czapki używane m.in. przez Zamianę.
     hat.quaternion.copy(head.quaternion);
     hat.position.set(0, HEAD_TOP - NECK, 0).applyQuaternion(head.quaternion).y += NECK;

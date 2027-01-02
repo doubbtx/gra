@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { GENERALS } from '../data/generals.ts';
 import { Art, Figure } from './figure.ts';
 import { bake, box, group, put, sign } from './kit.ts';
+import { Glances } from './gaze.ts';
+import type { Mood } from './face.ts';
 import { Quality } from './quality.ts';
 import { Synth } from './synth.ts';
 
@@ -55,6 +57,7 @@ class Podium {
   private readonly flakes: THREE.InstancedMesh;
   private readonly flying: { x: number; y: number; z: number; vx: number; vy: number; vz: number; spin: number }[] = [];
   private people: Person[] = [];
+  private readonly glances = new Glances();
   private reactions?: Reactions;
   private clearance: { badge: HTMLElement; players: number[] }[] = [];
   private start = 0;
@@ -130,6 +133,7 @@ class Podium {
     this.art.refresh();
     this.calm = calm;
     this.clearPeople();
+    this.glances.reset();
     for (const block of [...this.blocks, ...this.spare]) this.stage.remove(block);
     this.spare.length = 0;
     this.people = order.map((id, rank) => {
@@ -205,10 +209,20 @@ class Podium {
       }));
     }
     let shake = 0;
+    // Przegrani zerkają na zwycięzcę, ale co chwilę wracają do kamery, bo po to jest zdjęcie.
+    const { x: cx, y: cy, z: cz } = this.camera.position;
+    const star = this.people.findIndex((p) => this.reactions?.current(p.id, now));
+    this.glances.update(this.people.map((p) => p.figure), dt, {
+      range: 0, also: [{ x: cx, y: cy, z: cz }],
+      focus: (i) => (star >= 0 && star !== i ? star : i && (t + i * 1.37) % 4.6 < 1.7 ? 0 : this.people.length),
+    });
     for (const p of this.people) {
       const since = t - p.land;
       const { root } = p.figure;
-      p.figure.pose({ ...POSE, speed: 0, time: now + p.rank * 700, dt });
+      const last = this.people.length - 1;
+      const mood: Mood | null = !p.landed ? 'fear' : since < 0.35 && p.land ? 'hurt' : !p.rank ? 'joy' : p.rank === last ? 'tired' : p.rank < 3 ? (p.rank === 1 ? 'anger' : 'joy') : p.rank % 2 ? 'anger' : 'tired';
+      // Drugie miejsce boli najbardziej. Trzeci się cieszy, że w ogóle stoi na pudle.
+      p.figure.pose({ mood: { kind: mood, power: !p.rank || !p.landed ? 1 : 0.75 }, ...POSE, speed: 0, time: now + p.rank * 700, dt });
       const fall = p.landed || since >= 0 ? 0 : Math.max(0, -since / FALL);
       if (!p.landed && since >= 0) {
         p.landed = true;
